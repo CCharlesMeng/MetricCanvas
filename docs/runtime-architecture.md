@@ -55,7 +55,7 @@ flowchart TB
 | 目录 / 入口 | 贴身文档 | 核心职责 |
 |---|---|---|
 | `RuntimeView.svelte`、`RuntimeSurface.svelte`、`surface/` | [surface/README.md](../packages/engine/runtime-ui/src/surface/README.md) | 顶层挂载面与会话控制：`page-lifecycle.ts` / `page-document-init.ts` 文档校验与初始化、`session-runtime-binding.ts` 绑定筛选/编排/表格与屏幕保留缓存、`url-param-sync.ts` 地址栏同步、`detail-modal-controller.ts` / `page-export.ts`（任务互斥与取消见 `export/task-lifecycle.ts`） / `ioc-navigation-controller.ts` |
-| `ComponentRenderer.svelte`、`component-dispatch.ts`、`component-render-state.ts`、`widget-host-state.ts`、`WidgetHost.svelte`、`retained-screen-data.ts` | — | 三层 `Record<Component['type'], ...>` 编译期穷尽派发；统一承载 `loading`/`empty`/`error`/`retained` 屏幕策略与无障碍属性 |
+| `ComponentRenderer.svelte`、`component-dispatch/plan.ts`、`component-render-state.ts`、`widget-host-state.ts`、`WidgetHost.svelte`、`retained-screen-data.ts` | — | 三层 `Record<Component['type'], ...>` 编译期穷尽派发；统一承载 `loading`/`empty`/`error`/`retained` 屏幕策略与无障碍属性 |
 | `table/`（含 `views/` 与 `export/`） | [runtime-ui/table/README.md](../packages/engine/runtime-ui/src/table/README.md) | 表格视图控制器（`controller.ts` / `controller-candidates.ts` / `controller-interactions.ts`）、行内子表挂载（`ExpandableTable.svelte`）及与屏幕口径一致的 `.xlsx` 导出（`export/workbook-*.ts`） |
 | `report-export/` | [report-export/README.md](../packages/engine/runtime-ui/src/report-export/README.md) | 离线隔离 `iframe` + Dedicated Worker 的报告整页 PDF 分页与流式长图 PNG 编码下载 |
 | `ai-summary/` | [ai-summary/README.md](../packages/engine/runtime-ui/src/ai-summary/README.md) | Report 专用摘要垂直模块：`runtime/input.ts` / `session.ts` 后台任务生命周期、`view/AiSummaryView.svelte` 与受控 HTML 降级、`adapters/yunbao-assistant.ts` 独立适配点 |
@@ -108,7 +108,7 @@ unknown 页面文档 + 初始 URL + 可选 bootstrap
 
 1. **`widget-host-state.ts`（`COMPONENT_HOST_POLICIES`）**：声明每类组件的挂载模式（`direct` vs `widgetHost`）及屏幕保留策略。其中 `metricCard` 显式声明 `preservesLoadingSlotData: true`，刷新期绕过 `retainedScreenData` 缓存，使主值与比较值数据槽可独立加载并用扫光骨架呈现；其余需要保留旧画面的数据组件（如表格、图表）在同实例页面返回或重查加载期间，由 `retained-screen-data.ts` 在受控行数预算内保留旧画面并标记 `data-retained="true"` 与 `inert`。
 2. **`component-render-state.ts`**：汇总数据槽、渐进列进度（`progressiveSlotData`）与屏幕保留结果，产出稳定渲染输入。
-3. **`component-dispatch.ts`（`COMPONENT_DISPATCH`）**：将组件归一化为带判别标签的 `ComponentDispatchPlan`，交由 `ComponentRenderer.svelte` 渲染对应组件；子组件（如 `IocHeaderFrame.svelte`、`RegionMapViewport.svelte`）在 `$effect` 中消费来自 `plan` 的 props 前先经 `$derived` 记忆化，防止无关状态更新触发副作用反复清理。
+3. **`component-dispatch/plan.ts`（`COMPONENT_DISPATCH`）**：将组件归一化为带判别标签的 `ComponentDispatchPlan`，交由 `ComponentRenderer.svelte` 渲染对应组件；子组件（如 `IocHeaderFrame.svelte`、`RegionMapViewport.svelte`）在 `$effect` 中消费来自 `plan` 的 props 前先经 `$derived` 记忆化，防止无关状态更新触发副作用反复清理。
 
 ### 4.2 表格视图、查询分页与行内子表
 

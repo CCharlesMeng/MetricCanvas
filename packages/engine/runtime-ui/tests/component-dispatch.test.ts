@@ -25,7 +25,7 @@ import {
   nestedRenderEntry,
   type RenderEntry,
   resolveComponentDispatch,
-} from '../src/component-dispatch';
+} from '../src/component-dispatch/plan';
 import {
   componentDataNotices,
   type NestedComponentRender,
@@ -34,7 +34,7 @@ import {
 import {
   COMPONENT_RENDERER_REGISTRY,
   resolveComponentRenderer,
-} from '../src/component-renderer-registry';
+} from '../src/component-dispatch/registry';
 import FilterGroup from '../src/dashboard/FilterGroup.svelte';
 import ReportHeaderView from '../src/ReportHeaderView.svelte';
 import { createRetainedScreenData } from '../src/retained-screen-data';

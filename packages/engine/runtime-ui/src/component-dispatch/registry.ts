@@ -20,12 +20,12 @@ import {
   RankingDetailCard,
   Table,
   TextBlock,
-} from '../../widgets/src';
-import { AiSummary, AiSummaryView } from './ai-summary';
-import type { ComponentDispatchPlan, ComponentDispatchPlanFor } from './component-dispatch';
-import FilterGroup from './dashboard/FilterGroup.svelte';
-import ReportHeaderView from './ReportHeaderView.svelte';
-import ExpandableTable from './table/views/ExpandableTable.svelte';
+} from '../../../widgets/src';
+import { AiSummary, AiSummaryView } from '../ai-summary';
+import type { ComponentDispatchPlan, ComponentDispatchPlanFor } from './plan';
+import FilterGroup from '../dashboard/FilterGroup.svelte';
+import ReportHeaderView from '../ReportHeaderView.svelte';
+import ExpandableTable from '../table/views/ExpandableTable.svelte';
 
 export type ComposedRendererKey =
   | 'iocHeader'

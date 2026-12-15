@@ -16,9 +16,9 @@ import {
   type TableComponent,
   tabChildren,
 } from '@metriccanvas/page/internal';
-import { fieldRow } from '../../widgets/src/internal';
-import { exportSummarySnapshot } from './ai-summary/view/content';
-import type { TableRenderBinding } from './component-render';
+import { fieldRow } from '../../../widgets/src/internal';
+import { exportSummarySnapshot } from '../ai-summary/view/content';
+import type { TableRenderBinding } from '../component-render';
 import {
   type ComponentDispatchRuntime,
   DIRECT_HOST,
@@ -29,10 +29,10 @@ import {
   resolveRenderState,
   type TableDataSlots,
   widgetHostEnvelope,
-} from './component-render-state';
-import { compositeFilterToolbar } from './dashboard/filter-toolbar';
-import { resolvedIocHeader } from './ioc-header/model';
-import type { ComponentOfType } from './widget-host-state';
+} from '../component-render-state';
+import { compositeFilterToolbar } from '../dashboard/filter-toolbar';
+import { resolvedIocHeader } from '../ioc-header/model';
+import type { ComponentOfType } from '../widget-host-state';
 
 export type {
   ComponentDispatchRuntime,
@@ -42,13 +42,13 @@ export type {
   ResolvedRenderState,
   TableDataSlots,
   WidgetHostEnvelope,
-} from './component-render-state';
+} from '../component-render-state';
 export {
   nestedRenderEntry,
   placeholderSlots,
   resolveRenderState,
   resolveVisibleData,
-} from './component-render-state';
+} from '../component-render-state';
 
 export interface ChartDiagnosticContext {
   componentId: string;

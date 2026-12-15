@@ -3,8 +3,8 @@
   /**
    * 组件分发:页面组件类型 → 纯渲染组件的唯一落点。
    *
-   * 穷尽分发表分别由 `widget-host-state.ts`、`component-dispatch.ts` 与
-   * `component-renderer-registry.ts` 在编译期约束;新增 `Component['type']` 未登记时
+   * 穷尽分发表分别由 `widget-host-state.ts`、`component-dispatch/plan.ts` 与
+   * `component-dispatch/registry.ts` 在编译期约束;新增 `Component['type']` 未登记时
    * `pnpm check` 直接失败。本身零状态:数据槽、宿主态与交互回调全部由统一运行时传入。
    */
   import {
@@ -34,9 +34,9 @@
     type ComponentDispatchPlanFor,
     type ComponentDispatchRuntime,
     type RenderEntry,
-  } from './component-dispatch';
+  } from './component-dispatch/plan';
   import type { NestedComponentRender, TableRenderBinding } from './component-render';
-  import { resolveComponentRenderer, type ComposedRendererKey } from './component-renderer-registry';
+  import { resolveComponentRenderer, type ComposedRendererKey } from './component-dispatch/registry';
   import { SOURCE_FILTER_CONTEXT, type SourceFilterReader } from './dashboard/source-filter-context';
   import IocHeader from './ioc-header/IocHeader.svelte';
   import IocHeaderFrame from './ioc-header/IocHeaderFrame.svelte';
