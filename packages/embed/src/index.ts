@@ -1,8 +1,8 @@
 import { mount as mountSvelte, unmount } from 'svelte';
 import { createDqeGateway } from '@metriccanvas/engine/dqe';
 import EmbedRoot from './EmbedRoot.svelte';
-import { resolveInitialSearch } from './initial-search';
-import { browserNavigation } from './browser-navigation';
+import { resolveInitialSearch } from './browser-navigation/initial-search';
+import { browserNavigation } from './browser-navigation/adapter';
 import type {
   MountOptions,
   ReportDownloadFormat,

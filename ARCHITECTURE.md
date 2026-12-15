@@ -57,7 +57,7 @@ flowchart TB
 
 | 路径 / 包名 | 交付属性 | 核心职责 | 明确不承担 |
 |---|---|---|---|
-| `packages/page` (`@metriccanvas/page`) | 对外交付物 | 页面 Zod/JSON Schema、语义校验、规范化升级、`versionPolicy` 唯一版本真源、组件能力目录 | 网络请求、UI 渲染、浏览器 API |
+| `packages/page` (`@metriccanvas/page`) | 对外交付物 | 页面 Zod/JSON Schema、[结构校验](packages/page/src/validate/components/)、[组件语义诊断](packages/page/src/lint/component-diagnostics/)、[布局兼容](packages/page/src/normalize/layout-compatibility.ts)与[版本升级](packages/page/src/upgrade/)、`versionPolicy` 唯一版本真源、组件能力目录 | 网络请求、UI 渲染、浏览器 API |
 | `packages/data-execution` (`@metriccanvas/data-execution`) | 对外交付物 | 跨浏览器与 Node 共享的取数编排、条件/定稿/候选准备、`pagedJoin`/`pagedUnion`、`compute` 算子与 DQE 协议执行 | Svelte/DOM、组件呈现、应用路由 |
 | `packages/ui` (`@metriccanvas/ui`) | 共享基础库 | 通用无领域 UI 原语组件（输入、弹层、选择、滚动等） | 页面协议、数据快照、业务查询 |
 | `packages/engine/runtime` (`@metriccanvas/engine`) | 对外交付物 | 筛选状态与 URL 同步、按需取数与条件裁剪、数据快照存储、导航意图解析 | 具体框架壳、DOM 渲染、HTTP 传输细节 |
@@ -65,7 +65,7 @@ flowchart TB
 | `packages/engine/widgets` (`@metriccanvas/engine`) | 对外交付物 | 20 类纯渲染组件、格式化展示与受控语义 HTML 解析渲染 | 发起查询、直接读筛选状态、路由跳转 |
 | `packages/engine/runtime-ui` (`@metriccanvas/engine`) | 对外交付物 | `RuntimeView` 正式入口、内容分区网格、筛选控件、详情视图、导出与 AI 总结垂直 Module | 资产持久化、发布治理、NL2DQE |
 | `packages/metric-canvas` (`@metriccanvas/metric-canvas`) | 对外交付物 | 叠在 `RuntimeView` 渲染主体上的搭建画布选框、拖拽与编辑意图回传 | 持有持久化文档、属性面板、第二套渲染器 |
-| `packages/embed` (`@metriccanvas/embed`) | 对外交付物 | Shadow DOM 挂载、ES/global 入口、`mount/update/destroy` 生命周期与分包产物 | 集成应用路由栈、鉴权实现、资产存储 |
+| `packages/embed` (`@metriccanvas/embed`) | 对外交付物 | Shadow DOM 挂载、[浏览器地址读写](packages/embed/src/browser-navigation/)、ES/global 入口、`mount/update/destroy` 生命周期与分包产物 | 集成应用路由栈、鉴权实现、资产存储 |
 | `packages/application-runtime` | 仓内私有 | `apps/platform` 与 `apps/playground` 共用的运行配置读取器 | 对外发布或被引擎反向依赖 |
 | `apps/platform` / `apps/playground` | 第一方应用 / 开发工具 | 平台（页面目录、搭建工作台、保存与发布）；页面试验场（开发态样例浏览与实时校验预览） | 绕过 `@metriccanvas/engine` 另建渲染路径 |
 

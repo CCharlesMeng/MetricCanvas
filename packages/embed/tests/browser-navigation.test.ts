@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { browserNavigation, browserSearchURL, sameBrowserURL } from '../src/browser-navigation';
+import { browserNavigation, browserSearchURL, sameBrowserURL } from '../src/browser-navigation/adapter';
 
 describe('default Embed address replacement', () => {
   it('keeps the path and ordinary anchor, including encoded and repeated values', () => {

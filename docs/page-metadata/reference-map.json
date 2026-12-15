@@ -598,7 +598,7 @@
         "packages/engine/runtime/src/navigation-inputs.ts",
         "packages/page/src/filters/filter-url.ts",
         "packages/engine/runtime-ui/src/url-search.ts",
-        "packages/embed/src/browser-navigation.ts"
+        "packages/embed/src/browser-navigation/adapter.ts"
       ],
       "rules": [
         "url-navigation-source-contract",

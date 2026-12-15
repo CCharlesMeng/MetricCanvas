@@ -8,10 +8,10 @@ import {
   lintMapChart,
   lintPieChart,
   lintPlainSectionBareCharts,
-} from './components/chart-rules';
-import { lintAiSummary, lintMetricCard, lintTabContainer } from './components/component-rules';
+} from './component-diagnostics/chart-rules';
+import { lintAiSummary, lintMetricCard, lintTabContainer } from './component-diagnostics/component-rules';
 import { lintDataSourceRules } from './data-source-rules';
-import { lintComponentVisibility, lintFilterGroup, lintIocHeader } from './components/filter-rules';
+import { lintComponentVisibility, lintFilterGroup, lintIocHeader } from './component-diagnostics/filter-rules';
 import {
   createPageLintIndex,
   type IndexedComponent,
@@ -19,7 +19,7 @@ import {
   type PageLintIndex,
   type TableLintFinding,
 } from './page-lint-index';
-import { lintTableComponentRules } from './components/table-rules';
+import { lintTableComponentRules } from './component-diagnostics/table-rules';
 
 type ComponentRuleHandler = (
   entry: IndexedComponent,

@@ -2,7 +2,7 @@
 
 面向页面元数据的静态跨节点语义诊断，区分可修 JSON 配置风险（`warnings`，阻断 `ok: false`）与需部署侧/上游核验的外部前置条件（`runtimePreconditions`，不阻断 `ok`）。结构校验（Schema 与字段契约错误）由 `../validate/` 负责，不在此层重复实现。
 
-页签内图表的静态诊断从 [组件规则](components/chart-rules.ts) 读取字段索引。结构校验使用 `validate/`，跨节点语义诊断与兼容入口共用下列索引和遍历顺序。
+页签内图表的静态诊断从 [组件规则](component-diagnostics/chart-rules.ts) 读取字段索引。结构校验使用 `validate/`，跨节点语义诊断与兼容入口共用下列索引和遍历顺序。
 
 ## 公开与内部入口
 
@@ -16,10 +16,10 @@
 |---|---|
 | `page-lint-index.ts` | 公共类型、基础 JSON/字段辅助与单遍跨节点索引 `createPageLintIndex`（数据源、筛选器映射、分区/组件路径、查询与全局消费筛选集合、IOC 区域页头标记） |
 | `data-source-rules.ts` | 数据源级诊断：查询初始行标量类型校验、`rowFilter` 命名集合拼写/自定义/IOC 桥接检查、层级筛选 `levelQueryFields` 完整性 |
-| `components/chart-rules.ts` | 图表与可视化诊断：`plain` 分区裸图、双轴柱/线图冲突与缺单位、无 `seriesField` 重复横轴、饼图表格图例字段、`categoryBreakdown` 色块配对、`mapChart` 层级筛选 |
-| `components/filter-rules.ts` | 筛选与页头诊断：组件 `visibleWhen` 筛选引用、`filterGroup` 声明与查询消费、`iocHeader` 位置/主行/下拉标签/排序/声明/消费与候选项 |
-| `components/table-rules.ts` | 表格能力前置检查（远程分页与 `defaultSort`、排序列与 `canSelectPage`、多字段 OR 搜索与 `queryField`、`pagedJoin` 对称筛选与 `records` 行键前置条件）及表格跨节点规则（`rowExpansion`、条件列、报告表格克制、`defaultSort` 命名集合拼写） |
-| `components/component-rules.ts` | 其余组件跨节点诊断：`tabContainer` 默认页签、`aiSummary` 关联数据源/分区、`metricCard` 的 `scrollTo` 歧义、变化项条件筛选与裸变化卡 |
+| `component-diagnostics/chart-rules.ts` | 图表与可视化诊断：`plain` 分区裸图、双轴柱/线图冲突与缺单位、无 `seriesField` 重复横轴、饼图表格图例字段、`categoryBreakdown` 色块配对、`mapChart` 层级筛选 |
+| `component-diagnostics/filter-rules.ts` | 筛选与页头诊断：组件 `visibleWhen` 筛选引用、`filterGroup` 声明与查询消费、`iocHeader` 位置/主行/下拉标签/排序/声明/消费与候选项 |
+| `component-diagnostics/table-rules.ts` | 表格能力前置检查（远程分页与 `defaultSort`、排序列与 `canSelectPage`、多字段 OR 搜索与 `queryField`、`pagedJoin` 对称筛选与 `records` 行键前置条件）及表格跨节点规则（`rowExpansion`、条件列、报告表格克制、`defaultSort` 命名集合拼写） |
+| `component-diagnostics/component-rules.ts` | 其余组件跨节点诊断：`tabContainer` 默认页签、`aiSummary` 关联数据源/分区、`metricCard` 的 `scrollTo` 歧义、变化项条件筛选与裸变化卡 |
 
 ## 原始输入和规则适用范围
 

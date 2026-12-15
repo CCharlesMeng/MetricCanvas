@@ -1,5 +1,5 @@
 import {describe,expect,it} from 'vitest';
-import {resolveInitialSearch} from '../src/initial-search';
+import {resolveInitialSearch} from '../src/browser-navigation/initial-search';
 
 const query=(explicit:string|undefined,search='',hash='')=>new URLSearchParams(resolveInitialSearch(explicit,{search,hash}));
 
