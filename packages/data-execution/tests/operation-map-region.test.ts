@@ -5,6 +5,7 @@ import { withOperationMapRegion } from '../src/ioc/operation-map-region';
 import { createSourceProgram } from '../src/source-program/session';
 import { initialFilterValues } from '../src/query/filter-values';
 import type { RuntimeDataGateway, FilterCandidatesRequest } from '../src/ports';
+import { candidateReader, fixtureValue } from './fixtures/required';
 
 const request: FilterCandidatesRequest = {
   filterId: 'region',
@@ -32,8 +33,8 @@ const base: RuntimeDataGateway = {
     return { rows: [] };
   },
 };
-describe('application-installed Operation Map Region', () => {
-  it('routes standard Region, normalizes global parent references and leaves input untouched', async () => {
+describe('application-installed Operation Map Region', (): void => {
+  it('routes standard Region, normalizes global parent references and leaves input untouched', async (): Promise<void> => {
     const received: FilterCandidatesRequest[] = [];
     const gateway = withOperationMapRegion(base, {
       async fetchRegionCandidates(r) {
@@ -41,7 +42,7 @@ describe('application-installed Operation Map Region', () => {
         return { kind: 'values', candidates: nodes };
       },
     });
-    const result = await gateway.fetchFilterCandidates!(request, {
+    const result = await candidateReader(gateway)(request, {
       signal: new AbortController().signal,
     });
     expect(received).toEqual([request]);
@@ -51,7 +52,7 @@ describe('application-installed Operation Map Region', () => {
     });
     expect(nodes[0].value).toBe('WORLD');
   });
-  it('delegates other candidates and preserves query capability', async () => {
+  it('delegates other candidates and preserves query capability', async (): Promise<void> => {
     const calls: string[] = [];
     const source: RuntimeDataGateway = {
       ...base,
@@ -67,7 +68,7 @@ describe('application-installed Operation Map Region', () => {
     });
     expect(gateway.fetchData).toBe(source.fetchData);
     expect(
-      await gateway.fetchFilterCandidates!(
+      await candidateReader(gateway)(
         { ...request, filterId: 'customer' },
         { signal: new AbortController().signal },
       ),
@@ -76,18 +77,18 @@ describe('application-installed Operation Map Region', () => {
   });
   it.each(['denied', 'unconfigured', 'unavailable'] as const)(
     'preserves %s without fallback',
-    async (kind) => {
+    async (kind): Promise<void> => {
       const gateway = withOperationMapRegion(base, {
         async fetchRegionCandidates() {
           return { kind };
         },
       });
       expect(
-        await gateway.fetchFilterCandidates!(request, { signal: new AbortController().signal }),
+        await candidateReader(gateway)(request, { signal: new AbortController().signal }),
       ).toEqual({ kind });
     },
   );
-  it('rejects an aborted request before and after awaiting the host', async () => {
+  it('rejects an aborted request before and after awaiting the host', async (): Promise<void> => {
     const controller = new AbortController();
     let calls = 0;
     const gateway = withOperationMapRegion(base, {
@@ -98,16 +99,16 @@ describe('application-installed Operation Map Region', () => {
       },
     });
     await expect(
-      gateway.fetchFilterCandidates!(request, { signal: controller.signal }),
+      candidateReader(gateway)(request, { signal: controller.signal }),
     ).rejects.toMatchObject({ name: 'AbortError' });
     expect(calls).toBe(1);
     await expect(
-      gateway.fetchFilterCandidates!(request, { signal: controller.signal }),
+      candidateReader(gateway)(request, { signal: controller.signal }),
     ).rejects.toMatchObject({ name: 'AbortError' });
     expect(calls).toBe(1);
   });
-  it('feeds implicit Region through the real source program and existing Chinese binding', async () => {
-    const source = JSON.parse(
+  it('feeds implicit Region through the real source program and existing Chinese binding', async (): Promise<void> => {
+    const source: unknown = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/ioc-header-controls.json', 'utf8'),
     );
     const parsed = parsePage(source);
@@ -129,7 +130,10 @@ describe('application-installed Operation Map Region', () => {
         },
       },
     );
-    const filters = initialFilterValues(parsed.page.filters!, new Date('2026-11-05T00:00:00Z'));
+    const filters = initialFilterValues(
+      fixtureValue(parsed.page.filters),
+      new Date('2026-11-05T00:00:00Z'),
+    );
     filters.set('region', {
       type: 'dimension',
       dimension: 'rep-office-code',

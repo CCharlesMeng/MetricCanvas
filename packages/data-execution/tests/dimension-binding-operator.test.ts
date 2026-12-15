@@ -15,6 +15,7 @@ import { restrictKeys } from '../src/paged-join/member-query';
 import { createQueryRunner } from '../src/query-runner';
 import { createSourceProgram } from '../src/source-program/session';
 import { createDimensionOperatorPreview } from '../../../apps/playground/fixtures/dimension-binding-operator';
+import { fixtureValue } from './fixtures/required';
 function setup(): {
   page: Page;
   values: ReturnType<typeof initialFilterValues>;
@@ -29,7 +30,7 @@ function setup(): {
     throw Error(JSON.stringify(parsed.errors));
   }
   const page = parsed.page;
-  const values = initialFilterValues(page.filters!);
+  const values = initialFilterValues(fixtureValue(page.filters));
   const query = (id = 'excluded', headers: Parameters<typeof composeEffectiveQuery>[4] = {}) =>
     composeEffectiveQuery(
       { page, filters: page.filters, dataSource: page.dataSources[id] as QueryDataSource },
@@ -55,7 +56,7 @@ it('encodes object exclusion and metric exclusion, preserving default and explic
   );
   expect(test.page).toEqual(saved);
 });
-it('clears exclusion, excludes multiple choices and switches hierarchical target fields', () => {
+it('clears exclusion, excludes multiple choices and switches hierarchical target fields', (): void => {
   const test = setup();
   test.values.set('area', { type: 'dimension', dimension: '区域', values: ['北区', '南区'] });
   expect(effectiveDqeItem(test.query()).filter).toEqual({
@@ -77,7 +78,7 @@ it('clears exclusion, excludes multiple choices and switches hierarchical target
 it('owns static comparison on explicit bindings and removes inactive hierarchy defaults', (): void => {
   const test = setup();
   const source = test.page.dataSources.hierarchy as QueryDataSource;
-  source.source.query.body!.dsl_list[0].filter = {
+  fixtureValue(source.source.query.body).dsl_list[0].filter = {
     dims: [
       { dim_name: '区域', dim_value_list: ['北区'], operator: '=', is_exclude: false },
       { dim_name: '代表处', dim_value_list: ['天津'] },
@@ -122,7 +123,7 @@ it('combines exclusions and header selections without broadening either scope', 
 it('honors when suspension without turning exclusion into an unrequested inclusion', (): void => {
   const test = setup();
   const source = test.page.dataSources.excluded as QueryDataSource;
-  const binding = source.source.query.filterBindings!.area;
+  const binding = fixtureValue(source.source.query.filterBindings).area;
   if (binding.target !== 'dimension') {
     throw Error('dimension');
   }
@@ -147,7 +148,7 @@ function predicate(
 function bare(filterValues: EffectiveQuery['filterValues']): EffectiveQuery {
   return { language: 'dqe', body: { dsl_list: [{}] }, fieldMappings: {}, filterValues };
 }
-it('intersects include/exclude in either order with strict scalar matching and unions exclusions', () => {
+it('intersects include/exclude in either order with strict scalar matching and unions exclusions', (): void => {
   for (const predicates of [
     [predicate(['A', 'B', 1]), predicate(['A', '1'], '!=')],
     [predicate(['A', '1'], '!='), predicate(['A', 'B', 1])],
@@ -164,7 +165,7 @@ it('intersects include/exclude in either order with strict scalar matching and u
   ]);
   expect(intersectQueryFilters(withRange)?.filterValues).toEqual(withRange.filterValues);
 });
-it('subtracts excluded join keys before replacing them with a finite lookup set', () => {
+it('subtracts excluded join keys before replacing them with a finite lookup set', (): void => {
   const query = bare([predicate(['A'], '!=')]);
   expect(restrictKeys(query, 'code', ['A', 'B'])).toEqual(['B']);
   expect(query.filterValues).toEqual([{ target: 'dimension', queryField: 'code', values: ['B'] }]);
@@ -221,7 +222,7 @@ it('uses the same exclusion for ordinary reads, candidates and complete export s
 it('supports flat metric exclusion and hierarchical object exclusion using the same operator', (): void => {
   const test = setup();
   const flat = test.page.dataSources.included as QueryDataSource;
-  const binding = flat.source.query.filterBindings!.area;
+  const binding = fixtureValue(flat.source.query.filterBindings).area;
   if (binding.target !== 'dimension') {
     throw Error('dimension');
   }

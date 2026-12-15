@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import fixture from '../../../pages/capabilities/report/report-filters-and-queries.json';
-import joined from '../../page/fixtures/contract-valid/paged-join-page.json';
 import { parsePage } from '@metriccanvas/page';
 import type { EffectiveQuery, Page, TableQueryView } from '@metriccanvas/page/internal';
+import fixture from '../../../pages/capabilities/report/report-filters-and-queries.json';
+import joined from '../../page/fixtures/contract-valid/paged-join-page.json';
 import {
   createSourceProgram,
   defaultSourceView,
@@ -37,7 +37,7 @@ const query = (): EffectiveQuery => ({
   filterValues: [],
 });
 describe('table result column candidates', (): void => {
-  it('excludes self, retains other predicates and search, preserves number/string identity and skips null', () => {
+  it('excludes self, retains other predicates and search, preserves number/string identity and skips null', (): void => {
     const rows = [
       { area: 'N', code: 1 },
       { area: 'N', code: '1' },
@@ -117,7 +117,7 @@ describe('table result column candidates', (): void => {
       program.dispose();
     }
   });
-  it('table constraints narrow bound/fixed conditions and an empty intersection does not send HTTP', async () => {
+  it('table constraints narrow bound/fixed conditions and an empty intersection does not send HTTP', async (): Promise<void> => {
     const base = query();
     expect(
       effectiveDqeItem({
@@ -141,7 +141,7 @@ describe('table result column candidates', (): void => {
     expect(calls).toBe(0);
     expect(base.body.dsl_list[0]).toMatchObject({ filter: { dims: [{ dim_value_list: [1, 2] }] } });
   });
-  it('requires verified remote DISTINCT encoding; preserves NO_PERMISSION rows and typed values', async () => {
+  it('requires verified remote DISTINCT encoding; preserves NO_PERMISSION rows and typed values', async (): Promise<void> => {
     const request: ColumnCandidatesQuery = {
       query: query(),
       field: 'code',
@@ -190,7 +190,7 @@ describe('table result column candidates', (): void => {
     invalid.dispose();
   });
   it('shares candidate/data concurrency and detaches only the cancelled consumer', async (): Promise<void> => {
-    let release: () => void = () => {};
+    let release: () => void = (): void => {};
     let calls = 0;
     const gate = new Promise<void>((done) => (release = done));
     const gateway: DataGateway = {
@@ -227,7 +227,7 @@ describe('table result column candidates', (): void => {
   });
 });
 
-it('detects disjoint fixed/table scalar ranges without an HTTP request', async () => {
+it('detects disjoint fixed/table scalar ranges without an HTTP request', async (): Promise<void> => {
   let calls = 0;
   const gateway = createDqeGateway({
     fetchImpl: async () => {
@@ -249,7 +249,7 @@ it('detects disjoint fixed/table scalar ranges without an HTTP request', async (
   expect(calls).toBe(0);
 });
 
-it('remote source candidate context preserves business bindings and removes only its own table predicate', async () => {
+it('remote source candidate context preserves business bindings and removes only its own table predicate', async (): Promise<void> => {
   const page = parsed();
   page.dataSources['ttd-records'] = {
     fields: {
@@ -324,7 +324,7 @@ it('remote source candidate context preserves business bindings and removes only
   }
 });
 
-it('does not broaden an empty upstream result binding for remote candidates', async () => {
+it('does not broaden an empty upstream result binding for remote candidates', async (): Promise<void> => {
   const page = parsed();
   page.dataSources.upstream = page.dataSources['ttd-records'];
   page.dataSources['ttd-records'] = {
@@ -393,7 +393,7 @@ it('rejects candidate enumeration above the existing joined row bound', async ()
   }
 });
 
-it('passes the fixed business TopN unchanged to the verified remote encoder', async () => {
+it('passes the fixed business TopN unchanged to the verified remote encoder', async (): Promise<void> => {
   const page = parsed();
   page.dataSources['ttd-records'] = {
     fields: { name: { type: 'string', role: 'dimension', queryField: '客户' } },
@@ -442,7 +442,7 @@ it('passes the fixed business TopN unchanged to the verified remote encoder', as
   }
 });
 
-it('does not replace an opaque existing filter with a broader table predicate', async () => {
+it('does not replace an opaque existing filter with a broader table predicate', async (): Promise<void> => {
   const base = query();
   base.body.dsl_list[0].filter = { dims: 'opaque-condition' };
   let calls = 0;
@@ -462,7 +462,7 @@ it('does not replace an opaque existing filter with a broader table predicate', 
   expect(base.body.dsl_list[0].filter).toEqual({ dims: 'opaque-condition' });
 });
 
-function remoteCandidatePage() {
+function remoteCandidatePage(): Page {
   const page = parsed();
   page.dataSources['ttd-records'] = {
     fields: { name: { type: 'string', role: 'dimension', queryField: '客户' } },
@@ -477,7 +477,7 @@ function remoteCandidatePage() {
   };
   return page;
 }
-it('validates declared page filter choices before sending remote column candidates', async () => {
+it('validates declared page filter choices before sending remote column candidates', async (): Promise<void> => {
   const page = remoteCandidatePage();
   page.filters = [
     {

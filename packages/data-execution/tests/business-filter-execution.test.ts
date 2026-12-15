@@ -1,16 +1,18 @@
-import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import { readFileSync } from 'node:fs';
+import type { Page } from '@metriccanvas/page/internal';
 import { describe, it, expect, vi } from 'vitest';
-import { createPageDataExecutor } from '../src/execute';
 import { parsePage } from '@metriccanvas/page';
+import type { EffectiveQuery } from '@metriccanvas/page/internal';
+import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
+import { createPageDataExecutor } from '../src/execute';
 import { initialFilterValues } from '../src/query/filter-values';
 import { createSourceProgram } from '../src/source-program/session';
 import { composeEffectiveQuery } from '../src/query/effective-query';
 import { createCandidateGatewaySession } from '../src/candidates/candidate-session';
-import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import type { FilterCandidatesResult, RuntimeDataGateway } from '../src/ports';
+import { candidateReader, fixtureValue, fixtureDocument } from './fixtures/required';
 
-it('evicts the least recently used receipt before exceeding the candidate count budget', async () => {
+it('evicts the least recently used receipt before exceeding the candidate count budget', async (): Promise<void> => {
   const candidates = Array.from({ length: 5000 }, (_, index) => ({
     value: String(index),
     label: String(index),
@@ -21,7 +23,7 @@ it('evicts the least recently used receipt before exceeding the candidate count 
     fetchFilterCandidates,
   });
   const load = (dimension: string) =>
-    session.gateway.fetchFilterCandidates!(
+    candidateReader(session.gateway)(
       { filterId: 'f', dimension, constraints: { dimensions: {}, times: {} } },
       { signal: new AbortController().signal },
     );
@@ -37,13 +39,15 @@ it('evicts the least recently used receipt before exceeding the candidate count 
   expect(fetchFilterCandidates).toHaveBeenCalledTimes(8);
   session.dispose();
 });
-const load = (kind: string) => {
+const load = (kind: string): Page => {
   const result = parsePage(
     JSON.parse(
       readFileSync(
-        pageFilesById('packages/page/fixtures/compat/ioc-header-scenarios').get(
-          `ioc-header-business-${kind}-demo`,
-        )!,
+        fixtureValue(
+          pageFilesById('packages/page/fixtures/compat/ioc-header-scenarios').get(
+            `ioc-header-business-${kind}-demo`,
+          ),
+        ),
         'utf8',
       ),
     ),
@@ -61,7 +65,7 @@ describe('B2 complete execution boundary', (): void => {
     if (source.source.type !== 'query') {
       throw Error();
     }
-    source.source.query.body!.dsl_list[0].filter = {
+    fixtureValue(source.source.query.body).dsl_list[0].filter = {
       dims: [{ dim_name: 'breakthrough', dim_value_list: ['STATIC'] }],
     };
     const query = composeEffectiveQuery(
@@ -79,7 +83,7 @@ describe('B2 complete execution boundary', (): void => {
       query.filterValues.some((v) => v.target === 'dimension' && v.queryField === 'breakthrough'),
     ).toBe(false);
     expect(values.get('breakthrough')).toMatchObject({ values: ['1', '0'] });
-    expect(query.body!.dsl_list[0].filter).toMatchObject({
+    expect(query.body.dsl_list[0].filter).toMatchObject({
       dims: [{ dim_name: 'breakthrough', dim_value_list: ['STATIC'] }],
     });
     const seen: EffectiveQuery[] = [];
@@ -169,17 +173,17 @@ describe('B2 complete execution boundary', (): void => {
     'checks legacy candidates for a selected dynamic ancestor: %s',
     async (value): Promise<void> => {
       const page = load('tree');
-      page.filters!.push({
+      fixtureValue(page.filters).push({
         id: 'ancestor',
         type: 'dimension',
         dimension: 'ancestor',
         default: [value],
       });
-      const model = page.filters!.find((f) => f.id === 'model');
+      const model = fixtureValue(page.filters).find((f) => f.id === 'model');
       if (model?.type !== 'dimension') {
         throw Error();
       }
-      model.candidateContext!.filterIds.push('ancestor');
+      fixtureValue(model.candidateContext).filterIds.push('ancestor');
       const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
       const fetchDimensionValues = vi.fn(async () => ({
         kind: 'values' as const,
@@ -250,7 +254,7 @@ describe('B2 complete execution boundary', (): void => {
     'checks a new selection-only dynamic filter through the legacy port: %s',
     async (value): Promise<void> => {
       const page = load('options');
-      const filter = page.filters!.find((f) => f.id === 'kind');
+      const filter = fixtureValue(page.filters).find((f) => f.id === 'kind');
       if (filter?.type !== 'dimension') {
         throw Error();
       }
@@ -273,10 +277,10 @@ describe('B2 complete execution boundary', (): void => {
     },
   );
   it('a B2 page enum and an independent closed filter group share a query without requiring a candidate port', async (): Promise<void> => {
-    const doc = JSON.parse(
+    const doc = fixtureDocument(
       readFileSync('pages/capabilities/chart/charts-presentation-and-series.json', 'utf8'),
     );
-    doc.filters.push({
+    fixtureValue(doc.filters).push({
       id: 'kind',
       type: 'dimension',
       dimension: 'kind',
@@ -284,7 +288,11 @@ describe('B2 complete execution boundary', (): void => {
       options: [{ value: 'A', label: 'A' }],
       default: ['A'],
     });
-    doc.dataSources['orders-data'].source.query.filterBindings.kind = {
+    const orders = doc.dataSources['orders-data'].source;
+    if (orders.type !== 'query') {
+      throw new Error('Expected orders query');
+    }
+    fixtureValue(orders.query.filterBindings).kind = {
       target: 'dimension',
       queryField: 'kind_code',
     };
@@ -307,14 +315,18 @@ describe('B2 complete execution boundary', (): void => {
   });
   it.each(['denied', 'network'])(
     'one-shot removes stale initial when B2 candidates are %s',
-    async (kind) => {
-      const page = JSON.parse(
+    async (kind): Promise<void> => {
+      const page = fixtureDocument(
         readFileSync(
           'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-business-tree-demo.json',
           'utf8',
         ),
       );
-      page.dataSources.bound.source.initial = {
+      const bound = page.dataSources.bound.source;
+      if (bound.type !== 'query') {
+        throw new Error('Expected bound query');
+      }
+      bound.initial = {
         totalCount: 1,
         capturedAt: '2026-10-19T00:00:00Z',
         rows: [
@@ -357,10 +369,10 @@ describe('B2 complete execution boundary', (): void => {
     const session = createCandidateGatewaySession(gateway);
     const request = { filterId: 'f', dimension: 'd', constraints: { dimensions: {}, times: {} } };
     const controller = new AbortController();
-    const old = session.gateway.fetchFilterCandidates!(request, { signal: controller.signal });
+    const old = candidateReader(session.gateway)(request, { signal: controller.signal });
     await Promise.resolve();
     session.invalidate(request);
-    const fresh = session.gateway.fetchFilterCandidates!(request, {
+    const fresh = candidateReader(session.gateway)(request, {
       signal: new AbortController().signal,
     });
     await Promise.resolve();
@@ -369,13 +381,13 @@ describe('B2 complete execution boundary', (): void => {
     calls[0]({ kind: 'values', candidates: [{ value: 'old', label: 'old' }] });
     await old;
     expect(
-      await session.gateway.fetchFilterCandidates!(request, {
+      await candidateReader(session.gateway)(request, {
         signal: new AbortController().signal,
       }),
     ).toMatchObject({ candidates: [{ value: 'new' }] });
     expect(calls).toHaveLength(2);
     const independent = createCandidateGatewaySession(gateway);
-    const pending = independent.gateway.fetchFilterCandidates!(request, {
+    const pending = candidateReader(independent.gateway)(request, {
       signal: new AbortController().signal,
     });
     await Promise.resolve();
@@ -393,7 +405,7 @@ it('shares an in-flight candidate read while cancelling consumers independently'
   ) => void;
   const fetchFilterCandidates = vi.fn<NonNullable<RuntimeDataGateway['fetchFilterCandidates']>>(
     () =>
-      new Promise((done) => {
+      new Promise((done): void => {
         resolve = done;
       }),
   );
@@ -408,8 +420,8 @@ it('shares an in-flight candidate read while cancelling consumers independently'
     dimension: 'service',
     constraints: { times: {}, dimensions: {} },
   };
-  const abandoned = session.gateway.fetchFilterCandidates!(request, { signal: first.signal });
-  const retained = session.gateway.fetchFilterCandidates!(request, { signal: second.signal });
+  const abandoned = candidateReader(session.gateway)(request, { signal: first.signal });
+  const retained = candidateReader(session.gateway)(request, { signal: second.signal });
   await Promise.resolve();
   expect(fetchFilterCandidates).toHaveBeenCalledTimes(1);
   const firstResult = expect(abandoned).rejects.toMatchObject({ name: 'AbortError' });
@@ -419,11 +431,11 @@ it('shares an in-flight candidate read while cancelling consumers independently'
   await firstResult;
   await expect(retained).resolves.toEqual(receipt);
   expect(fetchFilterCandidates).toHaveBeenCalledTimes(1);
-  expect(fetchFilterCandidates.mock.calls[0]![1].signal.aborted).toBe(false);
+  expect(fetchFilterCandidates.mock.calls[0][1].signal.aborted).toBe(false);
   session.dispose();
 });
 
-it('abandons a candidate flight when every consumer cancels and discards its late result', async () => {
+it('abandons a candidate flight when every consumer cancels and discards its late result', async (): Promise<void> => {
   type Fetch = NonNullable<RuntimeDataGateway['fetchFilterCandidates']>;
   const pending: Array<(result: Awaited<ReturnType<Fetch>>) => void> = [];
   const fetchFilterCandidates = vi.fn<Fetch>(() => new Promise((resolve) => pending.push(resolve)));
@@ -437,22 +449,20 @@ it('abandons a candidate flight when every consumer cancels and discards its lat
     constraints: { times: {}, dimensions: {} },
   };
   const controller = new AbortController();
-  const old = session.gateway.fetchFilterCandidates!(request, { signal: controller.signal });
+  const old = candidateReader(session.gateway)(request, { signal: controller.signal });
   const cancelled = expect(old).rejects.toMatchObject({ name: 'AbortError' });
   await Promise.resolve();
   controller.abort();
   await cancelled;
-  expect(fetchFilterCandidates.mock.calls[0]![1].signal.aborted).toBe(true);
+  expect(fetchFilterCandidates.mock.calls[0][1].signal.aborted).toBe(true);
 
   const signal = new AbortController().signal;
-  const fresh = session.gateway.fetchFilterCandidates!(request, { signal });
+  const fresh = candidateReader(session.gateway)(request, { signal });
   await Promise.resolve();
   const current = { kind: 'values' as const, candidates: [{ value: 'new', label: '新值' }] };
-  pending[1]!(current);
+  pending[1](current);
   await expect(fresh).resolves.toEqual(current);
-  pending[0]!({ kind: 'values', candidates: [{ value: 'stale', label: '旧值' }] });
-  await expect(session.gateway.fetchFilterCandidates!(request, { signal })).resolves.toEqual(
-    current,
-  );
+  pending[0]({ kind: 'values', candidates: [{ value: 'stale', label: '旧值' }] });
+  await expect(candidateReader(session.gateway)(request, { signal })).resolves.toEqual(current);
   session.dispose();
 });

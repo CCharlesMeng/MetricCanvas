@@ -5,8 +5,9 @@ import type { DataSnapshot } from '@metriccanvas/page/internal';
 import { initialFilterValues } from '../src/query/filter-values';
 import { createSourceProgram } from '../src/source-program/session';
 import { createCustomerSeriesPreview } from '../../../apps/playground/fixtures/customer-series';
+import { fixtureValue } from './fixtures/required';
 
-const document = JSON.parse(
+const document: unknown = JSON.parse(
   readFileSync('packages/page/fixtures/contract-valid/chart-customer-series.json', 'utf8'),
 );
 const cases = [
@@ -19,13 +20,13 @@ const cases = [
 
 it.each(cases)(
   'queries selected categories and computes two independent series: $selection',
-  async ({ selection, na, commercial }) => {
+  async ({ selection, na, commercial }): Promise<void> => {
     const parsed = parsePage(document);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
     const preview = createCustomerSeriesPreview();
-    const conditions = initialFilterValues(parsed.page.filters!);
+    const conditions = initialFilterValues(fixtureValue(parsed.page.filters));
     conditions.set('customer-category', {
       type: 'dimension',
       dimension: 'customer-level',
@@ -63,7 +64,7 @@ it.each(cases)(
 
 it.each(['empty', 'error'])(
   'keeps synthetic %s distinct from zero-valued series',
-  async (state) => {
+  async (state): Promise<void> => {
     const parsed = parsePage(document);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -74,7 +75,7 @@ it.each(['empty', 'error'])(
     try {
       for await (const update of program.read({
         roots: ['customer-sales'],
-        conditions: initialFilterValues(parsed.page.filters!),
+        conditions: initialFilterValues(fixtureValue(parsed.page.filters)),
         purpose: 'complete',
       })) {
         snapshot = update.snapshot;

@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
+import type { Page } from '@metriccanvas/page/internal';
 import { describe, it, expect, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { createSourceProgram } from '../src/source-program/session';
 import { initialFilterValues } from '../src/query/filter-values';
 import { composeEffectiveQuery } from '../src/query/effective-query';
-const load = () => {
+const load = (): Page => {
   const result = parsePage(
     JSON.parse(
       readFileSync(

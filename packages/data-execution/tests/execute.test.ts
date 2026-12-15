@@ -5,11 +5,17 @@ import type { DataRow, EffectiveQuery } from '@metriccanvas/page/internal';
 import { createPageDataExecutor, type DataGateway } from '../src';
 import { orchestrate } from '../../engine/runtime/src/orchestrator';
 import { createFilterState } from '../../engine/runtime/src/filter-state';
+import type { QueryDiagnosticContext } from '../src/ports';
+import { fixtureValue, fixtureDocument } from './fixtures/required';
+
+function primarySourceId(context: QueryDiagnosticContext | undefined): string {
+  return fixtureValue(context?.dataSourceIds?.[0]);
+}
 
 const main = 'project-efficiency-bottom5';
 const detail = `${main}-stages`;
 const fixture = (): PageDocument =>
-  JSON.parse(
+  fixtureDocument(
     readFileSync(
       new URL('../../page/fixtures/contract-valid/query-cascade-page.json', import.meta.url),
       'utf8',
@@ -30,7 +36,7 @@ function withParams(): PageDocument {
   for (const id of [main, detail]) {
     const source = page.dataSources[id].source;
     if (source.type === 'query') {
-      source.query.body!.dsl_list[0].filter = {
+      fixtureValue(source.query.body).dsl_list[0].filter = {
         time: { period: 'month', param: 'period' },
         dims: [],
         metrics: [],
@@ -45,7 +51,7 @@ function initial(
   id: string,
   rows: DataRow[],
   capturedAt = '2026-09-01T00:00:00Z',
-) {
+): void {
   const source = page.dataSources[id].source;
   if (source.type !== 'query') {
     throw new Error('fixture source');
@@ -60,7 +66,7 @@ describe('complete metadata execution', (): void => {
     const queries: Array<{ id: string; query: EffectiveQuery }> = [];
     const gateway: DataGateway = {
       async fetchData(query, context) {
-        const id = context!.dataSourceIds![0];
+        const id = primarySourceId(context);
         queries.push({ id, query });
         return id === main
           ? { rows: projects(), totalCount: 99 }
@@ -70,7 +76,7 @@ describe('complete metadata execution', (): void => {
     const result = await createPageDataExecutor({ gateway }).execute(input);
     expect(input).toEqual(before);
     expect(queries.map((call) => call.id)).toEqual([main, detail]);
-    expect(queries[0].query.body!.dsl_list[0].filter).toMatchObject({
+    expect(queries[0].query.body.dsl_list[0].filter).toMatchObject({
       time: { start: '2026-09', end: '2026-09' },
     });
     expect(queries[1].query.filterValues).toEqual([
@@ -106,7 +112,7 @@ describe('complete metadata execution', (): void => {
     stop();
   });
 
-  it('always fetches fresh results and replaces successful initial without losing the total', async () => {
+  it('always fetches fresh results and replaces successful initial without losing the total', async (): Promise<void> => {
     const page = fixture();
     initial(page, main, [
       { 客户名称: '旧客户', 项目名称: '旧项目', 商务编号: 'OLD', SDT成员决策时长: 9 },
@@ -115,7 +121,7 @@ describe('complete metadata execution', (): void => {
     const result = await createPageDataExecutor({
       gateway: {
         async fetchData(_q, context) {
-          const id = context!.dataSourceIds![0];
+          const id = primarySourceId(context);
           ids.push(id);
           return id === main
             ? { rows: projects('NEW'), totalCount: 30 }
@@ -129,7 +135,7 @@ describe('complete metadata execution', (): void => {
     });
   });
 
-  it('preserves failed old initial and never uses failed upstream old rows for downstream requests', async () => {
+  it('preserves failed old initial and never uses failed upstream old rows for downstream requests', async (): Promise<void> => {
     const page = fixture();
     initial(page, main, [
       { 客户名称: '旧客户', 项目名称: '旧项目', 商务编号: 'OLD', SDT成员决策时长: 9 },
@@ -141,7 +147,7 @@ describe('complete metadata execution', (): void => {
     const result = await createPageDataExecutor({
       gateway: {
         async fetchData(_q, context) {
-          ids.push(context!.dataSourceIds![0]);
+          ids.push(primarySourceId(context));
           throw new Error('failed');
         },
       },
@@ -150,7 +156,7 @@ describe('complete metadata execution', (): void => {
     expect(result).toEqual(page);
   });
 
-  it('fills independent and unused sources even when one cascade fails', async () => {
+  it('fills independent and unused sources even when one cascade fails', async (): Promise<void> => {
     const page = fixture();
     page.dataSources.unused = structuredClone(page.dataSources[main]);
     delete page.dataSources.unused.compute;
@@ -161,7 +167,7 @@ describe('complete metadata execution', (): void => {
     const result = await createPageDataExecutor({
       gateway: {
         async fetchData(_q, context) {
-          const id = context!.dataSourceIds![0];
+          const id = primarySourceId(context);
           ids.push(id);
           if (id === main) {
             throw new Error('failed');
@@ -176,7 +182,7 @@ describe('complete metadata execution', (): void => {
     expect(result.dataSources.unused.source).toHaveProperty('initial');
   });
 
-  it('writes empty upstream and dependent initial without an unfiltered detail request', async () => {
+  it('writes empty upstream and dependent initial without an unfiltered detail request', async (): Promise<void> => {
     let calls = 0;
     const result = await createPageDataExecutor({
       gateway: {
@@ -192,7 +198,7 @@ describe('complete metadata execution', (): void => {
     }
   });
 
-  it('keeps old detail after failure, including a different capture time, and permits the engine to display it', async () => {
+  it('keeps old detail after failure, including a different capture time, and permits the engine to display it', async (): Promise<void> => {
     const page = fixture();
     initial(page, detail, [
       { 商务编号: 'A', 阶段名称: '代表处SDT', SDT成员决策时长: 8, SDT成员决策次数: 1 },
@@ -200,7 +206,7 @@ describe('complete metadata execution', (): void => {
     const result = await createPageDataExecutor({
       gateway: {
         async fetchData(_q, context) {
-          if (context!.dataSourceIds![0] === detail) {
+          if (primarySourceId(context) === detail) {
             throw new Error('failed');
           }
           return { rows: projects(), totalCount: 1 };
@@ -225,7 +231,7 @@ describe('complete metadata execution', (): void => {
     stop();
   });
 
-  it('retries missing details using retained main initial, then refreshes the cascade on filter changes', async () => {
+  it('retries missing details using retained main initial, then refreshes the cascade on filter changes', async (): Promise<void> => {
     const page = fixture();
     initial(page, main, [
       { 客户名称: '客户', 项目名称: '项目', 商务编号: 'A', SDT成员决策时长: 2 },
@@ -244,14 +250,14 @@ describe('complete metadata execution', (): void => {
     const filters = createFilterState();
     const gateway: DataGateway = {
       async fetchData(query, context) {
-        const id = context!.dataSourceIds![0];
+        const id = primarySourceId(context);
         queries.push({ id, query });
         return id === main
           ? { rows: projects('B'), totalCount: 1 }
           : { rows: stages(queries.length === 1 ? 'A' : 'B'), totalCount: 1 };
       },
     };
-    const stop = orchestrate(parsed.page, gateway, filters).subscribe(() => {});
+    const stop = orchestrate(parsed.page, gateway, filters).subscribe((): void => {});
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(queries.map((call) => call.id)).toEqual([detail]);
     expect(queries[0].query.filterValues).toEqual([
@@ -266,7 +272,7 @@ describe('complete metadata execution', (): void => {
     stop();
   });
 
-  it('replaces old initial when only the declared complete total disagrees', async () => {
+  it('replaces old initial when only the declared complete total disagrees', async (): Promise<void> => {
     const page = fixture();
     initial(page, detail, [
       { 商务编号: 'A', 阶段名称: '代表处SDT', SDT成员决策时长: 8, SDT成员决策次数: 1 },
@@ -274,7 +280,7 @@ describe('complete metadata execution', (): void => {
     const result = await createPageDataExecutor({
       gateway: {
         async fetchData(_q, context) {
-          return context!.dataSourceIds![0] === main
+          return primarySourceId(context) === main
             ? { rows: projects(), totalCount: 1 }
             : { rows: stages(), totalCount: 2 };
         },
@@ -288,11 +294,11 @@ describe('complete metadata execution', (): void => {
     });
   });
 
-  it('clears affected initial before a condition change and preserves data for a display-only change', async () => {
+  it('clears affected initial before a condition change and preserves data for a display-only change', async (): Promise<void> => {
     const result = await createPageDataExecutor({
       gateway: {
         async fetchData(_q, context) {
-          return context!.dataSourceIds![0] === main
+          return primarySourceId(context) === main
             ? { rows: projects(), totalCount: 1 }
             : { rows: stages(), totalCount: 1 };
         },
@@ -344,7 +350,7 @@ describe('complete metadata execution', (): void => {
     }
   });
 
-  it('keeps click-time query detail unchanged, while executing snapshot details and unused sources', async () => {
+  it('keeps click-time query detail unchanged, while executing snapshot details and unused sources', async (): Promise<void> => {
     const page: PageDocument = JSON.parse(
       readFileSync(
         new URL('../../page/fixtures/contract-valid/detail-views.json', import.meta.url),
@@ -355,7 +361,7 @@ describe('complete metadata execution', (): void => {
     const result = await createPageDataExecutor({
       gateway: {
         async fetchData(_q, context) {
-          ids.push(context!.dataSourceIds![0]);
+          ids.push(primarySourceId(context));
           return { rows: [], totalCount: 0 };
         },
       },
@@ -375,7 +381,7 @@ describe('complete metadata execution', (): void => {
     const filled = await createPageDataExecutor({
       gateway: {
         async fetchData(_q, context) {
-          ids.push(context!.dataSourceIds![0]);
+          ids.push(primarySourceId(context));
           return { rows: [], totalCount: 0 };
         },
       },
@@ -385,7 +391,7 @@ describe('complete metadata execution', (): void => {
     expect(filled.dataSources.unused.source).toHaveProperty('initial');
   });
 
-  it('deduplicates identical effective queries within one call without reusing data across calls', async () => {
+  it('deduplicates identical effective queries within one call without reusing data across calls', async (): Promise<void> => {
     const page = fixture();
     page.dataSources.twin = structuredClone(page.dataSources[main]);
     delete page.dataSources.twin.compute;
@@ -397,7 +403,7 @@ describe('complete metadata execution', (): void => {
     const executor = createPageDataExecutor({
       gateway: {
         async fetchData(_query, context) {
-          const id = context!.dataSourceIds![0];
+          const id = primarySourceId(context);
           calls.push(id);
           return id === detail
             ? { rows: stages(), totalCount: 1 }

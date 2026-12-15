@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import type { Page } from '@metriccanvas/page/internal';
 import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { createCandidateValidator } from '../src/candidates/candidate-validation';
@@ -14,7 +15,7 @@ const files = {
   'ioc-header-unconfigured':
     'packages/page/fixtures/compat/ioc-header-business/ioc-header-unconfigured.json',
 };
-function load(id: keyof typeof files) {
+function load(id: keyof typeof files): Page {
   const parsed = parsePage(JSON.parse(readFileSync(files[id], 'utf8')));
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));

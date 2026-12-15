@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
+import type { Page } from '@metriccanvas/page/internal';
 import { expect, it, vi } from 'vitest';
-import type { FilterCandidate, FilterCandidatesResult } from '../src/ports';
 import {
   parsePage,
   type EffectiveQuery,
   type DimensionFilterDeclaration,
 } from '@metriccanvas/page/internal';
+import type { FilterCandidate, FilterCandidatesResult } from '../src/ports';
 import {
   sourceCandidatesGateway,
   projectSourceCandidates,
@@ -14,13 +15,14 @@ import { createSourceProgram } from '../src/source-program/session';
 import { effectiveDqeItem } from '../src/dqe/dqe';
 import { filterCandidatesRequest } from '../src/candidates/filter-candidates';
 import { createSourceCandidatesPreview } from '../../../apps/playground/fixtures/source-candidates';
-const document = JSON.parse(
+import { candidateReader, fixtureValue } from './fixtures/required';
+const document: unknown = JSON.parse(
   readFileSync(
     new URL('../../page/fixtures/contract-valid/filter-source-candidates.json', import.meta.url),
     'utf8',
   ),
 );
-function page() {
+function page(): Page {
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -28,7 +30,9 @@ function page() {
   return parsed.page;
 }
 function filter(id = 'channel') {
-  return page().filters!.find((filter) => filter.id === id) as DimensionFilterDeclaration;
+  return fixtureValue(page().filters).find(
+    (filter) => filter.id === id,
+  ) as DimensionFilterDeclaration;
 }
 async function candidates(
   state = 'ready',
@@ -36,13 +40,13 @@ async function candidates(
   const p = page();
   const preview = createSourceCandidatesPreview(state);
   const gateway = sourceCandidatesGateway(p, preview.dataGateway);
-  const result = await gateway.fetchFilterCandidates!(
-    filterCandidatesRequest(filter(), p.filters!, new Map()),
+  const result = await candidateReader(gateway)(
+    filterCandidatesRequest(filter(), fixtureValue(p.filters), new Map()),
     { signal: new AbortController().signal },
   );
   return { result, requests: preview.requests };
 }
-it('reads every query page, deduplicates the output and preserves query metrics', async () => {
+it('reads every query page, deduplicates the output and preserves query metrics', async (): Promise<void> => {
   const timeout = vi.spyOn(AbortSignal, 'timeout');
   try {
     const { result, requests } = await candidates();
@@ -69,8 +73,8 @@ it('reads static inline tree nodes without HTTP and keeps parent values independ
   const p = page();
   const fetchData = vi.fn();
   const gateway = sourceCandidatesGateway(p, { fetchData });
-  const result = await gateway.fetchFilterCandidates!(
-    filterCandidatesRequest(filter('organization'), p.filters!, new Map()),
+  const result = await candidateReader(gateway)(
+    filterCandidatesRequest(filter('organization'), fixtureValue(p.filters), new Map()),
     { signal: new AbortController().signal },
   );
   expect(result.kind === 'values' && result.candidates).toContainEqual({
@@ -84,10 +88,13 @@ it('reads static inline tree nodes without HTTP and keeps parent values independ
   });
   expect(fetchData).not.toHaveBeenCalled();
 });
-it.each(['error', 'incomplete'])('does not return partial candidates on %s', async (state) => {
-  await expect(candidates(state)).rejects.toBeDefined();
-});
-it('returns an explicit empty complete result', async () => {
+it.each(['error', 'incomplete'])(
+  'does not return partial candidates on %s',
+  async (state): Promise<void> => {
+    await expect(candidates(state)).rejects.toBeDefined();
+  },
+);
+it('returns an explicit empty complete result', async (): Promise<void> => {
   expect((await candidates('empty')).result).toEqual({ kind: 'values', candidates: [] });
 });
 it('rejects cancellation and never publishes a candidate result', async (): Promise<void> => {
@@ -95,8 +102,8 @@ it('rejects cancellation and never publishes a candidate result', async (): Prom
   const controller = new AbortController();
   controller.abort();
   await expect(
-    sourceCandidatesGateway(p, createSourceCandidatesPreview().dataGateway).fetchFilterCandidates!(
-      filterCandidatesRequest(filter(), p.filters!, new Map()),
+    candidateReader(sourceCandidatesGateway(p, createSourceCandidatesPreview().dataGateway))(
+      filterCandidatesRequest(filter(), fixtureValue(p.filters), new Map()),
       { signal: controller.signal },
     ),
   ).rejects.toBeDefined();
@@ -115,10 +122,10 @@ it.each([
       { code: 'a', name: '乙', parent: null },
     ],
   ],
-])('rejects invalid complete tree batch %#', (rows) => {
+])('rejects invalid complete tree batch %#', (rows): void => {
   expect(() => projectSourceCandidates(filter('organization'), rows)).toThrow();
 });
-it('rejects conflicting pagination totals and duplicate identity labels without leaking partial choices', async () => {
+it('rejects conflicting pagination totals and duplicate identity labels without leaking partial choices', async (): Promise<void> => {
   expect(() =>
     projectSourceCandidates(filter(), [
       { code: 'a', name: '甲' },
@@ -142,9 +149,13 @@ it('headless execution validates candidates and submits only chosen parent and c
     }
   }
   expect(rows).toEqual([{ org: 'north', amount: 300 }]);
-  const request = preview.requests.find((query) =>
-    query.filterValues.some((value) => value.target === 'dimension' && value.queryField === 'org'),
-  )!;
+  const request = fixtureValue(
+    preview.requests.find((query) =>
+      query.filterValues.some(
+        (value) => value.target === 'dimension' && value.queryField === 'org',
+      ),
+    ),
+  );
   expect(request.filterValues).toContainEqual(
     expect.objectContaining({ queryField: 'org', values: ['north'] }),
   );
@@ -163,8 +174,8 @@ it('does not reuse partial query initial rows as a complete candidate list', asy
   };
   const preview = createSourceCandidatesPreview();
   const gateway = sourceCandidatesGateway(p, preview.dataGateway);
-  const result = await gateway.fetchFilterCandidates!(
-    filterCandidatesRequest(filter(), p.filters!, new Map()),
+  const result = await candidateReader(gateway)(
+    filterCandidatesRequest(filter(), fixtureValue(p.filters), new Map()),
     { signal: new AbortController().signal },
   );
   expect(result.kind === 'values' && result.candidates.map((item) => item.value)).toEqual([
@@ -180,15 +191,18 @@ it('rejects excess rows even when an upstream zero total would otherwise tolerat
     fetchData: async () => ({ rows: [{ code: 'a', name: '甲', weight: 1 }], totalCount: 0 }),
   });
   await expect(
-    gateway.fetchFilterCandidates!(filterCandidatesRequest(filter(), p.filters!, new Map()), {
-      signal: new AbortController().signal,
-    }),
+    candidateReader(gateway)(
+      filterCandidatesRequest(filter(), fixtureValue(p.filters), new Map()),
+      {
+        signal: new AbortController().signal,
+      },
+    ),
   ).rejects.toMatchObject({ code: 'DQE_ROW_CONTRACT_ERROR' });
 });
 it('preserves period selection metadata while reading a time-bound candidate source', async (): Promise<void> => {
   const p = page();
-  const channel = p.filters![1] as DimensionFilterDeclaration;
-  p.filters!.push({
+  const channel = fixtureValue(p.filters)[1] as DimensionFilterDeclaration;
+  fixtureValue(p.filters).push({
     id: 'period',
     type: 'timeRange',
     display: 'period',
@@ -214,11 +228,15 @@ it('preserves period selection metadata while reading a time-bound candidate sou
     to: '2026-10-31',
     selection: { mode: 'month' as const, value: '2026-10' },
   };
-  const request = filterCandidatesRequest(channel, p.filters!, new Map([['period', value]]));
+  const request = filterCandidatesRequest(
+    channel,
+    fixtureValue(p.filters),
+    new Map([['period', value]]),
+  );
   expect(request.sourceValues?.period).toEqual(value);
   const preview = createSourceCandidatesPreview();
   const gateway = sourceCandidatesGateway(p, preview.dataGateway);
-  const result = await gateway.fetchFilterCandidates!(request, {
+  const result = await candidateReader(gateway)(request, {
     signal: new AbortController().signal,
   });
   expect(result.kind === 'values' && result.candidates.length).toBe(3);
@@ -228,8 +246,8 @@ it('preserves period selection metadata while reading a time-bound candidate sou
 });
 it('retains the selected hierarchy level for candidate source predicates', async (): Promise<void> => {
   const p = page();
-  const channel = p.filters![1] as DimensionFilterDeclaration;
-  p.filters!.push({
+  const channel = fixtureValue(p.filters)[1] as DimensionFilterDeclaration;
+  fixtureValue(p.filters).push({
     id: 'scope',
     type: 'dimension',
     dimension: 'department',
@@ -252,7 +270,7 @@ it('retains the selected hierarchy level for candidate source predicates', async
   };
   const request = filterCandidatesRequest(
     channel,
-    p.filters!,
+    fixtureValue(p.filters),
     new Map([
       ['scope', { type: 'dimension', dimension: 'office', level: 'office', values: ['SH'] }],
     ]),
@@ -265,7 +283,7 @@ it('retains the selected hierarchy level for candidate source predicates', async
       candidates: [{ value: 'SH', label: '上海' }],
     }),
   });
-  const result = await gateway.fetchFilterCandidates!(request, {
+  const result = await candidateReader(gateway)(request, {
     signal: new AbortController().signal,
   });
   expect(result.kind === 'values' && result.candidates.length).toBe(3);
@@ -322,8 +340,8 @@ it('retains an explicit false candidate constraint under its declared filter ID'
 });
 it('preserves stored dependency state when an override removes its effective candidate constraint', (): void => {
   const p = page();
-  const channel = p.filters![1] as DimensionFilterDeclaration;
-  p.filters!.push(
+  const channel = fixtureValue(p.filters)[1] as DimensionFilterDeclaration;
+  fixtureValue(p.filters).push(
     { id: 'scope', type: 'dimension', dimension: 'scope' },
     { id: 'flag', type: 'boolean', overridesFilters: ['scope'] },
   );
@@ -334,7 +352,7 @@ it('preserves stored dependency state when an override removes its effective can
     ['flag', { type: 'boolean', value: true }],
     ['channel', { type: 'dimension', dimension: 'channel', values: ['online'] }],
   ]);
-  const request = filterCandidatesRequest(channel, p.filters!, values);
+  const request = filterCandidatesRequest(channel, fixtureValue(p.filters), values);
   expect(request.constraints.dimensions).toEqual({});
   expect(request.sourceValues?.scope).toEqual(scope);
   expect(request.sourceValues).not.toHaveProperty('channel');
@@ -362,7 +380,7 @@ function hierarchyFilter(): DimensionFilterDeclaration {
   };
 }
 
-it('projects complete candidates by level and value, including the same code at two levels', () => {
+it('projects complete candidates by level and value, including the same code at two levels', (): void => {
   const parent = { code: '1', label: '父', level: 'parent' };
   const child = { code: '1', label: '子', level: 'child', parent: '1' };
   expect(projectSourceCandidates(hierarchyFilter(), [parent, child, child])).toEqual([
@@ -381,7 +399,7 @@ it.each([
     { code: '1', label: '父', level: 'parent' },
     { code: '1', label: '重复父', level: 'parent' },
   ],
-])('rejects malformed inline hierarchy %j', (...rows) => {
+])('rejects malformed inline hierarchy %j', (...rows): void => {
   expect(() => projectSourceCandidates(hierarchyFilter(), rows)).toThrow(
     expect.objectContaining({ code: 'DQE_ROW_CONTRACT_ERROR' }),
   );
