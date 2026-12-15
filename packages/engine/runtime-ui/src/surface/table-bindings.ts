@@ -201,12 +201,14 @@ export class SurfaceTableBindings {
     if ((remote || pagination?.mode === 'query') && snapshot.totalCount !== snapshot.rows.length) {
       return;
     }
-    const rows =
-      pagination?.mode === 'query'
-        ? snapshot.rows
-        : remote
-          ? (this.deps.getPresentation()?.rows(table, snapshot.rows) ?? snapshot.rows)
-          : this.filteredTableRows(table, snapshot);
+    let rows: Row[];
+    if (pagination?.mode === 'query') {
+      rows = snapshot.rows;
+    } else if (remote) {
+      rows = this.deps.getPresentation()?.rows(table, snapshot.rows) ?? snapshot.rows;
+    } else {
+      rows = this.filteredTableRows(table, snapshot);
+    }
     const row = singleExpandableParent(table, rows);
     if (row) return { row, snapshot };
   }

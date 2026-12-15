@@ -6,11 +6,14 @@ import {composeEffectiveQuery} from '../query/effective-query';
 
 /** Read only the owning member, including idle preloads; never mutate ordinary snapshots. */
 export async function queryJoinCandidates(page:Page,data:PagedJoinDataSource,request:ColumnCandidatesRead,runner:QueryRunner,scope:string,signal?:AbortSignal):Promise<ColumnCandidatesPage>{
-  const projection=data.source.projection[request.field],owner=projection?.member,member=data.source.members[owner];
+  const projection = data.source.projection[request.field];
+  const owner = projection?.member;
+  const member = data.source.members[owner];
   if(!member?.canSelectPage||data.source.records&&owner!==data.source.domainMember)return {kind:'unavailable'};
   const source=page.dataSources[member.source];
   if(source.source.type!=='query')return {kind:'unavailable'};
-  const selected=selectQuerySource(source as QueryDataSource,request.conditions),field=selected.fields[projection.field];
+  const selected = selectQuerySource(source as QueryDataSource, request.conditions);
+  const field = selected.fields[projection.field];
   if(!hasQueryFieldMapping(field))return {kind:'unavailable'};
   const view=pagedJoinCandidateView(data,request.view,request.field);
   const predicates=view.predicates.map(rule=>({...rule,field:data.source.projection[rule.field].field}));

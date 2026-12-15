@@ -107,13 +107,14 @@ export function computeNextTableSort(
   hasSortReset: boolean
 ): TableSortRule[] {
   const current = currentSort.find((rule) => rule.field === field);
-  const next: TableSortRule | null = !current
-    ? { field, direction: 'asc' }
-    : current.direction === 'asc'
-      ? { field, direction: 'desc' }
-      : hasSortReset && !shiftKey
-        ? { field, direction: 'asc' }
-        : null;
+  let next: TableSortRule | null = null;
+  if (!current) {
+    next = { field, direction: 'asc' };
+  } else if (current.direction === 'asc') {
+    next = { field, direction: 'desc' };
+  } else if (hasSortReset && !shiftKey) {
+    next = { field, direction: 'asc' };
+  }
   if (shiftKey) {
     const kept = currentSort.filter((rule) => rule.field !== field);
     return next ? [...kept, next] : kept;

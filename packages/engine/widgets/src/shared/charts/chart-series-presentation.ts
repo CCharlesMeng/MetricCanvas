@@ -59,7 +59,7 @@ export function reconcileChartSeries(
   const key =
     'horizontal' in props && props.horizontal && !explicitChartAxes(props) ? 'xAxis' : 'yAxis';
   const value = option[key];
-  const axes = value === undefined ? [] : Array.isArray(value) ? value : [value];
+  const axes = asAxisArray(value);
   const used = new Set(
     series.map((item) => (key === 'xAxis' ? (item.xAxisIndex ?? 0) : (item.yAxisIndex ?? 0))),
   );
@@ -74,4 +74,9 @@ export function reconcileChartSeries(
     legend: { ...legend, ...(data ? { data } : {}), ...(series.length ? {} : { show: false }) },
     [key]: Array.isArray(value) ? projected : projected[0],
   };
+}
+
+function asAxisArray<T>(value: T | T[] | undefined): T[] {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value];
 }

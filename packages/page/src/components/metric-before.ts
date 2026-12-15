@@ -57,7 +57,8 @@ function validateMetricBeforeEntry(
 
 /** 前置文字是分区直接相邻指标卡的排布关系，不改变数据或计算语义。 */
 export function metricBeforeErrors(document: unknown): TypedError[] {
-  const page = object(document), sections = Array.isArray(page.sections) ? page.sections : [];
+  const page = object(document);
+  const sections = Array.isArray(page.sections) ? page.sections : [];
   const errors: TypedError[] = [];
   walkDocumentComponents(document, (component, path) => {
     validateMetricBeforeEntry(page, sections, component, path, errors);
@@ -68,7 +69,8 @@ export function metricBeforeErrors(document: unknown): TypedError[] {
 /** 可选文本参数缺席时释放整个连接声明；仅作用于物化副本。 */
 export function removeAbsentMetricBefore(document: unknown): void {
   walkDocumentComponents(document, component => {
-    const layout = object(component.layout), before = object(layout.before);
+    const layout = object(component.layout);
+    const before = object(layout.before);
     if (component.type === 'metricCard' && layout.before !== undefined &&
         (before.text === undefined || (typeof before.text === 'string' && !before.text.trim()))) delete layout.before;
   });

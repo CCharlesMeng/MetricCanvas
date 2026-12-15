@@ -30,7 +30,8 @@ function recordPlan(plan:PagedJoinPlan):PagedJoinPlan{
 }
 
 function queryPagePlan(plan:PagedJoinPlan):PagedJoinPlan{
-  const view=reconcilePagedJoinView(plan.source,plan.view),selection=pagedJoinViewOwner(plan.source,view);
+  const view = reconcilePagedJoinView(plan.source, plan.view);
+  const selection = pagedJoinViewOwner(plan.source, view);
   const definition=plan.members.get(selection)!;
   const query=composeEffectiveQuery({...plan.context,now:plan.now,page:plan.page,filters:plan.page.filters,dataSource:definition},plan.conditions,0,[],{});
   const sort:{queryField?:string}[]=view.sort.length?view.sort.map(rule=>{
@@ -55,7 +56,8 @@ function selectPageMember(page:Page,source:PagedJoinDataSource,members:Map<strin
   let selection = owners.size === 1 ? [...owners][0] : undefined;
   let reason:PagedJoinPlan['reason']=selection?'single-owner':'multiple-owners';
   if (selection) {
-    const member = source.source.members[selection], definition = members.get(selection)!;
+    const member = source.source.members[selection];
+    const definition = members.get(selection)!;
     const fields = [...view.sort.map(r => r.field), ...view.predicates.map(p => p.field)];
     if (!member.canSelectPage || view.search?.query.trim() || fields.some(field => {
       const projection = source.source.projection[field];
@@ -71,7 +73,11 @@ function selectPageMember(page:Page,source:PagedJoinDataSource,members:Map<strin
         const field = definition.fields[source.source.projection[p.field].field];
         return hasQueryFieldMapping(field) ? field.queryField : '';
       }));
-      if ([...query.filterValues, ...(query.tableFilters ?? [])].some(v => v.target === 'dimension' ? controlled.has(v.queryField) : v.target === 'metricRange' ? controlled.has(v.metric) : false) ||
+      const hasControlledFilter = [...query.filterValues, ...(query.tableFilters ?? [])].some((v) => {
+        if (v.target === 'dimension') return controlled.has(v.queryField);
+        return v.target === 'metricRange' ? controlled.has(v.metric) : false;
+      });
+      if (hasControlledFilter ||
         filter?.dims?.some(v => controlled.has(v.dim_name ?? '')) || filter?.metrics?.some(v => controlled.has(v.metric_name ?? ''))) {selection = undefined;reason='predicate-target-conflict';}
     }
   }

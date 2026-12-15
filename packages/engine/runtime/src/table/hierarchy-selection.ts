@@ -30,7 +30,8 @@ export function hierarchyChoice(table:TableComponent,filters:FilterValues,page:P
 }
 /** A private lookup uses the same controlled source execution as all business queries. */
 export async function resolveHierarchySelection(page:Page,table:TableComponent,gateway:DataGateway,context:HierarchyContext,signal:AbortSignal):Promise<HierarchySelection>{
-  const choice=hierarchyChoice(table,context.filters,page), s=table.props.rowExpansion?.selection;
+  const choice = hierarchyChoice(table, context.filters, page);
+  const s = table.props.rowExpansion?.selection;
   if(!s)return choice;
   if(context.blocked?.includes(s.filter))throw new Error('层级筛选尚未通过候选确认');
   if(choice.status==='error')throw new Error(choice.message);
@@ -72,7 +73,8 @@ export function hierarchyRows(table:TableComponent,rows:readonly Row[],selection
 export function rowExpansionFilters(page:Page,table:TableComponent,row:Row,context:HierarchyContext,selection?:HierarchySelection):FilterValues{
   const expansion=table.props.rowExpansion!;
   if(expansion.data.type!=='query')return context.filters;
-  const input=expansion.data, bindings:Record<string,import('@metriccanvas/page/internal').NavigationBinding>={};
+  const input = expansion.data;
+  const bindings: Record<string, import('@metriccanvas/page/internal').NavigationBinding> = {};
   const optional:string[]=[];
   for(const [id,binding]of Object.entries(input.bindings)){
     if(binding.source==='selection'){optional.push(id);continue;}
@@ -94,16 +96,20 @@ export function rowExpansionFilters(page:Page,table:TableComponent,row:Row,conte
 }
 /** Owns lookup cancellation and publishes only the latest dependency receipt. */
 export function createHierarchySelectionSession(page:Page,table:TableComponent,gateway:DataGateway,changed:()=>void){
-  let key='',current:HierarchySelection={status:'unrestricted',identity:'null'},request:AbortController|undefined;
+  let key = '';
+  let current: HierarchySelection = { status: 'unrestricted', identity: 'null' };
+  let request: AbortController | undefined;
   let receipt:{key:string;value:HierarchySelection}|undefined;
   return {
     snapshot:()=>current,
     sync(context:HierarchyContext){
-      const s=table.props.rowExpansion!.selection!,choice=hierarchyChoice(table,context.filters,page);
+      const s = table.props.rowExpansion!.selection!;
+      const choice = hierarchyChoice(table, context.filters, page);
       const dependencies=new Set([s.filter,...nativeSourceFilterIds(page,s.parentLookup.source,supportsMembershipCandidates(gateway))]);
       for(const b of Object.values(s.parentLookup.bindings))if(b.source==='filter')dependencies.add(b.id);
       const next=JSON.stringify([choice.identity,[...context.filters].filter(([id])=>dependencies.has(id)),[...context.params]]);
-      const gated=Boolean(context.blocked?.includes(s.filter)),publicationKey=JSON.stringify([next,gated]);
+      const gated = Boolean(context.blocked?.includes(s.filter));
+      const publicationKey = JSON.stringify([next, gated]);
       if(publicationKey===key)return;
       if(choice.identity!==current.identity)receipt=undefined;
       key=publicationKey;request?.abort();request=new AbortController();const active=request;

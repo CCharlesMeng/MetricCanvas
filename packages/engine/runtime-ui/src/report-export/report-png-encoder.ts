@@ -40,7 +40,10 @@ export function assertPngByteLimit(bytes: number, byteLimit = PNG_FILE_LIMIT): v
 export function createPngEncoder(width: number, height: number, byteLimit = PNG_FILE_LIMIT) {
   validatePngSize(width, height);
   const parts: Uint8Array<ArrayBuffer>[] = [signature];
-  let bytes = signature.length, rows = 0, finished = false, failed = false;
+  let bytes = signature.length;
+  let rows = 0;
+  let finished = false;
+  let failed = false;
   const append = (part: Uint8Array<ArrayBuffer>) => {
     bytes += part.length;
     if (bytes > byteLimit) { failed = true; parts.length = 0; assertPngByteLimit(bytes, byteLimit); }
@@ -66,7 +69,9 @@ export function createPngEncoder(width: number, height: number, byteLimit = PNG_
           let dest = row * stride;
           filtered[dest++] = 1;
           let source = (first + row) * width * 4;
-          let prevR = 0, prevG = 0, prevB = 0;
+          let prevR = 0;
+          let prevG = 0;
+          let prevB = 0;
           for (let x = 0; x < width; x++) {
             const r = rgba[source];
             const g = rgba[source + 1];

@@ -12,7 +12,8 @@ type VisitSearch = (filterable: JsonObject, path: string) => void;
 function visitSearchColumns(columns: unknown, path: string, visit: VisitSearch): void {
   if (!Array.isArray(columns)) return;
   visitTableColumns(columns, path, (column, own) => {
-    const node = object(column), filterable = object(node?.filterable);
+    const node = object(column);
+    const filterable = object(node?.filterable);
     if (filterable?.mode === 'select' && node?.enumValues === undefined) visit(filterable, own+'/filterable/showSearch');
   });
 }

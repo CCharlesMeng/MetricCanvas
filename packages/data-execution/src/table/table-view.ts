@@ -24,7 +24,10 @@ function emptySortValue(value: unknown): boolean {
 function sortCell(row: Row, field: string) {
   const fallback = rowCellFallback(row, field);
   const value = fallback ? String(fallback.raw) : row[field];
-  return { value, group: emptySortValue(value) ? 2 : fallback ? 1 : 0 };
+  let group = 0;
+  if (emptySortValue(value)) group = 2;
+  else if (fallback) group = 1;
+  return { value, group };
 }
 function compareOrderedValues(
   a: unknown,
@@ -50,13 +53,16 @@ function compareTableCells(
   sortOrders?: SortOrders,
 ): number {
   if ('order' in rule && !(sortOrders && Object.hasOwn(sortOrders, rule.order))) return 0;
-  const a = sortCell(left, rule.field), b = sortCell(right, rule.field);
+  const a = sortCell(left, rule.field);
+  const b = sortCell(right, rule.field);
   if (a.group !== b.group) return a.group - b.group;
   if (a.group === 2) return 0;
   if ('order' in rule) {
     return compareOrderedValues(a.value, b.value, rule.order, rule.direction, sortOrders);
   }
-  const comparison = a.value! < b.value! ? -1 : a.value! > b.value! ? 1 : 0;
+  let comparison = 0;
+  if (a.value! < b.value!) comparison = -1;
+  else if (a.value! > b.value!) comparison = 1;
   return rule.direction === 'desc' ? -comparison : comparison;
 }
 export function filterTableRows(rows: readonly Row[], predicates: readonly TablePredicate[]): Row[] {

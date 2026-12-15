@@ -27,7 +27,8 @@ function calendarBounds(range: PeriodRange): { from: string; to: string } {
 
 function quarterBounds(bounds: { from: string; to: string }): ResolvedPeriodQuery {
   const quarter = (date: string) => `${date.slice(0, 4)}-Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`;
-  const from = quarter(bounds.from), to = quarter(bounds.to);
+  const from = quarter(bounds.from);
+  const to = quarter(bounds.to);
   const first = resolvePeriodSelection({ mode: 'quarter', value: from }, new Date(2026, 0, 1));
   const last = resolvePeriodSelection({ mode: 'quarter', value: to }, new Date(2026, 0, 1));
   return { period: 'quarter', from, to, expanded: bounds.from !== first.from || bounds.to !== last.to };
@@ -40,6 +41,7 @@ export function resolvePeriodQuery(range: PeriodRange, policy: PeriodQueryPolicy
   if (period === 'day') return { period, ...bounds, expanded: false };
   if (period === 'month') return { period, from: bounds.from.slice(0, 7), to: bounds.to.slice(0, 7), expanded: false };
   if (period === 'quarter') return quarterBounds(bounds);
-  const from = bounds.from.slice(0, 4), to = bounds.to.slice(0, 4);
+  const from = bounds.from.slice(0, 4);
+  const to = bounds.to.slice(0, 4);
   return { period, from, to, expanded: bounds.from !== from + '-01-01' || bounds.to !== to + '-12-31' };
 }

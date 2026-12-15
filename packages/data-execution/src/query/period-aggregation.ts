@@ -25,7 +25,8 @@ function monthWindows(query: EffectiveQuery): string[] {
     if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)) return invalid('期间聚合的月份编码无效');
     return Number(month.slice(0, 4)) * 12 + Number(month.slice(5)) - 1;
   };
-  const first = serial(time.value.from), last = serial(time.value.to);
+  const first = serial(time.value.from);
+  const last = serial(time.value.to);
   if (last - first !== 11) return invalid('近一年聚合必须覆盖十二个完整月份');
   return Array.from({ length: 12 }, (_, index) => {
     const value = first + index;

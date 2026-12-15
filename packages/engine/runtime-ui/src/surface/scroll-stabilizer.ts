@@ -150,11 +150,12 @@ function measureStickyTopOffset(
     const rect = el.getBoundingClientRect();
     if (rect.height <= 0 || targetRectTop < rect.top) continue;
     const stickyTop = Number.parseFloat(style.top);
-    const pinnedBottomOffset = Number.isFinite(stickyTop)
-      ? Math.max(0, stickyTop) + rect.height
-      : rect.top <= viewportTop + 2
-        ? rect.bottom - viewportTop
-        : 0;
+    let pinnedBottomOffset = 0;
+    if (Number.isFinite(stickyTop)) {
+      pinnedBottomOffset = Math.max(0, stickyTop) + rect.height;
+    } else if (rect.top <= viewportTop + 2) {
+      pinnedBottomOffset = rect.bottom - viewportTop;
+    }
     if (pinnedBottomOffset > maxOccupied) maxOccupied = pinnedBottomOffset;
   }
   return maxOccupied > 0 ? Math.ceil(maxOccupied) + 8 : 0;

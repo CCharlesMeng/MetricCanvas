@@ -52,7 +52,8 @@ function computedColumnErrors(columns:Extract<Component,{type:'table'}>['props']
 export function projectionMissingErrors(data:PagedJoinDataSource,path:string,error:ErrorReporter):void {
   for(const [id,projection] of Object.entries(data.source.projection)) {
     if(projection.onMissing===undefined)continue;
-    const location=`${path}/source/projection/${id}/onMissing`,field=data.fields[id];
+    const location = `${path}/source/projection/${id}/onMissing`;
+    const field = data.fields[id];
     if(!isPagedJoinQuery(data.source)||data.source.records)error(location,'投影缺记录策略只支持无 records 的查询分页分支');
     if(projection.onMissing==='zero'&&(!field||field.role!=='measure'||!['number','money'].includes(field.type)))error(location,'仅数值度量可对缺记录补零');
   }

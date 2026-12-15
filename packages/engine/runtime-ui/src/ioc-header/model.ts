@@ -11,13 +11,14 @@ export interface ResolvedIocHeader {
 export function resolvedIocHeader(header: IocHeaderDeclaration): ResolvedIocHeader {
   const text = (value: unknown) => typeof value === 'string' && value.trim() && value !== '—' ? value : undefined;
   const identity = header.identity;
-  const code = text(identity?.code?.value), label = text(identity?.code?.label);
+  const code = text(identity?.code?.value);
+  const label = text(identity?.code?.label);
   const description = text(identity?.description?.text);
   return {
     title: text(identity?.title), titleNavigate:identity?.titleNavigate, ...(code && label ? {code:{label,value:code}} : {}),
     ...(description ? {description:{text:description,presentation:identity?.description?.presentation}} : {}),
     tags: (identity?.tags ?? []).flatMap(tag => {const value=text(tag.text); return value ? [{id:tag.id,text:value,tone:tag.tone ?? 'neutral'}] : [];}),
-    facts: (identity?.facts ?? []).flatMap(fact => {const value=text(fact.value),label=text(fact.label);return value && label ? [{id:fact.id,kind:fact.kind,label,value}] : [];}),
+    facts: (identity?.facts ?? []).flatMap(fact => {const value = text(fact.value); const label = text(fact.label); return value && label ? [{id:fact.id,kind:fact.kind,label,value}] : [];}),
     layout:header.presentation?.layout ?? 'stacked', density:header.presentation?.density ?? 'normal', collapse:header.presentation?.collapse ?? 'none', back:header.back ?? false
   };
 }

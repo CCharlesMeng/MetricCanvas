@@ -28,7 +28,10 @@
   const displayedIds=$derived(staticView?[...filterIds,...overflowIds]:filterIds);
   const showBack=$derived(!staticView && !!backAction);
   const hasIdentity=$derived(!!(model.title || model.code || model.tags.length || model.description || model.facts.length || showBack));
-  let expanded=$state(false), overflowing=$state(false), firstHeight=$state(0), hiddenIds=$state<string[]>([]);
+  let expanded = $state(false);
+  let overflowing = $state(false);
+  let firstHeight = $state(0);
+  let hiddenIds = $state<string[]>([]);
   let filters=$state<HTMLDivElement>();
   $effect(()=>{
     displayedIds;

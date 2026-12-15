@@ -76,14 +76,22 @@ export function tableWorkbookCell(
 /** Time exports are text, so authored arrows join the same text instead of a numeric format. */
 function timeCell(value: FieldValue, format: TimeValueFormat, arrow: string, after: boolean, locale?: string): CellObject {
   const text = formatTableCell(value, format, undefined, { locale });
-  return { value: !arrow ? text : after ? `${text} ${arrow}` : `${arrow} ${text}`, type: String };
+  let display = text;
+  if (arrow) display = after ? `${text} ${arrow}` : `${arrow} ${text}`;
+  return { value: display, type: String };
 }
 
 /** Like adaptive formats, freeze the displayed text in a number format and retain the raw value. */
 function limitedNumberCell(column: TableColumn, row: AlignedTableRow, data: NamedDataSlots, value: number, locale?: string): CellObject {
   const text = alignedCellText(column.field, data, row, column.enumValues, column.unit, column.absoluteDisplayLimit, locale);
   const arrow = alignedCellArrow(column, data, row);
-  const display = !arrow ? text : column.arrowRule?.position === 'after' ? `${text} ${arrow}` : `${arrow} ${text}`;
+  let display = text;
+  if (arrow) {
+    display = column.arrowRule?.position === 'after' ? `${text} ${arrow}` : `${arrow} ${text}`;
+  }
   const color = tableValueColor(value, column);
-  return { value, type: Number, format: literalWorkbookFormat(display), textColor: color === 'green' ? '#52C41A' : color === 'red' ? '#F5222D' : undefined };
+  let textColor: string | undefined;
+  if (color === 'green') textColor = '#52C41A';
+  else if (color === 'red') textColor = '#F5222D';
+  return { value, type: Number, format: literalWorkbookFormat(display), textColor };
 }

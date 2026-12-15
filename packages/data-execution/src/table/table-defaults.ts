@@ -19,7 +19,8 @@ export function tableDefaultInputsPending(columns: readonly TableColumnNode[], c
 export function defaultTableView(page: Page, table: TableComponent, context: ConditionContext, base: TableQueryView): TableQueryView {
   const columns = tableColumnPresentation(page, table, context).component.props.columns;
   const predicates: TableQueryView['predicates'] = tableColumnLeaves(columns).flatMap(column => {
-    const values = normalizeTableSelectValues(column, headerDefaultValues(column, page)), field = mainColumnField(column.field);
+    const values = normalizeTableSelectValues(column, headerDefaultValues(column, page));
+    const field = mainColumnField(column.field);
     return values.length && field !== undefined ? [{field, op:'in' as const, values:[...values]}] : [];
   });
   const sort: TableSortRule[] = hasOrderedDefaultSort(table.props.defaultSort)
@@ -29,7 +30,9 @@ export function defaultTableView(page: Page, table: TableComponent, context: Con
 }
 /** Complete replacement preserves an explicitly restored empty view. */
 export function initialTableViews(page: Page, context: ConditionContext, restored: ReadonlyMap<string, TableQueryView> = new Map(), limits: ReadonlyMap<string, number> = new Map()) {
-  const views = new Map(restored), defaults = new Map<string, TableQueryView>(), pending = new Set<string>();
+  const views = new Map(restored);
+  const defaults = new Map<string, TableQueryView>();
+  const pending = new Set<string>();
   for (const table of flattenPageComponents(page)) {
     if (table.type !== 'table' || !tableDefaultsRemote(page, table)) continue;
     if (restored.has(table.data.main)) views.set(table.data.main, normalizeTableSelectView(page,table.data.main,table.props.columns,restored.get(table.data.main)!));

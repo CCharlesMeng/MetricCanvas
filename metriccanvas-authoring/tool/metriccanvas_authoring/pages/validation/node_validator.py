@@ -263,6 +263,10 @@ def _issue_from_item(item: Any):
         raise TypeError("invalid error item")
     allowed = item.get("allowedValues")
     allowed_tuple = tuple(allowed) if isinstance(allowed, list) else None
+    related = item.get("relatedPaths")
+    related_tuple = tuple(related) if isinstance(related, list) else None
+    fix_options = item.get("fixOptions")
+    fix_options_tuple = tuple(fix_options) if isinstance(fix_options, list) else None
     return PageContractIssue(
         item["type"],
         item["path"],
@@ -271,6 +275,8 @@ def _issue_from_item(item: Any):
         expected=item.get("expected"),
         allowedValues=allowed_tuple,
         hint=item.get("hint"),
+        relatedPaths=related_tuple,
+        fixOptions=fix_options_tuple,
     )
 
 

@@ -12,7 +12,8 @@ export function sourceCandidateErrors(page:Page):TypedError[] {
 function candidateErrors(page:Page,filter:DimensionFilterDeclaration,path:string):TypedError[] {
   const errors:TypedError[]=[];
   const error=(suffix:string,message:string)=>errors.push({type:'SCHEMA_ERROR',path:path+suffix,message});
-  const spec=filter.candidates!,source=page.dataSources[spec.dataSource];
+  const spec = filter.candidates!;
+  const source = page.dataSources[spec.dataSource];
   if(!source){error('/dataSource','候选必须引用已声明的页面数据源');return errors;}
   if(!['inline','query'].includes(source.source.type))error('/dataSource','候选来源支持 inline 或 query 页面数据源');
   if(spec.levelField && source.source.type!=='inline')error('/dataSource','层级候选必须引用 inline 页面数据源');

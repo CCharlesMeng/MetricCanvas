@@ -101,7 +101,8 @@ function tableTargets(id: string, props: Node): TargetItem[] {
     return items;
 }
 function actionTargets(node:Node):TargetItem[]{
- const props=node.props as Node,id=node.id as string;
+ const props = node.props as Node;
+ const id = node.id as string;
  const items:TargetItem[]=[];
  const add=(target:PresentationTarget,label:string,enabled=false)=>items.push({target,label,enabled});
         for (const action of node.type === 'button' ? [props.action] : props.actions ?? [])
@@ -118,7 +119,8 @@ export function presentationTargets(document: unknown): TargetItem[] {
         for (const node of page[key] ?? [])
             add({ kind, id: node.id }, `${kind} · ${node.id}`);
     walkDocumentComponents(document, node => {
-        const id = node.id as string, props = node.props as Node;
+        const id = node.id as string;
+        const props = node.props as Node;
         add({ kind: 'component', id }, `${node.type} · ${id}`, node.type === 'button');
         if (node.type === 'table')
             items.push(...tableTargets(id, props));

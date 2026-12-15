@@ -22,7 +22,8 @@ export function searchPlan(input: SlotSearchRead): SearchPlan | undefined {
   if (search.fields.length !== 1) return searchFailure('跨槽搜索仅支持单字段匹配');
   const owners = flattenPageComponents(input.page).filter((node): node is TableComponent => node.type === 'table' && node.data.main === input.sourceId);
   if (owners.length !== 1) return searchFailure('跨槽搜索要求主查询由一个表格独占');
-  const table = owners[0], declared = table.props.toolbar?.search;
+  const table = owners[0];
+  const declared = table.props.toolbar?.search;
   if (!declared || !('options' in declared) || !declared.options.some(option => typeof option.field !== 'string' && option.field.data === search.data && option.field.field === search.fields[0])) return searchFailure('跨槽搜索字段未在当前表格声明');
   const binding = tableSlotSearchPlan(input.page, table, { data: search.data, field: search.fields[0] });
   const source = structuredClone(selectQuerySource(binding.source, input.conditions));
@@ -38,7 +39,8 @@ async function rowsForKeys(input: BoundSearchRead, query: EffectiveQuery, keys: 
   if (!mapping || !hasQueryFieldMapping(mapping)) return searchFailure('当前查询分支缺少关联行键映射');
   const rows: Row[] = [];
   for (let offset = 0; offset < keys.length; offset += size) {
-    const batch = structuredClone(query), allowed = restrictKeys(batch, mapping.queryField, keys.slice(offset, offset + size));
+    const batch = structuredClone(query);
+    const allowed = restrictKeys(batch, mapping.queryField, keys.slice(offset, offset + size));
     if (!allowed.length) continue;
     batch.sort = [{ queryField: mapping.queryField, direction: 'asc' }];
     const found = await readSearchBatches(batch, input.runner, input.scope, budget, input.page.id, [input.sourceId]);
@@ -53,10 +55,12 @@ async function rowsForKeys(input: BoundSearchRead, query: EffectiveQuery, keys: 
 function boundSlot(input: BoundSearchRead, id: string, key: string) {
   const definition = input.page.dataSources[id];
   if (definition?.source.type !== 'query') return undefined;
-  const source = selectQuerySource(definition as QueryDataSource, input.conditions), bindings = source.source.query.resultBindings;
+  const source = selectQuerySource(definition as QueryDataSource, input.conditions);
+  const bindings = source.source.query.resultBindings;
   if (isBusinessSelection(source, false)) return undefined;
   if (bindings?.length !== 1) return undefined;
-  const binding = bindings[0], field = source.fields[key];
+  const binding = bindings[0];
+  const field = source.fields[key];
   if (binding.source !== input.sourceId || binding.field !== key || binding.where || !field || !hasQueryFieldMapping(field) || binding.queryField !== field.queryField) return undefined;
   const query = composeEffectiveQuery({ ...input, filters: input.page.filters, dataSource: source }, input.conditions, 0, [], {});
   return { query, size: binding.maxValues };
@@ -79,7 +83,8 @@ export async function collectSearchRows(input: SlotSearchRead, plan: SearchPlan,
 function exportBinding(input: BoundSearchRead, sourceId: string) {
   const owners = flattenPageComponents(input.page).filter((node): node is TableComponent => node.type === 'table' && node.data.main === input.sourceId);
   if (owners.length !== 1) return undefined;
-  const table = owners[0], search = table.props.toolbar?.search;
+  const table = owners[0];
+  const search = table.props.toolbar?.search;
   if (!Object.values(table.data).includes(sourceId)) return undefined;
   if (!search || !('options' in search)) return undefined;
   const option = search.options.find(option => typeof option.field !== 'string' && option.field.data !== 'main');

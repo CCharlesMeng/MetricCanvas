@@ -22,7 +22,11 @@
   let error = $state('');
   let clock = $state(new Date());
   const datetimeMax=$derived(max&&!max.includes('T')?calendarEndpoint(max,true)+'T23:59':max);
-  const maximum = $derived(datetimeMax&&(!disableFuture||datetimeMax<currentTimeValue('datetime',clock))?datetimeMax:disableFuture?currentTimeValue('datetime',clock):undefined);
+  const maximum = $derived.by(() => {
+    const nowValue = currentTimeValue('datetime', clock);
+    if (datetimeMax && (!disableFuture || datetimeMax < nowValue)) return datetimeMax;
+    return disableFuture ? nowValue : undefined;
+  });
   const inputType = $derived(precision === 'datetime' ? 'datetime-local' : precision);
   $effect(() => { from = value?.from ?? ''; to = value?.to ?? ''; error = ''; });
   function emit() {

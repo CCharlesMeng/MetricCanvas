@@ -47,15 +47,18 @@ function kleeneStatus(
 ): 'allow' | 'deny' | 'pending' {
   if ('not' in condition) {
     const inner = kleeneStatus(condition.not, context);
-    return inner === 'allow' ? 'deny' : inner === 'deny' ? 'allow' : 'pending';
+    if (inner === 'allow') return 'deny';
+    return inner === 'deny' ? 'allow' : 'pending';
   }
   if ('all' in condition) {
     const states = condition.all.map((item) => kleeneStatus(item, context));
-    return states.includes('deny') ? 'deny' : states.includes('pending') ? 'pending' : 'allow';
+    if (states.includes('deny')) return 'deny';
+    return states.includes('pending') ? 'pending' : 'allow';
   }
   if ('any' in condition) {
     const states = condition.any.map((item) => kleeneStatus(item, context));
-    return states.includes('allow') ? 'allow' : states.includes('pending') ? 'pending' : 'deny';
+    if (states.includes('allow')) return 'allow';
+    return states.includes('pending') ? 'pending' : 'deny';
   }
   return evaluateCondition(condition, context).status as 'allow' | 'deny' | 'pending';
 }

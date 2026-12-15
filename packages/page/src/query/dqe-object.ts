@@ -32,7 +32,8 @@ export function setObjectPeriodType(item: JsonObject, period: QueryPeriod): void
 /** Object ledger codes differ from metric filter.time, especially YYYYQn quarters. */
 export function setObjectPeriod(item: JsonObject, period: QueryPeriod, from: string, to: string): void {
   setObjectPeriodType(item, period);
-  const start = from.replaceAll('-', ''), end = to.replaceAll('-', '');
+  const start = from.replaceAll('-', '');
+  const end = to.replaceAll('-', '');
   if (start === end) { setObjectFieldValues(item, '账期', [start]); return; }
   setObjectFieldValues(item, '账期', [start], '>=');
   const filter = dqeRecord(item.filter);
@@ -92,16 +93,19 @@ export function dqeDefaultSort(item: JsonObject): Array<{ queryField: string; di
 
 /** An explicitly bound field belongs to page state even when the control is cleared. */
 export function bindingOwnedDqeBody(query: DqeQueryDefinition): DqeRequestBody {
-  const body=query.body!,item=body.dsl_list[0];
+  const body = query.body!;
+  const item = body.dsl_list[0];
   if(!isObjectDqeItem(item))return explicitDimensionBody(query);
   if(!query.filterBindings)return body;
   const owned=new Set(Object.values(query.filterBindings).flatMap(objectBindingFields));
-  const filter=dqeRecord(item.filter),fields=Array.isArray(filter.fields)?filter.fields:[];
+  const filter = dqeRecord(item.filter);
+  const fields = Array.isArray(filter.fields) ? filter.fields : [];
   return {dsl_list:[{...item,filter:{...filter,fields:fields.filter(field=>!owned.has(String(dqeRecord(field).field_name)))}}]};
 }
 /** Explicit dimension comparison owns all levels, including cleared or suspended choices. */
 function explicitDimensionBody(query: DqeQueryDefinition): DqeRequestBody {
-  const body=query.body!,item=body.dsl_list[0];
+  const body = query.body!;
+  const item = body.dsl_list[0];
   const owned=new Set(Object.values(query.filterBindings??{}).filter(binding=>binding.target==='dimension'&&binding.operator!==undefined).flatMap(objectBindingFields));
   if(!owned.size)return body;
   const filter=dqeRecord(item.filter);
@@ -112,6 +116,9 @@ export function objectBindingFields(binding: DqeFilterBinding): string[] {
   if(isObjectPeriodBinding(binding))return ['周期类型','账期'];
   if(isObjectPeriodRangeBinding(binding))return ['周期类型',binding.queryField!];
   if(binding.target==='dimension')return 'queryField' in binding?[binding.queryField]:Object.values(binding.levelQueryFields);
-  if(binding.target==='numberRange')return binding.metricByFilter?Object.values(binding.metricByFilter.cases):binding.metric?[binding.metric]:[];
+  if (binding.target === 'numberRange') {
+    if (binding.metricByFilter) return Object.values(binding.metricByFilter.cases);
+    return binding.metric ? [binding.metric] : [];
+  }
   return binding.queryField?[binding.queryField]:[];
 }

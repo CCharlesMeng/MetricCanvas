@@ -24,7 +24,8 @@ function defaultSort(input: SlotSearchRead) {
 export function createTableSlotSearchReader() {
   const cache = new Map<string, { key: string; value: SearchRows }>();
   const scopes = new Map<string, { value: string; users: number }>();
-  let generation = 0, serial = 0;
+  let generation = 0;
+  let serial = 0;
   return {
     clear() { generation++; cache.clear(); },
     owns(input: Pick<SlotSearchRead, 'page'>, id: string, views?: ReadonlyMap<string, TableQueryView>): boolean {
@@ -38,7 +39,8 @@ export function createTableSlotSearchReader() {
       input.signal?.throwIfAborted();
       const hit = cache.get(input.sourceId);
       if (hit?.key === key) return hit.value;
-      const revision = generation, timeout = AbortSignal.timeout(SLOT_SEARCH_TIMEOUT_MS);
+      const revision = generation;
+      const timeout = AbortSignal.timeout(SLOT_SEARCH_TIMEOUT_MS);
       const operationKey = `${generation}:${key}`;
       const operation = scopes.get(operationKey) ?? { value: `${input.scope}:slot-search:${++serial}`, users: 0 };
       scopes.set(operationKey, operation); operation.users++;

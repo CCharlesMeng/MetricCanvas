@@ -76,7 +76,8 @@
   }
   function table(component:Component):TableRenderBinding|undefined{
     if(component.type!=='table')return;void revision;
-    const source=resolvedSnapshot(component.data.main),pagination=component.props.pagination;
+    const source = resolvedSnapshot(component.data.main);
+    const pagination = component.props.pagination;
     return controller.binding(component,{filterOptions:{},paginationConfig:pagination,
       toolbarEnabled:{search:toolbarEnabled(component,'search'),export:toolbarEnabled(component,'export')},
       onexport:()=>{void exportTable(component);},oncancelexport:()=>exportController.cancel(component.id),

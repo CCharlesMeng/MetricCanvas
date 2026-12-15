@@ -19,7 +19,8 @@
 
   $effect(() => grid ? installRowAlignment(grid) : undefined);
   $effect(() => {
-    const target = box, content = grid;
+    const target = box;
+    const content = grid;
     if (!target || !content) return;
     const members = item.members;
     const gaps = members.slice(1).map(member => metricBefore(member.component)?.gap ?? 8);

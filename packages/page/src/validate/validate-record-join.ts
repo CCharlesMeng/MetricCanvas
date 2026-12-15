@@ -18,7 +18,8 @@ export function memberFilterErrors(page:Page,source:PagedJoinSource,name:string,
   if(new Set(excluded).size!==excluded.length)error(`${path}/notApplicableFilters`,'不适用筛选不得重复');
 }
 export function recordJoinErrors(page:Page,data:PagedJoinDataSource,path:string,error:ErrorReporter):void{
-  const source=data.source,records=source.records;
+  const source = data.source;
+  const records = source.records;
   queryPaginationErrors(data,path,error);
   if(!records)return;
   const key=data.fields[source.rowKey];
@@ -27,7 +28,8 @@ export function recordJoinErrors(page:Page,data:PagedJoinDataSource,path:string,
 }
 
 function queryPaginationErrors(data:PagedJoinDataSource,path:string,error:ErrorReporter):void{
-  const source=data.source,records=source.records;
+  const source = data.source;
+  const records = source.records;
   if(!isPagedJoinQuery(source)){
     completeBudgetErrors(source,path,error);
     return;
@@ -48,12 +50,15 @@ function completeBudgetErrors(source:PagedJoinSource,path:string,error:ErrorRepo
 
 function recordTimeFilterErrors(page:Page,source:PagedJoinSource,path:string,error:ErrorReporter):void{
   for(const [id,binding] of Object.entries(source.records!.timeFilters??{})){
-    const location=`${path}/source/records/timeFilters/${id}`,filter=page.filters?.find(filter=>filter.id===id);
-    const projection=source.projection[binding.field],member=projection&&source.members[projection.member];
+    const location = `${path}/source/records/timeFilters/${id}`;
+    const filter = page.filters?.find(filter => filter.id === id);
+    const projection = source.projection[binding.field];
+    const member = projection && source.members[projection.member];
     const input=member&&page.dataSources[member.source]?.fields[projection.field];
     if(filter?.type!=='timeRange'||filter.precision==='datetime')error(location,'记录时间筛选必须引用日或月精度的 timeRange 筛选器');
     if(!projection||projection.member!==source.domainMember||!input||!hasQueryFieldMapping(input)||!['string','date','datetime'].includes(input.type))error(location,'本地时间筛选必须引用主表的原始时间字段');
-    const domain=source.members[source.domainMember],ref=domain&&page.dataSources[domain.source];
+    const domain = source.members[source.domainMember];
+    const ref = domain && page.dataSources[domain.source];
     if(ref?.source.type==='query'&&queryFilterIds(ref.source.query).includes(id))error(location,'本地时间筛选不能与主表查询绑定重复');
   }
 }

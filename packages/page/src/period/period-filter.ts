@@ -52,9 +52,20 @@ function resolveNaturalPeriod(mode: 'year' | 'quarter' | 'month', value: string,
   const match = patterns[mode].exec(value);
   if (!match || Number(match[1]) < 1 || Number(match[1]) > 9999) throw new Error('期间选择不合法');
   const year = Number(match[1]);
-  const start = mode === 'year' ? 1 : mode === 'quarter' ? (Number(match[2]) - 1) * 3 + 1 : Number(match[2]);
-  const end = mode === 'year' ? 12 : mode === 'quarter' ? start + 2 : start;
-  const from = `${yearText(year)}-${pad(start)}`, to = `${yearText(year)}-${pad(end)}`;
+  let start: number;
+  let end: number;
+  if (mode === 'year') {
+    start = 1;
+    end = 12;
+  } else if (mode === 'quarter') {
+    start = (Number(match[2]) - 1) * 3 + 1;
+    end = start + 2;
+  } else {
+    start = Number(match[2]);
+    end = start;
+  }
+  const from = `${yearText(year)}-${pad(start)}`;
+  const to = `${yearText(year)}-${pad(end)}`;
   return {from: precision === 'month' ? from : `${from}-01`, to: precision === 'month' ? to : `${to}-${monthLastDay(year, end)}`, selection: {mode, value}};
 }
 
@@ -66,8 +77,12 @@ function monthLastDay(year: number, month: number): number {
 /** Parameters and external range writes must exactly match the explicitly selected mode. */
 export function periodSelectionFromRange(range: TimeRangeValue, mode: Exclude<PeriodMode,'last12Months'>, precision: 'month'|'date'): AppliedPeriodSelection | undefined {
   if (validateCalendarTimeRange(range,precision).length) return undefined;
-  const year = range.from.slice(0,4), month = Number(range.from.slice(5,7));
-  const value = mode === 'year' ? year : mode === 'quarter' ? `${year}-Q${Math.ceil(month/3)}` : range.from.slice(0,7);
+  const year = range.from.slice(0, 4);
+  const month = Number(range.from.slice(5, 7));
+  let value: string;
+  if (mode === 'year') value = year;
+  else if (mode === 'quarter') value = `${year}-Q${Math.ceil(month / 3)}`;
+  else value = range.from.slice(0, 7);
   const resolved = resolvePeriodSelection({mode,value},new Date(2026,0,1),precision);
   return resolved.from === range.from && resolved.to === range.to ? resolved.selection : undefined;
 }

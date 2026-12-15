@@ -122,7 +122,9 @@ export function visitActions(
   jsonPath: string,
   cb: LocalizableVisitCallbacks,
 ): void {
-  const list = Array.isArray(actions) ? actions : isRecord(actions) ? [actions] : [];
+  let list: unknown[] = [];
+  if (Array.isArray(actions)) list = actions;
+  else if (isRecord(actions)) list = [actions];
   for (let i = 0; i < list.length; i++) {
     const item = list[i];
     if (!isRecord(item) || !isRecord(item.openDetail)) continue;
@@ -200,7 +202,9 @@ export function visitTableColumns(
   if (!Array.isArray(columns)) return;
   columns.forEach((col, i) => {
     if (!isRecord(col)) return;
-    const cid = typeof col.id === 'string' ? col.id : typeof col.field === 'string' ? col.field : String(i);
+    let cid = String(i);
+    if (typeof col.id === 'string') cid = col.id;
+    else if (typeof col.field === 'string') cid = col.field;
     const colOvr = `${overridePath}.column:${cid}`;
     const colJson = `${jsonPath}/${i}`;
     emitTextValue(col, 'title', `${colOvr}.title`, `${colJson}/title`, cb);

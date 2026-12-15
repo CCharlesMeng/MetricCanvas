@@ -136,11 +136,11 @@ export function createColumnCandidatesSession(
   }
   function start(field: string, append = false, background = false): Promise<void> {
     if (disposed) return Promise.resolve();
-    const value = entry(field),
-      offset = append ? value.snapshot.candidates.length : 0;
+    const value = entry(field);
+    const offset = append ? value.snapshot.candidates.length : 0;
     value.controller?.abort();
-    const controller = new AbortController(),
-      generation = ++value.generation;
+    const controller = new AbortController();
+    const generation = ++value.generation;
     const before = value.snapshot;
     value.controller = controller;
     value.available = undefined;

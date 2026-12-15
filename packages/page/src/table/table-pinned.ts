@@ -169,7 +169,8 @@ export function tablePinnedErrors(page: Page, table: TableComponent, path: strin
   return errors;
 }
 function pinnedSourceErrors(page: Page, table: TableComponent, slot: string, path: string): TypedError[] {
-  const id = table.data[slot], source = page.dataSources[id];
+  const id = table.data[slot];
+  const source = page.dataSources[id];
   const at = path + '/props/pinnedTop';
   if (slot === 'main' || !source || id === table.data.main) return [error(at, '置顶行必须引用独立的非 main 数据槽')];
   if (source.source.type !== 'query' || source.source.resultScope !== 'complete') return [error(at, '置顶行需要完整的普通 query 数据源')];

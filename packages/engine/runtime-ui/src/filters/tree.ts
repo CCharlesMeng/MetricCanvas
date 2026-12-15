@@ -41,12 +41,12 @@ export function buildFilterTree(
       path = path ? `${path}/${segment}` : segment;
       node = byPath.get(path);
       if (!node) {
-        const label =
-          labelSegments.length === valueSegments.length
-            ? labelSegments[index]!
-            : index === valueSegments.length - 1
-              ? option.label
-              : segment;
+        let label: string;
+        if (labelSegments.length === valueSegments.length) {
+          label = labelSegments[index]!;
+        } else {
+          label = index === valueSegments.length - 1 ? option.label : segment;
+        }
         node = { label, value: null, path, children: [], leaves: [] };
         byPath.set(path, node);
         siblings.push(node);
@@ -65,7 +65,8 @@ export function nodeState(
   selected: ReadonlySet<string>
 ): 'all' | 'some' | 'none' {
   const count = node.leaves.filter((leaf) => selected.has(leaf)).length;
-  return count === 0 ? 'none' : count === node.leaves.length ? 'all' : 'some';
+  if (count === 0) return 'none';
+  return count === node.leaves.length ? 'all' : 'some';
 }
 
 /** 节点复选切换后的新选中值:全选态则整棵摘除,否则补齐本节点全部候选值 */

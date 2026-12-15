@@ -123,8 +123,8 @@ export function sourceIocRegionDocument(input: unknown): unknown {
 }
 
 function controlIdentityErrors(controls: unknown[], base: string, ids: Set<unknown>): TypedError[] {
-  const errors: TypedError[] = [],
-    filters = new Set<unknown>();
+  const errors: TypedError[] = [];
+  const filters = new Set<unknown>();
   controls.forEach((value, index) => {
     const control = record(value);
     if (!control) return;
@@ -153,8 +153,8 @@ const STANDARD_CONTROL_CONFLICTS = [
 
 /** Source-only checks run before expansion, so authored duplicates remain observable. */
 export function iocHeaderControlErrors(document: unknown): TypedError[] {
-  const errors: TypedError[] = [],
-    ids = new Set<unknown>();
+  const errors: TypedError[] = [];
+  const ids = new Set<unknown>();
   walkDocumentComponents(document, (component) => ids.add(component.id));
   const filters = record(document)?.filters;
   for (const { props, path } of headerDeclarations(document)) {

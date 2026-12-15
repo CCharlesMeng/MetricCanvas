@@ -39,12 +39,14 @@ function isIndependentDimension(filter: FilterDeclaration | undefined): filter i
 
 /** Placement owns the control; query filterBindings alone own the affected sources. */
 export function filterGroupErrors(page: Page): TypedError[] {
-  const errors: TypedError[] = [], owners = new Set<string>();
+  const errors: TypedError[] = [];
+  const owners = new Set<string>();
   const error = (path: string, message: string, details?: Partial<TypedError>) =>
     errors.push({ type: 'SCHEMA_ERROR', path, message, ...details });
   walkPageComponents(page, (component, path) => {
     if (component.type !== 'filterGroup') return;
-    const control = component.props, location = `${path}/props`;
+    const control = component.props;
+    const location = `${path}/props`;
     if (page.layout !== 'dashboard' || path.startsWith('/detailViews/')) error(path, '筛选按钮组只用于 Dashboard 正文或组合卡');
     const declaration = page.filters?.find(filter => filter.id === control.filterId);
     if (!control.options) {

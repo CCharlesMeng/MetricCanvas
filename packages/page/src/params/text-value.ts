@@ -206,8 +206,9 @@ function resolveTexts(
 export function resolveFilterTextValue(reference: FilterTextValueReference, resolution: TextValueResolution): string {
   const selected = resolution.filterValues?.get(reference.filter);
   const ui = engineUiMessages(resolution.locale);
-  return selected === undefined ? (reference.format === 'period' ? ui.allPeriods : '—') :
-    (resolution.format ?? ((value: PageParamValue) => defaultFormatter(value, resolution.locale)))(selected, reference.format);
+  if (selected === undefined) return reference.format === 'period' ? ui.allPeriods : '—';
+  const format = resolution.format ?? ((value: PageParamValue) => defaultFormatter(value, resolution.locale));
+  return format(selected, reference.format);
 }
 
 /**

@@ -45,8 +45,8 @@ function relatedFilterIds(
   filter: FilterDeclaration,
   filters: readonly FilterDeclaration[],
 ): Set<string> {
-  const ids = new Set<string>(),
-    queue = filterDependencies(filter);
+  const ids = new Set<string>();
+  const queue = filterDependencies(filter);
   for (const id of queue) {
     if (ids.has(id)) continue;
     ids.add(id);
@@ -61,8 +61,8 @@ function overrideReferenceErrors(
   filter: Extract<FilterDeclaration, { type: 'boolean' }>,
   index: number,
 ): TypedError[] {
-  const errors: TypedError[] = [],
-    filters = page.filters ?? [];
+  const errors: TypedError[] = [];
+  const filters = page.filters ?? [];
   const owner = (id: string) => page.detailViews?.find((view) => view.filters?.includes(id))?.id;
   const error = (message: string) =>
     errors.push({

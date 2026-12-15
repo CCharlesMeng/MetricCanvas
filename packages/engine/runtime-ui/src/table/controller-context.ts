@@ -136,18 +136,19 @@ export function renderTableHeaders(
   headers: TableHeaderFilters,
 ): Record<string, TableHeaderFilterValue> {
   return Object.fromEntries(
-    Object.entries(headers).map(([field, value]) => [
-      field,
-      value.mode === 'numberRange'
-        ? {
+    Object.entries(headers).map(([field, value]) => {
+      if (value.mode === 'numberRange') {
+        return [
+          field,
+          {
             mode: 'numberRange',
             from: value.from === undefined ? '' : String(value.from),
             to: value.to === undefined ? '' : String(value.to),
-          }
-        : value.mode === 'select'
-          ? { ...value, values: [...value.values] }
-          : value,
-    ]),
+          },
+        ];
+      }
+      return [field, value.mode === 'select' ? { ...value, values: [...value.values] } : value];
+    }),
   );
 }
 

@@ -12,7 +12,8 @@ export function independentExclusionFilterIds(page:Page):Set<string> {
   const uses=new Map<string,boolean>();
   for(const source of Object.values(page.dataSources)){
     if(source.source.type!=='query')continue;
-    const query=source.source.query,selector=querySelection(query);
+    const query = source.source.query;
+    const selector = querySelection(query);
     if(selector)uses.set(selector.filterId,false);
     for(const leaf of queryLeaves(query))for(const id of queryFilterIds(leaf)){
       const binding=leaf.filterBindings?.[id];

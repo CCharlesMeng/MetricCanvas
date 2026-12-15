@@ -63,7 +63,9 @@ function iocHeaderFilterRowErrors(
 function iocRegionErrors(page:Page,base:string):TypedError[] {
   const index=page.filters?.findIndex(filter=>filter.id==='region')??-1;
   if(index<0)return [];
-  const filter=page.filters![index]!,path=`/filters/${index}`,errors:TypedError[]=[];
+  const filter = page.filters![index]!;
+  const path = `/filters/${index}`;
+  const errors: TypedError[] = [];
   const fail=(suffix:string,message:string)=>errors.push({type:'SCHEMA_ERROR',path:path+suffix,message});
   if(!iocHeaderDeclaration(page)?.filterIds?.includes('region'))fail('/id',base==='/iocHeader'?'IOC Region 必须由 iocHeader.filterIds 认领':`IOC Region 必须由 ${base}/filterIds 认领`);
   if(filter.type!=='dimension'){fail('/type','IOC Region 必须是层级维度筛选器');return errors;}

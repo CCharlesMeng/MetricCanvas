@@ -18,8 +18,8 @@ export function objectParamReferenceErrors(
   outsideLayer: (p: PageParamDeclaration | undefined) => boolean,
   layered: boolean,
 ): TypedError[] {
-  const errors: TypedError[] = [],
-    allowed = new Set<string>();
+  const errors: TypedError[] = [];
+  const allowed = new Set<string>();
   const fields = objectConditions(query.body!.dsl_list[0]);
   fields.forEach((field, index) => {
     const ref = dqeRecord(field.value_list);
@@ -144,9 +144,9 @@ export function resolveObjectParamReferences(
       field.value_list = [...value];
       continue;
     }
-    const range = referenceRange(value, ref),
-      end = ref.part === 'end',
-      boundary = range[end ? 'end' : 'start'];
+    const range = referenceRange(value, ref);
+    const end = ref.part === 'end';
+    const boundary = range[end ? 'end' : 'start'];
     if (typeof boundary !== 'string') throw new Error('object 日期参数缺失或类型错误');
     field.value_list = [objectDateBoundary(boundary, end, ref.valueFormat as ObjectTimeFormat)];
   }

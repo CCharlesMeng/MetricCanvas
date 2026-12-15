@@ -7,7 +7,10 @@ const port = globalThis as unknown as {
   onmessage: (event: MessageEvent<PdfWorkerRequest>) => void;
   postMessage(message: PdfWorkerReply, transfer?: Transferable[]): void;
 };
-let pdf: jsPDF | undefined, spec: PdfDocumentSpec | undefined, completed = 0, currentPage = 1;
+let pdf: jsPDF | undefined;
+let spec: PdfDocumentSpec | undefined;
+let completed = 0;
+let currentPage = 1;
 let processing = false;
 function handleStart(next: PdfDocumentSpec): void {
   if (pdf) throw Error('PDF Worker 已初始化');

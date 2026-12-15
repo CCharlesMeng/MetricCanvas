@@ -4,7 +4,8 @@ import type {ColumnCandidatesPage,ColumnCandidatesQuery,DataGateway,QueryDiagnos
 
 /** Only the candidate field is projected; filters still address the original object. */
 function projectedQuery(request:ColumnCandidatesQuery,maxRows?:number):EffectiveQuery|undefined {
-  const query=structuredClone(request.query),item=query.body.dsl_list[0];
+  const query = structuredClone(request.query);
+  const item = query.body.dsl_list[0];
   const order=dqeRecord(item.order);
   // A declared TopN is a business selection, not a disposable table page.
   if(order.limit!==undefined&&order.offset===undefined)return;

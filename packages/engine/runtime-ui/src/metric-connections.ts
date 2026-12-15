@@ -14,7 +14,8 @@ export function metricConnectionItems(components: readonly Component[], shown?: 
   const items: SectionLayoutItem[] = [];
   components.forEach((component, index) => {
     if (shown && !shown.has(component.id)) return;
-    const previous = components[index - 1], item = items.at(-1);
+    const previous = components[index - 1];
+    const item = items.at(-1);
     const connects = previous?.type === 'metricCard' && metricBefore(component) !== undefined &&
       (!shown || shown.has(previous.id)) && item?.members.at(-1)?.index === index - 1;
     if (connects && item) {

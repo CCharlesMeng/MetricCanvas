@@ -57,7 +57,8 @@ export function composeEffectiveQuery(
   const overridden=overriddenFilterIds(binding.filters??[],values);
   for (const [filterId, target] of Object.entries(bindings)) {
     if(overridden.has(filterId))continue;
-    const value = values.get(filterId), declaration = binding.filters?.find(filter => filter.id === filterId);
+    const value = values.get(filterId);
+    const declaration = binding.filters?.find(filter => filter.id === filterId);
     validateBindingValue(declaration, value, values, binding.now);
     if (unrestrictedDimension(value, declaration)||isUnrestrictedIocRegion(binding.page,filterId,value)) continue;
     const metric = selectedMetric(target, values);
@@ -244,15 +245,26 @@ function unrestrictedDimension(value: FilterValue | undefined, declaration: Filt
   return !!enabled.length && enabled.length === value.values.length && enabled.every(option => value.values.includes(option.value));
 }
 function selectedMetric(binding: FilterBinding, values: FilterValues): string | undefined {
-  const metric = binding.target === 'numberRange' ? (binding.metricByFilter ? selectedCase(binding.metricByFilter.cases, values.get(binding.metricByFilter.filterId)?.type === 'dimension' ? (values.get(binding.metricByFilter.filterId) as { values: string[] }).values : undefined) : binding.metric) : undefined;
-  if (binding.target === 'numberRange' && !metric) throw Object.assign(new Error('金额metric未配置'), { code: 'DQE_CONFIG_ERROR' });
+  if (binding.target !== 'numberRange') return undefined;
+  let metric = binding.metric;
+  if (binding.metricByFilter) {
+    const filterValue = values.get(binding.metricByFilter.filterId);
+    const selectedValues = filterValue?.type === 'dimension' ? filterValue.values : undefined;
+    metric = selectedCase(binding.metricByFilter.cases, selectedValues);
+  }
+  if (!metric) throw Object.assign(new Error('金额metric未配置'), { code: 'DQE_CONFIG_ERROR' });
   return metric;
 }
 
 function comparisonPredicates(binding: Extract<FilterBinding, {target:'time'}>, value: FilterValue | undefined, context: QueryBinding): Predicates {
   if (value?.type !== 'timeRange' || !value.selection) throw Object.assign(new Error('期间比较需要已应用的期间选择'), {code:'DQE_QUERY_REJECTED'});
   const range = resolvePeriodComparison({...value, selection:value.selection}, binding.periodComparison!, context.displayInputs, context.filterRevision);
-  const target = binding.queryField ? {queryField:binding.queryField,valueFormat:binding.valueFormat} : binding.periodComparison!.fact ? {period:'day' as const} : {};
+  let target: { queryField?: string; valueFormat?: typeof binding.valueFormat; period?: 'day' } = {};
+  if (binding.queryField) {
+    target = { queryField: binding.queryField, valueFormat: binding.valueFormat };
+  } else if (binding.periodComparison!.fact) {
+    target = { period: 'day' as const };
+  }
   const time = !binding.queryField && !binding.periodComparison!.fact ? {from:range.from.slice(0,7),to:range.to.slice(0,7)} : range;
   return [{target:'time',...target,value:time}];
 }

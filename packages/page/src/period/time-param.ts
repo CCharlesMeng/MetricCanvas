@@ -9,7 +9,9 @@ export type TimeWindow =
 /** 只接受 0001—9999 年的规范日历值，UTC 仅用于日历算术，不代表业务时区。 */
 export function matchesTimeValue(value: unknown, granularity: TimeParamGranularity | undefined): value is string {
   if (typeof value !== 'string') return false;
-  const pattern = granularity === 'month' ? /^\d{4}-\d{2}$/ : granularity === 'date' ? /^\d{4}-\d{2}-\d{2}$/ : undefined;
+  let pattern: RegExp | undefined;
+  if (granularity === 'month') pattern = /^\d{4}-\d{2}$/;
+  else if (granularity === 'date') pattern = /^\d{4}-\d{2}-\d{2}$/;
   if (!pattern?.test(value)) return false;
   const [year, month, day = 1] = value.split('-').map(Number);
   const date = calendarDate(year, month, day);

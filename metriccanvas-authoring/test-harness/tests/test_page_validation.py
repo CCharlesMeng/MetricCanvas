@@ -21,6 +21,7 @@ sys.path.insert(0, str(BUNDLE_ROOT / "tool"))
 
 from metriccanvas_authoring.pages.validation.node_validator import (  # noqa: E402
     NodeValidationResources,
+    _issue_from_item,
     compose_validation_session,
     validate_batch_with_node,
 )
@@ -386,6 +387,50 @@ class NodeBridgeValidationTest(unittest.TestCase):
                 issues = validate_page_document(invalid_vector["input"])
                 self.assertEqual([issue.as_dict() for issue in issues], invalid_vector["expected"])
                 self.assertTrue(all(not is_environment_issue(issue) for issue in issues))
+
+    def test_preserves_fix_options_and_related_paths_across_node_bridge(self) -> None:
+        vector = json.loads(
+            (CONTRACT_ROOT / "page/conformance/invalid/dimension-operator-unknown.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        expected_with_fix = [item for item in vector["expected"] if "fixOptions" in item]
+        self.assertTrue(expected_with_fix, "conformance vector must carry fixOptions")
+        issues = validate_page_document(vector["input"])
+        actual_dicts = [issue.as_dict() for issue in issues]
+        self.assertEqual(actual_dicts, vector["expected"])
+        fix_issues = [issue for issue in issues if issue.fixOptions is not None]
+        self.assertEqual(len(fix_issues), len(expected_with_fix))
+        self.assertEqual([list(issue.fixOptions) for issue in fix_issues], [item["fixOptions"] for item in expected_with_fix])
+
+        parsed = _issue_from_item(
+            {
+                "type": "SCHEMA_ERROR",
+                "path": "/sections/0/components/0",
+                "message": "cross-node conflict",
+                "code": "UNKNOWN_FIELD",
+                "relatedPaths": ["/dataSources/main/fields/amount"],
+                "fixOptions": ['移除未定义字段 "foo"'],
+            }
+        )
+        self.assertEqual(parsed.relatedPaths, ("/dataSources/main/fields/amount",))
+        self.assertEqual(parsed.fixOptions, ('移除未定义字段 "foo"',))
+        self.assertEqual(
+            parsed.as_dict(),
+            {
+                "type": "SCHEMA_ERROR",
+                "path": "/sections/0/components/0",
+                "message": "cross-node conflict",
+                "code": "UNKNOWN_FIELD",
+                "relatedPaths": ["/dataSources/main/fields/amount"],
+                "fixOptions": ['移除未定义字段 "foo"'],
+            },
+        )
+        minimal = _issue_from_item({"type": "SCHEMA_ERROR", "path": "/", "message": "plain"})
+        self.assertIsNone(minimal.relatedPaths)
+        self.assertIsNone(minimal.fixOptions)
+        self.assertNotIn("relatedPaths", minimal.as_dict())
+        self.assertNotIn("fixOptions", minimal.as_dict())
 
 
 if __name__ == "__main__":

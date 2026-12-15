@@ -126,8 +126,12 @@ export function isSignedNumberFormat(
 /** 文本与方向共用同一次舍入，负零及舍入到零均无符号。 */
 function signedNumberPresentation(value: number, format: SignedNumberFormat) {
   const magnitude = basicNumberText(Math.abs(value), basicNumberFormat(format)!);
-  const polarity: ValuePolarity = Number(magnitude.replaceAll(',', '')) === 0 ? 'neutral' : value > 0 ? 'positive' : 'negative';
-  return { text: `${polarity === 'positive' ? '+' : polarity === 'negative' ? '-' : ''}${magnitude}`, polarity };
+  let polarity: ValuePolarity = 'neutral';
+  if (Number(magnitude.replaceAll(',', '')) !== 0) {
+    polarity = value > 0 ? 'positive' : 'negative';
+  }
+  const sign = { positive: '+', negative: '-', neutral: '' }[polarity];
+  return { text: `${sign}${magnitude}`, polarity };
 }
 
 /** Group the original decimal text without imposing Intl's default three-digit rounding. */

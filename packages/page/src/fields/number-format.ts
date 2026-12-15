@@ -5,8 +5,11 @@ export function basicNumberFormat(format: ValueFormat | undefined) {
   if (typeof format !== 'string') return undefined;
   const match = /^number(?:-([0-5]|grouped))?(-ungrouped)?(-signed)?$/.exec(format);
   if (!match) return undefined;
+  let digits: number | undefined;
+  if (match[1] === 'grouped') digits = 3;
+  else if (match[1] !== undefined) digits = Number(match[1]);
   return {
-    digits: match[1] === 'grouped' ? 3 : match[1] === undefined ? undefined : Number(match[1]),
+    digits,
     grouped: !match[2],
     signed: !!match[3]
   };

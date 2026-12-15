@@ -41,7 +41,12 @@ export function selectableValues(node: SelectionNode, policy: TreeSelection): st
   return [...own, ...flattenNodes(node.children ?? []).filter(child => !child.disabled && child.selectable !== false && (policy !== 'leaf' || !child.children?.length)).map(child => child.value)];
 }
 export function selectionState(node: SelectionNode, value: readonly string[], policy: TreeSelection) {
-  const targets = policy === 'independent' ? (!node.disabled && node.selectable !== false ? [node.value] : []) : selectableValues(node, policy);
+  let targets: string[];
+  if (policy === 'independent') {
+    targets = !node.disabled && node.selectable !== false ? [node.value] : [];
+  } else {
+    targets = selectableValues(node, policy);
+  }
   const count = targets.filter(candidate => value.includes(candidate)).length;
   return {checked: targets.length > 0 && count === targets.length, partial: count > 0 && count < targets.length, targets};
 }

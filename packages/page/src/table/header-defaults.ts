@@ -35,7 +35,8 @@ export function tableDefaultsRemote(page: Page, table: TableComponent): boolean 
 const issue = (path: string, message: string): TypedError => ({ type: 'SCHEMA_ERROR', path, message });
 function columnDefaultErrors(page: Page, table: TableComponent, column: TableColumn, path: string): TypedError[] {
   if (column.filterable?.mode !== 'select' || (column.filterable.defaultValues === undefined && column.filterable.initialParam === undefined)) return [];
-  const target = path + '/filterable/' + (column.filterable.initialParam === undefined ? 'defaultValues' : 'initialParam'), values = headerDefaultValues(column, page);
+  const target = path + '/filterable/' + (column.filterable.initialParam === undefined ? 'defaultValues' : 'initialParam');
+  const values = headerDefaultValues(column, page);
   const field = mainColumnField(column.field);
   if (field === undefined) return [issue(target, '默认筛选只允许静态 main 字段绑定')];
   const source = page.dataSources[table.data.main];
@@ -90,7 +91,8 @@ function unconditionalDefaultFields(columns: readonly TableColumnNode[], page: P
   });
 }
 export function tableHeaderDefaultErrors(page: Page): TypedError[] {
-  const errors: TypedError[] = [], usages = sourceUsages(page);
+  const errors: TypedError[] = [];
+  const usages = sourceUsages(page);
   walkPageComponents(page, (component, path) => {
     if (component.type !== 'table') return;
     visitTableColumns(component.props.columns, path + '/props/columns', (column, own) => {

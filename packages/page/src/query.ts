@@ -132,8 +132,8 @@ export function initializeQueryParams(
   query: PageQuery,
   values: ReadonlyMap<string, import('./params/page-param').PageParamValue>,
 ): PageQuery {
-  const initialized = structuredClone(query),
-    selection = querySelection(initialized);
+  const initialized = structuredClone(query);
+  const selection = querySelection(initialized);
   if (selection) {
     for (const leaf of Object.values(selection.cases)) {
       const resolved = initializeQueryParams({ language: 'dqe', ...leaf }, values);
@@ -155,8 +155,8 @@ function initializeTimeParam(
 ): void {
   const value = values.get(id);
   if (typeof value !== 'string') throw new Error(`时间绑定缺少有效参数:${id}`);
-  const item = ordinaryQuery(query).body.dsl_list[0],
-    filter = item.filter;
+  const item = ordinaryQuery(query).body.dsl_list[0];
+  const filter = item.filter;
   if (isObjectDqeItem(item)) {
     const range = resolveTimeWindow(value, binding.window);
     setObjectTimeRange(item, binding, range.start, range.end);
@@ -183,8 +183,8 @@ function initializeDimensionParam(
     return;
   const value = values.get(id);
   if (value === undefined) return;
-  const item = ordinaryQuery(query).body.dsl_list[0],
-    rawFilter = item.filter;
+  const item = ordinaryQuery(query).body.dsl_list[0];
+  const rawFilter = item.filter;
   if (isObjectDqeItem(item)) {
     setObjectFieldValues(
       item,

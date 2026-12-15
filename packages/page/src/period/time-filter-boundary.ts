@@ -38,8 +38,9 @@ function futureRangeError(declaration: Extract<FilterDeclaration, {type:'timeRan
     if(declaration.periodModes && !declaration.periodModes.includes(selected.mode))return '期间模式不在允许的 periodModes 中';
     if (selected.mode === 'last12Months') return undefined;
     const month = currentTimeValue('month', now, evaluation);
-    const maximum = selected.mode === 'year' ? month.slice(0, 4)
-      : selected.mode === 'quarter' ? `${month.slice(0, 4)}-Q${Math.ceil(Number(month.slice(5, 7)) / 3)}` : month;
+    let maximum = month;
+    if (selected.mode === 'year') maximum = month.slice(0, 4);
+    else if (selected.mode === 'quarter') maximum = `${month.slice(0, 4)}-Q${Math.ceil(Number(month.slice(5, 7)) / 3)}`;
     return selected.value > maximum ? `期间不得晚于 ${maximum}` : undefined;
   }
   const maximum = currentTimeValue(declaration.precision ?? 'date', now, evaluation);

@@ -263,7 +263,10 @@ function parseCalendarValue(
   const monthMatch = /^(\d{4})-(\d{2})$/.exec(value);
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   const datetimeMatch = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
-  const precision = datetimeMatch ? 'datetime' : dateMatch ? 'date' : monthMatch ? 'month' : undefined;
+  let precision: 'datetime' | 'date' | 'month' | undefined;
+  if (datetimeMatch) precision = 'datetime';
+  else if (dateMatch) precision = 'date';
+  else if (monthMatch) precision = 'month';
   const match = datetimeMatch ?? dateMatch ?? monthMatch;
 
   if (!match || (requiredPrecision !== undefined && precision !== requiredPrecision)) {
@@ -289,12 +292,10 @@ function calendarValueMessage(
   if (parsed.reason === 'calendar') {
     return `时间范围 ${field} 不是有效的公历${parsed.precision === 'datetime' ? '日期时间' : '日期'}`;
   }
-  const expected =
-    precision === 'month' ? 'YYYY-MM' : precision === 'datetime'
-      ? 'YYYY-MM-DDTHH:mm'
-      : precision === 'date'
-        ? 'YYYY-MM-DD'
-        : 'YYYY-MM-DD 或 YYYY-MM-DDTHH:mm';
+  let expected = 'YYYY-MM-DD 或 YYYY-MM-DDTHH:mm';
+  if (precision === 'month') expected = 'YYYY-MM';
+  else if (precision === 'datetime') expected = 'YYYY-MM-DDTHH:mm';
+  else if (precision === 'date') expected = 'YYYY-MM-DD';
   return `时间范围 ${field} 须为 ${expected} 格式`;
 }
 

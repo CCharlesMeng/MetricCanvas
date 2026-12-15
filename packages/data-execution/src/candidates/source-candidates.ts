@@ -324,8 +324,8 @@ export function projectSourceCandidates(
   rows: readonly Row[],
 ): FilterCandidate[] {
   if (filter.candidates?.levelField) return projectHierarchyCandidates(filter, rows);
-  const spec = filter.candidates!,
-    byValue = new Map<string, FilterCandidate>();
+  const spec = filter.candidates!;
+  const byValue = new Map<string, FilterCandidate>();
   for (const row of rows) {
     const value = scalar(row[spec.valueField]);
     if (value === undefined) continue;
