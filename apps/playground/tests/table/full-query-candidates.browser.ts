@@ -17,7 +17,7 @@ async function observeRequests(page: Page) {
 
 test('renders first, preloads on idle, and pages immediately while a candidate request never returns', async ({ page }) => {
   const requests = await observeRequests(page);
-  await page.goto('/pages/table-search-and-filters?state=blocked-candidates#table-column-candidates-query');
+  await page.goto('/pages/table-search-and-filters?section=table-column-candidates-query&state=blocked-candidates#table-column-candidates-query');
   const table = page.locator('[data-component="table-column-candidates-query/tccq-records-table"]');
   await expect(table).toContainText('总条数： 620');
   await expect.poll(async () => (await requests()).some(event => event.kind === 'candidate' && event.phase === 'start')).toBe(true);
@@ -32,7 +32,7 @@ test('renders first, preloads on idle, and pages immediately while a candidate r
 
 test('opening another column preempts a hung preload and leaves the rendered table usable', async ({ page }) => {
   const requests = await observeRequests(page);
-  await page.goto('/pages/table-search-and-filters?state=blocked-candidates#table-column-candidates-query');
+  await page.goto('/pages/table-search-and-filters?section=table-column-candidates-query&state=blocked-candidates#table-column-candidates-query');
   const table = page.locator('[data-component="table-column-candidates-query/tccq-records-table"]');
   await expect.poll(async () => (await requests()).filter(event => event.kind === 'candidate' && event.phase === 'start').length).toBe(1);
   const offices = table.locator('th[data-column-field="office"]');
@@ -47,7 +47,7 @@ test('opening another column preempts a hung preload and leaves the rendered tab
 
 test('remote candidates read across 200-row batches and keep alternatives after selecting their own column', async ({ page }) => {
   const requests = await observeRequests(page);
-  await page.goto('/pages/table-search-and-filters#table-column-candidates-query');
+  await page.goto('/pages/table-search-and-filters?section=table-column-candidates-query#table-column-candidates-query');
   const table = page.locator('[data-component="table-column-candidates-query/tccq-records-table"]');
   await expect(table).toContainText('总条数： 620');
   const offices = table.locator('th[data-column-field="office"]');
@@ -55,6 +55,8 @@ test('remote candidates read across 200-row batches and keep alternatives after 
   await expect(offices.getByRole('checkbox')).toHaveCount(50);
   await expect(offices.getByRole('button', { name: /加载更多/ })).toHaveCount(0);
   await expect(offices.getByRole('status')).toHaveCount(0);
+  await expect.poll(async () => (await requests())
+    .filter(event => event.kind === 'candidate' && event.phase === 'start' && event.offset === 600).length).toBe(2);
   const start = (await requests()).length;
   const search = offices.getByRole('searchbox');
   await search.fill('办');
@@ -90,7 +92,7 @@ test('remote candidates read across 200-row batches and keep alternatives after 
 
 test('over-budget candidates explain the limit without partial options or blocking table paging', async ({ page }) => {
   const requests = await observeRequests(page);
-  await page.goto('/pages/table-search-and-filters?state=over-limit#table-column-candidates-query');
+  await page.goto('/pages/table-search-and-filters?section=table-column-candidates-query&state=over-limit#table-column-candidates-query');
   const table = page.locator('[data-component="table-column-candidates-query/tccq-records-table"]');
   await expect(table).toContainText('总条数： 1001');
   const offices = table.locator('th[data-column-field="office"]');
@@ -108,7 +110,7 @@ test('over-budget candidates explain the limit without partial options or blocki
 });
 
 test('an explicit runtime override permits the complete candidate range above 1000 rows', async ({ page }) => {
-  await page.goto('/pages/table-search-and-filters?state=raised-limit#table-column-candidates-query');
+  await page.goto('/pages/table-search-and-filters?section=table-column-candidates-query&state=raised-limit#table-column-candidates-query');
   const table = page.locator('[data-component="table-column-candidates-query/tccq-records-table"]');
   await expect(table).toContainText('总条数： 1001');
   const offices = table.locator('th[data-column-field="office"]');
@@ -118,7 +120,7 @@ test('an explicit runtime override permits the complete candidate range above 10
 });
 
 test('source truncation shows a retryable failure while the ordinary table remains usable', async ({ page }) => {
-  await page.goto('/pages/table-search-and-filters?state=truncated#table-column-candidates-query');
+  await page.goto('/pages/table-search-and-filters?section=table-column-candidates-query&state=truncated#table-column-candidates-query');
   const table = page.locator('[data-component="table-column-candidates-query/tccq-records-table"]');
   await expect(table).toContainText('总条数： 620');
   const offices = table.locator('th[data-column-field="office"]');
@@ -131,7 +133,7 @@ test('source truncation shows a retryable failure while the ordinary table remai
 
 async function openProgressiveRegion(page: Page, state: string) {
   const requests = await observeRequests(page);
-  await page.goto(`/pages/table-search-and-filters?state=${state}#table-column-candidates-query`);
+  await page.goto(`/pages/table-search-and-filters?section=table-column-candidates-query&state=${state}#table-column-candidates-query`);
   const table = page.locator('[data-component="table-column-candidates-query/tccq-records-table"]');
   const region = table.locator('th[data-column-field="region"]');
   await expect(table.locator('tbody tr')).toHaveCount(20);
