@@ -1,12 +1,14 @@
-import { canonicalizeJson } from '@metriccanvas/page';
+import { canonicalizeJson, type PageDocument } from '@metriccanvas/page';
+import { requireRevisionIdentity } from './revision-identity';
 import type { PageAssets, PageRevision } from './contract';
 import type { PageInfoPort, PageInfoRecord, PageInfoChanges } from '../integration/contract';
 
 export function revisionInfo(revision: PageRevision): PageInfoRecord {
+  requireRevisionIdentity(revision);
   const title = revision.document.meta?.title;
   return {
     pageId: revision.pageId,
-    resourceId: revision.resourceId!,
+    resourceId: revision.resourceId,
     revisionId: revision.revisionId,
     title: typeof title === 'string' ? title : revision.pageId,
     titleIsBound: typeof title === 'object' && title !== null,
@@ -15,7 +17,7 @@ export function revisionInfo(revision: PageRevision): PageInfoRecord {
   };
 }
 
-function changedDocument(revision: PageRevision, changes: PageInfoChanges) {
+function changedDocument(revision: PageRevision, changes: PageInfoChanges): PageDocument {
   if (changes.accessPath !== undefined) {
     throw Error('CAPABILITY_UNAVAILABLE：请由接入项目提供访问路径维护接口。');
   }
@@ -51,6 +53,7 @@ export function createPageInfoPort(assets: PageAssets): PageInfoPort {
       if (revision.revisionId !== target.revisionId) {
         throw Error('页面已发生变化，请重新读取后提交。');
       }
+      requireRevisionIdentity(revision);
       const document = changedDocument(revision, changes);
       if (canonicalizeJson(document) === canonicalizeJson(revision.document)) {
         return revisionInfo(revision);

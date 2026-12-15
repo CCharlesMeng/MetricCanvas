@@ -4,6 +4,7 @@ import {
   validateAuthoringTurn,
 } from '../../../../../../metriccanvas-authoring/contracts/authored/authoring-turn-contract';
 import { draftIdOf, type SavedDraft } from '../../dialogue/port';
+import { hasRevisionIdentity } from '../../page-assets/revision-identity';
 import type { PageRevision } from '../../page-assets/contract';
 import type {
   AuthoringSnapshot,
@@ -203,12 +204,11 @@ function matchesPreparedSource(
   if (!latest) {
     return binding.baseRef === null && binding.documentSha256 === null;
   }
-  const expectedRef = {
-    pageId: latest.pageId,
-    revisionId: latest.revisionId,
-    resourceId: latest.resourceId!,
-  };
-  return binding.pageId === latest.pageId && sameDraftRef(binding.baseRef, expectedRef);
+  return (
+    hasRevisionIdentity(latest) &&
+    binding.pageId === latest.pageId &&
+    sameDraftRef(binding.baseRef, latest)
+  );
 }
 
 export function assertPreparedContext(

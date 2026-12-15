@@ -6,6 +6,7 @@ import {
   type PageRevision,
   type SavePageRevision,
 } from '../../page-assets/contract';
+import { requireRevisionIdentity } from '../../page-assets/revision-identity';
 import { serializePlatformError } from '../../page-assets/error-guidance';
 import { pageParamDeclarations } from '../../page-bridge';
 import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
@@ -99,9 +100,7 @@ export interface AuthoringCoordinatorOptions {
 export type LocalWorkRecord = StoredRecord<DurableAuthoringState>;
 
 export function refOf(revision: PageRevision): DraftRef {
-  if (!revision.pageId || !revision.revisionId || !revision.resourceId) {
-    throw new Error('RESPONSE_MISMATCH：页面、修订或资源 ID 缺失。');
-  }
+  requireRevisionIdentity(revision);
   return {
     pageId: revision.pageId,
     revisionId: revision.revisionId,

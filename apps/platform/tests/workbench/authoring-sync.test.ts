@@ -1,4 +1,8 @@
 import { createHash } from 'node:crypto';
+import { normalizePageDocument } from '@metriccanvas/page';
+import { createPageInfoPort } from '../../src/lib/page-assets/info';
+import { createSingleSavePort } from '../../src/lib/page-assets/single-save';
+import type { PageAssets, PageRevision } from '../../src/lib/page-assets/contract';
 import { describe, expect, it, vi } from 'vitest';
 import {
   createAuthoringSync,
@@ -118,6 +122,60 @@ function setup(manualSave = false): SyncFixture {
 }
 const settle = (): Promise<unknown> =>
   new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
+function assetsWithoutResourceId(): { assets: PageAssets; revision: PageRevision } {
+  const parsed = normalizePageDocument(draft('source').pageDocument);
+  if (!parsed.ok) {
+    throw Error('fixture');
+  }
+  const revision: PageRevision = {
+    pageId: 'sync-page',
+    revisionId: 'r1',
+    revisionNumber: 1,
+    document: parsed.document,
+    isDraft: true,
+  };
+  return {
+    revision,
+    assets: {
+      read: vi.fn().mockResolvedValue(revision),
+      save: vi.fn().mockResolvedValue({ status: 'confirmed', value: revision }),
+      list: vi.fn(),
+      resolve: vi.fn(),
+      history: vi.fn(),
+      restore: vi.fn(),
+      remove: vi.fn(),
+    },
+  };
+}
+
+it('未确认资源 ID 的修订不能用来更新页面信息', async (): Promise<void> => {
+  const { assets, revision } = assetsWithoutResourceId();
+  const info = createPageInfoPort(assets);
+  const target = { pageId: revision.pageId, revisionId: revision.revisionId, resourceId: 'target' };
+  await expect(info.update(target, { title: '新页面标题' })).rejects.toThrow(/资源 ID 缺失/);
+  expect(assets.save).not.toHaveBeenCalled();
+  await expect(info.read(target)).rejects.toThrow(/资源 ID 缺失/);
+});
+
+it('单次保存回执缺少资源 ID 时保持原操作结果未确认，不重试', async (): Promise<void> => {
+  const { assets, revision } = assetsWithoutResourceId();
+  const result = await createSingleSavePort(assets).save({
+    pageId: revision.pageId,
+    document: revision.document,
+    description: '',
+    retainDimensionValues: false,
+    base: null,
+    context: {
+      operationId: 'first',
+      actorId: 'alice',
+      workspaceId: 'w',
+      origin: { kind: 'manual' },
+    },
+  });
+  expect(result).toMatchObject({ status: 'unknown', operationId: 'first' });
+  expect(assets.save).toHaveBeenCalledTimes(1);
+});
+
 describe('durable serial authoring operations', (): void => {
   it('protects each operation before serial save, uses confirmed bases and ignores no-change', async (): Promise<void> => {
     const { sync, port, writes } = setup();

@@ -1,13 +1,14 @@
 import { canonicalizeJson } from '@metriccanvas/page';
 import type { PageAssets } from './contract';
-import type { StableSavePort } from '../workbench/session/authoring-sync';
+import { hasRevisionIdentity } from './revision-identity';
+import type { StableSavePort, StrongSaveOutcome, OperationLookup } from '../workbench/session/authoring-sync';
 
 /** A confirmed provider response is evidence; no fabricated hash or remote idempotency. */
 export function createSingleSavePort(assets: PageAssets): StableSavePort {
   return {
     stableSave: false,
     delivery: 'single',
-    async save(command) {
+    async save(command): Promise<StrongSaveOutcome> {
       const result = await assets.save({
         target: command.base
           ? { kind: 'existing', asset: command.base, revisionId: command.base.revisionId }
@@ -24,13 +25,20 @@ export function createSingleSavePort(assets: PageAssets): StableSavePort {
         return { ...result, operationId };
       }
       const revision = result.value;
+      if (!hasRevisionIdentity(revision)) {
+        return {
+          status: 'unknown',
+          operationId,
+          message: '保存回执缺少页面、修订或资源 ID，未重发保存。',
+        };
+      }
       return {
         status: 'saved',
         operationId,
         base: command.base,
         ref: {
           pageId: revision.pageId,
-          resourceId: revision.resourceId!,
+          resourceId: revision.resourceId,
           revisionId: revision.revisionId,
         },
         revisionNumber: revision.revisionNumber,
@@ -39,7 +47,7 @@ export function createSingleSavePort(assets: PageAssets): StableSavePort {
         revision,
       };
     },
-    async lookup(context) {
+    async lookup(context): Promise<OperationLookup> {
       return {
         status: 'unknown',
         operationId: context.operationId,
