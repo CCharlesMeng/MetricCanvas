@@ -173,6 +173,31 @@ it('shares the foreground slot with a same-key read started by a preempted gatew
   }
 });
 
+it('honors a foreground cancellation triggered synchronously by preemption', async (): Promise<void> => {
+  const caller = new AbortController();
+  const old = deferred<DataGatewayResult>();
+  const fetchData = vi.fn<DataGateway['fetchData']>()
+    .mockImplementationOnce((_query, _diagnostics, signal): Promise<DataGatewayResult> => {
+      fixtureValue(signal).addEventListener('abort', (): void => caller.abort(), { once: true });
+      return old.promise;
+    })
+    .mockResolvedValue({ rows: [], totalCount: 0 });
+  const runner = createQueryRunner({ maxConcurrent: 1, gateway: { fetchData } });
+  try {
+    const preload = runner.run(query(1), {}, 'scope', undefined, true);
+    const foreground = runner.run(query(2), {}, 'scope', caller.signal);
+    const cancelled = { status: 'error', error: { code: 'DQE_CANCELLED' } };
+    expect(await preload).toMatchObject(cancelled);
+    expect(await foreground).toMatchObject(cancelled);
+    expect(fetchData).toHaveBeenCalledTimes(1);
+    expect(await runner.run(query(2), {}, 'scope')).toMatchObject({ status: 'empty' });
+    expect(fetchData).toHaveBeenCalledTimes(2);
+  } finally {
+    runner.dispose();
+    old.resolve({ rows: [] });
+  }
+});
+
 it('caps global concurrency and removes cancelled queued consumers', async (): Promise<void> => {
   const calls: Array<{ resolve: (result: { rows: []; totalCount: 0 }) => void }> = [];
   const runner = createQueryRunner({
