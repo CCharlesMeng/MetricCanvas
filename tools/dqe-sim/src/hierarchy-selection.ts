@@ -1,23 +1,24 @@
+import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import fixture from '../fixtures/table-hierarchy-selection.json';
-import { sortDqeRows } from './sort';
 import type { DqeSimItemResult } from './execute';
+import { sortDqeRows } from './sort';
+
 type RecordValue = Record<string, unknown>;
-const record = (v: unknown): v is RecordValue => !!v && typeof v === 'object' && !Array.isArray(v);
 function value(item: RecordValue, field: string): string | undefined {
-  if (!record(item.filter) || !Array.isArray(item.filter.dims)) {
+  if (!isRecord(item.filter) || !isInputArray(item.filter.dims)) {
     return undefined;
   }
-  const predicate = item.filter.dims.find((p): boolean => record(p) && p.dim_name === field);
-  return record(predicate) && Array.isArray(predicate.dim_value_list)
+  const predicate = item.filter.dims.find((p): boolean => isRecord(p) && p.dim_name === field);
+  return isRecord(predicate) && isInputArray(predicate.dim_value_list)
     ? String(predicate.dim_value_list[0])
     : undefined;
 }
 function matching(rows: RecordValue[], item: RecordValue): RecordValue[] {
-  if (!record(item.filter) || !Array.isArray(item.filter.dims)) {
+  if (!isRecord(item.filter) || !isInputArray(item.filter.dims)) {
     throw Error('filter');
   }
   for (const p of item.filter.dims) {
-    if (!record(p) || typeof p.dim_name !== 'string' || !Array.isArray(p.dim_value_list)) {
+    if (!isRecord(p) || typeof p.dim_name !== 'string' || !isInputArray(p.dim_value_list)) {
       throw Error('predicate');
     }
     const field = p.dim_name;
@@ -79,8 +80,8 @@ function scenarioRows(item: RecordValue, kind: string): RecordValue[] {
 /** Synthetic signatures only; child responses deliberately omit the parent field. */
 export function executeHierarchySelection(input: unknown): DqeSimItemResult | undefined {
   if (
-    !record(input) ||
-    !Array.isArray(input.output_dims) ||
+    !isRecord(input) ||
+    !isInputArray(input.output_dims) ||
     !['h_parent', 'h_row_id', 'h_office'].includes(String(input.output_dims[0]))
   ) {
     return undefined;
@@ -90,7 +91,7 @@ export function executeHierarchySelection(input: unknown): DqeSimItemResult | un
     return undefined;
   }
   try {
-    if (!Array.isArray(input.output_metrics) || !record(input.order)) {
+    if (!isInputArray(input.output_metrics) || !isRecord(input.order)) {
       throw Error('shape');
     }
     const fields = [...input.output_dims, ...input.output_metrics].map(String);

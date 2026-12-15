@@ -1,10 +1,9 @@
 import september from '../fixtures/business-sdt-cascade.json';
 import october from '../fixtures/business-sdt-cascade-october.json';
+import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import type { DqeSimItemResult } from './execute';
 
 type RecordValue = Record<string, unknown>;
-const record = (value: unknown): value is RecordValue =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const normalizeMonth = (value: unknown): string | undefined => {
   if (typeof value !== 'string' || !/^(?!0000)\d{4}-?(?:0[1-9]|1[0-2])$/.test(value)) {
     return undefined;
@@ -12,7 +11,7 @@ const normalizeMonth = (value: unknown): string | undefined => {
   return value.replace('-', '');
 };
 const same = (actual: unknown, expected: string[]): boolean =>
-  Array.isArray(actual) &&
+  isInputArray(actual) &&
   actual.length === expected.length &&
   expected.every((value): boolean => actual.includes(value));
 
@@ -36,8 +35,8 @@ export function executeBusinessSdt(
   scenario = 'normal',
 ): DqeSimItemResult | undefined {
   if (
-    !record(value) ||
-    !Array.isArray(value.output_metrics) ||
+    !isRecord(value) ||
+    !isInputArray(value.output_metrics) ||
     !value.output_metrics.includes('SDT成员决策时长')
   ) {
     return undefined;
@@ -68,7 +67,7 @@ interface SdtRequest {
 }
 
 function sdtRequest(value: RecordValue): SdtRequest | undefined {
-  if (!record(value.filter) || !record(value.filter.time)) {
+  if (!isRecord(value.filter) || !isRecord(value.filter.time)) {
     return undefined;
   }
   const month = normalizeMonth(value.filter.time.start);
@@ -81,10 +80,10 @@ function sdtRequest(value: RecordValue): SdtRequest | undefined {
     'pivot' in value ||
     value.filter.time.period !== 'month' ||
     normalizeMonth(value.filter.time.end) !== fixture.month ||
-    !Array.isArray(value.filter.dims) ||
-    !Array.isArray(value.filter.metrics) ||
+    !isInputArray(value.filter.dims) ||
+    !isInputArray(value.filter.metrics) ||
     value.filter.metrics.length ||
-    !record(value.order)
+    !isRecord(value.order)
   ) {
     return undefined;
   }
@@ -126,9 +125,9 @@ function stageResult(
   const dim = dims[0];
   if (
     dims.length !== 1 ||
-    !record(dim) ||
+    !isRecord(dim) ||
     dim.dim_name !== '商务编号' ||
-    !Array.isArray(dim.dim_value_list) ||
+    !isInputArray(dim.dim_value_list) ||
     !dim.dim_value_list.length ||
     Object.keys(order).length
   ) {

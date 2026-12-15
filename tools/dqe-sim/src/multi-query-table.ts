@@ -1,10 +1,9 @@
+import { isInputArray, isRecord, stringArray } from '../fixtures/input-shape.mjs';
 import fixture from '../fixtures/multi-query-table.json';
 import type { DqeSimItemResult } from './execute';
 import { sortDqeRows } from './sort';
 
 type RecordValue = Record<string, unknown>;
-const record = (v: unknown): v is RecordValue =>
-  typeof v === 'object' && v !== null && !Array.isArray(v);
 const columns = [...Object.keys(fixture[0]), 'bidding_rank'];
 // Business rank belongs to the full month domain, before table filters or paging.
 const rankedOffices = [...fixture].sort(
@@ -29,7 +28,7 @@ const reject = (): DqeSimItemResult => ({
 });
 function matchesMultiQuery(dims: unknown[], metrics: unknown): boolean {
   const same = (value: unknown, expected: string[]): boolean =>
-    Array.isArray(value) && JSON.stringify(value) === JSON.stringify(expected);
+    isInputArray(value) && JSON.stringify(value) === JSON.stringify(expected);
   const domain =
     same(dims, ['rep_office_code', 'rep_office_name', 'region_dept_name']) && same(metrics, []);
   const meeting =
@@ -38,7 +37,7 @@ function matchesMultiQuery(dims: unknown[], metrics: unknown): boolean {
     same(dims, ['rep_office_code']) && same(metrics, ['bidding_amount', 'bidding_rank']);
   const measure =
     same(dims, ['rep_office_code']) &&
-    Array.isArray(metrics) &&
+    isInputArray(metrics) &&
     metrics.length === 1 &&
     [
       'bidding_amount',
@@ -52,25 +51,24 @@ function matchesMultiQuery(dims: unknown[], metrics: unknown): boolean {
 /** Sim interprets ordinary DQE only; it has no pagedJoin orchestration. */
 export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefined {
   if (
-    !record(item) ||
-    !Array.isArray(item.output_dims) ||
+    !isRecord(item) ||
+    !isInputArray(item.output_dims) ||
     !item.output_dims.includes('rep_office_code')
   ) {
     return undefined;
   }
-  const dims = item.output_dims;
-  const metrics = item.output_metrics;
-  if (!matchesMultiQuery(dims, metrics)) {
+  if (!matchesMultiQuery(item.output_dims, item.output_metrics)) {
     return undefined;
   }
+  const dims = stringArray(item.output_dims);
+  const metrics = stringArray(item.output_metrics);
   if (
-    !dims.every((v): boolean =>
+    !dims?.every((v): boolean =>
       ['rep_office_code', 'rep_office_name', 'region_dept_name'].includes(v),
     ) ||
-    !Array.isArray(metrics) ||
-    !metrics.every((v): boolean => columns.includes(v)) ||
+    !metrics?.every((v): boolean => columns.includes(v)) ||
     !isMonthlyFilter(item.filter) ||
-    !record(item.order)
+    !isRecord(item.order)
   ) {
     return reject();
   }
@@ -92,12 +90,12 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
 
 function isMonthlyFilter(filter: unknown): filter is { dims: unknown[]; metrics: unknown[] } {
   if (
-    !record(filter) ||
-    !record(filter.time) ||
+    !isRecord(filter) ||
+    !isRecord(filter.time) ||
     String(filter.time.start).replaceAll('-', '') !== '202609' ||
     String(filter.time.end).replaceAll('-', '') !== '202609' ||
-    !Array.isArray(filter.dims) ||
-    !Array.isArray(filter.metrics)
+    !isInputArray(filter.dims) ||
+    !isInputArray(filter.metrics)
   ) {
     return false;
   }
@@ -113,9 +111,9 @@ function rankedOfficeRows(dimensions: unknown[]): RecordValue[] | undefined {
   );
   for (const f of dimensions) {
     if (
-      !record(f) ||
+      !isRecord(f) ||
       f.dim_name !== 'rep_office_code' ||
-      !Array.isArray(f.dim_value_list) ||
+      !isInputArray(f.dim_value_list) ||
       !f.dim_value_list.length ||
       !f.dim_value_list.every((v): boolean =>
         fixture.some((row): boolean => row.rep_office_code === v),
@@ -137,10 +135,10 @@ function filterMeasures(
   let rows = offices;
   for (const f of filters) {
     if (
-      !record(f) ||
+      !isRecord(f) ||
       !metrics.includes(f.metric_name) ||
       !['>=', '<='].includes(String(f.operator)) ||
-      !Array.isArray(f.metric_value_list) ||
+      !isInputArray(f.metric_value_list) ||
       f.metric_value_list.length !== 1 ||
       typeof f.metric_value_list[0] !== 'number'
     ) {

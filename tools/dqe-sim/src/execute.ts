@@ -2,11 +2,12 @@ import customerActivityInspectionFixtureJson from '../fixtures/customer-activity
 import customerActivityRiskFixtureJson from '../fixtures/customer-activity-risk.json';
 import customerActivityRiskTop100FixtureJson from '../fixtures/customer-activity-risk-top100.json';
 import flowAnalysisReportFixtureJson from '../fixtures/flow-analysis-report.json';
-import { filterFixtureMetrics, filterListDimensions } from '../fixtures/list-filters.mjs';
+import { isInputArray, isRecord, stringArray } from '../fixtures/input-shape.mjs';
 import { iocHeaderFixture } from '../fixtures/ioc-header-query.mjs';
 import { iocNameFilterItem } from '../fixtures/ioc-name-filters.mjs';
 import iocOpportunityListFixtureJson from '../fixtures/ioc-opportunity-list.json';
 import iocPageDatasetsJson from '../fixtures/ioc-page-datasets.json';
+import { filterFixtureMetrics, filterListDimensions } from '../fixtures/list-filters.mjs';
 import salesAnalyticsFixture from '../fixtures/sales-analytics.json';
 import { executeAuthorizationNorms } from './authorization-norms';
 import { executeBusinessDecisionDetails } from './business-decision-details';
@@ -270,7 +271,7 @@ function executeActivityByLevel(
   if (!validOrder(item.order)) {
     return unsupported('order 必须为 {} 或包含非负 offset/正整数 limit');
   }
-  if (!Array.isArray(item.filter.dims)) {
+  if (!isInputArray(item.filter.dims)) {
     return unsupported('filter.dims 必须是数组');
   }
   const dimensions = item.filter.dims.filter(isRecord);
@@ -392,7 +393,7 @@ function dimensionValueConstraints(
   if (dims === undefined) {
     return { constraints: [] };
   }
-  if (!Array.isArray(dims)) {
+  if (!isInputArray(dims)) {
     return { error: unsupported('候选值查询的 filter.dims 必须是数组') };
   }
   const constraints: Array<{ dimension: string; values: string[] }> = [];
@@ -485,7 +486,7 @@ function reportFilter(
 }
 
 function reportOffice(dims: unknown): string | undefined {
-  if (!Array.isArray(dims) || dims.length !== 1 || !isRecord(dims[0])) {
+  if (!isInputArray(dims) || dims.length !== 1 || !isRecord(dims[0])) {
     return undefined;
   }
   const dimension = dims[0];
@@ -496,7 +497,7 @@ function reportOffice(dims: unknown): string | undefined {
     return undefined;
   }
   const values = dimension.dim_value_list;
-  return Array.isArray(values) &&
+  return isInputArray(values) &&
     values.length === 1 &&
     typeof values[0] === 'string' &&
     values[0].length > 0
@@ -574,7 +575,7 @@ function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefin
   if (!isRecord(item.filter)) {
     return unsupported('机会点清单缺少 filter 对象');
   }
-  if (!Array.isArray(item.filter.dims)) {
+  if (!isInputArray(item.filter.dims)) {
     return unsupported('filter.dims 必须是数组');
   }
   if (!validOrder(item.order)) {
@@ -695,7 +696,7 @@ function executeInspectionProgress(item: JsonRecord): DqeSimItemResult {
   ) {
     return unsupported('公司考察进展仅支持 2026-01-01 至 2026-06-01');
   }
-  if (!Array.isArray(item.filter.dims) || !validOrder(item.order)) {
+  if (!isInputArray(item.filter.dims) || !validOrder(item.order)) {
     return unsupported('公司考察进展筛选或排序格式无效');
   }
   const dimensions = item.filter.dims.filter(isRecord);
@@ -737,7 +738,7 @@ function executeInspectionDetail(item: JsonRecord): DqeSimItemResult {
   ) {
     return unsupported('公司考察明细仅支持账期 2026-07');
   }
-  if (!Array.isArray(item.filter.dims) || !validOrder(item.order)) {
+  if (!isInputArray(item.filter.dims) || !validOrder(item.order)) {
     return unsupported('公司考察明细筛选或排序格式无效');
   }
   const dimensions = item.filter.dims.filter(isRecord);
@@ -953,12 +954,12 @@ function progressRows(key: CustomerActivityKey): JsonRecord[] {
   const activityOffset = customerActivityKeys.indexOf(key) * 7;
   return customerActivityOffices.map(
     (office, index): { [x: string]: string | number; 'representative-office': string } => {
-      const naTotal = 1320 + (((index * 37) + activityOffset) % 780);
-      const naMissing = 180 + (((index * 29) + activityOffset) % 540);
-      const naYearMissing = 90 + (((index * 17) + activityOffset) % 320);
-      const topTotal = 640 + (((index * 23) + activityOffset) % 480);
-      const topMissing = 80 + (((index * 19) + activityOffset) % 260);
-      const topYearMissing = 40 + (((index * 13) + activityOffset) % 180);
+      const naTotal = 1320 + ((index * 37 + activityOffset) % 780);
+      const naMissing = 180 + ((index * 29 + activityOffset) % 540);
+      const naYearMissing = 90 + ((index * 17 + activityOffset) % 320);
+      const topTotal = 640 + ((index * 23 + activityOffset) % 480);
+      const topMissing = 80 + ((index * 19 + activityOffset) % 260);
+      const topYearMissing = 40 + ((index * 13 + activityOffset) % 180);
       return {
         'representative-office': office,
         [`${key}-na-total`]: naTotal,
@@ -1020,7 +1021,7 @@ function customerActivityFilters(
   if (!validOrder(item.order)) {
     return { error: unsupported('order 必须为 {} 或包含非负 offset/正整数 limit') };
   }
-  if (!Array.isArray(item.filter.dims)) {
+  if (!isInputArray(item.filter.dims)) {
     return { error: unsupported('filter.dims 必须是数组') };
   }
   const values: Record<string, string[]> = {};
@@ -1089,7 +1090,7 @@ function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
   if (!fields) {
     return unsupported('不支持的 output_metrics/output_dims 组合');
   }
-  if (!isRecord(item.filter) || !Array.isArray(item.filter.dims)) {
+  if (!isRecord(item.filter) || !isInputArray(item.filter.dims)) {
     return unsupported('filter.dims 必须是数组');
   }
   if (!validOrder(item.order)) {
@@ -1129,7 +1130,7 @@ function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
 
 function salesFields(item: JsonRecord): { dimensions: string[]; metrics: string[] } | undefined {
   const dimensions = stringArray(item.output_dims);
-  const rawMetrics = Array.isArray(item.output_metrics) ? item.output_metrics : undefined;
+  const rawMetrics = isInputArray(item.output_metrics) ? item.output_metrics : undefined;
   const metrics = rawMetrics?.flatMap((metric): string[] => {
     const name = outputMetricName(metric);
     return name ? [name] : [];
@@ -1332,7 +1333,7 @@ function equalJson(left: unknown, right: unknown): boolean {
   if (left === right) {
     return true;
   }
-  if (Array.isArray(left) && Array.isArray(right)) {
+  if (isInputArray(left) && isInputArray(right)) {
     return (
       left.length === right.length &&
       left.every((entry, index): boolean => equalJson(entry, right[index]))
@@ -1349,14 +1350,4 @@ function equalJson(left: unknown, right: unknown): boolean {
     );
   }
   return false;
-}
-
-function stringArray(value: unknown): string[] | undefined {
-  return Array.isArray(value) && value.every((entry): entry is string => typeof entry === 'string')
-    ? value
-    : undefined;
-}
-
-function isRecord(value: unknown): value is JsonRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

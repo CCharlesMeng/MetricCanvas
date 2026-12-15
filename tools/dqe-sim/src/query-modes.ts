@@ -1,11 +1,9 @@
+import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import tables from '../fixtures/query-modes.json';
 import type { DqeSimItemResult } from './execute';
 
 type RecordValue = Record<string, unknown>;
 type DemoTable = (typeof tables)[keyof typeof tables];
-function record(value: unknown): value is RecordValue {
-  return !!value && typeof value === 'object' && !Array.isArray(value);
-}
 function result(valid: boolean, rows: RecordValue[]): DqeSimItemResult {
   return {
     code: valid ? 'SUCCESS' : 'DQE_SIM_UNSUPPORTED_QUERY',
@@ -26,19 +24,19 @@ function tableFor(item: RecordValue): DemoTable | undefined {
   );
 }
 function narrowedRows(table: DemoTable, dims: unknown): RecordValue[] | undefined {
-  if (!Array.isArray(dims)) {
+  if (!isInputArray(dims)) {
     return undefined;
   }
   let rows: RecordValue[] = table.rows;
   for (const dim of dims) {
-    if (!record(dim) || dim.dim_name !== table.regionField || dim.operator !== undefined) {
+    if (!isRecord(dim) || dim.dim_name !== table.regionField || dim.operator !== undefined) {
       return undefined;
     }
     const values = dim.dim_value_list;
     if (
-      !Array.isArray(values) ||
+      !isInputArray(values) ||
       !values.length ||
-      values.some((value): boolean => !['east', 'south'].includes(value))
+      values.some((value): boolean => value !== 'east' && value !== 'south')
     ) {
       return undefined;
     }
@@ -48,7 +46,7 @@ function narrowedRows(table: DemoTable, dims: unknown): RecordValue[] | undefine
 }
 /** Two separate synthetic tables; the requested business metric resolves its table. */
 export function executeQueryModes(value: unknown): DqeSimItemResult | undefined {
-  if (!record(value)) {
+  if (!isRecord(value)) {
     return undefined;
   }
   const table = tableFor(value);
@@ -60,7 +58,7 @@ export function executeQueryModes(value: unknown): DqeSimItemResult | undefined 
     return result(false, []);
   }
   if (
-    !record(value.filter) ||
+    !isRecord(value.filter) ||
     JSON.stringify(value.filter.metrics) !== '[]' ||
     value.filter.time !== undefined ||
     JSON.stringify(value.order) !== '{}'

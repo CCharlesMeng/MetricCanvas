@@ -1,6 +1,7 @@
-import { sortDqeRows } from './sort';
-import type { DqeSimItemResult } from './execute';
+import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import galleryRows from '../fixtures/loading-structure-gallery.json';
+import type { DqeSimItemResult } from './execute';
+import { sortDqeRows } from './sort';
 
 type Row = Record<string, unknown>;
 type DemoRow = {
@@ -9,8 +10,6 @@ type DemoRow = {
   chart_demo_orders: number;
   chart_demo_revenue: number;
 };
-const record = (value: unknown): value is Row =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 const rows: Row[] = ['CN', 'OVERSEAS'].flatMap((region, regionIndex): DemoRow[] =>
   Array.from(
     { length: 4 },
@@ -58,11 +57,11 @@ function queryFixture(item: Row): (typeof fixtures)[number] | undefined {
 
 function dimensionInput(dimension: unknown): { values: unknown[]; field: string } | undefined {
   if (
-    !record(dimension) ||
+    !isRecord(dimension) ||
     !['chart_demo_region', 'chart_demo_category', 'loading_demo_round'].includes(
       String(dimension.dim_name),
     ) ||
-    !Array.isArray(dimension.dim_value_list) ||
+    !isInputArray(dimension.dim_value_list) ||
     dimension.operator !== undefined
   ) {
     return undefined;
@@ -83,9 +82,9 @@ function dimensionInput(dimension: unknown): { values: unknown[]; field: string 
 
 function filteredRows(filter: unknown, source: Row[]): Row[] | undefined {
   if (
-    !record(filter) ||
-    !Array.isArray(filter.dims) ||
-    !Array.isArray(filter.metrics) ||
+    !isRecord(filter) ||
+    !isInputArray(filter.dims) ||
+    !isInputArray(filter.metrics) ||
     filter.metrics.length ||
     filter.time !== undefined
   ) {
@@ -122,7 +121,7 @@ function queryWindow(order: Row, count: number): { offset: number; limit: number
 
 /** Dedicated signatures keep the review gallery isolated from other Sim scenarios. */
 export function executeLoadingStructure(item: unknown): DqeSimItemResult | undefined {
-  if (!record(item) || item.schema_id !== 'MC_LOADING_STRUCTURE_DEMO') {
+  if (!isRecord(item) || item.schema_id !== 'MC_LOADING_STRUCTURE_DEMO') {
     return undefined;
   }
   const fixture = queryFixture(item);
@@ -130,7 +129,7 @@ export function executeLoadingStructure(item: unknown): DqeSimItemResult | undef
     return rejected();
   }
   const selected = filteredRows(item.filter, fixture.rows);
-  if (!selected || !record(item.order)) {
+  if (!selected || !isRecord(item.order)) {
     return rejected();
   }
   const fields = [...fixture.dimensions, ...fixture.metrics];

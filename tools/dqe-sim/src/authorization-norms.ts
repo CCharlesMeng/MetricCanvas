@@ -1,9 +1,8 @@
+import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import type { DqeSimItemResult } from './execute';
 import { sortDqeRows } from './sort';
 
 type Row = Record<string, string>;
-const record = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 
 /**
  * 本地 DQE 仿真数据：对齐真实宽表 Business-Manual_Auth_Standard_Info 的全量字段结构（无 维度组合 字段）。
@@ -158,7 +157,7 @@ const WIDE_ROWS: Row[] = [
 const TIME_FIELDS = new Set(['周期类型', '账期']);
 
 function matchesField(row: Row, predicate: unknown): boolean {
-  if (!record(predicate) || !Array.isArray(predicate.value_list)) {
+  if (!isRecord(predicate) || !isInputArray(predicate.value_list)) {
     return false;
   }
   const name = String(predicate.field_name ?? '');
@@ -178,19 +177,19 @@ export function executeAuthorizationNorms(
   input: unknown,
 ): (DqeSimItemResult & { columns?: null }) | undefined {
   if (
-    !record(input) ||
+    !isRecord(input) ||
     input.query_type !== 'object' ||
     input.object_type !== 'Business-Manual_Auth_Standard_Info'
   ) {
     return undefined;
   }
-  const outputFields = Array.isArray(input.output_fields) ? input.output_fields.map(String) : [];
-  const filter = record(input.filter) ? input.filter : {};
-  const predicates = Array.isArray(filter.fields) ? filter.fields : [];
+  const outputFields = isInputArray(input.output_fields) ? input.output_fields.map(String) : [];
+  const filter = isRecord(input.filter) ? input.filter : {};
+  const predicates = isInputArray(filter.fields) ? filter.fields : [];
   const filtered = WIDE_ROWS.filter((row): boolean =>
     predicates.every((predicate): boolean => matchesField(row, predicate)),
   );
-  const order = record(input.order) ? input.order : {};
+  const order = isRecord(input.order) ? input.order : {};
   const sorted = sortDqeRows(filtered, order, outputFields) ?? filtered;
   const offset = Number(order.offset ?? 0);
   const limit = Number(order.limit ?? (sorted.length || 1));

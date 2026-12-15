@@ -1,6 +1,6 @@
+import { isRecord } from '../fixtures/input-shape.mjs';
+
 type Row = Record<string, unknown>;
-const record = (value: unknown): value is Row =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 
 /** Sim accepts the service's single-field order, never the invented by array. */
 export function sortDqeRows<T extends Row>(
@@ -12,7 +12,7 @@ export function sortDqeRows<T extends Row>(
   if (order === undefined) {
     return [...rows];
   }
-  if (!record(order) || order.by !== undefined || order.orderByField !== undefined) {
+  if (!isRecord(order) || order.by !== undefined || order.orderByField !== undefined) {
     return undefined;
   }
   if (order.order_by_field === undefined && order.type === undefined) {

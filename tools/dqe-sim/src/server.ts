@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import { executeDqeItem } from './execute';
 import { executePartnerHealth } from './partner-health';
 
@@ -14,8 +15,6 @@ const DEFAULT_AI_SUMMARY_TEXT = [
   '',
   '3. **TOP100项目客户未考察情况**：TOP100项目客户相关未考察数据已纳入重点跟踪。',
 ].join('\n');
-
-type JsonRecord = Record<string, unknown>;
 
 export interface DqeSimServerOptions {
   logger?: ((message: string) => void) | false;
@@ -52,7 +51,7 @@ export function createDqeSimServer(
         (result): void => {
           logExchange(logger, requestId, request, result, now() - startedAt);
         },
-        (cause): void => {
+        (cause: unknown): void => {
           const result: RouteResult = {
             status: 500,
             body: {
@@ -75,7 +74,7 @@ export function createDqeSimServer(
         writeResponse(response, result.status, result.body, requestId, request);
         logExchange(logger, requestId, request, result, now() - startedAt);
       },
-      (cause): void => {
+      (cause: unknown): void => {
         const result: RouteResult = {
           status: 500,
           body: {
@@ -119,7 +118,7 @@ async function route(request: IncomingMessage): Promise<RouteResult> {
       requestBody: parsed.raw,
     };
   }
-  if (!isRecord(parsed.value) || !Array.isArray(parsed.value.dsl_list)) {
+  if (!isRecord(parsed.value) || !isInputArray(parsed.value.dsl_list)) {
     return {
       status: 400,
       body: { retCode: 'CBC.9001', retDesc: '请求体必须包含 dsl_list 数组' },
@@ -289,11 +288,19 @@ function logExchange(
 }
 
 async function readJson(
-  request: IncomingMessage,
+  request: AsyncIterable<unknown>,
 ): Promise<{ ok: true; value: unknown } | { ok: false; raw: string }> {
   const chunks: Buffer[] = [];
   for await (const chunk of request) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    if (Buffer.isBuffer(chunk)) {
+      chunks.push(chunk);
+    } else if (typeof chunk === 'string') {
+      chunks.push(Buffer.from(chunk, 'utf8'));
+    } else if (chunk instanceof Uint8Array) {
+      chunks.push(Buffer.from(chunk));
+    } else {
+      throw new TypeError('Expected an HTTP request body chunk');
+    }
   }
   const raw = Buffer.concat(chunks).toString('utf8');
   try {
@@ -301,10 +308,6 @@ async function readJson(
   } catch {
     return { ok: false, raw };
   }
-}
-
-function isRecord(value: unknown): value is JsonRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 if (process.argv[1]?.endsWith('server.ts')) {

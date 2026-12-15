@@ -1,7 +1,4 @@
-// Used by both the simulator and the isolated plain-Node Embed example server.
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
+import { isRecord } from './input-shape.mjs';
 
 function isDimension(dim) {
   if (!isRecord(dim) || typeof dim.dim_name !== 'string') {

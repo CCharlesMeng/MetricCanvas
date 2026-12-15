@@ -1,9 +1,10 @@
+import mock from '../../../apps/playground/fixtures/organization-union/mock.json';
+import { selectOrganizationRows } from '../../../apps/playground/fixtures/organization-union/organizations';
+import document from '../../../apps/playground/fixtures/organization-union/partner-health-union-null-probe.json';
 import { parsePage } from '../../../packages/page/src';
 import { isQueryDataSource, type JsonValue } from '../../../packages/page/src/internal';
 import { dqeDimensionConditions, dqeRecord } from '../../../packages/page/src/query/dqe-object';
-import document from '../../../apps/playground/fixtures/organization-union/partner-health-union-null-probe.json';
-import mock from '../../../apps/playground/fixtures/organization-union/mock.json';
-import { selectOrganizationRows } from '../../../apps/playground/fixtures/organization-union/organizations';
+import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 
 type RecordValue = Record<string, unknown>;
 type Row = { region: string; value: number | string | null };
@@ -17,8 +18,6 @@ const sources = Object.entries(parsed.page.dataSources).filter(([, source]): boo
 const fixtures: Record<string, Row[]> = mock.sources;
 const representativeFixtures: Record<string, Row[]> = mock.representative.sources;
 const scopes: Record<string, Record<string, Row['value']>> = mock.overview.scopes;
-const record = (value: unknown): value is RecordValue =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 
 function signature(item: RecordValue): string {
   return JSON.stringify(
@@ -35,9 +34,9 @@ function signature(item: RecordValue): string {
 
 function overviewRows(item: RecordValue, prefix: string, state: string): Row[] {
   const dims = dqeDimensionConditions(dqeRecord(item));
-  const selection = dims.find((dim): boolean => record(dim) && dim.dim_name === '国内或海外');
+  const selection = dims.find((dim): boolean => isRecord(dim) && dim.dim_name === '国内或海外');
   const values =
-    record(selection) && Array.isArray(selection.dim_value_list) ? selection.dim_value_list : [];
+    isRecord(selection) && isInputArray(selection.dim_value_list) ? selection.dim_value_list : [];
   return values
     .filter((value): boolean => Object.hasOwn(scopes, String(value)))
     .map((value): { region: string; value: string | number | null } => {
@@ -71,7 +70,7 @@ export function executePartnerHealth(
   state: string,
 ): { code: string; data: RecordValue[]; total_count: number } {
   const match =
-    record(item) &&
+    isRecord(item) &&
     sources.find(([, source]): boolean => {
       if (!isQueryDataSource(source)) {
         return false;
@@ -83,10 +82,10 @@ export function executePartnerHealth(
       ];
       return bodies.some((body): boolean => {
         const dsl = body?.dsl_list[0];
-        return record(dsl) && signature(dsl) === signature(item);
+        return isRecord(dsl) && signature(dsl) === signature(item);
       });
     });
-  if (!match || !record(item)) {
+  if (!match || !isRecord(item)) {
     return { code: 'DQE_SIM_UNSUPPORTED_QUERY', data: [], total_count: 0 };
   }
   const [id, source] = match;
@@ -96,7 +95,7 @@ export function executePartnerHealth(
   const scopeValues = dqeDimensionConditions(dqeRecord(item)).find(
     (field): boolean => field.dim_name === '国内或海外',
   )?.dim_value_list;
-  const scope = Array.isArray(scopeValues) ? scopeValues[0] : null;
+  const scope = isInputArray(scopeValues) ? scopeValues[0] : null;
   const data = selectedRows(id, item, state).map(
     (row): RecordValue =>
       Object.fromEntries(

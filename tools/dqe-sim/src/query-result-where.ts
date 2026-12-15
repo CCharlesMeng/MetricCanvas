@@ -1,12 +1,11 @@
+import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import fixture from '../fixtures/query-result-where-paged.json';
 import type { DqeSimItemResult } from './execute';
 import { sortDqeRows } from './sort';
 
 type RecordValue = Record<string, unknown>;
-const record = (value: unknown): value is RecordValue =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const same = (value: unknown, expected: string[]): boolean =>
-  Array.isArray(value) &&
+  isInputArray(value) &&
   value.length === expected.length &&
   expected.every((v, i): boolean => v === value[i]);
 const reject = (): DqeSimItemResult => ({
@@ -25,7 +24,7 @@ const reject = (): DqeSimItemResult => ({
 
 /** Native HTTP fixture: order the population before slicing; predicates remain engine-owned. */
 export function executeQueryResultWhere(value: unknown): DqeSimItemResult | undefined {
-  if (!record(value)) {
+  if (!isRecord(value)) {
     return undefined;
   }
   const kind = queryKind(value);
@@ -34,12 +33,12 @@ export function executeQueryResultWhere(value: unknown): DqeSimItemResult | unde
   }
   const main = kind === 'projects';
   if (
-    !record(value.filter) ||
+    !isRecord(value.filter) ||
     !fixtureTime(value.filter.time) ||
-    !Array.isArray(value.filter.dims) ||
-    !Array.isArray(value.filter.metrics) ||
+    !isInputArray(value.filter.dims) ||
+    !isInputArray(value.filter.metrics) ||
     value.filter.metrics.length ||
-    !record(value.order)
+    !isRecord(value.order)
   ) {
     return reject();
   }
@@ -106,9 +105,9 @@ function queryPopulation(main: boolean, dims: unknown[]): RecordValue[] | undefi
   const dim = dims[0];
   if (
     dims.length !== 1 ||
-    !record(dim) ||
+    !isRecord(dim) ||
     dim.dim_name !== '项目编号' ||
-    !Array.isArray(dim.dim_value_list) ||
+    !isInputArray(dim.dim_value_list) ||
     !dim.dim_value_list.length ||
     'operator' in dim
   ) {
@@ -161,7 +160,7 @@ function projectPage(main: boolean, rows: RecordValue[], order: RecordValue): Dq
 }
 
 function fixtureTime(value: unknown): boolean {
-  if (!record(value) || value.period !== 'month') {
+  if (!isRecord(value) || value.period !== 'month') {
     return false;
   }
   const canonical = fixture.month.replace(/^(?<year>\d{4})(?<month>\d{2})$/, '$<year>-$<month>');

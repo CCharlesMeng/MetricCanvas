@@ -1,5 +1,6 @@
-import { sortDqeRows } from './sort';
+import { isInputArray, isRecord, stringArray } from '../fixtures/input-shape.mjs';
 import type { DqeSimItemResult } from './execute';
+import { sortDqeRows } from './sort';
 
 type Row = Record<string, string | null>;
 type RecordValue = Record<string, unknown>;
@@ -11,8 +12,6 @@ const offices = [
   ['R99', 'CN-SOUTH', 'GD-01', '模拟华南地区部', '模拟广东代表处'],
   ['TBD-APAC', 'APAC', 'SG-01', '模拟亚太地区部', '模拟新加坡代表处'],
 ];
-const record = (value: unknown): value is RecordValue =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 const failure = (): DqeSimItemResult => ({
   code: 'DQE_SIM_UNSUPPORTED_QUERY',
   retDesc: '商务驳回明细模拟查询不支持此声明',
@@ -83,22 +82,16 @@ function isBasicQuery(input: RecordValue): boolean {
   const metrics = input.output_metrics;
   return (
     input.query_type === undefined &&
-    Array.isArray(dims) &&
+    isInputArray(dims) &&
     dims.length === 3 &&
     basicFields.every((field): boolean => dims.includes(field)) &&
-    Array.isArray(metrics) &&
+    isInputArray(metrics) &&
     metrics.length === 0
   );
 }
 function outputFields(input: RecordValue, object: boolean): string[] {
-  const output = object ? input.output_fields : input.output_dims;
-  if (
-    !Array.isArray(output) ||
-    !output.length ||
-    output.some(
-      (field): boolean => typeof field !== 'string' || !Object.hasOwn(approvals[0], field),
-    )
-  ) {
+  const output = stringArray(object ? input.output_fields : input.output_dims);
+  if (!output?.length || output.some((field): boolean => !Object.hasOwn(approvals[0], field))) {
     throw Error('output');
   }
   return output;
@@ -106,7 +99,7 @@ function outputFields(input: RecordValue, object: boolean): string[] {
 
 /** Exact object/basic signatures keep this simulation out of other business queries. */
 export function executeRejectionDetails(input: unknown): DqeSimItemResult | undefined {
-  if (!record(input)) {
+  if (!isRecord(input)) {
     return undefined;
   }
   const object = input.query_type === 'object' && input.object_type === objectType;
@@ -117,11 +110,11 @@ export function executeRejectionDetails(input: unknown): DqeSimItemResult | unde
   try {
     const output = outputFields(input, object);
     const filter = input.filter === undefined ? {} : input.filter;
-    if (!record(filter)) {
+    if (!isRecord(filter)) {
       return failure();
     }
     const conditions = (object ? filter.fields : filter.dims) ?? [];
-    if (!Array.isArray(conditions)) {
+    if (!isInputArray(conditions)) {
       return failure();
     }
     const rows = (object ? approvals : basics).filter((row): boolean =>
@@ -133,12 +126,12 @@ export function executeRejectionDetails(input: unknown): DqeSimItemResult | unde
   }
 }
 function matches(row: Row, condition: unknown, object: boolean): boolean {
-  if (!record(condition)) {
+  if (!isRecord(condition)) {
     throw Error('condition');
   }
   const name = String(object ? condition.field_name : condition.dim_name);
   const values = object ? condition.value_list : condition.dim_value_list;
-  if (!Object.hasOwn(row, name) || !Array.isArray(values)) {
+  if (!Object.hasOwn(row, name) || !isInputArray(values)) {
     throw Error('field');
   }
   const operator = condition.operator ?? '=';
@@ -159,7 +152,7 @@ function matches(row: Row, condition: unknown, object: boolean): boolean {
 }
 function windowResult(input: RecordValue, rows: Row[], output: string[]): DqeSimItemResult {
   const order = input.order ?? {};
-  if (!record(order)) {
+  if (!isRecord(order)) {
     return failure();
   }
   const sorted = sortDqeRows(rows, order, output);

@@ -1,10 +1,9 @@
-import { sortDqeRows } from './sort';
+import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import fixture from '../fixtures/object-query.json';
 import type { DqeSimItemResult } from './execute';
+import { sortDqeRows } from './sort';
 
 type Row = Record<string, string | number>;
-const record = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 const failure = (): DqeSimItemResult => ({
   code: 'DQE_SIM_UNSUPPORTED_QUERY',
   data: [],
@@ -22,25 +21,25 @@ const failure = (): DqeSimItemResult => ({
 export function executeObjectQuery(
   input: unknown,
 ): (DqeSimItemResult & { columns?: null }) | undefined {
-  if (!record(input)) {
+  if (!isRecord(input)) {
     return undefined;
   }
-  if (Array.isArray(input.output_metrics) && input.output_metrics.includes('示例合同金额')) {
+  if (isInputArray(input.output_metrics) && input.output_metrics.includes('示例合同金额')) {
     return metricRows(input);
   }
   if (input.query_type !== 'object') {
     return undefined;
   }
-  if (input.object_type !== 'Demo/Approval Details' || !Array.isArray(input.output_fields)) {
+  if (input.object_type !== 'Demo/Approval Details' || !isInputArray(input.output_fields)) {
     return failure();
   }
   if (input.output_fields.some((field): boolean => !Object.hasOwn(fixture[0], String(field)))) {
     return failure();
   }
   try {
-    const filter = record(input.filter) ? input.filter : {};
+    const filter = isRecord(input.filter) ? input.filter : {};
     const fields = filter.fields ?? [];
-    if (!Array.isArray(fields)) {
+    if (!isInputArray(fields)) {
       return failure();
     }
     const rows: Row[] = fixture.filter((row): boolean =>
@@ -53,8 +52,8 @@ export function executeObjectQuery(
 }
 function matches(row: Row, raw: unknown): boolean {
   if (
-    !record(raw) ||
-    !Array.isArray(raw.value_list) ||
+    !isRecord(raw) ||
+    !isInputArray(raw.value_list) ||
     !Object.hasOwn(row, String(raw.field_name))
   ) {
     throw new Error('predicate');
@@ -96,7 +95,7 @@ function windowResult(
   rows: Row[],
   fields: string[],
 ): DqeSimItemResult & { columns?: null } {
-  const order = record(input.order) ? input.order : {};
+  const order = isRecord(input.order) ? input.order : {};
   const sorted = sortDqeRows(rows, order, fields);
   if (!sorted) {
     return failure();
@@ -126,8 +125,8 @@ function windowResult(
   };
 }
 function metricRows(input: Record<string, unknown>): DqeSimItemResult {
-  const filter = record(input.filter) ? input.filter : {};
-  const dims = Array.isArray(filter.dims) ? filter.dims : [];
+  const filter = isRecord(input.filter) ? input.filter : {};
+  const dims = isInputArray(filter.dims) ? filter.dims : [];
   let rows: Row[] = [...new Set(fixture.map((row): string => row['商务编号']))].map(
     (business, index): { 商务编号: string; 示例合同金额: number } => ({
       商务编号: business,
@@ -135,7 +134,7 @@ function metricRows(input: Record<string, unknown>): DqeSimItemResult {
     }),
   );
   for (const raw of dims) {
-    if (!record(raw) || raw.dim_name !== '商务编号' || !Array.isArray(raw.dim_value_list)) {
+    if (!isRecord(raw) || raw.dim_name !== '商务编号' || !isInputArray(raw.dim_value_list)) {
       return failure();
     }
     const values = raw.dim_value_list;

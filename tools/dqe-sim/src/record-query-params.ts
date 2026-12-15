@@ -1,11 +1,10 @@
+import { isInputArray, isRecord, stringArray } from '../fixtures/input-shape.mjs';
 import fixture from '../fixtures/record-query-params.json';
-import { sortDqeRows } from './sort';
 import type { DqeSimItemResult } from './execute';
+import { sortDqeRows } from './sort';
 
 type RecordValue = Record<string, unknown>;
 type RawRow = Record<string, string | number>;
-const record = (value: unknown): value is RecordValue =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 const failure = (): DqeSimItemResult => ({
   code: 'DQE_SIM_UNSUPPORTED_QUERY',
   data: [],
@@ -22,7 +21,7 @@ const failure = (): DqeSimItemResult => ({
 
 /** Exact object and supplemental signatures; all rows stay in the simulator. */
 export function executeRecordQueryParams(input: unknown): DqeSimItemResult | undefined {
-  if (!record(input)) {
+  if (!isRecord(input)) {
     return undefined;
   }
   const object = input.query_type === 'object' && input.object_type === fixture.objectType;
@@ -35,11 +34,11 @@ export function executeRecordQueryParams(input: unknown): DqeSimItemResult | und
   try {
     const fields = outputFields(input, object);
     const filter = input.filter;
-    if (!record(filter)) {
+    if (!isRecord(filter)) {
       return failure();
     }
     const conditions = object ? filter.fields : filter.dims;
-    if (!Array.isArray(conditions)) {
+    if (!isInputArray(conditions)) {
       return failure();
     }
     if (!object && JSON.stringify(input.output_metrics) !== '[]') {
@@ -58,24 +57,20 @@ export function executeRecordQueryParams(input: unknown): DqeSimItemResult | und
   }
 }
 function outputFields(input: RecordValue, object: boolean): string[] {
-  const fields = object ? input.output_fields : input.output_dims;
+  const fields = stringArray(object ? input.output_fields : input.output_dims);
   const allowed = object ? fixture.approvalFields : fixture.basicFields;
-  if (
-    !Array.isArray(fields) ||
-    !fields.length ||
-    fields.some((field): boolean => typeof field !== 'string' || !allowed.includes(field))
-  ) {
+  if (!fields?.length || fields.some((field): boolean => !allowed.includes(field))) {
     throw new Error('fields');
   }
   return fields;
 }
 function matches(row: RawRow, condition: unknown, fields: string[], object: boolean): boolean {
-  if (!record(condition)) {
+  if (!isRecord(condition)) {
     throw new Error('condition');
   }
   const name = object ? condition.field_name : condition.dim_name;
   const values = object ? condition.value_list : condition.dim_value_list;
-  if (typeof name !== 'string' || !fields.includes(name) || !Array.isArray(values)) {
+  if (typeof name !== 'string' || !fields.includes(name) || !isInputArray(values)) {
     throw new Error('predicate');
   }
   if ((condition.operator ?? '=') !== '=' || condition.is_exclude === true) {
@@ -85,7 +80,7 @@ function matches(row: RawRow, condition: unknown, fields: string[], object: bool
 }
 function windowResult(input: RecordValue, rows: RawRow[], fields: string[]): DqeSimItemResult {
   const order = input.order;
-  if (!record(order)) {
+  if (!isRecord(order)) {
     return failure();
   }
   const sorted = sortDqeRows(rows, order, fields);

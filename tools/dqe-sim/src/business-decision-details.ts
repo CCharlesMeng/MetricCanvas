@@ -1,11 +1,10 @@
 import fixture from '../fixtures/business-decision-details.json';
-import { sortDqeRows } from './sort';
+import { isInputArray, isRecord, stringArray } from '../fixtures/input-shape.mjs';
 import type { DqeSimItemResult } from './execute';
+import { sortDqeRows } from './sort';
 
 type Row = Record<string, string>;
 type Item = Record<string, unknown>;
-const record = (value: unknown): value is Item =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 const failure = (): DqeSimItemResult => ({
   code: 'DQE_SIM_UNSUPPORTED_QUERY',
   retDesc: '商务决策明细仿真不支持此查询条件',
@@ -22,7 +21,7 @@ const failure = (): DqeSimItemResult => ({
 
 /** Only the supplied business object's exact query signatures belong to this fixture. */
 export function executeBusinessDecisionDetails(input: unknown): DqeSimItemResult | undefined {
-  if (!record(input)) {
+  if (!isRecord(input)) {
     return undefined;
   }
   const object = input.query_type === 'object' && input.object_type === fixture.objectType;
@@ -35,11 +34,11 @@ export function executeBusinessDecisionDetails(input: unknown): DqeSimItemResult
   try {
     const fields = outputFields(input, object);
     const filter = input.filter;
-    if (!record(filter)) {
+    if (!isRecord(filter)) {
       return failure();
     }
     const conditions = object ? filter.fields : filter.dims;
-    if (!Array.isArray(conditions)) {
+    if (!isInputArray(conditions)) {
       return failure();
     }
     if (!object && !emptyMetrics(input, filter)) {
@@ -61,24 +60,20 @@ function emptyMetrics(input: Item, filter: Item): boolean {
   return JSON.stringify(input.output_metrics) === '[]' && JSON.stringify(filter.metrics) === '[]';
 }
 function outputFields(input: Item, object: boolean): string[] {
-  const fields = object ? input.output_fields : input.output_dims;
+  const fields = stringArray(object ? input.output_fields : input.output_dims);
   const allowed = object ? fixture.approvalFields : fixture.basicFields;
-  if (
-    !Array.isArray(fields) ||
-    !fields.length ||
-    fields.some((field): boolean => typeof field !== 'string' || !allowed.includes(field))
-  ) {
+  if (!fields?.length || fields.some((field): boolean => !allowed.includes(field))) {
     throw Error('fields');
   }
   return fields;
 }
 function matches(row: Row, raw: unknown, object: boolean): boolean {
-  if (!record(raw)) {
+  if (!isRecord(raw)) {
     throw Error('condition');
   }
   const name = object ? raw.field_name : raw.dim_name;
   const values = object ? raw.value_list : raw.dim_value_list;
-  if (typeof name !== 'string' || !Object.hasOwn(row, name) || !Array.isArray(values)) {
+  if (typeof name !== 'string' || !Object.hasOwn(row, name) || !isInputArray(values)) {
     throw Error('field');
   }
   const value = row[name];
@@ -98,7 +93,7 @@ function matches(row: Row, raw: unknown, object: boolean): boolean {
   throw Error('operator');
 }
 function windowResult(input: Item, rows: Row[], fields: string[]): DqeSimItemResult {
-  if (!record(input.order)) {
+  if (!isRecord(input.order)) {
     return failure();
   }
   const sorted = sortDqeRows(rows, input.order, fields);

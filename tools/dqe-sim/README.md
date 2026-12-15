@@ -2,7 +2,9 @@
 
 机会点清单的维度与指标筛选由 `fixtures/list-filters.mjs` 统一实现。仿真服务和独立安装的 Embed 测试宿主分别负责排序与应答封装，均按维度筛选、排序、指标筛选、分页的顺序执行。两端结果由 `tests/ioc-opportunity-list.test.ts` 对照。
 
-## 页头与表格的仿真筛选
+## 查询输入与仿真筛选
+
+仿真服务和独立 Embed 示例共用[查询输入检查](fixtures/input-shape.mjs)。对象、数组与字符串数组分别检查。数组成员保持未知类型，业务分支验证成员后再取值。
 
 [页头回显](fixtures/ioc-header-query.mjs)和[表格增强示例](src/table-enhancements.ts)共用[筛选输入检查](fixtures/demo-filter.mjs)。省略筛选时保留完整示例。维度列表、成员、值列表或时间端点的结构无效时，返回 `DQE_SIM_UNSUPPORTED_QUERY` 和空行。这里仅检查示例读取的结构，具体筛选方式由各示例决定。
 

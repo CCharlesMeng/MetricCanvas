@@ -1,3 +1,4 @@
+import { isInputArray, isRecord, stringArray } from '../fixtures/input-shape.mjs';
 /**
  * 组合式语义面的确定性合成引擎。
  *
@@ -56,7 +57,7 @@ export function runSemanticSurface(item: JsonRecord): SemanticSurfaceOutcome {
   }
   if (
     Object.hasOwn(item.filter, 'metrics') &&
-    !(Array.isArray(item.filter.metrics) && item.filter.metrics.length === 0)
+    !(isInputArray(item.filter.metrics) && item.filter.metrics.length === 0)
   ) {
     return rejected('语义面仅支持 filter.metrics 为空数组');
   }
@@ -215,7 +216,7 @@ function parseDimensionFilters(
   if (value === undefined) {
     return { entries: [] };
   }
-  if (!Array.isArray(value)) {
+  if (!isInputArray(value)) {
     return { reason: '语义面查询的 filter.dims 必须是数组' };
   }
   const entries: DimensionFilter[] = [];
@@ -355,7 +356,7 @@ function monthIndex(value: string): number | undefined {
   if (month < 1 || month > 12) {
     return undefined;
   }
-  return (Number(match.groups.year) * 12) + month - 1;
+  return Number(match.groups.year) * 12 + month - 1;
 }
 
 function dayBuckets(start: string, end: string): { labels: string[] } | { reason: string } {
@@ -374,7 +375,7 @@ function dayBuckets(start: string, end: string): { labels: string[] } | { reason
   }
   return {
     labels: Array.from({ length: count }, (_, offset): string =>
-      new Date(startTime + (offset * dayMs)).toISOString().slice(0, 10),
+      new Date(startTime + offset * dayMs).toISOString().slice(0, 10),
     ),
   };
 }
@@ -462,7 +463,7 @@ function aggregateMetric(
     metric.additivity === '不可加'
       ? Math.round(sum(perCoordinate) / perCoordinate.length)
       : sum(perCoordinate);
-  return scaled / (10 ** metric.valueRange.decimals);
+  return scaled / 10 ** metric.valueRange.decimals;
 }
 
 /**
@@ -508,14 +509,4 @@ function cartesian(axes: string[][]): string[][] {
       ),
     [[]],
   );
-}
-
-function stringArray(value: unknown): string[] | undefined {
-  return Array.isArray(value) && value.every((entry): entry is string => typeof entry === 'string')
-    ? value
-    : undefined;
-}
-
-function isRecord(value: unknown): value is JsonRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

@@ -1,26 +1,22 @@
-import { sortDqeRows } from './sort';
+import { isInputArray, isRecord, stringArray } from '../fixtures/input-shape.mjs';
 import fixture from '../fixtures/table-search-options.json';
 import type { DqeSimItemResult } from './execute';
+import { sortDqeRows } from './sort';
 
 type RecordValue = Record<string, unknown>;
-const record = (value: unknown): value is RecordValue =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 const dimensions = ['search_demo_code', 'search_demo_name', 'search_demo_owner'];
 const metrics = ['search_demo_amount'];
 
 function searchPredicate(input: unknown): ((row: RecordValue) => boolean) | undefined {
-  if (!record(input) || !dimensions.includes(String(input.dim_name))) {
+  if (!isRecord(input) || !dimensions.includes(String(input.dim_name))) {
     return undefined;
   }
-  const { operator, dim_value_list: values } = input;
+  const { operator } = input;
   if (operator !== undefined && operator !== 'contains') {
     return undefined;
   }
-  if (
-    !Array.isArray(values) ||
-    !values.length ||
-    values.some((value): boolean => typeof value !== 'string')
-  ) {
+  const values = stringArray(input.dim_value_list);
+  if (!values?.length) {
     return undefined;
   }
   const field = String(input.dim_name);
@@ -31,7 +27,8 @@ function searchPredicate(input: unknown): ((row: RecordValue) => boolean) | unde
       return terms.some((term): boolean => value.includes(term));
     };
   }
-  return (row: RecordValue): boolean => values.includes(row[field]);
+  return (row: RecordValue): boolean =>
+    typeof row[field] === 'string' && values.includes(row[field]);
 }
 
 function pageWindow(order: RecordValue): { offset: number; end: number | undefined } | undefined {
@@ -52,7 +49,7 @@ function pageWindow(order: RecordValue): { offset: number; end: number | undefin
 /** Synthetic acceptance for dimension conditions and pagination. */
 export function executeTableSearchOptions(input: unknown): DqeSimItemResult | undefined {
   if (
-    !record(input) ||
+    !isRecord(input) ||
     JSON.stringify(input.output_dims) !== JSON.stringify(dimensions) ||
     JSON.stringify(input.output_metrics) !== JSON.stringify(metrics)
   ) {
@@ -71,11 +68,11 @@ export function executeTableSearchOptions(input: unknown): DqeSimItemResult | un
     },
   });
   if (
-    !record(input.filter) ||
-    !Array.isArray(input.filter.dims) ||
+    !isRecord(input.filter) ||
+    !isInputArray(input.filter.dims) ||
     (input.filter.metrics !== undefined && JSON.stringify(input.filter.metrics) !== '[]') ||
     input.filter.time !== undefined ||
-    !record(input.order)
+    !isRecord(input.order)
   ) {
     return result(false, []);
   }

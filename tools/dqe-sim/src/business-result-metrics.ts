@@ -1,12 +1,11 @@
 import fixture from '../fixtures/business-result-metrics.json';
-import { sortDqeRows } from './sort';
+import { isInputArray, isRecord, stringArray } from '../fixtures/input-shape.mjs';
 import type { DqeSimItemResult } from './execute';
+import { sortDqeRows } from './sort';
 
 type ObjectValue = Record<string, unknown>;
 type Organization = (typeof fixture.organizations)[number];
 type Row = Record<string, string | number>;
-const record = (value: unknown): value is ObjectValue =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 const netDiscount = '净商务折扣（原价）';
 const detailMetrics = ['框架执行率', '重大高风险合同率', '云计算BU禁止条款风险合同率'];
 const mainMetrics = [netDiscount, ...detailMetrics];
@@ -79,7 +78,7 @@ type CloudService = Organization & { 云服务: string; 客户级别: string };
 function organizationCloudServices(organizations: readonly Organization[]): CloudService[] {
   return organizations.flatMap((organization, index): CloudService[] =>
     Array.from({ length: 25 }, (_, item): CloudService => {
-      const number = (index * 5) + item;
+      const number = index * 5 + item;
       return {
         ...organization,
         [cloudField]: cloudServiceName(number),
@@ -115,7 +114,7 @@ function dimensionsFor(metrics: string[]): string[][] {
 
 /** Exact synthetic query signatures; no page ids, initial rows or frontend receipt injection. */
 export function executeBusinessResultMetrics(input: unknown): DqeSimItemResult | undefined {
-  if (!record(input)) {
+  if (!isRecord(input)) {
     return undefined;
   }
   const signature = JSON.stringify([input.output_dims, input.output_metrics]);
@@ -130,32 +129,44 @@ export function executeBusinessResultMetrics(input: unknown): DqeSimItemResult |
       return failure();
     }
     const filter = input.filter;
-    if (!record(filter) || !record(filter.time) || !validTime(filter.time)) {
+    if (!isRecord(filter) || !isRecord(filter.time) || !validTime(filter.time)) {
       return failure();
     }
-    if (JSON.stringify(filter.metrics) !== '[]' || !Array.isArray(filter.dims)) {
+    if (JSON.stringify(filter.metrics) !== '[]' || !isInputArray(filter.dims)) {
       return failure();
     }
-    const dims = input.output_dims as string[];
-    const metrics = input.output_metrics as string[];
-    if (!dims.length && !scalarResultSupported(metrics, filter.time)) {
+    const output = readOutput(input, filter.time);
+    if (!output) {
       return failure();
     }
-    const predicates = filter.dims;
+    const { dims, metrics } = output;
     // Validate every predicate even when another predicate yields no organizations.
-    predicates.forEach(validatePredicate);
+    const predicates = filter.dims.map(readPredicate);
     const selected = businessOrganizations(predicates).filter((row): boolean =>
       predicates.every((predicate): boolean => matches(row, predicate)),
     );
-    const business = predicates.find(
-      (predicate): boolean => (predicate as ObjectValue).dim_name === '决策业务类型',
-    ) as ObjectValue | undefined;
-    const categories = business ? (business.dim_value_list as string[]) : ['商务', '合同'];
+    const business = predicates.find((predicate): boolean => predicate.dim_name === '决策业务类型');
+    const categories = business?.dim_value_list ?? ['商务', '合同'];
     const data = aggregateRows(selected, dims, metrics, filter.time, categories);
     return result(input, data, [...dims, ...metrics]);
   } catch {
     return failure();
   }
+}
+
+function readOutput(
+  input: ObjectValue,
+  time: ObjectValue,
+): { dims: string[]; metrics: string[] } | undefined {
+  const dims = stringArray(input.output_dims);
+  const metrics = stringArray(input.output_metrics);
+  if (!dims || !metrics) {
+    return undefined;
+  }
+  if (!dims.length && !scalarResultSupported(metrics, time)) {
+    return undefined;
+  }
+  return { dims, metrics };
 }
 
 function scalarResultSupported(metrics: string[], time: ObjectValue): boolean {
@@ -164,11 +175,10 @@ function scalarResultSupported(metrics: string[], time: ObjectValue): boolean {
   );
 }
 
-function businessOrganizations(predicates: ObjectValue[]): Organization[] {
+function businessOrganizations(predicates: BusinessPredicate[]): Organization[] {
   const europeSelected = predicates.some(
     (predicate): boolean =>
-      predicate.dim_name === 'geo_pc_code' &&
-      (predicate.dim_value_list as string[]).includes('R05'),
+      predicate.dim_name === 'geo_pc_code' && predicate.dim_value_list.includes('R05'),
   );
   return europeSelected
     ? [...fixture.organizations, ...fixture.europePreviewOrganizations]
@@ -178,10 +188,10 @@ function businessOrganizations(predicates: ObjectValue[]): Organization[] {
 function cloudCandidates(input: ObjectValue, includePayment: boolean): DqeSimItemResult {
   const filter = input.filter;
   const order = input.order;
-  if (input.query_type !== undefined || !record(filter) || !validCloudFilter(filter)) {
+  if (input.query_type !== undefined || !isRecord(filter) || !validCloudFilter(filter)) {
     return failure();
   }
-  if (!record(order) || order.order_by_field !== cloudField) {
+  if (!isRecord(order) || order.order_by_field !== cloudField) {
     return failure();
   }
   const offset = order.offset;
@@ -234,16 +244,16 @@ function wholeNumber(value: unknown, minimum: number): value is number {
 
 function validCloudFilter(filter: ObjectValue): boolean {
   return (
-    record(filter.time) &&
+    isRecord(filter.time) &&
     validTime(filter.time) &&
     JSON.stringify(filter.metrics) === '[]' &&
-    Array.isArray(filter.dims) &&
+    isInputArray(filter.dims) &&
     filter.dims.every(validCloudPredicate)
   );
 }
 
 function validCloudPredicate(value: unknown): boolean {
-  if (!record(value) || value.is_exclude === true || !Array.isArray(value.dim_value_list)) {
+  if (!isRecord(value) || value.is_exclude === true || !isInputArray(value.dim_value_list)) {
     return false;
   }
   if (!value.dim_value_list.every((item): item is string => typeof item === 'string')) {
@@ -300,12 +310,13 @@ function validTime(time: ObjectValue): boolean {
   );
 }
 
-function validatePredicate(predicate: unknown): asserts predicate is ObjectValue {
-  if (!record(predicate)) {
+type BusinessPredicate = ObjectValue & { dim_value_list: string[] };
+function readPredicate(predicate: unknown): BusinessPredicate {
+  if (!isRecord(predicate)) {
     throw Error('predicate');
   }
   const dimension = String(predicate.dim_name);
-  const values = predicate.dim_value_list;
+  const values = stringArray(predicate.dim_value_list);
   const allowed = [
     'geo_pc_code',
     'region_dept_code',
@@ -318,7 +329,7 @@ function validatePredicate(predicate: unknown): asserts predicate is ObjectValue
     cloudField,
     ...Object.keys(cloudTypeValues),
   ];
-  if (!allowed.includes(dimension) || !Array.isArray(values)) {
+  if (!allowed.includes(dimension) || !values) {
     throw Error('dimension');
   }
   if (
@@ -327,21 +338,18 @@ function validatePredicate(predicate: unknown): asserts predicate is ObjectValue
   ) {
     throw Error('operator');
   }
-  if (values.some((value): boolean => typeof value !== 'string')) {
-    throw Error('value');
-  }
   if (
     dimension === '决策业务类型' &&
     values.some((value): boolean => !['商务', '合同'].includes(String(value)))
   ) {
     throw Error('business type');
   }
+  return { ...predicate, dim_value_list: values };
 }
 
-function matches(row: Organization, predicate: unknown): boolean {
-  const p = predicate as ObjectValue;
+function matches(row: Organization, p: BusinessPredicate): boolean {
   const field = String(p.dim_name);
-  const values = p.dim_value_list as unknown[];
+  const values: readonly unknown[] = p.dim_value_list;
   if (field === '决策业务类型') {
     return true;
   }
@@ -423,7 +431,7 @@ function discountChange(
 
 function weighted(group: Organization[], field: keyof Organization): number {
   const weight = group.reduce((total, row): number => total + row.weight, 0);
-  return group.reduce((total, row): number => total + (Number(row[field]) * row.weight), 0) / weight;
+  return group.reduce((total, row): number => total + Number(row[field]) * row.weight, 0) / weight;
 }
 
 function metricValue(
@@ -465,7 +473,7 @@ function metricValue(
 }
 
 function result(input: ObjectValue, rows: Row[], fields: string[]): DqeSimItemResult {
-  if (!record(input.order)) {
+  if (!isRecord(input.order)) {
     return failure();
   }
   const order = input.order;
