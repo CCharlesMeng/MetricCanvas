@@ -37,14 +37,14 @@
       return;
     }
     if (nextMode === 'year') {
-      remembered = next.selection.value.slice(0, 4) + '-' + remembered.slice(5, 7);
+      remembered = `${next.selection.value.slice(0, 4)}-${remembered.slice(5, 7)}`;
     }
     if (nextMode === 'quarter' && previous === 'quarter') {
       const month =
         (Number(next.selection.value.slice(6)) - 1) * 3 +
         1 +
         ((Number(remembered.slice(5, 7)) - 1) % 3);
-      remembered = next.selection.value.slice(0, 4) + '-' + String(month).padStart(2, '0');
+      remembered = `${next.selection.value.slice(0, 4)}-${String(month).padStart(2, '0')}`;
     }
     if (nextMode === 'month') {
       remembered = next.selection.value;
@@ -52,4 +52,5 @@
     onchange(next, remembered);
   }
 </script>
-<PeriodFilter label="统计期间" {value} {readOnly} onchange={change}/>
+
+<PeriodFilter label="统计期间" {value} {readOnly} onchange={change} />

@@ -8,8 +8,8 @@
   let open = $state(false);
   let yearView = $state(false);
   let viewYear = $state(2026);
-  let trigger = $state<HTMLButtonElement>(null!);
-  let panel = $state<HTMLDivElement>(null!);
+  let trigger = $state<HTMLButtonElement | null>(null);
+  let panel = $state<HTMLDivElement | null>(null);
   let left = $state(0);
   let top = $state(0);
   const year = $derived(Number(anchor.slice(0, 4)));
@@ -22,11 +22,17 @@
     yearView = mode === 'year';
     open = true;
     await tick();
+    if (!trigger || !panel) {
+      return;
+    }
     const box = trigger.getBoundingClientRect();
     left = Math.max(8, Math.min(box.left, window.innerWidth - 368));
     top = box.bottom + 6;
     panel.showPopover();
     await tick();
+    if (!panel) {
+      return;
+    }
     const height = panel.getBoundingClientRect().height;
     if (top + height > window.innerHeight - 8) {
       top = Math.max(8, box.top - height - 6);
@@ -43,7 +49,7 @@
     const day = Math.min(Number(anchor.slice(8)), new Date(y, m, 0).getDate());
     onchange(`${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
     close();
-    trigger.focus();
+    trigger?.focus();
   }
   $effect((): void => {
     mode;
@@ -51,38 +57,100 @@
   });
 </script>
 
-<svelte:window onpointerdown={e => { if (open && !panel?.contains(e.target as Node) && !trigger?.contains(e.target as Node)) close(); }} onkeydown={e => { if(e.key === 'Escape' && open) { close(); trigger.focus(); } }} onresize={close} />
+<svelte:window
+  onpointerdown={(e): void => {
+    if (open && !panel?.contains(e.target as Node) && !trigger?.contains(e.target as Node)) {
+      close();
+    }
+  }}
+  onkeydown={(e): void => {
+    if (e.key === 'Escape' && open) {
+      close();
+      trigger?.focus();
+    }
+  }}
+  onresize={close}
+/>
 
 {#if mode === 'month'}
   {#key mode}
     <div class="shared-picker">
-      <DatePicker precision="month" required
+      <DatePicker
+        precision="month"
+        required
         label="选择月份"
-        value={{from: anchor.slice(0,7), to: anchor.slice(0,7)}}
-        onchange={v => { if(v) onchange(`${v.from}-01`); }} />
+        value={{ from: anchor.slice(0, 7), to: anchor.slice(0, 7) }}
+        onchange={(v): void => {
+          if (v) {
+            onchange(`${v.from}-01`);
+          }
+        }}
+      />
     </div>
   {/key}
 {:else}
-  <button class="date-input" bind:this={trigger!} aria-label={mode === 'year' ? '选择年份' : '选择季度'} aria-haspopup="dialog" aria-expanded={open} onclick={() => open ? close() : show()}>
+  <button
+    class="date-input"
+    bind:this={trigger}
+    aria-label={mode === 'year' ? '选择年份' : '选择季度'}
+    aria-haspopup="dialog"
+    aria-expanded={open}
+    onclick={(): void | Promise<void> => (open ? close() : show())}
+  >
     <span>{text}</span><DatePickerIcon name="calendar" />
   </button>
   {#if open}
-    <div class="period-panel" bind:this={panel!} role="dialog" aria-label={mode === 'year' ? '年份选择器' : '季度选择器'} popover="manual" style:left={`${left}px`} style:top={`${top}px`}>
+    <div
+      class="period-panel"
+      bind:this={panel}
+      role="dialog"
+      aria-label={mode === 'year' ? '年份选择器' : '季度选择器'}
+      popover="manual"
+      style:left={`${left}px`}
+      style:top={`${top}px`}
+    >
       <header>
-        <button class="arrow" aria-label={yearView ? '前十年' : '上一年'} onclick={() => viewYear -= yearView ? 10 : 1}><DatePickerIcon name={yearView ? 'double-left' : 'left'} /></button>
-        <button class="heading" onclick={() => yearView = true}>{yearView ? `${decade} 年 — ${decade + 9} 年` : `${viewYear} 年`}</button>
-        <button class="arrow" aria-label={yearView ? '后十年' : '下一年'} onclick={() => viewYear += yearView ? 10 : 1}><DatePickerIcon name={yearView ? 'double-right' : 'right'} /></button>
+        <button
+          class="arrow"
+          aria-label={yearView ? '前十年' : '上一年'}
+          onclick={(): number => (viewYear -= yearView ? 10 : 1)}
+          ><DatePickerIcon name={yearView ? 'double-left' : 'left'} /></button
+        >
+        <button class="heading" onclick={(): boolean => (yearView = true)}
+          >{yearView ? `${decade} 年 — ${decade + 9} 年` : `${viewYear} 年`}</button
+        >
+        <button
+          class="arrow"
+          aria-label={yearView ? '后十年' : '下一年'}
+          onclick={(): number => (viewYear += yearView ? 10 : 1)}
+          ><DatePickerIcon name={yearView ? 'double-right' : 'right'} /></button
+        >
       </header>
       {#if yearView}
         <div class="year-grid">
           {#each years as y}
-            <button class:muted={y < decade || y > decade + 9} aria-pressed={y === year} onclick={() => { if(mode === 'year') choose(y,Number(anchor.slice(5,7))); else {viewYear = y; yearView = false;} }}>{y}</button>
+            <button
+              class:muted={y < decade || y > decade + 9}
+              aria-pressed={y === year}
+              onclick={(): void => {
+                if (mode === 'year') {
+                  choose(y, Number(anchor.slice(5, 7)));
+                } else {
+                  viewYear = y;
+                  yearView = false;
+                }
+              }}>{y}</button
+            >
           {/each}
         </div>
       {:else}
         <div class="quarter-grid">
-          {#each [1,2,3,4] as q}
-            <button aria-pressed={viewYear === year && q === quarter} onclick={() => choose(viewYear,(q-1)*3+1)}><span>Q{q}</span><small>{(q-1)*3+1} — {q*3} 月</small></button>
+          {#each [1, 2, 3, 4] as q}
+            <button
+              aria-pressed={viewYear === year && q === quarter}
+              onclick={(): void => choose(viewYear, (q - 1) * 3 + 1)}
+              ><span>Q{q}</span><small>{(q - 1) * 3 + 1} — {q * 3} 月</small></button
+            >
           {/each}
         </div>
       {/if}

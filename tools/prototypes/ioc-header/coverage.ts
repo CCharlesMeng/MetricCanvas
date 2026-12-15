@@ -420,7 +420,10 @@ const rows: [string, string, Coverage['status'], string, string][] = [
   ],
 ];
 const coverage = Object.fromEntries(
-  rows.map(([id, scene, status, note, steps]) => [id, { scene, status, note, steps }]),
+  rows.map(([id, scene, status, note, steps]): [string, Coverage] => [
+    id,
+    { scene, status, note, steps },
+  ]),
 );
 export function coverageFor(id: string): Coverage {
   return coverage[id];

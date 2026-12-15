@@ -59,8 +59,8 @@ export const actionChoices = [
 export type Entity = { id: string; name: string; tags: string[] };
 export function entityAt(i: number): Entity {
   return {
-    id: 'PRJ-2026-' + String(i + 1).padStart(6, '0'),
-    name: '商业客户算力平台升级项目 ' + (i + 1),
+    id: `PRJ-2026-${String(i + 1).padStart(6, '0')}`,
+    name: `商业客户算力平台升级项目 ${i + 1}`,
     tags: i % 2 ? ['一般项目', '方案阶段', '计算'] : ['重点项目', '验证阶段', '计算'],
   };
 }
