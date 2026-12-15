@@ -388,7 +388,7 @@ it('ancestor draft cannot reuse an old ready grandchild while sibling candidates
 
 for (const late of ['success', 'failure'] as const) {
   it(
-    'unavailable invalidates pending candidate ' + late + ' and forces a fresh recovery',
+    `unavailable invalidates pending candidate ${late} and forces a fresh recovery`,
     async (): Promise<void> => {
       const { gateway, calls } = deferredGateway();
       const loader = createDimensionValuesLoader(gateway);

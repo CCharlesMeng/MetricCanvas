@@ -9,7 +9,7 @@
   let second = $state(true);
   let value = $state<TimeRangeValue | null>(null);
   let other = $state<TimeRangeValue | null>({ from: '2026-01', to: '2026-06' });
-  let events = $state<(TimeRangeValue | null)[]>([]);
+  let events = $state<Array<TimeRangeValue | null>>([]);
   const precision = $derived(mode.startsWith('month') ? 'month' : 'date');
   const range = $derived(mode.endsWith('range'));
   function selectMode(next: string): void {
@@ -20,7 +20,7 @@
 </script>
 <svelte:head><title>DatePicker · OS 验收</title></svelte:head>
 <div class="tools">
-  <label>形态<select value={mode} onchange={e => selectMode(e.currentTarget.value)}>
+  <label>形态<select value={mode} onchange={(e): void => selectMode(e.currentTarget.value)}>
     <option value="date">单日期</option>
     <option value="month">单月份</option>
     <option value="daterange">日期范围</option>
@@ -29,7 +29,7 @@
   <label><input type="checkbox" bind:checked={required} />必填</label>
   <label><input type="checkbox" bind:checked={disabled} />禁用</label>
   <button
-    onclick={() => value = range
+    onclick={(): { from: string; to: string } => value = range
       ? {
           from: precision === 'month' ? '2026-01' : '2026-10-01',
           to: precision === 'month' ? '2026-06' : '2026-10-06',
@@ -39,8 +39,8 @@
           to: precision === 'month' ? '2026-01' : '2026-01-31',
         }}
   >预设值</button>
-  <button onclick={() => { value = null; events = []; }}>空值</button>
-  <button onclick={() => second = !second}>挂载/销毁第二实例</button>
+  <button onclick={(): void => { value = null; events = []; }}>空值</button>
+  <button onclick={(): boolean => second = !second}>挂载/销毁第二实例</button>
 </div>
 <div class="reference" data-harness-primary>
   <DatePicker
@@ -49,7 +49,7 @@
     {required}
     {disabled}
     {value}
-    onchange={next => {
+    onchange={(next): void => {
       value = next;
       events = [...events, next];
     }}
@@ -58,7 +58,7 @@
 <pre data-harness-events>{JSON.stringify({ value, events })}</pre>
 {#if second}
   <div class="secondary">
-    <DatePicker precision="month" range value={other} onchange={next => other = next} />
+    <DatePicker precision="month" range value={other} onchange={(next): typeof next => other = next} />
   </div>
 {/if}
 <div class="readonly" data-harness-readonly>
@@ -73,12 +73,12 @@
     ])}
     candidates={new Map()}
     readOnly
-    ondimension={() => {}}
-    ontimerange={() => {}}
-    ontimepoint={() => {}}
-    onboolean={() => {}}
-    onnumberrange={() => {}}
-    onsearch={() => {}}
+    ondimension={(): void => {}}
+    ontimerange={(): void => {}}
+    ontimepoint={(): void => {}}
+    onboolean={(): void => {}}
+    onnumberrange={(): void => {}}
+    onsearch={(): void => {}}
   />
 </div>
 <style>

@@ -202,7 +202,7 @@ describe('filter-state', (): void => {
       const restored = createFilterState();
       const search = source.toURL(declarations);
       expect(new URLSearchParams(search).getAll('region')).toEqual(['华东,直营', 'A&/?+%']);
-      restored.fromURL(search + '&unused=secret', declarations);
+      restored.fromURL(`${search}&unused=secret`, declarations);
       expect(collect(restored).pushes[0]).toEqual(initial);
     });
     it('接收方声明决定类型，非法范围和未知层级被忽略', (): void => {

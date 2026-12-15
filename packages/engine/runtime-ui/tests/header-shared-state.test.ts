@@ -416,7 +416,7 @@ describe('cross-page header slots at the destination filter boundary', (): void 
     const slot = { ...period, from: month, to: month };
     expect(adaptSharedSlotToFilter(slot, range, { clock })).toEqual({
       type: 'timeRange',
-      from: month + '-01',
+      from: `${month}-01`,
       to,
     });
     expect(adaptSharedSlotToFilter(slot, { ...point, granularity: 'date' }, { clock })).toEqual({

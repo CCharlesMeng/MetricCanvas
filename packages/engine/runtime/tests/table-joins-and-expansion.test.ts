@@ -215,7 +215,7 @@ describe('record-join-query-params', (): void => {
     if (!address || typeof address === 'string') {
       throw new Error('Sim HTTP address');
     }
-    endpoint = 'http://127.0.0.1:' + address.port + DQE_EXECUTE_PATH;
+    endpoint = `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`;
   });
   afterAll(async (): Promise<void> => {
     await new Promise<void>((resolve): typeof server => server.close((): void => resolve()));
@@ -254,7 +254,7 @@ describe('record-join-query-params', (): void => {
     const calls: EffectiveQuery[] = [];
     const items: JsonObject[] = [];
     const dataGateway = createDqeGateway({
-      endpoint: state === 'error' ? endpoint + '/unavailable' : endpoint,
+      endpoint: state === 'error' ? `${endpoint}/unavailable` : endpoint,
       fetchImpl: async (url, init): Promise<Response> => {
         items.push(...JSON.parse(String(init?.body)).dsl_list);
         return fetch(url, init);
