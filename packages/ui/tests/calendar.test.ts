@@ -153,3 +153,33 @@ it('localizes calendar labels, validation messages, and UI message catalog to En
     expect(sample).not.toMatch(/[\u4e00-\u9fff]/);
   }
 });
+
+it('reports the first invalid endpoint before range order or bounds', (): void => {
+  const draft = (from: string, to: string): ReturnType<typeof calendarDraft> =>
+    calendarDraft(from, to, 'date', true, true, '2024-03-01', '2024-03-31', 'en-US');
+  expect(draft('1900-02-29', '2024-04-31')).toEqual({
+    ok: false,
+    error: 'Date from is not a valid calendar date',
+  });
+  expect(draft('2000-02-29', '2024-04-31')).toEqual({
+    ok: false,
+    error: 'Date to is not a valid calendar date',
+  });
+  expect(draft('2024-02-29', '2024-01-01')).toEqual({
+    ok: false,
+    error: 'Start date must not be later than end date',
+  });
+  expect(draft('2024-02-29', '2024-04-01')).toEqual({
+    ok: false,
+    error: 'Date must not be earlier than 2024-03-01',
+  });
+});
+
+it('accepts only four-digit positive years and single-digit quarters', (): void => {
+  expect(validCalendarValue('0001', 'year')).toBe(true);
+  expect(validCalendarValue('9999-Q4', 'quarter')).toBe(true);
+  expect(validCalendarValue('0000', 'year')).toBe(false);
+  expect(validCalendarValue('0000-Q1', 'quarter')).toBe(false);
+  expect(validCalendarValue('2026-Q01', 'quarter')).toBe(false);
+  expect(validCalendarValue('10000-Q1', 'quarter')).toBe(false);
+});

@@ -76,8 +76,8 @@ export function calendarDays(view: CalendarView): CalendarCell[][] {
   // Tiny includes the previous week's Sunday when the month begins on Sunday.
   const offset = weekday || 7;
   const viewMonth = `${view.year}-${pad(view.month)}`;
-  return Array.from({ length: 6 }, (_, row) =>
-    Array.from({ length: 7 }, (_, col) => {
+  return Array.from({ length: 6 }, (_, row): CalendarCell[] =>
+    Array.from({ length: 7 }, (_, col): CalendarCell => {
       const date = localDate(view.year, view.month, row * 7 + col + 1 - offset);
       const value = calendarValue(date, 'date');
       return {
@@ -89,8 +89,8 @@ export function calendarDays(view: CalendarView): CalendarCell[][] {
   );
 }
 export function calendarMonths(year: number): CalendarCell[][] {
-  return Array.from({ length: 3 }, (_, row) =>
-    Array.from({ length: 4 }, (_, col) => {
+  return Array.from({ length: 3 }, (_, row): CalendarCell[] =>
+    Array.from({ length: 4 }, (_, col): CalendarCell => {
       const month = row * 4 + col + 1;
       return {
         value: `${String(year).padStart(4, '0')}-${pad(month)}`,
@@ -104,8 +104,14 @@ export function calendarQuarters(year: number): CalendarCell[][] {
   return [
     [1, 2],
     [3, 4],
-  ].map((row) =>
-    row.map((q) => ({ value: `${String(year).padStart(4, '0')}-Q${q}`, label: q, adjacent: null })),
+  ].map((row): CalendarCell[] =>
+    row.map(
+      (q): CalendarCell => ({
+        value: `${String(year).padStart(4, '0')}-Q${q}`,
+        label: q,
+        adjacent: null,
+      }),
+    ),
   );
 }
 export function calendarDisplayValue(
@@ -174,10 +180,32 @@ export function calendarDraft(
   const error =
     calendarValueError(from, precision, 'from', locale) ??
     calendarValueError(value.to, precision, 'to', locale) ??
-    (from > value.to ? ui.rangeOrderInvalid : undefined) ??
-    (min !== undefined && from < min ? formatUiTemplate(ui.dateNotBefore, min) : undefined) ??
-    (max !== undefined && value.to > max ? formatUiTemplate(ui.dateNotAfter, max) : undefined);
+    calendarRangeError(value, ui, min, max);
   return error ? { ok: false, error } : { ok: true, value };
+}
+
+function calendarRangeError(
+  value: { from: string; to: string },
+  ui: ReturnType<typeof uiMessages>,
+  min?: string,
+  max?: string,
+): string | undefined {
+  if (value.from > value.to) {
+    return ui.rangeOrderInvalid;
+  }
+  if (min !== undefined && value.from < min) {
+    return formatUiTemplate(ui.dateNotBefore, min);
+  }
+  if (max !== undefined && value.to > max) {
+    return formatUiTemplate(ui.dateNotAfter, max);
+  }
+  return undefined;
+}
+
+function validYearOrQuarter(value: string, precision: 'year' | 'quarter'): boolean {
+  const pattern = precision === 'year' ? /^(?<year>\d{4})$/ : /^(?<year>\d{4})-Q[1-4]$/;
+  const year = Number(pattern.exec(value)?.groups?.year);
+  return year >= 1 && year <= 9999;
 }
 
 /** Strict neutral Gregorian date validation, independent of Page Metadata. */
@@ -189,14 +217,15 @@ function calendarValueError(
 ): string | undefined {
   const ui = uiMessages(locale);
   if (precision === 'year' || precision === 'quarter') {
-    const match = (precision === 'year' ? /^(\d{4})$/ : /^(\d{4})-Q([1-4])$/).exec(value);
-    return match && Number(match[1]) >= 1 && Number(match[1]) <= 9999
+    return validYearOrQuarter(value, precision)
       ? undefined
       : formatUiTemplate(ui.invalidDateFormat, field, precision === 'year' ? 'YYYY' : 'YYYY-Q1…Q4');
   }
-  const match = (precision === 'month' ? /^(\d{4})-(\d{2})$/ : /^(\d{4})-(\d{2})-(\d{2})$/).exec(
-    value,
-  );
+  const pattern =
+    precision === 'month'
+      ? /^(?<year>\d{4})-(?<month>\d{2})$/
+      : /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/;
+  const match = pattern.exec(value)?.groups;
   if (!match) {
     return formatUiTemplate(
       ui.invalidDateFormat,
@@ -204,9 +233,9 @@ function calendarValueError(
       precision === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD',
     );
   }
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = precision === 'month' ? 1 : Number(match[3]);
+  const year = Number(match.year);
+  const month = Number(match.month);
+  const day = precision === 'month' ? 1 : Number(match.day);
   const days = daysInMonth(year, month);
   if (year < 1 || month < 1 || month > 12 || day < 1 || day > days) {
     return formatUiTemplate(ui.invalidGregorianDate, field);
@@ -241,7 +270,7 @@ export function calendarSpan(
 export function calendarExclusion(
   value: { from: string; to: string },
   precision: CalendarPrecision,
-  blocked: readonly { from: string; to: string }[],
+  blocked: ReadonlyArray<{ from: string; to: string }>,
 ): boolean {
   const from = calendarSpan(value.from, precision).from;
   const to = calendarSpan(value.to, precision).to;

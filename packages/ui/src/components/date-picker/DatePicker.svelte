@@ -1,4 +1,5 @@
 <svelte:options css="injected" />
+
 <script lang="ts">
   import { tick, untrack } from 'svelte';
   import { useUiLocale } from '../../shared/locale';
@@ -8,6 +9,7 @@
   import DatePickerIcon from './DatePickerIcon.svelte';
   import {
     type CalendarCell,
+    type CalendarView,
     type CalendarPrecision,
     calendarBound,
     calendarDays,
@@ -23,6 +25,7 @@
     shiftCalendar,
   } from './calendar';
   import {
+    type CalendarBoundsOptions,
     canNavigateCalendarView,
     isCalendarCellDisabled,
     resolveCalendarFocusTarget,
@@ -68,8 +71,8 @@
   let from = $state(untrack((): string => value?.from ?? ''));
   let to = $state(untrack((): string => value?.to ?? ''));
   let error = $state('');
-  let view = $state(untrack(() => calendarView(value?.from ?? '')));
-  let level = $state<CalendarPrecision>(untrack(() => precision));
+  let view = $state(untrack((): CalendarView => calendarView(value?.from ?? '')));
+  let level = $state<CalendarPrecision>(untrack((): CalendarPrecision => precision));
   let start = $state('');
   let hover = $state('');
   let active = $state('');
@@ -154,13 +157,16 @@
   }
   // The top-layer popover stays in its original root: Svelte styles and ShadowRoot
   // inheritance remain intact. Listeners/observer exist only while it is open.
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!open || !panel || !anchor) {
-      return;
+      return undefined;
     }
     const openedPanel = panel;
     const doc = anchor.ownerDocument;
-    const win = doc.defaultView!;
+    const win = doc.defaultView;
+    if (!win) {
+      return undefined;
+    }
     openedPanel.showPopover();
     position();
     const outside = (event: Event): void => {
@@ -298,7 +304,7 @@
     resetDraft();
     close(true);
   }
-  function boundsOptions() {
+  function boundsOptions(): CalendarBoundsOptions {
     return {
       level,
       precision,
@@ -321,14 +327,14 @@
   function cellDisabled(cell: CalendarCell): boolean {
     return isCalendarCellDisabled(cell, boundsOptions());
   }
-  function years() {
+  function years(): CalendarCell[][] {
     const first = Math.floor(view.year / 10) * 10;
-    return Array.from({ length: 3 }, (_, row) =>
-      Array.from({ length: 4 }, (_, col) => {
+    return Array.from({ length: 3 }, (_, row): CalendarCell[] =>
+      Array.from({ length: 4 }, (_, col): CalendarCell => {
         const year = first + row * 4 + col;
         return { value: String(year).padStart(4, '0'), label: year, adjacent: null };
       }),
-    ).map((row, i) => (i === 2 ? row.slice(0, 2) : row));
+    ).map((row, i): CalendarCell[] => (i === 2 ? row.slice(0, 2) : row));
   }
   function choose(cell: CalendarCell): void {
     if (disabled || cellDisabled(cell)) {
@@ -359,23 +365,24 @@
     to = start < cell.value ? cell.value : start;
     submit();
   }
+  function rangeCellClass(day: string): string {
+    const inRange = !!selectedFrom && !!selectedTo && day >= selectedFrom && day <= selectedTo;
+    return [
+      inRange ? 'in-range' : '',
+      day === selectedFrom ? 'start-date' : '',
+      day === selectedTo ? 'end-date' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+  }
   function cellClass(cell: CalendarCell): string {
     const picking = level === precision;
     const current = picking && !range && cell.value === value?.from;
-    const inRange =
-      picking &&
-      range &&
-      !!selectedFrom &&
-      !!selectedTo &&
-      cell.value >= selectedFrom &&
-      cell.value <= selectedTo;
     return [
       cell.adjacent ?? (level === 'date' ? 'available' : ''),
       picking && cell.value === today ? 'today' : '',
       current ? 'current' : '',
-      inRange ? 'in-range' : '',
-      picking && range && cell.value === selectedFrom ? 'start-date' : '',
-      picking && range && cell.value === selectedTo ? 'end-date' : '',
+      picking && range ? rangeCellClass(cell.value) : '',
     ]
       .filter(Boolean)
       .join(' ');
@@ -387,7 +394,9 @@
     }
     const enabledButtons = [
       ...panel.querySelectorAll<HTMLButtonElement>('[data-calendar-value]'),
-    ].filter((button) => !button.disabled && button.dataset.calendarValue);
+    ].filter(
+      (button): string | false | undefined => !button.disabled && button.dataset.calendarValue,
+    );
     const resolvedValue = resolveCalendarFocusTarget(
       targetValue,
       enabledButtons.map((button): string => button.dataset.calendarValue ?? ''),
@@ -396,7 +405,9 @@
     if (!resolvedValue) {
       return;
     }
-    const button = enabledButtons.find((item): boolean => item.dataset.calendarValue === resolvedValue);
+    const button = enabledButtons.find(
+      (item): boolean => item.dataset.calendarValue === resolvedValue,
+    );
     button?.focus();
     button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
@@ -456,7 +467,7 @@
     return precision === 'month' ? ui.selectMonthPlaceholder : ui.selectDatePlaceholder;
   });
 
-  function calendarRows(board: (typeof boards)[number]) {
+  function calendarRows(board: (typeof boards)[number]): CalendarCell[][] {
     if (level === 'date') {
       return calendarDays(board);
     }
@@ -472,83 +483,252 @@
 
 <div class="mc-date-picker" data-date-picker={range ? `${precision}range` : precision}>
   {#if label}<span class="mc-date-label">{label}</span>{/if}
-  <div class="tiny-date-editor" class:tiny-range-editor={range} class:is-active={open} class:is-disabled={disabled} bind:this={anchor}>
-    <input bind:this={firstInput} class:tiny-range-input={range} class:tiny-input__inner={!range}
-      type="text" autocomplete="off" aria-label={range ? formatUiTemplate(ui.startSuffix, label ?? ui.periodLabel) : label ?? ui.dateLabel}
-      role="combobox" aria-haspopup="dialog" aria-expanded={open} aria-controls={id}
-      aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined}
+  <div
+    class="tiny-date-editor"
+    class:tiny-range-editor={range}
+    class:is-active={open}
+    class:is-disabled={disabled}
+    bind:this={anchor}
+  >
+    <input
+      bind:this={firstInput}
+      class:tiny-range-input={range}
+      class:tiny-input__inner={!range}
+      type="text"
+      autocomplete="off"
+      aria-label={range ? formatUiTemplate(ui.startSuffix, label ?? ui.periodLabel) : (label ?? ui.dateLabel)}
+      role="combobox"
+      aria-haspopup="dialog"
+      aria-expanded={open}
+      aria-controls={id}
+      aria-invalid={!!error}
+      aria-describedby={error ? `${id}-error` : undefined}
       placeholder={startPlaceholder}
-      {disabled} {required} value={calendarDisplayValue(disabled ? value?.from ?? '' : from,precision,locale)}
-      onclick={show} onkeydown={inputKey} oninput={e => { from = e.currentTarget.value; error = ''; }} onchange={submit} />
+      {disabled}
+      {required}
+      value={calendarDisplayValue(disabled ? (value?.from ?? '') : from, precision, locale)}
+      onclick={show}
+      onkeydown={inputKey}
+      oninput={(e): void => {
+        from = e.currentTarget.value;
+        error = '';
+      }}
+      onchange={submit}
+    />
     {#if range}
       <span class="tiny-range-separator" aria-hidden="true">-</span>
-      <input class="tiny-range-input" type="text" autocomplete="off" aria-label={formatUiTemplate(ui.endSuffix, label ?? ui.periodLabel)}
-        aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined}
+      <input
+        class="tiny-range-input"
+        type="text"
+        autocomplete="off"
+        aria-label={formatUiTemplate(ui.endSuffix, label ?? ui.periodLabel)}
+        aria-invalid={!!error}
+        aria-describedby={error ? `${id}-error` : undefined}
         placeholder={precision === 'month' ? ui.endMonthPlaceholder : ui.endDatePlaceholder}
-        {disabled} {required} value={disabled ? value?.to ?? '' : to}
-        onclick={show} onkeydown={inputKey} oninput={e => { to = e.currentTarget.value; error = ''; }} onchange={submit} />
+        {disabled}
+        {required}
+        value={disabled ? (value?.to ?? '') : to}
+        onclick={show}
+        onkeydown={inputKey}
+        oninput={(e): void => {
+          to = e.currentTarget.value;
+          error = '';
+        }}
+        onchange={submit}
+      />
     {/if}
-    <button type="button" class="mc-picker-icon mc-calendar-icon" tabindex="-1" {disabled} aria-label={ui.openDatePicker} onclick={show}><DatePickerIcon name="calendar" /></button>
+    <button
+      type="button"
+      class="mc-picker-icon mc-calendar-icon"
+      tabindex="-1"
+      {disabled}
+      aria-label={ui.openDatePicker}
+      onclick={show}><DatePickerIcon name="calendar" /></button
+    >
     {#if value && !required && !disabled}
-      <button type="button" class="mc-picker-icon mc-clear-icon" aria-label={range ? ui.clearTimeRange : ui.clearTimePoint} title={range ? ui.clearTimeRange : ui.clearTimePoint} onclick={clear}><DatePickerIcon name="clear" /></button>
+      <button
+        type="button"
+        class="mc-picker-icon mc-clear-icon"
+        aria-label={range ? ui.clearTimeRange : ui.clearTimePoint}
+        title={range ? ui.clearTimeRange : ui.clearTimePoint}
+        onclick={clear}><DatePickerIcon name="clear" /></button
+      >
     {/if}
   </div>
   {#if error}<span class="mc-date-error" id={`${id}-error`} role="status">{error}</span>{/if}
   {#if open}
-    <div class="mc-date-popover" bind:this={panel} {id} popover="manual" role="dialog" aria-label={label ?? ui.datePickerLabel} style:left={`${left}px`} style:top={`${top}px`}>
+    <div
+      class="mc-date-popover"
+      bind:this={panel}
+      {id}
+      popover="manual"
+      role="dialog"
+      aria-label={label ?? ui.datePickerLabel}
+      style:left={`${left}px`}
+      style:top={`${top}px`}
+    >
       <div class="tiny-picker-panel" class:tiny-date-picker={!range} class:tiny-date-range-picker={range}>
-        <div class="tiny-picker-panel__body-wrapper"><div class="tiny-picker-panel__body">
-          {#if !range}
-            <div class="tiny-date-picker__header">
-              <button type="button" class="tiny-picker-panel__icon-btn tiny-date-picker__prev-btn" aria-label={ui.prevYear} disabled={!canNavigate(level === 'year' ? -120 : -12)} onclick={() => navigate(level === 'year' ? -120 : -12)}><DatePickerIcon name="double-left" /></button>
-              {#if level === 'date'}<button type="button" class="tiny-picker-panel__icon-btn tiny-date-picker__prev-btn" aria-label={ui.prevMonth} disabled={!canNavigate(-1)} onclick={() => navigate(-1)}><DatePickerIcon name="left" /></button>{/if}
-              <button type="button" class="tiny-date-picker__header-label" onclick={() => level = 'year'}>{level === 'year' ? `${Math.floor(view.year / 10) * 10}${ui.yearSuffix} - ${Math.floor(view.year / 10) * 10 + 9}${ui.yearSuffix}` : `${view.year}${ui.yearSuffix}`}</button>
-              {#if level !== 'year' && level !== 'quarter'}<button type="button" class="tiny-date-picker__header-label" onclick={() => level = 'month'}>{ui.monthLabels[view.month - 1]}</button>{/if}
-              <button type="button" class="tiny-picker-panel__icon-btn tiny-date-picker__next-btn" aria-label={ui.nextYear} disabled={!canNavigate(level === 'year' ? 120 : 12)} onclick={() => navigate(level === 'year' ? 120 : 12)}><DatePickerIcon name="double-right" /></button>
-              {#if level === 'date'}<button type="button" class="tiny-picker-panel__icon-btn tiny-date-picker__next-btn" aria-label={ui.nextMonth} disabled={!canNavigate(1)} onclick={() => navigate(1)}><DatePickerIcon name="right" /></button>{/if}
-            </div>
-          {/if}
-          {#each boards as board, side}
-            <div class="tiny-picker-panel__content" class:tiny-date-range-picker__content={range} class:is-left={range && side === 0} class:is-right={range && side === 1}>
-              {#if range}
-                <div class="tiny-date-range-picker__header">
-                  {#if side === 0}
-                    <button type="button" class="tiny-picker-panel__icon-btn tiny-icon-d-arrow-left" aria-label={ui.prevYear} disabled={!canNavigate(-12)} onclick={() => navigate(-12)}><DatePickerIcon name="double-left" /></button>
-                    {#if precision === 'date'}<button type="button" class="tiny-picker-panel__icon-btn tiny-icon-arrow-left" aria-label={ui.prevMonth} disabled={!canNavigate(-1)} onclick={() => navigate(-1)}><DatePickerIcon name="left" /></button>{/if}
-                  {:else}
-                    <button type="button" class="tiny-picker-panel__icon-btn tiny-icon-d-arrow-right" aria-label={ui.nextYear} disabled={!canNavigate(12)} onclick={() => navigate(12)}><DatePickerIcon name="double-right" /></button>
-                    {#if precision === 'date'}<button type="button" class="tiny-picker-panel__icon-btn tiny-icon-arrow-right" aria-label={ui.nextMonth} disabled={!canNavigate(1)} onclick={() => navigate(1)}><DatePickerIcon name="right" /></button>{/if}
-                  {/if}
-                  <div>{board.year}{ui.yearSuffix}{precision === 'date' ? ` ${ui.monthLabels[board.month - 1]}` : ''}</div>
-                </div>
-              {/if}
-              <div class:tiny-date-range-picker__table={range} class:tiny-picker-panel__table={!range}>
-                <table class:tiny-date-table={level === 'date'} class:tiny-month-table={level === 'month' || level === 'quarter'} class:tiny-year-table={level === 'year'} cellspacing="0" cellpadding="0">
-                  <tbody>
-                    {#if level === 'date'}<tr class="tiny-date-table__week">{#each ui.weekdays as day}<th scope="col">{day}</th>{/each}</tr>{/if}
-                    {#each calendarRows(board) as row}
-                      <tr class:tiny-date-table__row={level === 'date'}>
-                        {#each row as cell}
-                          <td class={cellClass(cell)}>
-                            <div>
-                              {#if level === 'date'}
-                                <span><button type="button" class="mc-day" data-calendar-value={cell.value} aria-label={cell.value} disabled={cellDisabled(cell)} aria-pressed={cell.value === selectedFrom || cell.value === selectedTo}
-                                  onfocus={() => active = cell.value} onpointerenter={() => { if (start) hover = cell.value; }} onkeydown={e => cellKey(e, cell)} onclick={() => choose(cell)}>{cell.label}</button></span>
-                              {:else}
-                                <button type="button" class="cell" data-calendar-value={cell.value} aria-label={cell.value} disabled={cellDisabled(cell)} aria-pressed={cell.value === selectedFrom || cell.value === selectedTo}
-                                  onfocus={() => active = cell.value} onpointerenter={() => { if (start) hover = cell.value; }} onkeydown={e => cellKey(e, cell)} onclick={() => choose(cell)}>{#if level === 'quarter'}{`Q${cell.label}`}{:else if level === 'month'}{ui.monthLabels[cell.label - 1]}{:else}{cell.label}{/if}</button>
-                              {/if}
-                            </div>
-                          </td>
-                        {/each}
-                      </tr>
-                    {/each}
-                  </tbody>
-                </table>
+        <div class="tiny-picker-panel__body-wrapper"
+          ><div class="tiny-picker-panel__body">
+            {#if !range}
+              <div class="tiny-date-picker__header">
+                <button
+                  type="button"
+                  class="tiny-picker-panel__icon-btn tiny-date-picker__prev-btn"
+                  aria-label={ui.prevYear}
+                  disabled={!canNavigate(level === 'year' ? -120 : -12)}
+                  onclick={(): void => navigate(level === 'year' ? -120 : -12)}
+                  ><DatePickerIcon name="double-left" /></button
+                >
+                {#if level === 'date'}<button
+                    type="button"
+                    class="tiny-picker-panel__icon-btn tiny-date-picker__prev-btn"
+                    aria-label={ui.prevMonth}
+                    disabled={!canNavigate(-1)}
+                    onclick={(): void => navigate(-1)}><DatePickerIcon name="left" /></button
+                  >{/if}
+                <button type="button" class="tiny-date-picker__header-label" onclick={(): string => (level = 'year')}
+                  >{level === 'year'
+                    ? `${Math.floor(view.year / 10) * 10}${ui.yearSuffix} - ${Math.floor(view.year / 10) * 10 + 9}${ui.yearSuffix}`
+                    : `${view.year}${ui.yearSuffix}`}</button
+                >
+                {#if level !== 'year' && level !== 'quarter'}<button
+                    type="button"
+                    class="tiny-date-picker__header-label"
+                    onclick={(): string => (level = 'month')}>{ui.monthLabels[view.month - 1]}</button
+                  >{/if}
+                <button
+                  type="button"
+                  class="tiny-picker-panel__icon-btn tiny-date-picker__next-btn"
+                  aria-label={ui.nextYear}
+                  disabled={!canNavigate(level === 'year' ? 120 : 12)}
+                  onclick={(): void => navigate(level === 'year' ? 120 : 12)}
+                  ><DatePickerIcon name="double-right" /></button
+                >
+                {#if level === 'date'}<button
+                    type="button"
+                    class="tiny-picker-panel__icon-btn tiny-date-picker__next-btn"
+                    aria-label={ui.nextMonth}
+                    disabled={!canNavigate(1)}
+                    onclick={(): void => navigate(1)}><DatePickerIcon name="right" /></button
+                  >{/if}
               </div>
-            </div>
-          {/each}
-        </div></div>
+            {/if}
+            {#each boards as board, side}
+              <div
+                class="tiny-picker-panel__content"
+                class:tiny-date-range-picker__content={range}
+                class:is-left={range && side === 0}
+                class:is-right={range && side === 1}
+              >
+                {#if range}
+                  <div class="tiny-date-range-picker__header">
+                    {#if side === 0}
+                      <button
+                        type="button"
+                        class="tiny-picker-panel__icon-btn tiny-icon-d-arrow-left"
+                        aria-label={ui.prevYear}
+                        disabled={!canNavigate(-12)}
+                        onclick={(): void => navigate(-12)}><DatePickerIcon name="double-left" /></button
+                      >
+                      {#if precision === 'date'}<button
+                          type="button"
+                          class="tiny-picker-panel__icon-btn tiny-icon-arrow-left"
+                          aria-label={ui.prevMonth}
+                          disabled={!canNavigate(-1)}
+                          onclick={(): void => navigate(-1)}><DatePickerIcon name="left" /></button
+                        >{/if}
+                    {:else}
+                      <button
+                        type="button"
+                        class="tiny-picker-panel__icon-btn tiny-icon-d-arrow-right"
+                        aria-label={ui.nextYear}
+                        disabled={!canNavigate(12)}
+                        onclick={(): void => navigate(12)}><DatePickerIcon name="double-right" /></button
+                      >
+                      {#if precision === 'date'}<button
+                          type="button"
+                          class="tiny-picker-panel__icon-btn tiny-icon-arrow-right"
+                          aria-label={ui.nextMonth}
+                          disabled={!canNavigate(1)}
+                          onclick={(): void => navigate(1)}><DatePickerIcon name="right" /></button
+                        >{/if}
+                    {/if}
+                    <div
+                      >{board.year}{ui.yearSuffix}{precision === 'date'
+                        ? ` ${ui.monthLabels[board.month - 1]}`
+                        : ''}</div
+                    >
+                  </div>
+                {/if}
+                <div class:tiny-date-range-picker__table={range} class:tiny-picker-panel__table={!range}>
+                  <table
+                    class:tiny-date-table={level === 'date'}
+                    class:tiny-month-table={level === 'month' || level === 'quarter'}
+                    class:tiny-year-table={level === 'year'}
+                    cellspacing="0"
+                    cellpadding="0"
+                  >
+                    <tbody>
+                      {#if level === 'date'}<tr class="tiny-date-table__week"
+                          >{#each ui.weekdays as day}<th scope="col">{day}</th>{/each}</tr
+                        >{/if}
+                      {#each calendarRows(board) as row}
+                        <tr class:tiny-date-table__row={level === 'date'}>
+                          {#each row as cell}
+                            <td class={cellClass(cell)}>
+                              <div>
+                                {#if level === 'date'}
+                                  <span
+                                    ><button
+                                      type="button"
+                                      class="mc-day"
+                                      data-calendar-value={cell.value}
+                                      aria-label={cell.value}
+                                      disabled={cellDisabled(cell)}
+                                      aria-pressed={cell.value === selectedFrom || cell.value === selectedTo}
+                                      onfocus={(): string => (active = cell.value)}
+                                      onpointerenter={(): void => {
+                                        if (start) {
+                                          hover = cell.value;
+                                        }
+                                      }}
+                                      onkeydown={(e): Promise<void> => cellKey(e, cell)}
+                                      onclick={(): void => choose(cell)}>{cell.label}</button
+                                    ></span
+                                  >
+                                {:else}
+                                  <button
+                                    type="button"
+                                    class="cell"
+                                    data-calendar-value={cell.value}
+                                    aria-label={cell.value}
+                                    disabled={cellDisabled(cell)}
+                                    aria-pressed={cell.value === selectedFrom || cell.value === selectedTo}
+                                    onfocus={(): string => (active = cell.value)}
+                                    onpointerenter={(): void => {
+                                      if (start) {
+                                        hover = cell.value;
+                                      }
+                                    }}
+                                    onkeydown={(e): Promise<void> => cellKey(e, cell)}
+                                    onclick={(): void => choose(cell)}
+                                    >{#if level === 'quarter'}{`Q${cell.label}`}{:else if level === 'month'}{ui
+                                        .monthLabels[cell.label - 1]}{:else}{cell.label}{/if}</button
+                                  >
+                                {/if}
+                              </div>
+                            </td>
+                          {/each}
+                        </tr>
+                      {/each}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            {/each}
+          </div></div
+        >
       </div>
     </div>
   {/if}

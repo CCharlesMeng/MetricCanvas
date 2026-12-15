@@ -1,7 +1,8 @@
 <svelte:options css="injected" />
+
 <script lang="ts">
-  import LoadingPlaceholder from '../../shared/LoadingPlaceholder.svelte';
   import { tick } from 'svelte';
+  import LoadingPlaceholder from '../../shared/LoadingPlaceholder.svelte';
   import Theme from '../../shared/Theme.svelte';
   import { formatUiTemplate, useUiMessages } from '../../shared/messages';
   import { observePopover, popoverPosition } from '../../shared/popover';
@@ -89,7 +90,7 @@
   const matching = $derived(paging ? nodes : filterNodes(nodes, keyword));
   const visible = $derived(showExclusions ? withSelectedOptions(matching, value, keyword) : matching);
   const candidatesReady = $derived(!loading && !statusText);
-  const labels = $derived(new Map(flat.map((node) => [node.value, node])));
+  const labels = $derived(new Map(flat.map((node): [string, SelectionNode] => [node.value, node])));
   const policy = $derived(tree ? treeSelection : 'independent');
   const selectable = $derived(
     flat.filter(
@@ -104,7 +105,7 @@
   const someSelected = $derived(selectable.some((node): boolean => value.includes(node.value)));
   const canClear = $derived(clearable && !required && value.length > 0);
   const searchActive = $derived(searchable && keyword.trim().length > 0);
-  const search = createSearchInput((term) => paging?.onsearch(term));
+  const search = createSearchInput((term): void => paging?.onsearch(term));
   $effect((): void => {
     if (!searchable) {
       keyword = '';
@@ -115,14 +116,15 @@
       close(false);
     }
   });
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (open) {
       return observePopover(trigger, place, popup);
     }
+    return undefined;
   });
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!open || !trigger) {
-      return;
+      return undefined;
     }
     const observer = new MutationObserver((): void => {
       if (trigger.closest('[inert]')) {
@@ -146,7 +148,7 @@
     paging?.onopen(open);
   });
 
-  function observeMore(node: HTMLElement, more: () => void) {
+  function observeMore(node: HTMLElement, more: () => void): { destroy: () => void } {
     let active = true;
     const observer = new IntersectionObserver(
       (entries): void => {
@@ -242,7 +244,9 @@
       expand(node);
       return;
     }
-    const original = tree ? (flat.find((candidate): boolean => candidate.value === node.value) ?? node) : node;
+    const original = tree
+      ? (flat.find((candidate): boolean => candidate.value === node.value) ?? node)
+      : node;
     const next = toggleSelection(value, original, multiple, policy);
     if (required && next.length === 0) {
       return;
@@ -305,6 +309,39 @@
     }
     return -1;
   }
+  function moveTreeFocus(
+    event: KeyboardEvent,
+    choices: readonly HTMLButtonElement[],
+    index: number,
+  ): void {
+    const target = choices[index];
+    const node = flat.find((candidate): boolean => candidate.value === target.dataset.value);
+    if (!node) {
+      return;
+    }
+    event.preventDefault();
+    if (event.key === 'ArrowRight') {
+      if (!node.children?.length) {
+        return;
+      }
+      if (branchOpen(node)) {
+        choices[index + 1]?.focus();
+      } else {
+        expand(node, true);
+      }
+      return;
+    }
+    if (node.children?.length && branchOpen(node) && !searchActive) {
+      expand(node, false);
+      return;
+    }
+    target
+      .closest('[role="group"]')
+      ?.parentElement?.querySelector<HTMLButtonElement>(
+        ':scope > .mc-ui-tree-node__content [data-selection-choice]',
+      )
+      ?.focus();
+  }
   function popupKeys(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();
@@ -314,38 +351,21 @@
     if (handlePopupTab(event)) {
       return;
     }
-    const target = event.target as HTMLElement;
+    const target = event.target;
     const choices = [
       ...popup.querySelectorAll<HTMLButtonElement>('[data-selection-choice]:not(:disabled)'),
     ];
-    const index = choices.indexOf(target as HTMLButtonElement);
+    const index = choices.findIndex((choice): boolean => choice === target);
     if (tree && (event.key === 'ArrowRight' || event.key === 'ArrowLeft') && index >= 0) {
-      const node = flat.find((node): boolean => node.value === target.dataset.value);
-      if (!node) {
-        return;
-      }
-      event.preventDefault();
-      if (event.key === 'ArrowRight' && node.children?.length) {
-        if (!branchOpen(node)) {
-          expand(node, true);
-        } else {
-          choices[index + 1]?.focus();
-        }
-      } else if (event.key === 'ArrowLeft') {
-        if (node.children?.length && branchOpen(node) && !searchActive) {
-          expand(node, false);
-        } else {
-          target
-            .closest('[role="group"]')
-            ?.parentElement?.querySelector<HTMLButtonElement>(
-              ':scope > .mc-ui-tree-node__content [data-selection-choice]',
-            )
-            ?.focus();
-        }
-      }
+      moveTreeFocus(event, choices, index);
       return;
     }
-    if (target.tagName === 'INPUT' && !['ArrowDown', 'ArrowUp'].includes(event.key)) {
+    if (
+      target &&
+      'tagName' in target &&
+      target.tagName === 'INPUT' &&
+      !['ArrowDown', 'ArrowUp'].includes(event.key)
+    ) {
       return;
     }
     const position = nextChoicePosition(event.key, index, choices.length);
@@ -364,95 +384,295 @@
 </script>
 
 <Theme>
-  <div class="mc-selection mc-ui-select" class:is-disabled={disabled} class:has-clear={canClear && !showExclusions} class:is-open={open} onwheel={scrollTags}>
+  <div
+    class="mc-selection mc-ui-select"
+    class:is-disabled={disabled}
+    class:has-clear={canClear && !showExclusions}
+    class:is-open={open}
+    onwheel={scrollTags}
+  >
     <div class="mc-ui-input selection-input" class:is-disabled={disabled}>
-      <button bind:this={trigger} type="button" class="mc-ui-input__inner selection-trigger" {disabled}
+      <button
+        bind:this={trigger}
+        type="button"
+        class="mc-ui-input__inner selection-trigger"
+        {disabled}
         aria-label={label}
-        aria-haspopup={tree ? 'tree' : 'listbox'} aria-expanded={open}
-        onpointerdown={rememberTriggerState} onclick={toggleFromClick} onkeydown={event => {if (event.key === 'ArrowDown') {event.preventDefault(); show();}}}>
-        <span data-filter-display class:placeholder={!value.length}>{allSelectedText ?? (multiple && value.length ? '' : labels.get(value[0])?.label ?? value[0] ?? effectivePlaceholder)}</span>
+        aria-haspopup={tree ? 'tree' : 'listbox'}
+        aria-expanded={open}
+        onpointerdown={rememberTriggerState}
+        onclick={toggleFromClick}
+        onkeydown={(event): void => {
+          if (event.key === 'ArrowDown') {
+            event.preventDefault();
+            show();
+          }
+        }}
+      >
+        <span data-filter-display class:placeholder={!value.length}
+          >{allSelectedText ??
+            (multiple && value.length
+              ? ''
+              : (labels.get(value[0])?.label ?? value[0] ?? effectivePlaceholder))}</span
+        >
       </button>
-      <span class="mc-ui-input__suffix selection-arrow"><span class="mc-ui-input__suffix-inner"><Icon name="chevron-down"/></span></span>
+      <span class="mc-ui-input__suffix selection-arrow"
+        ><span class="mc-ui-input__suffix-inner"><Icon name="chevron-down" /></span></span
+      >
     </div>
-    {#if canClear && !showExclusions}<button type="button" class="selection-clear" aria-label={formatUiTemplate(ui.clearSelectionLabel, label)} {disabled} onclick={() => {if (!disabled) onchange?.([]);}}><Icon name="close"/></button>{/if}
+    {#if canClear && !showExclusions}<button
+        type="button"
+        class="selection-clear"
+        aria-label={formatUiTemplate(ui.clearSelectionLabel, label)}
+        {disabled}
+        onclick={(): void => {
+          if (!disabled) {
+            onchange?.([]);
+          }
+        }}><Icon name="close" /></button
+      >{/if}
     {#if multiple && value.length && !allSelectedText}
-      <div bind:this={tagStrip} class="selection-tags mc-ui-select__tags" role="group" aria-label={formatUiTemplate(ui.selectedTagsSuffix, label)}>
-        <span class="tag-track">{#each value as candidate (candidate)}<span class="tag-item">
-          <span class="mc-ui-tag mc-ui-tag--light" class:is-disabled={disabled} title={labels.get(candidate)?.path ?? candidate}>
-            <button type="button" class="mc-ui-tag__text tag-label" aria-label={formatUiTemplate(ui.openPrefix, label, labels.get(candidate)?.path ?? candidate)} {disabled} onpointerdown={rememberTriggerState} onclick={toggleFromClick}>{labels.get(candidate)?.label ?? candidate}</button>
-            <button type="button" class="mc-ui-tag__close" aria-label={formatUiTemplate(ui.removePrefix, label, labels.get(candidate)?.path ?? candidate)} disabled={disabled||required&&value.length<=1} onclick={() => remove(candidate)}><Icon name="close"/></button>
-          </span>
-        </span>{/each}</span>
+      <div
+        bind:this={tagStrip}
+        class="selection-tags mc-ui-select__tags"
+        role="group"
+        aria-label={formatUiTemplate(ui.selectedTagsSuffix, label)}
+      >
+        <span class="tag-track"
+          >{#each value as candidate (candidate)}<span class="tag-item">
+              <span
+                class="mc-ui-tag mc-ui-tag--light"
+                class:is-disabled={disabled}
+                title={labels.get(candidate)?.path ?? candidate}
+              >
+                <button
+                  type="button"
+                  class="mc-ui-tag__text tag-label"
+                  aria-label={formatUiTemplate(ui.openPrefix, label, labels.get(candidate)?.path ?? candidate)}
+                  {disabled}
+                  onpointerdown={rememberTriggerState}
+                  onclick={toggleFromClick}>{labels.get(candidate)?.label ?? candidate}</button
+                >
+                <button
+                  type="button"
+                  class="mc-ui-tag__close"
+                  aria-label={formatUiTemplate(ui.removePrefix, label, labels.get(candidate)?.path ?? candidate)}
+                  disabled={disabled || (required && value.length <= 1)}
+                  onclick={(): void => remove(candidate)}><Icon name="close" /></button
+                >
+              </span>
+            </span>{/each}</span
+        >
       </div>
     {/if}
   </div>
-  <div bind:this={popup} aria-busy={loading} popover="auto" class="mc-ui-select-dropdown selection-popup" role="dialog" aria-label={formatUiTemplate(ui.candidatesSuffix, label)} tabindex="-1"
-    style:left="{left}px" style:top="{top}px" style:--mc-selection-anchor-width="{width}px"
+  <div
+    bind:this={popup}
+    aria-busy={loading}
+    popover="auto"
+    class="mc-ui-select-dropdown selection-popup"
+    role="dialog"
+    aria-label={formatUiTemplate(ui.candidatesSuffix, label)}
+    tabindex="-1"
+    style:left="{left}px"
+    style:top="{top}px"
+    style:--mc-selection-anchor-width="{width}px"
     style:--mc-selection-default-content-min-width="{searchable || tree || multiple ? 240 : 0}px"
-    ontoggle={event => {open = event.currentTarget.matches(':popover-open');}} onkeydown={popupKeys} onfocusout={closeExclusionsOnBlur}>
+    ontoggle={(event): void => {
+      open = event.currentTarget.matches(':popover-open');
+    }}
+    onkeydown={popupKeys}
+    onfocusout={closeExclusionsOnBlur}
+  >
     {#if searchable}<div class="mc-ui-input mc-ui-input-underline mc-ui-select-dropdown__search">
-      <span class="mc-ui-input__prefix"><Icon name="search"/></span>
-      <input bind:this={searchInput} class="mc-ui-input__inner" type="text" aria-label={formatUiTemplate(ui.searchPrefix, label)} placeholder={showExclusions ? ui.searchShort : ui.searchPlaceholder} bind:value={keyword} use:search.attach={!!paging && !disabled}/>
-    </div>{/if}
+        <span class="mc-ui-input__prefix"><Icon name="search" /></span>
+        <input
+          bind:this={searchInput}
+          class="mc-ui-input__inner"
+          type="text"
+          aria-label={formatUiTemplate(ui.searchPrefix, label)}
+          placeholder={showExclusions ? ui.searchShort : ui.searchPlaceholder}
+          bind:value={keyword}
+          use:search.attach={!!paging && !disabled}
+        />
+      </div>{/if}
     {#if showExclusions}
       <div class="selection-heading">
         <p class="selection-status">{label}</p>
         <div class="selection-actions">
           {#if onretry && (statusError || paging?.failed)}
-            <button type="button" class="clear-exclusions retry-exclusions" aria-label={ui.retry} {disabled} onclick={onretry}><span aria-hidden="true">↻</span></button>
+            <button
+              type="button"
+              class="clear-exclusions retry-exclusions"
+              aria-label={ui.retry}
+              {disabled}
+              onclick={onretry}><span aria-hidden="true">↻</span></button
+            >
           {/if}
-          {#if canClear}<button type="button" class="clear-exclusions" aria-label={formatUiTemplate(ui.clearSelectionLabel, label)} {disabled} onclick={clearExclusions}>{ui.clear}</button>{/if}
+          {#if canClear}<button
+              type="button"
+              class="clear-exclusions"
+              aria-label={formatUiTemplate(ui.clearSelectionLabel, label)}
+              {disabled}
+              onclick={clearExclusions}>{ui.clear}</button
+            >{/if}
         </div>
       </div>
     {/if}
     {#if loading}
       {#if showExclusions}
-        <p class="selection-status selection-visually-hidden" role="status">{value.length ? ui.loadingCandidatesWithSelected : ui.loadingCandidates}</p>
+        <p class="selection-status selection-visually-hidden" role="status"
+          >{value.length ? ui.loadingCandidatesWithSelected : ui.loadingCandidates}</p
+        >
       {:else}
         <LoadingPlaceholder />
       {/if}
-    {:else if statusText}<p class="selection-status" class:selection-visually-hidden={showExclusions} role={statusError ? 'alert' : 'status'}>{statusText}</p>{#if !showExclusions && statusError && onretry}<button type="button" class="mc-ui-option mc-ui-select-dropdown__item choice" onclick={onretry}>{ui.retry}</button>{/if}
-    {:else if !paging?.waiting && (!paging || paging.complete || matching.length > 0) && (!visible.length || showExclusions && !matching.length)}
-      <p class="selection-status" class:selection-visually-hidden={showExclusions} role="status">{#if searchActive}{ui.noMatchingOptions}{:else if showExclusions}{ui.noAddableOptions}{:else}{ui.noOptions}{/if}</p>
+    {:else if statusText}<p
+        class="selection-status"
+        class:selection-visually-hidden={showExclusions}
+        role={statusError ? 'alert' : 'status'}>{statusText}</p
+      >{#if !showExclusions && statusError && onretry}<button
+          type="button"
+          class="mc-ui-option mc-ui-select-dropdown__item choice"
+          onclick={onretry}>{ui.retry}</button
+        >{/if}
+    {:else if !paging?.waiting && (!paging || paging.complete || matching.length > 0) && (!visible.length || (showExclusions && !matching.length))}
+      <p class="selection-status" class:selection-visually-hidden={showExclusions} role="status"
+        >{#if searchActive}{ui.noMatchingOptions}{:else if showExclusions}{ui.noAddableOptions}{:else}{ui.noOptions}{/if}</p
+      >
     {/if}
     {#if visible.length && (candidatesReady || showExclusions)}
       {#if tree}
-        <div class="mc-ui-tree mc-ui-tree--show-line selection-tree" role="tree" aria-label={formatUiTemplate(ui.optionsSuffix, label)} aria-multiselectable={multiple}>
+        <div
+          class="mc-ui-tree mc-ui-tree--show-line selection-tree"
+          role="tree"
+          aria-label={formatUiTemplate(ui.optionsSuffix, label)}
+          aria-multiselectable={multiple}
+        >
           {#each visible as node (node.value)}{@render treeRow(node, 1)}{/each}
         </div>
       {:else}
-        <div role="listbox" class:paged={!!paging} aria-label={formatUiTemplate(ui.optionsSuffix, label)} aria-multiselectable={multiple}>
-          {#if candidatesReady && matching.length && multiple && !required && !searchActive && (!paging || paging.complete)}<button type="button" class="mc-ui-option mc-ui-select-dropdown__item choice" role="option" aria-selected={allSelected} data-selection-choice onclick={() => onchange?.(allSelected ? value.filter(item => !selectable.some(node => node.value === item)) : [...new Set([...value, ...selectable.map(node => node.value)])])}>
-            {@render checkbox(allSelected, someSelected && !allSelected)}<span class:selection-visually-hidden={showExclusions}>{ui.selectAll}</span>
-          </button>{/if}
-          {#each visible as node (node.value)}<button type="button" class="mc-ui-option mc-ui-select-dropdown__item choice" class:selected={value.includes(node.value)} class:is-disabled={node.disabled}
-            role="option" aria-selected={value.includes(node.value)} disabled={node.disabled} data-selection-choice data-value={node.value} title={node.value} onclick={() => choose(node)}>
-            {#if multiple}{@render checkbox(value.includes(node.value), false)}{/if}<span title={node.label}>{node.label}</span>
-          </button>{/each}
-          {#if open && paging?.onmore}<div class="selection-more" aria-hidden="true" use:observeMore={paging.onmore}></div>{/if}
-          {#if paging?.loadingMore}<div class="selection-status" class:selection-visually-hidden={showExclusions} role="status">{ui.loadingMore}</div>{/if}
+        <div
+          role="listbox"
+          class:paged={!!paging}
+          aria-label={formatUiTemplate(ui.optionsSuffix, label)}
+          aria-multiselectable={multiple}
+        >
+          {#if candidatesReady && matching.length && multiple && !required && !searchActive && (!paging || paging.complete)}<button
+              type="button"
+              class="mc-ui-option mc-ui-select-dropdown__item choice"
+              role="option"
+              aria-selected={allSelected}
+              data-selection-choice
+              onclick={(): void =>
+                onchange?.(
+                  allSelected
+                    ? value.filter((item): boolean => !selectable.some((node): boolean => node.value === item))
+                    : [...new Set([...value, ...selectable.map((node): string => node.value)])],
+                )}
+            >
+              {@render checkbox(allSelected, someSelected && !allSelected)}<span
+                class:selection-visually-hidden={showExclusions}>{ui.selectAll}</span
+              >
+            </button>{/if}
+          {#each visible as node (node.value)}<button
+              type="button"
+              class="mc-ui-option mc-ui-select-dropdown__item choice"
+              class:selected={value.includes(node.value)}
+              class:is-disabled={node.disabled}
+              role="option"
+              aria-selected={value.includes(node.value)}
+              disabled={node.disabled}
+              data-selection-choice
+              data-value={node.value}
+              title={node.value}
+              onclick={(): void => choose(node)}
+            >
+              {#if multiple}{@render checkbox(value.includes(node.value), false)}{/if}<span title={node.label}
+                >{node.label}</span
+              >
+            </button>{/each}
+          {#if open && paging?.onmore}<div
+              class="selection-more"
+              aria-hidden="true"
+              use:observeMore={paging.onmore}
+            ></div>{/if}
+          {#if paging?.loadingMore}<div
+              class="selection-status"
+              class:selection-visually-hidden={showExclusions}
+              role="status">{ui.loadingMore}</div
+            >{/if}
         </div>
       {/if}
     {/if}
-    {#if paging?.failed}<p class="selection-status" class:selection-visually-hidden={showExclusions} role="alert">{ui.loadMoreFailed}</p>{#if !showExclusions}<button type="button" class="mc-ui-option mc-ui-select-dropdown__item choice" onclick={onretry}>{ui.retry}</button>{/if}{/if}
+    {#if paging?.failed}<p class="selection-status" class:selection-visually-hidden={showExclusions} role="alert"
+        >{ui.loadMoreFailed}</p
+      >{#if !showExclusions}<button
+          type="button"
+          class="mc-ui-option mc-ui-select-dropdown__item choice"
+          onclick={onretry}>{ui.retry}</button
+        >{/if}{/if}
   </div>
 </Theme>
 
 {#snippet checkbox(checked: boolean, partial: boolean)}
-  <span class="selection-check mc-ui-checkbox__input" class:is-checked={checked} class:is-indeterminate={partial} aria-hidden="true"><Icon name={checkboxIcon(checked, partial)}/></span>
+  <span
+    class="selection-check mc-ui-checkbox__input"
+    class:is-checked={checked}
+    class:is-indeterminate={partial}
+    aria-hidden="true"><Icon name={checkboxIcon(checked, partial)} /></span
+  >
 {/snippet}
 {#snippet treeRow(node: SelectionNode, depth: number)}
-  {@const state = multiple ? selectionState(flat.find(candidate => candidate.value === node.value) ?? node, value, policy) : {checked:value.includes(node.value), partial:false, targets:[node.value]}}
-  {@const canChoose = !node.disabled && (multiple ? state.targets.length > 0 : node.selectable !== false && (policy !== 'leaf' || !node.children?.length))}
+  {@const state = multiple
+    ? selectionState(flat.find((candidate): boolean => candidate.value === node.value) ?? node, value, policy)
+    : { checked: value.includes(node.value), partial: false, targets: [node.value] }}
+  {@const canChoose =
+    !node.disabled &&
+    (multiple
+      ? state.targets.length > 0
+      : node.selectable !== false && (policy !== 'leaf' || !node.children?.length))}
   {@const checkedState = state.partial ? 'mixed' : state.checked}
-  <div class="mc-ui-tree-node" class:is-expanded={branchOpen(node)} role="treeitem" aria-level={depth} aria-selected={state.checked} aria-checked={multiple ? checkedState : undefined} aria-expanded={node.children?.length ? branchOpen(node) : undefined}>
+  <div
+    class="mc-ui-tree-node"
+    class:is-expanded={branchOpen(node)}
+    role="treeitem"
+    aria-level={depth}
+    aria-selected={state.checked}
+    aria-checked={multiple ? checkedState : undefined}
+    aria-expanded={node.children?.length ? branchOpen(node) : undefined}
+  >
     <div class="mc-ui-tree-node__content">
-      <button type="button" class="mc-ui-tree-node__expand-icon expand" class:is-leaf={!node.children?.length} tabindex="-1" aria-label={formatUiTemplate(branchOpen(node) ? ui.collapseLabel : ui.expandLabel, node.label)} aria-hidden={!node.children?.length} disabled={!node.children?.length} onclick={() => expand(node)}><Icon name={branchOpen(node) ? 'expand' : 'put-away'}/></button>
-      <button type="button" class="tree-choice choice" class:is-disabled={!canChoose} data-selection-choice data-value={node.value} disabled={node.disabled} aria-label={node.label} title={node.path} onclick={() => choose(node)}>
-        {#if multiple}{@render checkbox(state.checked, state.partial)}{/if}<span class="mc-ui-tree-node__label" class:selected={state.checked}>{node.label}</span>
+      <button
+        type="button"
+        class="mc-ui-tree-node__expand-icon expand"
+        class:is-leaf={!node.children?.length}
+        tabindex="-1"
+        aria-label={formatUiTemplate(branchOpen(node) ? ui.collapseLabel : ui.expandLabel, node.label)}
+        aria-hidden={!node.children?.length}
+        disabled={!node.children?.length}
+        onclick={(): void => expand(node)}><Icon name={branchOpen(node) ? 'expand' : 'put-away'} /></button
+      >
+      <button
+        type="button"
+        class="tree-choice choice"
+        class:is-disabled={!canChoose}
+        data-selection-choice
+        data-value={node.value}
+        disabled={node.disabled}
+        aria-label={node.label}
+        title={node.path}
+        onclick={(): void => choose(node)}
+      >
+        {#if multiple}{@render checkbox(state.checked, state.partial)}{/if}<span
+          class="mc-ui-tree-node__label"
+          class:selected={state.checked}>{node.label}</span
+        >
       </button>
     </div>
-    {#if node.children?.length && branchOpen(node)}<div class="mc-ui-tree-node__children" role="group">{#each node.children as child (child.value)}{@render treeRow(child, depth + 1)}{/each}</div>{/if}
+    {#if node.children?.length && branchOpen(node)}<div class="mc-ui-tree-node__children" role="group"
+        >{#each node.children as child (child.value)}{@render treeRow(child, depth + 1)}{/each}</div
+      >{/if}
   </div>
 {/snippet}
 

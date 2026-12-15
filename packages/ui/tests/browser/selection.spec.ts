@@ -266,3 +266,26 @@ for (const shadow of [false, true]) {
     await expect(popup).toHaveCount(0);
   });
 }
+
+test('tree arrows move between a branch and its child without committing a value', async ({
+  page,
+}): Promise<void> => {
+  const trigger = page.getByRole('button', { name: '区域', exact: true });
+  const parent = page.getByRole('button', { name: '中国地区部', exact: true });
+  const child = page.getByRole('button', { name: '深圳代表处', exact: true });
+  await trigger.click();
+  await page.getByRole('textbox', { name: '搜索区域' }).press('ArrowDown');
+  await expect(parent).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(child).toBeVisible();
+  await expect(parent).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(child).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(parent).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(child).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await expect(page.getByLabel('变更次数')).toHaveText('0');
+});
