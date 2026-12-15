@@ -5,6 +5,7 @@ import { flattenPageComponents } from '../components/component-walk';
 import { compatibleWriteVersion } from '../normalize/write-version';
 import { bindingQueryFields, type DqeQueryDefinition } from '../query';
 import { canonicalizeJson } from '../canonical-json';
+import { dqeRecord } from '../query/dqe-object';
 import { record, pointer } from './inline-query-params';
 import { resolvePageParams, type ParamResolutionIssue } from './resolve-page-params';
 import type { GroupedPageParams, PageParamValue, TextValue } from './page-param';
@@ -230,9 +231,9 @@ function applyCandidate(
   }
   for (const location of candidate.locations) {
     const issue =
-      candidate.declaration.type === 'dimension'
+      dateFilterId === undefined
         ? bindDimensionLocation(document, candidate, location)
-        : bindDateLocation(document, candidate, location, dateFilterId!);
+        : bindDateLocation(document, candidate, location, dateFilterId);
     if (issue) {
       return issue;
     }
@@ -252,6 +253,10 @@ function configureDateFilter(
   document: PageDocument,
   candidate: ParameterCandidate,
 ): { ok: true; id: string } | Failure {
+  const { granularity } = candidate.declaration;
+  if (!granularity) {
+    return fail('分组参数不支持此提取类型');
+  }
   let id = candidate.locations.find((l) => l.filterId)?.filterId;
   if (!id) {
     id = availableId(`${candidate.id}-filter`, new Set((document.filters ?? []).map((f) => f.id)));
@@ -261,7 +266,7 @@ function configureDateFilter(
         ? {
             id,
             type: 'timePoint',
-            granularity: candidate.declaration.granularity!,
+            granularity,
             label: candidate.declaration.label,
             required: true,
             initialParam: candidate.id,
@@ -269,15 +274,15 @@ function configureDateFilter(
         : {
             id,
             type: 'timeRange',
-            precision: candidate.declaration.granularity!,
+            precision: granularity,
             label: candidate.declaration.label,
             required: true,
             initialParam: candidate.id,
           },
     );
   } else {
-    const filter = document.filters!.find((f) => f.id === id)!;
-    if (filter.type !== 'timeRange' && filter.type !== 'timePoint') {
+    const filter = document.filters?.find((f) => f.id === id);
+    if (filter?.type !== 'timeRange' && filter?.type !== 'timePoint') {
       return fail('日期筛选类型不匹配');
     }
     if (
@@ -385,8 +390,11 @@ function bindDateLocation(
     return;
   }
   if (location.datePredicate && location.queryField) {
-    const filter = ordinaryQuery(source.query).body.dsl_list[0].filter as Record<string, any>;
-    filter.dims = filter.dims.filter((dim: any) => dim.dim_name !== location.queryField);
+    const filter = dqeRecord(ordinaryQuery(source.query).body.dsl_list[0].filter);
+    if (!Array.isArray(filter.dims)) {
+      return fail('来源查询已改变');
+    }
+    filter.dims = filter.dims.filter((dim) => dqeRecord(dim).dim_name !== location.queryField);
     (source.query.filterBindings ??= {})[dateFilterId] = {
       target: 'timePoint',
       queryField: location.queryField,
@@ -394,7 +402,7 @@ function bindDateLocation(
     };
     return;
   }
-  const time = (ordinaryQuery(source.query).body.dsl_list[0].filter as Record<string, any>).time;
+  const time = dqeRecord(dqeRecord(ordinaryQuery(source.query).body.dsl_list[0].filter).time);
   delete time.start;
   delete time.end;
   const original = candidate.originalValue as { start: string; end: string };
@@ -443,7 +451,11 @@ function discardInitialData(document: PageDocument): void {
   }
 }
 
-function needsDimensionRestore(location: Location, id: string, query: DqeQueryDefinition): boolean {
+function needsDimensionRestore(
+  location: Location,
+  id: string,
+  query: DqeQueryDefinition,
+): location is Location & { queryField: string } {
   return (
     !location.filterId &&
     location.dataSourceId === id &&
@@ -457,17 +469,11 @@ function needsDimensionRestore(location: Location, id: string, query: DqeQueryDe
 }
 
 function restoredDimensionValues(candidate: ParameterCandidate, location: Location) {
-  if (candidate.declaration.type === 'timeRange') {
-    return [
-      (candidate.originalValue as { start: string }).start.replaceAll(
-        '-',
-        location.valueFormat === 'compact' ? '' : '-',
-      ),
-    ];
+  const original = candidate.originalValue;
+  if (typeof original === 'object' && !Array.isArray(original)) {
+    return [original.start.replaceAll('-', location.valueFormat === 'compact' ? '' : '-')];
   }
-  return Array.isArray(candidate.originalValue)
-    ? candidate.originalValue
-    : [candidate.originalValue];
+  return Array.isArray(original) ? original : [original];
 }
 
 function restoreOriginalBody(
@@ -476,9 +482,7 @@ function restoreOriginalBody(
   id: string,
 ) {
   const body = structuredClone(ordinaryQuery(query).body);
-  const filter: Record<string, any> = record(body.dsl_list[0].filter)
-    ? body.dsl_list[0].filter
-    : {};
+  const filter = dqeRecord(body.dsl_list[0].filter);
   const restored = selected
     .flatMap((candidate) =>
       candidate.locations
@@ -492,7 +496,11 @@ function restoreOriginalBody(
     .sort((a, b) => a.index - b.index);
   for (const { candidate, location, index } of restored) {
     filter.dims ??= [];
-    filter.dims.splice(index, 0, {
+    const dimensions = filter.dims;
+    if (!Array.isArray(dimensions)) {
+      throw new Error('已校验的维度查询缺少维度列表');
+    }
+    dimensions.splice(index, 0, {
       dim_name: location.queryField,
       dim_value_list: restoredDimensionValues(candidate, location),
     });
@@ -503,7 +511,7 @@ function restoreOriginalBody(
 }
 
 function restoreOriginalTimes(
-  filter: Record<string, any>,
+  filter: Record<string, unknown>,
   selected: ParameterCandidate[],
   id: string,
 ): void {
@@ -553,9 +561,15 @@ function setAt(root: unknown, path: string, value: unknown): void {
     .slice(1)
     .split('/')
     .map((k) => k.replaceAll('~1', '/').replaceAll('~0', '~'));
-  let target: any = root;
+  let target = root;
   for (const key of keys.slice(0, -1)) {
-    target = target[key];
+    if (!target || typeof target !== 'object' || !Object.hasOwn(target, key)) {
+      throw new Error('已定位的参数路径不存在');
+    }
+    target = (target as Record<string, unknown>)[key];
   }
-  target[keys.at(-1)!] = structuredClone(value);
+  if (!target || typeof target !== 'object') {
+    throw new Error('已定位的参数路径不是对象');
+  }
+  (target as Record<string, unknown>)[keys[keys.length - 1]] = structuredClone(value);
 }

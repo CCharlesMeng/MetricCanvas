@@ -5,9 +5,13 @@ export type ColumnTarget = {
   indices: number[];
   expanded?: boolean;
 };
-type Node = Record<string, any>;
+type Node = Record<string, unknown> & { children?: Node[] };
+type ColumnProps = {
+  columns?: Node[];
+  rowExpansion?: { table: { columns: Node[] } };
+};
 /** Declaration indices are never indices in a visibility projection. */
-export function columnEditTarget(props: Node, target: ColumnTarget): Node | undefined {
+export function columnEditTarget(props: ColumnProps, target: ColumnTarget): Node | undefined {
   let nodes = target.expanded ? props.rowExpansion?.table?.columns : props.columns;
   if (!target.indices.length) {
     return;
@@ -24,7 +28,7 @@ export function columnEditTarget(props: Node, target: ColumnTarget): Node | unde
 }
 export function columnEditTargets(
   id: string,
-  props: Node,
+  props: ColumnProps,
 ): Array<{
   target: ColumnTarget;
   label: string;
@@ -35,7 +39,7 @@ export function columnEditTargets(
     label: string;
     enabled: boolean;
   }> = [];
-  function collect(nodes: Node[], expanded = false) {
+  function collect(nodes: Node[], expanded = false): void {
     visitTableColumns(nodes, '', (node, path) => {
       const indices = path
         .split('/')

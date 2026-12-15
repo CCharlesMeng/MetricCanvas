@@ -19,12 +19,19 @@ export type PresentationOperation =
       span?: number;
     }
   | { type: 'set_text_parts'; componentId: string; parts: unknown[] };
+function invalidConditionSlot(target: PresentationTarget, field: string): boolean {
+  return ['row', 'tableColumn'].includes(target.kind) && field !== 'visibleWhen';
+}
+
 /** Controlled edits shared by the workbench and bundled Node Bridge. No arbitrary paths. */
 export function applyPresentationOperation(
   document: unknown,
   operation: PresentationOperation,
 ): { ok: boolean; document?: Record<string, unknown>; errors: TypedError[] } {
-  const next = JSON.parse(JSON.stringify(document)) as Record<string, any>;
+  const next = JSON.parse(JSON.stringify(document)) as {
+    schemaVersion: string;
+    sections?: Array<{ id: string; components: unknown[] }>;
+  };
   const invalid = (message: string) => ({
     ok: false,
     errors: [{ type: 'SCHEMA_ERROR' as const, path: '/operation', message }],
@@ -37,10 +44,7 @@ export function applyPresentationOperation(
     if (!['visibleWhen', 'enabledWhen'].includes(operation.field)) {
       return invalid('条件字段非法');
     }
-    if (
-      ['row', 'tableColumn'].includes(operation.target.kind) &&
-      operation.field !== 'visibleWhen'
-    ) {
+    if (invalidConditionSlot(operation.target, operation.field)) {
       return invalid(operation.target.kind === 'row' ? '行条件不支持禁用' : '列条件不支持禁用');
     }
     const field = operation.target.kind === 'row' ? 'rowVisibleWhen' : operation.field;
@@ -50,9 +54,7 @@ export function applyPresentationOperation(
       node[field] = operation.condition;
     }
   } else if (operation.type === 'add_button') {
-    const section = next.sections?.find(
-      (section: Record<string, unknown>) => section.id === operation.sectionId,
-    );
+    const section = next.sections?.find((section) => section.id === operation.sectionId);
     if (!section) {
       return invalid('内容分区不存在');
     }
@@ -64,7 +66,7 @@ export function applyPresentationOperation(
     });
   } else if (operation.type === 'set_text_parts') {
     const node = presentationTarget(next, { kind: 'component', id: operation.componentId });
-    if (node?.type !== 'text') {
+    if (node?.type !== 'text' || !node.props) {
       return invalid('条件片段要求文本组件');
     }
     delete node.props.body;
@@ -73,7 +75,7 @@ export function applyPresentationOperation(
   } else {
     return invalid('不支持的条件编辑操作');
   }
-  next.schemaVersion = compatibleWriteVersion(next as { schemaVersion: string });
+  next.schemaVersion = compatibleWriteVersion(next);
   const parsed = parsePage(next);
   return parsed.ok
     ? { ok: true, document: next, errors: [] }

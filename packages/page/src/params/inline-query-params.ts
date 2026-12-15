@@ -1,4 +1,4 @@
-export const record = (v: unknown): v is Record<string, any> =>
+export const record = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 export const pointer = (v: string): string => v.replaceAll('~', '~0').replaceAll('/', '~1');
 /** Last sending boundary also protects callers that bypass Page validation. */

@@ -7,8 +7,9 @@ import { pageParamDeclarations, type GroupedPageParams } from './page-param';
 import { parsePage, normalizePageDocument } from '../validate';
 import type { PageDocument } from '../page-document';
 import { bindingQueryFields } from '../query';
-import { record } from './inline-query-params';
 import type { ParamResolutionIssue } from './resolve-page-params';
+
+type MigrationParams = GroupedPageParams & { query: NonNullable<GroupedPageParams['query']> };
 
 function rejectParamMigration(
   id: string,
@@ -35,7 +36,7 @@ function migrateTimeParamEntry(
   p: ReturnType<typeof pageParamDeclarations>[number],
   common: { id: string; required?: boolean; label?: string },
   value: unknown,
-  grouped: GroupedPageParams,
+  grouped: MigrationParams,
 ): { ok: false; issues: ParamResolutionIssue[] } | undefined {
   if (p.required === false || !p.granularity) {
     return rejectParamMigration(p.id, '时间迁移需要必需参数和精度');
@@ -45,14 +46,14 @@ function migrateTimeParamEntry(
     range && typeof range === 'object' && !Array.isArray(range)
       ? { start: (range as { start?: string }).start, end: (range as { end?: string }).end }
       : {};
-  (grouped.query!.times ??= []).push({ ...common, granularity: p.granularity, ...bounds });
+  (grouped.query.times ??= []).push({ ...common, granularity: p.granularity, ...bounds });
   return undefined;
 }
 
 function migrateParamEntry(
   p: ReturnType<typeof pageParamDeclarations>[number],
   document: PageDocument,
-  grouped: GroupedPageParams,
+  grouped: MigrationParams,
 ): { ok: false; issues: ParamResolutionIssue[] } | undefined {
   const value = p.value ?? p.default;
   const common = { id: p.id, required: p.required, label: p.label };
@@ -61,7 +62,7 @@ function migrateParamEntry(
     if (p.required === false || fields.size !== 1) {
       return rejectParamMigration(p.id, '维度迁移需要必需参数及唯一查询字段');
     }
-    (grouped.query!.dimensions ??= []).push({
+    (grouped.query.dimensions ??= []).push({
       ...common,
       dim_name: [...fields][0],
       ...(value === undefined
@@ -89,10 +90,11 @@ function migrateDataSourceParamBindings(document: PageDocument): void {
     }
     const q = ds.source.query;
     const item = ordinaryQuery(q).body.dsl_list[0];
-    if (!Object.keys(q.paramBindings ?? {}).length) {
+    const bindings = q.paramBindings;
+    if (!bindings || !Object.keys(bindings).length) {
       continue;
     }
-    for (const [id, b] of Object.entries(q.paramBindings ?? {})) {
+    for (const [id, b] of Object.entries(bindings)) {
       const coveredByFilter =
         b.target === 'dimension' &&
         Object.values(q.filterBindings ?? {}).some((f) =>
@@ -102,7 +104,7 @@ function migrateDataSourceParamBindings(document: PageDocument): void {
         continue;
       }
       migrateBinding(item, id, b);
-      delete q.paramBindings![id];
+      delete bindings[id];
     }
     if (!Object.keys(q.paramBindings ?? {}).length) {
       delete q.paramBindings;
@@ -145,7 +147,7 @@ export function migrateParamBindings(
   if (!document.params || !Array.isArray(document.params)) {
     return { ok: true, document, issues: [] };
   }
-  const grouped: GroupedPageParams = { query: {} };
+  const grouped: MigrationParams = { query: {} };
   for (const p of pageParamDeclarations(document.params)) {
     const failed = migrateParamEntry(p, document, grouped);
     if (failed) {
@@ -176,15 +178,15 @@ function migrateBinding(
     migrateObjectBinding(item, id, binding);
     return;
   }
-  const filter: Record<string, any> = record(item.filter) ? item.filter : {};
+  const filter = dqeRecord(item.filter);
   item.filter = filter;
   if (binding.target === 'dimension') {
     filter.dims = [
-      ...(filter.dims ?? []),
+      ...(Array.isArray(filter.dims) ? filter.dims : []),
       { dim_name: binding.queryField, dim_value_list: { param: id } },
     ];
   } else {
-    filter.time = { ...filter.time, param: id, window: binding.window };
+    filter.time = { ...dqeRecord(filter.time), param: id, window: binding.window };
   }
 }
 function migrateObjectBinding(
@@ -196,15 +198,18 @@ function migrateObjectBinding(
     setObjectFieldValues(item, binding.queryField, { param: id });
     return;
   }
+  if (!binding.queryField || !binding.valueFormat) {
+    throw new Error('已校验的对象查询时间参数缺少字段或值格式');
+  }
   const ref = {
     param: id,
-    valueFormat: binding.valueFormat!,
-    window: binding.window as unknown as JsonObject,
+    valueFormat: binding.valueFormat,
+    window: binding.window,
   };
-  setObjectFieldValues(item, binding.queryField!, { ...ref, part: 'start' }, '>=');
+  setObjectFieldValues(item, binding.queryField, { ...ref, part: 'start' }, '>=');
   const filter = dqeRecord(item.filter);
   filter.fields = [
     ...(filter.fields as JsonObject[]),
-    { field_name: binding.queryField!, value_list: { ...ref, part: 'end' }, operator: '<=' },
+    { field_name: binding.queryField, value_list: { ...ref, part: 'end' }, operator: '<=' },
   ];
 }

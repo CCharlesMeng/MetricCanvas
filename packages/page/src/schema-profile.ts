@@ -141,7 +141,7 @@ function pruneUnreachableDefinitions(schema: JsonSchemaObject): JsonSchemaObject
     }
   }
   for (let i = 0; i < queue.length; i++) {
-    const def = definitions[queue[i]!];
+    const def = definitions[queue[i]];
     if (!def) {
       continue;
     }

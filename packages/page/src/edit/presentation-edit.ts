@@ -55,17 +55,36 @@ export type PresentationTarget =
       field: string;
       slot: 'navigate' | 'openDetail' | 'selection';
     };
-type Node = Record<string, any>;
+type Node = Record<string, unknown> & { props?: Record<string, unknown> };
+type Identified = Node & { id: string };
+type Column = Node & {
+  kind?: string;
+  field: string | { field: string };
+  navigate?: Node;
+  openDetail?: Node;
+  selection?: Node;
+};
+type Action = Node & { writeFilter?: string };
+type Props = Node & {
+  toolbar?: Record<string, Node>;
+  columns?: Column[];
+  links?: (Node & { href: string })[];
+  action: Action;
+  actions?: Action[];
+  tabs: Identified[];
+  parts?: Identified[];
+};
+type EditablePage = Record<string, Identified[] | undefined>;
 type TargetItem = {
   target: PresentationTarget;
   label: string;
   enabled: boolean;
 };
-function only(nodes: Node[]): Node | undefined {
+function only<T extends Node>(nodes: T[]): T | undefined {
   return nodes.length === 1 ? nodes[0] : undefined;
 }
 function entryTarget(component: Node, target: PresentationTarget): Node | undefined {
-  const props = component.props as Node;
+  const props = component.props as Props;
   switch (target.kind) {
     case 'toolbar':
       return component.type === 'table' ? props.toolbar?.[target.slot] : undefined;
@@ -84,8 +103,8 @@ function entryTarget(component: Node, target: PresentationTarget): Node | undefi
       );
     }
     case 'column': {
-      const matches: Node[] = [];
-      visitTableColumns<Node>(props.columns ?? [], '', (node) => {
+      const matches: Column[] = [];
+      visitTableColumns<Column>(props.columns ?? [], '', (node) => {
         if (
           node.kind !== 'group' &&
           (typeof node.field === 'string' ? node.field : node.field?.field) === target.field
@@ -98,7 +117,7 @@ function entryTarget(component: Node, target: PresentationTarget): Node | undefi
   }
 }
 function childTarget(component: Node, target: PresentationTarget): Node | undefined {
-  const props = component.props as Node;
+  const props = component.props as Props;
   switch (target.kind) {
     case 'component':
       return component;
@@ -123,7 +142,7 @@ export function presentationTarget(
   document: unknown,
   target: PresentationTarget,
 ): Node | undefined {
-  const page = document as Node;
+  const page = document as EditablePage;
   if (target.kind === 'section' || target.kind === 'filter' || target.kind === 'sectionGroup') {
     const key = { section: 'sections', filter: 'filters', sectionGroup: 'sectionGroups' }[
       target.kind
@@ -138,7 +157,7 @@ export function presentationTarget(
   });
   return component ? childTarget(component, target) : undefined;
 }
-function tableTargets(id: string, props: Node): TargetItem[] {
+function tableTargets(id: string, props: Props): TargetItem[] {
   const items: TargetItem[] = [
     ...columnEditTargets(id, props),
     { target: { kind: 'row', id }, label: `表格行 · ${id}`, enabled: false },
@@ -152,7 +171,7 @@ function tableTargets(id: string, props: Node): TargetItem[] {
       });
     }
   }
-  visitTableColumns<Node>(props.columns ?? [], '', (col) => {
+  visitTableColumns<Column>(props.columns ?? [], '', (col) => {
     if (col.kind === 'group') {
       return;
     }
@@ -174,7 +193,7 @@ function tableTargets(id: string, props: Node): TargetItem[] {
   return items;
 }
 function actionTargets(node: Node): TargetItem[] {
-  const props = node.props as Node;
+  const props = node.props as Props;
   const id = node.id as string;
   const items: TargetItem[] = [];
   const add = (target: PresentationTarget, label: string, enabled = false) =>
@@ -198,7 +217,7 @@ function actionTargets(node: Node): TargetItem[] {
   return items;
 }
 export function presentationTargets(document: unknown): TargetItem[] {
-  const page = document as Node;
+  const page = document as EditablePage;
   const items: TargetItem[] = [];
   const add = (target: PresentationTarget, label: string, enabled = false) =>
     items.push({ target, label, enabled });
@@ -213,7 +232,7 @@ export function presentationTargets(document: unknown): TargetItem[] {
   }
   walkDocumentComponents(document, (node) => {
     const id = node.id as string;
-    const props = node.props as Node;
+    const props = node.props as Props;
     add({ kind: 'component', id }, `${node.type} · ${id}`, node.type === 'button');
     if (node.type === 'table') {
       items.push(...tableTargets(id, props));

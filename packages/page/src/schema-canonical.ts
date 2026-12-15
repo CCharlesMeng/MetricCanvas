@@ -230,7 +230,7 @@ function pruneOrphanedDefinitions(schema: JsonSchemaObject): JsonSchemaObject {
   }
 
   for (let index = 0; index < queue.length; index++) {
-    const current = queue[index]!;
+    const current = queue[index];
     if (!Object.hasOwn(definitions, current)) {
       continue;
     }
