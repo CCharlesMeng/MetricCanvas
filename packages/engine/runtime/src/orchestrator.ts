@@ -77,12 +77,16 @@ export function orchestrate(
       subscribers.add(run);
       active ??= startOrchestratorSession(options);
       notifySnapshotSubscriber(run, active.current());
-      return () => {
+      let subscribed = true;
+      return (): void => {
+        if (!subscribed) return;
+        subscribed = false;
         subscribers.delete(run);
-        if (!subscribers.size) {
-          active?.dispose();
-          active = undefined;
-        }
+        if (subscribers.size) return;
+        // Aborting a gateway request may synchronously subscribe to this stream again.
+        const previous = active;
+        active = undefined;
+        previous?.dispose();
       };
     },
     captureRawSnapshots: () => active?.raw() ?? new Map(),

@@ -373,6 +373,67 @@ describe('筛选状态变化时取消过期生效查询(issue #53)', () => {
     unsubscribe();
   });
 
+  it('复用同一回调重挂后，旧的退订句柄不能中止当前取数', async () => {
+    const { gateway, calls } = controllableGateway();
+    const stream = orchestrate(singleSourcePage(), gateway);
+    const received: PageDataSnapshots[] = [];
+    const receive = (value: PageDataSnapshots): void => { received.push(value); };
+    const first = stream.subscribe(receive);
+    first();
+    const second = stream.subscribe(receive);
+    try {
+      first();
+      expect(calls).toHaveLength(2);
+      expect(calls.at(1)?.signal?.aborted).toBe(false);
+      calls.at(1)?.resolve({ rows: [{ amount: 7 }] });
+      await flush();
+      calls.at(0)?.resolve({ rows: [{ amount: 1 }] });
+      await flush();
+      expect(received.at(-1)?.get('alpha')).toMatchObject({ status: 'ready', rows: [{ amount: 7 }] });
+    } finally {
+      second();
+    }
+  });
+
+  it('中止通知内同步重挂使用新会话，旧会话释放不清空新订阅', () => {
+    const { gateway, calls } = controllableGateway();
+    const stream = orchestrate(singleSourcePage(), gateway);
+    const first = stream.subscribe(() => {});
+    let second: (() => void) | undefined;
+    calls.at(0)?.signal?.addEventListener('abort', () => {
+      second = stream.subscribe(() => {});
+    });
+    first();
+    try {
+      expect(calls).toHaveLength(2);
+      expect(calls.at(1)?.signal?.aborted).toBe(false);
+      expect(stream.getSourceProgram()).toBeDefined();
+    } finally {
+      second?.();
+    }
+    expect(calls.at(1)?.signal?.aborted).toBe(true);
+  });
+
+  it('最后一次退订后不返回旧的执行状态，刷新和翻页也不启动请求', () => {
+    const { gateway, calls } = controllableGateway();
+    const stream = orchestrate(singleSourcePage(), gateway);
+    const stop = stream.subscribe(() => {});
+    stop();
+    stream.refreshQuery('alpha');
+    stream.refreshAllQueries?.();
+    stream.setQueryPage('alpha', 2);
+    stream.syncPresentation?.();
+    expect(calls).toHaveLength(1);
+    expect(stream.captureRawSnapshots().size).toBe(0);
+    expect(stream.captureQueries().size).toBe(0);
+    expect(stream.captureViews().size).toBe(0);
+    expect(stream.captureProgress?.().size).toBe(0);
+    expect(stream.getScreenProgress?.('alpha')).toBeUndefined();
+    expect(stream.getQueryView('alpha')).toBeUndefined();
+    expect(stream.getQueryPageSize('alpha')).toBeUndefined();
+    expect(stream.getSourceProgram()).toBeUndefined();
+  });
+
   it('运行时会话结束(页面卸载或页面修订切换):中止仍在运行的查询', () => {
     const { gateway, calls } = controllableGateway();
     const unsubscribe = orchestrate(twoSourcePage(), gateway).subscribe(() => {});
