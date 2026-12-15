@@ -3877,7 +3877,7 @@
     },
     {
       "file": "page/reference/components/tabContainer.md",
-      "sha256": "84db1e66e0777e63df7ec8ece1d246b806404e20b1eed0fd96cf4371e43d2cbd"
+      "sha256": "d865b28ea632b64799639b7de7d24986048308395aa36ca6c2c327521edbe410"
     },
     {
       "file": "page/reference/components/table.md",
@@ -7613,7 +7613,7 @@
     },
     {
       "file": "page/reference/index.json",
-      "sha256": "7a4c6b2a5b506e862d35a5ec8c860c308655bbe55b9d10ad1acc935a8ab2fa5f"
+      "sha256": "c4aa590f5e753a3fe3246ddfa5967f73f3d7ab693a2dac0dc4db21fa9711cb48"
     },
     {
       "file": "page/reference/page.md",
