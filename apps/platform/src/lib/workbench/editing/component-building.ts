@@ -1,5 +1,14 @@
-import { componentCatalogEntry, type QueryFieldDefinition, type DqeQueryDefinition, type DataRow } from '../../page-bridge';
-import { recommendComponents, type ComponentCandidate, type ResultShape } from './component-selection';
+import {
+  componentCatalogEntry,
+  type QueryFieldDefinition,
+  type DqeQueryDefinition,
+  type DataRow,
+} from '../../page-bridge';
+import {
+  recommendComponents,
+  type ComponentCandidate,
+  type ResultShape,
+} from './component-selection';
 
 /** 工作台局部构造输入，不携带整页装配、口径分组或服务端编排。 */
 export interface ComponentInput {
@@ -18,9 +27,7 @@ interface LocalComponent {
   props: Record<string, unknown>;
 }
 
-export function resultShapeOfUnit(
-  unit: Pick<ComponentInput, 'fields' | 'initial'>
-): ResultShape {
+export function resultShapeOfUnit(unit: Pick<ComponentInput, 'fields' | 'initial'>): ResultShape {
   const scalars = scalarFieldsOf(unit.fields);
   const dimensions = scalars.filter(({ definition }) => definition.role === 'dimension');
   const measures = scalars.filter(({ definition }) => definition.role === 'measure');
@@ -28,21 +35,25 @@ export function resultShapeOfUnit(
     dimensionCount: dimensions.length,
     measureCount: measures.length,
     hasTimeDimension: dimensions.some(
-      ({ definition }) => definition.type === 'date' || definition.type === 'datetime'
+      ({ definition }) => definition.type === 'date' || definition.type === 'datetime',
     ),
     ...(unit.initial === undefined
       ? {}
-      : { rowCount: unit.initial.totalCount ?? unit.initial.rows.length })
+      : { rowCount: unit.initial.totalCount ?? unit.initial.rows.length }),
   };
 }
 
 /** 只构造一个通过目录准入的组件；调用方保留现有布局并整体校验页面。 */
-export function constructComponent(unit: ComponentInput, type: ComponentCandidate['type']):
-  | { ok: true; component: LocalComponent }
-  | { ok: false; message: string } {
-  const candidate = recommendComponents(resultShapeOfUnit(unit), { pinned: type })
-    .find((item) => item.type === type);
-  if (!candidate?.ok) return { ok: false, message: candidate?.reasons.join(';') ?? '未知组件类型' };
+export function constructComponent(
+  unit: ComponentInput,
+  type: ComponentCandidate['type'],
+): { ok: true; component: LocalComponent } | { ok: false; message: string } {
+  const candidate = recommendComponents(resultShapeOfUnit(unit), { pinned: type }).find(
+    (item) => item.type === type,
+  );
+  if (!candidate?.ok) {
+    return { ok: false, message: candidate?.reasons.join(';') ?? '未知组件类型' };
+  }
   return { ok: true, component: buildComponent(unit, candidate) };
 }
 
@@ -53,7 +64,7 @@ interface NamedField {
 
 function scalarFieldsOf(fields: Record<string, QueryFieldDefinition>): NamedField[] {
   return Object.entries(fields).flatMap(([fieldId, definition]) =>
-    definition.role === 'detail' ? [] : [{ fieldId, definition }]
+    definition.role === 'detail' ? [] : [{ fieldId, definition }],
   );
 }
 
@@ -68,27 +79,22 @@ function labelOf(field: NamedField): string {
  * 支持面与 component-selection 的准入集合保持一致；可选语义
  * （变化值、徽标、说明等）一律不自动绑定，避免猜测字段语义。
  */
-function buildComponent(
-  unit: ComponentInput,
-  candidate: ComponentCandidate
-): LocalComponent {
+function buildComponent(unit: ComponentInput, candidate: ComponentCandidate): LocalComponent {
   const entry = componentCatalogEntry(candidate.type);
   const scalars = scalarFieldsOf(unit.fields);
   const dimensions = scalars.filter(({ definition }) => definition.role === 'dimension');
   const measures = scalars.filter(({ definition }) => definition.role === 'measure');
   const timeDimension = dimensions.find(
-    ({ definition }) => definition.type === 'date' || definition.type === 'datetime'
+    ({ definition }) => definition.type === 'date' || definition.type === 'datetime',
   );
   const title =
-    entry.title === 'unsupported' || unit.title === undefined
-      ? {}
-      : { title: unit.title };
+    entry.title === 'unsupported' || unit.title === undefined ? {} : { title: unit.title };
 
   const base = {
     id: `${unit.dataSourceId}-${kebabCase(candidate.type)}`,
     type: candidate.type,
     layout: { span: entry.defaultSpan },
-    data: { main: unit.dataSourceId }
+    data: { main: unit.dataSourceId },
   };
 
   switch (candidate.type) {
@@ -100,9 +106,9 @@ function buildComponent(
           variant: measures.length === 1 ? 'primaryDetail' : 'compactStack',
           rows: measures.map((measure) => ({
             label: labelOf(measure),
-            valueField: measure.fieldId
-          }))
-        }
+            valueField: measure.fieldId,
+          })),
+        },
       };
     case 'barChart':
       return {
@@ -112,9 +118,9 @@ function buildComponent(
           categoryField: dimensions[0]?.fieldId,
           series: measures.map((measure) => ({
             field: measure.fieldId,
-            label: labelOf(measure)
-          }))
-        }
+            label: labelOf(measure),
+          })),
+        },
       };
     case 'lineChart':
       return {
@@ -124,9 +130,9 @@ function buildComponent(
           xField: (timeDimension ?? dimensions[0])?.fieldId,
           series: measures.map((measure) => ({
             field: measure.fieldId,
-            label: labelOf(measure)
-          }))
-        }
+            label: labelOf(measure),
+          })),
+        },
       };
     case 'table':
       return {
@@ -135,9 +141,9 @@ function buildComponent(
           ...title,
           columns: scalars.map((field) => ({
             field: field.fieldId,
-            title: labelOf(field)
-          }))
-        }
+            title: labelOf(field),
+          })),
+        },
       };
     case 'pieChart':
       return {
@@ -145,8 +151,8 @@ function buildComponent(
         props: {
           ...title,
           categoryField: dimensions[0]?.fieldId,
-          valueField: measures[0]?.fieldId
-        }
+          valueField: measures[0]?.fieldId,
+        },
       };
     case 'rankingCard':
     case 'rankingDetailCard':
@@ -155,18 +161,31 @@ function buildComponent(
         props: {
           ...title,
           nameField: dimensions[0]?.fieldId,
-          valueField: measures[0]?.fieldId
-        }
+          valueField: measures[0]?.fieldId,
+        },
       };
     case 'gauge':
       return { ...base, props: { ...title, valueField: measures[0]?.fieldId } };
     case 'keyValuePanel':
-      return { ...base, props: { ...title, items: scalars.map((field) => ({
-        label: labelOf(field), field: field.fieldId
-      })) } };
+      return {
+        ...base,
+        props: {
+          ...title,
+          items: scalars.map((field) => ({
+            label: labelOf(field),
+            field: field.fieldId,
+          })),
+        },
+      };
     case 'categoryBreakdown':
-      return { ...base, props: { ...title, categoryField: dimensions[0]?.fieldId,
-        columns: measures.map((field) => ({ label: labelOf(field), field: field.fieldId })) } };
+      return {
+        ...base,
+        props: {
+          ...title,
+          categoryField: dimensions[0]?.fieldId,
+          columns: measures.map((field) => ({ label: labelOf(field), field: field.fieldId })),
+        },
+      };
     default:
       // 准入与构造支持集合必须同步，不能向用户暴露未实现的构造。
       throw new Error(`装配不支持的组件类型：${candidate.type}`);

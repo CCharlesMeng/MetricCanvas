@@ -43,8 +43,12 @@
     (control.value === undefined || control.value === null || typeof control.value === 'number');
 
   function jsonSummary(control: PropertyControl): string {
-    if (control.value === undefined || control.value === null) return '未配置';
-    if (control.target.kind === 'table-pinned') return '已配置置顶汇总行绑定';
+    if (control.value === undefined || control.value === null) {
+      return '未配置';
+    }
+    if (control.target.kind === 'table-pinned') {
+      return '已配置置顶汇总行绑定';
+    }
     if (control.target.kind === 'chart-value' && control.target.key === 'binding') {
       const obj = control.value as Record<string, unknown>;
       return typeof obj.field === 'string' ? `已绑定字段「${obj.field}」` : '已配置高级字段绑定';

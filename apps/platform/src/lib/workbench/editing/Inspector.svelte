@@ -1,13 +1,13 @@
 <script lang="ts">
-  import {presentationControls} from './property-edit';
+  import { presentationControls } from './property-edit';
   import ToolAction from '../../ToolAction.svelte';
   import { Button, Collapse, CollapseItem, Input, Select, Switch } from '@metriccanvas/ui';
   import ReportDateProperties from './ReportDateProperties.svelte';
   import TableColumnsEditor from './TableColumnsEditor.svelte';
   import IocHeaderEditor from './IocHeaderEditor.svelte';
   import ConditionProperties from './ConditionProperties.svelte';
-  import {componentDataSlots,type ComponentDataSlotInfo} from '../data-studio/data-source-studio';
-  import {applySchemaScalarEdit,inspectComponentSchema} from './schema-editor';
+  import { componentDataSlots, type ComponentDataSlotInfo } from '../data-studio/data-source-studio';
+  import { applySchemaScalarEdit, inspectComponentSchema } from './schema-editor';
   import type { CanvasAuthoringDraft, DocumentEditResult } from './document-edit';
   import type { ReportDateEdit } from './report-date-edit';
   import ComponentProperties from './ComponentProperties.svelte';
@@ -16,8 +16,8 @@
   import type { ComponentLocator } from './document-edit';
   import type { PageComponentView, WorkbenchPageViewModel } from '../transient-page';
   import type { AuthoringIntent } from '@metriccanvas/metric-canvas/types';
-  import {componentListMove} from './component-list-order';
-  import type {ConditionFilter} from './condition-editor';
+  import { componentListMove } from './component-list-order';
+  import type { ConditionFilter } from './condition-editor';
 
   /**
    * 检查器(原型 ask-workbench.v2 右栏):选中画布组件后展示组件形态切换
@@ -38,13 +38,18 @@
     onMoveComponent,
     onEdit,
     properties = [],
-    onPropertyEdit, dateDraft, onDateEdit, onClearSelection, onApplyDraft, onOpenDataStudio
+    onPropertyEdit,
+    dateDraft,
+    onDateEdit,
+    onClearSelection,
+    onApplyDraft,
+    onOpenDataStudio,
   }: {
     onClearSelection?: () => void;
     onApplyDraft?: (result: DocumentEditResult) => void;
     onOpenDataStudio?: (slot: ComponentDataSlotInfo) => void;
     dateDraft?: CanvasAuthoringDraft | null;
-    onDateEdit?: (edit:ReportDateEdit)=>void;
+    onDateEdit?: (edit: ReportDateEdit) => void;
     pageModel: WorkbenchPageViewModel | null;
     selected: ComponentLocator | null;
     selectedView: PageComponentView | null;
@@ -57,79 +62,130 @@
     busy?: boolean;
     onSelectType: (type: ComponentCandidate['type']) => void;
     onSelectComponent: (componentId: string) => void;
-    onMoveComponent?: (intent: Extract<AuthoringIntent, {type: 'move_component'}>) => void;
+    onMoveComponent?: (intent: Extract<AuthoringIntent, { type: 'move_component' }>) => void;
     onEdit: (edit: { title?: string; span?: number }) => void;
     properties?: PropertyControl[];
-    onPropertyEdit?: (edit: PropertyEdit) => string|void;
+    onPropertyEdit?: (edit: PropertyEdit) => string | void;
   } = $props();
   let tab = $state<'component' | 'page'>('component');
   let openGroups = $state<Array<string | number>>(['basic', 'data', 'style']);
   let previousSelection: string | undefined;
   $effect(() => {
     const componentId = selected?.componentId;
-    if (componentId && componentId !== previousSelection) tab = 'component';
+    if (componentId && componentId !== previousSelection) {
+      tab = 'component';
+    }
     previousSelection = componentId;
   });
   function gcd(a: number, b: number): number {
     return b === 0 ? a : gcd(b, a % b);
   }
   function formatWidthPresetLabel(span: number, total: number): string {
-    if (span >= total) return '整行';
+    if (span >= total) {
+      return '整行';
+    }
     const d = gcd(span, total);
     return `${span / d}/${total / d}`;
   }
-  const widthPresets = $derived([...new Set([Math.max(1, Math.round(selectedColumnCount / 4)), Math.max(1, Math.round(selectedColumnCount / 3)), Math.max(1, Math.round(selectedColumnCount / 2)), selectedColumnCount])]);
-  const filters=$derived((dateDraft?.pageDocument.filters??[]) as ConditionFilter[]);
-  const availableCandidates=$derived(candidates.filter(candidate=>candidate.ok));
-  const unavailableCandidates=$derived(candidates.filter(candidate=>!candidate.ok));
-  const currentCandidate=$derived(candidates.find(candidate=>candidate.type===selectedView?.componentType));
+  const widthPresets = $derived([
+    ...new Set([
+      Math.max(1, Math.round(selectedColumnCount / 4)),
+      Math.max(1, Math.round(selectedColumnCount / 3)),
+      Math.max(1, Math.round(selectedColumnCount / 2)),
+      selectedColumnCount,
+    ]),
+  ]);
+  const filters = $derived((dateDraft?.pageDocument.filters ?? []) as ConditionFilter[]);
+  const availableCandidates = $derived(candidates.filter((candidate) => candidate.ok));
+  const unavailableCandidates = $derived(candidates.filter((candidate) => !candidate.ok));
+  const currentCandidate = $derived(
+    candidates.find((candidate) => candidate.type === selectedView?.componentType),
+  );
   const dataSlots = $derived(componentDataSlots(dateDraft ?? null, selected));
   const selectedRawProps = $derived.by(() => {
-    if (!dateDraft || !selected) return null;
-    const sections = Array.isArray(dateDraft.canvasDocument.sections) ? dateDraft.canvasDocument.sections : [];
-    const sec = sections.find((s): s is Record<string, unknown> => !!s && typeof s === 'object' && (s as Record<string, unknown>).id === selected.sectionId);
+    if (!dateDraft || !selected) {
+      return null;
+    }
+    const sections = Array.isArray(dateDraft.canvasDocument.sections)
+      ? dateDraft.canvasDocument.sections
+      : [];
+    const sec = sections.find(
+      (s): s is Record<string, unknown> =>
+        !!s && typeof s === 'object' && (s as Record<string, unknown>).id === selected.sectionId,
+    );
     const comps = Array.isArray(sec?.components) ? sec.components : [];
-    const comp = comps.find((c): c is Record<string, unknown> => !!c && typeof c === 'object' && (c as Record<string, unknown>).id === selected.componentId);
-    return comp?.props && typeof comp.props === 'object' && !Array.isArray(comp.props) ? (comp.props as Record<string, unknown>) : null;
+    const comp = comps.find(
+      (c): c is Record<string, unknown> =>
+        !!c && typeof c === 'object' && (c as Record<string, unknown>).id === selected.componentId,
+    );
+    return comp?.props && typeof comp.props === 'object' && !Array.isArray(comp.props)
+      ? (comp.props as Record<string, unknown>)
+      : null;
   });
-  const schemaInspection = $derived(selectedView ? inspectComponentSchema(selectedView.componentType, selectedRawProps) : null);
+  const schemaInspection = $derived(
+    selectedView ? inspectComponentSchema(selectedView.componentType, selectedRawProps) : null,
+  );
   const coveredSchemaKeys = $derived.by(() => {
     const keys = new Set(properties.map((p) => p.id));
-    if (keys.has('chart-empty')) keys.add('emptyBehavior');
+    if (keys.has('chart-empty')) {
+      keys.add('emptyBehavior');
+    }
     return keys;
   });
-  const extraSchemaScalars = $derived((schemaInspection?.scalars ?? []).filter((item) => !coveredSchemaKeys.has(item.key)));
+  const extraSchemaScalars = $derived(
+    (schemaInspection?.scalars ?? []).filter((item) => !coveredSchemaKeys.has(item.key)),
+  );
   const conditionControls = $derived(properties.filter((p) => p.target.kind === 'presentation'));
   let draggingId = $state<string | null>(null);
-  let dropTarget = $state<{componentId: string; after: boolean} | null>(null);
+  let dropTarget = $state<{ componentId: string; after: boolean } | null>(null);
   let orderList = $state<HTMLUListElement | null>(null);
-  let dragSession: {componentId: string; pointerId: number; x: number; y: number} | null = null;
+  let dragSession: { componentId: string; pointerId: number; x: number; y: number } | null = null;
   let suppressClick = false;
-  $effect(() => { if (busy) clearListDrag(); });
+  $effect(() => {
+    if (busy) {
+      clearListDrag();
+    }
+  });
 
-  function clearListDrag() { dragSession = null; draggingId = null; dropTarget = null; }
+  function clearListDrag() {
+    dragSession = null;
+    draggingId = null;
+    dropTarget = null;
+  }
 
   function startListDrag(event: PointerEvent, componentId: string) {
     suppressClick = false;
-    if (busy || !onMoveComponent || !dateDraft || event.button !== 0) return;
-    dragSession = {componentId, pointerId: event.pointerId, x: event.clientX, y: event.clientY};
+    if (busy || !onMoveComponent || !dateDraft || event.button !== 0) {
+      return;
+    }
+    dragSession = { componentId, pointerId: event.pointerId, x: event.clientX, y: event.clientY };
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
 
   function listDropIntent(event: PointerEvent) {
-    if (busy || !draggingId || !dateDraft) return null;
-    const element = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-order-component]');
-    if (!(element instanceof HTMLElement) || !orderList?.contains(element)) return null;
+    if (busy || !draggingId || !dateDraft) {
+      return null;
+    }
+    const element = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest('[data-order-component]');
+    if (!(element instanceof HTMLElement) || !orderList?.contains(element)) {
+      return null;
+    }
     const componentId = element.dataset.orderComponent!;
     const bounds = element.getBoundingClientRect();
     const after = event.clientY >= bounds.top + bounds.height / 2;
     const intent = componentListMove(dateDraft.authoringSections, draggingId, componentId, after);
-    return intent ? {intent, target: {componentId, after}} : null;
+    return intent ? { intent, target: { componentId, after } } : null;
   }
 
   function overListItem(event: PointerEvent) {
-    if (!dragSession || event.pointerId !== dragSession.pointerId) return;
-    if (!draggingId && Math.hypot(event.clientX - dragSession.x, event.clientY - dragSession.y) < 6) return;
+    if (!dragSession || event.pointerId !== dragSession.pointerId) {
+      return;
+    }
+    if (!draggingId && Math.hypot(event.clientX - dragSession.x, event.clientY - dragSession.y) < 6) {
+      return;
+    }
     draggingId = dragSession.componentId;
     suppressClick = true;
     event.preventDefault();
@@ -139,25 +195,38 @@
 
   function scrollListEdge(event: PointerEvent) {
     const container = orderList?.closest('.inspector-content');
-    if (!(container instanceof HTMLElement)) return;
+    if (!(container instanceof HTMLElement)) {
+      return;
+    }
     const bounds = container.getBoundingClientRect();
-    if (event.clientY < bounds.top + 40) container.scrollTop -= 16;
-    else if (event.clientY > bounds.bottom - 40) container.scrollTop += 16;
+    if (event.clientY < bounds.top + 40) {
+      container.scrollTop -= 16;
+    } else if (event.clientY > bounds.bottom - 40) {
+      container.scrollTop += 16;
+    }
   }
 
   function dropListItem(event: PointerEvent) {
-    if (!dragSession || event.pointerId !== dragSession.pointerId) return;
+    if (!dragSession || event.pointerId !== dragSession.pointerId) {
+      return;
+    }
     const drop = listDropIntent(event);
     clearListDrag();
-    if (drop) onMoveComponent?.(drop.intent);
+    if (drop) {
+      onMoveComponent?.(drop.intent);
+    }
   }
 
   function selectListItem(event: MouseEvent, componentId: string) {
-    if (suppressClick && event.detail > 0) return;
+    if (suppressClick && event.detail > 0) {
+      return;
+    }
     onSelectComponent(componentId);
   }
   function commitSchemaScalar(key: string, value: unknown) {
-    if (!dateDraft || !selected || !onApplyDraft) return;
+    if (!dateDraft || !selected || !onApplyDraft) {
+      return;
+    }
     onApplyDraft(applySchemaScalarEdit(dateDraft, selected, key, value));
   }
 </script>
@@ -171,7 +240,16 @@
     </div>
     {#if tab === 'component' && selected && pageModel}
       <div class="component-switch">
-        <Select label="切换组件" value={selected.componentId} disabled={busy} options={pageModel.components.map(component=>({value:component.componentId,label:component.title??component.componentLabel}))} onchange={onSelectComponent}/>
+        <Select
+          label="切换组件"
+          value={selected.componentId}
+          disabled={busy}
+          options={pageModel.components.map((component) => ({
+            value: component.componentId,
+            label: component.title ?? component.componentLabel,
+          }))}
+          onchange={onSelectComponent}
+        />
       </div>
     {/if}
   </header>
@@ -203,7 +281,32 @@
             {#if candidates.length}
               <label class="field">
                 <span>展示形态</span>
-                <Select label="组件形态" value={selectedView.componentType} disabled={busy} options={[...(currentCandidate&&!currentCandidate.ok?[{value:currentCandidate.type,label:currentCandidate.label+' · 当前形态',disabled:true}]:[]),...availableCandidates.map(candidate=>({value:candidate.type,label:candidate.label+(candidate.recommended?' · 推荐':'')}))]} onchange={value=>{const candidate=availableCandidates.find(item=>item.type===value);if(candidate)onSelectType(candidate.type);}}/>
+                <Select
+                  label="组件形态"
+                  value={selectedView.componentType}
+                  disabled={busy}
+                  options={[
+                    ...(currentCandidate && !currentCandidate.ok
+                      ? [
+                          {
+                            value: currentCandidate.type,
+                            label: currentCandidate.label + ' · 当前形态',
+                            disabled: true,
+                          },
+                        ]
+                      : []),
+                    ...availableCandidates.map((candidate) => ({
+                      value: candidate.type,
+                      label: candidate.label + (candidate.recommended ? ' · 推荐' : ''),
+                    })),
+                  ]}
+                  onchange={(value) => {
+                    const candidate = availableCandidates.find((item) => item.type === value);
+                    if (candidate) {
+                      onSelectType(candidate.type);
+                    }
+                  }}
+                />
               </label>
               {#if unavailableCandidates.length}
                 <details class="muted-details"><summary>其他不可用形态（{unavailableCandidates.length}）</summary>
@@ -214,7 +317,7 @@
 
             <label class="field">
               <span>组件标题</span>
-              <Input label="组件标题" value={selectedView.title??''} placeholder="留空使用默认标题" disabled={busy} oncommit={value=>onEdit({title:value})}/>
+              <Input label="组件标题" value={selectedView.title ?? ''} placeholder="留空使用默认标题" disabled={busy} oncommit={value=>onEdit({title:value})}/>
             </label>
 
             {#if selectedSpan !== null}
@@ -225,9 +328,9 @@
               </div>
               <div class="span-row">
                 <span>微调列宽</span>
-                <ToolAction icon="minus" iconOnly ariaLabel="缩小组件" disabled={busy||selectedSpan<=1} onclick={()=>onEdit({span:selectedSpan!-1})}/>
+                <ToolAction icon="minus" iconOnly ariaLabel="缩小组件" disabled={busy || selectedSpan <= 1} onclick={() => onEdit({ span: selectedSpan! - 1 })}/>
                 <b>{selectedSpan}/{selectedColumnCount}</b>
-                <ToolAction icon="plus" iconOnly ariaLabel="加宽组件" disabled={busy||selectedSpan>=selectedColumnCount} onclick={()=>onEdit({span:selectedSpan!+1})}/>
+                <ToolAction icon="plus" iconOnly ariaLabel="加宽组件" disabled={busy || selectedSpan >= selectedColumnCount} onclick={() => onEdit({ span: selectedSpan! + 1 })}/>
               </div>
             {/if}
           </div>
@@ -286,17 +389,36 @@
                   {:else if field.kind === 'choice'}
                     <label class="field">
                       <span>{field.label}</span>
-                      <Select label={field.label} value={typeof field.value === 'string' ? field.value : ''} disabled={busy} options={[{ value: '', label: '默认' }, ...(field.choices ?? [])]} onchange={(val) => commitSchemaScalar(field.key, val === '' ? undefined : val)} />
+                      <Select
+                        label={field.label}
+                        value={typeof field.value === 'string' ? field.value : ''}
+                        disabled={busy}
+                        options={[{ value: '', label: '默认' }, ...(field.choices ?? [])]}
+                        onchange={(val) => commitSchemaScalar(field.key, val === '' ? undefined : val)}
+                      />
                     </label>
                   {:else if field.kind === 'number'}
                     <label class="field">
                       <span>{field.label}</span>
-                      <Input label={field.label} type="number" value={typeof field.value === 'number' ? String(field.value) : ''} placeholder="默认" disabled={busy} oncommit={(val) => commitSchemaScalar(field.key, val.trim() === '' ? undefined : Number(val))} />
+                      <Input
+                        label={field.label}
+                        type="number"
+                        value={typeof field.value === 'number' ? String(field.value) : ''}
+                        placeholder="默认"
+                        disabled={busy}
+                        oncommit={(val) => commitSchemaScalar(field.key, val.trim() === '' ? undefined : Number(val))}
+                      />
                     </label>
                   {:else}
                     <label class="field">
                       <span>{field.label}</span>
-                      <Input label={field.label} value={typeof field.value === 'string' ? field.value : ''} placeholder="默认" disabled={busy} oncommit={(val) => commitSchemaScalar(field.key, val.trim() === '' ? undefined : val.trim())} />
+                      <Input
+                        label={field.label}
+                        value={typeof field.value === 'string' ? field.value : ''}
+                        placeholder="默认"
+                        disabled={busy}
+                        oncommit={(val) => commitSchemaScalar(field.key, val.trim() === '' ? undefined : val.trim())}
+                      />
                     </label>
                   {/if}
                 {/each}
@@ -307,7 +429,7 @@
               <ComponentProperties controls={properties} {filters} {busy} hideTableColumns={selectedView.componentType === 'table'} hideConditions onEdit={onPropertyEdit} />
             {/if}
 
-            {#if selectedView.componentType==='reportHeader' && selected && dateDraft && onDateEdit}
+            {#if selectedView.componentType === 'reportHeader' && selected && dateDraft && onDateEdit}
               <ReportDateProperties draft={dateDraft} locator={selected} {busy} onEdit={onDateEdit}/>
             {/if}
           </div>
@@ -341,8 +463,12 @@
         <ul class="mlist" bind:this={orderList}>
           {#each pageModel.components as component (component.componentId)}
             <li>
-              <button type="button" class="component-entry" disabled={busy}
-                draggable="false" data-order-component={component.componentId}
+              <button
+                type="button"
+                class="component-entry"
+                disabled={busy}
+                draggable="false"
+                data-order-component={component.componentId}
                 class:dragging={draggingId === component.componentId}
                 class:drop-before={dropTarget?.componentId === component.componentId && !dropTarget.after}
                 class:drop-after={dropTarget?.componentId === component.componentId && dropTarget.after}
@@ -351,7 +477,8 @@
                 onpointerup={dropListItem}
                 onpointercancel={clearListDrag}
                 onlostpointercapture={clearListDrag}
-                onclick={event => selectListItem(event, component.componentId)}>
+                onclick={event => selectListItem(event, component.componentId)}
+              >
                 <span class="entry-icon" aria-hidden="true">▤</span>
                 <span class="entry-copy"><b>{component.title ?? component.componentLabel}</b>
                 <small>{component.componentLabel}</small></span><span class="entry-arrow" aria-hidden="true">›</span>

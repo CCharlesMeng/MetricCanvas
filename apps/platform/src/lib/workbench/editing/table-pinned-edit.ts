@@ -45,12 +45,16 @@ function isNonEmptyString(value: unknown): value is string {
 function columnPaths(
   columns: unknown,
   prefix: number[] = [],
-): { path: number[]; column: Record<string, unknown> }[] {
-  if (!Array.isArray(columns)) return [];
+): Array<{ path: number[]; column: Record<string, unknown> }> {
+  if (!Array.isArray(columns)) {
+    return [];
+  }
   return columns.flatMap((value, index) => {
     const column = object(value);
     const path = [...prefix, index];
-    if (!column) return [];
+    if (!column) {
+      return [];
+    }
     return column.kind === 'group' ? columnPaths(column.children, path) : [{ path, column }];
   });
 }
@@ -65,7 +69,9 @@ function readAdditionalData(
   rawSlots: unknown,
   data: Record<string, unknown> | undefined,
 ): Record<string, unknown> | undefined {
-  if (!Array.isArray(rawSlots) || rawSlots.length === 0) return undefined;
+  if (!Array.isArray(rawSlots) || rawSlots.length === 0) {
+    return undefined;
+  }
   const entries = rawSlots
     .filter((slot): slot is string => typeof slot === 'string')
     .map((slot) => [slot, data?.[slot]] as const);
@@ -87,14 +93,19 @@ function readPinnedValue(
   data: Record<string, unknown> | undefined,
 ): Record<string, unknown> | undefined {
   const pinned = object(props?.pinnedTop);
-  if (!pinned) return undefined;
-  const follow = typeof pinned.followFilters === 'boolean' ? { followFilters: pinned.followFilters } : {};
+  if (!pinned) {
+    return undefined;
+  }
+  const follow =
+    typeof pinned.followFilters === 'boolean' ? { followFilters: pinned.followFilters } : {};
   const cells = readPinnedCells(props?.columns);
   const rawByMember = object(pinned.byMember);
   if (rawByMember) {
     return { byMember: readByMember(rawByMember, data), ...follow, cells };
   }
-  if (typeof pinned.data !== 'string') return undefined;
+  if (typeof pinned.data !== 'string') {
+    return undefined;
+  }
   const additionalData = readAdditionalData(pinned.additionalData, data);
   return {
     slot: pinned.data,
@@ -125,28 +136,40 @@ const invalid = (): DocumentEditResult => ({
 
 function previousPinnedSlots(rawPinned: unknown): string[] {
   const pinned = object(rawPinned);
-  if (!pinned) return [];
+  if (!pinned) {
+    return [];
+  }
   const rawByMember = object(pinned.byMember);
   if (rawByMember) {
     return Object.values(rawByMember).filter((slot): slot is string => typeof slot === 'string');
   }
   const slots: string[] = [];
-  if (typeof pinned.data === 'string') slots.push(pinned.data);
+  if (typeof pinned.data === 'string') {
+    slots.push(pinned.data);
+  }
   if (Array.isArray(pinned.additionalData)) {
     for (const slot of pinned.additionalData) {
-      if (typeof slot === 'string') slots.push(slot);
+      if (typeof slot === 'string') {
+        slots.push(slot);
+      }
     }
   }
   return slots;
 }
 
 function parseAdditionalData(raw: unknown): Record<string, string> | null | undefined {
-  if (raw === undefined) return undefined;
+  if (raw === undefined) {
+    return undefined;
+  }
   const obj = object(raw);
-  if (!obj) return null;
+  if (!obj) {
+    return null;
+  }
   const result: Record<string, string> = {};
   for (const [slot, source] of Object.entries(obj)) {
-    if (!isNonMainSlot(slot) || !isNonEmptyString(source)) return null;
+    if (!isNonMainSlot(slot) || !isNonEmptyString(source)) {
+      return null;
+    }
     result[slot] = source;
   }
   return Object.keys(result).length > 0 ? result : undefined;
@@ -154,13 +177,19 @@ function parseAdditionalData(raw: unknown): Record<string, string> | null | unde
 
 function parseByMember(raw: unknown): Record<string, PinnedMemberEntry> | undefined {
   const obj = object(raw);
-  if (!obj) return undefined;
+  if (!obj) {
+    return undefined;
+  }
   const entries = Object.entries(obj);
-  if (entries.length < 2) return undefined;
+  if (entries.length < 2) {
+    return undefined;
+  }
   const result: Record<string, PinnedMemberEntry> = {};
   for (const [member, rawEntry] of entries) {
     const entry = object(rawEntry);
-    if (!member || !entry || !isNonMainSlot(entry.slot) || !isNonEmptyString(entry.source)) return undefined;
+    if (!member || !entry || !isNonMainSlot(entry.slot) || !isNonEmptyString(entry.source)) {
+      return undefined;
+    }
     result[member] = { slot: entry.slot, source: entry.source };
   }
   return result;
@@ -171,23 +200,44 @@ function parseDataSetting(
   followFilters: boolean | undefined,
   cells: unknown[],
 ): PinnedSetting | undefined {
-  if (!isNonMainSlot(setting.slot) || !isNonEmptyString(setting.source)) return undefined;
+  if (!isNonMainSlot(setting.slot) || !isNonEmptyString(setting.source)) {
+    return undefined;
+  }
   const additionalData = parseAdditionalData(setting.additionalData);
-  if (additionalData === null) return undefined;
-  return { kind: 'data', slot: setting.slot, source: setting.source, additionalData, followFilters, cells };
+  if (additionalData === null) {
+    return undefined;
+  }
+  return {
+    kind: 'data',
+    slot: setting.slot,
+    source: setting.source,
+    additionalData,
+    followFilters,
+    cells,
+  };
 }
 
 function pinnedSetting(value: unknown): PinnedSetting | undefined {
   const setting = object(value);
-  if (!setting || !Array.isArray(setting.cells)) return undefined;
-  if (setting.followFilters !== undefined && typeof setting.followFilters !== 'boolean') return undefined;
+  if (!setting || !Array.isArray(setting.cells)) {
+    return undefined;
+  }
+  if (setting.followFilters !== undefined && typeof setting.followFilters !== 'boolean') {
+    return undefined;
+  }
   const followFilters = setting.followFilters;
   if (setting.byMember !== undefined) {
-    if (setting.slot !== undefined || setting.source !== undefined || setting.additionalData !== undefined) {
+    if (
+      setting.slot !== undefined ||
+      setting.source !== undefined ||
+      setting.additionalData !== undefined
+    ) {
       return undefined;
     }
     const byMember = parseByMember(setting.byMember);
-    return byMember ? { kind: 'byMember', byMember, followFilters, cells: setting.cells } : undefined;
+    return byMember
+      ? { kind: 'byMember', byMember, followFilters, cells: setting.cells }
+      : undefined;
   }
   return parseDataSetting(setting, followFilters, setting.cells);
 }
@@ -208,7 +258,9 @@ function validateSlots(
   const seen = new Set<string>();
   for (const [slot, source] of bindings) {
     const occupied = slot in data && !reusableSlots.has(slot);
-    if (seen.has(slot) || occupied || !(source in dataSources)) return false;
+    if (seen.has(slot) || occupied || !(source in dataSources)) {
+      return false;
+    }
     seen.add(slot);
   }
   return true;
@@ -221,9 +273,15 @@ function resolveCells(
   const resolved: Array<{ column: Record<string, unknown>; binding: Record<string, unknown> }> = [];
   for (const value of cells) {
     const cell = object(value);
-    if (!cell || !Array.isArray(cell.path)) return undefined;
-    const target = columns.find((column) => JSON.stringify(column.path) === JSON.stringify(cell.path));
-    if (!target) return undefined;
+    if (!cell || !Array.isArray(cell.path)) {
+      return undefined;
+    }
+    const target = columns.find(
+      (column) => JSON.stringify(column.path) === JSON.stringify(cell.path),
+    );
+    if (!target) {
+      return undefined;
+    }
     const { path: _path, ...binding } = cell;
     resolved.push({ column: target.column, binding });
   }
@@ -238,9 +296,13 @@ function prepareSetting(
   document: Record<string, unknown>,
 ): PreparedPinnedEdit | undefined {
   const setting = pinnedSetting(value);
-  if (!setting) return undefined;
+  if (!setting) {
+    return undefined;
+  }
   const dataSources = object(document.dataSources) ?? {};
-  if (!validateSlots(slotBindings(setting), data, new Set(prevSlots), dataSources)) return undefined;
+  if (!validateSlots(slotBindings(setting), data, new Set(prevSlots), dataSources)) {
+    return undefined;
+  }
   const cells = resolveCells(setting.cells, columns);
   return cells ? { setting, cells } : undefined;
 }
@@ -250,7 +312,8 @@ function writePinnedSetting(
   props: Record<string, unknown>,
   data: Record<string, unknown>,
 ): void {
-  const follow = setting.followFilters !== undefined ? { followFilters: setting.followFilters } : {};
+  const follow =
+    setting.followFilters !== undefined ? { followFilters: setting.followFilters } : {};
   if (setting.kind === 'byMember') {
     const byMember: Record<string, string> = {};
     for (const [member, { slot, source }] of Object.entries(setting.byMember)) {
@@ -278,17 +341,28 @@ export function editPinnedTable(
   component: Record<string, unknown> | null,
   value: unknown,
 ): DocumentEditResult {
-  if (component?.type !== 'table') return invalid();
+  if (component?.type !== 'table') {
+    return invalid();
+  }
   const props = object(component.props);
   const data = object(component.data);
-  if (!props || !data) return invalid();
+  if (!props || !data) {
+    return invalid();
+  }
   const columns = columnPaths(props.columns);
   const prevSlots = previousPinnedSlots(props.pinnedTop);
-  const prepared = value === undefined ? undefined : prepareSetting(value, columns, data, prevSlots, document);
-  if (value !== undefined && !prepared) return invalid();
-  for (const { column } of columns) delete column.pinnedTop;
+  const prepared =
+    value === undefined ? undefined : prepareSetting(value, columns, data, prevSlots, document);
+  if (value !== undefined && !prepared) {
+    return invalid();
+  }
+  for (const { column } of columns) {
+    delete column.pinnedTop;
+  }
   for (const slot of prevSlots) {
-    if (slot !== 'main') delete data[slot];
+    if (slot !== 'main') {
+      delete data[slot];
+    }
   }
   delete props.pinnedTop;
   if (prepared) {

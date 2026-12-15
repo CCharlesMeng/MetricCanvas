@@ -3,7 +3,11 @@
   import { Input, Select, Switch } from '@metriccanvas/ui';
   import { usePlatformServices } from '../../integration/services';
   import type { CanvasAuthoringDraft, ComponentLocator, DocumentEditResult } from './document-edit';
-  import { editTableColumn, moveTableColumn, type TableColumnInteractionPatch } from './schema-editor';
+  import {
+    editTableColumn,
+    moveTableColumn,
+    type TableColumnInteractionPatch,
+  } from './schema-editor';
 
   interface LeafColEntry {
     indices: number[];
@@ -43,7 +47,9 @@
     void services.pageAssets
       .list({ page: 1, pageSize: 50 }, controller.signal)
       .then((res) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted) {
+          return;
+        }
         targetPages = res.items.map((item) => ({
           value: item.pageId,
           label: item.description ? `${item.pageId} · ${item.description.slice(0, 18)}` : item.pageId,
@@ -60,10 +66,15 @@
     return (Array.isArray(raw) ? raw : [])
       .map(asObj)
       .filter((f): f is Record<string, unknown> => f !== null && typeof f.id === 'string')
-      .map((f) => ({ value: String(f.id), label: typeof f.label === 'string' && f.label ? f.label : String(f.id) }));
+      .map((f) => ({
+        value: String(f.id),
+        label: typeof f.label === 'string' && f.label ? f.label : String(f.id),
+      }));
   });
 
-  function readClickInfo(col: Record<string, unknown>): Pick<LeafColEntry, 'clickMode' | 'filterId' | 'targetPageId'> {
+  function readClickInfo(
+    col: Record<string, unknown>,
+  ): Pick<LeafColEntry, 'clickMode' | 'filterId' | 'targetPageId'> {
     const sel = asObj(col.selection);
     const writes = asObj(sel?.writes);
     if (writes && Object.keys(writes).length > 0) {
@@ -74,33 +85,47 @@
       const pageId = nav.href.replace(/^\/pages\//, '');
       return { clickMode: 'navigate', filterId: '', targetPageId: pageId };
     }
-    return { clickMode: 'none', filterId: pageFilters[0]?.value ?? '', targetPageId: targetPages[0]?.value ?? '' };
+    return {
+      clickMode: 'none',
+      filterId: pageFilters[0]?.value ?? '',
+      targetPageId: targetPages[0]?.value ?? '',
+    };
   }
 
   const columns = $derived.by((): LeafColEntry[] => {
-    const sections = Array.isArray(draft.canvasDocument.sections) ? draft.canvasDocument.sections : [];
+    const sections = Array.isArray(draft.canvasDocument.sections)
+      ? draft.canvasDocument.sections
+      : [];
     const section = sections.map(asObj).find((s) => s?.id === locator.sectionId);
     const comps = Array.isArray(section?.components) ? section.components : [];
     const comp = comps.map(asObj).find((c) => c?.id === locator.componentId);
     const rawCols = asObj(comp?.props)?.columns;
     const list: LeafColEntry[] = [];
     const visit = (items: unknown, prefix: number[]) => {
-      if (!Array.isArray(items)) return;
+      if (!Array.isArray(items)) {
+        return;
+      }
       items.forEach((raw, idx) => {
         const col = asObj(raw);
-        if (!col) return;
+        if (!col) {
+          return;
+        }
         const indices = [...prefix, idx];
         if (col.kind === 'group') {
           visit(col.children, indices);
           return;
         }
-        const fieldName = typeof col.field === 'string' ? col.field : String(asObj(col.field)?.field ?? '');
+        const fieldName =
+          typeof col.field === 'string' ? col.field : String(asObj(col.field)?.field ?? '');
         const click = readClickInfo(col);
         list.push({
           indices,
           topIndex: indices[0]!,
           canReorder: indices.length === 1,
-          title: typeof col.title === 'string' && col.title ? col.title : fieldName || `列 ${list.length + 1}`,
+          title:
+            typeof col.title === 'string' && col.title
+              ? col.title
+              : fieldName || `列 ${list.length + 1}`,
           width: typeof col.width === 'number' ? col.width : undefined,
           align: col.align === 'left' || col.align === 'right' ? col.align : undefined,
           fixed: col.fixed === 'left' || col.fixed === 'right' ? col.fixed : undefined,
@@ -114,7 +139,9 @@
   });
 
   const topColumnCount = $derived.by(() => {
-    const sections = Array.isArray(draft.canvasDocument.sections) ? draft.canvasDocument.sections : [];
+    const sections = Array.isArray(draft.canvasDocument.sections)
+      ? draft.canvasDocument.sections
+      : [];
     const section = sections.map(asObj).find((s) => s?.id === locator.sectionId);
     const comps = Array.isArray(section?.components) ? section.components : [];
     const comp = comps.map(asObj).find((c) => c?.id === locator.componentId);
@@ -125,17 +152,25 @@
   const activeCol = $derived(columns[Math.min(selectedIdx, Math.max(0, columns.length - 1))] ?? null);
 
   function patchColumn(patch: TableColumnInteractionPatch) {
-    if (!activeCol || busy) return;
+    if (!activeCol || busy) {
+      return;
+    }
     onApplyDraft(editTableColumn(draft, locator, activeCol.indices, patch));
   }
 
   function reorder(col: LeafColEntry, delta: -1 | 1) {
-    if (!col.canReorder || busy) return;
+    if (!col.canReorder || busy) {
+      return;
+    }
     const to = col.topIndex + delta;
-    if (to < 0 || to >= topColumnCount) return;
+    if (to < 0 || to >= topColumnCount) {
+      return;
+    }
     const res = moveTableColumn(draft, locator, col.topIndex, to);
     onApplyDraft(res);
-    if (res.ok) selectedIdx = Math.max(0, Math.min(columns.length - 1, selectedIdx + delta));
+    if (res.ok) {
+      selectedIdx = Math.max(0, Math.min(columns.length - 1, selectedIdx + delta));
+    }
   }
 </script>
 

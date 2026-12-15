@@ -10,8 +10,16 @@ import { componentCatalogEntry, type ComponentCatalogEntry } from '../../page-br
 
 /** 与局部构造 switch 同步；目录新增类型时先拒绝，避免出现可选但不可构造的项。 */
 const constructibleTypes = new Set<ComponentCatalogEntry['type']>([
-  'metricCard', 'barChart', 'lineChart', 'table', 'pieChart',
-  'rankingCard', 'rankingDetailCard', 'gauge', 'keyValuePanel', 'categoryBreakdown'
+  'metricCard',
+  'barChart',
+  'lineChart',
+  'table',
+  'pieChart',
+  'rankingCard',
+  'rankingDetailCard',
+  'gauge',
+  'keyValuePanel',
+  'categoryBreakdown',
 ]);
 
 /**
@@ -36,7 +44,7 @@ export const analysisIntents = [
   'proportion',
   'ranking',
   'detail',
-  'summary'
+  'summary',
 ] as const;
 
 export type AnalysisIntent = (typeof analysisIntents)[number];
@@ -77,7 +85,7 @@ const intentKeywords: Record<AnalysisIntent, readonly string[]> = {
   proportion: ['占比'],
   ranking: ['排行'],
   detail: ['明细'],
-  summary: ['核心指标', 'KPI']
+  summary: ['核心指标', 'KPI'],
 };
 
 /**
@@ -87,7 +95,7 @@ const intentKeywords: Record<AnalysisIntent, readonly string[]> = {
  */
 export function recommendComponents(
   shape: ResultShape,
-  options: RecommendComponentsOptions = {}
+  options: RecommendComponentsOptions = {},
 ): ComponentCandidate[] {
   if (options.pinned !== undefined) {
     componentCatalogEntry(options.pinned);
@@ -95,7 +103,7 @@ export function recommendComponents(
 
   const evaluated = componentCatalog.map((entry) => ({
     entry,
-    candidate: evaluateCandidate(entry, shape, options.pinned)
+    candidate: evaluateCandidate(entry, shape, options.pinned),
   }));
 
   const allowed = evaluated.filter(({ candidate }) => candidate.ok);
@@ -105,30 +113,31 @@ export function recommendComponents(
     .map((item, catalogOrder) => ({
       ...item,
       catalogOrder,
-      score: candidateScore(item.entry, item.candidate, shape, options.intent)
+      score: candidateScore(item.entry, item.candidate, shape, options.intent),
     }))
     .sort((a, b) => b.score - a.score || a.catalogOrder - b.catalogOrder);
 
   // 钉住的组件硬闸不通过时，不把推荐让给其他组件（不得自动改写钉住选择）。
   const pinnedBlocked =
-    options.pinned !== undefined &&
-    !allowed.some(({ candidate }) => candidate.pinned);
+    options.pinned !== undefined && !allowed.some(({ candidate }) => candidate.pinned);
   const recommendedType =
     pinnedBlocked || scored.length === 0 ? undefined : scored[0]?.candidate.type;
 
   return [...scored, ...rejected].map(({ candidate }) => ({
     ...candidate,
-    recommended: candidate.type === recommendedType
+    recommended: candidate.type === recommendedType,
   }));
 }
 
 function evaluateCandidate(
   entry: ComponentCatalogEntry,
   shape: ResultShape,
-  pinned: ComponentCatalogEntry['type'] | undefined
+  pinned: ComponentCatalogEntry['type'] | undefined,
 ): ComponentCandidate {
   const reasons = hardGateReasons(entry, shape);
-  if (!constructibleTypes.has(entry.type)) reasons.push('页面搭建工作台不支持该组件的局部构造');
+  if (!constructibleTypes.has(entry.type)) {
+    reasons.push('页面搭建工作台不支持该组件的局部构造');
+  }
   return {
     type: entry.type,
     label: entry.label,
@@ -136,7 +145,7 @@ function evaluateCandidate(
     ok: reasons.length === 0,
     pinned: entry.type === pinned,
     recommended: false,
-    reasons
+    reasons,
   };
 }
 
@@ -144,11 +153,15 @@ function countRangeReason(
   dataShape: string,
   kindLabel: string,
   actual: number,
-  bounds: { min: number; max?: number } | undefined
+  bounds: { min: number; max?: number } | undefined,
 ): string | null {
-  if (bounds === undefined) return null;
+  if (bounds === undefined) {
+    return null;
+  }
   const { min, max } = bounds;
-  if (actual >= min && (max === undefined || actual <= max)) return null;
+  if (actual >= min && (max === undefined || actual <= max)) {
+    return null;
+  }
   let expected: string;
   if (max === undefined) {
     expected = `至少 ${min}`;
@@ -163,9 +176,11 @@ function countRangeReason(
 function rowCountReason(
   dataShape: string,
   rowCount: number | undefined,
-  maxRows: number | undefined
+  maxRows: number | undefined,
 ): string | null {
-  if (maxRows === undefined) return null;
+  if (maxRows === undefined) {
+    return null;
+  }
   if (rowCount === undefined) {
     return `行数未经真实执行证明，无法满足数据形状「${dataShape}」的行数约束`;
   }
@@ -185,26 +200,42 @@ function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): stri
   const reasons: string[] = (reading.requiresFieldSemantics ?? []).map(
     (semantic) =>
       `数据形状「${entry.dataShape}」要求「${semantic}」语义，` +
-      '结果形状不携带字段语义，且不得从样例值推断'
+      '结果形状不携带字段语义，且不得从样例值推断',
   );
-  const dimReason = countRangeReason(entry.dataShape, '维度字段', shape.dimensionCount, reading.dimensions);
-  if (dimReason) reasons.push(dimReason);
-  const measureReason = countRangeReason(entry.dataShape, '度量字段', shape.measureCount, reading.measures);
-  if (measureReason) reasons.push(measureReason);
+  const dimReason = countRangeReason(
+    entry.dataShape,
+    '维度字段',
+    shape.dimensionCount,
+    reading.dimensions,
+  );
+  if (dimReason) {
+    reasons.push(dimReason);
+  }
+  const measureReason = countRangeReason(
+    entry.dataShape,
+    '度量字段',
+    shape.measureCount,
+    reading.measures,
+  );
+  if (measureReason) {
+    reasons.push(measureReason);
+  }
   if (
     reading.minScalarFields !== undefined &&
     shape.dimensionCount + shape.measureCount < reading.minScalarFields
   ) {
     reasons.push(
-      `数据形状「${entry.dataShape}」不满足：结果形状不含任何 dimension/measure 标量字段`
+      `数据形状「${entry.dataShape}」不满足：结果形状不含任何 dimension/measure 标量字段`,
     );
   }
   const rowsReason = rowCountReason(entry.dataShape, shape.rowCount, reading.maxRows);
-  if (rowsReason) reasons.push(rowsReason);
+  if (rowsReason) {
+    reasons.push(rowsReason);
+  }
   reasons.push(
     ...unfillableRequiredProps(entry).map(
-      (prop) => `必填 props「${prop}」无法由结果字段契约自动补齐`
-    )
+      (prop) => `必填 props「${prop}」无法由结果字段契约自动补齐`,
+    ),
   );
   return reasons;
 }
@@ -225,10 +256,12 @@ function candidateScore(
   entry: ComponentCatalogEntry,
   candidate: ComponentCandidate,
   shape: ResultShape,
-  intent: AnalysisIntent | undefined
+  intent: AnalysisIntent | undefined,
 ): number {
   let score = 0;
-  if (candidate.pinned) score += 100;
+  if (candidate.pinned) {
+    score += 100;
+  }
   if (intent !== undefined) {
     const catalogText = [entry.purpose, ...entry.chooseWhen].join('；');
     if (intentKeywords[intent].some((keyword) => catalogText.includes(keyword))) {
@@ -236,6 +269,8 @@ function candidateScore(
     }
   }
   // 目录 dataShape 声明时间横轴能力（date/datetime）且结果确有时间维度时加亲和度。
-  if (shape.hasTimeDimension && /date/iu.test(entry.dataShape)) score += 1;
+  if (shape.hasTimeDimension && /date/iu.test(entry.dataShape)) {
+    score += 1;
+  }
   return score;
 }
