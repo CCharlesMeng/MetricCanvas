@@ -1,6 +1,11 @@
 import { engineUiMessages, type TableComponent } from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../../../widgets/src/internal';
-import { tableWorkbookSheet, warningWorkbookSheet, type WorkbookTable } from './workbook-sheet';
+import {
+  tableWorkbookSheet,
+  warningWorkbookSheet,
+  type WorkbookTable,
+  type WorkbookSheet,
+} from './workbook-sheet';
 import { paginateWorkbookSheets } from './workbook-pages';
 import { hierarchyWorkbookSheet } from './workbook-hierarchy';
 import { applyWorkbookPrecision, limitWorkbookFormats } from './workbook-number-format';
@@ -36,7 +41,11 @@ function worksheetName(name: string): string {
   return name.slice(0, 31);
 }
 
-function workbookSheets(tables: readonly WorkbookTable[], signal: AbortSignal, locale?: string) {
+function workbookSheets(
+  tables: readonly WorkbookTable[],
+  signal: AbortSignal,
+  locale?: string,
+): WorkbookSheet[] {
   const names = new Set<string>();
   return tables.map((table) => {
     const name = worksheetName(table.name);

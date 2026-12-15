@@ -111,11 +111,11 @@
       binding,
     ),
   );
-  function changePage(index: number) {
+  function changePage(index: number): void {
     pageRequested = true;
     binding.onpage?.(index);
   }
-  function changePageSize(size: number) {
+  function changePageSize(size: number): void {
     pageRequested = true;
     binding.onpagesize?.(size);
   }

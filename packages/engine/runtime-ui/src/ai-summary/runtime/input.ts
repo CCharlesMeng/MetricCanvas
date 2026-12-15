@@ -111,7 +111,7 @@ export function assembleGenerationInput(
   };
 }
 
-function regionIdentity(page: Page, componentId: string) {
+function regionIdentity(page: Page, componentId: string): AiSummaryContextInfo['region'] {
   const region = aiSummaryRegion(page, componentId);
   return region ? { kind: region.kind, id: region.id, sectionId: region.sectionId } : undefined;
 }

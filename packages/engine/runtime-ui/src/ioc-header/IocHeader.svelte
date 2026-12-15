@@ -110,13 +110,13 @@
   const collapsed = $derived(
     !staticView && model.collapse === 'firstRow' && overflowing && !expanded,
   );
-  function activateTitleLink(event: KeyboardEvent) {
+  function activateTitleLink(event: KeyboardEvent): void {
     if (!titleLink?.href && event.key === 'Enter') {
       event.preventDefault();
       (event.currentTarget as HTMLAnchorElement).click();
     }
   }
-  function toggle() {
+  function toggle(): void {
     if (expanded && filters) {
       for (const details of filters.querySelectorAll('details[open]')) {
         details.removeAttribute('open');

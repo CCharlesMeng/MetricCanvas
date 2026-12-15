@@ -23,7 +23,7 @@
   const definition = $derived(state.phase === 'loaded' ? state.definition : undefined);
   const href = $derived(metricDefinitionHref(definition?.url ?? null));
 
-  function place(trigger: HTMLElement, element: HTMLElement) {
+  function place(trigger: HTMLElement, element: HTMLElement): void {
     if (!trigger.isConnected || !trigger.getClientRects().length || trigger.closest('[inert]')) {
       onclose();
       return;
@@ -61,7 +61,7 @@
         onclose();
       }
     };
-    function escape(event: KeyboardEvent) {
+    function escape(event: KeyboardEvent): void {
       if (event.key !== 'Escape' || event.defaultPrevented) {
         return;
       }
@@ -102,7 +102,7 @@
     }
   });
 
-  function retry() {
+  function retry(): void {
     if (panel) {
       panel.style.minHeight = `${panel.getBoundingClientRect().height}px`;
       panel.focus({ preventScroll: true });

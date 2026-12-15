@@ -33,11 +33,13 @@
    */
   import type {
     FilterDeclaration,
+    PeriodMode,
     NumberRangeValue,
     TimeRangeValue,
   } from '@metriccanvas/page/internal';
   import {
     dimensionValuesSnapshot,
+    type DimensionValuesSnapshot,
     type DimensionValuesSnapshots,
     type FilterValues,
   } from '../../../runtime/src';
@@ -59,7 +61,7 @@
   import { dimensionValueOf } from './cascade';
   import { visibleFilterDeclarations } from './filter-bar';
 
-  function closeInactiveMenus(node: HTMLElement) {
+  function closeInactiveMenus(node: HTMLElement): { destroy: () => void } {
     const observer = new MutationObserver(() => {
       if (node.closest('[inert]')) {
         for (const details of node.querySelectorAll('details[open]')) {
@@ -120,7 +122,7 @@
   function preset(
     filter: Extract<FilterDeclaration, { type: 'timeRange' }>,
     range: import('@metriccanvas/page/internal').RelativeTimeExpression,
-  ) {
+  ): void {
     const now = new Date();
     const current = timeRangeValue(filter.id);
     const precision = current?.mode === 'month' || filter.precision === 'month' ? 'month' : 'date';
@@ -152,7 +154,9 @@
     return value?.type === 'timePoint' ? value.value : null;
   }
 
-  function initialPeriodMode(filter: Extract<FilterDeclaration, { type: 'timeRange' }>) {
+  function initialPeriodMode(
+    filter: Extract<FilterDeclaration, { type: 'timeRange' }>,
+  ): PeriodMode | undefined {
     const mode =
       filter.default && typeof filter.default === 'object' && 'mode' in filter.default
         ? filter.default.mode
@@ -197,7 +201,9 @@
     return declaration.label;
   }
 
-  function confirmationCandidates(declaration: DimensionDeclaration) {
+  function confirmationCandidates(
+    declaration: DimensionDeclaration,
+  ): DimensionValuesSnapshot | undefined {
     if (
       declaration.options ||
       !(declaration.candidates || declaration.candidateContext || declaration.candidateWindow)
@@ -239,7 +245,9 @@
       .join(ui.listSeparator);
   }
 
-  function selectionMode(declaration: Extract<FilterDeclaration, { type: 'dimension' }>) {
+  function selectionMode(
+    declaration: DimensionDeclaration,
+  ): Exclude<DimensionDeclaration['treeSelection'], 'level'> {
     if (declaration.candidates) {
       return 'independent' as const;
     }

@@ -26,12 +26,12 @@
   );
   let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  function close() {
+  function close(): void {
     clearTimeout(closeTimer);
     tip.close();
   }
 
-  function closeWhenOutside() {
+  function closeWhenOutside(): void {
     if (!active || active.anchor.matches(':hover') || panel?.matches(':hover')) {
       return;
     }
@@ -42,7 +42,7 @@
     close();
   }
 
-  function leave(event: PointerEvent | FocusEvent) {
+  function leave(event: PointerEvent | FocusEvent): void {
     const next = event.relatedTarget;
     if (next instanceof Node && (active?.anchor.contains(next) || panel?.contains(next))) {
       return;

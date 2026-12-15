@@ -99,7 +99,7 @@
       children: node.children?.map(toStructuralUi),
     };
   }
-  function commit(next: string[]) {
+  function commit(next: string[]): void {
     if (selection?.required && next.length === 0) {
       return;
     }

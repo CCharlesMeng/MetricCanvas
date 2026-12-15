@@ -51,7 +51,7 @@
     hierarchyTreeOptions(snapshot, level, values, structural ? undefined : levels),
   );
   const controlValues = $derived(values.map((value) => hierarchyNodeKey(level, value)));
-  function commit(keys: string[]) {
+  function commit(keys: string[]): void {
     if (required && !keys.length) {
       return;
     }

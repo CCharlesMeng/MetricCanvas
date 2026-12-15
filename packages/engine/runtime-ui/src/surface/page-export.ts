@@ -126,7 +126,7 @@ function captureSourceCandidates(
   readCandidates: (
     declaration: DimensionFilterDeclaration,
   ) => ReturnType<typeof sourceFilterCandidates>,
-) {
+): Map<string, ReturnType<typeof sourceFilterCandidates>> {
   const entries = declarations.flatMap((filter) =>
     filter.type === 'dimension' && filter.candidates
       ? ([[filter.id, readCandidates(filter)] as const] as const)

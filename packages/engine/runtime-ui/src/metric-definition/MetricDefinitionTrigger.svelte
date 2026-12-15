@@ -19,7 +19,7 @@
     };
   });
 
-  function open(node: HTMLButtonElement, keyboard: boolean) {
+  function open(node: HTMLButtonElement, keyboard: boolean): void {
     tips.open({ anchor: node, title, code, keyboard });
   }
 </script>

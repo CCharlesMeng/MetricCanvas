@@ -65,7 +65,7 @@ export function createAuthRequiredGateway(
   observe: (event: AuthRequiredEvent) => void,
 ): { gateway: RuntimeDataGateway; dispose(): void } {
   const lifetime = new AbortController();
-  function receiveStatus(value: unknown) {
+  function receiveStatus(value: unknown): void {
     const status = requiredStatus(value);
     if (status !== undefined) {
       invalidateFinalizationCache(base);

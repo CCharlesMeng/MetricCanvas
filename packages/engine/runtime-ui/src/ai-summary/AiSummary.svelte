@@ -38,7 +38,7 @@
   let lastRetry = 0;
   let unsubscribe: (() => void) | undefined;
 
-  function stopWatching() {
+  function stopWatching(): void {
     unsubscribe?.();
     unsubscribe = undefined;
   }

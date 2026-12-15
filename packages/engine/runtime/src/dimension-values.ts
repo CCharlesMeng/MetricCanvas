@@ -134,7 +134,12 @@ function candidateLoadIdentity(
   inputScope: { filterId: string; level?: string; context?: string } | string | undefined,
   request: FilterCandidatesRequest | undefined,
   locale?: string,
-) {
+): {
+  slot: string;
+  contextSlot: string | undefined;
+  normalized: Record<string, string[]> | undefined;
+  key: string;
+} {
   const scope = typeof inputScope === 'object' ? inputScope : undefined;
   let slot = dimension;
   if (typeof inputScope === 'string') {

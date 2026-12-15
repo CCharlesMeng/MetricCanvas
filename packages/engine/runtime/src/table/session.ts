@@ -61,7 +61,7 @@ export function createTableSession(
   function snapshot(): TableQueryView {
     return structuredClone(view);
   }
-  function invalidate() {
+  function invalidate(): number {
     generation++;
     controller.abort();
     controller = new AbortController();

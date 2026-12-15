@@ -11,7 +11,9 @@
   const ui = $derived(readUi());
   let copied = $state(false);
 
-  async function copyDiagnostics(errors: ReadonlyArray<{ type: string; path: string; message: string }>) {
+  async function copyDiagnostics(
+    errors: ReadonlyArray<{ type: string; path: string; message: string }>,
+  ): Promise<void> {
     const text = errors.map((e) => `[${e.type}] ${e.path}: ${e.message}`).join('\n');
     try {
       await navigator.clipboard?.writeText(text);

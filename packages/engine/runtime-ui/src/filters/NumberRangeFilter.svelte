@@ -24,7 +24,7 @@
   const readUi = useUiMessages();
   const ui = $derived(readUi());
 
-  function emit(nextFrom: string, nextTo: string) {
+  function emit(nextFrom: string, nextTo: string): void {
     const parsedFrom = nextFrom === '' ? undefined : Number(nextFrom);
     const parsedTo = nextTo === '' ? undefined : Number(nextTo);
     if (parsedFrom === undefined && parsedTo === undefined) {

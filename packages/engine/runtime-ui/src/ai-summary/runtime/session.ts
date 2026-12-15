@@ -29,14 +29,14 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
   let disposed = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  function publish(entry: Entry, snapshot: AiSummarySnapshot) {
+  function publish(entry: Entry, snapshot: AiSummarySnapshot): void {
     entry.snapshot = snapshot;
     for (const listener of entry.listeners) {
       listener(snapshot);
     }
   }
 
-  function prune() {
+  function prune(): void {
     const completed = [...entries.values()]
       .filter((entry) => entry.state === 'complete')
       .sort((a, b) => a.touched - b.touched);
@@ -57,7 +57,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
     }
   }
 
-  function complete(entry: Entry, snapshot: AiSummarySnapshot) {
+  function complete(entry: Entry, snapshot: AiSummarySnapshot): void {
     if (disposed || entries.get(entry.input.key) !== entry) {
       return;
     }
@@ -69,7 +69,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
     prune();
   }
 
-  async function generate(entry: Entry) {
+  async function generate(entry: Entry): Promise<void> {
     try {
       const text = await config.generate(
         entry.input.question,
@@ -85,7 +85,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
     }
   }
 
-  function start(entry: Entry) {
+  function start(entry: Entry): void {
     queued.delete(entry.input.owner);
     entry.state = 'running';
     lastStarted.set(entry.input.owner, Date.now());
@@ -93,7 +93,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
     void generate(entry);
   }
 
-  function pump() {
+  function pump(): void {
     timer = undefined;
     if (disposed || running.size >= concurrency) {
       return;
@@ -115,7 +115,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
     }
   }
 
-  function schedule() {
+  function schedule(): void {
     if (disposed) {
       return;
     }
@@ -125,7 +125,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
     timer = setTimeout(pump, 0);
   }
 
-  function supersedeQueued(owner: string, key: string) {
+  function supersedeQueued(owner: string, key: string): void {
     const previous = queued.get(owner);
     if (!previous || previous.input.key === key) {
       return;
@@ -135,7 +135,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
     publish(previous, { status: 'empty' });
   }
 
-  function enqueue(entry: Entry) {
+  function enqueue(entry: Entry): void {
     supersedeQueued(entry.input.owner, entry.input.key);
     queued.set(entry.input.owner, entry);
     schedule();
@@ -162,7 +162,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
     return entry;
   }
 
-  function forgetPage(pageId: string) {
+  function forgetPage(pageId: string): void {
     for (const [key, entry] of entries) {
       if (entry.input.contextInfo.pageId !== pageId) {
         continue;

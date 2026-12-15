@@ -68,7 +68,7 @@
       : levelCandidates,
   );
   const activeValues = $derived(activeLevel === level ? values : []);
-  function chooseLevel(next: string) {
+  function chooseLevel(next: string): void {
     if (selection?.required) {
       draftLevel = next;
     } else {

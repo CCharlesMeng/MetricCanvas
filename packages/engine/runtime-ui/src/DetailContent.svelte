@@ -99,19 +99,19 @@
     controller.dispose();
     exportController.reset();
   });
-  function searchedRows(component: TableComponent, rows: Row[]) {
+  function searchedRows(component: TableComponent, rows: Row[]): Row[] {
     void revision;
     return controller.present(component, presentation.rows(component, rows), true, readSortOrders?.())
       .rows;
   }
-  function toolbarEnabled(component: TableComponent, slot: 'search' | 'export') {
+  function toolbarEnabled(component: TableComponent, slot: 'search' | 'export'): boolean {
     return presentation.gate(
       component.props.toolbar?.[slot] ?? {},
       undefined,
       presentation.component(component.id),
     ).enabled;
   }
-  async function exportTable(component: TableComponent) {
+  async function exportTable(component: TableComponent): Promise<void> {
     if (hostAllowsExport?.() === false || !toolbarEnabled(component, 'export')) {
       return;
     }

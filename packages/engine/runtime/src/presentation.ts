@@ -52,7 +52,7 @@ function interactionGate(
   const nested = action.navigate ?? action.openDetail;
   return nested ? policyGate(nested, context, own) : own;
 }
-function reason(result: ConditionResult) {
+function reason(result: ConditionResult): string | undefined {
   return result.reason ?? (result.status === 'deny' ? 'CONDITION_FALSE' : undefined);
 }
 function table(

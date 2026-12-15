@@ -45,12 +45,12 @@ export function createMetricDefinitionTip(
     return `${locale ?? ''}\0${code}`;
   }
 
-  function update(next: MetricDefinitionTipState | undefined) {
+  function update(next: MetricDefinitionTipState | undefined): void {
     state = next;
     publish(next);
   }
 
-  function setFetch(fetch: FetchDefinitions | undefined) {
+  function setFetch(fetch: FetchDefinitions | undefined): void {
     if (fetchDefinitions === fetch) {
       return;
     }
@@ -59,7 +59,7 @@ export function createMetricDefinitionTip(
     close();
   }
 
-  function open(target: TipTarget, fetch: FetchDefinitions) {
+  function open(target: TipTarget, fetch: FetchDefinitions): void {
     setFetch(fetch);
     if (state?.anchor === target.anchor) {
       if (target.keyboard && !state.keyboard) {
@@ -77,7 +77,7 @@ export function createMetricDefinitionTip(
     update({ ...target, phase: 'loaded', definition });
   }
 
-  async function retry() {
+  async function retry(): Promise<void> {
     const target = active;
     const fetch = fetchDefinitions;
     if (!target || !fetch) {
@@ -112,12 +112,12 @@ export function createMetricDefinitionTip(
     }
   }
 
-  function cancelRequest() {
+  function cancelRequest(): void {
     request?.abort();
     request = undefined;
   }
 
-  function close() {
+  function close(): void {
     cancelRequest();
     active = undefined;
     if (state) {

@@ -198,7 +198,7 @@ export function createRowExpansionController(
     });
   const limited = limitedGateway(gateway);
   const keyOf = (row: Row) => parentExpansionKey(parent, row);
-  function close(key: string, cache = false) {
+  function close(key: string, cache = false): void {
     const instance = instances.get(key);
     if (!instance) {
       return;
@@ -208,7 +208,7 @@ export function createRowExpansionController(
       instance.dispose();
     }
   }
-  function open(row: Row, key: string, views?: ReadonlyMap<string, TableQueryView>) {
+  function open(row: Row, key: string, views?: ReadonlyMap<string, TableQueryView>): void {
     const cached = folded.take(key, row, foldContext());
     if (cached) {
       instances.set(key, cached);
@@ -254,7 +254,10 @@ export function createRowExpansionController(
     }
     changed();
   }
-  function startQuery(instance: RowTableInstance, views?: ReadonlyMap<string, TableQueryView>) {
+  function startQuery(
+    instance: RowTableInstance,
+    views?: ReadonlyMap<string, TableQueryView>,
+  ): void {
     const expansion = parent.props.rowExpansion;
     if (expansion?.data.type !== 'query') {
       return;
@@ -295,7 +298,7 @@ export function createRowExpansionController(
       changed();
     });
   }
-  function refresh(instance: RowTableInstance, row: Row) {
+  function refresh(instance: RowTableInstance, row: Row): void {
     const values = rowExpansionFilters(page, parent, row, { filters, params }, selection);
     const ids = new Set(sourceFilterIds(instance.page.dataSources[instance.table.data.main]));
     const signature = (values: FilterValues) =>

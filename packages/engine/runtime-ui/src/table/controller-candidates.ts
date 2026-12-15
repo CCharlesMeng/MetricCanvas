@@ -1,3 +1,4 @@
+import type { ColumnCandidatesPage } from '@metriccanvas/data-execution';
 import {
   type ColumnCandidatesRead,
   defaultSourceView,
@@ -99,7 +100,7 @@ async function readColumnCandidates(
   signal: AbortSignal,
   preload: boolean | undefined,
   onProgress: ColumnCandidatesRead['onProgress'],
-) {
+): Promise<ColumnCandidatesPage> {
   if (pausedTableFields(ctx, table).includes(field)) {
     return { kind: 'unavailable' as const };
   }

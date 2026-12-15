@@ -60,7 +60,7 @@
     to = value?.to ?? '';
     error = '';
   });
-  function emit() {
+  function emit(): void {
     if (!from && !to && !required) {
       error = '';
       onchange(null);
@@ -93,7 +93,7 @@
       onchange({ from, to });
     }
   }
-  function clear() {
+  function clear(): void {
     from = '';
     to = '';
     error = '';
