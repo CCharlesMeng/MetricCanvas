@@ -2,7 +2,6 @@
 import { readFileSync } from 'node:fs';
 import { resolvePageParams } from '../../packages/page/src';
 import {
-  tableHeaders,
   type DataSnapshot,
   type Row,
   type TableQueryView,
@@ -15,7 +14,15 @@ import {
   evaluateTableView,
 } from '../../packages/data-execution/src/runtime';
 
-async function main() {
+function requiredMember<T>(members: ReadonlyMap<string, T>, name: string): T {
+  const member = members.get(name);
+  if (member === undefined) {
+    throw Error('真实组合执行缺少成员结果');
+  }
+  return member;
+}
+
+async function main(): Promise<void> {
   const endpoint = process.env.METRICCANVAS_DQE_ENDPOINT;
   if (!endpoint || !URL.canParse(endpoint)) {
     console.log(JSON.stringify({ status: 'NOT_RUN', reason: 'NO_TRUSTED_REAL_DQE_ENDPOINT' }));
@@ -47,7 +54,7 @@ async function main() {
     !headers ||
     typeof headers !== 'object' ||
     Array.isArray(headers) ||
-    Object.values(headers).some((v) => typeof v !== 'string')
+    Object.values(headers).some((v): boolean => typeof v !== 'string')
   ) {
     throw Error('可信请求头配置不合法');
   }
@@ -56,7 +63,7 @@ async function main() {
   });
   const conditions = initialFilterValues(page.filters ?? []);
   const raw = new Map<string, Row[]>();
-  const roots = [...new Set(Object.values(definition.members).map((member) => member.source))];
+  const roots = [...new Set(Object.values(definition.members).map((member): string => member.source))];
   try {
     for await (const update of program.read({
       roots,
@@ -71,7 +78,7 @@ async function main() {
     }
     const indexes = new Map<string, Map<string | number, Row>>();
     for (const [name, member] of Object.entries(definition.members)) {
-      const rows = raw.get(member.source)!;
+      const rows = requiredMember(raw, member.source);
       const index = new Map<string | number, Row>();
       for (const row of rows) {
         const key = row[member.key.field];
@@ -82,16 +89,16 @@ async function main() {
       }
       indexes.set(name, index);
     }
-    const domain = indexes.get(definition.domainMember)!;
+    const domain = requiredMember(indexes, definition.domainMember);
     for (const [name, member] of Object.entries(definition.members)) {
       if (member.canSelectPage) {
-        const keys = indexes.get(name)!;
-        if (keys.size !== domain.size || [...domain.keys()].some((key) => !keys.has(key))) {
+        const keys = requiredMember(indexes, name);
+        if (keys.size !== domain.size || [...domain.keys()].some((key): boolean => !keys.has(key))) {
           throw Error('选页成员与业务行域不一致');
         }
       }
     }
-    const completeRows = [...domain.keys()].map((key) => {
+    const completeRows = [...domain.keys()].map((key): Row => {
       const row: Row = {};
       for (const [field, projection] of Object.entries(definition.projection)) {
         row[field] = indexes.get(projection.member)?.get(key)?.[projection.field] ?? null;
@@ -112,15 +119,15 @@ async function main() {
     }
     const sortField = definition.ordering.sortableFields[0];
     const other = definition.ordering.sortableFields.find(
-      (field) =>
+      (field): boolean =>
         definition.projection[field].member !== definition.projection[sortField].member &&
         ['number', 'money'].includes(source.fields[field].type),
     );
     if (other && domain.size <= definition.fallback.maxRows) {
       const values = completeRows
-        .map((r) => r[other])
+        .map((r): Row[string] => r[other])
         .filter((v): v is number => typeof v === 'number')
-        .sort((a, b) => a - b);
+        .sort((a, b): number => a - b);
       if (values.length) {
         cases.push({
           name: 'cross-source-filter',
@@ -135,7 +142,7 @@ async function main() {
     const results = [];
     for (const item of cases) {
       const sort = [...(item.view.sort.length ? item.view.sort : definition.ordering.default)];
-      if (!sort.some((rule) => rule.field === definition.rowKey)) {
+      if (!sort.some((rule): boolean => rule.field === definition.rowKey)) {
         sort.push({ field: definition.rowKey, direction: 'asc' });
       }
       const expected = evaluateTableView(
@@ -159,8 +166,8 @@ async function main() {
       const rows = snapshot.status === 'ready' ? snapshot.rows : [];
       if (
         snapshot.totalCount !== expected.totalCount ||
-        JSON.stringify(rows.map((r) => r[definition.rowKey])) !==
-          JSON.stringify(expected.rows.map((r) => r[definition.rowKey]))
+        JSON.stringify(rows.map((r): Row[string] => r[definition.rowKey])) !==
+          JSON.stringify(expected.rows.map((r): Row[string] => r[definition.rowKey]))
       ) {
         throw Error('真实排序、窗口、补列或总数与完整行域不一致');
       }

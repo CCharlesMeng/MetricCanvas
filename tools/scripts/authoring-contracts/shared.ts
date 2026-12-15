@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { type OutputMap, requiredOutput } from './output-map';
 import { versionPolicy } from '../../../packages/page/src/internal.ts';
 
-export type OutputMap = Map<string, string>;
+export { type OutputMap, requiredOutput } from './output-map';
 
 export const repoRoot = path.resolve(import.meta.dirname, '../../..');
 const pagePackage = JSON.parse(
@@ -60,14 +61,6 @@ export function manifestFiles(outputs: OutputMap): Array<{ file: string; sha256:
   return [...outputs.entries()]
     .map(([file, content]) => ({ file, sha256: sha256(content) }))
     .sort((left, right) => left.file.localeCompare(right.file));
-}
-
-export function requiredOutput(outputs: OutputMap, file: string): string {
-  const content = outputs.get(file);
-  if (content === undefined) {
-    throw new Error(`${file} was not generated`);
-  }
-  return content;
 }
 
 /** Build the unified cross-artifact version lock JSON consumed by bundle and MC outputs. */

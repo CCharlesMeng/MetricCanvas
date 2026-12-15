@@ -5,6 +5,7 @@ import {
 } from '../../../packages/page/src/version';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { type OutputMap as Outputs, requiredOutput } from '../authoring-contracts/output-map';
 import {
   localPageReference,
   referenceProjection,
@@ -15,7 +16,6 @@ import {
   knowledgeSelection,
 } from '../local-authoring/local-authoring-knowledge-core';
 
-type Outputs = Map<string, string>;
 const json = (value: unknown): string => JSON.stringify(value, null, 2) + '\n';
 
 /** Both consumers use the product reference, never an installed Skill directory. */
@@ -43,19 +43,19 @@ export async function addMcKnowledge(
         'utf8',
       ),
     );
-    const reference = referenceProjection(
+    const projected = referenceProjection(
       new Map([[`page/reference/examples/${scene}.json`, json(page)]]),
     );
-    outputs.set(`examples/${scene}.json`, reference.get(`examples/${scene}.json`)!);
+    outputs.set(`examples/${scene}.json`, requiredOutput(projected, `examples/${scene}.json`));
   }
-  const model = decodeKnowledge(knowledge.get('references/authoring-knowledge/model.json')!);
-  for (const [id, topic] of Object.entries(model.topics)) {
+  const model = decodeKnowledge(requiredOutput(knowledge, 'references/authoring-knowledge/model.json'));
+  for (const id of Object.keys(model.topics)) {
     outputs.set(`knowledge/${id}.json`, json(knowledgeSelection(model, [id])));
   }
   for (const entry of raw.componentCatalog) {
     const id = entry.type;
     const topic = `${id}.overview`;
-    if (!model.topics[topic]) {
+    if (!Object.hasOwn(model.topics, topic) || !model.topics[topic]) {
       throw new Error(`Component knowledge missing: ${id}`);
     }
     outputs.set(
@@ -65,7 +65,7 @@ export async function addMcKnowledge(
         renderable: true,
         ...raw.authoringCapabilities[id],
         knowledge: topic,
-        reference: model.modules[topic.slice(0, -9)].file,
+        reference: model.modules[id].file,
         versionPolicy: 'protocol/version-policy',
         currentWriter: model.schemaVersion,
         exampleVersionRequirements: model.modules[id].examples.map((file): object =>
@@ -85,7 +85,7 @@ export async function knowledgeDenominator(root: string): Promise<unknown> {
 }
 
 function exampleVersion(outputs: Outputs, file: string): object {
-  const document = JSON.parse(outputs.get(file)!);
+  const document = JSON.parse(requiredOutput(outputs, file));
   return {
     file,
     requiredVersion: `${versionPolicy.major}.${requiredMinorVersion(document)}`,

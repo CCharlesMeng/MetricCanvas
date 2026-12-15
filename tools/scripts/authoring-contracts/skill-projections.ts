@@ -149,7 +149,7 @@ async function authoredSkillDocuments(directory: string, mode: string): Promise<
 }
 
 function projectedMapRegions(productOutputs: OutputMap): string {
-  const mapContract = JSON.parse(productOutputs.get('page/map-regions.json')!);
+  const mapContract = JSON.parse(requiredOutput(productOutputs, 'page/map-regions.json'));
   return json({
     contractVersion: mapContract.contractVersion,
     maps: Object.fromEntries(
