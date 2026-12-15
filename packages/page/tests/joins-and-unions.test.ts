@@ -156,8 +156,8 @@ describe('record-join-query-params', (): void => {
 
 describe('paged-union-composite-key', (): void => {
   const legacy = __m_legacy_2;
-  const document = () => structuredClone(fixture);
-  const contract = (d: ReturnType<typeof document>) =>
+  const document = (): typeof fixture => structuredClone(fixture);
+  const contract = (d: ReturnType<typeof document>): typeof fixture.dataSources.opinions.source.members.contract =>
     d.dataSources.opinions.source.members.contract;
 
   describe('pagedUnion composite identity contract', (): void => {
@@ -728,7 +728,7 @@ describe('paged-join-search', (): void => {
       predicates: [{ field: 'owner-name', op: 'in', values: ['仿真责任人'] }],
     });
     expect(searching).toMatchObject({ sort: [], predicates: [], pageIndex: 0 });
-    expect(() =>
+    expect((): ReturnType<typeof reconcilePagedJoinView> =>
       reconcilePagedJoinView(source, { ...searching, sort: initial.sort }, 'eflow-create-time'),
     ).toThrow('搜索期间');
     const cleared = reconcilePagedJoinView(
@@ -740,7 +740,7 @@ describe('paged-join-search', (): void => {
     expect(cleared).toMatchObject({ sort: initial.sort, pageIndex: 0, predicates: [] });
   });
   it('rejects search fields spanning multiple members and unavailable search owners', (): void => {
-    expect(() =>
+    expect((): ReturnType<typeof reconcilePagedJoinView> =>
       reconcilePagedJoinView(source, {
         ...initial,
         search: { fields: ['contract-code', 'owner-name'], query: 'x' },
@@ -748,7 +748,7 @@ describe('paged-join-search', (): void => {
     ).toThrow('同一个查询源');
     const unavailable = structuredClone(source);
     unavailable.source.members.main.canSelectPage = false;
-    expect(() =>
+    expect((): ReturnType<typeof reconcilePagedJoinView> =>
       reconcilePagedJoinView(unavailable, {
         ...initial,
         search: { fields: ['contract-code'], query: 'x' },

@@ -1427,7 +1427,7 @@ describe('time-point-no-future', (): void => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 15, 12));
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach((): ReturnType<typeof vi.useRealTimers> => vi.useRealTimers());
 
   it('允许当前期间，拒绝未来月份和日期；未声明时保持原有能力', (): void => {
     expect(validate(load())).toEqual([]);

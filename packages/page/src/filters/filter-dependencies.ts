@@ -142,8 +142,13 @@ export function filterExtensionErrors(filters: readonly FilterDeclaration[]): Ty
   const byId = new Map(filters.map((filter): [string, FilterDeclaration] => [filter.id, filter]));
   const error: ErrorReporter = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
+  type DependencyTrigger =
+    | false
+    | FilterDeclaration['clearOnChangeOf']
+    | DimensionFilterDeclaration['candidateContext'];
   const mergedGraph = filters.some(
-    (filter) => filter.clearOnChangeOf || (filter.type === 'dimension' && filter.candidateContext),
+    (filter): DependencyTrigger =>
+      filter.clearOnChangeOf || (filter.type === 'dimension' && filter.candidateContext),
   );
   const visiting = new Set<string>();
   const cycles = new Map<string, boolean>();

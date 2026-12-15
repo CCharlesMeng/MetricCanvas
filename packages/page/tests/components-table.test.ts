@@ -1201,7 +1201,7 @@ describe('table-filter-search', (): void => {
 });
 
 describe('table-header-params', (): void => {
-  function fixture() {
+  function fixture(): typeof sample {
     return structuredClone(sample);
   }
   const target = (raw: ReturnType<typeof fixture>) => {

@@ -624,7 +624,7 @@ describe('inline-param-contract', (): void => {
 
 describe('resolve-page-params', (): void => {
   const resolvePageParams = __m_resolvePageParams_2;
-  const template = () => structuredClone(fixture);
+  const template = (): typeof fixture => structuredClone(fixture);
 
   describe('resolvePageParams', (): void => {
     it('materializes only an execution copy and preserves the template references', (): void => {
@@ -750,8 +750,11 @@ describe('resolve-page-params', (): void => {
 
 describe('tokens-parameter-roundtrip', (): void => {
   const validate = __m_validate_4;
-  afterEach(() => vi.useRealTimers());
-  function tokensTemplate() {
+  afterEach((): ReturnType<typeof vi.useRealTimers> => vi.useRealTimers());
+  function tokensTemplate(): {
+    e: Extract<ReturnType<typeof extractPageParams>, { ok: true }>;
+    s: Extract<ReturnType<typeof applyPageParamSelection>, { ok: true }>;
+  } {
     const identities = Object.fromEntries(
       Object.keys(source.dataSources).map((id): [string, { 区域: string }] => [id, { 区域: 'region' }]),
     );

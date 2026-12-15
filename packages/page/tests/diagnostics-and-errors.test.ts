@@ -704,7 +704,7 @@ describe('error-types', (): void => {
 });
 
 describe('data-source-diagnostics', (): void => {
-  function multipleQueries() {
+  function multipleQueries(): typeof queryDashboard {
     const document = structuredClone(queryDashboard);
     const queries = document.dataSources.sales.source.query.body.dsl_list;
     queries.push(

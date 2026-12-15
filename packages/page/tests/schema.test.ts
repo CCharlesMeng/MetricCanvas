@@ -266,7 +266,7 @@ describe('schema-boundaries', (): void => {
         'filters'
       > & { filters: Array<{ id: string; type: string; default?: unknown }> };
       base.filters = [{ id: 'range', type: 'timeRange' }];
-      const withDefault = (value: unknown) => {
+      const withDefault = (value: unknown): typeof base => {
         const clone = structuredClone(base);
         clone.filters[0].default = value;
         return clone;
@@ -313,7 +313,7 @@ describe('schema-boundaries', (): void => {
       const base = structuredClone(queryDashboard) as {
         sections: Array<{ components: Array<{ type: string; props: { pagination?: unknown } }> }>;
       };
-      const withPagination = (pagination: unknown) => {
+      const withPagination = (pagination: unknown): typeof base => {
         const clone = structuredClone(base);
         const table = requiredFixture(
           clone.sections[0].components.find((c): boolean => c.type === 'table'),

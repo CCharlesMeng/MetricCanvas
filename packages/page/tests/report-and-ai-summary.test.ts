@@ -623,7 +623,7 @@ describe('ai-summary-regions', (): void => {
 
 describe('report-ai-summary', (): void => {
   const fixture = __m_fixture_2;
-  function legacyFixture() {
+  function legacyFixture(): typeof fixture {
     const document = structuredClone(fixture);
     for (const section of document.sections) {
       for (const component of section.components) {
@@ -928,7 +928,7 @@ describe('report-date-filters', (): void => {
     >;
     sections: Array<{ components: Array<{ props: Record<string, unknown> }> }>;
   };
-  const clone = () => structuredClone(fixture) as unknown as MutableReportDatePage;
+  const clone = (): MutableReportDatePage => structuredClone(fixture) as unknown as MutableReportDatePage;
   describe('report date contracts and atomic extraction', (): void => {
     it('reads 6.12 without date features and gates new fields at 6.13', (): void => {
       expect(parsePage(fixture).ok).toBe(true);

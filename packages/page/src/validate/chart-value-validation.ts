@@ -4,26 +4,26 @@ import type { TypedError } from '../errors';
 import { walkDocumentComponents } from '../components/component-walk';
 import { moneyFormatCurrency } from '../fields/field';
 
-interface Position {
-  source: ComponentValueSource;
+interface Position<T extends ComponentValueSource = ComponentValueSource> {
+  source: T;
   path: string;
 }
 function positions(component: Component): Position[] {
   switch (component.type) {
     case 'barChart':
     case 'lineChart':
-      return component.props.series.map((source, index) => ({ source, path: `/series/${index}` }));
+      return component.props.series.map((source, index): Position<typeof source> => ({ source, path: `/series/${index}` }));
     case 'pieChart':
     case 'gauge':
       return [{ source: component.props, path: '' }];
     case 'mapChart':
       return [
         { source: component.props, path: '' },
-        ...(component.props.tooltipFields ?? []).map((source, i) => ({
+        ...(component.props.tooltipFields ?? []).map((source, i): Position<typeof source> => ({
           source,
           path: `/tooltipFields/${i}`,
         })),
-        ...(component.props.pinnedSummary?.fields ?? []).map((source, i) => ({
+        ...(component.props.pinnedSummary?.fields ?? []).map((source, i): Position<typeof source> => ({
           source,
           path: `/pinnedSummary/fields/${i}`,
         })),

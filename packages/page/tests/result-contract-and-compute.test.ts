@@ -28,14 +28,14 @@ describe('result-field-contract', (): void => {
   /** inline 路径:数据行已在稳定页面字段空间,直接走共享公开接口。 */
   function inlineVerdict(field: FieldDefinition, value: unknown): Verdict {
     const result = validateContractRows([{ f: value }], { f: field });
-    return { ok: result.ok, codes: result.issues.map((issue) => issue.code) };
+    return { ok: result.ok, codes: result.issues.map((issue): typeof issue.code => issue.code) };
   }
 
   /** 查询结果路径:内嵌初始行与数据网关共用的归一化(经查询字段映射)。 */
   function queryVerdict(field: FieldDefinition, value: unknown): Verdict {
     const mapping = withQueryFields(field);
     const result = normalizeQueryRows([{ RAW: value }], { f: mapping });
-    return { ok: result.ok, codes: result.issues.map((issue) => issue.code) };
+    return { ok: result.ok, codes: result.issues.map((issue): typeof issue.code => issue.code) };
   }
 
   function withQueryFields(field: FieldDefinition): QueryFieldDefinition {

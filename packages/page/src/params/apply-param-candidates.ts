@@ -452,11 +452,14 @@ function discardInitialData(document: PageDocument): void {
   }
 }
 
+type RestorableLocation = Location & { queryField: string };
+type RestoredDimension = { candidate: ParameterCandidate; location: RestorableLocation; index: number };
+
 function needsDimensionRestore(
   location: Location,
   id: string,
   query: DqeQueryDefinition,
-): location is Location & { queryField: string } {
+): location is RestorableLocation {
   return (
     !location.filterId &&
     location.dataSourceId === id &&
@@ -488,10 +491,10 @@ function restoreOriginalBody(
   const body = structuredClone(ordinaryQuery(query).body);
   const filter = dqeRecord(body.dsl_list[0].filter);
   const restored = selected
-    .flatMap((candidate) =>
+    .flatMap((candidate): RestoredDimension[] =>
       candidate.locations
         .filter((location) => needsDimensionRestore(location, id, query))
-        .map((location) => ({
+        .map((location): RestoredDimension => ({
           candidate,
           location,
           index: Number(location.path.split('/').at(-2)),

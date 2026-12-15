@@ -32,7 +32,7 @@ import { createHash } from 'node:crypto';
 import { geoRegionName } from '../../engine/widgets/src/components/map-chart/options';
 
 describe('chart-option', (): void => {
-  function withOption(option: unknown, index = 1) {
+  function withOption(option: unknown, index = 1): typeof scene {
     const document = structuredClone(scene);
     Object.assign(document.sections[0].components[index].props, { echartsOption: option });
     return document;

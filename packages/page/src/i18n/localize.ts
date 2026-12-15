@@ -629,7 +629,7 @@ export function mineGlossaryCandidates(
   }
   return [...map.entries()]
     .filter(([, pages]): boolean => pages.size >= minPages)
-    .map(([source, pages]) => ({
+    .map(([source, pages]): GlossaryMineCandidate => ({
       source,
       pageCount: pages.size,
       pages: [...pages].sort(),

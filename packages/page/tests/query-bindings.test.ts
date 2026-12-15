@@ -734,7 +734,13 @@ describe('query-result-bindings', (): void => {
       ],
       [
         'two-query cycle',
-        (p: ReturnType<typeof fixture>) =>
+        (p: ReturnType<typeof fixture>): Array<{
+          source: string;
+          field: string;
+          target: string;
+          queryField: string;
+          maxValues: number;
+        }> =>
           (p.dataSources[base].source.query.resultBindings = [
             {
               source: detail,

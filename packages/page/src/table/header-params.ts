@@ -65,7 +65,7 @@ function queryTargets(
   if (source.type === 'query') {
     const definition = data.fields[field];
     return definition && hasQueryFieldMapping(definition)
-      ? queryLeaves(source.query).map((query) => ({ query, field: definition.queryField }))
+      ? queryLeaves(source.query).map((query): { query: typeof query; field: string } => ({ query, field: definition.queryField }))
       : [];
   }
   if (source.type === 'pagedJoin') {

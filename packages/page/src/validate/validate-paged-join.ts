@@ -360,7 +360,7 @@ export function initialErrors(
     error(`${path}/source/initial/view`, '组合初始行必须匹配默认视图');
   }
   const fields = Object.fromEntries(
-    Object.entries(data.fields).map(([id, field]) => [id, queryResultFieldContract(field)]),
+    Object.entries(data.fields).map(([id, field]): [string, typeof field] => [id, queryResultFieldContract(field)]),
   );
   if (
     initial.rows.length !== Math.min(initial.totalCount, source.pagination.pageSize) ||
@@ -374,7 +374,7 @@ export function initialErrors(
     initial.cellFallbacks,
     `${path}/source/initial/cellFallbacks`,
   ).forEach((issue): void => error(issue.path, issue.message));
-  const keys = initial.rows.map((row) => row[source.rowKey]);
+  const keys = initial.rows.map((row): (typeof row)[string] => row[source.rowKey]);
   if (
     keys.some((v): boolean => v == null || (typeof v === 'string' && !v.trim())) ||
     new Set(keys).size !== keys.length

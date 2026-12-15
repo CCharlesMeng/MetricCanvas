@@ -107,6 +107,6 @@ export function conditionalTableNeedsOwner(
   }
   return (
     !!table.props.toolbar?.search ||
-    tableColumnLeaves(table.props.columns).some((column) => column.sortable || column.filterable)
+    tableColumnLeaves(table.props.columns).some((column): true | typeof column.filterable => column.sortable || column.filterable)
   );
 }
