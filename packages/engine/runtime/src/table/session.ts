@@ -6,6 +6,26 @@ import {
   tableSessionQueryViewZ,
 } from '@metriccanvas/page/internal';
 import { columnViewBehaviorChanged, reconcileColumnView } from './reconcile-view';
+
+export type TableSession = {
+  snapshot: () => TableQueryView;
+  invalidate: () => number;
+  readonly generation: number;
+  readonly signal: AbortSignal;
+  setPage(pageIndex: number): boolean;
+  setPageSize(pageSize: number): boolean;
+  setSort(sort: TableQueryView['sort']): boolean;
+  setHeaders(filters: TableHeaderFilters, field?: string): boolean;
+  setSearch(search: NonNullable<TableQueryView['search']>): boolean;
+  reconcileColumns(columns: TableColumnPresentation, notify?: boolean): boolean;
+  initializeDefaults(next: TableQueryView, defaults?: TableQueryView): boolean;
+  resetDefault(next?: TableQueryView): boolean;
+  resetPresentation(): boolean;
+  resetPage(): boolean;
+  correct(next: TableQueryView, expectedGeneration: number): boolean;
+  dispose(): void;
+};
+
 /** Sole writer of committed table state. Draft strings never enter this module. */
 export function createTableSession(
   initial: TableQueryView,
@@ -14,14 +34,14 @@ export function createTableSession(
     view,
   ) => view,
   declaredDefault: TableQueryView = initial,
-) {
+): TableSession {
   let view = structuredClone(initial);
   let generation = 0;
   let userSorted = JSON.stringify(initial.sort) !== JSON.stringify(declaredDefault.sort);
   let baseline = structuredClone(declaredDefault);
   let defaultSort = structuredClone(declaredDefault.sort);
   let controller = new AbortController();
-  function commit(next: TableQueryView, notify = true, advance = true) {
+  function commit(next: TableQueryView, notify = true, advance = true): boolean {
     if (
       !tableSessionQueryViewZ.safeParse(next).success ||
       JSON.stringify(next) === JSON.stringify(view)
@@ -153,4 +173,3 @@ function changedRuleField(
   );
   return changed.length === 1 ? changed[0] : undefined;
 }
-export type TableSession = ReturnType<typeof createTableSession>;

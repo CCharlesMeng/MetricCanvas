@@ -19,6 +19,9 @@ import type { DataGateway } from '../ports';
 import type { FilterValues } from '../filter-state';
 import type { PageParamValues } from '../page-params';
 import { scopedFilterValues } from '../detail-view';
+
+const INVALID_SELECTION = '私有选择输入无效';
+
 export interface HierarchySelection {
   status: 'unrestricted' | 'selected' | 'pending' | 'unresolved' | 'ambiguous' | 'error';
   identity: string;
@@ -162,7 +165,8 @@ export function hierarchyRows(
   if (!s) {
     return [...rows];
   }
-  const keys = rows.map((row) => expansionRowKey(row[table.props.rowKey!]));
+  const { rowKey } = table.props;
+  const keys = rows.map((row) => (rowKey === undefined ? undefined : expansionRowKey(row[rowKey])));
   if (keys.some((k) => k === undefined) || new Set(keys).size !== keys.length) {
     throw new Error('父表行键缺失或重复');
   }
@@ -186,7 +190,10 @@ export function rowExpansionFilters(
   context: HierarchyContext,
   selection?: HierarchySelection,
 ): FilterValues {
-  const expansion = table.props.rowExpansion!;
+  const expansion = table.props.rowExpansion;
+  if (!expansion) {
+    throw new Error(INVALID_SELECTION);
+  }
   if (expansion.data.type !== 'query') {
     return context.filters;
   }
@@ -216,7 +223,10 @@ export function rowExpansionFilters(
   if (!selection || !['selected', 'unrestricted'].includes(selection.status)) {
     throw new Error('层级定位尚未就绪');
   }
-  if (selection.childValue && row[expansion.selection!.parentField] !== selection.parentValue) {
+  if (
+    selection.childValue &&
+    (!expansion.selection || row[expansion.selection.parentField] !== selection.parentValue)
+  ) {
     throw new Error('子级归属与当前父行不匹配');
   }
   for (const id of optional) {
@@ -224,20 +234,27 @@ export function rowExpansionFilters(
     if (selection.childValue) {
       const f = page.filters?.find((f) => f.id === id);
       if (f?.type !== 'dimension') {
-        throw new Error('私有选择输入无效');
+        throw new Error(INVALID_SELECTION);
       }
       values.set(id, { type: 'dimension', dimension: f.dimension, values: [selection.childValue] });
     }
   }
   return values;
 }
+
+type HierarchySelectionSession = {
+  snapshot: () => HierarchySelection;
+  sync(context: HierarchyContext): void;
+  dispose(): void;
+};
+
 /** Owns lookup cancellation and publishes only the latest dependency receipt. */
 export function createHierarchySelectionSession(
   page: Page,
   table: TableComponent,
   gateway: DataGateway,
   changed: () => void,
-) {
+): HierarchySelectionSession {
   let key = '';
   let current: HierarchySelection = { status: 'unrestricted', identity: 'null' };
   let request: AbortController | undefined;
@@ -245,7 +262,10 @@ export function createHierarchySelectionSession(
   return {
     snapshot: () => current,
     sync(context: HierarchyContext) {
-      const s = table.props.rowExpansion!.selection!;
+      const s = table.props.rowExpansion?.selection;
+      if (!s) {
+        throw new Error(INVALID_SELECTION);
+      }
       const choice = hierarchyChoice(table, context.filters, page);
       const dependencies = new Set([
         s.filter,

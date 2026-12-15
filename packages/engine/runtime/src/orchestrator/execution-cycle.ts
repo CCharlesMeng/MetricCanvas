@@ -109,8 +109,8 @@ async function fetchSourceRoot(
         ) {
           return;
         }
-        if (value.viewCorrection) {
-          ctx.tables.get(root)?.correct(value.viewCorrection, generation!);
+        if (value.viewCorrection && generation !== undefined) {
+          ctx.tables.get(root)?.correct(value.viewCorrection, generation);
         }
         ctx.progress.set(root, value);
         scheduleProgressPublish(ctx);
@@ -123,7 +123,9 @@ async function fetchSourceRoot(
         if (ctx.compiled.automatic.has(root)) {
           ctx.compiled.limits.set(root, update.viewCorrection.pageSize);
         }
-        ctx.tables.get(root)?.correct(update.viewCorrection, generation!);
+        if (generation !== undefined) {
+          ctx.tables.get(root)?.correct(update.viewCorrection, generation);
+        }
       }
       ctx.raw = new Map(ctx.raw).set(root, update.raw);
       publishSessionSnapshots(ctx);

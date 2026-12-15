@@ -6,15 +6,23 @@ interface Entry {
   context: string;
   row: string;
 }
+
+type FoldedTableCache = {
+  keep(instance: RowTableInstance, context: string): boolean;
+  take(key: string, row: Row, context: string): RowTableInstance | undefined;
+  retain(rows: readonly Row[], keyOf: (row: Row) => string | undefined, context: string): void;
+  clear: () => void;
+};
+
 /** Only completed query sessions survive a fold; evictions own their disposal. */
-export function createFoldedTableCache() {
+export function createFoldedTableCache(): FoldedTableCache {
   const entries = new Map<string, Entry>();
-  function discard(key: string) {
+  function discard(key: string): void {
     const entry = entries.get(key);
     entries.delete(key);
     entry?.instance.dispose();
   }
-  function clear() {
+  function clear(): void {
     for (const key of entries.keys()) {
       discard(key);
     }
@@ -27,8 +35,11 @@ export function createFoldedTableCache() {
       }
       discard(instance.key);
       entries.set(instance.key, { instance, context, row: canonicalizeJson(instance.row) });
-      while (entries.size > 20) {
-        discard(entries.keys().next().value!);
+      for (const key of entries.keys()) {
+        if (entries.size <= 20) {
+          break;
+        }
+        discard(key);
       }
       return true;
     },

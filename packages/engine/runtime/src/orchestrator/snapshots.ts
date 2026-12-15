@@ -34,14 +34,16 @@ function acceptExecutionReceipt(
   source: Page['dataSources'][string],
   protectedSource: boolean,
 ): DataSnapshot | undefined {
-  const receipt = ctx.execution?.snapshots.get(id);
+  const { execution } = ctx;
+  const receipt = execution?.snapshots.get(id);
   if (
     protectedSource ||
     ctx.program.preparing(id, ctx.values) ||
     ctx.unsafeReceipts.has(id) ||
+    !execution ||
     !receipt ||
-    !sameFilterValues(ctx.values, ctx.execution!.filters) ||
-    ctx.execution!.sourceKeys.get(id) !== executionSourceKey(source)
+    !sameFilterValues(ctx.values, execution.filters) ||
+    execution.sourceKeys.get(id) !== executionSourceKey(source)
   ) {
     return undefined;
   }

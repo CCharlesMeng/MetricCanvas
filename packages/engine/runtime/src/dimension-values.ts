@@ -81,24 +81,33 @@ function withCandidateLocale(
   return { ...filterRequest, locale };
 }
 
-function invokeCandidateGateway(
+type CandidateRead = (
+  signal: AbortSignal,
+) => Promise<
+  FilterCandidatesResult | Awaited<ReturnType<DimensionValuesGateway['fetchDimensionValues']>>
+>;
+
+function candidateReader(
   gateway: RuntimeDataGateway,
   dimension: string,
   constraints: Readonly<Record<string, readonly string[]>> | undefined,
-  signal: AbortSignal,
   locale: string | undefined,
-  effectiveRequest: FilterCandidatesRequest | undefined,
-): Promise<
-  FilterCandidatesResult | Awaited<ReturnType<DimensionValuesGateway['fetchDimensionValues']>>
-> {
-  if (effectiveRequest) {
-    return gateway.fetchFilterCandidates!(effectiveRequest, { signal });
+  request: FilterCandidatesRequest | undefined,
+): CandidateRead | undefined {
+  if (request) {
+    const read = gateway.fetchFilterCandidates;
+    return read && ((signal) => read.call(gateway, request, { signal }));
   }
-  return capability(gateway)!(dimension, {
-    signal,
-    constraints,
-    ...(locale ? { locale } : {}),
-  });
+  const read = capability(gateway);
+  if (!read) {
+    return;
+  }
+  return (signal) =>
+    read(dimension, {
+      signal,
+      constraints,
+      ...(locale ? { locale } : {}),
+    });
 }
 
 // Ordinary dictionaries allow empty strings and duplicate codes, unlike filter trees.
@@ -255,7 +264,7 @@ export function createDimensionValuesLoader(
       publish(slot, { status: 'empty' }, contextSlot);
       return;
     }
-    const fetch = filterRequest ? gateway.fetchFilterCandidates : capability(gateway);
+    const fetch = candidateReader(gateway, dimension, normalized, locale, effectiveRequest);
     if (!fetch) {
       publish(slot, { status: 'unavailable' }, contextSlot);
       return;
@@ -285,18 +294,9 @@ export function createDimensionValuesLoader(
       }
       settle({ status: 'error', error });
     }
-    let pending: Promise<
-      FilterCandidatesResult | Awaited<ReturnType<DimensionValuesGateway['fetchDimensionValues']>>
-    >;
+    let pending: ReturnType<CandidateRead>;
     try {
-      pending = invokeCandidateGateway(
-        gateway,
-        dimension,
-        normalized,
-        controller.signal,
-        locale,
-        effectiveRequest,
-      );
+      pending = fetch(controller.signal);
     } catch (cause) {
       fail(cause);
       return;
@@ -358,15 +358,16 @@ export function createDimensionValuesLoader(
       start(dimension, constraints, true, scope);
     },
     loadFilter(request, context, levels, force = false): void {
+      const { booleans } = request.constraints;
       const normalized = {
         ...request,
         constraints: {
-          ...(request.constraints.booleans
+          ...(booleans
             ? {
                 booleans: Object.fromEntries(
-                  Object.keys(request.constraints.booleans)
+                  Object.keys(booleans)
                     .sort()
-                    .map((id) => [id, request.constraints.booleans![id]!]),
+                    .map((id) => [id, booleans[id]]),
                 ),
               }
             : {}),

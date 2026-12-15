@@ -70,10 +70,11 @@ export function singleExpandableParent(
 }
 
 function checkedRows(snapshot: DataSnapshot, table: TableComponent): DataSnapshot {
-  if (snapshot.status !== 'ready' || table.props.rowKey === undefined) {
+  const { rowKey } = table.props;
+  if (snapshot.status !== 'ready' || rowKey === undefined) {
     return snapshot;
   }
-  const keys = snapshot.rows.map((row) => expansionRowKey(row[table.props.rowKey!]));
+  const keys = snapshot.rows.map((row) => expansionRowKey(row[rowKey]));
   return keys.some((key) => key === undefined) || new Set(keys).size !== keys.length
     ? unavailable()
     : snapshot;
@@ -111,7 +112,7 @@ function limitedGateway(gateway: DataGateway): DataGateway {
             .finally(() => {
               active--;
               while (active < 4 && queue.length) {
-                queue.shift()!();
+                queue.shift()?.();
               }
             });
         };
@@ -129,6 +130,49 @@ function limitedGateway(gateway: DataGateway): DataGateway {
     },
   };
 }
+
+function firstPageViews(stream?: PageSnapshotStream): Map<string, TableQueryView> | undefined {
+  const views = stream?.captureViews();
+  return views && new Map([...views].map(([id, view]) => [id, { ...view, pageIndex: 0 }]));
+}
+
+function movedChildViews(
+  instances: ReadonlyMap<string, RowTableInstance>,
+  selection: HierarchySelection | undefined,
+  next: HierarchySelection | undefined,
+): Map<string, TableQueryView> | undefined {
+  if (
+    next?.status !== 'selected' ||
+    !next.childValue ||
+    !selection?.parentValue ||
+    selection.parentValue === next.parentValue
+  ) {
+    return;
+  }
+  return firstPageViews(instances.values().next().value?.stream);
+}
+
+type RowExpansionController = {
+  keyOf: (row: Row) => string | undefined;
+  sync(
+    rows: readonly Row[],
+    context: HierarchyContext,
+    next?: HierarchySelection,
+    defaultParent?: Row,
+  ): void;
+  updatePresentation(
+    snapshot: RowTableInstance['displaySnapshot'],
+    revision: RowTableInstance['filterRevision'],
+  ): void;
+  get(row: Row): RowTableInstance | undefined;
+  toggle(row: Row): void;
+  retain(rows: readonly Row[]): void;
+  invalidateCache(): void;
+  clear(): void;
+  retry(row: Row): void;
+  dispose(): void;
+};
+
 /** Each parent owns an isolated query session; successful folds can be resumed. */
 export function createRowExpansionController(
   page: Page,
@@ -139,7 +183,7 @@ export function createRowExpansionController(
   changed: () => void,
   displaySnapshot?: import('@metriccanvas/page/internal').DisplaySnapshot,
   filterRevision?: number,
-) {
+): RowExpansionController {
   let selection: HierarchySelection | undefined;
   let presentationKey = JSON.stringify([displaySnapshot, filterRevision]);
   const instances = new Map<string, RowTableInstance>();
@@ -171,7 +215,10 @@ export function createRowExpansionController(
       changed();
       return;
     }
-    const expansion = parent.props.rowExpansion!;
+    const expansion = parent.props.rowExpansion;
+    if (!expansion) {
+      return;
+    }
     let scope: ReturnType<typeof rowExpansionPage>;
     try {
       scope = rowExpansionPage(page, parent);
@@ -193,7 +240,7 @@ export function createRowExpansionController(
     try {
       if (expansion.data.type === 'recordList') {
         const rows = row[expansion.data.field];
-        const fields = resolveDataSourceFields(scope.page.dataSources[sourceId]!);
+        const fields = resolveDataSourceFields(scope.page.dataSources[sourceId]);
         const snapshot: DataSnapshot =
           Array.isArray(rows) && validateContractRows(rows, fields).ok
             ? checkedRows({ status: 'ready', rows }, scope.table)
@@ -208,8 +255,8 @@ export function createRowExpansionController(
     changed();
   }
   function startQuery(instance: RowTableInstance, views?: ReadonlyMap<string, TableQueryView>) {
-    const expansion = parent.props.rowExpansion!;
-    if (expansion.data.type !== 'query') {
+    const expansion = parent.props.rowExpansion;
+    if (expansion?.data.type !== 'query') {
       return;
     }
     instance.filters = rowExpansionFilters(
@@ -257,27 +304,10 @@ export function createRowExpansionController(
     if (signature(values) === signature(instance.filters)) {
       return;
     }
-    const views = new Map(
-      [...(instance.stream?.captureViews() ?? [])].map(([id, view]) => [
-        id,
-        { ...view, pageIndex: 0 },
-      ]),
-    );
+    const views = firstPageViews(instance.stream) ?? new Map<string, TableQueryView>();
     instance.dispose();
     instance.snapshots = new Map();
     startQuery(instance, views);
-  }
-  function movedChildViews(next: HierarchySelection | undefined) {
-    if (
-      next?.status !== 'selected' ||
-      !next.childValue ||
-      !selection?.parentValue ||
-      selection.parentValue === next.parentValue
-    ) {
-      return;
-    }
-    const views = instances.values().next().value?.stream?.captureViews();
-    return views && new Map([...views].map(([id, view]) => [id, { ...view, pageIndex: 0 }]));
   }
   return {
     keyOf,
@@ -287,7 +317,7 @@ export function createRowExpansionController(
       next?: HierarchySelection,
       defaultParent?: Row,
     ) {
-      const views = movedChildViews(next);
+      const views = movedChildViews(instances, selection, next);
       filters = context.filters;
       params = context.params;
       selection = next;

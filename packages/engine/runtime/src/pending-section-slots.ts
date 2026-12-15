@@ -135,15 +135,15 @@ function scalarLiterals(tests: readonly FactLeaf[]): ScalarLiteral[] {
 
 function numberWitnesses(literals: readonly number[]): number[] {
   const sorted = [...new Set(literals)].sort((a, b) => a - b);
-  const result: number[] = [sorted[0]! - 1];
+  const result: number[] = [sorted[0] - 1];
   for (let i = 0; i < sorted.length; i++) {
-    const current = sorted[i]!;
+    const current = sorted[i];
     result.push(current);
     if (i + 1 < sorted.length) {
-      result.push((current + sorted[i + 1]!) / 2);
+      result.push((current + sorted[i + 1]) / 2);
     }
   }
-  result.push(sorted[sorted.length - 1]! + 1);
+  result.push(sorted[sorted.length - 1] + 1);
   return result;
 }
 
@@ -254,7 +254,7 @@ function sameSlotSequence(
   return (
     left.length === right.length &&
     left.every(
-      (item, index) => item.span === right[index]!.span && item.chart === right[index]!.chart,
+      (item, index) => item.span === right[index].span && item.chart === right[index].chart,
     )
   );
 }
@@ -285,8 +285,11 @@ function resolveGapSlots(
       return [];
     }
   }
+  if (!baseline) {
+    return [];
+  }
   const anchor = beforeComponentId ?? 'end';
-  return baseline!.map((slot, index) => ({
+  return baseline.map((slot, index) => ({
     id: `${sectionId}:pending:${anchor}:${index}`,
     ...(beforeComponentId ? { beforeComponentId } : {}),
     span: slot.span,

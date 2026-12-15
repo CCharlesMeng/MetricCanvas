@@ -81,13 +81,29 @@ function table(
     },
   };
 }
+
+export type Presentation = {
+  sections: PageSection[];
+  pendingSlots: Map<string, readonly PendingSectionSlot[]>;
+  filters: NonNullable<Page['filters']>;
+  groups: Map<string, PresentationGate>;
+  components: Map<string, PresentationGate>;
+  sectionGates: Map<string, PresentationGate>;
+  context: ConditionContext;
+  gate(node: PolicyNode, row?: Row, parent?: PresentationGate): PresentationGate;
+  component(id: string): PresentationGate;
+  rows(table: TableComponent, rows: readonly Row[]): Row[];
+};
+
 /** Pure presentation projection. Original Page and source graph remain immutable. */
-export function compilePresentation(page: Page) {
+export function compilePresentation(page: Page): {
+  evaluate(
+    input: Omit<ConditionContext, 'declarations' | 'periodModes'>,
+    periodModes?: ConditionContext['periodModes'],
+  ): Presentation;
+} {
   return {
-    evaluate(
-      input: Omit<ConditionContext, 'declarations' | 'periodModes'>,
-      periodModes?: ConditionContext['periodModes'],
-    ) {
+    evaluate(input, periodModes) {
       const context: ConditionContext = {
         ...input,
         declarations: page.filters ?? [],
@@ -231,7 +247,6 @@ export function compilePresentation(page: Page) {
     },
   };
 }
-export type Presentation = ReturnType<ReturnType<typeof compilePresentation>['evaluate']>;
 /** Keep exact current rows; stale callbacks may only rebind through an unambiguous key. */
 export function resolvePresentationRow(
   table: TableComponent,

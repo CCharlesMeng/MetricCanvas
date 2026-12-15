@@ -24,7 +24,7 @@ export function createLastFilterRecorder(
   context: LastFilterContext,
   port?: LastFilterPort,
   onStatus?: (status: LastFilterStatus) => void,
-) {
+): { record(values: FilterValues): void; dispose(): void } {
   if (
     [context.actorId, context.workspaceId, context.targetMetadata, context.clientId].some(
       (v) => typeof v !== 'string' || !v,

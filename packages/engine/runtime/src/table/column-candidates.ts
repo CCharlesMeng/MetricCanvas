@@ -80,6 +80,19 @@ function candidateFailure(value: Entry, cause: unknown): ColumnCandidatesSnapsho
   return { status: 'error', candidates: retain ? candidates : [], search, error };
 }
 
+type ColumnCandidatesSession = {
+  preloadVisible: (value: boolean) => void;
+  retain(fields: ReadonlySet<string>): void;
+  snapshots(): Record<string, ColumnCandidatesSnapshot>;
+  open(field: string): void;
+  close(field: string): void;
+  sync(): void;
+  search(field: string, search: string): void;
+  more(field: string): void;
+  retry(field: string): void;
+  dispose(): void;
+};
+
 /** Candidate UI state is per consumer; business views stay in TableSession. */
 export function createColumnCandidatesSession(
   read: (
@@ -93,7 +106,7 @@ export function createColumnCandidatesSession(
   contextKey: (field: string) => string,
   changed: () => void,
   options: { fields?: () => readonly string[]; schedule?: IdleSchedule; pageSize?: number } = {},
-) {
+): ColumnCandidatesSession {
   const entries = new Map<string, Entry>();
   let disposed = false;
   const pageSize = options.pageSize ?? 50;
@@ -263,7 +276,7 @@ export function createColumnCandidatesSession(
     more(field: string) {
       const value = entry(field);
       const { status, totalCount, candidates } = value.snapshot;
-      if (status !== 'ready' || totalCount! <= candidates.length) {
+      if (status !== 'ready' || (totalCount !== undefined && totalCount <= candidates.length)) {
         return;
       }
       if (!value.available) {

@@ -47,7 +47,7 @@ export function acceptedDimensionOption(
     (!!value &&
       value.type === 'dimension' &&
       value.values.length === 1 &&
-      options.includes(value.values[0]!))
+      options.includes(value.values[0]))
   );
 }
 

@@ -184,7 +184,9 @@ export function isSourceGated(ctx: OrchestratorSessionContext, id: string): bool
   );
 }
 
-export function projectedQuerySources(ctx: OrchestratorSessionContext) {
+export function projectedQuerySources(
+  ctx: OrchestratorSessionContext,
+): ReturnType<typeof presentationQuerySources> {
   return presentationQuerySources(ctx.page, buildTableContext(ctx), {
     selections: ctx.getSelections(),
     views: captureTableViews(ctx),
@@ -202,7 +204,11 @@ export function computeProjectionKeys(
   );
 }
 
-export function buildComputeContext(ctx: OrchestratorSessionContext) {
+export function buildComputeContext(ctx: OrchestratorSessionContext): {
+  currentYear: number;
+  modes: Map<string, string[]>;
+  ranges: Map<string, { readonly from: string; readonly to: string }>;
+} {
   return {
     currentYear: ctx.year,
     modes: new Map(
