@@ -35,7 +35,7 @@ function positions(component: Component): Position[] {
 
 export function chartConstantErrors(component: Component, path: string): TypedError[] {
   return positions(component).flatMap(
-    (position): { type: 'SCHEMA_ERROR'; path: string; message: string }[] => {
+    (position): Array<{ type: 'SCHEMA_ERROR'; path: string; message: string }> => {
       const { source } = position;
       if (!Object.hasOwn(source, 'value')) {
         return [];

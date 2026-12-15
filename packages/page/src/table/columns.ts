@@ -43,7 +43,7 @@ export function mainColumnField(binding: FieldBinding | undefined): string | und
   return binding && 'field' in binding && fieldSlot(binding) === 'main' ? binding.field : undefined;
 }
 export function columnMainFields(nodes: readonly TableColumnNode[], compound = false): Set<string> {
-  const fields = tableColumnLeaves(nodes).flatMap((column): (FieldBinding | undefined)[] =>
+  const fields = tableColumnLeaves(nodes).flatMap((column): Array<FieldBinding | undefined> =>
     compound ? [column.field, column.secondaryField, column.badgeField] : [column.field],
   );
   return new Set(

@@ -475,7 +475,7 @@ function needsDimensionRestore(
 function restoredDimensionValues(
   candidate: ParameterCandidate,
   location: Location,
-): (string | number | boolean)[] {
+): Array<string | number | boolean> {
   const original = candidate.originalValue;
   if (typeof original === 'object' && !Array.isArray(original)) {
     return [original.start.replaceAll('-', location.valueFormat === 'compact' ? '' : '-')];

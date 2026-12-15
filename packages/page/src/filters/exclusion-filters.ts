@@ -67,7 +67,7 @@ export function conditionalExclusionDefaultErrors(page: Page): TypedError[] {
   const exclusions = independentExclusionFilterIds(page);
   const privateIds = new Set((page.detailViews ?? []).flatMap((view): string[] => view.filters ?? []));
   const byId = new Map(filters.map((filter): [string, FilterDeclaration] => [filter.id, filter]));
-  return withDefaults.flatMap((filter): { type: 'SCHEMA_ERROR'; path: string; message: string }[] => {
+  return withDefaults.flatMap((filter): Array<{ type: 'SCHEMA_ERROR'; path: string; message: string }> => {
     const driver = byId.get(filter.defaultWhen.filter);
     const message = conditionalDefaultIssue(filter, driver, exclusions, privateIds);
     return message

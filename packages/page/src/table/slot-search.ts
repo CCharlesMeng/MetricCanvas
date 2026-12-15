@@ -64,7 +64,7 @@ export function tableSlotSearchPlan(
 }
 
 function lookupValueLimit(
-  bindings: (QueryResultBinding[] | undefined)[],
+  bindings: Array<QueryResultBinding[] | undefined>,
   mainId: string,
   key: string,
   queryField: string,

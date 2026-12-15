@@ -188,7 +188,7 @@ function componentPlacementErrors(page: Page): TypedError[] {
 /** Runs before text resolution, preserving declaration intent and raw error paths. */
 export function emptyIocHeaderErrors(document: unknown): TypedError[] {
   return headerDeclarations(document).flatMap(
-    ({ props, path }): { type: 'SCHEMA_ERROR'; path: string; message: string }[] => {
+    ({ props, path }): Array<{ type: 'SCHEMA_ERROR'; path: string; message: string }> => {
       const header = props as IocHeaderDeclaration;
       const identity = header.identity;
       const populated =

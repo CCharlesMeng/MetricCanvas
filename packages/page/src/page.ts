@@ -220,7 +220,7 @@ export function deriveComponentCapabilities(
 ): ComponentCapabilities {
   const sourceTypes = new Set(
     Object.values(component.data ?? {}).flatMap(
-      (sourceId): ('query' | 'pagedJoin' | 'pagedUnion' | 'inline')[] => {
+      (sourceId): Array<'query' | 'pagedJoin' | 'pagedUnion' | 'inline'> => {
         const source = page.dataSources[sourceId];
         return source ? [source.source.type] : [];
       },

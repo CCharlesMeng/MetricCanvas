@@ -24,7 +24,7 @@ export function tableSearchErrors(
     const declared = hasColumnConditions(component.props.columns)
       ? new Set(
           tableColumnLeaves(component.props.columns)
-            .flatMap((column): (FieldBinding | undefined)[] => [column.field, column.secondaryField, column.badgeField])
+            .flatMap((column): Array<FieldBinding | undefined> => [column.field, column.secondaryField, column.badgeField])
             .filter((field): field is NonNullable<typeof field> => field !== undefined)
             .map(columnBindingKey),
         )

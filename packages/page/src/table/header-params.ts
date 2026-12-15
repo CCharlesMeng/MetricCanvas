@@ -77,7 +77,7 @@ function queryTargets(
     return [];
   }
   return Object.values(source.members).flatMap(
-    (member): { query: DqeQueryDefinition; field: string }[] => {
+    (member): Array<{ query: DqeQueryDefinition; field: string }> => {
       const projection = member.projection[field];
       return projection && 'field' in projection
         ? queryTargets(page, member.source, projection.field, next)

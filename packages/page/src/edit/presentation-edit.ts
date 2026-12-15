@@ -68,7 +68,7 @@ type Action = Node & { writeFilter?: string };
 type Props = Node & {
   toolbar?: Record<string, Node>;
   columns?: Column[];
-  links?: (Node & { href: string })[];
+  links?: Array<Node & { href: string }>;
   action: Action;
   actions?: Action[];
   tabs: Identified[];
