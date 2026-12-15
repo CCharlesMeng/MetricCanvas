@@ -1,7 +1,19 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import type {Snippet} from 'svelte';
-  let {title,subtitle,showTools=false,tools,trailingAction}:{title?:string;subtitle?:string;showTools?:boolean;tools?:Snippet;trailingAction?:Snippet}=$props();
+  import type { Snippet } from 'svelte';
+  let {
+    title,
+    subtitle,
+    showTools = false,
+    tools,
+    trailingAction,
+  }: {
+    title?: string;
+    subtitle?: string;
+    showTools?: boolean;
+    tools?: Snippet;
+    trailingAction?: Snippet;
+  } = $props();
 </script>
 {#if title || subtitle || showTools || trailingAction}
   <div class="table-heading">

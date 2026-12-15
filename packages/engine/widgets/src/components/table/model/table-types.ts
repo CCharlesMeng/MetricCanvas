@@ -21,10 +21,10 @@ export type TableFilterOptionStatus =
   | 'unconfigured';
 
 export interface TableExpansionControl {
+  id: string;
   key(row: Row): string | undefined;
   expanded(row: Row): boolean;
   toggle(row: Row): void;
-  id: string;
 }
 
 export interface TableInteractionCallbacks {

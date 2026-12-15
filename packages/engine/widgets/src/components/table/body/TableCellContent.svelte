@@ -1,7 +1,16 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import type { FieldValue, Row, TableColumn, TableProps as TableComponentProps } from '@metriccanvas/page/internal';
-  import type { NamedDataSlots, ResolvedField, SemanticHtmlFieldPresentation } from '../../../shared/component-data';
+  import type {
+    FieldValue,
+    Row,
+    TableColumn,
+    TableProps as TableComponentProps,
+  } from '@metriccanvas/page/internal';
+  import type {
+    NamedDataSlots,
+    ResolvedField,
+    SemanticHtmlFieldPresentation,
+  } from '../../../shared/component-data';
   import { useUiMessages } from '../../../shared/contexts/locale-context';
   import SemanticHtml from '../../../shared/semantic-html/SemanticHtml.svelte';
   import Skeleton from '../../../shared/Skeleton.svelte';
@@ -34,7 +43,10 @@
     toneColor: boolean;
     linkHref?: (row: Row, column?: TableColumn) => string | undefined;
     oncellselect?: (context: { rowIndex: number; column: TableColumn; row?: Row }) => void;
-    onlink?: (context: { rowIndex: number; column: TableColumn; row: Row }, event: MouseEvent) => void;
+    onlink?: (
+      context: { rowIndex: number; column: TableColumn; row: Row },
+      event: MouseEvent,
+    ) => void;
   }
 
   let {
@@ -63,7 +75,7 @@
     toneColor,
     linkHref,
     oncellselect,
-    onlink
+    onlink,
   }: Props = $props();
 
   const readUi = useUiMessages();
@@ -76,23 +88,32 @@
     'data-compound-inline': compoundInline ? '' : undefined,
     'data-overflow-text': overflowText ? '' : undefined,
     'data-explicit-color': explicitColor ? '' : undefined,
-    'data-tone-color': toneColor ? '' : undefined
+    'data-tone-color': toneColor ? '' : undefined,
   });
 
   function handleLinkKeydown(event: KeyboardEvent & { currentTarget: HTMLAnchorElement }) {
-    if (actionEnabled && !linkHref?.(row.main, column) && (event.key === 'Enter' || event.key === ' ')) {
+    if (
+      actionEnabled &&
+      !linkHref?.(row.main, column) &&
+      (event.key === 'Enter' || event.key === ' ')
+    ) {
       event.preventDefault();
       event.currentTarget.click();
     }
   }
 
   function handleLinkClick(event: MouseEvent) {
-    if (actionEnabled) onlink?.({ rowIndex, column, row: row.main }, event);
-    else event.preventDefault();
+    if (actionEnabled) {
+      onlink?.({ rowIndex, column, row: row.main }, event);
+    } else {
+      event.preventDefault();
+    }
   }
 
   const actionTabIndex = $derived.by((): number | undefined => {
-    if (!actionEnabled) return -1;
+    if (!actionEnabled) {
+      return -1;
+    }
     return linkHref?.(row.main, column) ? undefined : 0;
   });
 </script>

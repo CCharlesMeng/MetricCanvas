@@ -1,7 +1,12 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { TableColumn } from '@metriccanvas/page/internal';
-  import { currentTimeValue, isEnglishLocale, localizeDisplayUnit, localizeEngineErrorMessage } from '@metriccanvas/page/internal';
+  import {
+    currentTimeValue,
+    isEnglishLocale,
+    localizeDisplayUnit,
+    localizeEngineErrorMessage,
+  } from '@metriccanvas/page/internal';
   import { detailsPopover as tableFilterPopover } from '@metriccanvas/ui';
   import type { NamedDataSlots } from '../../../shared/component-data';
   import { resolveField } from '../../../shared/component-data';
@@ -36,7 +41,7 @@
     oncandidatesearch,
     oncandidatemore,
     oncandidateretry,
-    onheaderfilter
+    onheaderfilter,
   }: Props = $props();
 
   const readLocale = useRuntimeLocale();
@@ -49,12 +54,14 @@
   let dateError = $state('');
 
   const filterMode = $derived(column.filterable?.mode);
-  const showSelectAll = $derived(column.filterable?.mode === 'select' && Boolean(column.filterable.showSelectAll));
+  const showSelectAll = $derived(
+    column.filterable?.mode === 'select' && Boolean(column.filterable.showSelectAll),
+  );
   const showSearch = $derived(
     column.filterable?.mode === 'select' &&
-      (column.filterable.showSearch ?? (!column.enumValues && view.legacyCandidateSearch === true))
+      (column.filterable.showSearch ?? (!column.enumValues && view.legacyCandidateSearch === true)),
   );
-  const selected = $derived.by((): (string | number)[] => {
+  const selected = $derived.by((): Array<string | number> => {
     const value = view.headerFilters[field];
     return value?.mode === 'select' ? value.values : [];
   });
@@ -69,12 +76,14 @@
     const term = showSearch ? enumSearch.trim().toLowerCase() : '';
     return placeholderOptionsLast(
       (column.enumValues ?? []).filter((option) => option.label.toLowerCase().includes(term)),
-      (option) => option.label
+      (option) => option.label,
     );
   }
 
-  function completeFilterValues(): readonly (string | number)[] | undefined {
-    if (column.enumValues) return column.enumValues.map((option) => option.value);
+  function completeFilterValues(): ReadonlyArray<string | number> | undefined {
+    if (column.enumValues) {
+      return column.enumValues.map((option) => option.value);
+    }
     if (!columnCandidates) {
       return !status || status === 'ready' ? (filterOptions[field] ?? []) : undefined;
     }
@@ -90,13 +99,15 @@
     return snapshot.candidates.map((candidate) => candidate.value);
   }
 
-  function isCompleteSelection(values: readonly (string | number)[]): boolean {
-    if (column.filterable?.mode !== 'select' || !column.filterable.showSelectAll || !values.length) return false;
+  function isCompleteSelection(values: ReadonlyArray<string | number>): boolean {
+    if (column.filterable?.mode !== 'select' || !column.filterable.showSelectAll || !values.length) {
+      return false;
+    }
     const options = completeFilterValues();
     return Boolean(options?.length && options.every((value) => values.includes(value)));
   }
 
-  function setFilterValues(values: (string | number)[], all = false) {
+  function setFilterValues(values: Array<string | number>, all = false) {
     if (all) {
       onheaderfilter?.(field, { mode: 'select', values, all: true });
       return;
@@ -106,8 +117,12 @@
 
   function toggleFilterValue(option: string | number) {
     const current = allSelected ? completeFilterValues() : selected;
-    if (!current) return;
-    const next = current.includes(option) ? current.filter((value) => value !== option) : [...current, option];
+    if (!current) {
+      return;
+    }
+    const next = current.includes(option)
+      ? current.filter((value) => value !== option)
+      : [...current, option];
     setFilterValues(next, isCompleteSelection(next));
   }
 
@@ -123,7 +138,9 @@
       from > dateMaximum || to > dateMaximum
         ? localizeEngineErrorMessage(`日期不得晚于 ${dateMaximum}`, locale)
         : '';
-    if (dateError) return;
+    if (dateError) {
+      return;
+    }
     onheaderfilter?.(field, from || to ? { mode: 'dateRange', from, to } : null);
   }
 
@@ -131,12 +148,18 @@
     const definition = resolveField(column.field, data).definition;
     if (definition?.type === 'money') {
       const currency = definition.currency === 'USD' ? 'USD' : 'CNY';
-      if (isEnglishLocale(locale)) return currency;
+      if (isEnglishLocale(locale)) {
+        return currency;
+      }
       return currency === 'USD' ? '美元' : '元';
     }
-    if (definition?.role === 'detail') return ui.numericFallbackUnit;
+    if (definition?.role === 'detail') {
+      return ui.numericFallbackUnit;
+    }
     const rawUnit = definition?.unit;
-    if (!rawUnit) return ui.numericFallbackUnit;
+    if (!rawUnit) {
+      return ui.numericFallbackUnit;
+    }
     return localizeDisplayUnit(rawUnit, locale) || ui.numericFallbackUnit;
   }
 
@@ -166,7 +189,9 @@
   data-os-theme={osTheme ? '' : undefined}
   use:tableFilterPopover
   ontoggle={(event) => {
-    if (filterMode === 'select' && !column.enumValues) oncandidateopen?.(field, event.currentTarget.open);
+    if (filterMode === 'select' && !column.enumValues) {
+      oncandidateopen?.(field, event.currentTarget.open);
+    }
   }}
 >
   <summary class:active title={ui.tableHeaderFilterTitle}>

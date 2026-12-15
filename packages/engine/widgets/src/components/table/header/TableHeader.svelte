@@ -1,6 +1,10 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { formatUiMessage, type TableColumn, type TableProps as TableComponentProps } from '@metriccanvas/page/internal';
+  import {
+    formatUiMessage,
+    type TableColumn,
+    type TableProps as TableComponentProps,
+  } from '@metriccanvas/page/internal';
   import type { NamedDataSlots } from '../../../shared/component-data';
   import { resolveField } from '../../../shared/component-data';
   import { useUiMessages } from '../../../shared/contexts/locale-context';
@@ -46,7 +50,7 @@
     view,
     sortReset,
     filterSource,
-    onsort
+    onsort,
   }: Props = $props();
 
   const readUi = useUiMessages();
@@ -65,7 +69,9 @@
 
   function toggleSort(column: TableColumn, event: MouseEvent) {
     const field = columnField(column);
-    if (!column.sortable || view.pausedFields?.includes(field)) return;
+    if (!column.sortable || view.pausedFields?.includes(field)) {
+      return;
+    }
     onsort?.(computeNextTableSort(view.sort, field, event.shiftKey, Boolean(sortReset)));
   }
 </script>

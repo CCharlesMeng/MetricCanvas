@@ -1,6 +1,10 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { localizeEngineErrorMessage, tableSearchOption, type TableProps } from '@metriccanvas/page/internal';
+  import {
+    localizeEngineErrorMessage,
+    tableSearchOption,
+    type TableProps,
+  } from '@metriccanvas/page/internal';
   import { Button, Select, createSearchInput } from '@metriccanvas/ui';
   import { getContext } from 'svelte';
   import { TABLE_EXPORT_ALLOWED } from '../../shared/contexts/widget-contexts';
@@ -11,26 +15,59 @@
   const readUi = useUiMessages();
   const locale = $derived(readLocale());
   const ui = $derived(readUi());
-  let { toolbar, draft = '', option, busy = false, canExport = true, searchEnabled = true, error, ondraft, onsearch, onoption, onexport, oncancel }: {
-    toolbar: TableProps['toolbar']; draft?: string; busy?: boolean; canExport?: boolean; searchEnabled?: boolean; error?: string;
-    ondraft?: (query: string) => void; onsearch?: (query: string) => void;
-    option?: string; onoption?: (value: string) => void;
-    onexport?: () => void; oncancel?: () => void;
+  let {
+    toolbar,
+    draft = '',
+    option,
+    busy = false,
+    canExport = true,
+    searchEnabled = true,
+    error,
+    ondraft,
+    onsearch,
+    onoption,
+    onexport,
+    oncancel,
+  }: {
+    toolbar: TableProps['toolbar'];
+    draft?: string;
+    busy?: boolean;
+    canExport?: boolean;
+    searchEnabled?: boolean;
+    error?: string;
+    ondraft?: (query: string) => void;
+    onsearch?: (query: string) => void;
+    option?: string;
+    onoption?: (value: string) => void;
+    onexport?: () => void;
+    oncancel?: () => void;
   } = $props();
   const selected = $derived(tableSearchOption(toolbar?.search, option));
-  const searchOptions = $derived(toolbar?.search && 'options' in toolbar.search ? toolbar.search.options : []);
+  const searchOptions = $derived(
+    toolbar?.search && 'options' in toolbar.search ? toolbar.search.options : [],
+  );
   const showOptionSelector = $derived(searchOptions.length > 1);
-  const placeholder = $derived(selected?.placeholder ?? (toolbar?.search && 'fields' in toolbar.search ? toolbar.search.placeholder : undefined) ?? ui.tableSearchAria);
+  const placeholder = $derived(
+    selected?.placeholder ??
+      (toolbar?.search && 'fields' in toolbar.search ? toolbar.search.placeholder : undefined) ??
+      ui.tableSearchAria,
+  );
   let lastInputDraft = $state<string | undefined>(undefined);
   const search = createSearchInput(
-    query => onsearch?.(query),
-    query => { lastInputDraft = query; ondraft?.(query); },
+    (query) => onsearch?.(query),
+    (query) => {
+      lastInputDraft = query;
+      ondraft?.(query);
+    },
   );
   let previousOption = $state<string | undefined>(undefined);
   $effect(() => {
     const nextOption = selected?.value;
     const nextDraft = draft;
-    if ((previousOption !== undefined && nextOption !== previousOption) || (lastInputDraft !== undefined && nextDraft !== lastInputDraft)) {
+    if (
+      (previousOption !== undefined && nextOption !== previousOption) ||
+      (lastInputDraft !== undefined && nextDraft !== lastInputDraft)
+    ) {
       search.cancel();
       lastInputDraft = undefined;
     }

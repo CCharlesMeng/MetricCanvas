@@ -1,10 +1,15 @@
 /** Actual rendered overflow, including preserved line breaks, controls the tooltip. */
-export function hasCellOverflow(node: Pick<HTMLElement, 'scrollWidth' | 'clientWidth' | 'scrollHeight' | 'clientHeight'>): boolean {
+export function hasCellOverflow(
+  node: Pick<HTMLElement, 'scrollWidth' | 'clientWidth' | 'scrollHeight' | 'clientHeight'>,
+): boolean {
   return node.scrollWidth > node.clientWidth || node.scrollHeight > node.clientHeight;
 }
 
 /** The popover stays in the cell's root and escapes the table scroll container. */
-export function overflowTooltip(root: HTMLElement, text: string) {
+export function overflowTooltip(
+  root: HTMLElement,
+  text: string,
+): { update(value: string): void; destroy(): void } {
   const anchor = root.querySelector<HTMLElement>('.cell-text')!;
   const panel = root.querySelector<HTMLElement>('[role="tooltip"]')!;
   const doc = root.ownerDocument;
@@ -16,7 +21,9 @@ export function overflowTooltip(root: HTMLElement, text: string) {
   }
   function close(): void {
     cancelClose();
-    if (panel.matches(':popover-open')) panel.hidePopover();
+    if (panel.matches(':popover-open')) {
+      panel.hidePopover();
+    }
   }
   function position(): void {
     const rect = anchor.getBoundingClientRect();
@@ -28,7 +35,9 @@ export function overflowTooltip(root: HTMLElement, text: string) {
   }
   function show(): void {
     cancelClose();
-    if (!hasCellOverflow(anchor)) return;
+    if (!hasCellOverflow(anchor)) {
+      return;
+    }
     panel.textContent = text;
     panel.showPopover();
     position();
@@ -38,10 +47,14 @@ export function overflowTooltip(root: HTMLElement, text: string) {
     timer = setTimeout(close, 120);
   }
   function scroll(event: Event): void {
-    if (!panel.contains(event.target as Node)) close();
+    if (!panel.contains(event.target as Node)) {
+      close();
+    }
   }
   function keys(event: KeyboardEvent): void {
-    if (event.key === 'Escape') close();
+    if (event.key === 'Escape') {
+      close();
+    }
   }
   anchor.addEventListener('mouseenter', show);
   anchor.addEventListener('mouseleave', leave);
@@ -53,8 +66,11 @@ export function overflowTooltip(root: HTMLElement, text: string) {
   doc.addEventListener('scroll', scroll, true);
   win.addEventListener('resize', close);
   return {
-    update(value: string) { text = value; close(); },
-    destroy() {
+    update(value: string): void {
+      text = value;
+      close();
+    },
+    destroy(): void {
       close();
       anchor.removeEventListener('mouseenter', show);
       anchor.removeEventListener('mouseleave', leave);
@@ -65,6 +81,6 @@ export function overflowTooltip(root: HTMLElement, text: string) {
       doc.removeEventListener('keydown', keys);
       doc.removeEventListener('scroll', scroll, true);
       win.removeEventListener('resize', close);
-    }
+    },
   };
 }

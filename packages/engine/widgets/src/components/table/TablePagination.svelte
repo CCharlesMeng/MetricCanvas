@@ -26,7 +26,9 @@
 
   const totalPages = $derived(Math.max(1, Math.ceil(pagination.totalCount / pagination.pageSize)));
   const numberedPages = $derived(totalPages > 0 ? computePageWindow(pageIndex + 1, totalPages) : []);
-  const showPaginationControls = $derived(shouldShowTablePaginationControls(pagination.totalCount, pagination.pageSize));
+  const showPaginationControls = $derived(
+    shouldShowTablePaginationControls(pagination.totalCount, pagination.pageSize),
+  );
 
   function closePageSizeMenu(event: MouseEvent) {
     (event.currentTarget as HTMLElement | null)?.closest('details')?.removeAttribute('open');
@@ -34,7 +36,9 @@
 
   function selectPageSize(event: MouseEvent, pageSize: number) {
     closePageSizeMenu(event);
-    if (pageSize !== pagination.pageSize) onpagesize?.(pageSize);
+    if (pageSize !== pagination.pageSize) {
+      onpagesize?.(pageSize);
+    }
   }
 
   function jumpToPage(input: HTMLInputElement) {
@@ -45,7 +49,9 @@
     }
     const target = Math.max(1, Math.min(totalPages, requested)) - 1;
     input.value = String(target + 1);
-    if (target !== pageIndex) onpage?.(target);
+    if (target !== pageIndex) {
+      onpage?.(target);
+    }
   }
 </script>
 

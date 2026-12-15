@@ -3,21 +3,29 @@
   import { useUiMessages } from '../../../shared/contexts/locale-context';
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let { values, selected, all = false, disabled = false, onchange }: {
-    values: readonly (string | number)[];
-    selected: readonly (string | number)[];
+  let {
+    values,
+    selected,
+    all = false,
+    disabled = false,
+    onchange,
+  }: {
+    values: ReadonlyArray<string | number>;
+    selected: ReadonlyArray<string | number>;
     all?: boolean;
     disabled?: boolean;
-    onchange: (values: (string | number)[], all: boolean) => void;
+    onchange: (values: Array<string | number>, all: boolean) => void;
   } = $props();
   const allSelected = $derived(all);
-  const someSelected = $derived(values.some(value => selected.includes(value)));
+  const someSelected = $derived(values.some((value) => selected.includes(value)));
   function toggle(event: Event) {
     const input = event.currentTarget as HTMLInputElement;
     // Restore controlled DOM state before emitting; the owner may reject a change.
     input.checked = allSelected;
     input.indeterminate = someSelected && !allSelected;
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
     onchange(allSelected ? [] : [...new Set([...selected, ...values])], !allSelected);
   }
 </script>

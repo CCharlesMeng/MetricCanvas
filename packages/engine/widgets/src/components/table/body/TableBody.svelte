@@ -1,7 +1,11 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { Row, TableColumn, TableProps as TableComponentProps } from '@metriccanvas/page/internal';
+  import type {
+    Row,
+    TableColumn,
+    TableProps as TableComponentProps,
+  } from '@metriccanvas/page/internal';
   import { columnBindingKey } from '@metriccanvas/page/internal';
   import type { NamedDataSlots } from '../../../shared/component-data';
   import { resolveField, semanticHtmlFieldPresentation } from '../../../shared/component-data';
@@ -17,7 +21,7 @@
     alignedCellLoading,
     alignedFieldValue,
     tableRowColumn,
-    type AlignedTableRow
+    type AlignedTableRow,
   } from '../model/rows';
   import { gateTableCellProgress } from '../model/progress-interaction';
   import TableCellContent from './TableCellContent.svelte';
@@ -77,7 +81,7 @@
     linkHref,
     oncellselect,
     onlink,
-    onemptyretry
+    onemptyretry,
   }: Props = $props();
 
   const osTheme = $derived(props.variant !== 'reportCompact');
@@ -85,21 +89,21 @@
   const progressContext = $derived({
     incomplete: rowIncomplete,
     loading,
-    pendingFields: data.main.progress?.pendingFields
+    pendingFields: data.main.progress?.pendingFields,
   });
 
   const STATIC_EXPORT_ROW_CHUNK = 25;
   const chunkedStaticExport = $derived(staticExport && typeof window !== 'undefined');
   let exportRowLimit = $state(STATIC_EXPORT_ROW_CHUNK);
   const visibleRows = $derived(
-    chunkedStaticExport && rows.length > exportRowLimit
-      ? rows.slice(0, exportRowLimit)
-      : rows
+    chunkedStaticExport && rows.length > exportRowLimit ? rows.slice(0, exportRowLimit) : rows,
   );
   const exportRowsPending = $derived(chunkedStaticExport && visibleRows.length < rows.length);
 
   $effect(() => {
-    if (!chunkedStaticExport || exportRowLimit >= rows.length) return;
+    if (!chunkedStaticExport || exportRowLimit >= rows.length) {
+      return;
+    }
     const timer = setTimeout(() => {
       exportRowLimit = Math.min(rows.length, exportRowLimit + STATIC_EXPORT_ROW_CHUNK);
     }, 0);
@@ -119,7 +123,11 @@
   }
 
   function rowKey(row: AlignedTableRow, index: number): string | number {
-    if (expandable && row.kind !== 'pinnedTop' && validExpansionKeys.has(expansion?.key(row.main) ?? '')) {
+    if (
+      expandable &&
+      row.kind !== 'pinnedTop' &&
+      validExpansionKeys.has(expansion?.key(row.main) ?? '')
+    ) {
       return expansion!.key(row.main)!;
     }
     return index;
@@ -183,7 +191,7 @@
           {@const semanticPresentation = semanticHtmlFieldPresentation(
             resolved,
             rawValue,
-            column.visual === 'signed' ? 'signed' : undefined
+            column.visual === 'signed' ? 'signed' : undefined,
           )}
           {@const actionGate =
             row.kind === 'pinnedTop'
@@ -193,7 +201,7 @@
                   column,
                   props.actions,
                   row.main,
-                  progressContext
+                  progressContext,
                 )}
           {@const selectable = Boolean(hasValue && column.selection && interactive && actionGate.eligible)}
           {@const linkable = Boolean(hasValue && column.link && interactive && !column.selection && actionGate.eligible)}

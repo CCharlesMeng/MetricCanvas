@@ -32,7 +32,9 @@ function conditionDependsOnPendingRowField(
   row: Row,
   pending: ReadonlySet<string>,
 ): boolean {
-  if (!condition || !pending.size) return false;
+  if (!condition || !pending.size) {
+    return false;
+  }
   return conditionLeaves(condition).some(
     (leaf) => 'row' in leaf && isRowFieldPending(row, leaf.row, pending),
   );
@@ -43,7 +45,9 @@ function targetDependsOnPendingRowQuery(
   row: Row,
   pending: ReadonlySet<string>,
 ): boolean {
-  if (!pending.size) return false;
+  if (!pending.size) {
+    return false;
+  }
   return Object.values(target.query ?? {}).some(
     (binding) => binding.source === 'row' && isRowFieldPending(row, binding.field, pending),
   );
@@ -62,16 +66,26 @@ export function gateTableProgressAction(
   row: Row,
   target: NavigationTarget | undefined,
   progress: TableProgressContext,
-  policyNodes: readonly (PolicyNode | undefined)[] = target ? [target] : [],
+  policyNodes: ReadonlyArray<PolicyNode | undefined> = target ? [target] : [],
 ): TableActionGate {
-  if (!progress.incomplete) return gate;
-  if (!target) return { eligible: gate.eligible, enabled: false };
+  if (!progress.incomplete) {
+    return gate;
+  }
+  if (!target) {
+    return { eligible: gate.eligible, enabled: false };
+  }
   const pending = new Set(progress.pendingFields ?? []);
-  if (!pending.size) return gate;
-  if (policyNodes.some((node) => conditionDependsOnPendingRowField(node?.visibleWhen, row, pending))) {
+  if (!pending.size) {
+    return gate;
+  }
+  if (
+    policyNodes.some((node) => conditionDependsOnPendingRowField(node?.visibleWhen, row, pending))
+  ) {
     return { eligible: false, enabled: false };
   }
-  if (policyNodes.some((node) => conditionDependsOnPendingRowField(node?.enabledWhen, row, pending))) {
+  if (
+    policyNodes.some((node) => conditionDependsOnPendingRowField(node?.enabledWhen, row, pending))
+  ) {
     return { eligible: gate.eligible, enabled: false };
   }
   if (progress.loading && targetDependsOnPendingRowQuery(target, row, pending)) {
@@ -88,7 +102,9 @@ export function gateTableCellProgress(
   row: Row,
   progress: TableProgressContext,
 ): TableActionGate {
-  if (!progress.incomplete) return gate;
+  if (!progress.incomplete) {
+    return gate;
+  }
   const columnTarget = tableColumnNavigation(column, row);
   if (columnTarget || column.navigateBySource || column.selection || column.openDetail) {
     return gateTableProgressAction(gate, row, columnTarget, progress, [columnTarget]);
@@ -96,10 +112,14 @@ export function gateTableCellProgress(
   const navActions = (actions ?? []).filter(
     (
       candidate,
-    ): candidate is Extract<NonNullable<TableProps['actions']>[number], { navigate: NavigationTarget }> =>
-      'navigate' in candidate,
+    ): candidate is Extract<
+      NonNullable<TableProps['actions']>[number],
+      { navigate: NavigationTarget }
+    > => 'navigate' in candidate,
   );
-  if (!navActions.length) return { eligible: gate.eligible, enabled: false };
+  if (!navActions.length) {
+    return { eligible: gate.eligible, enabled: false };
+  }
   const gates = navActions.map((action) =>
     gateTableProgressAction(gate, row, action.navigate, progress, [action, action.navigate]),
   );

@@ -10,36 +10,78 @@
   const readUi = useUiMessages();
   const locale = $derived(readLocale());
   const ui = $derived(readUi());
-  let { field, snapshot, selected, all = false, showSelectAll = false, showSearch = false, onchange, onselectall, onsearch, onmore, onretry }: {
-    field: string; snapshot?: TableColumnCandidates; selected: (string | number)[];
+  let {
+    field,
+    snapshot,
+    selected,
+    all = false,
+    showSelectAll = false,
+    showSearch = false,
+    onchange,
+    onselectall,
+    onsearch,
+    onmore,
+    onretry,
+  }: {
+    field: string;
+    snapshot?: TableColumnCandidates;
+    selected: Array<string | number>;
     onchange: (value: string | number) => void;
     showSelectAll?: boolean;
     showSearch?: boolean;
     all?: boolean;
-    onselectall: (values: (string | number)[], all: boolean) => void;
+    onselectall: (values: Array<string | number>, all: boolean) => void;
     onsearch?: (field: string, query: string) => void;
-    onmore?: (field: string) => void; onretry?: (field: string) => void;
+    onmore?: (field: string) => void;
+    onretry?: (field: string) => void;
   } = $props();
   const key = (value: string | number) => JSON.stringify([typeof value, value]);
-  const complete = $derived((snapshot?.status === 'ready' || snapshot?.status === 'empty') && !snapshot.search && snapshot.totalCount === snapshot.candidates.length);
-  const missing = $derived(all ? [] : selected.filter(value => !snapshot?.candidates.some(c => c.value === value)));
-  const options = $derived(placeholderOptionsLast([
-    ...missing.map(value => ({ value, label: String(value), missing: true })),
-    ...(snapshot?.candidates ?? []).map(candidate => ({ ...candidate, missing: false }))
-  ], candidate => candidate.label));
-  const limited = $derived(snapshot?.status === 'error' && snapshot.error?.code === 'DQE_CANDIDATE_LIMIT_EXCEEDED');
+  const complete = $derived(
+    (snapshot?.status === 'ready' || snapshot?.status === 'empty') &&
+      !snapshot.search &&
+      snapshot.totalCount === snapshot.candidates.length,
+  );
+  const missing = $derived(
+    all ? [] : selected.filter((value) => !snapshot?.candidates.some((c) => c.value === value)),
+  );
+  const options = $derived(
+    placeholderOptionsLast(
+      [
+        ...missing.map((value) => ({ value, label: String(value), missing: true })),
+        ...(snapshot?.candidates ?? []).map((candidate) => ({ ...candidate, missing: false })),
+      ],
+      (candidate) => candidate.label,
+    ),
+  );
+  const limited = $derived(
+    snapshot?.status === 'error' && snapshot.error?.code === 'DQE_CANDIDATE_LIMIT_EXCEEDED',
+  );
   let searchDraft = $state<string>();
-  const search = createSearchInput(query => {
-    onsearch?.(field, query);
-    searchDraft = undefined;
-  }, query => { searchDraft = query; }, () => {
-    searchDraft = undefined;
-    return snapshot?.search ?? '';
-  });
+  const search = createSearchInput(
+    (query) => {
+      onsearch?.(field, query);
+      searchDraft = undefined;
+    },
+    (query) => {
+      searchDraft = query;
+    },
+    () => {
+      searchDraft = undefined;
+      return snapshot?.search ?? '';
+    },
+  );
   let list = $state<HTMLDivElement>();
   function continueCandidates() {
-    if (!list || snapshot?.status !== 'ready' || snapshot.candidates.length >= (snapshot.totalCount ?? 0)) return;
-    if (list.scrollTop > 0 && list.scrollHeight - list.clientHeight - list.scrollTop <= 1) onmore?.(field);
+    if (
+      !list ||
+      snapshot?.status !== 'ready' ||
+      snapshot.candidates.length >= (snapshot.totalCount ?? 0)
+    ) {
+      return;
+    }
+    if (list.scrollTop > 0 && list.scrollHeight - list.clientHeight - list.scrollTop <= 1) {
+      onmore?.(field);
+    }
   }
   $effect(continueCandidates);
 </script>
@@ -57,7 +99,7 @@
     {#each options as candidate (key(candidate.value))}
       <label class="candidate candidate-option" class:selected={candidate.missing}>
         <input type="checkbox" checked={candidate.missing || all || selected.includes(candidate.value)} disabled={all && !complete} onchange={() => onchange(candidate.value)} />
-        <span>{candidate.label}{#if candidate.missing}{' '}<small>{ui.selectedTag}{#if complete || snapshot?.status === 'empty' && !snapshot.search}{ui.selectedNoMatchSuffix}{/if}</small>{/if}</span>
+        <span>{candidate.label}{#if candidate.missing}{' '}<small>{ui.selectedTag}{#if complete || (snapshot?.status === 'empty' && !snapshot.search)}{ui.selectedNoMatchSuffix}{/if}</small>{/if}</span>
       </label>
     {/each}
   </div>
