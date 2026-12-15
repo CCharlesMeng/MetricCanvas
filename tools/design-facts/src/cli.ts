@@ -19,12 +19,14 @@ import {
   outputPathFor,
   readCommitted,
   serialize,
-  sourceExists
+  sourceExists,
 } from './artifact-io';
 
 /** 区分三种过期原因,否则"哈希一致但内容不一致"会打出一条自相矛盾的消息 */
 function staleReason(committed: DesignFactArtifact | null, fresh: DesignFactArtifact): string {
-  if (committed === null) return '产物缺失';
+  if (committed === null) {
+    return '产物缺失';
+  }
   if (committed.source.sha256 !== fresh.source.sha256) {
     return (
       `设计稿已变更(产物记录的源哈希 ${committed.source.sha256.slice(0, 12)}… ` +
@@ -41,11 +43,15 @@ const argv = process.argv.slice(2);
 const checkOnly = argv.includes('--check');
 const overrides = argv.filter((arg) => !arg.startsWith('--'));
 const targets =
-  overrides.length > 0 ? overrides.map((arg) => relative(REPO_ROOT, resolve(arg))) : DEFAULT_SOURCES;
+  overrides.length > 0
+    ? overrides.map((arg) => relative(REPO_ROOT, resolve(arg)))
+    : DEFAULT_SOURCES;
 
 let failures = 0;
 let skipped = 0;
-if (!checkOnly) mkdirSync(OUTPUT_DIR, { recursive: true });
+if (!checkOnly) {
+  mkdirSync(OUTPUT_DIR, { recursive: true });
+}
 
 for (const sourcePath of targets) {
   const shown = relative(REPO_ROOT, outputPathFor(sourcePath));
@@ -60,14 +66,18 @@ for (const sourcePath of targets) {
     skipped += 1;
     console.log(
       `SKIP ${shown}:设计稿 ${sourcePath} 不在本机(参考/ 已 gitignore),无法比对内容哈希;` +
-        `已入库产物记录的源哈希为 ${committed.source.sha256.slice(0, 12)}…`
+        `已入库产物记录的源哈希为 ${committed.source.sha256.slice(0, 12)}…`,
     );
     continue;
   }
 
-  const fresh = buildArtifact(sourcePath, committed?.generator.generatedAt ?? new Date().toISOString());
+  const fresh = buildArtifact(
+    sourcePath,
+    committed?.generator.generatedAt ?? new Date().toISOString(),
+  );
   const unchanged =
-    committed !== null && JSON.stringify(stripVolatile(committed)) === JSON.stringify(stripVolatile(fresh));
+    committed !== null &&
+    JSON.stringify(stripVolatile(committed)) === JSON.stringify(stripVolatile(fresh));
 
   if (checkOnly) {
     if (unchanged) {
@@ -84,15 +94,20 @@ for (const sourcePath of targets) {
     continue;
   }
   // 只在设计稿或抽取语义确有变化时更新时间戳,避免空 diff
-  const stamped = { ...fresh, generator: { ...fresh.generator, generatedAt: new Date().toISOString() } };
+  const stamped = {
+    ...fresh,
+    generator: { ...fresh.generator, generatedAt: new Date().toISOString() },
+  };
   writeFileSync(outputPathFor(sourcePath), serialize(stamped));
   console.log(
     `写入 ${shown}:${fresh.stats.nodes} 节点 / ${fresh.stats.literals} 字面量` +
-      `(其中 ${fresh.stats.fontMeasured} 处是文本盒)/ ${fresh.stats.computed} 个计算层 token`
+      `(其中 ${fresh.stats.fontMeasured} 处是文本盒)/ ${fresh.stats.computed} 个计算层 token`,
   );
 }
 
 if (skipped > 0 && failures === 0) {
   console.log(`\n跳过 ${skipped} 份:设计稿不在本机。产物结构版本 ${ARTIFACT_VERSION}。`);
 }
-if (failures > 0) process.exit(1);
+if (failures > 0) {
+  process.exit(1);
+}

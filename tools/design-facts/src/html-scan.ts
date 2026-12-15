@@ -24,7 +24,7 @@ const VOID_TAGS = new Set([
   'param',
   'source',
   'track',
-  'wbr'
+  'wbr',
 ]);
 
 /** 内容按纯文本处理、不参与父子栈的元素 */
@@ -49,14 +49,18 @@ function findTagEnd(html: string, from: number): number {
   for (let i = from; i < html.length; i += 1) {
     const char = html[i]!;
     if (quote !== null) {
-      if (char === quote) quote = null;
+      if (char === quote) {
+        quote = null;
+      }
       continue;
     }
     if (char === '"' || char === "'") {
       quote = char;
       continue;
     }
-    if (char === '>') return i;
+    if (char === '>') {
+      return i;
+    }
   }
   return -1;
 }
@@ -68,7 +72,9 @@ function parseAttributes(openTagSource: string, skip: number): Record<string, st
   const attributes: Record<string, string> = {};
   for (const match of body.matchAll(ATTRIBUTE_PATTERN)) {
     const name = match[1]!.toLowerCase();
-    if (name in attributes) continue;
+    if (name in attributes) {
+      continue;
+    }
     attributes[name] = match[2] ?? match[3] ?? match[4] ?? '';
   }
   return attributes;
@@ -81,7 +87,9 @@ export function scanElements(html: string): ScannedElement[] {
 
   const appendText = (raw: string): void => {
     const top = openStack.at(-1);
-    if (top !== undefined) elements[top]!.rawText += raw;
+    if (top !== undefined) {
+      elements[top]!.rawText += raw;
+    }
   };
 
   while (cursor < html.length) {
@@ -90,7 +98,9 @@ export function scanElements(html: string): ScannedElement[] {
       appendText(html.slice(cursor));
       break;
     }
-    if (lt > cursor) appendText(html.slice(cursor, lt));
+    if (lt > cursor) {
+      appendText(html.slice(cursor, lt));
+    }
 
     if (html.startsWith('<!--', lt)) {
       const end = html.indexOf('-->', lt);
@@ -104,8 +114,13 @@ export function scanElements(html: string): ScannedElement[] {
     }
     if (html.startsWith('</', lt)) {
       const end = findTagEnd(html, lt);
-      if (end === -1) break;
-      const tag = html.slice(lt + 2, end).trim().toLowerCase();
+      if (end === -1) {
+        break;
+      }
+      const tag = html
+        .slice(lt + 2, end)
+        .trim()
+        .toLowerCase();
       for (let i = openStack.length - 1; i >= 0; i -= 1) {
         if (elements[openStack[i]!]!.tag === tag) {
           openStack.length = i;
@@ -123,7 +138,9 @@ export function scanElements(html: string): ScannedElement[] {
       continue;
     }
     const end = findTagEnd(html, lt);
-    if (end === -1) break;
+    if (end === -1) {
+      break;
+    }
 
     const openTagSource = html.slice(lt, end + 1);
     const tag = nameMatch[1]!.toLowerCase();
@@ -135,19 +152,24 @@ export function scanElements(html: string): ScannedElement[] {
       openTagSource,
       parentIndex,
       childIndexes: [],
-      rawText: ''
+      rawText: '',
     };
     elements.push(element);
-    if (parentIndex !== null) elements[parentIndex]!.childIndexes.push(element.index);
+    if (parentIndex !== null) {
+      elements[parentIndex]!.childIndexes.push(element.index);
+    }
     cursor = end + 1;
 
     if (RAW_TEXT_TAGS.has(tag)) {
       const close = new RegExp(`</${tag}\\s*>`, 'i').exec(html.slice(cursor));
-      element.rawText = close === null ? html.slice(cursor) : html.slice(cursor, cursor + close.index);
+      element.rawText =
+        close === null ? html.slice(cursor) : html.slice(cursor, cursor + close.index);
       cursor += close === null ? html.length - cursor : close.index;
       continue;
     }
-    if (!openTagSource.endsWith('/>') && !VOID_TAGS.has(tag)) openStack.push(element.index);
+    if (!openTagSource.endsWith('/>') && !VOID_TAGS.has(tag)) {
+      openStack.push(element.index);
+    }
   }
 
   return elements;
@@ -159,7 +181,7 @@ const NAMED_ENTITIES: Record<string, string> = {
   gt: '>',
   quot: '"',
   apos: "'",
-  nbsp: '\u00a0'
+  nbsp: '\u00a0',
 };
 
 export function decodeEntities(raw: string): string {
@@ -167,7 +189,9 @@ export function decodeEntities(raw: string): string {
     if (body.startsWith('#x') || body.startsWith('#X')) {
       return String.fromCodePoint(Number.parseInt(body.slice(2), 16));
     }
-    if (body.startsWith('#')) return String.fromCodePoint(Number.parseInt(body.slice(1), 10));
+    if (body.startsWith('#')) {
+      return String.fromCodePoint(Number.parseInt(body.slice(1), 10));
+    }
     return NAMED_ENTITIES[body.toLowerCase()] ?? whole;
   });
 }

@@ -1,8 +1,28 @@
 <script lang="ts">
   import DatePicker from '../../../packages/ui/src/components/date-picker/DatePicker.svelte';
-  let {mode,from,to,onchange,disabled=false}:{mode:string;from:string;to:string;onchange:(from:string,to:string)=>void;disabled?:boolean}=$props();
-  function end(month:string){return month+'-'+new Date(Number(month.slice(0,4)),Number(month.slice(5,7)),0).getDate();}
-  function isoWeek(value:string){const d=new Date(value+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+3-(d.getUTCDay()+6)%7);const y=d.getUTCFullYear();const start=new Date(Date.UTC(y,0,4));return `${y}-W${String(1+Math.round((d.getTime()-start.getTime())/86400000/7)).padStart(2,'0')}`;}
+  let {
+    mode,
+    from,
+    to,
+    onchange,
+    disabled = false,
+  }: {
+    mode: string;
+    from: string;
+    to: string;
+    onchange: (from: string, to: string) => void;
+    disabled?: boolean;
+  } = $props();
+  function end(month: string) {
+    return month + '-' + new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate();
+  }
+  function isoWeek(value: string) {
+    const d = new Date(value + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + 3 - ((d.getUTCDay() + 6) % 7));
+    const y = d.getUTCFullYear();
+    const start = new Date(Date.UTC(y, 0, 4));
+    return `${y}-W${String(1 + Math.round((d.getTime() - start.getTime()) / 86400000 / 7)).padStart(2, '0')}`;
+  }
 </script>
 {#key mode}
   {#if mode==='day'||mode==='singleDay'}<DatePicker label={mode==='day'?'日范围':'单日'} precision="date" range={mode==='day'} required {disabled} value={{from,to:mode==='day'?to:from}} onchange={v=>{if(v)onchange(v.from,v.to);}}/>

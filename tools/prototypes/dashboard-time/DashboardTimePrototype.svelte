@@ -1,37 +1,68 @@
 <script lang="ts">
   // PROTOTYPE: one time control in the Dashboard's common top filter area.
   import PeriodPickerPrototype from './PeriodPickerPrototype.svelte';
-  const modes = [{id:'year',label:'年'},{id:'quarter',label:'季'},{id:'month',label:'月'},{id:'rolling',label:'近一年'}];
+  const modes = [
+    { id: 'year', label: '年' },
+    { id: 'quarter', label: '季' },
+    { id: 'month', label: '月' },
+    { id: 'rolling', label: '近一年' },
+  ];
   const currentDate = new Date();
-  const pad = (n: number) => String(n).padStart(2,'0');
-  const formatDate = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const formatDate = (date: Date) =>
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   const today = formatDate(currentDate);
-  const rollingStart = new Date(currentDate.getFullYear(),currentDate.getMonth()-12,1);
-  const rollingEnd = new Date(currentDate.getFullYear(),currentDate.getMonth(),0);
-  const rollingLabel = `${String(rollingStart.getFullYear()).slice(2)}年${rollingStart.getMonth()+1}月~${String(rollingEnd.getFullYear()).slice(2)}年${rollingEnd.getMonth()+1}月`;
+  const rollingStart = new Date(currentDate.getFullYear(), currentDate.getMonth() - 12, 1);
+  const rollingEnd = new Date(currentDate.getFullYear(), currentDate.getMonth(), 0);
+  const rollingLabel = `${String(rollingStart.getFullYear()).slice(2)}年${rollingStart.getMonth() + 1}月~${String(rollingEnd.getFullYear()).slice(2)}年${rollingEnd.getMonth() + 1}月`;
   let mode = $state('rolling');
   let anchor = $state(today);
   let showSpec = $state(false);
-  const year = $derived(Number(anchor.slice(0,4)));
-  const month = $derived(Number(anchor.slice(5,7)));
-  const quarter = $derived(Math.ceil(month/3));
+  const year = $derived(Number(anchor.slice(0, 4)));
+  const month = $derived(Number(anchor.slice(5, 7)));
+  const quarter = $derived(Math.ceil(month / 3));
   const period = $derived.by(() => {
-    if(mode === 'year') return {from:`${year}-01-01`,to:`${year}-12-31`,title:`${year} 年`,unit:'月'};
-    if(mode === 'quarter') {const end = quarter*3; return {from:`${year}-${pad(end-2)}-01`,to:`${year}-${pad(end)}-${new Date(year,end,0).getDate()}`,title:`${year} 年 Q${quarter}`,unit:'月'};}
-    if(mode === 'month') return {from:`${year}-${pad(month)}-01`,to:`${year}-${pad(month)}-${new Date(year,month,0).getDate()}`,title:`${year} 年 ${month} 月`,unit:'日'};
-    return {from:formatDate(rollingStart),to:formatDate(rollingEnd),title:`近一年 · ${rollingLabel}`,unit:'月'};
+    if (mode === 'year') {
+      return { from: `${year}-01-01`, to: `${year}-12-31`, title: `${year} 年`, unit: '月' };
+    }
+    if (mode === 'quarter') {
+      const end = quarter * 3;
+      return {
+        from: `${year}-${pad(end - 2)}-01`,
+        to: `${year}-${pad(end)}-${new Date(year, end, 0).getDate()}`,
+        title: `${year} 年 Q${quarter}`,
+        unit: '月',
+      };
+    }
+    if (mode === 'month') {
+      return {
+        from: `${year}-${pad(month)}-01`,
+        to: `${year}-${pad(month)}-${new Date(year, month, 0).getDate()}`,
+        title: `${year} 年 ${month} 月`,
+        unit: '日',
+      };
+    }
+    return {
+      from: formatDate(rollingStart),
+      to: formatDate(rollingEnd),
+      title: `近一年 · ${rollingLabel}`,
+      unit: '月',
+    };
   });
   const chartLabels = $derived.by(() => {
     if (mode === 'month') {
-      return ['01 日','05 日','10 日','15 日','20 日','25 日','月底'];
+      return ['01 日', '05 日', '10 日', '15 日', '20 日', '25 日', '月底'];
     }
     if (mode === 'quarter') {
-      return [`${quarter*3-2} 月`,`${quarter*3-1} 月`,`${quarter*3} 月`];
+      return [`${quarter * 3 - 2} 月`, `${quarter * 3 - 1} 月`, `${quarter * 3} 月`];
     }
     if (mode === 'rolling') {
-      return [0,2,4,6,8,11].map(offset => {const d=new Date(rollingStart.getFullYear(),rollingStart.getMonth()+offset,1);return `${String(d.getFullYear()).slice(2)} 年 ${d.getMonth()+1} 月`;});
+      return [0, 2, 4, 6, 8, 11].map((offset) => {
+        const d = new Date(rollingStart.getFullYear(), rollingStart.getMonth() + offset, 1);
+        return `${String(d.getFullYear()).slice(2)} 年 ${d.getMonth() + 1} 月`;
+      });
     }
-    return ['1 月','3 月','5 月','7 月','9 月','12 月'];
+    return ['1 月', '3 月', '5 月', '7 月', '9 月', '12 月'];
   });
 </script>
 

@@ -3,7 +3,8 @@
   import { tick, untrack } from 'svelte';
   import { DatePicker } from '../../../packages/ui/src';
   import DatePickerIcon from '../../../packages/ui/src/components/date-picker/DatePickerIcon.svelte';
-  let { mode, anchor, onchange }: { mode: string; anchor: string; onchange: (date: string) => void } = $props();
+  let { mode, anchor, onchange }: { mode: string; anchor: string; onchange: (date: string) => void } =
+    $props();
   let open = $state(false);
   let yearView = $state(false);
   let viewYear = $state(2026);
@@ -11,13 +12,15 @@
   let panel = $state<HTMLDivElement>(null!);
   let left = $state(0);
   let top = $state(0);
-  const year = $derived(Number(anchor.slice(0,4)));
-  const quarter = $derived(Math.ceil(Number(anchor.slice(5,7))/3));
-  const decade = $derived(Math.floor(viewYear/10)*10);
-  const years = $derived(Array.from({length:12}, (_, i) => decade - 1 + i));
+  const year = $derived(Number(anchor.slice(0, 4)));
+  const quarter = $derived(Math.ceil(Number(anchor.slice(5, 7)) / 3));
+  const decade = $derived(Math.floor(viewYear / 10) * 10);
+  const years = $derived(Array.from({ length: 12 }, (_, i) => decade - 1 + i));
   const text = $derived(mode === 'year' ? `${year} 年` : `${year} 年 Q${quarter}`);
   async function show() {
-    viewYear = year; yearView = mode === 'year'; open = true;
+    viewYear = year;
+    yearView = mode === 'year';
+    open = true;
     await tick();
     const box = trigger.getBoundingClientRect();
     left = Math.max(8, Math.min(box.left, window.innerWidth - 368));
@@ -25,16 +28,27 @@
     panel.showPopover();
     await tick();
     const height = panel.getBoundingClientRect().height;
-    if (top + height > window.innerHeight - 8) top = Math.max(8, box.top - height - 6);
+    if (top + height > window.innerHeight - 8) {
+      top = Math.max(8, box.top - height - 6);
+    }
     panel.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
   }
-  function close() { if (open) { panel?.hidePopover(); open = false; } }
+  function close() {
+    if (open) {
+      panel?.hidePopover();
+      open = false;
+    }
+  }
   function choose(y: number, m: number) {
     const day = Math.min(Number(anchor.slice(8)), new Date(y, m, 0).getDate());
-    onchange(`${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`);
-    close(); trigger.focus();
+    onchange(`${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`);
+    close();
+    trigger.focus();
   }
-  $effect(() => { mode; untrack(close); });
+  $effect(() => {
+    mode;
+    untrack(close);
+  });
 </script>
 
 <svelte:window onpointerdown={e => { if (open && !panel?.contains(e.target as Node) && !trigger?.contains(e.target as Node)) close(); }} onkeydown={e => { if(e.key === 'Escape' && open) { close(); trigger.focus(); } }} onresize={close} />

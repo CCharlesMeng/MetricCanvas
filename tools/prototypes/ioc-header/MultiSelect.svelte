@@ -1,16 +1,50 @@
 <script lang="ts">
   // Throwaway multi-selection / hierarchical candidate panel, not a public UI API.
   import { popoverPosition, observePopover } from '../../../packages/ui/src/shared/popover';
-  let { label, options, value, onchange, disabled=false, reason='', allMeansUnlimited=false }: {label:string;options:(string|{value:string;label:string})[];value:string[];onchange:(v:string[])=>void;disabled?:boolean;reason?:string;allMeansUnlimited?:boolean}=$props();
-  const items=$derived(options.map(o=>typeof o==='string'?{value:o,label:o}:o));
-  const allSelected=$derived(items.length>0&&items.every(o=>value.includes(o.value)));
-  let trigger:HTMLButtonElement;
-  let panel:HTMLDivElement;
-  let search=$state('');let open=$state(false);let left=$state(0);let top=$state(0);
-  function place(){const p=popoverPosition(trigger,panel);left=p.left;top=p.top;}
-  $effect(()=>{if(open)return observePopover(trigger,place);});
-  $effect(()=>{if(disabled&&open){panel.hidePopover();open=false;}});
-  function toggle(v:string){onchange(value.includes(v)?value.filter(x=>x!==v):[...value,v]);}
+  let {
+    label,
+    options,
+    value,
+    onchange,
+    disabled = false,
+    reason = '',
+    allMeansUnlimited = false,
+  }: {
+    label: string;
+    options: (string | { value: string; label: string })[];
+    value: string[];
+    onchange: (v: string[]) => void;
+    disabled?: boolean;
+    reason?: string;
+    allMeansUnlimited?: boolean;
+  } = $props();
+  const items = $derived(options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o)));
+  const allSelected = $derived(items.length > 0 && items.every((o) => value.includes(o.value)));
+  let trigger: HTMLButtonElement;
+  let panel: HTMLDivElement;
+  let search = $state('');
+  let open = $state(false);
+  let left = $state(0);
+  let top = $state(0);
+  function place() {
+    const p = popoverPosition(trigger, panel);
+    left = p.left;
+    top = p.top;
+  }
+  $effect(() => {
+    if (open) {
+      return observePopover(trigger, place);
+    }
+  });
+  $effect(() => {
+    if (disabled && open) {
+      panel.hidePopover();
+      open = false;
+    }
+  });
+  function toggle(v: string) {
+    onchange(value.includes(v) ? value.filter((x) => x !== v) : [...value, v]);
+  }
 </script>
 <button class="select" bind:this={trigger} {disabled} title={reason} aria-label={label} aria-expanded={open} aria-haspopup="dialog" onclick={()=>{if(open)panel.hidePopover();else{panel.showPopover();place();panel.querySelector<HTMLInputElement>('input')?.focus();}open=!open;}}><span>{#if allMeansUnlimited&&allSelected}不限（是/否均选）{:else if value.length}{value.map(x=>items.find(o=>o.value===x)?.label??x).join('、')}{:else}不限{/if}</span><span>⌄</span></button>
 <div bind:this={panel} popover="auto" class="panel" role="dialog" aria-label={label+'候选'} tabindex="-1" style:left="{left}px" style:top="{top}px" ontoggle={e=>open=e.newState==='open'} onkeydown={e=>{if(e.key==='Escape')trigger.focus();}}>

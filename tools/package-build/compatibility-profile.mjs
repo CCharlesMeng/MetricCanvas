@@ -6,7 +6,9 @@ import { join } from 'node:path';
 /** Standalone validation is complete; CI delegates source tests/types to its required jobs. */
 export function sourceCheckCommands(mode, context) {
   assert(['full', 'ci'].includes(mode), 'source-checks must be full or ci');
-  if (mode === 'full') return ['test', 'check', 'build'];
+  if (mode === 'full') {
+    return ['test', 'check', 'build'];
+  }
   assert(
     context.githubActions === 'true' && ['true', '1'].includes(context.ci),
     'source-checks=ci requires GitHub Actions',

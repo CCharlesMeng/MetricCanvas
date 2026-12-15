@@ -15,7 +15,7 @@ import {
   outputPathFor,
   readCommitted,
   serialize,
-  sourceExists
+  sourceExists,
 } from '../src/artifact-io';
 
 const extractFixture = (html: string) =>
@@ -24,7 +24,7 @@ const extractFixture = (html: string) =>
     html,
     generatedAt: '2026-01-01T00:00:00.000Z',
     command: GENERATE_COMMAND,
-    packageName: PACKAGE_NAME
+    packageName: PACKAGE_NAME,
   });
 
 describe('类名 token 分层', () => {
@@ -39,8 +39,8 @@ describe('类名 token 分层', () => {
         shape: 'length',
         category: 'size',
         number: 580,
-        unit: 'px'
-      }
+        unit: 'px',
+      },
     });
   });
 
@@ -52,15 +52,15 @@ describe('类名 token 分层', () => {
         form: 'arbitrary-property',
         property: 'border',
         value: '1px dashed #dcdbdb',
-        category: 'border'
-      }
+        category: 'border',
+      },
     });
   });
 
   it('url() 内的下划线保持原样,否则资源名会被改坏', () => {
     const parsed = parseClassToken('[background-image:url(&#39;assets/207_7820.svg&#39;)]');
     expect(parsed).toMatchObject({
-      declaration: { value: "url('assets/207_7820.svg')", shape: 'url' }
+      declaration: { value: "url('assets/207_7820.svg')", shape: 'url' },
     });
   });
 
@@ -79,7 +79,7 @@ describe('类名 token 分层', () => {
     expect(parseClassToken('[font-family:')).toEqual({
       layer: 'malformed',
       raw: '[font-family:',
-      reason: 'unterminated-arbitrary-property'
+      reason: 'unterminated-arbitrary-property',
     });
   });
 });
@@ -95,9 +95,13 @@ describe('文本盒标记', () => {
     const span = artifact.nodes.find((node) => node.tag === 'span')!;
     expect(span.textLeaf).toBe(true);
     expect(span.text).toBe('欧洲');
-    const marked = span.literals.filter((literal) => literal.fontMeasured === true).map((l) => l.raw);
+    const marked = span.literals
+      .filter((literal) => literal.fontMeasured === true)
+      .map((l) => l.raw);
     expect(marked).toEqual(['w-[24px]', 'h-[18px]']);
-    const unmarked = span.literals.filter((literal) => literal.fontMeasured === undefined).map((l) => l.raw);
+    const unmarked = span.literals
+      .filter((literal) => literal.fontMeasured === undefined)
+      .map((l) => l.raw);
     expect(unmarked).toEqual(['text-[12px]', 'leading-[18px]', 'text-[#191919]']);
   });
 
@@ -116,7 +120,7 @@ describe('节点层级与引用', () => {
         '<div data-node-id="1:2" data-node-name="row 1" class="flex">' +
         '<span data-node-id="1:3" data-node-name="text" class="w-[24px] h-[18px]">左</span>' +
         '<span data-node-id="1:4" data-node-name="text" class="w-[24px] h-[18px]">右</span>' +
-        '</div></div>'
+        '</div></div>',
     );
     const right = artifact.nodes.find((node) => node.text === '右')!;
     expect(right.namePath).toEqual(['Tab 卡', 'row 1']);
@@ -128,7 +132,7 @@ describe('节点层级与引用', () => {
   it('不承载字面量的中间层被跳过后,层级不留空洞、siblingIndex 仍按保留树数', () => {
     const artifact = extractFixture(
       '<html><body class="bg-[#fff]"><nav><div data-node-id="1:1" data-node-name="左" class="w-[1px]"></div>' +
-        '<div data-node-id="1:2" data-node-name="右" class="w-[2px]"></div></nav></body></html>'
+        '<div data-node-id="1:2" data-node-name="右" class="w-[2px]"></div></nav></body></html>',
     );
     expect(artifact.nodes.map((node) => node.ref)).toEqual(['@0', '1:1', '1:2']);
     const right = artifact.nodes.find((node) => node.ref === '1:2')!;
@@ -139,7 +143,7 @@ describe('节点层级与引用', () => {
 
   it('span 里夹了元素就不是文本叶', () => {
     const artifact = extractFixture(
-      '<span data-node-id="1:1" data-node-name="t" class="w-[24px]">上<br/>下</span>'
+      '<span data-node-id="1:1" data-node-name="t" class="w-[24px]">上<br/>下</span>',
     );
     const span = artifact.nodes[0]!;
     expect(span.textLeaf).toBeUndefined();
@@ -147,13 +151,17 @@ describe('节点层级与引用', () => {
   });
 
   it('属性值里的 `>` 不会把标签切断', () => {
-    const elements = scanElements('<div class="[content:a>b]" data-node-id="1:1"><span>x</span></div>');
+    const elements = scanElements(
+      '<div class="[content:a>b]" data-node-id="1:1"><span>x</span></div>',
+    );
     expect(elements).toHaveLength(2);
     expect(elements[0]!.attributes['class']).toBe('[content:a>b]');
   });
 
   it('img / link 是 void 元素,不吞掉后续兄弟节点', () => {
-    const elements = scanElements('<div><img src="a.png" /><link rel="preload" href="b.svg"/><span>x</span></div>');
+    const elements = scanElements(
+      '<div><img src="a.png" /><link rel="preload" href="b.svg"/><span>x</span></div>',
+    );
     expect(elements.map((element) => element.tag)).toEqual(['div', 'img', 'link', 'span']);
     expect(elements.slice(1).every((element) => element.parentIndex === 0)).toBe(true);
   });
@@ -164,12 +172,12 @@ describe('Tailwind 默认值对照表', () => {
     expect(resolveUtility('font-normal')).toEqual({
       resolved: true,
       declarations: { 'font-weight': '400' },
-      origin: 'theme.fontWeight.normal'
+      origin: 'theme.fontWeight.normal',
     });
     expect(resolveUtility('font-medium')).toEqual({
       resolved: true,
       declarations: { 'font-weight': '500' },
-      origin: 'theme.fontWeight.medium'
+      origin: 'theme.fontWeight.medium',
     });
   });
 
@@ -183,7 +191,7 @@ describe('Tailwind 默认值对照表', () => {
       'block',
       'inline-block',
       'absolute',
-      'relative'
+      'relative',
     ]) {
       const resolution = resolveUtility(token);
       expect(resolution.resolved, token).toBe(false);
@@ -196,7 +204,7 @@ describe('Tailwind 默认值对照表', () => {
     expect(resolveUtility('font-bold')).toMatchObject({ resolved: false, family: 'unlisted' });
 
     const artifact = extractFixture(
-      '<span data-node-id="1:1" data-node-name="t" class="font-bold tracking-wide">粗</span>'
+      '<span data-node-id="1:1" data-node-name="t" class="font-bold tracking-wide">粗</span>',
     );
     expect(artifact.stats.unlistedUtilities).toBe(2);
     expect(artifact.themeResolution.unresolved['font-bold']).toMatchObject({ family: 'unlisted' });
@@ -205,14 +213,14 @@ describe('Tailwind 默认值对照表', () => {
 
   it('解出来的值不进 literals', () => {
     const artifact = extractFixture(
-      '<span data-node-id="1:1" data-node-name="t" class="font-medium text-[14px]">标题</span>'
+      '<span data-node-id="1:1" data-node-name="t" class="font-medium text-[14px]">标题</span>',
     );
     const node = artifact.nodes[0]!;
     expect(node.literals.map((literal) => literal.raw)).toEqual(['text-[14px]']);
     expect(node.computed).toEqual(['font-medium']);
     expect(artifact.themeResolution.resolved['font-medium']).toMatchObject({
       occurrences: 1,
-      declarations: { 'font-weight': '500' }
+      declarations: { 'font-weight': '500' },
     });
     expect(artifact.themeResolution.byProperty['font-weight']).toEqual({ '500': 1 });
   });
@@ -227,14 +235,16 @@ describe('序列化', () => {
   });
 
   it('产物往返 JSON.parse 不丢内容', () => {
-    const artifact = extractFixture('<div data-node-id="1:1" data-node-name="a" class="w-[8px]"></div>');
+    const artifact = extractFixture(
+      '<div data-node-id="1:1" data-node-name="a" class="w-[8px]"></div>',
+    );
     expect(JSON.parse(serialize(artifact))).toEqual(JSON.parse(JSON.stringify(artifact)));
   });
 });
 
 const committedArtifacts = DEFAULT_SOURCES.map((sourcePath) => ({
   sourcePath,
-  artifact: readCommitted(sourcePath)
+  artifact: readCommitted(sourcePath),
 }));
 
 describe('已入库产物的自洽性(不需要设计稿)', () => {
@@ -245,7 +255,9 @@ describe('已入库产物的自洽性(不需要设计稿)', () => {
   it('两份稿的字重闭集恰为 {400, 500},600 / 700 零命中', () => {
     const weights: Record<string, number> = {};
     for (const { artifact } of committedArtifacts) {
-      for (const [value, count] of Object.entries(artifact!.themeResolution.byProperty['font-weight'] ?? {})) {
+      for (const [value, count] of Object.entries(
+        artifact!.themeResolution.byProperty['font-weight'] ?? {},
+      )) {
         weights[value] = (weights[value] ?? 0) + count;
       }
     }
@@ -261,7 +273,10 @@ describe('已入库产物的自洽性(不需要设计稿)', () => {
   for (const { sourcePath, artifact } of committedArtifacts) {
     describe(sourcePath, () => {
       it('产物存在', () => {
-        expect(artifact, `缺少 ${outputPathFor(sourcePath)},跑 ${GENERATE_COMMAND} 生成`).not.toBeNull();
+        expect(
+          artifact,
+          `缺少 ${outputPathFor(sourcePath)},跑 ${GENERATE_COMMAND} 生成`,
+        ).not.toBeNull();
       });
 
       it('结构版本与当前抽取器一致(抽取器改了但产物没重生成会在这里失败)', () => {
@@ -280,9 +295,10 @@ describe('已入库产物的自洽性(不需要设计稿)', () => {
         expect(stats.classTokens).toBe(stats.literals + stats.computed + stats.malformed);
         expect(stats.fontMeasured).toBe(
           nodes.reduce(
-            (sum, node) => sum + node.literals.filter((literal) => literal.fontMeasured === true).length,
-            0
-          )
+            (sum, node) =>
+              sum + node.literals.filter((literal) => literal.fontMeasured === true).length,
+            0,
+          ),
         );
         expect(stats.distinctNodeNames).toBe(Object.keys(artifact!.nodeNameIndex).length);
       });
@@ -293,7 +309,9 @@ describe('已入库产物的自洽性(不需要设计稿)', () => {
           const parsed = [
             ...node.literals.map((literal) => literal.raw),
             ...node.computed,
-            ...artifact!.parseWarnings.filter((warning) => warning.nodeRef === node.ref).map((w) => w.token)
+            ...artifact!.parseWarnings
+              .filter((warning) => warning.nodeRef === node.ref)
+              .map((w) => w.token),
           ];
           expect(new Set(parsed)).toEqual(new Set(tokens));
         }
@@ -305,14 +323,20 @@ describe('已入库产物的自洽性(不需要设计稿)', () => {
         for (const node of artifact!.nodes) {
           expect(node.path).toHaveLength(node.depth);
           expect(node.namePath).toHaveLength(node.depth);
-          if (node.parentRef !== null) expect(refs.has(node.parentRef)).toBe(true);
-          for (const ancestor of node.path) expect(refs.has(ancestor)).toBe(true);
+          if (node.parentRef !== null) {
+            expect(refs.has(node.parentRef)).toBe(true);
+          }
+          for (const ancestor of node.path) {
+            expect(refs.has(ancestor)).toBe(true);
+          }
         }
       });
 
       it('nodeNameIndex 与节点上的 nodeName 互为反查', () => {
         for (const node of artifact!.nodes) {
-          if (node.nodeName === null) continue;
+          if (node.nodeName === null) {
+            continue;
+          }
           expect(artifact!.nodeNameIndex[node.nodeName]).toContain(node.ref);
         }
       });
@@ -320,11 +344,11 @@ describe('已入库产物的自洽性(不需要设计稿)', () => {
       it('对照表覆盖稿里出现的每个计算层 utility,没有漏网的', () => {
         const { resolved, unresolved } = artifact!.themeResolution;
         expect(new Set([...Object.keys(resolved), ...Object.keys(unresolved)])).toEqual(
-          new Set(Object.keys(artifact!.stats.computedByToken))
+          new Set(Object.keys(artifact!.stats.computedByToken)),
         );
         expect(
           artifact!.stats.unlistedUtilities,
-          '稿里出现了对照表未收录的 utility,先去 tailwind-theme.ts 核过再加'
+          '稿里出现了对照表未收录的 utility,先去 tailwind-theme.ts 核过再加',
         ).toBe(0);
       });
 
@@ -354,7 +378,9 @@ describe('已入库产物的自洽性(不需要设计稿)', () => {
       it('fontMeasured 只出现在文本叶的 w / h 上', () => {
         for (const node of artifact!.nodes) {
           for (const literal of node.literals) {
-            if (literal.fontMeasured !== true) continue;
+            if (literal.fontMeasured !== true) {
+              continue;
+            }
             expect(node.textLeaf).toBe(true);
             expect(['w', 'h']).toContain(literal.property);
           }
@@ -378,14 +404,16 @@ describeAgainstSource('产物与设计稿一致(需要 参考/ 在本机)', () =
         const committed = readCommitted(sourcePath)!;
         expect(
           sha256(readFileSync(join(REPO_ROOT, sourcePath))),
-          `设计稿已变更而产物未重新生成,跑 ${GENERATE_COMMAND}`
+          `设计稿已变更而产物未重新生成,跑 ${GENERATE_COMMAND}`,
         ).toBe(committed.source.sha256);
       });
 
       it('重跑抽取得到逐字节相同的产物(生成时间除外)', () => {
         const committed = readCommitted(sourcePath)!;
         const fresh = buildArtifact(sourcePath, committed.generator.generatedAt);
-        expect(stripVolatile(fresh), `跑 ${GENERATE_COMMAND} 重新生成`).toEqual(stripVolatile(committed));
+        expect(stripVolatile(fresh), `跑 ${GENERATE_COMMAND} 重新生成`).toEqual(
+          stripVolatile(committed),
+        );
       });
     });
   }

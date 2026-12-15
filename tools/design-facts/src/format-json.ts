@@ -22,17 +22,25 @@ function hasOnlyScalars(value: JsonContainer): boolean {
 }
 
 function write(value: Json, indent: string): string {
-  if (!isContainer(value)) return JSON.stringify(value);
+  if (!isContainer(value)) {
+    return JSON.stringify(value);
+  }
 
   if (Array.isArray(value)) {
-    if (value.length === 0) return '[]';
-    if (hasOnlyScalars(value)) return `[${value.map((item) => JSON.stringify(item)).join(', ')}]`;
+    if (value.length === 0) {
+      return '[]';
+    }
+    if (hasOnlyScalars(value)) {
+      return `[${value.map((item) => JSON.stringify(item)).join(', ')}]`;
+    }
     const inner = indent + '  ';
     return `[\n${value.map((item) => inner + write(item, inner)).join(',\n')}\n${indent}]`;
   }
 
   const entries = Object.entries(value).filter(([, item]) => item !== undefined);
-  if (entries.length === 0) return '{}';
+  if (entries.length === 0) {
+    return '{}';
+  }
   if (hasOnlyScalars(value)) {
     return `{ ${entries.map(([key, item]) => `${JSON.stringify(key)}: ${JSON.stringify(item)}`).join(', ')} }`;
   }

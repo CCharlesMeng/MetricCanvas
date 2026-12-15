@@ -17,7 +17,7 @@ export const OUTPUT_DIR = join(REPO_ROOT, 'docs/design-facts');
  */
 export const DEFAULT_SOURCES = [
   '参考/项目地图/设计稿/project-overview.html',
-  '参考/项目地图/设计稿/porject-detail.html'
+  '参考/项目地图/设计稿/porject-detail.html',
 ];
 
 export function outputPathFor(sourcePath: string): string {
@@ -36,13 +36,15 @@ export function buildArtifact(sourcePath: string, generatedAt: string): DesignFa
     bytes,
     generatedAt,
     command: GENERATE_COMMAND,
-    packageName: PACKAGE_NAME
+    packageName: PACKAGE_NAME,
   });
 }
 
 export function readCommitted(sourcePath: string): DesignFactArtifact | null {
   const outputPath = outputPathFor(sourcePath);
-  if (!existsSync(outputPath)) return null;
+  if (!existsSync(outputPath)) {
+    return null;
+  }
   return JSON.parse(readFileSync(outputPath, 'utf8')) as DesignFactArtifact;
 }
 

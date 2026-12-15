@@ -15,7 +15,7 @@ import {
   parseClassToken,
   splitClassAttribute,
   type LiteralDeclaration,
-  type ParsedToken
+  type ParsedToken,
 } from './class-tokens';
 import { TAILWIND_BASIS, resolveUtility } from './tailwind-theme';
 
@@ -149,7 +149,7 @@ const READING_NOTES: Record<string, string> = {
   staleness:
     '过期检测比对 source.sha256(设计稿原始字节的 sha256)与 artifactVersion(抽取语义版本)。设计稿变了、或抽取器语义变了而产物没重生成,pnpm design:facts:check 与 tools/design-facts 的测试都会失败;设计稿不在本机时哈希那条跳过,版本那条仍然生效。',
   'children reconstruction':
-    '产物只存向上的 parentRef / path,不存 children。子节点按 parentRef 反查即得,nodes 保持文档序,同父节点的 siblingIndex 即为原始顺序。'
+    '产物只存向上的 parentRef / path,不存 children。子节点按 parentRef 反查即得,nodes 保持文档序,同父节点的 siblingIndex 即为原始顺序。',
 };
 
 function sha256(bytes: Buffer | string): string {
@@ -192,7 +192,9 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
   /** 最近的一个被保留的祖先。被丢掉的元素(html/head/preload link)不该在层级里留空洞 */
   const nearestRetainedAncestor = (element: ScannedElement): number | null => {
     let cursor = element.parentIndex;
-    while (cursor !== null && !retainedSet.has(cursor)) cursor = elements[cursor]!.parentIndex;
+    while (cursor !== null && !retainedSet.has(cursor)) {
+      cursor = elements[cursor]!.parentIndex;
+    }
     return cursor;
   };
 
@@ -203,8 +205,11 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
     const parentIndex = nearestRetainedAncestor(element);
     parentByIndex.set(element.index, parentIndex);
     const siblings = retainedChildren.get(parentIndex);
-    if (siblings === undefined) retainedChildren.set(parentIndex, [element.index]);
-    else siblings.push(element.index);
+    if (siblings === undefined) {
+      retainedChildren.set(parentIndex, [element.index]);
+    } else {
+      siblings.push(element.index);
+    }
   }
 
   const stats: DesignFactArtifact['stats'] = {
@@ -223,7 +228,7 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
     literalsByForm: {},
     literalsByCategory: {},
     literalsByProperty: {},
-    computedByToken: {}
+    computedByToken: {},
   };
   const parseWarnings: ParseWarning[] = [];
   const nodeNameIndex: Record<string, string[]> = {};
@@ -268,7 +273,9 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
         bump(stats.literalsByCategory, declaration.category);
         bump(stats.literalsByProperty, declaration.property);
         const url = /url\((['"]?)([^'")]+)\1\)/.exec(declaration.value);
-        if (url !== null) assetRefs.push(url[2]!);
+        if (url !== null) {
+          assetRefs.push(url[2]!);
+        }
         continue;
       }
       if (parsed.layer === 'computed') {
@@ -282,19 +289,23 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
         code: parsed.reason,
         token: parsed.raw,
         nodeRef: ref,
-        tagSource: element.openTagSource
+        tagSource: element.openTagSource,
       });
     }
 
     const src = element.attributes['src'];
-    if (src !== undefined && !/^[a-z]+:/i.test(src)) assetRefs.push(src);
+    if (src !== undefined && !/^[a-z]+:/i.test(src)) {
+      assetRefs.push(src);
+    }
 
     const nodeName = nameByIndex.get(element.index)!;
     if (nodeName !== null) {
       stats.namedNodes += 1;
       (nodeNameIndex[nodeName] ??= []).push(ref);
     }
-    if (textLeaf) stats.textLeaves += 1;
+    if (textLeaf) {
+      stats.textLeaves += 1;
+    }
     assetRefTotals.push(...assetRefs);
     stats.nodes += 1;
 
@@ -312,7 +323,7 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
       literals,
       computed,
       ...(textLeaf ? { text: decodedText, textLeaf: true as const } : {}),
-      ...(assetRefs.length > 0 ? { assetRefs } : {})
+      ...(assetRefs.length > 0 ? { assetRefs } : {}),
     });
   }
 
@@ -324,7 +335,7 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
     basis: TAILWIND_BASIS,
     resolved: {},
     unresolved: {},
-    byProperty: {}
+    byProperty: {},
   };
   for (const [token, occurrences] of Object.entries(stats.computedByToken)) {
     const resolution = resolveUtility(token);
@@ -332,7 +343,7 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
       themeResolution.resolved[token] = {
         occurrences,
         declarations: resolution.declarations,
-        origin: resolution.origin
+        origin: resolution.origin,
       };
       stats.themeResolved += occurrences;
       for (const [property, value] of Object.entries(resolution.declarations)) {
@@ -345,17 +356,23 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
     themeResolution.unresolved[token] = {
       occurrences,
       family: resolution.family,
-      reason: resolution.reason
+      reason: resolution.reason,
     };
     stats.themeUnresolved += occurrences;
-    if (resolution.family === 'unlisted') stats.unlistedUtilities += occurrences;
+    if (resolution.family === 'unlisted') {
+      stats.unlistedUtilities += occurrences;
+    }
   }
 
   // preload link 的 href 也是资源引用,虽然那些 link 不承载字面量
   for (const element of elements) {
-    if (element.tag !== 'link') continue;
+    if (element.tag !== 'link') {
+      continue;
+    }
     const href = element.attributes['href'];
-    if (href !== undefined && !/^[a-z]+:/i.test(href)) assetRefTotals.push(href);
+    if (href !== undefined && !/^[a-z]+:/i.test(href)) {
+      assetRefTotals.push(href);
+    }
   }
 
   return {
@@ -364,12 +381,12 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
     generator: {
       package: input.packageName,
       command: input.command,
-      generatedAt: input.generatedAt
+      generatedAt: input.generatedAt,
     },
     source: {
       path: input.sourcePath,
       bytes: (input.bytes ?? Buffer.from(input.html, 'utf8')).length,
-      sha256: sha256(input.bytes ?? Buffer.from(input.html, 'utf8'))
+      sha256: sha256(input.bytes ?? Buffer.from(input.html, 'utf8')),
     },
     reading: READING_NOTES,
     stats,
@@ -377,11 +394,11 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
     assetReferences: {
       total: assetRefTotals.length,
       distinct: new Set(assetRefTotals).size,
-      paths: [...new Set(assetRefTotals)].sort()
+      paths: [...new Set(assetRefTotals)].sort(),
     },
     parseWarnings,
     nodeNameIndex,
-    nodes
+    nodes,
   };
 }
 
