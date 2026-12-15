@@ -4,6 +4,7 @@
     "baseUrl": ".",
     "types": ["node", "vite/client", "@playwright/test"],
     "paths": {
+      "$lib/*": ["src/lib/*"],
       "$env/dynamic/private": ["tests/support/private-env.ts"],
       "$fixtures/*": ["../../docs/examples/*"],
       "$pages/*": ["../../pages/*"]
