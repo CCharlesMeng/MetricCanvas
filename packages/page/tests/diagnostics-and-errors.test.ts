@@ -1070,7 +1070,7 @@ describe('page lint behavior freeze', () => {
   });
 });
 
-describe('unvalidated page diagnostics', () => {
+describe('unvalidated page diagnostics', (): void => {
   const sibling = { type: 'tabContainer', props: { defaultTab: 'missing', tabs: [{ id: 'main' }] } };
   const siblingWarning = {
     code: 'TAB_DEFAULT_NOT_FOUND',
@@ -1079,7 +1079,7 @@ describe('unvalidated page diagnostics', () => {
     fixOptions: [expect.stringContaining('main')],
   };
 
-  it('stops tracing a self-referencing pagedJoin without losing pagination or sibling diagnostics', () => {
+  it('stops tracing a self-referencing pagedJoin without losing pagination or sibling diagnostics', (): void => {
     const table = {
       type: 'table',
       data: { main: 'joined' },
@@ -1094,14 +1094,14 @@ describe('unvalidated page diagnostics', () => {
       dataSources: { joined: { source } },
       sections: [{ components: [table, sibling] }],
     });
-    expect(report.warnings.filter(item => item.code === siblingWarning.code)).toMatchObject([siblingWarning]);
+    expect(report.warnings.filter((item): boolean => item.code === siblingWarning.code)).toMatchObject([siblingWarning]);
     expect(report.runtimePreconditions).toMatchObject([{
       code: 'DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED',
       path: '/sections/0/components/0/props/pagination',
     }]);
   });
 
-  it('isolates a recordList missing items from scalar and sibling diagnostics', () => {
+  it('isolates a recordList missing items from scalar and sibling diagnostics', (): void => {
     const fields = {
       details: { type: 'recordList', role: 'detail', queryField: 'items' },
       month: { type: 'date', role: 'dimension', queryField: 'month' },
@@ -1117,7 +1117,7 @@ describe('unvalidated page diagnostics', () => {
     ]);
   });
 
-  it('ignores non-scalar axis values while retaining repeated scalar and sibling diagnostics', () => {
+  it('ignores non-scalar axis values while retaining repeated scalar and sibling diagnostics', (): void => {
     const chart = { type: 'lineChart', data: { main: 'sales' }, props: { xField: 'region' } };
     const rows = [{ region: { toString: 1 } }, { region: 'east' }, { region: 'east' }];
     const report = lintPageTables({
@@ -1134,7 +1134,7 @@ describe('unvalidated page diagnostics', () => {
     ]);
   });
 
-  it('requires own data source IDs for AI summaries and preserves sibling diagnostics', () => {
+  it('requires own data source IDs for AI summaries and preserves sibling diagnostics', (): void => {
     const relatedDataSources = ['sales', 'constructor', 'toString', '__proto__'];
     const summary = { type: 'aiSummary', props: { relatedDataSources } };
     const report = lintPageTables({
@@ -1142,7 +1142,7 @@ describe('unvalidated page diagnostics', () => {
       sections: [{ components: [summary, sibling] }],
     });
     expect(report.warnings).toMatchObject([
-      ...[1, 2, 3].map(index => ({
+      ...[1, 2, 3].map((index): { code: string; path: string } => ({
         code: 'AI_SUMMARY_RELATED_SOURCE_MISSING',
         path: `/sections/0/components/0/props/relatedDataSources/${index}`,
       })),
@@ -1150,7 +1150,7 @@ describe('unvalidated page diagnostics', () => {
     ]);
   });
 
-  it('resolves grouped query fields in pie legends and reports only absent fields', () => {
+  it('resolves grouped query fields in pie legends and reports only absent fields', (): void => {
     const columns = [
       { label: '收入', field: 'revenue' },
       { label: '增长', field: { data: 'main', field: 'growth' } },
@@ -1178,7 +1178,7 @@ describe('unvalidated page diagnostics', () => {
     ]);
   });
 
-  it('keeps the explicit complete parent and child export separate from unsupported parent exports', () => {
+  it('keeps the explicit complete parent and child export separate from unsupported parent exports', (): void => {
     const document = structuredClone(childTablePage);
     const props = document.sections[0]?.components[1]?.props;
     const exportOptions = props && 'toolbar' in props ? props.toolbar?.export : undefined;
@@ -1210,17 +1210,17 @@ describe('unvalidated page diagnostics', () => {
     { reason: 'empty parentFields', parentFields: [] },
     { reason: 'duplicate parentFields', parentFields: ['region-name', 'region-name'] },
     { reason: 'unknown parent field', parentFields: ['absent'] },
-  ])('keeps the export conflict for $reason', ({ parentFields }) => {
+  ])('keeps the export conflict for $reason', ({ parentFields }): void => {
     const document = structuredClone(childTablePage);
     const props = document.sections[0]?.components[1]?.props;
     const scope = props && 'toolbar' in props ? props.toolbar?.export?.rowExpansion : undefined;
     if (!scope || !props?.rowExpansion) throw new Error('Expected the complete parent and child export fixture');
     if (parentFields) scope.parentFields = parentFields;
     else Reflect.deleteProperty(props.rowExpansion, 'selection');
-    expect(lintPageTables(document).warnings.map(item => item.code)).toContain('TABLE_ROW_EXPANSION_EXPORT_CONFLICT');
+    expect(lintPageTables(document).warnings.map((item): string => item.code)).toContain('TABLE_ROW_EXPANSION_EXPORT_CONFLICT');
   });
 
-  it('counts filterGroup consumption through a binding condition even without a direct binding', () => {
+  it('counts filterGroup consumption through a binding condition even without a direct binding', (): void => {
     const document = structuredClone(filterBindingPage);
     const bindings = document.dataSources.offices.source.query.filterBindings;
     Reflect.deleteProperty(bindings, 'site');
@@ -1236,7 +1236,7 @@ describe('unvalidated page diagnostics', () => {
     ]);
   });
 
-  it('keeps conditional consumers separate from direct boolean bindings in IOC header order', () => {
+  it('keeps conditional consumers separate from direct boolean bindings in IOC header order', (): void => {
     const filters = [{ id: 'period', type: 'timeRange' }, { id: 'gate', type: 'boolean' }];
     const header = { type: 'iocHeader', props: { filterIds: ['period', 'gate'] } };
     const filterBindings = {

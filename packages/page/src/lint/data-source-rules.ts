@@ -2,6 +2,7 @@
  * DataSource-level page lint rules: initial row scalar checks, rowFilter named sets,
  * and hierarchy filter binding completeness.
  */
+import type { QueryScalarFieldDefinition } from '../fields/field';
 import { normalizeQueryRows } from '../query/query-rows';
 import { queryScalarFieldZ } from '../schema/primitives';
 import { isBuiltinIocNamedSetId, suggestBuiltinNamedSetId } from '../validate/row-filter-validation';
@@ -33,6 +34,11 @@ function pushScalarMismatchWarning(
   });
 }
 
+function scalarMapping([id, field]: [string, unknown]): [string, QueryScalarFieldDefinition][] {
+  const parsed = queryScalarFieldZ.safeParse(field);
+  return parsed.success ? [[id, parsed.data]] : [];
+}
+
 function lintSingleQuerySourceInitialRows(
   sourceId: string,
   ds: unknown,
@@ -42,10 +48,8 @@ function lintSingleQuerySourceInitialRows(
   const initial = isRecord(ds.source.initial) ? ds.source.initial : undefined;
   if (!initial || !Array.isArray(initial.rows) || initial.rows.length === 0) return;
   // Only scalar mappings can emit SCALAR_TYPE_MISMATCH. Other declarations may still be incomplete.
-  const fields = Object.fromEntries(Object.entries(expandQueryFieldsForLint(ds.fields)).flatMap(([id, field]) => {
-    const parsed = queryScalarFieldZ.safeParse(field);
-    return parsed.success ? [[id, parsed.data] as const] : [];
-  }));
+  const declarations = Object.entries(expandQueryFieldsForLint(ds.fields));
+  const fields = Object.fromEntries(declarations.flatMap(scalarMapping));
   if (Object.keys(fields).length === 0) return;
   const normalized = normalizeQueryRows(initial.rows, fields);
   if (!normalized.ok || !normalized.warnings?.length) return;

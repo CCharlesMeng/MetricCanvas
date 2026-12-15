@@ -1,11 +1,11 @@
 import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, Page, Row } from '@metriccanvas/page/internal';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, type Mock, vi } from 'vitest';
 import { createUnionPreview } from '../../../apps/playground/fixtures/decision-opinion/union-gateway';
 import distinctFixture from '../../page/fixtures/contract-valid/data-source-distinct.json';
 import pagedJoinFixture from '../../page/fixtures/contract-valid/paged-join-page.json';
 import pagedUnionFixture from '../../page/fixtures/contract-valid/paged-union-page.json';
-import type { DataGateway } from '../src/ports';
+import type { DataGateway, DataGatewayResult } from '../src/ports';
 import { initialFilterValues } from '../src/query/filter-values';
 import { SourceRangeError } from '../src/source-program/range-policy';
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
@@ -118,17 +118,17 @@ async function collectSnapshots(
   return outputs;
 }
 
-function pauseFirstQuery(gateway: DataGateway) {
+function pauseFirstQuery(gateway: DataGateway): Mock<DataGateway['fetchData']> {
   const fetchData = vi.fn(gateway.fetchData);
-  fetchData.mockImplementationOnce((_query, _diagnostics, signal) =>
-    new Promise((_resolve, reject) => {
-      signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+  fetchData.mockImplementationOnce((_query, _diagnostics, signal): Promise<DataGatewayResult> =>
+    new Promise((_resolve, reject): void => {
+      signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true });
     }),
   );
   return fetchData;
 }
 
-describe('source-program read policy: cancellation & failure propagation', () => {
+describe('source-program read policy: cancellation & failure propagation', (): void => {
   it('rejects pre-aborted ordinary and combined reads before calling gateway', async () => {
     const fetchData = vi.fn<DataGateway['fetchData']>();
     const gateway: DataGateway = { fetchData };
@@ -220,7 +220,7 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     }
   });
 
-  it('aborts in-flight pagedUnion and pagedJoin reads and propagates cancellation', async () => {
+  it('aborts in-flight pagedUnion and pagedJoin reads and propagates cancellation', async (): Promise<void> => {
     const unionPage = parseFixture(pagedUnionFixture);
     const unionController = new AbortController();
     let unionSignal: AbortSignal | undefined;
@@ -253,10 +253,10 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     const joinController = new AbortController();
     let joinSignal: AbortSignal | undefined;
     const joinGateway: DataGateway = {
-      fetchData(_query, _diagnostics, signal) {
+      fetchData(_query, _diagnostics, signal): Promise<DataGatewayResult> {
         joinSignal = signal;
-        return new Promise((_resolve, reject) => {
-          signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+        return new Promise((_resolve, reject): void => {
+          signal?.addEventListener('abort', (): void => reject(signal.reason), { once: true });
           joinController.abort(new DOMException('cancel join', 'AbortError'));
         });
       },
@@ -280,7 +280,7 @@ describe('source-program read policy: cancellation & failure propagation', () =>
 
   it.each([true, false])(
     'preserves the original abort reason while selecting a join page (progress enabled: %s)',
-    async (progressEnabled) => {
+    async (progressEnabled): Promise<void> => {
       const page = parseFixture(pagedJoinFixture);
       const root = 'office-overview';
       const fetchData = pauseFirstQuery(officeGateway());
@@ -326,10 +326,10 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     },
   );
 
-  it('releases an outstanding query when the consumer closes the stream after an inline result', async () => {
+  it('releases an outstanding query when the consumer closes the stream after an inline result', async (): Promise<void> => {
     const page = ordinaryPage();
     const fetchData = pauseFirstQuery({
-      async fetchData() {
+      async fetchData(): Promise<DataGatewayResult> {
         return { rows: [{ region: '华东', amount: 42 }], totalCount: 1 };
       },
     });
@@ -546,7 +546,7 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     }
   });
 
-  it('reports conflicting distinct rows without exposing key values in errors or logs', async () => {
+  it('reports conflicting distinct rows without exposing key values in errors or logs', async (): Promise<void> => {
     const page = parseFixture(distinctFixture);
     const sourceId = 'region-dept-rules';
     const key = 'synthetic-private-key';
@@ -556,7 +556,7 @@ describe('source-program read policy: cancellation & failure propagation', () =>
       .mockResolvedValueOnce({ rows: [row, conflict], totalCount: 2 })
       .mockResolvedValueOnce({ rows: [row, row], totalCount: 2 });
     const program = createSourceProgram(page, { gateway: { fetchData } });
-    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const errorLog = vi.spyOn(console, 'error').mockImplementation((): void => {});
     const request = { roots: [sourceId], conditions: new Map(), freshness: 'refresh' as const };
     try {
       const snapshots: DataSnapshot[] = [];

@@ -335,7 +335,7 @@ function hasCompleteExportScope(options: unknown, expansion: JsonObject, columns
   const parsed = tableColumnNodeZ.array().safeParse(columns);
   if (!parsed.success || new Set(parentFields).size !== parentFields.length) return false;
   const declared = columnMainFields(parsed.data);
-  return parentFields.every(field => typeof field === 'string' && declared.has(field));
+  return parentFields.every((field): boolean => typeof field === 'string' && declared.has(field));
 }
 
 function lintTableRowExpansion(
