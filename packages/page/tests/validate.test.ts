@@ -1,3 +1,4 @@
+import type { RawPageFixture } from './fixtures/raw-page';
 import type { PageParseResult } from '../src/validate';
 import type { SpawnSyncReturns } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
@@ -640,7 +641,25 @@ describe('validate-cli', (): void => {
 });
 
 describe('page-document', (): void => {
-  function groupedPage() {
+  type GroupedInput = RawPageFixture<
+    {
+      current: {
+        fields: { dimensions: { region: { queryField: string; type: string } }; measures: object };
+        source: object;
+      };
+    },
+    {
+      id: string;
+      components: Array<{
+        id: string;
+        type: string;
+        layout: object;
+        data: { main: string };
+        props: { columns: Array<{ field: string; title: string }> };
+      }>;
+    }
+  >;
+  function groupedPage(): GroupedInput {
     const query = {
       language: 'dqe',
       body: {
@@ -1062,7 +1081,16 @@ describe('file-name', (): void => {
 
 describe('visibility-contract', (): void => {
   const parsePage = __m_parsePage_2;
-  const input = () =>
+  type VisibilityPage = RawPageFixture<
+    Record<string, unknown>,
+    {
+      visibleWhen?: unknown;
+      components: Array<
+        ProjectionEntry & { data: { main: string }; props: { action: { writeFilter: string } } }
+      >;
+    }
+  >;
+  const input = (): VisibilityPage =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/page-visibility-region-linkage.json', import.meta.url),
@@ -1074,7 +1102,7 @@ describe('visibility-contract', (): void => {
     expect(parsed.ok, JSON.stringify(parsed.errors)).toBe(true);
     if (parsed.ok) {
       expect(
-        parsed.page.sections[3]?.components.find((c) => c.type === 'text')?.props,
+        parsed.page.sections[3]?.components.find((c): boolean => c.type === 'text')?.props,
       ).toHaveProperty('parts');
     }
   });

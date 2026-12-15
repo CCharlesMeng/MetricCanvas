@@ -1,3 +1,4 @@
+import type { RawPageFixture, RawSectionFixture, RawSourceFixture } from './fixtures/raw-page';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -7,7 +8,12 @@ import {
   suggestBuiltinNamedSetId,
 } from '../src/internal';
 
-function baseIocPage(overrides: Record<string, unknown> = {}) {
+function baseIocPage(
+  overrides: Record<string, unknown> = {},
+): RawPageFixture<
+  { regions: RawSourceFixture & { rowFilter: Array<{ field: string; in: string }> } },
+  RawSectionFixture
+> {
   return {
     schemaVersion: '6.151',
     id: 'row-filter-contract-demo',

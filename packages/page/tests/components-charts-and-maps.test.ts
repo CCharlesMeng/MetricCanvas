@@ -1,3 +1,4 @@
+import type { RawComponentPage, RawPageFixture, RawSourceFixture } from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
 import scene from '../fixtures/contract-valid/chart-echarts-option-page.json';
 import {
@@ -186,7 +187,11 @@ describe('chart-option', (): void => {
 
 describe('chart-constant-values', (): void => {
   const parsePage = __m_parsePage_2;
-  function document(type: string, props: Record<string, unknown>, withData = true) {
+  function document(
+    type: string,
+    props: Record<string, unknown>,
+    withData = true,
+  ): RawPageFixture<{ main: { fields: Record<'category' | 'actual', object>; source: object } }> {
     return {
       schemaVersion: versionPolicy.current,
       id: 'constant-test',
@@ -595,7 +600,16 @@ describe('bar-series-average', (): void => {
 describe('pie-table-legend', (): void => {
   const validate = __m_validate_3;
   const requiredMinorVersion = __m_requiredMinorVersion_3;
-  function document(name = 'pie-table-legend') {
+  interface LegendInput {
+    legend: { columns: Array<Record<string, unknown>> };
+    sort?: string;
+    categoryOrder?: string[];
+    echartsOption?: unknown;
+    variant?: string;
+  }
+  function document(
+    name = 'pie-table-legend',
+  ): RawComponentPage<LegendInput, Record<string, RawSourceFixture>> {
     return JSON.parse(
       readFileSync(new URL(`../fixtures/contract-valid/${name}.json`, import.meta.url), 'utf8'),
     );

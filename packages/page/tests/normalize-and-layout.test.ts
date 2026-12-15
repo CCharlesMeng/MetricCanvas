@@ -1,3 +1,4 @@
+import type { RawPageFixture } from './fixtures/raw-page';
 import type { TypedError } from '../src/errors';
 import { describe, expect, it, afterAll } from 'vitest';
 import {
@@ -663,11 +664,11 @@ describe('layout-compatibility', (): void => {
   const parsePage = __m_parsePage_3;
   const validate = __m_validate_2;
   const versionPolicy = __m_versionPolicy_2;
-  const fixture = (name: string) =>
+  const fixture = (name: string): RawPageFixture =>
     JSON.parse(
       readFileSync(new URL(`../fixtures/contract-valid/${name}.json`, import.meta.url), 'utf8'),
     );
-  const legacyBase = () => {
+  const legacyBase = (): RawPageFixture => {
     const { layout: _layout, ...base } = fixture('inline-report');
     return base;
   };
@@ -1036,7 +1037,7 @@ describe('section-navigation', (): void => {
     ],
     defaultSectionGroup: 'a',
     sectionAnchors: [{ sectionId: 'b', label: '内容B' }],
-    sections: ['a', 'b', 'common'].map((id) => ({
+    sections: ['a', 'b', 'common'].map((id): Page['sections'][number] => ({
       id,
       components: [{ id: `${id}-text`, type: 'text', layout: { span: 12 }, props: { body: id } }],
     })),
@@ -1228,7 +1229,7 @@ describe('tab-url-initialization', (): void => {
 
 describe('navigate', (): void => {
   const parsePage = __m_parsePage_5;
-  const source = () =>
+  const source = (): RawPageFixture =>
     JSON.parse(
       readFileSync(new URL('../fixtures/contract-valid/params-page.json', import.meta.url), 'utf8'),
     );
@@ -1332,7 +1333,7 @@ describe('navigate', (): void => {
         },
       ],
     };
-    expect(() => migrateURLNavigation(old, {})).toThrow('部署 URL 映射');
+    expect((): Record<string, unknown> => migrateURLNavigation(old, {})).toThrow('部署 URL 映射');
     const next = migrateURLNavigation(old, { target: '../target.html' });
     expect(next.schemaVersion).toBe('6.0');
     expect(next.sections[0].components[0].props.links).toEqual([

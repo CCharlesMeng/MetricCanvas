@@ -168,12 +168,13 @@ describe('schema-boundaries', (): void => {
     });
 
     it('fieldReference/fieldBinding 非判别式联合:字符串与对象有效,数字无效', (): void => {
-      const withValueField = (value: unknown) => {
-        const clone = structuredClone(inlineReport) as {
-          sections: Array<{
-            components: Array<{ props: { rows?: Array<{ valueField: unknown }> } }>;
-          }>;
-        };
+      interface ValueFieldInput {
+        sections: Array<{
+          components: Array<{ props: { rows?: Array<{ valueField: unknown }> } }>;
+        }>;
+      }
+      const withValueField = (value: unknown): ValueFieldInput => {
+        const clone = structuredClone(inlineReport) as ValueFieldInput;
         requiredFixture(clone.sections[0].components[1].props.rows, 'rows')[0].valueField = value;
         return clone;
       };

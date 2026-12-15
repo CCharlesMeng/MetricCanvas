@@ -1,6 +1,11 @@
+import type { RawPageFixture } from './fixtures/raw-page';
 import type { TypedError } from '../src/errors';
 import type { ResolvedPeriodQuery } from '../src/query/query-primitives';
-import type { TimeRangeValue, PeriodRange } from '../src/filters/filter-types';
+import type {
+  TimeRangeFilterDeclaration,
+  TimeRangeValue,
+  PeriodRange,
+} from '../src/filters/filter-types';
 import { readFileSync } from 'node:fs';
 import { expect, it, describe, afterEach, beforeEach, vi } from 'vitest';
 import { parsePage } from '../src/validate';
@@ -43,7 +48,23 @@ describe('period-comparison', (): void => {
     timeZone: 'Asia/Shanghai',
     periods: { sales: { status: 'ready', latest, granularity: 'date' } },
   });
-  const document = () =>
+  interface ComparisonSource {
+    resultScope?: string;
+    query: {
+      body: { dsl_list: Array<{ filter: { time: Record<string, string> }; order?: unknown }> };
+      filterBindings: {
+        period: {
+          periodPolicy?: unknown;
+          window?: unknown;
+          periodComparison: Record<string, unknown>;
+        };
+      };
+    };
+  }
+  type ComparisonInput = RawPageFixture<Record<string, { source: ComparisonSource }>> & {
+    filters: Array<Record<string, unknown>>;
+  };
+  const document = (): ComparisonInput =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/period-comparison-demo.json', import.meta.url),
@@ -235,14 +256,24 @@ describe('period-comparison', (): void => {
 
 describe('period-query', (): void => {
   const now = new Date(2026, 9, 15);
-  const document = () =>
+  interface PolicyQuery {
+    body: { dsl_list: Array<{ filter: { time: Record<string, unknown> }; query_type?: string }> };
+    filterBindings: Record<string, Record<string, unknown>>;
+  }
+  type PeriodPolicyPage = RawPageFixture<
+    { sales: { source: { query: PolicyQuery } } },
+    { visibleWhen?: unknown }
+  > & {
+    filters: TimeRangeFilterDeclaration[];
+  };
+  const document = (): PeriodPolicyPage =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/dashboard-period-filter.json', import.meta.url),
         'utf8',
       ),
     );
-  function policyDocument() {
+  function policyDocument(): PeriodPolicyPage {
     const page = document();
     page.schemaVersion = versionPolicy.current;
     const query = page.dataSources.sales.source.query;
@@ -424,7 +455,10 @@ function usesPeriodFilter(candidate: ParameterCandidate): boolean {
 }
 
 describe('finalization-default', (): void => {
-  function page() {
+  type FinalizationInput = RawPageFixture & {
+    filters: Array<Record<string, unknown> & { default: Record<string, unknown> }>;
+  };
+  function page(): FinalizationInput {
     const value = JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/dashboard-period-filter.json', import.meta.url),
@@ -663,7 +697,8 @@ describe('relative-time', (): void => {
 
 describe('period-filter', (): void => {
   const now = new Date(2026, 9, 15);
-  const document = () =>
+  type PeriodFilterInput = RawPageFixture & { filters: Array<Record<string, unknown>> };
+  const document = (): PeriodFilterInput =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/dashboard-period-filter.json', import.meta.url),
@@ -1174,7 +1209,7 @@ describe('metric-field-time', (): void => {
 
 describe('time-param-bindings', (): void => {
   const validate = __m_validate_2;
-  const document = () =>
+  const document = (): TimeParamDoc =>
     JSON.parse(readFileSync('packages/page/fixtures/contract-valid/time-params-page.json', 'utf8'));
   it('6.4 时间参数及具名、兼容查询窗口通过完整校验', (): void =>
     expect(validate(document())).toEqual([]));
@@ -1338,8 +1373,13 @@ describe('time-param-bindings', (): void => {
   });
 });
 
+interface TimePointInput {
+  schemaVersion: string;
+  filters: Array<Record<string, unknown>>;
+}
+
 describe('time-point-min', (): void => {
-  const load = () =>
+  const load = (): TimePointInput =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/time-point-min-page.json', import.meta.url),
@@ -1415,7 +1455,7 @@ describe('time-point-min', (): void => {
 });
 
 describe('time-point-no-future', (): void => {
-  const load = () =>
+  const load = (): TimePointInput =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/time-point-no-future.json', import.meta.url),

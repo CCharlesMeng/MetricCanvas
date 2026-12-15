@@ -1,3 +1,5 @@
+import type { RawPageFixture } from './fixtures/raw-page';
+import type { TimeRangeFilterDeclaration } from '../src/filters/filter-types';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   collectTextValueReferences,
@@ -202,7 +204,7 @@ describe('page-param', (): void => {
   });
 
   describe('参数化页面的端到端校验', (): void => {
-    const page = (overrides: Record<string, unknown>) => ({
+    const page = (overrides: Record<string, unknown>): RawPageFixture => ({
       schemaVersion: '6.5',
       id: 'detail',
       dataSources: {
@@ -259,7 +261,7 @@ describe('page-param', (): void => {
 
 describe('grouped-params', (): void => {
   const validate = __m_validate_2;
-  const document = () =>
+  const document = (): GroupedParamDoc =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/grouped-params-page.json', 'utf8'),
     );
@@ -721,10 +723,12 @@ describe('resolve-page-params', (): void => {
     expect(result.document.params).toEqual({
       query: {
         dimensions: [{ ...before.params.query.dimensions[0], dim_value_list: values.region }],
-        times: before.params.query.times.map((time) => ({
-          ...time,
-          ...values[time.id as 'report-period' | 'report-month'],
-        })),
+        times: before.params.query.times.map(
+          (time): typeof time & { start: string; end: string } => ({
+            ...time,
+            ...values[time.id as 'report-period' | 'report-month'],
+          }),
+        ),
       },
     });
     for (const [id, period] of [
@@ -837,7 +841,11 @@ describe('tokens-parameter-roundtrip', (): void => {
         delete time.start;
         delete time.end;
         expect(ds.source.query.body).toEqual(before);
-        expect(r.resolvedPage.filters?.find((f) => f.type === 'timeRange')?.default).toEqual({
+        expect(
+          r.resolvedPage.filters?.find(
+            (f): f is TimeRangeFilterDeclaration => f.type === 'timeRange',
+          )?.default,
+        ).toEqual({
           from: periodInput.start,
           to: periodInput.end,
         });
@@ -1054,7 +1062,9 @@ describe('extract-page-params', (): void => {
       }
       const after = resolvedSource.query;
       const original = p.dataSources[id].source.query.body.dsl_list[0].filter.time;
-      const filter = result.resolvedPage.filters?.find((f) => f.type === 'timeRange');
+      const filter = result.resolvedPage.filters?.find(
+        (f): f is TimeRangeFilterDeclaration => f.type === 'timeRange',
+      );
       expect(filter?.default).toEqual({ from: original.start, to: original.end });
       expect(
         (requiredFixture(after.body, 'body').dsl_list[0] as { filter: { time: unknown } }).filter
@@ -1116,7 +1126,7 @@ describe('extract-page-params', (): void => {
 
 describe('param-bindings', (): void => {
   const validate = __m_validate_5;
-  const template = () =>
+  const template = (): ParamBindingDoc =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/dimension-params-page.json', 'utf8'),
     );

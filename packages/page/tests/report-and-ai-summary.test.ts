@@ -1,4 +1,9 @@
-import type { AiSummaryComponent, CompositeCardComponent, Component } from '../src/page-types';
+import type {
+  AiSummaryComponent,
+  CompositeCardComponent,
+  Component,
+  ReportHeaderComponent,
+} from '../src/page-types';
 import { pageFiles, pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -516,7 +521,7 @@ describe('ai-summary-regions', (): void => {
     it('counts the summary as a query-table consumer and does not infer query pagination ownership', (): void => {
       const page = setup();
       const section = page.sections[2];
-      const table = section.components.find((component) => component.type === 'table');
+      const table = section.components.find((component): boolean => component.type === 'table');
       if (table?.type !== 'table') {
         throw Error('Missing table');
       }
@@ -1253,7 +1258,9 @@ describe('report-png-export', (): void => {
       }
       const headers = result.document.sections
         .flatMap((section): Component[] => section.components)
-        .filter((component) => component.type === 'reportHeader');
+        .filter(
+          (component): component is ReportHeaderComponent => component.type === 'reportHeader',
+        );
       expect(headers[0].props.exportButtons).toMatchObject([{ format: 'pdf' }, { format: 'png' }]);
       for (const button of headers[0].props.exportButtons ?? []) {
         expect(button).not.toHaveProperty('scale');
@@ -1282,7 +1289,9 @@ describe('report-png-export', (): void => {
       if (!('exportButtons' in props)) {
         throw Error('Expected exportButtons');
       }
-      props.exportButtons.forEach((button) => Object.assign(button, { scale }));
+      props.exportButtons.forEach((button): typeof button & { scale: number } =>
+        Object.assign(button, { scale }),
+      );
       expect(resolvePageParams(document).ok).toBe(true);
       const result = normalizePageDocument(document);
       expect(result.ok).toBe(true);

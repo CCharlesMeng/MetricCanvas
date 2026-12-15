@@ -1,3 +1,4 @@
+import type { RawComponentPage } from './fixtures/raw-page';
 import type { TypedError } from '../src/errors';
 import { fileURLToPath } from 'node:url';
 import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
@@ -764,7 +765,7 @@ describe('ioc-header-title-navigation', (): void => {
 });
 
 describe('ioc-auto-back', (): void => {
-  const load = () =>
+  const load = (): RawComponentPage<{ back?: unknown }> =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/ioc-auto-back-page.json', 'utf8'),
     );

@@ -1,3 +1,4 @@
+import type { RawPageFixture } from './fixtures/raw-page';
 import { describe, expect, it, vi } from 'vitest';
 import {
   PAGE_SCHEMA_MAJOR,
@@ -467,7 +468,11 @@ describe('auto-pagination-version', (): void => {
 
 describe('record-timeout-version', (): void => {
   const document = __m_document_2;
-  function configured(timeoutMs: number, schemaVersion = '6.117', queryPage = false) {
+  function configured(
+    timeoutMs: number,
+    schemaVersion = '6.117',
+    queryPage = false,
+  ): RawPageFixture {
     const value = structuredClone(queryPage ? queryDocument : document);
     value.schemaVersion = schemaVersion;
     value.dataSources['rejection-overview'].source.records.timeoutMs = timeoutMs;

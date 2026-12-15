@@ -1,3 +1,9 @@
+import type {
+  RawComponentPage,
+  RawPageFixture,
+  RawSectionFixture,
+  RawSourceFixture,
+} from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
 import {
   appliedAmountRange,
@@ -40,7 +46,16 @@ import { presentationTargets } from '../src/edit/presentation-edit';
 import { requiredFixture } from './fixtures/required-fixture';
 
 describe('i18n', (): void => {
-  function samplePage(overrides: Record<string, unknown> = {}) {
+  interface LocaleField {
+    type: string;
+    role: string;
+    label: string;
+    unit?: string;
+  }
+  type LocalizedInput = RawPageFixture<{ summary: RawSourceFixture<LocaleField> }, RawSectionFixture> & {
+    meta: { title: string; description: string };
+  };
+  function samplePage(overrides: Record<string, unknown> = {}): LocalizedInput {
     return {
       schemaVersion: versionPolicy.current,
       id: 'i18n-sample',
@@ -1504,8 +1519,21 @@ describe('adaptive-money-formats', (): void => {
   });
 });
 
+type FormattedReport = RawComponentPage<
+  {
+    title?: unknown;
+    rows: Array<{ valueField: { format?: string } }>;
+  },
+  {
+    overview: {
+      fields: { gmv: { defaultFormat?: string } };
+      source: { rows: Array<Record<string, unknown>> };
+    };
+  }
+>;
+
 describe('million-format', (): void => {
-  const document = () =>
+  const document = (): FormattedReport =>
     JSON.parse(readFileSync('packages/page/fixtures/contract-valid/inline-report.json', 'utf8'));
 
   it.each(['compact-million-0', 'compact-million-1', 'compact-million-2'] as const)(
@@ -1543,7 +1571,7 @@ describe('million-format', (): void => {
 });
 
 describe('signed-number-formats', (): void => {
-  const document = () =>
+  const document = (): FormattedReport =>
     JSON.parse(readFileSync('packages/page/fixtures/contract-valid/inline-report.json', 'utf8'));
 
   it.each([
@@ -1675,8 +1703,8 @@ describe('signed-number-formats', (): void => {
     for (const section of sdtSections) {
       collectComparisonFormats(section, formats);
     }
-    expect(formats.filter((format) => format === 'number-1-signed')).toHaveLength(5);
-    expect(formats.filter((format) => format === 'number-signed')).toHaveLength(3);
+    expect(formats.filter((format): boolean => format === 'number-1-signed')).toHaveLength(5);
+    expect(formats.filter((format): boolean => format === 'number-signed')).toHaveLength(3);
     const sdtSourceIds = new Set<string>(
       sdtSections.flatMap((section): string[] =>
         section.components.flatMap((component): string[] =>
@@ -1911,7 +1939,7 @@ describe('explicit-presentation', (): void => {
 });
 
 describe('presentation-operation', (): void => {
-  const input = () =>
+  const input = (): RawPageFixture =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/page-visibility-region-linkage.json', import.meta.url),

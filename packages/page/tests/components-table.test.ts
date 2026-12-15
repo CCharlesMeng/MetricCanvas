@@ -1,3 +1,4 @@
+import type { RawComponentPage, RawPageFixture, RawSourceFixture } from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
 import { validate, parsePage } from '../src/validate';
 import { readFileSync } from 'node:fs';
@@ -17,7 +18,7 @@ import { columnDefaultPaths, columnConditionPaths } from '../src/table/columns';
 import { requiredFixture } from './fixtures/required-fixture';
 
 describe('table-presentation', (): void => {
-  const forecastSource = (overrides: Record<string, unknown> = {}) => ({
+  const forecastSource = (overrides: Record<string, unknown> = {}): RawSourceFixture => ({
     fields: {
       'business-type': { type: 'string', role: 'dimension' },
       'row-kind': { type: 'string', role: 'dimension', nullable: true },
@@ -36,7 +37,10 @@ describe('table-presentation', (): void => {
     ...overrides,
   });
 
-  const page = (tableProps: Record<string, unknown>, source = forecastSource()) => ({
+  const page = (
+    tableProps: Record<string, unknown>,
+    source = forecastSource(),
+  ): RawPageFixture => ({
     schemaVersion: '6.5',
     id: 'forecast',
     dataSources: { forecast: source },
@@ -85,7 +89,7 @@ describe('table-presentation', (): void => {
   });
 
   describe('信息面板与字段长文本', (): void => {
-    const infoPage = (components: unknown[]) => ({
+    const infoPage = (components: unknown[]): RawPageFixture => ({
       schemaVersion: '6.5',
       id: 'detail',
       dataSources: {
@@ -175,7 +179,7 @@ describe('table-presentation', (): void => {
       metrics: string[],
       fields: Record<string, unknown>,
       complete = true,
-    ) => ({
+    ): RawSourceFixture => ({
       fields,
       source: {
         type: 'query',
@@ -194,7 +198,7 @@ describe('table-presentation', (): void => {
         followFilters: true,
       },
       columns?: unknown[],
-    ) => ({
+    ): RawPageFixture => ({
       schemaVersion,
       id: 'union-pinned-top-test',
       dataSources: {
@@ -1204,7 +1208,9 @@ describe('table-header-params', (): void => {
   function fixture(): typeof sample {
     return structuredClone(sample);
   }
-  const target = (raw: ReturnType<typeof fixture>) => {
+  type HeaderProps = (typeof sample.sections)[number]['components'][number]['props'];
+  type HeaderColumn = Extract<HeaderProps, { columns: unknown[] }>['columns'][number];
+  const target = (raw: ReturnType<typeof fixture>): HeaderColumn => {
     const props = raw.sections[1].components[0].props;
     if (!('columns' in props)) {
       throw Error('parameter table fixture');
@@ -1551,14 +1557,21 @@ describe('table-column-visibility', (): void => {
 });
 
 describe('table-search-options', (): void => {
-  const fixture = () =>
+  interface SearchInput extends Record<string, unknown> {
+    options: Array<Record<string, unknown>>;
+  }
+  type SearchPage = RawComponentPage<
+    { toolbar: { search: SearchInput } },
+    { queried: { fields: { owner: { queryField?: string } } } }
+  >;
+  const fixture = (): SearchPage =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/table-search-options-page.json', import.meta.url),
         'utf8',
       ),
     );
-  const search = (page: ReturnType<typeof fixture>) =>
+  const search = (page: ReturnType<typeof fixture>): SearchInput =>
     page.sections[0].components[0].props.toolbar.search;
 
   it('accepts static options and gates the capability at 6.42', (): void => {
@@ -1734,7 +1747,15 @@ describe('table-header-defaults', (): void => {
 });
 
 describe('table-absolute-display-limit', (): void => {
-  const sample = () =>
+  interface LimitColumn {
+    absoluteDisplayLimit?: unknown;
+    children: LimitColumn[];
+  }
+  type LimitPage = RawComponentPage<
+    { columns: LimitColumn[] },
+    { sample: { fields: Record<string, unknown> } }
+  >;
+  const sample = (): LimitPage =>
     JSON.parse(
       readFileSync(
         'packages/page/fixtures/contract-valid/table-absolute-display-limit.json',

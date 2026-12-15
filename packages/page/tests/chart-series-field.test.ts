@@ -1,10 +1,11 @@
+import type { RawPageFixture, RawSourceFixture } from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
 import { lintCrossNodeRules } from '../src/lint/cross-node-rules';
 import type { TableLintFinding } from '../src/lint/table-linter';
 import { parsePage } from '../src/validate';
 import { versionPolicy } from '../src/version';
 
-function baseLongSource() {
+function baseLongSource(): RawSourceFixture {
   return {
     fields: {
       month: { type: 'string', role: 'dimension', label: '月份' },
@@ -23,7 +24,10 @@ function baseLongSource() {
   };
 }
 
-function makePage(component: Record<string, unknown>, schemaVersion = versionPolicy.current) {
+function makePage(
+  component: Record<string, unknown>,
+  schemaVersion = versionPolicy.current,
+): RawPageFixture {
   return {
     schemaVersion,
     id: 'chart-series-field-test',

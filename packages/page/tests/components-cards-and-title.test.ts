@@ -1,3 +1,4 @@
+import type { RawComponentPage, RawPageFixture } from './fixtures/raw-page';
 import { describe, expect, it, test } from 'vitest';
 import {
   componentCatalogEntry,
@@ -460,7 +461,7 @@ describe('composite-card', (): void => {
   });
 
   describe('同批的字段级增量', (): void => {
-    function panelPage(columns: unknown) {
+    function panelPage(columns: unknown): RawPageFixture {
       return structuredClone({
         schemaVersion: '6.5',
         id: 'panel-probe',
@@ -494,7 +495,7 @@ describe('composite-card', (): void => {
       );
     });
 
-    function ratioPage(scale: unknown) {
+    function ratioPage(scale: unknown): RawPageFixture {
       const page = {
         schemaVersion: '6.5',
         id: 'ratio-probe',
@@ -790,7 +791,7 @@ describe('metric-card', (): void => {
         schemaVersion: string,
         action: Record<string, unknown>,
         extraRow: Record<string, unknown> = {},
-      ) => ({
+      ): RawPageFixture => ({
         schemaVersion,
         id: 'metric-filter-table',
         dataSources: {
@@ -947,7 +948,7 @@ describe('metric-card', (): void => {
         schemaVersion: string,
         changeAction: Record<string, unknown>,
         onSecondary = false,
-      ) => ({
+      ): RawPageFixture => ({
         schemaVersion,
         id: 'metric-change-action-test',
         layout: 'dashboard',
@@ -1105,7 +1106,7 @@ describe('metric-card', (): void => {
         schemaVersion: string,
         rowAction: Record<string, unknown>,
         options: { overlapSectionId?: boolean; onChange?: boolean } = {},
-      ) => ({
+      ): RawPageFixture => ({
         schemaVersion,
         id: 'metric-scroll-to-spec',
         layout: 'dashboard',
@@ -1323,7 +1324,17 @@ describe('metric-primary-detail', (): void => {
   const parsePage = __m_parsePage_3;
   const validate = __m_validate_4;
   const versionPolicy = __m_versionPolicy_2;
-  const example = () =>
+  interface SecondaryRowInput {
+    valueField: { field: string };
+    link?: boolean;
+  }
+  interface DetailCardInput {
+    rows: unknown[];
+    secondaryRows: SecondaryRowInput[];
+    actions?: unknown;
+    variant: string;
+  }
+  const example = (): RawComponentPage<DetailCardInput> =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/metric-card-primary-detail.json', 'utf8'),
     );
@@ -1344,8 +1355,9 @@ describe('metric-primary-detail', (): void => {
     it('次级指标数量没有人为上限', (): void => {
       const page = example();
       const props = page.sections[0].components[1].props;
-      props.secondaryRows = Array.from({ length: 20 }, () =>
-        structuredClone(props.secondaryRows[0]),
+      props.secondaryRows = Array.from(
+        { length: 20 },
+        (): SecondaryRowInput => structuredClone(props.secondaryRows[0]),
       );
       expect(parsePage(page).ok).toBe(true);
     });

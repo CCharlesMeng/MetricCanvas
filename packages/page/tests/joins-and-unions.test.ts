@@ -1,3 +1,4 @@
+import type { RawPageFixture } from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
 import document from '../fixtures/contract-valid/record-join-query-params.json';
 import legacy from '../fixtures/contract-valid/paged-join-page.json';
@@ -489,22 +490,24 @@ describe('union-keys', (): void => {
     it.each([
       [
         '未知源',
-        (p: ReturnType<typeof fixture>) =>
+        (p: ReturnType<typeof fixture>): number =>
           p.dataSources.combined.compute[0].sources.push('missing'),
       ],
       [
         '自循环',
-        (p: ReturnType<typeof fixture>) =>
+        (p: ReturnType<typeof fixture>): number =>
           p.dataSources.combined.compute[0].sources.push('combined'),
       ],
       [
         '重复源',
-        (p: ReturnType<typeof fixture>) => p.dataSources.combined.compute[0].sources.push('a'),
+        (p: ReturnType<typeof fixture>): number =>
+          p.dataSources.combined.compute[0].sources.push('a'),
       ],
       ['空源', (p: ReturnType<typeof fixture>): never[] => (p.dataSources.combined.compute[0].sources = [])],
       [
         '重复键',
-        (p: ReturnType<typeof fixture>) => p.dataSources.combined.compute[0].keys.push('org'),
+        (p: ReturnType<typeof fixture>): number =>
+          p.dataSources.combined.compute[0].keys.push('org'),
       ],
       ['无键', (p: ReturnType<typeof fixture>): never[] => (p.dataSources.combined.compute[0].keys = [])],
       [
@@ -521,9 +524,13 @@ describe('union-keys', (): void => {
       ],
       [
         '伪造输入行',
-        (p: ReturnType<typeof fixture>) => p.dataSources.combined.source.rows.push({ org: '假行' }),
+        (p: ReturnType<typeof fixture>): number =>
+          p.dataSources.combined.source.rows.push({ org: '假行' }),
       ],
-      ['非首位算子', (p: ReturnType<typeof fixture>) => p.dataSources.combined.compute.reverse()],
+      [
+        '非首位算子',
+        (p: ReturnType<typeof fixture>): unknown[] => p.dataSources.combined.compute.reverse(),
+      ],
     ])('拒绝%s', (_, change): void => {
       const page = fixture();
       change(page);
@@ -553,7 +560,7 @@ describe('paged-join-query', (): void => {
   const document = __m_document_2;
   const records = document;
 
-  function withSource(changes: Record<string, unknown>) {
+  function withSource(changes: Record<string, unknown>): typeof document {
     return {
       ...document,
       dataSources: {
@@ -672,7 +679,14 @@ describe('paged-join', (): void => {
 });
 
 describe('scalar-join', (): void => {
-  const fixture = () =>
+  type ScalarJoinInput = RawPageFixture<{
+    offices: { compute: Array<{ source: string; values: Array<{ aggregate: string }> }> };
+    benchmark: {
+      fields: { average: { unit: string } };
+      source: { query: { body: { dsl_list: Array<{ order?: unknown }> } } };
+    };
+  }>;
+  const fixture = (): ScalarJoinInput =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/chart-global-benchmark.json', import.meta.url),

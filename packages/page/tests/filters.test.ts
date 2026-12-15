@@ -602,7 +602,11 @@ describe('filter-group', (): void => {
 
 describe('business-filters', (): void => {
   const parsePage = __m_parsePage_4;
-  const base = () => ({
+  interface BusinessFilterInput {
+    schemaVersion: string;
+    filters: Array<Record<string, unknown>>;
+  }
+  const base = (): BusinessFilterInput => ({
     ...JSON.parse(
       readFileSync(
         'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-overview-demo.json',
@@ -611,7 +615,7 @@ describe('business-filters', (): void => {
     ),
     schemaVersion: '6.37',
   });
-  const apply = (filter: object) => {
+  const apply = (filter: object): BusinessFilterInput => {
     const page = base();
     page.filters.push({ id: 'business', type: 'dimension', dimension: 'kind', ...filter });
     return page;

@@ -1,13 +1,17 @@
+import type { RawPageFixture } from './fixtures/raw-page';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parsePage } from '../src/validate';
 
-function makeDoc(schemaVersion: string, options?: {
-  defaultFormat?: unknown;
-  bindingFormat?: unknown;
-  fieldType?: 'string' | 'number' | 'boolean' | 'date';
-}) {
+function makeDoc(
+  schemaVersion: string,
+  options?: {
+    defaultFormat?: unknown;
+    bindingFormat?: unknown;
+    fieldType?: 'string' | 'number' | 'boolean' | 'date';
+  },
+): RawPageFixture {
   const fieldType = options?.fieldType ?? 'string';
   let sampleValue: string | boolean | number;
   if (fieldType === 'number') {

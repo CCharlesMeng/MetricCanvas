@@ -1,3 +1,5 @@
+import type { RawPageFixture } from './fixtures/raw-page';
+import type { Component } from '../src/page-types';
 import type { FieldValue } from '../src/fields/field';
 import type { TypedError } from '../src/errors';
 import type { DqeQueryDefinition } from '../src/query/query-primitives';
@@ -706,7 +708,7 @@ describe('query-language', (): void => {
     };
   }
 
-  function queryPage(language: string) {
+  function queryPage(language: string): RawPageFixture {
     return {
       schemaVersion: '6.5',
       id: 'language-page',
@@ -946,7 +948,9 @@ describe('query-modes', (): void => {
       }
       const variants = [...pageSelectionVariants(parsed.page)];
       expect(variants).toHaveLength(2);
-      expect(variants.map((variant) => variant.sections[0].components[0].props)).toMatchObject([
+      expect(
+        variants.map((variant): Component['props'] => variant.sections[0].components[0].props),
+      ).toMatchObject([
         { rows: [{ valueField: { field: 'total-cny' } }] },
         { rows: [{ valueField: { field: 'total-usd' } }] },
       ]);

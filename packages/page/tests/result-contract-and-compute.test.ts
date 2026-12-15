@@ -1,3 +1,4 @@
+import type { RawPageFixture, RawSourceFixture } from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
 import {
   MAX_DETAIL_RECORDS,
@@ -45,10 +46,12 @@ describe('result-field-contract', (): void => {
         queryField: 'RAW',
         items: {
           fields: Object.fromEntries(
-            Object.entries(field.items.fields).map(([itemFieldId, item]) => [
-              itemFieldId,
-              { ...item, queryField: `RAW_${itemFieldId}` },
-            ]),
+            Object.entries(field.items.fields).map(
+              ([itemFieldId, item]): [string, typeof item & { queryField: string }] => [
+                itemFieldId,
+                { ...item, queryField: `RAW_${itemFieldId}` },
+              ],
+            ),
           ),
         },
       };
@@ -353,7 +356,7 @@ describe('result-field-contract', (): void => {
 });
 
 describe('compute', (): void => {
-  const page = (dataSource: Record<string, unknown>) => ({
+  const page = (dataSource: Record<string, unknown>): RawPageFixture => ({
     schemaVersion: '6.5',
     id: 'forecast',
     dataSources: { forecast: dataSource },
@@ -379,7 +382,9 @@ describe('compute', (): void => {
     jan: { type: 'number', role: 'measure', collapsible: true, nullable: true },
   } as const;
 
-  const foldingSource = (overrides: Record<string, unknown> = {}) => ({
+  const foldingSource = (
+    overrides: Record<string, unknown> = {},
+  ): RawSourceFixture & { compute: Array<Record<string, unknown>> } => ({
     fields: forecastFields,
     compute: [
       {
@@ -594,7 +599,10 @@ describe('compute', (): void => {
       const source = foldingSource();
       const withPolicy = {
         ...source,
-        compute: source.compute.map((op) => ({ ...op, allMissing: 'zero' })),
+        compute: source.compute.map((op): typeof op & { allMissing: string } => ({
+          ...op,
+          allMissing: 'zero',
+        })),
       };
       expect(validate({ ...page(withPolicy), schemaVersion: '6.12' })).toEqual([]);
       expect(validate({ ...page(withPolicy), schemaVersion: '6.11' }).length).toBeGreaterThan(0);
@@ -603,7 +611,10 @@ describe('compute', (): void => {
         validate({
           ...page({
             ...source,
-            compute: source.compute.map((op) => ({ ...op, allMissing: 'guess' })),
+            compute: source.compute.map((op): typeof op & { allMissing: string } => ({
+              ...op,
+              allMissing: 'guess',
+            })),
           }),
           schemaVersion: '6.12',
         }).length,
@@ -666,7 +677,7 @@ describe('compute-dependencies', (): void => {
       ],
       [
         '重复产出',
-        (page: ReturnType<typeof fixture>) =>
+        (page: ReturnType<typeof fixture>): number =>
           page.dataSources.customers.compute.push(page.dataSources.customers.compute[0]),
       ],
       [
