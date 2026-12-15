@@ -7,6 +7,7 @@ import {
   reuseNativePng,
   prepareNativePng,
 } from '../src/report-export/report-pdf-png';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 // The fast path consumes native canvas output. Here chunk payloads isolate its RGB/alpha guard.
 function png(
@@ -15,7 +16,7 @@ function png(
   width = 2,
   height = 1,
   level = 6,
-) {
+): { raw: Buffer<ArrayBuffer>; bytes: Buffer<ArrayBuffer> } {
   const chunk = (name: string, data: Buffer): Buffer<ArrayBuffer> => {
     const bytes = Buffer.alloc(data.length + 12);
     bytes.writeUInt32BE(data.length);
@@ -44,7 +45,7 @@ function png(
 describe('native RGB PNG embedding', (): void => {
   it('joins IDAT without decoding or recompressing pixels, and embeds the PNG predictor', (): void => {
     const { bytes, raw } = png();
-    const stream = opaquePngStream(bytes)!;
+    const stream = requiredFixture(opaquePngStream(bytes), 'opaque PNG stream');
     expect([stream.width, stream.height]).toEqual([2, 1]);
     expect(inflateSync(stream.data)).toEqual(raw);
     const pdf = new jsPDF({ compress: true });

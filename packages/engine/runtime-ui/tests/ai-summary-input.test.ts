@@ -12,6 +12,7 @@ import { assembleGenerationInput } from '../src/ai-summary/runtime/input';
 import type { FilterValue } from '../../runtime/src';
 import type { AiSummaryRuntimeContext } from '../src/ai-summary/runtime/input';
 import { activeSourceIds } from '../../../data-execution/src/source-program/compiler';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 function setup() {
   const parsed = parsePage(fixture);
@@ -71,7 +72,10 @@ describe('summary input scopes and identity', (): void => {
   });
   it('generates for omitted and blank body with the same input and cache key', (): void => {
     const { props, context, snapshots } = setup();
-    const expected = assembleGenerationInput(props, 'summary', snapshots, context)!;
+    const expected = requiredFixture(
+      assembleGenerationInput(props, 'summary', snapshots, context),
+      'summary input',
+    );
     for (const body of [undefined, '', ' \n\t ']) {
       const current = { ...props, body };
       expect(hasAiSummaryBody(current)).toBe(false);
@@ -80,18 +84,24 @@ describe('summary input scopes and identity', (): void => {
   });
   it('normalizes the legacy spelling into the same scope, frozen context and cache input', (): void => {
     const { props, context, snapshots } = setup();
-    const current = assembleGenerationInput(
-      { ...props, relatedDataSources: ['usage'] },
-      'summary',
-      snapshots,
-      context,
-    )!;
-    const legacy = assembleGenerationInput(
-      { ...props, relatedDataSource: ['usage'] },
-      'summary',
-      snapshots,
-      context,
-    )!;
+    const current = requiredFixture(
+      assembleGenerationInput(
+        { ...props, relatedDataSources: ['usage'] },
+        'summary',
+        snapshots,
+        context,
+      ),
+      'summary input',
+    );
+    const legacy = requiredFixture(
+      assembleGenerationInput(
+        { ...props, relatedDataSource: ['usage'] },
+        'summary',
+        snapshots,
+        context,
+      ),
+      'summary input',
+    );
     expect(legacy.contextInfo).toEqual(current.contextInfo);
     expect(legacy.key).toBe(current.key);
     expect(current.contextInfo.sectionIds).toEqual([]);
@@ -120,7 +130,10 @@ describe('summary input scopes and identity', (): void => {
     });
     const direct = { ...props, relatedDataSources: ['comparison'] };
     const before = structuredClone({ direct, snapshots });
-    const input = assembleGenerationInput(direct, 'summary', snapshots, context)!;
+    const input = requiredFixture(
+      assembleGenerationInput(direct, 'summary', snapshots, context),
+      'summary input',
+    );
     expect(input.contextInfo.sectionIds).toEqual([]);
     expect(input.contextInfo.dataSources).toMatchObject([
       {
@@ -138,18 +151,24 @@ describe('summary input scopes and identity', (): void => {
     const { page, props, context, snapshots } = setup();
     snapshots.set('comparison', { status: 'empty', totalCount: 0 });
     const direct = { ...props, relatedDataSources: ['usage', 'comparison'] };
-    const input = assembleGenerationInput(direct, 'summary', snapshots, context)!;
+    const input = requiredFixture(
+      assembleGenerationInput(direct, 'summary', snapshots, context),
+      'summary input',
+    );
     expect(input.contextInfo.dataSources.map((source): string => source.id)).toEqual([
       'comparison',
       'usage',
     ]);
     expect(
-      assembleGenerationInput(
-        { ...direct, relatedDataSources: ['comparison', 'usage'] },
-        'summary',
-        snapshots,
-        context,
-      )!.key,
+      requiredFixture(
+        assembleGenerationInput(
+          { ...direct, relatedDataSources: ['comparison', 'usage'] },
+          'summary',
+          snapshots,
+          context,
+        ),
+        'summary input',
+      ).key,
     ).toBe(input.key);
     const summary = page.sections[2].components[0];
     if (summary.type !== 'aiSummary') {
@@ -178,7 +197,10 @@ describe('summary input scopes and identity', (): void => {
         },
       },
     };
-    const result = assembleGenerationInput(explicit, 'summary', snapshots, context)!;
+    const result = requiredFixture(
+      assembleGenerationInput(explicit, 'summary', snapshots, context),
+      'summary input',
+    );
     expect(result.contextInfo.dataSources).toHaveLength(1);
     expect(result.contextInfo.dataSources[0].result).toMatchObject({ rows: [{ tokens: 42 }] });
     expect(JSON.stringify(result.contextInfo)).not.toContain('comparison');
@@ -186,13 +208,31 @@ describe('summary input scopes and identity', (): void => {
 
   it('includes time conditions even when data is unchanged, but not unrelated filters', (): void => {
     const { props, context, snapshots, filters } = setup();
-    const first = assembleGenerationInput(props, 'summary', snapshots, context)!;
+    const first = requiredFixture(
+      assembleGenerationInput(props, 'summary', snapshots, context),
+      'summary input',
+    );
     filters.set('unused', { type: 'dimension', dimension: 'unused', values: ['hidden'] });
-    expect(assembleGenerationInput(props, 'summary', snapshots, context)!.key).toBe(first.key);
+    expect(
+      requiredFixture(
+        assembleGenerationInput(props, 'summary', snapshots, context),
+        'summary input',
+      ).key,
+    ).toBe(first.key);
     filters.set('month', { type: 'timeRange', from: '2026-10', to: '2026-10' });
-    expect(assembleGenerationInput(props, 'summary', snapshots, context)!.key).not.toBe(first.key);
+    expect(
+      requiredFixture(
+        assembleGenerationInput(props, 'summary', snapshots, context),
+        'summary input',
+      ).key,
+    ).not.toBe(first.key);
     filters.set('month', { type: 'timeRange', from: '2026-09', to: '2026-09' });
-    expect(assembleGenerationInput(props, 'summary', snapshots, context)!.key).toBe(first.key);
+    expect(
+      requiredFixture(
+        assembleGenerationInput(props, 'summary', snapshots, context),
+        'summary input',
+      ).key,
+    ).toBe(first.key);
   });
 
   it('passes empty and failed results to the analysis implementation, waiting only for loading', (): void => {
@@ -201,25 +241,26 @@ describe('summary input scopes and identity', (): void => {
     expect(assembleGenerationInput(props, 'summary', snapshots, context)).toBeUndefined();
     snapshots.set('usage', { status: 'empty', totalCount: 0 });
     expect(
-      assembleGenerationInput(props, 'summary', snapshots, context)!.contextInfo.dataSources[0]
-        .result.status,
+      requiredFixture(
+        assembleGenerationInput(props, 'summary', snapshots, context),
+        'summary input',
+      ).contextInfo.dataSources[0].result.status,
     ).toBe('empty');
     snapshots.set('usage', {
       status: 'error',
       error: { code: 'DQE_FIELD_MAPPING_ERROR', message: '字段未映射' },
     });
     expect(
-      assembleGenerationInput(props, 'summary', snapshots, context)!.contextInfo.dataSources[0]
-        .result.status,
+      requiredFixture(
+        assembleGenerationInput(props, 'summary', snapshots, context),
+        'summary input',
+      ).contextInfo.dataSources[0].result.status,
     ).toBe('error');
   });
 
   it('takes only the active nested Tab from an already visibility-projected section', (): void => {
     const { page, props } = setup();
-    const [usage, comparison] = [
-      page.sections[2].components[1],
-      page.sections[3].components[1],
-    ];
+    const [usage, comparison] = [page.sections[2].components[1], page.sections[3].components[1]];
     if (usage.type !== 'table' || comparison.type !== 'table') {
       throw Error('fixture tables');
     }
@@ -255,14 +296,20 @@ describe('summary input scopes and identity', (): void => {
 
   it('switches output instruction and input key cleanly under en-US while keeping zh-CN deterministic', (): void => {
     const { props, context, snapshots } = setup();
-    const zh = assembleGenerationInput(props, 'summary', snapshots, {
-      ...context,
-      locale: 'zh-CN',
-    })!;
-    const en = assembleGenerationInput(props, 'summary', snapshots, {
-      ...context,
-      locale: 'en-US',
-    })!;
+    const zh = requiredFixture(
+      assembleGenerationInput(props, 'summary', snapshots, {
+        ...context,
+        locale: 'zh-CN',
+      }),
+      'summary input',
+    );
+    const en = requiredFixture(
+      assembleGenerationInput(props, 'summary', snapshots, {
+        ...context,
+        locale: 'en-US',
+      }),
+      'summary input',
+    );
     expect(zh.question).toContain('只根据所给查询条件');
     expect(zh.contextInfo.locale).toBeUndefined();
     expect(en.question).toContain('Respond in English');

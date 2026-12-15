@@ -1,12 +1,13 @@
 import { expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import { parsePage } from '@metriccanvas/page';
-import type { TableComponent } from '@metriccanvas/page/internal';
+import type { Row, TableComponent } from '@metriccanvas/page/internal';
 import raw from '../../../../page/fixtures/contract-valid/table-child-keyless.json';
 import { createKeylessChildPreview } from '../../../../../apps/playground/fixtures/child-keyless';
 import { initialFilterValues } from '../../../runtime/src/filter-state';
 import { prepareHierarchyExport } from '../../src/table/export/hierarchy';
 import { encodeWorkbookTables } from '../../src/table/export/workbook';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 it('exports every keyless record, including two different rows for the same office', async (): Promise<void> => {
   const parsed = parsePage(raw);
@@ -14,9 +15,12 @@ it('exports every keyless record, including two different rows for the same offi
     throw Error(JSON.stringify(parsed.errors));
   }
   const page = parsed.page;
-  const table = page.sections[0].components.find(
-    (component): component is TableComponent => component.type === 'table',
-  )!;
+  const table = requiredFixture(
+    page.sections[0].components.find(
+      (component): component is TableComponent => component.type === 'table',
+    ),
+    'table',
+  );
   const controller = new AbortController();
   const gateway = createKeylessChildPreview().dataGateway;
   const tables = await prepareHierarchyExport({
@@ -46,5 +50,9 @@ it('exports every keyless record, including two different rows for the same offi
     [null, null, null],
   );
   expect(sheet.getCell('A10').value).toBe('中国区');
-  expect(tables[0].children!.flatMap((child) => child.data.main!.snapshot.rows)).toHaveLength(18);
+  expect(
+    requiredFixture(tables[0].children, 'tables[0].children').flatMap(
+      (child): Row[] => requiredFixture(child.data.main, 'main data').snapshot.rows,
+    ),
+  ).toHaveLength(18);
 });

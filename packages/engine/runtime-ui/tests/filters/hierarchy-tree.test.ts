@@ -9,6 +9,7 @@ import {
   hierarchyTreeSnapshot,
   usesHierarchyTree,
 } from '../../src/filters/hierarchy-tree';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 const levels: FilterHierarchyLevel[] = [
   { id: 'region', dimension: 'region' },
@@ -44,7 +45,9 @@ it('all actual IOC Header region defaults use one single tree; map-owned explici
     if (!ownsRegion && !document.dashboardToolbar) {
       continue;
     }
-    const region = document.filters?.find((filter: { id: string }): boolean => filter.id === 'region');
+    const region = document.filters?.find(
+      (filter: { id: string }): boolean => filter.id === 'region',
+    );
     if (!region?.hierarchy || region.hierarchyPicker !== undefined) {
       continue;
     }
@@ -79,8 +82,14 @@ it('legacy single hierarchies use declared level groups without fabricating regi
   const options = hierarchyTreeOptions(snapshot, 'region', [], levels);
   expect(options.map((node): string => node.label)).toEqual(['region', 'office']);
   expect(options[0].selectable).toBe(false);
-  expect(options[0].children![0].children).toEqual([]);
-  expect(hierarchyTreeSelection(snapshot, [options[1].children![0].value], 'region')).toEqual({
+  expect(requiredFixture(options[0].children, 'options[0].children')[0].children).toEqual([]);
+  expect(
+    hierarchyTreeSelection(
+      snapshot,
+      [requiredFixture(options[1].children, 'options[1].children')[0].value],
+      'region',
+    ),
+  ).toEqual({
     level: 'office',
     values: ['same'],
   });
@@ -92,7 +101,7 @@ it('deduplicates complete per-level receipts and atomically selects level plus r
   const options = hierarchyTreeOptions(snapshot, 'region', []);
   expect(options).toHaveLength(1);
   const parent = options[0];
-  const child = parent.children![0];
+  const child = requiredFixture(parent.children, 'parent.children')[0];
   expect(parent.label).toBe('华东');
   expect(child.label).toBe('上海');
   expect(parent.value).not.toBe(child.value);
@@ -106,7 +115,11 @@ it('deduplicates complete per-level receipts and atomically selects level plus r
   });
   expect(hierarchyTreeSelection(snapshot, [], 'office')).toEqual({ level: 'office', values: [] });
   expect(
-    hierarchyTreeSelection(snapshot, [options[0].children![1].value], 'region'),
+    hierarchyTreeSelection(
+      snapshot,
+      [requiredFixture(options[0].children, 'options[0].children')[1].value],
+      'region',
+    ),
   ).toBeUndefined();
   expect(hierarchyTreeSelection(snapshot, ['stale-key'], 'region')).toBeUndefined();
 });

@@ -43,14 +43,16 @@ it('shares table presentation with Excel, including query scalar fallback eviden
     '2026-11-10 02:30:00',
   ];
   expect(
-    projectTableRows(data, table.props).map((row): string => alignedCellText(column.field, data, row)),
+    projectTableRows(data, table.props).map((row): string =>
+      alignedCellText(column.field, data, row),
+    ),
   ).toEqual(expected);
   const bytes = await encodeTableWorkbook(table, data, new AbortController().signal);
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(bytes.buffer);
-  expect(expected.map((_, i) => workbook.worksheets[0].getCell(i + 2, 2).value)).toEqual(
-    expected.map((value): string | null => (value === '—' ? null : value)),
-  );
+  expect(
+    expected.map((_, i): ExcelJS.CellValue => workbook.worksheets[0].getCell(i + 2, 2).value),
+  ).toEqual(expected.map((value): string | null => (value === '—' ? null : value)));
   expect(workbook.worksheets[0].getCell(2, 2).type).toBe(ExcelJS.ValueType.String);
   for (const [index, expected] of [
     [3, '2026-11-10'],

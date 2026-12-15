@@ -4,6 +4,7 @@ import { parsePage } from '@metriccanvas/page';
 import fixture from '../../../../page/fixtures/contract-valid/missing-organization-key.json';
 import { prepareTableExport } from '../../src/table/export/prepare';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 it('空组织键策略在完整导出中生效，保留有效零分与异常说明', async (): Promise<void> => {
   const parsed = parsePage(fixture);
@@ -43,9 +44,14 @@ it('空组织键策略在完整导出中生效，保留有效零分与异常说�
   const workbook = new ExcelJS.Workbook();
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
   await workbook.xlsx.load(bytes.buffer);
-  expect(workbook.worksheets.map((sheet): string => sheet.name)).toEqual(['表格数据', '数据异常说明']);
-  expect(JSON.stringify(workbook.getWorksheet('数据异常说明')!.getSheetValues())).toContain(
-    '已跳过组织键为空的数据行',
-  );
-  expect(workbook.getWorksheet('表格数据')!.rowCount).toBe(4);
+  expect(workbook.worksheets.map((sheet): string => sheet.name)).toEqual([
+    '表格数据',
+    '数据异常说明',
+  ]);
+  expect(
+    JSON.stringify(
+      requiredFixture(workbook.getWorksheet('数据异常说明'), '数据异常说明').getSheetValues(),
+    ),
+  ).toContain('已跳过组织键为空的数据行');
+  expect(requiredFixture(workbook.getWorksheet('表格数据'), '表格数据').rowCount).toBe(4);
 });

@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { parsePage } from '@metriccanvas/page';
+import { type Page, parsePage } from '@metriccanvas/page';
 import type { TableComponent } from '@metriccanvas/page/internal';
 import { createTableController } from '../../src/table/controller';
 import { orchestrate } from '../../../runtime/src/orchestrator';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
-function fixture() {
+function fixture(): { page: Page; table: TableComponent } {
   const parsed = parsePage(
     JSON.parse(
       readFileSync('pages/capabilities/table/table-presentation-and-columns.json', 'utf8'),
@@ -14,7 +15,10 @@ function fixture() {
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  const sortedSection = parsed.page.sections.find((section): boolean => section.id === 'sorted')!;
+  const sortedSection = requiredFixture(
+    parsed.page.sections.find((section): boolean => section.id === 'sorted'),
+    'sorted',
+  );
   return {
     page: { ...parsed.page, sections: [sortedSection] },
     table: sortedSection.components[0] as TableComponent,
@@ -153,7 +157,7 @@ it('reflects the active query mode response mapping, and leaves an invalid selec
     page,
     (): null => null,
     (): void => {},
-    () => conditions,
+    (): Map<string, { type: 'dimension'; dimension: string; values: string[] }> => conditions,
   );
   try {
     expect(controller.render(table).sort).toEqual([

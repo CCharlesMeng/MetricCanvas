@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { parsePage } from '@metriccanvas/page';
+import { type Page, parsePage } from '@metriccanvas/page';
 import type { TableComponent } from '@metriccanvas/page/internal';
 import { createTableController } from '../../src/table/controller';
 import { prepareTableExport } from '../../src/table/export/prepare';
 import { orchestrate, type PageDataSnapshots } from '../../../runtime/src/orchestrator';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
-function fixture() {
+function fixture(): Page {
   const result = parsePage(
     JSON.parse(
       readFileSync(
@@ -21,13 +22,16 @@ function fixture() {
   if (!result.ok) {
     throw new Error(JSON.stringify(result.errors));
   }
-  const section = result.page.sections.find((item): boolean => item.id === 'table-search-options-demo')!;
+  const section = requiredFixture(
+    result.page.sections.find((item): boolean => item.id === 'table-search-options-demo'),
+    'table-search-options-demo',
+  );
   return { ...result.page, sections: [section] };
 }
 it('uses the first static option when no explicit default is configured', (): void => {
   const page = fixture();
   const table = page.sections[0].components[0] as TableComponent;
-  const search = table.props.toolbar!.search!;
+  const search = requiredFixture(table.props.toolbar?.search, 'table search');
   if (!('options' in search)) {
     throw new Error('Expected options');
   }
@@ -118,7 +122,9 @@ it('switches using the current draft, keeps instance state isolated and clears w
   controller.search(table, '');
   expect(controller.searchOption(table)).toBe('code');
   expect(
-    controller.present(table, source.source.rows, true).rows.every((row): boolean => row.owner === '张三'),
+    controller
+      .present(table, source.source.rows, true)
+      .rows.every((row): boolean => row.owner === '张三'),
   ).toBe(true);
   controller.dispose();
 });
@@ -175,7 +181,10 @@ it.each([true, false])(
         query: '00123',
       }),
     );
-    completeOld!({ rows: [{ ...row, code: 'stale' }], totalCount: 1 });
+    requiredFixture(
+      completeOld,
+      'pending request completion',
+    )({ rows: [{ ...row, code: 'stale' }], totalCount: 1 });
     await vi.waitFor((): void =>
       expect(snapshots.get('queried')).toMatchObject({ status: 'ready', rows: [row] }),
     );

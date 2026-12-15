@@ -9,15 +9,21 @@ import { hierarchyWorkbookSheet } from '../src/table/export/workbook-hierarchy';
 import { declaredQuerySort } from '../src/table/query-sort';
 import { hierarchyFixture } from '../../runtime/tests/hierarchy-fixture';
 import { searchTableRows } from '../src/table/search';
+import type { DataGatewayResult } from '../../runtime/src';
 import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 it('refuses detail export when the main binding is lost or its result is incomplete', (): void => {
   const { page, table } = hierarchyFixture();
   const sourceId = table.data.main;
   const partial = new Map([[sourceId, { status: 'ready' as const, rows: [], totalCount: 2 }]]);
-  expect(() => detailExportData(page, table, partial)).toThrow('详情表格缺少完整结果');
+  expect((): NamedDataSlots & { main: NonNullable<NamedDataSlots['main']> } =>
+    detailExportData(page, table, partial),
+  ).toThrow('详情表格缺少完整结果');
   Reflect.deleteProperty(table.data, 'main');
-  expect(() => detailExportData(page, table, new Map())).toThrow('详情表格缺少完整结果');
+  expect((): NamedDataSlots & { main: NonNullable<NamedDataSlots['main']> } =>
+    detailExportData(page, table, new Map()),
+  ).toThrow('详情表格缺少完整结果');
 });
 
 it('does not show a default order for a query without a request body', (): void => {
@@ -180,7 +186,10 @@ it.each([10, 500])(
         'utf8',
       ),
     );
-    const rows = Array.from({ length: 10001 }, (_, i) => ({ name: String(i), value: i }));
+    const rows = Array.from({ length: 10001 }, (_, i): { name: string; value: number } => ({
+      name: String(i),
+      value: i,
+    }));
     input.dataSources.records.fields.name.queryField = 'name';
     input.dataSources.records.fields.value.queryField = 'value';
     input.dataSources.records.source = {
@@ -222,8 +231,8 @@ it.each([10, 500])(
         queries: new Map([['records', query]]),
         controller: new AbortController(),
         gateway: {
-          async fetchData(query) {
-            const { offset, limit } = query.pagination!;
+          async fetchData(query): Promise<DataGatewayResult> {
+            const { offset, limit } = requiredFixture(query.pagination, 'query.pagination');
             calls.push({ offset, limit });
             return {
               rows: rows.slice(offset, offset + limit),
@@ -232,9 +241,12 @@ it.each([10, 500])(
           },
         },
       });
-    expect((await run()).main!.snapshot.rows).toEqual(rows);
+    expect(requiredFixture((await run()).main, 'main data').snapshot.rows).toEqual(rows);
     expect(calls).toEqual(
-      Array.from({ length: 11 }, (_, i) => ({ offset: i * 1000, limit: 1000 })),
+      Array.from({ length: 11 }, (_, i): { offset: number; limit: number } => ({
+        offset: i * 1000,
+        limit: 1000,
+      })),
     );
     expect(query.pagination).toEqual({ offset: pageSize, limit: pageSize });
     await expect(run(true)).rejects.toMatchObject({ code: 'EXPORT_INCOMPLETE_DATA' });
@@ -263,7 +275,7 @@ it('preserves an upstream page window and executes only the selected table depen
     if (source.source.type === 'query') {
       queries.set(id, {
         language: 'dqe',
-        body: source.source.query.body!,
+        body: requiredFixture(source.source.query.body, 'query body'),
         fieldMappings: source.fields,
         filterValues: [],
         ...(id === 'projects' ? { pagination: { offset: 10, limit: 5 } } : {}),
@@ -278,8 +290,8 @@ it('preserves an upstream page window and executes only the selected table depen
     controller: new AbortController(),
     state: { currentYear: 2026, filters: new Map(), tables: {}, headerFilters: {} },
     gateway: {
-      async fetchData(query, context) {
-        const id = context!.dataSourceIds![0];
+      async fetchData(query, context): Promise<DataGatewayResult> {
+        const id = requiredFixture(context?.dataSourceIds?.[0], 'request source ID');
         calls.push(id);
         if (id === 'projects') {
           expect(query.pagination).toEqual({ offset: 10, limit: 5 });
@@ -312,7 +324,7 @@ it('preserves an upstream page window and executes only the selected table depen
     },
   });
   expect(calls).toEqual(['projects', 'details-high']);
-  expect(data.main!.snapshot.rows[0]['project-id']).toBe('A');
+  expect(requiredFixture(data.main, 'main data').snapshot.rows[0]['project-id']).toBe('A');
 });
 it('cancels preparation even when a gateway ignores the abort signal', async (): Promise<void> => {
   const input = JSON.parse(
@@ -352,7 +364,7 @@ it('cancels preparation even when a gateway ignores the abort signal', async ():
     ]),
     controller,
     state: { currentYear: 2026, filters: new Map(), tables: {}, headerFilters: {} },
-    gateway: { fetchData: () => new Promise((): void => {}) },
+    gateway: { fetchData: (): Promise<DataGatewayResult> => new Promise((): void => {}) },
   });
   controller.abort(new Error('cancelled'));
   await expect(promise).rejects.toThrow('cancelled');
@@ -403,16 +415,17 @@ it.each([
         controller: new AbortController(),
         state: { currentYear: 2026, filters: new Map(), tables: {}, headerFilters: {} },
         gateway: {
-          fetchData: () =>
-            new Promise((resolve) =>
-              setTimeout(
-                (): void => resolve({ rows: [{ name: '客户', value: 1 }], totalCount: 1 }),
-                delay,
-              ),
+          fetchData: (): Promise<DataGatewayResult> =>
+            new Promise(
+              (resolve): NodeJS.Timeout =>
+                setTimeout(
+                  (): void => resolve({ rows: [{ name: '客户', value: 1 }], totalCount: 1 }),
+                  delay,
+                ),
             ),
         },
       }).then(
-        (data) => {
+        (data): { data: NamedDataSlots; error: undefined } => {
           settled();
           return { data, error: undefined };
         },
@@ -455,9 +468,10 @@ it('exports generated row numbers across all sorted matches with a merged header
     throw new Error(JSON.stringify(parsed.errors));
   }
   const page = parsed.page;
-  const component = page.sections
-    .find((section): boolean => section.id === 'table-row-number')!
-    .components.find((item): boolean => item.id === 'trn-records-table') as TableComponent;
+  const component = requiredFixture(
+    page.sections.find((section): boolean => section.id === 'table-row-number'),
+    'table-row-number',
+  ).components.find((item): boolean => item.id === 'trn-records-table') as TableComponent;
   const data = await prepareTableExport({
     page,
     component,
@@ -503,7 +517,9 @@ it('uses original units for unsupported scales and keeps percentage values numer
     layout: { span: 12 },
     data: { main: 'main' },
     props: {
-      columns: ['amount', 'storage', 'billing', 'rate'].map((field) => ({ field })),
+      columns: ['amount', 'storage', 'billing', 'rate'].map((field): { field: string } => ({
+        field,
+      })),
     },
   };
   const data: NamedDataSlots = {
@@ -524,10 +540,10 @@ it('uses original units for unsupported scales and keeps percentage values numer
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(bytes.buffer);
   const sheet = workbook.worksheets[0];
-  expect(['A2', 'B2', 'C2', 'D2'].map((cell) => sheet.getCell(cell).value)).toEqual([
-    12345, 1024, 3666, 12.345,
-  ]);
-  expect(['A1', 'B1', 'C1'].map((cell) => sheet.getCell(cell).value)).toEqual([
+  expect(
+    ['A2', 'B2', 'C2', 'D2'].map((cell): ExcelJS.CellValue => sheet.getCell(cell).value),
+  ).toEqual([12345, 1024, 3666, 12.345]);
+  expect(['A1', 'B1', 'C1'].map((cell): ExcelJS.CellValue => sheet.getCell(cell).value)).toEqual([
     'amount（元）',
     'storage（GB）',
     'billing（秒）',

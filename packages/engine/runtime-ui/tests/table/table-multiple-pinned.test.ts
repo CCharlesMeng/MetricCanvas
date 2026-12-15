@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import fixture from '../../../../../pages/capabilities/table/table-presentation-and-columns.json';
-import { parsePage, versionPolicy } from '@metriccanvas/page';
+import { type Page, parsePage, versionPolicy } from '@metriccanvas/page';
 import {
   projectTableRows,
   tableRowColumn,
@@ -15,6 +15,7 @@ import { initialFilterValues } from '@metriccanvas/data-execution/runtime';
 import type { RuntimeDataGateway } from '../../../runtime/src';
 import { tableLeafColumns, type DataSnapshot } from '@metriccanvas/page/internal';
 import type { TableComponent } from '@metriccanvas/page/internal';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 function document() {
   const value = JSON.parse(JSON.stringify(fixture));
   value.schemaVersion = versionPolicy.current;
@@ -32,13 +33,39 @@ function document() {
   table.props.columns[3].pinnedTop.field.data = 'extra';
   return value;
 }
-function setup() {
+interface ReadySlot<T> {
+  fields: Page['dataSources'][string]['fields'];
+  snapshot: { status: 'ready'; rows: T[]; totalCount: number };
+}
+type SummarySlot = ReadySlot<{
+  'scope-name': string;
+  'summary-target': number;
+  'summary-actual': number;
+  'summary-rate': number;
+}>;
+
+function setup(): {
+  component: TableComponent;
+  data: {
+    main: ReadySlot<{
+      'region-id': string;
+      'region-name': string;
+      target: number;
+      actual: number;
+      rate: number;
+    }>;
+    china: SummarySlot;
+    extra: SummarySlot;
+  };
+} {
   const parsed = parsePage(document());
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  const component = parsed.page.sections.find((section): boolean => section.id === 'table-pinned-summary')!
-    .components[0] as TableComponent;
+  const component = requiredFixture(
+    parsed.page.sections.find((section): boolean => section.id === 'table-pinned-summary'),
+    'table-pinned-summary',
+  ).components[0] as TableComponent;
   const fields = parsed.page.dataSources.summary.fields;
   return {
     component,

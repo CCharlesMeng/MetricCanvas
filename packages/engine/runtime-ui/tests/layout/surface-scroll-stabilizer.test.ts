@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createScrollStabilizer, findScrollTargetElement } from '../../src/surface/scroll-stabilizer';
+import {
+  createScrollStabilizer,
+  findScrollTargetElement,
+} from '../../src/surface/scroll-stabilizer';
 
 interface MockResizeObserverInstance {
   observed: Set<unknown>;
@@ -20,7 +23,11 @@ class FakeElement {
   focus = vi.fn();
   scrollIntoView = vi.fn();
   private listeners = new Map<string, Set<EventListener>>();
-  private rectFn: () => { top: number; bottom: number; height: number } = () => ({
+  private rectFn: () => { top: number; bottom: number; height: number } = (): {
+    top: number;
+    bottom: number;
+    height: number;
+  } => ({
     top: 0,
     bottom: 0,
     height: 0,
@@ -50,7 +57,7 @@ class FakeElement {
       width: 800,
       x: 0,
       y: top,
-      toJSON: () => ({}),
+      toJSON: (): {} => ({}),
     } as DOMRect;
   }
 
@@ -118,10 +125,9 @@ class FakeElement {
   }
 
   addEventListener(type: string, handler: EventListener): void {
-    if (!this.listeners.has(type)) {
-      this.listeners.set(type, new Set());
-    }
-    this.listeners.get(type)!.add(handler);
+    const listeners = this.listeners.get(type) ?? new Set<EventListener>();
+    listeners.add(handler);
+    this.listeners.set(type, listeners);
   }
 
   removeEventListener(type: string, handler: EventListener): void {
@@ -136,12 +142,19 @@ class FakeElement {
   }
 }
 
-function makeScrollContainer(options: { clientHeight: number; scrollHeight: number }) {
+function makeScrollContainer(options: { clientHeight: number; scrollHeight: number }): {
+  scroller: FakeElement;
+  calls: Array<{ top: number; behavior: ScrollBehavior | undefined }>;
+} {
   const scroller = new FakeElement();
   scroller.style.overflowY = 'auto';
   scroller.clientHeight = options.clientHeight;
   scroller.scrollHeight = options.scrollHeight;
-  scroller.setRect(() => ({ top: 0, bottom: options.clientHeight, height: options.clientHeight }));
+  scroller.setRect((): { top: number; bottom: number; height: number } => ({
+    top: 0,
+    bottom: options.clientHeight,
+    height: options.clientHeight,
+  }));
   const calls: Array<{ top: number; behavior: ScrollBehavior | undefined }> = [];
   (scroller as unknown as { scrollTo: (arg: ScrollToOptions) => void }).scrollTo = (arg): void => {
     const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
@@ -185,7 +198,10 @@ describe('surface/scroll-stabilizer', (): void => {
     globalThis.getComputedStyle = ((el: unknown): CSSStyleDeclaration =>
       (el as FakeElement).style as CSSStyleDeclaration) as typeof getComputedStyle;
     globalThis.requestAnimationFrame = ((cb: FrameRequestCallback): number =>
-      setTimeout((): void => cb(Date.now()), 0) as unknown as number) as typeof requestAnimationFrame;
+      setTimeout(
+        (): void => cb(Date.now()),
+        0,
+      ) as unknown as number) as typeof requestAnimationFrame;
     globalThis.cancelAnimationFrame = ((id: number): void =>
       clearTimeout(id as unknown as ReturnType<typeof setTimeout>)) as typeof cancelAnimationFrame;
   });
@@ -246,7 +262,7 @@ describe('surface/scroll-stabilizer', (): void => {
     table2.setAttribute('aria-busy', 'true');
 
     let table2DocTop = 620;
-    table2.setRect(() => ({
+    table2.setRect((): { top: number; bottom: number; height: number } => ({
       top: table2DocTop - scroller.scrollTop,
       bottom: table2DocTop - scroller.scrollTop + 300,
       height: 300,
@@ -257,9 +273,13 @@ describe('surface/scroll-stabilizer', (): void => {
     scroller.append(root);
 
     const stabilizer = createScrollStabilizer({ settleMs: 300, maxDurationMs: 3000 });
-    stabilizer.scrollTo((): HTMLElement => table2 as unknown as HTMLElement, root as unknown as HTMLElement, {
-      smooth: true,
-    });
+    stabilizer.scrollTo(
+      (): HTMLElement => table2 as unknown as HTMLElement,
+      root as unknown as HTMLElement,
+      {
+        smooth: true,
+      },
+    );
 
     // 1. Initial scroll is clamped to maxScroll = 500 (1100 - 600).
     expect(calls).toEqual([{ top: 500, behavior: 'smooth' }]);
@@ -303,7 +323,7 @@ describe('surface/scroll-stabilizer', (): void => {
     const target = new FakeElement('table-2');
     target.dataset.componentId = 'table-2';
     let targetDocTop = 700;
-    target.setRect(() => ({
+    target.setRect((): { top: number; bottom: number; height: number } => ({
       top: targetDocTop - scroller.scrollTop,
       bottom: targetDocTop - scroller.scrollTop + 300,
       height: 300,
@@ -312,9 +332,13 @@ describe('surface/scroll-stabilizer', (): void => {
     scroller.append(root);
 
     const stabilizer = createScrollStabilizer({ settleMs: 400, maxDurationMs: 3000 });
-    stabilizer.scrollTo((): HTMLElement => target as unknown as HTMLElement, root as unknown as HTMLElement, {
-      smooth: true,
-    });
+    stabilizer.scrollTo(
+      (): HTMLElement => target as unknown as HTMLElement,
+      root as unknown as HTMLElement,
+      {
+        smooth: true,
+      },
+    );
     expect(scroller.scrollTop).toBe(700);
 
     scroller.dispatchEvent(new Event('wheel'));
@@ -335,11 +359,15 @@ describe('surface/scroll-stabilizer', (): void => {
     stickyHeader.style.position = 'sticky';
     stickyHeader.style.top = '0px';
     // Even before pinning (rect.top = 120 > 0), predicts pinned offset 64 + 8 = 72 on first scroll.
-    stickyHeader.setRect(() => ({ top: 120, bottom: 184, height: 64 }));
+    stickyHeader.setRect((): { top: number; bottom: number; height: number } => ({
+      top: 120,
+      bottom: 184,
+      height: 64,
+    }));
 
     const target = new FakeElement('table-2');
     target.dataset.componentId = 'table-2';
-    target.setRect(() => ({
+    target.setRect((): { top: number; bottom: number; height: number } => ({
       top: 900 - scroller.scrollTop,
       bottom: 1200 - scroller.scrollTop,
       height: 300,
@@ -349,9 +377,13 @@ describe('surface/scroll-stabilizer', (): void => {
     scroller.append(root);
 
     const stabilizer = createScrollStabilizer({ settleMs: 200, maxDurationMs: 1000 });
-    stabilizer.scrollTo((): HTMLElement => target as unknown as HTMLElement, root as unknown as HTMLElement, {
-      smooth: false,
-    });
+    stabilizer.scrollTo(
+      (): HTMLElement => target as unknown as HTMLElement,
+      root as unknown as HTMLElement,
+      {
+        smooth: false,
+      },
+    );
 
     // Sticky header height 64 + 8px breathing gap => target stops at 900 - 72 = 828.
     expect(scroller.scrollTop).toBe(828);

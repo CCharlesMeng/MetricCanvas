@@ -4,6 +4,7 @@ import {
   type CandidatePageReader,
   type CandidatePages,
 } from '../../src/filters/candidate-paging';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 function requestWindow(key: string) {
   const requests: Array<{
@@ -62,7 +63,7 @@ it('preloads only the first page and reuses the in-flight read when the menu ope
   const { reader, requests } = requestWindow('region-a');
   const publish = vi.fn<(page: CandidatePages) => void>();
   const idle: Array<() => void> = [];
-  const paging = candidatePaging(publish, (work): () => void => {
+  const paging = candidatePaging(publish, (work): (() => void) => {
     idle.push(work);
     return (): void => {
       const index = idle.indexOf(work);
@@ -73,7 +74,7 @@ it('preloads only the first page and reuses the in-flight read when the menu ope
   });
   paging.configure({ ...reader, preload: true });
   expect(requests).toHaveLength(0);
-  idle.shift()!();
+  requiredFixture(idle.shift(), 'idle callback')();
   expect(requests[0]).toMatchObject({ offset: 0, search: '' });
   paging.setOpen(true);
   paging.more();
@@ -87,7 +88,7 @@ it('preloads only the first page and reuses the in-flight read when the menu ope
   const next = requestWindow('region-b');
   paging.configure({ ...next.reader, preload: true });
   expect(requests[1].signal.aborted).toBe(true);
-  idle.shift()!();
+  requiredFixture(idle.shift(), 'idle callback')();
   expect(next.requests[0]).toMatchObject({ offset: 0, search: '' });
   requests[1].finish('a2');
   await Promise.resolve();

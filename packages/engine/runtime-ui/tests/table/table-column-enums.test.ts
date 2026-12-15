@@ -2,7 +2,10 @@ import { expect, it, vi } from 'vitest';
 import ExcelJS from 'exceljs';
 import document from '../../../../page/fixtures/contract-valid/table-column-enums.json';
 import { parsePage } from '@metriccanvas/page';
-import { alignedCellText, projectTableRows } from '../../../widgets/src/components/table/model/rows';
+import {
+  alignedCellText,
+  projectTableRows,
+} from '../../../widgets/src/components/table/model/rows';
 import { tableEnumLabel } from '../../../widgets/src/components/table/model/cell-presentation';
 import type { NamedDataSlots } from '../../../widgets/src/shared/component-data';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
@@ -35,21 +38,15 @@ it('renders and exports enum labels while preserving unknown, missing and raw va
     throw Error('field');
   }
   const rows = projectTableRows(data, table.props);
-  expect(rows.map((row): string => alignedCellText(column.field, data, row, column.enumValues))).toEqual([
-    '项目商务框架',
-    '项目非框架',
-    '9',
-    '—',
-  ]);
+  expect(
+    rows.map((row): string => alignedCellText(column.field, data, row, column.enumValues)),
+  ).toEqual(['项目商务框架', '项目非框架', '9', '—']);
   const bytes = await encodeTableWorkbook(table, data, new AbortController().signal);
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(bytes.buffer);
-  expect([2, 3, 4, 5].map((index) => workbook.worksheets[0].getCell(index, 2).value)).toEqual([
-    '项目商务框架',
-    '项目非框架',
-    '9',
-    null,
-  ]);
+  expect(
+    [2, 3, 4, 5].map((index): ExcelJS.CellValue => workbook.worksheets[0].getCell(index, 2).value),
+  ).toEqual(['项目商务框架', '项目非框架', '9', null]);
   expect(data).toEqual(before);
   expect(
     tableEnumLabel(0, [

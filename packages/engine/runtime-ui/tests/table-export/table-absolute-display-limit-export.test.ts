@@ -4,7 +4,7 @@ import ExcelJS from 'exceljs';
 import { parsePage, type TableComponent } from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../../widgets/src/shared/component-data';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
-function fixture() {
+function fixture(): { component: TableComponent; data: NamedDataSlots } {
   const result = parsePage(
     JSON.parse(
       readFileSync(

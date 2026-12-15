@@ -37,7 +37,7 @@ describe('Report summary application tasks', (): void => {
     vi.useFakeTimers();
     const generate = vi
       .fn()
-      .mockImplementationOnce(() => new Promise((): void => {}))
+      .mockImplementationOnce((): Promise<unknown> => new Promise((): void => {}))
       .mockResolvedValue('重新登录后的结果');
     const config = { generate, concurrency: 1, throttleMs: 0 };
     const session = aiSummaryTaskSession(config);
@@ -92,8 +92,9 @@ describe('Report summary application tasks', (): void => {
     vi.useFakeTimers();
     const old = deferred();
     const current = deferred();
-    const generate = vi.fn((question: string): Promise<string> =>
-      question === 'September' ? old.promise : current.promise,
+    const generate = vi.fn(
+      (question: string): Promise<string> =>
+        question === 'September' ? old.promise : current.promise,
     );
     const session = createAiSummaryTaskSession({ generate, throttleMs: 0 });
     let shown: AiSummarySnapshot = { status: 'loading' };
@@ -249,6 +250,8 @@ describe('summary HTML tolerance', (): void => {
       '<p onclick="alert(1)">结论 &amp; 数据</p><script>alert(1)</script><img src="/secret">',
     );
     expect(result).toEqual({ status: 'ready', format: 'text', text: '结论 & 数据' });
-    expect(() => summaryContent('  ')).toThrow('没有返回正文');
+    expect((): { status: 'ready'; text: string; format?: 'semanticHtml' | 'text' } =>
+      summaryContent('  '),
+    ).toThrow('没有返回正文');
   });
 });

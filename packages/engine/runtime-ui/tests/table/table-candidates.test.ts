@@ -9,13 +9,17 @@ import { createQueryComparisonPreview } from '../../../../../apps/playground/fix
 import { initialFilterValues } from '../../../runtime/src/filter-state';
 import joinFixture from '../../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createPagedJoinPreview } from '../../../../../apps/playground/fixtures/query-join-gateway';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 it('automatically reads supplementary-member candidates on idle and reuses them on open', async (): Promise<void> => {
   const parsed = parsePage(joinFixture);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  const section = parsed.page.sections.find((item): boolean => item.id === 'paged-join-on-demand')!;
+  const section = requiredFixture(
+    parsed.page.sections.find((item): boolean => item.id === 'paged-join-on-demand'),
+    'paged-join-on-demand',
+  );
   const page = { ...parsed.page, sections: [section] };
   const table = section.components[0];
   if (table.type !== 'table') {
@@ -43,7 +47,8 @@ it('automatically reads supplementary-member candidates on idle and reuses them 
     );
     expect(
       fetchCandidates.mock.calls.some(
-        ([request]): boolean => request.field === 'project-status' && request.queryField === '项目状态',
+        ([request]): boolean =>
+          request.field === 'project-status' && request.queryField === '项目状态',
       ),
     ).toBe(true);
     const count = fetchCandidates.mock.calls.length;
@@ -126,7 +131,9 @@ it('preloads actual main-field IDs, including explicit bindings, without opening
   if (!table || table.type !== 'table') {
     throw Error('table');
   }
-  const column = table.props.columns.find((value): boolean => 'field' in value && value.field === 'office');
+  const column = table.props.columns.find(
+    (value): boolean => 'field' in value && value.field === 'office',
+  );
   if (!column || !('field' in column)) {
     throw Error('office');
   }
@@ -202,7 +209,9 @@ it('refreshes only affected candidates and isolates same-source table state', as
     expect(controller.headers(first).office).toEqual({ mode: 'select', values: ['办事处64'] });
     expect(controller.headers(second)).toEqual({});
     expect(
-      snapshot().candidates.every((value): boolean => Number(String(value.value).slice(-2)) % 2 === 1),
+      snapshot().candidates.every(
+        (value): boolean => Number(String(value.value).slice(-2)) % 2 === 1,
+      ),
     ).toBe(true);
   } finally {
     controller.dispose();

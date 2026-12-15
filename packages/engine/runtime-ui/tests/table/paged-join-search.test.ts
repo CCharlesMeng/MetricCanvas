@@ -6,13 +6,17 @@ import { createContractPreviewGateway } from '../../../../../apps/playground/fix
 import { initialFilterValues } from '../../../../../packages/data-execution/src/runtime';
 import { orchestrate } from '../../../runtime/src/orchestrator';
 import { createTableController } from '../../src/table/controller';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 it('pauses B ordering during A search, paginates the search, and atomically restores B default on clear', async (): Promise<void> => {
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  const section = parsed.page.sections.find((item): boolean => item.id === 'paged-join-search')!;
+  const section = requiredFixture(
+    parsed.page.sections.find((item): boolean => item.id === 'paged-join-search'),
+    'paged-join-search',
+  );
   const page = { ...parsed.page, sections: [section] };
   const table = section.components.find((component) => component.type === 'table');
   if (table?.type !== 'table') {
@@ -47,7 +51,9 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
     return stream.captureRawSnapshots().get(root);
   }
   try {
-    await vi.waitFor((): void => expect(snapshot()).toMatchObject({ status: 'ready', totalCount: 36 }));
+    await vi.waitFor((): void =>
+      expect(snapshot()).toMatchObject({ status: 'ready', totalCount: 36 }),
+    );
     controller.candidateBinding(table).oncandidateopen('owner-name', true);
     await vi.waitFor((): void =>
       expect(controller.candidateBinding(table).columnCandidates['owner-name'].status).toBe(
@@ -96,7 +102,9 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
       }
     });
     expect(calls.length - beforeClear).toBeLessThanOrEqual(2);
-    expect(calls.slice(beforeClear).every((query): boolean => query.search === undefined)).toBe(true);
+    expect(calls.slice(beforeClear).every((query): boolean => query.search === undefined)).toBe(
+      true,
+    );
     expect(controller.render(table).operationNotice).toBeUndefined();
   } finally {
     controller.dispose();

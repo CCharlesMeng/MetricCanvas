@@ -4,6 +4,7 @@ import type { NamedDataSlots } from '../../../widgets/src/shared/component-data'
 import { deliverTableExport, type TableExportHandler } from '../../src/table/export/host';
 import * as workbook from '../../src/table/export/workbook';
 import { EXCEL_SHEET_ROWS } from '../../src/table/export/workbook-pages';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 const component: TableComponent = {
   id: 'summary',
@@ -84,7 +85,7 @@ it('routes warnings and over-capacity results to the internal workbook', async (
   const download = vi.spyOn(workbook, 'downloadTableWorkbook').mockResolvedValue();
   const handler = vi.fn<TableExportHandler>();
   const signal = new AbortController().signal;
-  const source = data.main!;
+  const source = requiredFixture(data.main, 'main data');
   await deliverTableExport(
     component,
     {

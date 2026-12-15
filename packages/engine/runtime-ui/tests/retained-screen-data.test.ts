@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import type { Component, DataSnapshot, Page } from '@metriccanvas/page/internal';
 import { createRetainedScreenData } from '../src/retained-screen-data';
 import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 const component = {
   id: 'card',
@@ -57,7 +58,9 @@ it('never reuses incompatible fields or a different data source mapping', (): vo
   const cache = createRetainedScreenData();
   cache.read(component, data(10, 5), ready);
   const changed = data(0, 0);
-  changed.main!.fields = { value: { type: 'number', role: 'measure' } };
+  requiredFixture(changed.main, 'main data').fields = {
+    value: { type: 'number', role: 'measure' },
+  };
   expect(cache.read(component, changed, loading).retained).toBe(false);
   expect(
     cache.read({ ...component, data: { main: 'other' } } as Component, data(0, 0), loading)
@@ -99,7 +102,10 @@ it('supports a page without a revision and bounds retained row references', (): 
   const cache = createRetainedScreenData();
   cache.select(page('unversioned'), {}, undefined);
   const large = data(1, 1);
-  large.main!.snapshot.rows = Array.from({ length: 20_001 }, () => ({ value: 1 }));
+  requiredFixture(large.main, 'main data').snapshot.rows = Array.from(
+    { length: 20_001 },
+    (): { value: number } => ({ value: 1 }),
+  );
   cache.read(component, large, ready);
   expect(cache.read(component, data(0, 0), loading).retained).toBe(false);
 });

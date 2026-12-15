@@ -3,8 +3,9 @@ import ExcelJS from 'exceljs';
 import type { TableComponent } from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../../widgets/src/shared/component-data';
 import { encodeTableWorkbook, encodeWorkbookTables } from '../../src/table/export/workbook';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
-function fixture() {
+function fixture(): { component: TableComponent; data: NamedDataSlots } {
   const component: TableComponent = {
     id: 'compatible',
     type: 'table',
@@ -121,7 +122,12 @@ it('keeps worksheet naming, empty results, cancellation and invalid-column behav
   await expect(
     encodeWorkbookTables([{ ...table, name: 'invalid/name' }], new AbortController().signal),
   ).rejects.toThrow('Invalid worksheet');
-  const empty = { main: { ...data.main!, snapshot: { status: 'ready' as const, rows: [] } } };
+  const empty = {
+    main: {
+      ...requiredFixture(data.main, 'main data'),
+      snapshot: { status: 'ready' as const, rows: [] },
+    },
+  };
   const bytes = await encodeWorkbookTables(
     [{ component, data: empty, name: '长'.repeat(40) }],
     new AbortController().signal,

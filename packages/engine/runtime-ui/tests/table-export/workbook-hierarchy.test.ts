@@ -3,6 +3,7 @@ import ExcelJS from 'exceljs';
 import type { NamedDataSlots } from '../../../widgets/src/shared/component-data';
 import type { WorkbookTable } from '../../src/table/export/workbook-sheet';
 import { encodeWorkbookTables } from '../../src/table/export/workbook';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 function data(rows: Array<{ label: string; amount: number }>): NamedDataSlots {
   return {
@@ -72,7 +73,7 @@ function fixture(): WorkbookTable {
     },
   };
 }
-async function workbook(table: WorkbookTable) {
+async function workbook(table: WorkbookTable): Promise<ExcelJS.Workbook> {
   const bytes = await encodeWorkbookTables([table], new AbortController().signal);
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(bytes.buffer);
@@ -106,9 +107,9 @@ it('interleaves each child below its parent, shifting the complete merged header
   expect([sheet.getCell('A7').value, sheet.getCell('B7').value]).toEqual([2, '华南']);
   expect(sheet.getCell('B10').value).toBe('暂无数据');
   expect(sheet.getCell('D10').master.address).toBe('B10');
-  expect([3, 4, 5, 6, 8, 9, 10].map((row) => sheet.getCell(row, 1).value)).toEqual(
-    Array(7).fill(null),
-  );
+  expect(
+    [3, 4, 5, 6, 8, 9, 10].map((row): ExcelJS.CellValue => sheet.getCell(row, 1).value),
+  ).toEqual(Array(7).fill(null));
   expect(sheet.getColumn(3).width).toBe(30);
   expect(input).toEqual(original);
 });
@@ -116,7 +117,10 @@ it('keeps pinned parent summaries outside the parent-child association and colle
   const input = fixture();
   input.component.props.pinnedTop = { data: 'summary' };
   input.data.summary = data([{ label: '合计', amount: 2100 }]).main;
-  input.children![0].data.main!.snapshot.warnings = [
+  requiredFixture(
+    requiredFixture(input.children, 'input.children')[0].data.main,
+    'main data',
+  ).snapshot.warnings = [
     { code: 'TABLE_RESULT_RECOVERED', sourceId: 'detail', message: '合成子表诊断', count: 1 },
   ];
   const book = await workbook(input);

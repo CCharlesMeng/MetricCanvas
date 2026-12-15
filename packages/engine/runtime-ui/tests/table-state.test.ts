@@ -69,7 +69,7 @@ describe('IOC F4/F7 表格状态', (): void => {
   });
 
   it('第21行的唯一搜索命中先于本地排序与分页', (): void => {
-    const rows = Array.from({ length: 25 }, (_, index) => ({
+    const rows = Array.from({ length: 25 }, (_, index): { name: string; amount: number } => ({
       name: `客户${index + 1}`,
       amount: index + 1,
     }));

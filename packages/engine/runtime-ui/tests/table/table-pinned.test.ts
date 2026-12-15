@@ -3,8 +3,10 @@ import {
   initialFilterValues,
   tableColumnPresentation,
 } from '@metriccanvas/data-execution/runtime';
-import { type PageDocument, parsePage, versionPolicy } from '@metriccanvas/page';
+import { type Page, type PageDocument, parsePage, versionPolicy } from '@metriccanvas/page';
 import {
+  type CellFallbacks,
+  type Row,
   type DataSnapshot,
   type EffectiveQuery,
   normalizeQueryRows,
@@ -16,7 +18,12 @@ import ExcelJS from 'exceljs';
 import { expect, it } from 'vitest';
 import fixture from '../../../../../pages/capabilities/table/table-presentation-and-columns.json';
 import { executeTableEnhancements } from '../../../../../tools/dqe-sim/src/table-enhancements';
-import { orchestrate, type PageDataSnapshots, type RuntimeDataGateway } from '../../../runtime/src';
+import {
+  orchestrate,
+  type PageDataSnapshots,
+  type RuntimeDataGateway,
+  type DataGatewayResult,
+} from '../../../runtime/src';
 import {
   alignedCellLoading,
   alignedCellText,
@@ -27,29 +34,49 @@ import { createTableController } from '../../src/table/controller';
 import { prepareTableExport } from '../../src/table/export/prepare';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
 import { hostRenderSnapshot } from '../../src/widget-host-state';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
-function setup() {
+function setup(): { page: Page; component: TableComponent } {
   const parsed = parsePage({ ...fixture, schemaVersion: versionPolicy.current });
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  const component = parsed.page.sections.find((s): boolean => s.id === 'table-pinned-summary')!
-    .components[0] as TableComponent;
+  const component = requiredFixture(
+    parsed.page.sections.find((s): boolean => s.id === 'table-pinned-summary'),
+    'table-pinned-summary',
+  ).components[0] as TableComponent;
   return { page: parsed.page, component };
 }
-function gateway(calls: string[]) {
+interface PinnedResult {
+  rows: Row[];
+  totalCount: number;
+  cellFallbacks: CellFallbacks | undefined;
+}
+
+function gateway(calls: string[]): {
+  fetchData(
+    query: EffectiveQuery,
+    context?: { dataSourceIds?: readonly string[] },
+  ): Promise<PinnedResult>;
+} {
   return {
-    async fetchData(query: EffectiveQuery, context?: { dataSourceIds?: readonly string[] }) {
+    async fetchData(
+      query: EffectiveQuery,
+      context?: { dataSourceIds?: readonly string[] },
+    ): Promise<PinnedResult> {
       calls.push(context?.dataSourceIds?.[0] ?? '');
       const item = structuredClone(query.body.dsl_list[0]) as Record<string, unknown>;
       const filter = item.filter as Record<string, unknown>;
       filter.dims = query.filterValues
         .filter((v) => v.target === 'dimension')
-        .map((v) => ({ dim_name: v.queryField, dim_value_list: v.values }));
+        .map((v): { dim_name: string; dim_value_list: Array<string | number> } => ({
+          dim_name: v.queryField,
+          dim_value_list: v.values,
+        }));
       if (query.pagination) {
         item.order = { offset: query.pagination.offset, limit: query.pagination.limit };
       }
-      const receipt = executeTableEnhancements(item)!;
+      const receipt = requiredFixture(executeTableEnhancements(item), 'table enhancements');
       const normalized = normalizeQueryRows(receipt.data, query.fieldMappings);
       if (!normalized.ok) {
         throw Error('normalization failed');
@@ -204,7 +231,10 @@ it('rejects shared main sources, truncated summaries and unsupported schema decl
   expect(parsePage(versioned).ok).toBe(false);
   for (const mutate of [
     (doc: typeof fixture): void => {
-      const target = doc.sections.find((s): boolean => s.id === 'table-pinned-summary')!.components[0] as {
+      const target = requiredFixture(
+        doc.sections.find((s): boolean => s.id === 'table-pinned-summary'),
+        'table-pinned-summary',
+      ).components[0] as {
         data: Record<string, string>;
       };
       target.data.china = 'regions';
@@ -441,7 +471,7 @@ async function waitFor<T>(
     if (predicate(value)) {
       return value as T;
     }
-    await new Promise((resolve) => setTimeout(resolve, 5));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 5));
   }
   throw new Error('Timed out waiting for expected snapshot state');
 }
@@ -647,14 +677,15 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
   const calls: string[] = [];
   let failBizSum = false;
   const gateway: RuntimeDataGateway = {
-    async fetchData(query, context) {
+    async fetchData(query, context): Promise<DataGatewayResult> {
       const id = context?.dataSourceIds?.[0] ?? '';
       calls.push(id);
       const item = query.body.dsl_list[0] as {
         output_dims?: string[];
         filter?: { dims?: Array<{ dim_name: string; dim_value_list: string[] }> };
       };
-      const srcTag = item.filter?.dims?.find((d): boolean => d.dim_name === 'src')?.dim_value_list?.[0];
+      const srcTag = item.filter?.dims?.find((d): boolean => d.dim_name === 'src')
+        ?.dim_value_list?.[0];
       const approverFilter = query.filterValues.find(
         (v): boolean => v.target === 'dimension' && v.queryField === 'approver_name',
       );
@@ -712,13 +743,14 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
   try {
     await waitFor(
       (): PageDataSnapshots | undefined => latest,
-      (s): boolean => s?.get('biz-sum')?.status === 'ready' && s?.get('contract-sum')?.status === 'ready',
+      (s): boolean =>
+        s?.get('biz-sum')?.status === 'ready' && s?.get('contract-sum')?.status === 'ready',
     );
-    expect(latest!.get('biz-sum')).toMatchObject({
+    expect(requiredFixture(latest, 'latest snapshots').get('biz-sum')).toMatchObject({
       status: 'ready',
       rows: [{ total: 100, valid: 80 }],
     });
-    expect(latest!.get('contract-sum')).toMatchObject({
+    expect(requiredFixture(latest, 'latest snapshots').get('contract-sum')).toMatchObject({
       status: 'ready',
       rows: [{ total: 200, valid: 40 }],
     });
@@ -875,7 +907,7 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
   ];
   const calls: string[] = [];
   const gateway: RuntimeDataGateway = {
-    async fetchData(query, context) {
+    async fetchData(query, context): Promise<DataGatewayResult> {
       const id = context?.dataSourceIds?.[0] ?? '';
       calls.push(id);
       if (id === 'items') {
@@ -885,10 +917,13 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
         (v): boolean => v.target === 'dimension' && v.queryField === 'region_name',
       );
       const matched = allRows.filter(
-        (r): boolean => !filter || (filter.target === 'dimension' && filter.values.includes(r.region)),
+        (r): boolean =>
+          !filter || (filter.target === 'dimension' && filter.values.includes(r.region)),
       );
       return {
-        rows: [{ sum_region: null, total_amount: matched.reduce((s, r): number => s + r.amount, 0) }],
+        rows: [
+          { sum_region: null, total_amount: matched.reduce((s, r): number => s + r.amount, 0) },
+        ],
         totalCount: 1,
       };
     },
@@ -907,9 +942,10 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
   try {
     await waitFor(
       (): PageDataSnapshots | undefined => latest,
-      (s): boolean => s?.get('items')?.status === 'ready' && s?.get('items-sum')?.status === 'ready',
+      (s): boolean =>
+        s?.get('items')?.status === 'ready' && s?.get('items-sum')?.status === 'ready',
     );
-    expect(latest!.get('items-sum')).toMatchObject({
+    expect(requiredFixture(latest, 'latest snapshots').get('items-sum')).toMatchObject({
       status: 'ready',
       rows: [{ total_amount: 350 }],
     });

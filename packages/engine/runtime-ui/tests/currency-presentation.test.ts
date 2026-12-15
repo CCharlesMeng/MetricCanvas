@@ -7,6 +7,7 @@ import { createTableController } from '../src/table/controller';
 import { prepareTableExport } from '../src/table/export/prepare';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 import ExcelJS from 'exceljs';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 function fixture() {
   const parsed = parsePage(
     JSON.parse(
@@ -63,7 +64,7 @@ it('freezes the selected columns, metadata and query filters before async export
         'main',
         {
           language: 'dqe',
-          body: source.source.query.body!,
+          body: requiredFixture(source.source.query.body, 'query body'),
           fieldMappings: source.fields,
           filterValues: [],
         },

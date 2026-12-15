@@ -34,7 +34,7 @@ it('atomically replaces source state, clears draft checkboxes, and never starts 
   try {
     await vi.waitFor((): void => expect(preview.calls).toHaveLength(2));
     controller.candidateBinding(table).oncandidatepreloadvisible(true);
-    await new Promise((resolve) => setTimeout(resolve, 80));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 80));
     expect(preview.calls).toHaveLength(2);
     controller.header(table, 'project-status', { mode: 'select', values: ['已关闭'] });
     expect(stream.getQueryView('pjod-projects')).toMatchObject({

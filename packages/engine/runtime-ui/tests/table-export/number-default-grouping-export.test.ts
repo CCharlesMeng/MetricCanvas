@@ -21,7 +21,9 @@ it('keeps full precision, tiny numbers, ungrouped defaults and original numeric 
   );
   const rows = [
     12345.6789012345, 1e-25, -1e-25, 1.234567890123456e-19, 0.000001234567890123456,
-  ].map((value) => Object.fromEntries(formats.map((_format, index) => [`n${index}`, value])));
+  ].map((value): { [k: string]: number } =>
+    Object.fromEntries(formats.map((_format, index): [string, number] => [`n${index}`, value])),
+  );
   const data: NamedDataSlots = { main: { fields, snapshot: { status: 'ready', rows } } };
   const original = structuredClone(data);
   const component: TableComponent = {
@@ -30,7 +32,7 @@ it('keeps full precision, tiny numbers, ungrouped defaults and original numeric 
     layout: { span: 12 },
     data: { main: 'sample' },
     props: {
-      columns: formats.map((_format, index) => ({ field: `n${index}` })),
+      columns: formats.map((_format, index): { field: string } => ({ field: `n${index}` })),
     },
   };
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);

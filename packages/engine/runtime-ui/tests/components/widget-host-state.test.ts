@@ -49,7 +49,8 @@ describe('hostRenderSnapshot:多数据槽 → 单一宿主态', (): void => {
       data,
       props: {},
     }) as unknown as Component;
-  const slots = (entries: Record<string, DataSnapshot>): Map<string, DataSnapshot> => new Map(Object.entries(entries));
+  const slots = (entries: Record<string, DataSnapshot>): Map<string, DataSnapshot> =>
+    new Map(Object.entries(entries));
 
   const error: DataSnapshot = {
     status: 'error',
@@ -137,7 +138,7 @@ describe('部分数据提示', (): void => {
     props: { columns: [{ field: 'value' }], pagination: { mode: 'local', pageSize: 10 } },
   };
   it('使用数据源行数，不使用表格本地分页行数', (): void => {
-    const rows = Array.from({ length: 20 }, () => ({ value: 1 }));
+    const rows = Array.from({ length: 20 }, (): { value: number } => ({ value: 1 }));
     expect(
       partialDataNotices(table, new Map([['sales', { status: 'ready', rows, totalCount: 714 }]])),
     ).toEqual(['当前载入 20 条，共 714 条（部分数据）']);
@@ -180,7 +181,7 @@ describe('部分数据提示', (): void => {
     const errorView = queryErrorView({ code: 'DQE_TIMEOUT', message: '查询超时，请重试' }, 'en-US');
     expect(errorView.headline).toBe('Query is temporarily unavailable. Please try again.');
     expect(errorView.message).toBe('Query timed out. Please try again.');
-    const rows = Array.from({ length: 20 }, () => ({ value: 1 }));
+    const rows = Array.from({ length: 20 }, (): { value: number } => ({ value: 1 }));
     expect(
       partialDataNotices(
         table,

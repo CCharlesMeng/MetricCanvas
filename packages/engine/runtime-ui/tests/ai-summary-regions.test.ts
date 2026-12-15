@@ -17,6 +17,7 @@ import {
   activeSourceIds,
   visibleSourceIds,
 } from '../../../data-execution/src/source-program/compiler';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 function setup() {
   const result = parsePage(fixture);
@@ -60,7 +61,10 @@ describe('frozen region inputs and execution demand', (): void => {
       status: 'ready',
       rows: [{ month: '2026-09', tokens: 42, note: 'DETAIL_MUST_STAY_LOCAL' }],
     });
-    const input = assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!;
+    const input = requiredFixture(
+      assembleGenerationInput(ai.props, ai.id, snapshots, runtime),
+      'summary input',
+    );
     expect(input.contextInfo.region).toEqual({
       kind: 'section',
       id: 'full-region',
@@ -79,14 +83,23 @@ describe('frozen region inputs and execution demand', (): void => {
   it('invalidates cache identity when the owning card changes even with identical data', (): void => {
     const { page, snapshots, runtime } = setup();
     const ai = summary(page, 'left-card-summary');
-    const initial = assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!;
+    const initial = requiredFixture(
+      assembleGenerationInput(ai.props, ai.id, snapshots, runtime),
+      'summary input',
+    );
     const owner = page.sections[3].components[0];
     owner.id = 'renamed-card';
-    const changed = assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!;
+    const changed = requiredFixture(
+      assembleGenerationInput(ai.props, ai.id, snapshots, runtime),
+      'summary input',
+    );
     expect(changed.contextInfo.dataSources).toEqual(initial.contextInfo.dataSources);
     expect(changed.key).not.toBe(initial.key);
     owner.id = 'left-card';
-    expect(assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!.key).toBe(initial.key);
+    expect(
+      requiredFixture(assembleGenerationInput(ai.props, ai.id, snapshots, runtime), 'summary input')
+        .key,
+    ).toBe(initial.key);
   });
   it('uses existing visibility projection and active Tab selection without modifying the declared page', (): void => {
     const { page } = setup();
@@ -131,13 +144,18 @@ describe('frozen region inputs and execution demand', (): void => {
     firstTab.components.push(nestedCard);
     page.sections = [{ id: 'tab-owner', components: [tabs] }];
     const ai = summary(page, 'right-card-summary');
-    const input = assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!;
+    const input = requiredFixture(
+      assembleGenerationInput(ai.props, ai.id, snapshots, runtime),
+      'summary input',
+    );
     expect(input.contextInfo.region).toEqual({
       kind: 'compositeCard',
       id: 'right-card',
       sectionId: 'tab-owner',
     });
-    expect(input.contextInfo.dataSources.map((source): string => source.id)).toEqual(['comparison']);
+    expect(input.contextInfo.dataSources.map((source): string => source.id)).toEqual([
+      'comparison',
+    ]);
     expect(
       Object.keys(
         aiSummaryRelatedData(page, summary(page, 'tab-usage-ai').props, {}, 'tab-usage-ai'),
@@ -153,16 +171,16 @@ describe('frozen region inputs and execution demand', (): void => {
     expect(assembleGenerationInput(ai.props, ai.id, snapshots, runtime)).toBeUndefined();
     snapshots.set('usage', { status: 'empty' });
     expect(
-      assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!.contextInfo.dataSources[0]
-        .result.status,
+      requiredFixture(assembleGenerationInput(ai.props, ai.id, snapshots, runtime), 'summary input')
+        .contextInfo.dataSources[0].result.status,
     ).toBe('empty');
     snapshots.set('usage', {
       status: 'error',
       error: { code: 'DQE_TRANSPORT_ERROR', message: 'failed' },
     });
     expect(
-      assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!.contextInfo.dataSources[0]
-        .result.status,
+      requiredFixture(assembleGenerationInput(ai.props, ai.id, snapshots, runtime), 'summary input')
+        .contextInfo.dataSources[0].result.status,
     ).toBe('error');
   });
   it('does not schedule an empty analysis when its owner disappears from the visibility projection', (): void => {

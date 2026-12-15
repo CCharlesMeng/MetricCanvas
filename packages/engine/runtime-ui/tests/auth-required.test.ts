@@ -33,7 +33,9 @@ describe('page-owned authentication request observation', (): void => {
     'observes structured HTTP %s before normalization and preserves the error',
     async (status): Promise<void> => {
       const observe = vi.fn();
-      const base = createDqeGateway({ fetchImpl: async (): Promise<Response> => new Response(null, { status }) });
+      const base = createDqeGateway({
+        fetchImpl: async (): Promise<Response> => new Response(null, { status }),
+      });
       const session = createAuthRequiredGateway(base, observe);
       await expect(session.gateway.fetchData(query)).rejects.toMatchObject({ detail: { status } });
       expect(observe).toHaveBeenCalledExactlyOnceWith({ type: 'auth-required', status });
@@ -44,7 +46,9 @@ describe('page-owned authentication request observation', (): void => {
   it.each([400, 404, 429, 500])('leaves HTTP %s alone', async (status): Promise<void> => {
     const observe = vi.fn();
     const session = createAuthRequiredGateway(
-      createDqeGateway({ fetchImpl: async (): Promise<Response> => new Response(null, { status }) }),
+      createDqeGateway({
+        fetchImpl: async (): Promise<Response> => new Response(null, { status }),
+      }),
       observe,
     );
     await expect(session.gateway.fetchData(query)).rejects.toMatchObject({
@@ -86,11 +90,18 @@ describe('page-owned authentication request observation', (): void => {
     });
     const observe = vi.fn();
     const session = createAuthRequiredGateway(base, observe);
+    if (
+      !session.gateway.fetchDimensionValues ||
+      !session.gateway.fetchFilterCandidates ||
+      !session.gateway.fetchColumnCandidates
+    ) {
+      throw new Error('Missing optional gateway request methods');
+    }
     const calls = [
       session.gateway.fetchData(query),
-      session.gateway.fetchDimensionValues!('region'),
-      session.gateway.fetchFilterCandidates!(filter, { signal: new AbortController().signal }),
-      session.gateway.fetchColumnCandidates!(column),
+      session.gateway.fetchDimensionValues('region'),
+      session.gateway.fetchFilterCandidates(filter, { signal: new AbortController().signal }),
+      session.gateway.fetchColumnCandidates(column),
     ];
     await Promise.all(
       calls.map((call): Promise<void> => expect(call).rejects.toHaveProperty('detail.status', 419)),
@@ -163,14 +174,17 @@ describe('page-owned authentication request observation', (): void => {
     );
     const base = createDqeGateway({ fetchImpl: transport, maxConcurrentBatches: 1 });
     const session = createAuthRequiredGateway(base, (): void => session.dispose());
+    if (!session.gateway.fetchDimensionValues) {
+      throw new Error('Missing dimension request method');
+    }
     const results = [
       session.gateway.fetchData(query),
-      session.gateway.fetchDimensionValues!('region'),
+      session.gateway.fetchDimensionValues('region'),
     ].map((call) => call.catch((error) => error));
     await vi.waitFor((): void => expect(transport).toHaveBeenCalledTimes(1));
     respond(new Response(null, { status: 419 }));
     await Promise.all(results);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
     expect(transport).toHaveBeenCalledTimes(1);
   });
 
@@ -184,6 +198,6 @@ describe('page-owned authentication request observation', (): void => {
     notifyAuthRequired(async (): Promise<never> => {
       throw Error('application failed');
     }, event);
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   });
 });

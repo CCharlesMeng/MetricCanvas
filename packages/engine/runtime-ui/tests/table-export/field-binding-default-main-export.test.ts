@@ -4,6 +4,7 @@ import ExcelJS from 'exceljs';
 import { parsePage } from '@metriccanvas/page';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
 import { prepareTableExport } from '../../src/table/export/prepare';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 it('exports omitted main and explicit supplemental slots with original numbers and matching formats', async (): Promise<void> => {
   const raw = JSON.parse(
@@ -14,7 +15,7 @@ it('exports omitted main and explicit supplemental slots with original numbers a
     throw Error(JSON.stringify(parsed.errors));
   }
   const page = parsed.page;
-  const component = page.sections.at(-1)!.components[1];
+  const component = requiredFixture(page.sections.at(-1), 'last section').components[1];
   if (component.type !== 'table') {
     throw Error('The scene must keep its multi-source table');
   }

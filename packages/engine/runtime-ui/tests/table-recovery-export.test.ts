@@ -7,6 +7,7 @@ import { createTableRecoveryPreview } from '../../../../apps/playground/fixtures
 import { initialFilterValues } from '@metriccanvas/data-execution/runtime';
 import { prepareTableExport } from '../src/table/export/prepare';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 for (const source of ['opinions', 'recov-rejection-overview']) {
   it(`exports usable ${source} rows with a persistent warning worksheet`, async (): Promise<void> => {
@@ -38,10 +39,17 @@ for (const source of ['opinions', 'recov-rejection-overview']) {
     const workbook = new ExcelJS.Workbook();
     const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
     await workbook.xlsx.load(bytes.buffer);
-    expect(workbook.worksheets.map((sheet): string => sheet.name)).toEqual(['表格数据', '数据异常说明']);
-    const warnings = workbook.getWorksheet('数据异常说明')!;
+    expect(workbook.worksheets.map((sheet): string => sheet.name)).toEqual([
+      '表格数据',
+      '数据异常说明',
+    ]);
+    const warnings = requiredFixture(workbook.getWorksheet('数据异常说明'), '数据异常说明');
     expect(warnings.getCell('A1').text).toContain('可能存在缺项');
     expect(warnings.rowCount).toBeGreaterThan(2);
-    expect(JSON.stringify(workbook.getWorksheet('表格数据')!.getSheetValues())).toContain('—');
+    expect(
+      JSON.stringify(
+        requiredFixture(workbook.getWorksheet('表格数据'), '表格数据').getSheetValues(),
+      ),
+    ).toContain('—');
   });
 }

@@ -1,9 +1,11 @@
 import { expect, it, vi } from 'vitest';
 import ExcelJS from 'exceljs';
+import type { Row } from '@metriccanvas/page/internal';
 import type { TableViewState } from '../../widgets/src';
 import { hierarchyFixture, hierarchySim, choose } from '../../runtime/tests/hierarchy-fixture';
 import { prepareHierarchyExport } from '../src/table/export/hierarchy';
 import { encodeWorkbookTables } from '../src/table/export/workbook';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 function state(filters: ReturnType<typeof choose>) {
   const table: TableViewState = {
     pageIndex: 1,
@@ -56,9 +58,11 @@ it.each([
       expect(sheet.getCell('A3').value).toBeNull();
       expect(sheet.getCell('B3').value).toBe('代表处');
       expect(tables[0].children).toHaveLength(parentCount);
-      expect(tables[0].children!.flatMap((child) => child.data.main!.snapshot.rows)).toHaveLength(
-        childCount,
-      );
+      expect(
+        requiredFixture(tables[0].children, 'tables[0].children').flatMap(
+          (child): Row[] => requiredFixture(child.data.main, 'main data').snapshot.rows,
+        ),
+      ).toHaveLength(childCount);
       if (value === 'O101') {
         expect(sheet.getCell('B2').value).toBe(1200);
         expect(sheet.getCell('C4').value).toBe(360);
@@ -89,10 +93,15 @@ it('freezes business conditions and parent search while ignoring parent page and
     });
     frozen.filters.set('year', { type: 'dimension', dimension: 'h_year', values: ['2025'] });
     const tables = await promise;
-    expect(tables[0].data.main!.snapshot.rows).toEqual([
+    expect(requiredFixture(tables[0].data.main, 'main data').snapshot.rows).toEqual([
       expect.objectContaining({ 'region-name': '欧洲', amount: 780 }),
     ]);
-    expect(tables[0].children![0].data.main!.snapshot.rows).toHaveLength(4);
+    expect(
+      requiredFixture(
+        requiredFixture(tables[0].children, 'tables[0].children')[0].data.main,
+        'main data',
+      ).snapshot.rows,
+    ).toHaveLength(4);
   } finally {
     await sim.close();
   }
@@ -161,11 +170,14 @@ it('rejects hidden parent association columns and ambiguous lookup results', asy
 it('exports every child when the combined row count exceeds 10000', async (): Promise<void> => {
   const { page, table, filters } = hierarchyFixture();
   const sim = await hierarchySim();
-  const rows = Array.from({ length: 2501 }, (_, i) => ({
-    'office-id': String(i),
-    'office-name': String(i),
-    amount: i,
-  }));
+  const rows = Array.from(
+    { length: 2501 },
+    (_, i): { 'office-id': string; 'office-name': string; amount: number } => ({
+      'office-id': String(i),
+      'office-name': String(i),
+      amount: i,
+    }),
+  );
   const childLimits: Array<number | undefined> = [];
   const gateway = {
     ...sim.gateway,
@@ -189,9 +201,11 @@ it('exports every child when the combined row count exceeds 10000', async (): Pr
       queries: new Map(),
       controller: new AbortController(),
     });
-    expect(parent.children!.map((child): number => child.data.main!.snapshot.rows.length)).toEqual([
-      2501, 2501, 2501, 2501,
-    ]);
+    expect(
+      requiredFixture(parent.children, 'parent.children').map(
+        (child): number => requiredFixture(child.data.main, 'main data').snapshot.rows.length,
+      ),
+    ).toEqual([2501, 2501, 2501, 2501]);
     expect(childLimits.length).toBeGreaterThan(0);
     expect(childLimits.every((limit) => limit === 1000)).toBe(true);
   } finally {
@@ -241,13 +255,12 @@ it('allows an empty child and rejects an incomplete child receipt', async (): Pr
     });
   try {
     const tables = await run();
-    expect(tables[0].data.main!.snapshot.rows).toHaveLength(4);
-    expect(tables[0].children!.map((child) => child.data.main!.snapshot.rows)).toEqual([
-      [],
-      [],
-      [],
-      [],
-    ]);
+    expect(requiredFixture(tables[0].data.main, 'main data').snapshot.rows).toHaveLength(4);
+    expect(
+      requiredFixture(tables[0].children, 'tables[0].children').map(
+        (child): Row[] => requiredFixture(child.data.main, 'main data').snapshot.rows,
+      ),
+    ).toEqual([[], [], [], []]);
     incomplete = true;
     await expect(run()).rejects.toThrow();
   } finally {
@@ -258,7 +271,8 @@ it('exports only parent headers for zero parent rows, without resolving irreleva
   const { page, table, filters } = hierarchyFixture();
   const sim = await hierarchySim();
   let childCalls = 0;
-  for (const column of table.props.rowExpansion!.table.columns) {
+  for (const column of requiredFixture(table.props.rowExpansion, 'table.props.rowExpansion').table
+    .columns) {
     if (column.kind !== 'group') {
       column.visibleWhen = {
         filter: 'product',
