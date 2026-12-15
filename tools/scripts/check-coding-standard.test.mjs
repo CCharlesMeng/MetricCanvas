@@ -307,6 +307,7 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
     'tools/scripts/coding-standard/project-scope.mjs',
     'tools/scripts/coding-standard/errors.mjs',
     'tools/scripts/coding-standard/globals.mjs',
+    'tools/scripts/coding-standard/collections.mjs',
   ]) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
@@ -410,6 +411,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
     'project-scope',
     'errors',
     'globals',
+    'collections',
   ].map((name) => `tools/scripts/coding-standard/${name}.mjs`);
   for (const path of modules) {
     copyFileSync(join(ROOT, path), join(cwd, path));
@@ -1750,4 +1752,107 @@ test('v11 脚本全局绑定、模块局部及装饰器使用点分别定位', (
     ['global.ts', 2],
   ]);
   assert.deepEqual(lines('decorator-use'), [['module.ts', 4]]);
+});
+
+test('v12 同一数组遍历变长写入区分局部同名、异步闭包和独立容器', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'export const source=[1,2]; const copy: number[]=[];',
+      'const alias=source;',
+      'for(const item of source) {',
+      '  alias.push(item);',
+      '  source.length=0;',
+      '  copy.push(item);',
+      '  { const source:number[]=[]; source.unshift(item); }',
+      '  const later=()=>source.pop();',
+      '}',
+      'source.forEach(item=>{ source.splice(0,1); copy.push(item); });',
+      'function fake(items:{forEach:(fn:()=>void)=>void; pop:()=>number}){ items.forEach(()=>items.pop()); }',
+      'for(const value of source) { copy.push(value*2); }',
+      'for(const value of source) { if(value) break; copy.push(value); }',
+      'for(const value of source) { source.push(value); }',
+      'for(const value of source) { copy.push(value); }',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  const lines = (rule) =>
+    result.hints.filter((item) => item.rule === rule).map((item) => item.line);
+  assert.deepEqual(lines('iteration-resize'), [4, 5, 10, 14]);
+  assert.deepEqual(lines('array-map-loop'), [12]);
+});
+
+test('v12 连续下标与动态字典键核对类型、固定位置、间隔和空原型', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'export function read(items: number[],key: string) {',
+      ' const x=items[0];',
+      ' const y=items[1];',
+      ' const z=items[3];',
+      ' items.reverse();',
+      ' const w=items[4];',
+      ' const record:Record<string,number>={};',
+      ' record[key]=x;',
+      ' const value=record[key];',
+      ' const literal=record["default"];',
+      ' const safe:Record<string,number>=Object.create(null);',
+      ' safe[key]=y;',
+      ' const map=new Map<string,number>(); map.get(key);',
+      ' return value;',
+      '}',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  const lines = (rule) =>
+    result.hints.filter((item) => item.rule === rule).map((item) => item.line);
+  assert.deepEqual(lines('array-index-pair'), [3]);
+  assert.deepEqual(lines('dictionary-index'), [8, 9]);
+});
+
+test('v12 对象构造后直接新增字段定位首次写入，保留原键、动态索引和中间调用', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'export function create() {',
+      ' const result:{name:string; id?:number; label?:string}={name:"one"};',
+      ' result.id=1;',
+      ' result.name="two";',
+      ' const copy={...result};',
+      ' copy.label="three";',
+      ' console.log(result);',
+      ' result.label="done";',
+      ' return result;',
+      '}',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  assert.deepEqual(
+    result.hints.filter((item) => item.rule === 'incremental-property').map((item) => item.line),
+    [3],
+  );
+});
+
+test('v12 可重绑别名、异步遍历回调、同一个输出接收者和自定义原型保守保留', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'export const source=[1,2];',
+      'let alias=source; alias=[];',
+      'for(const item of source) {alias.push(item);}',
+      'source.forEach(async value=>{await Promise.resolve();source.push(value);});',
+      'const same=source;',
+      'for(const item of source) {same.push(item*2);}',
+      'export function get(key: string){',
+      ' const data: Record<string, number|null>={__proto__:null};',
+      ' return data[key];',
+      '}',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  const lines = (rule) =>
+    result.hints.filter((item) => item.rule === rule).map((item) => item.line);
+  assert.deepEqual(lines('iteration-resize'), [6]);
+  assert.deepEqual(lines('array-map-loop'), []);
+  assert.deepEqual(lines('dictionary-index'), []);
 });

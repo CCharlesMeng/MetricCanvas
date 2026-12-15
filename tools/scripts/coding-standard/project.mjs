@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
+import { COLLECTION_MESSAGES, collectionReview } from './collections.mjs';
 import { PROJECT_FLOW_MESSAGES, typeFlowReview } from './errors.mjs';
 import { TYPE_MESSAGES, typeReview } from './expressions.mjs';
 import { GLOBAL_MESSAGES, globalReview } from './globals.mjs';
@@ -14,6 +15,7 @@ import {
 import { availableRoots } from './project-scope.mjs';
 export const PROJECT_MESSAGES = {
   ...GLOBAL_MESSAGES,
+  ...COLLECTION_MESSAGES,
   ...TYPE_MESSAGES,
   ...PROJECT_FLOW_MESSAGES,
   ...PROJECT_MODULE_MESSAGES,
@@ -314,6 +316,7 @@ function reviewSource(program, source, summary, root, bindings) {
   function visit(node) {
     modules.visit(node);
     globalReview(node, ctx);
+    collectionReview(node, ctx);
     typeReview(node, ctx);
     typeFlowReview(node, ctx);
     checks.get(node.kind)?.(node, ctx);

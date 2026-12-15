@@ -1,6 +1,6 @@
 # R10 编码规范（增量检查）
 
-规则集 `r10-v11` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
+规则集 `r10-v12` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
 
 ## 命令
 
@@ -148,6 +148,16 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 | G.OBJ.07、P.07 | `builtin-prototype-write` 定位标准构造器原型上的直接成员写入、删除和作为首参的 Object.assign、defineProperty、defineProperties、setPrototypeOf。`prototype-inheritance` 限用 Object.create 接收原型并赋给另一 prototype 的写法。兼容层、动态属性定义和其他继承方式另查。 |
 | G.SCO.01、G.DEC.01-TS | `script-binding` 只查非模块脚本的顶层值声明，略过显式环境声明。全局对象属性写入与公开桥接另审。`decorator-use` 定位装饰器并记录编译器模式。来源、框架必要性和元数据依赖另审。 |
 
+## v12 数组遍历与对象键检视
+
+仅在项目入口提示。数组按编译器确认的数组类型和绑定符号检查，直接 const 到 const 的别名可追溯。不同符号仍可能共享同一数组，保留稀疏数组、求值顺序和跨函数行为的复核。
+
+| 条款 | 位置与例外 |
+|---|---|
+| G.TYP.08、09 | `array-map-loop` 限同步 for-of 中单条 push，操作数为循环变量与数字字面量的非赋值二元表达式，直接原值复制沿用 Git 规则。`iteration-resize` 检查 for-of 及部分同步数组回调内对同一数组的 length 写入与 push、pop、shift、unshift、splice 调用。嵌套函数、异步回调、跨函数改写和可重绑别名另查。 |
+| G.TYP.10 | `array-index-pair` 检查相邻单常量声明中同一数组的连续固定下标读取。可选链、动态下标和有其他语句间隔的读取不提示。数组可能有自定义迭代器。 |
+| G.TYP.13、P.08 | `dictionary-index` 限初值为普通对象且有字符串索引签名的 const，标出不确定具体值的字符串标识符下标读写。`incremental-property` 标出对象初值之后紧邻赋值语句写入的新成员。只看空对象或键均为标识符的普通属性赋值，保留展开、显式原型和动态初值。核实自有键约束、赋值顺序与序列化边界。 |
+
 ## Git 比较口径
 
 - 命中按（规则、语法片段指纹、细节）计数，**同一文件内**与基线抵消：行号偏移、重排、空白/换行/注释变化、格式化器改写（数字与字符串按值归一，decimal-zero 单独保留原始字面量）都不算新增。
@@ -176,5 +186,5 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 
 ## 维护
 
-- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/errors.mjs`、`coding-standard/globals.mjs`、`coding-standard/conventions.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
+- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/errors.mjs`、`coding-standard/globals.mjs`、`coding-standard/collections.mjs`、`coding-standard/conventions.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
 - 撤回单条规则：在 `RULES` 中移除或把 `level` 改为 `hint`，无需改动其余门禁。
