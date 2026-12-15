@@ -1,15 +1,36 @@
-import type { DqeEffectiveQuery } from '../src/query/query-primitives';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import type { DqeEffectiveQuery } from '../src/query/query-primitives';
 import { parsePage, validate } from '../src/validate';
 import { requiredMinorVersion } from '../src/version';
-import { parsePage as __m_parsePage_2 } from '../src';
-import document from '../fixtures/contract-valid/table-column-enums.json';
+import columnEnumPage from '../fixtures/contract-valid/table-column-enums.json';
 import { stableRowQuery } from '../src/table/expansion';
 import { type EffectiveQuery } from '../src/query';
 
+type TableFixture<Props> = {
+  schemaVersion: string;
+  sections: Array<{ components: Array<{ id: string; props: Props }> }>;
+};
+
+type SelectionColumn = {
+  selection: { writes: Record<string, { level?: string; value?: string }> };
+};
+
+type SelectionFixture = TableFixture<{ columns: SelectionColumn[] }> & {
+  filters: Array<{ id: string } & Record<string, unknown>>;
+};
+
+type ToolbarFixture = TableFixture<{
+  toolbar: { search: { fields: string[] }; export?: unknown };
+  pagination?: unknown;
+}> & {
+  dataSources: {
+    records: { fields: Record<string, { queryField?: string }>; source: Record<string, unknown> };
+  };
+};
+
 describe('table-selection-level', (): void => {
-  const sample = () =>
+  const sample = (): SelectionFixture =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/ioc-header-controls.json', 'utf8'),
     );
@@ -91,9 +112,10 @@ describe('table-selection-level', (): void => {
       const source = sample();
       const table = source.sections[0].components[1];
       source.schemaVersion = '6.94';
-      table.props.columns = [
-        { kind: 'group', id: 'organizations', title: '组织', children: table.props.columns },
-      ];
+      const children = table.props.columns;
+      type ColumnGroup = { kind: 'group'; id: string; title: string; children: SelectionColumn[] };
+      const grouped: { columns: SelectionColumn[] | ColumnGroup[] } = table.props;
+      grouped.columns = [{ kind: 'group', id: 'organizations', title: '组织', children }];
       const parsed = parsePage(source);
       expect(parsed.ok).toBe(false);
       if (parsed.ok) {
@@ -111,55 +133,55 @@ describe('table-selection-level', (): void => {
 });
 
 describe('table-default-sort', (): void => {
-  const parsePage = __m_parsePage_2;
-  function document() {
-    return {
-      schemaVersion: '6.108',
-      id: 'local-default-sort',
-      layout: 'dashboard',
-      dataSources: {
-        rows: {
-          fields: {
-            name: { type: 'string', role: 'dimension' },
-            score: { type: 'number', role: 'measure' },
-          },
-          source: {
-            type: 'inline',
-            rows: [
-              { name: 'A', score: 2 },
-              { name: 'B', score: 4 },
-            ],
-          },
+  const localSortPage = {
+    schemaVersion: '6.108',
+    id: 'local-default-sort',
+    layout: 'dashboard',
+    dataSources: {
+      rows: {
+        fields: {
+          name: { type: 'string', role: 'dimension' },
+          score: { type: 'number', role: 'measure' },
         },
-      },
-      sections: [
-        {
-          id: 'main',
-          components: [
-            {
-              id: 'results',
-              type: 'table',
-              layout: { span: 12 },
-              data: { main: 'rows' },
-              props: {
-                rowKey: 'name',
-                defaultSort: [{ field: 'score', direction: 'desc' }],
-                columns: [{ field: 'name' }, { field: 'score', sortable: true }],
-                pagination: { mode: 'local', pageSize: 10 },
-              },
-            },
+        source: {
+          type: 'inline',
+          rows: [
+            { name: 'A', score: 2 },
+            { name: 'B', score: 4 },
           ],
         },
-      ],
-    };
+      },
+    },
+    sections: [
+      {
+        id: 'main',
+        components: [
+          {
+            id: 'results',
+            type: 'table',
+            layout: { span: 12 },
+            data: { main: 'rows' },
+            props: {
+              rowKey: 'name',
+              defaultSort: [{ field: 'score', direction: 'desc' }],
+              columns: [{ field: 'name' }, { field: 'score', sortable: true }],
+              pagination: { mode: 'local', pageSize: 10 },
+            },
+          },
+        ],
+      },
+    ],
+  };
+  function sortedPage(): typeof localSortPage {
+    return structuredClone(localSortPage);
   }
   it('accepts a local default ordering by final page fields', (): void => {
-    expect(parsePage(document()).ok).toBe(true);
+    expect(parsePage(sortedPage()).ok).toBe(true);
   });
   it.each(['unknown', 'duplicate', 'old-version', 'remote', 'empty', 'direction'])(
     'rejects invalid local default ordering: %s',
     (kind): void => {
-      const input = document();
+      const input = sortedPage();
       const props = input.sections[0].components[0].props;
       if (kind === 'unknown') {
         props.defaultSort[0].field = 'unknown';
@@ -177,7 +199,7 @@ describe('table-default-sort', (): void => {
         props.defaultSort[0].direction = 'up';
       }
       if (kind === 'remote') {
-        const source = input.dataSources.rows as unknown as Record<string, unknown>;
+        const source: Record<string, unknown> = input.dataSources.rows;
         source.fields = {
           name: { type: 'string', role: 'dimension', queryField: '地区部' },
           score: { type: 'number', role: 'measure', queryField: '得分' },
@@ -196,7 +218,7 @@ describe('table-default-sort', (): void => {
     },
   );
   it('accepts an explicit complete query with computed final fields', (): void => {
-    const input = document();
+    const input = sortedPage();
     const page = {
       ...input,
       dataSources: {
@@ -222,7 +244,7 @@ describe('table-default-sort', (): void => {
   });
   it('accepts 6.150 named defaultSort order rules and enforces capability floor and id rules', (): void => {
     const ordered = {
-      ...document(),
+      ...sortedPage(),
       schemaVersion: '6.150',
       sections: [
         {
@@ -269,7 +291,7 @@ describe('table-default-sort', (): void => {
 });
 
 describe('table-toolbar', (): void => {
-  const fixture = () =>
+  const fixture = (): ToolbarFixture =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/table-toolbar-page.json', import.meta.url),
@@ -318,11 +340,11 @@ describe('table-toolbar', (): void => {
 
 describe('table-column-enums', (): void => {
   it('accepts front-end enum metadata and rejects use before its capability version', (): void => {
-    expect(parsePage(document).ok).toBe(true);
-    expect(parsePage({ ...document, schemaVersion: '6.77' }).ok).toBe(false);
+    expect(parsePage(columnEnumPage).ok).toBe(true);
+    expect(parsePage({ ...columnEnumPage, schemaVersion: '6.77' }).ok).toBe(false);
   });
   it('rejects empty, duplicate and malformed enum declarations without changing input', (): void => {
-    const raw = structuredClone(document);
+    const raw = structuredClone(columnEnumPage);
     const before = structuredClone(raw);
     const column = raw.sections[0].components[0].props.columns[1];
     column.enumValues = [
@@ -340,7 +362,7 @@ describe('table-column-enums', (): void => {
     expect(parsePage(raw).ok).toBe(false);
     column.enumValues = [{ value: '0', label: '' }];
     expect(parsePage(raw).ok).toBe(false);
-    expect(document).toEqual(before);
+    expect(columnEnumPage).toEqual(before);
   });
 });
 
@@ -387,7 +409,7 @@ describe('table-select-all', (): void => {
 });
 
 describe('table-row-number', (): void => {
-  const fixture = () =>
+  const fixture = (): TableFixture<{ rowNumber: unknown }> =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/table-row-number-page.json', import.meta.url),
@@ -416,14 +438,51 @@ describe('table-row-number', (): void => {
   });
 });
 
+type ChildExpansion = {
+  data: { bindings: Record<string, unknown>; field?: string };
+  table: {
+    rowKey?: string;
+    columns: Array<{ sortable?: boolean; field: string; openDetail?: unknown }>;
+    title?: string;
+    toolbar?: unknown;
+    pagination?: unknown;
+    rowExpansion?: ChildExpansion;
+  };
+};
+type ParentTable = {
+  id: string;
+  data: { main: string };
+  props: { rowKey?: string; rowExpansion: ChildExpansion; toolbar?: unknown };
+};
+type SecondaryTable = Omit<ParentTable, 'props'> & { props: Partial<ParentTable['props']> };
+type ExpansionFixture = {
+  schemaVersion: string;
+  sections: Array<{ components: [ParentTable, ...SecondaryTable[]] }>;
+  dataSources: Record<
+    string,
+    {
+      fields: Record<string, { queryField?: string }>;
+      compute?: unknown[];
+      source: {
+        resultScope?: string;
+        query: { body: { dsl_list: Array<{ order: Record<string, unknown> }> } };
+      };
+    }
+  >;
+};
+
+function expansionPage(kind = 'query'): ExpansionFixture {
+  return JSON.parse(
+    readFileSync(
+      new URL(`../fixtures/contract-valid/table-row-expansion-${kind}.json`, import.meta.url),
+      'utf8',
+    ),
+  );
+}
+
 describe('child-row-key-optional', (): void => {
-  function document(kind = 'query') {
-    const page = JSON.parse(
-      readFileSync(
-        new URL(`../fixtures/contract-valid/table-row-expansion-${kind}.json`, import.meta.url),
-        'utf8',
-      ),
-    );
+  function keylessChildPage(kind = 'query'): ExpansionFixture {
+    const page = expansionPage(kind);
     page.schemaVersion = '6.105';
     delete page.sections[0].components[0].props.rowExpansion.table.rowKey;
     if (kind === 'query') {
@@ -435,7 +494,7 @@ describe('child-row-key-optional', (): void => {
     return page;
   }
   it.each(['query', 'inline'])('allows omitted child rowKey in 6.105: %s', (kind): void => {
-    const input = document(kind);
+    const input = keylessChildPage(kind);
     const original = structuredClone(input);
     expect(parsePage(input).ok).toBe(true);
     expect(input).toEqual(original);
@@ -448,15 +507,15 @@ describe('child-row-key-optional', (): void => {
     });
   });
   it('keeps the parent key required and validates a declared child key', (): void => {
-    const input = document();
+    const input = keylessChildPage();
     delete input.sections[0].components[0].props.rowKey;
     expect(parsePage(input).ok).toBe(false);
-    const declared = document();
+    const declared = keylessChildPage();
     declared.sections[0].components[0].props.rowExpansion.table.rowKey = 'missing';
     expect(parsePage(declared).ok).toBe(false);
   });
   it('requires explicit source ordering for a keyless query child', (): void => {
-    const input = document();
+    const input = keylessChildPage();
     const order = input.dataSources['orders-default'].source.query.body.dsl_list[0].order;
     delete order.order_by_field;
     delete order.type;
@@ -497,18 +556,9 @@ describe('child-row-key-optional', (): void => {
 });
 
 describe('row-expansion', (): void => {
-  function fixture(kind = 'query') {
-    return JSON.parse(
-      readFileSync(
-        new URL(`../fixtures/contract-valid/table-row-expansion-${kind}.json`, import.meta.url),
-        'utf8',
-      ),
-    );
-  }
-
   describe('row expansion contract', (): void => {
     it('accepts the service default sort and diagnoses an invented by array', (): void => {
-      const doc = fixture();
+      const doc = expansionPage();
       const item = doc.dataSources['orders-default'].source.query.body.dsl_list[0];
       item.order = { offset: 0, limit: 10, order_by_field: 'row_order_id', type: 'asc' };
       expect(parsePage(doc).ok).toBe(true);
@@ -525,7 +575,7 @@ describe('row-expansion', (): void => {
       });
     });
     it.each(['query', 'inline'])('accepts the real %s example and clean defaults', (kind): void => {
-      const document = fixture(kind);
+      const document = expansionPage(kind);
       const parsed = parsePage(document);
       expect(parsed, JSON.stringify(parsed)).toMatchObject({ ok: true });
       const props = document.sections[0].components[0].props.rowExpansion.table;
@@ -550,7 +600,7 @@ describe('row-expansion', (): void => {
       'recursive',
       'export',
     ] as const)('rejects %s', (mode): void => {
-      const doc = fixture();
+      const doc = expansionPage();
       const parent = doc.sections[0].components[0];
       const expansion = parent.props.rowExpansion;
       if (mode === 'version') {
@@ -560,7 +610,7 @@ describe('row-expansion', (): void => {
         delete parent.props.rowKey;
       }
       if (mode === 'source-shared') {
-        const table = structuredClone(parent);
+        const table: SecondaryTable = structuredClone(parent);
         table.id = 'shared';
         table.data.main = 'orders-default';
         delete table.props.rowExpansion;
@@ -597,16 +647,16 @@ describe('row-expansion', (): void => {
       // Recursive shape is rejected structurally before walking the tree.
       if (mode === 'recursive') {
         expansion.table.rowExpansion = structuredClone(
-          fixture().sections[0].components[0].props.rowExpansion,
+          expansionPage().sections[0].components[0].props.rowExpansion,
         );
       }
       expect(parsePage(doc).ok).toBe(false);
     });
     it('does not allow a scalar as a nested-list source or invalid child fields', (): void => {
-      const doc = fixture('inline');
+      const doc = expansionPage('inline');
       doc.sections[0].components[0].props.rowExpansion.data.field = 'amount';
       expect(parsePage(doc).ok).toBe(false);
-      const missing = fixture('inline');
+      const missing = expansionPage('inline');
       missing.sections[0].components[0].props.rowExpansion.table.columns[0].field = 'not-declared';
       expect(parsePage(missing).ok).toBe(false);
     });
@@ -614,7 +664,8 @@ describe('row-expansion', (): void => {
 });
 
 describe('missing-key-policy', (): void => {
-  const fixture = () =>
+  type MissingKeyFixture = { dataSources: { combined: { compute: Record<string, unknown>[] } } };
+  const fixture = (): MissingKeyFixture =>
     JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/missing-organization-key.json', import.meta.url),
