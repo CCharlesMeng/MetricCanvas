@@ -151,6 +151,19 @@ describe('设计稿自定义名称与对象内置属性重名', (): void => {
   });
 });
 
+describe('数值实体解码', (): void => {
+  it('按十进制或十六进制解码数值实体，接受大小写前缀和补充平面字符', (): void => {
+    expect(decodeEntities('&#65;&#x42;&#X1F600;')).toBe('AB😀');
+  });
+
+  it.each(['&#AB;', '&#1A;', '&#x;', '&#0;', '&#xD800;', '&#1114112;', '&#X110000;'])(
+    '保留畸形数值或无效码点 %s，继续解码相邻实体',
+    (entity): void => {
+      expect(decodeEntities(`${entity}&amp;`)).toBe(`${entity}&`);
+    },
+  );
+});
+
 describe('节点层级与引用', (): void => {
   it('父子路径按 data-node-name 可读,重名靠 namePath 消歧', (): void => {
     const artifact = extractFixture(

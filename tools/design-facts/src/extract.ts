@@ -23,7 +23,7 @@ import { TAILWIND_BASIS, resolveUtility } from './tailwind-theme';
  * 产物结构版本。改了抽取语义就要 +1,并重跑生成。
  * 校验会比对它与已入库 JSON 的一致性,所以即使拿不到设计稿也能发现"抽取器变了、产物没重生成"。
  */
-export const ARTIFACT_VERSION = '1.1.1';
+export const ARTIFACT_VERSION = '1.1.2';
 
 export type DesignFactNode = {
   /** 文件内唯一引用键:有 `data-node-id` 时用它,否则用文档序 `@n`(此类节点不可作 `design_fact_source`) */

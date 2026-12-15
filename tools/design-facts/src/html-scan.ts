@@ -202,13 +202,19 @@ const NAMED_ENTITIES: Record<string, string> = {
   nbsp: '\u00a0',
 };
 
+const ENTITY_PATTERN = /&(?:#\d+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);/g;
+
 export function decodeEntities(raw: string): string {
-  return raw.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, body: string): string => {
-    if (body.startsWith('#x') || body.startsWith('#X')) {
-      return String.fromCodePoint(Number.parseInt(body.slice(2), 16));
-    }
+  return raw.replace(ENTITY_PATTERN, (whole: string): string => {
+    const body = whole.slice(1, -1);
     if (body.startsWith('#')) {
-      return String.fromCodePoint(Number.parseInt(body.slice(1), 10));
+      const hex = body[1] === 'x' || body[1] === 'X';
+      const point = hex ? Number.parseInt(body.slice(2), 16) : Number(body.slice(1));
+      // Preserve malformed references verbatim, just like unknown named entities.
+      if (point === 0 || point > 0x10ffff || (point >= 0xd800 && point <= 0xdfff)) {
+        return whole;
+      }
+      return String.fromCodePoint(point);
     }
     const name = body.toLowerCase();
     return Object.hasOwn(NAMED_ENTITIES, name) ? NAMED_ENTITIES[name] : whole;
