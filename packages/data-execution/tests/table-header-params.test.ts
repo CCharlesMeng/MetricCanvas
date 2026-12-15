@@ -1,7 +1,4 @@
 import { expect, it } from 'vitest';
-import completeJoin from '../../page/fixtures/contract-valid/paged-join-page.json';
-import queryJoin from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
-import union from '../../page/fixtures/contract-valid/paged-union-page.json';
 import { resolvePageParams, type PageDocument } from '@metriccanvas/page';
 import {
   flattenPageComponents,
@@ -9,11 +6,15 @@ import {
   type DataSnapshot,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
+import completeJoin from '../../page/fixtures/contract-valid/paged-join-page.json';
+import queryJoin from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
+import union from '../../page/fixtures/contract-valid/paged-union-page.json';
 import { initialTableViews, initialFilterValues, createSourceProgram } from '../src/runtime';
 import { officeGateway } from './fixtures/office-gateway';
 import { createPagedJoinPreview } from '../../../apps/playground/fixtures/query-join-gateway';
 import { createUnionPreview } from '../../../apps/playground/fixtures/decision-opinion/union-gateway';
 import type { DataGateway } from '../src';
+import { fixtureValue } from './fixtures/required';
 function document(
   input: unknown,
   root: string,
@@ -78,12 +79,12 @@ async function read(
         snapshot = update.snapshot;
       }
     }
-    return { snapshot, view: views.get(root)! };
+    return { snapshot, view: fixtureValue(views.get(root)) };
   } finally {
     program.dispose();
   }
 }
-it('parameter predicates filter the full complete-join population and complete export', async () => {
+it('parameter predicates filter the full complete-join population and complete export', async (): Promise<void> => {
   const page = resolved(
     document(completeJoin, 'office-overview', 'rep-office-name', 'rep_office_name', '天津代表处'),
   );
@@ -152,7 +153,7 @@ it('pagedUnion consumes a header-only parameter for a projected constant without
     }
   }
 });
-it('header-only parameter changes invalidate combination initial without losing unrelated member initial', () => {
+it('header-only parameter changes invalidate combination initial without losing unrelated member initial', (): void => {
   const raw = document(queryJoin, 'pjod-projects', 'project-name', '项目名称', '测试项目7');
   Object.assign(raw.dataSources['pjod-projects'].source, {
     initial: {

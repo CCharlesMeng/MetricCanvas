@@ -1,7 +1,8 @@
-import offices from './offices.json';
 import type { EffectiveQuery, Row } from '@metriccanvas/page/internal';
+import offices from './offices.json';
 import type { DataGateway } from '../../src';
 import { filterTableRows, sortTableRows } from '../../src/table/table-view';
+import { fixtureValue } from './required';
 export function officeGateway(calls: EffectiveQuery[] = []): DataGateway {
   return {
     async fetchData(query) {
@@ -27,9 +28,11 @@ export function officeGateway(calls: EffectiveQuery[] = []): DataGateway {
         rows = sortTableRows(
           rows,
           query.sort.map((rule) => ({
-            field: Object.entries(query.fieldMappings).find(
-              ([, d]) => 'queryField' in d && d.queryField === rule.queryField,
-            )![0],
+            field: fixtureValue(
+              Object.entries(query.fieldMappings).find(
+                ([, d]) => 'queryField' in d && d.queryField === rule.queryField,
+              ),
+            )[0],
             direction: rule.direction,
           })),
         );

@@ -133,7 +133,7 @@ describe('composed table result recovery', (): void => {
         },
       },
     });
-    const pending = (async () => {
+    const pending = (async (): Promise<void> => {
       for await (const update of program.read({
         roots: ['opinions'],
         conditions: new Map(),
@@ -149,7 +149,7 @@ describe('composed table result recovery', (): void => {
     }
   });
   for (const purpose of ['screen', 'complete'] as const) {
-    it(`retains first duplicate union key and reports a warning for ${purpose}`, async () => {
+    it(`retains first duplicate union key and reports a warning for ${purpose}`, async (): Promise<void> => {
       const preview = createUnionPreview({ generatedCount: 0, rowFailure: 'duplicate' });
       const result = await read(parsed(unionFixture), 'opinions', preview.dataGateway, purpose);
       expect(result).toMatchObject({ status: 'ready', totalCount: 7, warnings: expect.any(Array) });
@@ -157,7 +157,7 @@ describe('composed table result recovery', (): void => {
         expect(new Set(result.rows.map((row) => row.rowKey)).size).toBe(7);
       }
     });
-    it(`fills missing cells and skips malformed union rows for ${purpose}`, async () => {
+    it(`fills missing cells and skips malformed union rows for ${purpose}`, async (): Promise<void> => {
       const base = createUnionPreview({ generatedCount: 0 }).dataGateway;
       const gateway: DataGateway = {
         async fetchData(query) {
@@ -175,7 +175,7 @@ describe('composed table result recovery', (): void => {
         expect(result.rows.some((row) => row.approver === null)).toBe(true);
       }
     });
-    it(`retains domain rows when join supplements contain duplicates or extra keys for ${purpose}`, async () => {
+    it(`retains domain rows when join supplements contain duplicates or extra keys for ${purpose}`, async (): Promise<void> => {
       const base = officeGateway();
       const gateway: DataGateway = {
         async fetchData(query) {

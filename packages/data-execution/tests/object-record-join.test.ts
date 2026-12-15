@@ -15,7 +15,7 @@ import { recordReadOrder } from '../src/paged-join/record-rows';
 import { executeDqeItem } from '../../../tools/dqe-sim/src/execute';
 
 const root = 'approval-overview';
-function load() {
+function load(): Page {
   const result = parsePage(
     JSON.parse(readFileSync('packages/page/fixtures/compat/object-record-join-demo.json', 'utf8')),
   );
@@ -54,7 +54,10 @@ function setup(fault?: 'truncated' | 'changed-total'): {
   });
   const program = createSourceProgram(page, { gateway: createDqeGateway({ fetchImpl }) });
   const conditions = initialFilterValues(page.filters ?? []);
-  async function read(patch: Partial<TableQueryView> = {}, complete = false) {
+  async function read(
+    patch: Partial<TableQueryView> = {},
+    complete = false,
+  ): Promise<DataSnapshot> {
     let snapshot: DataSnapshot | undefined;
     for await (const update of program.read({
       roots: [root],
@@ -120,7 +123,7 @@ it('sends object record batches through the default DQE encoder and preserves re
   }
 });
 
-it('keeps global paging, search, header filters, sorting and complete export on the joined records', async () => {
+it('keeps global paging, search, header filters, sorting and complete export on the joined records', async (): Promise<void> => {
   const test = setup();
   try {
     const first = rows(await test.read());
@@ -145,7 +148,7 @@ it('keeps global paging, search, header filters, sorting and complete export on 
   }
 });
 
-it('refreshes bound approval dates, region and amount without dropping the supplement', async () => {
+it('refreshes bound approval dates, region and amount without dropping the supplement', async (): Promise<void> => {
   const test = setup();
   try {
     await test.read();
@@ -166,7 +169,7 @@ it('refreshes bound approval dates, region and amount without dropping the suppl
 
 it.each(['truncated', 'changed-total'] as const)(
   'warns about %s and publishes usable object records',
-  async (fault) => {
+  async (fault): Promise<void> => {
     const test = setup(fault);
     try {
       expect(await test.read()).toMatchObject({ status: 'ready', warnings: expect.any(Array) });

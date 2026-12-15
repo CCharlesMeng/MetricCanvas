@@ -27,7 +27,7 @@ async function failure(
   };
   const program = createSourceProgram(parsed.page, { gateway });
   let snapshot: DataSnapshot | undefined;
-  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const log = vi.spyOn(console, 'error').mockImplementation((): void => {});
   try {
     for await (const update of program.read({
       roots: ['opinions'],
@@ -48,9 +48,9 @@ async function failure(
   }
 }
 
-describe('pagedUnion recovery warnings locate the source without exposing row values', () => {
-  it('reports duplicate recovery for its source', async () => {
-    const message = await failure((rows) => {
+describe('pagedUnion recovery warnings locate the source without exposing row values', (): void => {
+  it('reports duplicate recovery for its source', async (): Promise<void> => {
+    const message = await failure((rows): void => {
       rows[0]['commercial-localRowId'] = 'PRIVATE-KEY';
       rows[1]['commercial-localRowId'] = 'PRIVATE-KEY';
     });
@@ -58,9 +58,9 @@ describe('pagedUnion recovery warnings locate the source without exposing row va
     expect(message).toContain('重复行标识仅保留第一条');
     expect(message).not.toContain('PRIVATE-KEY');
   });
-  it('reports overlap across 200-row batches', async () => {
+  it('reports overlap across 200-row batches', async (): Promise<void> => {
     const message = await failure(
-      (rows, offset) => {
+      (rows, offset): void => {
         rows[0]['commercial-localRowId'] = 'PRIVATE-CROSS-BATCH';
         if (offset === 0) {
           return;
@@ -74,22 +74,22 @@ describe('pagedUnion recovery warnings locate the source without exposing row va
     expect(message).toContain('commercial');
     expect(message).not.toContain('PRIVATE-CROSS-BATCH');
   });
-  it('locates missing source keys', async () => {
-    const message = await failure((rows) => {
+  it('locates missing source keys', async (): Promise<void> => {
+    const message = await failure((rows): void => {
       rows[1]['commercial-localRowId'] = null;
     });
     expect(message).toContain('已跳过无效行或缺失行标识');
     expect(message).toContain('commercial');
   });
-  it('reports complete sorting after incompatible source order', async () => {
-    const message = await failure((rows) => {
+  it('reports complete sorting after incompatible source order', async (): Promise<void> => {
+    const message = await failure((rows): void => {
       rows.reverse();
     });
     expect(message).toContain('已按可用数据重新整理');
     expect(message).toContain('commercial');
   });
-  it('locates a malformed key rejected before row projection', async () => {
-    const message = await failure((rows) => {
+  it('locates a malformed key rejected before row projection', async (): Promise<void> => {
+    const message = await failure((rows): void => {
       rows[1]['commercial-localRowId'] = 42;
     });
     expect(message).toContain('已跳过无效行或缺失行标识');

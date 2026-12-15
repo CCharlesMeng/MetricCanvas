@@ -1,9 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { applyComputation } from '../src/compute';
-import { computedSnapshots } from '../src/compute/snapshots';
-import { createTableUnionProgress } from '../src/table/table-union-progress';
-import { projectPeriodKeyUnions, tableKeyUnions } from '../src/table/table-key-union';
-import type { ScreenProgress } from '../src/screen-progress';
 import {
   normalizeQueryRows,
   type DataRow,
@@ -12,11 +7,17 @@ import {
   type Page,
   type UnionKeysOperator,
 } from '@metriccanvas/page/internal';
+import { applyComputation } from '../src/compute';
+import { computedSnapshots } from '../src/compute/snapshots';
+import { createTableUnionProgress } from '../src/table/table-union-progress';
+import { projectPeriodKeyUnions, tableKeyUnions } from '../src/table/table-key-union';
+import type { ScreenProgress } from '../src/screen-progress';
+import { fixtureValue } from './fixtures/required';
 
 const op: UnionKeysOperator = { op: 'unionKeys', sources: ['a', 'b'], keys: ['org'] };
 
-describe('组织键并集求值', () => {
-  it('按首次出现顺序合并，同键不同类型不混同，输入不变', () => {
+describe('组织键并集求值', (): void => {
+  it('按首次出现顺序合并，同键不同类型不混同，输入不变', (): void => {
     const dependencies = new Map<string, DataRow[]>([
       ['a', [{ org: 0, value: 1 }, { org: '0' }, { org: false }]],
       ['b', [{ org: '乙' }, { org: 0 }]],
@@ -40,7 +41,7 @@ describe('组织键并集求值', () => {
       ),
     ).toEqual([]);
   });
-  it('组合键不会因分隔符碰撞，单来源重复键不静默折叠', () => {
+  it('组合键不会因分隔符碰撞，单来源重复键不静默折叠', (): void => {
     const composite = { ...op, keys: ['org', 'team'] };
     const a = [
       { org: 'x|y', team: 'z' },
@@ -67,7 +68,7 @@ describe('组织键并集求值', () => {
       ),
     ).toThrow('重复组合键');
   });
-  it.each([NaN, Infinity, []])('拒绝非法组织键 %s', (value) => {
+  it.each([NaN, Infinity, []])('拒绝非法组织键 %s', (value): void => {
     expect(() =>
       applyComputation(
         [op],
@@ -79,7 +80,7 @@ describe('组织键并集求值', () => {
       ),
     ).toThrow('组织键类型不合法');
   });
-  it.each([undefined, null, '', '   '])('跳过空组织键 %s，其余行保留', (value) => {
+  it.each([undefined, null, '', '   '])('跳过空组织键 %s，其余行保留', (value): void => {
     expect(
       applyComputation(
         [op],
@@ -91,7 +92,7 @@ describe('组织键并集求值', () => {
       ),
     ).toEqual([{ org: '甲' }]);
   });
-  it('缺依赖不视作空集，归一化失配的维度不能变成组织键', () => {
+  it('缺依赖不视作空集，归一化失配的维度不能变成组织键', (): void => {
     expect(() => applyComputation([op], [], new Map([['a', []]]))).toThrow('并集依赖尚未完成');
     const normalized = normalizeQueryRows([{ org: 12 }], {
       org: { type: 'string', role: 'dimension', queryField: 'org' },
@@ -112,7 +113,7 @@ describe('组织键并集求值', () => {
   });
 });
 
-describe('完整快照边界', () => {
+describe('完整快照边界', (): void => {
   const fields = { org: { type: 'string', role: 'dimension' } } as const;
   const query: DataSource = {
     fields: { org: { ...fields.org, queryField: '组织' } },
@@ -141,7 +142,7 @@ describe('完整快照边界', () => {
       undefined,
       { allowZeroTotal },
     );
-  it('行集合变化后更新 totalCount', () => {
+  it('行集合变化后更新 totalCount', (): void => {
     expect(
       calculate({ status: 'ready', rows: [{ org: '甲' }, { org: '乙' }], totalCount: 2 }).get(
         'combined',
@@ -152,7 +153,7 @@ describe('完整快照边界', () => {
     { status: 'loading' },
     { status: 'error', error: { code: 'DQE_EXECUTION_ERROR', message: '失败' } },
     { status: 'ready', rows: [{ org: '甲' }], totalCount: 10 },
-  ] as DataSnapshot[])('等待或传播异常，不生成部分总分 %s', (snapshot) => {
+  ] as DataSnapshot[])('等待或传播异常，不生成部分总分 %s', (snapshot): void => {
     expect(calculate(snapshot).get('combined')?.status).toBe(
       snapshot.status === 'loading' ? 'loading' : 'error',
     );
@@ -160,7 +161,7 @@ describe('完整快照边界', () => {
       snapshot.status === 'loading' ? 'loading' : 'error',
     );
   });
-  it('仅显示允许零总数，原始输入保留；完整计算仍拒绝', () => {
+  it('仅显示允许零总数，原始输入保留；完整计算仍拒绝', (): void => {
     const snapshot: DataSnapshot = {
       status: 'ready',
       rows: [{ org: '甲' }, { org: '乙' }],
@@ -177,7 +178,7 @@ describe('完整快照边界', () => {
     expect(calculate(snapshot).get('combined')?.status).toBe('error');
     expect(snapshot).toEqual(before);
   });
-  it('零总数兼容不放宽非法总数、重复键和空结果', () => {
+  it('零总数兼容不放宽非法总数、重复键和空结果', (): void => {
     for (const totalCount of [-1, 0.5, NaN, Infinity, 1, 3]) {
       expect(
         calculate({ status: 'ready', rows: [{ org: '甲' }, { org: '乙' }], totalCount }, true).get(
@@ -203,7 +204,7 @@ describe('完整快照边界', () => {
     [0, true, 'ready'],
   ] as const)(
     '透视前两条记录合并为一个组织，服务总数 %s、显示兼容 %s',
-    (totalCount, allowZeroTotal, status) => {
+    (totalCount, allowZeroTotal, status): void => {
       const pivot: DataSource = {
         ...query,
         compute: [
@@ -244,7 +245,7 @@ describe('完整快照边界', () => {
       expect(actual.get('a')).toMatchObject({ totalCount });
     },
   );
-  it('有显式查询窗口的零总数回执不能作为并集输入', () => {
+  it('有显式查询窗口的零总数回执不能作为并集输入', (): void => {
     const windowed = structuredClone(query);
     if (windowed.source.type !== 'query' || !windowed.source.query.body) {
       throw Error('测试需要具备请求体的查询来源');
@@ -264,7 +265,7 @@ describe('完整快照边界', () => {
   });
 });
 
-describe('表格键并集渐进显示与期间裁剪', () => {
+describe('表格键并集渐进显示与期间裁剪', (): void => {
   const dim = { type: 'string', role: 'dimension' } as const;
   const num = { type: 'number', role: 'measure', nullable: true } as const;
   const querySource = (
@@ -304,8 +305,11 @@ describe('表格键并集渐进显示与期间裁剪', () => {
     },
   });
 
-  function unionTablePage(unionSources: string[], includePeriod = false): Page {
-    const dataSources: Record<string, DataSource> = {
+  function unionTableSources(
+    unionSources: string[],
+    includePeriod: boolean,
+  ): Record<string, DataSource> {
+    return {
       fast: querySource('a', '指标A'),
       slow: querySource('b', '指标B'),
       extra: querySource('delta', '变化', includePeriod ? 'month' : undefined),
@@ -365,6 +369,9 @@ describe('表格键并集渐进显示与期间裁剪', () => {
         ],
       },
     };
+  }
+  function unionTablePage(unionSources: string[], includePeriod = false): Page {
+    const dataSources = unionTableSources(unionSources, includePeriod);
     return {
       id: 'union-progress-test',
       schemaVersion: '6.135',
@@ -377,6 +384,7 @@ describe('表格键并集渐进显示与期间裁剪', () => {
           components: [
             {
               id: 'table',
+              layout: { span: 12 },
               type: 'table',
               data: { main: 'combined' },
               props: {
@@ -399,8 +407,8 @@ describe('表格键并集渐进显示与期间裁剪', () => {
                           title: '季变化',
                           visibleWhen: {
                             filter: 'mtime',
-                            part: 'mode',
-                            op: 'eq',
+                            part: 'mode' as const,
+                            op: 'eq' as const,
                             value: 'quarter' as const,
                           },
                         },
@@ -413,18 +421,11 @@ describe('表格键并集渐进显示与期间裁剪', () => {
           ],
         },
       ],
-    } as unknown as Page;
+    };
   }
 
-  it('无期间分支、unionKeys 子集配额外 joinAggregate 补列时仍渐进展示且不凭补列源扩行', () => {
-    const page = unionTablePage(['fast', 'slow']);
-    const sources = new Map(Object.entries(page.dataSources));
-    expect([...tableKeyUnions(page).keys()]).toEqual(['combined']);
-    const tracker = createTableUnionProgress(page);
-    const progress = new Map<string, ScreenProgress>();
-
-    // 仅额外补列源到达时，尚无 unionKeys 成员到达，不伪造行
-    const onlyExtra = new Map<string, DataSnapshot>([
+  function extraOnlySnapshots(): Map<string, DataSnapshot> {
+    return new Map<string, DataSnapshot>([
       ['fast', { status: 'loading' }],
       ['slow', { status: 'loading' }],
       [
@@ -441,6 +442,16 @@ describe('表格键并集渐进显示与期间裁剪', () => {
       ['avg', { status: 'loading' }],
       ['combined', { status: 'loading' }],
     ]);
+  }
+  it('无期间分支、unionKeys 子集配额外 joinAggregate 补列时仍渐进展示且不凭补列源扩行', (): void => {
+    const page = unionTablePage(['fast', 'slow']);
+    const sources = new Map(Object.entries(page.dataSources));
+    expect([...tableKeyUnions(page).keys()]).toEqual(['combined']);
+    const tracker = createTableUnionProgress(page);
+    const progress = new Map<string, ScreenProgress>();
+
+    // 仅额外补列源到达时，尚无 unionKeys 成员到达，不伪造行
+    const onlyExtra = extraOnlySnapshots();
     tracker.update(sources, onlyExtra, progress);
     expect(progress.get('combined')).toBeUndefined();
 
@@ -532,17 +543,17 @@ describe('表格键并集渐进显示与期间裁剪', () => {
     });
   });
 
-  it('unionKeys 包含期间分支成员时，projectPeriodKeyUnions 仍只裁剪失配且已无关联的期间成员', () => {
+  it('unionKeys 包含期间分支成员时，projectPeriodKeyUnions 仍只裁剪失配且已无关联的期间成员', (): void => {
     const page = unionTablePage(['fast', 'slow', 'extra', 'quarter'], true);
     const projected = new Map(Object.entries(page.dataSources));
-    const combined = projected.get('combined')!;
+    const combined = fixtureValue(projected.get('combined'));
     if (combined.source.type !== 'inline') {
       throw Error('expected inline union source');
     }
     projected.set('combined', {
       ...combined,
       source: combined.source,
-      compute: combined.compute!.filter(
+      compute: fixtureValue(combined.compute).filter(
         (op) => op.op !== 'joinAggregate' || op.source !== 'quarter',
       ),
     });
@@ -615,7 +626,7 @@ describe('严格去重算子 distinct', (): void => {
     ).toThrow('存在非法原始值');
   });
 
-  it('按声明键保留首次出现顺序合并完全一致的重复行，且不修改原输入', () => {
+  it('按声明键保留首次出现顺序合并完全一致的重复行，且不修改原输入', (): void => {
     const rows: DataRow[] = [
       { region: '华东', rule: '是', delegate: '否' },
       { region: '华南', rule: '否', delegate: '是' },
@@ -629,7 +640,7 @@ describe('严格去重算子 distinct', (): void => {
     expect(rows).toEqual(before);
   });
 
-  it('同键多行其他字段值不一致时直接报错，拒绝静默吞错', () => {
+  it('同键多行其他字段值不一致时直接报错，拒绝静默吞错', (): void => {
     const rows: DataRow[] = [
       { region: '华东', rule: '是' },
       { region: '华东', rule: '否' },
@@ -639,7 +650,7 @@ describe('严格去重算子 distinct', (): void => {
     );
   });
 
-  it.each([null, undefined, '', '   '])('去重键为空值 %s 时直接报错', (value) => {
+  it.each([null, undefined, '', '   '])('去重键为空值 %s 时直接报错', (value): void => {
     expect(() =>
       applyComputation(
         [{ op: 'distinct', keys: ['region'] }],
@@ -648,7 +659,7 @@ describe('严格去重算子 distinct', (): void => {
     ).toThrow('不能为空');
   });
 
-  it('快照去重后同步更新 totalCount，且复合键不碰撞', () => {
+  it('快照去重后同步更新 totalCount，且复合键不碰撞', (): void => {
     const source: DataSource = {
       fields: {
         region: { type: 'string', role: 'dimension', queryField: '地区部' },

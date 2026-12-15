@@ -13,7 +13,7 @@ const query: EffectiveQuery = {
   },
 };
 
-it('recovers malformed DQE rows and missing totals only in bounded composition requests', async () => {
+it('recovers malformed DQE rows and missing totals only in bounded composition requests', async (): Promise<void> => {
   const bodies: unknown[] = [];
   const gateway = createDqeGateway({
     fetchImpl: async (_url, init) => {
@@ -38,7 +38,7 @@ it('recovers malformed DQE rows and missing totals only in bounded composition r
   expect(normalizeQueryRows([{}], query.fieldMappings).ok).toBe(false);
 });
 
-it('treats a null result set as unavailable rows without changing the ordinary contract', async () => {
+it('treats a null result set as unavailable rows without changing the ordinary contract', async (): Promise<void> => {
   const gateway = createDqeGateway({
     fetchImpl: async () =>
       Response.json({

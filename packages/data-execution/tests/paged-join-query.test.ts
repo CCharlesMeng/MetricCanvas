@@ -1,9 +1,5 @@
-import { useDqeTimeoutClock } from '../../../tests/helpers/dqe-timeout-clock';
 import { afterEach, describe, it, expect, vi } from 'vitest';
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.useRealTimers();
-});
+import { useDqeTimeoutClock } from '../../../tests/helpers/dqe-timeout-clock';
 import pageDocument from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { parsePage } from '@metriccanvas/page';
 import {
@@ -24,6 +20,12 @@ import {
 import { createPagedJoinPreview } from '../../../apps/playground/fixtures/query-join-gateway';
 import { createRejectionPreview } from '../../../apps/playground/fixtures/rejection-details/gateway';
 import type { DataGateway } from '../src';
+import { fixtureValue } from './fixtures/required';
+
+afterEach((): void => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
 
 function parsed(document: unknown = pageDocument): Page {
   const result = parsePage(document);
@@ -38,7 +40,7 @@ async function read(
   patch: Partial<TableQueryView> = {},
   root = 'pjod-projects',
   complete = false,
-) {
+): Promise<DataSnapshot> {
   const program = createSourceProgram(page, { gateway });
   let snapshot: DataSnapshot | undefined;
   try {
@@ -52,7 +54,7 @@ async function read(
         snapshot = update.snapshot;
       }
     }
-    return snapshot!;
+    return fixtureValue(snapshot);
   } finally {
     program.dispose();
   }
@@ -70,7 +72,10 @@ describe('query-paged join', (): void => {
     if (member.source.type !== 'query') {
       throw Error('query');
     }
-    member.source.query.body!.dsl_list[0].order = { order_by_field: '未声明字段', type: 'asc' };
+    fixtureValue(member.source.query.body).dsl_list[0].order = {
+      order_by_field: '未声明字段',
+      type: 'asc',
+    };
     const preview = createPagedJoinPreview();
     expect(
       await read(page, preview.dataGateway, {
@@ -83,7 +88,7 @@ describe('query-paged join', (): void => {
     });
     expect(preview.calls).toHaveLength(0);
   });
-  it('encodes limit, offset, sort and page keys at the native DQE request boundary', async () => {
+  it('encodes limit, offset, sort and page keys at the native DQE request boundary', async (): Promise<void> => {
     const requests: JsonObject[] = [];
     const gateway = createDqeGateway({
       fetchImpl: async (_url, init) => {
@@ -204,7 +209,7 @@ describe('query-paged join', (): void => {
     expect(main[0].pagination).toEqual({ offset: 0, limit: 10 });
     expect(preview.calls.every((query) => query.pagination?.limit === 10)).toBe(true);
   });
-  it('rejects record-mode B operations before making requests', async () => {
+  it('rejects record-mode B operations before making requests', async (): Promise<void> => {
     const preview = createRejectionPreview({ rows: 12 });
     const snapshot = await read(
       parsed(),
@@ -217,7 +222,7 @@ describe('query-paged join', (): void => {
   });
   it.each(['duplicate', 'truncated', 'extra'] as const)(
     'fails %s supplement responses without complete recovery',
-    async (fault) => {
+    async (fault): Promise<void> => {
       const preview = createPagedJoinPreview();
       const gateway: DataGateway = {
         async fetchData(query) {
@@ -274,7 +279,7 @@ describe('query-paged join', (): void => {
       program.dispose();
     }
   });
-  it('preserves null locally and rejects unverified backend null instead of filtering one page', async () => {
+  it('preserves null locally and rejects unverified backend null instead of filtering one page', async (): Promise<void> => {
     expect(
       filterTableRows(
         [{ value: null }, { value: '' }, { value: 0 }],

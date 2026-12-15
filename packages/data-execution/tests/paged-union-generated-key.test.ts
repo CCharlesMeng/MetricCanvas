@@ -34,7 +34,7 @@ async function read(
   return snapshot;
 }
 describe('generated UUID rows through shared SourceProgram', (): void => {
-  it('selects identity independently per member', async () => {
+  it('selects identity independently per member', async (): Promise<void> => {
     const document = structuredClone(fixture);
     const member = document.dataSources.opinions.source.members.commercial;
     Reflect.deleteProperty(member, 'rowKeyGeneration');

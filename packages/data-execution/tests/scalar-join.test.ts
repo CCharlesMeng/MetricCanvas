@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import type { Page } from '@metriccanvas/page/internal';
 import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, JoinAggregateOperator } from '@metriccanvas/page/internal';
 import { applyComputation } from '../src/compute';
 import { createSourceProgram } from '../src/source-program/session';
 import { createGlobalBenchmarkPreview } from '../../../apps/playground/fixtures/global-benchmark';
+import { fixtureValue } from './fixtures/required';
 
 const op: JoinAggregateOperator = {
   op: 'joinAggregate',
@@ -13,7 +15,7 @@ const op: JoinAggregateOperator = {
   values: [{ field: 'average', output: 'average', aggregate: 'unique' }],
   onMissing: 'null',
 };
-const fixture = () => {
+const fixture = (): Page => {
   const result = parsePage(
     JSON.parse(
       readFileSync(
@@ -27,7 +29,7 @@ const fixture = () => {
   }
   return result.page;
 };
-it('copies a scalar to every existing row, keeps identity/order/zero/null and does not invent rows', () => {
+it('copies a scalar to every existing row, keeps identity/order/zero/null and does not invent rows', (): void => {
   const rows = [
     { office: 'B', actual: 12 },
     { office: 'A', actual: 20 },
@@ -70,9 +72,9 @@ it('keeps the global query independent of region and updates all values on share
     ],
     totalCount: 2,
   });
-  const benchmark = preview.requests.find(
-    (query) => !Object.hasOwn(query.fieldMappings, 'office'),
-  )!;
+  const benchmark = fixtureValue(
+    preview.requests.find((query) => !Object.hasOwn(query.fieldMappings, 'office')),
+  );
   expect(
     benchmark.filterValues.some(
       (value) => value.target === 'dimension' && value.queryField === '地区部',

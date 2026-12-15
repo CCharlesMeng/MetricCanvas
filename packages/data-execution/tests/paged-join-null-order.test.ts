@@ -14,6 +14,7 @@ import { createSourceProgram, defaultSourceView } from '../src/runtime';
 import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createPagedJoinPreview } from '../../../apps/playground/fixtures/query-join-gateway';
 import { createDqeGateway } from '../src/dqe/dqe';
+import { fixtureValue } from './fixtures/required';
 
 function pageForSort(
   direction: 'asc' | 'desc',
@@ -34,7 +35,10 @@ function pageForSort(
     member.fields['contract-amount'].nullable = nullable;
   }
   if (defaults) {
-    member.source.query.body!.dsl_list[0].order = { order_by_field: '合同金额', type: direction };
+    fixtureValue(member.source.query.body).dsl_list[0].order = {
+      order_by_field: '合同金额',
+      type: direction,
+    };
   }
   return parsed.page;
 }
@@ -123,7 +127,7 @@ it.each([
   { object: true, field: 'project-name', queryField: '项目名称' },
 ])(
   'preserves backend null and tied-key order through native DQE, object=$object, field=$field',
-  async ({ object, field, queryField }) => {
+  async ({ object, field, queryField }): Promise<void> => {
     const page = pageForSort('desc', false, true);
     page.dataSources['pjod-project-approvals'].fields['project-name'].nullable = true;
     page.dataSources['pjod-projects'].fields['project-name'].nullable = true;
@@ -137,7 +141,7 @@ it.each([
         if (source.source.type !== 'query') {
           continue;
         }
-        source.source.query.body!.dsl_list[0] = {
+        fixtureValue(source.source.query.body).dsl_list[0] = {
           query_type: 'object',
           object_type: 'Synthetic/Projects',
           output_fields: Object.values(source.fields).flatMap((field) =>

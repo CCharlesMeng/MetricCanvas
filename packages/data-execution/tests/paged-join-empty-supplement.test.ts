@@ -12,6 +12,7 @@ import { createRejectionPreview } from '../../../apps/playground/fixtures/reject
 import { createPagedJoinPreview } from '../../../apps/playground/fixtures/query-join-gateway';
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
 import type { DataGateway } from '../src';
+import { fixtureValue } from './fixtures/required';
 
 function page(input: unknown = document): Page {
   const parsed = parsePage(input);
@@ -26,7 +27,7 @@ async function read(
   patch: Partial<TableQueryView> = {},
   input = page(),
   root = 'pjod-projects',
-) {
+): Promise<DataSnapshot> {
   const program = createSourceProgram(input, { gateway });
   let result: DataSnapshot | undefined;
   try {
@@ -40,7 +41,7 @@ async function read(
         result = update.snapshot;
       }
     }
-    return result!;
+    return fixtureValue(result);
   } finally {
     program.dispose();
   }
@@ -53,7 +54,7 @@ function ready(snapshot: DataSnapshot): Row[] {
   return snapshot.rows;
 }
 describe('query-paged supplement empty association keys', (): void => {
-  it('keeps ten selected rows when supplement row eleven has a null key', async () => {
+  it('keeps ten selected rows when supplement row eleven has a null key', async (): Promise<void> => {
     const preview = createPagedJoinPreview();
     const gateway: DataGateway = {
       async fetchData(query) {
@@ -78,7 +79,7 @@ describe('query-paged supplement empty association keys', (): void => {
   });
   it.each([null, '', '   ', undefined])(
     'keeps the selected row and leaves unmatched columns empty for key %s',
-    async (key) => {
+    async (key): Promise<void> => {
       const preview = createPagedJoinPreview();
       const snapshot = await read({
         async fetchData(query) {
@@ -104,7 +105,7 @@ describe('query-paged supplement empty association keys', (): void => {
       expect(preview.calls).toHaveLength(2);
     },
   );
-  it('preserves every selected row when all supplement keys are empty', async () => {
+  it('preserves every selected row when all supplement keys are empty', async (): Promise<void> => {
     const preview = createPagedJoinPreview();
     const snapshot = await read({
       async fetchData(query) {
@@ -119,7 +120,7 @@ describe('query-paged supplement empty association keys', (): void => {
     expect(ready(snapshot).every((row) => row['project-status'] === null)).toBe(true);
     expect(snapshot).toMatchObject({ totalCount: 80, warnings: [{ count: 10 }] });
   });
-  it('merges warning counts across export pages without expanding supplemental reads', async () => {
+  it('merges warning counts across export pages without expanding supplemental reads', async (): Promise<void> => {
     const preview = createPagedJoinPreview(25);
     const snapshot = await read(
       {
@@ -149,7 +150,7 @@ describe('query-paged supplement empty association keys', (): void => {
     'truncated',
     'invalid-total',
     'raw-limit',
-  ] as const)('still rejects %s supplement results', async (fault) => {
+  ] as const)('still rejects %s supplement results', async (fault): Promise<void> => {
     const preview = createPagedJoinPreview();
     const snapshot = await read({
       async fetchData(query) {
@@ -192,7 +193,7 @@ describe('query-paged supplement empty association keys', (): void => {
     'DQE_TIMEOUT',
     'DQE_CANCELLED',
     'DQE_FIELD_MAPPING_ERROR',
-  ])('propagates %s instead of retrying a full query', async (code) => {
+  ])('propagates %s instead of retrying a full query', async (code): Promise<void> => {
     const preview = createPagedJoinPreview();
     const snapshot = await read({
       async fetchData(query) {
@@ -208,7 +209,7 @@ describe('query-paged supplement empty association keys', (): void => {
   });
   it.each([false, true])(
     'retains strict domain keys when the domain is a supplement: %s',
-    async (selectedB) => {
+    async (selectedB): Promise<void> => {
       const preview = createPagedJoinPreview();
       const snapshot = await read(
         {
@@ -237,7 +238,9 @@ describe('query-paged supplement empty association keys', (): void => {
     if (source.type !== 'pagedJoin') {
       throw Error('join');
     }
-    const member = Object.entries(source.members).find(([id]) => id !== source.domainMember)![1];
+    const member = fixtureValue(
+      Object.entries(source.members).find(([id]) => id !== source.domainMember),
+    )[1];
     const preview = createRejectionPreview({ rows: 1205 });
     const snapshot = await read(
       {
@@ -288,7 +291,7 @@ describe('query-paged supplement empty association keys', (): void => {
     }
   });
 
-  it('does not reinterpret a typed display fallback as a genuinely empty key', async () => {
+  it('does not reinterpret a typed display fallback as a genuinely empty key', async (): Promise<void> => {
     const preview = createPagedJoinPreview();
     const snapshot = await read({
       async fetchData(query) {

@@ -35,7 +35,7 @@ async function read(
   if (records && source.type === 'pagedJoin') {
     source.records = { batchSize: 100, maxRows: 100, maxBytes: 1048576, timeoutMs: 5000 };
   }
-  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const log = vi.spyOn(console, 'error').mockImplementation((): void => {});
   const program = createSourceProgram(page, {
     gateway: {
       async fetchData(query) {
@@ -82,10 +82,10 @@ async function read(
   }
 }
 
-describe('pagedJoin member recovery provenance', () => {
+describe('pagedJoin member recovery provenance', (): void => {
   it.each(['null', 'empty-key', 'duplicate', 'truncated'])(
     'reports recovered %s by source without business values',
-    async (mode) => {
+    async (mode): Promise<void> => {
       const { snapshot, logs } = await read(mode);
       expect(snapshot).toMatchObject({
         status: 'ready',
@@ -100,7 +100,7 @@ describe('pagedJoin member recovery provenance', () => {
       expect(logs).toEqual([]);
     },
   );
-  it('retains resource rejection and its source locator', async () => {
+  it('retains resource rejection and its source locator', async (): Promise<void> => {
     const { snapshot } = await read('budget');
     expect(snapshot).toMatchObject({
       status: 'error',
@@ -110,19 +110,22 @@ describe('pagedJoin member recovery provenance', () => {
       },
     });
   });
-  it.each([false, true])('reports a supplement duplicate in records=%s', async (records) => {
-    const { snapshot } = await read('supplement-duplicate', records);
-    expect(snapshot).toMatchObject({
-      status: 'ready',
-      warnings: expect.arrayContaining([
-        expect.objectContaining({
-          sourceId: 'pjd-office-support',
-          message: expect.stringContaining('重复'),
-        }),
-      ]),
-    });
-  });
-  it('skips missing association keys in record mode too', async () => {
+  it.each([false, true])(
+    'reports a supplement duplicate in records=%s',
+    async (records): Promise<void> => {
+      const { snapshot } = await read('supplement-duplicate', records);
+      expect(snapshot).toMatchObject({
+        status: 'ready',
+        warnings: expect.arrayContaining([
+          expect.objectContaining({
+            sourceId: 'pjd-office-support',
+            message: expect.stringContaining('重复'),
+          }),
+        ]),
+      });
+    },
+  );
+  it('skips missing association keys in record mode too', async (): Promise<void> => {
     const { snapshot } = await read('null', true);
     expect(snapshot).toMatchObject({
       status: 'ready',
@@ -132,7 +135,7 @@ describe('pagedJoin member recovery provenance', () => {
       ]),
     });
   });
-  it('keeps successful joins unchanged', async () => {
+  it('keeps successful joins unchanged', async (): Promise<void> => {
     const { snapshot } = await read('ready');
     expect(snapshot).toMatchObject({ status: 'ready', totalCount: 8 });
   });

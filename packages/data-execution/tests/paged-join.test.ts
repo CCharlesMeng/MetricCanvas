@@ -1,7 +1,4 @@
-import { officeGateway } from './fixtures/office-gateway';
 import { describe, expect, it } from 'vitest';
-import fixture from '../../page/fixtures/contract-valid/paged-join-page.json';
-import offices from './fixtures/offices.json';
 import { parsePage, resolvePageParams } from '@metriccanvas/page';
 import type {
   EffectiveQuery,
@@ -10,10 +7,14 @@ import type {
   DataSnapshot,
   Page,
 } from '@metriccanvas/page/internal';
+import { officeGateway } from './fixtures/office-gateway';
+import fixture from '../../page/fixtures/contract-valid/paged-join-page.json';
+import offices from './fixtures/offices.json';
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
 import { createPageDataExecutor } from '../src';
 import type { DataGateway, DataGatewayResult } from '../src/ports';
 import { filterTableRows, sortTableRows } from '../src/table/table-view';
+import { fixtureDocument, fixtureValue } from './fixtures/required';
 const root = 'office-overview';
 function parsed(): Page {
   const p = parsePage(fixture);
@@ -51,6 +52,63 @@ function rows(outputs: Map<string, DataSnapshot>) {
   }
   return s.rows;
 }
+const makeJoinPinnedPage = (followFilters?: boolean): Page => {
+  const doc = fixtureDocument(JSON.stringify(fixture));
+  doc.schemaVersion = '6.144';
+  doc.dataSources['office-summary'] = {
+    fields: {
+      'total-bidding': {
+        type: 'money',
+        role: 'measure',
+        currency: 'CNY',
+        queryField: 'bidding_amount',
+      },
+    },
+    source: {
+      type: 'query',
+      resultScope: 'complete',
+      query: {
+        language: 'dqe',
+        body: {
+          dsl_list: [
+            {
+              output_dims: [],
+              output_metrics: ['bidding_amount'],
+              filter: { dims: [], metrics: [] },
+              order: {},
+            },
+          ],
+        },
+      },
+    },
+  };
+  const table = doc.sections[0].components.find((c) => c.type === 'table');
+  if (!table || table.type !== 'table') {
+    throw Error('缺少表格');
+  }
+  table.data.summary = 'office-summary';
+  table.props.pinnedTop = {
+    data: 'summary',
+    ...(followFilters !== undefined ? { followFilters } : {}),
+  };
+  const first = table.props.columns[0];
+  if (first.kind === 'group') {
+    throw Error('缺少首列');
+  }
+  first.pinnedTop = { text: '合计' };
+  const amountCol = table.props.columns.find(
+    (c) => c.kind !== 'group' && c.field === 'bidding-amount',
+  );
+  if (amountCol && amountCol.kind !== 'group') {
+    amountCol.pinnedTop = { field: { data: 'summary', field: 'total-bidding' } };
+  }
+  const result = parsePage(doc);
+  if (!result.ok) {
+    throw Error(JSON.stringify(result.errors));
+  }
+  return result.page;
+};
+
 describe('SourceProgram pagedJoin behavior', (): void => {
   it('retains earlier joined pages after a later query failure in a partial report read', async (): Promise<void> => {
     const page = parsed();
@@ -90,7 +148,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
       program.dispose();
     }
   });
-  it('globally switches the first page and preserves independent ordinary result', async () => {
+  it('globally switches the first page and preserves independent ordinary result', async (): Promise<void> => {
     expect(rows(await read()).map((r) => r['rep-office-code'])).toEqual([
       'SH-01',
       'BJ-01',
@@ -105,7 +163,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
     });
     expect((result.get('office-meeting') as { rows: Row[] }).rows).toHaveLength(8);
   });
-  it('pages, generates ordinal and corrects out-of-range views', async () => {
+  it('pages, generates ordinal and corrects out-of-range views', async (): Promise<void> => {
     const view = {
       sort: [{ field: 'analysis-meeting-rate', direction: 'desc' as const }],
       pageIndex: 1,
@@ -117,7 +175,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
     ]);
     expect(rows(await read({ ...view, pageIndex: 99 })).map((r) => r.rank)).toEqual([7, 8]);
   });
-  it('filters the full joined population across sources and searches later rows', async () => {
+  it('filters the full joined population across sources and searches later rows', async (): Promise<void> => {
     const view = {
       sort: [{ field: 'analysis-meeting-rate', direction: 'desc' as const }],
       predicates: [{ field: 'bidding-amount', op: 'gte' as const, value: 150000000 }],
@@ -145,7 +203,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
       ],
     ).toBe('TJ-01');
   });
-  it('applies exact matching to the complete joined population and retains it for export', async () => {
+  it('applies exact matching to the complete joined population and retains it for export', async (): Promise<void> => {
     const search = { fields: ['rep-office-name'], query: '天津代表处', match: 'equals' as const };
     expect(rows(await read({ search })).map((row) => row['rep-office-code'])).toEqual(['TJ-01']);
     expect(rows(await read({ search }, 'complete')).map((row) => row['rep-office-code'])).toEqual([
@@ -156,7 +214,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
       totalCount: 0,
     });
   });
-  it('exports every matching page with frozen sort and keeps member initial independent', async () => {
+  it('exports every matching page with frozen sort and keeps member initial independent', async (): Promise<void> => {
     const result = await read(
       { sort: [{ field: 'analysis-meeting-rate', direction: 'desc' }] },
       'complete',
@@ -181,7 +239,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
     expect(output.dataSources['office-bidding'].source).not.toHaveProperty('initial');
     expect(parsePage(output).errors).toEqual([]);
   });
-  it('recovers truncated, duplicate and extra keys while propagating permission errors', async () => {
+  it('recovers truncated, duplicate and extra keys while propagating permission errors', async (): Promise<void> => {
     for (const mode of ['truncated', 'duplicate', 'extra', 'failure']) {
       const gateway = officeGateway();
       const failed = await read(
@@ -301,7 +359,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
     );
     expect(rows(missing).every((row) => row['support-rate'] === null)).toBe(true);
   });
-  it('rejects fallback limits and warns about changing export totals', async () => {
+  it('rejects fallback limits and warns about changing export totals', async (): Promise<void> => {
     const page = parsed();
     const source = page.dataSources[root];
     if (source.source.type !== 'pagedJoin') {
@@ -351,7 +409,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
     });
   });
 
-  it('propagates materialized parameter invalidation through definition references into combination initial', async () => {
+  it('propagates materialized parameter invalidation through definition references into combination initial', async (): Promise<void> => {
     const parsed = resolvePageParams(fixture);
     if (!parsed.ok) {
       throw Error('fixture');
@@ -364,7 +422,7 @@ describe('SourceProgram pagedJoin behavior', (): void => {
     };
     for (const source of Object.values(document.dataSources)) {
       if (source.source.type === 'query') {
-        source.source.query.body!.dsl_list[0].filter = {
+        fixtureValue(source.source.query.body).dsl_list[0].filter = {
           time: { period: 'month', param: 'report-month' },
           dims: [],
           metrics: [],
@@ -452,62 +510,13 @@ describe('SourceProgram pagedJoin behavior', (): void => {
     });
   });
 
-  it('rejects numeric predicates on dimension text instead of publishing a false empty result', async () => {
+  it('rejects numeric predicates on dimension text instead of publishing a false empty result', async (): Promise<void> => {
     expect(
       (await read({ predicates: [{ field: 'rep-office-name', op: 'gte', value: 1 }] })).get(root),
     ).toMatchObject({ status: 'error', error: { code: 'DQE_QUERY_REJECTED' } });
   });
 
   it('pushes pagedJoin header filters and search to pinnedTop summary slots only when followFilters is true', async (): Promise<void> => {
-    const makeJoinPinnedPage = (followFilters?: boolean) => {
-      const doc = JSON.parse(JSON.stringify(fixture));
-      doc.schemaVersion = '6.144';
-      doc.dataSources['office-summary'] = {
-        fields: {
-          'total-bidding': {
-            type: 'money',
-            role: 'measure',
-            currency: 'CNY',
-            queryField: 'bidding_amount',
-          },
-        },
-        source: {
-          type: 'query',
-          resultScope: 'complete',
-          query: {
-            language: 'dqe',
-            body: {
-              dsl_list: [
-                {
-                  output_dims: [],
-                  output_metrics: ['bidding_amount'],
-                  filter: { dims: [], metrics: [] },
-                  order: {},
-                },
-              ],
-            },
-          },
-        },
-      };
-      const table = doc.sections[0].components.find((c: { type: string }) => c.type === 'table');
-      table.data.summary = 'office-summary';
-      table.props.pinnedTop = {
-        data: 'summary',
-        ...(followFilters !== undefined ? { followFilters } : {}),
-      };
-      table.props.columns[0].pinnedTop = { text: '合计' };
-      const amountCol = table.props.columns.find(
-        (c: { field: string }) => c.field === 'bidding-amount',
-      );
-      if (amountCol) {
-        amountCol.pinnedTop = { field: { data: 'summary', field: 'total-bidding' } };
-      }
-      const result = parsePage(doc);
-      if (!result.ok) {
-        throw Error(JSON.stringify(result.errors));
-      }
-      return result.page;
-    };
     const seen: Array<{
       sourceId: string;
       tableFilters: EffectiveQuery['tableFilters'];

@@ -43,8 +43,8 @@ function calculate(
   );
 }
 
-describe('引擎统一跳过缺失组织键，无需页面配置', () => {
-  it('跳过空组织而保留零分和负分；合并与关联不重复计数，不改输入', () => {
+describe('引擎统一跳过缺失组织键，无需页面配置', (): void => {
+  it('跳过空组织而保留零分和负分；合并与关联不重复计数，不改输入', (): void => {
     const rows = [
       { org: null, score: 0 },
       { org: '', score: 2 },
@@ -74,7 +74,7 @@ describe('引擎统一跳过缺失组织键，无需页面配置', () => {
     expect(result.get('scores')).toMatchObject({ status: 'ready', totalCount: 5, rows: before });
     expect(rows).toEqual(before);
   });
-  it('全部键为空时为空态，保留跳过数量，不生成虚构组织', () => {
+  it('全部键为空时为空态，保留跳过数量，不生成虚构组织', (): void => {
     expect(calculate([{ org: null, score: 0 }]).get('combined')).toEqual({
       status: 'empty',
       totalCount: 0,
@@ -89,7 +89,7 @@ describe('引擎统一跳过缺失组织键，无需页面配置', () => {
       ],
     });
   });
-  it('现有页面声明直接通过并集与关联，无需新增开关', () => {
+  it('现有页面声明直接通过并集与关联，无需新增开关', (): void => {
     const dependencies = new Map([
       [
         'scores',
@@ -101,9 +101,9 @@ describe('引擎统一跳过缺失组织键，无需页面配置', () => {
     ]);
     expect(applyComputation(operators, [], dependencies)).toEqual([{ org: '甲', score: 0 }]);
   });
-  it('关联可单独处理左右两侧缺失组合键，0和false是有效键', () => {
+  it('关联可单独处理左右两侧缺失组合键，0和false是有效键', (): void => {
     const join = {
-      ...operators[1]!,
+      ...operators[1],
       keys: [
         { local: 'org', foreign: 'org' },
         { local: 'team', foreign: 'team' },
@@ -132,8 +132,8 @@ describe('引擎统一跳过缺失组织键，无需页面配置', () => {
       { org: 'absent', team: 'x', score: null },
     ]);
   });
-  it.each([NaN, Infinity, [], {}])('非法键不会被缺失策略吞掉 %s', (value) => {
-    const op = { ...operators[0]!, keys: ['org', 'team'] };
+  it.each([NaN, Infinity, [], {}])('非法键不会被缺失策略吞掉 %s', (value): void => {
+    const op = { ...operators[0], keys: ['org', 'team'] };
     expect(() =>
       applyComputation(
         [op],
@@ -142,7 +142,7 @@ describe('引擎统一跳过缺失组织键，无需页面配置', () => {
       ),
     ).toThrow('类型不合法');
   });
-  it('归一化的类型失配不是业务空值，不能跳过', () => {
+  it('归一化的类型失配不是业务空值，不能跳过', (): void => {
     const normalized = normalizeQueryRows([{ 组织: 12, 得分: 0 }], {
       org: { ...fields.org, queryField: '组织' },
       score: { ...fields.score, queryField: '得分' },
@@ -154,7 +154,7 @@ describe('引擎统一跳过缺失组织键，无需页面配置', () => {
       '类型不合法',
     );
   });
-  it('有效组织重复仍失败；没有依赖仍失败', () => {
+  it('有效组织重复仍失败；没有依赖仍失败', (): void => {
     expect(
       calculate([
         { org: '甲', score: 0 },
@@ -169,7 +169,7 @@ describe('引擎统一跳过缺失组织键，无需页面配置', () => {
   ] as DataSnapshot[])('保留依赖状态 %s', (snapshot) =>
     expect(calculate([], snapshot).get('combined')?.status).toBe(snapshot.status),
   );
-  it('非零总数矛盾仍失败，跳过后不改写上游总数', () => {
+  it('非零总数矛盾仍失败，跳过后不改写上游总数', (): void => {
     expect(
       calculate([{ org: '甲', score: 0 }], {
         status: 'ready',
@@ -178,7 +178,7 @@ describe('引擎统一跳过缺失组织键，无需页面配置', () => {
       }).get('combined')?.status,
     ).toBe('error');
   });
-  it('关联单独跳过本地空键后重算行数，告警传播至后续计算源', () => {
+  it('关联单独跳过本地空键后重算行数，告警传播至后续计算源', (): void => {
     const main: DataSource = {
       fields,
       source: { type: 'inline', rows: [] },

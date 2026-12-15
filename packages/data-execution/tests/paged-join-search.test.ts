@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, EffectiveQuery, TableQueryView } from '@metriccanvas/page/internal';
+import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createContractPreviewGateway } from '../../../apps/playground/fixtures/contract-closure-search';
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
+import { fixtureValue } from './fixtures/required';
 
 const root = 'contract-closure-joined';
 const now = new Date('2026-11-11T00:00:00+08:00');
@@ -46,7 +47,7 @@ async function read(
 }
 
 describe('query pagedJoin member-owned search', (): void => {
-  it('selects the default B page without a search', async () => {
+  it('selects the default B page without a search', async (): Promise<void> => {
     const { snapshot, calls } = await read();
     expect(snapshot).toMatchObject({ status: 'ready', totalCount: 36 });
     if (snapshot?.status !== 'ready') {
@@ -56,7 +57,7 @@ describe('query pagedJoin member-owned search', (): void => {
     expect(calls[0].fieldMappings).toHaveProperty('eflow-create-time');
     expect(calls).toHaveLength(2);
   });
-  it('searches the complete A scope while reading only one ten-row page and its B supplement', async () => {
+  it('searches the complete A scope while reading only one ten-row page and its B supplement', async (): Promise<void> => {
     const { snapshot, calls } = await read({
       search: { fields: ['contract-code'], query: '00' },
       pageIndex: 1,
@@ -80,7 +81,7 @@ describe('query pagedJoin member-owned search', (): void => {
       calls.every((query) => query.filterValues.some((filter) => filter.target === 'time')),
     ).toBe(true);
   });
-  it('finds an off-page contract, preserves equals matching and skips B for no matches', async () => {
+  it('finds an off-page contract, preserves equals matching and skips B for no matches', async (): Promise<void> => {
     const found = await read({ search: { fields: ['contract-code'], query: '0012' } });
     expect(found.snapshot).toMatchObject({
       status: 'ready',
@@ -96,7 +97,7 @@ describe('query pagedJoin member-owned search', (): void => {
     expect(missing.snapshot).toMatchObject({ status: 'empty', totalCount: 0 });
     expect(missing.calls).toHaveLength(1);
   });
-  it('exports all matching A pages with the same search and without B ordering', async () => {
+  it('exports all matching A pages with the same search and without B ordering', async (): Promise<void> => {
     const { snapshot, calls } = await read(
       { search: { fields: ['contract-code'], query: '00' } },
       true,
@@ -124,7 +125,7 @@ describe('query pagedJoin member-owned search', (): void => {
         fetchData: base.fetchData,
         async fetchColumnCandidates(request, context, signal) {
           queries.push(request.query);
-          return base.fetchColumnCandidates!(request, context, signal);
+          return fixtureValue(base.fetchColumnCandidates).bind(base)(request, context, signal);
         },
       },
     });

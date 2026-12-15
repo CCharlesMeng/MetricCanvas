@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
+import type { Page } from '@metriccanvas/page/internal';
 import { parsePage } from '@metriccanvas/page';
+import type { DataSnapshot } from '@metriccanvas/page/internal';
 import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import {
   createSourceProgram,
@@ -9,11 +11,11 @@ import {
 } from '../src/runtime';
 import { createPagedJoinPreview } from '../../../apps/playground/fixtures/query-join-gateway';
 import type { DataGateway } from '../src';
-import type { DataSnapshot } from '@metriccanvas/page/internal';
 import { createRejectionPreview } from '../../../apps/playground/fixtures/rejection-details/gateway';
+import { fixtureValue } from './fixtures/required';
 
 const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
-function fixture() {
+function fixture(): Page {
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -43,8 +45,8 @@ it('publishes selected rows and each validated batch without completing the exec
       onZeroDenominator: 'zero',
     },
   ];
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => {
+  let release: () => void = (): void => {};
+  const held = new Promise<void>((resolve): void => {
     release = resolve;
   });
   const preview = createPagedJoinPreview();
@@ -61,11 +63,11 @@ it('publishes selected rows and each validated batch without completing the exec
   const progress: ScreenProgress[] = [];
   let finished = false;
   let result: DataSnapshot | undefined;
-  const task = (async () => {
+  const task = (async (): Promise<void> => {
     for await (const update of program.read({
       roots: ['pjod-projects'],
       conditions: initialFilterValues(page.filters ?? []),
-      onProgress(_id, value) {
+      onProgress(_id, value): void {
         progress.push(value);
       },
     })) {
@@ -80,8 +82,8 @@ it('publishes selected rows and each validated batch without completing the exec
   expect(progress[0].snapshot.rows[0]['project-name']).toBe('测试项目1');
   expect(progress[0].snapshot.rows[0]['contract-amount']).toBeNull();
   expect(progress[0].snapshot.rows[0]['completion']).toBeNull();
-  expect(progress.at(-1)!.snapshot.rows[0]['contract-amount']).toBe(1000);
-  expect(progress.at(-1)!.snapshot.rows[5]['contract-amount']).toBeNull();
+  expect(fixtureValue(progress.at(-1)).snapshot.rows[0]['contract-amount']).toBe(1000);
+  expect(fixtureValue(progress.at(-1)).snapshot.rows[5]['contract-amount']).toBeNull();
   release();
   await task;
   expect(result?.status).toBe('ready');
@@ -97,7 +99,7 @@ it('keeps selected columns when a supplement fails; execution and complete reads
   const request = { roots: ['pjod-projects'], conditions: initialFilterValues(page.filters ?? []) };
   for await (const update of program.read({
     ...request,
-    onProgress(_id, value) {
+    onProgress(_id, value): void {
       progress.push(value);
     },
   })) {
@@ -109,7 +111,7 @@ it('keeps selected columns when a supplement fails; execution and complete reads
   expect(progress.at(-1)?.snapshot.rows[0]['project-name']).toBe('测试项目1');
   expect(progress.at(-1)?.snapshot.rows[0]['contract-amount']).toBeNull();
   await expect(
-    (async () => {
+    (async (): Promise<void> => {
       for await (const _ of program.read({
         ...request,
         purpose: 'complete',
@@ -137,7 +139,7 @@ it('a supplemental sort selects the correct rows before publishing any display p
     roots: ['pjod-projects'],
     conditions: initialFilterValues(page.filters ?? []),
     views: new Map([['pjod-projects', view]]),
-    onProgress(_id, value) {
+    onProgress(_id, value): void {
       progress.push(value);
     },
   })) {
@@ -163,7 +165,7 @@ it('a failed member does not hide another member that finishes later', async ():
   if (query.type !== 'query') {
     throw Error('query');
   }
-  query.query.body!.dsl_list[0].schema_id = 'THIRD_SYNTHETIC_MEMBER';
+  fixtureValue(query.query.body).dsl_list[0].schema_id = 'THIRD_SYNTHETIC_MEMBER';
   source.members.c = { ...source.members.b, source: 'third' };
   source.projection.extra = { member: 'c', field: 'contract-amount' };
   page.dataSources['pjod-projects'].fields.extra = {
@@ -171,8 +173,8 @@ it('a failed member does not hide another member that finishes later', async ():
     role: 'measure',
     nullable: true,
   };
-  let release: () => void = () => {};
-  const held = new Promise<void>((resolve) => {
+  let release: () => void = (): void => {};
+  const held = new Promise<void>((resolve): void => {
     release = resolve;
   });
   const preview = createPagedJoinPreview();
@@ -190,11 +192,11 @@ it('a failed member does not hide another member that finishes later', async ():
   const program = createSourceProgram(page, { gateway });
   const progress: ScreenProgress[] = [];
   let result: DataSnapshot | undefined;
-  const task = (async () => {
+  const task = (async (): Promise<void> => {
     for await (const update of program.read({
       roots: ['pjod-projects'],
       conditions: initialFilterValues(page.filters ?? []),
-      onProgress(_id, value) {
+      onProgress(_id, value): void {
         progress.push(value);
       },
     })) {
@@ -226,7 +228,7 @@ it('record pages keep separate row identities when selected records share the sa
   for await (const _ of program.read({
     roots: ['rjod-rejection-overview'],
     conditions: initialFilterValues(parsed.page.filters ?? []),
-    onProgress(_id, value) {
+    onProgress(_id, value): void {
       progress.push(value);
     },
   })) {

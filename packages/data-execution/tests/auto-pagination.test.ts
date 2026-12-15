@@ -6,6 +6,7 @@ import { createSourceProgram, defaultSourceView, initialFilterValues } from '../
 import { compilePagedJoin } from '../src/paged-join/plan';
 import { createRejectionPreview } from '../../../apps/playground/fixtures/rejection-details/gateway';
 import type { DataGateway } from '../src/ports';
+import { fixtureValue } from './fixtures/required';
 const root = 'rejection-overview';
 function load(): Page {
   const result = parsePage(document);
@@ -39,7 +40,7 @@ function setup(count = 1205, page = load(), wrap?: (gateway: DataGateway) => Dat
   async function read(
     patch: Partial<TableQueryView> = {},
     extra: Partial<Parameters<typeof program.read>[0]> = {},
-  ) {
+  ): Promise<DataSnapshot> {
     let snapshot: DataSnapshot | undefined;
     for await (const update of program.read({
       roots: [root],
@@ -49,7 +50,7 @@ function setup(count = 1205, page = load(), wrap?: (gateway: DataGateway) => Dat
     })) {
       snapshot = update.snapshot;
     }
-    return snapshot!;
+    return fixtureValue(snapshot);
   }
   return {
     ...preview,
@@ -66,7 +67,7 @@ function rows(snapshot: DataSnapshot) {
   return snapshot.rows;
 }
 
-it('reads only the current domain page out of 100001 records, deduplicates supplement keys and keeps repeated business rows', async () => {
+it('reads only the current domain page out of 100001 records, deduplicates supplement keys and keeps repeated business rows', async (): Promise<void> => {
   const test = setup(100001);
   try {
     const first = await test.read();
@@ -100,10 +101,10 @@ it('publishes distinct generated row identities while a supplement is still pend
   delete source.projection[source.rowKey];
   let release!: () => void;
   let entered!: () => void;
-  const gate = new Promise<void>((resolve) => {
+  const gate = new Promise<void>((resolve): void => {
     release = resolve;
   });
-  const waiting = new Promise<void>((resolve) => {
+  const waiting = new Promise<void>((resolve): void => {
     entered = resolve;
   });
   const test = setup(20, page, (gateway) => ({
@@ -140,7 +141,7 @@ it('publishes distinct generated row identities while a supplement is still pend
   }
 });
 
-it('pushes domain predicates to a page query and preserves non-domain predicates when sorting changes', async () => {
+it('pushes domain predicates to a page query and preserves non-domain predicates when sorting changes', async (): Promise<void> => {
   const test = setup(20);
   try {
     const patch = {
@@ -176,7 +177,7 @@ it('pushes domain predicates to a page query and preserves non-domain predicates
   }
 });
 
-it('keeps exact domain search on demand and uses full records for supplemental search, sorting and export', async () => {
+it('keeps exact domain search on demand and uses full records for supplemental search, sorting and export', async (): Promise<void> => {
   const test = setup(24);
   try {
     const searched = await test.read({
@@ -217,17 +218,19 @@ it('falls back for nullable ordering, local time filters, row budgets and unsupp
   raw.nullable = true;
   expect(plan()).toBe('recordJoin');
   raw.nullable = false;
-  source.records!.maxRows = 100;
+  fixtureValue(source.records).maxRows = 100;
   expect(plan()).toBe('recordJoin');
-  delete source.records!.maxRows;
-  source.records!.timeFilters = { mtime: { field: 'biz-approve-time', valueFormat: 'datetime' } };
+  delete fixtureValue(source.records).maxRows;
+  fixtureValue(source.records).timeFilters = {
+    mtime: { field: 'biz-approve-time', valueFormat: 'datetime' },
+  };
   expect(plan()).toBe('recordJoin');
-  delete source.records!.timeFilters;
+  delete fixtureValue(source.records).timeFilters;
   view.predicates = [{ field: 'approval-stage', op: 'isNull' }];
   expect(plan()).toBe('recordJoin');
 });
 
-it('does not silently read all records after a failed fast page and retries after refresh', async () => {
+it('does not silently read all records after a failed fast page and retries after refresh', async (): Promise<void> => {
   let fail = true;
   const test = setup(20, load(), (gateway) => ({
     async fetchData(query, context, signal) {
@@ -250,7 +253,7 @@ it('does not silently read all records after a failed fast page and retries afte
   }
 });
 
-it('rejects a truncated fast window instead of retrying it as a complete scan', async () => {
+it('rejects a truncated fast window instead of retrying it as a complete scan', async (): Promise<void> => {
   const test = setup(20, load(), (gateway) => ({
     async fetchData(query, context, signal) {
       const result = await gateway.fetchData(query, context, signal);
@@ -275,10 +278,10 @@ it('cancels pending supplements, suppresses late progress and permits a fresh su
   let release!: () => void;
   let entered!: () => void;
   let hold = true;
-  const gate = new Promise<void>((resolve) => {
+  const gate = new Promise<void>((resolve): void => {
     release = resolve;
   });
-  const waiting = new Promise<void>((resolve) => {
+  const waiting = new Promise<void>((resolve): void => {
     entered = resolve;
   });
   const controller = new AbortController();
@@ -321,7 +324,7 @@ it('enforces projected page bytes before publishing progressive rows', async ():
   if (source.type !== 'pagedJoin') {
     throw Error('join');
   }
-  source.records!.maxBytes = 1024;
+  fixtureValue(source.records).maxBytes = 1024;
   for (let index = 0; index < 50; index++) {
     const field = `date-${index}`;
     page.dataSources[root].fields[field] = { ...page.dataSources[root].fields['biz-approve-time'] };
@@ -340,7 +343,7 @@ it('enforces projected page bytes before publishing progressive rows', async ():
   }
 });
 
-it('propagates cancellation from a progress callback without publishing later progress or results', async () => {
+it('propagates cancellation from a progress callback without publishing later progress or results', async (): Promise<void> => {
   const session = setup(20);
   const controller = new AbortController();
   const reason = new DOMException('stop at progress', 'AbortError');

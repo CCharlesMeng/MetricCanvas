@@ -186,7 +186,7 @@ describe('pagedUnion composite keys through SourceProgram', (): void => {
         `${id}-officeId`,
         `${id}-approver`,
       ];
-      preview.data[id].forEach((row, index) => {
+      preview.data[id].forEach((row, index): void => {
         row.officeId = index;
       });
     }

@@ -1,25 +1,31 @@
-import type { JsonObject } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
+import type { JsonObject } from '@metriccanvas/page/internal';
 import { applyTableFilters, TableFilterConflict } from '../src/dqe/table-filters';
 
-describe('applyTableFilters 与 impossibleIntervals 边界行为', () => {
-  it('空筛选不修改请求体且直接放行；非法结构抛出 TableFilterConflict', () => {
+describe('applyTableFilters 与 impossibleIntervals 边界行为', (): void => {
+  it('空筛选不修改请求体且直接放行；非法结构抛出 TableFilterConflict', (): void => {
     const untouched: JsonObject = { filter: 'raw' };
     expect(applyTableFilters(untouched, [])).toBe(true);
     expect(applyTableFilters(untouched, undefined)).toBe(true);
 
     expect(() =>
-      applyTableFilters({ filter: 'invalid' }, [{ target: 'dimension', queryField: 'reg', values: ['CN'] }]),
+      applyTableFilters({ filter: 'invalid' }, [
+        { target: 'dimension', queryField: 'reg', values: ['CN'] },
+      ]),
     ).toThrow(TableFilterConflict);
     expect(() =>
-      applyTableFilters({ filter: { dims: 'bad' } }, [{ target: 'dimension', queryField: 'reg', values: ['CN'] }]),
+      applyTableFilters({ filter: { dims: 'bad' } }, [
+        { target: 'dimension', queryField: 'reg', values: ['CN'] },
+      ]),
     ).toThrow(TableFilterConflict);
     expect(() =>
-      applyTableFilters({ filter: { metrics: 123 } }, [{ target: 'dimension', queryField: 'reg', values: ['CN'] }]),
+      applyTableFilters({ filter: { metrics: 123 } }, [
+        { target: 'dimension', queryField: 'reg', values: ['CN'] },
+      ]),
     ).toThrow(TableFilterConflict);
   });
 
-  it('dimension 合并支持等值/集合/大小比较/排除条件，无交集时返回 false', () => {
+  it('dimension 合并支持等值/集合/大小比较/排除条件，无交集时返回 false', (): void => {
     const item: JsonObject = {
       filter: {
         dims: [
@@ -30,7 +36,9 @@ describe('applyTableFilters 与 impossibleIntervals 边界行为', () => {
       },
     };
     expect(
-      applyTableFilters(item, [{ target: 'dimension', queryField: 'reg', values: ['CN', 'US', 'JP'] }]),
+      applyTableFilters(item, [
+        { target: 'dimension', queryField: 'reg', values: ['CN', 'US', 'JP'] },
+      ]),
     ).toBe(true);
     expect((item.filter as JsonObject).dims).toEqual([
       { dim_name: 'keep', dim_value_list: ['yes'] },
@@ -67,7 +75,7 @@ describe('applyTableFilters 与 impossibleIntervals 边界行为', () => {
     ]);
   });
 
-  it('dimension 遇到聚合条件、未知操作符或类型不一致比较边界时抛出冲突错误', () => {
+  it('dimension 遇到聚合条件、未知操作符或类型不一致比较边界时抛出冲突错误', (): void => {
     expect(() =>
       applyTableFilters(
         { filter: { dims: [{ dim_name: 'reg', dim_value_list: ['CN'], is_aggregate: true }] } },
@@ -89,12 +97,12 @@ describe('applyTableFilters 与 impossibleIntervals 边界行为', () => {
       ),
     ).toThrow(TableFilterConflict);
 
-    expect(() =>
-      applyTableFilters({}, [{ target: 'unknown' } as never]),
-    ).toThrow(TableFilterConflict);
+    expect(() => applyTableFilters({}, [{ target: 'unknown' } as never])).toThrow(
+      TableFilterConflict,
+    );
   });
 
-  it('dimensionRange 与 metricRange 追加上下界并识别空区间', () => {
+  it('dimensionRange 与 metricRange 追加上下界并识别空区间', (): void => {
     const valid: JsonObject = {};
     expect(
       applyTableFilters(valid, [
@@ -115,9 +123,7 @@ describe('applyTableFilters 与 impossibleIntervals 边界行为', () => {
     });
 
     expect(
-      applyTableFilters({}, [
-        { target: 'metricRange', metric: 'age', from: 30, to: 20 },
-      ]),
+      applyTableFilters({}, [{ target: 'metricRange', metric: 'age', from: 30, to: 20 }]),
     ).toBe(false);
 
     expect(
@@ -128,7 +134,7 @@ describe('applyTableFilters 与 impossibleIntervals 边界行为', () => {
     ).toBe(false);
   });
 
-  it('impossibleIntervals 严格收紧开闭边界，同时忽略排除/聚合/非有限数值/字符串条件', () => {
+  it('impossibleIntervals 严格收紧开闭边界，同时忽略排除/聚合/非有限数值/字符串条件', (): void => {
     expect(
       applyTableFilters(
         {

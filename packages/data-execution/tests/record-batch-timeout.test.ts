@@ -1,17 +1,19 @@
-import { useDqeTimeoutClock } from '../../../tests/helpers/dqe-timeout-clock';
 import fs from 'node:fs';
 import { afterEach, describe, it, expect, vi } from 'vitest';
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.useRealTimers();
-});
+import { useDqeTimeoutClock } from '../../../tests/helpers/dqe-timeout-clock';
 import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, EffectiveQuery } from '@metriccanvas/page/internal';
 import type { DataGateway } from '../src/ports';
 import { type SourceProgram, createSourceProgram, initialFilterValues } from '../src/runtime';
 import { createRejectionPreview } from '../../../apps/playground/fixtures/rejection-details/gateway';
+import { fixtureValue } from './fixtures/required';
 
-const document = JSON.parse(
+afterEach((): void => {
+  vi.restoreAllMocks();
+  vi.useRealTimers();
+});
+
+const document: unknown = JSON.parse(
   fs.readFileSync(
     new URL(
       '../../../pages/capabilities/table/table-joins-union-and-recovery.json',
@@ -37,7 +39,7 @@ function setup(
   if (source.type !== 'pagedJoin') {
     throw Error('join');
   }
-  source.records!.timeoutMs = timeoutMs;
+  fixtureValue(source.records).timeoutMs = timeoutMs;
   const program = createSourceProgram(page, { gateway });
   async function read(signal?: AbortSignal) {
     let snapshot: DataSnapshot | undefined;
@@ -54,7 +56,7 @@ function setup(
   }
   return { program, read };
 }
-function isTarget(query: EffectiveQuery, member: 'main' | 'supplement') {
+function isTarget(query: EffectiveQuery, member: 'main' | 'supplement'): boolean {
   if (member === 'main') {
     return 'approval-stage' in query.fieldMappings && (query.pagination?.offset ?? 0) >= 2;
   }
@@ -93,7 +95,7 @@ describe('records per-batch timeout', (): void => {
       let release!: () => void;
       let blocked = false;
       let aborted = false;
-      const gate = new Promise<void>((resolve) => {
+      const gate = new Promise<void>((resolve): void => {
         release = resolve;
       });
       const gateway: DataGateway = {
@@ -102,12 +104,13 @@ describe('records per-batch timeout', (): void => {
             blocked = true;
             signal?.addEventListener(
               'abort',
-              () => {
+              (): void => {
                 aborted = true;
               },
               { once: true },
             );
-            await gate; // Intentionally ignores cancellation to exercise late upstream replies.
+            // Intentionally ignores cancellation to exercise late upstream replies.
+            await gate;
             return preview.dataGateway.fetchData(query, context);
           }
           return preview.dataGateway.fetchData(query, context, signal);

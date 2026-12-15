@@ -1,7 +1,5 @@
-import pagedFixture from '../../page/fixtures/contract-valid/table-paged-fallback-page.json';
-import { parsePage } from '@metriccanvas/page';
-import { reusableInitialSnapshot } from '../src/source-program/range-policy';
 import { describe, expect, it, vi } from 'vitest';
+import { parsePage } from '@metriccanvas/page';
 import {
   normalizeQueryRows,
   projectSnapshotRows,
@@ -9,7 +7,10 @@ import {
   rowCellFallback,
   snapshotCellFallbacks,
   type QueryDataSourceFieldDefinition,
+  type DataSnapshot,
 } from '@metriccanvas/page/internal';
+import pagedFixture from '../../page/fixtures/contract-valid/table-paged-fallback-page.json';
+import { reusableInitialSnapshot } from '../src/source-program/range-policy';
 import { applyComputation } from '../src/compute';
 import { sortTableRows } from '../src/table/table-view';
 import { queryRowsFromPageRows } from '../src/query/query-rows';
@@ -23,7 +24,7 @@ const fields: Record<string, QueryDataSourceFieldDefinition> = {
   date: { queryField: 'date', type: 'date', role: 'dimension' },
   value: { queryField: 'value', type: 'number', role: 'measure' },
 };
-function normalized() {
+function normalized(): Extract<ReturnType<typeof normalizeQueryRows>, { ok: true }> {
   const result = normalizeQueryRows(
     [
       { id: 'a', date: '2026-09 ~ 2026-10', value: '待确认' },
@@ -37,9 +38,9 @@ function normalized() {
   }
   return result;
 }
-describe('serializable table cell fallbacks', () => {
-  it('restores serialized pagedJoin initial evidence and rejects invented display overrides', () => {
-    const document = JSON.parse(JSON.stringify(pagedFixture));
+describe('serializable table cell fallbacks', (): void => {
+  it('restores serialized pagedJoin initial evidence and rejects invented display overrides', (): void => {
+    const document: typeof pagedFixture = JSON.parse(JSON.stringify(pagedFixture));
     const parsed = parsePage(document);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -54,11 +55,12 @@ describe('serializable table cell fallbacks', () => {
     }
     expect(rowCellFallback(snapshot.rows[0], 'rep-office-name')?.raw).toBe(123);
     expect(rowCellFallback(snapshot.rows[0], 'region-dept-name')?.raw).toBe(true);
-    document.dataSources['office-overview'].source.initial.rows[0]['bidding-amount'] = 100;
+    const row = document.dataSources['office-overview'].source.initial.rows[0];
+    Object.assign(row, { 'bidding-amount': 100 });
     expect(parsePage(document).ok).toBe(false);
   });
-  it('aggregates format-only warnings by source and field, without values or repeated render logs', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  it('aggregates format-only warnings by source and field, without values or repeated render logs', (): void => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
     const snapshot = {
       status: 'ready' as const,
       rows: [{ name: 'private-a' }, { name: 'private-b' }],
@@ -87,20 +89,22 @@ describe('serializable table cell fallbacks', () => {
       warn.mockRestore();
     }
   });
-  it('drops stale row-index metadata when a view removes the original anomalous row', () => {
+  it('drops stale row-index metadata when a view removes the original anomalous row', (): void => {
     const result = normalized();
     const snapshot = {
       status: 'ready' as const,
       rows: result.rows,
       ...snapshotCellFallbacks(result.rows),
     };
-    const selected = JSON.parse(JSON.stringify(projectSnapshotRows(snapshot, [result.rows[2]])));
+    const selected: typeof snapshot = JSON.parse(
+      JSON.stringify(projectSnapshotRows(snapshot, [result.rows[2]])),
+    );
     expect(selected.cellFallbacks).toBeUndefined();
     const data = { main: { fields, snapshot: selected } };
     const rows = projectTableRows(data, { columns: [{ field: 'date' }] });
     expect(alignedCellText('date', data, rows[0])).toBe('—');
   });
-  it('keeps malformed scalars separate from typed values and never exposes them in diagnostics', () => {
+  it('keeps malformed scalars separate from typed values and never exposes them in diagnostics', (): void => {
     const result = normalized();
     expect(result.rows).toEqual([
       { id: 'a', date: null, value: null },
@@ -108,7 +112,7 @@ describe('serializable table cell fallbacks', () => {
       { id: 'c', date: null, value: 0 },
     ]);
     expect(JSON.stringify(result.warnings)).not.toContain('待确认');
-    const transported = JSON.parse(JSON.stringify(result));
+    const transported: typeof result = JSON.parse(JSON.stringify(result));
     restoreCellFallbacks(transported.rows, transported.cellFallbacks);
     expect(queryRowsFromPageRows(transported.rows, fields)[0]).toEqual({
       id: 'a',
@@ -117,7 +121,7 @@ describe('serializable table cell fallbacks', () => {
     });
     expect(rowCellFallback(transported.rows[1], 'id')?.raw).toBe(12);
   });
-  it('carries original cells through computed copies, sorting, pagination and cloned snapshots', () => {
+  it('carries original cells through computed copies, sorting, pagination and cloned snapshots', (): void => {
     const result = normalized();
     const output = applyComputation(
       [{ op: 'delta', minuend: 'value', subtrahend: 'value', output: 'delta' }],
@@ -125,7 +129,7 @@ describe('serializable table cell fallbacks', () => {
     );
     const sorted = sortTableRows(output, [{ field: 'value', direction: 'desc' }]);
     expect(sorted.map((row) => row.id)).toEqual(['c', 'a', null]);
-    const payload = JSON.parse(
+    const payload: Extract<DataSnapshot, { status: 'ready' }> = JSON.parse(
       JSON.stringify({
         status: 'ready',
         rows: sorted.slice(1),
@@ -138,7 +142,7 @@ describe('serializable table cell fallbacks', () => {
     expect(alignedCellText('id', data, rows[1])).toBe('12');
     expect(output[0].delta).toBeNull();
   });
-  it('maps pivot and unique join evidence to actual destination cells without inventing aggregate text', () => {
+  it('maps pivot and unique join evidence to actual destination cells without inventing aggregate text', (): void => {
     const input = normalized();
     const pivot = applyComputation(
       [
@@ -173,7 +177,7 @@ describe('serializable table cell fallbacks', () => {
     expect(rowCellFallback(joined[0], 'copied')?.raw).toBe('待确认');
     expect(rowCellFallback(joined[0], 'summed')).toBeUndefined();
   });
-  it('keeps all dash and whitespace tokens last in both directions and preserves secondary-key order', () => {
+  it('keeps all dash and whitespace tokens last in both directions and preserves secondary-key order', (): void => {
     const values = [null, '', ' ', '-', '--', '—', '——', ' –—- ', '0', 'false', 'A-01'];
     const rows = values.map((value, index) => ({ value, index }));
     for (const direction of ['asc', 'desc'] as const) {

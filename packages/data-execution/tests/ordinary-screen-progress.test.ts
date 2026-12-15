@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { DataSource, DataSnapshot, Row } from '@metriccanvas/page/internal';
 import { ordinaryScreenProgress } from '../src/source-program/snapshot-read/screen-progress';
+import { fixtureValue } from './fixtures/required';
 
 const source = {
   source: { type: 'query' },
@@ -21,7 +22,7 @@ const source = {
   ],
 } as unknown as DataSource;
 
-it('aggregates each ready dependency once for the entire progressive row set', () => {
+it('aggregates each ready dependency once for the entire progressive row set', (): void => {
   let reads = 0;
   const rows: Row[] = Array.from({ length: 200 }, (_, key) => ({ key, amount: key }));
   const dependency: Row[] = rows.map((row) => ({
@@ -35,14 +36,16 @@ it('aggregates each ready dependency once for the entire progressive row set', (
     ['a', { status: 'ready', rows: dependency }],
     ['b', { status: 'loading' }],
   ]);
-  const progress = ordinaryScreenProgress(source, { status: 'ready', rows }, snapshots)!;
+  const progress = fixtureValue(
+    ordinaryScreenProgress(source, { status: 'ready', rows }, snapshots),
+  );
   expect(progress.snapshot.rows).toHaveLength(200);
   expect(progress.snapshot.rows[0]).toMatchObject({ first: 10, second: null });
   expect(reads).toBe(200);
   expect(progress.pendingFields).toEqual(['second']);
 });
 
-it('defers a raw domain with missing join keys or keys produced by another computation', () => {
+it('defers a raw domain with missing join keys or keys produced by another computation', (): void => {
   const snapshots = new Map<string, DataSnapshot>();
   expect(
     ordinaryScreenProgress(source, { status: 'ready', rows: [{ key: null }] }, snapshots),
@@ -57,7 +60,7 @@ it('defers a raw domain with missing join keys or keys produced by another compu
   ).toBeUndefined();
 });
 
-it('does not compute a scalar from a receipt that fails complete-count validation', () => {
+it('does not compute a scalar from a receipt that fails complete-count validation', (): void => {
   const scalar = structuredClone(source);
   if (scalar.compute?.[0].op !== 'joinAggregate') {
     throw Error('join');
@@ -66,10 +69,8 @@ it('does not compute a scalar from a receipt that fails complete-count validatio
   const snapshots = new Map<string, DataSnapshot>([
     ['a', { status: 'ready', rows: [{ amount: 10 }], totalCount: 2 }],
   ]);
-  const progress = ordinaryScreenProgress(
-    scalar,
-    { status: 'ready', rows: [{ key: 'A' }] },
-    snapshots,
-  )!;
+  const progress = fixtureValue(
+    ordinaryScreenProgress(scalar, { status: 'ready', rows: [{ key: 'A' }] }, snapshots),
+  );
   expect(progress.snapshot.rows[0].first).toBeNull();
 });

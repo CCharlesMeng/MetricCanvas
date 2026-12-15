@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
-import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { parsePage, type JsonObject } from '@metriccanvas/page/internal';
+import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createSourceProgram, defaultSourceView } from '../src/runtime';
 import { createDqeGateway } from '../src/dqe';
 
 it.each(['dimension', 'object'])(
   'preloads a supplementary %s field through its own query mapping',
-  async (kind) => {
+  async (kind): Promise<void> => {
     const input = structuredClone(document);
     if (kind === 'object') {
       Object.assign(input.dataSources['pjod-project-information'].source.query.body.dsl_list[0], {
@@ -82,7 +82,7 @@ it.each(['dimension', 'object'])(
   },
 );
 
-it('keeps an ineligible supplementary member unavailable without issuing a query', async () => {
+it('keeps an ineligible supplementary member unavailable without issuing a query', async (): Promise<void> => {
   const input = structuredClone(document);
   input.dataSources['pjod-projects'].source.members.b.canSelectPage = false;
   const parsed = parsePage(input);
