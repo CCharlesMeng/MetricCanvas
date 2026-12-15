@@ -50,20 +50,26 @@ export function candidateContextKey(
       }
     }
   }
-  const scope = declaration.candidateWindow
-    ? {
-        window: declaration.candidateWindow,
-        context: context.displayInputs?.permissionRevision,
-        fact: declaration.candidateWindow.anchorFact
-          ? periodFact(
-              context.displayInputs,
-              declaration.candidateWindow.anchorFact,
-              context.filterRevision,
-            )
-          : undefined,
-        month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
-      }
-    : null;
+  let scope: {
+    window: NonNullable<DimensionFilterDeclaration['candidateWindow']>;
+    context: string | undefined;
+    fact: ReturnType<typeof periodFact> | undefined;
+    month: string;
+  } | null = null;
+  if (declaration.candidateWindow) {
+    scope = {
+      window: declaration.candidateWindow,
+      context: context.displayInputs?.permissionRevision,
+      fact: declaration.candidateWindow.anchorFact
+        ? periodFact(
+            context.displayInputs,
+            declaration.candidateWindow.anchorFact,
+            context.filterRevision,
+          )
+        : undefined,
+      month: `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`,
+    };
+  }
   return JSON.stringify([
     scope,
     [...ids].sort().map((id): [string, FilterValue | null] => {

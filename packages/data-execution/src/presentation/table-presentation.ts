@@ -68,6 +68,7 @@ export function tableColumnPresentation(
   const fields = columnPrimaryFields(columns);
   const toolbar = bound.props.toolbar;
   let search = toolbar?.search;
+  let component = bound;
   if (enabled) {
     search = visibleSearch(
       search,
@@ -78,16 +79,14 @@ export function tableColumnPresentation(
           .map(columnBindingKey),
       ),
     );
+    component = {
+      ...bound,
+      props: {
+        ...bound.props,
+        columns,
+        toolbar: toolbar && columns.length ? { ...toolbar, search } : undefined,
+      },
+    };
   }
-  const component: TableComponent = enabled
-    ? {
-        ...bound,
-        props: {
-          ...bound.props,
-          columns,
-          toolbar: toolbar && columns.length ? { ...toolbar, search } : undefined,
-        },
-      }
-    : bound;
   return { enabled, component: projectPresentationData(component, enabled), fields, search };
 }

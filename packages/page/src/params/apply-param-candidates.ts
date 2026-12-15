@@ -4,7 +4,12 @@ import { ordinaryQuery } from '../period/time-mode';
 import { isPeriodSelection } from '../period/period-filter';
 import { flattenPageComponents } from '../components/component-walk';
 import { compatibleWriteVersion } from '../normalize/write-version';
-import { bindingQueryFields, type DqeQueryDefinition, type DqeRequestBody } from '../query';
+import {
+  bindingQueryFields,
+  type DqeFilterBinding,
+  type DqeQueryDefinition,
+  type DqeRequestBody,
+} from '../query';
 import { canonicalizeJson } from '../canonical-json';
 import { dqeRecord } from '../query/dqe-object';
 import { record, pointer } from './inline-query-params';
@@ -408,16 +413,19 @@ function bindDateLocation(
   delete time.start;
   delete time.end;
   const original = candidate.originalValue as { start: string; end: string };
-  (source.query.filterBindings ??= {})[dateFilterId] =
-    original.start === original.end
-      ? {
-          target: 'time',
-          window: {
-            kind: 'period',
-            unit: candidate.declaration.granularity === 'month' ? 'month' : 'day',
-          },
-        }
-      : { target: 'time' };
+  const dateBinding = (): DqeFilterBinding => {
+    if (original.start !== original.end) {
+      return { target: 'time' };
+    }
+    return {
+      target: 'time',
+      window: {
+        kind: 'period',
+        unit: candidate.declaration.granularity === 'month' ? 'month' : 'day',
+      },
+    };
+  };
+  (source.query.filterBindings ??= {})[dateFilterId] = dateBinding();
 }
 
 function originalStrings(candidate: ParameterCandidate): string[] {

@@ -196,14 +196,15 @@ function projectResult(rows: Row[], query: EffectiveQuery): DataSnapshot {
   const order = query.body.dsl_list[0].order as
     | { order_by_field?: string; type?: string }
     | undefined;
-  const defaultSort = order?.order_by_field
-    ? [
-        {
-          queryField: order.order_by_field,
-          direction: order.type?.toLowerCase() === 'desc' ? ('desc' as const) : ('asc' as const),
-        },
-      ]
-    : [];
+  let defaultSort: NonNullable<EffectiveQuery['sort']> = [];
+  if (order?.order_by_field) {
+    defaultSort = [
+      {
+        queryField: order.order_by_field,
+        direction: order.type?.toLowerCase() === 'desc' ? 'desc' : 'asc',
+      },
+    ];
+  }
   const sort = (query.sort ?? defaultSort).flatMap((rule): TableQueryView['sort'] => {
     const field = fields.get(rule.queryField);
     return field ? [{ field, direction: rule.direction }] : [];

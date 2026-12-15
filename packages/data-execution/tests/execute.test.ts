@@ -254,9 +254,10 @@ describe('complete metadata execution', (): void => {
       async fetchData(query, context): Promise<{ rows: DataRow[]; totalCount: number }> {
         const id = primarySourceId(context);
         queries.push({ id, query });
-        return id === main
-          ? { rows: projects('B'), totalCount: 1 }
-          : { rows: stages(queries.length === 1 ? 'A' : 'B'), totalCount: 1 };
+        if (id === main) {
+          return { rows: projects('B'), totalCount: 1 };
+        }
+        return { rows: stages(queries.length === 1 ? 'A' : 'B'), totalCount: 1 };
       },
     };
     const stop = orchestrate(parsed.page, gateway, filters).subscribe((): void => {});

@@ -190,14 +190,15 @@ function availabilityDeclaration(
   if (decl.display !== 'modes') {
     return { ...decl, default: { from: initial, to: initial } };
   }
-  const modes = decl.modes?.map((item): typeof item =>
-    item.id === decl.defaultMode
-      ? {
-          ...item,
-          default: item.id === 'isoWeek' ? isoWeekRange(initial) : { from: initial, to: initial },
-        }
-      : item,
-  );
+  const modes = decl.modes?.map((item): typeof item => {
+    if (item.id !== decl.defaultMode) {
+      return item;
+    }
+    return {
+      ...item,
+      default: item.id === 'isoWeek' ? isoWeekRange(initial) : { from: initial, to: initial },
+    };
+  });
   return { ...decl, modes };
 }
 

@@ -166,7 +166,9 @@ export function appliedAmountRange(
   const ui = engineUiMessages(locale);
   const from = range.from === undefined ? undefined : range.from / (unit?.scale ?? 1);
   const to = range.to === undefined ? undefined : range.to / (unit?.scale ?? 1);
-  return from === undefined && to === undefined
-    ? ui.all
-    : `${from === undefined ? ui.unlimited : from}${ui.rangeDash}${to === undefined ? ui.unlimited : to}${unit?.label ?? ''}`;
+  if (from === undefined && to === undefined) {
+    return ui.all;
+  }
+  const lower = from === undefined ? ui.unlimited : from;
+  return `${lower}${ui.rangeDash}${to === undefined ? ui.unlimited : to}${unit?.label ?? ''}`;
 }

@@ -19,6 +19,17 @@ export interface ExportSourceDetails {
   components: ExportSourceConsumer[];
 }
 
+function sectionDetails(
+  section: Page['sections'][number] | undefined,
+): Pick<ExportSourceConsumer, 'sectionId' | 'sectionTitle'> {
+  if (!section) {
+    return {};
+  }
+  return {
+    sectionId: section.id,
+    ...(typeof section.title === 'string' ? { sectionTitle: section.title } : {}),
+  };
+}
 /** Resolve declaration locations only; never include query bodies or result rows. */
 export function describeExportSource(page: Page, sourceId: string): ExportSourceDetails {
   const components: ExportSourceConsumer[] = [];
@@ -53,12 +64,7 @@ export function describeExportSource(page: Page, sourceId: string): ExportSource
           ? { componentTitle: component.props.title }
           : {}),
         componentPath: path,
-        ...(section
-          ? {
-              sectionId: section.id,
-              ...(typeof section.title === 'string' ? { sectionTitle: section.title } : {}),
-            }
-          : {}),
+        ...sectionDetails(section),
         bindingPath: binding.path,
         boundSourceId: binding.id,
         relation: binding.id === sourceId ? 'direct' : 'dependency',

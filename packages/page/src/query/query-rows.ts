@@ -150,15 +150,16 @@ export function normalizeQueryRows(
     rows.push(row);
   });
 
-  return issues.length === 0
-    ? {
-        ok: true,
-        rows,
-        issues: [],
-        ...snapshotCellFallbacks(rows),
-        ...(warnings.size ? { warnings: [...warnings.values()] } : {}),
-      }
-    : { ok: false, issues };
+  if (issues.length !== 0) {
+    return { ok: false, issues };
+  }
+  return {
+    ok: true,
+    rows,
+    issues: [],
+    ...snapshotCellFallbacks(rows),
+    ...(warnings.size ? { warnings: [...warnings.values()] } : {}),
+  };
 }
 
 const NO_MISSES: ReadonlySet<string> = new Set();

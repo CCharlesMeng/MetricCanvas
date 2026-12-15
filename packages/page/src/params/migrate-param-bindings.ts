@@ -50,6 +50,12 @@ function migrateTimeParamEntry(
   return undefined;
 }
 
+function dimensionValues(value: unknown): { dim_value_list?: string[] } {
+  if (value === undefined) {
+    return {};
+  }
+  return { dim_value_list: Array.isArray(value) ? value : [String(value)] };
+}
 function migrateParamEntry(
   p: ReturnType<typeof pageParamDeclarations>[number],
   document: PageDocument,
@@ -65,9 +71,7 @@ function migrateParamEntry(
     (grouped.query.dimensions ??= []).push({
       ...common,
       dim_name: [...fields][0],
-      ...(value === undefined
-        ? {}
-        : { dim_value_list: Array.isArray(value) ? value : [String(value)] }),
+      ...dimensionValues(value),
     });
     return undefined;
   }

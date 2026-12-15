@@ -56,6 +56,17 @@ export function rowExpansionPage(
       pagination: expansion.table.pagination ?? { mode: 'local', pageSize: 10, numbered: true },
     },
   };
+  const expansionSources = (): Page['dataSources'] => {
+    if (input.type === 'query' && source?.source.type === 'query') {
+      return { [sourceId]: { ...source, source: { ...source.source, initial: undefined } } };
+    }
+    return {
+      [sourceId]: {
+        fields: field?.type === 'recordList' ? field.items.fields : {},
+        source: { type: 'inline', rows },
+      },
+    };
+  };
   const scope: Page = {
     ...page,
     dashboardToolbar: undefined,
@@ -65,15 +76,7 @@ export function rowExpansionPage(
     defaultSectionGroup: undefined,
     sectionGroupParam: undefined,
     sectionAnchors: undefined,
-    dataSources:
-      input.type === 'query' && source?.source.type === 'query'
-        ? { [sourceId]: { ...source, source: { ...source.source, initial: undefined } } }
-        : {
-            [sourceId]: {
-              fields: field?.type === 'recordList' ? field.items.fields : {},
-              source: { type: 'inline', rows },
-            },
-          },
+    dataSources: expansionSources(),
     sections: [{ id: 'row-content', container: 'plain', components: [table] }],
   };
   // Page input can be a reactive UI proxy. The isolated scope owns JSON metadata,

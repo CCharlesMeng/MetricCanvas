@@ -28,15 +28,16 @@ it('one-shot metadata execution keeps all A initial rows and uses B/C filtered r
     async fetchData(query, context): Promise<{ rows: DataRow[]; totalCount: number }> {
       const id = fixtureValue(context?.dataSourceIds?.[0]);
       received.push({ id, query });
-      return id === 'projects'
-        ? {
-            rows: [project('HIGH', 2e6), project('LOW', 0), project('CLOSED', 3e6, '结束')],
-            totalCount: 3,
-          }
-        : {
-            rows: [{ 'project-id': id === 'details-high' ? 'HIGH' : 'LOW', score: 1 }],
-            totalCount: 1,
-          };
+      if (id === 'projects') {
+        return {
+          rows: [project('HIGH', 2e6), project('LOW', 0), project('CLOSED', 3e6, '结束')],
+          totalCount: 3,
+        };
+      }
+      return {
+        rows: [{ 'project-id': id === 'details-high' ? 'HIGH' : 'LOW', score: 1 }],
+        totalCount: 1,
+      };
     },
   };
   const result = await createPageDataExecutor({ gateway }).execute(document);

@@ -93,16 +93,17 @@ export function tablePredicates(filters: TableHeaderFilters): TablePredicate[] {
       return filter.values.length ? [{ field, op: 'in', values: [...filter.values] }] : [];
     }
     if (filter.mode === 'dateRange') {
-      return filter.from || filter.to
-        ? [
-            {
-              field,
-              op: 'dateRange',
-              ...(filter.from ? { from: filter.from } : {}),
-              ...(filter.to ? { to: filter.to } : {}),
-            },
-          ]
-        : [];
+      if (!filter.from && !filter.to) {
+        return [];
+      }
+      return [
+        {
+          field,
+          op: 'dateRange',
+          ...(filter.from ? { from: filter.from } : {}),
+          ...(filter.to ? { to: filter.to } : {}),
+        },
+      ];
     }
     return [
       ...(filter.from === undefined ? [] : [{ field, op: 'gte' as const, value: filter.from }]),

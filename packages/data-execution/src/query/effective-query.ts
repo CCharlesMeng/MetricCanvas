@@ -221,16 +221,17 @@ function bindingPredicates(
       }
       // A missing hierarchy level never borrows another level's predicate field.
       const queryField = bindingQueryField(binding, value.level);
-      return queryField === undefined
-        ? []
-        : [
-            {
-              target: 'dimension',
-              queryField,
-              values: value.values,
-              ...(binding.operator ? { operator: binding.operator } : {}),
-            },
-          ];
+      if (queryField === undefined) {
+        return [];
+      }
+      return [
+        {
+          target: 'dimension',
+          queryField,
+          values: value.values,
+          ...(binding.operator ? { operator: binding.operator } : {}),
+        },
+      ];
     }
     case 'time':
       return timePredicates(binding, value, context);
@@ -376,13 +377,14 @@ function composeSearch(
   if (term && (!queryFields?.length || queryFields.some((field): field is undefined => field === undefined))) {
     throw new Error('表格搜索字段缺少查询字段映射');
   }
-  return term && queryFields
-    ? {
-        queryFields: queryFields as string[],
-        query: term,
-        ...(search?.match ? { match: search.match } : {}),
-      }
-    : undefined;
+  if (!term || !queryFields) {
+    return undefined;
+  }
+  return {
+    queryFields: queryFields as string[],
+    query: term,
+    ...(search?.match ? { match: search.match } : {}),
+  };
 }
 
 export async function executeQuery(
