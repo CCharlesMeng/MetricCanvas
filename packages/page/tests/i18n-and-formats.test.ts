@@ -347,7 +347,7 @@ describe('i18n', (): void => {
         }
         return (
           Array.isArray(v.anyOf) &&
-          v.anyOf.some((x): boolean => (x as Record<string, unknown>)?.type === 'string')
+          v.anyOf.some((x: unknown): boolean => (x as Record<string, unknown>)?.type === 'string')
         );
       };
       const walkRef = (ref: string, seen: Set<string>): void => {
@@ -376,7 +376,7 @@ describe('i18n', (): void => {
         }
         for (const unionKey of ['anyOf', 'oneOf', 'allOf']) {
           if (Array.isArray(obj[unionKey])) {
-            for (const sub of obj[unionKey]) {
+            for (const sub of obj[unionKey] as readonly unknown[]) {
               walkSchema(sub, seen);
             }
           }
@@ -560,7 +560,7 @@ describe('i18n', (): void => {
         if (isTextValueRef(v) || v.type === 'string') {
           return true;
         }
-        return Array.isArray(v.anyOf) && v.anyOf.some((x): boolean => isFreeString(x));
+        return Array.isArray(v.anyOf) && v.anyOf.some((x: unknown): boolean => isFreeString(x));
       };
       const isNestedComponentContainer = (next: string): boolean =>
         next === 'detailViews[].components' ||
@@ -1748,7 +1748,7 @@ describe('signed-number-formats', (): void => {
 
 describe('semantic-formats', (): void => {
   const validate = __m_validate_2;
-  const fixture = JSON.parse(
+  const fixture: RawPageFixture = JSON.parse(
     readFileSync(
       new URL('../fixtures/contract-valid/semantic-numeric-display.json', import.meta.url),
       'utf8',

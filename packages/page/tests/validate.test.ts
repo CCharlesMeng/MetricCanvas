@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, basename } from 'node:path';
-import type { RawPageFixture } from './fixtures/raw-page';
+import type { RawComponentPage, RawPageFixture } from './fixtures/raw-page';
 import type { PageParseResult } from '../src/validate';
 import { describe, expect, it } from 'vitest';
 import {
@@ -973,7 +973,7 @@ describe('page-list-entry', (): void => {
 
 describe('canonical-writers', (): void => {
   function checkCanonicalFile(directory: string, name: string): void {
-    const raw = JSON.parse(readFileSync(join(directory, name), 'utf8'));
+    const raw: RawPageFixture = JSON.parse(readFileSync(join(directory, name), 'utf8'));
     const normalized = normalizePageDocument(raw);
     expect(normalized.ok, name).toBe(true);
     if (name.startsWith('legacy-layout-')) {
@@ -1030,7 +1030,7 @@ describe('canonical-writers', (): void => {
   });
 
   it('黄金矩阵保留原始旧输入，包括缺省和双字段', (): void => {
-    const matrix = JSON.parse(
+    const matrix: { cases: Array<{ input: RawPageFixture; expected: unknown }> } = JSON.parse(
       readFileSync('contracts/metriccanvas/page/conformance/layout-compatibility.json', 'utf8'),
     );
     expect(matrix.cases).toHaveLength(80);
@@ -1050,7 +1050,7 @@ describe('canonical-writers', (): void => {
   it.each(['6.123', '6.124'])(
     'layout normalization preserves the confirmation boundary for %s',
     (schemaVersion): void => {
-      const fixture = JSON.parse(
+      const fixture: RawPageFixture = JSON.parse(
         readFileSync(
           'packages/page/fixtures/contract-valid/filter-source-query-pagination.json',
           'utf8',
@@ -1180,7 +1180,7 @@ describe('visibility-contract', (): void => {
   });
 
   it('rejects row projection on a remote query window', (): void => {
-    const page = JSON.parse(
+    const page: RawComponentPage<Record<string, unknown>> = JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/query-dashboard.json', import.meta.url),
         'utf8',

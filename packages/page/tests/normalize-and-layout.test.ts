@@ -832,7 +832,7 @@ describe('layout-compatibility', (): void => {
       '规范化 %s 不物化业务字段/引用/原始行且支持 Proxy',
       (name): void => {
         const input = fixture(name);
-        const before = JSON.parse(JSON.stringify(input));
+        const before: typeof input = JSON.parse(JSON.stringify(input));
         const result = normalizePageDocument(new Proxy(input, {}));
         expect(result.ok).toBe(true);
         if (!result.ok) {
@@ -872,7 +872,7 @@ describe('layout-migration-cli', (): void => {
       const before = readFileSync(input, 'utf8');
       const output = join(dir, `${layoutForm}.json`);
       execFileSync(process.execPath, ['--import', 'tsx', cli, input, output]);
-      const normalized = JSON.parse(readFileSync(output, 'utf8'));
+      const normalized: RawPageFixture = JSON.parse(readFileSync(output, 'utf8'));
       expect(normalized).toMatchObject({ schemaVersion: '6.5', layout: layoutForm });
       expect(normalized).not.toHaveProperty('layoutForm');
       expect(normalized.dataSources).toEqual(JSON.parse(before).dataSources);
@@ -954,8 +954,9 @@ describe('layout-strict-zero-usage', (): void => {
     at = '',
   ): Array<{ path: string; key: string; componentType: unknown }> {
     if (Array.isArray(value)) {
-      return value.flatMap((item, index): Array<{ path: string; key: string; componentType: unknown }> =>
-        layoutKeysIn(item, `${at}/${index}`),
+      return value.flatMap(
+        (item: unknown, index): Array<{ path: string; key: string; componentType: unknown }> =>
+          layoutKeysIn(item, `${at}/${index}`),
       );
     }
     if (typeof value !== 'object' || value === null) {
@@ -1103,7 +1104,7 @@ describe('tab-mixed-content', (): void => {
       'aiSummary',
     ]) {
       it(`accepts ${type} through the same complete page validator`, (): void => {
-        const page = JSON.parse(
+        const page: unknown = JSON.parse(
           readFileSync(
             new URL(
               `../fixtures/contract-valid/tab-content-${type.toLowerCase()}.json`,

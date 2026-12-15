@@ -1,3 +1,4 @@
+import type { RawPageFixture } from './fixtures/raw-page';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -234,7 +235,9 @@ describe('flow-report-components', (): void => {
     });
 
     it('拒绝越过报告统计月的实际/预测柱数据', (): void => {
-      const source = JSON.parse(
+      const source: RawPageFixture<{
+        'overall-monthly-trend': { source: { initial: { rows: Array<Record<string, unknown>> } } };
+      }> = JSON.parse(
         readFileSync(
           requiredFixture(
             pageFilesById(pagesDir).get('flow-analysis-report'),
@@ -268,7 +271,7 @@ describe('flow-report-components', (): void => {
       const pages = pageFiles(pagesDir);
       expect(pages.length).toBeGreaterThanOrEqual(5);
       for (const name of pages) {
-        const document = JSON.parse(readFileSync(path.join(pagesDir, name), 'utf8'));
+        const document: unknown = JSON.parse(readFileSync(path.join(pagesDir, name), 'utf8'));
         expect(validate(document), name).toEqual([]);
       }
     });

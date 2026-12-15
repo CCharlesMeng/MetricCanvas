@@ -379,7 +379,15 @@ describe('paged-union', (): void => {
 
 describe('record-join', (): void => {
   const parseFixturePage = __m_parsePage_2;
-  const original = JSON.parse(
+  const original: RawPageFixture<{
+    'rejection-overview': {
+      fields: Record<string, Record<string, unknown>>;
+      source: {
+        members: Record<string, { notApplicableFilters?: string[] }>;
+        records: { maxRows?: unknown; timeFilters?: unknown };
+      };
+    };
+  }> = JSON.parse(
     fs.readFileSync(
       new URL('../fixtures/compat/business-rejection-details.json', import.meta.url),
       'utf8',
@@ -413,10 +421,14 @@ describe('record-join', (): void => {
         const page = structuredClone(original);
         const source = page.dataSources[root].source;
         if (kind === 'unknown') {
-          source.members.basic.notApplicableFilters.push('missing');
+          requiredFixture(source.members.basic.notApplicableFilters, 'notApplicableFilters').push(
+            'missing',
+          );
         }
         if (kind === 'consumed') {
-          source.members.basic.notApplicableFilters.push('region');
+          requiredFixture(source.members.basic.notApplicableFilters, 'notApplicableFilters').push(
+            'region',
+          );
         }
         if (kind === 'domain') {
           source.members.rejection.notApplicableFilters = ['mtime'];

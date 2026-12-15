@@ -972,7 +972,14 @@ describe('query-modes', (): void => {
       expect(validate(page)).toEqual([]);
     });
     it('uses one coherent assignment when query branches and field selection share an enum', (): void => {
-      const page = JSON.parse(
+      interface ModeLeaf {
+        body: { dsl_list: Array<{ filter: { dims: unknown[] } }> };
+      }
+      const page: RawPageFixture<{
+        main: {
+          source: { query: { queryModes: { filterId: string; cases: Record<string, ModeLeaf> } } };
+        };
+      }> = JSON.parse(
         readFileSync(
           'packages/page/fixtures/contract-valid/query-mode-binding-branches-page.json',
           'utf8',

@@ -42,7 +42,7 @@ import __m_fixture_2 from '../../../pages/capabilities/ioc-header/ioc-header-lay
 import { projectFieldSelections, fieldSelectionVariants } from '../src/fields/field-selection';
 import { numberRangeIssue, rangeInBaseUnits, queryFilterIds } from '../src/filters/amount-filter';
 import { requiredFixture } from './fixtures/required-fixture';
-import type { RawComponentTuplePage, RawPageFixture } from './fixtures/raw-page';
+import type { RawComponentPage, RawComponentTuplePage, RawPageFixture } from './fixtures/raw-page';
 
 describe('filter-invariants', (): void => {
   describe('筛选器不变式', (): void => {
@@ -136,7 +136,7 @@ describe('filter-invariants', (): void => {
 
   describe('ioc-project-overview 页面文档', (): void => {
     it('通过页面校验', (): void => {
-      const document = JSON.parse(
+      const document: unknown = JSON.parse(
         readFileSync(
           fileURLToPath(
             new URL(
@@ -155,7 +155,7 @@ describe('filter-invariants', (): void => {
 
   describe('ioc-opportunity-list 页面文档', (): void => {
     it('通过页面校验', (): void => {
-      const document = JSON.parse(
+      const document: unknown = JSON.parse(
         readFileSync(
           fileURLToPath(
             new URL(
@@ -573,7 +573,7 @@ describe('filter-group', (): void => {
     const { obsoleteChartFilterErrors } = await import('../src/filters/filter-group');
     for (const root of roots) {
       for (const file of readdirSync(root).filter((name): boolean => name.endsWith('.json'))) {
-        const document = JSON.parse(readFileSync(new URL(file, root), 'utf8'));
+        const document: unknown = JSON.parse(readFileSync(new URL(file, root), 'utf8'));
         expect(obsoleteChartFilterErrors(document), file).toEqual([]);
       }
     }
@@ -592,7 +592,7 @@ describe('filter-group', (): void => {
   });
 
   it('accepts the approved dual-control page and gates both new presentation fields at 6.47', (): void => {
-    const d = JSON.parse(
+    const d: unknown = JSON.parse(
       readFileSync(
         new URL(
           '../../../pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',
@@ -1060,7 +1060,7 @@ describe('hierarchy-binding-zero-usage', (): void => {
     }
     const filters = Array.isArray(page.filters) ? page.filters : [];
     const hierarchical = new Set(
-      filters.flatMap((candidate): string[] => {
+      filters.flatMap((candidate: unknown): string[] => {
         const filter = record(candidate);
         const hierarchy = filter?.hierarchy;
         return filter?.type === 'dimension' &&
@@ -1269,7 +1269,9 @@ describe('dimension-binding-operator', (): void => {
     expect(parsePage(input).ok).toBe(false);
   });
   it('does not expose dimension comparison on other binding targets', (): void => {
-    const input = JSON.parse(
+    const input: RawPageFixture<{
+      offices: { source: { query: { filterBindings: Record<string, unknown> } } };
+    }> & { filters: unknown[] } = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/filter-binding-when.json', 'utf8'),
     );
     input.schemaVersion = '6.114';
@@ -1283,7 +1285,16 @@ describe('dimension-binding-operator', (): void => {
     expect(parsePage(input).ok).toBe(false);
   });
   it('gates operators inside timeModes cases as well as ordinary queries', (): void => {
-    const input = JSON.parse(
+    const input: RawPageFixture<
+      Record<
+        string,
+        {
+          source: {
+            query: { timeModes: { cases: { month: { filterBindings: Record<string, unknown> } } } };
+          };
+        }
+      >
+    > & { filters: unknown[] } = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/time-modes-page.json', 'utf8'),
     );
     input.schemaVersion = '6.114';
@@ -1403,7 +1414,7 @@ describe('currency-selection', (): void => {
       expect(output.props.title).toBe(card.props.title);
     });
     it('does not infer new currency or selection capabilities from opaque legacy query values', (): void => {
-      const page = JSON.parse(
+      const page: RawPageFixture = JSON.parse(
         readFileSync(
           'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-overview-demo.json',
           'utf8',
@@ -1435,8 +1446,8 @@ describe('currency-selection', (): void => {
         fields: {},
       };
       const variants = fieldSelectionVariants(page);
-      const first = variants.next().value;
-      expect(first.dataSources).toBe(page.dataSources);
+      const first: Page | undefined = variants.next().value;
+      expect(requiredFixture(first, 'first page').dataSources).toBe(page.dataSources);
       expect([...variants]).toHaveLength(1);
     });
     it('rejects direct bindings with the wrong static currency format', (): void => {
@@ -1557,7 +1568,7 @@ describe('currency-selection', (): void => {
       expect(output.props.title).toBe(card.props.title);
     });
     it('does not infer new currency or selection capabilities from opaque legacy query values', (): void => {
-      const page = JSON.parse(
+      const page: RawPageFixture = JSON.parse(
         readFileSync(
           'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-overview-demo.json',
           'utf8',
@@ -1589,8 +1600,8 @@ describe('currency-selection', (): void => {
         fields: {},
       };
       const variants = fieldSelectionVariants(page);
-      const first = variants.next().value;
-      expect(first.dataSources).toBe(page.dataSources);
+      const first: Page | undefined = variants.next().value;
+      expect(requiredFixture(first, 'first page').dataSources).toBe(page.dataSources);
       expect([...variants]).toHaveLength(1);
     });
     it('rejects direct bindings with the wrong static currency format', (): void => {
@@ -1622,7 +1633,7 @@ describe('currency-selection', (): void => {
 describe('composite-filter-toolbar', (): void => {
   const parsePage = __m_parsePage_11;
   it('accepts the real toolbar page and rejects its declaration before the capability version', (): void => {
-    const page = JSON.parse(
+    const page: RawComponentPage<{ filterLayout?: unknown }> = JSON.parse(
       readFileSync(
         'packages/page/fixtures/contract-valid/filter-group-parallel-selects.json',
         'utf8',
@@ -1637,7 +1648,7 @@ describe('composite-filter-toolbar', (): void => {
 
 describe('source-candidates', (): void => {
   const parsePage = __m_parsePage_12;
-  const original = JSON.parse(
+  const original: SourceCandidatesDoc = JSON.parse(
     readFileSync(
       new URL('../fixtures/contract-valid/filter-source-candidates.json', import.meta.url),
       'utf8',

@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { RawComponentPage, RawPageFixture, RawSourceFixture } from './fixtures/raw-page';
+import type {
+  RawComponentPage,
+  RawPageFixture,
+  RawSourceFixture,
+  RawSectionFixture,
+} from './fixtures/raw-page';
 import { describe, expect, it } from 'vitest';
 import { validate, parsePage } from '../src/validate';
 import { lintPageTables } from '../src/lint/table-linter';
@@ -16,6 +21,19 @@ import { resolvePageParams } from '../src/params/resolve-page-params';
 import { extractPageParams, applyPageParamSelection } from '../src/params/extract-page-params';
 import { columnDefaultPaths, columnConditionPaths } from '../src/table/columns';
 import { requiredFixture } from './fixtures/required-fixture';
+
+interface ExpansionColumn {
+  field: string | { field: string };
+  arrowRule?: unknown;
+  absoluteDisplayLimit?: number;
+}
+type ExpansionInput = RawPageFixture<
+  Record<string, unknown>,
+  RawSectionFixture<{
+    rowExpansion: { table: { columns: ExpansionColumn[] } };
+  }>
+>;
+type DefaultsInput = RawComponentPage<{ columns: Array<{ filterable: Record<string, unknown> }> }>;
 
 describe('table-presentation', (): void => {
   const forecastSource = (overrides: Record<string, unknown> = {}): RawSourceFixture => ({
@@ -1045,13 +1063,13 @@ describe('table-trend-arrows', (): void => {
   });
 
   it('validates expanded child columns and enforces their version boundary', (): void => {
-    const page = JSON.parse(
+    const page: ExpansionInput = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/table-row-expansion-inline.json', 'utf8'),
     );
     const table = page.sections[0].components.find(
       (component: { type: string }): boolean => component.type === 'table',
     );
-    const columns = table.props.rowExpansion.table.columns;
+    const columns = requiredFixture(table, 'table').props.rowExpansion.table.columns;
     const index = columns.findIndex(
       (column: { field: string | { field: string } }): boolean =>
         typeof column.field === 'object' && column.field.field === 'amount',
@@ -1089,7 +1107,10 @@ describe('table-filter-search', (): void => {
     filterable: { mode: string; showSearch?: unknown };
   }
   function fixture(version = '6.112'): RawComponentPage<{ columns: SearchColumn[] }> {
-    const document = JSON.parse(
+    const document: RawPageFixture<
+      Record<string, unknown>,
+      RawSectionFixture<{ columns: SearchColumn[] }>
+    > = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/table-header-select-all.json', 'utf8'),
     );
     document.schemaVersion = version;
@@ -1646,7 +1667,22 @@ describe('table-search-options', (): void => {
   });
 
   it('gates equality in serialized joined views and validates its single-field invariant', (): void => {
-    const page = JSON.parse(
+    const page: RawPageFixture<{
+      'office-overview': {
+        source: {
+          pagination: { pageSize: number };
+          ordering: { default: unknown };
+          initial?: {
+            capturedAt: string;
+            rows: unknown[];
+            totalCount: number;
+            view: Record<string, unknown> & {
+              search: { fields: string[]; query: string; match: string };
+            };
+          };
+        };
+      };
+    }> = JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/paged-join-page.json', import.meta.url),
         'utf8',
@@ -1682,7 +1718,7 @@ describe('table-search-options', (): void => {
 describe('table-header-defaults', (): void => {
   it('accepts fixed defaults and enforces capability even for explicit empty arrays', (): void => {
     expect(parsePage(localDefaults).ok).toBe(true);
-    const raw = JSON.parse(JSON.stringify(localDefaults));
+    const raw: DefaultsInput = JSON.parse(JSON.stringify(localDefaults));
     Object.assign(raw.sections[2].components[0].props.columns[1].filterable, { defaultValues: [] });
     expect(columnDefaultPaths(raw)).toContain(
       '/sections/2/components/0/props/columns/1/filterable/defaultValues',
@@ -1696,7 +1732,7 @@ describe('table-header-defaults', (): void => {
     });
   });
   it('rejects repeated, wrongly typed and out-of-dictionary values at their paths', (): void => {
-    const raw = JSON.parse(JSON.stringify(localDefaults));
+    const raw: DefaultsInput = JSON.parse(JSON.stringify(localDefaults));
     const column = raw.sections[2].components[0].props.columns[1];
     for (const values of [['pending', 'pending'], [1], ['unknown']]) {
       Object.assign(column.filterable, { defaultValues: values });
@@ -1710,7 +1746,7 @@ describe('table-header-defaults', (): void => {
     expect(JSON.stringify(localDefaults)).toContain('"defaultValues":["pending"]');
   });
   it('rejects references, non-select defaults and non-main field bindings', (): void => {
-    const raw = JSON.parse(JSON.stringify(localDefaults));
+    const raw: DefaultsInput = JSON.parse(JSON.stringify(localDefaults));
     const column = raw.sections[2].components[0].props.columns[1];
     Object.assign(column.filterable, { defaultValues: { param: 'status' } });
     expect(parsePage(raw).ok).toBe(false);
@@ -1726,7 +1762,7 @@ describe('table-header-defaults', (): void => {
     });
   });
   it('finds grouped and expanded-row capability paths without accepting child filtering', (): void => {
-    const raw = JSON.parse(JSON.stringify(localDefaults));
+    const raw: DefaultsInput = JSON.parse(JSON.stringify(localDefaults));
     const table = raw.sections[2].components[0];
     Object.assign(table.props, {
       columns: [{ kind: 'group', id: 'group', title: '组', children: table.props.columns }],
@@ -1747,7 +1783,10 @@ describe('table-header-defaults', (): void => {
     expect(parsePage(raw).ok).toBe(false);
   });
   it('rejects cross-member defaults and default-sort conflicts rather than choosing the last column', (): void => {
-    const raw = JSON.parse(JSON.stringify(joinSample));
+    const raw: RawComponentPage<
+      { columns: Array<{ filterable: { defaultValues?: string[] } }> },
+      { projects: { source: { ordering: { default: unknown[] } } } }
+    > = JSON.parse(JSON.stringify(joinSample));
     raw.schemaVersion = '6.82';
     const columns = raw.sections[0].components[0].props.columns;
     columns[1].filterable.defaultValues = ['项目甲'];
@@ -1845,15 +1884,21 @@ describe('table-absolute-display-limit', (): void => {
     expect(parsePage(page).ok).toBe(true);
   });
   it('validates limits and version boundaries in expanded child tables', (): void => {
-    const page = JSON.parse(
+    const page: ExpansionInput = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/table-row-expansion-inline.json', 'utf8'),
     );
-    const columns = page.sections[0].components.find(
-      (component: { type: string }): boolean => component.type === 'table',
+    const columns = requiredFixture(
+      page.sections[0].components.find(
+        (component: { type: string }): boolean => component.type === 'table',
+      ),
+      'table',
     ).props.rowExpansion.table.columns;
-    const column = columns.find(
-      (candidate: { field: string | { field: string } }): boolean =>
-        typeof candidate.field === 'object' && candidate.field.field === 'amount',
+    const column = requiredFixture(
+      columns.find(
+        (candidate: { field: string | { field: string } }): boolean =>
+          typeof candidate.field === 'object' && candidate.field.field === 'amount',
+      ),
+      'amount',
     );
     column.absoluteDisplayLimit = 500;
     page.schemaVersion = '6.119';

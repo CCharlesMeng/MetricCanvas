@@ -408,10 +408,10 @@ describe('schema-profile', (): void => {
       const validateReport = ajv.compile(reportSchema);
       const reportDir = resolve(repoRoot, 'tools/authoring-governance/report/examples');
       for (const file of readdirSync(reportDir).sort()) {
-        const doc = JSON.parse(readFileSync(join(reportDir, file), 'utf8'));
+        const doc: unknown = JSON.parse(readFileSync(join(reportDir, file), 'utf8'));
         expect(validateReport(doc), file).toBe(true);
       }
-      const dashDoc = JSON.parse(
+      const dashDoc: unknown = JSON.parse(
         readFileSync(
           resolve(
             repoRoot,
@@ -428,10 +428,10 @@ describe('schema-profile', (): void => {
       const validateDashboard = ajv.compile(dashboardSchema);
       const dashDir = resolve(repoRoot, 'tools/authoring-governance/dashboard/examples');
       for (const file of readdirSync(dashDir).sort()) {
-        const doc = JSON.parse(readFileSync(join(dashDir, file), 'utf8'));
+        const doc: unknown = JSON.parse(readFileSync(join(dashDir, file), 'utf8'));
         expect(validateDashboard(doc), file).toBe(true);
       }
-      const reportDoc = JSON.parse(
+      const reportDoc: unknown = JSON.parse(
         readFileSync(
           resolve(
             repoRoot,
@@ -620,7 +620,7 @@ describe('authoring-schema', (): void => {
 
   function walkSchema(node: unknown, visit: (obj: SchemaNode) => void): void {
     if (Array.isArray(node)) {
-      for (const item of node) {
+      for (const item of node as readonly unknown[]) {
         walkSchema(item, visit);
       }
       return;
@@ -639,7 +639,7 @@ describe('authoring-schema', (): void => {
     const refs = new Set<string>();
     function scan(value: unknown, isRoot: boolean): void {
       if (Array.isArray(value)) {
-        for (const item of value) {
+        for (const item of value as readonly unknown[]) {
           scan(item, false);
         }
         return;
@@ -881,7 +881,12 @@ describe('complexity-validation-parity', (): void => {
   const expected = __m_expected_2;
   // Freeze complete ordered diagnostics; unified period defaults own precision/source conflicts.
   function invalidDatePage(): RawPageFixture {
-    const page = JSON.parse(JSON.stringify(dateFixture));
+    const page: RawPageFixture<
+      {
+        sales: { source: { query: { body: { dsl_list: Array<{ filter: { time: unknown } }> } } } };
+      },
+      { components: Array<{ props: { filterIds: string[] } }> }
+    > & { filters: Array<Record<string, unknown>> } = JSON.parse(JSON.stringify(dateFixture));
     page.layout = 'dashboard';
     page.sections[0].components[0].props.filterIds = [
       'missing',
@@ -900,7 +905,19 @@ describe('complexity-validation-parity', (): void => {
   }
 
   function invalidJoinPage(): RawPageFixture {
-    const page = JSON.parse(JSON.stringify(joinFixture));
+    const page: RawPageFixture<
+      {
+        'office-overview': {
+          fields: Record<string, { nullable?: boolean }>;
+          source: {
+            members: { bidding: { key: { queryField: string } } };
+            projection: Record<string, { field: string }>;
+            ordering: { sortableFields: string[]; default: unknown[] };
+          };
+        };
+      },
+      { components: unknown[] }
+    > = JSON.parse(JSON.stringify(joinFixture));
     const joined = page.dataSources['office-overview'];
     joined.fields['rep-office-code'].nullable = true;
     joined.source.members.bidding.key.queryField = '';

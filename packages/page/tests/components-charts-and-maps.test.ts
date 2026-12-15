@@ -732,7 +732,9 @@ describe('pie-table-legend', (): void => {
 });
 
 describe('map-regions', (): void => {
-  const contract = JSON.parse(readFileSync('contracts/metriccanvas/page/map-regions.json', 'utf8'));
+  const contract: {
+    maps: Record<string, { source: { file: string; sha256: string }; regions: string[] }>;
+  } = JSON.parse(readFileSync('contracts/metriccanvas/page/map-regions.json', 'utf8'));
   it.each(['china', 'world'])('%s地名来自实际底图且nameMap映射一致', (name): void => {
     const map = contract.maps[name];
     const source = readFileSync(map.source.file, 'utf8');

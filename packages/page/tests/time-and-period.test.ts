@@ -441,7 +441,7 @@ describe('period-query', (): void => {
   });
 
   it('keeps period-query-defaults-legacy compat fixture readable at schema level', (): void => {
-    const legacy = JSON.parse(
+    const legacy: unknown = JSON.parse(
       readFileSync(
         new URL('../fixtures/compat/period-query-defaults-legacy.json', import.meta.url),
         'utf8',
@@ -460,7 +460,7 @@ describe('finalization-default', (): void => {
     filters: Array<Record<string, unknown> & { default: Record<string, unknown> }>;
   };
   function page(): FinalizationInput {
-    const value = JSON.parse(
+    const value: FinalizationInput = JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/dashboard-period-filter.json', import.meta.url),
         'utf8',
@@ -794,7 +794,9 @@ describe('period-filter', (): void => {
     page.filters[0].periodModes = ['year'];
     page.filters[0].default = { mode: 'month' };
     expect(parsePage(page).ok).toBe(false);
-    const parameter = JSON.parse(
+    const parameter: RawPageFixture & {
+      filters: Array<{ periodModes?: string[]; initialMode: string }>;
+    } = JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/period-filter-parameter-page.json', import.meta.url),
         'utf8',
@@ -1093,12 +1095,13 @@ describe('time-extensions', (): void => {
       expect(validateInternalPage(page).some((e): boolean => e.message.includes('6.39'))).toBe(
         true,
       );
-      const old = JSON.parse(
-        readFileSync(
-          'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-overview-demo.json',
-          'utf8',
-        ),
-      );
+      const old: RawPageFixture & { iocHeader: { identity: { description?: unknown } } } =
+        JSON.parse(
+          readFileSync(
+            'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-overview-demo.json',
+            'utf8',
+          ),
+        );
       old.iocHeader.identity.description = { text: 'fact is just text' };
       expect(validateInternalPage(old)).toEqual([]);
     });
@@ -1132,14 +1135,14 @@ describe('time-extensions', (): void => {
     );
   });
   it('requires an explicit integration timezone rather than the browser default', (): void => {
-    const invalid = JSON.parse(JSON.stringify(facts));
-    delete invalid.timeZone;
+    const invalid: DisplayInputsSnapshot = JSON.parse(JSON.stringify(facts));
+    delete (invalid as Partial<DisplayInputsSnapshot>).timeZone;
     expect(periodFact(invalid, 'sales').status).toBe('error');
     invalid.timeZone = '';
     expect(periodFact(invalid, 'sales').status).toBe('error');
   });
   it('shares the validation budget with static field selection cases', (): void => {
-    const page = JSON.parse(
+    const page: RawPageFixture & { filters: unknown[] } = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/time-binding-branches-page.json', 'utf8'),
     );
     const extra = load();
@@ -1167,7 +1170,7 @@ describe('metric-field-time', (): void => {
     'rejection-details': {
       source: {
         query: {
-          body: unknown;
+          body?: { dsl_list: Array<Record<string, unknown>> };
           filterBindings: Record<string, Record<string, unknown>>;
           queryModes?: unknown;
         };
@@ -1176,13 +1179,13 @@ describe('metric-field-time', (): void => {
     'rejection-overview': { source: { records: Record<string, unknown> } };
   }> & { filters: Array<Record<string, unknown>> };
   const load = (): DetailsPage => {
-    const page = JSON.parse(
+    const page: DetailsPage = JSON.parse(
       readFileSync('packages/page/fixtures/compat/business-rejection-details.json', 'utf8'),
     );
     const query = page.dataSources['rejection-details'].source.query;
-    query.body.dsl_list = [
+    requiredFixture(query.body, 'body').dsl_list = [
       {
-        output_dims: query.body.dsl_list[0].output_fields,
+        output_dims: requiredFixture(query.body, 'body').dsl_list[0].output_fields,
         output_metrics: [],
         filter: { dims: [], metrics: [] },
         order: {},
@@ -1496,7 +1499,7 @@ describe('time-point-min', (): void => {
       ).toBe(true);
     });
     it('rejects lower initialParam values through public initialization', (): void => {
-      const page = JSON.parse(
+      const page: RawPageFixture & { filters: Array<Record<string, unknown>> } = JSON.parse(
         readFileSync(
           new URL(
             '../../../pages/business/report/sdt/business-sdt-report-monthly.json',
@@ -1566,7 +1569,7 @@ describe('time-point-no-future', (): void => {
     expect(
       validateInternalPage(page).some((e): boolean => e.message.includes('由 6.25 引入')),
     ).toBe(true);
-    const paramPage = JSON.parse(
+    const paramPage: unknown = JSON.parse(
       readFileSync(
         new URL(
           '../../../pages/business/report/sdt/commercial-sdt-efficiency-ultimate-monthly.json',

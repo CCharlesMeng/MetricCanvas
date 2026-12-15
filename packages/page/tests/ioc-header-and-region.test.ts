@@ -258,7 +258,7 @@ describe('ioc-header', (): void => {
     });
     it('keeps legacy compat ioc-legacy-key-office and dashboard-period-filter readable at schema level', (): void => {
       for (const rel of ['ioc-legacy-key-office.json', 'dashboard-period-filter.json']) {
-        const doc = JSON.parse(
+        const doc: unknown = JSON.parse(
           readFileSync(new URL(`../fixtures/compat/${rel}`, import.meta.url), 'utf8'),
         );
         expect(parsePage(doc).ok).toBe(true);
@@ -464,7 +464,7 @@ describe('ioc-header-controls', (): void => {
     );
   describe('IOC Header controls', (): void => {
     it('retains office navigation when validating or writing a parsed page', (): void => {
-      const source = JSON.parse(
+      const source: { filters: unknown[] } = JSON.parse(
         readFileSync(
           'packages/page/fixtures/contract-valid/ioc-office-drill-overview.json',
           'utf8',

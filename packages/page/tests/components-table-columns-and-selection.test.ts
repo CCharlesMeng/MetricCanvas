@@ -372,7 +372,9 @@ describe('table-column-enums', (): void => {
 });
 
 describe('table-select-all', (): void => {
-  const original = JSON.parse(
+  const original: TableFixture<{
+    columns: Array<{ filterable: { mode: string; showSelectAll?: unknown } }>;
+  }> = JSON.parse(
     readFileSync(
       new URL('../fixtures/contract-valid/table-header-select-all.json', import.meta.url),
       'utf8',

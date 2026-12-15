@@ -1041,7 +1041,7 @@ describe('extract-page-params', (): void => {
     if (!resolved.ok) {
       throw Error('fixture');
     }
-    const p = JSON.parse(JSON.stringify(resolved.resolvedPage));
+    const p: ConcretePage = JSON.parse(JSON.stringify(resolved.resolvedPage));
     delete p.params;
     p.dataSources.trend = structuredClone(p.dataSources.tokens);
     p.dataSources.trend.source.query.body.dsl_list[0].filter.time.is_aggregate = false;

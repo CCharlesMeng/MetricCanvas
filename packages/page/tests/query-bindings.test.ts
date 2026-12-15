@@ -149,14 +149,14 @@ describe('field-binding-default-main', (): void => {
     >
   >;
   function document(): BindingPage {
-    const scene = JSON.parse(
+    const scene: BindingPage = JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/number-precision-five.json', import.meta.url),
         'utf8',
       ),
     );
     const { params: _params, ...focused } = scene;
-    return { ...focused, sections: [scene.sections.at(-1)] };
+    return { ...focused, sections: [requiredFixture(scene.sections.at(-1), 'binding section')] };
   }
   function accepted(input: unknown): Page {
     const parsed = parsePage(input);
@@ -469,7 +469,7 @@ describe('query-output-measures', (): void => {
     });
 
     it.each(['query-modes-page', 'time-modes-page'])('所有静态分支参与能力探测：%s', (id): void => {
-      const input = JSON.parse(
+      const input: RawPageFixture = JSON.parse(
         readFileSync(`packages/page/fixtures/contract-valid/${id}.json`, 'utf8'),
       );
       input.schemaVersion = versionPolicy.current;
