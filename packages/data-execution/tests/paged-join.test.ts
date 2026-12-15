@@ -6,18 +6,20 @@ import { parsePage, resolvePageParams } from '@metriccanvas/page';
 import type { EffectiveQuery, Row, TableQueryView, DataSnapshot, Page } from '@metriccanvas/page/internal';
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
 import { createPageDataExecutor } from '../src';
-import type { DataGateway } from '../src';
+import type { DataGateway, DataGatewayResult } from '../src/ports';
 import { filterTableRows, sortTableRows } from '../src/table/table-view';
 const root='office-overview';
 function parsed():Page {const p=parsePage(fixture);if(!p.ok)throw Error(JSON.stringify(p.errors));return p.page;}
-async function read(view?:Partial<TableQueryView>,purpose:'screen'|'complete'='screen',gateway=officeGateway()) {
- const page=parsed(),program=createSourceProgram(page,{gateway});const outputs=new Map<string,DataSnapshot>();
+async function read(view?:Partial<TableQueryView>,purpose:'screen'|'complete'='screen',gateway=officeGateway()): Promise<Map<string, DataSnapshot>> {
+ const page=parsed();
+ const program=createSourceProgram(page,{gateway});const outputs=new Map<string,DataSnapshot>();
  try {for await(const u of program.read({roots:[root,'office-meeting'],conditions:initialFilterValues(page.filters??[]),views:new Map([[root,{...defaultSourceView(page,root),...view}]]),purpose}))outputs.set(u.sourceId,u.snapshot);}finally{program.dispose();}return outputs;
 }
 function rows(outputs:Map<string,DataSnapshot>){const s=outputs.get(root);if(s?.status!=='ready')throw Error(JSON.stringify(s));return s.rows;}
-describe('SourceProgram pagedJoin behavior',()=>{
- it('retains earlier joined pages after a later query failure in a partial report read',async()=>{
-  const page=parsed(),gateway=officeGateway();
+describe('SourceProgram pagedJoin behavior', (): void => {
+ it('retains earlier joined pages after a later query failure in a partial report read', async (): Promise<void> => {
+  const page=parsed();
+  const gateway=officeGateway();
   const program=createSourceProgram(page,{gateway:{async fetchData(query){
    if((query.pagination?.offset??0)>0)throw Object.assign(new Error('unavailable'),{code:'DQE_UPSTREAM_ERROR'});
    return gateway.fetchData(query);
@@ -72,10 +74,23 @@ describe('SourceProgram pagedJoin behavior',()=>{
    else expect(failed.get(root)).toMatchObject({status:'ready',warnings:expect.any(Array)});
   }
  });
- it('uses stable key ties and null-last sorting on the complete path; handles missing rows and empty domains',async()=>{
+ it('uses stable key ties and null-last sorting on the complete path; handles missing rows and empty domains', async (): Promise<void> => {
   const page=parsed();const meeting=page.dataSources['office-meeting'];if(meeting.source.type!=='query')throw Error('query');meeting.fields['analysis-meeting-rate'].nullable=true;
   const gateway=officeGateway();
-  const modified={async fetchData(query:EffectiveQuery){const result=await gateway.fetchData(query);if('analysis-meeting-rate' in query.fieldMappings)result.rows=result.rows.map(row=>({...row,'analysis-meeting-rate':row['rep-office-code']==='SZ-01'?null:['SH-01','BJ-01'].includes(String(row['rep-office-code']))?91.2:row['analysis-meeting-rate']})).reverse();return result;}};
+  const modified: DataGateway = {
+    async fetchData(query): Promise<DataGatewayResult> {
+      const result = await gateway.fetchData(query);
+      if ('analysis-meeting-rate' in query.fieldMappings) {
+        result.rows = result.rows.map((row): Row => {
+          const code = row['rep-office-code'];
+          if (code === 'SZ-01') return { ...row, 'analysis-meeting-rate': null };
+          if (['SH-01', 'BJ-01'].includes(String(code))) return { ...row, 'analysis-meeting-rate': 91.2 };
+          return { ...row };
+        }).reverse();
+      }
+      return result;
+    },
+  };
   const program=createSourceProgram(page,{gateway:modified});
   try{for(const direction of ['asc','desc'] as const){let result:DataSnapshot|undefined;
     for await(const update of program.read({roots:[root],conditions:new Map(),views:new Map([[root,{...defaultSourceView(page,root),pageSize:8,sort:[{field:'analysis-meeting-rate',direction}]}]])}))result=update.snapshot;
@@ -103,9 +118,10 @@ describe('SourceProgram pagedJoin behavior',()=>{
   expect(changed.document.dataSources[root].source).not.toHaveProperty('initial');expect(changed.document.dataSources['office-meeting'].source).not.toHaveProperty('initial');
  });
 
- it('SourceProgram owns initial reuse and only offers persistable default-view initial updates',async()=>{
+ it('SourceProgram owns initial reuse and only offers persistable default-view initial updates', async (): Promise<void> => {
   const resolution=resolvePageParams(fixture);if(!resolution.ok)throw Error('fixture');const filled=await createPageDataExecutor({gateway:officeGateway()}).execute(resolution.document);
-  const parsed=parsePage(filled);if(!parsed.ok)throw Error('filled');const page=parsed.page,calls:EffectiveQuery[]=[];const program=createSourceProgram(page,{gateway:officeGateway(calls)});
+  const parsed=parsePage(filled);if(!parsed.ok)throw Error('filled');const page=parsed.page;
+  const calls:EffectiveQuery[]=[];const program=createSourceProgram(page,{gateway:officeGateway(calls)});
   try{
    const conditions=new Map(initialFilterValues(page.filters??[]));conditions.set('region',{type:'dimension',dimension:'region-dept-code',values:['X']});
    for await(const update of program.read({roots:[root],conditions,useInitial:true}))if(update.sourceId===root)expect(update.initial).toBeUndefined();
@@ -114,9 +130,21 @@ describe('SourceProgram pagedJoin behavior',()=>{
   }finally{program.dispose();}
  });
 
+ it.each<[Partial<TableQueryView>, string]>([
+  [{ pageSize: 1001 }, '组合查询窗口超过 1000 行'],
+  [{ sort: [{ field: 'missing', direction: 'asc' }] }, '未声明的全局排序字段'],
+  [{ predicates: [{ field: 'missing', op: 'in', values: ['甲'] }] }, '未声明的组合筛选字段'],
+  [{ search: { fields: ['bidding-amount'], query: '123' } }, '组合搜索字段必须为已投影文本']
+ ])('rejects unsupported pagedJoin views %j', async (view, message): Promise<void> => {
+  expect((await read(view)).get(root)).toMatchObject({
+   status: 'error',
+   error: { code: 'DQE_QUERY_REJECTED', message: expect.stringContaining(message) }
+  });
+ });
+
  it('rejects numeric predicates on dimension text instead of publishing a false empty result',async()=>{expect((await read({predicates:[{field:'rep-office-name',op:'gte',value:1}]})).get(root)).toMatchObject({status:'error',error:{code:'DQE_QUERY_REJECTED'}});});
 
- it('pushes pagedJoin header filters and search to pinnedTop summary slots only when followFilters is true',async()=>{
+ it('pushes pagedJoin header filters and search to pinnedTop summary slots only when followFilters is true', async (): Promise<void> => {
   const makeJoinPinnedPage=(followFilters?:boolean)=>{
    const doc=JSON.parse(JSON.stringify(fixture));
    doc.schemaVersion='6.144';
@@ -170,6 +198,22 @@ describe('SourceProgram pagedJoin behavior',()=>{
     sourceId:'office-summary',
     tableFilters:[{target:'dimension',queryField:'rep_office_name',values:['上海代表处']}],
     search:undefined
+   }]);
+   seen.length = 0;
+   await readSummary({
+    predicates: [
+     { field: 'analysis-meeting-rate', op: 'gte', value: 0 },
+     { field: 'bidding-amount', op: 'lte', value: 2000 }
+    ],
+    search: { fields: ['rep-office-name', 'rep-office-name'], query: ' 天津 ', match: 'equals' }
+   });
+   expect(seen).toEqual([{
+    sourceId: 'office-summary',
+    tableFilters: [
+     { target: 'metricRange', metric: 'bidding_amount', to: 2000 },
+     { target: 'metricRange', metric: 'analysis_meeting_rate', from: 0 }
+    ],
+    search: { queryFields: ['rep_office_name'], query: '天津', match: 'equals' }
    }]);
   }finally{linked.dispose();}
 

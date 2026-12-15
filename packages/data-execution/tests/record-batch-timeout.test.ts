@@ -5,15 +5,19 @@ afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 import {parsePage} from '@metriccanvas/page';
 import type {DataSnapshot,EffectiveQuery} from '@metriccanvas/page/internal';
 import type {DataGateway} from '../src/ports';
-import {createSourceProgram,initialFilterValues} from '../src/runtime';
+import {type SourceProgram,createSourceProgram,initialFilterValues} from '../src/runtime';
 import {createRejectionPreview} from '../../../apps/playground/fixtures/rejection-details/gateway';
 
 const document=JSON.parse(fs.readFileSync(new URL('../../../pages/capabilities/table/table-joins-union-and-recovery.json',import.meta.url),'utf8'));
 const root='rjbt-rejection-overview';
-function setup(gateway:DataGateway,timeoutMs=1000){
+function setup(gateway: DataGateway, timeoutMs = 1000): {
+  program: SourceProgram;
+  read(signal?: AbortSignal): Promise<DataSnapshot | undefined>;
+} {
   const parsed=parsePage(document);
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const page=parsed.page,source=page.dataSources[root].source;
+  const page=parsed.page;
+  const source=page.dataSources[root].source;
   if(source.type!=='pagedJoin')throw Error('join');
   source.records!.timeoutMs=timeoutMs;
   const program=createSourceProgram(page,{gateway});
@@ -29,10 +33,11 @@ function isTarget(query:EffectiveQuery,member:'main'|'supplement'){
   return !('approval-stage' in query.fieldMappings);
 }
 
-describe('records per-batch timeout',()=>{
-  it('completes main and supplement batches whose cumulative wait exceeds timeoutMs',async()=>{
+describe('records per-batch timeout', (): void => {
+  it('completes main and supplement batches whose cumulative wait exceeds timeoutMs', async (): Promise<void> => {
     useDqeTimeoutClock();
-    const preview=createRejectionPreview({rows:12,delayMs:60_000}),test=setup(preview.dataGateway);
+    const preview=createRejectionPreview({rows:12,delayMs:60_000});
+    const test=setup(preview.dataGateway);
     try{
       const start=performance.now();
       const pending=test.read();
@@ -46,10 +51,12 @@ describe('records per-batch timeout',()=>{
     }finally{test.program.dispose();}
   });
 
-  it.each(['main','supplement'] as const)('rejects a slow %s batch, ignores its late result, and retries from the start',async member=>{
+  it.each(['main','supplement'] as const)('rejects a slow %s batch, ignores its late result, and retries from the start', async (member): Promise<void> => {
     useDqeTimeoutClock();
     const preview=createRejectionPreview({rows:12});
-    let release!:()=>void,blocked=false,aborted=false;
+    let release!:()=>void;
+    let blocked=false;
+    let aborted=false;
     const gate=new Promise<void>(resolve=>{release=resolve;});
     const gateway:DataGateway={async fetchData(query,context,signal){
       if(!blocked&&isTarget(query,member)){
@@ -78,8 +85,9 @@ describe('records per-batch timeout',()=>{
     }finally{release();test.program.dispose();}
   });
 
-  it('keeps caller cancellation effective during a supplement request',async()=>{
-    const preview=createRejectionPreview({rows:12}),controller=new AbortController();
+  it('keeps caller cancellation effective during a supplement request', async (): Promise<void> => {
+    const preview=createRejectionPreview({rows:12});
+    const controller=new AbortController();
     const gateway:DataGateway={async fetchData(query,context,signal){
       if(!('approval-stage' in query.fieldMappings))controller.abort();
       return preview.dataGateway.fetchData(query,context,signal);

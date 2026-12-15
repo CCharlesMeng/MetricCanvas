@@ -6,8 +6,9 @@ import { createQueryRunner } from '../src/query-runner';
 const query = (id: number): EffectiveQuery => ({ language: 'dqe', body: { dsl_list: [{ id }] }, fieldMappings: {}, filterValues: [] });
 const candidate = (id: number) => ({ query: query(id), field: 'office', queryField: 'office', search: '', offset: 0, limit: 50 });
 
-it('preempts a hung candidate at concurrency one and ignores its late receipt without blocking ordinary reads', async () => {
-  let release!: (page: ColumnCandidatesPage) => void, signal: AbortSignal | undefined;
+it('preempts a hung candidate at concurrency one and ignores its late receipt without blocking ordinary reads', async (): Promise<void> => {
+  let release!: (page: ColumnCandidatesPage) => void;
+  let signal: AbortSignal | undefined;
   const runner = createQueryRunner({ maxConcurrent: 1, gateway: {
     fetchData: async () => ({ rows: [], totalCount: 0 }),
     fetchColumnCandidates: (_request, _context, current) => { signal = current; return new Promise(resolve => release = resolve); }
@@ -23,7 +24,7 @@ it('preempts a hung candidate at concurrency one and ignores its late receipt wi
   } finally { runner.dispose(); }
 });
 
-it('queues candidates after data and scans only one column at a time', async () => {
+it('queues candidates after data and scans only one column at a time', async (): Promise<void> => {
   let releaseData!: (value: { rows: []; totalCount: number }) => void;
   const releaseCandidates: Array<(value: ColumnCandidatesPage) => void> = [];
   const runner = createQueryRunner({ maxConcurrent: 5, gateway: {
@@ -32,7 +33,8 @@ it('queues candidates after data and scans only one column at a time', async () 
   } });
   try {
     const data = runner.run(query(1), {}, 'session');
-    const first = runner.runCandidates(candidate(2), {}, 'session', undefined, true), second = runner.runCandidates(candidate(3), {}, 'session', undefined, true);
+    const first = runner.runCandidates(candidate(2), {}, 'session', undefined, true);
+    const second = runner.runCandidates(candidate(3), {}, 'session', undefined, true);
     expect(releaseCandidates).toHaveLength(0);
     releaseData({ rows: [], totalCount: 0 }); await data;
     await new Promise(resolve => setTimeout(resolve, 0));

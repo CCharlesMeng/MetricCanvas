@@ -34,7 +34,7 @@ function ordinaryOverride(){
   return document;
 }
 
-describe('key offices always intersect Region; ordinary overrides remain explicit',()=>{
+describe('key offices always intersect Region; ordinary overrides remain explicit', (): void => {
   it.each(['key-office','key-national-only','key-rep-only'])('intersects %s regardless of label and legacy explicit Region override',id=>{
     const document=JSON.parse(JSON.stringify(raw).replaceAll('key-office',id));document.filters[1].label='显示名称';
     const input=values();input.delete('key-office');input.set(id,{type:'boolean',value:true});
@@ -47,8 +47,9 @@ describe('key offices always intersect Region; ordinary overrides remain explici
     const older=structuredClone(raw);older.schemaVersion='6.84';
     expect(query(load(older),values()).filterValues).toEqual([officePredicate,keyPredicate]);
   });
-  it('keeps ordinary boolean overrides and their version floor',()=>{
-    const document=ordinaryOverride(),input=values();input.delete('key-office');input.set('focus-only',{type:'boolean',value:true});
+  it('keeps ordinary boolean overrides and their version floor', (): void => {
+    const document=ordinaryOverride();
+    const input=values();input.delete('key-office');input.set('focus-only',{type:'boolean',value:true});
     expect(query(load(document),input).filterValues).toEqual([keyPredicate]);
     document.schemaVersion='6.83';expect(parsePage(document).ok).toBe(false);
   });
@@ -70,8 +71,9 @@ describe('key offices always intersect Region; ordinary overrides remain explici
     const copy=structuredClone(raw);copy.filters[1].overridesFilters=[];
     expect(parsePage(copy).ok).toBe(false);
   });
-  it('still rejects missing replacement bindings and conflicting candidates for ordinary overrides',()=>{
-    const page=load(ordinaryOverride()),input=values();input.set('focus-only',{type:'boolean',value:true});
+  it('still rejects missing replacement bindings and conflicting candidates for ordinary overrides', (): void => {
+    const page=load(ordinaryOverride());
+    const input=values();input.set('focus-only',{type:'boolean',value:true});
     delete (page.dataSources.offices as QueryDataSource).source.query.filterBindings!['focus-only'];
     expect(()=>query(page,input)).toThrow('缺少替代查询条件');
     const copy=ordinaryOverride();copy.filters[0].candidateContext={filterIds:['focus-only'],reconcile:'intersection'};
@@ -79,35 +81,40 @@ describe('key offices always intersect Region; ordinary overrides remain explici
   });
 });
 
-describe('intersection across queries, candidates and execution',()=>{
-  it('sends Region, key offices and customer together without changing the selection',()=>{
-    const page=load(),input=values();input.set('customer-category',{type:'dimension',dimension:'customer-level',values:['战略']});
+describe('intersection across queries, candidates and execution', (): void => {
+  it('sends Region, key offices and customer together without changing the selection', (): void => {
+    const page=load();
+    const input=values();input.set('customer-category',{type:'dimension',dimension:'customer-level',values:['战略']});
     const q=query(page,input);
     expect(q.filterValues).toEqual([officePredicate,keyPredicate,{target:'dimension',queryField:'客户级别',values:['战略']}]);
     expect(effectiveDqeItem(q).filter).toMatchObject({dims:[{dim_name:'代表处',dim_value_list:['南京代表处']},{dim_name:'重点国代',dim_value_list:['true']},{dim_name:'客户级别',dim_value_list:['战略']}]});
     expect(input.get('region')).toMatchObject({values:['南京代表处']});
     expect(query(page,values(false)).filterValues).toEqual([officePredicate]);
   });
-  it('preserves fixed query restrictions alongside both page filters',()=>{
-    const page=load(),source=page.dataSources.offices as QueryDataSource;
+  it('preserves fixed query restrictions alongside both page filters', (): void => {
+    const page=load();
+    const source=page.dataSources.offices as QueryDataSource;
     source.source.query.body!.dsl_list[0]!.filter={dims:[{dim_name:'权限域',dim_value_list:['授权域']}],metrics:[]};
     expect(effectiveDqeItem(query(page,values())).filter).toMatchObject({dims:[{dim_name:'权限域',dim_value_list:['授权域']},{dim_name:'代表处',dim_value_list:['南京代表处']},{dim_name:'重点国代',dim_value_list:['true']}]});
   });
-  it('keeps a failed Region receipt blocking while the checkbox is checked',async()=>{
-    const page=load(),state=createFilterState(values(),page.filters,new Map(),{candidates:true});
+  it('keeps a failed Region receipt blocking while the checkbox is checked', async (): Promise<void> => {
+    const page=load();
+    const state=createFilterState(values(),page.filters,new Map(),{candidates:true});
     state.candidate('region','denied');expect(state.blocked().has('region')).toBe(true);
     expect(state.toURL()).toContain(encodeURIComponent('南京代表处'));
     const validator=createCandidateValidator(page,{async fetchData(){return {rows:[]};},async fetchFilterCandidates(){return {kind:'denied'};}});
     await expect(validator.verify('offices',values(),new AbortController().signal)).rejects.toMatchObject({code:'DQE_QUERY_REJECTED'});
   });
-  it('keeps Region in dependent candidate requests and cache identities',()=>{
-    const page=load(),filter:DimensionFilterDeclaration={id:'customer',type:'dimension',dimension:'customer-level',candidateContext:{filterIds:['region'],reconcile:'intersection'}};
+  it('keeps Region in dependent candidate requests and cache identities', (): void => {
+    const page=load();
+    const filter:DimensionFilterDeclaration={id:'customer',type:'dimension',dimension:'customer-level',candidateContext:{filterIds:['region'],reconcile:'intersection'}};
     expect(filterCandidatesRequest(filter,page.filters!,values()).constraints.dimensions).toEqual({'demo_office':['南京代表处']});
     const changed=values();changed.set('region',{type:'dimension',dimension:'demo_region',level:'region-dept',values:['华东地区部']});
     expect(candidateContextKey(filter,page.filters!,values())).not.toBe(candidateContextKey(filter,page.filters!,changed));
   });
-  it('applies Region immediately to screen and complete export, including an empty intersection',async()=>{
-    const page=load(),program=createSourceProgram(page,{gateway:createKeyOfficePriorityGateway()});
+  it('applies Region immediately to screen and complete export, including an empty intersection', async (): Promise<void> => {
+    const page=load();
+    const program=createSourceProgram(page,{gateway:createKeyOfficePriorityGateway()});
     for(const purpose of ['screen','complete'] as const){
       for await(const result of program.read({roots:['offices'],conditions:values(),purpose,useInitial:false}))expect(result.snapshot).toMatchObject({status:'empty',totalCount:0});
       const input=values();input.set('region',{type:'dimension',dimension:'demo_region',level:'region-dept',values:['华东地区部']});
@@ -116,8 +123,9 @@ describe('intersection across queries, candidates and execution',()=>{
     for await(const result of program.read({roots:['offices'],conditions:values(false),useInitial:false}))expect(result.snapshot).toMatchObject({status:'ready',rows:[{office:'南京代表处'}]});
     program.dispose();
   });
-  it('intersects same-field membership before HTTP, including table-header candidate queries',async()=>{
-    const prepared=await prepareIocHeaderFilters(raw,createKeyOfficePriorityGateway(),{signal:new AbortController().signal}),page=load(prepared);
+  it('intersects same-field membership before HTTP, including table-header candidate queries', async (): Promise<void> => {
+    const prepared=await prepareIocHeaderFilters(raw,createKeyOfficePriorityGateway(),{signal:new AbortController().signal});
+    const page=load(prepared);
     const input=values();input.set('region',{type:'dimension',dimension:'demo_office',level:'office',values:['上海代表处']});
     const q=query(page,input);
     expect(effectiveDqeItem(q).filter).toMatchObject({dims:[{dim_name:'代表处',dim_value_list:['上海代表处']}]});

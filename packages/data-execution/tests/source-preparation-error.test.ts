@@ -1,15 +1,22 @@
 import {readFileSync} from 'node:fs';
 import {expect,it,vi} from 'vitest';
-import {parsePage} from '@metriccanvas/page';
+import {parsePage,type Page} from '@metriccanvas/page';
 import {resolvePeriodSelection,type DataSnapshot,type DisplayInputsSnapshot,type EffectiveQuery} from '@metriccanvas/page/internal';
-import {createSourceProgram,initialFilterValues} from '../src/runtime';
+import {type SourceProgram,type SourceRead,createSourceProgram,initialFilterValues} from '../src/runtime';
 import {effectiveDqeItem} from '../src/dqe/dqe';
 
-function setup() {
+function setup(): {
+  page: Page;
+  program: SourceProgram;
+  requests: EffectiveQuery[];
+  read(options?: Partial<SourceRead>): Promise<Map<string, DataSnapshot>>;
+  providePeriodFact(): void;
+} {
   const parsed=parsePage(JSON.parse(readFileSync('tools/dqe-sim/fixtures/business-result-metrics-2.json','utf8')));
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   for(const source of Object.values(parsed.page.dataSources))if(source.source.type==='query')for(const binding of Object.values(source.source.query.filterBindings??{}))if(binding.target==='time'&&binding.periodComparison){binding.periodComparison.fact='net-discount-through';const item=source.source.query.body!.dsl_list[0];(item.filter as {time:{period:string}}).time.period='day';}
-  const page=parsed.page, now=new Date('2026-11-05T04:00:00Z');
+  const page=parsed.page;
+  const now=new Date('2026-11-05T04:00:00Z');
   const conditions=initialFilterValues(page.filters??[],now);
   conditions.set('mtime',{type:'timeRange',...resolvePeriodSelection({mode:'month',value:'2026-10'},now,'month')});
   const requests:EffectiveQuery[]=[];
@@ -27,8 +34,9 @@ function setup() {
   return {page,program,requests,read,providePeriodFact};
 }
 
-it('publishes preparation failures and independent receipts instead of abandoning all loading states',async()=>{
-  const test=setup(),log=vi.spyOn(console,'error').mockImplementation(()=>{});
+it('publishes preparation failures and independent receipts instead of abandoning all loading states', async (): Promise<void> => {
+  const test=setup();
+  const log=vi.spyOn(console,'error').mockImplementation(()=>{});
   try {
     const snapshots=await test.read();
     expect([...snapshots.values()].every(snapshot=>snapshot.status!=='loading')).toBe(true);
@@ -45,8 +53,9 @@ it('publishes preparation failures and independent receipts instead of abandonin
   } finally {test.program.dispose();log.mockRestore();}
 });
 
-it('preserves strict export failures and rejects cancellation instead of publishing fabricated receipts',async()=>{
-  const test=setup(),log=vi.spyOn(console,'error').mockImplementation(()=>{});
+it('preserves strict export failures and rejects cancellation instead of publishing fabricated receipts', async (): Promise<void> => {
+  const test=setup();
+  const log=vi.spyOn(console,'error').mockImplementation(()=>{});
   try {
     await expect(test.read({purpose:'complete'})).rejects.toMatchObject({code:'DQE_QUERY_REJECTED'});
     const partial=await test.read({purpose:'complete',allowPartial:true});

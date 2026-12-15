@@ -208,7 +208,27 @@ describe('表格键并集渐进显示与期间裁剪', () => {
   });
 });
 
-describe('严格去重算子 distinct', () => {
+describe('严格去重算子 distinct', (): void => {
+  it('区分同形异型键并合并内容相同的嵌套值', (): void => {
+    const first = { region: true, items: [{ id: '甲' }] };
+    const rows = [first, structuredClone(first), { region: 0 }, { region: '0' }];
+    expect(applyComputation([{ op: 'distinct', keys: ['region'] }], rows)).toEqual([first, { region: 0 }, { region: '0' }]);
+  });
+
+  it.each([Infinity, NaN])('拒绝非有限数值键 %s', (region): void => {
+    expect((): DataRow[] => applyComputation([{ op: 'distinct', keys: ['region'] }], [{ region }])).toThrow('类型不合法');
+  });
+
+  it('不把不同异常原值归一化出的空单元格视作相同', (): void => {
+    const normalized = normalizeQueryRows([{ org: '甲', id: 1 }, { org: '甲', id: 2 }], {
+      org: { type: 'string', role: 'dimension', queryField: 'org' },
+      id: { type: 'string', role: 'dimension', queryField: 'id' }
+    });
+    if (!normalized.ok) throw Error('归一化失败');
+    expect((): DataRow[] => applyComputation([{ op: 'distinct', keys: ['org'] }], normalized.rows)).toThrow('字段值不一致');
+    expect((): DataRow[] => applyComputation([{ op: 'distinct', keys: ['id'] }], normalized.rows)).toThrow('存在非法原始值');
+  });
+
   it('按声明键保留首次出现顺序合并完全一致的重复行，且不修改原输入', () => {
     const rows: DataRow[] = [
       { region: '华东', rule: '是', delegate: '否' },

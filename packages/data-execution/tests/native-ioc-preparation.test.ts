@@ -27,11 +27,14 @@ async function collect(program:ReturnType<typeof createSourceProgram>,conditions
   return updates;
 }
 
-describe('native IOC membership preparation at the shared execution interface',()=>{
-  it.each(['key-office','key-national-only','key-rep-only'])('6.120 reads %s only after complete membership and never mutates the document',async id=>{
-    const raw=document('6.120',id),original=structuredClone(raw),parsed=parsePage(raw);
+describe('native IOC membership preparation at the shared execution interface', (): void => {
+  it.each(['key-office','key-national-only','key-rep-only'])('6.120 reads %s only after complete membership and never mutates the document', async (id): Promise<void> => {
+    const raw=document('6.120',id);
+    const original=structuredClone(raw);
+    const parsed=parsePage(raw);
     expect(parsed.ok).toBe(true);if(!parsed.ok)return;
-    const receipt=deferred<FilterCandidatesResult>(),fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0}));
+    const receipt=deferred<FilterCandidatesResult>();
+    const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0}));
     const gateway:RuntimeDataGateway={fetchData,fetchFilterCandidates:vi.fn(()=>receipt.promise)};
     const program=createSourceProgram(parsed.page,{gateway});
     expect(program.initialSnapshots({roots:['offices'],conditions:selected(id)}).get('offices')).toEqual({status:'loading'});
@@ -42,10 +45,14 @@ describe('native IOC membership preparation at the shared execution interface',(
     expect(fetchData.mock.calls[0][0]).toMatchObject({filterValues:[{target:'dimension',queryField:'代表处',values:['上海代表处']}]});
     expect(raw).toEqual(original);program.dispose();
   });
-  it.each(['6.102','6.119'])('prepares membership for schema %s without upgrading the document',async version=>{
-    const raw=document(version),before=structuredClone(raw),parsed=parsePage(raw);expect(parsed.ok).toBe(true);if(!parsed.ok)return;
+  it.each(['6.102','6.119'])('prepares membership for schema %s without upgrading the document', async (version): Promise<void> => {
+    const raw=document(version);
+    const before=structuredClone(raw);
+    const parsed=parsePage(raw);expect(parsed.ok).toBe(true);if(!parsed.ok)return;
     const normalized=normalizePageDocument(raw);expect(normalized.ok&&normalized.document.schemaVersion).toBe('6.119');
-    const page=parsed.page,fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0})),fetchFilterCandidates=vi.fn(async()=>members);
+    const page=parsed.page;
+    const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0}));
+    const fetchFilterCandidates=vi.fn(async()=>members);
     const program=createSourceProgram(page,{gateway:{fetchData,fetchFilterCandidates}});
     await collect(program,selected());
     expect(fetchFilterCandidates).toHaveBeenCalledOnce();
@@ -53,14 +60,18 @@ describe('native IOC membership preparation at the shared execution interface',(
     expect(raw).toEqual(before);
     program.dispose();
   });
-  it.each(['absent','dimension','page-source','region'] as const)('keeps older documents compatible with %s candidate adapters',async kind=>{
+  it.each(['absent','dimension','page-source','region'] as const)('keeps older documents compatible with %s candidate adapters', async (kind): Promise<void> => {
     const raw=document('6.102');
     raw.filters.push({id:'local-office',type:'dimension',dimension:'local-office',candidates:{dataSource:'options',valueField:'office'}});
     raw.dataSources.options={fields:{office:{type:'string',role:'dimension'}},source:{type:'inline',rows:[{office:'上海代表处'}]}};
     const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0}));
     const base:RuntimeDataGateway={fetchData};
     if(kind==='dimension')base.fetchFilterCandidates=dimensionFilterCandidates(async()=>({kind:'values',candidates:[]}));
-    const gateway=kind==='page-source'?sourceCandidatesGateway(raw,base):kind==='region'?withOperationMapRegion(base,{async fetchRegionCandidates(){return members;}}):base;
+    let gateway = base;
+    if (kind === 'page-source') gateway = sourceCandidatesGateway(raw, base);
+    if (kind === 'region') {
+      gateway = withOperationMapRegion(base, { async fetchRegionCandidates() { return members; } });
+    }
     const session=createCandidateGatewaySession(gateway);
     const program=createSourceProgram(raw,{gateway:session.gateway});
     await collect(program,selected());
@@ -79,15 +90,19 @@ describe('native IOC membership preparation at the shared execution interface',(
     expect(fetchData.mock.calls[0]?.[0].filterValues).toEqual([]);
     program.dispose();
   });
-  it('does not infer a business-private ID from its label or declaration',async()=>{
-    const raw=document('6.120','key-account-only'),parsed=parsePage(raw);expect(parsed.ok).toBe(true);if(!parsed.ok)return;
-    const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0})),fetchFilterCandidates=vi.fn();
+  it('does not infer a business-private ID from its label or declaration', async (): Promise<void> => {
+    const raw=document('6.120','key-account-only');
+    const parsed=parsePage(raw);expect(parsed.ok).toBe(true);if(!parsed.ok)return;
+    const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0}));
+    const fetchFilterCandidates=vi.fn();
     const program=createSourceProgram(parsed.page,{gateway:{fetchData,fetchFilterCandidates}});
     await collect(program,selected('key-account-only'));
     expect(fetchFilterCandidates).not.toHaveBeenCalled();expect(fetchData.mock.calls[0][0].filterValues).toEqual([]);program.dispose();
   });
-  it('does not request membership when unchecked and preserves explicit boolean bindings',async()=>{
-    const raw=document(),fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0})),fetchFilterCandidates=vi.fn();
+  it('does not request membership when unchecked and preserves explicit boolean bindings', async (): Promise<void> => {
+    const raw=document();
+    const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0}));
+    const fetchFilterCandidates=vi.fn();
     let program=createSourceProgram(raw as Page,{gateway:{fetchData,fetchFilterCandidates}});
     await collect(program,new Map());program.dispose();
     raw.dataSources.offices.source.query.filterBindings['key-office']={target:'boolean',queryField:'重点国代',whenTrue:['true']};
@@ -95,19 +110,22 @@ describe('native IOC membership preparation at the shared execution interface',(
     await collect(program,selected());expect(fetchFilterCandidates).not.toHaveBeenCalled();
     expect(fetchData.mock.calls[1][0].filterValues).toEqual([{target:'dimension',queryField:'重点国代',values:['true']}]);program.dispose();
   });
-  it.each(['screen','complete'] as const)('empty membership suppresses %s HTTP and unsafe initial rows',async purpose=>{
+  it.each(['screen','complete'] as const)('empty membership suppresses %s HTTP and unsafe initial rows', async (purpose): Promise<void> => {
     const raw=document();raw.dataSources.offices.source.initial={capturedAt:'2026-11-14T00:00:00Z',rows:[{'代表处':'南京代表处','金额':999,'客户级别':'战略'}],totalCount:1};
-    const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0})),program=createSourceProgram(raw as Page,{gateway:{fetchData,async fetchFilterCandidates(){return {kind:'values',candidates:[]};}}});
+    const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0}));
+    const program=createSourceProgram(raw as Page,{gateway:{fetchData,async fetchFilterCandidates(){return {kind:'values',candidates:[]};}}});
     const updates=await collect(program,selected(),purpose);
     expect(updates.at(-1)?.snapshot).toMatchObject({status:'empty'});expect(fetchData).not.toHaveBeenCalled();program.dispose();
   });
-  it('membership failure never falls through to an unrestricted request',async()=>{
-    const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0})),program=createSourceProgram(document() as Page,{gateway:{fetchData,async fetchFilterCandidates(){return {kind:'denied'};}}});
+  it('membership failure never falls through to an unrestricted request', async (): Promise<void> => {
+    const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0}));
+    const program=createSourceProgram(document() as Page,{gateway:{fetchData,async fetchFilterCandidates(){return {kind:'denied'};}}});
     expect((await collect(program,selected())).at(-1)?.snapshot).toMatchObject({status:'error',error:{code:'DQE_CONFIG_ERROR'}});
     expect(fetchData).not.toHaveBeenCalled();program.dispose();
   });
-  it('column candidates wait for the same authorized scope before calling the gateway',async()=>{
-    const receipt=deferred<FilterCandidatesResult>(),fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0}));
+  it('column candidates wait for the same authorized scope before calling the gateway', async (): Promise<void> => {
+    const receipt=deferred<FilterCandidatesResult>();
+    const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[],totalCount:0}));
     const fetchColumnCandidates=vi.fn<NonNullable<RuntimeDataGateway['fetchColumnCandidates']>>(async()=>({kind:'values',candidates:[],totalCount:0}));
     const program=createSourceProgram(document() as Page,{gateway:{fetchData,fetchColumnCandidates,fetchFilterCandidates:()=>receipt.promise}});
     const pending=program.readColumnCandidates({sourceId:'offices',field:'office',conditions:selected(),view:{pageIndex:0,pageSize:20,sort:[],predicates:[]}});
@@ -125,13 +143,14 @@ describe('native IOC membership preparation at the shared execution interface',(
     expect((await collect(program,values)).at(-1)?.snapshot).toMatchObject({status:'empty'});
     expect(fetchData).not.toHaveBeenCalled();program.dispose();
   });
-  it('page-source candidates inherit the native membership dependency without editing authored JSON',async()=>{
+  it('page-source candidates inherit the native membership dependency without editing authored JSON', async (): Promise<void> => {
     const raw=document();
     raw.filters.push({id:'scoped-office',type:'dimension',dimension:'scoped-office',candidates:{dataSource:'options',valueField:'office'},candidateContext:{filterIds:['region'],reconcile:'clear'}});
     raw.dataSources.options=structuredClone(raw.dataSources.offices);
     delete raw.dataSources.options.source.query.filterBindings.mtime;
     delete raw.dataSources.options.source.query.filterBindings['customer-category'];
-    const before=structuredClone(raw),parsed=parsePage(raw);expect(parsed.ok,JSON.stringify(parsed.errors)).toBe(true);if(!parsed.ok)return;
+    const before=structuredClone(raw);
+    const parsed=parsePage(raw);expect(parsed.ok,JSON.stringify(parsed.errors)).toBe(true);if(!parsed.ok)return;
     const filter=parsed.page.filters!.find(item=>item.id==='scoped-office');if(filter?.type!=='dimension')throw Error('dimension');
     expect(filter.candidateContext?.filterIds).toEqual(['region','key-office']);expect(raw).toEqual(before);
     const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>({rows:[{office:'上海代表处',amount:10,customer:'战略'}],totalCount:1}));

@@ -16,9 +16,11 @@ function fixture(policy:PeriodQueryPolicy) {
 }
 it.each([
   ['day','2026-10-01','2026-10-31'],['month','2026-10','2026-10'],['year','2026','2026']
-] as const)('encodes independent fixed %s and retains metric aggregation',(period,start,end)=>{
-  const page=fixture({kind:'fixed',period}),values=initialFilterValues(page.filters!,new Date(2026,9,15));
-  const source=page.dataSources.sales as QueryDataSource,before=structuredClone(source);
+] as const)('encodes independent fixed %s and retains metric aggregation', (period,start,end): void => {
+  const page=fixture({kind:'fixed',period});
+  const values=initialFilterValues(page.filters!,new Date(2026,9,15));
+  const source=page.dataSources.sales as QueryDataSource;
+  const before=structuredClone(source);
   const query=composeEffectiveQuery({dataSource:source,filters:page.filters},values,0,[],{});
   expect(query.filterValues[0]).toMatchObject({period,value:{from:start,to:end}});
   expect(effectiveDqeItem(query)).toMatchObject({filter:{time:{period,start,end,is_aggregate:false}}});
@@ -47,10 +49,12 @@ it('selects each declared query branch before resolving its own period policy',(
   expect(effectiveDqeItem(following)).toMatchObject({filter:{time:{period:'year',start:'2026',end:'2026'}}});
 });
 
-it('sends quarter endpoints from the applied selection without changing aggregation',()=>{
-  const page=fixture({kind:'selection',supportedPeriods:['quarter']}),values=initialFilterValues(page.filters!);
+it('sends quarter endpoints from the applied selection without changing aggregation', (): void => {
+  const page=fixture({kind:'selection',supportedPeriods:['quarter']});
+  const values=initialFilterValues(page.filters!);
   values.set('period-filter',{type:'timeRange',...resolvePeriodSelection({mode:'quarter',value:'2026-Q3'},new Date(2026,9,15))});
-  const source=page.dataSources.sales as QueryDataSource,before=structuredClone(source);
+  const source=page.dataSources.sales as QueryDataSource;
+  const before=structuredClone(source);
   const query=composeEffectiveQuery({dataSource:source,filters:page.filters},values,0,[],{});
   expect(effectiveDqeItem(query)).toMatchObject({filter:{time:{period:'quarter',start:'2026-Q3',end:'2026-Q3',is_aggregate:false}}});
   expect(source).toEqual(before);

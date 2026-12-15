@@ -44,8 +44,9 @@ it('parameter predicates filter the full complete-join population and complete e
     expect(result.snapshot).toMatchObject({status:'ready',totalCount:1,rows:[{'rep-office-name':'天津代表处'}]});
   }
 });
-it('query-paged join applies the parameter on the first selection and later member operations replace it',async()=>{
-  const page=resolved(document(queryJoin,'pjod-projects','project-name','项目名称','测试项目7')),preview=createPagedJoinPreview();
+it('query-paged join applies the parameter on the first selection and later member operations replace it', async (): Promise<void> => {
+  const page=resolved(document(queryJoin,'pjod-projects','project-name','项目名称','测试项目7'));
+  const preview=createPagedJoinPreview();
   const result=await read(page,'pjod-projects',preview.dataGateway);
   expect(result.snapshot).toMatchObject({status:'ready',totalCount:1,rows:[{'project-name':'测试项目7'}]});
   expect(preview.calls[0].tableFilters).toEqual([{target:'dimension',queryField:'项目名称',values:['测试项目7']}]);
@@ -53,13 +54,15 @@ it('query-paged join applies the parameter on the first selection and later memb
   const next=program.prepareView('pjod-projects',new Map(),{...result.view,sort:[],predicates:[...result.view.predicates,{field:'project-status',op:'in',values:['已关闭']}]},'project-status');
   expect(next.predicates).toEqual([{field:'project-status',op:'in',values:['已关闭']}]);program.dispose();
 });
-it('query-paged join refuses an incapable initial owner before requesting data',async()=>{
-  const page=resolved(document(queryJoin,'pjod-projects','project-name','项目名称','测试项目7')),preview=createPagedJoinPreview();
+it('query-paged join refuses an incapable initial owner before requesting data', async (): Promise<void> => {
+  const page=resolved(document(queryJoin,'pjod-projects','project-name','项目名称','测试项目7'));
+  const preview=createPagedJoinPreview();
   const source=page.dataSources['pjod-projects'].source;if(source.type!=='pagedJoin')throw Error('join');source.members.a.canSelectPage=false;
   const result=await read(page,'pjod-projects',preview.dataGateway);expect(result.snapshot).toMatchObject({status:'error',error:{code:'DQE_QUERY_REJECTED'}});expect(preview.calls).toEqual([]);
 });
-it('pagedUnion consumes a header-only parameter for a projected constant without inventing a DQE mapping',async()=>{
-  const page=resolved(document(union,'opinions','businessType','业务类型','合同')),preview=createUnionPreview({generatedCount:0});
+it('pagedUnion consumes a header-only parameter for a projected constant without inventing a DQE mapping', async (): Promise<void> => {
+  const page=resolved(document(union,'opinions','businessType','业务类型','合同'));
+  const preview=createUnionPreview({generatedCount:0});
   for(const purpose of ['screen','complete'] as const){
     const result=await read(page,'opinions',preview.dataGateway,undefined,purpose);
     expect(result.snapshot?.status).toBe('ready');

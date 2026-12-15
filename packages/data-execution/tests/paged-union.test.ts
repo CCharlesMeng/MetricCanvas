@@ -7,7 +7,7 @@ import { createUnionPreview } from '../../../apps/playground/fixtures/decision-o
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
 import { createPageDataExecutor } from '../src/execute';
 import { sortTableRows } from '../src/table/table-view';
-import type { DataGateway } from '../src/ports';
+import type { ColumnCandidate, ColumnCandidatesPage, DataGateway, DataGatewayResult } from '../src/ports';
 
 function page(): Page { const result = parsePage(fixture); if (!result.ok) throw Error(JSON.stringify(result.errors)); return result.page; }
 function rows(snapshot: DataSnapshot | undefined): Row[] { if (snapshot?.status !== 'ready') throw Error(JSON.stringify(snapshot)); return snapshot.rows; }
@@ -16,9 +16,10 @@ async function read(program: ReturnType<typeof createSourceProgram>, p: Page, vi
   for await (const update of program.read({ roots: ['opinions'], conditions: new Map(), views: new Map([['opinions', { ...defaultSourceView(p, 'opinions'), ...view }]]), purpose, signal, completeReadMaxRows })) result = update.snapshot;
   return result;
 }
-describe('pagedUnion through the shared SourceProgram', () => {
-  it('preserves scalar display evidence across projection, export and captured initial rows', async () => {
-    const p = page(), preview = createUnionPreview({ generatedCount: 0 });
+describe('pagedUnion through the shared SourceProgram', (): void => {
+  it('preserves scalar display evidence across projection, export and captured initial rows', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 0 });
     const evidence = { raw: '原始占比', reason: 'TYPE_MISMATCH' as const };
     const gateway: DataGateway = { async fetchData(query, diagnostics, signal) {
       const result = await preview.dataGateway.fetchData(query, diagnostics, signal);
@@ -42,8 +43,10 @@ describe('pagedUnion through the shared SourceProgram', () => {
     const initial = source.initial;
     expect('view' in initial! && Object.values(initial.cellFallbacks ?? {}).some(cells => cells.validOpinionRate?.raw === evidence.raw)).toBe(true);
   });
-  it('maps distinct source fields, interleaves the global first page, and preserves backend ratios', async () => {
-    const p = page(), preview = createUnionPreview({ generatedCount: 0 }), program = createSourceProgram(p, { gateway: preview.dataGateway });
+  it('maps distinct source fields, interleaves the global first page, and preserves backend ratios', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 0 });
+    const program = createSourceProgram(p, { gateway: preview.dataGateway });
     try {
       const result = await read(program, p, { pageSize: 3 });
       expect(rows(result).map(row => [row.memberId, row.localRowId, row.decisionCount])).toEqual([['commercial','001',130], ['contract','001',120], ['commercial','002',100]]);
@@ -52,8 +55,9 @@ describe('pagedUnion through the shared SourceProgram', () => {
       expect(rows(result)[0].missingNote).toBeNull();
     } finally { program.dispose(); }
   });
-  it('keeps identical business records from both sources and uses distinct global identities', async () => {
-    const p = page(), preview = createUnionPreview({ generatedCount: 0 });
+  it('keeps identical business records from both sources and uses distinct global identities', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 0 });
     preview.data.commercial.splice(0, 4, ...structuredClone(preview.data.contract));
     const program = createSourceProgram(p, { gateway: preview.dataGateway });
     try {
@@ -62,12 +66,15 @@ describe('pagedUnion through the shared SourceProgram', () => {
       expect(result.filter(row => row.localRowId === '001').map(row => row.decisionCount)).toEqual([120,120]);
     } finally { program.dispose(); }
   });
-  it('matches an independent whole-population baseline across batches, reverse paging and checkpoint resume', async () => {
-    const p = page(), preview = createUnionPreview({ generatedCount: 530 }), program = createSourceProgram(p, { gateway: preview.dataGateway });
+  it('matches an independent whole-population baseline across batches, reverse paging and checkpoint resume', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 530 });
+    const program = createSourceProgram(p, { gateway: preview.dataGateway });
     const all = Object.values(preview.data).flat();
     try {
       for (const field of ['decisionCount', 'validOpinionRate']) for (const direction of ['asc', 'desc'] as const) {
-        const sort = [{ field, direction }], expected = sortTableRows(all, [...sort, { field: 'memberId', direction: 'asc' }, { field: 'localRowId', direction: 'asc' }]);
+        const sort = [{ field, direction }];
+        const expected = sortTableRows(all, [...sort, { field: 'memberId', direction: 'asc' }, { field: 'localRowId', direction: 'asc' }]);
         for (const pageIndex of [0, 14, 15, 4, 53]) {
           const result = await read(program, p, { sort, pageSize: 20, pageIndex });
           expect(rows(result).map(row => [row.memberId,row.localRowId])).toEqual(expected.slice(pageIndex * 20, pageIndex * 20 + 20).map(row => [row.memberId,row.localRowId]));
@@ -76,8 +83,10 @@ describe('pagedUnion through the shared SourceProgram', () => {
       expect(preview.requests.some(query => (query.pagination?.offset ?? 0) > 0)).toBe(true);
     } finally { program.dispose(); }
   });
-  it('pushes predicates and search before count and paging; constants can exclude a failed source', async () => {
-    const p = page(), preview = createUnionPreview({ generatedCount: 0, failMember: 'commercial' }), program = createSourceProgram(p, { gateway: preview.dataGateway });
+  it('pushes predicates and search before count and paging; constants can exclude a failed source', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 0, failMember: 'commercial' });
+    const program = createSourceProgram(p, { gateway: preview.dataGateway });
     try {
       const result = await read(program, p, { predicates: [{ field: 'businessType', op: 'in', values: ['合同'] }, { field: 'decisionCount', op: 'gte', value: 100 }], search: { fields: ['approver','region'], query: '审批人' } });
       expect(result).toMatchObject({ totalCount: 3 });
@@ -86,8 +95,10 @@ describe('pagedUnion through the shared SourceProgram', () => {
       expect((await read(program, p))?.status).toBe('error');
     } finally { program.dispose(); }
   });
-  it('searches literal projections and null never matches a normal value predicate', async () => {
-    const p = page(), preview = createUnionPreview({ generatedCount: 0 }), program = createSourceProgram(p, { gateway: preview.dataGateway });
+  it('searches literal projections and null never matches a normal value predicate', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 0 });
+    const program = createSourceProgram(p, { gateway: preview.dataGateway });
     try {
       const result = await read(program, p, { search: { fields: ['missingNote'], query: '专属' } });
       expect(result).toMatchObject({ totalCount: 4 });
@@ -95,8 +106,10 @@ describe('pagedUnion through the shared SourceProgram', () => {
       expect(await read(program, p, { predicates: [{ field: 'missingNote', op: 'in', values: ['不存在'] }] })).toMatchObject({ status: 'empty', totalCount: 0 });
     } finally { program.dispose(); }
   });
-  it('unions full-domain distinct candidates while removing only the candidate column predicate', async () => {
-    const p = page(), preview = createUnionPreview({ generatedCount: 0 }), program = createSourceProgram(p, { gateway: preview.dataGateway });
+  it('unions full-domain distinct candidates while removing only the candidate column predicate', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 0 });
+    const program = createSourceProgram(p, { gateway: preview.dataGateway });
     try {
       const request = { sourceId: 'opinions', conditions: new Map(), view: { ...defaultSourceView(p, 'opinions'), predicates: [{ field: 'businessType', op: 'in' as const, values: ['合同'] }] } };
       expect(await program.readColumnCandidates({ ...request, field: 'businessType' })).toMatchObject({ kind: 'values', totalCount: 2 });
@@ -106,8 +119,70 @@ describe('pagedUnion through the shared SourceProgram', () => {
       expect(missing).toMatchObject({ kind: 'values', candidates: [{ value: '合同专属说明', label: '合同专属说明' }], totalCount: 1 });
     } finally { program.dispose(); }
   });
-  it('corrects an out-of-range page and produces a valid reusable union initial without executing independent members', async () => {
-    const p = page(), preview = createUnionPreview({ generatedCount: 0 }), program = createSourceProgram(p, { gateway: preview.dataGateway });
+  it('limits source identity candidates to members with matching rows', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 0 });
+    const program = createSourceProgram(p, { gateway: preview.dataGateway });
+    try {
+      const view = defaultSourceView(p, 'opinions');
+      view.predicates = [{ field: 'businessType', op: 'in', values: ['合同'] }];
+      const result = await program.readColumnCandidates({ sourceId: 'opinions', field: 'memberId', conditions: new Map(), view });
+      expect(result).toEqual({ kind: 'values', totalCount: 1, candidates: [{ value: 'contract', label: 'contract' }] });
+    } finally { program.dispose(); }
+  });
+  it.each([
+    { total: 10001, error: '来源候选超过 10000 项' },
+    { total: 201, error: '候选总数变化' }
+  ])('rejects inconsistent candidate windows ($error)', async ({ total, error }): Promise<void> => {
+    const p = page();
+    const gateway: DataGateway = {
+      ...createUnionPreview({ generatedCount: 0 }).dataGateway,
+      async fetchColumnCandidates({ offset, limit }): Promise<ColumnCandidatesPage> {
+        const totalCount = offset ? total + 1 : total;
+        const candidates = Array.from({ length: Math.min(totalCount - offset, limit) }, (_, i): ColumnCandidate => ({
+          label: String(offset + i),
+          value: String(offset + i)
+        }));
+        return { kind: 'values', candidates, totalCount };
+      }
+    };
+    const program = createSourceProgram(p, { gateway });
+    try {
+      const request = { sourceId: 'opinions', field: 'approver', conditions: new Map(), view: defaultSourceView(p, 'opinions') };
+      await expect(program.readColumnCandidates(request)).rejects.toThrow(error);
+    } finally { program.dispose(); }
+  });
+  it('reports unavailable when the gateway cannot supply complete member candidates', async (): Promise<void> => {
+    const p = page();
+    const { fetchData } = createUnionPreview({ generatedCount: 0 }).dataGateway;
+    const program = createSourceProgram(p, { gateway: { fetchData } });
+    try {
+      const request = { sourceId: 'opinions', field: 'approver', conditions: new Map(), view: defaultSourceView(p, 'opinions') };
+      expect(await program.readColumnCandidates(request)).toEqual({ kind: 'unavailable' });
+    } finally { program.dispose(); }
+  });
+  it.each<[Partial<TableQueryView>, string]>([
+    [{ pageIndex: -1 }, '合并分页范围无效'],
+    [{ pageSize: 1001 }, '合并分页范围无效'],
+    [{ sort: [{ field: 'missing', direction: 'asc' }] }, '未声明的合并排序字段'],
+    [{ predicates: [{ field: 'rowKey', op: 'in', values: ['甲'] }] }, '未声明的合并筛选字段'],
+    [{ search: { fields: ['rowKey'], query: '123' } }, '合并搜索必须引用文本投影字段']
+  ])('rejects unsupported union views %j before querying members', async (view, message): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 0 });
+    const program = createSourceProgram(p, { gateway: preview.dataGateway });
+    try {
+      expect(await read(program, p, view)).toMatchObject({
+        status: 'error',
+        error: { code: 'DQE_QUERY_REJECTED', message: expect.stringContaining(message) }
+      });
+      expect(preview.requests).toHaveLength(0);
+    } finally { program.dispose(); }
+  });
+  it('corrects an out-of-range page and produces a valid reusable union initial without executing independent members', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 0 });
+    const program = createSourceProgram(p, { gateway: preview.dataGateway });
     try { expect(rows(await read(program, p, { pageIndex: 50, pageSize: 3 }))).toHaveLength(2); } finally { program.dispose(); }
     const resolved = resolvePageParams(fixture); if (!resolved.ok) throw Error('fixture');
     const output = await createPageDataExecutor({ gateway: preview.dataGateway }).execute(resolved.document);
@@ -115,9 +190,10 @@ describe('pagedUnion through the shared SourceProgram', () => {
     expect(output.dataSources.contract.source).not.toHaveProperty('initial');
     expect(parsePage(output).errors).toEqual([]);
   });
-  it('recovers duplicate source keys, missing count, and incompatible ordering through complete sorting', async () => {
+  it('recovers duplicate source keys, missing count, and incompatible ordering through complete sorting', async (): Promise<void> => {
     for (const failure of ['duplicate', 'count', 'order']) {
-      const p = page(), preview = createUnionPreview({ generatedCount: 0 });
+      const p = page();
+      const preview = createUnionPreview({ generatedCount: 0 });
       const gateway: DataGateway = { async fetchData(query) {
         const result = await preview.dataGateway.fetchData(query);
         if (failure === 'duplicate' && result.rows[1]) result.rows[1] = result.rows[0];
@@ -129,8 +205,10 @@ describe('pagedUnion through the shared SourceProgram', () => {
       try { expect(await read(program, p)).toMatchObject({ status: 'ready', totalCount: failure === 'duplicate' ? 6 : 8, warnings: expect.any(Array) }); } finally { program.dispose(); }
     }
   });
-  it('merges all matched Excel rows across sources and preserves bounded complete reads', async () => {
-    const p = page(), preview = createUnionPreview({ generatedCount: 0 }), program = createSourceProgram(p, { gateway: preview.dataGateway });
+  it('merges all matched Excel rows across sources and preserves bounded complete reads', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 0 });
+    const program = createSourceProgram(p, { gateway: preview.dataGateway });
     try { expect(rows(await read(program, p, { pageIndex: 1, pageSize: 3 }, 'complete'))).toHaveLength(8); } finally { program.dispose(); }
     const large = createSourceProgram(p, { gateway: createUnionPreview({ generatedCount: 5100 }).dataGateway });
     try {
@@ -138,14 +216,18 @@ describe('pagedUnion through the shared SourceProgram', () => {
       expect(rows(await read(large, p, {}, 'complete', undefined, Infinity))).toHaveLength(10208);
     } finally { large.dispose(); }
   });
-  it('cancels pending source reads without publishing a successful result', async () => {
-    const p = page(), preview = createUnionPreview({ delayMs: 30 }), program = createSourceProgram(p, { gateway: preview.dataGateway }), controller = new AbortController();
+  it('cancels pending source reads without publishing a successful result', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ delayMs: 30 });
+    const program = createSourceProgram(p, { gateway: preview.dataGateway });
+    const controller = new AbortController();
     const pending = read(program, p, {}, 'screen', controller.signal); controller.abort();
     try { await expect(pending).rejects.toBeDefined(); } finally { program.dispose(); }
   });
-  it('retries changed counts once, then rebuilds usable results with warnings', async () => {
+  it('retries changed counts once, then rebuilds usable results with warnings', async (): Promise<void> => {
     for (const persistent of [false, true]) {
-      const p = page(), preview = createUnionPreview({ generatedCount: 430 });
+      const p = page();
+      const preview = createUnionPreview({ generatedCount: 430 });
       let changes = 0;
       const gateway: DataGateway = { async fetchData(query) {
         const result = await preview.dataGateway.fetchData(query);
@@ -161,8 +243,10 @@ describe('pagedUnion through the shared SourceProgram', () => {
       } finally { program.dispose(); }
     }
   });
-  it('isolates ordinary consumers and resumes a checkpoint without dropping its unconsumed buffer', async () => {
-    const p = page(), preview = createUnionPreview({ generatedCount: 430 }), program = createSourceProgram(p, { gateway: preview.dataGateway });
+  it('isolates ordinary consumers and resumes a checkpoint without dropping its unconsumed buffer', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 430 });
+    const program = createSourceProgram(p, { gateway: preview.dataGateway });
     try {
       await read(program, p);
       const calls = preview.requests.length;
@@ -175,14 +259,23 @@ describe('pagedUnion through the shared SourceProgram', () => {
       expect(rows(independent)).toHaveLength(434);
     } finally { program.dispose(); }
   });
-  it('reads a million-row source through bounded batches and rejects a cold page past the scan limit', async () => {
+  it('reads a million-row source through bounded batches and rejects a cold page past the scan limit', async (): Promise<void> => {
     const p = page();
     const calls: number[] = [];
-    const gateway: DataGateway = { async fetchData(query) {
-      const offset = query.pagination?.offset ?? 0, limit = query.pagination?.limit ?? 200;
+    const gateway: DataGateway = { async fetchData(query): Promise<DataGatewayResult> {
+      const offset = query.pagination?.offset ?? 0;
+      const limit = query.pagination?.limit ?? 200;
       calls.push(limit);
-      return { totalCount: 1_000_000, rows: Array.from({ length: limit }, (_, index) => Object.fromEntries(Object.entries(query.fieldMappings).map(([field, definition]) =>
-        [field, definition.type === 'number' ? 1_000_000 - offset - index : field.endsWith('localRowId') ? String(offset + index).padStart(8, '0') : '合成值']))) };
+      function syntheticRow(position: number): Row {
+        const row: Row = {};
+        for (const [field, definition] of Object.entries(query.fieldMappings)) {
+          if (definition.type === 'number') row[field] = 1_000_000 - position;
+          else if (field.endsWith('localRowId')) row[field] = String(position).padStart(8, '0');
+          else row[field] = '合成值';
+        }
+        return row;
+      }
+      return { totalCount: 1_000_000, rows: Array.from({ length: limit }, (_, index): Row => syntheticRow(offset + index)) };
     } };
     const program = createSourceProgram(p, { gateway });
     try {
@@ -192,8 +285,10 @@ describe('pagedUnion through the shared SourceProgram', () => {
       expect(calls).toHaveLength(2);
     } finally { program.dispose(); }
   });
-  it('fetches pagedUnion complete exports in 1000-row batches while keeping screen batches at 200', async () => {
-    const p = page(), preview = createUnionPreview({ generatedCount: 1050 }), program = createSourceProgram(p, { gateway: preview.dataGateway });
+  it('fetches pagedUnion complete exports in 1000-row batches while keeping screen batches at 200', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ generatedCount: 1050 });
+    const program = createSourceProgram(p, { gateway: preview.dataGateway });
     try {
       const exported = await read(program, p, {}, 'complete');
       expect(rows(exported)).toHaveLength(2108);

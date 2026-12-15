@@ -20,9 +20,11 @@ const selected=()=>new Map<string,FilterValue>([
 function pageOf(document:unknown=raw):Page {const p=parsePage(document);if(!p.ok)throw Error(JSON.stringify(p.errors));return p.page;}
 function compose(page:Page,values=selected()){return composeEffectiveQuery({page,filters:page.filters,dataSource:page.dataSources.offices as QueryDataSource},values,0,[],{});}
 
-describe('IOC global Region is unrestricted',()=>{
- it('omits every Region predicate while preserving the selected node, month and customer',()=>{
-  const page=pageOf(),values=selected(),query=compose(page,values);
+describe('IOC global Region is unrestricted', (): void => {
+ it('omits every Region predicate while preserving the selected node, month and customer', (): void => {
+  const page=pageOf();
+  const values=selected();
+  const query=compose(page,values);
   expect(effectiveDqeItem(query).filter).toEqual({dims:[{dim_name:'客户级别',dim_value_list:['战略']},{dim_name:'数据月份',dim_value_list:['202604']}],metrics:[]});
   expect(values.get('region')).toMatchObject({level:'geo',values:['全球']});
   values.set('key-office',{type:'boolean',value:true});expect(compose(page,values).filterValues).toContainEqual({target:'dimension',queryField:'重点国代',values:['true']});
@@ -42,24 +44,30 @@ describe('IOC global Region is unrestricted',()=>{
   expect(normalized.map(candidate=>candidate.value)).toEqual(['全球','R99','R77','上海代表处']);
   expect(normalized[3]?.parent?.value).toBe('全球');expect(candidates[0]?.value).toBe('WORLD');
  });
- it('rejects an unnormalized global code before any business query',async()=>{
-  let requests=0;const base=createKeyOfficePriorityGateway(),gateway={...base,async fetchFilterCandidates(){return {kind:'values' as const,candidates:[{level:'geo',value:'WORLD',label:'全球'}]};},async fetchData(){requests++;return {rows:[],totalCount:0};}};
+ it('rejects an unnormalized global code before any business query', async (): Promise<void> => {
+  let requests=0;const base=createKeyOfficePriorityGateway();
+  const gateway={...base,async fetchFilterCandidates(){return {kind:'values' as const,candidates:[{level:'geo',value:'WORLD',label:'全球'}]};},async fetchData(){requests++;return {rows:[],totalCount:0};}};
   const values=selected();values.set('region',{type:'dimension',dimension:'demo_geo',level:'geo',values:['WORLD']});
   const program=createSourceProgram(pageOf(),{gateway});
   const updates=[];for await(const update of program.read({roots:['offices'],conditions:values,purpose:'screen'}))updates.push(update);
   expect(JSON.stringify(updates)).toContain('DQE_CONFIG_ERROR');expect(requests).toBe(0);program.dispose();
  });
- it('shares unrestricted candidate scope without transmitting the global code',()=>{
-  const page=pageOf(),filter={id:'candidate',type:'dimension' as const,dimension:'candidate',candidateContext:{filterIds:['region'],reconcile:'intersection' as const}};
-  const values=selected(),empty=selected();empty.delete('region');
+ it('shares unrestricted candidate scope without transmitting the global code', (): void => {
+  const page=pageOf();
+  const filter={id:'candidate',type:'dimension' as const,dimension:'candidate',candidateContext:{filterIds:['region'],reconcile:'intersection' as const}};
+  const values=selected();
+  const empty=selected();empty.delete('region');
   expect(filterCandidatesRequest(filter,page.filters!,values,undefined,{page}).constraints.dimensions).toEqual({});
   expect(candidateContextKey(filter,page.filters!,values,{page})).toBe(candidateContextKey(filter,page.filters!,empty,{page}));
  });
- it('refreshes global initial rows, seeds and captured export predicates for screen and complete reads',async()=>{
+ it('refreshes global initial rows, seeds and captured export predicates for screen and complete reads', async (): Promise<void> => {
   const document=structuredClone(raw);document.filters[0].defaultLevel='geo';document.filters[0].default=['全球'];
   document.dataSources.offices.source.initial={capturedAt:'2026-11-04T00:00:00Z',rows:[{'代表处':'南京代表处','金额':999,'客户级别':'卓越'}],totalCount:1};
   const requests:unknown[]=[];const gateway=createKeyOfficePriorityGateway((kind,request)=>{if(kind==='query')requests.push(request);});
-  const prepared=await prepareIocHeaderFilters(document,gateway,{signal:new AbortController().signal}),page=pageOf(prepared),values=selected(),program=createSourceProgram(page,{gateway});
+  const prepared=await prepareIocHeaderFilters(document,gateway,{signal:new AbortController().signal});
+  const page=pageOf(prepared);
+  const values=selected();
+  const program=createSourceProgram(page,{gateway});
   expect(program.initialSnapshots({roots:['offices'],conditions:values}).get('offices')).toEqual({status:'loading'});
   const ordinary=structuredClone(document);ordinary.sections[0].components.shift();const stale=compose(pageOf(ordinary));
   const seeds=new Map([['offices',{status:'ready' as const,rows:[{office:'南京代表处',amount:999,customer:'卓越'}],totalCount:1}]]);
@@ -67,13 +75,14 @@ describe('IOC global Region is unrestricted',()=>{
   expect(requests).toHaveLength(2);for(const request of requests)expect((request as {filterValues:unknown}).filterValues).toEqual(compose(page,values).filterValues);
   program.dispose();
  });
- it('omits geo conditions in every global-enabled business query branch',async()=>{
+ it('omits geo conditions in every global-enabled business query branch', async (): Promise<void> => {
   let branches=0;
   for(const [id,file] of pageFilesById('pages')){
    if(!file.includes('/business/dashboard/ioc/'))continue;
    const document=JSON.parse(readFileSync(file,'utf8'));
    if(!document.filters?.some((f:{id:string;hierarchy?:{id:string}[]})=>f.id==='region'&&f.hierarchy?.some(level=>level.id==='geo')))continue;
-   const prepared=await prepareIocHeaderFilters(document,createKeyOfficePriorityGateway(),{signal:new AbortController().signal}),page=pageOf(prepared);
+   const prepared=await prepareIocHeaderFilters(document,createKeyOfficePriorityGateway(),{signal:new AbortController().signal});
+   const page=pageOf(prepared);
    for(const source of Object.values(page.dataSources)){
     if(source.source.type!=='query')continue;
     for(const leaf of queryLeaves(source.source.query)){

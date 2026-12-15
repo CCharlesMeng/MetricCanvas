@@ -37,10 +37,13 @@ it('reads only the current domain page out of 100001 records, deduplicates suppl
   }finally{test.program.dispose();}
 },30000);
 
-it('publishes distinct generated row identities while a supplement is still pending',async()=>{
-  const page=load(),source=page.dataSources[root].source;if(source.type!=='pagedJoin')throw Error('join');delete source.projection[source.rowKey];
-  let release!:()=>void,entered!:()=>void;
-  const gate=new Promise<void>(resolve=>{release=resolve;}),waiting=new Promise<void>(resolve=>{entered=resolve;});
+it('publishes distinct generated row identities while a supplement is still pending', async (): Promise<void> => {
+  const page=load();
+  const source=page.dataSources[root].source;if(source.type!=='pagedJoin')throw Error('join');delete source.projection[source.rowKey];
+  let release!:()=>void;
+  let entered!:()=>void;
+  const gate=new Promise<void>(resolve=>{release=resolve;});
+  const waiting=new Promise<void>(resolve=>{entered=resolve;});
   const test=setup(20,page,gateway=>({async fetchData(query,context,signal){
     if(!('approval-stage' in query.fieldMappings)){entered();await gate;}
     return gateway.fetchData(query,context,signal);
@@ -89,8 +92,10 @@ it('keeps exact domain search on demand and uses full records for supplemental s
   }finally{test.program.dispose();}
 });
 
-it('falls back for nullable ordering, local time filters, row budgets and unsupported null predicates',()=>{
-  const page=load(),conditions=initialFilterValues(page.filters??[]),view=defaultSourceView(page,root);
+it('falls back for nullable ordering, local time filters, row budgets and unsupported null predicates', (): void => {
+  const page=load();
+  const conditions=initialFilterValues(page.filters??[]);
+  const view=defaultSourceView(page,root);
   const source=page.dataSources[root].source;if(source.type!=='pagedJoin')throw Error('join');
   const plan=()=>compilePagedJoin(page,root,conditions,view).strategy;
   const raw=page.dataSources['rejection-details'].fields['biz-approve-time'];raw.nullable=true;
@@ -124,10 +129,14 @@ it('rejects a truncated fast window instead of retrying it as a complete scan',a
   }finally{test.program.dispose();}
 });
 
-it('cancels pending supplements, suppresses late progress and permits a fresh successful read',async()=>{
-  let release!:()=>void,entered!:()=>void,hold=true;
-  const gate=new Promise<void>(resolve=>{release=resolve;}),waiting=new Promise<void>(resolve=>{entered=resolve;});
-  const controller=new AbortController(),progress:unknown[]=[];
+it('cancels pending supplements, suppresses late progress and permits a fresh successful read', async (): Promise<void> => {
+  let release!:()=>void;
+  let entered!:()=>void;
+  let hold=true;
+  const gate=new Promise<void>(resolve=>{release=resolve;});
+  const waiting=new Promise<void>(resolve=>{entered=resolve;});
+  const controller=new AbortController();
+  const progress:unknown[]=[];
   const test=setup(20,load(),gateway=>({async fetchData(query,context,signal){
     if(hold&&!('approval-stage' in query.fieldMappings)){entered();await gate;}
     return gateway.fetchData(query,context,signal);
@@ -141,14 +150,16 @@ it('cancels pending supplements, suppresses late progress and permits a fresh su
   }finally{release();test.program.dispose();}
 });
 
-it('enforces projected page bytes before publishing progressive rows',async()=>{
-  const page=load(),source=page.dataSources[root].source;if(source.type!=='pagedJoin')throw Error('join');
+it('enforces projected page bytes before publishing progressive rows', async (): Promise<void> => {
+  const page=load();
+  const source=page.dataSources[root].source;if(source.type!=='pagedJoin')throw Error('join');
   source.records!.maxBytes=1024;
   for(let index=0;index<50;index++){
     const field=`date-${index}`;page.dataSources[root].fields[field]={...page.dataSources[root].fields['biz-approve-time']};
     source.projection[field]={member:source.domainMember,field:'biz-approve-time'};
   }
-  const test=setup(20,page),progress:unknown[]=[];
+  const test=setup(20,page);
+  const progress:unknown[]=[];
   try{
     expect(await test.read({pageSize:1},{onProgress:(_id,value)=>progress.push(value)})).toMatchObject({status:'error',error:{code:'DQE_QUERY_REJECTED'}});
     expect(progress).toEqual([]);expect(test.calls).toHaveLength(1);

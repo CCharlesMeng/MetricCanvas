@@ -2,10 +2,10 @@ import {readFileSync} from 'node:fs';
 import {afterAll,beforeAll,expect,it} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
 import type {EffectiveQuery,JsonObject,TableQueryView} from '@metriccanvas/page/internal';
-import type {ColumnCandidatesQuery} from '../src/ports';
+import type {ColumnCandidatesQuery,ColumnCandidatesPage} from '../src/ports';
 import {objectColumnCandidates} from '../src/dqe/object-column-candidates';
 import {createDqeGateway,effectiveDqeItem} from '../src/dqe';
-import {createSourceProgram,defaultSourceView,initialFilterValues} from '../src/runtime';
+import {type SourceProgram,createSourceProgram,defaultSourceView,initialFilterValues} from '../src/runtime';
 import {createDqeSimServer,DQE_EXECUTE_PATH} from '../../../tools/dqe-sim/src/server';
 
 const server=createDqeSimServer({logger:false});
@@ -17,10 +17,15 @@ beforeAll(async()=>{
 });
 afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()));});
 
-function setup(){
+function setup(): {
+  program: SourceProgram;
+  requests: JsonObject[];
+  candidates(field: string, patch?: Partial<TableQueryView>): Promise<ColumnCandidatesPage>;
+} {
   const parsed=parsePage(JSON.parse(readFileSync('packages/data-execution/fixtures/business-rejection-details-pagination-10.json','utf8')));
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const page=parsed.page,requests:JsonObject[]=[];
+  const page=parsed.page;
+  const requests:JsonObject[]=[];
   const gateway=createDqeGateway({endpoint,fetchImpl:async(url,init)=>{
     requests.push(...JSON.parse(String(init?.body)).dsl_list);
     return fetch(url,init);
@@ -68,8 +73,9 @@ function candidateRequest():ColumnCandidatesQuery {
   return {query,field:'stage',queryField:'阶段名称',search:'',offset:0,limit:50};
 }
 
-it('deduplicates only complete projected values and applies independent candidate search and pagination',async()=>{
-  const request={...candidateRequest(),search:'审',offset:1,limit:1},original=structuredClone(request);
+it('deduplicates only complete projected values and applies independent candidate search and pagination', async (): Promise<void> => {
+  const request={...candidateRequest(),search:'审',offset:1,limit:1};
+  const original=structuredClone(request);
   const result=await objectColumnCandidates(request,async query=>{
     expect(query.body.dsl_list[0].output_fields).toEqual(['阶段名称']);
     expect(query.body.dsl_list[0].order).toEqual({});
@@ -99,8 +105,9 @@ it('does not broaden fixed TopN and discards a response after cancellation',asyn
   },undefined,controller.signal)).rejects.toMatchObject({code:'DQE_CANCELLED'});
 });
 
-it('retains the configured full-query fallback for a fixed object TopN',async()=>{
-  const request=candidateRequest(),requests:JsonObject[]=[];
+it('retains the configured full-query fallback for a fixed object TopN', async (): Promise<void> => {
+  const request=candidateRequest();
+  const requests:JsonObject[]=[];
   request.query.body.dsl_list[0].order={limit:2};
   const gateway=createDqeGateway({columnCandidates:{mode:'fullQuery'},fetchImpl:async(_url,init)=>{
     requests.push(...JSON.parse(String(init?.body)).dsl_list);

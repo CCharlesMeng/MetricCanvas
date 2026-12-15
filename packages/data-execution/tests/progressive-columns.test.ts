@@ -10,8 +10,9 @@ import { createRejectionPreview } from '../../../apps/playground/fixtures/reject
 const turn = () => new Promise(resolve => setTimeout(resolve, 0));
 function fixture() { const parsed = parsePage(document); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors)); return parsed.page; }
 
-it('publishes selected rows and each validated batch without completing the execution receipt', async () => {
-  const page = fixture(), source = page.dataSources['pjod-projects'].source;
+it('publishes selected rows and each validated batch without completing the execution receipt', async (): Promise<void> => {
+  const page = fixture();
+  const source = page.dataSources['pjod-projects'].source;
   if (source.type !== 'pagedJoin' || !('batchSize' in source.pagination)) throw Error('query page');
   source.pagination.batchSize = 5;
   source.projection['contract-amount'].onMissing = 'zero';
@@ -25,8 +26,10 @@ it('publishes selected rows and each validated batch without completing the exec
     if ('project-status' in query.fieldMappings && ++batches === 2) await held;
     return preview.dataGateway.fetchData(query);
   } };
-  const program = createSourceProgram(page, {gateway}), progress: ScreenProgress[] = [];
-  let finished = false, result: DataSnapshot | undefined;
+  const program = createSourceProgram(page, {gateway});
+  const progress: ScreenProgress[] = [];
+  let finished = false;
+  let result: DataSnapshot | undefined;
   const task = (async () => { for await (const update of program.read({roots:['pjod-projects'],conditions:initialFilterValues(page.filters ?? []),onProgress(_id,value){progress.push(value);}})) if (update.sourceId === 'pjod-projects') result = update.snapshot; finished = true; })();
   await turn();
   expect(finished).toBe(false);
@@ -40,9 +43,11 @@ it('publishes selected rows and each validated batch without completing the exec
   program.dispose();
 });
 
-it('keeps selected columns when a supplement fails; execution and complete reads still fail', async () => {
-  const page = fixture(), preview = createPagedJoinPreview(80, 'failure');
-  const program = createSourceProgram(page, {gateway:preview.dataGateway}), progress: ScreenProgress[] = [];
+it('keeps selected columns when a supplement fails; execution and complete reads still fail', async (): Promise<void> => {
+  const page = fixture();
+  const preview = createPagedJoinPreview(80, 'failure');
+  const program = createSourceProgram(page, {gateway:preview.dataGateway});
+  const progress: ScreenProgress[] = [];
   let result: DataSnapshot | undefined;
   const request = {roots:['pjod-projects'],conditions:initialFilterValues(page.filters ?? [])};
   for await (const update of program.read({...request,onProgress(_id,value){progress.push(value);}})) if (update.sourceId === 'pjod-projects') result = update.snapshot;
@@ -53,8 +58,10 @@ it('keeps selected columns when a supplement fails; execution and complete reads
   program.dispose();
 });
 
-it('a supplemental sort selects the correct rows before publishing any display progress', async () => {
-  const page=fixture(), preview=createPagedJoinPreview(), progress:ScreenProgress[]=[];
+it('a supplemental sort selects the correct rows before publishing any display progress', async (): Promise<void> => {
+  const page=fixture();
+  const preview=createPagedJoinPreview();
+  const progress:ScreenProgress[]=[];
   const program=createSourceProgram(page,{gateway:preview.dataGateway});
   const view={...defaultSourceView(page,'pjod-projects'),sort:[{field:'contract-amount',direction:'desc' as const}]};
   for await(const _ of program.read({roots:['pjod-projects'],conditions:initialFilterValues(page.filters??[]),views:new Map([['pjod-projects',view]]),onProgress(_id,value){progress.push(value);}}))void _;
@@ -65,8 +72,9 @@ it('a supplemental sort selects the correct rows before publishing any display p
   program.dispose();
 });
 
-it('a failed member does not hide another member that finishes later',async()=>{
-  const page=fixture(), source=page.dataSources['pjod-projects'].source;
+it('a failed member does not hide another member that finishes later', async (): Promise<void> => {
+  const page=fixture();
+  const source=page.dataSources['pjod-projects'].source;
   if(source.type!=='pagedJoin')throw Error('join');
   page.dataSources.third=structuredClone(page.dataSources['pjod-project-information']);
   const query=page.dataSources.third.source;if(query.type!=='query')throw Error('query');query.query.body!.dsl_list[0].schema_id='THIRD_SYNTHETIC_MEMBER';
@@ -79,7 +87,8 @@ it('a failed member does not hide another member that finishes later',async()=>{
     if(context?.dataSourceIds?.includes('third'))await held;
     return preview.dataGateway.fetchData(query);
   }};
-  const program=createSourceProgram(page,{gateway}),progress:ScreenProgress[]=[];let result:DataSnapshot|undefined;
+  const program=createSourceProgram(page,{gateway});
+  const progress:ScreenProgress[]=[];let result:DataSnapshot|undefined;
   const task=(async()=>{for await(const update of program.read({roots:['pjod-projects'],conditions:initialFilterValues(page.filters??[]),onProgress(_id,value){progress.push(value);}}))if(update.sourceId==='pjod-projects')result=update.snapshot;})();
   await turn();release();await task;
   expect(result?.status).toBe('error');
@@ -87,9 +96,10 @@ it('a failed member does not hide another member that finishes later',async()=>{
   program.dispose();
 });
 
-it('record pages keep separate row identities when selected records share the same supplemental key',async()=>{
+it('record pages keep separate row identities when selected records share the same supplemental key', async (): Promise<void> => {
   const parsed=parsePage(document);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const preview=createRejectionPreview({rows:30}),program=createSourceProgram(parsed.page,{gateway:preview.dataGateway});
+  const preview=createRejectionPreview({rows:30});
+  const program=createSourceProgram(parsed.page,{gateway:preview.dataGateway});
   const progress:ScreenProgress[]=[];
   for await(const _ of program.read({roots:['rjod-rejection-overview'],conditions:initialFilterValues(parsed.page.filters??[]),onProgress(_id,value){progress.push(value);}}))void _;
   const rows=progress[0].snapshot.rows;

@@ -49,8 +49,14 @@ function gateway(mode = 'ready') {
   return { dataGateway, requests };
 }
 
-async function read(page: Page, option: string, query: string, pageIndex = 0, mode = 'ready', complete = false) {
-  const transport = gateway(mode), program = createSourceProgram(page, { gateway: transport.dataGateway });
+async function read(
+  page: Page,
+  option: string,
+  query: string,
+  { pageIndex = 0, mode = 'ready', complete = false } = {},
+): Promise<{ snapshots: Map<string, DataSnapshot>; requests: QueryRow[] }> {
+  const transport = gateway(mode);
+  const program = createSourceProgram(page, { gateway: transport.dataGateway });
   const table = page.sections[0].components[0] as TableComponent;
   const view = { ...defaultSourceView(page, 'main'), pageIndex, search: tableSearchValue(table.props.toolbar?.search, query, option) };
   const snapshots = new Map<string, DataSnapshot>();
@@ -62,9 +68,10 @@ async function read(page: Page, option: string, query: string, pageIndex = 0, mo
   } finally { program.dispose(); }
 }
 
-describe('table supplementary-slot contains search', () => {
-  it.each(['old-version', 'missing-slot', 'missing-key-binding', 'numeric-field'])('rejects invalid %s metadata before querying', kind => {
-    const page = slotSearchPage(), table = page.sections[0].components[0] as TableComponent;
+describe('table supplementary-slot contains search', (): void => {
+  it.each(['old-version', 'missing-slot', 'missing-key-binding', 'numeric-field'])('rejects invalid %s metadata before querying', (kind): void => {
+    const page = slotSearchPage();
+    const table = page.sections[0].components[0] as TableComponent;
     const search = table.props.toolbar!.search!;
     if (!('options' in search)) throw new Error('Expected options');
     if (kind === 'old-version') page.schemaVersion = '6.103';
@@ -77,8 +84,9 @@ describe('table supplementary-slot contains search', () => {
   it('includes supplementary conditions without introducing a result dependency cycle', () => {
     expect([...conditionSourceIds(slotSearchPage(), 'main')]).toEqual(['main', 'basic']);
   });
-  it('rejects a supplementary fixed TopN instead of broadening its business scope', () => {
-    const page = slotSearchPage(), source = page.dataSources.basic;
+  it('rejects a supplementary fixed TopN instead of broadening its business scope', (): void => {
+    const page = slotSearchPage();
+    const source = page.dataSources.basic;
     if (source.source.type !== 'query' || !source.source.query.body) throw new Error('Expected query');
     const order = source.source.query.body.dsl_list[0].order;
     if (!order || typeof order !== 'object' || Array.isArray(order)) throw new Error('Expected order');
@@ -92,8 +100,8 @@ describe('table supplementary-slot contains search', () => {
     expect(requests[0]).toMatchObject({ query_type: 'object', filter: { fields: [{ field_name: '责任人', value_list: ['乙'], operator: 'contains' }] } });
     expect(requests[1]).toMatchObject({ filter: { dims: [{ dim_name: '编号', dim_value_list: ['B002', 'B004'] }] }, order: { offset: 0, limit: 200 } });
   });
-  it('pages the matching main rows and only fills the requested page', async () => {
-    const { snapshots } = await read(slotSearchPage(), 'owner', '乙', 1);
+  it('pages the matching main rows and only fills the requested page', async (): Promise<void> => {
+    const { snapshots } = await read(slotSearchPage(), 'owner', '乙', { pageIndex: 1 });
     expect(snapshots.get('main')).toMatchObject({ rows: [{ code: 'B004' }], totalCount: 2 });
     expect(snapshots.get('basic')).toMatchObject({ rows: [{ code: 'B004' }] });
   });
@@ -106,17 +114,20 @@ describe('table supplementary-slot contains search', () => {
     expect(snapshots.get('main')).toMatchObject({ status: 'empty', totalCount: 0 });
     expect(requests).toHaveLength(1);
   });
-  it('intersects matching keys with the main query constraints', async () => {
-    const page = slotSearchPage(), source = page.dataSources.main;
+  it('intersects matching keys with the main query constraints', async (): Promise<void> => {
+    const page = slotSearchPage();
+    const source = page.dataSources.main;
     if (source.source.type !== 'query' || !source.source.query.body) throw new Error('Expected query');
     source.source.query.body.dsl_list[0].filter = { dims: [{ dim_name: '编号', dim_value_list: ['B001'] }] };
     const { snapshots, requests } = await read(page, 'owner', '乙');
     expect(snapshots.get('main')).toMatchObject({ status: 'empty', totalCount: 0 });
     expect(requests).toHaveLength(1);
   });
-  it('cancels a pending lookup without issuing a main request', async () => {
-    const page = slotSearchPage(), abort = new AbortController();
-    let entered!: () => void, finish!: (value: { rows: []; totalCount: number }) => void;
+  it('cancels a pending lookup without issuing a main request', async (): Promise<void> => {
+    const page = slotSearchPage();
+    const abort = new AbortController();
+    let entered!: () => void;
+    let finish!: (value: { rows: []; totalCount: number }) => void;
     const started = new Promise<void>(resolve => { entered = resolve; });
     let calls = 0;
     const program = createSourceProgram(page, { gateway: { fetchData() {
@@ -128,20 +139,21 @@ describe('table supplementary-slot contains search', () => {
     await started; abort.abort(); finish({ rows: [], totalCount: 0 });
     await rejected; expect(calls).toBe(1); program.dispose();
   });
-  it.each(['overflow', 'truncated'])('rejects %s lookup receipts without sending a main query', async mode => {
-    const { snapshots, requests } = await read(slotSearchPage(), 'owner', '乙', 0, mode);
+  it.each(['overflow', 'truncated'])('rejects %s lookup receipts without sending a main query', async (mode): Promise<void> => {
+    const { snapshots, requests } = await read(slotSearchPage(), 'owner', '乙', { mode });
     expect(snapshots.get('main')).toMatchObject({ status: 'error', error: { code: mode === 'overflow' ? 'DQE_QUERY_REJECTED' : 'DQE_ROW_CONTRACT_ERROR' } });
     expect(requests.every(item => item.query_type === 'object')).toBe(true);
   });
-  it('complete reads include all matching main and supplementary rows using the 1000-row export batch size', async () => {
-    const { snapshots, requests } = await read(slotSearchPage(), 'owner', '乙', 0, 'ready', true);
+  it('complete reads include all matching main and supplementary rows using the 1000-row export batch size', async (): Promise<void> => {
+    const { snapshots, requests } = await read(slotSearchPage(), 'owner', '乙', { complete: true });
     expect(snapshots.get('main')).toMatchObject({ rows: [{ code: 'B002' }, { code: 'B004' }], totalCount: 2 });
     expect(snapshots.get('basic')).toMatchObject({ rows: [{ code: 'B002' }, { code: 'B004' }] });
     expect(requests[0]).toMatchObject({ order: { offset: 0, limit: 1000 } });
     expect(requests[1]).toMatchObject({ order: { offset: 0, limit: 1000 } });
   });
-  it('scopes main-column candidates to the same supplementary search', async () => {
-    const page = slotSearchPage(), transport = gateway();
+  it('scopes main-column candidates to the same supplementary search', async (): Promise<void> => {
+    const page = slotSearchPage();
+    const transport = gateway();
     let queried: import('@metriccanvas/page/internal').EffectiveQuery | undefined;
     const program = createSourceProgram(page, { gateway: { ...transport.dataGateway, async fetchColumnCandidates(request) {
       queried = request.query;

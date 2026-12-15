@@ -65,14 +65,15 @@ it('pages by the cloud service dimension and does not expose returned measure va
   expect(sent[2]?.filter).toMatchObject({dims:expect.arrayContaining([{dim_name:'云服务',dim_value_list:['01'],operator:'contains'}])});
 });
 
-it('reuses a passed upstream check within the same page context and rechecks scope or permission changes',async()=>{
+it('reuses a passed upstream check within the same page context and rechecks scope or permission changes', async (): Promise<void> => {
   const {page,filter,preview} = setup();
   const scope = page.filters!.find(item=>item.id === 'service-scope') as DimensionFilterDeclaration;
   delete scope.options;
   const fetchDimensionValues = vi.fn(async () => ({kind:'values' as const,candidates:[
     {value:'甲',label:'甲'},{value:'乙',label:'乙'}
   ]}));
-  let permissionRevision = 'allowed', revision = 0;
+  let permissionRevision = 'allowed';
+  let revision = 0;
   const context = {now:new Date(2026,10,16),filterRevision:()=>revision,
     displayInputs:()=>({permissionRevision,permissions:{},values:{}})};
   const base = {...preview.dataGateway,fetchDimensionValues};

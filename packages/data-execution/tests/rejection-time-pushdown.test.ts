@@ -37,18 +37,21 @@ function responseFor(item:JsonObject,page:Page,requests:JsonObject[]):JsonObject
   const definition=page.dataSources[isMain?'rejection-details':'business-basic'];
   const conditions=dqeDimensionConditions(item);
   const period=conditions.filter(condition=>condition.dim_name==='审批完成时间');
-  const raw=rejectionRows(12),order=item.order as {offset:number;limit:number};
+  const raw=rejectionRows(12);
+  const order=item.order as {offset:number;limit:number};
   if(isMain&&!period.length)return {code:'SUCCESS',total_count:1299225,data:Array.from({length:order.limit},()=>Object.fromEntries(Object.entries(definition.fields).map(([id,field])=>[('queryField' in field)?field.queryField:id,raw[0][id]])))};
   const records=isMain?raw.filter(row=>inPeriod(row,period)):[...new Map(raw.map(row=>[row['biz-id'],row])).values()];
   const keys=conditions.find(condition=>condition.dim_name==='商务ID')?.dim_value_list as string[]|undefined;
   const filtered=keys?records.filter(row=>keys.includes(String(row['biz-id']))):records;
   return {code:'SUCCESS',total_count:filtered.length,data:filtered.slice(order.offset,order.offset+order.limit).map(row=>Object.fromEntries(Object.entries(definition.fields).map(([id,field])=>[('queryField' in field)?field.queryField:id,row[id]])))};
 }
-it.each(['metric','object'])('filters %s approvals before the record budget and keeps basic information unbound',async kind=>{
-  const page=businessPage(),requests:JsonObject[]=[];
+it.each(['metric','object'])('filters %s approvals before the record budget and keeps basic information unbound', async (kind): Promise<void> => {
+  const page=businessPage();
+  const requests:JsonObject[]=[];
   const source=page.dataSources['rejection-details'].source;
   if(source.type!=='query')throw Error('query');
-  const item=source.query.body!.dsl_list[0],fields=item.output_dims??item.output_fields;
+  const item=source.query.body!.dsl_list[0];
+  const fields=item.output_dims??item.output_fields;
   source.query.body!.dsl_list[0]=kind==='object'
     ?{query_type:'object',object_type:'Business/Commercial Review Rejection Details',output_fields:fields,filter:{fields:[]},order:{}}
     :{output_dims:fields,output_metrics:[],filter:{dims:[],metrics:[]},order:{}};
@@ -75,10 +78,11 @@ it.each(['metric','object'])('filters %s approvals before the record budget and 
     expect(requests).toHaveLength(3);
   }finally{program.dispose();}
 });
-it('preserves explicit record source ordering and otherwise requests one association key',()=>{
+it('preserves explicit record source ordering and otherwise requests one association key', (): void => {
   const page=businessPage();
   const plan=compilePagedJoin(page,'rejection-overview',initialFilterValues(page.filters??[]),{pageIndex:0,pageSize:10,sort:[],predicates:[]});
-  const query=memberQuery(plan,'rejection'),before=structuredClone(query);
+  const query=memberQuery(plan,'rejection');
+  const before=structuredClone(query);
   expect(recordReadOrder(plan,'rejection',query).sort).toEqual([{queryField:'商务ID',direction:'asc'}]);
   expect(query).toEqual(before);
   query.sort=[{queryField:'审批完成时间',direction:'desc'}];

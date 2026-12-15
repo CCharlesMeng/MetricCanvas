@@ -28,25 +28,28 @@ async function read(page:Page,gateway:DataGateway,view:Partial<TableQueryView>,c
   return snapshot;
 }
 
-function expectedKeys(nulls:string,direction:string){
-  const missing=[1,12,23],present=Array.from({length:25},(_,index)=>index+1).filter(id=>!missing.includes(id));
+function expectedKeys(nulls:string,direction:string): string[] {
+  const missing=[1,12,23];
+  const present=Array.from({length:25},(_,index)=>index+1).filter(id=>!missing.includes(id));
   if(direction==='desc')present.reverse();
   const ordered=nulls==='first'?[...missing,...present]:[...present,...missing];
   return ordered.map(id=>`P${String(id).padStart(6,'0')}`);
 }
 
-describe.each(['first','last'])('query-paged join preserves backend nulls %s',nulls=>{
+describe.each(['first','last'])('query-paged join preserves backend nulls %s', (nulls): void => {
   it.each([
     {direction:'asc',defaults:false,nullable:true},
     {direction:'desc',defaults:false,nullable:undefined},
     {direction:'asc',defaults:true,nullable:undefined},
     {direction:'desc',defaults:true,nullable:true}
-  ] as const)('pages and exports $direction with defaults=$defaults, nullable=$nullable',async({direction,defaults,nullable})=>{
-    const page=pageForSort(direction,defaults,nullable),preview=createPagedJoinPreview(25,'ready',nulls);
+  ] as const)('pages and exports $direction with defaults=$defaults, nullable=$nullable', async ({direction,defaults,nullable}): Promise<void> => {
+    const page=pageForSort(direction,defaults,nullable);
+    const preview=createPagedJoinPreview(25,'ready',nulls);
     const view:Partial<TableQueryView>=defaults
       ?{sort:[],predicates:[{field:'project-status',op:'in',values:['已关闭','进行中']}]}
       :{sort:[{field:'contract-amount',direction}]};
-    const expected=expectedKeys(nulls,direction),actual:string[]=[];
+    const expected=expectedKeys(nulls,direction);
+    const actual:string[]=[];
     for(const pageIndex of [0,1,2]){
       const snapshot=await read(page,preview.dataGateway,{...view,pageIndex});
       expect(snapshot.totalCount).toBe(25);
@@ -94,7 +97,8 @@ it.each([
 });
 
 function nativeReceipt(item:JsonObject):JsonObject{
-  const order=dqeRecord(item.order),keys=dqeDimensionConditions(item).find(condition=>condition.dim_name==='项目编号')?.dim_value_list;
+  const order=dqeRecord(item.order);
+  const keys=dqeDimensionConditions(item).find(condition=>condition.dim_name==='项目编号')?.dim_value_list;
   const records=[['P4',null,null],['P1',null,null],['P3',20,'乙项目'],['P2',10,'甲项目']].map(([id,amount,name])=>({'项目编号':id,'项目名称':name,'审批次数':1,'项目状态':'进行中','合同金额':amount}));
   const matching=records.filter(row=>!Array.isArray(keys)||keys.includes(row['项目编号']));
   return {code:'SUCCESS',total_count:matching.length,data:matching.slice(Number(order.offset),Number(order.offset)+Number(order.limit))};

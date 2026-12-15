@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
-import { ordinaryQuery, isQueryDataSource, type DataSnapshot, type EffectiveQuery, type QueryResultBinding } from '@metriccanvas/page/internal';
+import { ordinaryQuery, isQueryDataSource, type DataSnapshot, type EffectiveQuery, type QueryResultBinding, type QueryDataSource } from '@metriccanvas/page/internal';
 import fixture from '../../page/fixtures/contract-valid/query-result-where-page.json';
 import { resolveQueryResultInputs } from '../src/query/query-result-inputs';
 import { fetchComplete } from '../src/source-program/range-policy';
@@ -8,10 +8,11 @@ import type { QueryRunner } from '../src/query-runner';
 
 afterEach(() => vi.restoreAllMocks());
 
-function sources() {
+function sources(): { input: QueryDataSource; upstream: QueryDataSource } {
   const parsed = parsePage(structuredClone(fixture));
   if (!parsed.ok) throw Error('fixture');
-  const input = parsed.page.dataSources['details-high'], upstream = parsed.page.dataSources.projects;
+  const input = parsed.page.dataSources['details-high'];
+  const upstream = parsed.page.dataSources.projects;
   if (!isQueryDataSource(input) || !isQueryDataSource(upstream)) throw Error('query fixture');
   return { input, upstream };
 }
@@ -27,10 +28,11 @@ it.each([
   { name: 'empty wins over a later pending input', first: empty, second: waiting, expected: empty },
   { name: 'a later upstream error wins over an earlier invalid value', first: invalid, second: forbidden, expected: failedInput },
   { name: 'a later invalid value wins over an earlier upstream error', first: forbidden, second: invalid, expected: invalidInput },
-])('$name', ({ first, second, expected }) => {
+])('$name', ({ first, second, expected }): void => {
   const { input, upstream } = sources();
   input.source.query.resultBindings = ['a', 'b'].map((source): QueryResultBinding => ({ source, field: 'project-id', target: 'dimension', queryField: source, maxValues: 2 }));
-  const raw = new Map([['a', first], ['b', second]]), original = structuredClone(raw);
+  const raw = new Map([['a', first], ['b', second]]);
+  const original = structuredClone(raw);
   expect(resolveQueryResultInputs(input, raw, new Map([['a', upstream], ['b', upstream]]))).toEqual({ status: 'terminal', snapshot: expected });
   expect(raw).toEqual(original);
 });
@@ -61,8 +63,10 @@ it.each([false, true])('preserves later-page failure handling with allowPartial=
   expect(warn).toHaveBeenCalledTimes(allowPartial ? 1 : 0);
 });
 
-it('checks cancellation after a response before using it or describing a source', async () => {
-  const controller = new AbortController(), source = runner(), describe = vi.fn();
+it('checks cancellation after a response before using it or describing a source', async (): Promise<void> => {
+  const controller = new AbortController();
+  const source = runner();
+  const describe = vi.fn();
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   source.run.mockImplementation(async () => { controller.abort(Error('cancelled after read')); return forbidden; });
   await expect(fetchComplete(query(), source, 'scope', controller.signal, {}, { describeSource: describe, allowPartial: true })).rejects.toThrow('cancelled after read');

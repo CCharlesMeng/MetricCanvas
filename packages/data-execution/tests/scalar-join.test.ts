@@ -22,8 +22,9 @@ it('copies a scalar to every existing row, keeps identity/order/zero/null and do
   expect(rows[0]).not.toHaveProperty('average');
   expect(()=>applyComputation([op],rows,new Map([['benchmark',[{average:15},{average:15}]]]))).toThrow('重复');
 });
-it('keeps the global query independent of region and updates all values on shared month/site changes',async()=>{
-  const preview=createGlobalBenchmarkPreview(),program=createSourceProgram(fixture(),{gateway:preview.dataGateway});
+it('keeps the global query independent of region and updates all values on shared month/site changes', async (): Promise<void> => {
+  const preview=createGlobalBenchmarkPreview();
+  const program=createSourceProgram(fixture(),{gateway:preview.dataGateway});
   const conditions=new Map([['dept',{type:'dimension' as const,dimension:'dept',values:['东区']}],['month',{type:'dimension' as const,dimension:'month',values:['2026-10']}],['site',{type:'dimension' as const,dimension:'site',values:['国内']}]]);
   let snapshot:DataSnapshot|undefined;
   for await(const update of program.read({roots:['offices'],conditions}))if(update.sourceId==='offices')snapshot=update.snapshot;
@@ -35,8 +36,9 @@ it('keeps the global query independent of region and updates all values on share
   expect(snapshot).toMatchObject({status:'ready',rows:[{average:16},{average:16}]});
   program.dispose();
 });
-it.each(['error','duplicate','truncated','zeroTotal'])('propagates %s without publishing a fabricated scalar',async state=>{
-  const preview=createGlobalBenchmarkPreview(state),gateway={fetchData:async(...args:Parameters<typeof preview.dataGateway.fetchData>)=>{
+it.each(['error','duplicate','truncated','zeroTotal'])('propagates %s without publishing a fabricated scalar', async (state): Promise<void> => {
+  const preview=createGlobalBenchmarkPreview(state);
+  const gateway={fetchData:async(...args:Parameters<typeof preview.dataGateway.fetchData>)=>{
     const result=await preview.dataGateway.fetchData(...args);
     if(args[1]?.dataSourceIds?.includes('benchmark')&&state==='truncated')return {...result,totalCount:2};
     if(args[1]?.dataSourceIds?.includes('benchmark')&&state==='zeroTotal')return {...result,totalCount:0};

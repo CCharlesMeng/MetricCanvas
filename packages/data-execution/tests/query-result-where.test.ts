@@ -5,8 +5,9 @@ import type { PageDocument } from '@metriccanvas/page';
 import { createPageDataExecutor, type DataGateway } from '../src';
 const input = (): PageDocument => JSON.parse(readFileSync(new URL('../../page/fixtures/contract-valid/query-result-where-page.json',import.meta.url),'utf8'));
 const project = (id:string, amount:number, status='进行中'):DataRow=>({'project-id':id,status,amount,enabled:false,duration:0,day:'2026-10-01',at:'2026-10-01T00:00:00Z'});
-it('one-shot metadata execution keeps all A initial rows and uses B/C filtered raw inputs',async()=>{
-  const document=input(),before=structuredClone(document);
+it('one-shot metadata execution keeps all A initial rows and uses B/C filtered raw inputs', async (): Promise<void> => {
+  const document=input();
+  const before=structuredClone(document);
   const received:Array<{id:string;query:EffectiveQuery}>=[];
   const gateway:DataGateway={async fetchData(query,context){const id=context!.dataSourceIds![0];received.push({id,query});return id==='projects'?{rows:[project('HIGH',2e6),project('LOW',0),project('CLOSED',3e6,'结束')],totalCount:3}:{rows:[{'project-id':id==='details-high'?'HIGH':'LOW',score:1}],totalCount:1};}};
   const result=await createPageDataExecutor({gateway}).execute(document);

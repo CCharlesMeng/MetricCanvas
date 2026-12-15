@@ -12,8 +12,14 @@ function parsed():Page {
   if(!result.ok)throw Error(JSON.stringify(result.errors));
   return result.page;
 }
-async function read(mode:string,records=false){
-  const page=parsed(),calls:EffectiveQuery[]=[],gateway=createDqeGateway({fetchImpl:async(_url,init)=>Response.json({retCode:'CBC.0000',results:JSON.parse(String(init?.body)).dsl_list.map(executeDqeItem)})});
+async function read(mode: string, records = false): Promise<{
+  snapshot: DataSnapshot | undefined;
+  calls: EffectiveQuery[];
+  logs: unknown[][];
+}> {
+  const page=parsed();
+  const calls:EffectiveQuery[]=[];
+  const gateway=createDqeGateway({fetchImpl:async(_url,init)=>Response.json({retCode:'CBC.0000',results:JSON.parse(String(init?.body)).dsl_list.map(executeDqeItem)})});
   const source=page.dataSources[root].source;
   if(records && source.type==='pagedJoin')source.records={batchSize:100,maxRows:100,maxBytes:1048576,timeoutMs:5000};
   const log=vi.spyOn(console,'error').mockImplementation(()=>{});

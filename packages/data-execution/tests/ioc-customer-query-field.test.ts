@@ -34,10 +34,11 @@ function compose(page:Page,id:string,selected=true){
   return composeEffectiveQuery({page,filters:page.filters,dataSource:page.dataSources['icqf-offices'] as QueryDataSource},values,0,[],{});
 }
 
-describe('IOC Header owns the customer query field',()=>{
-  it.each(['customer-category','na-type','customer-type'])('fixes %s for component and legacy headers without mutating metadata',id=>{
+describe('IOC Header owns the customer query field', (): void => {
+  it.each(['customer-category','na-type','customer-type'])('fixes %s for component and legacy headers without mutating metadata', (id): void => {
     for(const component of [true,false]){
-      const page=customerPage(id,component),before=JSON.stringify(page);
+      const page=customerPage(id,component);
+      const before=JSON.stringify(page);
       expect(effectiveDqeItem(compose(page,id)).filter).toEqual({dims:[{dim_name:'客户级别',dim_value_list:['战略']}],metrics:[]});
       expect(JSON.stringify(page)).toBe(before);
       expect(compose(page,id,false).filterValues).toEqual([]);
@@ -52,15 +53,17 @@ describe('IOC Header owns the customer query field',()=>{
     page.sections[0].components.shift();
     expect(compose(page,'customer-category').filterValues).toEqual([{target:'dimension',queryField:'客户类型',values:['战略']}]);
   });
-  it('recognizes customer controls declared through header components',()=>{
-    const page=customerPage('customer-category',true),header=page.sections[0].components[0];
+  it('recognizes customer controls declared through header components', (): void => {
+    const page=customerPage('customer-category',true);
+    const header=page.sections[0].components[0];
     if(header.type!=='iocHeader')throw Error('Missing component header');
     header.props.components=[{id:'customer-control',type:'filterControl',props:{filterId:'customer-category'}}];
     delete header.props.filterIds;
     expect(effectiveDqeItem(compose(page,'customer-category')).filter).toEqual({dims:[{dim_name:'客户级别',dim_value_list:['战略']}],metrics:[]});
   });
-  it('uses the fixed field in screen and complete reads through the source program',async()=>{
-    const page=customerPage('customer-category',true),queries:unknown[]=[];
+  it('uses the fixed field in screen and complete reads through the source program', async (): Promise<void> => {
+    const page=customerPage('customer-category',true);
+    const queries:unknown[]=[];
     const gateway=createKeyOfficePriorityGateway((kind,request)=>{if(kind==='query')queries.push(request);});
     const program=createSourceProgram(page,{gateway});
     const conditions=new Map<string,FilterValue>([['customer-category',{type:'dimension',dimension:'customer-level',values:['战略']}]]);

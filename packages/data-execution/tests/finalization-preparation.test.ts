@@ -15,8 +15,10 @@ function gateway(promise:Promise<DataGatewayResult>):RuntimeDataGateway {
   return {finalizationSource:{body:{dsl_list:[{output_dims:['名称','日期'],filter:{}}]},nameField:'名称',dateField:'日期'},fetchData:vi.fn(()=>promise)};
 }
 const result={rows:[{name:'合成经营数据',date:'2026-04-18'}],totalCount:1};
-it('native initialization stays pending until the final date is installed with its gate',async()=>{
-  const receipt=deferred<DataGatewayResult>(),base=gateway(receipt.promise),document=page();
+it('native initialization stays pending until the final date is installed with its gate', async (): Promise<void> => {
+  const receipt=deferred<DataGatewayResult>();
+  const base=gateway(receipt.promise);
+  const document=page();
   const preparation=createFinalizationPreparation(document,base,new Map(),now,new AbortController().signal);
   expect(await preparation.initialDates()).toBeUndefined();expect(base.fetchData).not.toHaveBeenCalled();
   const state=createFilterState(new Map(),document.filters);state.preparing('mtime',true);
@@ -39,8 +41,9 @@ function month(value: string): import('../src/query/filter-values').TimeRangeFil
 }
 
 it.each([['2026-03','2026-03'],['2026-04','2026-04'],['2026-11','2026-04']])(
-  'validates an explicit month %s before applying %s', async (requested, applied)=>{
-    const document=page(), base=gateway(Promise.resolve(result));
+  'validates an explicit month %s before applying %s', async (requested, applied): Promise<void> => {
+    const document=page();
+    const base=gateway(Promise.resolve(result));
     const preparation=createFinalizationPreparation(document,base,new Map([['mtime',month(requested)]]),now,new AbortController().signal);
     expect(preparation.immediate.has('mtime')).toBe(false);
     expect(preparation.pending.has('mtime')).toBe(true);
@@ -81,8 +84,9 @@ it('uses a mode-only rolling input as the pending selection',async()=>{
     from:'2025-05',to:'2026-04',selection:{mode:'last12Months',anchor:'2026-04'}
   });
 });
-it('older pages still wait for the existing initialization query',async()=>{
-  const receipt=deferred<DataGatewayResult>(),base=gateway(receipt.promise);
+it('older pages still wait for the existing initialization query', async (): Promise<void> => {
+  const receipt=deferred<DataGatewayResult>();
+  const base=gateway(receipt.promise);
   const preparation=createFinalizationPreparation(page('6.119'),base,new Map(),now,new AbortController().signal);
   const pending=preparation.initialDates();
   expect(base.fetchData).toHaveBeenCalledTimes(1);
@@ -96,8 +100,9 @@ it('a user selection made while the default is loading wins over a late result',
   state.completePreparation(new Map([['mtime',{type:'timeRange',from:'2026-04',to:'2026-04'}]]));
   expect(state.toURL()).toContain('2026-Q1');expect(state.preparation().size).toBe(0);
 });
-it('cancellation does not publish the current-date fallback',async()=>{
-  const receipt=deferred<DataGatewayResult>(),controller=new AbortController();
+it('cancellation does not publish the current-date fallback', async (): Promise<void> => {
+  const receipt=deferred<DataGatewayResult>();
+  const controller=new AbortController();
   const preparation=createFinalizationPreparation(page(),gateway(receipt.promise),new Map(),now,controller.signal);
   const pending=preparation.resolve();controller.abort(new Error('page disposed'));
   await expect(pending).rejects.toThrow('page disposed');receipt.resolve(result);

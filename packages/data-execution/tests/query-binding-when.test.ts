@@ -1,25 +1,33 @@
 import {readFileSync} from 'node:fs';
 import {describe,expect,it} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
-import type {QueryDataSource} from '@metriccanvas/page/internal';
+import type {QueryDataSource,Page,EffectiveQuery} from '@metriccanvas/page/internal';
 import {createFilterBindingWhenPreview} from '../../../apps/playground/fixtures/filter-binding-when';
 import {initialFilterValues} from '../src/query/filter-values';
 import {composeEffectiveQuery} from '../src/query/effective-query';
 import {createSourceProgram} from '../src/source-program/session';
 import {compilePresentation} from '../../engine/runtime/src/presentation';
 
-function setup(){
+function setup(): {
+  page: Page;
+  values: ReturnType<typeof initialFilterValues>;
+  preview: ReturnType<typeof createFilterBindingWhenPreview>;
+  compose(): EffectiveQuery;
+} {
   const input=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/filter-binding-when.json','utf8'));
   const parsed=parsePage(input);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const page=parsed.page,values=initialFilterValues(page.filters??[]),preview=createFilterBindingWhenPreview();
+  const page=parsed.page;
+  const values=initialFilterValues(page.filters??[]);
+  const preview=createFilterBindingWhenPreview();
   const compose=()=>composeEffectiveQuery({page,filters:page.filters,dataSource:page.dataSources.offices as QueryDataSource},values,0,[],{});
   return {page,values,preview,compose};
 }
-describe('conditional dimension predicate execution',()=>{
-  it('applies the same rule to all four governance charts without removing their controls',()=>{
+describe('conditional dimension predicate execution', (): void => {
+  it('applies the same rule to all four governance charts without removing their controls', (): void => {
     const parsed=parsePage(JSON.parse(readFileSync('pages/business/dashboard/ioc/commercial/governance-compliance.json','utf8')));
     if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-    const page=parsed.page,values=initialFilterValues(page.filters??[]);
+    const page=parsed.page;
+    const values=initialFilterValues(page.filters??[]);
     for(const id of ['decision-validity-trend','urgent-decision-trend','apply-norm-trend','contract-decision-trend']){
       const source=page.dataSources[id] as QueryDataSource;
       values.delete('region');
@@ -31,8 +39,9 @@ describe('conditional dimension predicate execution',()=>{
       expect(query.filterValues).toContainEqual(expect.objectContaining({target:'time'}));
     }
   });
-  it('pauses the hidden predicate for a department/office and restores the retained global choice',()=>{
-    const {page,values,compose}=setup(),presentation=compilePresentation(page);
+  it('pauses the hidden predicate for a department/office and restores the retained global choice', (): void => {
+    const {page,values,compose}=setup();
+    const presentation=compilePresentation(page);
     expect(compose().filterValues).toContainEqual({target:'dimension',queryField:'site',values:['国内']});
     values.set('site',{type:'dimension',dimension:'demo_site',values:['海外']});
     for(const level of ['dept','office']){
@@ -45,8 +54,9 @@ describe('conditional dimension predicate execution',()=>{
     expect(presentation.evaluate({filters:values}).component('site-buttons').eligible).toBe(true);
     expect(compose().filterValues).toContainEqual({target:'dimension',queryField:'site',values:['海外']});
   });
-  it('retains historical hidden-control filtering when the binding has no when',()=>{
-    const {page,values,compose}=setup(),source=page.dataSources.offices as QueryDataSource;
+  it('retains historical hidden-control filtering when the binding has no when', (): void => {
+    const {page,values,compose}=setup();
+    const source=page.dataSources.offices as QueryDataSource;
     const binding=source.source.query.filterBindings!.site;if(binding.target!=='dimension')throw Error('dimension');
     delete binding.when;
     values.set('region',{type:'dimension',dimension:'demo_dept',level:'dept',values:['海外地区部']});
@@ -57,8 +67,9 @@ describe('conditional dimension predicate execution',()=>{
     values.set('region',{type:'dimension',dimension:'demo_geo',level:42 as unknown as string,values:[]});
     expect(compose).toThrow('查询绑定生效条件未就绪或无效');
   });
-  it('does not reuse global initial data or captured conditions for scoped screen and complete reads',async()=>{
-    const {page,values,preview}=setup(),source=page.dataSources.offices.source;
+  it('does not reuse global initial data or captured conditions for scoped screen and complete reads', async (): Promise<void> => {
+    const {page,values,preview}=setup();
+    const source=page.dataSources.offices.source;
     if(source.type!=='query')throw Error('query');
     source.initial={capturedAt:'2026-11-09T00:00:00Z',rows:[{office:'旧数据',amount:999}],totalCount:1};
     const program=createSourceProgram(page,{gateway:preview.dataGateway});

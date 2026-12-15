@@ -11,14 +11,17 @@ import {createPeriodComparisonPreview,comparisonInputs} from '../../../apps/play
 const now=new Date(2026,9,29);
 function fixture(){const result=parsePage(JSON.parse(readFileSync(new URL('../../page/fixtures/contract-valid/period-comparison-demo.json',import.meta.url),'utf8')));if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;}
 const conditions=()=>new Map([['period',{type:'timeRange' as const,...resolvePeriodSelection({mode:'month',value:'2026-10'},now)}]]);
-it('encodes the actual derived day range while preserving aggregation and the saved query',()=>{
-  const page=fixture(),source=page.dataSources.previous as QueryDataSource,before=structuredClone(source);
+it('encodes the actual derived day range while preserving aggregation and the saved query', (): void => {
+  const page=fixture();
+  const source=page.dataSources.previous as QueryDataSource;
+  const before=structuredClone(source);
   const query=composeEffectiveQuery({dataSource:source,filters:page.filters,displayInputs:comparisonInputs},conditions(),0,[],{});
   expect(effectiveDqeItem(query)).toMatchObject({filter:{time:{period:'day',start:'2026-09-01',end:'2026-09-28',is_aggregate:true}}});
   expect(source).toEqual(before);
 });
-it('computes all periods and historical-only objects before global sorting/filtering/paging',async()=>{
-  const preview=createPeriodComparisonPreview(),page=fixture();
+it('computes all periods and historical-only objects before global sorting/filtering/paging', async (): Promise<void> => {
+  const preview=createPeriodComparisonPreview();
+  const page=fixture();
   const program=createSourceProgram(page,{gateway:preview.dataGateway,displayInputs:()=>comparisonInputs,now});
   let snapshot:DataSnapshot={status:'loading'};
   for await(const update of program.read({roots:['comparison'],conditions:conditions()}))if(update.sourceId==='comparison')snapshot=update.snapshot;
@@ -38,8 +41,9 @@ it('computes all periods and historical-only objects before global sorting/filte
   expect(captured.get('previous')?.filterValues[0]).toMatchObject({value:{from:'2026-09-01',to:'2026-09-28'}});
   program.dispose();
 });
-it('never turns a failed comparison request into zero or a successful complete export',async()=>{
-  const preview=createPeriodComparisonPreview('error'),program=createSourceProgram(fixture(),{gateway:preview.dataGateway,displayInputs:()=>comparisonInputs,now});
+it('never turns a failed comparison request into zero or a successful complete export', async (): Promise<void> => {
+  const preview=createPeriodComparisonPreview('error');
+  const program=createSourceProgram(fixture(),{gateway:preview.dataGateway,displayInputs:()=>comparisonInputs,now});
   for(const purpose of [undefined,'complete'] as const){
     let result:DataSnapshot|undefined;
     for await(const update of program.read({roots:['comparison'],conditions:conditions(),purpose,allowPartial:true}))if(update.sourceId==='comparison')result=update.snapshot;

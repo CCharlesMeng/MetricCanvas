@@ -12,7 +12,7 @@ import type { DataGateway, ColumnCandidatesQuery } from '../src';
 function parsed(input: unknown = fixture): Page { const result = parsePage(input); if (!result.ok) throw Error(JSON.stringify(result.errors)); return result.page; }
 const view = (): TableQueryView => ({ pageIndex: 2, pageSize: 2, sort: [], predicates: [] });
 const query = (): EffectiveQuery => ({ language: 'dqe', body: { dsl_list: [{ output_dims: ['code'], output_metrics: [], filter: { dims: [{ dim_name: 'code', dim_value_list: [1, 2] }] } }] }, fieldMappings: { code: { type: 'number', role: 'dimension', queryField: 'code' } }, filterValues: [] });
-describe('table result column candidates', () => {
+describe('table result column candidates', (): void => {
   it('excludes self, retains other predicates and search, preserves number/string identity and skips null', () => {
     const rows = [{ area: 'N', code: 1 }, { area: 'N', code: '1' }, { area: 'S', code: 2 }, { area: 'N', code: null }];
     const state = { ...view(), predicates: [{ field: 'area', op: 'in' as const, values: ['N'] }, { field: 'code', op: 'in' as const, values: [2] }] };
@@ -20,8 +20,9 @@ describe('table result column candidates', () => {
     expect(result).toEqual({ kind: 'values', totalCount: 2, candidates: expect.arrayContaining([{ value: 1, label: '1' }, { value: '1', label: '1' }]) });
     expect(localColumnCandidates(rows, 'area', state, '', 0, 10)).toEqual({ kind: 'values', totalCount: 1, candidates: [{ value: 'S', label: 'S' }] });
   });
-  it('reads complete inline data beyond current page; candidate pagination/search are independent', async () => {
-    const page = parsed(), program = createSourceProgram(page, { gateway: { fetchData: async () => { throw Error('inline must not query'); } } });
+  it('reads complete inline data beyond current page; candidate pagination/search are independent', async (): Promise<void> => {
+    const page = parsed();
+    const program = createSourceProgram(page, { gateway: { fetchData: async () => { throw Error('inline must not query'); } } });
     const base = { sourceId: 'ttd-records', field: 'name', view: view(), conditions: new Map() };
     try {
       expect(await program.readColumnCandidates({ ...base, pageSize: 2 })).toMatchObject({ kind: 'values', totalCount: 25, candidates: expect.any(Array) });
@@ -29,8 +30,10 @@ describe('table result column candidates', () => {
       expect(await program.readColumnCandidates({ ...base, view: { ...view(), predicates: [{ field: 'name', op: 'in', values: ['客户1'] }] } })).toMatchObject({ totalCount: 25 });
     } finally { program.dispose(); }
   });
-  it('gets cross-member candidates from complete bounded joined results', async () => {
-    const page = parsed(joined), root = 'office-overview', program = createSourceProgram(page, { gateway: officeGateway() });
+  it('gets cross-member candidates from complete bounded joined results', async (): Promise<void> => {
+    const page = parsed(joined);
+    const root = 'office-overview';
+    const program = createSourceProgram(page, { gateway: officeGateway() });
     try {
       const state = { ...defaultSourceView(page, root), predicates: [{ field: 'bidding-amount', op: 'gte' as const, value: 150000000 }] };
       const result = await program.readColumnCandidates({ sourceId: root, field: 'rep-office-code', view: state, conditions: initialFilterValues(page.filters ?? []) });
@@ -59,8 +62,9 @@ describe('table result column candidates', () => {
     await expect(invalid.runCandidates(request, {}, 'session')).rejects.toMatchObject({ code: 'DQE_ROW_CONTRACT_ERROR' });
     invalid.dispose();
   });
-  it('shares candidate/data concurrency and detaches only the cancelled consumer', async () => {
-    let release: () => void = () => {}, calls = 0;
+  it('shares candidate/data concurrency and detaches only the cancelled consumer', async (): Promise<void> => {
+    let release: () => void = () => {};
+    let calls = 0;
     const gate = new Promise<void>(done => release = done);
     const gateway: DataGateway = { fetchData: async () => { await gate; return { rows: [] }; }, fetchColumnCandidates: async () => { calls++; return { kind: 'values', candidates: [], totalCount: 0 }; } };
     const runner = createQueryRunner({ gateway, maxConcurrent: 1 });
@@ -124,8 +128,9 @@ it('does not broaden an empty upstream result binding for remote candidates', as
   } finally { program.dispose(); }
 });
 
-it('rejects candidate enumeration above the existing joined row bound', async () => {
-  const page = parsed(joined), source = page.dataSources['office-overview'];
+it('rejects candidate enumeration above the existing joined row bound', async (): Promise<void> => {
+  const page = parsed(joined);
+  const source = page.dataSources['office-overview'];
   if (source.source.type !== 'pagedJoin') throw Error('expected joined fixture');
   source.source.fallback = {maxRows:2};
   const program = createSourceProgram(page, { gateway: officeGateway() });
@@ -177,9 +182,10 @@ it('validates declared page filter choices before sending remote column candidat
     expect(calls).toBe(1);
   } finally { program.dispose(); }
 });
-it('isolates cached column candidates across trusted display context revisions', async () => {
+it('isolates cached column candidates across trusted display context revisions', async (): Promise<void> => {
   const page = remoteCandidatePage();
-  let revision = 'one', calls = 0;
+  let revision = 'one';
+  let calls = 0;
   const program = createSourceProgram(page, { displayInputs: () => ({ permissionRevision: revision, permissions: {}, values: {} }), gateway: {
     fetchData: async () => ({ rows: [] }), fetchColumnCandidates: async () => { calls++; return { kind: 'values', candidates: [{ value: revision, label: revision }], totalCount: 1 }; }
   } });

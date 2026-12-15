@@ -15,22 +15,25 @@ import {createSourceProgram} from '../src/source-program/session';
 
 const document=readFileSync('packages/page/fixtures/contract-valid/key-office-priority-demo.json','utf8');
 const options=()=>({signal:new AbortController().signal});
-describe.each(['key-office','key-national-only','key-rep-only'])('IOC upstream-format-independent candidate bridge: %s',filterId=>{
+describe.each(['key-office','key-national-only','key-rep-only'])('IOC upstream-format-independent candidate bridge: %s', (filterId): void => {
   const raw=JSON.parse(document.replaceAll('key-office',filterId));
-  it('never reuses old Region initial rows or seeded export snapshots when membership is active',async()=>{
+  it('never reuses old Region initial rows or seeded export snapshots when membership is active', async (): Promise<void> => {
     const input=structuredClone(raw);input.filters[1].default=true;
     input.dataSources.offices.source.initial={capturedAt:'2026-11-04T00:00:00Z',rows:[{'代表处':'南京代表处','金额':999,'客户级别':'卓越'}],totalCount:1};
-    const gateway=createKeyOfficePriorityGateway(),prepared=await prepareIocHeaderFilters(input,gateway,options());
+    const gateway=createKeyOfficePriorityGateway();
+    const prepared=await prepareIocHeaderFilters(input,gateway,options());
     const parsed=parsePage(prepared);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-    const page=parsed.page,conditions=new Map<string,FilterValue>([[filterId,{type:'boolean',value:true}]]);
+    const page=parsed.page;
+    const conditions=new Map<string,FilterValue>([[filterId,{type:'boolean',value:true}]]);
     const program=createSourceProgram(page,{gateway});
     expect(program.initialSnapshots({roots:['offices'],conditions}).get('offices')).toEqual({status:'loading'});
     const seeds=new Map<string,DataSnapshot>([['offices',{status:'ready',rows:[{office:'南京代表处',amount:999,customer:'卓越'}],totalCount:1}]]);
     for(const purpose of ['screen','complete'] as const)for await(const update of program.read({roots:['offices'],conditions,seeds,purpose,useInitial:true}))expect(update.snapshot).toMatchObject({status:'ready',rows:[{office:'上海代表处'},{office:'深圳代表处'}]});
     program.dispose();
   });
-  it('requests the complete authorized office membership without Region and binds Chinese names',async()=>{
-    const original=structuredClone(raw),requests:unknown[]=[];
+  it('requests the complete authorized office membership without Region and binds Chinese names', async (): Promise<void> => {
+    const original=structuredClone(raw);
+    const requests:unknown[]=[];
     const gateway=createKeyOfficePriorityGateway((kind,request)=>{if(kind==='candidates')requests.push(request);});
     const page=await prepareIocHeaderFilters(raw,gateway,options());
     expect(requests).toEqual([{filterId,dimension:'rep-office-name',constraints:{dimensions:{},times:{},booleans:{[filterId]:true}}}]);
@@ -45,12 +48,14 @@ describe.each(['key-office','key-national-only','key-rep-only'])('IOC upstream-f
     expect(parsePage(page).ok).toBe(true);
     expect((page.dataSources.offices as QueryDataSource).source.query.filterBindings![filterId]).toMatchObject({queryField:'代表处',whenTrue:['上海代表处','深圳代表处']});
   });
-  it('keeps the legacy root header readable while intersecting its explicit Region override',async()=>{
+  it('keeps the legacy root header readable while intersecting its explicit Region override', async (): Promise<void> => {
     const document=structuredClone(raw);document.iocHeader=document.sections[0].components.shift().props;
     document.schemaVersion='6.84';document.filters[1].overridesFilters=['region'];
-    const gateway=createKeyOfficePriorityGateway(),prepared=await prepareIocHeaderFilters(document,gateway,options());
+    const gateway=createKeyOfficePriorityGateway();
+    const prepared=await prepareIocHeaderFilters(document,gateway,options());
     const parsed=parsePage(prepared);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-    const page=parsed.page,conditions=new Map<string,FilterValue>([
+    const page=parsed.page;
+    const conditions=new Map<string,FilterValue>([
       [filterId,{type:'boolean',value:true}],
       ['region',{type:'dimension',dimension:'demo_office',level:'office',values:['南京代表处']}]
     ]);
@@ -86,8 +91,9 @@ describe.each(['key-office','key-national-only','key-rep-only'])('IOC upstream-f
     gateway.fetchFilterCandidates=async()=>({kind:'values',candidates:[{value:'上海代表处',label:'上海代表处',parent:{level:'region-dept',value:'不存在的父节点'}}]});
     await expect(prepareIocHeaderFilters(raw,gateway,options())).rejects.toMatchObject({code:'DQE_CONFIG_ERROR'});
   });
-  it('wires every IOC header query while preserving the four approval documents and their other conditions',async()=>{
-    let count=0,customerQueries=0;
+  it('wires every IOC header query while preserving the four approval documents and their other conditions', async (): Promise<void> => {
+    let count=0;
+    let customerQueries=0;
     for(const [id,file]of pageFilesById('pages')){
       if(!file.includes('/business/dashboard/ioc/'))continue;
       const document=JSON.parse(readFileSync(file,'utf8'));if(!iocHeaderDeclaration(document))continue;

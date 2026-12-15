@@ -25,7 +25,7 @@ function ready(snapshot:DataSnapshot):Row[]{
   if(snapshot.status!=='ready')throw Error(JSON.stringify(snapshot));
   return snapshot.rows;
 }
-describe('query-paged supplement empty association keys',()=>{
+describe('query-paged supplement empty association keys', (): void => {
   it('keeps ten selected rows when supplement row eleven has a null key',async()=>{
     const preview=createPagedJoinPreview();
     const gateway:DataGateway={async fetchData(query){
@@ -116,8 +116,9 @@ describe('query-paged supplement empty association keys',()=>{
     expect(preview.calls).toHaveLength(selectedB?2:1);
   });
 
-  it('preserves record identities while ignoring an empty supplemental association',async()=>{
-    const input=page(),source=input.dataSources['rjod-rejection-overview'].source;
+  it('preserves record identities while ignoring an empty supplemental association', async (): Promise<void> => {
+    const input=page();
+    const source=input.dataSources['rjod-rejection-overview'].source;
     if(source.type!=='pagedJoin')throw Error('join');
     const member=Object.entries(source.members).find(([id])=>id!==source.domainMember)![1];
     const preview=createRejectionPreview({rows:1205});
@@ -131,8 +132,9 @@ describe('query-paged supplement empty association keys',()=>{
     expect(snapshot).toMatchObject({totalCount:1205,warnings:[{count:1}]});
     expect(preview.calls).toHaveLength(2);
   });
-  it('does not capture a recovered page as reusable initial data',async()=>{
-    const input=page(),preview=createPagedJoinPreview();
+  it('does not capture a recovered page as reusable initial data', async (): Promise<void> => {
+    const input=page();
+    const preview=createPagedJoinPreview();
     const program=createSourceProgram(input,{gateway:{async fetchData(query){
       const result=await preview.dataGateway.fetchData(query);
       if('project-status' in query.fieldMappings)result.rows[0]['project-id']=null;

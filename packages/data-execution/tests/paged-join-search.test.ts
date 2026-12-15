@@ -5,11 +5,14 @@ import type { DataSnapshot, EffectiveQuery, TableQueryView } from '@metriccanvas
 import { createContractPreviewGateway } from '../../../apps/playground/fixtures/contract-closure-search';
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
 
-const root = 'contract-closure-joined', now = new Date('2026-11-11T00:00:00+08:00');
-async function read(patch: Partial<TableQueryView> = {}, complete = false) {
+const root = 'contract-closure-joined';
+const now = new Date('2026-11-11T00:00:00+08:00');
+async function read(patch: Partial<TableQueryView> = {}, complete = false): Promise<{ snapshot: DataSnapshot | undefined; calls: EffectiveQuery[] }> {
   const parsed = parsePage(document);
   if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const page = parsed.page, calls: EffectiveQuery[] = [], base = createContractPreviewGateway();
+  const page = parsed.page;
+  const calls: EffectiveQuery[] = [];
+  const base = createContractPreviewGateway();
   const program = createSourceProgram(page, { now, gateway: { async fetchData(query, context, signal) {
     calls.push(structuredClone(query)); return base.fetchData(query, context, signal);
   } } });
@@ -23,7 +26,7 @@ async function read(patch: Partial<TableQueryView> = {}, complete = false) {
   return { snapshot, calls };
 }
 
-describe('query pagedJoin member-owned search', () => {
+describe('query pagedJoin member-owned search', (): void => {
   it('selects the default B page without a search', async () => {
     const { snapshot, calls } = await read();
     expect(snapshot).toMatchObject({ status: 'ready', totalCount: 36 });
@@ -62,9 +65,10 @@ describe('query pagedJoin member-owned search', () => {
     expect(calls.filter(query => query.search).map(query => query.pagination?.offset)).toEqual([0, 10, 20, 30]);
     expect(calls).toHaveLength(8);
   });
-  it('keeps A candidates inside the search scope and refuses B candidates during the search', async () => {
+  it('keeps A candidates inside the search scope and refuses B candidates during the search', async (): Promise<void> => {
     const parsed = parsePage(document); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-    const queries: EffectiveQuery[] = [], base = createContractPreviewGateway();
+    const queries: EffectiveQuery[] = [];
+    const base = createContractPreviewGateway();
     const program = createSourceProgram(parsed.page, { now, gateway: {
       fetchData: base.fetchData,
       async fetchColumnCandidates(request, context, signal) {

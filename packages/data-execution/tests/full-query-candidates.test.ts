@@ -22,8 +22,9 @@ function rowReader(rows: Row[]): DataGateway['fetchData'] {
   };
 }
 
-it('reads beyond both display pages, preserves the complete original query and deduplicates before candidate search/pagination', async () => {
-  const input = request(), before = structuredClone(input);
+it('reads beyond both display pages, preserves the complete original query and deduplicates before candidate search/pagination', async (): Promise<void> => {
+  const input = request();
+  const before = structuredClone(input);
   const fetchData = vi.fn(rowReader([{ office: '甲' }, { office: '甲' }, { office: '乙' }, { office: '丙' }, { office: null }]));
   const page = await fullQueryColumnCandidates({ ...input, offset: 1, limit: 1 }, fetchData, { mode: 'fullQuery', batchSize: 2 });
   expect(page).toEqual({ kind: 'values', totalCount: 3, candidates: [{ value: '乙', label: '乙' }] });
@@ -34,8 +35,9 @@ it('reads beyond both display pages, preserves the complete original query and d
     .toEqual({ kind: 'values', totalCount: 1, candidates: [{ value: '丙', label: '丙' }] });
 });
 
-it('retains a declared business TopN while ignoring the table display window', async () => {
-  const input = request(), order = dqeRecord(input.query.body.dsl_list[0].order);
+it('retains a declared business TopN while ignoring the table display window', async (): Promise<void> => {
+  const input = request();
+  const order = dqeRecord(input.query.body.dsl_list[0].order);
   delete order.offset; order.limit = 3;
   const fetchData = vi.fn(rowReader([{ office: '甲' }, { office: '甲' }, { office: '乙' }, { office: '丙' }]));
   expect(await fullQueryColumnCandidates(input, fetchData, { mode: 'fullQuery', batchSize: 2 }))
@@ -63,8 +65,9 @@ it('rejects a changing total and propagates a later page failure without returni
   await expect(fullQueryColumnCandidates(request(), fetchData, { mode: 'fullQuery', batchSize: 1 })).rejects.toThrow('second page failed');
 });
 
-it('passes cancellation and diagnostics through, ignores late receipts and stops reading', async () => {
-  const controller = new AbortController(), context = { pageId: 'demo' };
+it('passes cancellation and diagnostics through, ignores late receipts and stops reading', async (): Promise<void> => {
+  const controller = new AbortController();
+  const context = { pageId: 'demo' };
   const fetchData = vi.fn<DataGateway['fetchData']>(async (_query, received, signal) => {
     expect(received).toBe(context); expect(signal).toBe(controller.signal);
     controller.abort();
@@ -106,12 +109,13 @@ it.each([1001, 10000])('stops after the first batch when %i raw rows exceed the 
   expect(fetchData.mock.calls[0][0].pagination).toEqual({ offset: 0, limit: 200 });
 });
 
-it('caps each read at the remaining budget and preserves business TopN inside the budget', async () => {
+it('caps each read at the remaining budget and preserves business TopN inside the budget', async (): Promise<void> => {
   const fetchData = vi.fn(rowReader(Array.from({ length: 1001 }, () => ({ office: '甲' }))));
   await expect(fullQueryColumnCandidates(request(), fetchData, { mode: 'fullQuery', batchSize: 2000 })).rejects.toMatchObject({ code: 'DQE_CANDIDATE_LIMIT_EXCEEDED' });
   expect(fetchData.mock.calls[0][0].pagination).toEqual({ offset: 0, limit: 1000 });
   fetchData.mockClear();
-  const input = request(), order = dqeRecord(input.query.body.dsl_list[0].order);
+  const input = request();
+  const order = dqeRecord(input.query.body.dsl_list[0].order);
   delete order.offset; order.limit = 999;
   expect(await fullQueryColumnCandidates(input, fetchData, { mode: 'fullQuery' })).toMatchObject({ totalCount: 1 });
   expect(fetchData).toHaveBeenCalledTimes(5);

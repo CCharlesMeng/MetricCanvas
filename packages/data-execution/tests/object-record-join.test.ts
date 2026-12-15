@@ -1,9 +1,9 @@
 import {readFileSync} from 'node:fs';
 import {expect,it,vi} from 'vitest';
 import {parsePage} from '@metriccanvas/page';
-import type {DataSnapshot,JsonObject,TableQueryView} from '@metriccanvas/page/internal';
+import type {Page,DataSnapshot,JsonObject,TableQueryView} from '@metriccanvas/page/internal';
 import {createDqeGateway,effectiveDqeItem} from '../src/dqe/dqe';
-import {createSourceProgram,defaultSourceView,initialFilterValues} from '../src/runtime';
+import {type SourceProgram,createSourceProgram,defaultSourceView,initialFilterValues} from '../src/runtime';
 import {compilePagedJoin} from '../src/paged-join/plan';
 import {memberQuery} from '../src/paged-join/member-query';
 import {recordReadOrder} from '../src/paged-join/record-rows';
@@ -15,8 +15,15 @@ function load(){
   if(!result.ok)throw Error(JSON.stringify(result.errors));
   return result.page;
 }
-function setup(fault?:'truncated'|'changed-total'){
-  const page=load(),requests:JsonObject[]=[];
+function setup(fault?: 'truncated' | 'changed-total'): {
+  page: Page;
+  program: SourceProgram;
+  conditions: ReturnType<typeof initialFilterValues>;
+  requests: JsonObject[];
+  read(patch?: Partial<TableQueryView>, complete?: boolean): Promise<DataSnapshot>;
+} {
+  const page=load();
+  const requests:JsonObject[]=[];
   const fetchImpl=vi.fn<typeof fetch>(async(_url,init)=>{
     const items:JsonObject[]=JSON.parse(String(init?.body)).dsl_list;
     requests.push(...items);
@@ -44,10 +51,11 @@ function rows(snapshot:DataSnapshot){
   return snapshot.rows;
 }
 
-it('sends object record batches through the default DQE encoder and preserves repeated businesses and supplements',async()=>{
+it('sends object record batches through the default DQE encoder and preserves repeated businesses and supplements', async (): Promise<void> => {
   const test=setup();
   try{
-    const snapshot=await test.read({},true),all=rows(snapshot);
+    const snapshot=await test.read({},true);
+    const all=rows(snapshot);
     expect(snapshot).toMatchObject({totalCount:24});
     expect(all).toHaveLength(24);
     expect(new Set(all.map(row=>row.business)).size).toBe(12);
@@ -100,8 +108,9 @@ it.each(['truncated','changed-total'] as const)('warns about %s and publishes us
   finally{test.program.dispose();}
 });
 
-it.each(['approval','basic'])('preserves explicit object ordering for the %s member without modifying the query',id=>{
-  const page=load(),plan=compilePagedJoin(page,root,initialFilterValues(page.filters??[]),defaultSourceView(page,root));
+it.each(['approval','basic'])('preserves explicit object ordering for the %s member without modifying the query', (id): void => {
+  const page=load();
+  const plan=compilePagedJoin(page,root,initialFilterValues(page.filters??[]),defaultSourceView(page,root));
   const query=memberQuery(plan,id);
   // The same ordering policy applies when an object query supplies supplemental columns.
   query.body.dsl_list[0]={query_type:'object',object_type:'Demo/Approval Details',output_fields:['审批记录ID'],order:{}};

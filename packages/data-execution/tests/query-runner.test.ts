@@ -15,11 +15,13 @@ it('dispatches all fifteen independent foreground reads without waiting for a sl
   await Promise.all(work);
  } finally {runner.dispose();}
 });
-it('shares identical requests; cancellation detaches one consumer and aborts only the last',async()=>{
+it('shares identical requests; cancellation detaches one consumer and aborts only the last', async (): Promise<void> => {
  const calls:Array<{signal?:AbortSignal;resolve:(result:{rows:[];totalCount:0})=>void}>=[];
  const runner=createQueryRunner({gateway:{fetchData(_q,_d,signal){return new Promise(resolve=>calls.push({signal,resolve}));}}});
- const a=new AbortController(),b=new AbortController();
- const first=runner.run(query(),{},'session',a.signal),second=runner.run(query(),{},'session',b.signal);
+ const a=new AbortController();
+ const b=new AbortController();
+ const first=runner.run(query(),{},'session',a.signal);
+ const second=runner.run(query(),{},'session',b.signal);
  expect(calls).toHaveLength(1);a.abort();expect((await first).status).toBe('error');expect(calls[0].signal?.aborted).toBe(false);
  calls[0].resolve({rows:[],totalCount:0});expect((await second).status).toBe('empty');
  await runner.run(query(),{},'session');expect(calls).toHaveLength(1);
@@ -35,14 +37,16 @@ it('caps global concurrency and removes cancelled queued consumers',async()=>{
  runner.dispose();await Promise.all(work);
 });
 
-it('normalizes typed dimension sets for request identity without changing ordered query semantics',async()=>{
- let calls=0,resolve:(value:{rows:[];totalCount:0})=>void=()=>{};const runner=createQueryRunner({gateway:{fetchData(){calls++;return new Promise(done=>resolve=done);}}});
+it('normalizes typed dimension sets for request identity without changing ordered query semantics', async (): Promise<void> => {
+ let calls=0;
+ let resolve:(value:{rows:[];totalCount:0})=>void=()=>{};const runner=createQueryRunner({gateway:{fetchData(){calls++;return new Promise(done=>resolve=done);}}});
  const first={...query(),filterValues:[{target:'dimension' as const,queryField:'code',values:['B','A']}]};
  const second={...query(),filterValues:[{target:'dimension' as const,queryField:'code',values:['A','B']}]};
- const a=runner.run(first,{},'session'),b=runner.run(second,{},'session');expect(calls).toBe(1);resolve({rows:[],totalCount:0});await Promise.all([a,b]);runner.dispose();
+ const a=runner.run(first,{},'session');
+ const b=runner.run(second,{},'session');expect(calls).toBe(1);resolve({rows:[],totalCount:0});await Promise.all([a,b]);runner.dispose();
 });
 
-it('replays candidate progress to a late consumer, detaches cancelled observers and caches only the final page', async () => {
+it('replays candidate progress to a late consumer, detaches cancelled observers and caches only the final page', async (): Promise<void> => {
  const candidate = {query: query(),field:'name',queryField:'name',search:'',offset:0,limit:1};
  let publish: ColumnCandidateProgress | undefined;
  let finish!: (page: ColumnCandidatesPage) => void;
@@ -52,10 +56,12 @@ it('replays candidate progress to a late consumer, detaches cancelled observers 
  });
  const runner = createQueryRunner({gateway:{async fetchData(){return {rows:[]};},fetchColumnCandidates}});
  const controller = new AbortController();
- const early = vi.fn(), late = vi.fn();
+ const early = vi.fn();
+ const late = vi.fn();
  const initial = runner.runCandidates(candidate,{},'scope',controller.signal,true,early);
  const cancelled = expect(initial).rejects.toMatchObject({code:'DQE_CANCELLED'});
- const a = {value:'A',label:'A'}, b = {value:'B',label:'B'};
+ const a = {value:'A',label:'A'};
+ const b = {value:'B',label:'B'};
  publish!([b]);
  const joined = runner.runCandidates(candidate,{},'scope',undefined,false,late);
  expect(late).toHaveBeenLastCalledWith([b]);

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { type EffectiveQuery, type DataSnapshot, type TableQueryView, type Row } from '@metriccanvas/page/internal';
+import type { DataGateway, DataGatewayResult } from '../src/ports';
 import { createSourceProgram, defaultSourceView } from '../src/runtime';
 import { SLOT_SEARCH_TIMEOUT_MS } from '../src/source-program/slot-search-batches';
 
@@ -26,12 +27,13 @@ function matching(rows: Row[], query: EffectiveQuery) {
     (!query.search || query.search.queryFields.some(field => row[field] === query.search!.query)));
 }
 
-function transport(data: ReturnType<typeof fixture>) {
+function transport(data: ReturnType<typeof fixture>): { requests: EffectiveQuery[]; gateway: DataGateway } {
   const requests: EffectiveQuery[] = [];
-  return { requests, gateway: { async fetchData(query: EffectiveQuery) {
+  return { requests, gateway: { async fetchData(query: EffectiveQuery): Promise<DataGatewayResult> {
     requests.push(structuredClone(query));
     const all = matching(query.body.dsl_list[0].query_type === 'object' ? data.basic : data.main, query);
-    const offset = query.pagination?.offset ?? 0, limit = query.pagination?.limit ?? all.length;
+    const offset = query.pagination?.offset ?? 0;
+    const limit = query.pagination?.limit ?? all.length;
     return { rows: all.slice(offset, offset + limit), totalCount: all.length };
   } } };
 }
@@ -46,9 +48,11 @@ async function read(program: ReturnType<typeof createSourceProgram>, applied: Ta
   return snapshots;
 }
 
-describe('materialized supplementary search', () => {
-  it('reads >1000 keys in bounded batches and sorts duplicate main records globally before paging and exporting', async () => {
-    const data = fixture(), network = transport(data), program = createSourceProgram(data.page, { gateway: network.gateway });
+describe('materialized supplementary search', (): void => {
+  it('reads >1000 keys in bounded batches and sorts duplicate main records globally before paging and exporting', async (): Promise<void> => {
+    const data = fixture();
+    const network = transport(data);
+    const program = createSourceProgram(data.page, { gateway: network.gateway });
     const applied = { ...view(data.page), sort: [{ field: 'amount', direction: 'desc' as const }] };
     try {
       const first = (await read(program, applied)).get('main');
@@ -73,8 +77,10 @@ describe('materialized supplementary search', () => {
     } finally { program.dispose(); }
   });
 
-  it('applies predicates and candidate ranges to the complete cached result, refreshes explicitly, and respects smaller batches', async () => {
-    const data = fixture(1005, 71), network = transport(data), program = createSourceProgram(data.page, { gateway: network.gateway });
+  it('applies predicates and candidate ranges to the complete cached result, refreshes explicitly, and respects smaller batches', async (): Promise<void> => {
+    const data = fixture(1005, 71);
+    const network = transport(data);
+    const program = createSourceProgram(data.page, { gateway: network.gateway });
     const applied = { ...view(data.page), predicates: [{ field: 'amount', op: 'gte' as const, value: 2000 }] };
     try {
       expect((await read(program, applied)).get('main')).toMatchObject({ totalCount: 10 });
@@ -86,8 +92,9 @@ describe('materialized supplementary search', () => {
     } finally { program.dispose(); }
   });
 
-  it.each([false, true])('fills additional same-key slots for >1000-key exports, cleared=%s', async cleared => {
-    const data = fixture(), network = transport(data);
+  it.each([false, true])('fills additional same-key slots for >1000-key exports, cleared=%s', async (cleared): Promise<void> => {
+    const data = fixture();
+    const network = transport(data);
     data.page.dataSources.extra = structuredClone(data.page.dataSources.basic);
     const table = data.page.sections[0].components[0];
     if (table.type !== 'table') throw new Error('Expected table');
@@ -102,8 +109,10 @@ describe('materialized supplementary search', () => {
     } finally { program.dispose(); }
   });
 
-  it('exports >1000 contracts after clearing search while ordinary query bindings remain bounded', async () => {
-    const data = fixture(), network = transport(data), program = createSourceProgram(data.page, { gateway: network.gateway });
+  it('exports >1000 contracts after clearing search while ordinary query bindings remain bounded', async (): Promise<void> => {
+    const data = fixture();
+    const network = transport(data);
+    const program = createSourceProgram(data.page, { gateway: network.gateway });
     try {
       const snapshots = await read(program, { ...view(data.page), search: undefined }, true);
       expect(snapshots.get('main')).toMatchObject({ status: 'ready', totalCount: 2410 });
@@ -115,8 +124,9 @@ describe('materialized supplementary search', () => {
     } finally { program.dispose(); }
   });
 
-  it('never publishes partial rows when a later main batch fails', async () => {
-    const data = fixture(), network = transport(data);
+  it('never publishes partial rows when a later main batch fails', async (): Promise<void> => {
+    const data = fixture();
+    const network = transport(data);
     const program = createSourceProgram(data.page, { gateway: { async fetchData(query) {
       if (query.filterValues.some(filter => filter.target === 'dimension' && filter.values.includes('K01000'))) throw Object.assign(new Error('later batch failed'), { code: 'DQE_UPSTREAM_ERROR' });
       return network.gateway.fetchData(query);
@@ -125,8 +135,10 @@ describe('materialized supplementary search', () => {
     finally { program.dispose(); }
   });
 
-  it('exports the entire large search result while preserving the default read budget', async () => {
-    const data = fixture(5001), network = transport(data), program = createSourceProgram(data.page, { gateway: network.gateway });
+  it('exports the entire large search result while preserving the default read budget', async (): Promise<void> => {
+    const data = fixture(5001);
+    const network = transport(data);
+    const program = createSourceProgram(data.page, { gateway: network.gateway });
     try {
       expect((await read(program, view(data.page))).get('main')).toMatchObject({ totalCount: 10002 });
       await expect(read(program, view(data.page), true)).rejects.toMatchObject({ code: 'EXPORT_ROW_LIMIT' });
@@ -135,13 +147,14 @@ describe('materialized supplementary search', () => {
     } finally { program.dispose(); }
   });
 
-  it('uses one 180-second deadline and does not cache timed-out reads', async () => {
+  it('uses one 180-second deadline and does not cache timed-out reads', async (): Promise<void> => {
     vi.useFakeTimers();
     const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(ms => {
       const controller = new AbortController(); setTimeout(() => controller.abort(new DOMException('Timed out', 'TimeoutError')), ms); return controller.signal;
     });
     let stalled = true;
-    const data = fixture(1), program = createSourceProgram(data.page, { gateway: { async fetchData(query, _context, signal) {
+    const data = fixture(1);
+    const program = createSourceProgram(data.page, { gateway: { async fetchData(query, _context, signal) {
       if (!stalled) { const rows = query.body.dsl_list[0].query_type === 'object' ? data.basic : data.main; return { rows, totalCount: rows.length }; }
       if (!signal) throw new Error('Expected cancellation signal');
       return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));

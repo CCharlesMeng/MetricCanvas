@@ -4,24 +4,35 @@ import {afterEach,describe,it,expect,vi} from 'vitest';
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 import {parsePage} from '@metriccanvas/page';
 import type {Page,DataSnapshot,TableQueryView} from '@metriccanvas/page/internal';
-import {createSourceProgram,defaultSourceView,initialFilterValues} from '../src/runtime';
+import {type SourceProgram,type SourceRead,createSourceProgram,defaultSourceView,initialFilterValues} from '../src/runtime';
 import {createRejectionPreview} from '../../../apps/playground/fixtures/rejection-details/gateway';
 const document=JSON.parse(fs.readFileSync(new URL('../../page/fixtures/compat/business-rejection-details.json',import.meta.url),'utf8'));
 const root='rejection-overview';
 function parsed():Page{const result=parsePage(document);if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;}
-function setup(options:Parameters<typeof createRejectionPreview>[0]={},page=parsed(),sourceId=root){
-  const preview=createRejectionPreview(options),program=createSourceProgram(page,{gateway:preview.dataGateway});
+function setup(
+  options: Parameters<typeof createRejectionPreview>[0] = {},
+  page = parsed(),
+  sourceId = root
+): ReturnType<typeof createRejectionPreview> & {
+  page: Page;
+  program: SourceProgram;
+  conditions: ReturnType<typeof initialFilterValues>;
+  read(patch?: Partial<TableQueryView>, extra?: Partial<SourceRead>): Promise<DataSnapshot>;
+} {
+  const preview=createRejectionPreview(options);
+  const program=createSourceProgram(page,{gateway:preview.dataGateway});
   const conditions=initialFilterValues(page.filters??[]);
-  async function read(patch:Partial<TableQueryView>={},extra:Partial<Parameters<typeof program.read>[0]>={}){
+  async function read(patch: Partial<TableQueryView> = {}, extra: Partial<SourceRead> = {}): Promise<DataSnapshot> {
     let snapshot:DataSnapshot|undefined;
     for await(const result of program.read({roots:[sourceId],conditions,views:new Map([[sourceId,{...defaultSourceView(page,sourceId),...patch}]]),...extra}))if(result.sourceId===sourceId)snapshot=result.snapshot;
-    return snapshot!;
+    if (!snapshot) throw Error('missing record snapshot');
+    return snapshot;
   }
   return {...preview,program,conditions,read,page};
 }
 function total(snapshot:DataSnapshot){return 'totalCount' in snapshot?snapshot.totalCount:undefined;}
 function rows(snapshot:DataSnapshot){if(snapshot.status!=='ready')throw Error(JSON.stringify(snapshot));return snapshot.rows;}
-describe('record-preserving pagedJoin',()=>{
+describe('record-preserving pagedJoin', (): void => {
   it('keeps both approvals per business and distinct record identities above 1000 rows',async()=>{
     const test=setup();try{
       const result=await test.read({pageSize:1000});expect(total(result)).toBe(1205);
@@ -63,15 +74,17 @@ describe('record-preserving pagedJoin',()=>{
   it('keeps first conflicting basic row with a warning',async()=>{
     const test=setup({rows:6,duplicateBasic:true});try{expect(await test.read()).toMatchObject({status:'ready',totalCount:6,warnings:expect.any(Array)});}finally{test.program.dispose();}
   });
-  it.each(['maxRows','maxBytes'] as const)('rejects %s limits without partial results',async key=>{
-    const page=parsed(),source=page.dataSources[root].source;if(source.type!=='pagedJoin')throw Error('join');source.records![key]=key==='maxRows'?10:1024;
+  it.each(['maxRows','maxBytes'] as const)('rejects %s limits without partial results', async (key): Promise<void> => {
+    const page=parsed();
+    const source=page.dataSources[root].source;if(source.type!=='pagedJoin')throw Error('join');source.records![key]=key==='maxRows'?10:1024;
     const test=setup({},page);try{expect(await test.read()).toMatchObject({status:'error',error:{code:'DQE_QUERY_REJECTED'}});}finally{test.program.dispose();}
   });
   it('refreshes data instead of returning the cached complete result',async()=>{
     const test=setup({rows:8});try{await test.read();const count=test.calls.length;await test.read({}, {freshness:'refresh'});expect(test.calls.length).toBeGreaterThan(count);}finally{test.program.dispose();}
   });
-  it('cancels in-flight reads and permits a later successful read',async()=>{
-    const test=setup({rows:8,delayMs:15}),controller=new AbortController();
+  it('cancels in-flight reads and permits a later successful read', async (): Promise<void> => {
+    const test=setup({rows:8,delayMs:15});
+    const controller=new AbortController();
     try{const pending=test.read({}, {signal:controller.signal});controller.abort();await expect(pending).rejects.toBeDefined();expect(total(await test.read())).toBe(8);}finally{test.program.dispose();}
   });
   it('propagates upstream failure without presenting a partial join',async()=>{
@@ -85,8 +98,9 @@ describe('record-preserving pagedJoin',()=>{
       expect(rows(await test.read({}, {purpose:'complete',completeReadMaxRows:Infinity}))).toHaveLength(10001);
     }finally{test.program.dispose();}
   });
-  it.each(['truncated','changed-total'] as const)('warns about %s during the main scan',async fault=>{
-    const page=parsed(),preview=createRejectionPreview({rows:1205});
+  it.each(['truncated','changed-total'] as const)('warns about %s during the main scan', async (fault): Promise<void> => {
+    const page=parsed();
+    const preview=createRejectionPreview({rows:1205});
     const gateway={async fetchData(query:Parameters<typeof preview.dataGateway.fetchData>[0]){
       const result=await preview.dataGateway.fetchData(query);
       if('approval-stage' in query.fieldMappings&&(query.pagination?.offset??0)>0){
@@ -102,15 +116,17 @@ describe('record-preserving pagedJoin',()=>{
       expect(snapshot).toMatchObject({status:'ready',warnings:expect.any(Array)});
     }finally{program.dispose();}
   });
-  it('fails timed-out reads without caching partial results',async()=>{
+  it('fails timed-out reads without caching partial results', async (): Promise<void> => {
     useDqeTimeoutClock();
-    const page=parsed(),source=page.dataSources[root].source;if(source.type!=='pagedJoin')throw Error('join');source.records!.timeoutMs=1;
+    const page=parsed();
+    const source=page.dataSources[root].source;if(source.type!=='pagedJoin')throw Error('join');source.records!.timeoutMs=1;
     const test=setup({rows:8,delayMs:180_001},page);
     try{const pending=test.read();await vi.advanceTimersByTimeAsync(180_000);expect(await pending).toMatchObject({status:'error',error:{code:'DQE_TIMEOUT'}});}finally{test.program.dispose();}
   });
 
-  it.each(['iso','compact','invalid'] as const)('handles declared %s local date values',async format=>{
-    const page=parsed(),source=page.dataSources[root].source;if(source.type!=='pagedJoin')throw Error('join');
+  it.each(['iso','compact','invalid'] as const)('handles declared %s local date values', async (format): Promise<void> => {
+    const page=parsed();
+    const source=page.dataSources[root].source;if(source.type!=='pagedJoin')throw Error('join');
     source.records!.timeFilters={mtime:{field:'biz-approve-time',valueFormat:format==='compact'?'compact':'iso'}};
     const main=page.dataSources['rejection-details'].source;if(main.type!=='query')throw Error('query');delete main.query.filterBindings!.mtime;
     const preview=createRejectionPreview({rows:6});
@@ -155,8 +171,9 @@ it('fully joins more than 100000 records without maxRows and searches the final 
   }finally{test.program.dispose();}
 },60000);
 
-it('continues past an upstream total of 1299225 when no row budget is declared',async()=>{
-  const page=parsed(),preview=createRejectionPreview({rows:500});
+it('continues past an upstream total of 1299225 when no row budget is declared', async (): Promise<void> => {
+  const page=parsed();
+  const preview=createRejectionPreview({rows:500});
   let mainBatches=0;
   const gateway={async fetchData(query:Parameters<typeof preview.dataGateway.fetchData>[0]){
     if('approval-stage' in query.fieldMappings){

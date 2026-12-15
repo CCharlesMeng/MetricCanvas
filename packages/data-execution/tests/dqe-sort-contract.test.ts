@@ -23,9 +23,10 @@ function query(): EffectiveQuery {
   };
 }
 
-describe('metric DQE ordering at the transport boundary', () => {
-  it('sends the service single-field syntax, preserving the saved definition', async () => {
-    const input = query(), before = structuredClone(input);
+describe('metric DQE ordering at the transport boundary', (): void => {
+  it('sends the service single-field syntax, preserving the saved definition', async (): Promise<void> => {
+    const input = query();
+    const before = structuredClone(input);
     const fetchImpl = vi.fn<typeof fetch>(async () => Response.json({ retCode: 'CBC.0000', results: [{ code: 'SUCCESS', data: [], total_count: 0 }] }));
     await createDqeGateway({ fetchImpl }).fetchData(input);
     expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body)).dsl_list[0].order).toEqual({
@@ -33,8 +34,9 @@ describe('metric DQE ordering at the transport boundary', () => {
     });
     expect(input).toEqual(before);
   });
-  it('rejects unsupported multiple rules and saved by arrays before HTTP', async () => {
-    const fetchImpl = vi.fn<typeof fetch>(), gateway = createDqeGateway({ fetchImpl });
+  it('rejects unsupported multiple rules and saved by arrays before HTTP', async (): Promise<void> => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    const gateway = createDqeGateway({ fetchImpl });
     const multiple = query(); multiple.sort!.push({ queryField: '商务审批人', direction: 'asc' });
     await expect(gateway.fetchData(multiple)).rejects.toMatchObject({ code: 'DQE_CONFIG_ERROR' });
     const legacy = query(); delete legacy.sort;
@@ -42,8 +44,9 @@ describe('metric DQE ordering at the transport boundary', () => {
     await expect(gateway.fetchData(legacy)).rejects.toMatchObject({ code: 'DQE_CONFIG_ERROR' });
     expect(fetchImpl).not.toHaveBeenCalled();
   });
-  it('rejects the camel-case alias on metric and object requests before HTTP', async () => {
-    const fetchImpl = vi.fn<typeof fetch>(), gateway = createDqeGateway({ fetchImpl });
+  it('rejects the camel-case alias on metric and object requests before HTTP', async (): Promise<void> => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    const gateway = createDqeGateway({ fetchImpl });
     const input = query(); delete input.sort;
     input.body.dsl_list[0].order = { orderByField: '商务审批人', type: 'asc' };
     await expect(gateway.fetchData(input)).rejects.toMatchObject({ code: 'DQE_CONFIG_ERROR' });
@@ -81,9 +84,10 @@ describe('metric DQE ordering at the transport boundary', () => {
     const input = query(); delete input.sort;
     expect(stableRowQuery(input, 'name').sort).toEqual([{ queryField: '商务审批人', direction: 'asc' }]);
   });
-  it('merges equal metrics across 1000-row HTTP export batches without requiring name or key ordering', async () => {
+  it('merges equal metrics across 1000-row HTTP export batches without requiring name or key ordering', async (): Promise<void> => {
     const parsed = parsePage(fixture); if (!parsed.ok) throw Error('fixture');
-    const page = parsed.page, preview = createUnionPreview({ generatedCount: 1005 });
+    const page = parsed.page;
+    const preview = createUnionPreview({ generatedCount: 1005 });
     for (const rows of Object.values(preview.data)) {
       rows.reverse();
       for (const row of rows) row.decisionCount = 10;

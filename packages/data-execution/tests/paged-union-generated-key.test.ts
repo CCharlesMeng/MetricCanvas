@@ -12,7 +12,7 @@ async function read(program:ReturnType<typeof createSourceProgram>,p:Page,view:P
   for await(const update of program.read({roots:['opinions'],conditions:new Map(),views:new Map([['opinions',{...defaultSourceView(p,'opinions'),...view}]]),purpose}))snapshot=update.snapshot;
   if(snapshot?.status!=='ready')throw Error(JSON.stringify(snapshot));return snapshot;
 }
-describe('generated UUID rows through shared SourceProgram',()=>{
+describe('generated UUID rows through shared SourceProgram', (): void => {
   it('selects identity independently per member', async () => {
     const document = structuredClone(fixture);
     const member = document.dataSources.opinions.source.members.commercial;
@@ -34,25 +34,30 @@ describe('generated UUID rows through shared SourceProgram',()=>{
       }
     } finally { program.dispose(); }
   });
-  it('sorts complete results after upstream ordering errors in UUID mode', async () => {
-    const p = page(), preview = createUnionPreview({ rowFailure: 'order' });
+  it('sorts complete results after upstream ordering errors in UUID mode', async (): Promise<void> => {
+    const p = page();
+    const preview = createUnionPreview({ rowFailure: 'order' });
     const program = createSourceProgram(p, { gateway: preview.dataGateway });
     try { expect(await read(program, p)).toMatchObject({status:'ready',warnings:expect.any(Array)}); }
     finally { program.dispose(); }
   });
-  it('keeps null dimensions and duplicate business records without changing the row count or sorting',async()=>{
-    const p=page(),preview=createUnionPreview({generatedCount:0});
+  it('keeps null dimensions and duplicate business records without changing the row count or sorting', async (): Promise<void> => {
+    const p=page();
+    const preview=createUnionPreview({generatedCount:0});
     Object.assign(preview.data.commercial[0],{approver:null,office:null});
     Object.assign(preview.data.commercial[1],{approver:null,office:null});
     const program=createSourceProgram(p,{gateway:preview.dataGateway});
     try {const result=await read(program,p);expect(result.totalCount).toBe(8);expect(result.rows).toHaveLength(8);expect(result.rows.filter(row=>row.approver===null)).toHaveLength(2);expect(new Set(result.rows.map(row=>row.rowKey)).size).toBe(8);for(const row of result.rows){const [member,key]=JSON.parse(String(row.rowKey));expect(member).toBe(row.memberId);expect(key).toMatch(uuid);}expect(preview.requests.every(query=>query.sort?.length===1)).toBe(true);}finally{program.dispose();}
   });
-  it('resumes buffered pages without requerying and performs a fresh complete export',async()=>{
-    const p=page(),preview=createUnionPreview({generatedCount:230}),program=createSourceProgram(p,{gateway:preview.dataGateway});
+  it('resumes buffered pages without requerying and performs a fresh complete export', async (): Promise<void> => {
+    const p=page();
+    const preview=createUnionPreview({generatedCount:230});
+    const program=createSourceProgram(p,{gateway:preview.dataGateway});
     try {const first=await read(program,p,{pageSize:3});const calls=preview.requests.length;const second=await read(program,p,{pageSize:3,pageIndex:1});expect(preview.requests).toHaveLength(calls);expect(new Set([...first.rows,...second.rows].map(row=>row.rowKey)).size).toBe(6);const all=await read(program,p,{},'complete');expect(all.rows).toHaveLength(468);expect(new Set(all.rows.map(row=>row.rowKey)).size).toBe(468);expect(all.rows[0].rowKey).not.toBe(first.rows[0].rowKey);}finally{program.dispose();}
   });
-  it('captures reusable UUID initial rows and rejects non-UUID or duplicated saved identities',async()=>{
-    const preview=createUnionPreview({generatedCount:0}), resolved=resolvePageParams(fixture);if(!resolved.ok)throw Error('fixture');
+  it('captures reusable UUID initial rows and rejects non-UUID or duplicated saved identities', async (): Promise<void> => {
+    const preview=createUnionPreview({generatedCount:0});
+    const resolved=resolvePageParams(fixture);if(!resolved.ok)throw Error('fixture');
     const output=await createPageDataExecutor({gateway:preview.dataGateway}).execute(resolved.document);
     expect(parsePage(output).errors).toEqual([]);
     const source=output.dataSources.opinions.source;if(source.type!=='pagedUnion'||!source.initial)throw Error('initial');
@@ -62,8 +67,10 @@ describe('generated UUID rows through shared SourceProgram',()=>{
     source.initial.rows[0].memberId=source.initial.rows[1].memberId;
     expect(parsePage(output).ok).toBe(false);
   });
-  it('reports missing UUID entropy as a configuration error',async()=>{
-    const p=page(),preview=createUnionPreview({generatedCount:0}),program=createSourceProgram(p,{gateway:preview.dataGateway});
+  it('reports missing UUID entropy as a configuration error', async (): Promise<void> => {
+    const p=page();
+    const preview=createUnionPreview({generatedCount:0});
+    const program=createSourceProgram(p,{gateway:preview.dataGateway});
     vi.stubGlobal('crypto',undefined);
     try {await expect(read(program,p)).rejects.toThrow('DQE_CONFIG_ERROR');}finally{program.dispose();vi.unstubAllGlobals();}
   });

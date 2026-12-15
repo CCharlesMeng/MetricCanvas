@@ -26,8 +26,9 @@ it.each([
   [{mode:'month',value:'2026-10'},'monthly','202610'],
   [{mode:'year',value:'2026'},'yearly','2026'],
   [{mode:'quarter',value:'2026-Q4'},'quarterly','2026Q4']
-] as const)('encodes the exact single-ledger contract for %j',(selection,kind,ledger)=>{
-  const page=load(),before=structuredClone(page);
+] as const)('encodes the exact single-ledger contract for %j', (selection,kind,ledger): void => {
+  const page=load();
+  const before=structuredClone(page);
   expect(effectiveDqeItem(compose(page,selection)).filter).toEqual({fields:[field('业务状态','有效'),field('周期类型',kind),field('账期',ledger)]});
   expect(page).toEqual(before);
 });
@@ -43,8 +44,9 @@ it('replaces both bound ledger defaults while preserving unrelated conditions',(
   input.dataSources.auto.source.query.body.dsl_list[0].filter.fields.push(field('周期类型','monthly'),field('账期','202501','>='),field('账期','202502','<='));
   expect(effectiveDqeItem(compose(load(input),{mode:'quarter',value:'2026-Q4'})).filter).toEqual({fields:[field('业务状态','有效'),field('周期类型','quarterly'),field('账期','2026Q4')]});
 });
-it('preserves explicit date fields and fully hand-written conditions',()=>{
-  const page=load(),selection={mode:'quarter',value:'2026-Q4'} as const;
+it('preserves explicit date fields and fully hand-written conditions', (): void => {
+  const page=load();
+  const selection={mode:'quarter',value:'2026-Q4'} as const;
   expect(effectiveDqeItem(compose(page,selection,'custom')).filter).toEqual({fields:[field('业务状态','有效'),field('审批完成时间','2026-10-01 00:00:00','>='),field('审批完成时间','2026-12-31 23:59:59','<=')]});
   expect(effectiveDqeItem(compose(page,selection,'manual')).filter).toEqual(raw.dataSources.manual.source.query.body.dsl_list[0].filter);
 });
@@ -58,8 +60,9 @@ it('rejects an unsupported selected grain and missing selection before requestin
 it.each([
   ['old-version',/6\.101/],['day-policy',/对象账期策略/],['plain-range',/display=period/],
   ['partial-field',/queryField.*valueFormat/],['competing-field',/已拥有/],['window',/object 时间绑定/],['comparison',/object 时间绑定/]
-])('rejects ambiguous or incompatible %s declarations',(kind,message)=>{
-  const input=structuredClone(raw),binding=input.dataSources.auto.source.query.filterBindings.period;
+])('rejects ambiguous or incompatible %s declarations', (kind,message): void => {
+  const input=structuredClone(raw);
+  const binding=input.dataSources.auto.source.query.filterBindings.period;
   if(kind==='old-version')input.schemaVersion='6.100';
   if(kind==='day-policy')binding.periodPolicy={kind:'fixed',period:'day'};
   if(kind==='plain-range'){delete input.filters[0].display;input.filters[0].default={from:'2026-10-01',to:'2026-10-31'};}
@@ -79,21 +82,25 @@ it('prevents result bindings from replacing the standard ledger fields',()=>{
   expect(result.ok).toBe(false);
   if(!result.ok)expect(result.errors.some(error=>error.message.includes('结果输入与已有维度条件重复'))).toBe(true);
 });
-it('selects object period and hand-written queryModes branches independently',()=>{
-  const input=structuredClone(raw),query=input.dataSources.auto.source.query;
+it('selects object period and hand-written queryModes branches independently', (): void => {
+  const input=structuredClone(raw);
+  const query=input.dataSources.auto.source.query;
   input.filters.push({id:'route',type:'dimension',dimension:'route',selection:{mode:'single',required:true},default:['auto'],options:[{value:'auto',label:'自动'},{value:'manual',label:'自定义'}]});
   query.queryModes={filterId:'route',cases:{auto:{body:query.body,filterBindings:query.filterBindings},manual:{body:input.dataSources.manual.source.query.body,filterBindings:{}}}};
   delete query.body;delete query.filterBindings;
-  const page=load(input),values=initialFilterValues(page.filters!,now);
+  const page=load(input);
+  const values=initialFilterValues(page.filters!,now);
   const selected=()=>effectiveDqeItem(composeEffectiveQuery({page,filters:page.filters,dataSource:page.dataSources.auto as QueryDataSource},values,0,[],{}));
   expect(selected().filter).toMatchObject({fields:expect.arrayContaining([field('周期类型','monthly'),field('账期','202610')])});
   values.set('route',{type:'dimension',dimension:'route',values:['manual']});
   expect(selected().filter).toEqual(raw.dataSources.manual.source.query.body.dsl_list[0].filter);
 });
-it.each(['auto','fixed'])('uses the same frozen ledger for screen, complete reads and candidates of %s, ignoring old initials',async id=>{
+it.each(['auto','fixed'])('uses the same frozen ledger for screen, complete reads and candidates of %s, ignoring old initials', async (id): Promise<void> => {
   const input=structuredClone(raw);
   input.dataSources[id].source.initial={capturedAt:'2026-10-01T00:00:00Z',rows:[{'请求条件':'旧日期范围'}],totalCount:1};
-  const page=load(input),requests:unknown[]=[],values=conditions({mode:'quarter',value:'2026-Q4'});
+  const page=load(input);
+  const requests:unknown[]=[];
+  const values=conditions({mode:'quarter',value:'2026-Q4'});
   const program=createSourceProgram(page,{now,gateway:{
     async fetchData(query){requests.push(effectiveDqeItem(query));return {rows:[{request:'新账期'}],totalCount:1};},
     async fetchColumnCandidates(request){requests.push(effectiveDqeItem(request.query));return {kind:'values',candidates:[{value:'候选',label:'候选'}],totalCount:1};}
@@ -111,8 +118,10 @@ it.each(['auto','fixed'])('uses the same frozen ledger for screen, complete read
     for(const request of requests)expect(request).toMatchObject({filter:{fields:expect.arrayContaining(fields)}});
   } finally {program.dispose();}
 });
-it('executes the actual Playground page through the synthetic request echo',async()=>{
-  const page=load(),preview=createObjectPeriodPreview(),program=createSourceProgram(page,{gateway:preview.dataGateway,now});
+it('executes the actual Playground page through the synthetic request echo', async (): Promise<void> => {
+  const page=load();
+  const preview=createObjectPeriodPreview();
+  const program=createSourceProgram(page,{gateway:preview.dataGateway,now});
   try {
     const updates=[];
     for await(const update of program.read({roots:['auto'],conditions:initialFilterValues(page.filters!,now),purpose:'screen'}))updates.push(update);
@@ -123,9 +132,10 @@ it.each([
   ['rep-office-approval-detail','approval-detail'],
   ['rep-office-execution-efficiency','zb1111'],
   ['rep-office-execution-efficiency','contract-closure-main']
-])('migrates the existing %s/%s ledger query without changing custom fields',(name,id)=>{
+])('migrates the existing %s/%s ledger query without changing custom fields', (name,id): void => {
   const input=JSON.parse(readFileSync(`pages/business/dashboard/ioc/approval/${name}.json`,'utf8'));
-  const page=load(input),values=initialFilterValues(page.filters!,now);
+  const page=load(input);
+  const values=initialFilterValues(page.filters!,now);
   values.set('period',{type:'timeRange',...resolvePeriodSelection({mode:'quarter',value:'2026-Q4'},now)});
   const query=composeEffectiveQuery({page,filters:page.filters,dataSource:page.dataSources[id] as QueryDataSource,now},values,0,[],{});
   expect(effectiveDqeItem(query)).toMatchObject({filter:{fields:expect.arrayContaining([field('周期类型','quarterly'),field('账期','2026Q4')])}});

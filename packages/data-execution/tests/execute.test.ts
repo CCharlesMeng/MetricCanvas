@@ -30,9 +30,10 @@ function initial(page: PageDocument, id: string, rows: DataRow[], capturedAt = '
   source.initial = { capturedAt, rows, totalCount: rows.length };
 }
 
-describe('complete metadata execution', () => {
-  it('materializes params, cascades once, keeps raw fields and feeds the engine without another query', async () => {
-    const input = withParams(), before = structuredClone(input);
+describe('complete metadata execution', (): void => {
+  it('materializes params, cascades once, keeps raw fields and feeds the engine without another query', async (): Promise<void> => {
+    const input = withParams();
+    const before = structuredClone(input);
     const queries: Array<{ id: string; query: EffectiveQuery }> = [];
     const gateway: DataGateway = { async fetchData(query, context) {
       const id = context!.dataSourceIds![0]; queries.push({ id, query });

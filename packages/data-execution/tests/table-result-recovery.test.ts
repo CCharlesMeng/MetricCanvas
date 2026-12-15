@@ -23,9 +23,10 @@ async function read(page: Page, id: string, gateway: DataGateway, purpose: 'scre
   } finally { program.dispose(); }
 }
 
-describe('composed table result recovery', () => {
-  it('deduplicates across complete and screen batches before counting and paging', async () => {
-    const page = parsed(unionFixture), base = createUnionPreview({generatedCount:1030}).dataGateway;
+describe('composed table result recovery', (): void => {
+  it('deduplicates across complete and screen batches before counting and paging', async (): Promise<void> => {
+    const page = parsed(unionFixture);
+    const base = createUnionPreview({generatedCount:1030}).dataGateway;
     const program = createSourceProgram(page,{gateway:{async fetchData(query){
       const result = await base.fetchData(query);
       if('commercial-localRowId' in query.fieldMappings) {
@@ -36,7 +37,8 @@ describe('composed table result recovery', () => {
       }
       return result;
     }}});
-    let complete: DataSnapshot | undefined, window: DataSnapshot | undefined;
+    let complete: DataSnapshot | undefined;
+    let window: DataSnapshot | undefined;
     try {
       for await(const update of program.read({roots:['opinions'],conditions:new Map(),purpose:'complete'}))complete=update.snapshot;
       expect(complete).toMatchObject({status:'ready',totalCount:2067,warnings:expect.any(Array)});
@@ -45,8 +47,10 @@ describe('composed table result recovery', () => {
       if(complete?.status==='ready'&&window?.status==='ready')expect(window.rows).toEqual(complete.rows.slice(2020,2040));
     }finally{program.dispose();}
   });
-  it('does not persist a recovered initial and refreshes into a clean snapshot after data preparation', async () => {
-    const page = parsed(unionFixture), normal = createUnionPreview({generatedCount:0}), faulty = createUnionPreview({generatedCount:0,rowFailure:'duplicate'});
+  it('does not persist a recovered initial and refreshes into a clean snapshot after data preparation', async (): Promise<void> => {
+    const page = parsed(unionFixture);
+    const normal = createUnionPreview({generatedCount:0});
+    const faulty = createUnionPreview({generatedCount:0,rowFailure:'duplicate'});
     let healthy = false;
     const program = createSourceProgram(page,{gateway:{fetchData:(...args)=>(healthy?normal:faulty).dataGateway.fetchData(...args)}});
     const request = {roots:['opinions'],conditions:new Map(),views:new Map([['opinions',defaultSourceView(page,'opinions')]])};
@@ -63,8 +67,9 @@ describe('composed table result recovery', () => {
       }
     } finally {program.dispose();}
   });
-  it('cancels recovery without publishing a successful partial result', async () => {
-    const page = parsed(unionFixture), base = createUnionPreview({generatedCount:0,rowFailure:'duplicate'}).dataGateway;
+  it('cancels recovery without publishing a successful partial result', async (): Promise<void> => {
+    const page = parsed(unionFixture);
+    const base = createUnionPreview({generatedCount:0,rowFailure:'duplicate'}).dataGateway;
     const controller = new AbortController();
     const program = createSourceProgram(page,{gateway:{async fetchData(query,diagnostics,signal){
       if(query.resultPolicy==='display')controller.abort();

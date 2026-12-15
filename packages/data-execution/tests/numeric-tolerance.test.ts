@@ -45,7 +45,7 @@ async function read(input: PageDocument, useInitial: boolean, transport: ReturnT
   return { rows: snapshot.rows, page: parsed.page, snapshot };
 }
 
-describe('完整页面的查询数值容错', () => {
+describe('完整页面的查询数值容错', (): void => {
   it('缺失指标验收页保留整列，只有真实零显示为零', async () => {
     const result = await read(JSON.parse(JSON.stringify(missingMeasuresFixture)), true, gateway());
     expect(result.rows).toEqual([
@@ -57,8 +57,9 @@ describe('完整页面的查询数值容错', () => {
     expect(result.rows.map(row => formatValue(row.amount, 'number-2'))).toEqual(['—','—','—']);
   });
 
-  it('响应漏返数值属性时保留声明、行和其他值；首屏、动态与保存重开一致', async () => {
-    const input = document(), transport = gateway(['容错数值', '容错金额']);
+  it('响应漏返数值属性时保留声明、行和其他值；首屏、动态与保存重开一致', async (): Promise<void> => {
+    const input = document();
+    const transport = gateway(['容错数值', '容错金额']);
     const source = input.dataSources.samples.source;
     if (source.type !== 'query' || !source.initial) throw Error('缺少查询初始行');
     delete source.initial.rows[0]['容错数值'];
@@ -95,8 +96,10 @@ describe('完整页面的查询数值容错', () => {
     }
   });
 
-  it('首屏与动态 DQE 使用同一页面；全部行、计算和图表缺口一致', async () => {
-    const transport = gateway(), input = document(), original = structuredClone(input);
+  it('首屏与动态 DQE 使用同一页面；全部行、计算和图表缺口一致', async (): Promise<void> => {
+    const transport = gateway();
+    const input = document();
+    const original = structuredClone(input);
     const initial = await read(input, true, transport);
     expect(transport.requests()).toBe(0);
     const dynamic = await read(input, false, transport);

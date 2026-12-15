@@ -24,9 +24,10 @@ async function read(program:ReturnType<typeof createSourceProgram>,request:Param
   const results=[];for await(const result of program.read(request))results.push(result);return results;
 }
 
-describe('object gateway and shared source execution',()=>{
-  it('encodes bound dates, dimensions, number ranges and conjunctive table filters without changing metadata',()=>{
-    const query=composed(),original=structuredClone(query.body);
+describe('object gateway and shared source execution', (): void => {
+  it('encodes bound dates, dimensions, number ranges and conjunctive table filters without changing metadata', (): void => {
+    const query=composed();
+    const original=structuredClone(query.body);
     query.bindingValues=[...query.filterValues,{target:'dimension',queryField:'区域',values:['东区']},{target:'metricRange',metric:'审批金额',from:100,to:800}];
     query.tableFilters=[{target:'metricRange',metric:'审批金额',from:200},{target:'dimension',queryField:'区域',values:['西区']}];query.sort=[{queryField:'审批金额',direction:'desc'}];
     const item=effectiveDqeItem(query);
@@ -41,29 +42,41 @@ describe('object gateway and shared source execution',()=>{
     const gateway=createDqeGateway({fetchImpl:vi.fn<typeof fetch>(async()=>Response.json(response))});
     const result=await gateway.fetchData(query);expect(result.rows).toHaveLength(10);expect(result.totalCount).toBe(1393);expect(result.rows[0]).toEqual({business:'0CCI002410040L'});
   });
-  it('paginates and exports every matching record while retaining repeated business ids',async()=>{
-    const page=load(),{gateway,requests}=port(),program=createSourceProgram(page,{gateway}),conditions=initialFilterValues(page.filters??[]);
+  it('paginates and exports every matching record while retaining repeated business ids', async (): Promise<void> => {
+    const page=load();
+    const {gateway,requests}=port();
+    const program=createSourceProgram(page,{gateway});
+    const conditions=initialFilterValues(page.filters??[]);
     const results=await read(program,{roots:['records'],conditions,purpose:'complete',completeSources:['records']});
     expect(results.at(-1)?.raw).toMatchObject({status:'ready',totalCount:24,rows:expect.any(Array)});
     const raw=results.at(-1)!.raw;if(raw.status!=='ready')throw Error('rows');
     expect(raw.rows).toHaveLength(24);expect(new Set(raw.rows.map(row=>row.business)).size).toBe(12);
     expect(requests.flat().map(item=>(item.order as JsonObject).offset)).toEqual([0,5,10,15,20]);program.dispose();
   });
-  it('replaces the default January range with February and narrows by a table number range',async()=>{
-    const page=load(),{gateway}=port(),program=createSourceProgram(page,{gateway}),conditions=initialFilterValues(page.filters??[]);
+  it('replaces the default January range with February and narrows by a table number range', async (): Promise<void> => {
+    const page=load();
+    const {gateway}=port();
+    const program=createSourceProgram(page,{gateway});
+    const conditions=initialFilterValues(page.filters??[]);
     conditions.set('dqeobj-period',{type:'timeRange',from:'2025-02-01',to:'2025-02-28'});
     const view={...defaultSourceView(page,'records'),predicates:[{field:'amount',op:'gte' as const,value:2700}]};
     const results=await read(program,{roots:['records'],conditions,views:new Map([['records',view]])});
     expect(results.at(-1)?.raw).toMatchObject({totalCount:2,rows:[{record:'R027'},{record:'R028'}]});program.dispose();
   });
-  it('reuses full-result calculation and joins object rows to ordinary metric rows',async()=>{
-    const page=load(),{gateway}=port(),program=createSourceProgram(page,{gateway}),conditions=initialFilterValues(page.filters??[]);
+  it('reuses full-result calculation and joins object rows to ordinary metric rows', async (): Promise<void> => {
+    const page=load();
+    const {gateway}=port();
+    const program=createSourceProgram(page,{gateway});
+    const conditions=initialFilterValues(page.filters??[]);
     const results=await read(program,{roots:['complete'],conditions});const result=results.find(result=>result.sourceId==='complete');
     expect(result?.snapshot).toMatchObject({status:'ready',totalCount:24,rows:expect.any(Array)});
     if(result?.snapshot.status!=='ready')throw Error('complete');expect(result.snapshot.rows[0]).toMatchObject({record:'R001',gap:25,contract:1000});program.dispose();
   });
-  it('binds the current object page into metrics and metrics back into a complete object query',async()=>{
-    const page=load(),{gateway}=port(),program=createSourceProgram(page,{gateway}),conditions=initialFilterValues(page.filters??[]);
+  it('binds the current object page into metrics and metrics back into a complete object query', async (): Promise<void> => {
+    const page=load();
+    const {gateway}=port();
+    const program=createSourceProgram(page,{gateway});
+    const conditions=initialFilterValues(page.filters??[]);
     const results=await read(program,{roots:['linked','reverse'],conditions});
     expect(results.find(result=>result.sourceId==='linked')?.raw).toMatchObject({totalCount:3});
     expect(results.find(result=>result.sourceId==='reverse')?.raw).toMatchObject({totalCount:28});program.dispose();
@@ -77,15 +90,17 @@ describe('object gateway and shared source execution',()=>{
     expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body)).dsl_list[0].approved_sort).toEqual(query.sort);
     expect(stableRowQuery({...composed(),sort:[query.sort[0]]},'record').sort).toEqual([query.sort[0]]);
   });
-  it('rejects excess counts during complete reads instead of returning a partial result',async()=>{
-    const page=load(),fetchImpl=vi.fn<typeof fetch>(async()=>Response.json({retCode:'CBC.0000',results:[{code:'SUCCESS',total_count:1,data:[{'审批记录ID':'R1','商务编号':'B1','特价审批通过时间':'2025-01-01 12:00:00','区域':'东区','审批金额':1,'预算金额':2},{'审批记录ID':'R2','商务编号':'B2','特价审批通过时间':'2025-01-01 12:00:00','区域':'东区','审批金额':1,'预算金额':2}]}]}));
+  it('rejects excess counts during complete reads instead of returning a partial result', async (): Promise<void> => {
+    const page=load();
+    const fetchImpl=vi.fn<typeof fetch>(async()=>Response.json({retCode:'CBC.0000',results:[{code:'SUCCESS',total_count:1,data:[{'审批记录ID':'R1','商务编号':'B1','特价审批通过时间':'2025-01-01 12:00:00','区域':'东区','审批金额':1,'预算金额':2},{'审批记录ID':'R2','商务编号':'B2','特价审批通过时间':'2025-01-01 12:00:00','区域':'东区','审批金额':1,'预算金额':2}]}]}));
     const program=createSourceProgram(page,{gateway:createDqeGateway({fetchImpl})});
     await expect(read(program,{roots:['records'],conditions:initialFilterValues(page.filters??[]),purpose:'complete',completeSources:['records'],allowPartial:true})).rejects.toMatchObject({code:'EXPORT_INCOMPLETE_DATA'});program.dispose();
   });
 });
 
-it('keeps object context and excludes only the current header in candidate requests',async()=>{
-  const page=load(),calls:import('../src/ports').ColumnCandidatesQuery[]=[];
+it('keeps object context and excludes only the current header in candidate requests', async (): Promise<void> => {
+  const page=load();
+  const calls:import('../src/ports').ColumnCandidatesQuery[]=[];
   const program=createSourceProgram(page,{gateway:{fetchData:async()=>({rows:[]}),fetchColumnCandidates:async request=>{calls.push(request);return {kind:'values',candidates:[],totalCount:0};}}});
   const view={...defaultSourceView(page,'records'),predicates:[{field:'business',op:'in' as const,values:['B001']},{field:'amount',op:'gte' as const,value:500}]};
   await program.readColumnCandidates({sourceId:'records',field:'business',conditions:initialFilterValues(page.filters??[]),view});
@@ -94,8 +109,11 @@ it('keeps object context and excludes only the current header in candidate reque
   expect(calls[0].query.pagination).toBeUndefined();program.dispose();
 });
 
-it('clears a bound date without restoring literal January conditions',async()=>{
- const page=load(),{gateway}=port(),program=createSourceProgram(page,{gateway}),conditions=initialFilterValues(page.filters??[]);
+it('clears a bound date without restoring literal January conditions', async (): Promise<void> => {
+ const page=load();
+ const {gateway}=port();
+ const program=createSourceProgram(page,{gateway});
+ const conditions=initialFilterValues(page.filters??[]);
  conditions.delete('dqeobj-period');const results=await read(program,{roots:['records'],conditions});
  expect(results.at(-1)?.raw).toMatchObject({totalCount:28});program.dispose();
 });

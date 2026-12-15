@@ -15,7 +15,7 @@ function page() {
   return parsed.page;
 }
 
-describe('结果总数不一致仅告警', () => {
+describe('结果总数不一致仅告警', (): void => {
   it.each([0, 2])('完整结果保留返回行与上游总数 %s，计算阶段不再次拒绝', totalCount => {
     const source = page().dataSources.samples as QueryDataSource;
     if (source.source.type !== 'query') throw Error('fixture');
@@ -76,9 +76,10 @@ describe('结果总数不一致仅告警', () => {
     }));
   });
 
-  it('总数小于分页窗口时仍只请求一次，不写入不合法的第一页 initial', async () => {
+  it('总数小于分页窗口时仍只请求一次，不写入不合法的第一页 initial', async (): Promise<void> => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const loaded = page(), source = loaded.dataSources.samples as QueryDataSource;
+    const loaded = page();
+    const source = loaded.dataSources.samples as QueryDataSource;
     delete source.source.initial;
     delete source.source.resultScope;
     source.source.query.body!.dsl_list[0].order = { offset: 0, limit: 10 };

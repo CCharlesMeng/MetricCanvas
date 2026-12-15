@@ -14,8 +14,8 @@ afterEach(async () => {
   })));
 });
 
-describe('Node metadata program', () => {
-  it('calls HTTP DQE twice in order, passes trusted headers, and emits only complete metadata', async () => {
+describe('Node metadata program', (): void => {
+  it('calls HTTP DQE twice in order, passes trusted headers, and emits only complete metadata', async (): Promise<void> => {
     const calls: Array<{ headers: string | undefined; item: any }> = [];
     const server = createServer(async (req, res) => {
       let body = ''; for await (const chunk of req) body += chunk;
@@ -33,7 +33,8 @@ describe('Node metadata program', () => {
     const child = spawn(process.execPath, ['--import', 'tsx', 'packages/data-execution/src/program.ts'], {
       env: { ...process.env, METRICCANVAS_DQE_ENDPOINT: `http://127.0.0.1:${address.port}/dqe`, METRICCANVAS_DQE_HEADERS: JSON.stringify({ authorization: 'fixture-identity' }) }
     });
-    let stdout = '', stderr = '';
+    let stdout = '';
+    let stderr = '';
     child.stdout.on('data', chunk => stdout += chunk); child.stderr.on('data', chunk => stderr += chunk);
     child.stdin.end(JSON.stringify(page));
     const [code] = await once(child, 'exit');
