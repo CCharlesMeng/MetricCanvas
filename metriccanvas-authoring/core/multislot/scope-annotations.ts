@@ -35,7 +35,7 @@ export function scopeNotes(requests: JsonRecord[]): string[] {
       request.businessDomain,
       [...(request.groupBy as string[])].sort(),
       [...(request.filters as JsonRecord[])]
-        .map((filter) => [filter.dimension, [...(filter.values as string[])].sort()] as const)
+        .map((filter): readonly [string, string[]] => [filter.dimension, [...(filter.values as string[])].sort()] as const)
         .sort((a, b): number => String(a[0]).localeCompare(String(b[0]))),
       time.start ?? null,
       time.end ?? null,
@@ -125,7 +125,7 @@ function placeRefreshedNoteGroups(
       adjustments.push({ code: 'SCOPE_NOTE_REVIEW_REQUIRED', path: '/sections' });
       continue;
     }
-    const body = scopeBody(Object.values(members).map((item: JsonRecord) => item.request));
+    const body = scopeBody(Object.values(members).map((item: JsonRecord): JsonRecord => item.request));
     const mergedKey = Object.keys(retained).find(
       (key): boolean =>
         retained[key].body === body &&

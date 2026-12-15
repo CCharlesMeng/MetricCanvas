@@ -204,7 +204,7 @@ function replacementSource(before: Json, after: Json, fieldMap: Record<string, s
 
 function mapFields(before: Json, after: Json, fieldMap: Record<string, string>): Json {
   return Object.fromEntries(
-    Object.entries(before).map(([id, field]) => [
+    Object.entries(before).map(([id, field]): [string, { queryField: unknown }] => [
       id,
       { ...(field as Json), queryField: after[fieldMap[id]].queryField ?? fieldMap[id] },
     ]),
@@ -224,12 +224,12 @@ function impact(document: Json, schema: Json, sourceId: string): Json {
         .map((use): string => use.componentId),
     ),
   ];
-  const closure = componentIds.length ? scopePageData(document, scan, componentIds) : scan;
+  const scoped = componentIds.length ? scopePageData(document, scan, componentIds) : undefined;
+  const closure = scoped ?? scan;
   return {
     sourceIds: Object.keys(closure.sources),
-    componentIds:
-      'consumers' in closure ? closure.consumers.map((component: Json) => component.id) : [],
-    filterIds: (document.filters ?? []).map((filter: Json) => filter.id),
+    componentIds: scoped?.consumers.map((component): string => component.id) ?? [],
+    filterIds: (document.filters ?? []).map((filter: Json): string => filter.id),
     params: structuredClone(document.params ?? []),
     note: 'Complete consumer/dependency reading closure; this is not authorization',
   };
@@ -239,7 +239,7 @@ function dependentSourceIssues(document: Json, sourceId: string): AnalysisIssue[
   return [...affectedSourceIds(document.dataSources, [sourceId])]
     .filter((id): boolean => id !== sourceId)
     .filter(
-      (id) =>
+      (id): boolean | number | undefined =>
         !['inline', 'query'].includes(document.dataSources[id].source.type) ||
         document.dataSources[id].compute?.length,
     )

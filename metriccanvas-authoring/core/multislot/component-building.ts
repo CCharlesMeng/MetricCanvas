@@ -129,13 +129,13 @@ function buildComponentProps(
   rows: readonly JsonRecord[],
 ): JsonRecord {
   const titleProp = title === null ? {} : { title };
-  const series = measures.map(([id, field]) => ({ field: id, label: field.label ?? id }));
+  const series = measures.map(([id, field]): { field: string; label: unknown } => ({ field: id, label: field.label ?? id }));
   switch (componentType) {
     case 'metricCard':
       return {
         ...titleProp,
         variant: measures.length === 1 ? 'primaryDetail' : 'compactStack',
-        rows: measures.map(([id, field]) => ({ label: field.label ?? id, valueField: id })),
+        rows: measures.map(([id, field]): { label: unknown; valueField: string } => ({ label: field.label ?? id, valueField: id })),
       };
     case 'barChart':
     case 'lineChart':
@@ -143,7 +143,7 @@ function buildComponentProps(
     case 'table':
       return {
         ...titleProp,
-        columns: scalars.map(([id, field]) => ({ field: id, title: field.label ?? id })),
+        columns: scalars.map(([id, field]): { field: string; title: unknown } => ({ field: id, title: field.label ?? id })),
       };
     case 'pieChart':
       return { ...titleProp, categoryField: dimensions[0][0], valueField: measures[0][0] };
@@ -152,13 +152,13 @@ function buildComponentProps(
     case 'keyValuePanel':
       return {
         ...titleProp,
-        items: scalars.map(([id, field]) => ({ label: field.label ?? id, field: id })),
+        items: scalars.map(([id, field]): { label: unknown; field: string } => ({ label: field.label ?? id, field: id })),
       };
     case 'categoryBreakdown':
       return {
         ...titleProp,
         categoryField: dimensions[0][0],
-        columns: measures.map(([id, field]) => ({ label: field.label ?? id, field: id })),
+        columns: measures.map(([id, field]): { label: unknown; field: string } => ({ label: field.label ?? id, field: id })),
       };
     case 'rankingDetailCard':
       return buildRankingDetailProps(titleProp, dimensions, measures);

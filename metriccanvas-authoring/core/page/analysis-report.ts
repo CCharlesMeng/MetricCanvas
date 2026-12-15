@@ -79,7 +79,7 @@ function useIdentity(use: StableDataUse): Json {
   return Object.fromEntries(
     keys
       .filter((key): boolean => Object.hasOwn(use, key))
-      .map((key) => [key, (use as unknown as Json)[key]]),
+      .map((key): [string, unknown] => [key, (use as unknown as Json)[key]]),
   );
 }
 

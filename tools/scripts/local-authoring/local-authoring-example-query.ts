@@ -184,7 +184,7 @@ function valueAt(document: unknown, pointer: string): unknown {
   return pointer
     .slice(1)
     .split('/')
-    .reduce<unknown>((value, part) => {
+    .reduce<unknown>((value, part): unknown => {
       const key = part.replaceAll('~1', '/').replaceAll('~0', '~');
       if (value === null || typeof value !== 'object' || !Object.hasOwn(value, key)) {
         throw new TypeError(`Unknown example position: ${pointer}`);
@@ -314,7 +314,7 @@ function selectedPayload(
     return {
       id: entry.id,
       at: options.at,
-      items: value.map((item: unknown, index) => ({ at: `${options.at}/${index}`, value: item })),
+      items: value.map((item: unknown, index): { at: string; value: unknown } => ({ at: `${options.at}/${index}`, value: item })),
     };
   }
   return selectedValue(entry, options.at, value);

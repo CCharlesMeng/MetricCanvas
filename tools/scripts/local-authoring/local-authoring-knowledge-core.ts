@@ -52,7 +52,7 @@ function atPointer(document: Json, pointer: string): Json {
   return pointer
     .slice(2)
     .split('/')
-    .reduce<Json>((node, key) => node?.[key.replaceAll('~1', '/').replaceAll('~0', '~')], document);
+    .reduce<Json>((node, key): Json => node?.[key.replaceAll('~1', '/').replaceAll('~0', '~')], document);
 }
 
 export function topicClosure(model: AuthoringKnowledge, ids: string[]): string[] {
@@ -95,7 +95,7 @@ export function knowledgeSelection(
   const selected = model.nodes.filter((node): boolean =>
     roots.some((root): boolean => node.pointer === root || root.startsWith(`${node.pointer}/`)),
   );
-  const compact = selected.map((node) => {
+  const compact = selected.map((node): AuthoringKnowledge['nodes'][number] & { facts: Record<string, unknown> } => {
     const schema = atPointer(model.schema, node.pointer);
     const facts = Object.fromEntries(
       Object.entries(schema).filter(

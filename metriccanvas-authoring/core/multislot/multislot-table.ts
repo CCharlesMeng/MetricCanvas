@@ -231,6 +231,17 @@ export function buildMultislotTable(
   return component;
 }
 
+interface SlotCoverage {
+  slot: string;
+  source: string;
+  returnedCount: unknown;
+  totalCount: unknown;
+  missingKeys: number;
+  extraKeys: number;
+  keyScope: string;
+  complete: boolean;
+}
+
 export function slotCoverage(
   block: JsonRecord,
   sources: Record<string, JsonRecord>,
@@ -238,7 +249,7 @@ export function slotCoverage(
 ): JsonRecord[] {
   const { slots, keys } = validatedSlots(block, sources, records);
   const mainKeys = keys.main;
-  return Object.entries(slots).map(([slot, sourceId]) => {
+  return Object.entries(slots).map(([slot, sourceId]): SlotCoverage => {
     const slotKeys = keys[slot];
     const record = slotRecord(sourceId, sources, records);
     let missingKeys = 0;

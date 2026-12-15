@@ -535,7 +535,7 @@ export function recommendComponents(
   },
 ): ComponentCandidate[] {
   const shape = resultShape(fields, options.rowCount, options.rows);
-  const evaluated = componentCatalog.map((entry, index) => {
+  const evaluated = componentCatalog.map((entry, index): ComponentCandidate & { entry: ComponentCatalogEntry; index: number } => {
     const reasons = hardGateReasons(entry, shape);
     return {
       entry,

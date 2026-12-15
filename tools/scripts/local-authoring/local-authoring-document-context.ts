@@ -315,7 +315,7 @@ function missingRequiredDiscriminator(
       return true;
     }
     return options.every((option): boolean =>
-      option.nodes.some((node) => (node.schema.required ?? []).includes(path[0])),
+      option.nodes.some((node): boolean => (node.schema.required ?? []).includes(path[0])),
     );
   });
 }

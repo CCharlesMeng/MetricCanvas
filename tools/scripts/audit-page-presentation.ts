@@ -47,19 +47,33 @@ export function extractPreview(input: unknown): unknown {
   return found[0];
 }
 
-export function auditPresentation(input: unknown) {
+interface AxisCheck {
+  axisIndex: number;
+  hidden: boolean;
+  format: ValueFormat | null;
+  unit: { actual: string | undefined; expected: string | undefined };
+  probes: Array<{ value: number; expected: string; actual: string | null }>;
+}
+
+interface ChartAudit {
+  path: string;
+  componentId: string;
+  formats: Array<ValueFormat | undefined>;
+  axisChecks: unknown[];
+}
+
+type PresentationAudit =
+  | { valid: boolean; errors: ReturnType<typeof parsePage>['errors']; findings: never[]; charts: never[] }
+  | { valid: boolean; errors: never[]; findings: Finding[]; charts: ChartAudit[] };
+
+export function auditPresentation(input: unknown): PresentationAudit {
   const parsed = parsePage(extractPreview(input));
   if (!parsed.ok) {
     return { valid: false, errors: parsed.errors, findings: [], charts: [] };
   }
   const page = parsed.page;
   const findings: Finding[] = [];
-  const charts: Array<{
-    path: string;
-    componentId: string;
-    formats: Array<ValueFormat | undefined>;
-    axisChecks: unknown[];
-  }> = [];
+  const charts: ChartAudit[] = [];
   for (const [id, source] of Object.entries(page.dataSources)) {
     if (source.source.type === 'query' && source.source.initial) {
       const initial = source.source.initial;
@@ -131,7 +145,7 @@ export function auditPresentation(input: unknown) {
         chartAxisField(fields[index], [], series.unit),
       ]);
     });
-    const axisChecks = [...groups].map(([axisIndex, group]) => {
+    const axisChecks = [...groups].map(([axisIndex, group]): AxisCheck => {
       const axis = axisList[axisIndex];
       const hidden = axis?.axisLabel?.show === false;
       const groupFormats = group.map((field): ValueFormat | undefined => field.format);

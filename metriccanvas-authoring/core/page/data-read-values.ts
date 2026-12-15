@@ -120,7 +120,7 @@ function schemaNode(schema: Json, ref: string): Json {
   return ref
     .slice(2)
     .split('/')
-    .reduce((value, key) => value?.[key], schema);
+    .reduce((value, key): Json => value?.[key], schema);
 }
 function keysFor(schema: Json, node: Json, visited = new Set<string>()): string[] {
   if (!node) {

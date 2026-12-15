@@ -56,7 +56,7 @@ export function requestScope(request: Json): Json {
   return Object.fromEntries(
     ['dataSourceId', 'businessDomain', 'metrics', 'groupBy', 'filters', 'time']
       .filter((key): boolean => Object.hasOwn(request, key))
-      .map((key) => [key, structuredClone(request[key])]),
+      .map((key): [string, unknown] => [key, structuredClone(request[key])]),
   );
 }
 
@@ -85,6 +85,6 @@ function projectField(field: Json): Json {
   return Object.fromEntries(
     ['type', 'role', 'label', 'unit', 'currency', 'nullable', 'queryField', 'defaultFormat']
       .filter((key): boolean => Object.hasOwn(field, key))
-      .map((key) => [key, structuredClone(field[key])]),
+      .map((key): [string, unknown] => [key, structuredClone(field[key])]),
   );
 }

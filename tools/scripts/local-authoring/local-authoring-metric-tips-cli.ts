@@ -112,7 +112,7 @@ function writeCandidates(outputDir: string, results: PageReport[]): void {
   }
 }
 
-function run(args: string[]) {
+function run(args: string[]): { usage: string; output: string } | { catalogSha256?: string; pages: Array<{ candidate?: string }> } {
   const { values } = parseArgs({
     args,
     options: {

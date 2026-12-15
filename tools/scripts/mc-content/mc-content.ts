@@ -321,7 +321,7 @@ export async function buildMcContentBundle(
     'examples/tool-calls.json',
     json(
       [...requiredOutput(outputs, 'runtime/tool-examples.md').matchAll(/```json\n([\s\S]*?)\n```/g)].map(
-        (match) => JSON.parse(match[1]),
+        (match): unknown => JSON.parse(match[1]),
       ),
     ),
   );

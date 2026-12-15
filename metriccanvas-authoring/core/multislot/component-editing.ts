@@ -278,9 +278,9 @@ function resolveTrustedSource(
   const rawRows: JsonRecord[] = evidence.rows;
   const rows =
     raw.type === 'query'
-      ? rawRows.map((row) =>
+      ? rawRows.map((row): Record<string, unknown> =>
           Object.fromEntries(
-            Object.entries(fields).map(([fid, field]) => [fid, row[field.queryField ?? fid]]),
+            Object.entries(fields).map(([fid, field]): [string, unknown] => [fid, row[field.queryField ?? fid]]),
           ),
         )
       : rawRows;
@@ -457,7 +457,7 @@ function addTabContainer(page: JsonRecord, op: JsonRecord): unknown[] {
   const occupied = new Set(walkSectionComponents(page).map((c): string => c.id as string));
   occupied.add(op.componentId);
   const allowedTable = new Set(['table']);
-  const tabs = (op.tabs as JsonRecord[]).map((tab) => ({
+  const tabs = (op.tabs as JsonRecord[]).map((tab): { id: unknown; label: unknown; components: JsonRecord[] } => ({
     id: tab.id,
     label: tab.label,
     components: buildContainerChildren(page, tab.children, allowedTable, occupied),

@@ -218,7 +218,7 @@ function validateFacet(options: DataReadOptions): void {
 function bindingGaps(scan: ReturnType<typeof scanPageData>, at: string): Json[] {
   return scan.diagnostics
     .filter((diagnostic): boolean => typeof diagnostic.path === 'string' && within(diagnostic.path, at))
-    .map((diagnostic) => ({ type: diagnostic.type, at: diagnostic.path }));
+    .map((diagnostic): { type: unknown; at: string } => ({ type: diagnostic.type, at: diagnostic.path }));
 }
 function pageMetadata(page: Json): Json {
   const keys = ['id', 'schemaVersion', 'layout'];
@@ -253,7 +253,7 @@ function readBase(
   const gaps = bindingGaps(scan, at);
   const missing = sourceItems(scan, ids)
     .filter((item): boolean => item.status === 'unknown')
-    .map((item) => ({ type: 'UNKNOWN_SOURCE', source: item.id }));
+    .map((item): { type: string; source: unknown } => ({ type: 'UNKNOWN_SOURCE', source: item.id }));
   const graphGaps = ids
     .filter((id): boolean => !graphSource(page.dataSources?.[id]))
     .map((source): { type: string; source: string } => ({ type: 'UNRESOLVED_SOURCE_GRAPH', source }));

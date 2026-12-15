@@ -1249,7 +1249,7 @@ function validateNegativeWitnesses({
     ) {
       throw new Error(`Invalid branch exception: ${pointer}`);
     }
-    const actual = validate(vector.input).map(({ type, path }) => ({ type, path }));
+    const actual = validate(vector.input).map(({ type, path }): { type: typeof type; path: string } => ({ type, path }));
     const expected = vector.expected.map(({ type, path }): { type: string; path: string | undefined } => ({ type, path }));
     if (!actual.length || json(actual) !== json(expected)) {
       throw new Error(`Stale branch rejection: ${pointer}`);

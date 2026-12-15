@@ -170,7 +170,7 @@ function replacementScopeIssues(
       ),
     );
   }
-  const filters = record.request.filters.map((filter: Json) => ({
+  const filters = record.request.filters.map((filter: Json): { dim_name: unknown; dim_value_list: unknown } => ({
     dim_name: filter.dimension,
     dim_value_list: filter.values,
   }));

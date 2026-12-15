@@ -44,7 +44,16 @@ const scenarios: Array<[string, string[], string[]]> = [
   ['组合源', ['data.pagedJoin', 'table.pagination'], ['components/table']],
   ['指标匹配与查询条件', ['data.query', 'fields.core', 'query.core'], ['components/metricCard']],
 ];
-const cases = scenarios.map(([task, topics, modules]) => {
+interface RetrievalCase {
+  task: string;
+  baselineFiles: string[];
+  topics: string[];
+  baselineBytes: number;
+  proposedRouteBytes: number;
+  reduction: number;
+}
+
+const cases = scenarios.map(([task, topics, modules]): RetrievalCase => {
   const files =
     task === '未确认形态'
       ? ['SKILL.md', 'references/page-form.md']

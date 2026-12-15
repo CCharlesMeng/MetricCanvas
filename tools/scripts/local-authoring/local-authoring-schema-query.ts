@@ -221,7 +221,7 @@ function usages(model: QueryKnowledge, owner: string): LocatedNode[] {
 }
 
 function canonicalNodes(model: QueryKnowledge): LocatedNode[] {
-  return model.nodes.map((node) => ({
+  return model.nodes.map((node): LocatedNode => ({
     pointer: node.pointer,
     owner: definitionName(node.pointer),
     path: node.path,
@@ -358,7 +358,7 @@ function nodeSummary(schema: Schema): Schema {
 }
 
 function shapeItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
-  const properties = propertyChildren(node).map((child) => ({
+  const properties = propertyChildren(node).map((child): QueryResult => ({
     kind: 'property',
     id: schemaId(child.pointer),
     name: propertyName(child.pointer),

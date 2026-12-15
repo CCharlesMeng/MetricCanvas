@@ -85,8 +85,21 @@ function readingClosure(
   return { ids, sources };
 }
 
+interface ScopedPageData extends Scan {
+  selectedComponents: ComponentLocation[];
+  consumers: ComponentLocation[];
+  scope: {
+    requestedComponents: string[];
+    sourceIds: string[];
+    totalComponents: number;
+    totalSources: number;
+    totalUses: number;
+    note: string;
+  };
+}
+
 /** A smaller reading view, never a smaller validation or matching-coverage boundary. */
-export function scopePageData(page: Json, scan: Scan, componentIds: string[]) {
+export function scopePageData(page: Json, scan: Scan, componentIds: string[]): ScopedPageData {
   const locations = componentLocations(page);
   const requested = requestedLocations(locations, componentIds);
   const selected = locations.filter((component): boolean =>

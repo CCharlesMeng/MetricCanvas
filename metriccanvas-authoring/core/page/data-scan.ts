@@ -25,7 +25,7 @@ function at(schema: Json, pointer: string): Json {
   return pointer
     .slice(2)
     .split('/')
-    .reduce((value, key) => value?.[key.replaceAll('~1', '/').replaceAll('~0', '~')], schema);
+    .reduce((value, key): Json => value?.[key.replaceAll('~1', '/').replaceAll('~0', '~')], schema);
 }
 function bindingUses(value: unknown, path: string, context: ScanContext): DataUse[] {
   if (typeof value === 'string') {
@@ -599,7 +599,7 @@ export function scanPageData(
 
 export function projectDataSources(dataSources: Json): { sources: Json; diagnostics: Json[] } {
   const declarations = Object.fromEntries(
-    Object.entries(dataSources).map(([id, source]) => [
+    Object.entries(dataSources).map(([id, source]): [string, { fields: unknown; source: unknown; compute: unknown }] => [
       id,
       {
         fields: source?.fields,
@@ -686,7 +686,7 @@ export function scanPresentationBindings(
       .slice(1)
       .map((token): string => token.replaceAll('~1', '/').replaceAll('~0', '~'));
     const binding = tokens.reduce(
-      (value, key) => value?.[key],
+      (value, key): Json => value?.[key],
       local,
     ) as unknown as StaticFieldBinding;
     bindings.set(use.path, { path: use.path, binding });

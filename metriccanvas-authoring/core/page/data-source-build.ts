@@ -323,7 +323,7 @@ function validateConstructedSource(
   if (!firstField) {
     return [];
   }
-  const syntheticFilters = Object.entries(filterBindings ?? {}).map(([id, binding]) => {
+  const syntheticFilters = Object.entries(filterBindings ?? {}).map(([id, binding]): Record<string, unknown> => {
     const target = isRecord(binding) ? binding.target : undefined;
     if (target === 'time') {
       return {

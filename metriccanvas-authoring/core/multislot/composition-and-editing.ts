@@ -234,7 +234,7 @@ function batchRequestIssue(request: unknown): JsonRecord | null {
       issues: [{ code: 'EDIT_REQUEST_INVALID', path: '' }],
     };
   }
-  const ids = request.operations.map((op) => (isPlainObject(op) ? op.id : null));
+  const ids = request.operations.map((op): unknown => (isPlainObject(op) ? op.id : null));
   if (
     ids.some((id): boolean => typeof id !== 'string' || id.length === 0 || id.length > 128) ||
     new Set(ids).size !== ids.length

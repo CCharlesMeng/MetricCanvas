@@ -140,7 +140,7 @@ export async function localAuthoringKnowledge(
         rules: moduleRules,
         headings: map.authoringSemanticHeadings?.[file],
       },
-      () => {
+      (): AuthoringKnowledge['modules'][string] => {
         const semantics = semanticSections(text);
         validateSemanticHeadings(file, semantics, map.authoringSemanticHeadings?.[file]);
         return {
@@ -155,9 +155,9 @@ export async function localAuthoringKnowledge(
       },
     );
   }
-  const nodes = await cache.derive('schema-nodes', { schema, map }, () =>
+  const nodes = await cache.derive('schema-nodes', { schema, map }, (): AuthoringKnowledge['nodes'] =>
     referenceNodes(schema, map).map(
-      ({ pointer, path: fieldPath, module, required, schema: node }) => ({
+      ({ pointer, path: fieldPath, module, required, schema: node }): AuthoringKnowledge['nodes'][number] => ({
         pointer,
         path: fieldPath,
         module: path.posix.basename(module, '.md'),
@@ -167,7 +167,7 @@ export async function localAuthoringKnowledge(
           node.description ??
           map.fieldNotes[fieldPath.slice(fieldPath.lastIndexOf('.') + 1)],
         enums: Object.fromEntries(
-          (node.enum ?? ('const' in node ? [node.const] : [])).map((value: unknown) => [
+          (node.enum ?? ('const' in node ? [node.const] : [])).map((value: unknown): [string, string] => [
             JSON.stringify(value),
             map.enumNotes[`${pointer}=${JSON.stringify(value)}`] ??
               map.enumNotes[String(value)] ??
