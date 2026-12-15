@@ -47,17 +47,23 @@ function kleeneStatus(
 ): 'allow' | 'deny' | 'pending' {
   if ('not' in condition) {
     const inner = kleeneStatus(condition.not, context);
-    if (inner === 'allow') return 'deny';
+    if (inner === 'allow') {
+      return 'deny';
+    }
     return inner === 'deny' ? 'allow' : 'pending';
   }
   if ('all' in condition) {
     const states = condition.all.map((item) => kleeneStatus(item, context));
-    if (states.includes('deny')) return 'deny';
+    if (states.includes('deny')) {
+      return 'deny';
+    }
     return states.includes('pending') ? 'pending' : 'allow';
   }
   if ('any' in condition) {
     const states = condition.any.map((item) => kleeneStatus(item, context));
-    if (states.includes('allow')) return 'allow';
+    if (states.includes('allow')) {
+      return 'allow';
+    }
     return states.includes('pending') ? 'pending' : 'deny';
   }
   return evaluateCondition(condition, context).status as 'allow' | 'deny' | 'pending';
@@ -70,9 +76,13 @@ function collectPendingKeys(
   const map = new Map<string, PendingKey>();
   for (const candidate of candidates) {
     for (const leaf of conditionLeaves(candidate.condition)) {
-      if (evaluateCondition(leaf, context).status !== 'pending') continue;
+      if (evaluateCondition(leaf, context).status !== 'pending') {
+        continue;
+      }
       registerPendingLeaf(map, leaf);
-      if (map.size > MAX_PENDING_KEYS) return null;
+      if (map.size > MAX_PENDING_KEYS) {
+        return null;
+      }
     }
   }
   return [...map.values()];
@@ -81,32 +91,44 @@ function collectPendingKeys(
 function registerPendingLeaf(map: Map<string, PendingKey>, leaf: ConditionLeaf): void {
   if ('permission' in leaf) {
     const key = `permission:${leaf.permission}`;
-    if (!map.has(key)) map.set(key, { kind: 'permission', id: leaf.permission });
+    if (!map.has(key)) {
+      map.set(key, { kind: 'permission', id: leaf.permission });
+    }
     return;
   }
   if ('fact' in leaf) {
     const key = `fact:${leaf.fact}`;
     const existing = map.get(key);
-    if (existing?.kind === 'fact') existing.tests.push(leaf);
-    else map.set(key, { kind: 'fact', id: leaf.fact, tests: [leaf] });
+    if (existing?.kind === 'fact') {
+      existing.tests.push(leaf);
+    } else {
+      map.set(key, { kind: 'fact', id: leaf.fact, tests: [leaf] });
+    }
     return;
   }
   const filterId = (leaf as Extract<Condition, { filter: string }>).filter;
   const key = `periodMode:${filterId}`;
-  if (!map.has(key)) map.set(key, { kind: 'periodMode', id: filterId });
+  if (!map.has(key)) {
+    map.set(key, { kind: 'periodMode', id: filterId });
+  }
 }
 
 function freshString(existing: readonly string[]): string {
   let index = 0;
-  while (existing.includes(`__mc_witness_${index}__`)) index++;
+  while (existing.includes(`__mc_witness_${index}__`)) {
+    index++;
+  }
   return `__mc_witness_${index}__`;
 }
 
 function scalarLiterals(tests: readonly FactLeaf[]): ScalarLiteral[] {
   const result: ScalarLiteral[] = [];
   for (const test of tests) {
-    if ('value' in test) result.push(test.value);
-    else if ('values' in test) result.push(...test.values);
+    if ('value' in test) {
+      result.push(test.value);
+    } else if ('values' in test) {
+      result.push(...test.values);
+    }
   }
   return result;
 }
@@ -117,7 +139,9 @@ function numberWitnesses(literals: readonly number[]): number[] {
   for (let i = 0; i < sorted.length; i++) {
     const current = sorted[i]!;
     result.push(current);
-    if (i + 1 < sorted.length) result.push((current + sorted[i + 1]!) / 2);
+    if (i + 1 < sorted.length) {
+      result.push((current + sorted[i + 1]!) / 2);
+    }
   }
   result.push(sorted[sorted.length - 1]! + 1);
   return result;
@@ -149,7 +173,9 @@ function factWitnessDomain(tests: readonly FactLeaf[]): ConditionValue[] {
 }
 
 function keyWitnessDomain(key: PendingKey, context: ConditionContext): readonly ConditionValue[] {
-  if (key.kind === 'permission') return [true, false];
+  if (key.kind === 'permission') {
+    return [true, false];
+  }
   if (key.kind === 'periodMode') {
     const declaration = context.declarations.find((item) => item.id === key.id);
     return declaration?.type === 'timeRange' && declaration.periodModes?.length
@@ -166,7 +192,9 @@ function buildWitnessWorlds(
   let worlds: WitnessEntry[][] = [[]];
   for (const key of keys) {
     const domain = keyWitnessDomain(key, context);
-    if (domain.length === 0 || worlds.length * domain.length > MAX_WITNESS_WORLDS) return null;
+    if (domain.length === 0 || worlds.length * domain.length > MAX_WITNESS_WORLDS) {
+      return null;
+    }
     worlds = worlds.flatMap((world) => domain.map((value) => [...world, [key, value] as const]));
   }
   return worlds;
@@ -206,7 +234,9 @@ function evaluateWorldSlots(
   const slots: Array<{ span: number; chart: boolean }> = [];
   for (const candidate of candidates) {
     const status = evaluateCondition(candidate.condition, worldContext).status;
-    if (status === 'error') return null;
+    if (status === 'error') {
+      return null;
+    }
     if (status === 'allow') {
       slots.push({
         span: candidate.component.layout.span,
@@ -236,15 +266,24 @@ function resolveGapSlots(
   context: ConditionContext,
 ): PendingSectionSlot[] {
   const keys = collectPendingKeys(candidates, context);
-  if (!keys) return [];
+  if (!keys) {
+    return [];
+  }
   const worlds = buildWitnessWorlds(keys, context);
-  if (!worlds) return [];
+  if (!worlds) {
+    return [];
+  }
   let baseline: Array<{ span: number; chart: boolean }> | null = null;
   for (const world of worlds) {
     const slots = evaluateWorldSlots(candidates, contextWithWitness(context, world));
-    if (!slots) return [];
-    if (!baseline) baseline = slots;
-    else if (!sameSlotSequence(baseline, slots)) return [];
+    if (!slots) {
+      return [];
+    }
+    if (!baseline) {
+      baseline = slots;
+    } else if (!sameSlotSequence(baseline, slots)) {
+      return [];
+    }
   }
   const anchor = beforeComponentId ?? 'end';
   return baseline!.map((slot, index) => ({
@@ -266,7 +305,9 @@ export function resolvePendingSectionSlots(
   pendingIds: ReadonlySet<string>,
   context: ConditionContext,
 ): PendingSectionSlot[] {
-  if (pendingIds.size === 0) return [];
+  if (pendingIds.size === 0) {
+    return [];
+  }
   const resolved: PendingSectionSlot[] = [];
   let gapCandidates: PendingCandidate[] = [];
   for (const child of section.components) {

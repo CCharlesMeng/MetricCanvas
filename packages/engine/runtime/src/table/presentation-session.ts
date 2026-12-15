@@ -14,16 +14,20 @@ export function reconcileTableSources(
 ): Set<string> {
   const changed = new Set<string>();
   for (const table of flattenPageComponents(page)) {
-    if (table.type !== 'table' || !hasColumnConditions(table.props.columns)) continue;
+    if (table.type !== 'table' || !hasColumnConditions(table.props.columns)) {
+      continue;
+    }
     const source = page.dataSources[table.data.main]?.source;
     if (
       source?.type === 'inline' ||
       (source?.type === 'query' && source.resultScope === 'complete')
-    )
+    ) {
       continue;
+    }
     const columns = tableColumnPresentation(page, table, context);
-    if (sessions.get(table.data.main)?.reconcileColumns(columns, false))
+    if (sessions.get(table.data.main)?.reconcileColumns(columns, false)) {
       changed.add(table.data.main);
+    }
   }
   return changed;
 }

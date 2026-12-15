@@ -159,7 +159,9 @@ function notifySubscriber(run: (values: FilterValues) => void, values: FilterVal
 function replaceFilterState(ctx: FilterStoreContext, next: Map<string, FilterValue>): void {
   // 先构造新 Map 再整体替换:已推送出去的实例永不被原地修改,订阅方可安全持有与比较
   ctx.current = next;
-  for (const run of ctx.subscribers) notifySubscriber(run, ctx.current);
+  for (const run of ctx.subscribers) {
+    notifySubscriber(run, ctx.current);
+  }
 }
 
 function subscribeFilterState(
@@ -175,8 +177,12 @@ function subscribeFilterState(
 
 function commitFilterIntent(ctx: FilterStoreContext, intent: FilterIntent): CommitResult {
   const transition = applyCommitTransition(ctx, intent);
-  if (!transition.ok) return transition;
-  if (transition.next) replaceFilterState(ctx, transition.next);
+  if (!transition.ok) {
+    return transition;
+  }
+  if (transition.next) {
+    replaceFilterState(ctx, transition.next);
+  }
   return { ok: true, filterRevision: ctx.revision, changedIds: transition.changedIds };
 }
 
@@ -186,27 +192,38 @@ function refreshFilterContext(ctx: FilterStoreContext): void {
 }
 
 function completeFilterPreparation(ctx: FilterStoreContext, values: FilterValues): void {
-  if (!ctx.preparation.size) return;
+  if (!ctx.preparation.size) {
+    return;
+  }
   const next = new Map(ctx.current);
   let progressed = false;
   for (const [id, value] of values) {
-    if (!ctx.preparation.delete(id)) continue;
+    if (!ctx.preparation.delete(id)) {
+      continue;
+    }
     progressed = true;
     if (!ctx.current.has(id)) {
       next.set(id, value);
       ctx.baseline.set(id, value);
     }
   }
-  if (!progressed) return;
+  if (!progressed) {
+    return;
+  }
   ctx.revision++;
   replaceFilterState(ctx, next);
 }
 
 function setFilterPreparing(ctx: FilterStoreContext, filterId: string, pending: boolean): void {
   const changed = pending ? !ctx.preparation.has(filterId) : ctx.preparation.has(filterId);
-  if (pending) ctx.preparation.add(filterId);
-  else ctx.preparation.delete(filterId);
-  if (changed) replaceFilterState(ctx, new Map(ctx.current));
+  if (pending) {
+    ctx.preparation.add(filterId);
+  } else {
+    ctx.preparation.delete(filterId);
+  }
+  if (changed) {
+    replaceFilterState(ctx, new Map(ctx.current));
+  }
 }
 
 function applyFilterCandidate(
@@ -216,7 +233,9 @@ function applyFilterCandidate(
   values?: readonly string[],
 ): void {
   const next = applyCandidateReceipt(ctx, filterId, status, values);
-  if (next) replaceFilterState(ctx, next);
+  if (next) {
+    replaceFilterState(ctx, next);
+  }
 }
 
 function restoreFilterStateFromURL(

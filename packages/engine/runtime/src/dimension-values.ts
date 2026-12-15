@@ -75,7 +75,9 @@ function withCandidateLocale(
   filterRequest: FilterCandidatesRequest | undefined,
   locale: string | undefined,
 ): FilterCandidatesRequest | undefined {
-  if (!filterRequest || !locale || filterRequest.locale) return filterRequest;
+  if (!filterRequest || !locale || filterRequest.locale) {
+    return filterRequest;
+  }
   return { ...filterRequest, locale };
 }
 
@@ -86,7 +88,9 @@ function invokeCandidateGateway(
   signal: AbortSignal,
   locale: string | undefined,
   effectiveRequest: FilterCandidatesRequest | undefined,
-): Promise<FilterCandidatesResult | Awaited<ReturnType<DimensionValuesGateway['fetchDimensionValues']>>> {
+): Promise<
+  FilterCandidatesResult | Awaited<ReturnType<DimensionValuesGateway['fetchDimensionValues']>>
+> {
   if (effectiveRequest) {
     return gateway.fetchFilterCandidates!(effectiveRequest, { signal });
   }

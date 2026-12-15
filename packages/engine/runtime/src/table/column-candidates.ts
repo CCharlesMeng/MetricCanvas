@@ -41,7 +41,9 @@ function completePage(
   append: boolean,
 ): ColumnCandidatesSnapshot {
   const search = before.search;
-  if (page.kind === 'unavailable') return { status: 'unavailable', candidates: [], search };
+  if (page.kind === 'unavailable') {
+    return { status: 'unavailable', candidates: [], search };
+  }
 
   if (value.open && value.available) {
     const visible = value.snapshot.candidates;
@@ -72,7 +74,9 @@ function candidateFailure(value: Entry, cause: unknown): ColumnCandidatesSnapsho
   const { search, candidates } = value.snapshot;
   const retain = value.available && queryErrorDisposition(error.code) === 'retry';
   value.available = undefined;
-  if (error.code === 'DQE_CANCELLED') return { status: 'idle', candidates: [], search };
+  if (error.code === 'DQE_CANCELLED') {
+    return { status: 'idle', candidates: [], search };
+  }
   return { status: 'error', candidates: retain ? candidates : [], search, error };
 }
 
@@ -102,17 +106,22 @@ export function createColumnCandidatesSession(
     },
     load: (field) => {
       const value = entry(field);
-      if (value.snapshot.status === 'loading' && value.key === contextKey(field))
+      if (value.snapshot.status === 'loading' && value.key === contextKey(field)) {
         return value.pending ?? Promise.resolve();
+      }
       return start(field, false, true);
     },
     cancel: (field) => {
       const value = entry(field);
-      if (!value.open) cancel(value);
+      if (!value.open) {
+        cancel(value);
+      }
     },
   });
   function cancel(value: Entry) {
-    if (disposed) return;
+    if (disposed) {
+      return;
+    }
     value.generation++;
     value.controller?.abort();
     if (value.snapshot.status === 'loading') {
@@ -135,7 +144,9 @@ export function createColumnCandidatesSession(
     return value;
   }
   function start(field: string, append = false, background = false): Promise<void> {
-    if (disposed) return Promise.resolve();
+    if (disposed) {
+      return Promise.resolve();
+    }
     const value = entry(field);
     const offset = append ? value.snapshot.candidates.length : 0;
     value.controller?.abort();
@@ -158,10 +169,14 @@ export function createColumnCandidatesSession(
       !controller.signal.aborted &&
       value.key === contextKey(field);
     const onProgress: ColumnCandidateProgress = (available) => {
-      if (!active()) return;
+      if (!active()) {
+        return;
+      }
       value.available = available;
       const length = Math.min(pageSize, available.length);
-      if (length === value.snapshot.candidates.length) return;
+      if (length === value.snapshot.candidates.length) {
+        return;
+      }
       value.snapshot = {
         status: 'loading',
         search: before.search,
@@ -171,12 +186,16 @@ export function createColumnCandidatesSession(
     };
     value.pending = read(field, before.search, offset, controller.signal, background, onProgress)
       .then((page) => {
-        if (!active()) return;
+        if (!active()) {
+          return;
+        }
         value.snapshot = completePage(value, before, page, append);
         changed();
       })
       .catch((cause) => {
-        if (!active()) return;
+        if (!active()) {
+          return;
+        }
         value.snapshot = candidateFailure(value, cause);
         changed();
       });
@@ -185,12 +204,13 @@ export function createColumnCandidatesSession(
   return {
     preloadVisible: preload.visible,
     retain(fields: ReadonlySet<string>) {
-      for (const [field, value] of entries)
+      for (const [field, value] of entries) {
         if (!fields.has(field)) {
           value.generation++;
           value.controller?.abort();
           entries.delete(field);
         }
+      }
     },
     snapshots(): Record<string, ColumnCandidatesSnapshot> {
       return Object.fromEntries([...entries].map(([field, value]) => [field, value.snapshot]));
@@ -198,14 +218,17 @@ export function createColumnCandidatesSession(
     open(field: string) {
       const value = entry(field);
       value.open = true;
-      if (value.key !== contextKey(field) || ['idle', 'error'].includes(value.snapshot.status))
+      if (value.key !== contextKey(field) || ['idle', 'error'].includes(value.snapshot.status)) {
         start(field);
+      }
     },
     close(field: string) {
       const value = entry(field);
       value.open = false;
       cancel(value);
-      if (!value.available) return;
+      if (!value.available) {
+        return;
+      }
       value.available = sortColumnCandidates([...value.available]);
       value.snapshot = {
         ...value.snapshot,
@@ -214,10 +237,11 @@ export function createColumnCandidatesSession(
       changed();
     },
     sync() {
-      for (const [field, value] of entries)
+      for (const [field, value] of entries) {
         if (value.key !== contextKey(field)) {
-          if (value.open) start(field);
-          else {
+          if (value.open) {
+            start(field);
+          } else {
             value.generation++;
             value.controller?.abort();
             value.key = '';
@@ -225,18 +249,23 @@ export function createColumnCandidatesSession(
             value.snapshot = { status: 'idle', candidates: [], search: value.snapshot.search };
           }
         }
+      }
       preload.sync();
     },
     search(field: string, search: string) {
       const value = entry(field);
-      if (search === value.snapshot.search) return;
+      if (search === value.snapshot.search) {
+        return;
+      }
       value.snapshot = { ...value.snapshot, search };
       start(field);
     },
     more(field: string) {
       const value = entry(field);
       const { status, totalCount, candidates } = value.snapshot;
-      if (status !== 'ready' || totalCount! <= candidates.length) return;
+      if (status !== 'ready' || totalCount! <= candidates.length) {
+        return;
+      }
       if (!value.available) {
         start(field, true);
         return;

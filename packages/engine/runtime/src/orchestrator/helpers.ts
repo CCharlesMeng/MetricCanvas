@@ -80,10 +80,14 @@ export function correctInitialTablePageSize(
   compiled: ReturnType<typeof compileSources>,
   sessions: ReadonlyMap<string, TableSession>,
 ): void {
-  if (!compiled.automatic.has(id) || source.source.type !== 'query') return;
+  if (!compiled.automatic.has(id) || source.source.type !== 'query') {
+    return;
+  }
   const size = automaticQueryPageSize(source as QueryDataSource, initial);
   const session = sessions.get(id);
-  if (!size || !session) return;
+  if (!size || !session) {
+    return;
+  }
   compiled.limits.set(id, size);
   session.correct({ ...session.snapshot(), pageSize: size }, session.generation);
 }
@@ -96,13 +100,19 @@ export function initializePendingTableDefaults(
   limits: ReadonlyMap<string, number>,
   restored: ReadonlyMap<string, TableQueryView>,
 ): Set<string> {
-  if (!pending.size) return new Set();
+  if (!pending.size) {
+    return new Set();
+  }
   const next = initialTableViews(page, context, restored, limits);
   const changed = new Set<string>();
   for (const id of pending) {
-    if (next.pending.has(id)) continue;
+    if (next.pending.has(id)) {
+      continue;
+    }
     const view = next.views.get(id);
-    if (view) sessions.get(id)?.initializeDefaults(view, next.defaults.get(id));
+    if (view) {
+      sessions.get(id)?.initializeDefaults(view, next.defaults.get(id));
+    }
     pending.delete(id);
     changed.add(id);
   }
@@ -146,18 +156,27 @@ export function pinnedFollowSourceIds(page: Page, mainId: string): string[] {
     }
     for (const slot of tablePinnedSlots(component.props)) {
       const sourceId = component.data[slot];
-      if (sourceId) ids.add(sourceId);
+      if (sourceId) {
+        ids.add(sourceId);
+      }
     }
   }
   return [...ids];
 }
 
 export function demandedSourceIds(ctx: OrchestratorSessionContext): Set<string> {
-  return activeSourceIds(ctx.page, ctx.getSelections(), buildTableContext(ctx), captureTableViews(ctx));
+  return activeSourceIds(
+    ctx.page,
+    ctx.getSelections(),
+    buildTableContext(ctx),
+    captureTableViews(ctx),
+  );
 }
 
 export function isSourceGated(ctx: OrchestratorSessionContext, id: string): boolean {
-  if (ctx.initialization.pending.has(id)) return true;
+  if (ctx.initialization.pending.has(id)) {
+    return true;
+  }
   return [...conditionSourceIds(ctx.page, id)].some((key) =>
     nativeSourceFilterIds(ctx.page, key, ctx.hasMembershipCandidates).some((filterId) =>
       ctx.blocked.has(filterId),
@@ -202,7 +221,9 @@ export function buildComputeContext(ctx: OrchestratorSessionContext) {
 export function isProtectedInitialSource(page: Page, id: string, values: FilterValues): boolean {
   return [...conditionSourceIds(page, id)].some((key) => {
     const source = page.dataSources[key];
-    if (source?.source.type !== 'query') return false;
+    if (source?.source.type !== 'query') {
+      return false;
+    }
     return (
       requiresQueryContext(source.source.query, page.filters) ||
       hasPeriodQueryDefault(source.source.query, page) ||
@@ -213,9 +234,15 @@ export function isProtectedInitialSource(page: Page, id: string, values: FilterV
 }
 
 export function isMutableTableSource(ctx: OrchestratorSessionContext, id: string): boolean {
-  if (!ctx.tables.has(id)) return false;
-  if (ctx.compiled.limits.has(id) || ctx.compiled.automatic.has(id)) return true;
-  return ![...ctx.ids].some((key) => queryResultDependencies(ctx.page.dataSources[key]).includes(id));
+  if (!ctx.tables.has(id)) {
+    return false;
+  }
+  if (ctx.compiled.limits.has(id) || ctx.compiled.automatic.has(id)) {
+    return true;
+  }
+  return ![...ctx.ids].some((key) =>
+    queryResultDependencies(ctx.page.dataSources[key]).includes(id),
+  );
 }
 
 export function canSetQueryPageSize(page: Page, id: string, value: number): boolean {
@@ -233,7 +260,9 @@ export function resolveQuerySortUpdate(
     source?.source.type === 'pagedJoin' || source?.source.type === 'pagedUnion'
       ? source.source.ordering.sortableFields
       : undefined;
-  if (sortable && value.some((rule) => !sortable.includes(rule.field))) return undefined;
+  if (sortable && value.some((rule) => !sortable.includes(rule.field))) {
+    return undefined;
+  }
   const resolved =
     (source?.source.type === 'pagedUnion' ||
       (source?.source.type === 'pagedJoin' && !isPagedJoinQuery(source.source))) &&

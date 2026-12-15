@@ -25,12 +25,17 @@ export function createTableSession(
     if (
       !tableSessionQueryViewZ.safeParse(next).success ||
       JSON.stringify(next) === JSON.stringify(view)
-    )
+    ) {
       return false;
+    }
     const previous = view;
     view = structuredClone(next);
-    if (advance) invalidate();
-    if (notify) changed(snapshot(), previous);
+    if (advance) {
+      invalidate();
+    }
+    if (notify) {
+      changed(snapshot(), previous);
+    }
     return true;
   }
   function snapshot(): TableQueryView {
@@ -71,8 +76,9 @@ export function createTableSession(
             value.to !== undefined &&
             value.from > value.to,
         )
-      )
+      ) {
         return false;
+      }
       return commit(
         prepare(
           { ...view, predicates: tablePredicates(filters), pageIndex: 0 },
@@ -113,7 +119,16 @@ export function createTableSession(
     },
     resetPresentation() {
       userSorted = false;
-      return commit({ ...view, pageIndex: 0, sort: [], predicates: [], search: undefined }, false);
+      return commit(
+        {
+          ...view,
+          pageIndex: 0,
+          sort: [],
+          predicates: [],
+          search: undefined,
+        },
+        false,
+      );
     },
     resetPage() {
       return commit({ ...view, pageIndex: 0 }, false);

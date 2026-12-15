@@ -79,10 +79,14 @@ export function orchestrate(
       notifySnapshotSubscriber(run, active.current());
       let subscribed = true;
       return (): void => {
-        if (!subscribed) return;
+        if (!subscribed) {
+          return;
+        }
         subscribed = false;
         subscribers.delete(run);
-        if (subscribers.size) return;
+        if (subscribers.size) {
+          return;
+        }
         // Aborting a gateway request may synchronously subscribe to this stream again.
         const previous = active;
         active = undefined;
@@ -97,31 +101,49 @@ export function orchestrate(
     getQueryView: (id) => active?.tables.get(id)?.snapshot(),
     getQueryPageSize: (id) => active?.pageSize(id),
     refreshQuery(id) {
-      if (active?.tables.has(id)) active.refresh(id);
+      if (active?.tables.has(id)) {
+        active.refresh(id);
+      }
     },
     refreshAllQueries() {
       active?.refreshAll();
     },
     setQueryPage(id, value) {
-      if (active?.pageSize(id)) active.tables.get(id)?.setPage(value);
+      if (active?.pageSize(id)) {
+        active.tables.get(id)?.setPage(value);
+      }
     },
     setQueryPageSize(id, value) {
-      if (!canSetQueryPageSize(page, id, value)) return;
-      if (active?.pageSize(id)) active.tables.get(id)?.setPageSize(value);
+      if (!canSetQueryPageSize(page, id, value)) {
+        return;
+      }
+      if (active?.pageSize(id)) {
+        active.tables.get(id)?.setPageSize(value);
+      }
     },
     setQuerySort(id, value) {
       const nextSort = resolveQuerySortUpdate(page, id, value);
-      if (!nextSort) return;
-      if (active?.mutable(id)) active.tables.get(id)?.setSort(nextSort);
+      if (!nextSort) {
+        return;
+      }
+      if (active?.mutable(id)) {
+        active.tables.get(id)?.setSort(nextSort);
+      }
     },
     setQueryHeaderFilters(id, value, field) {
-      if (active?.mutable(id)) active.tables.get(id)?.setHeaders(value, field);
+      if (active?.mutable(id)) {
+        active.tables.get(id)?.setHeaders(value, field);
+      }
     },
     setQuerySearch(id, value) {
-      active?.tables.get(id)?.setSearch({ ...value, fields: [...value.fields], query: value.query });
+      active?.tables
+        .get(id)
+        ?.setSearch({ ...value, fields: [...value.fields], query: value.query });
     },
     resetQueryDefault(id, view) {
-      if (active?.tables.get(id)?.resetDefault(view)) active.refresh(id);
+      if (active?.tables.get(id)?.resetDefault(view)) {
+        active.refresh(id);
+      }
     },
     syncLocalTableView(id, view) {
       active?.syncLocalTableView(id, view);

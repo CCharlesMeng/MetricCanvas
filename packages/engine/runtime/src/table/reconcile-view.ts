@@ -5,8 +5,12 @@ function reconcileSearch(
   current: TableQueryView['search'],
   search: TableColumnPresentation['search'],
 ): TableQueryView['search'] {
-  if (!current || !current.query.trim() || !search) return undefined;
-  if ('fields' in search) return { ...current, fields: [...search.fields] };
+  if (!current || !current.query.trim() || !search) {
+    return undefined;
+  }
+  if ('fields' in search) {
+    return { ...current, fields: [...search.fields] };
+  }
   const target = columnBindingKey({ data: current.data ?? 'main', field: current.fields[0] });
   return search.options.some((option) => columnBindingKey(option.field) === target)
     ? current
@@ -19,9 +23,13 @@ export function reconcileColumnView(
   defaultSort: TableQueryView['sort'],
   userSorted: boolean,
 ): TableQueryView {
-  if (!columns.enabled) return view;
+  if (!columns.enabled) {
+    return view;
+  }
   let sort = userSorted ? view.sort.filter((rule) => columns.fields.has(rule.field)) : view.sort;
-  if (userSorted && !sort.length) sort = defaultSort;
+  if (userSorted && !sort.length) {
+    sort = defaultSort;
+  }
   const predicates = view.predicates.filter((rule) => columns.fields.has(rule.field));
   const search = reconcileSearch(view.search, columns.search);
   const next = { ...view, sort, predicates, search };

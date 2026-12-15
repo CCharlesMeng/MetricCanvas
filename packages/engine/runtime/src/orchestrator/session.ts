@@ -30,11 +30,7 @@ import {
   initializeSessionSnapshots,
   publishSessionSnapshots,
 } from './snapshots';
-import type {
-  OrchestratorOptions,
-  OrchestratorSession,
-  OrchestratorSessionContext,
-} from './types';
+import type { OrchestratorOptions, OrchestratorSession, OrchestratorSessionContext } from './types';
 
 function readInitialFilters(options: OrchestratorOptions): FilterValues {
   let values: FilterValues = options.filters ? new Map() : options.defaults;
@@ -48,7 +44,9 @@ function readInitialFilters(options: OrchestratorOptions): FilterValues {
 function attachTableSessions(ctx: OrchestratorSessionContext): void {
   for (const id of ctx.ids) {
     const source = ctx.page.dataSources[id];
-    if (source?.source.type === 'inline') continue;
+    if (source?.source.type === 'inline') {
+      continue;
+    }
     ctx.tables.set(
       id,
       createTableSession(
@@ -56,7 +54,9 @@ function attachTableSessions(ctx: OrchestratorSessionContext): void {
         (nextView, previousView) => {
           const targets = new Set([id]);
           if (pinnedFilterKey(nextView) !== pinnedFilterKey(previousView)) {
-            for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) targets.add(pinnedId);
+            for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) {
+              targets.add(pinnedId);
+            }
           }
           refetchSources(ctx, targets);
         },
@@ -75,15 +75,22 @@ function syncLocalTableView(
   const previous = ctx.localTableViews.get(id) ?? defaultSourceView(ctx.page, id);
   const next = structuredClone(view);
   ctx.localTableViews.set(id, next);
-  if (pinnedFilterKey(previous) === pinnedFilterKey(next)) return;
+  if (pinnedFilterKey(previous) === pinnedFilterKey(next)) {
+    return;
+  }
   const pinnedIds = pinnedFollowSourceIds(ctx.page, id);
-  if (pinnedIds.length) refetchSources(ctx, new Set(pinnedIds));
+  if (pinnedIds.length) {
+    refetchSources(ctx, new Set(pinnedIds));
+  }
 }
 
 function syncSessionPresentation(ctx: OrchestratorSessionContext): void {
   const changed = new Set([...reconcileSessionColumns(ctx), ...reconcileSessionDemand(ctx)]);
-  if (changed.size) refetchSources(ctx, changed);
-  else publishSessionSnapshots(ctx);
+  if (changed.size) {
+    refetchSources(ctx, changed);
+  } else {
+    publishSessionSnapshots(ctx);
+  }
 }
 
 function activateSessionDemand(ctx: OrchestratorSessionContext): void {
@@ -97,8 +104,12 @@ function disposeSession(ctx: OrchestratorSessionContext): void {
   ctx.disposed = true;
   cancelProgressPublish(ctx);
   ctx.unsubscribe?.();
-  for (const table of ctx.tables.values()) table.dispose();
-  for (const controller of ctx.requests.values()) controller.abort();
+  for (const table of ctx.tables.values()) {
+    table.dispose();
+  }
+  for (const controller of ctx.requests.values()) {
+    controller.abort();
+  }
   ctx.program.dispose();
 }
 
@@ -187,11 +198,15 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
       const queryIds = [...demandedSourceIds(ctx)].filter(
         (id) => ctx.page.dataSources[id]?.source.type !== 'inline',
       );
-      if (!queryIds.length) return;
+      if (!queryIds.length) {
+        return;
+      }
       const targets = new Set<string>();
       for (const id of queryIds) {
         targets.add(id);
-        for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) targets.add(pinnedId);
+        for (const pinnedId of pinnedFollowSourceIds(ctx.page, id)) {
+          targets.add(pinnedId);
+        }
       }
       for (const target of targets) {
         ctx.resumed.add(target);

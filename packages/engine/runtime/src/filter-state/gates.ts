@@ -35,7 +35,9 @@ export function needsClearConfirmation(
   ) {
     return true;
   }
-  if (declaration.type === 'numberRange') return false;
+  if (declaration.type === 'numberRange') {
+    return false;
+  }
   return (
     declaration.type !== 'dimension' || !!declaration.selection?.required || !!declaration.hierarchy
   );
@@ -51,19 +53,27 @@ export function invalidateDependents(
   const visited = new Set<string>();
   for (const parent of queue) {
     for (const declaration of ctx.declarations) {
-      if (!filterDependencies(declaration).includes(parent)) continue;
+      if (!filterDependencies(declaration).includes(parent)) {
+        continue;
+      }
       if (!visited.has(declaration.id)) {
         visited.add(declaration.id);
         queue.push(declaration.id);
       }
       ctx.receipts.delete(declaration.id);
-      if (ctx.exclusions.has(declaration.id)) continue;
+      if (ctx.exclusions.has(declaration.id)) {
+        continue;
+      }
       if (reconcilesByIntersection(declaration, parent)) {
-        if (!normalized.has(declaration.id)) ctx.intersections.add(declaration.id);
+        if (!normalized.has(declaration.id)) {
+          ctx.intersections.add(declaration.id);
+        }
         continue;
       }
       const interruptedIntersection = ctx.intersections.delete(declaration.id);
-      if (trusted || normalized.has(declaration.id)) continue;
+      if (trusted || normalized.has(declaration.id)) {
+        continue;
+      }
       normalized.set(declaration.id, null);
       if (interruptedIntersection || needsClearConfirmation(ctx, declaration)) {
         ctx.confirmation.add(declaration.id);
@@ -127,19 +137,29 @@ export function reconcileCandidateReceipt(
   values?: readonly string[],
 ): Map<string, FilterValue> | null {
   const selected = ctx.current.get(filterId);
-  if (selected?.type !== 'dimension' || !selected.values.length) return null;
+  if (selected?.type !== 'dimension' || !selected.values.length) {
+    return null;
+  }
   const kept = selected.values.filter((value) => values?.includes(value));
-  if (kept.length) ctx.confirmation.delete(filterId);
-  else ctx.confirmation.add(filterId);
-  if (kept.length === selected.values.length) return null;
+  if (kept.length) {
+    ctx.confirmation.delete(filterId);
+  } else {
+    ctx.confirmation.add(filterId);
+  }
+  if (kept.length === selected.values.length) {
+    return null;
+  }
   const normalized = new Map<string, FilterValue | null>([
     [filterId, kept.length ? { ...selected, values: kept } : null],
   ]);
   invalidateDependents(ctx, [filterId], normalized, false);
   const next = new Map(ctx.current);
   for (const [id, value] of normalized) {
-    if (value) next.set(id, value);
-    else next.delete(id);
+    if (value) {
+      next.set(id, value);
+    } else {
+      next.delete(id);
+    }
   }
   ctx.revision++;
   return next;
@@ -155,7 +175,9 @@ export function applyCandidateReceipt(
   ctx.receipts.set(filterId, { status, values });
   if (status === 'ready' && ctx.intersections.delete(filterId)) {
     const reconciled = reconcileCandidateReceipt(ctx, filterId, values);
-    if (reconciled) return reconciled;
+    if (reconciled) {
+      return reconciled;
+    }
   }
   if (blockedSignature(computeBlockedFilters(ctx)) !== previous) {
     return new Map(ctx.current);
@@ -170,14 +192,18 @@ function blockedSignature(blocked: ReadonlySet<string>): string {
 function blockDimensions(ctx: FilterStoreContext, result: Set<string>): void {
   for (const declaration of ctx.declarations) {
     const selected = ctx.current.get(declaration.id);
-    if (declaration.type !== 'dimension') continue;
+    if (declaration.type !== 'dimension') {
+      continue;
+    }
     if (
       declaration.selection?.required &&
       (selected?.type !== 'dimension' || selected.values.length === 0)
     ) {
       result.add(declaration.id);
     }
-    if (ctx.intersections.has(declaration.id)) result.add(declaration.id);
+    if (ctx.intersections.has(declaration.id)) {
+      result.add(declaration.id);
+    }
     blockCandidate(ctx, declaration, selected, result);
   }
 }
@@ -188,7 +214,9 @@ function blockCandidate(
   selected: FilterValue | undefined,
   result: Set<string>,
 ): void {
-  if (ctx.exclusions.has(declaration.id)) return;
+  if (ctx.exclusions.has(declaration.id)) {
+    return;
+  }
   if (!ctx.editing.candidates || ctx.dimensionOptions.has(declaration.id) || declaration.options) {
     return;
   }
@@ -196,7 +224,9 @@ function blockCandidate(
   if (requiresCandidateReceipt(declaration) && receipt?.status !== 'ready') {
     result.add(declaration.id);
   }
-  if (selected?.type !== 'dimension' || !selected.values.length) return;
+  if (selected?.type !== 'dimension' || !selected.values.length) {
+    return;
+  }
   if (
     !receipt ||
     receipt.status !== 'ready' ||

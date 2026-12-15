@@ -31,7 +31,9 @@ export function policyGate(
   context: ConditionContext,
   parent: PresentationGate = allowed,
 ): PresentationGate {
-  if (!parent.eligible) return parent;
+  if (!parent.eligible) {
+    return parent;
+  }
   const visible = evaluateCondition(node.visibleWhen, context);
   const enabled = evaluateCondition(node.enabledWhen, context);
   return {
@@ -61,7 +63,9 @@ function table(
 ): TableComponent {
   const projected = tableColumnPresentation(page, node, context).component;
   const toolbar = projected.props.toolbar;
-  if (!toolbar) return projected;
+  if (!toolbar) {
+    return projected;
+  }
   return {
     ...projected,
     props: {
@@ -106,18 +110,25 @@ export function compilePresentation(page: Page) {
               : policyGate(filter, context, own);
         }
         components.set(node.id, gate);
-        if (!gate.eligible) return undefined;
-        if (node.type === 'barChart' || node.type === 'lineChart')
+        if (!gate.eligible) {
+          return undefined;
+        }
+        if (node.type === 'barChart' || node.type === 'lineChart') {
           return chartPresentation(page, node, context);
-        if (node.type === 'metricCard') return metricCardPresentation(node, context);
-        if (node.type === 'tabContainer')
+        }
+        if (node.type === 'metricCard') {
+          return metricCardPresentation(node, context);
+        }
+        if (node.type === 'tabContainer') {
           return {
             ...node,
             props: {
               ...node.props,
               tabs: node.props.tabs.flatMap((tab) => {
                 const tabGate = policyGate(tab, context, gate);
-                if (!tabGate.eligible) return [];
+                if (!tabGate.eligible) {
+                  return [];
+                }
                 const projected = tabChildren(tab).flatMap(
                   (child) => component(child, tabGate) ?? [],
                 ) as TabContentComponent[];
@@ -126,7 +137,8 @@ export function compilePresentation(page: Page) {
               }),
             },
           };
-        if (node.type === 'compositeCard')
+        }
+        if (node.type === 'compositeCard') {
           return {
             ...node,
             props: {
@@ -136,8 +148,11 @@ export function compilePresentation(page: Page) {
               ) as typeof node.props.components,
             },
           };
-        if (node.type === 'table') return table(page, node, context, gate);
-        if (node.type === 'text' && node.props.parts)
+        }
+        if (node.type === 'table') {
+          return table(page, node, context, gate);
+        }
+        if (node.type === 'text' && node.props.parts) {
           return {
             ...node,
             props: {
@@ -148,13 +163,16 @@ export function compilePresentation(page: Page) {
                 .join(''),
             },
           };
+        }
         return node;
       }
       const renderSections: PageSection[] = page.sections.flatMap((section) => {
         const group = page.sectionGroups?.find((group) => group.sectionIds.includes(section.id));
         const gate = policyGate(section, context, group ? groups.get(group.id) : allowed);
         sections.set(section.id, gate);
-        if (!gate.eligible) return [];
+        if (!gate.eligible) {
+          return [];
+        }
         const eligibleIds = new Set<string>();
         const pendingIds = new Set<string>();
         const children = section.components.flatMap((child, index) => {
@@ -184,7 +202,9 @@ export function compilePresentation(page: Page) {
           pendingIds,
           context,
         );
-        if (sectionPending.length > 0) pendingSlots.set(section.id, sectionPending);
+        if (sectionPending.length > 0) {
+          pendingSlots.set(section.id, sectionPending);
+        }
         return [{ ...section, components: children }];
       });
       const filters = (page.filters ?? []).filter(
@@ -219,10 +239,16 @@ export function resolvePresentationRow(
   clicked: Row,
 ): Row | undefined {
   const field = table.props.rowKey;
-  if (!field) return rows.includes(clicked) ? clicked : undefined;
+  if (!field) {
+    return rows.includes(clicked) ? clicked : undefined;
+  }
   const key = clicked[field];
-  if (typeof key !== 'string' && (typeof key !== 'number' || !Number.isFinite(key))) return;
-  if (rows.includes(clicked)) return clicked;
+  if (typeof key !== 'string' && (typeof key !== 'number' || !Number.isFinite(key))) {
+    return;
+  }
+  if (rows.includes(clicked)) {
+    return clicked;
+  }
   const matches = rows.filter((row) => row[field] === key);
   return matches.length === 1 ? matches[0] : undefined;
 }
@@ -231,7 +257,9 @@ export function projectPresentationRows(
   rows: readonly Row[],
   context: ConditionContext,
 ): Row[] {
-  if (!table.props.rowVisibleWhen) return [...rows];
+  if (!table.props.rowVisibleWhen) {
+    return [...rows];
+  }
   return rows.filter(
     (row) => evaluateCondition(table.props.rowVisibleWhen, { ...context, row }).status === 'allow',
   );
