@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import type { PageDocument } from '@metriccanvas/page';
 import { executePageDataProgram } from './node';
 import type { DqeGatewayConfig } from './dqe';
 
@@ -10,7 +11,7 @@ function gatewayConfig(): DqeGatewayConfig {
     !raw ||
     typeof raw !== 'object' ||
     Array.isArray(raw) ||
-    Object.values(raw).some((value) => typeof value !== 'string')
+    Object.values(raw).some((value: unknown) => typeof value !== 'string')
   ) {
     throw new Error('Invalid headers configuration');
   }
@@ -32,10 +33,18 @@ function gatewayConfig(): DqeGatewayConfig {
 
 try {
   const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  const input: AsyncIterable<unknown> = process.stdin;
+  for await (const chunk of input) {
+    if (chunk instanceof Uint8Array) {
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+    } else if (typeof chunk === 'string') {
+      chunks.push(Buffer.from(chunk));
+    } else {
+      throw new TypeError('Invalid input chunk');
+    }
   }
-  const metadata = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  // resolvePageParams validates the complete document before execution.
+  const metadata: PageDocument = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   const result = await executePageDataProgram(metadata, gatewayConfig());
   process.stdout.write(JSON.stringify(result) + '\n');
 } catch {

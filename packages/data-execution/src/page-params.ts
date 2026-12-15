@@ -14,8 +14,8 @@ export function initializePageParams(
   values: PageParamValues,
 ): import('@metriccanvas/page').Page {
   // Resolve every accepted version at the same boundary, before initial rows or queries are exposed.
-  page = materializePageParams(page, values);
-  return seedPageParamFilters(page, values);
+  const resolved = materializePageParams(page, values);
+  return seedPageParamFilters(resolved, values);
 }
 
 type FilterDeclaration = NonNullable<import('@metriccanvas/page').Page['filters']>[number];

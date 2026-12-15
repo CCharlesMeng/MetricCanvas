@@ -127,7 +127,7 @@ export function dedupedDimensionValues(
     });
   }
   const values = new Map<string, DimensionValueCandidate>();
-  data.forEach((row, rowIndex) => {
+  data.forEach((row: unknown, rowIndex) => {
     const candidate = parseDimensionValueRow(row, rowIndex, dimension);
     if (candidate && !values.has(candidate.value)) {
       values.set(candidate.value, candidate);
@@ -194,5 +194,5 @@ function normalizeRows(value: unknown, query: EffectiveQuery): DataGatewayResult
       ...(normalized.warnings ? { warnings: normalized.warnings } : {}),
     };
   }
-  throw gatewayNormalizationError(normalized.issues[0]!);
+  throw gatewayNormalizationError(normalized.issues[0]);
 }

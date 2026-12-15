@@ -20,7 +20,10 @@ import {
 } from './diagnostics';
 import { dimensionValuesDqeItem, encodedDqeItem, type SearchEncoder } from '../encode';
 import { cancelledError, classifiedFetchError, DqeGatewayError, httpStatusError } from '../errors';
-import { type FullQueryCandidatesConfig, fullQueryColumnCandidates } from '../full-query-candidates';
+import {
+  type FullQueryCandidatesConfig,
+  fullQueryColumnCandidates,
+} from '../full-query-candidates';
 import { objectColumnCandidates } from '../object-column-candidates';
 import type { ObjectSortEncoder } from '../object-query';
 import {
@@ -278,7 +281,7 @@ function settleBatchResults(
   requestId: string | undefined,
 ): void {
   results.forEach((rawResult, index) => {
-    const call = calls[index]!;
+    const call = calls[index];
     try {
       settleSuccess(ctx, call, unpackBatchResult(rawResult, call.query), batchId, requestId);
     } catch (cause) {

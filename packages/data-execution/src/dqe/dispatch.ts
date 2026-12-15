@@ -43,7 +43,8 @@ export function createDataGateway(
     },
     async fetchFilterCandidates(request, options) {
       const capable = [...new Set(QUERY_LANGUAGES.map((language) => adapters[language]))].filter(
-        (adapter) => typeof adapter.fetchFilterCandidates === 'function',
+        (adapter): adapter is RuntimeDataGateway & FilterCandidatesGateway =>
+          typeof adapter.fetchFilterCandidates === 'function',
       );
       // Candidate ownership must be unambiguous; never union authorization domains.
       if (!capable.length) {
@@ -52,7 +53,7 @@ export function createDataGateway(
       if (capable.length !== 1) {
         return { kind: 'unconfigured' };
       }
-      return capable[0]!.fetchFilterCandidates!(request, options);
+      return capable[0].fetchFilterCandidates(request, options);
     },
     async fetchColumnCandidates(request, context, signal, onProgress) {
       if (!isQueryLanguage(request.query.language)) {
