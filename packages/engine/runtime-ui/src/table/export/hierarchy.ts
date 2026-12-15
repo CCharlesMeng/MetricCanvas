@@ -78,18 +78,15 @@ export async function prepareHierarchyExport(
       hierarchy: selection,
     });
     const rows = parent.main?.snapshot.rows ?? [];
-    assertKeys(rows, table.props.rowKey!);
-    const children = await collectChildren(
-      page,
-      table,
-      rows,
+    assertKeys(rows, table.props.rowKey);
+    const children = await collectChildren(page, table, rows, {
       gateway,
       context,
       selection,
-      input.controller,
-      state.displayDictionaries,
-      input.locale,
-    );
+      controller: input.controller,
+      displayDictionaries: state.displayDictionaries,
+      locale: input.locale,
+    });
     signal.throwIfAborted();
     return [
       {
@@ -104,31 +101,33 @@ export async function prepareHierarchyExport(
     clearTimeout(timer);
   }
 }
-function assertKeys(rows: Row[], field: string) {
-  const keys = rows.map((row) => expansionRowKey(row[field]));
+function assertKeys(rows: Row[], field: string | undefined): void {
+  const keys = rows.map((row) => (field === undefined ? undefined : expansionRowKey(row[field])));
   if (keys.some((k) => k === undefined) || new Set(keys).size !== keys.length) {
     throw new ExportViewError('EXPORT_INCOMPLETE_DATA', '行键缺失或重复，不能完整导出');
   }
+}
+interface ChildExportContext {
+  gateway: RuntimeDataGateway;
+  context: HierarchyContext;
+  selection: Awaited<ReturnType<typeof resolveHierarchySelection>>;
+  controller: AbortController;
+  displayDictionaries?: import('../../../../widgets/src/internal').DisplayDictionaries;
+  locale?: string;
 }
 async function collectChildren(
   page: Page,
   parent: TableComponent,
   rows: Row[],
-  gateway: RuntimeDataGateway,
-  context: HierarchyContext,
-  selection: Awaited<ReturnType<typeof resolveHierarchySelection>>,
-  controller: AbortController,
-  displayDictionaries?: import('../../../../widgets/src/internal').DisplayDictionaries,
-  locale?: string,
+  job: ChildExportContext,
 ): Promise<WorkbookTable[]> {
+  const { gateway, context, selection, controller, displayDictionaries, locale } = job;
   assertParentFieldsVisible(page, parent, context);
   if (!rows.length) {
     return [];
   }
   const scope = rowExpansionPage(page, parent);
-  const firstFilters = rows.length
-    ? rowExpansionFilters(page, parent, rows[0]!, context, selection)
-    : context.filters;
+  const firstFilters = rowExpansionFilters(page, parent, rows[0], context, selection);
   const model = tableColumnPresentation(scope.page, scope.table, {
     declarations: page.filters ?? [],
     filters: firstFilters,
@@ -208,9 +207,8 @@ function assertParentFieldsVisible(
   const fields = new Set(
     tableColumnLeaves(visible.props.columns).map((column) => mainColumnField(column.field)),
   );
-  if (
-    parent.props.toolbar!.export!.rowExpansion!.parentFields.some((field) => !fields.has(field))
-  ) {
+  const parentFields = parent.props.toolbar?.export?.rowExpansion?.parentFields;
+  if (!parentFields || parentFields.some((field) => !fields.has(field))) {
     throw new ExportViewError('EXPORT_NOT_READY', '父关联字段当前不可见，不能导出');
   }
 }
@@ -221,11 +219,11 @@ async function mapParents<T>(
 ): Promise<T[]> {
   let index = 0;
   const result: T[] = [];
-  async function worker() {
+  async function worker(): Promise<void> {
     while (index < rows.length) {
       controller.signal.throwIfAborted();
       const i = index++;
-      result[i] = await read(rows[i]!);
+      result[i] = await read(rows[i]);
     }
   }
   try {

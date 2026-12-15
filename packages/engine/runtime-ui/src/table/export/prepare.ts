@@ -41,8 +41,7 @@ import {
 } from '../../../../widgets/src/internal';
 import { exportComponentData, type ExportRenderState } from '../../export-render-state';
 
-/** Freeze upstream inputs before any await. Fetch only this table's transitive dependency closure. */
-export async function prepareTableExport(input: {
+interface TableExportInput {
   page: Page;
   component: TableComponent;
   queries: ReadonlyMap<string, EffectiveQuery>;
@@ -62,9 +61,17 @@ export async function prepareTableExport(input: {
   >;
   controller: AbortController;
   hierarchy?: HierarchySelection;
-  views?: ReadonlyMap<string, import('@metriccanvas/page/internal').TableQueryView>;
+  views?: ReadonlyMap<string, TableQueryView>;
   program?: import('@metriccanvas/data-execution/runtime').SourceProgram;
-}): Promise<NamedDataSlots> {
+}
+
+function freezeTableExport(input: TableExportInput): {
+  page: Page;
+  component: TableComponent;
+  declaration: TableComponent;
+  queries: Map<string, EffectiveQuery>;
+  state: TableExportInput['state'];
+} {
   const page = JSON.parse(JSON.stringify(input.page)) as Page;
   const component = projectComponentFields(
     page,
@@ -87,6 +94,18 @@ export async function prepareTableExport(input: {
     tables: JSON.parse(JSON.stringify(input.state.tables)),
     headerFilters: JSON.parse(JSON.stringify(input.state.headerFilters)),
   };
+  return {
+    page,
+    component,
+    declaration,
+    queries,
+    state,
+  };
+}
+
+/** Freeze upstream inputs before any await. Fetch only this table's transitive dependency closure. */
+export async function prepareTableExport(input: TableExportInput): Promise<NamedDataSlots> {
+  const { page, component, declaration, queries, state } = freezeTableExport(input);
   const { signal } = input.controller;
   const timer = setTimeout(
     () =>

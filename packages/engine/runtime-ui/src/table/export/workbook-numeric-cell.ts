@@ -54,13 +54,13 @@ function presentationSuffix(preset: string, displayUnit?: string, space = false)
   return ` ${unit}`;
 }
 
-function basicStyle(format: ValueFormat | undefined, value: number): NumberStyle | undefined {
+function basicStyle(format: ValueFormat | undefined, value: number): NumberStyle {
   const preset = format ?? 'number';
   const code = basicWorkbookNumberFormat(preset, value);
-  if (code === undefined) {
-    return undefined;
+  const options = basicNumberFormat(preset);
+  if (code === undefined || !options) {
+    return { code: 'General' };
   }
-  const options = basicNumberFormat(preset)!;
   const digits = code.includes('E+')
     ? undefined
     : (options.digits ?? (options.grouped ? 30 : 0)) || undefined;
@@ -130,7 +130,7 @@ function scaledStyle(
 ): NumberStyle {
   if (!scalableDivisors.has(scale.divisor)) {
     const unit = rawScaleUnit(field, scale, displayUnit, locale);
-    return { ...basicStyle('number', value)!, suffix: unit ? ` ${unit}` : undefined };
+    return { ...basicStyle('number', value), suffix: unit ? ` ${unit}` : undefined };
   }
   const decimals = scale.digits ? `.${'#'.repeat(scale.digits)}` : '';
   const commas = ','.repeat(Math.log10(scale.divisor) / 3);
@@ -207,7 +207,7 @@ function numberStyle(
   if (scale) {
     return scaledStyle(scale, field, value, displayUnit, locale);
   }
-  const style = basicStyle(format, value) ?? { code: 'General' };
+  const style = basicStyle(format, value);
   return { ...style, suffix: presentationSuffix('', unit) };
 }
 

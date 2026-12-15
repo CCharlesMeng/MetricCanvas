@@ -99,17 +99,16 @@ function placeHeader(
   rows: HeaderGrid,
   row: number,
   column: number,
-  cell: CellObject,
-  rowspan: number,
-  colspan: number,
+  title: string,
+  { rowspan, colspan }: { rowspan: number; colspan: number },
 ): void {
   for (let y = row; y < row + rowspan; y++) {
     for (let x = column; x < column + colspan; x++) {
-      rows[y]![x] = null;
+      rows[y][x] = null;
     }
   }
-  rows[row]![column] = {
-    ...cell,
+  rows[row][column] = {
+    value: title,
     rowSpan: rowspan,
     columnSpan: colspan,
     fontWeight: 'bold',
@@ -133,18 +132,17 @@ export function headerRows(
       rows,
       0,
       0,
-      { value: component.props.rowNumber.title ?? engineUiMessages(locale).rowNumberTitle },
-      rows.length,
-      1,
+      component.props.rowNumber.title ?? engineUiMessages(locale).rowNumberTitle,
+      { rowspan: rows.length, colspan: 1 },
     );
   }
   layout.headerRows.forEach((cells, row) => {
     let column = leading;
     for (const cell of cells) {
-      while (rows[row]![column] === null) {
+      while (rows[row][column] === null) {
         column++;
       }
-      placeHeader(rows, row, column, { value: cell.title }, cell.rowspan, cell.colspan);
+      placeHeader(rows, row, column, cell.title, cell);
       column += cell.colspan;
     }
   });

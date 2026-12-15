@@ -36,12 +36,21 @@ export function basicWorkbookNumberFormat(
   return `${options.signed ? '+' : ''}${base};-${base};0`;
 }
 
-function* formattedCells(sheets: readonly { data: SheetData }[], signal: AbortSignal) {
+type FormattedCell = CellObject & { format: string };
+
+function hasFormat(cell: SheetData[number][number]): cell is FormattedCell {
+  return !!cell && typeof cell === 'object' && 'value' in cell && !!cell.format;
+}
+
+function* formattedCells(
+  sheets: ReadonlyArray<{ data: SheetData }>,
+  signal: AbortSignal,
+): Generator<FormattedCell> {
   for (const sheet of sheets) {
     for (const row of sheet.data) {
       signal.throwIfAborted();
       for (const cell of row) {
-        if (cell && typeof cell === 'object' && 'value' in cell && cell.format) {
+        if (hasFormat(cell)) {
           yield cell;
         }
       }
@@ -51,13 +60,13 @@ function* formattedCells(sheets: readonly { data: SheetData }[], signal: AbortSi
 
 /** Reserve dates and standard ratio formats before spending the workbook-wide format budget. */
 export function limitWorkbookFormats(
-  sheets: readonly { data: SheetData }[],
+  sheets: ReadonlyArray<{ data: SheetData }>,
   signal: AbortSignal,
 ): number {
   const formats = new Set<string>();
   for (const cell of formattedCells(sheets, signal)) {
     if (cell.value instanceof Date) {
-      formats.add(cell.format!);
+      formats.add(cell.format);
     }
     const fallback = fallbacks.get(cell);
     if (fallback) {
@@ -65,7 +74,7 @@ export function limitWorkbookFormats(
     }
   }
   for (const cell of formattedCells(sheets, signal)) {
-    const code = cell.format!;
+    const code = cell.format;
     if (formats.has(code)) {
       continue;
     }
@@ -73,7 +82,8 @@ export function limitWorkbookFormats(
       formats.add(code);
       continue;
     }
-    cell.format = fallbacks.get(cell);
+    const target: CellObject = cell;
+    target.format = fallbacks.get(cell);
     precisions.delete(cell);
   }
   return MAX_CUSTOM_NUMBER_FORMATS - formats.size;
@@ -140,7 +150,7 @@ function precisionGroups(data: SheetData): PrecisionGroup[] {
 
 function references(group: PrecisionGroup): string {
   const ranges: string[] = [];
-  let start = group.rows[0]!;
+  let start = group.rows[0];
   let end = start;
   const append = () =>
     ranges.push(
@@ -209,7 +219,7 @@ function insertRules(xml: string, rules: string): string {
 /** Native conditional number formats remove the decimal point and signed zero after edits too. */
 export async function applyWorkbookPrecision(
   bytes: Uint8Array<ArrayBuffer>,
-  sheets: readonly { data: SheetData }[],
+  sheets: ReadonlyArray<{ data: SheetData }>,
   remainingFormats: number,
   signal: AbortSignal,
 ): Promise<Uint8Array<ArrayBuffer>> {
@@ -224,7 +234,7 @@ export async function applyWorkbookPrecision(
   const { strFromU8, strToU8, unzipSync, zipSync } = await import('fflate');
   signal.throwIfAborted();
   const files = unzipSync(bytes);
-  let styles = strFromU8(files['xl/styles.xml']!);
+  let styles = strFromU8(files['xl/styles.xml']);
   const formats = new Map<string, number>();
   const dxfs: string[] = [];
   const numberFormats: string[] = [];
@@ -232,9 +242,10 @@ export async function applyWorkbookPrecision(
   let numberId =
     Math.max(163, ...[...styles.matchAll(/numFmtId="(\d+)"/g)].map((match) => Number(match[1]))) +
     1;
-  const style = (format: string) => {
-    if (formats.has(format)) {
-      return formats.get(format)!;
+  const style = (format: string): number => {
+    const existing = formats.get(format);
+    if (existing !== undefined) {
+      return existing;
     }
     const id = numberId++;
     const item = `<numFmt numFmtId="${id}" formatCode="${xmlText(format)}"/>`;
@@ -266,7 +277,7 @@ export async function applyWorkbookPrecision(
       })
       .join('');
     if (rules) {
-      files[key] = strToU8(insertRules(strFromU8(files[key]!), rules));
+      files[key] = strToU8(insertRules(strFromU8(files[key]), rules));
     }
   });
   if (!numberFormats.length) {

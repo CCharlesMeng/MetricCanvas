@@ -3,6 +3,8 @@ import type { SheetData } from 'write-excel-file/universal';
 import { projectTableRows } from '../../../../widgets/src/internal';
 import { tableWorkbookSheet, type WorkbookSheet, type WorkbookTable } from './workbook-sheet';
 
+const INSTANCE_COUNT_MISMATCH = '父子导出实例数量不一致';
+
 /** Child blocks share a worksheet with their parent and start one physical column later. */
 export function hierarchyWorkbookSheet(
   table: WorkbookTable,
@@ -11,19 +13,22 @@ export function hierarchyWorkbookSheet(
 ): WorkbookSheet {
   const activeLocale = table.locale ?? locale;
   const sheet = tableWorkbookSheet(table, signal, activeLocale);
-  const children = table.children!;
-  if (children.length !== (table.data.main?.snapshot.rows?.length ?? 0)) {
-    throw new Error('父子导出实例数量不一致');
+  const children = table.children;
+  if (!children || children.length !== (table.data.main?.snapshot.rows?.length ?? 0)) {
+    throw new Error(INSTANCE_COUNT_MISMATCH);
   }
   const rows = projectTableRows(table.data, table.component.props);
   const data = sheet.data.slice(0, sheet.stickyRowsCount);
   rows.forEach((row, index) => {
     signal.throwIfAborted();
-    data.push(sheet.data[sheet.stickyRowsCount + index]!);
+    data.push(sheet.data[sheet.stickyRowsCount + index]);
     if (row.kind === 'pinnedTop') {
       return;
     }
-    appendChild(data, sheet.columns, children[row.bodyIndex!]!, signal, activeLocale);
+    if (row.bodyIndex === undefined) {
+      throw new Error(INSTANCE_COUNT_MISMATCH);
+    }
+    appendChild(data, sheet.columns, children[row.bodyIndex], signal, activeLocale);
   });
   return { ...sheet, data };
 }
