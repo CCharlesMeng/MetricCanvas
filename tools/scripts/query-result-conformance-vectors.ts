@@ -246,7 +246,7 @@ export function queryResultCases(base: unknown): Vector[] {
   );
   whereCase(
     'where-leaf-overflow',
-    { all: [{ any: Array.from({ length: 64 }, () => leaf) }, leaf] },
+    { all: [{ any: Array.from({ length: 64 }, (): { field: string; op: string; value: string } => leaf) }, leaf] },
     wherePath,
   );
   whereCase(

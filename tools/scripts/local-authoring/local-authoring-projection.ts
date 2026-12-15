@@ -332,7 +332,7 @@ export function localKnowledgeManifest(
     schemaSha256: hash(requiredOutput(outputs, 'references/page-metadata/schema.json')),
     ...(authoringSchema !== undefined ? { authoringSchemaSha256: hash(authoringSchema) } : {}),
     files: [...outputs]
-      .map(([file, content]) => ({ file, sha256: hash(content) }))
+      .map(([file, content]): { file: string; sha256: string } => ({ file, sha256: hash(content) }))
       .sort((a, b): number => a.file.localeCompare(b.file)),
   });
 }

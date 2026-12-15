@@ -12,7 +12,7 @@ export function recentMonthOptions(anchor: string): ChoiceOption[] {
   if (year < 1 || end - 11 < 12) {
     throw new Error('月份锚点必须能覆盖此前完整的十二个月');
   }
-  return Array.from({ length: 12 }, (_, offset) => {
+  return Array.from({ length: 12 }, (_, offset): { value: string; label: string } => {
     const index = end - offset;
     const itemYear = Math.floor(index / 12);
     const itemMonth = (index % 12) + 1;

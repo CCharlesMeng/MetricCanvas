@@ -249,17 +249,17 @@ function reverseIndexes(links: AnalysisLink[]): Json {
 function coverageGaps(input: AnalysisInput, uses: StableDataUse[]): Json[] {
   const links = input.links ?? [];
   const useGaps = uses
-    .filter((use) => use.field && !links.some((link): boolean => link.useId === use.useId))
-    .map((use) => ({ code: 'ANALYSIS_USE_UNMAPPED', useId: use.useId, path: use.path }));
+    .filter((use): boolean | '' | undefined => use.field && !links.some((link): boolean => link.useId === use.useId))
+    .map((use): { code: string; useId: string; path: string } => ({ code: 'ANALYSIS_USE_UNMAPPED', useId: use.useId, path: use.path }));
   const requirementGaps = (input.requirements ?? [])
     .filter((requirement): boolean => !links.some((link): boolean => link.requirementId === requirement.id))
-    .map((requirement) => ({
+    .map((requirement): { code: string; requirementId: string } => ({
       code: 'ANALYSIS_REQUIREMENT_UNMAPPED',
       requirementId: requirement.id,
     }));
   const evidenceGaps = links
     .filter((link): boolean => !link.resultRef || !input.resultRecords?.[link.resultRef])
-    .map((link) => ({
+    .map((link): { code: string; useId: string; dataRequestId: string } => ({
       code: 'ANALYSIS_EXECUTION_EVIDENCE_MISSING',
       useId: link.useId,
       dataRequestId: link.dataRequestId,

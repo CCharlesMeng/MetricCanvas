@@ -147,7 +147,7 @@ function legacy(model: QueryKnowledge, command: string, rest: string[]): unknown
     }
     return Object.entries(model.topics)
       .filter(([, topic]): boolean => topic.module === rest[1])
-      .map(([id, t]) => ({ id, title: t.title, dependencies: t.dependencies }));
+      .map(([id, t]): { id: string; title: string; dependencies: string[] } => ({ id, title: t.title, dependencies: t.dependencies }));
   }
   if (
     command !== 'show' ||

@@ -12,7 +12,7 @@ import {
 } from './local-authoring-knowledge-core';
 import { buildExampleIndex } from './local-authoring-example-query';
 import { buildPassageIndex } from './local-authoring-semantic-query';
-import type { QueryKnowledge } from './local-authoring-query-types';
+import type { QueryKnowledge, KnowledgeExample } from './local-authoring-query-types';
 import { buildRuleBindings } from './local-authoring-query-rules';
 import { KnowledgePartCache, knowledgeAlgorithmIdentity } from './local-authoring-generation-cache';
 import { exampleGuideSources } from './local-authoring-guide-sources';
@@ -180,8 +180,8 @@ export async function localAuthoringKnowledge(
   const examples = await Promise.all(
     [...reference]
       .filter(([file]): boolean => file.startsWith('examples/') && file.endsWith('.json'))
-      .map(([file, text]) =>
-        cache.derive(`example:${file}`, text, () => buildExampleIndex(new Map([[file, text]]))),
+      .map(([file, text]): Promise<KnowledgeExample[]> =>
+        cache.derive(`example:${file}`, text, (): ReturnType<typeof buildExampleIndex> => buildExampleIndex(new Map([[file, text]]))),
       ),
   );
   model.examples = examples.flat().sort((a, b): number => a.file.localeCompare(b.file));

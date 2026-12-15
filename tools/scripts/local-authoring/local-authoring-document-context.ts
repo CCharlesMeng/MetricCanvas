@@ -123,7 +123,7 @@ function candidates(surfaces: Surface[]): DocumentContextCandidate[] {
 }
 
 function combinations(left: Surface[], right: Surface[]): Surface[] {
-  return left.flatMap((a) => right.map((b) => ({ nodes: [...a.nodes, ...b.nodes] })));
+  return left.flatMap((a): { nodes: Location[] }[] => right.map((b): { nodes: Location[] } => ({ nodes: [...a.nodes, ...b.nodes] })));
 }
 
 /** Expand only schema wrappers at this document position, never data or query contents. */
@@ -240,7 +240,7 @@ function literals(
 }
 
 function surfaceLiterals(model: QueryKnowledge, surface: Surface): Map<string, unknown[]> {
-  return new Map(surface.nodes.flatMap((node) => [...literals(model, node, '', new Set())]));
+  return new Map(surface.nodes.flatMap((node): [string, unknown[]][] => [...literals(model, node, '', new Set())]));
 }
 
 function atRelative(value: unknown, path: string): unknown {
@@ -347,7 +347,7 @@ function expand(model: QueryKnowledge, node: Location, frame: Frame): Expansion 
         ? 'Union branch needs distinguishing context'
         : 'No branch matches the declared type or discriminator',
       candidates: candidates(possible),
-      needs: conditions.map((condition) => ({
+      needs: conditions.map((condition): { documentAt: string; values: unknown[] } => ({
         ...condition,
         documentAt: `${frame.at}${condition.documentAt}`,
       })),

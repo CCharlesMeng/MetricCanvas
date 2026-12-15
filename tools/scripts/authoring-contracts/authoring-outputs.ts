@@ -66,7 +66,7 @@ async function buildNormalizedBuildPageConformance(): Promise<string> {
   buildPageVector.pageValidationSuccessCases = buildPageVector.pageValidationErrorCases
     .filter((item: { case: string }): boolean => tolerantCases.has(item.case))
     .map(
-      ({ expectedIssues: _historicalErrors, ...item }: { expectedIssues: unknown; case: string }) =>
+      ({ expectedIssues: _historicalErrors, ...item }: { expectedIssues: unknown; case: string }): { case: string } =>
         item,
     );
   buildPageVector.pageValidationErrorCases = buildPageVector.pageValidationErrorCases.filter(
@@ -115,7 +115,7 @@ export async function buildAuthoringOutputs(): Promise<OutputMap> {
   outputs.set('exported/build-page-conformance.json', buildPageConformance);
 
   const staticEntries = await Promise.all(
-    staticAuthoredFiles.map(async (name) => ({
+    staticAuthoredFiles.map(async (name): Promise<{ file: string; sha256: string }> => ({
       file: `authored/${name}`,
       sha256: sha256(await readFile(path.join(authoringContractRoot, 'authored', name), 'utf8')),
     })),

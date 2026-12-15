@@ -32,7 +32,7 @@ function requiresEvaluation(operation: string, input: Record<string, any>): bool
   });
 }
 
-export function evaluationContextIssue(operation: string, input: Record<string, any>) {
+export function evaluationContextIssue(operation: string, input: Record<string, any>): { code: string; path: string; message: string } | undefined {
   if (input.evaluation !== undefined) {
     const message = temporalEvaluationIssue(input.evaluation);
     return message

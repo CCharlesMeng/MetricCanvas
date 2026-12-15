@@ -8,7 +8,7 @@ import type {
 export function rulesForOwners(model: QueryKnowledge, owners: string[]): QueryResult[] {
   return (model.ruleBindings ?? [])
     .filter((rule): boolean => rule.owners.some((owner): boolean => owners.includes(owner)))
-    .map((rule) => ({ id: `rule:${rule.id}`, description: rule.description }));
+    .map((rule): { id: string; description: string } => ({ id: `rule:${rule.id}`, description: rule.description }));
 }
 
 export function componentSchemaOwner(model: QueryKnowledge, type: string): string | undefined {
@@ -19,7 +19,7 @@ export function componentSchemaOwner(model: QueryKnowledge, type: string): strin
   return branches
     .map((branch: { $ref?: string }): string | undefined => branch.$ref?.replace(/^#\/definitions\//, ''))
     .find(
-      (owner: string | undefined) => owner && definitions[owner]?.properties?.type?.const === type,
+      (owner: string | undefined): boolean | '' | undefined => owner && definitions[owner]?.properties?.type?.const === type,
     );
 }
 
@@ -30,7 +30,7 @@ export function findRules(model: QueryKnowledge, options: KnowledgeQuery): Query
     .filter((rule): boolean =>
       terms.every((term): boolean => `${rule.id} ${rule.description}`.toLowerCase().includes(term)),
     )
-    .map((rule) => ({ id: `rule:${rule.id}`, description: rule.description, owners: rule.owners }));
+    .map((rule): { id: string; description: string; owners: string[] } => ({ id: `rule:${rule.id}`, description: rule.description, owners: rule.owners }));
   return { kind: 'rule', items };
 }
 
@@ -51,13 +51,13 @@ export function showRule(model: QueryKnowledge, options: KnowledgeQuery): QueryR
       ...base,
       items: rule.valid
         .filter((id): boolean => (model.examples ?? []).some((entry): boolean => entry.id === `example:${id}`))
-        .map((id) => ({ id: `example:${id}` })),
+        .map((id): { id: string } => ({ id: `example:${id}` })),
     };
   }
   if (options.select === 'counterexample') {
     return {
       ...base,
-      items: rule.invalid.map((id) => ({
+      items: rule.invalid.map((id): { id: string; purpose: string } => ({
         id,
         purpose:
           'invalid contract witness; not distributed in local Skill, validate with scripts/cli.mjs validate',
@@ -78,7 +78,7 @@ export function buildRuleBindings(
     valid?: string[];
     invalid?: string[];
   }>;
-  return Object.entries(bindings).map(([id, binding]) => {
+  return Object.entries(bindings).map(([id, binding]): { id: string; description: string; owners: string[]; valid: string[]; invalid: string[] } => {
     const source = rules.find((rule): boolean => rule.id === id);
     if (!source) {
       throw new Error(`Unknown authoring rule binding: ${id}`);

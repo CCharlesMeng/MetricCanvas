@@ -89,7 +89,7 @@ export function auditPresentation(input: unknown) {
     const data: MainDataSlots = {
       main: { fields: source.fields, snapshot: { status: 'ready', rows: [] } },
     };
-    const fields = component.props.series.map((series) =>
+    const fields = component.props.series.map((series): ReturnType<typeof resolveComponentValue> =>
       resolveComponentValue(series, data, component.props.emptyBehavior),
     );
     const formats = fields.map((field): ValueFormat | undefined => field.format);
@@ -147,7 +147,7 @@ export function auditPresentation(input: unknown) {
           detail: `axis=${axisIndex}; formats=${JSON.stringify(groupFormats)}`,
         });
       }
-      const probes = [0, -10000, 10000, 100000000].map((value) => ({
+      const probes = [0, -10000, 10000, 100000000].map((value): { value: number; expected: string; actual: string | null } => ({
         value,
         expected: expected.axisLabel.formatter(value),
         actual: axis?.axisLabel?.formatter ? axis.axisLabel.formatter(value) : null,

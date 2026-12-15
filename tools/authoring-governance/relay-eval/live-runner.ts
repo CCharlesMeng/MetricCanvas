@@ -253,10 +253,10 @@ function validateWithReferenceCli(
   const warnings = Array.isArray(lintData.warnings) ? lintData.warnings : [];
   const diagnostics = Array.isArray(valRes.diagnostics) ? valRes.diagnostics : [];
   const errorCodes = [...errors, ...diagnostics]
-    .map((x) => (x && typeof x === 'object' ? (x as Record<string, unknown>).code : undefined))
+    .map((x): unknown => (x && typeof x === 'object' ? (x as Record<string, unknown>).code : undefined))
     .filter((c): c is string => typeof c === 'string');
   const warningCodes = warnings
-    .map((x) => (x && typeof x === 'object' ? (x as Record<string, unknown>).code : undefined))
+    .map((x): unknown => (x && typeof x === 'object' ? (x as Record<string, unknown>).code : undefined))
     .filter((c): c is string => typeof c === 'string');
   const valid = valRes.status === 'ok' && errors.length === 0;
   return {
@@ -428,7 +428,7 @@ async function runPool<T, R>(
 ): Promise<R[]> {
   const results: R[] = new Array(items.length);
   let cursor = 0;
-  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async (): Promise<void> => {
     while (cursor < items.length) {
       const idx = cursor++;
       results[idx] = await worker(items[idx]!);
@@ -449,8 +449,8 @@ export async function runLiveEval(opts: LiveEvalOptions): Promise<PackEvalSummar
   extractTarGz(readFileSync(refPack.path), refDir);
   const refCliPath = join(refDir, 'mc-tools/cli.mjs');
 
-  const tasks = opts.packs.flatMap((pack) => opts.cases.map((caseDef) => ({ pack, caseDef })));
-  const allResults = await runPool(tasks, Math.max(1, opts.concurrency), (task) =>
+  const tasks = opts.packs.flatMap((pack): { pack: PackTarget; caseDef: RelayEvalCase }[] => opts.cases.map((caseDef): { pack: PackTarget; caseDef: RelayEvalCase } => ({ pack, caseDef })));
+  const allResults = await runPool(tasks, Math.max(1, opts.concurrency), (task): Promise<CaseEvalResult> =>
     runSingleLiveCase({
       cfg,
       opts,
@@ -460,8 +460,8 @@ export async function runLiveEval(opts: LiveEvalOptions): Promise<PackEvalSummar
     }),
   );
 
-  return opts.packs.map((pack) => {
-    const packCases = allResults.filter((r) => r.packLabel === pack.label);
+  return opts.packs.map((pack): PackEvalSummary => {
+    const packCases = allResults.filter((r): boolean => r.packLabel === pack.label);
     return summarizePackResults(pack.label, pack.path, packCases);
   });
 }

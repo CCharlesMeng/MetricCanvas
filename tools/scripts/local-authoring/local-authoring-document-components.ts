@@ -75,7 +75,7 @@ function locatedComponents(document: unknown): LocatedComponent[] {
 function tabContexts(entries: LocatedComponent[]): TabContext[] {
   return entries
     .filter((entry): boolean => entry.component.type === 'tabContainer')
-    .map((entry) => {
+    .map((entry): { documentAt: string; labels: (string | undefined)[] } => {
       const tabs = record(entry.component.props).tabs;
       return {
         documentAt: entry.documentAt,

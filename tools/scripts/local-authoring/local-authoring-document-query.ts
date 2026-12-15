@@ -26,7 +26,7 @@ export function findDocumentSchema(
       contextAt: context.contextAt,
       reason: context.reason,
       needs: context.needs,
-      items: (context.candidates ?? []).map(({ id, owner }) => ({ id, owner })),
+      items: (context.candidates ?? []).map(({ id, owner }): { id: string; owner: string } => ({ id, owner })),
     };
   }
   if (options.owner && options.owner !== context.owner) {

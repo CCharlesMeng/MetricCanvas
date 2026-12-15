@@ -255,7 +255,7 @@ function pagedTableComponent(block: JsonRecord, source: JsonRecord, keys: string
   const props: JsonRecord = {
     rowKey: source.source.rowKey,
     pagination: { mode: 'query' },
-    columns: keys.map((field) => ({ field, sortable: sortable.has(field) })),
+    columns: keys.map((field): { field: string; sortable: boolean } => ({ field, sortable: sortable.has(field) })),
   };
   if ('title' in block) {
     props.title = block.title;

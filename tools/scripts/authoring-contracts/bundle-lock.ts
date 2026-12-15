@@ -41,7 +41,7 @@ export function bundleLockOutputs(identity: Identity, artifacts: Artifact[]): Ma
   const outputs = new Map<string, string>();
   const groups = [...owners]
     .sort(([left], [right]): number => left.localeCompare(right))
-    .map(([id, entries]) => {
+    .map(([id, entries]): { id: string; file: string; sha256: string } => {
       const file = `bundle-locks/${id}.json`;
       const content = bounded(
         file,

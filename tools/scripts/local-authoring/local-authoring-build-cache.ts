@@ -43,7 +43,7 @@ const slash = (value: string): string => value.split(path.sep).join('/');
 const require = createRequire(import.meta.url);
 const cacheFormat = 'metriccanvas-local-build/2';
 const cacheStats = { hits: 0, misses: 0, disabled: 0 };
-export function getLocalBuildCacheStats() {
+export function getLocalBuildCacheStats(): { hits: number; misses: number; disabled: number } {
   return { ...cacheStats };
 }
 
@@ -355,7 +355,7 @@ async function recordBuild(
     [...inputs.files].map((file): Promise<FileStamp> => stampFile(root, file, result.inputDigests?.get(file))),
   );
   const directories = await Promise.all(
-    [...inputs.directories].map(async (folder) => ({
+    [...inputs.directories].map(async (folder): Promise<{ location: string; target: string; names: string[] }> => ({
       location: location(root, folder),
       target: await directoryTarget(root, folder),
       names: await names(root, folder),

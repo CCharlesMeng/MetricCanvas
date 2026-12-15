@@ -53,7 +53,7 @@ function collectSchemaErrors(value: unknown): PageBuildSpecIssue[] {
   const errors = [...topLevelErrors(specValidator.errors)].sort((a, b): number =>
     comparePointers(a.instancePath, b.instancePath),
   );
-  return errors.map((error) => ({
+  return errors.map((error): { code: string; path: string; message: string; candidates: never[] } => ({
     code: 'PAGE_BUILD_SPEC_SCHEMA_ERROR',
     path: error.instancePath,
     message: error.message ?? 'invalid page build spec',

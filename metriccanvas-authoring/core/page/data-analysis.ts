@@ -15,7 +15,7 @@ export function findBlocks(
 ): { blocks: DocumentBlock[]; searchedBlocks: number; omittedMatches: number } {
   const needles = terms.map((s): string => s.trim().toLocaleLowerCase()).filter(Boolean);
   const scored = blocks
-    .map((block) => ({
+    .map((block): { block: DocumentBlock; score: number } => ({
       block,
       score: needles.reduce(
         (n, term): number => n + (block.text.toLocaleLowerCase().includes(term) ? 1 : 0),
@@ -58,7 +58,7 @@ export function draftDataAnalysis(
         matching: 'unresolved',
         execution: 'not-run',
         evidence: [],
-        candidates: candidates.blocks.map((b) => ({
+        candidates: candidates.blocks.map((b): { id: string; heading: string; from: number; to: number } => ({
           id: b.id,
           heading: b.heading,
           from: b.from,
@@ -119,7 +119,7 @@ export function checkAnalysis(report: Json, draft: Json, md: string): string[] {
     return [...errors, 'entries/gaps must be arrays'];
   }
   const originals = new Map<string, Json>(
-    draft.entries.map((e: Json) => [`${e.use.path}:${e.use.field}`, e]),
+    draft.entries.map((e: Json): (string | Json)[] => [`${e.use.path}:${e.use.field}`, e]),
   );
   const expected = new Set(originals.keys());
   const seen = new Set<string>();

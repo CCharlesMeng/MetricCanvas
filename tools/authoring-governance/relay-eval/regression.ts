@@ -11,7 +11,7 @@ const harness = fileURLToPath(
     import.meta.url,
   ),
 );
-function fingerprint(path: string) {
+function fingerprint(path: string): string {
   return createHash('sha256').update(readFileSync(path)).digest('hex');
 }
 
@@ -24,7 +24,7 @@ export function regressionDraft(
   review: { reason: string; reviewer: string },
   python = 'python3',
 ) {
-  const task = batch.tasks.find((t) => t.taskId === taskId);
+  const task = batch.tasks.find((t): boolean => t.taskId === taskId);
   if (
     !task ||
     review.reason !== 'correction' ||
@@ -33,7 +33,7 @@ export function regressionDraft(
   ) {
     throw new Error('Requires confirmed correction');
   }
-  const items = analyze([batch]).drafts.filter((d) => d.taskId === taskId);
+  const items = analyze([batch]).drafts.filter((d): boolean => d.taskId === taskId);
   if (!items.length) {
     throw new Error('Requires traceable issue');
   }
@@ -65,7 +65,7 @@ export function regressionDraft(
     taskId,
     review,
     caseId,
-    workItems: items.map((item) => item.workItemId),
+    workItems: items.map((item): string => item.workItemId),
     before: fingerprint(before),
     after: fingerprint(after),
     result,

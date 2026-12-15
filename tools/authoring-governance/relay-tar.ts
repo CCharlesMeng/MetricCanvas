@@ -115,7 +115,7 @@ export function extractTarGz(archiveBytes: Buffer, destDir: string): string[] {
   while (offset + BLOCK_SIZE <= tar.length) {
     const header = tar.subarray(offset, offset + BLOCK_SIZE);
     offset += BLOCK_SIZE;
-    if (header.every((b) => b === 0)) {
+    if (header.every((b): b is 0 => b === 0)) {
       break;
     }
     const name = readCString(header, 0, 100);

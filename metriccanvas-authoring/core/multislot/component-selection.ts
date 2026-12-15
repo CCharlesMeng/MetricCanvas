@@ -223,7 +223,7 @@ export function shouldUseHorizontalBar(
   const [fieldId, field] = dimensions[0];
   const labels = rows
     .map((row): unknown => rowFieldValue(row, fieldId, field))
-    .filter((v) => v !== null && v !== undefined)
+    .filter((v): v is {} => v !== null && v !== undefined)
     .map((v): string => String(v));
   if (new Set(labels).size > BAR_HORIZONTAL_MAX_CATEGORIES) {
     return true;
@@ -599,7 +599,7 @@ function fillRowSpans(row: readonly number[], columnCount: number): number[] {
   const spans = exact.map((value): number => Math.max(1, Math.trunc(value)));
   const leftover = columnCount - spans.reduce((sum, value): number => sum + value, 0);
   const byRemainder = exact
-    .map((value, index) => ({ index, remainder: value - Math.trunc(value) }))
+    .map((value, index): { index: number; remainder: number } => ({ index, remainder: value - Math.trunc(value) }))
     .sort((a, b): number => (b.remainder !== a.remainder ? b.remainder - a.remainder : a.index - b.index))
     .map((item): number => item.index);
   for (let given = 0; given < leftover; given++) {

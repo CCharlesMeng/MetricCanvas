@@ -45,37 +45,37 @@ function parsePackArg(raw: string): PackTarget {
 }
 
 const VALUE_FLAG_HANDLERS: Record<string, (state: CliArgs, value: string) => void> = {
-  '--mode': (state, value) => {
+  '--mode': (state, value): void => {
     if (value !== 'scripted' && value !== 'live' && value !== 'both') {
       throw new Error(`Invalid --mode "${value}"; expected scripted | live | both`);
     }
     state.mode = value;
   },
-  '--suite': (state, value) => {
+  '--suite': (state, value): void => {
     if (value !== 'core' && value !== 'full' && value !== 'ioc-real') {
       throw new Error(`Invalid --suite "${value}"; expected core | full | ioc-real`);
     }
     state.suite = value;
   },
-  '--model': (state, value) => {
+  '--model': (state, value): void => {
     state.model = value;
   },
-  '--pack': (state, value) => {
+  '--pack': (state, value): void => {
     state.packs.push(parsePackArg(value));
   },
-  '--cases': (state, value) => {
+  '--cases': (state, value): void => {
     state.caseIds = value
       .split(',')
-      .map((s) => s.trim())
+      .map((s): string => s.trim())
       .filter(Boolean);
   },
-  '--concurrency': (state, value) => {
+  '--concurrency': (state, value): void => {
     state.concurrency = Number.parseInt(value, 10) || 3;
   },
-  '--timeout-sec': (state, value) => {
+  '--timeout-sec': (state, value): void => {
     state.timeoutSec = Number.parseInt(value, 10) || 300;
   },
-  '--output': (state, value) => {
+  '--output': (state, value): void => {
     state.outputDir = resolve(value);
   },
 };
@@ -129,7 +129,7 @@ function renderScriptedMarkdown(reports: ScriptedPackReport[]): string {
     '|---|---|---:|---:|---|---:|',
   ];
   for (const r of reports) {
-    const passed = r.probes.filter((p) => p.passed).length;
+    const passed = r.probes.filter((p): boolean => p.passed).length;
     lines.push(
       `| \`${r.packLabel}\` | ${r.selfTestSummary} | ${(r.maxCardBytes / 1024).toFixed(1)} | ${r.cardsOver20KB.length} | ${passed}/${r.probes.length} | ${r.totalDurationMs} |`,
     );
@@ -156,10 +156,10 @@ function resolveSuiteCases(suite: EvalSuiteName, caseIds?: string[]): RelayEvalC
     return [...pool];
   }
   const wanted = new Set(caseIds);
-  const selected = pool.filter((c) => wanted.has(c.id));
+  const selected = pool.filter((c): boolean => wanted.has(c.id));
   if (selected.length !== wanted.size) {
-    const found = new Set(selected.map((c) => c.id));
-    const missing = [...wanted].filter((id) => !found.has(id));
+    const found = new Set(selected.map((c): string => c.id));
+    const missing = [...wanted].filter((id): boolean => !found.has(id));
     throw new Error(`Unknown eval case id(s) in suite "${suite}": ${missing.join(', ')}`);
   }
   return selected;
@@ -194,7 +194,7 @@ async function main(): Promise<void> {
   }
 
   const probeFailure = scriptedReports.some(
-    (p) => !p.allPassed || !p.probes.length || p.probes.some((c) => !c.passed),
+    (p): boolean => !p.allPassed || !p.probes.length || p.probes.some((c): boolean => !c.passed),
   );
   if (gate) {
     process.exitCode = probeFailure ? 1 : 2;
@@ -211,7 +211,7 @@ async function main(): Promise<void> {
       timeoutSec: args.timeoutSec,
       archiveConversations: args.archive,
     });
-    if (gate && (probeFailure || liveSummaries.some((p) => p.evaluation?.exitCode === 1))) {
+    if (gate && (probeFailure || liveSummaries.some((p): boolean => p.evaluation?.exitCode === 1))) {
       process.exitCode = 1;
     }
     const reportMd = renderComparisonReport({ runId, model: args.model, packs: liveSummaries });

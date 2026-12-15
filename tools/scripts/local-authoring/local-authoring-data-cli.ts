@@ -244,7 +244,7 @@ function fieldMappingErrors(
   for (const [fieldId, field] of Object.entries(fields)) {
     const evidence = entries
       .filter((entry): boolean => entry.use.field === fieldId)
-      .flatMap((entry) => entry.evidence);
+      .flatMap((entry): { from: number; to: number }[] => entry.evidence);
     const queryField = field?.queryField;
     if (
       typeof queryField !== 'string' ||

@@ -318,7 +318,7 @@ function executeSingleBatchOperation(
       addQueryTablePagination(candidate, newTables);
       const errors = validatePageDocument(candidate, evaluation);
       if (errors.length > 0) {
-        result.issues = errors.map((e) => ({
+        result.issues = errors.map((e): { pathScope: string } => ({
           ...issueDetails(e.type, e.path),
           pathScope: 'document',
         }));
@@ -405,7 +405,7 @@ export function editCandidate(
       status: 'invalid_baseline',
       document: null,
       operations: [],
-      issues: normalized.errors.map((e) => ({ code: 'BASELINE_INVALID', path: e.path })),
+      issues: normalized.errors.map((e): { code: string; path: string } => ({ code: 'BASELINE_INVALID', path: e.path })),
     };
   }
   const invalid = batchRequestIssue(request);

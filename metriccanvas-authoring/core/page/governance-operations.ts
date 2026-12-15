@@ -343,7 +343,7 @@ function runTableScaffold(input: Record<string, unknown>): OperationReceipt {
     return {
       status: 'error',
       data: {},
-      diagnostics: errors.map((e) => ({
+      diagnostics: errors.map((e): { code: string; path: string; message: string } => ({
         code: 'SCAFFOLD_VALIDATION_FAILED',
         path: e.path,
         message: e.message,

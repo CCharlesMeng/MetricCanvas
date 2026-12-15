@@ -288,7 +288,7 @@ function deriveFormulaTraces(
     );
   }
   const metricNames = [...new Set(dataContext.metricEntries.map((entry): string => entry.name))];
-  return formulas.map((metric) => {
+  return formulas.map((metric): { question: string; expression: string; referencedMetrics: string[] } => {
     const expression = String(metric.expression);
     return {
       question,
@@ -540,7 +540,7 @@ function buildQueryBody(
     dsl_list: [
       {
         output_dims: groupBy.map((name): string => requiredDimension(surface, String(name)).name),
-        output_metrics: metrics.filter(isRecord).map((metric) => outputMetric(metric, surface)),
+        output_metrics: metrics.filter(isRecord).map((metric): string | { formula: string; alias: string } => outputMetric(metric, surface)),
         filter: {
           ...(time === null
             ? {}
@@ -572,7 +572,7 @@ function scopeOf(unit: Record<string, unknown>, surface: SemanticSurface): UnitS
     groupBy: groupBy.map((name): string => requiredDimension(surface, String(name)).name),
     timeRange,
     granularity,
-    filters: filters.filter(isRecord).map((rawFilter) => ({
+    filters: filters.filter(isRecord).map((rawFilter): { dimension: string; values: string[] } => ({
       dimension: requiredDimension(surface, String(rawFilter.dimension)).name,
       values: Array.isArray(rawFilter.values) ? rawFilter.values.map(String) : [],
     })),

@@ -76,7 +76,7 @@ async function buildBundleLock(): Promise<OutputMap> {
     isBundleArtifact(file, ownership.internalRoot),
   );
   const artifacts = await Promise.all(
-    artifactPaths.map(async (file) => ({
+    artifactPaths.map(async (file): Promise<{ file: string; sha256: string }> => ({
       file,
       sha256: sha256(await readFile(path.join(bundleRoot, file))),
     })),

@@ -24,7 +24,7 @@ export interface Feedback {
   evidence: Record<string, string>;
 }
 const files = ['tasks', 'runs', 'turns', 'checks'] as const;
-export const sha256 = (data: string) => createHash('sha256').update(data).digest('hex');
+export const sha256 = (data: string): string => createHash('sha256').update(data).digest('hex');
 const idPattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
 const forbidden =
   /https?:\/\/|(?:^|\s)(?:10|127|192\.168)\.\d+\.|\b\S+@\S+\.\w+|\b1[3-9]\d{9}\b|\b(?:bearer\s+|sk-|ghp_|github_pat_)|(?:password|api[_-]?key|token|cookie|secret)\s*[:=]/i;
@@ -59,13 +59,13 @@ function parsed(text: string) {
   return value;
 }
 
-function safeText(path: string) {
+function safeText(path: string): string {
   const stat = lstatSync(path);
   ensure(stat.isFile() && stat.nlink === 1 && stat.size <= 1_000_000, 'restricted attachment');
   return new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(path));
 }
 
-function attachments(root: string, hashes: Record<string, string>) {
+function attachments(root: string, hashes: Record<string, string>): Record<string, string> {
   const out: Record<string, string> = {};
   const dir = join(root, 'evidence');
   if (existsSync(dir)) {
@@ -97,14 +97,14 @@ function standard(root: string): Feedback {
     'redaction or digest missing',
   );
   const evidence = attachments(root, manifest.files);
-  const allowed = new Set([...files.map((f) => f + '.jsonl'), ...Object.keys(evidence)]);
+  const allowed = new Set([...files.map((f): string => f + '.jsonl'), ...Object.keys(evidence)]);
   ensure(
-    Object.keys(manifest.files).every((path) => allowed.has(path)),
+    Object.keys(manifest.files).every((path): boolean => allowed.has(path)),
     'unexpected attachment',
   );
   ensure(
     readdirSync(root).every(
-      (path) => allowed.has(path) || ['manifest.json', 'evidence'].includes(path),
+      (path): boolean => allowed.has(path) || ['manifest.json', 'evidence'].includes(path),
     ),
     'unexpected file',
   );
@@ -114,7 +114,7 @@ function standard(root: string): Feedback {
     ensure(sha256(text) === manifest.files[name], 'digest mismatch: ' + name);
     return text
       .split(/\r?\n/)
-      .filter((line) => line.trim())
+      .filter((line): string => line.trim())
       .map(parsed);
   };
   const { batchId, source, combinationId, supersedes } = manifest;
@@ -139,7 +139,7 @@ export function manual(text: string): Feedback {
   const runId = m.runId ?? batchId + '-run';
   const messages: string[] = m.messages ?? [];
   ensure(
-    Array.isArray(messages) && messages.every((v) => typeof v === 'string'),
+    Array.isArray(messages) && messages.every((v): boolean => typeof v === 'string'),
     'invalid dialogue',
   );
   ensure(Array.isArray(m.events ?? []), 'invalid events');
@@ -173,7 +173,7 @@ export function manual(text: string): Feedback {
   return batch;
 }
 
-function keysFor(kind: (typeof files)[number], row: RecordRow) {
+function keysFor(kind: (typeof files)[number], row: RecordRow): string[] {
   if (kind === 'tasks') {
     return [row.taskId];
   }
@@ -185,21 +185,21 @@ function keysFor(kind: (typeof files)[number], row: RecordRow) {
   }
   return [row.runId, row.turnId ?? 'final', row.checkId, row.graderVersion ?? 'manual'];
 }
-function rowId(kind: (typeof files)[number], row: RecordRow) {
+function rowId(kind: (typeof files)[number], row: RecordRow): string {
   const parts = keysFor(kind, row);
   ensure(
-    parts.every((id) => typeof id === 'string' && idPattern.test(id)),
+    parts.every((id): boolean => typeof id === 'string' && idPattern.test(id)),
     'invalid record ID',
   );
   return parts.join('/');
 }
 
-function validateRows(batch: Feedback) {
+function validateRows(batch: Feedback): void {
   const seen = new Set<string>();
   for (const kind of files) {
     for (const row of batch[kind]) {
       ensure(
-        Object.values(row).every((v) => typeof v === 'string'),
+        Object.values(row).every((v): boolean => typeof v === 'string'),
         'only redacted scalar summaries accepted',
       );
       const key = kind + '/' + rowId(kind, row);
@@ -212,7 +212,7 @@ function validateRows(batch: Feedback) {
   }
 }
 
-function validate(batch: Feedback) {
+function validate(batch: Feedback): void {
   scrub(batch);
   ensure(typeof batch.batchId === 'string' && idPattern.test(batch.batchId), 'invalid batch ID');
   ensure(['synthetic', 'manual', 'relay'].includes(batch.source), 'unknown source');
@@ -227,17 +227,17 @@ function validate(batch: Feedback) {
   validateReferences(batch);
 }
 
-function validateReferences(batch: Feedback) {
-  const tasks = new Set(batch.tasks.map((t) => t.taskId));
-  const runs = new Map(batch.runs.map((r) => [r.runId, r.taskId]));
-  const turns = new Set(batch.turns.map((t) => t.runId + '/' + t.turnId));
+function validateReferences(batch: Feedback): void {
+  const tasks = new Set(batch.tasks.map((t): string => t.taskId));
+  const runs = new Map(batch.runs.map((r): [string, string] => [r.runId, r.taskId]));
+  const turns = new Set(batch.turns.map((t): string => t.runId + '/' + t.turnId));
   for (const run of batch.runs) {
     ensure(tasks.has(run.taskId), 'dangling task');
     if (run.retryOf) {
       ensure(runs.get(run.retryOf) === run.taskId && run.retryOf !== run.runId, 'dangling retry');
     }
   }
-  const events = new Set(batch.turns.map((t) => [t.runId, t.turnId, t.eventId].join('/')));
+  const events = new Set(batch.turns.map((t): string => [t.runId, t.turnId, t.eventId].join('/')));
   for (const row of [...batch.turns, ...batch.checks]) {
     if (row.eventId) {
       ensure(events.has([row.runId, row.turnId, row.eventId].join('/')), 'dangling event');
@@ -258,19 +258,19 @@ function validateReferences(batch: Feedback) {
 function canonical(value: unknown): string {
   return JSON.stringify(value, (_, v) =>
     v && typeof v === 'object' && !Array.isArray(v)
-      ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)))
+      ? Object.fromEntries(Object.entries(v).sort(([a], [b]): number => a.localeCompare(b)))
       : v,
   );
 }
-function detectConflict(history: Feedback[], batch: Feedback) {
+function detectConflict(history: Feedback[], batch: Feedback): void {
   if (batch.supersedes) {
     ensure(
-      history.some((b) => b.batchId === batch.supersedes),
+      history.some((b): boolean => b.batchId === batch.supersedes),
       'missing original',
     );
   }
   for (const kind of files) {
-    const incoming = new Map(batch[kind].map((row) => [rowId(kind, row), canonical(row)]));
+    const incoming = new Map(batch[kind].map((row): [string, string] => [rowId(kind, row), canonical(row)]));
     for (const old of history) {
       for (const row of old[kind]) {
         const current = incoming.get(rowId(kind, row));
@@ -282,7 +282,7 @@ function detectConflict(history: Feedback[], batch: Feedback) {
   }
 }
 
-export function importFeedback(path: string, ledger: string) {
+export function importFeedback(path: string, ledger: string): { batch: Feedback; duplicate: boolean } {
   const batch = lstatSync(path).isDirectory() ? standard(path) : manual(safeText(path));
   validate(batch);
   mkdirSync(ledger, { recursive: true, mode: 0o700 });
@@ -291,9 +291,9 @@ export function importFeedback(path: string, ledger: string) {
   mkdirSync(lock);
   try {
     const history: Feedback[] = readdirSync(ledger)
-      .filter((n) => /^[a-f0-9]{64}\.json$/.test(n))
+      .filter((n): boolean => /^[a-f0-9]{64}\.json$/.test(n))
       .map((n) => parsed(safeText(join(ledger, n))));
-    const existing = history.find((b) => b.batchId === batch.batchId);
+    const existing = history.find((b): boolean => b.batchId === batch.batchId);
     if (existing) {
       ensure(canonical(existing) === canonical(batch), 'batch conflict');
       return { batch, duplicate: true };

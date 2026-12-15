@@ -177,7 +177,7 @@ function preserveSchemaNode(raw: unknown): Record<string, unknown> {
   }
   if (isRecord(raw.properties)) {
     out.properties = Object.fromEntries(
-      Object.entries(raw.properties).map(([k, v]) => [k, preserveSchemaNode(v)]),
+      Object.entries(raw.properties).map(([k, v]): [string, Record<string, unknown>] => [k, preserveSchemaNode(v)]),
     );
   }
   for (const key of SUBSCHEMA_KEYS) {

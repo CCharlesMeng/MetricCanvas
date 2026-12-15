@@ -153,7 +153,7 @@ function projectedMapRegions(productOutputs: OutputMap): string {
   return json({
     contractVersion: mapContract.contractVersion,
     maps: Object.fromEntries(
-      Object.entries(mapContract.maps).map(([name, item]) => {
+      Object.entries(mapContract.maps).map(([name, item]): [string, { regions: string[]; sourceSha256: string }] => {
         const map = item as { regions: string[]; source: { sha256: string } };
         return [name, { regions: map.regions, sourceSha256: map.source.sha256 }];
       }),

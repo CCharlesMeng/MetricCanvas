@@ -349,7 +349,7 @@ function validateConstructedSource(
     paramBindings && Object.keys(paramBindings).length > 0
       ? {
           query: {
-            dimensions: Object.keys(paramBindings).map((id) => ({
+            dimensions: Object.keys(paramBindings).map((id): { id: string; dim_name: string } => ({
               id,
               dim_name: id,
             })),

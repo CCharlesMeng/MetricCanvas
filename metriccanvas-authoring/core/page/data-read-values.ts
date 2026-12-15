@@ -76,7 +76,7 @@ function shortIdentity(value: unknown): string | undefined {
 function directoryIdentity(value: unknown): Json {
   const object = own(value);
   const result = Object.fromEntries(
-    ['id', 'title', 'label'].flatMap((key) => {
+    ['id', 'title', 'label'].flatMap((key): [] | [[string, string]] => {
       const text = shortIdentity(object[key]);
       return text === undefined ? [] : [[key, text]];
     }),
@@ -87,7 +87,7 @@ function directoryIdentity(value: unknown): Json {
   return { ...result, ...(field === undefined ? {} : { field }) };
 }
 function directory(value: unknown, at: string): Json[] {
-  return Object.entries(value as Json).map(([key, child]) => ({
+  return Object.entries(value as Json).map(([key, child]): { at: string; type: string; bytes: number } => ({
     at: `${at}/${encode(key)}`,
     type: Array.isArray(child) ? 'array' : typeof child,
     bytes: bytes(child),
@@ -228,7 +228,7 @@ export function fieldContractItems(
     return [{ source, field, at, contract }];
   }
   const text = JSON.stringify(contract);
-  return textWindows(text).map((window) => ({
+  return textWindows(text).map((window): { source: string; field: string; at: string; representation: string; length: number } => ({
     source,
     field,
     at,

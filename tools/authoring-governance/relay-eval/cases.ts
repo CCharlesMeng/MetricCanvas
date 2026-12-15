@@ -506,10 +506,10 @@ export function selectEvalCases(caseIds?: readonly string[]): RelayEvalCase[] {
     return [...RELAY_EVAL_CASES];
   }
   const wanted = new Set(caseIds);
-  const selected = RELAY_EVAL_CASES.filter((c) => wanted.has(c.id));
+  const selected = RELAY_EVAL_CASES.filter((c): boolean => wanted.has(c.id));
   if (selected.length !== wanted.size) {
-    const found = new Set(selected.map((c) => c.id));
-    const missing = [...wanted].filter((id) => !found.has(id));
+    const found = new Set(selected.map((c): string => c.id));
+    const missing = [...wanted].filter((id): boolean => !found.has(id));
     throw new Error(`Unknown eval case id(s): ${missing.join(', ')}`);
   }
   return selected;

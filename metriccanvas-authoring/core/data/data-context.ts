@@ -131,7 +131,7 @@ function validateSnapshotSchema(
   if (validator(value)) {
     return [];
   }
-  const issues = topLevelErrors(validator.errors).map((error) => ({
+  const issues = topLevelErrors(validator.errors).map((error): { code: string; path: string; message: string } => ({
     code: 'DATA_CONTEXT_SCHEMA_ERROR',
     path: errorPathOf(error),
     message: error.message ?? 'invalid data context',

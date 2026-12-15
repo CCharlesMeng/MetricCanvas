@@ -41,7 +41,7 @@ function expandableValue(result: QueryResult, budget: number): QueryResult {
     return result;
   }
   const { value, ...metadata } = result;
-  const items = Object.entries(value).map(([key, child]) => ({
+  const items = Object.entries(value).map(([key, child]): { at: string; type: string; bytes: number } => ({
     at: `${result.at}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`,
     type: Array.isArray(child) ? 'array' : typeof child,
     bytes: jsonBytes(child),

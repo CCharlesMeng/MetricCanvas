@@ -41,7 +41,7 @@ function semanticSources(
     }
     sections.push(index);
   }
-  return [...new Set(sections)].map((section) => ({
+  return [...new Set(sections)].map((section): { id: string; module: string; section: number; file: string; sha256: string } => ({
     id: `semantic:${selection.module}:${section}`,
     module: selection.module,
     section,
@@ -109,7 +109,7 @@ function textItems(model: QueryKnowledge, source: ContractSource): QueryResult[]
 }
 
 function structureItems(model: QueryKnowledge, entry: ContractBinding): QueryResult[] {
-  return entry.structures.map((pointer) => {
+  return entry.structures.map((pointer): { enum?: unknown[] | undefined; kind: string; items: QueryResult[] } => {
     const shape = showSchema(model, { id: `schema:${pointer}`, select: 'shape' });
     const items = shape.items as QueryResult[];
     const values = items.filter((item): boolean => item.kind === 'enum').map((item): unknown => item.value);
@@ -258,7 +258,7 @@ export function resolveDocumentContract(
     acceptance: 'not-assessed',
     complete: true,
     unresolved: entry.coverage === 'partial' ? ['Association coverage is partial'] : [],
-    sources: entry.semantics.map(({ id, file, sha256 }) => ({ id, file, sha256 })),
+    sources: entry.semantics.map(({ id, file, sha256 }): { id: string; file: string; sha256: string } => ({ id, file, sha256 })),
     examples: entry.examples,
     items: [
       ...structureItems(model, entry),

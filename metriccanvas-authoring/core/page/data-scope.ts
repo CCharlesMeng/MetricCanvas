@@ -65,7 +65,7 @@ function readingClosure(
   scan: Scan,
   locations: ComponentLocation[],
   selected: ComponentLocation[],
-) {
+): { ids: Set<string>; sources: Set<string> } {
   const ids = new Set(selected.map((component): string => component.id));
   let sources = new Set<string>();
   let previousSize = -1;
@@ -101,7 +101,7 @@ export function scopePageData(page: Json, scan: Scan, componentIds: string[]) {
     sources: Object.fromEntries(Object.entries(scan.sources).filter(([id]): boolean => sourceIds.has(id))),
     diagnostics: [
       ...scan.diagnostics,
-      ...missingSources.map((source) => ({ type: 'UNKNOWN_SOURCE', source })),
+      ...missingSources.map((source): { type: string; source: string } => ({ type: 'UNKNOWN_SOURCE', source })),
     ],
     selectedComponents: selected,
     consumers: locations.filter((component): boolean => consumerIds.has(component.id)),

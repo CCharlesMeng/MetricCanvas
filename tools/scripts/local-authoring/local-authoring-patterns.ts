@@ -38,7 +38,7 @@ function componentPattern(component: Component): ComponentPattern {
     result.components = component.props.components.map(componentPattern);
   }
   if (component.type === 'tabContainer') {
-    result.tabs = component.props.tabs.map((tab) => ({
+    result.tabs = component.props.tabs.map((tab): { components: ComponentPattern[] } => ({
       components: ('component' in tab ? [tab.component] : tab.components).map(componentPattern),
     }));
   }

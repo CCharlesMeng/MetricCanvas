@@ -160,7 +160,7 @@ export function indexFor(outputs: Outputs): object {
     guide: '',
   };
   return Object.fromEntries(
-    Object.entries(directories).map(([topic, prefix]) => [
+    Object.entries(directories).map(([topic, prefix]): [string, { [k: string]: string }] => [
       topic,
       Object.fromEntries(
         [...outputs.keys()]
@@ -241,7 +241,7 @@ async function buildInputSources(root: string, sources: string[]): Promise<strin
 
 async function sourceIdentity(root: string, sources: string[]): Promise<object> {
   const files = await Promise.all(
-    (await buildInputSources(root, sources)).map(async (file) => ({
+    (await buildInputSources(root, sources)).map(async (file): Promise<{ file: string; sha256: string }> => ({
       file,
       sha256: hash(await readFile(path.join(root, file))),
     })),
@@ -363,7 +363,7 @@ export async function buildMcContentBundle(
       ...versionPolicy,
       readableVersions: supportedVersions(),
       capabilities: Object.fromEntries(
-        Object.entries(pageCapabilities).map(([id, item]) => [
+        Object.entries(pageCapabilities).map(([id, item]): [string, { minor: number; description: string; legacyReadable: boolean }] => [
           id,
           {
             minor: item.minor,
@@ -394,7 +394,7 @@ export async function buildMcContentBundle(
   }
   outputs.set('index.json', json(indexFor(outputs)));
   const files = [...outputs]
-    .map(([file, text]) => ({ file, sha256: hash(text) }))
+    .map(([file, text]): { file: string; sha256: string } => ({ file, sha256: hash(text) }))
     .sort((a, b): number => a.file.localeCompare(b.file, 'en'));
   outputs.set(
     'mc-content.version.json',

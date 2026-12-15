@@ -7,7 +7,7 @@ const validators = new Map(
     new Ajv({ allErrors: true, strict: false }).compile(contract.inputSchema),
   ]),
 );
-export function analysisInputIssues(operation: string, input: unknown) {
+export function analysisInputIssues(operation: string, input: unknown): { code: string; path: string; message: string }[] {
   const validate = validators.get(operation);
   if (!validate || !validate(input)) {
     return [

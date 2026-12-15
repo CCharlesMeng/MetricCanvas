@@ -158,7 +158,7 @@ function readTopicEntry(
 
 export function runContentReadOperation(contentRoot: string, input: unknown): ContentOperationResult {
   if (!validateInput(input)) {
-    const diagnostics = (validateInput.errors ?? []).map((err) => ({
+    const diagnostics = (validateInput.errors ?? []).map((err): { code: string; path: string; message: string } => ({
       code: 'QUERY_ARGUMENTS_INVALID',
       path: err.instancePath || '/',
       message: err.message ?? 'Invalid content.read arguments',

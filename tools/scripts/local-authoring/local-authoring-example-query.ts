@@ -205,7 +205,7 @@ function childDirectory(value: unknown, at: string): QueryResult[] {
   if (value === null || typeof value !== 'object') {
     return [];
   }
-  return Object.entries(value).map(([key, child]) => ({
+  return Object.entries(value).map(([key, child]): { at: string; type: string; bytes: number } => ({
     at: `${at}/${encode(key)}`,
     type: Array.isArray(child) ? 'array' : typeof child,
     bytes: bytes(child),
@@ -399,7 +399,7 @@ function runtimeDependencies(page: Json, sourceId: string): QueryResult[] {
   }
   const filterIds = sourceFilterIds(source as DataSources[string]);
   const query = record(record(source.source).query);
-  const params = Object.keys(record(query.paramBindings)).map((id) => ({
+  const params = Object.keys(record(query.paramBindings)).map((id): { kind: string; role: string; id: string; at: string } => ({
     kind: 'param',
     role: 'runtime',
     id,
@@ -437,7 +437,7 @@ function componentDependencies(page: Json, componentAt: string, value: unknown):
 
 function ancestorDependencies(page: Json, at: string): QueryResult[] {
   const parts = at.slice(1).split('/');
-  return parts.flatMap((_, index) => {
+  return parts.flatMap((_, index): { kind: string; role: string; at: string }[] => {
     const path = '/' + parts.slice(0, index + 1).join('/');
     const ancestor = record(valueAt(page, path));
     return Object.hasOwn(ancestor, 'visibleWhen')

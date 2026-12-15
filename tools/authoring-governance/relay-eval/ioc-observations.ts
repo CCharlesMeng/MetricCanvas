@@ -50,7 +50,7 @@ const contracts = [
 ] as const;
 export type Facts = Record<string, unknown>;
 export function gradeFacts(caseId: string, reference: Facts, observed: Facts, evidence: string) {
-  const contract = contracts[IOC_REAL_BENCHMARK.findIndex((c) => c.id === caseId)];
+  const contract = contracts[IOC_REAL_BENCHMARK.findIndex((c): boolean => c.id === caseId)];
   if (!contract) {
     throw new Error('Unmapped IOC case');
   }
@@ -131,7 +131,7 @@ export const faults: Facts[] = [
   { excludedServices: [] },
 ];
 
-export function probe(kind: string, actual: Facts) {
+export function probe(kind: string, actual: Facts): boolean {
   switch (kind) {
     case 'natural-route':
       return actual.route === 'dashboard';

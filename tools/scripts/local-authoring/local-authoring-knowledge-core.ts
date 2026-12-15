@@ -149,7 +149,7 @@ export function knowledgeSelection(
     schemaVersion: model.schemaVersion,
     scope: 'partial; follow references or validate the complete document',
     topics,
-    semantics: modules.map((id) => ({
+    semantics: modules.map((id): { module: string; reference: string; blocks: string[]; rules: unknown[]; examples: string[] } => ({
       module: id,
       reference: model.modules[id].file,
       blocks: [
@@ -173,7 +173,7 @@ export function knowledgeSelection(
               typeof ref === 'string' && !selected.some((n): boolean => n.pointer === ref),
           ),
       ),
-    ].map((pointer) => ({
+    ].map((pointer): { pointer: string; module: string | undefined } => ({
       pointer,
       module: model.nodes.find((n): boolean => n.pointer === pointer)?.module,
     })),

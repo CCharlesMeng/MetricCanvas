@@ -710,7 +710,7 @@ export function branchWitnesses(
     }
     visit('#', JSON.parse(content), '#');
   }
-  return branches.map((n) => ({
+  return branches.map((n): { file?: string | undefined; pointer?: string | undefined; schemaPointer: string; module: string } => ({
     schemaPointer: n.pointer,
     module: n.module,
     ...evidence.get(n.pointer),
@@ -856,7 +856,7 @@ function componentExamples(
   const parents = fixture.top.filter(
     (item): boolean => item.type !== type && components(item).some((child): boolean => child.type === type),
   );
-  return [...direct, ...parents].flatMap((item) => {
+  return [...direct, ...parents].flatMap((item): { page: ExamplePage; source: string }[] => {
     const clone = structuredClone(item);
     if (variant !== undefined) {
       for (const nested of components(clone)) {
@@ -886,7 +886,7 @@ function buildComponentExamples(
       )
       .flatMap((node): unknown[] => enumValues(node.schema));
     for (const variant of [undefined, ...new Set(variants)]) {
-      const candidates = documents.flatMap((document) =>
+      const candidates = documents.flatMap((document): ReturnType<typeof componentExamples> =>
         componentExamples(document, type, variant),
       );
       candidates.sort((a, b): number => JSON.stringify(a.page).length - JSON.stringify(b.page).length);
@@ -937,7 +937,7 @@ async function sourceHashes(
       ]),
     ]
       .sort()
-      .map(async (file) => ({
+      .map(async (file): Promise<{ file: string; sha256: string }> => ({
         file,
         sha256: createHash('sha256')
           .update(await readFile(path.join(root, file)))
@@ -958,10 +958,10 @@ function referenceGaps(
   examples: ExampleCoverage[];
   branches: DocumentedBranch[];
 } {
-  const missingEnums = nodes.flatMap((n) =>
+  const missingEnums = nodes.flatMap((n): { pointer: string; value: unknown }[] =>
     (n.schema.enum ?? [])
       .filter((v: unknown): boolean => !enumNote(map, n.pointer, v))
-      .map((v: unknown) => ({ pointer: n.pointer, value: v })),
+      .map((v: unknown): { pointer: string; value: unknown } => ({ pointer: n.pointer, value: v })),
   );
   const missingFields = nodes
     .filter(
@@ -1062,7 +1062,7 @@ export async function buildPageReference(
       schemaSha256: schemaHash,
       semanticSources,
       modules: map.modules,
-      components: catalog.map((c) => ({ type: c.type, file: `components/${c.type}.md` })),
+      components: catalog.map((c): { type: string; file: string } => ({ type: c.type, file: `components/${c.type}.md` })),
       nodes: nodes.map(({ schema: s, ...n }) => ({
         ...n,
         enum: s.enum,
@@ -1240,7 +1240,7 @@ function validateNegativeWitnesses({
       throw new Error(`Invalid branch exception: ${pointer}`);
     }
     const actual = validate(vector.input).map(({ type, path }) => ({ type, path }));
-    const expected = vector.expected.map(({ type, path }) => ({ type, path }));
+    const expected = vector.expected.map(({ type, path }): { type: string; path: string | undefined } => ({ type, path }));
     if (!actual.length || json(actual) !== json(expected)) {
       throw new Error(`Stale branch rejection: ${pointer}`);
     }

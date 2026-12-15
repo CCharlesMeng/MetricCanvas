@@ -67,7 +67,7 @@ function runCli(
 function scanCardSizes(contentDir: string): { maxBytes: number; overLimit: string[] } {
   let maxBytes = 0;
   const overLimit: string[] = [];
-  const walk = (dir: string) => {
+  const walk = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const abs = join(dir, entry.name);
       if (entry.isDirectory()) {
@@ -293,7 +293,7 @@ export function runScriptedEval(packLabel: string, packPath: string): ScriptedPa
     const releaseOk = cr.parsed.status === 'ok';
     const selfTestOk = st.parsed.status === 'ok';
     const allPassed =
-      releaseOk && selfTestOk && overLimit.length === 0 && probes.every((p) => p.passed);
+      releaseOk && selfTestOk && overLimit.length === 0 && probes.every((p): boolean => p.passed);
     return {
       packLabel,
       packPath,

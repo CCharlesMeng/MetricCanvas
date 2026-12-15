@@ -91,7 +91,7 @@ function exampleVersion(outputs: Outputs, file: string): object {
     requiredVersion: `${versionPolicy.major}.${requiredMinorVersion(document)}`,
     capabilities: Object.entries(pageCapabilities)
       .filter(([, capability]): number => capability.usedAt(document).length)
-      .map(([id, capability]) => ({
+      .map(([id, capability]): { id: string; minor: number; description: string } => ({
         id,
         minor: capability.minor,
         description: capability.description,

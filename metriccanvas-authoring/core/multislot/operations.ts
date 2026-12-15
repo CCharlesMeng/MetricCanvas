@@ -24,7 +24,7 @@ export { MULTISLOT_SELF_TESTS, POSTPROCESS_SELF_TESTS };
 export type { MultislotOperationResult } from './shared';
 export type { MultislotSelfTest, PostprocessSelfTest } from './vectors';
 
-function descriptor(inputSchema: JsonRecord) {
+function descriptor(inputSchema: JsonRecord): { inputSchema: JsonRecord; outputSchema: JsonRecord; errorCodes: string[]; sideEffects: 'none' } {
   return {
     inputSchema: clone(inputSchema),
     outputSchema: clone(OUTPUT_SCHEMA),

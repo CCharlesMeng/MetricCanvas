@@ -46,7 +46,7 @@ function safeRelative(file: string): void {
     !file ||
     file.includes('\\') ||
     path.posix.isAbsolute(file) ||
-    file.split('/').some((part) => part === '..' || part === '')
+    file.split('/').some((part): part is '' | '..' => part === '..' || part === '')
   ) {
     throw new Error(`Invalid generated output path: ${file}`);
   }

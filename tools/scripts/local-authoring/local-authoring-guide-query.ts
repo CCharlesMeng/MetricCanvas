@@ -100,7 +100,7 @@ export function showGuide(
     return {
       ...guideCard(guide),
       available: roles,
-      fields: Object.fromEntries(roles.map((role) => [role, guide.fields[role].status])),
+      fields: Object.fromEntries(roles.map((role): [ExampleGuideRole, 'provided' | 'not-provided'] => [role, guide.fields[role].status])),
     };
   }
   if (!roles.includes(select as ExampleGuideRole)) {

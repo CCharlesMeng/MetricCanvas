@@ -14,7 +14,7 @@ async function readmes(root: string, directory = 'pages'): Promise<Array<[string
   const entries = await readdir(path.join(root, directory), { withFileTypes: true });
   return (
     await Promise.all(
-      entries.map(async (entry) => {
+      entries.map(async (entry): Promise<[string, string][]> => {
         const file = path.posix.join(directory, entry.name);
         if (entry.isDirectory()) {
           return readmes(root, file);

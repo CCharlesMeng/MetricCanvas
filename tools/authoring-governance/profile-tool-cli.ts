@@ -213,7 +213,7 @@ function handleSelfTest(
 ): number {
   const ops = (iface.operations ?? {}) as Record<string, unknown>;
   const vectors = cfg.vectors().filter((vec): boolean => vec.operation in ops);
-  const checks = vectors.map((vec) => {
+  const checks = vectors.map((vec): { operation: string; passed: boolean; status: 'error' | 'ok' | 'partial' } => {
     const res = invokeChecked(cfg, contentRoot, iface, vec.operation, structuredClone(vec.input));
     const observed = res.diagnostics.map((d): string => String(d.code ?? d.type ?? ''));
     const diagOk = !vec.expectedDiagnostic || observed.includes(vec.expectedDiagnostic);

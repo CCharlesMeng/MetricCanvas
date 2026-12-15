@@ -188,7 +188,7 @@ function consumerItems(uses: DataUse[], ids: string[], locations: DataReadLocati
     .filter((location): boolean =>
       uses.some((use): boolean => ids.includes(use.source ?? '') && within(use.path, location.path)),
     )
-    .map(({ id, type, path }) => ({ componentId: id, type, at: path }));
+    .map(({ id, type, path }): { componentId: string; type: string; at: string } => ({ componentId: id, type, at: path }));
 }
 function validateFacet(options: DataReadOptions): void {
   if (!['config', 'bindings', 'fields', 'consumers', 'samples'].includes(options.select)) {
@@ -212,7 +212,7 @@ function bindingGaps(scan: ReturnType<typeof scanPageData>, at: string): Json[] 
 }
 function pageMetadata(page: Json): Json {
   const keys = ['id', 'schemaVersion', 'layout'];
-  const values = keys.flatMap((key) =>
+  const values = keys.flatMap((key): string[][] =>
     typeof page[key] === 'string' && [...page[key]].length <= 120 ? [[key, page[key]]] : [],
   );
   return {
@@ -221,7 +221,7 @@ function pageMetadata(page: Json): Json {
   };
 }
 function sourceItems(scan: ReturnType<typeof scanPageData>, ids: string[]): Json[] {
-  return ids.map((id) => {
+  return ids.map((id): { status?: string | undefined; kind: string; id: string; type: string } => {
     const type = scan.sources[id]?.source?.type;
     const known = typeof type === 'string' && type.length > 0 && type.length <= 40;
     return {
@@ -246,7 +246,7 @@ function readBase(
     .map((item) => ({ type: 'UNKNOWN_SOURCE', source: item.id }));
   const graphGaps = ids
     .filter((id): boolean => !graphSource(page.dataSources?.[id]))
-    .map((source) => ({ type: 'UNRESOLVED_SOURCE_GRAPH', source }));
+    .map((source): { type: string; source: string } => ({ type: 'UNRESOLVED_SOURCE_GRAPH', source }));
   const unresolved =
     options.select !== 'config' && gaps.length + missing.length + graphGaps.length > 0
       ? { status: 'unresolved', complete: false, unresolved: [...gaps, ...missing, ...graphGaps] }

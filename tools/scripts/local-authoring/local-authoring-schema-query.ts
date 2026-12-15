@@ -280,7 +280,7 @@ export function findSchema(model: QueryKnowledge, options: KnowledgeQuery): Quer
     /\/(?:properties|patternProperties)\/[^/]+$/.test(node.pointer),
   );
   const matches = properties
-    .map((node) => ({ node, score: query ? searchScore(model, node, query, words) : 1 }))
+    .map((node): { node: LocatedNode; score: number } => ({ node, score: query ? searchScore(model, node, query, words) : 1 }))
     .filter((item): boolean => item.score > 0)
     .sort((a, b): number => b.score - a.score || a.node.path.localeCompare(b.node.path));
   return {
@@ -289,7 +289,7 @@ export function findSchema(model: QueryKnowledge, options: KnowledgeQuery): Quer
     scope: options.owner
       ? 'one shortest usage path per canonical schema node'
       : 'schema definition locations; pass owner to resolve a usage path',
-    items: matches.map(({ node }) => ({ id: schemaId(node.pointer), ...placement(node) })),
+    items: matches.map(({ node }): { id: string } => ({ id: schemaId(node.pointer), ...placement(node) })),
   };
 }
 
@@ -365,22 +365,22 @@ function shapeItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
     required: (node.schema.required ?? []).includes(propertyName(child.pointer)),
     ...nodeSummary(child.schema),
   }));
-  const branches = branchChildren(node).map((child) => ({
+  const branches = branchChildren(node).map((child): { kind: string; id: string; operator: string | undefined } => ({
     kind: 'branch',
     id: schemaId(child.pointer),
     operator: child.pointer.split('/').at(-2),
     ...nodeSummary(child.schema),
   }));
-  const references = referenceChildren(model, node).map((child) => ({
+  const references = referenceChildren(model, node).map((child): { kind: string; id: string } => ({
     kind: 'reference',
     id: schemaId(child.pointer),
   }));
-  const nested = otherChildren(node).map((child) => ({
+  const nested = otherChildren(node).map((child): { kind: string; id: string; name: string | undefined } => ({
     kind: 'nested',
     id: schemaId(child.pointer),
     name: child.pointer.split('/').at(-1),
   }));
-  const values = (node.schema.enum ?? []).map((value: unknown) => ({ kind: 'enum', value }));
+  const values = (node.schema.enum ?? []).map((value: unknown): { kind: string; value: unknown } => ({ kind: 'enum', value }));
   return [...properties, ...branches, ...references, ...nested, ...values];
 }
 
@@ -403,7 +403,7 @@ function ruleItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
   const literals = literalWords(node.schema);
   const property = propertyName(node.pointer);
   const terms = literals.length ? literals : [property];
-  return source.semantics.flatMap((text, index) =>
+  return source.semantics.flatMap((text, index): { id: string; title: string }[] =>
     terms.some((term): boolean => text.toLowerCase().includes(term.toLowerCase()))
       ? [{ id: `semantic:${module}:${index}`, title: text.split('\n')[0].replace(/^#+\s*/, '') }]
       : [],
@@ -416,7 +416,7 @@ function exampleItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
   const terms = [propertyName(node.pointer), ...literalWords(node.schema)];
   return files
     .filter((file): boolean => terms.some((term): boolean => file.toLowerCase().includes(term.toLowerCase())))
-    .map((file) => ({
+    .map((file): { id: string } => ({
       id: `example:${file.slice(file.lastIndexOf('/') + 1)
         .replace(/\.json$/, '')}`,
     }));

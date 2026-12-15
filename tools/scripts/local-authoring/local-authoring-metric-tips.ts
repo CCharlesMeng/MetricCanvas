@@ -57,7 +57,7 @@ function catalogEntries(value: unknown, index: number): CatalogEntry[] {
   ) {
     throw new TypeError(`metrics[${index}] 需提供 code、source 和非空 queries 数组`);
   }
-  return queries.map((value, queryIndex) => ({
+  return queries.map((value, queryIndex): { code: string; source: string; query: QueryKey } => ({
     code,
     source,
     query: catalogQuery(value, `metrics[${index}].queries[${queryIndex}]`),
@@ -87,7 +87,7 @@ function catalogDimensions(value: unknown, path: string): Record<string, string[
     throw new TypeError(`${path}.dimensions 需为固定维度映射`);
   }
   return Object.fromEntries(
-    Object.entries(dimensions).map(([name, values]) => {
+    Object.entries(dimensions).map(([name, values]): [string, string[]] => {
       if (
         !name.trim() ||
         !Array.isArray(values) ||
@@ -163,7 +163,7 @@ function measureField(
   return flatField?.role === 'measure' ? flatField : record(record(fields?.measures)?.[field]);
 }
 
-function singleMetricQuery(source: DocumentObject | undefined) {
+function singleMetricQuery(source: DocumentObject | undefined): { query: DocumentObject; item: DocumentObject; schemaId: string | undefined } | undefined {
   const definition = record(source?.source);
   const query = record(definition?.query);
   if (
@@ -220,7 +220,7 @@ function sourceMetricRequest(
   };
 }
 
-function rowRequests(page: DocumentObject, card: DocumentObject, row: MetricCardRow) {
+function rowRequests(page: DocumentObject, card: DocumentObject, row: MetricCardRow): (BoundMetric | undefined)[] {
   const sources = record(page.dataSources);
   const slots = record(card.data);
   return fieldBindingLeaves(row.valueField).map((binding): BoundMetric | undefined => {
@@ -248,7 +248,7 @@ function compareScope(query: QueryKey, request: MetricRequest): 'match' | 'miss'
   return missing ? 'unknown' : 'match';
 }
 
-function matchRequest(catalog: MetricCatalog, request: MetricRequest) {
+function matchRequest(catalog: MetricCatalog, request: MetricRequest): { exact: CatalogEntry[]; possible: Set<string> } {
   const exact: CatalogEntry[] = [];
   const possible = new Set<string>();
   for (const entry of catalog.get(key(request)) ?? []) {
@@ -312,7 +312,7 @@ function planRow(
 }
 
 /** Input has passed the product validator. Each row is written after all its bindings match. */
-export function planMetricTips(page: DocumentObject, catalog?: MetricCatalog) {
+export function planMetricTips(page: DocumentObject, catalog?: MetricCatalog): { cards: unknown[]; changes: number; candidate: DocumentObject } {
   const cards: unknown[] = [];
   let changes = 0;
   const candidate = structuredClone(page);
@@ -327,7 +327,7 @@ export function planMetricTips(page: DocumentObject, catalog?: MetricCatalog) {
       return;
     }
     const rows = (['rows', 'secondaryRows'] as const).flatMap((key) =>
-      (props[key] ?? []).map((row, index) =>
+      (props[key] ?? []).map((row, index): ReturnType<typeof planRow> =>
         planRow(candidate, card, row, `${at.path}/${key}/${index}`, catalog),
       ),
     );

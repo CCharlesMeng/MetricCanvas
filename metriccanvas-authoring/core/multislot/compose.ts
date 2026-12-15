@@ -66,7 +66,7 @@ function validationDiagnostics(
   issues: readonly PageContractIssue[],
   blockId?: string,
 ): JsonRecord[] {
-  return issues.map((issue) => ({
+  return issues.map((issue): { blockId?: string | undefined; code: string; path: string; message: string; pathScope: string } => ({
     code: issue.type,
     path: issue.path,
     message: issue.message,

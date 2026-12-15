@@ -140,7 +140,7 @@ function run(args: string[]) {
   }
   const inputs = values['pages-dir']
     ? walkDirectory(resolve(values['pages-dir']))
-    : [...new Set(pages.map((file): string => resolve(file)))].map((path) => ({
+    : [...new Set(pages.map((file): string => resolve(file)))].map((path): { path: string; directory: string } => ({
         path,
         directory: '',
       }));
@@ -153,7 +153,7 @@ function run(args: string[]) {
   }
   return {
     catalogSha256: bytes ? hash(bytes) : undefined,
-    pages: results.map(({ report, output }) => ({
+    pages: results.map(({ report, output }): { candidate?: string | undefined } => ({
       ...report,
       ...(out && output ? { candidate: join(out, output.path) } : {}),
     })),

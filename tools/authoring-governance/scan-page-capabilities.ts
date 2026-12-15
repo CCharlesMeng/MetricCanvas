@@ -58,7 +58,7 @@ function collectJsonFiles(rootDir: string, prefix = ''): string[] {
 }
 
 function loadDocsFromFiles(rootDir: string, files: string[]): ScannedPageDoc[] {
-  return files.map((file) => {
+  return files.map((file): { id: string; sections: string[]; document: unknown } => {
     const document = readJson(join(rootDir, file));
     return {
       id: basename(file, '.json'),

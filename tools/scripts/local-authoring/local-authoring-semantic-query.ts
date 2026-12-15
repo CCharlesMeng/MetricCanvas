@@ -9,9 +9,9 @@ import { textWindows } from './local-authoring-text-windows';
 /** Offsets address original prose; no second copy of protocol semantics is maintained. */
 export function buildPassageIndex(model: QueryKnowledge): KnowledgePassage[] {
   return Object.entries(model.modules).flatMap(([module, value]) =>
-    value.semantics.flatMap((text, section) => {
+    value.semantics.flatMap((text, section): { id: string; module: string; section: number; title: string; start: number; end: number }[] => {
       const title = text.split('\n')[0].replace(/^#+\s*/, '');
-      return paragraphRanges(text).map(([start, end], index) => ({
+      return paragraphRanges(text).map(([start, end], index): { id: string; module: string; section: number; title: string; start: number; end: number } => ({
         id: `semantic:${module}:${section}:${index}`,
         module,
         section,
@@ -52,11 +52,11 @@ export function findSemantic(model: QueryKnowledge, options: KnowledgeQuery): Qu
   const matches = passages(model)
     .filter((passage): boolean => !options.owner || passage.module.includes(options.owner))
     .filter((passage): boolean => modules === undefined || modules.has(passage.module))
-    .map((passage) => semanticMatch(model, passage, terms))
+    .map((passage): ReturnType<typeof semanticMatch> => semanticMatch(model, passage, terms))
     .filter((match): boolean => match.matched)
     .sort((left, right): number => right.titleScore - left.titleScore || right.score - left.score);
   const sections = new Set<string>();
-  const items = matches.flatMap(({ passage, preview }) => {
+  const items = matches.flatMap(({ passage, preview }): { id: string; focus: string; owner: string; title: string; preview: string }[] => {
     const section = `semantic:${passage.module}:${passage.section}`;
     if (sections.has(section)) {
       return [];
@@ -138,7 +138,7 @@ export function showSemantic(model: QueryKnowledge, options: KnowledgeQuery): Qu
       id: options.id,
       kind: 'semantic',
       available: ['text'],
-      items: selected.map(({ id, title }) => ({ id, title })),
+      items: selected.map(({ id, title }): { id: string; title: string } => ({ id, title })),
     };
   }
   if (options.select !== 'text') {
@@ -148,8 +148,8 @@ export function showSemantic(model: QueryKnowledge, options: KnowledgeQuery): Qu
     id: options.id,
     kind: 'semantic',
     select: 'text',
-    items: selected.flatMap((passage) =>
-      textWindows(passageText(model, passage)).map((window) => ({
+    items: selected.flatMap((passage): { text: string; start: number; end: number; length: number; id: string }[] =>
+      textWindows(passageText(model, passage)).map((window): { text: string; start: number; end: number; length: number; id: string } => ({
         id: passage.id,
         ...window,
       })),

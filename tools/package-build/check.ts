@@ -22,9 +22,9 @@ type Manifest = {
 };
 
 /** 发布代码的相对引用必须指向包内现存文件，不能依赖 bundler 补扩展名。 */
-function checkImports(code: string, file: string, packageRoot: string) {
+function checkImports(code: string, file: string, packageRoot: string): void {
   const source = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
-  function visit(node: ts.Node) {
+  function visit(node: ts.Node): void {
     let literal: ts.Node | undefined;
     if (ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) {
       literal = node.moduleSpecifier;
@@ -95,7 +95,7 @@ try {
     }
 
     const files = readdirSync(packageRoot, { recursive: true, withFileTypes: true }).filter(
-      (file) => file.isFile(),
+      (file): boolean => file.isFile(),
     );
     let components = 0;
     for (const file of files) {

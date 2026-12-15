@@ -25,11 +25,11 @@ const repair = '华东怎么没了';
 
 export function queryRows(state: State) {
   const rows = opportunities.filter(
-    ([, region, amount]) =>
+    ([, region, amount]): boolean =>
       (!state.region || region === state.region) && amount >= (state.minimum ?? 0),
   );
   if (state.descending) {
-    rows.sort((a, b) => b[3] - a[3] || a[0].localeCompare(b[0]));
+    rows.sort((a, b): number => b[3] - a[3] || a[0].localeCompare(b[0]));
   }
   return rows;
 }
@@ -66,7 +66,7 @@ export function replayGoal(
     };
   }
   const ids = queryRows(state)
-    .map((r) => r[0])
+    .map((r): 'B' | 'G' | 'E' | 'A' | 'C' | 'H' | 'D' | 'F' => r[0])
     .join('');
   const pages = [ids.slice(0, 5), ids.slice(5)];
   const ok =
@@ -109,21 +109,21 @@ export function runGoals(driver: Driver = scriptedTurn, budget = 5) {
     }
     state = turn.state;
   }
-  const passed = turns.filter((t) => t.status === 'pass');
-  const corrections = turns.filter((t) => t.prompt === repair);
-  const inherited = turns.filter((t) => t.index > 0);
+  const passed = turns.filter((t): boolean => t.status === 'pass');
+  const corrections = turns.filter((t): boolean => t.prompt === repair);
+  const inherited = turns.filter((t): boolean => t.index > 0);
   return {
     turns,
     stop,
-    blocked: goals.slice(new Set(turns.map((t) => t.index)).size),
+    blocked: goals.slice(new Set(turns.map((t): number => t.index)).size),
     achieved: passed.length,
-    firstPass: passed.filter((t) => t.prompt !== repair).length,
+    firstPass: passed.filter((t): boolean => t.prompt !== repair).length,
     executable: turns.length - corrections.length,
-    inherited: inherited.filter((t) => t.status === 'pass').length,
+    inherited: inherited.filter((t): boolean => t.status === 'pass').length,
     inheritanceRequired: inherited.length,
     corrections: corrections.length,
-    repaired: corrections.filter((t) => t.status === 'pass').length,
-    undo: passed.filter((t) => t.index === 3).length,
-    undoRequested: turns.filter((t) => t.index === 3).length,
+    repaired: corrections.filter((t): boolean => t.status === 'pass').length,
+    undo: passed.filter((t): boolean => t.index === 3).length,
+    undoRequested: turns.filter((t): boolean => t.index === 3).length,
   };
 }

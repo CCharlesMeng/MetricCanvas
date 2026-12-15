@@ -59,7 +59,7 @@ export function sha256(content: string | Buffer): string {
 
 export function manifestFiles(outputs: OutputMap): Array<{ file: string; sha256: string }> {
   return [...outputs.entries()]
-    .map(([file, content]) => ({ file, sha256: sha256(content) }))
+    .map(([file, content]): { file: string; sha256: string } => ({ file, sha256: sha256(content) }))
     .sort((left, right): number => left.file.localeCompare(right.file));
 }
 
