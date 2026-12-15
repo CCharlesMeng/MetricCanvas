@@ -52,13 +52,11 @@ export function filterText(
       }
       const from = value.from === undefined ? undefined : formatValue(value.from, reference.format, DEFAULT_NULL_TEXT, { locale });
       const to = value.to === undefined ? undefined : formatValue(value.to, reference.format, DEFAULT_NULL_TEXT, { locale });
-      return from === undefined
-        ? (to === undefined ? DEFAULT_NULL_TEXT : `≤ ${to}`)
-        : to === undefined
-          ? `≥ ${from}`
-          : from === to
-            ? from
-            : `${from}${ui.rangeTo}${to}`;
+      if (from === undefined) {
+        return to === undefined ? DEFAULT_NULL_TEXT : `≤ ${to}`;
+      }
+      if (to === undefined) return `≥ ${from}`;
+      return from === to ? from : `${from}${ui.rangeTo}${to}`;
     }
   }
 }

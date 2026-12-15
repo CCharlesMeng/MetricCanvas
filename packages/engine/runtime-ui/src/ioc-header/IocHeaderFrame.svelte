@@ -5,7 +5,8 @@
   let {sticky=false,children}:{sticky?:boolean;children:Snippet}=$props();
   // Memoize getter-backed props from ComponentRenderer's plan before reading inside $effect.
   const stickyEnabled=$derived(sticky);
-  let anchor:HTMLDivElement,content:HTMLDivElement;
+  let anchor: HTMLDivElement;
+  let content: HTMLDivElement;
   let visible=$state(true);
   $effect(()=>{if(anchor)return watchHeaderVisibility(anchor,value=>{visible=value;});});
   $effect(()=>{

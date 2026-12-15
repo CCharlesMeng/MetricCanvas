@@ -87,7 +87,8 @@ function precisionGroups(data: SheetData): PrecisionGroup[] {
 
 function references(group: PrecisionGroup): string {
   const ranges: string[] = [];
-  let start = group.rows[0]!, end = start;
+  let start = group.rows[0]!;
+  let end = start;
   const append = () => ranges.push(start === end ? `${group.column}${start}` : `${group.column}${start}:${group.column}${end}`);
   for (const row of group.rows.slice(1)) {
     if (row === end + 1) end = row;

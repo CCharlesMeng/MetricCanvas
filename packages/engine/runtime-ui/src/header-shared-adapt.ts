@@ -235,12 +235,10 @@ function adaptRegionSlot(
   const hierarchy = declaration.hierarchy;
   if (!hierarchy?.length) return undefined;
   const preferDept = avoidsOfficeRedirect && slot.level === 'office';
-  const direct =
-    !preferDept && slot.level
-      ? hierarchy.find((item) => item.id === slot.level)
-      : !preferDept
-        ? hierarchy[0]
-        : undefined;
+  let direct: (typeof hierarchy)[number] | undefined;
+  if (!preferDept) {
+    direct = slot.level ? hierarchy.find((item) => item.id === slot.level) : hierarchy[0];
+  }
   if (direct) {
     return {
       type: 'dimension',

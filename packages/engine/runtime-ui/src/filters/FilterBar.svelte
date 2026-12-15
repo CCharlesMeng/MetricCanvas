@@ -100,7 +100,9 @@
   const visible = $derived(visibleFilterDeclarations(declarations));
   let presetError=$state('');
   function preset(filter:Extract<FilterDeclaration,{type:'timeRange'}>,range:import('@metriccanvas/page/internal').RelativeTimeExpression){
-    const now=new Date(),current=timeRangeValue(filter.id),precision=current?.mode==='month'||filter.precision==='month'?'month':'date';
+    const now = new Date();
+    const current = timeRangeValue(filter.id);
+    const precision = current?.mode === 'month' || filter.precision === 'month' ? 'month' : 'date';
     const next={...resolveRelativeTime(range,now,precision),...(current?.mode?{mode:current.mode}:{})};
     presetError=timeAvailabilityIssue(filter,{type:'timeRange',...next},timeContext.snapshot,timeContext.revision)??timeFilterBoundaryError(filter,{type:'timeRange',...next},now)??'';
     if(!presetError)ontimerange(filter.id,next);
@@ -163,7 +165,8 @@
 
   function dimensionDisplay(declaration: DimensionDeclaration, emptyText?: string, allSelectedText?: string): string {
     const selected=dimensionValueOf(values,declaration.id).values;
-    const source=sourceFilters?.(declaration.id),options=source?.candidates.status==='ready'?source.candidates.candidates:declaration.options;
+    const source = sourceFilters?.(declaration.id);
+    const options = source?.candidates.status === 'ready' ? source.candidates.candidates : declaration.options;
     if (!selected.length) return emptyText ?? declaration.label ?? ui.all;
     if (allSelectedText && options) {
       const enabled = options.filter(option => !option.disabled);

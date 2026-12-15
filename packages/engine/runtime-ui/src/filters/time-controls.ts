@@ -7,7 +7,12 @@ export function timeControlLimits(filter:FilterDeclaration,context:TimeControlCo
  if(result.max&&filter.min&&calendarEndpoint(result.max,true)<calendarEndpoint(filter.min))return {...result,reason:'日期约束没有可选期间'};
  if(!filter.availability)return result;
  const fact=periodFact(context.snapshot,filter.availability.fact,context.revision);
- if(fact.status!=='ready')return {...result,reason:fact.status==='loading'?'等待期间事实':fact.status==='empty'?'暂无期间数据':'期间事实不可用'};
+ if (fact.status !== 'ready') {
+  let reason = '期间事实不可用';
+  if (fact.status === 'loading') reason = '等待期间事实';
+  else if (fact.status === 'empty') reason = '暂无期间数据';
+  return { ...result, reason };
+ }
  const maximum=fact[filter.availability.max];if(!maximum)return {...result,reason:'完成期间事实未提供'};
  if(!result.max||calendarEndpoint(maximum,true)<calendarEndpoint(result.max,true))result.max=maximum;
  if(filter.availability.blockMissing)result.blockedRanges=[...result.blockedRanges,...fact.missingRanges??[]];

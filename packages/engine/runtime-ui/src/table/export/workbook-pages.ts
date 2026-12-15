@@ -6,7 +6,8 @@ export const EXCEL_SHEET_ROWS = 1_048_576;
 function pageEnd(sheet: WorkbookSheet, start: number, capacity: number): number {
   const limit = start + capacity;
   if (limit >= sheet.data.length) return sheet.data.length;
-  let mergedUntil = start, boundary = start;
+  let mergedUntil = start;
+  let boundary = start;
   for (let row = start; row < limit; row++) {
     for (const cell of sheet.data[row]!) {
       if (cell && typeof cell === 'object' && 'rowSpan' in cell && cell.rowSpan) {
@@ -26,7 +27,8 @@ export function paginateWorkbookSheets(sheets: WorkbookSheet[]): WorkbookSheet[]
     const headers = sheet.data.slice(0, sheet.stickyRowsCount);
     const capacity = EXCEL_SHEET_ROWS - headers.length;
     const pages: WorkbookSheet[] = [];
-    let name = sheet.sheet, nextPart = 2;
+    let name = sheet.sheet;
+    let nextPart = 2;
     for (let start = headers.length; start < sheet.data.length;) {
       const end = pageEnd(sheet, start, capacity);
       pages.push({ ...sheet, sheet: name, data: headers.concat(sheet.data.slice(start, end)) });

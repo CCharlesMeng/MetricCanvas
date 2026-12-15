@@ -52,11 +52,12 @@ export function resolvePageHeader(
   const available = contentFilterDeclarations(page, declarations);
   const config = resolveDashboardHeaderConfig(page);
   const header = config.iocHeader;
-  const model = header
-    ? resolvedIocHeader(header)
-    : config.legacyDashboardHeader
-      ? legacyHeader(page, config.compact)
-      : undefined;
+  let model: ReturnType<typeof resolvedIocHeader> | undefined;
+  if (header) {
+    model = resolvedIocHeader(header);
+  } else if (config.legacyDashboardHeader) {
+    model = legacyHeader(page, config.compact);
+  }
   const { readOnly, note } = config;
   if (!model) return { primary: [], overflow: [], content: available, readOnly, note };
   const selected = header ? selectHeaderFilters(available, header.filterIds) : available;

@@ -75,15 +75,14 @@
   }
   const range = $derived(value?.selection?.mode === mode ? value : null);
   const selected = $derived(range?.selection?.mode === 'last12Months' ? undefined : range?.selection.value);
-  const text = $derived(
-    mode === 'last12Months'
-      ? range ? periodRangeLabel(range, locale) : DEFAULT_NULL_TEXT
-      : selected
-        ? isEnglishLocale(locale)
-          ? selected.replace('-Q', ' Q')
-          : selected.replace('-Q', ` ${ui.periodYear} Q`) + (mode === 'year' ? ` ${ui.periodYear}` : '')
-        : DEFAULT_NULL_TEXT
-  );
+  const text = $derived.by(() => {
+    if (mode === 'last12Months') {
+      return range ? periodRangeLabel(range, locale) : DEFAULT_NULL_TEXT;
+    }
+    if (!selected) return DEFAULT_NULL_TEXT;
+    if (isEnglishLocale(locale)) return selected.replace('-Q', ' Q');
+    return selected.replace('-Q', ` ${ui.periodYear} Q`) + (mode === 'year' ? ` ${ui.periodYear}` : '');
+  });
 </script>
 <div class="period-filter" data-period-filter>
   {#if label}<span class="label">{label}</span>{/if}

@@ -6,7 +6,8 @@ const optimizedStreams = new WeakMap<Uint8Array,NativePng>();
 const PNG_SIGNATURE = [137, 80, 78, 71, 13, 10, 26, 10];
 
 function readOpaqueIhdr(bytes: Uint8Array, view: DataView, offset: number): { width: number; height: number } | undefined {
-  const width = view.getUint32(offset + 8), height = view.getUint32(offset + 12);
+  const width = view.getUint32(offset + 8);
+  const height = view.getUint32(offset + 12);
   const valid = width > 0 && height > 0 && bytes[offset + 16] === 8 && bytes[offset + 17] === 2
     && bytes[offset + 18] === 0 && bytes[offset + 19] === 0 && bytes[offset + 20] === 0;
   return valid ? { width, height } : undefined;
@@ -16,7 +17,10 @@ function readOpaqueChunks(
   bytes: Uint8Array,
   view: DataView,
 ): { width: number; height: number; chunks: Uint8Array[]; total: number } | undefined {
-  let width = 0, height = 0, total = 0, ended = false;
+  let width = 0;
+  let height = 0;
+  let total = 0;
+  let ended = false;
   const chunks: Uint8Array[] = [];
   for (let offset = 8; offset + 12 <= bytes.length;) {
     const size = view.getUint32(offset);

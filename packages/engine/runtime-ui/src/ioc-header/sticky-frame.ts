@@ -51,7 +51,8 @@ export function attachHeaderFrame(anchor:HTMLElement,content:HTMLElement):()=>vo
   const boundary = scrollBoundary(anchor);
   const win = anchor.ownerDocument.defaultView;
   const nativeSection = nativeStickySection(anchor, boundary);
-  let frame=0,disposed=false;
+  let frame = 0;
+  let disposed = false;
   const restore = () => {
     delete content.dataset.iocFloating;
     content.style.removeProperty('top');

@@ -1,6 +1,7 @@
 /** Time-budgeted main-thread work; yielding must schedule a task, not another microtask. */
 export function reportScheduler(signal: AbortSignal, budgetMs = 6): () => Promise<void> | undefined {
-  let deadline = performance.now() + budgetMs, yields = 0;
+  let deadline = performance.now() + budgetMs;
+  let yields = 0;
   return () => {
     signal.throwIfAborted();
     if (performance.now() < deadline) return;

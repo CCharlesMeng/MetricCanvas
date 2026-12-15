@@ -57,7 +57,8 @@ function rawScaleUnit(field: ResolvedField, scale: NumericScale, displayUnit?: s
   const english = isEnglishLocale(locale);
   if (field.definition?.type === 'money') {
     const usd = field.definition.currency === 'USD';
-    return english ? (usd ? 'USD' : 'CNY') : (usd ? '美元' : '元');
+    if (english) return usd ? 'USD' : 'CNY';
+    return usd ? '美元' : '元';
   }
   const sourceUnit = localizedUnit(resolvedUnit(field), locale);
   if (sourceUnit) return sourceUnit;
@@ -153,7 +154,8 @@ export function numericWorkbookCell(
   const limit = absoluteDisplayLimit === undefined ? ratioLimitText(value, field.format, displayUnit, locale) : undefined;
   if (limit) {
     const label = appendDisplayUnit(limit, value, displayUnit, field.format, locale);
-    const text = !arrow ? label : after ? `${label} ${arrow}` : `${arrow} ${label}`;
+    let text = label;
+    if (arrow) text = after ? `${label} ${arrow}` : `${arrow} ${label}`;
     return registerWorkbookFallback({ value, type: Number, format: literalWorkbookFormat(text) }, style.fallback);
   }
   const decorate = (code: string) => decorateNumber(code, style, arrow, after);

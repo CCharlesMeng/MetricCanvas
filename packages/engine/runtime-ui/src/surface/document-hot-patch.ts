@@ -177,17 +177,19 @@ function tabContainerPropsSemanticSignature(
   return {
     defaultTab: component.props.defaultTab ?? null,
     initialTabUrlParam: component.props.initialTabUrlParam ?? null,
-    tabs: component.props.tabs.map((tab) => ({
-      id: tab.id,
-      visibleWhen: tab.visibleWhen ?? null,
-      childIds: (
-        'component' in tab
-          ? tab.component
-            ? [tab.component.id]
-            : []
-          : tab.components.map((child) => child.id)
-      ).sort(),
-    })),
+    tabs: component.props.tabs.map((tab) => {
+      let childIds: string[];
+      if ('component' in tab) {
+        childIds = tab.component ? [tab.component.id] : [];
+      } else {
+        childIds = tab.components.map((child) => child.id);
+      }
+      return {
+        id: tab.id,
+        visibleWhen: tab.visibleWhen ?? null,
+        childIds: childIds.sort(),
+      };
+    }),
   };
 }
 
