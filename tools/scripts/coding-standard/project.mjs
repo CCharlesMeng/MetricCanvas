@@ -389,7 +389,7 @@ function parseProject(path, root, result) {
     { extension: '.svelte', isMixedContent: true, scriptKind: ts.ScriptKind.Deferred },
   ]);
   if (!parsed) {
-    return;
+    return undefined;
   }
   const errors = diagnostics(parsed.errors, root);
   if (
@@ -419,7 +419,7 @@ function parseProject(path, root, result) {
 
 function checkedSource(source, options) {
   if (source.isDeclarationFile || source.scriptKind === ts.ScriptKind.JSON) {
-    return;
+    return undefined;
   }
   if (source.checkJsDirective?.enabled === false) {
     return 'disabled-file';

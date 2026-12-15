@@ -35,9 +35,13 @@ const paramCount = (n) =>
 const PROTOTYPE_METHODS = new Set(['hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable']);
 
 function prototypeCall(node) {
-  if (!ts.isCallExpression(node)) return undefined;
+  if (!ts.isCallExpression(node)) {
+    return undefined;
+  }
   const callee = unwrap(node.expression);
-  if (ts.isPropertyAccessExpression(callee)) return callee.name.text;
+  if (ts.isPropertyAccessExpression(callee)) {
+    return callee.name.text;
+  }
   if (ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression)) {
     return callee.argumentExpression.text;
   }
@@ -106,7 +110,9 @@ export const RULES = [
     bad: 'const x = a ? b : c ? d : e;',
     good: 'function pick() {\n  if (a) return b;\n  return c ? d : e;\n}',
     match: (n) => {
-      if (!ts.isConditionalExpression(n)) return undefined;
+      if (!ts.isConditionalExpression(n)) {
+        return undefined;
+      }
       const inner = [n.condition, n.whenTrue, n.whenFalse]
         .map(unwrap)
         .filter(ts.isConditionalExpression);
@@ -222,9 +228,12 @@ export function inScope(file) {
 
 /** product = packages/ apps/ 非测试；test = 测试；script = 其余工程脚本。 */
 export function categoryOf(file) {
-  if (TEST_FILE.test(file) || file.startsWith('metriccanvas-authoring/test-harness/'))
+  if (TEST_FILE.test(file) || file.startsWith('metriccanvas-authoring/test-harness/')) {
     return 'test';
-  if (AUTHORING_SOURCE.test(file)) return 'product';
+  }
+  if (AUTHORING_SOURCE.test(file)) {
+    return 'product';
+  }
   return /^(?:packages|apps)\//.test(file) ? 'product' : 'script';
 }
 
@@ -238,22 +247,33 @@ function templateBlocks(root, typed) {
   const blocks = new Map();
   function collect(node, field) {
     if (Array.isArray(node)) {
-      for (const child of node) collect(child, field);
+      for (const child of node) {
+        collect(child, field);
+      }
       return;
     }
-    if (!node?.type) return;
+    if (!node?.type) {
+      return;
+    }
     // @const 的合成声明起点不含大括号后的可选空格，直接取解构和初值。
-    if (node.type === 'ConstTag') return collect(node.declaration.declarations);
+    if (node.type === 'ConstTag') {
+      collect(node.declaration.declarations);
+      return;
+    }
     const expression = EXPRESSION_FIELDS.has(field);
     if (expression || field === 'declaration') {
       // 编译器也会为静态标签和缩写指令合成 Literal 或 Identifier。
-      if (!node.loc && (node.type === 'Identifier' || node.type === 'Literal')) return;
+      if (!node.loc && (node.type === 'Identifier' || node.type === 'Literal')) {
+        return;
+      }
       const { start, end } = node;
       blocks.set(`${start}:${end}`, { start, end, typed, expression });
       return;
     }
     for (const [key, child] of Object.entries(node)) {
-      if (key === 'key' && node.type !== 'EachBlock' && !node.computed) continue;
+      if (key === 'key' && node.type !== 'EachBlock' && !node.computed) {
+        continue;
+      }
       collect(child, key);
     }
   }
@@ -317,8 +337,13 @@ const tokenText = (n, ast) =>
 function fingerprint(node, ast) {
   const tokens = [];
   const collect = (n) => {
-    if (ts.isToken(n)) tokens.push([n.kind, tokenText(n, ast)]);
-    else for (const child of n.getChildren(ast)) collect(child);
+    if (ts.isToken(n)) {
+      tokens.push([n.kind, tokenText(n, ast)]);
+    } else {
+      for (const child of n.getChildren(ast)) {
+        collect(child);
+      }
+    }
   };
   collect(node);
   return createHash('sha256').update(JSON.stringify(tokens)).digest('hex').slice(0, 24);
@@ -341,10 +366,20 @@ export function analyze(file, text, { review = false, references } = {}) {
   const lineStarts = ts.computeLineStarts(text);
   const push = (rule, offset, id, detail = '') => {
     const { line, character } = ts.computeLineAndCharacterOfPosition(lineStarts, offset);
-    rows.push({ file, line: line + 1, col: character + 1, rule, level: levelOf(rule), detail, id });
+    rows.push({
+      file,
+      line: line + 1,
+      col: character + 1,
+      rule,
+      level: levelOf(rule),
+      detail,
+      id,
+    });
   };
   const lineCount = lineStarts.length - Number(/[\r\n\u2028\u2029]$/.test(text));
-  if (lineCount > MAX_FILE_LINES) push(FILE_LINES_RULE, 0, 'size', String(lineCount));
+  if (lineCount > MAX_FILE_LINES) {
+    push(FILE_LINES_RULE, 0, 'size', String(lineCount));
+  }
   const covered = BIOME_COVERED.test(file) && !AUTHORING_SOURCE.test(file);
   const report = review && layout.reviewReporter(text, lineStarts, push);
   for (const block of sourceBlocks(file, text)) {
@@ -394,7 +429,7 @@ export function analyze(file, text, { review = false, references } = {}) {
 const levelOf = (rule) => (HINT_IDS.has(rule) ? 'hint' : 'hard');
 
 export function scan(tree, paths = tree.keys(), cache = new Map()) {
-  const rows = layout.directoryFindings(paths);
+  const batches = [layout.directoryFindings(paths)];
   const references = [];
   for (const [file, text] of tree) {
     let item = cache.get(file);
@@ -407,14 +442,11 @@ export function scan(tree, paths = tree.keys(), cache = new Map()) {
       };
       cache.set(file, item);
     }
-    for (const entry of item.imports) {
-      references.push(entry);
-    }
-    for (const row of item.findings) {
-      rows.push(row);
-    }
+    references.push(item.imports);
+    batches.push(item.findings);
   }
-  return [...rows, ...pathFindings(tree, references)];
+  batches.push(pathFindings(tree, references.flat()));
+  return batches.flat();
 }
 
 // ---- 增量比较 -------------------------------------------------------------
@@ -423,7 +455,9 @@ const keyOf = (x) => [x.rule, x.id, x.detail].join('\0');
 
 function consume(pool, row) {
   const k = keyOf(row);
-  if (!pool.get(k)) return false;
+  if (!pool.get(k)) {
+    return false;
+  }
   pool.set(k, pool.get(k) - 1);
   return true;
 }
@@ -432,7 +466,9 @@ function consume(pool, row) {
 function uniqueChanges(tree, otherPaths) {
   const byText = new Map();
   for (const [file, text] of tree) {
-    if (!otherPaths.has(file)) byText.set(text, byText.has(text) ? null : file);
+    if (!otherPaths.has(file)) {
+      byText.set(text, byText.has(text) ? null : file);
+    }
   }
   return byText;
 }
@@ -443,7 +479,9 @@ function verifiedMoves({ base, head, basePaths = base, headPaths = head }) {
   const moves = new Map();
   for (const [text, target] of added) {
     const source = removed.get(text);
-    if (source && target) moves.set(target, source);
+    if (source && target) {
+      moves.set(target, source);
+    }
   }
   return moves;
 }
@@ -503,9 +541,13 @@ export function workingTree(paths = new Set()) {
   for (const file of listed.split('\0').filter(Boolean)) {
     const path = join(ROOT, file);
     const stat = lstatSync(path, { throwIfNoEntry: false });
-    if (!stat) continue;
+    if (!stat) {
+      continue;
+    }
     paths.add(file);
-    if (stat.isFile() && inScope(file)) tree.set(file, sourceText(file, readFileSync(path)));
+    if (stat.isFile() && inScope(file)) {
+      tree.set(file, sourceText(file, readFileSync(path)));
+    }
   }
   return tree;
 }
@@ -514,11 +556,16 @@ export function committedTree(commit, paths = new Set()) {
   const listed = git(['ls-tree', '-rz', '--full-tree', commit], { encoding: 'utf8' });
   const entries = [];
   for (const line of listed.split('\0').filter(Boolean)) {
-    const [, mode, type, oid, file] = /^(\d+) (\w+) ([0-9a-f]+)\t(.*)$/s.exec(line);
+    const { mode, type, oid, file } =
+      /^(?<mode>\d+) (?<type>\w+) (?<oid>[0-9a-f]+)\t(?<file>.*)$/s.exec(line).groups;
     paths.add(file);
-    if (type === 'blob' && mode !== '120000' && inScope(file)) entries.push([oid, file]);
+    if (type === 'blob' && mode !== '120000' && inScope(file)) {
+      entries.push([oid, file]);
+    }
   }
-  if (!entries.length) throw new Error('空扫描范围');
+  if (!entries.length) {
+    throw new Error('空扫描范围');
+  }
   const bytes = git(['cat-file', '--batch'], {
     input: `${entries.map(([oid]) => oid).join('\n')}\n`,
   });
@@ -538,7 +585,13 @@ export function committedTree(commit, paths = new Set()) {
 const RERUN = 'node tools/scripts/check-coding-standard.mjs --base <ref> [--head <ref>]';
 
 export function parseArgs(argv) {
-  const opts = { base: null, head: null, mergeBase: false, json: false, list: false };
+  const opts = {
+    base: null,
+    head: null,
+    mergeBase: false,
+    json: false,
+    list: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--base' || a === '--head' || a === '--project') {
@@ -550,10 +603,15 @@ export function parseArgs(argv) {
         throw new Error(`${a} 需要参数`);
       }
       opts[a.slice(2)] = value;
-    } else if (a === '--merge-base') opts.mergeBase = true;
-    else if (a === '--json') opts.json = true;
-    else if (a === '--list') opts.list = true;
-    else throw new Error(`未知参数 ${a}\n用法：${RERUN} [--merge-base] [--json] [--list]`);
+    } else if (a === '--merge-base') {
+      opts.mergeBase = true;
+    } else if (a === '--json') {
+      opts.json = true;
+    } else if (a === '--list') {
+      opts.list = true;
+    } else {
+      throw new Error(`未知参数 ${a}\n用法：${RERUN} [--merge-base] [--json] [--list]`);
+    }
   }
   return validateModes(opts);
 }
@@ -562,13 +620,17 @@ function validateModes(opts) {
   if (opts.project && (opts.base || opts.head || opts.mergeBase)) {
     throw new Error('--project 仅检查当前工作树，不能与 Git 参数组合');
   }
-  if (opts.mergeBase && !opts.base) throw new Error('--merge-base 需要 --base');
+  if (opts.mergeBase && !opts.base) {
+    throw new Error('--merge-base 需要 --base');
+  }
   return opts;
 }
 
 function countBy(rows) {
   const out = {};
-  for (const r of rows) out[r.rule] = (out[r.rule] ?? 0) + 1;
+  for (const r of rows) {
+    out[r.rule] = (out[r.rule] ?? 0) + 1;
+  }
   return Object.fromEntries(Object.entries(out).sort());
 }
 
@@ -583,14 +645,23 @@ function loadTree(head, paths) {
 
 function printGate(result, opts) {
   const fresh = result.hard;
-  if (opts.json) return console.log(JSON.stringify(result, null, 2));
-  for (const r of fresh) console.log(describe(r));
-  if (fresh.length)
+  if (opts.json) {
+    return console.log(JSON.stringify(result, null, 2));
+  }
+  for (const r of fresh) {
+    console.log(describe(r));
+  }
+  if (fresh.length) {
     console.log(`\n规则说明与正反例：docs/agents/coding-standard-r10.md\n复跑：${RERUN}`);
+  }
   console.log(
     `${fresh.length ? '失败' : '通过'} 规则集 ${RULESET_VERSION} 基线 ${result.base.slice(0, 9)}：新增硬规则 ${fresh.length}，新增提示 ${result.hints.length}（只报告）`,
   );
-  if (opts.list) for (const r of result.hints) console.log(`  hint ${describe(r)}`);
+  if (opts.list) {
+    for (const r of result.hints) {
+      console.log(`  hint ${describe(r)}`);
+    }
+  }
 }
 
 export function run(argv) {
@@ -600,7 +671,9 @@ export function run(argv) {
   }
   const headPaths = new Set();
   const head = loadTree(opts.head, headPaths);
-  if (!head.size) throw new Error('空扫描范围');
+  if (!head.size) {
+    throw new Error('空扫描范围');
+  }
   const cache = new Map();
   const rows = scan(head, headPaths, cache);
   if (!opts.base) {
@@ -621,10 +694,11 @@ export function run(argv) {
     return 0;
   }
   let base = resolveCommit(opts.base);
-  if (opts.mergeBase)
+  if (opts.mergeBase) {
     base = git(['merge-base', base, resolveCommit(opts.head ?? 'HEAD')], {
       encoding: 'utf8',
     }).trim();
+  }
   const basePaths = new Set();
   const original = committedTree(base, basePaths);
   const trees = { base: original, head, basePaths, headPaths };

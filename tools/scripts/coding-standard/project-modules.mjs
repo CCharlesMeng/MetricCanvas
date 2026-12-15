@@ -101,7 +101,7 @@ function exportAll(node, ctx) {
         mutableBinding(symbol, ctx.checker),
     );
   if (matches.length) {
-    ctx.report('mutable-export', node.moduleSpecifier, 'star-' + matches.length);
+    ctx.report('mutable-export', node.moduleSpecifier, `star-${matches.length}`);
   }
 }
 

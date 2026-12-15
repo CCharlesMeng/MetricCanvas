@@ -8,20 +8,30 @@ const isAssignment = (node) =>
 
 function enclosingExpression(node) {
   let outer = node;
-  while (outer.parent && ts.isParenthesizedExpression(outer.parent)) outer = outer.parent;
+  while (outer.parent && ts.isParenthesizedExpression(outer.parent)) {
+    outer = outer.parent;
+  }
   return outer;
 }
 
 function assignedValue(node) {
-  if (ts.isVariableDeclaration(node)) return node.initializer;
-  if (isAssignment(node)) return node.right;
+  if (ts.isVariableDeclaration(node)) {
+    return node.initializer;
+  }
+  if (isAssignment(node)) {
+    return node.right;
+  }
 }
 
 function assignmentChain(node) {
   const value = assignedValue(node);
-  if (!value || !isAssignment(ts.skipParentheses(value))) return;
+  if (!value || !isAssignment(ts.skipParentheses(value))) {
+    return undefined;
+  }
   const outer = enclosingExpression(node);
-  if (outer.parent && assignedValue(outer.parent) === outer) return;
+  if (outer.parent && assignedValue(outer.parent) === outer) {
+    return undefined;
+  }
   return { at: node };
 }
 
@@ -45,7 +55,9 @@ function explicitNumber(node) {
 
 function constantBits(expression) {
   const node = ts.skipParentheses(expression);
-  if (explicitNumber(node)) return true;
+  if (explicitNumber(node)) {
+    return true;
+  }
   if (ts.isPrefixUnaryExpression(node) && node.operator === S.TildeToken) {
     return constantBits(node.operand);
   }
@@ -58,46 +70,65 @@ function constantBits(expression) {
 }
 
 function enumExpression(node, review) {
-  if (!ts.isEnumMember(node) || !node.initializer) return;
+  if (!ts.isEnumMember(node) || !node.initializer) {
+    return undefined;
+  }
   const value = ts.skipParentheses(node.initializer);
-  if (ts.isStringLiteralLike(value) || explicitNumber(value)) return;
-  if (constantBits(value) === review) return { at: value };
+  if (ts.isStringLiteralLike(value) || explicitNumber(value)) {
+    return undefined;
+  }
+  if (constantBits(value) === review) {
+    return { at: value };
+  }
 }
 
 const line = (ast, position) => ast.getLineAndCharacterOfPosition(position).line;
 
 function propertyLines(node, { ast }) {
-  if (!ts.isObjectLiteralExpression(node) || node.properties.length <= 4) return;
+  if (!ts.isObjectLiteralExpression(node) || node.properties.length <= 4) {
+    return undefined;
+  }
   // An assignment pattern also has ObjectLiteralExpression syntax.
-  if (ts.isAssignmentTarget(node)) return;
+  if (ts.isAssignmentTarget(node)) {
+    return undefined;
+  }
   const overlaps = node.properties.some(
     (property, index, list) =>
       index > 0 && line(ast, list[index - 1].end) === line(ast, property.getStart(ast)),
   );
-  if (overlaps) return { at: node };
+  if (overlaps) {
+    return { at: node };
+  }
 }
 
 const isMember = (node) =>
   ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node);
 
 function methodChain(node, { ast }) {
-  if (!ts.isCallExpression(node) || !isMember(node.expression)) return;
+  if (!ts.isCallExpression(node) || !isMember(node.expression)) {
+    return undefined;
+  }
   const end = line(ast, node.expression.end);
   let call = node;
   for (let count = 1; count <= 5; count++) {
     const method = call.expression;
-    if (!isMember(method) || line(ast, method.end) !== end) return;
+    if (!isMember(method) || line(ast, method.end) !== end) {
+      return undefined;
+    }
     const receiver = ts.skipParentheses(method.expression);
     if (count === 5) {
       if (
         !ts.isCallExpression(receiver) ||
         !isMember(receiver.expression) ||
         line(ast, receiver.expression.end) !== end
-      )
+      ) {
         return { at: method, scope: node };
-      return;
+      }
+      return undefined;
     }
-    if (!ts.isCallExpression(receiver)) return;
+    if (!ts.isCallExpression(receiver)) {
+      return undefined;
+    }
     call = receiver;
   }
 }
@@ -112,7 +143,9 @@ function controlBlock(node) {
 }
 
 function callback(node) {
-  if (!ts.isFunctionExpression(node) && !ts.isArrowFunction(node)) return false;
+  if (!ts.isFunctionExpression(node) && !ts.isArrowFunction(node)) {
+    return false;
+  }
   const outer = enclosingExpression(node);
   const owner = outer.parent;
   return (
@@ -122,25 +155,37 @@ function callback(node) {
 
 function depthRule(predicate) {
   return (node) => {
-    if (!predicate(node)) return;
+    if (!predicate(node)) {
+      return undefined;
+    }
     let depth = 1;
     for (let parent = node.parent; parent; parent = parent.parent) {
-      if (predicate(parent)) depth++;
-      else if (ts.isFunctionLike(parent)) break;
+      if (predicate(parent)) {
+        depth++;
+      } else if (ts.isFunctionLike(parent)) {
+        break;
+      }
     }
-    if (depth === 5) return { at: node };
+    if (depth === 5) {
+      return { at: node };
+    }
   };
 }
 
 function implementationReturnType(node) {
-  if (!ts.isFunctionLike(node) || !node.body || node.type) return;
-  if (ts.isConstructorDeclaration(node) || ts.isSetAccessorDeclaration(node)) return;
+  if (!ts.isFunctionLike(node) || !node.body || node.type) {
+    return undefined;
+  }
+  if (ts.isConstructorDeclaration(node) || ts.isSetAccessorDeclaration(node)) {
+    return undefined;
+  }
   // Direct exports have a dedicated rule and a stable historical identifier.
   if (
     ts.isFunctionDeclaration(node) &&
     ts.getModifiers(node)?.some((m) => m.kind === S.ExportKeyword)
-  )
-    return;
+  ) {
+    return undefined;
+  }
   return { at: node };
 }
 

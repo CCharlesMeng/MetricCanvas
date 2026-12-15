@@ -381,13 +381,14 @@ export function pathFindings(tree, references) {
 function targets(edge) {
   const path = posix.join(posix.dirname(edge.file), edge.path);
   if (path.endsWith('.js')) {
-    return [path, path.slice(0, -3) + '.ts', path.slice(0, -3) + '.tsx'];
+    const stem = path.slice(0, -3);
+    return [path, `${stem}.ts`, `${stem}.tsx`];
   }
   if (posix.extname(path)) {
     return [path];
   }
   const extensions = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.mts', '.cts', '.cjs'];
-  return [path, ...extensions.flatMap((ext) => [path + ext, path + '/index' + ext])];
+  return [path, ...extensions.flatMap((ext) => [path + ext, `${path}/index${ext}`])];
 }
 
 export function reference(node, ctx) {

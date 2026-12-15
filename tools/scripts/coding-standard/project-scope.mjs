@@ -25,18 +25,18 @@ function knownBlockers(program, result, root, generated) {
       continue;
     }
     if (!row.file) {
-      return;
+      return undefined;
     }
     const source = program.getSourceFile(resolve(root, row.file));
     if (!source) {
-      return;
+      return undefined;
     }
     if (row.code === 'disabled-file' && generated?.has(row.file)) {
       row.reason = 'generated-source';
     } else if (row.code === 2307 && componentImport(row, source, components)) {
       row.reason = 'component-import';
     } else {
-      return;
+      return undefined;
     }
     blocked.add(source.fileName);
   }
@@ -74,15 +74,15 @@ function dependents(program, blocked) {
 function isolatedProgram(program, blocked) {
   const rootNames = program.getRootFileNames().filter((path) => !blocked.has(path));
   if (!rootNames.length) {
-    return;
+    return undefined;
   }
   const next = ts.createProgram({ rootNames, options: program.getCompilerOptions() });
   // A triple-slash reference or a compiler redirect may escape the import graph.
   if (next.getSourceFiles().some((s) => blocked.has(s.fileName))) {
-    return;
+    return undefined;
   }
   if (ts.getPreEmitDiagnostics(next).some((d) => d.category === ts.DiagnosticCategory.Error)) {
-    return;
+    return undefined;
   }
   return next;
 }
@@ -90,17 +90,17 @@ function isolatedProgram(program, blocked) {
 export function availableRoots(program, sources, result, root, generated) {
   const blocked = knownBlockers(program, result, root, generated);
   if (!blocked) {
-    return;
+    return undefined;
   }
   if (!blocked.size) {
     return { program, sources };
   }
   if (!dependents(program, blocked)) {
-    return;
+    return undefined;
   }
   const next = isolatedProgram(program, blocked);
   if (!next) {
-    return;
+    return undefined;
   }
   const usable = [];
   const excluded = [];
@@ -110,13 +110,13 @@ export function availableRoots(program, sources, result, root, generated) {
     } else {
       const item = next.getSourceFile(source.fileName);
       if (!item) {
-        return;
+        return undefined;
       }
       usable.push(item);
     }
   }
   if (!usable.length) {
-    return;
+    return undefined;
   }
   result.excludedRoots = excluded;
   return { program: next, sources: usable };

@@ -47,8 +47,9 @@ test('每条硬规则都有反例命中、正例放行', () => {
         ? rules(file, rule.bad)
         : rules(file, rule.bad).concat(inSvelte(rule.bad));
     assert.ok(hits.includes(rule.id), `${rule.id} 反例未命中`);
-    if (rule.id !== 'no-with')
+    if (rule.id !== 'no-with') {
       assert.ok(inSvelte(rule.bad).includes(rule.id), `${rule.id} Svelte 未命中`);
+    }
     assert.ok(!rules(file, rule.good).includes(rule.id), `${rule.id} 正例被误报`);
   }
 });
@@ -210,8 +211,9 @@ test('范围与类别：产品 TS、Svelte、工程脚本、测试都在范围�
     'tools/scripts/x.mjs',
     'tests/a.test.ts',
     'vitest.config.ts',
-  ])
+  ]) {
     assert.ok(inScope(f), f);
+  }
   for (const f of [
     'node_modules/a/b.js',
     'pages/a.ts',
@@ -220,8 +222,9 @@ test('范围与类别：产品 TS、Svelte、工程脚本、测试都在范围�
     'packages/a/src/x.d.ts',
     'docs/a.ts',
     'README.md',
-  ])
+  ]) {
     assert.ok(!inScope(f), f);
+  }
   assert.equal(categoryOf('apps/p/src/a.test.ts'), 'test');
   assert.equal(categoryOf('tests/x.ts'), 'test');
   assert.equal(categoryOf('packages/p/src/a.ts'), 'product');
@@ -356,7 +359,7 @@ test('只继承唯一的完整迁移，歧义、无关删除和无清单调用�
   assert.deepEqual(compareFiles(base, { 'c.ts': bad }), []);
   assert.deepEqual(compareFiles(base, { 'c.ts': bad, 'd.ts': bad }), ['c.ts', 'd.ts']);
   assert.deepEqual(compareFiles({ ...base, 'b.ts': bad }, { 'c.ts': bad }), ['c.ts']);
-  assert.deepEqual(compareFiles(base, { 'c.ts': bad + ' run();' }), ['c.ts']);
+  assert.deepEqual(compareFiles(base, { 'c.ts': `${bad} run();` }), ['c.ts']);
   assert.deepEqual(compareFiles({ ...base, 'b.ts': bad }, { 'b.ts': bad + bad }), ['b.ts']);
   assert.equal(newFindings(analyze('a.ts', bad), analyze('c.ts', bad)).length, 1);
 });
@@ -378,7 +381,7 @@ function verifyReviewCli(run, cwd, b) {
   const notes = join(cwd, 'notes');
   mkdirSync(notes);
   for (let i = 0; i < 51; i++) {
-    writeFileSync(join(notes, String(i) + '.md'), '');
+    writeFileSync(join(notes, `${i}.md`), '');
   }
   const reviewOnly = run();
   assert.equal(reviewOnly.status, 0, reviewOnly.stderr);
@@ -465,7 +468,9 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
 
 test('JSX 和 TSX 用各自的类型及比较规则定位表达式', () => {
   const text = 'const Panel = () => <div>{x == y}</div>;';
-  for (const file of ['x.jsx', 'x.tsx']) assert.ok(inScope(file));
+  for (const file of ['x.jsx', 'x.tsx']) {
+    assert.ok(inScope(file));
+  }
   assert.equal(categoryOf('packages/example/x.test.tsx'), 'test');
   assert.deepEqual(rules('x.jsx', text), ['no-double-equals']);
   assert.deepEqual(rules('x.tsx', text), ['implementation-return-type', 'no-double-equals']);
@@ -532,15 +537,15 @@ test('属性换行与分行调用按同一个对象或链计算，分开独立�
 
 test('函数层级按独立实现计算，回调与块各自计数', () => {
   const blocks = 'if(a){if(b){if(c){if(d){';
-  assert.deepEqual(rules('m.js', blocks + 'if (e) work();}}}}'), ['block-depth']);
-  assert.deepEqual(rules('m.js', blocks + 'function f(){if(e) work();}}}}}'), []);
+  assert.deepEqual(rules('m.js', `${blocks}if (e) work();}}}}`), ['block-depth']);
+  assert.deepEqual(rules('m.js', `${blocks}function f(){if(e) work();}}}}}`), []);
   assert.deepEqual(
     rules('m.js', 'if(a) x(); else if(b) x(); else if(c) x(); else if(d) x(); else if(e) x();'),
     [],
   );
   const callbacks = 'run(() => '.repeat(4);
-  assert.deepEqual(rules('m.js', callbacks + 'go()' + ')'.repeat(4)), []);
-  assert.deepEqual(rules('m.js', callbacks + 'run(function(){})' + ')'.repeat(4)), [
+  assert.deepEqual(rules('m.js', `${callbacks}go()${')'.repeat(4)}`), []);
+  assert.deepEqual(rules('m.js', `${callbacks}run(function(){})${')'.repeat(4)}`), [
     'callback-depth',
   ]);
   assert.deepEqual(rules('m.js', 'a(()=>1); b(()=>2); c(()=>3); d(()=>4); e(()=>5);'), []);
@@ -594,7 +599,7 @@ test('v5 目录直接子项包含未扫描路径，嵌套目录计一次，区�
   const tree = new Map([['src/sub/file.ts', 'run();']]);
   const paths = new Set(tree.keys());
   for (let i = 0; i < 49; i++) {
-    paths.add('src/' + i + '.json');
+    paths.add(`src/${i}.json`);
   }
   paths.add('src/sub/path/image.svg');
   assert.deepEqual(scan(tree, paths), []);
@@ -611,14 +616,14 @@ test('v5 目录直接子项包含未扫描路径，嵌套目录计一次，区�
 });
 
 test('v5 函数总行与有效语句行独立统计，扣除注释、空行和内部实现', () => {
-  const body = (n) => 'function f() {\n' + '  run();\n'.repeat(n) + '}';
+  const body = (n) => `function f() {\n${'  run();\n'.repeat(n)}}`;
   assert.deepEqual(review(body(50), 'function-code-lines'), []);
   assert.equal(review(body(51), 'function-code-lines')[0].detail, '51');
-  const long = (n) => 'function f() {\n' + '  // note\n'.repeat(n) + '}';
+  const long = (n) => `function f() {\n${'  // note\n'.repeat(n)}}`;
   assert.deepEqual(review(long(98), 'function-lines'), []);
   assert.equal(review(long(99), 'function-lines')[0].detail, '101');
   assert.deepEqual(review(long(99), 'function-code-lines'), []);
-  const inner = 'function outer() {\n' + body(105) + '\n}';
+  const inner = `function outer() {\n${body(105)}\n}`;
   for (const id of ['function-lines', 'function-code-lines']) {
     assert.deepEqual(
       review(inner, id).map((r) => r.line),
@@ -626,7 +631,7 @@ test('v5 函数总行与有效语句行独立统计，扣除注释、空行和�
     );
   }
   assert.deepEqual(
-    review('function f() {\n' + '  run(); use();\n'.repeat(50) + '}', 'function-code-lines'),
+    review(`function f() {\n${'  run(); use();\n'.repeat(50)}}`, 'function-code-lines'),
     [],
   );
 });
@@ -661,9 +666,9 @@ test('v5 语句块、关键字、运算符及列表的定位和例外', () => {
     assert.deepEqual(
       review(bad, id).map((r) => [r.line, r.col, r.level]),
       [[lines.length, lines.at(-1).length + 1, 'hint']],
-      id + ' ' + bad,
+      `${id} ${bad}`,
     );
-    assert.deepEqual(review(good, id), [], id + ' ' + good);
+    assert.deepEqual(review(good, id), [], `${id} ${good}`);
   }
   for (const source of ['x\n  .y();', 'const x = -a;', 'a?.b<T>(value);']) {
     for (const id of ['operator-break', 'operator-space']) {
@@ -696,21 +701,13 @@ test('v5 注释、指令和物理行保留模板字面量与正则内容', () =>
     assert.equal(review(comment + tag, 'directive-reason').length, 1);
     assert.deepEqual(review(comment + tag + ': legacy declaration', 'directive-reason'), []);
   }
-  assert.equal(review(comment + 'ignore: reason', 'review-ts-ignore', 'x.svelte.ts').length, 0);
+  assert.equal(review(`${comment}ignore: reason`, 'review-ts-ignore', 'x.svelte.ts').length, 0);
   assert.equal(
-    review(
-      '<script lang="ts">' + comment + 'ignore: reason\n</script>',
-      'review-ts-ignore',
-      'X.svelte',
-    ).length,
+    review(`<script lang="ts">${comment}ignore: reason\n</script>`, 'review-ts-ignore', 'X.svelte')
+      .length,
     1,
   );
-  const template =
-    'const raw = ' +
-    String.fromCharCode(96) +
-    'a\n\t//TODO\n\n\n\nz' +
-    String.fromCharCode(96) +
-    ';';
+  const template = 'const raw = `a\n\t//TODO\n\n\n\nz`;';
   for (const id of ['comment-space', 'review-todo', 'indentation', 'blank-lines']) {
     assert.deepEqual(review(template, id), []);
   }
@@ -721,8 +718,8 @@ test('v5 注释、指令和物理行保留模板字面量与正则内容', () =>
   assert.deepEqual(review('a();\n\n\nb();', 'blank-lines'), []);
   assert.equal(review('a();\n\n\n\nb();', 'blank-lines')[0].line, 4);
   assert.equal(review('function f() {\n\n  run();\n}', 'block-padding')[0].line, 2);
-  assert.equal(review('// ' + '字'.repeat(158), 'line-width')[0].col, 161);
-  assert.deepEqual(review('// ' + '😀'.repeat(157), 'line-width'), []);
+  assert.equal(review(`// ${'字'.repeat(158)}`, 'line-width')[0].col, 161);
+  assert.deepEqual(review(`// ${'😀'.repeat(157)}`, 'line-width'), []);
 });
 
 test('v5 字符串、属性、TS 成员和正则的语法边界', () => {
@@ -767,7 +764,7 @@ test('v5 Svelte 位置、模板括号、逐次增量与语句自动终止', () =
     ],
   );
   assert.deepEqual(review(input, 'explicit-semicolon', 'P.svelte'), []);
-  assert.deepEqual(newFindings(results, review('\n' + input, 'control-braces', 'P.svelte')), []);
+  assert.deepEqual(newFindings(results, review(`\n${input}`, 'control-braces', 'P.svelte')), []);
   assert.deepEqual(review('go()\n  (input);', 'explicit-semicolon'), []);
 });
 

@@ -83,7 +83,7 @@ export function directoryFindings(paths) {
         children.set(prefix, new Set());
       }
       children.get(prefix).add(name);
-      prefix += name + '/';
+      prefix += `${name}/`;
     }
   }
   const rows = [];
