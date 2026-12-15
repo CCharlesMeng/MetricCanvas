@@ -93,25 +93,25 @@
 </select></label>
 <output>返回次数：{backs}</output>
 {#key mode}
-  {#if mode==='shadow'}
+  {#if mode === 'shadow'}
     <div use:shadowRuntime data-shadow-host></div>
-  {:else if mode==='mount-scroll'}
+  {:else if mode === 'mount-scroll'}
     <div class="mount-shell">
       <header data-public-header>集成应用公共页头</header>
       <div class="nested" data-mount-scroll><div use:shadowRuntime></div></div>
     </div>
   {:else if mode.startsWith('export')}
-    <ExportView state={exportState(document,mode==='export-hidden')} width={1000} padding="0px" gap="16px"/>
-  {:else if mode==='custom'||mode.startsWith('legacy')}
+    <ExportView state={exportState(document, mode === 'export-hidden')} width={1000} padding="0px" gap="16px"/>
+  {:else if mode === 'custom' || mode.startsWith('legacy')}
     <RuntimeSurface {document} {dataGateway} {navigation}>
       {#snippet sectionsContent(sections,componentContent)}
-        <div data-custom-section-ids={sections.map(section=>section.id).join(',')}>
+        <div data-custom-section-ids={sections.map((section) => section.id).join(',')}>
           {#each sections as section (section.id)}<RuntimeSection {section} {componentContent}/>{/each}
         </div>
       {/snippet}
     </RuntimeSurface>
   {:else}
-    <div data-nested-scroll class:nested={mode==='nested'}><RuntimeView {document} {dataGateway} {navigation}/></div>
+    <div data-nested-scroll class:nested={mode === 'nested'}><RuntimeView {document} {dataGateway} {navigation}/></div>
   {/if}
 {/key}
 <style>

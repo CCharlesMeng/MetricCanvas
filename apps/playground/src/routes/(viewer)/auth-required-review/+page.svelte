@@ -115,14 +115,19 @@
   <h1>DQE 401 / 403 / 419 页面失效</h1>
   <p>本地 HTTP 仿真；处理方法只记录调用，不跳转真实登录页。没有真实业务数据。</p>
   <label><input type="checkbox" bind:checked={enabled}/>传入 onAuthRequired</label>
-  {#each [401,403,419,500] as value}<button onclick={()=>request(value)}>发送 {value}</button>{/each}
+  {#each [401, 403, 419, 500] as value}<button onclick={() => request(value)}>发送 {value}</button>{/each}
   <button onclick={reenter}>模拟登录后重新进入</button>
   <output data-auth-count>处理次数：{handled}</output>
   <output data-send-count>请求次数：{sends}</output>
-  <pre data-auth-events>{JSON.stringify(events.filter(event=>event.type==='auth-required'))}</pre>
+  <pre data-auth-events>{JSON.stringify(events.filter((event) => event.type === 'auth-required'))}</pre>
 </aside>
 {#key instance}
-  <RuntimeView document={activeDocument} {dataGateway} onAuthRequired={enabled?requireAuth:undefined} onevent={event=>events.push(event)} />
+  <RuntimeView
+    document={activeDocument}
+    {dataGateway}
+    onAuthRequired={enabled ? requireAuth : undefined}
+    onevent={(event) => events.push(event)}
+  />
 {/key}
 
 <style>

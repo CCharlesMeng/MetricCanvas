@@ -93,7 +93,13 @@
     <nav aria-label="其他示例"><a href="/files?scope=business">业务示例</a><a href="/files?scope=golden">L1 黄金示例</a><a href="/files">全部文件</a><a href="/preview">JSON 即时预览</a></nav>
   </header>
   <div class="catalog-tools"><Tabs options={dimensions} value={location.dimension} onchange={changeDimension} label="浏览维度" />
-    <div class="search"><Input type="search" label={location.dimension === 'data' ? '搜索数据功能' : '搜索推荐场景'} placeholder="搜索组件、功能或页面 ID" value={query} oninput={setQuery} /></div>
+    <div class="search"><Input
+      type="search"
+      label={location.dimension === 'data' ? '搜索数据功能' : '搜索推荐场景'}
+      placeholder="搜索组件、功能或页面 ID"
+      value={query}
+      oninput={setQuery}
+    /></div>
   </div>
   {#await directory}<p role="status">加载推荐场景…</p>{:then pages}
     {@const available = availableScenes(pages)}
@@ -106,8 +112,12 @@
     <div class="catalog-body">
       <aside><nav aria-label={dimensions.find(item => item.value === location.dimension)?.label + '目录'}>
         {#each topics as item}
-          <a class:active={location.topic.id === item.id} aria-current={location.topic.id === item.id ? 'page' : undefined}
-            href={catalogHref(location.dimension, item.id) + (location.dimension === 'data' ? `?layout=${layout}` : '')}><span>{item.title}</span><small>{location.dimension === 'data' ? dataEntries.filter(feature => feature.topic === item.id).length : available.filter(scene => belongsTo(scene, location.dimension, item.id)).length}</small></a>
+          <a
+            class:active={location.topic.id === item.id}
+            aria-current={location.topic.id === item.id ? 'page' : undefined}
+            href={catalogHref(location.dimension, item.id) +
+              (location.dimension === 'data' ? `?layout=${layout}` : '')}
+          ><span>{item.title}</span><small>{location.dimension === 'data' ? dataEntries.filter(feature => feature.topic === item.id).length : available.filter(scene => belongsTo(scene, location.dimension, item.id)).length}</small></a>
         {/each}
       </nav></aside>
       <div class="catalog-content">
@@ -129,15 +139,28 @@
               <DataFeatureDirectory features={dataEntries} {layout} topic={location.topic.id} {query} />
             {:else}
             <div class="selectors">
-              <div><Select label="能力场景" value={scene.id} options={grouped.map(item => ({ value: item.id, label: item.title }))} onchange={selectScene} /></div>
-              <div><Select label="演示变体" value={entry.id} options={scene.pages.map(id => ({ value: id, label: pages.find(item => item.id === id)!.title }))} onchange={value => selectExample(scene, value)} /></div>
+              <div><Select
+                label="能力场景"
+                value={scene.id}
+                options={grouped.map(item => ({ value: item.id, label: item.title }))}
+                onchange={selectScene}
+              /></div>
+              <div><Select
+                label="演示变体"
+                value={entry.id}
+                options={scene.pages.map(id => ({ value: id, label: pages.find(item => item.id === id)!.title }))}
+                onchange={value => selectExample(scene, value)}
+              /></div>
             </div>
             {/if}
-            {#key `${entry.id}-${scene.isolateComponents && location.dimension === 'components' ? location.topic.id : ''}`}<ScenarioWorkbench {scene} {entry}
+            {#key `${entry.id}-${scene.isolateComponents && location.dimension === 'components' ? location.topic.id : ''}`}<ScenarioWorkbench
+              {scene}
+              {entry}
               relations={sceneRelations(scene, entry.id, page.url.searchParams.get('exampleSearch') ?? undefined)}
               runtimeSearch={page.url.searchParams.get('example') === entry.id ? page.url.searchParams.get('exampleSearch') ?? undefined : undefined}
               onexample={(id, search) => location.dimension === 'data' ? selectDataExample(dataSelected.feature!, available, pages, id, search) : selectExample(scene, id, search)}
-              focus={location.dimension === 'components' ? location.topic.id : ''} />{/key}
+              focus={location.dimension === 'components' ? location.topic.id : ''}
+            />{/key}
           {:else if location.dimension === 'data'}
             <DataFeatureDirectory features={dataEntries} {layout} topic={location.topic.id} {query} />
           {:else}

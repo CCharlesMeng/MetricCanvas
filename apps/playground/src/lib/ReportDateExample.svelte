@@ -170,12 +170,27 @@
   <div class="example-tools">
     <b>报告日期筛选 · 实现验收</b>
     <label>验收场景<select bind:value={mode}><option value="monthRange">月份范围</option><option value="month">单个月份</option><option value="dateRange">日期范围</option><option value="date">单个日期</option></select></label>
-    <button type="button" onclick={()=>{phase='draft';}}>初次创作</button>
-    <button type="button" onclick={()=>{phase='candidate';}}>提取日期</button>
-    <button type="button" onclick={()=>{phase='applied';}}>确认提取</button>
+    <button
+      type="button"
+      onclick={() => {
+        phase = 'draft';
+      }}
+    >初次创作</button>
+    <button
+      type="button"
+      onclick={() => {
+        phase = 'candidate';
+      }}
+    >提取日期</button>
+    <button
+      type="button"
+      onclick={() => {
+        phase = 'applied';
+      }}
+    >确认提取</button>
     <span>本页使用本地合成数据和正式引擎。“主要明细”显示经营明细及趋势，“补充明细”显示区域、项目分析；点击报告工具带的“导出 PDF”直接下载包含两组全部内容的 PDF。正文以图片保存。</span>
   </div>
-  {#if phase==='candidate'&&extraction.ok}<p role="status">识别到 {extraction.candidates.length} 个日期候选；确认后增加参数和页头筛选器。</p>{/if}
+  {#if phase === 'candidate' && extraction.ok}<p role="status">识别到 {extraction.candidates.length} 个日期候选；确认后增加参数和页头筛选器。</p>{/if}
   <RuntimeView {document} dataGateway={gateway}/>
 </main>
 <style>
