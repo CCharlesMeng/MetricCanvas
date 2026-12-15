@@ -685,6 +685,43 @@ describe('page-document', () => {
   }
 
   describe('query 页面数据源的局部显式字段分组', () => {
+    it.each(['__proto__', 'toString', 'constructor'])(
+      '未声明的 %s 和普通缺失字段分别报错',
+      (id) => {
+        const document = groupedPage();
+        const { columns } = document.sections[0].components[0].props;
+        columns[0].field = id;
+        columns[1].field = 'missing';
+        expect(validate(document)).toEqual(
+          [id, 'missing'].map((field, index) => ({
+            type: 'SCHEMA_ERROR',
+            path: `/sections/0/components/0/props/columns/${index}/field`,
+            message: `字段 ${field} 不在数据槽 main 的数据源 current 中`,
+          })),
+        );
+      },
+    );
+
+    it('constructor 作为数据源标识时保留声明，缺失时保留两个字段诊断', () => {
+      const document = groupedPage();
+      document.sections[0].components[0].data.main = 'constructor';
+      expect(validate(document)).toEqual([
+        {
+          type: 'SCHEMA_ERROR',
+          path: '/sections/0/components/0/data/main',
+          message: '数据槽 main 引用了未知数据源:constructor',
+        },
+        ...[0, 1].map((index) => ({
+          type: 'SCHEMA_ERROR',
+          path: `/sections/0/components/0/props/columns/${index}/field`,
+          message: '字段绑定的数据槽 main 指向未知数据源:constructor',
+        })),
+      ]);
+      expect(
+        validate({ ...document, dataSources: { constructor: document.dataSources.current } }),
+      ).toEqual([]);
+    });
+
     it.each(['__proto__', 'toString', 'constructor'])('保留分组字段 %s 的声明和初始值', (id) => {
       const document = groupedPage();
       const data = document.dataSources.current;
@@ -712,6 +749,8 @@ describe('page-document', () => {
       }
       const { fields, source } = parsed.page.dataSources.current;
       expect(Object.hasOwn(fields, id)).toBe(true);
+      expect(Object.getPrototypeOf(fields)).toBe(Object.prototype);
+      expect(Object.getPrototypeOf(parsed.page.dataSources)).toBe(Object.prototype);
       expect(source.type === 'query' && source.initial?.rows).toStrictEqual([
         { [id]: '华东', revenue: 18 },
       ]);

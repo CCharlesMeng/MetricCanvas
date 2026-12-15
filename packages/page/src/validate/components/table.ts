@@ -1,3 +1,4 @@
+import { ownEntry } from '../../own-entry';
 import { isFoldingOperator } from '../../compute';
 import { resolveDataSourceFields } from '../../query/data-source';
 import type { TypedError } from '../../errors';
@@ -185,7 +186,7 @@ function tableDataErrors(
     if (!source) {
       continue;
     }
-    const field = resolveDataSourceFields(source)[rowKey];
+    const field = ownEntry(resolveDataSourceFields(source), rowKey);
     const path = `${componentPath}/data/${escapePointer(slot)}`;
     if (!field) {
       errors.push(
@@ -230,7 +231,7 @@ function tablePresentationErrors(
   const { rowKindField, mergeBy } = component.props;
   if (rowKindField !== undefined) {
     const path = `${componentPath}/props/rowKindField`;
-    const field = fields[rowKindField];
+    const field = ownEntry(fields, rowKindField);
     if (!field) {
       errors.push(
         schemaError(path, `行类别字段 ${rowKindField} 不在数据源 ${component.data.main} 中`),

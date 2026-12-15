@@ -275,11 +275,24 @@ function pageDeclarationErrors(
   ];
 }
 
+/** 校验器只解析自有声明。浅复制索引，保留行、查询和对外返回的普通对象。 */
+function validationPage(page: Page): Page {
+  const dataSources: Page['dataSources'] = Object.create(null);
+  for (const [id, source] of Object.entries(page.dataSources)) {
+    const fields: Record<string, unknown> = Object.create(null);
+    const entry = { ...source };
+    entry.fields = Object.assign(fields, source.fields);
+    dataSources[id] = entry;
+  }
+  return { ...page, dataSources };
+}
+
 function validateMaterializedPage(
-  page: Page,
+  materializedPage: Page,
   materialized: ReturnType<typeof materializePageDocument>,
   options: PageParseOptions,
 ): PageParseResult {
+  const page = validationPage(materializedPage);
   const selectionErrors = [
     ...timeExtensionErrors(page),
     ...querySelectionErrors(page),
@@ -301,7 +314,9 @@ function validateMaterializedPage(
     ...sourceCandidateErrors(page),
   ];
   try {
-    for (const variant of pageSelectionVariants(page)) {
+    for (const selection of pageSelectionVariants(page)) {
+      // 查询选择可能重新创建字段映射，按相同规则校验每个投影。
+      const variant = selection === page ? page : validationPage(selection);
       errors.push(
         ...amountErrors(variant),
         ...moneyComputeErrors(variant),
@@ -313,9 +328,13 @@ function validateMaterializedPage(
   } catch (cause) {
     return { ok: false, errors: [schemaError('/sections', String(cause))] };
   }
-  attachInitialFallbacks(page, materialized.initialFallbacks, materialized.initialWarnings);
+  attachInitialFallbacks(
+    materializedPage,
+    materialized.initialFallbacks,
+    materialized.initialWarnings,
+  );
   return errors.length === 0
-    ? { ok: true, page: canonicalIocHeaderControls(page), errors: [] }
+    ? { ok: true, page: canonicalIocHeaderControls(materializedPage), errors: [] }
     : { ok: false, errors };
 }
 

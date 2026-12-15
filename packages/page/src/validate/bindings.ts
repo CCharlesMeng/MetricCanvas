@@ -1,3 +1,4 @@
+import { ownEntry } from '../own-entry';
 import { valueSourceBinding, type ComponentValueSource } from '../components/component-value';
 import { resolveDataSourceFields } from '../query/data-source';
 import type { TypedError } from '../errors';
@@ -44,15 +45,15 @@ export function resolveBinding(
   binding = staticFieldBinding(binding);
   const slot = fieldSlot(binding);
   const fieldName = fieldNameOf(binding);
-  const sourceId = (component.data as ComponentData | undefined)?.[slot];
+  const sourceId = ownEntry(component.data as ComponentData | undefined, slot);
   if (sourceId === undefined) {
     return { error: `字段绑定引用了组件未声明的数据槽:${slot}` };
   }
-  const source = page.dataSources[sourceId];
+  const source = ownEntry(page.dataSources, sourceId);
   if (source === undefined) {
     return { error: `字段绑定的数据槽 ${slot} 指向未知数据源:${sourceId}` };
   }
-  const field = resolveDataSourceFields(source)[fieldName];
+  const field = ownEntry(resolveDataSourceFields(source), fieldName);
   if (field === undefined) {
     return { error: `字段 ${fieldName} 不在数据槽 ${slot} 的数据源 ${sourceId} 中` };
   }

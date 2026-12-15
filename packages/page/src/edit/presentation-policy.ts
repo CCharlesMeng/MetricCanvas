@@ -1,3 +1,4 @@
+import { ownEntry } from '../own-entry';
 import { headerDeclarations } from '../ioc/header-binding';
 import { allowedFilterParts, declaredFilterSample } from '../filters/filter-condition-sample';
 import { sourceFilterIds } from '../query/data-source-references';
@@ -213,7 +214,7 @@ function failMissingPolicySample(
     });
     return;
   }
-  if (!site.fields[leaf.row]) {
+  if (!Object.hasOwn(site.fields, leaf.row)) {
     fail(path, `行条件引用了不存在的字段 "${leaf.row}"（未在数据源 fields 中声明）`, {
       code: 'CONDITION_ROW_FIELD_NOT_FOUND',
       allowedValues: Object.keys(site.fields),
@@ -242,8 +243,9 @@ function checkPolicyLeaf(
   let sample: ReturnType<typeof filterSample>;
   if ('filter' in leaf) {
     sample = filterSample(page, leaf);
-  } else if (site.fields?.[leaf.row]) {
-    sample = sampleForField(site.fields[leaf.row]!);
+  } else {
+    const field = ownEntry(site.fields, leaf.row);
+    sample = field && sampleForField(field);
   }
   if (sample === undefined) {
     failMissingPolicySample(page, leaf, site, path, fail);
@@ -377,10 +379,11 @@ function checkPolicyActions(
       field?: unknown;
       level?: string;
     };
-    if (!action.writeFilter) {
+    const { writeFilter } = action;
+    if (!writeFilter) {
       continue;
     }
-    const target = page.filters?.find((f) => f.id === action.writeFilter);
+    const target = page.filters?.find((f) => f.id === writeFilter);
     if (target?.type !== 'dimension') {
       errors.push({
         type: 'SCHEMA_ERROR',
@@ -395,9 +398,9 @@ function checkPolicyActions(
       });
     }
     const hasSourceConsumer = Object.values(page.dataSources).some((source) =>
-      sourceFilterIds(source).includes(action.writeFilter!),
+      sourceFilterIds(source).includes(writeFilter),
     );
-    if (!consumedFilters.has(action.writeFilter) && !hasSourceConsumer) {
+    if (!consumedFilters.has(writeFilter) && !hasSourceConsumer) {
       errors.push({
         type: 'SCHEMA_ERROR',
         path: site.path,
