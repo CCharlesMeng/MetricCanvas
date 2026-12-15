@@ -17,56 +17,63 @@ type Value<N> = N extends Node<infer T> ? T : never;
 const issue = (path: string, code = 'STRUCTURE_ERROR'): ContractIssue[] => [{ code, path }];
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
-const pointer = (key: string) => key.replaceAll('~', '~0').replaceAll('/', '~1');
+const pointer = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 const text: Node<string> = {
   schema: { type: 'string', minLength: 1 },
-  check: (value, path) => (typeof value === 'string' && value.length > 0 ? [] : issue(path)),
+  check: (value, path): ContractIssue[] =>
+    typeof value === 'string' && value.length > 0 ? [] : issue(path),
 };
 const bool: Node<boolean> = {
   schema: { type: 'boolean' },
-  check: (value, path) => (typeof value === 'boolean' ? [] : issue(path)),
+  check: (value, path): ContractIssue[] => (typeof value === 'boolean' ? [] : issue(path)),
 };
-const anyValue: Node<unknown> = { schema: {}, check: () => [] };
+const anyValue: Node<unknown> = { schema: {}, check: (): ContractIssue[] => [] };
 function choices<const T extends readonly (string | boolean | null)[]>(
   ...values: T
 ): Node<T[number]> {
   return {
     schema: { enum: values },
-    check: (value, path) => (values.includes(value as T[number]) ? [] : issue(path)),
+    check: (value, path): ContractIssue[] =>
+      values.includes(value as T[number]) ? [] : issue(path),
   };
 }
 function array<N extends Node<unknown>>(item: N, minimum = 0): Node<Value<N>[]> {
   return {
     schema: { type: 'array', items: item.schema, minItems: minimum },
-    check: (value, path, context) =>
+    check: (value, path, context): ContractIssue[] =>
       Array.isArray(value) && value.length >= minimum
-        ? value.flatMap((entry, index) => item.check(entry, `${path}/${index}`, context))
+        ? value.flatMap((entry, index): ContractIssue[] =>
+            item.check(entry, `${path}/${index}`, context),
+          )
         : issue(path),
   };
 }
-function object<const F extends Record<string, Node<unknown>>, const O extends readonly (keyof F)[]>(
+function object<
+  const F extends Record<string, Node<unknown>>,
+  const O extends readonly (keyof F)[],
+>(
   fields: F,
   optional: O,
 ): Node<{ [K in Exclude<keyof F, O[number]>]: Value<F[K]> } & { [K in O[number]]?: Value<F[K]> }> {
-  const required = Object.keys(fields).filter((key) => !optional.includes(key));
+  const required = Object.keys(fields).filter((key): boolean => !optional.includes(key));
   return {
     schema: {
       type: 'object',
       additionalProperties: false,
       properties: Object.fromEntries(
-        Object.entries(fields).map(([key, node]) => [key, node.schema]),
+        Object.entries(fields).map(([key, node]): [string, JsonSchema] => [key, node.schema]),
       ),
       required,
     },
-    check: (value, path, context) => {
+    check: (value, path, context): ContractIssue[] => {
       if (!record(value)) {
         return issue(path);
       }
       return [
         ...required
-          .filter((key) => !Object.prototype.hasOwnProperty.call(value, key))
-          .flatMap((key) => issue(`${path}/${pointer(key)}`)),
-        ...Object.keys(value).flatMap((key) =>
+          .filter((key): boolean => !Object.prototype.hasOwnProperty.call(value, key))
+          .flatMap((key): ContractIssue[] => issue(`${path}/${pointer(key)}`)),
+        ...Object.keys(value).flatMap((key): ContractIssue[] =>
           Object.prototype.hasOwnProperty.call(fields, key)
             ? fields[key].check(value[key], `${path}/${pointer(key)}`, context)
             : issue(`${path}/${pointer(key)}`),
@@ -77,9 +84,11 @@ function object<const F extends Record<string, Node<unknown>>, const O extends r
 }
 function union<const N extends readonly Node<unknown>[]>(...nodes: N): Node<Value<N[number]>> {
   return {
-    schema: { anyOf: nodes.map((node) => node.schema) },
-    check: (value, path, context) =>
-      nodes.some((node) => node.check(value, path, context).length === 0) ? [] : issue(path),
+    schema: { anyOf: nodes.map((node): JsonSchema => node.schema) },
+    check: (value, path, context): ContractIssue[] =>
+      nodes.some((node): boolean => node.check(value, path, context).length === 0)
+        ? []
+        : issue(path),
   };
 }
 const definitions: Record<string, Node<unknown>> = {};
@@ -164,7 +173,7 @@ const validation = named(
 );
 const page: Node<Record<string, unknown>> = {
   schema: { $ref: '#/$defs/Page' },
-  check: (value, path, context) =>
+  check: (value, path, context): ContractIssue[] =>
     context.validatePageStructure?.(value)
       ? []
       : issue(
@@ -226,12 +235,13 @@ const corrections = named(
 );
 definitions.Corrections.schema.minProperties = 1;
 const correctionCheck = definitions.Corrections.check;
-definitions.Corrections.check = (value, path, context) =>
+definitions.Corrections.check = (value, path, context): ContractIssue[] =>
   record(value) && Object.keys(value).length === 0
     ? issue(path)
     : correctionCheck(value, path, context);
 // Named references delegate through the definition so its constraints stay single-source.
-corrections.check = (value, path, context) => definitions.Corrections.check(value, path, context);
+corrections.check = (value, path, context): ContractIssue[] =>
+  definitions.Corrections.check(value, path, context);
 const prepare = named(
   'PrepareRequest',
   object(
@@ -348,8 +358,8 @@ export function buildPublicationSchema(pageSchema: JsonSchema): JsonSchema {
     if (record(value)) {
       return Object.fromEntries(
         Object.entries(value)
-          .filter(([key]) => key !== '$schema' && key !== '$id')
-          .map(([key, child]) => [
+          .filter(([key]): boolean => key !== '$schema' && key !== '$id')
+          .map(([key, child]): [string, unknown] => [
             key,
             key === '$ref' && typeof child === 'string' && child.startsWith('#/')
               ? `#/$defs/Page/${child.slice(2)}`
@@ -365,7 +375,10 @@ export function buildPublicationSchema(pageSchema: JsonSchema): JsonSchema {
     $ref: '#/$defs/Request',
     $defs: {
       ...Object.fromEntries(
-        Object.entries(definitions).map(([name, node]) => [name, structuredClone(node.schema)]),
+        Object.entries(definitions).map(([name, node]): [string, JsonSchema] => [
+          name,
+          structuredClone(node.schema),
+        ]),
       ),
       Page: relocate(pageSchema),
     },
@@ -396,10 +409,9 @@ export const reviewFields = [
 export function candidateReviewPayload(
   value: Candidate,
 ): Pick<Candidate, (typeof reviewFields)[number]> {
-  return structuredClone(Object.fromEntries(reviewFields.map((key) => [key, value[key]]))) as Pick<
-    Candidate,
-    (typeof reviewFields)[number]
-  >;
+  return structuredClone(
+    Object.fromEntries(reviewFields.map((key): [string, unknown] => [key, value[key]])),
+  ) as Pick<Candidate, (typeof reviewFields)[number]>;
 }
 
 /** Source has already passed the adapter's exact-ref, identity and original-hash checks. */
@@ -418,18 +430,21 @@ function canonical(value: unknown): string {
   if (record(value)) {
     return `{${Object.keys(value)
       .sort()
-      .map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
+      .map((key): string => `${JSON.stringify(key)}:${canonical(value[key])}`)
       .join(',')}}`;
   }
   return JSON.stringify(value) ?? '<undefined>';
 }
-const same = (a: unknown, b: unknown) => canonical(a) === canonical(b);
-const own = (value: object, key: string) => Object.prototype.hasOwnProperty.call(value, key);
+const same = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
+const own = (value: object, key: string): boolean =>
+  Object.prototype.hasOwnProperty.call(value, key);
 // Only the members consulted after page validation. This module is distributed standalone.
 interface ParameterDeclaration {
   id: string;
   type: string;
   multiple?: boolean;
+  granularity?: string;
+  value?: unknown;
   required?: boolean;
   default?: unknown;
 }
@@ -455,15 +470,18 @@ interface PublicationFilter {
 interface PublicationDocument extends Record<string, unknown> {
   id: string;
   params?: ParameterDeclaration[] | ParameterGroups;
-  dataSources: Record<string, {
-    source: {
-      type: string;
-      query?: {
-        paramBindings?: Record<string, { queryField: string }>;
-        body?: { dsl_list?: Array<{ filter?: PublicationFilter }> };
+  dataSources: Record<
+    string,
+    {
+      source: {
+        type: string;
+        query?: {
+          paramBindings?: Record<string, { queryField: string }>;
+          body?: { dsl_list?: Array<{ filter?: PublicationFilter }> };
+        };
       };
-    };
-  }>;
+    }
+  >;
 }
 
 function parameterTargets(
@@ -489,7 +507,7 @@ function parameterTargets(
   }
   return targets;
 }
-const sortedTargets = (targets: Array<{ dataSourceId: string; queryField: string }>) =>
+const sortedTargets = (targets: Array<{ dataSourceId: string; queryField: string }>): string[] =>
   targets.map(canonical).sort();
 
 function declarations(document: Pick<PublicationDocument, 'params'>): ParameterDeclaration[] {
@@ -498,22 +516,173 @@ function declarations(document: Pick<PublicationDocument, 'params'>): ParameterD
     return params;
   }
   return [
-    ...(params.query?.dimensions ?? []).map((p) => ({
-      id: p.id,
-      type: 'dimension',
-      multiple: true,
-      required: p.required ?? true,
-      ...(p.dim_value_list === undefined ? {} : { value: p.dim_value_list }),
-    })),
-    ...(params.query?.times ?? []).map((p) => ({
-      id: p.id,
-      type: 'timeRange',
-      granularity: p.granularity,
-      required: p.required ?? true,
-      ...(p.start === undefined ? {} : { value: { start: p.start, end: p.end } }),
-    })),
-    ...(params.display ?? []).map((p) => ({ ...p, required: p.required ?? true })),
+    ...(params.query?.dimensions ?? []).map(
+      (p): ParameterDeclaration => ({
+        id: p.id,
+        type: 'dimension',
+        multiple: true,
+        required: p.required ?? true,
+        ...(p.dim_value_list === undefined ? {} : { value: p.dim_value_list }),
+      }),
+    ),
+    ...(params.query?.times ?? []).map(
+      (p): ParameterDeclaration => ({
+        id: p.id,
+        type: 'timeRange',
+        granularity: p.granularity,
+        required: p.required ?? true,
+        ...(p.start === undefined ? {} : { value: { start: p.start, end: p.end } }),
+      }),
+    ),
+    ...(params.display ?? []).map(
+      (p): ParameterDeclaration => ({ ...p, required: p.required ?? true }),
+    ),
   ];
+}
+
+type ParameterSummary = Value<typeof parameter>;
+
+interface SummaryCheck {
+  document: PublicationDocument;
+  params: ReadonlyMap<string, ParameterDeclaration>;
+  dimensions: ReadonlyMap<string, ParameterDeclaration>;
+  inline: boolean;
+  source?: VerifiedSource;
+  sourceParams: ReadonlyMap<string, ParameterDeclaration>;
+  retainDimensionValues: boolean;
+  summaries: Map<string, ParameterSummary>;
+  fail: (path: string, code?: string) => void;
+}
+
+interface SelectedParameter {
+  entry: ParameterSummary;
+  declaration: ParameterDeclaration;
+  targets: string[];
+  path: string;
+}
+
+function validateSummary(check: SummaryCheck, entry: ParameterSummary, path: string): void {
+  const { summaries, params, document, dimensions, fail } = check;
+  if (summaries.has(entry.parameterId)) {
+    fail(`${path}/parameterId`);
+  }
+  summaries.set(entry.parameterId, entry);
+  const targets = sortedTargets(entry.targets);
+  if (new Set(targets).size !== targets.length) {
+    fail(`${path}/targets`);
+  }
+  for (const [index, target] of entry.targets.entries()) {
+    if (document.dataSources[target.dataSourceId]?.source?.type !== 'query') {
+      fail(`${path}/targets/${index}/dataSourceId`);
+    }
+  }
+  if (!entry.selected) {
+    if (
+      entry.valueState !== 'not-selected' ||
+      own(entry, 'defaultValue') ||
+      params.has(entry.parameterId)
+    ) {
+      fail(path);
+    }
+    if (entry.extractionKind === null) {
+      fail(`${path}/extractionKind`);
+    }
+    return;
+  }
+  const declaration = dimensions.get(entry.parameterId);
+  if (!declaration) {
+    fail(`${path}/parameterId`);
+    return;
+  }
+  const selected = { entry, declaration, targets, path };
+  validateSummaryValue(check, selected);
+  validateSummaryExtraction(check, selected);
+  if (entry.targets.length > 1 && entry.sharing !== 'identical-values') {
+    fail(`${path}/sharing`);
+  }
+}
+
+function validateSummaryValue(
+  { inline, document, fail }: SummaryCheck,
+  { entry, declaration, targets, path }: SelectedParameter,
+): void {
+  let type: string;
+  if (['time', 'timeRange'].includes(declaration.type)) {
+    type = declaration.type;
+  } else if (declaration.multiple === true) {
+    type = 'string[]';
+  } else {
+    type = 'string';
+  }
+  if (entry.valueType !== type) {
+    fail(`${path}/valueType`);
+  }
+  if (entry.required !== (declaration.required ?? true)) {
+    fail(`${path}/required`);
+  }
+  if (inline && (own(declaration, 'value') || own(declaration, 'default'))) {
+    fail(`${path}/valueState`);
+  }
+  if (!same(targets, sortedTargets(parameterTargets(document, entry.parameterId)))) {
+    fail(`${path}/targets`);
+  }
+  validateDefaultValue(entry, declaration, path, fail);
+}
+
+function validateDefaultValue(
+  entry: Value<typeof parameter>,
+  declaration: ParameterDeclaration,
+  path: string,
+  fail: SummaryCheck['fail'],
+): void {
+  if (entry.valueState === 'retained') {
+    if (
+      !own(entry, 'defaultValue') ||
+      !own(declaration, 'default') ||
+      !same(entry.defaultValue, declaration.default)
+    ) {
+      fail(`${path}/defaultValue`);
+    }
+  } else if (
+    entry.valueState !== 'missing' ||
+    own(entry, 'defaultValue') ||
+    own(declaration, 'default')
+  ) {
+    fail(`${path}/valueState`);
+  }
+}
+
+function validateSummaryExtraction(
+  { source, dimensions, sourceParams, retainDimensionValues, fail }: SummaryCheck,
+  { entry, declaration, targets, path }: SelectedParameter,
+): void {
+  if (entry.extractionKind === null) {
+    if (!source) {
+      fail(path, 'SOURCE_REQUIRED');
+    } else if (
+      !dimensions.has(entry.parameterId) ||
+      !same(sourceParams.get(entry.parameterId), declaration) ||
+      !same(
+        sortedTargets(parameterTargets(source.document as PublicationDocument, entry.parameterId)),
+        targets,
+      )
+    ) {
+      fail(path, 'EXISTING_PARAMETER_CHANGED');
+    }
+  } else {
+    const dimensionKind = declaration.multiple === true ? 'dimension-in' : 'dimension-eq';
+    if (
+      entry.extractionKind !== (declaration.type === 'timeRange' ? 'time-range' : dimensionKind)
+    ) {
+      fail(`${path}/extractionKind`);
+    }
+    if (!entry.targets.length) {
+      fail(`${path}/targets`);
+    }
+    if (!retainDimensionValues && entry.valueState === 'retained') {
+      fail(`${path}/valueState`);
+    }
+  }
 }
 
 /** Structural/relational checks only. This cannot authenticate a source, review or extraction. */
@@ -522,7 +691,7 @@ export function validateCandidateRelations(
   context: CandidateContext,
 ): ContractIssue[] {
   const errors: ContractIssue[] = [];
-  const fail = (path: string, code = 'CANDIDATE_MISMATCH') => errors.push({ code, path });
+  const fail = (path: string, code = 'CANDIDATE_MISMATCH'): number => errors.push({ code, path });
   if (!context.validatePage(value.document)) {
     return issue('/document', 'PAGE_INVALID');
   }
@@ -531,12 +700,12 @@ export function validateCandidateRelations(
     fail('/ref/source/pageId');
   }
   const params = new Map<string, ParameterDeclaration>(
-    declarations(document).map((param) => [param.id, param]),
+    declarations(document).map((param): [string, ParameterDeclaration] => [param.id, param]),
   );
   const inline = hasInlineParameters();
   const dimensions = new Map(
     [...params].filter(
-      ([, param]) =>
+      ([, param]): boolean =>
         param.type === 'dimension' || (inline && ['time', 'timeRange'].includes(param.type)),
     ),
   );
@@ -544,19 +713,33 @@ export function validateCandidateRelations(
     inline &&
     (value.retainDimensionValues ||
       Object.values(document.dataSources ?? {}).some(
-        (ds) => ds.source.type === 'query' && own(ds.source, 'initial'),
+        (ds): boolean => ds.source.type === 'query' && own(ds.source, 'initial'),
       ))
   ) {
     fail('/document');
   }
-  const summaries = new Map<string, Value<typeof parameter>>();
+  const summaries = new Map<string, ParameterSummary>();
   const source = context.source;
   validateSource();
   const sourceParams = new Map<string, ParameterDeclaration>(
-    declarations(source?.document ?? {}).map((param) => [param.id, param]),
+    declarations(source?.document ?? {}).map((param): [string, ParameterDeclaration] => [
+      param.id,
+      param,
+    ]),
   );
+  const check: SummaryCheck = {
+    document,
+    params,
+    dimensions,
+    inline,
+    source,
+    sourceParams,
+    retainDimensionValues: value.retainDimensionValues,
+    summaries,
+    fail,
+  };
   for (const [index, entry] of value.parameterSummary.entries()) {
-    validateSummary(entry, `/parameterSummary/${index}`);
+    validateSummary(check, entry, `/parameterSummary/${index}`);
   }
   for (const id of dimensions.keys()) {
     if (!summaries.get(id)?.selected) {
@@ -569,12 +752,12 @@ export function validateCandidateRelations(
 
   function hasInlineParameters(): boolean {
     return (
-      [...params.values()].some((p) => p.type === 'timeRange' || own(p, 'value')) ||
-      Object.values(document.dataSources ?? {}).some((ds) => {
+      [...params.values()].some((p): boolean => p.type === 'timeRange' || own(p, 'value')) ||
+      Object.values(document.dataSources ?? {}).some((ds): boolean | undefined => {
         const filter = ds.source?.query?.body?.dsl_list?.[0]?.filter;
         return (
           filter?.time?.param !== undefined ||
-          filter?.dims?.some((d) => d.dim_value_list?.param !== undefined)
+          filter?.dims?.some((d): boolean => d.dim_value_list?.param !== undefined)
         );
       })
     );
@@ -591,128 +774,6 @@ export function validateCandidateRelations(
     }
   }
 
-  function validateSummary(entry: Value<typeof parameter>, path: string): void {
-    if (summaries.has(entry.parameterId)) {
-      fail(`${path}/parameterId`);
-    }
-    summaries.set(entry.parameterId, entry);
-    const targets = sortedTargets(entry.targets);
-    if (new Set(targets).size !== targets.length) {
-      fail(`${path}/targets`);
-    }
-    for (const [index, target] of entry.targets.entries()) {
-      if (document.dataSources[target.dataSourceId]?.source?.type !== 'query') {
-        fail(`${path}/targets/${index}/dataSourceId`);
-      }
-    }
-    if (!entry.selected) {
-      if (
-        entry.valueState !== 'not-selected' ||
-        own(entry, 'defaultValue') ||
-        params.has(entry.parameterId)
-      ) {
-        fail(path);
-      }
-      if (entry.extractionKind === null) {
-        fail(`${path}/extractionKind`);
-      }
-      return;
-    }
-    const declaration = dimensions.get(entry.parameterId);
-    if (!declaration) {
-      fail(`${path}/parameterId`);
-      return;
-    }
-    validateSummaryValue(entry, declaration, targets, path);
-    validateSummaryExtraction(entry, declaration, targets, path);
-    if (entry.targets.length > 1 && entry.sharing !== 'identical-values') {
-      fail(`${path}/sharing`);
-    }
-  }
-
-  function validateSummaryValue(
-    entry: Value<typeof parameter>,
-    declaration: ParameterDeclaration,
-    targets: string[],
-    path: string,
-  ): void {
-    let type: string;
-    if (['time', 'timeRange'].includes(declaration.type)) {
-      type = declaration.type;
-    } else if (declaration.multiple === true) {
-      type = 'string[]';
-    } else {
-      type = 'string';
-    }
-    if (entry.valueType !== type) {
-      fail(`${path}/valueType`);
-    }
-    if (entry.required !== (declaration.required ?? true)) {
-      fail(`${path}/required`);
-    }
-    if (inline && (own(declaration, 'value') || own(declaration, 'default'))) {
-      fail(`${path}/valueState`);
-    }
-    if (!same(targets, sortedTargets(parameterTargets(document, entry.parameterId)))) {
-      fail(`${path}/targets`);
-    }
-    validateDefaultValue(entry, declaration, path);
-  }
-
-  function validateDefaultValue(
-    entry: Value<typeof parameter>,
-    declaration: ParameterDeclaration,
-    path: string,
-  ): void {
-    if (entry.valueState === 'retained') {
-      if (
-        !own(entry, 'defaultValue') ||
-        !own(declaration, 'default') ||
-        !same(entry.defaultValue, declaration.default)
-      ) {
-        fail(`${path}/defaultValue`);
-      }
-    } else if (
-      entry.valueState !== 'missing' ||
-      own(entry, 'defaultValue') ||
-      own(declaration, 'default')
-    ) {
-      fail(`${path}/valueState`);
-    }
-  }
-
-  function validateSummaryExtraction(
-    entry: Value<typeof parameter>,
-    declaration: ParameterDeclaration,
-    targets: string[],
-    path: string,
-  ): void {
-    if (entry.extractionKind === null) {
-      if (!source) {
-        fail(path, 'SOURCE_REQUIRED');
-      } else if (
-        !dimensions.has(entry.parameterId) ||
-        !same(sourceParams.get(entry.parameterId), declaration) ||
-        !same(sortedTargets(parameterTargets(source.document as PublicationDocument, entry.parameterId)), targets)
-      ) {
-        fail(path, 'EXISTING_PARAMETER_CHANGED');
-      }
-    } else {
-      const dimensionKind = declaration.multiple === true ? 'dimension-in' : 'dimension-eq';
-      if (
-        entry.extractionKind !== (declaration.type === 'timeRange' ? 'time-range' : dimensionKind)
-      ) {
-        fail(`${path}/extractionKind`);
-      }
-      if (!entry.targets.length) {
-        fail(`${path}/targets`);
-      }
-      if (!value.retainDimensionValues && entry.valueState === 'retained') {
-        fail(`${path}/valueState`);
-      }
-    }
-  }
-
   function validateResultReferences(): void {
     if (new Set(value.affectedDataSources).size !== value.affectedDataSources.length) {
       fail('/affectedDataSources');
@@ -724,7 +785,7 @@ export function validateCandidateRelations(
     }
     if (
       value.validation.valid !==
-      !value.validation.issues.some((entry) => entry.severity === 'blocking')
+      !value.validation.issues.some((entry): boolean => entry.severity === 'blocking')
     ) {
       fail('/validation/valid');
     }
@@ -744,12 +805,12 @@ export function validateCandidateRelations(
     if (!source) {
       return;
     }
-    const preserved = (param: ParameterDeclaration) =>
+    const preserved = (param: ParameterDeclaration): boolean =>
       inline
         ? !['dimension', 'time', 'timeRange'].includes(param.type)
         : param.type !== 'dimension';
-    const existing = [...sourceParams].filter(([, param]) => preserved(param));
-    const retained = [...params].filter(([, param]) => preserved(param));
+    const existing = [...sourceParams].filter(([, param]): boolean => preserved(param));
+    const retained = [...params].filter(([, param]): boolean => preserved(param));
     const byId = ([left]: [string, unknown], [right]: [string, unknown]): number => {
       if (left < right) {
         return -1;
@@ -769,7 +830,7 @@ export function validateConfirmationRelations(
   identity: { actorId: string; workspaceId: string },
 ): ContractIssue[] {
   const errors: ContractIssue[] = [];
-  const fail = (path: string) => errors.push({ code: 'CONFIRMATION_MISMATCH', path });
+  const fail = (path: string): number => errors.push({ code: 'CONFIRMATION_MISMATCH', path });
   if (value.actorId !== identity.actorId || value.workspaceId !== identity.workspaceId) {
     fail('/actorId');
   }
@@ -798,8 +859,8 @@ export function validateCorrectionsRelations(
   candidate: Candidate,
 ): ContractIssue[] {
   const ids = new Set<string>();
-  const known = new Set(candidate.parameterSummary.map((entry) => entry.parameterId));
-  return (value.parameterSelections ?? []).flatMap((entry, index) => {
+  const known = new Set(candidate.parameterSummary.map((entry): string => entry.parameterId));
+  return (value.parameterSelections ?? []).flatMap((entry, index): ContractIssue[] => {
     const invalid = ids.has(entry.parameterId) || !known.has(entry.parameterId);
     ids.add(entry.parameterId);
     return invalid ? issue(`/parameterSelections/${index}/parameterId`, 'CORRECTION_MISMATCH') : [];
@@ -811,7 +872,7 @@ export function validateResultRelations(
   result: LookupOutcome,
 ): ContractIssue[] {
   const errors: ContractIssue[] = [];
-  const fail = (path: string) => errors.push({ code: 'RESULT_MISMATCH', path });
+  const fail = (path: string): number => errors.push({ code: 'RESULT_MISMATCH', path });
   const kind = request.kind;
   if (result.operationKind !== kind || result.operationId !== request.context.operationId) {
     fail('/operationId');
@@ -862,8 +923,9 @@ export function validateResultRelations(
       }
       for (const selection of request.corrections.parameterSelections ?? []) {
         if (
-          candidate.parameterSummary.find((entry) => entry.parameterId === selection.parameterId)
-            ?.selected !== selection.selected
+          candidate.parameterSummary.find(
+            (entry): boolean => entry.parameterId === selection.parameterId,
+          )?.selected !== selection.selected
         ) {
           fail('/candidate/parameterSummary');
         }
