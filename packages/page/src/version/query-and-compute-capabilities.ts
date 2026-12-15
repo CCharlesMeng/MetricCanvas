@@ -1,7 +1,10 @@
 import { walkDocumentComponents } from '../components/component-walk';
 import { dqeRecord, isObjectDqeItem } from '../query/dqe-object';
 import { periodCapabilityPaths, quarterQueryCapabilityPaths } from '../period/period-capability';
-import { comparisonCapabilityPaths, comparisonJoinCapabilityPaths } from '../validate/period-comparison-validation';
+import {
+  comparisonCapabilityPaths,
+  comparisonJoinCapabilityPaths,
+} from '../validate/period-comparison-validation';
 import { hasNumericDimensionMeasure } from '../query/query-output-measures';
 import {
   dataSourcePaths,
@@ -13,25 +16,33 @@ import {
   record,
   resultFieldPropertyPaths,
   type Json,
-  type PageCapabilityDefinition
+  type PageCapabilityDefinition,
 } from './helpers';
 import { numberRangeTablePaths } from './table-capabilities';
 
 function bindingWhenUsed(query: Record<string, unknown> | undefined): boolean {
-  if (!query) return false;
+  if (!query) {
+    return false;
+  }
   const cases = record(query.queryModes) ?? record(query.timeModes);
   const leaves = cases ? Object.values(record(cases.cases) ?? {}) : [query];
   return leaves.some((leaf) =>
-    Object.values(record(record(leaf)?.filterBindings) ?? {}).some((binding) => has(record(binding), 'when'))
+    Object.values(record(record(leaf)?.filterBindings) ?? {}).some((binding) =>
+      has(record(binding), 'when'),
+    ),
   );
 }
 
 function bindingOperatorUsed(query: Record<string, unknown> | undefined): boolean {
-  if (!query) return false;
+  if (!query) {
+    return false;
+  }
   const cases = record(query.queryModes) ?? record(query.timeModes);
   const leaves = cases ? Object.values(record(cases.cases) ?? {}) : [query];
   return leaves.some((leaf) =>
-    Object.values(record(record(leaf)?.filterBindings) ?? {}).some((binding) => has(record(binding), 'operator'))
+    Object.values(record(record(leaf)?.filterBindings) ?? {}).some((binding) =>
+      has(record(binding), 'operator'),
+    ),
   );
 }
 
@@ -47,7 +58,9 @@ function ratioScalePaths(document: unknown): string[] {
   const dataSources = record(record(document)?.dataSources) ?? {};
   return Object.entries(dataSources).flatMap(([sourceId, candidate]) => {
     const compute = record(candidate)?.compute;
-    if (!Array.isArray(compute)) return [];
+    if (!Array.isArray(compute)) {
+      return [];
+    }
     return compute.flatMap((operatorCandidate, index) => {
       const operator = record(operatorCandidate);
       return operator?.op === 'ratio' && has(operator, 'scale')
@@ -58,17 +71,21 @@ function ratioScalePaths(document: unknown): string[] {
 }
 
 function queryLeaves(query: Json | undefined): unknown[] {
-  if (!query) return [];
+  if (!query) {
+    return [];
+  }
   return [
     query,
     ...Object.values(record(record(query.queryModes)?.cases) ?? {}),
-    ...Object.values(record(record(query.timeModes)?.cases) ?? {})
+    ...Object.values(record(record(query.timeModes)?.cases) ?? {}),
   ];
 }
 
 function usesObjectQuery(source: unknown): boolean {
   const query = record(record(source)?.query);
-  if (!query) return false;
+  if (!query) {
+    return false;
+  }
   return queryLeaves(query).some((leaf) => {
     const items = record(record(leaf)?.body)?.dsl_list;
     return Array.isArray(items) && items.some(isObjectDqeItem);
@@ -78,9 +95,13 @@ function usesObjectQuery(source: unknown): boolean {
 function usesObjectPeriodBinding(value: unknown): boolean {
   const query = dqeRecord(value);
   const selection = dqeRecord(query.queryModes);
-  if (selection.cases) return Object.values(dqeRecord(selection.cases)).some(usesObjectPeriodBinding);
+  if (selection.cases) {
+    return Object.values(dqeRecord(selection.cases)).some(usesObjectPeriodBinding);
+  }
   const items = dqeRecord(query.body).dsl_list;
-  if (!Array.isArray(items) || !isObjectDqeItem(items[0])) return false;
+  if (!Array.isArray(items) || !isObjectDqeItem(items[0])) {
+    return false;
+  }
   return Object.values(dqeRecord(query.filterBindings)).some((entry) => {
     const binding = dqeRecord(entry);
     return binding.target === 'time' && !binding.queryField && !binding.valueFormat;
@@ -90,22 +111,35 @@ function usesObjectPeriodBinding(value: unknown): boolean {
 function usesObjectPeriodRangeBinding(value: unknown): boolean {
   const query = dqeRecord(value);
   const selection = dqeRecord(query.queryModes);
-  if (selection.cases) return Object.values(dqeRecord(selection.cases)).some(usesObjectPeriodRangeBinding);
+  if (selection.cases) {
+    return Object.values(dqeRecord(selection.cases)).some(usesObjectPeriodRangeBinding);
+  }
   const items = dqeRecord(query.body).dsl_list;
-  if (!Array.isArray(items) || !isObjectDqeItem(items[0])) return false;
+  if (!Array.isArray(items) || !isObjectDqeItem(items[0])) {
+    return false;
+  }
   return Object.values(dqeRecord(query.filterBindings)).some((entry) => {
     const binding = dqeRecord(entry);
-    return binding.target === 'time' && !!binding.queryField && !!binding.valueFormat && !!binding.periodPolicy;
+    return (
+      binding.target === 'time' &&
+      !!binding.queryField &&
+      !!binding.valueFormat &&
+      !!binding.periodPolicy
+    );
   });
 }
 
 function usesMetricFieldTime(source: unknown): boolean {
   const query = record(record(source)?.query);
-  if (!query) return false;
+  if (!query) {
+    return false;
+  }
   return queryLeaves(query).some((value) => {
     const leaf = record(value);
     const items = record(leaf?.body)?.dsl_list;
-    if (!Array.isArray(items) || !items.length || items.some(isObjectDqeItem)) return false;
+    if (!Array.isArray(items) || !items.length || items.some(isObjectDqeItem)) {
+      return false;
+    }
     return Object.values(record(leaf?.filterBindings) ?? {}).some((entry) => {
       const binding = record(entry);
       return binding?.target === 'time' && has(binding, 'queryField');
@@ -123,8 +157,12 @@ function hasEmptyBooleanMembership(query: Json | undefined): boolean {
   return queryLeaves(query).some((leaf) =>
     Object.values(record(record(leaf)?.filterBindings) ?? {}).some((value) => {
       const binding = record(value);
-      return binding?.target === 'boolean' && Array.isArray(binding.whenTrue) && binding.whenTrue.length === 0;
-    })
+      return (
+        binding?.target === 'boolean' &&
+        Array.isArray(binding.whenTrue) &&
+        binding.whenTrue.length === 0
+      );
+    }),
   );
 }
 
@@ -134,9 +172,9 @@ export const queryAndComputeCapabilities = {
     legacyReadable: false,
     description: '对象日期范围绑定组合 periodPolicy 同步覆写周期类型并下推闭区间',
     usedAt: (document) =>
-      dataSourcePaths(document, (data) => usesObjectPeriodRangeBinding(record(data.source)?.query)).map(
-        (path) => `${path}/source/query`,
-      ),
+      dataSourcePaths(document, (data) =>
+        usesObjectPeriodRangeBinding(record(data.source)?.query),
+      ).map((path) => `${path}/source/query`),
   },
   'data-source-distinct': {
     minor: 152,
@@ -145,13 +183,15 @@ export const queryAndComputeCapabilities = {
     usedAt: (document) =>
       dataSourcePaths(
         document,
-        (data) => Array.isArray(data.compute) && data.compute.some((op) => record(op)?.op === 'distinct'),
+        (data) =>
+          Array.isArray(data.compute) && data.compute.some((op) => record(op)?.op === 'distinct'),
       ).map((path) => `${path}/compute`),
   },
   'data-source-row-filter': {
     minor: 151,
     legacyReadable: false,
-    description: '完整本地结果数据源支持按命名集合（rowFilter）过滤行，支持集成应用 valueSets 与 IOC region 候选树桥接',
+    description:
+      '完整本地结果数据源支持按命名集合（rowFilter）过滤行，支持集成应用 valueSets 与 IOC region 候选树桥接',
     usedAt: (document) =>
       dataSourcePaths(document, (data) => nonEmptyArray(data.rowFilter)).map(
         (path) => `${path}/rowFilter`,
@@ -165,7 +205,7 @@ export const queryAndComputeCapabilities = {
       dataSourcePaths(document, (data) => {
         const source = record(data.source);
         return source?.type === 'pagedJoin' && record(source.pagination)?.mode === 'auto';
-      }).map((path) => `${path}/source/pagination/mode`)
+      }).map((path) => `${path}/source/pagination/mode`),
   },
   'paged-join-record-timeout-180': {
     minor: 117,
@@ -176,51 +216,55 @@ export const queryAndComputeCapabilities = {
         const source = record(data.source);
         const timeoutMs = record(source?.records)?.timeoutMs;
         return source?.type === 'pagedJoin' && typeof timeoutMs === 'number' && timeoutMs > 120000;
-      }).map((path) => `${path}/source/records/timeoutMs`)
+      }).map((path) => `${path}/source/records/timeoutMs`),
   },
   'dimension-binding-operator': {
     minor: 114,
     legacyReadable: false,
     description: '普通与层级维度绑定显式包含或排除所选值',
     usedAt: (document) =>
-      dataSourcePaths(document, (data) => bindingOperatorUsed(record(record(data.source)?.query)))
-        .map((path) => `${path}/source/query`)
+      dataSourcePaths(document, (data) =>
+        bindingOperatorUsed(record(record(data.source)?.query)),
+      ).map((path) => `${path}/source/query`),
   },
   'object-period-binding': {
     minor: 101,
     legacyReadable: false,
     description: '对象查询默认按周期类型和账期消费期间，保留显式字段自定义',
     usedAt: (document) =>
-      dataSourcePaths(document, (data) => usesObjectPeriodBinding(record(data.source)?.query))
-        .map((path) => `${path}/source/query`)
+      dataSourcePaths(document, (data) => usesObjectPeriodBinding(record(data.source)?.query)).map(
+        (path) => `${path}/source/query`,
+      ),
   },
   'query-binding-when': {
     minor: 100,
     legacyReadable: false,
     description: '维度查询绑定通过筛选条件暂停谓词，保留原筛选状态',
     usedAt: (document) =>
-      dataSourcePaths(document, (data) => bindingWhenUsed(record(record(data.source)?.query)))
-        .map((path) => `${path}/source/query`)
+      dataSourcePaths(document, (data) => bindingWhenUsed(record(record(data.source)?.query))).map(
+        (path) => `${path}/source/query`,
+      ),
   },
   'period-aggregation': {
     minor: 97,
     legacyReadable: false,
     description: '近一年按业务维度分组并逐字段求和或取月均值平均',
     usedAt: (document) =>
-      dataSourcePaths(document, (data) => has(record(record(data.source)?.query), 'periodAggregation'))
-        .map((path) => `${path}/source/query/periodAggregation`)
+      dataSourcePaths(document, (data) =>
+        has(record(record(data.source)?.query), 'periodAggregation'),
+      ).map((path) => `${path}/source/query/periodAggregation`),
   },
   'selection-period-comparison': {
     minor: 92,
     legacyReadable: false,
     description: '直接按已应用完整期间查询同比环比，无需宿主截止事实',
-    usedAt: (document) => comparisonCapabilityPaths(document, true)
+    usedAt: (document) => comparisonCapabilityPaths(document, true),
   },
   'quarter-query-period': {
     minor: 86,
     legacyReadable: false,
     description: '季度查询使用 quarter 与 YYYY-Qn 编码',
-    usedAt: quarterQueryCapabilityPaths
+    usedAt: quarterQueryCapabilityPaths,
   },
   'compute-scalar-join': {
     minor: 83,
@@ -235,16 +279,18 @@ export const queryAndComputeCapabilities = {
             (op) =>
               record(op)?.op === 'joinAggregate' &&
               Array.isArray(record(op)?.keys) &&
-              (record(op)!.keys as unknown[]).length === 0
-          )
-      )
+              (record(op)!.keys as unknown[]).length === 0,
+          ),
+      ),
   },
   'boolean-empty-membership': {
     minor: 84,
     legacyReadable: false,
     description: '布尔勾选的完整授权名单为空时查询空结果',
     usedAt: (document) =>
-      dataSourcePaths(document, (data) => hasEmptyBooleanMembership(record(record(data.source)?.query)))
+      dataSourcePaths(document, (data) =>
+        hasEmptyBooleanMembership(record(record(data.source)?.query)),
+      ),
   },
   'paged-join-row-compute': {
     minor: 78,
@@ -257,15 +303,15 @@ export const queryAndComputeCapabilities = {
           record(data.source)?.type === 'pagedJoin' &&
           (Array.isArray(data.compute) ||
             Object.values(record(record(data.source)?.projection) ?? {}).some(
-              (value) => record(value)?.onMissing !== undefined
-            ))
-      )
+              (value) => record(value)?.onMissing !== undefined,
+            )),
+      ),
   },
   'paged-period-comparison': {
     minor: 78,
     legacyReadable: false,
     description: '期间比较按当前页业务键补查',
-    usedAt: comparisonJoinCapabilityPaths
+    usedAt: comparisonJoinCapabilityPaths,
   },
   'paged-join-query-pagination': {
     minor: 76,
@@ -274,14 +320,16 @@ export const queryAndComputeCapabilities = {
     usedAt: (document) =>
       dataSourcePaths(
         document,
-        (data) => record(data.source)?.type === 'pagedJoin' && record(record(data.source)?.pagination)?.mode === 'query'
-      )
+        (data) =>
+          record(data.source)?.type === 'pagedJoin' &&
+          record(record(data.source)?.pagination)?.mode === 'query',
+      ),
   },
   'period-comparison': {
     minor: 77,
     legacyReadable: false,
     description: '可信截止时间驱动的期间比较与按度量声明缺记录策略',
-    usedAt: comparisonCapabilityPaths
+    usedAt: comparisonCapabilityPaths,
   },
   'compute-union-keys': {
     minor: 74,
@@ -290,8 +338,9 @@ export const queryAndComputeCapabilities = {
     usedAt: (document) =>
       dataSourcePaths(
         document,
-        (data) => Array.isArray(data.compute) && data.compute.some((op) => record(op)?.op === 'unionKeys')
-      )
+        (data) =>
+          Array.isArray(data.compute) && data.compute.some((op) => record(op)?.op === 'unionKeys'),
+      ),
   },
   'paged-union-generated-key': {
     minor: 73,
@@ -303,9 +352,9 @@ export const queryAndComputeCapabilities = {
         (data) =>
           record(data.source)?.type === 'pagedUnion' &&
           Object.values(record(record(data.source)?.members) ?? {}).some((member) =>
-            has(record(member), 'rowKeyGeneration')
-          )
-      )
+            has(record(member), 'rowKeyGeneration'),
+          ),
+      ),
   },
   'paged-union-composite-key': {
     minor: 72,
@@ -317,9 +366,9 @@ export const queryAndComputeCapabilities = {
         (data) =>
           record(data.source)?.type === 'pagedUnion' &&
           Object.values(record(record(data.source)?.members) ?? {}).some((member) =>
-            has(record(member), 'rowKeyFields')
-          )
-      )
+            has(record(member), 'rowKeyFields'),
+          ),
+      ),
   },
   'sum-fields-zero': {
     minor: 71,
@@ -334,27 +383,28 @@ export const queryAndComputeCapabilities = {
             (op) =>
               record(op)?.op === 'sumFields' &&
               (record(op)?.onMissing === 'zero' ||
-                (Array.isArray(record(op)?.fields) && (record(op)!.fields as unknown[]).length === 1))
-          )
-      )
+                (Array.isArray(record(op)?.fields) &&
+                  (record(op)!.fields as unknown[]).length === 1)),
+          ),
+      ),
   },
   'paged-join-unbounded-rows': {
     minor: 69,
     legacyReadable: false,
     description: '记录关联可省略行数预算，保留字节和超时限制',
-    usedAt: (document) => dataSourcePaths(document, (data) => unboundedRecordRows(data.source))
+    usedAt: (document) => dataSourcePaths(document, (data) => unboundedRecordRows(data.source)),
   },
   'period-query-policy': {
     minor: 67,
     legacyReadable: false,
     description: '查询独立期间策略与期间模式展示条件',
-    usedAt: periodCapabilityPaths
+    usedAt: periodCapabilityPaths,
   },
   'metric-field-time-binding': {
     minor: 68,
     legacyReadable: false,
     description: '普通 DQE 显式时间字段绑定下推维度范围条件',
-    usedAt: (document) => dataSourcePaths(document, (data) => usesMetricFieldTime(data.source))
+    usedAt: (document) => dataSourcePaths(document, (data) => usesMetricFieldTime(data.source)),
   },
   'paged-join-records': {
     minor: 66,
@@ -367,27 +417,31 @@ export const queryAndComputeCapabilities = {
           record(data.source)?.type === 'pagedJoin' &&
           (has(record(data.source), 'records') ||
             Object.values(record(record(data.source)?.members) ?? {}).some((member) =>
-              has(record(member), 'notApplicableFilters')
-            ))
-      )
+              has(record(member), 'notApplicableFilters'),
+            )),
+      ),
   },
   'query-cell-display-evidence': {
     minor: 60,
     legacyReadable: false,
     description: '查询快照原文展示证据',
-    usedAt: (document) => dataSourcePaths(document, (source) => has(record(record(source.source)?.initial), 'cellFallbacks'))
+    usedAt: (document) =>
+      dataSourcePaths(document, (source) =>
+        has(record(record(source.source)?.initial), 'cellFallbacks'),
+      ),
   },
   'paged-union': {
     minor: 61,
     legacyReadable: false,
     description: '多来源字段投影、逐行合并与整体排序分页',
-    usedAt: (document) => dataSourcePaths(document, (data) => record(data.source)?.type === 'pagedUnion')
+    usedAt: (document) =>
+      dataSourcePaths(document, (data) => record(data.source)?.type === 'pagedUnion'),
   },
   'query-dimension-measures': {
     minor: 56,
     legacyReadable: false,
     description: 'DQE output_dims 数值输出显式声明页面度量',
-    usedAt: (document) => dataSourcePaths(document, hasNumericDimensionMeasure)
+    usedAt: (document) => dataSourcePaths(document, hasNumericDimensionMeasure),
   },
   'query-mode-field-mappings': {
     minor: 57,
@@ -395,38 +449,39 @@ export const queryAndComputeCapabilities = {
     description: '查询分支原始响应字段到稳定页面字段的显式映射',
     usedAt: (document) =>
       dataSourcePaths(document, (source) =>
-        Object.values(record(record(record(record(source.source)?.query)?.queryModes)?.cases) ?? {}).some((leaf) =>
-          has(record(leaf), 'fieldMappings')
-        )
-      )
+        Object.values(
+          record(record(record(record(source.source)?.query)?.queryModes)?.cases) ?? {},
+        ).some((leaf) => has(record(leaf), 'fieldMappings')),
+      ),
   },
   'dqe-object-query': {
     minor: 55,
     legacyReadable: false,
     description: 'DQE 对象查询、字段条件与显式时间绑定',
-    usedAt: (document) => dataSourcePaths(document, (source) => usesObjectQuery(source.source))
+    usedAt: (document) => dataSourcePaths(document, (source) => usesObjectQuery(source.source)),
   },
   'query-modes': {
     minor: 50,
     legacyReadable: false,
     description: '固定单选选择不同静态DQE查询分支，共享结果字段契约',
-    usedAt: (document) => dataSourcePaths(document, (d) => !!record(record(d.source)?.query)?.queryModes)
+    usedAt: (document) =>
+      dataSourcePaths(document, (d) => !!record(record(d.source)?.query)?.queryModes),
   },
   'time-modes': {
     minor: 39,
     description: '日月ISO周模式及完整静态查询case',
     usedAt: (document) => [
       ...filterPaths(document, (f) => f.display === 'modes'),
-      ...dataSourcePaths(document, (d) => !!record(record(d.source)?.query)?.timeModes)
-    ]
+      ...dataSourcePaths(document, (d) => !!record(record(d.source)?.query)?.timeModes),
+    ],
   },
   'paged-join': {
     minor: 22,
     description: '多查询组合表格与数值表头范围',
     usedAt: (document) => [
       ...dataSourcePaths(document, (source) => record(source.source)?.type === 'pagedJoin'),
-      ...numberRangeTablePaths(document)
-    ]
+      ...numberRangeTablePaths(document),
+    ],
   },
   'query-result-page-window': {
     minor: 20,
@@ -436,14 +491,19 @@ export const queryAndComputeCapabilities = {
       walkDocumentComponents(document, (component) => {
         if (component.type === 'table' && record(props(component)?.pagination)?.mode === 'query') {
           const id = record(component.data)?.main;
-          if (typeof id === 'string') paged.add(id);
+          if (typeof id === 'string') {
+            paged.add(id);
+          }
         }
       });
       return dataSourcePaths(document, (source) => {
         const bindings = record(record(source.source)?.query)?.resultBindings;
-        return Array.isArray(bindings) && bindings.some((binding) => paged.has(String(record(binding)?.source)));
+        return (
+          Array.isArray(bindings) &&
+          bindings.some((binding) => paged.has(String(record(binding)?.source)))
+        );
       });
-    }
+    },
   },
   'query-result-row-filter': {
     minor: 19,
@@ -452,13 +512,15 @@ export const queryAndComputeCapabilities = {
       dataSourcePaths(document, (source) => {
         const bindings = record(record(source.source)?.query)?.resultBindings;
         return Array.isArray(bindings) && bindings.some((binding) => has(record(binding), 'where'));
-      })
+      }),
   },
   'query-result-bindings': {
     minor: 14,
     description: '上游原始查询维度集合作为下游查询输入',
     usedAt: (document) =>
-      dataSourcePaths(document, (source) => Array.isArray(record(record(source.source)?.query)?.resultBindings))
+      dataSourcePaths(document, (source) =>
+        Array.isArray(record(record(source.source)?.query)?.resultBindings),
+      ),
   },
   'multi-value-pivot': {
     minor: 14,
@@ -472,9 +534,11 @@ export const queryAndComputeCapabilities = {
             (op) =>
               record(op)?.op === 'pivot' &&
               Array.isArray(record(op)?.columns) &&
-              (record(op)!.columns as unknown[]).some((column) => has(record(column), 'valueField'))
-          )
-      )
+              (record(op)!.columns as unknown[]).some((column) =>
+                has(record(column), 'valueField'),
+              ),
+          ),
+      ),
   },
   'folding-all-missing': {
     minor: 12,
@@ -485,9 +549,11 @@ export const queryAndComputeCapabilities = {
         (source) =>
           Array.isArray(source.compute) &&
           source.compute.some(
-            (op) => ['groupSubtotal', 'grandTotal'].includes(String(record(op)?.op)) && has(record(op), 'allMissing')
-          )
-      )
+            (op) =>
+              ['groupSubtotal', 'grandTotal'].includes(String(record(op)?.op)) &&
+              has(record(op), 'allMissing'),
+          ),
+      ),
   },
   'cross-source-computation': {
     minor: 12,
@@ -499,9 +565,11 @@ export const queryAndComputeCapabilities = {
           record(source.source)?.resultScope !== undefined ||
           (Array.isArray(source.compute) &&
             source.compute.some((op) =>
-              ['joinAggregate', 'sumFields', 'cagr', 'timeFill', 'selectField'].includes(String(record(op)?.op))
-            ))
-      )
+              ['joinAggregate', 'sumFields', 'cagr', 'timeFill', 'selectField'].includes(
+                String(record(op)?.op),
+              ),
+            )),
+      ),
   },
   'filter-binding-non-dimension-targets': {
     minor: 9,
@@ -509,9 +577,9 @@ export const queryAndComputeCapabilities = {
     usedAt: (document) =>
       dataSourcePaths(document, (d) =>
         Object.values(record(record(record(d.source)?.query)?.filterBindings) ?? {}).some((b) =>
-          ['timePoint', 'boolean', 'numberRange'].includes(String(record(b)?.target))
-        )
-      ).map((p) => `${p}/source/query/filterBindings`)
+          ['timePoint', 'boolean', 'numberRange'].includes(String(record(b)?.target)),
+        ),
+      ).map((p) => `${p}/source/query/filterBindings`),
   },
   'filter-binding-level-query-fields': {
     minor: 7,
@@ -519,9 +587,9 @@ export const queryAndComputeCapabilities = {
     usedAt: (document) =>
       dataSourcePaths(document, (d) =>
         Object.values(record(record(record(d.source)?.query)?.filterBindings) ?? {}).some((b) =>
-          has(record(b), 'levelQueryFields')
-        )
-      ).map((p) => `${p}/source/query/filterBindings`)
+          has(record(b), 'levelQueryFields'),
+        ),
+      ).map((p) => `${p}/source/query/filterBindings`),
   },
   'named-to-date-windows': {
     minor: 4,
@@ -531,28 +599,30 @@ export const queryAndComputeCapabilities = {
     usedAt: (document) => [
       ...dataSourcePaths(document, (d) =>
         Object.values(record(record(record(d.source)?.query)?.paramBindings) ?? {}).some((b) =>
-          ['yearToDate', 'monthToDate'].includes(String(record(record(b)?.window)?.kind))
-        )
+          ['yearToDate', 'monthToDate'].includes(String(record(record(b)?.window)?.kind)),
+        ),
       ).map((p) => `${p}/source/query/paramBindings`),
       ...dataSourcePaths(document, (d) =>
-        ['yearToDate', 'monthToDate'].includes(String(record(queryTimeReference(d)?.window)?.kind))
-      ).map((p) => `${p}/source/query/body/dsl_list/0/filter/time/window`)
-    ]
+        ['yearToDate', 'monthToDate'].includes(String(record(queryTimeReference(d)?.window)?.kind)),
+      ).map((p) => `${p}/source/query/body/dsl_list/0/filter/time/window`),
+    ],
   },
   'data-source-computation': {
     minor: 0,
     description: '页面数据源的受控计算阶段与具名算子(ADR-0046)',
     usedAt: (document) =>
-      dataSourcePaths(document, (dataSource) => nonEmptyArray(dataSource.compute)).map((path) => `${path}/compute`)
+      dataSourcePaths(document, (dataSource) => nonEmptyArray(dataSource.compute)).map(
+        (path) => `${path}/compute`,
+      ),
   },
   'collapsible-measure': {
     minor: 0,
     description: '结果字段契约上的可折叠度量声明(ADR-0046)',
-    usedAt: (document) => resultFieldPropertyPaths(document, 'collapsible')
+    usedAt: (document) => resultFieldPropertyPaths(document, 'collapsible'),
   },
   'ratio-scale': {
     minor: 0,
     description: 'ratio 算子的输出刻度 scale(ADR-0046)',
-    usedAt: (document) => ratioScalePaths(document)
-  }
+    usedAt: (document) => ratioScalePaths(document),
+  },
 } satisfies Record<string, PageCapabilityDefinition>;

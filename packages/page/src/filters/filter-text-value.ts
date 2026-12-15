@@ -4,8 +4,13 @@ import type { DimensionFilterDeclaration, FilterDeclaration } from './filter';
 import { matchingDimensionDefault } from './filter-dependencies';
 import { isValueFormatPreset } from '../fields/field';
 import {
-  formatSuitsParamType, textValueScope, isTextValueComposition,
-  type TextValueComposition, type FilterTextValueReference, type PageParamType, type PageParamValue
+  formatSuitsParamType,
+  textValueScope,
+  isTextValueComposition,
+  type TextValueComposition,
+  type FilterTextValueReference,
+  type PageParamType,
+  type PageParamValue,
 } from '../params/page-param';
 
 export interface FilterTextValueUsage {
@@ -16,13 +21,19 @@ export interface FilterTextValueUsage {
 }
 
 /** 无时钟求值的已初始化默认值；相对时间由执行/运行时的实际筛选状态提供。 */
-export function initialFilterTextValues(declarations: readonly FilterDeclaration[]): ReadonlyMap<string, PageParamValue> {
+export function initialFilterTextValues(
+  declarations: readonly FilterDeclaration[],
+): ReadonlyMap<string, PageParamValue> {
   const values = new Map<string, PageParamValue>();
   for (const filter of declarations) {
     const value = filter.default === undefined ? undefined : initialFilterTextValue(filter);
-    if (value !== undefined) values.set(filter.id, value);
+    if (value !== undefined) {
+      values.set(filter.id, value);
+    }
   }
-  for (const filter of declarations) applyConditionalTextDefault(filter, values);
+  for (const filter of declarations) {
+    applyConditionalTextDefault(filter, values);
+  }
   return values;
 }
 
@@ -30,39 +41,63 @@ function initialFilterTextValue(filter: FilterDeclaration): PageParamValue | und
   switch (filter.type) {
     case 'timeRange': {
       const range = filter.default;
-      if (range && typeof range === 'object' && 'from' in range && 'to' in range) return {start: range.from, end: range.to};
+      if (range && typeof range === 'object' && 'from' in range && 'to' in range) {
+        return { start: range.from, end: range.to };
+      }
       break;
     }
-    case 'numberRange': return numberRangeTextDefault(filter.default!);
-    case 'boolean': return filter.default === true ? true : undefined;
-    case 'dimension': return plainDimensionTextDefault(filter);
-    case 'timePoint': return typeof filter.default === 'string' ? filter.default : undefined;
-    case 'search': return filter.default?.trim() ? filter.default : undefined;
+    case 'numberRange':
+      return numberRangeTextDefault(filter.default!);
+    case 'boolean':
+      return filter.default === true ? true : undefined;
+    case 'dimension':
+      return plainDimensionTextDefault(filter);
+    case 'timePoint':
+      return typeof filter.default === 'string' ? filter.default : undefined;
+    case 'search':
+      return filter.default?.trim() ? filter.default : undefined;
   }
 }
 
-function numberRangeTextDefault(range: NonNullable<Extract<FilterDeclaration, {type:'numberRange'}>['default']>): string | undefined {
-  if (range.from === undefined) return range.to === undefined ? undefined : `≤ ${range.to}`;
+function numberRangeTextDefault(
+  range: NonNullable<Extract<FilterDeclaration, { type: 'numberRange' }>['default']>,
+): string | undefined {
+  if (range.from === undefined) {
+    return range.to === undefined ? undefined : `≤ ${range.to}`;
+  }
   return range.to === undefined ? `≥ ${range.from}` : `${range.from} 至 ${range.to}`;
 }
 
 function plainDimensionTextDefault(filter: DimensionFilterDeclaration): string[] | undefined {
-  if (!filter.defaultWhen && filter.default?.length) return filter.default;
+  if (!filter.defaultWhen && filter.default?.length) {
+    return filter.default;
+  }
 }
 
-function applyConditionalTextDefault(filter: FilterDeclaration, values: Map<string, PageParamValue>): void {
-  if (filter.type !== 'dimension' || !filter.defaultWhen) return;
+function applyConditionalTextDefault(
+  filter: FilterDeclaration,
+  values: Map<string, PageParamValue>,
+): void {
+  if (filter.type !== 'dimension' || !filter.defaultWhen) {
+    return;
+  }
   const driver = values.get(filter.defaultWhen.filter);
   const selected = matchingDimensionDefault(filter, Array.isArray(driver) ? driver : undefined);
-  if (selected) values.set(filter.id, selected);
+  if (selected) {
+    values.set(filter.id, selected);
+  }
 }
 
 export function isFilterTextValueReference(value: unknown): value is FilterTextValueReference {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
   const node = value as Record<string, unknown>;
-  return typeof node.filter === 'string' &&
-    Object.keys(node).every(key => key === 'filter' || key === 'format') &&
-    (node.format === undefined || isValueFormatPreset(node.format));
+  return (
+    typeof node.filter === 'string' &&
+    Object.keys(node).every((key) => key === 'filter' || key === 'format') &&
+    (node.format === undefined || isValueFormatPreset(node.format))
+  );
 }
 
 /** 仅扫描声明文本，不能把不透明 DQE 请求或业务数据当作引用。 */
@@ -71,8 +106,14 @@ export function collectFilterTextValueReferences(document: unknown): FilterTextV
   const usages: FilterTextValueUsage[] = [];
   visit(textValueScope(document), '');
   return usages;
-  function visit(value: unknown, path: string, composition?: FilterTextValueUsage['composition']): void {
-    if (value && typeof value === 'object' && opaque.has(value)) return;
+  function visit(
+    value: unknown,
+    path: string,
+    composition?: FilterTextValueUsage['composition'],
+  ): void {
+    if (value && typeof value === 'object' && opaque.has(value)) {
+      return;
+    }
     if (isFilterTextValueReference(value)) {
       usages.push({ path, reference: value, ...(composition ? { composition } : {}) });
     } else if (isTextValueComposition(value)) {
@@ -87,22 +128,38 @@ export function collectFilterTextValueReferences(document: unknown): FilterTextV
   }
 }
 
-export function filterTextValueErrors(document: unknown, declarations: readonly FilterDeclaration[]): TypedError[] {
-  const byId = new Map(declarations.map(filter => [filter.id, filter]));
+export function filterTextValueErrors(
+  document: unknown,
+  declarations: readonly FilterDeclaration[],
+): TypedError[] {
+  const byId = new Map(declarations.map((filter) => [filter.id, filter]));
   const errors: TypedError[] = [];
   for (const { path, reference } of collectFilterTextValueReferences(document)) {
     const filter = byId.get(reference.filter);
     if (!filter) {
-      errors.push({ type: 'SCHEMA_ERROR', path: `${path}/filter`, message: `文本取值引用了未声明的筛选器:${reference.filter}` });
+      errors.push({
+        type: 'SCHEMA_ERROR',
+        path: `${path}/filter`,
+        message: `文本取值引用了未声明的筛选器:${reference.filter}`,
+      });
       continue;
     }
     let type: PageParamType;
-    if (filter.type === 'numberRange') type = 'number';
-    else if (filter.type === 'timePoint') type = 'time';
-    else if (filter.type === 'search') type = 'string';
-    else type = filter.type;
+    if (filter.type === 'numberRange') {
+      type = 'number';
+    } else if (filter.type === 'timePoint') {
+      type = 'time';
+    } else if (filter.type === 'search') {
+      type = 'string';
+    } else {
+      type = filter.type;
+    }
     if (reference.format && !formatSuitsParamType(reference.format, type)) {
-      errors.push({ type: 'SCHEMA_ERROR', path: `${path}/format`, message: `格式 ${reference.format} 与筛选器 ${filter.id} 的类型 ${filter.type} 不相容` });
+      errors.push({
+        type: 'SCHEMA_ERROR',
+        path: `${path}/format`,
+        message: `格式 ${reference.format} 与筛选器 ${filter.id} 的类型 ${filter.type} 不相容`,
+      });
     }
   }
   return errors;
@@ -110,27 +167,44 @@ export function filterTextValueErrors(document: unknown, declarations: readonly 
 
 /** 只复制引用路径上的声明对象；查询/数据快照与参数保持原身份、原值。 */
 export function applyFilterTextValues<T>(
-  page: T, usages: readonly FilterTextValueUsage[], resolve: (reference: FilterTextValueReference) => string
+  page: T,
+  usages: readonly FilterTextValueUsage[],
+  resolve: (reference: FilterTextValueReference) => string,
 ): T {
   let projected: unknown = page;
   const composed = new Set<string>();
   for (const { path, reference, composition } of usages) {
-    if (composition && composed.has(composition.path)) continue;
+    if (composition && composed.has(composition.path)) {
+      continue;
+    }
     let text: string;
     if (composition) {
       composed.add(composition.path);
-      text = composition.value.parts.map(part => {
-        if (typeof part === 'string') return part;
-        if (isFilterTextValueReference(part)) return resolve(part);
-        throw new Error('文本组合须先解析参数再编译筛选引用');
-      }).join('');
-    } else text = resolve(reference);
-    const keys = (composition?.path ?? path).slice(1).split('/').map(key => key.replaceAll('~1', '/').replaceAll('~0', '~'));
+      text = composition.value.parts
+        .map((part) => {
+          if (typeof part === 'string') {
+            return part;
+          }
+          if (isFilterTextValueReference(part)) {
+            return resolve(part);
+          }
+          throw new Error('文本组合须先解析参数再编译筛选引用');
+        })
+        .join('');
+    } else {
+      text = resolve(reference);
+    }
+    const keys = (composition?.path ?? path)
+      .slice(1)
+      .split('/')
+      .map((key) => key.replaceAll('~1', '/').replaceAll('~0', '~'));
     projected = replace(projected, keys, text);
   }
   return projected as T;
   function replace(node: unknown, keys: string[], value: string): unknown {
-    if (!keys.length) return value;
+    if (!keys.length) {
+      return value;
+    }
     const [key, ...rest] = keys;
     if (Array.isArray(node)) {
       const copy = [...node];

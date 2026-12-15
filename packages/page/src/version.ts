@@ -12,14 +12,14 @@ import {
   LEGACY_READABLE_PAGE_SCHEMA_VERSIONS,
   PAGE_SCHEMA_MAJOR,
   UNRESTRICTED_FILTER_CLEAR_MINOR,
-  supportedVersionsFor
+  supportedVersionsFor,
 } from './version-bounds';
 
 export {
   INDEPENDENT_EXCLUSION_CANDIDATES_MINOR,
   LEGACY_READABLE_PAGE_SCHEMA_VERSIONS,
   PAGE_SCHEMA_MAJOR,
-  UNRESTRICTED_FILTER_CLEAR_MINOR
+  UNRESTRICTED_FILTER_CLEAR_MINOR,
 };
 export type { PageCapabilityDefinition };
 
@@ -29,7 +29,7 @@ const allCapabilities = {
   ...componentCapabilities,
   ...headerAndLayoutCapabilities,
   ...filterAndFormatCapabilities,
-  ...queryAndComputeCapabilities
+  ...queryAndComputeCapabilities,
 } satisfies Record<string, PageCapabilityDefinition>;
 
 type AllCapabilities = typeof allCapabilities;
@@ -48,78 +48,242 @@ const CANONICAL_CAPABILITY_ORDER: readonly (keyof AllCapabilities)[] = [
   'metric-card-scroll-to',
   'metric-card-change-action',
   'dictionary-value-format',
-  'metric-card-filter-table', 'table-pinned-top-linked',
+  'metric-card-filter-table',
+  'table-pinned-top-linked',
   'page-i18n',
-  'table-height', 'map-tooltip-rows', 'map-point-label-value', 'finalization-name-list',
-  'map-geography-overrides', 'metric-card-value-color-rule', 'table-expand', 'metric-card-change-visibility',
-  'metric-card-row-definition-tip', 'bar-line-marker-color', 'metric-card-definition-tip', 'metric-card-select-tab',
-  'number-ungrouped', 'native-ioc-filter-preparation', 'paged-join-auto-pagination', 'paged-join-record-timeout-180',
-  'dimension-binding-operator', 'field-binding-default-main', 'number-integer', 'table-slot-search',
-  'ioc-header-title-navigation', 'ioc-region-office-navigation', 'table-default-sort', 'number-precision-five',
-  'detail-title', 'table-child-optional-key', 'bar-series-average', 'object-period-binding',
-  'query-binding-when', 'table-absolute-display-limit', 'table-trend-arrows', 'time-value-format',
-  'ioc-header-back-hidden', 'ioc-header-auto-back', 'period-aggregation', 'table-filter-search',
-  'table-show-select-all', 'table-selection-level', 'semantic-numeric-formats', 'selection-period-comparison',
-  'ioc-header-controls', 'chart-series-visibility', 'adaptive-money-trimmed', 'yoy-p-format',
-  'quarter-query-period', 'filter-source-candidates', 'independent-exclusion-candidates', 'ioc-header-filter-rows',
-  'bar-category-order', 'pie-legend-color-rule', 'chart-tooltip-color-rule', 'dimension-filter-url-opt-out',
-  'conditional-dimension-default', 'unrestricted-filter-clear', 'filter-source-candidate-levels', 'chart-table-display-unit',
-  'table-select-param-initialization', 'compute-scalar-join', 'table-select-default-values', 'ioc-header-component',
-  'boolean-filter-overrides', 'boolean-empty-membership', 'paged-join-row-compute', 'paged-period-comparison',
-  'table-multiple-pinned-sources', 'table-column-enum-values', 'table-null-predicate', 'paged-join-query-pagination',
-  'percentage-point-format', 'period-comparison', 'boolean-filter-enabled', 'boolean-candidate-context',
-  'compute-union-keys', 'paged-union-generated-key', 'paged-union-composite-key', 'table-row-hierarchy-selection',
-  'table-private-selection-input', 'table-complete-hierarchy-export', 'sum-fields-zero', 'paged-join-unbounded-rows',
-  'period-query-policy', 'metric-field-time-binding', 'paged-join-records', 'metric-primary-details',
-  'pie-legend-table', 'composite-filter-toolbar', 'query-cell-display-evidence', 'table-pinned-top',
-  'table-source-navigation', 'paged-union', 'conditional-table-columns', 'query-dimension-measures',
-  'query-mode-field-mappings', 'ai-summary-container-scope', 'ai-summary-body-routing', 'ai-summary-plural-source-references',
-  'ai-summary-source-references', 'dqe-object-query', 'chart-constant-values', 'ai-summary-report-modes',
-  'tab-content-layout', 'table-row-ordinal-column', 'filter-group-presentation', 'currency-range-presets',
-  'independent-filter-candidates', 'required-multiple-selection', 'filter-group', 'table-row-expansion',
-  'dimension-search-tree-policy', 'table-search-options', 'period-filter-modes', 'unified-page-header',
-  'metric-card-before', 'tab-url-initial-state', 'chart-echarts-option', 'navigation-inputs',
-  'query-modes', 'time-modes', 'time-availability', 'time-presets',
-  'business-filter-selection', 'business-filter-context', 'money-usd', 'amount-range',
-  'field-selection', 'filter-hint', 'ioc-header', 'finalization-default',
-  'period-filter', 'chart-local-filter', 'report-header-export-buttons', 'report-header-png-export',
-  'report-header-pdf-export', 'time-point-disable-future', 'time-point-min', 'text-value-composition',
-  'paged-join', 'table-toolbar', 'query-result-page-window', 'query-result-row-filter',
-  'signed-number-format-family', 'signed-number-formats', 'explicit-value-colors', 'chart-label-presentation',
-  'filter-text-values', 'query-result-bindings', 'multi-value-pivot', 'report-header-date-filters',
-  'folding-all-missing', 'table-column-actions', 'binding-missing-text', 'detail-views',
-  'section-navigation', 'mixed-chart-series', 'cross-source-computation', 'initial-param-beyond-flat-dimensions',
-  'open-detail-action', 'filter-binding-non-dimension-targets', 'filter-binding-level-query-fields', 'grouped-params',
-  'million-formats', 'inline-page-params', 'named-to-date-windows', 'time-params',
-  'dimension-params', 'page-layout', 'page-params', 'page-layout-form',
-  'dashboard-toolbar-visibility', 'project-detail-restoration-variants', 'key-value-panel-six-columns', 'component-backdrop-layer',
-  'text-value-reference', 'data-source-computation', 'collapsible-measure', 'table-row-kind-field',
-  'table-merge-by', 'key-value-panel-component', 'field-text-component', 'filter-boolean',
-  'filter-time-point', 'filter-number-range', 'filter-search', 'filter-hierarchy',
-  'filter-depends-on', 'filter-relative-time', 'table-column-link', 'tab-container-component',
-  'gauge-component', 'map-hierarchy-filter', 'composite-card-component', 'category-breakdown-component',
-  'map-legend-bands', 'map-tooltip-fields', 'key-value-panel-single-column', 'ratio-scale',
-  'section-column-tracks', 'filter-empty-label', 'filter-hierarchy-picker', 'metric-row-context',
-  'composite-card-compact', 'tab-container-compact', 'table-embedded', 'key-value-item-unit',
-  'widget-symbol-icons', 'map-regional-overview', 'metric-row-link', 'tab-container-multi-table',
-  'tab-container-analysis-stack', 'dashboard-toolbar-compact-read-only', 'composite-card-metric-grid', 'conditional-presentation'
+  'table-height',
+  'map-tooltip-rows',
+  'map-point-label-value',
+  'finalization-name-list',
+  'map-geography-overrides',
+  'metric-card-value-color-rule',
+  'table-expand',
+  'metric-card-change-visibility',
+  'metric-card-row-definition-tip',
+  'bar-line-marker-color',
+  'metric-card-definition-tip',
+  'metric-card-select-tab',
+  'number-ungrouped',
+  'native-ioc-filter-preparation',
+  'paged-join-auto-pagination',
+  'paged-join-record-timeout-180',
+  'dimension-binding-operator',
+  'field-binding-default-main',
+  'number-integer',
+  'table-slot-search',
+  'ioc-header-title-navigation',
+  'ioc-region-office-navigation',
+  'table-default-sort',
+  'number-precision-five',
+  'detail-title',
+  'table-child-optional-key',
+  'bar-series-average',
+  'object-period-binding',
+  'query-binding-when',
+  'table-absolute-display-limit',
+  'table-trend-arrows',
+  'time-value-format',
+  'ioc-header-back-hidden',
+  'ioc-header-auto-back',
+  'period-aggregation',
+  'table-filter-search',
+  'table-show-select-all',
+  'table-selection-level',
+  'semantic-numeric-formats',
+  'selection-period-comparison',
+  'ioc-header-controls',
+  'chart-series-visibility',
+  'adaptive-money-trimmed',
+  'yoy-p-format',
+  'quarter-query-period',
+  'filter-source-candidates',
+  'independent-exclusion-candidates',
+  'ioc-header-filter-rows',
+  'bar-category-order',
+  'pie-legend-color-rule',
+  'chart-tooltip-color-rule',
+  'dimension-filter-url-opt-out',
+  'conditional-dimension-default',
+  'unrestricted-filter-clear',
+  'filter-source-candidate-levels',
+  'chart-table-display-unit',
+  'table-select-param-initialization',
+  'compute-scalar-join',
+  'table-select-default-values',
+  'ioc-header-component',
+  'boolean-filter-overrides',
+  'boolean-empty-membership',
+  'paged-join-row-compute',
+  'paged-period-comparison',
+  'table-multiple-pinned-sources',
+  'table-column-enum-values',
+  'table-null-predicate',
+  'paged-join-query-pagination',
+  'percentage-point-format',
+  'period-comparison',
+  'boolean-filter-enabled',
+  'boolean-candidate-context',
+  'compute-union-keys',
+  'paged-union-generated-key',
+  'paged-union-composite-key',
+  'table-row-hierarchy-selection',
+  'table-private-selection-input',
+  'table-complete-hierarchy-export',
+  'sum-fields-zero',
+  'paged-join-unbounded-rows',
+  'period-query-policy',
+  'metric-field-time-binding',
+  'paged-join-records',
+  'metric-primary-details',
+  'pie-legend-table',
+  'composite-filter-toolbar',
+  'query-cell-display-evidence',
+  'table-pinned-top',
+  'table-source-navigation',
+  'paged-union',
+  'conditional-table-columns',
+  'query-dimension-measures',
+  'query-mode-field-mappings',
+  'ai-summary-container-scope',
+  'ai-summary-body-routing',
+  'ai-summary-plural-source-references',
+  'ai-summary-source-references',
+  'dqe-object-query',
+  'chart-constant-values',
+  'ai-summary-report-modes',
+  'tab-content-layout',
+  'table-row-ordinal-column',
+  'filter-group-presentation',
+  'currency-range-presets',
+  'independent-filter-candidates',
+  'required-multiple-selection',
+  'filter-group',
+  'table-row-expansion',
+  'dimension-search-tree-policy',
+  'table-search-options',
+  'period-filter-modes',
+  'unified-page-header',
+  'metric-card-before',
+  'tab-url-initial-state',
+  'chart-echarts-option',
+  'navigation-inputs',
+  'query-modes',
+  'time-modes',
+  'time-availability',
+  'time-presets',
+  'business-filter-selection',
+  'business-filter-context',
+  'money-usd',
+  'amount-range',
+  'field-selection',
+  'filter-hint',
+  'ioc-header',
+  'finalization-default',
+  'period-filter',
+  'chart-local-filter',
+  'report-header-export-buttons',
+  'report-header-png-export',
+  'report-header-pdf-export',
+  'time-point-disable-future',
+  'time-point-min',
+  'text-value-composition',
+  'paged-join',
+  'table-toolbar',
+  'query-result-page-window',
+  'query-result-row-filter',
+  'signed-number-format-family',
+  'signed-number-formats',
+  'explicit-value-colors',
+  'chart-label-presentation',
+  'filter-text-values',
+  'query-result-bindings',
+  'multi-value-pivot',
+  'report-header-date-filters',
+  'folding-all-missing',
+  'table-column-actions',
+  'binding-missing-text',
+  'detail-views',
+  'section-navigation',
+  'mixed-chart-series',
+  'cross-source-computation',
+  'initial-param-beyond-flat-dimensions',
+  'open-detail-action',
+  'filter-binding-non-dimension-targets',
+  'filter-binding-level-query-fields',
+  'grouped-params',
+  'million-formats',
+  'inline-page-params',
+  'named-to-date-windows',
+  'time-params',
+  'dimension-params',
+  'page-layout',
+  'page-params',
+  'page-layout-form',
+  'dashboard-toolbar-visibility',
+  'project-detail-restoration-variants',
+  'key-value-panel-six-columns',
+  'component-backdrop-layer',
+  'text-value-reference',
+  'data-source-computation',
+  'collapsible-measure',
+  'table-row-kind-field',
+  'table-merge-by',
+  'key-value-panel-component',
+  'field-text-component',
+  'filter-boolean',
+  'filter-time-point',
+  'filter-number-range',
+  'filter-search',
+  'filter-hierarchy',
+  'filter-depends-on',
+  'filter-relative-time',
+  'table-column-link',
+  'tab-container-component',
+  'gauge-component',
+  'map-hierarchy-filter',
+  'composite-card-component',
+  'category-breakdown-component',
+  'map-legend-bands',
+  'map-tooltip-fields',
+  'key-value-panel-single-column',
+  'ratio-scale',
+  'section-column-tracks',
+  'filter-empty-label',
+  'filter-hierarchy-picker',
+  'metric-row-context',
+  'composite-card-compact',
+  'tab-container-compact',
+  'table-embedded',
+  'key-value-item-unit',
+  'widget-symbol-icons',
+  'map-regional-overview',
+  'metric-row-link',
+  'tab-container-multi-table',
+  'tab-container-analysis-stack',
+  'dashboard-toolbar-compact-read-only',
+  'composite-card-metric-grid',
+  'conditional-presentation',
 ];
 
 function orderCapabilities<T extends Record<string, PageCapabilityDefinition>>(
   source: T,
-  order: readonly (keyof T)[]
+  order: readonly (keyof T)[],
 ): T {
   const ordered: Partial<T> = {};
-  for (const key of order) ordered[key] = source[key];
+  for (const key of order) {
+    ordered[key] = source[key];
+  }
   for (const key of Object.keys(source) as (keyof T)[]) {
-    if (!(key in ordered)) ordered[key] = source[key];
+    if (!(key in ordered)) {
+      ordered[key] = source[key];
+    }
   }
   return ordered as T;
 }
 
 export const pageCapabilities: AllCapabilities = orderCapabilities(
   allCapabilities,
-  CANONICAL_CAPABILITY_ORDER
+  CANONICAL_CAPABILITY_ORDER,
 );
 
 export type PageCapability = keyof typeof pageCapabilities;
@@ -139,8 +303,8 @@ export const versionPolicy: VersionPolicy = {
   minor: CURRENT_MINOR,
   current: `${PAGE_SCHEMA_MAJOR}.${CURRENT_MINOR}`,
   capabilities: Object.fromEntries(
-    Object.entries(pageCapabilities).map(([id, definition]) => [id, definition.minor])
-  ) as Record<PageCapability, number>
+    Object.entries(pageCapabilities).map(([id, definition]) => [id, definition.minor]),
+  ) as Record<PageCapability, number>,
 };
 
 /**
@@ -152,23 +316,31 @@ export function supportedVersions(policy: VersionPolicy = versionPolicy): string
 }
 
 export function supportsIndependentExclusionCandidates(version: string | undefined): boolean {
-  if (!version) return false;
+  if (!version) {
+    return false;
+  }
   const parsed = parseVersion(version);
-  return parsed?.major === PAGE_SCHEMA_MAJOR && parsed.minor >= INDEPENDENT_EXCLUSION_CANDIDATES_MINOR;
+  return (
+    parsed?.major === PAGE_SCHEMA_MAJOR && parsed.minor >= INDEPENDENT_EXCLUSION_CANDIDATES_MINOR
+  );
 }
 
 export function supportsUnrestrictedFilterClear(version: string | undefined): boolean {
-  if (!version) return false;
+  if (!version) {
+    return false;
+  }
   const parsed = parseVersion(version);
   return parsed?.major === PAGE_SCHEMA_MAJOR && parsed.minor >= UNRESTRICTED_FILTER_CLEAR_MINOR;
 }
 
 export function versionErrors(
   document: unknown,
-  policy: VersionPolicy = versionPolicy
+  policy: VersionPolicy = versionPolicy,
 ): TypedError[] {
   const version = schemaVersionOf(document);
-  if (version === undefined) return [];
+  if (version === undefined) {
+    return [];
+  }
   const parsed = parseVersion(version);
   if (parsed !== undefined && supportedVersions(policy).includes(version)) {
     return [];
@@ -182,8 +354,8 @@ export function versionErrors(
           ? `文档格式版本 ${version} 高于运行时当前次版本 ${policy.current}`
           : `不支持的文档格式版本 ${version}:` +
             `运行时只接受 ${supportedVersions(policy).join(' / ')}，` +
-            '兼容读取 5.0–5.4，其他跨主版本文档不提供自动迁移'
-    }
+            '兼容读取 5.0–5.4，其他跨主版本文档不提供自动迁移',
+    },
   ];
 }
 
@@ -193,10 +365,12 @@ export function versionErrors(
  */
 export function isRuntimePrecheckVersion(
   document: unknown,
-  policy: VersionPolicy = versionPolicy
+  policy: VersionPolicy = versionPolicy,
 ): boolean {
   const version = schemaVersionOf(document);
-  if (version === undefined || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) return false;
+  if (version === undefined || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
+    return false;
+  }
   return !supportedVersions(policy).includes(version);
 }
 
@@ -218,24 +392,30 @@ export function requiredMinorVersion(document: unknown): number {
  */
 export function capabilityFloorErrors(
   document: unknown,
-  policy: VersionPolicy = versionPolicy
+  policy: VersionPolicy = versionPolicy,
 ): TypedError[] {
   const version = schemaVersionOf(document);
   const declared = version === undefined ? undefined : parseVersion(version);
-  if (declared === undefined) return [];
+  if (declared === undefined) {
+    return [];
+  }
   const legacy = LEGACY_READABLE_PAGE_SCHEMA_VERSIONS.some((value) => value === version);
-  if (declared.major !== policy.major && !legacy) return [];
+  if (declared.major !== policy.major && !legacy) {
+    return [];
+  }
   const errors: TypedError[] = [];
   const definitions: PageCapabilityDefinition[] = Object.values(pageCapabilities);
   for (const definition of definitions) {
-    if (legacy ? definition.legacyReadable !== false : definition.minor <= declared.minor) continue;
+    if (legacy ? definition.legacyReadable !== false : definition.minor <= declared.minor) {
+      continue;
+    }
     for (const path of definition.usedAt(document)) {
       errors.push({
         type: 'SCHEMA_ERROR',
         path,
         message:
           `${definition.description} 由 ${policy.major}.${definition.minor} 引入，` +
-          `文档声明的是 ${version}`
+          `文档声明的是 ${version}`,
       });
     }
   }
@@ -249,6 +429,8 @@ function schemaVersionOf(document: unknown): string | undefined {
 
 function parseVersion(value: string): { major: number; minor: number } | undefined {
   const match = /^(\d+)\.(\d+)$/.exec(value);
-  if (!match) return undefined;
+  if (!match) {
+    return undefined;
+  }
   return { major: Number(match[1]), minor: Number(match[2]) };
 }

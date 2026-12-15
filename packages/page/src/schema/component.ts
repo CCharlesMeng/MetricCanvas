@@ -64,11 +64,12 @@ export const componentSchemas: readonly [
   aiSummaryComponentZ,
   buttonComponentZ,
   filterGroupComponentZ,
-  iocHeaderComponentZ
+  iocHeaderComponentZ,
 ] as const;
 
 // Preserve the exact component tuple without expanding every nested schema in package declarations.
-export const componentZ: z.ZodDiscriminatedUnion<typeof componentSchemas, 'type'> = z.discriminatedUnion('type', componentSchemas);
+export const componentZ: z.ZodDiscriminatedUnion<typeof componentSchemas, 'type'> =
+  z.discriminatedUnion('type', componentSchemas);
 
 export {
   iocHeaderComponentZ,
@@ -90,13 +91,13 @@ export {
   categoryBreakdownComponentZ,
   fieldTextComponentZ,
   textComponentZ,
-  aiSummaryComponentZ
+  aiSummaryComponentZ,
 };
 export { compositeCardChildTypes, compositeCardChildZ } from './components/composite-card';
 export {
   chartSeriesZ,
   barChartSeriesZ,
-  barSeriesRoleZ
+  barSeriesRoleZ,
 } from './components/charts';
 export {
   tableColumnNodeZ,
@@ -104,5 +105,5 @@ export {
   type TableColumnGroup,
   type TableColumnNode,
   type TableCellSelection,
-  type TableSelectionWrite
+  type TableSelectionWrite,
 } from './components/table';

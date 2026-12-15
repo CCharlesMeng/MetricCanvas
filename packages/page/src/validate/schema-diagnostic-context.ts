@@ -67,20 +67,26 @@ function isPrimitiveValue(value: unknown): value is string | number | boolean {
 
 function resolveRef(node: unknown, visited = new Set<string>()): AnySchemaObject | undefined {
   const record = asRecord(node) as AnySchemaObject | undefined;
-  if (!record) return undefined;
+  if (!record) {
+    return undefined;
+  }
   const ref = record.$ref;
   if (typeof ref !== 'string' || !ref.startsWith('#/definitions/') || visited.has(ref)) {
     return record;
   }
   const target = definitions[ref.slice('#/definitions/'.length)];
-  if (!target) return record;
+  if (!target) {
+    return record;
+  }
   visited.add(ref);
   return resolveRef(target, visited);
 }
 
 function unwrapSchema(node: unknown, visited = new Set<unknown>()): AnySchemaObject | undefined {
   const resolved = resolveRef(node);
-  if (!resolved || visited.has(resolved)) return resolved;
+  if (!resolved || visited.has(resolved)) {
+    return resolved;
+  }
   visited.add(resolved);
   const allOf = resolved.allOf;
   if (
@@ -95,7 +101,9 @@ function unwrapSchema(node: unknown, visited = new Set<unknown>()): AnySchemaObj
 
 function isForbiddenPropertySchema(schema: unknown): boolean {
   const record = asRecord(schema);
-  if (!record || !('not' in record)) return false;
+  if (!record || !('not' in record)) {
+    return false;
+  }
   const notSchema = asRecord(record.not);
   return notSchema !== undefined && Object.keys(notSchema).length === 0;
 }
@@ -107,13 +115,18 @@ function collectPropsRecursive(
   visited: Set<unknown>,
 ): void {
   const resolved = resolveRef(node);
-  if (!resolved || visited.has(resolved)) return;
+  if (!resolved || visited.has(resolved)) {
+    return;
+  }
   visited.add(resolved);
   const props = asRecord(resolved.properties);
   if (props) {
     for (const [key, propSchema] of Object.entries(props)) {
-      if (isForbiddenPropertySchema(propSchema)) forbidden.add(key);
-      else allowed.add(key);
+      if (isForbiddenPropertySchema(propSchema)) {
+        forbidden.add(key);
+      } else {
+        allowed.add(key);
+      }
     }
   }
   if (Array.isArray(resolved.allOf)) {
@@ -128,7 +141,9 @@ export function collectAllowedPropertyNames(parentSchema: unknown): string[] {
   const allowed = new Set<string>();
   const forbidden = new Set<string>();
   collectPropsRecursive(parentSchema, allowed, forbidden, new Set<unknown>());
-  for (const key of forbidden) allowed.delete(key);
+  for (const key of forbidden) {
+    allowed.delete(key);
+  }
   return [...allowed].sort();
 }
 
@@ -138,14 +153,20 @@ function findPropertySchema(
   visited = new Set<unknown>(),
 ): AnySchemaObject | undefined {
   const resolved = resolveRef(node);
-  if (!resolved || visited.has(resolved)) return undefined;
+  if (!resolved || visited.has(resolved)) {
+    return undefined;
+  }
   visited.add(resolved);
   const props = asRecord(resolved.properties);
-  if (props && propName in props) return unwrapSchema(props[propName]);
+  if (props && propName in props) {
+    return unwrapSchema(props[propName]);
+  }
   if (Array.isArray(resolved.allOf)) {
     for (const member of resolved.allOf) {
       const found = findPropertySchema(member, propName, visited);
-      if (found) return found;
+      if (found) {
+        return found;
+      }
     }
   }
   return undefined;
@@ -168,11 +189,15 @@ function editDistance(source: string, target: string): number {
 
 function matchScore(extraLower: string, candidate: string): number | undefined {
   const candidateLower = candidate.toLowerCase();
-  if (candidateLower === extraLower) return 0;
+  if (candidateLower === extraLower) {
+    return 0;
+  }
   const distance = editDistance(extraLower, candidateLower);
   const maxLen = Math.max(extraLower.length, candidateLower.length);
   const threshold = maxLen <= 4 ? 1 : Math.min(3, Math.floor(maxLen / 2));
-  if (distance <= threshold) return distance;
+  if (distance <= threshold) {
+    return distance;
+  }
   if (
     extraLower.length >= 3 &&
     (candidateLower.includes(extraLower) || extraLower.includes(candidateLower))
@@ -196,17 +221,18 @@ function suggestFieldNames(extra: string, allowed: readonly string[]): string[] 
   fuzzy.sort((a, b) => a.score - b.score || a.diff - b.diff || a.name.localeCompare(b.name));
   const merged: string[] = [];
   for (const name of [...aliasHits, ...fuzzy.map((item) => item.name)]) {
-    if (!merged.includes(name)) merged.push(name);
-    if (merged.length >= MAX_SUGGESTIONS) break;
+    if (!merged.includes(name)) {
+      merged.push(name);
+    }
+    if (merged.length >= MAX_SUGGESTIONS) {
+      break;
+    }
   }
   return merged;
 }
 
 /** 为 UNKNOWN_FIELD 生成包含合法属性清单、拼写/别名建议与 fixOptions 的诊断细节。 */
-export function unknownFieldDetails(
-  extra: string,
-  parentSchema: unknown,
-): SchemaDiagnosticDetails {
+export function unknownFieldDetails(extra: string, parentSchema: unknown): SchemaDiagnosticDetails {
   const allowed = collectAllowedPropertyNames(parentSchema);
   if (allowed.length === 0) {
     return {
@@ -236,22 +262,36 @@ export function unknownFieldDetails(
 }
 
 function describeStringSchema(schema: AnySchemaObject): string {
-  if (typeof schema.pattern === 'string') return `string matching /${schema.pattern}/`;
+  if (typeof schema.pattern === 'string') {
+    return `string matching /${schema.pattern}/`;
+  }
   const min = typeof schema.minLength === 'number' ? schema.minLength : undefined;
   const max = typeof schema.maxLength === 'number' ? schema.maxLength : undefined;
-  if (min !== undefined && max !== undefined) return `string (length ${min}..${max})`;
-  if (min !== undefined) return `string (minLength >= ${min})`;
-  if (max !== undefined) return `string (maxLength <= ${max})`;
+  if (min !== undefined && max !== undefined) {
+    return `string (length ${min}..${max})`;
+  }
+  if (min !== undefined) {
+    return `string (minLength >= ${min})`;
+  }
+  if (max !== undefined) {
+    return `string (maxLength <= ${max})`;
+  }
   return 'string';
 }
 
 function describeNumericSchema(schema: AnySchemaObject, base: string): string {
   let lower: string | undefined;
-  if (typeof schema.minimum === 'number') lower = `>= ${schema.minimum}`;
-  else if (typeof schema.exclusiveMinimum === 'number') lower = `> ${schema.exclusiveMinimum}`;
+  if (typeof schema.minimum === 'number') {
+    lower = `>= ${schema.minimum}`;
+  } else if (typeof schema.exclusiveMinimum === 'number') {
+    lower = `> ${schema.exclusiveMinimum}`;
+  }
   let upper: string | undefined;
-  if (typeof schema.maximum === 'number') upper = `<= ${schema.maximum}`;
-  else if (typeof schema.exclusiveMaximum === 'number') upper = `< ${schema.exclusiveMaximum}`;
+  if (typeof schema.maximum === 'number') {
+    upper = `<= ${schema.maximum}`;
+  } else if (typeof schema.exclusiveMaximum === 'number') {
+    upper = `< ${schema.exclusiveMaximum}`;
+  }
   if (typeof schema.minimum === 'number' && typeof schema.maximum === 'number') {
     return `${base} (${schema.minimum}..${schema.maximum})`;
   }
@@ -262,9 +302,15 @@ function describeNumericSchema(schema: AnySchemaObject, base: string): string {
 function describeArraySchema(schema: AnySchemaObject): string {
   const min = typeof schema.minItems === 'number' ? schema.minItems : undefined;
   const max = typeof schema.maxItems === 'number' ? schema.maxItems : undefined;
-  if (min !== undefined && max !== undefined) return `array (${min}..${max} items)`;
-  if (min !== undefined) return `array (minItems >= ${min})`;
-  if (max !== undefined) return `array (maxItems <= ${max})`;
+  if (min !== undefined && max !== undefined) {
+    return `array (${min}..${max} items)`;
+  }
+  if (min !== undefined) {
+    return `array (minItems >= ${min})`;
+  }
+  if (max !== undefined) {
+    return `array (maxItems <= ${max})`;
+  }
   return 'array';
 }
 
@@ -272,7 +318,9 @@ function describeObjectSchema(schema: AnySchemaObject): string {
   const required = Array.isArray(schema.required)
     ? schema.required.filter((item): item is string => typeof item === 'string')
     : [];
-  if (required.length > 0) return `object (required: ${required.join(', ')})`;
+  if (required.length > 0) {
+    return `object (required: ${required.join(', ')})`;
+  }
   if (typeof schema.minProperties === 'number') {
     return `object (minProperties >= ${schema.minProperties})`;
   }
@@ -283,7 +331,9 @@ function flattenUnionBranches(branches: readonly unknown[], depth: number): AnyS
   const result: AnySchemaObject[] = [];
   for (const branch of branches) {
     const resolved = unwrapSchema(branch);
-    if (!resolved) continue;
+    if (!resolved) {
+      continue;
+    }
     const nested = resolved.anyOf ?? resolved.oneOf;
     if (Array.isArray(nested) && depth < 3) {
       result.push(...flattenUnionBranches(nested, depth + 1));
@@ -336,12 +386,18 @@ function describeLeafSchema(schema: AnySchemaObject, quoteLiterals: boolean): Sc
     }
   }
   const type = schema.type;
-  if (type === 'string') return { expected: describeStringSchema(schema) };
+  if (type === 'string') {
+    return { expected: describeStringSchema(schema) };
+  }
   if (type === 'integer' || type === 'number') {
     return { expected: describeNumericSchema(schema, type) };
   }
-  if (type === 'boolean') return { expected: 'boolean' };
-  if (type === 'array') return { expected: describeArraySchema(schema) };
+  if (type === 'boolean') {
+    return { expected: 'boolean' };
+  }
+  if (type === 'array') {
+    return { expected: describeArraySchema(schema) };
+  }
   if (type === 'object' || asRecord(schema.properties)) {
     return { expected: describeObjectSchema(schema) };
   }
@@ -349,7 +405,9 @@ function describeLeafSchema(schema: AnySchemaObject, quoteLiterals: boolean): Sc
 }
 
 function formatUnionLabels(labels: readonly string[]): string {
-  if (labels.length <= MAX_UNION_LABELS) return labels.join(' | ');
+  if (labels.length <= MAX_UNION_LABELS) {
+    return labels.join(' | ');
+  }
   return `${labels.slice(0, MAX_UNION_LABELS - 1).join(' | ')} | ... (${labels.length} variants)`;
 }
 
@@ -364,12 +422,18 @@ function describeUnionBranches(branches: readonly unknown[], depth: number): Sch
       hasBoolean = true;
     }
     const branchDiscrete = branchDiscreteValues(branch);
-    if (branchDiscrete.hasLiteral) hasLiteral = true;
+    if (branchDiscrete.hasLiteral) {
+      hasLiteral = true;
+    }
     for (const val of branchDiscrete.values) {
-      if (!discrete.includes(val)) discrete.push(val);
+      if (!discrete.includes(val)) {
+        discrete.push(val);
+      }
     }
     const label = describeLeafSchema(branch, true).expected;
-    if (!labels.includes(label)) labels.push(label);
+    if (!labels.includes(label)) {
+      labels.push(label);
+    }
   }
   let allowedValues: (string | number | boolean)[] | undefined;
   if (hasLiteral) {
@@ -385,16 +449,24 @@ function describeUnionBranches(branches: readonly unknown[], depth: number): Sch
 
 function describeSchemaExpectation(schema: unknown, depth = 0): SchemaExpectation | undefined {
   const resolved = unwrapSchema(schema);
-  if (!resolved) return undefined;
+  if (!resolved) {
+    return undefined;
+  }
   const union = resolved.anyOf ?? resolved.oneOf;
-  if (Array.isArray(union)) return describeUnionBranches(union, depth);
+  if (Array.isArray(union)) {
+    return describeUnionBranches(union, depth);
+  }
   return describeLeafSchema(resolved, false);
 }
 
 /** 判断 anyOf/oneOf 分支中是否包含 enum 或 const 字面量分支。 */
 export function hasDiscreteUnionBranch(branches: unknown): boolean {
-  if (!Array.isArray(branches)) return false;
-  return flattenUnionBranches(branches, 0).some((branch) => branchDiscreteValues(branch).hasLiteral);
+  if (!Array.isArray(branches)) {
+    return false;
+  }
+  return flattenUnionBranches(branches, 0).some(
+    (branch) => branchDiscreteValues(branch).hasLiteral,
+  );
 }
 
 /** 为 MISSING_REQUIRED_FIELD 提取目标字段的精确类型/约束与可选枚举集合。 */
@@ -412,14 +484,15 @@ export function missingRequiredFieldDetails(
     };
   }
   const allowed = expectation.allowedValues;
-  const suffix =
-    allowed && allowed.length <= 12 ? `（允许值：${allowed.join(', ')}）` : '';
+  const suffix = allowed && allowed.length <= 12 ? `（允许值：${allowed.join(', ')}）` : '';
   const details: SchemaDiagnosticDetails = {
     code: 'MISSING_REQUIRED_FIELD',
     expected: expectation.expected,
     hint: `请补充必填字段 "${missing}"，期望 ${expectation.expected}${suffix}`,
   };
-  if (allowed) details.allowedValues = allowed;
+  if (allowed) {
+    details.allowedValues = allowed;
+  }
   return details;
 }
 

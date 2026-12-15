@@ -93,7 +93,12 @@ export interface JoinAggregateOperator {
   source: string;
   /** 6.83 起显式 [] 将完整单行依赖的度量用于每个主行，仅允许 unique。 */
   keys: Array<{ local: string; foreign: string }>;
-  values: Array<{ field: string; output: string; aggregate: 'unique' | 'sum'; onMissing?: 'null' | 'zero' }>;
+  values: Array<{
+    field: string;
+    output: string;
+    aggregate: 'unique' | 'sum';
+    onMissing?: 'null' | 'zero';
+  }>;
   onMissing: 'null';
 }
 
@@ -108,7 +113,9 @@ export function computeDependencies(operators: readonly ComputeOperator[]): stri
   return [
     ...new Set(
       operators.flatMap((operator) => {
-        if (operator.op === 'unionKeys') return operator.sources;
+        if (operator.op === 'unionKeys') {
+          return operator.sources;
+        }
         return operator.op === 'joinAggregate' ? [operator.source] : [];
       }),
     ),
@@ -175,7 +182,7 @@ export type ComputeOperator =
 
 /** 折叠已返回数据行的算子;它们要求被折叠字段显式声明可折叠。 */
 export function isFoldingOperator(
-  operator: ComputeOperator
+  operator: ComputeOperator,
 ): operator is GroupSubtotalOperator | GrandTotalOperator {
   return operator.op === 'groupSubtotal' || operator.op === 'grandTotal';
 }
@@ -190,7 +197,9 @@ export function computeOutputFields(operators: readonly ComputeOperator[]): stri
   for (const operator of operators) {
     switch (operator.op) {
       case 'unionKeys':
-        for (const key of operator.keys) outputs.add(key);
+        for (const key of operator.keys) {
+          outputs.add(key);
+        }
         break;
       case 'selectField':
       case 'sumFields':
@@ -204,10 +213,14 @@ export function computeOutputFields(operators: readonly ComputeOperator[]): stri
         outputs.add(operator.rowKind.field);
         break;
       case 'joinAggregate':
-        for (const value of operator.values) outputs.add(value.output);
+        for (const value of operator.values) {
+          outputs.add(value.output);
+        }
         break;
       case 'pivot':
-        for (const column of operator.columns) outputs.add(column.output);
+        for (const column of operator.columns) {
+          outputs.add(column.output);
+        }
         break;
     }
   }

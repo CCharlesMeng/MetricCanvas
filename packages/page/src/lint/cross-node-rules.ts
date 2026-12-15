@@ -50,9 +50,13 @@ export function lintCrossNodeRulesWithIndex(
 
   for (const entry of index.components) {
     lintComponentVisibility(entry, index, warnings);
-    if (!Object.hasOwn(COMPONENT_RULE_HANDLERS, entry.type)) continue;
+    if (!Object.hasOwn(COMPONENT_RULE_HANDLERS, entry.type)) {
+      continue;
+    }
     const handler = COMPONENT_RULE_HANDLERS[entry.type];
-    if (typeof handler === 'function') handler(entry, index, warnings);
+    if (typeof handler === 'function') {
+      handler(entry, index, warnings);
+    }
   }
 }
 

@@ -10,13 +10,15 @@ import {
   has,
   props,
   record,
-  type PageCapabilityDefinition
+  type PageCapabilityDefinition,
 } from './helpers';
 import { columnDetailUsed } from './table-capabilities';
 
 function officeNavigationPaths(document: unknown): string[] {
   return headerDeclarations(document).flatMap(({ props: headerProps, path }) => {
-    if (!Array.isArray(headerProps.components)) return [];
+    if (!Array.isArray(headerProps.components)) {
+      return [];
+    }
     return headerProps.components.flatMap((value, index) => {
       const control = record(value);
       return control?.type === 'regionFilter' && has(record(control.props), 'officeNavigate')
@@ -29,16 +31,20 @@ function officeNavigationPaths(document: unknown): string[] {
 function componentLayerPaths(document: unknown): string[] {
   const paths: string[] = [];
   walkDocumentComponents(document, (component, path) => {
-    if (has(record(component.layout), 'layer')) paths.push(`${path}/layout/layer`);
+    if (has(record(component.layout), 'layer')) {
+      paths.push(`${path}/layout/layer`);
+    }
   });
   return paths;
 }
 
 function sectionColumnTrackPaths(document: unknown): string[] {
   const sections = record(document)?.sections;
-  if (!Array.isArray(sections)) return [];
+  if (!Array.isArray(sections)) {
+    return [];
+  }
   return sections.flatMap((candidate, index) =>
-    has(record(candidate), 'columnTracks') ? [`/sections/${index}/columnTracks`] : []
+    has(record(candidate), 'columnTracks') ? [`/sections/${index}/columnTracks`] : [],
   );
 }
 
@@ -47,8 +53,8 @@ function detailTitlePaths(document: unknown): string[] {
   walkDocumentComponents(document, (component, path) => {
     paths.push(
       ...findPaths(component.props, (value) => has(record(value.openDetail), 'title')).map(
-        (location) => `${path}/props${location}/openDetail/title`
-      )
+        (location) => `${path}/props${location}/openDetail/title`,
+      ),
     );
   });
   return [...new Set(paths)];
@@ -56,9 +62,13 @@ function detailTitlePaths(document: unknown): string[] {
 
 function collectPresentationNodeKeys(value: unknown, path: string, found: string[]): void {
   const node = record(value);
-  if (!node) return;
+  if (!node) {
+    return;
+  }
   for (const key of ['visibleWhen', 'enabledWhen', 'rowVisibleWhen']) {
-    if (has(node, key)) found.push(`${path}/${key}`);
+    if (has(node, key)) {
+      found.push(`${path}/${key}`);
+    }
   }
 }
 
@@ -68,18 +78,26 @@ function collectPresentationEntries(value: unknown, path: string, found: string[
     return;
   }
   const obj = record(value);
-  if (!obj) return;
+  if (!obj) {
+    return;
+  }
   collectPresentationNodeKeys(obj, path, found);
-  if (has(obj, 'writeFilter') && has(obj, 'value')) found.push(`${path}/value`);
+  if (has(obj, 'writeFilter') && has(obj, 'value')) {
+    found.push(`${path}/value`);
+  }
   for (const key of ['navigate', 'openDetail', 'selection', 'children', 'search', 'export']) {
-    if (has(obj, key)) collectPresentationEntries(obj[key], `${path}/${key}`, found);
+    if (has(obj, key)) {
+      collectPresentationEntries(obj[key], `${path}/${key}`, found);
+    }
   }
 }
 
 function presentationCapabilityPaths(document: unknown): string[] {
   const found: string[] = [];
   const root = record(document);
-  if (!root) return found;
+  if (!root) {
+    return found;
+  }
   for (const key of ['sections', 'filters', 'sectionGroups']) {
     const nodes = root[key];
     if (Array.isArray(nodes)) {
@@ -89,8 +107,12 @@ function presentationCapabilityPaths(document: unknown): string[] {
   walkDocumentComponents(document, (node, path) => {
     collectPresentationNodeKeys(node, path, found);
     const componentProps = record(node.props);
-    if (!componentProps) return;
-    if (node.type === 'button') found.push(`${path}/type`);
+    if (!componentProps) {
+      return;
+    }
+    if (node.type === 'button') {
+      found.push(`${path}/type`);
+    }
     collectPresentationNodeKeys(componentProps, `${path}/props`, found);
     for (const key of ['actions', 'action', 'tabs', 'links', 'toolbar', 'columns']) {
       collectPresentationEntries(componentProps[key], `${path}/props/${key}`, found);
@@ -105,7 +127,9 @@ function presentationCapabilityPaths(document: unknown): string[] {
 
 function standardHeaderControlPaths(document: unknown): string[] {
   return headerDeclarations(document).flatMap(({ props: headerProps, path }) => {
-    if (!Array.isArray(headerProps.components)) return [];
+    if (!Array.isArray(headerProps.components)) {
+      return [];
+    }
     return headerProps.components.flatMap((value, index) => {
       const control = record(value);
       return control?.type === 'periodFilter' || control?.type === 'keyOfficeFilter'
@@ -120,13 +144,13 @@ export const headerAndLayoutCapabilities = {
     minor: 148,
     legacyReadable: false,
     description: 'IOC 页头内置期间筛选（periodFilter）与重点国代筛选（keyOfficeFilter）标准控件',
-    usedAt: standardHeaderControlPaths
+    usedAt: standardHeaderControlPaths,
   },
   'page-i18n': {
     minor: 143,
     legacyReadable: false,
     description: '顶层可选 i18n 自包含页面多语言译文（ADR-0133）',
-    usedAt: (document: unknown) => (has(record(document), 'i18n') ? ['/i18n'] : [])
+    usedAt: (document: unknown) => (has(record(document), 'i18n') ? ['/i18n'] : []),
   },
   'ioc-header-title-navigation': {
     minor: 115,
@@ -135,19 +159,19 @@ export const headerAndLayoutCapabilities = {
     usedAt: (document) =>
       headerDeclarations(document)
         .filter((header) => has(record(header.props.identity), 'titleNavigate'))
-        .map((header) => `${header.path}/identity/titleNavigate`)
+        .map((header) => `${header.path}/identity/titleNavigate`),
   },
   'ioc-region-office-navigation': {
     minor: 121,
     legacyReadable: false,
     description: 'IOC Region 选中代表处时按来源页声明跨页下钻',
-    usedAt: officeNavigationPaths
+    usedAt: officeNavigationPaths,
   },
   'detail-title': {
     minor: 106,
     legacyReadable: false,
     description: '详情标题拼接固定文字和当前行的多个字段',
-    usedAt: detailTitlePaths
+    usedAt: detailTitlePaths,
   },
   'ioc-header-back-hidden': {
     minor: 111,
@@ -156,7 +180,7 @@ export const headerAndLayoutCapabilities = {
     usedAt: (document) =>
       headerDeclarations(document)
         .filter((header) => header.props.back === false)
-        .map((header) => `${header.path}/back`)
+        .map((header) => `${header.path}/back`),
   },
   'ioc-header-auto-back': {
     minor: 96,
@@ -165,36 +189,42 @@ export const headerAndLayoutCapabilities = {
     usedAt: (document) =>
       headerDeclarations(document)
         .filter((header) => header.props.back === 'auto')
-        .map((header) => `${header.path}/back`)
+        .map((header) => `${header.path}/back`),
   },
   'ioc-header-controls': {
     minor: 91,
     legacyReadable: false,
     description: 'IOC 页头组合筛选控件及内置 RegionFilter',
     usedAt: (document) =>
-      componentPaths(document, (c) => c.type === 'iocHeader' && has(props(c), 'components'))
-        .map((path) => `${path}/props/components`)
+      componentPaths(document, (c) => c.type === 'iocHeader' && has(props(c), 'components')).map(
+        (path) => `${path}/props/components`,
+      ),
   },
   'ioc-header-filter-rows': {
     minor: 135,
     legacyReadable: false,
     description: 'IOC 页头为已认领的筛选声明独立呈现行',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'iocHeader' && has(props(component), 'filterRows'))
-        .map((path) => `${path}/props/filterRows`)
+      componentPaths(
+        document,
+        (component) => component.type === 'iocHeader' && has(props(component), 'filterRows'),
+      ).map((path) => `${path}/props/filterRows`),
   },
   'ioc-header-component': {
     minor: 81,
     legacyReadable: false,
     description: 'IOC 页头作为首分区首组件',
-    usedAt: (document) => componentPaths(document, (c) => c.type === 'iocHeader')
+    usedAt: (document) => componentPaths(document, (c) => c.type === 'iocHeader'),
   },
   'filter-group-presentation': {
     minor: 47,
     legacyReadable: false,
     description: '独立固定单选筛选的下拉呈现与左右对齐',
     usedAt: (document) =>
-      componentPaths(document, (c) => c.type === 'filterGroup' && (has(props(c), 'display') || has(props(c), 'align')))
+      componentPaths(
+        document,
+        (c) => c.type === 'filterGroup' && (has(props(c), 'display') || has(props(c), 'align')),
+      ),
   },
   'filter-group': {
     minor: 45,
@@ -202,14 +232,18 @@ export const headerAndLayoutCapabilities = {
     description: 'Dashboard 独立固定单选筛选按钮组及组合卡图表，可控制多个组件并复用统一显隐',
     usedAt: (document) =>
       componentPaths(document, (component) => {
-        if (component.type === 'filterGroup') return true;
+        if (component.type === 'filterGroup') {
+          return true;
+        }
         const children = props(component)?.components;
         return (
           component.type === 'compositeCard' &&
           Array.isArray(children) &&
-          children.some((child) => ['barChart', 'lineChart', 'mapChart'].includes(String(record(child)?.type)))
+          children.some((child) =>
+            ['barChart', 'lineChart', 'mapChart'].includes(String(record(child)?.type)),
+          )
         );
-      })
+      }),
   },
   'unified-page-header': {
     minor: 41,
@@ -218,7 +252,9 @@ export const headerAndLayoutCapabilities = {
       const page = record(document);
       const header = record(page?.iocHeader);
       const presentation = record(header?.presentation);
-      if (!header) return [];
+      if (!header) {
+        return [];
+      }
       return has(header, 'readOnly') ||
         has(header, 'note') ||
         has(presentation, 'layout') ||
@@ -226,44 +262,56 @@ export const headerAndLayoutCapabilities = {
         (page?.layout === 'dashboard' && !has(page, 'dashboardToolbar'))
         ? ['/iocHeader']
         : [];
-    }
+    },
   },
   'navigation-inputs': {
     minor: 40,
     description: '显式跨页传值与目标输入契约验证',
     usedAt: (document) => {
-      const paths: string[] = record(document)?.strictURLInputs === true ? ['/strictURLInputs'] : [];
+      const paths: string[] =
+        record(document)?.strictURLInputs === true ? ['/strictURLInputs'] : [];
       walkDocumentComponents(document, (component, path) => {
         const page = { sections: [{ components: [component] }] } as unknown as Page;
-        if (declaredNavigationTargets(page).some((target) => target?.validateTargetInputs === true)) {
+        if (
+          declaredNavigationTargets(page).some((target) => target?.validateTargetInputs === true)
+        ) {
           paths.push(path);
         }
       });
       return paths;
-    }
+    },
   },
   'ioc-header': {
     minor: 36,
     description: '页级 IOC 身份、筛选归属与实际首行折叠',
-    usedAt: (document) => (has(record(document), 'iocHeader') ? ['/iocHeader'] : [])
+    usedAt: (document) => (has(record(document), 'iocHeader') ? ['/iocHeader'] : []),
   },
   'report-header-export-buttons': {
     minor: 31,
     description: 'Report 统一导出按钮，按格式配置名称、文件名和渲染倍率',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'reportHeader' && has(props(component), 'exportButtons'))
+      componentPaths(
+        document,
+        (component) => component.type === 'reportHeader' && has(props(component), 'exportButtons'),
+      ),
   },
   'report-header-png-export': {
     minor: 30,
     description: 'Report 单张高清PNG导出',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'reportHeader' && has(props(component), 'pngExport'))
+      componentPaths(
+        document,
+        (component) => component.type === 'reportHeader' && has(props(component), 'pngExport'),
+      ),
   },
   'report-header-pdf-export': {
     minor: 28,
     description: 'Report 页头内置 PDF 下载及可配置按钮文字和文件名',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'reportHeader' && has(props(component), 'pdfExport'))
+      componentPaths(
+        document,
+        (component) => component.type === 'reportHeader' && has(props(component), 'pdfExport'),
+      ),
   },
   'explicit-value-colors': {
     minor: 16,
@@ -273,13 +321,14 @@ export const headerAndLayoutCapabilities = {
         document,
         (component) =>
           (component.type === 'table' || component.type === 'metricCard') &&
-          containsPresentationKey(props(component), 'colorRule')
-      )
+          containsPresentationKey(props(component), 'colorRule'),
+      ),
   },
   'binding-missing-text': {
     minor: 12,
     description: '字段绑定的缺失值展示文案',
-    usedAt: (document) => componentPaths(document, (component) => containsMissingText(props(component)))
+    usedAt: (document) =>
+      componentPaths(document, (component) => containsMissingText(props(component))),
   },
   'detail-views': {
     minor: 12,
@@ -291,9 +340,11 @@ export const headerAndLayoutCapabilities = {
             document,
             (component) =>
               (Array.isArray(props(component)?.actions) &&
-                (props(component)!.actions as unknown[]).some((action) => has(record(record(action)?.openDetail), 'view'))) ||
-              columnDetailUsed(props(component)?.columns)
-          )
+                (props(component)!.actions as unknown[]).some((action) =>
+                  has(record(record(action)?.openDetail), 'view'),
+                )) ||
+              columnDetailUsed(props(component)?.columns),
+          ),
   },
   'section-navigation': {
     minor: 12,
@@ -301,7 +352,7 @@ export const headerAndLayoutCapabilities = {
     usedAt: (document) =>
       ['sectionGroups', 'defaultSectionGroup', 'sectionGroupParam', 'sectionAnchors']
         .filter((key) => has(record(document), key))
-        .map((key) => `/${key}`)
+        .map((key) => `/${key}`),
   },
   'open-detail-action': {
     minor: 10,
@@ -311,33 +362,34 @@ export const headerAndLayoutCapabilities = {
         document,
         (component) =>
           Array.isArray(props(component)?.actions) &&
-          (props(component)!.actions as unknown[]).some((a) => has(record(a), 'openDetail'))
-      ).map((path) => `${path}/props/actions`)
+          (props(component)!.actions as unknown[]).some((a) => has(record(a), 'openDetail')),
+      ).map((path) => `${path}/props/actions`),
   },
   'page-layout': {
     minor: 1,
     description: '顶层 layout:页面布局形态的规范字段',
-    usedAt: (document) => (record(document)?.layout !== undefined ? ['/layout'] : [])
+    usedAt: (document) => (record(document)?.layout !== undefined ? ['/layout'] : []),
   },
   'page-layout-form': {
     minor: 0,
     description: '顶层 layoutForm:页面布局形态(看板满宽 / 报表定宽)',
-    usedAt: (document) => (typeof record(document)?.layoutForm === 'string' ? ['/layoutForm'] : [])
+    usedAt: (document) => (typeof record(document)?.layoutForm === 'string' ? ['/layoutForm'] : []),
   },
   'dashboard-toolbar-visibility': {
     minor: 0,
     description: '顶层 dashboardToolbar:显式关闭 dashboard 统一工具栏',
-    usedAt: (document) => (typeof record(document)?.dashboardToolbar === 'string' ? ['/dashboardToolbar'] : [])
+    usedAt: (document) =>
+      typeof record(document)?.dashboardToolbar === 'string' ? ['/dashboardToolbar'] : [],
   },
   'component-backdrop-layer': {
     minor: 0,
     description: '组件 layout.layer:分区内叠放层,组件铺满分区置于其余组件之下',
-    usedAt: (document) => componentLayerPaths(document)
+    usedAt: (document) => componentLayerPaths(document),
   },
   'section-column-tracks': {
     minor: 0,
     description: '内容分区的受控列轨权重(ADR-0054)',
-    usedAt: (document) => sectionColumnTrackPaths(document)
+    usedAt: (document) => sectionColumnTrackPaths(document),
   },
   'dashboard-toolbar-compact-read-only': {
     minor: 0,
@@ -345,7 +397,7 @@ export const headerAndLayoutCapabilities = {
     usedAt: (document) =>
       record(document)?.dashboardToolbar && typeof record(document)?.dashboardToolbar === 'object'
         ? ['/dashboardToolbar']
-        : []
+        : [],
   },
   'conditional-presentation': {
     minor: 35,
@@ -353,6 +405,6 @@ export const headerAndLayoutCapabilities = {
     description: '统一条件显隐、按钮与正文片段',
     usedAt(document: unknown) {
       return presentationCapabilityPaths(document);
-    }
-  }
+    },
+  },
 } satisfies Record<string, PageCapabilityDefinition>;

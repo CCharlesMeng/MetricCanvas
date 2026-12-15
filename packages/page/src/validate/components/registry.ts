@@ -9,21 +9,21 @@ import {
   validateKeyValuePanel,
   validateMetricCard,
   validateRankingCard,
-  validateRankingDetailCard
+  validateRankingDetailCard,
 } from './cards';
 import {
   validateBarChart,
   validateGauge,
   validateLineChart,
   validateMapChart,
-  validatePieChart
+  validatePieChart,
 } from './charts';
 import { validateAiSummary, validateTabContainer } from './containers';
 import { validateTable } from './table';
 
 export type ComponentValidator<T extends Component['type']> = (
   ctx: ComponentValidationContext,
-  component: Extract<Component, { type: T }>
+  component: Extract<Component, { type: T }>,
 ) => void;
 
 export const componentValidatorRegistry: {
@@ -42,14 +42,14 @@ export const componentValidatorRegistry: {
   gauge: validateGauge,
   tabContainer: validateTabContainer,
   rankingCard: validateRankingCard,
-  rankingDetailCard: validateRankingDetailCard
+  rankingDetailCard: validateRankingDetailCard,
 };
 
 export function componentErrors(
   page: Page,
   component: Component,
   componentPath: string,
-  filterIds: ReadonlySet<string>
+  filterIds: ReadonlySet<string>,
 ): TypedError[] {
   const errors: TypedError[] = chartConstantErrors(component, componentPath);
   for (const [slot, sourceId] of Object.entries(component.data ?? {})) {
@@ -57,8 +57,8 @@ export function componentErrors(
       errors.push(
         schemaError(
           `${componentPath}/data/${escapePointer(slot)}`,
-          `数据槽 ${slot} 引用了未知数据源:${sourceId}`
-        )
+          `数据槽 ${slot} 引用了未知数据源:${sourceId}`,
+        ),
       );
     }
   }
@@ -66,7 +66,16 @@ export function componentErrors(
     | ComponentValidator<Component['type']>
     | undefined;
   if (validator) {
-    validator({ page, component, componentPath, filterIds, errors }, component);
+    validator(
+      {
+        page,
+        component,
+        componentPath,
+        filterIds,
+        errors,
+      },
+      component,
+    );
   }
   return errors;
 }

@@ -17,20 +17,26 @@ export function isPartsObject(value: unknown): value is { parts: unknown[] } {
  * 仅当包含至少一段非空字面量文本时返回模板；纯引用拼接无需翻译。
  */
 export function extractPartsTemplate(value: unknown): PartsTemplateInfo | undefined {
-  if (!isPartsObject(value)) return undefined;
+  if (!isPartsObject(value)) {
+    return undefined;
+  }
   const refs: unknown[] = [];
   let hasLiteral = false;
   let template = '';
   for (const part of value.parts) {
     if (typeof part === 'string') {
-      if (part.trim().length > 0) hasLiteral = true;
+      if (part.trim().length > 0) {
+        hasLiteral = true;
+      }
       template += part;
     } else {
       template += `{${refs.length}}`;
       refs.push(part);
     }
   }
-  if (!hasLiteral) return undefined;
+  if (!hasLiteral) {
+    return undefined;
+  }
   return { template, slotCount: refs.length, refs };
 }
 
@@ -52,7 +58,9 @@ export function validatePartsTemplateTranslation(
 ): string | undefined {
   const sourceSlots = placeholderIndices(sourceTemplate);
   const translatedSlots = placeholderIndices(translatedTemplate);
-  if (sourceSlots.length === 0 && translatedSlots.length === 0) return undefined;
+  if (sourceSlots.length === 0 && translatedSlots.length === 0) {
+    return undefined;
+  }
   const expected = [...sourceSlots].sort((a, b) => a - b);
   const actual = [...translatedSlots].sort((a, b) => a - b);
   if (expected.length !== actual.length || expected.some((v, i) => v !== actual[i])) {
@@ -75,10 +83,14 @@ export function applyPartsTemplate(
   let cursor = 0;
   for (const match of translatedTemplate.matchAll(/\{(\d+)\}/g)) {
     const start = match.index ?? 0;
-    if (start > cursor) parts.push(translatedTemplate.slice(cursor, start));
+    if (start > cursor) {
+      parts.push(translatedTemplate.slice(cursor, start));
+    }
     const slotIndex = Number(match[1]);
     const ref = info.refs[slotIndex];
-    if (ref !== undefined) parts.push(ref);
+    if (ref !== undefined) {
+      parts.push(ref);
+    }
     cursor = start + match[0].length;
   }
   if (cursor < translatedTemplate.length) {

@@ -64,9 +64,13 @@ function visitRawColumns(
   path: string,
   visit: (column: JsonObject, path: string) => void,
 ): void {
-  if (!Array.isArray(columns)) return;
+  if (!Array.isArray(columns)) {
+    return;
+  }
   visitTableColumns(columns, path, (column, own): void => {
-    if (isRecord(column)) visit(column, own);
+    if (isRecord(column)) {
+      visit(column, own);
+    }
   });
 }
 
@@ -122,10 +126,13 @@ function checkSingleSortableColumn(
       ],
     });
   }
-  if (meta.sourceType !== 'pagedJoin') return;
+  if (meta.sourceType !== 'pagedJoin') {
+    return;
+  }
   const proj = isRecord(meta.projection[field]) ? meta.projection[field] : undefined;
   const memberKey = proj ? asString(proj.member) : undefined;
-  const member = memberKey && isRecord(meta.members[memberKey]) ? meta.members[memberKey] : undefined;
+  const member =
+    memberKey && isRecord(meta.members[memberKey]) ? meta.members[memberKey] : undefined;
   if (member && member.canSelectPage !== true) {
     warnings.push({
       severity: 'warning',
@@ -141,11 +148,10 @@ function checkSingleSortableColumn(
   }
 }
 
-function checkSortableColumns(
-  ctx: TableCapabilityContext,
-  warnings: TableLintFinding[],
-): void {
-  if (ctx.sourceType !== 'pagedJoin' && ctx.sourceType !== 'pagedUnion') return;
+function checkSortableColumns(ctx: TableCapabilityContext, warnings: TableLintFinding[]): void {
+  if (ctx.sourceType !== 'pagedJoin' && ctx.sourceType !== 'pagedUnion') {
+    return;
+  }
   const ordering = isRecord(ctx.source.ordering) ? ctx.source.ordering : undefined;
   const sortableSet = new Set(
     Array.isArray(ordering?.sortableFields)
@@ -161,15 +167,21 @@ function checkSortableColumns(
   };
 
   visitRawColumns(ctx.props.columns, `${ctx.tablePath}/props/columns`, (column, path): void => {
-    if (column.kind === 'group' || column.sortable !== true) return;
+    if (column.kind === 'group' || column.sortable !== true) {
+      return;
+    }
     const field = bindingFieldName(column.field);
-    if (field) checkSingleSortableColumn(path, field, meta, warnings);
+    if (field) {
+      checkSingleSortableColumn(path, field, meta, warnings);
+    }
   });
 }
 
 function hasQueryField(dataSources: JsonObject, sourceId: string, fieldName: string): boolean {
   const ds = dataSources[sourceId];
-  if (!isRecord(ds) || !isRecord(ds.source) || ds.source.type !== 'query') return false;
+  if (!isRecord(ds) || !isRecord(ds.source) || ds.source.type !== 'query') {
+    return false;
+  }
   const field = getDataSourceFields(dataSources, sourceId)[fieldName];
   return isRecord(field) && typeof field.queryField === 'string' && field.queryField.length > 0;
 }
@@ -179,11 +191,21 @@ function resolvePagedJoinQueryField(
   source: JsonObject,
   fieldName: string,
 ): boolean {
-  if (!isRecord(source.projection) || !isRecord(source.members)) return false;
+  if (!isRecord(source.projection) || !isRecord(source.members)) {
+    return false;
+  }
   const projection = source.projection[fieldName];
-  if (!isRecord(projection) || typeof projection.member !== 'string') return false;
+  if (!isRecord(projection) || typeof projection.member !== 'string') {
+    return false;
+  }
   const member = source.members[projection.member];
-  if (!isRecord(member) || typeof member.source !== 'string' || typeof projection.field !== 'string') return false;
+  if (
+    !isRecord(member) ||
+    typeof member.source !== 'string' ||
+    typeof projection.field !== 'string'
+  ) {
+    return false;
+  }
   // A pagedJoin member can only be an ordinary query. Never follow another join in raw input.
   return hasQueryField(dataSources, member.source, projection.field);
 }
@@ -194,11 +216,17 @@ function resolveQueryFieldPresence(
   fieldName: string,
 ): boolean {
   const ds = isRecord(dataSources[sourceId]) ? dataSources[sourceId] : undefined;
-  if (!ds) return true;
+  if (!ds) {
+    return true;
+  }
   const source = isRecord(ds.source) ? ds.source : {};
   const sourceType = asString(source.type);
-  if (sourceType === 'query') return hasQueryField(dataSources, sourceId, fieldName);
-  if (sourceType === 'pagedJoin') return resolvePagedJoinQueryField(dataSources, source, fieldName);
+  if (sourceType === 'query') {
+    return hasQueryField(dataSources, sourceId, fieldName);
+  }
+  if (sourceType === 'pagedJoin') {
+    return resolvePagedJoinQueryField(dataSources, source, fieldName);
+  }
   return true;
 }
 
@@ -210,7 +238,9 @@ function checkSearchCapability(
 ): void {
   const toolbar = isRecord(ctx.props.toolbar) ? ctx.props.toolbar : undefined;
   const search = toolbar && isRecord(toolbar.search) ? toolbar.search : undefined;
-  if (!search || !isRemoteTablePagination(ctx.props, ctx.sourceType)) return;
+  if (!search || !isRemoteTablePagination(ctx.props, ctx.sourceType)) {
+    return;
+  }
 
   const fields = Array.isArray(search.fields)
     ? search.fields.filter((v): v is string => typeof v === 'string')
@@ -250,7 +280,9 @@ function checkPagedJoinFilters(
   warnings: TableLintFinding[],
   preconditions: TableLintFinding[],
 ): void {
-  if (ctx.sourceType !== 'pagedJoin') return;
+  if (ctx.sourceType !== 'pagedJoin') {
+    return;
+  }
   const members = isRecord(ctx.source.members) ? ctx.source.members : {};
   if (isRecord(ctx.source.records)) {
     preconditions.push({
@@ -265,9 +297,12 @@ function checkPagedJoinFilters(
   }
   const bindingSets = Object.entries(members).map(([key, member]) => {
     const memberSrcId = isRecord(member) ? asString(member.source) : undefined;
-    const ds = memberSrcId && isRecord(dataSources[memberSrcId]) ? dataSources[memberSrcId] : undefined;
-    const query = ds && isRecord(ds.source) && isRecord(ds.source.query) ? ds.source.query : undefined;
-    const bindings = query && isRecord(query.filterBindings) ? Object.keys(query.filterBindings).sort() : [];
+    const ds =
+      memberSrcId && isRecord(dataSources[memberSrcId]) ? dataSources[memberSrcId] : undefined;
+    const query =
+      ds && isRecord(ds.source) && isRecord(ds.source.query) ? ds.source.query : undefined;
+    const bindings =
+      query && isRecord(query.filterBindings) ? Object.keys(query.filterBindings).sort() : [];
     return { key, bindings: bindings.join(',') };
   });
   const uniqueSignatures = new Set(bindingSets.map((item) => item.bindings));
@@ -290,7 +325,9 @@ function checkRemotePreconditions(
   ctx: TableCapabilityContext,
   preconditions: TableLintFinding[],
 ): void {
-  if (ctx.sourceType !== 'pagedJoin' && ctx.sourceType !== 'pagedUnion') return;
+  if (ctx.sourceType !== 'pagedJoin' && ctx.sourceType !== 'pagedUnion') {
+    return;
+  }
   preconditions.push({
     severity: 'precondition',
     code: 'DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED',
@@ -310,7 +347,9 @@ export function lintTableCapabilities(
     const props = isRecord(component.props) ? component.props : {};
     const data = isRecord(component.data) ? component.data : {};
     const sourceId = asString(data.main);
-    if (!sourceId || !isRecord(index.dataSources[sourceId])) continue;
+    if (!sourceId || !isRecord(index.dataSources[sourceId])) {
+      continue;
+    }
     const ds = index.dataSources[sourceId] as JsonObject;
     const source = isRecord(ds.source) ? ds.source : {};
     const ctx: TableCapabilityContext = {
@@ -329,13 +368,29 @@ export function lintTableCapabilities(
   }
 }
 
-function hasCompleteExportScope(options: unknown, expansion: JsonObject, columns: unknown): boolean {
-  if (!isRecord(options) || options.format !== 'xlsx' || !isRecord(options.rowExpansion)) return false;
-  if (!isRecord(expansion.selection) || !isRecord(expansion.data) || expansion.data.type !== 'query') return false;
+function hasCompleteExportScope(
+  options: unknown,
+  expansion: JsonObject,
+  columns: unknown,
+): boolean {
+  if (!isRecord(options) || options.format !== 'xlsx' || !isRecord(options.rowExpansion)) {
+    return false;
+  }
+  if (
+    !isRecord(expansion.selection) ||
+    !isRecord(expansion.data) ||
+    expansion.data.type !== 'query'
+  ) {
+    return false;
+  }
   const { scope, parentFields } = options.rowExpansion;
-  if (scope !== 'all' || !Array.isArray(parentFields) || !parentFields.length) return false;
+  if (scope !== 'all' || !Array.isArray(parentFields) || !parentFields.length) {
+    return false;
+  }
   const parsed = tableColumnNodeZ.array().safeParse(columns);
-  if (!parsed.success || new Set(parentFields).size !== parentFields.length) return false;
+  if (!parsed.success || new Set(parentFields).size !== parentFields.length) {
+    return false;
+  }
   const declared = columnMainFields(parsed.data);
   return parentFields.every((field): boolean => typeof field === 'string' && declared.has(field));
 }
@@ -346,10 +401,15 @@ function lintTableRowExpansion(
   warnings: TableLintFinding[],
 ): void {
   const rowExpansion = isRecord(entry.props.rowExpansion) ? entry.props.rowExpansion : undefined;
-  if (!rowExpansion) return;
+  if (!rowExpansion) {
+    return;
+  }
   const toolbar = isRecord(entry.props.toolbar) ? entry.props.toolbar : undefined;
   const exportOptions = toolbar?.export;
-  if (exportOptions !== undefined && !hasCompleteExportScope(exportOptions, rowExpansion, entry.props.columns)) {
+  if (
+    exportOptions !== undefined &&
+    !hasCompleteExportScope(exportOptions, rowExpansion, entry.props.columns)
+  ) {
     warnings.push({
       severity: 'warning',
       code: 'TABLE_ROW_EXPANSION_EXPORT_CONFLICT',
@@ -363,7 +423,9 @@ function lintTableRowExpansion(
     });
   }
   const expansionData = isRecord(rowExpansion.data) ? rowExpansion.data : undefined;
-  if (expansionData?.type !== 'recordList') return;
+  if (expansionData?.type !== 'recordList') {
+    return;
+  }
   const fieldName = asString(expansionData.field);
   const sourceId = asString(entry.data.main);
   const fields = getDataSourceFields(dataSources, sourceId);
@@ -375,7 +437,9 @@ function lintTableRowExpansion(
       path: `${entry.path}/props/rowExpansion/data/field`,
       relatedPaths: [`/dataSources/${sourceId}/fields/${fieldName}`],
       message: `rowExpansion(recordList) 引用的字段 "${fieldName}" 必须在数据源中声明为 type:"recordList", role:"detail"。`,
-      fixOptions: [`将 /dataSources/${sourceId}/fields/${fieldName} 修正为 recordList 嵌套明细字段契约`],
+      fixOptions: [
+        `将 /dataSources/${sourceId}/fields/${fieldName} 修正为 recordList 嵌套明细字段契约`,
+      ],
     });
   }
 }
@@ -388,7 +452,9 @@ function lintTableConditionalColumns(
   function check(column: JsonObject, columnPath: string): void {
     const conditionPath = `${columnPath}/visibleWhen`;
     for (const { filterId, path } of conditionFilterRefs(column.visibleWhen, conditionPath)) {
-      if (visibilityFilters.has(filterId)) continue;
+      if (visibilityFilters.has(filterId)) {
+        continue;
+      }
       const target = path === `${conditionPath}/filter` ? 'visibleWhen.filter' : path;
       warnings.push({
         severity: 'warning',
@@ -404,14 +470,20 @@ function lintTableConditionalColumns(
   visitRawColumns(entry.props.columns, `${entry.path}/props/columns`, check);
   const expansion = entry.props.rowExpansion;
   if (isRecord(expansion) && isRecord(expansion.table)) {
-    visitRawColumns(expansion.table.columns, `${entry.path}/props/rowExpansion/table/columns`, check);
+    visitRawColumns(
+      expansion.table.columns,
+      `${entry.path}/props/rowExpansion/table/columns`,
+      check,
+    );
   }
 }
 
 function countLeafColumns(columns: unknown): number {
   let total = 0;
   visitRawColumns(columns, '', (column): void => {
-    if (column.kind !== 'group') total++;
+    if (column.kind !== 'group') {
+      total++;
+    }
   });
   return total;
 }
@@ -427,11 +499,17 @@ function hasCompanionVisualOnSameSource(
 }
 
 function isTimeDimensionField(fieldId: string, fieldDef: JsonObject): boolean {
-  if (asString(fieldDef.role) !== 'dimension') return false;
+  if (asString(fieldDef.role) !== 'dimension') {
+    return false;
+  }
   const fieldType = asString(fieldDef.type);
-  if (fieldType === 'date' || fieldType === 'datetime') return true;
+  if (fieldType === 'date' || fieldType === 'datetime') {
+    return true;
+  }
   const queryField = (asString(fieldDef.queryField) ?? '').toLowerCase();
-  if (TIME_FIELD_SUFFIXES.some((suffix) => queryField.endsWith(suffix))) return true;
+  if (TIME_FIELD_SUFFIXES.some((suffix) => queryField.endsWith(suffix))) {
+    return true;
+  }
   const combined = `${fieldId} ${asString(fieldDef.label) ?? ''} ${queryField}`.toLowerCase();
   return TIME_FIELD_TOKENS.some((token) => combined.includes(token));
 }
@@ -486,15 +564,31 @@ function lintReportTimeSeriesTableWithoutChart(
   index: PageLintIndex,
   warnings: TableLintFinding[],
 ): void {
-  if (snapshot.rowCount < 4 || snapshot.leafCols > 5) return;
-  if (asString(entry.props.variant) === 'forecastMatrix') return;
-  if (hasCompanionVisualOnSameSource(snapshot.sourceId, index.mainComponents, TREND_COMPANION_CHART_TYPES)) return;
+  if (snapshot.rowCount < 4 || snapshot.leafCols > 5) {
+    return;
+  }
+  if (asString(entry.props.variant) === 'forecastMatrix') {
+    return;
+  }
+  if (
+    hasCompanionVisualOnSameSource(
+      snapshot.sourceId,
+      index.mainComponents,
+      TREND_COMPANION_CHART_TYPES,
+    )
+  ) {
+    return;
+  }
   const fields = Object.entries(expandQueryFieldsForLint(snapshot.ds.fields));
   const dims = fields.filter(([, def]) => isRecord(def) && def.role === 'dimension');
   const measures = fields.filter(([, def]) => isRecord(def) && def.role === 'measure');
-  if (dims.length !== 1 || measures.length < 1 || measures.length > 4) return;
+  if (dims.length !== 1 || measures.length < 1 || measures.length > 4) {
+    return;
+  }
   const [fieldId, field] = dims[0];
-  if (!isRecord(field) || !isTimeDimensionField(fieldId, field)) return;
+  if (!isRecord(field) || !isTimeDimensionField(fieldId, field)) {
+    return;
+  }
   warnings.push({
     severity: 'warning',
     code: 'TABLE_TIME_SERIES_WITHOUT_CHART',
@@ -522,15 +616,21 @@ function lintReportTableRestraint(
   index: PageLintIndex,
   warnings: TableLintFinding[],
 ): void {
-  if (asString(index.document.layout) !== 'report' || entry.props.rowExpansion !== undefined) return;
+  if (asString(index.document.layout) !== 'report' || entry.props.rowExpansion !== undefined) {
+    return;
+  }
   const sourceId = asString(entry.data.main);
   const ds =
     sourceId && isRecord(index.dataSources[sourceId])
       ? (index.dataSources[sourceId] as JsonObject)
       : undefined;
-  if (!sourceId || !ds || hasRowReshapingCompute(ds)) return;
+  if (!sourceId || !ds || hasRowReshapingCompute(ds)) {
+    return;
+  }
   const raw = rawRowsForAxisLint(ds);
-  if (!raw || raw.rows.length === 0) return;
+  if (!raw || raw.rows.length === 0) {
+    return;
+  }
   const shape = { rowCount: raw.rows.length, leafCols: countLeafColumns(entry.props.columns) };
   if (shape.rowCount === 1) {
     pushSingleRowTableWarning(entry, sourceId, warnings);
@@ -556,11 +656,17 @@ function lintReportTableRestraint(
 function lintTableDefaultSortOrders(entry: IndexedComponent, warnings: TableLintFinding[]): void {
   const rules = Array.isArray(entry.props.defaultSort) ? entry.props.defaultSort : [];
   rules.forEach((rule, index) => {
-    if (!isRecord(rule)) return;
+    if (!isRecord(rule)) {
+      return;
+    }
     const orderId = asString(rule.order);
-    if (!orderId) return;
+    if (!orderId) {
+      return;
+    }
     const suggestion = suggestBuiltinNamedSetId(orderId);
-    if (!suggestion) return;
+    if (!suggestion) {
+      return;
+    }
     warnings.push({
       severity: 'warning',
       code: 'TABLE_DEFAULT_SORT_TYPO_SET_ID',
@@ -579,6 +685,8 @@ export function lintTableComponentRules(
 ): void {
   lintTableRowExpansion(entry, index.dataSources, warnings);
   lintTableConditionalColumns(entry, index.visibilityFilters, warnings);
-  if (!entry.detailViewPath) lintReportTableRestraint(entry, index, warnings);
+  if (!entry.detailViewPath) {
+    lintReportTableRestraint(entry, index, warnings);
+  }
   lintTableDefaultSortOrders(entry, warnings);
 }

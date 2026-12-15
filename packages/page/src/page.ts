@@ -115,12 +115,22 @@ export function documentLayoutForm(document: unknown): PageLayoutForm {
  */
 export function documentUsesRuntimeBackToolbar(document: unknown): boolean {
   const ioc = documentIocHeader(document);
-  if (ioc) return ioc.back === true || ioc.back === 'auto';
-  if (documentLayoutForm(document) !== 'dashboard') return false;
-  if (typeof document !== 'object' || document === null || Array.isArray(document)) return false;
+  if (ioc) {
+    return ioc.back === true || ioc.back === 'auto';
+  }
+  if (documentLayoutForm(document) !== 'dashboard') {
+    return false;
+  }
+  if (typeof document !== 'object' || document === null || Array.isArray(document)) {
+    return false;
+  }
   const toolbar = (document as { dashboardToolbar?: unknown }).dashboardToolbar;
-  if (toolbar === undefined) return hasLegacyDefaultHeader(document);
-  if (toolbar === 'visible') return true;
+  if (toolbar === undefined) {
+    return hasLegacyDefaultHeader(document);
+  }
+  if (toolbar === 'visible') {
+    return true;
+  }
   return (
     typeof toolbar === 'object' &&
     toolbar !== null &&
@@ -184,8 +194,11 @@ export function derivePageCapabilities(page: Page): PageCapabilities {
   }
 
   let dataMode: DataSourceMode = 'inline';
-  if (hasInline && hasQuery) dataMode = 'mixed';
-  else if (hasQuery) dataMode = 'query';
+  if (hasInline && hasQuery) {
+    dataMode = 'mixed';
+  } else if (hasQuery) {
+    dataMode = 'query';
+  }
   return {
     dataMode,
     static: !hasQuery,
@@ -197,35 +210,45 @@ export function derivePageCapabilities(page: Page): PageCapabilities {
     filters: hasQuery || (page.filters?.length ?? 0) > 0,
     actions,
     remotePagination,
-    components
+    components,
   };
 }
 
 export function deriveComponentCapabilities(
   page: Page,
-  component: Component
+  component: Component,
 ): ComponentCapabilities {
   const sourceTypes = new Set(
     Object.values(component.data ?? {}).flatMap((sourceId) => {
       const source = page.dataSources[sourceId];
       return source ? [source.source.type] : [];
-    })
+    }),
   );
   const hasInline = sourceTypes.has('inline');
-  const hasQuery = [...sourceTypes].some(type => type !== 'inline');
+  const hasQuery = [...sourceTypes].some((type) => type !== 'inline');
   let dataMode: ComponentDataMode = 'inline';
-  if (sourceTypes.size === 0) dataMode = 'none';
-  else if (hasInline && hasQuery) dataMode = 'mixed';
-  else if (hasQuery) dataMode = 'query';
+  if (sourceTypes.size === 0) {
+    dataMode = 'none';
+  } else if (hasInline && hasQuery) {
+    dataMode = 'mixed';
+  } else if (hasQuery) {
+    dataMode = 'query';
+  }
   const props = component.props as { actions?: ComponentAction[]; pagination?: { mode: string } };
   const tableSelection =
     component.type === 'table' &&
     component.props.columns.some((column) => tableColumnHasSelection(column));
-  const hasStandaloneAction = props.actions?.some(
-    (action) => 'navigate' in action || 'openDetail' in action
-  ) || hasMetricRowAction(component);
-  const columnDetail = (columns: TableColumnNode[]): boolean => columns.some(column => column.kind === 'group'
-    ? columnDetail(column.children) : column.openDetail !== undefined || column.navigate !== undefined || column.navigateBySource !== undefined);
+  const hasStandaloneAction =
+    props.actions?.some((action) => 'navigate' in action || 'openDetail' in action) ||
+    hasMetricRowAction(component);
+  const columnDetail = (columns: TableColumnNode[]): boolean =>
+    columns.some((column) =>
+      column.kind === 'group'
+        ? columnDetail(column.children)
+        : column.openDetail !== undefined ||
+          column.navigate !== undefined ||
+          column.navigateBySource !== undefined,
+    );
   const hasMapHierarchy =
     component.type === 'mapChart' && component.props.hierarchyFilter !== undefined;
   return {
@@ -238,13 +261,14 @@ export function deriveComponentCapabilities(
      * 地图层级下钻写的是筛选状态,不是页面文档里的 writeFilter。
      */
     actions:
-      component.type==='button' ||
-      ((hasQuery || Number(page.schemaVersion.split('.')[1])>=34&&hasObservableWrites(page,component)) && ((props.actions?.length ?? 0) > 0 || tableSelection)) ||
+      component.type === 'button' ||
+      ((hasQuery ||
+        (Number(page.schemaVersion.split('.')[1]) >= 34 && hasObservableWrites(page, component))) &&
+        ((props.actions?.length ?? 0) > 0 || tableSelection)) ||
       hasStandaloneAction ||
       (component.type === 'table' && columnDetail(component.props.columns)) ||
       hasMapHierarchy,
-    remotePagination:
-      component.type === 'table' && component.props.pagination?.mode === 'query'
+    remotePagination: component.type === 'table' && component.props.pagination?.mode === 'query',
   };
 }
 
@@ -254,10 +278,26 @@ function tableColumnHasSelection(column: TableColumnNode): boolean {
     : column.selection !== undefined;
 }
 
-function hasObservableWrites(page:Page,component:Component):boolean {
- const props=component.props as {actions?:ComponentAction[]};
- if((props.actions??[]).some(action=>'writeFilter' in action&&filterHasObservableConsumer(page,action.writeFilter)))return true;
- if(component.type!=='table')return false;
- function columns(nodes:TableColumnNode[]):boolean{return nodes.some(node=>node.kind==='group'?columns(node.children):Object.keys(node.selection?.writes??{}).some(id=>filterHasObservableConsumer(page,id)));}
- return columns(component.props.columns);
+function hasObservableWrites(page: Page, component: Component): boolean {
+  const props = component.props as { actions?: ComponentAction[] };
+  if (
+    (props.actions ?? []).some(
+      (action) => 'writeFilter' in action && filterHasObservableConsumer(page, action.writeFilter),
+    )
+  ) {
+    return true;
+  }
+  if (component.type !== 'table') {
+    return false;
+  }
+  function columns(nodes: TableColumnNode[]): boolean {
+    return nodes.some((node) =>
+      node.kind === 'group'
+        ? columns(node.children)
+        : Object.keys(node.selection?.writes ?? {}).some((id) =>
+            filterHasObservableConsumer(page, id),
+          ),
+    );
+  }
+  return columns(component.props.columns);
 }

@@ -8,12 +8,14 @@ function checkAiSummaryRelatedEntry(
   ctx: ComponentValidationContext,
   relatedId: string,
   related: NonNullable<Extract<Component, { type: 'aiSummary' }>['props']['relatedData']>[string],
-  terms: Map<string, string>
+  terms: Map<string, string>,
 ): void {
   const relatedPath = `${ctx.componentPath}/props/relatedData/${escapePointer(relatedId)}`;
   const source = ctx.page.dataSources[related.source];
   if (!source) {
-    ctx.errors.push(schemaError(`${relatedPath}/source`, `关联数据引用了未知数据源:${related.source}`));
+    ctx.errors.push(
+      schemaError(`${relatedPath}/source`, `关联数据引用了未知数据源:${related.source}`),
+    );
     return;
   }
   const fields = resolveDataSourceFields(source);
@@ -21,9 +23,16 @@ function checkAiSummaryRelatedEntry(
   related.fields.forEach((binding, fieldIndex) => {
     const fieldPath = `${relatedPath}/fields/${fieldIndex}`;
     if (!Object.hasOwn(fields, binding.field)) {
-      ctx.errors.push(schemaError(`${fieldPath}/field`, `关联字段 ${binding.field} 不在数据源 ${related.source} 中`));
+      ctx.errors.push(
+        schemaError(
+          `${fieldPath}/field`,
+          `关联字段 ${binding.field} 不在数据源 ${related.source} 中`,
+        ),
+      );
     } else if (fields[binding.field]?.role === 'detail') {
-      ctx.errors.push(schemaError(`${fieldPath}/field`, `AI 总结暂不支持嵌套明细字段:${binding.field}`));
+      ctx.errors.push(
+        schemaError(`${fieldPath}/field`, `AI 总结暂不支持嵌套明细字段:${binding.field}`),
+      );
     }
     if (seen.has(binding.field)) {
       ctx.errors.push(schemaError(`${fieldPath}/field`, `关联字段重复:${binding.field}`));
@@ -32,7 +41,12 @@ function checkAiSummaryRelatedEntry(
     const termKey = `${related.source}/${binding.field}`;
     const previous = terms.get(termKey);
     if (previous !== undefined && previous !== binding.term) {
-      ctx.errors.push(schemaError(`${fieldPath}/term`, `关联字段 ${binding.field} 的术语映射冲突:${previous}/${binding.term}`));
+      ctx.errors.push(
+        schemaError(
+          `${fieldPath}/term`,
+          `关联字段 ${binding.field} 的术语映射冲突:${previous}/${binding.term}`,
+        ),
+      );
     } else {
       terms.set(termKey, binding.term);
     }
@@ -41,9 +55,11 @@ function checkAiSummaryRelatedEntry(
 
 export function validateAiSummary(
   ctx: ComponentValidationContext,
-  component: Extract<Component, { type: 'aiSummary' }>
+  component: Extract<Component, { type: 'aiSummary' }>,
 ): void {
-  if (hasAiSummaryBody(component.props)) return;
+  if (hasAiSummaryBody(component.props)) {
+    return;
+  }
   const terms = new Map<string, string>();
   for (const [relatedId, related] of Object.entries(component.props.relatedData ?? {})) {
     checkAiSummaryRelatedEntry(ctx, relatedId, related, terms);
@@ -52,18 +68,23 @@ export function validateAiSummary(
 
 export function validateTabContainer(
   ctx: ComponentValidationContext,
-  component: Extract<Component, { type: 'tabContainer' }>
+  component: Extract<Component, { type: 'tabContainer' }>,
 ): void {
   const tabIds = new Set<string>();
   component.props.tabs.forEach((tab, tabIndex) => {
     if (tabIds.has(tab.id)) {
-      ctx.errors.push(schemaError(`${ctx.componentPath}/props/tabs/${tabIndex}/id`, `Tab id 重复:${tab.id}`));
+      ctx.errors.push(
+        schemaError(`${ctx.componentPath}/props/tabs/${tabIndex}/id`, `Tab id 重复:${tab.id}`),
+      );
     }
     tabIds.add(tab.id);
   });
   if (component.props.defaultTab !== undefined && !tabIds.has(component.props.defaultTab)) {
     ctx.errors.push(
-      schemaError(`${ctx.componentPath}/props/defaultTab`, `defaultTab 不是已声明的 Tab:${component.props.defaultTab}`)
+      schemaError(
+        `${ctx.componentPath}/props/defaultTab`,
+        `defaultTab 不是已声明的 Tab:${component.props.defaultTab}`,
+      ),
     );
   }
 }

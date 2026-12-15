@@ -4,7 +4,7 @@ import {
   columnDefaultPaths,
   columnEnumPaths,
   columnPropertyPaths,
-  columnSelectionLevelPaths
+  columnSelectionLevelPaths,
 } from '../table/columns';
 import {
   componentPaths,
@@ -12,7 +12,7 @@ import {
   has,
   props,
   record,
-  type PageCapabilityDefinition
+  type PageCapabilityDefinition,
 } from './helpers';
 
 function hasPinnedText(columns: unknown): boolean {
@@ -32,7 +32,7 @@ export function columnDetailUsed(columns: unknown): boolean {
       (column) =>
         has(record(column), 'openDetail') ||
         has(record(column), 'navigate') ||
-        columnDetailUsed(record(column)?.children)
+        columnDetailUsed(record(column)?.children),
     )
   );
 }
@@ -48,12 +48,18 @@ function sourceNavigationUsed(columns: unknown): boolean {
 }
 
 function visitLinkColumns(columns: unknown, path: string, paths: string[]): void {
-  if (!Array.isArray(columns)) return;
+  if (!Array.isArray(columns)) {
+    return;
+  }
   columns.forEach((candidate, index) => {
     const column = record(candidate);
-    if (!column) return;
+    if (!column) {
+      return;
+    }
     const columnPath = `${path}/${index}`;
-    if (column.link !== undefined) paths.push(`${columnPath}/link`);
+    if (column.link !== undefined) {
+      paths.push(`${columnPath}/link`);
+    }
     visitLinkColumns(column.children, `${columnPath}/children`, paths);
   });
 }
@@ -61,19 +67,27 @@ function visitLinkColumns(columns: unknown, path: string, paths: string[]): void
 function tableColumnLinkPaths(document: unknown): string[] {
   const paths: string[] = [];
   walkDocumentComponents(document, (component, path) => {
-    if (component.type !== 'table') return;
+    if (component.type !== 'table') {
+      return;
+    }
     visitLinkColumns(record(component.props)?.columns, `${path}/props/columns`, paths);
   });
   return paths;
 }
 
 function visitNumberRangeColumns(columns: unknown, base: string, paths: string[]): void {
-  if (!Array.isArray(columns)) return;
+  if (!Array.isArray(columns)) {
+    return;
+  }
   columns.forEach((value, index) => {
     const column = record(value);
-    if (!column) return;
+    if (!column) {
+      return;
+    }
     const location = `${base}/${index}`;
-    if (record(column.filterable)?.mode === 'numberRange') paths.push(`${location}/filterable/mode`);
+    if (record(column.filterable)?.mode === 'numberRange') {
+      paths.push(`${location}/filterable/mode`);
+    }
     visitNumberRangeColumns(column.children, `${location}/children`, paths);
   });
 }
@@ -81,21 +95,31 @@ function visitNumberRangeColumns(columns: unknown, base: string, paths: string[]
 export function numberRangeTablePaths(document: unknown): string[] {
   const paths: string[] = [];
   walkDocumentComponents(document, (component, path) => {
-    if (component.type !== 'table') return;
+    if (component.type !== 'table') {
+      return;
+    }
     visitNumberRangeColumns(props(component)?.columns, `${path}/props/columns`, paths);
   });
   return paths;
 }
 
 function hasLinkedPinnedColumns(columns: unknown, base: string, paths: string[]): void {
-  if (!Array.isArray(columns)) return;
+  if (!Array.isArray(columns)) {
+    return;
+  }
   columns.forEach((candidate, index) => {
     const column = record(candidate);
-    if (!column) return;
+    if (!column) {
+      return;
+    }
     const location = `${base}/${index}`;
     const pinned = record(column.pinnedTop);
-    if (has(pinned, 'sum')) paths.push(`${location}/pinnedTop/sum`);
-    if (has(pinned, 'ratio')) paths.push(`${location}/pinnedTop/ratio`);
+    if (has(pinned, 'sum')) {
+      paths.push(`${location}/pinnedTop/sum`);
+    }
+    if (has(pinned, 'ratio')) {
+      paths.push(`${location}/pinnedTop/ratio`);
+    }
     hasLinkedPinnedColumns(column.children, `${location}/children`, paths);
   });
 }
@@ -104,11 +128,20 @@ function pinnedTopLinkedPaths(document: unknown): string[] {
   const paths: string[] = [];
   const dataSources = record(record(document)?.dataSources);
   walkDocumentComponents(document, (component, path) => {
-    if (component.type !== 'table') return;
+    if (component.type !== 'table') {
+      return;
+    }
     const pinned = record(props(component)?.pinnedTop);
-    if (has(pinned, 'followFilters')) paths.push(`${path}/props/pinnedTop/followFilters`);
-    if (has(pinned, 'byMember')) paths.push(`${path}/props/pinnedTop/byMember`);
-    const mainId = typeof record(component.data)?.main === 'string' ? (record(component.data)!.main as string) : undefined;
+    if (has(pinned, 'followFilters')) {
+      paths.push(`${path}/props/pinnedTop/followFilters`);
+    }
+    if (has(pinned, 'byMember')) {
+      paths.push(`${path}/props/pinnedTop/byMember`);
+    }
+    const mainId =
+      typeof record(component.data)?.main === 'string'
+        ? (record(component.data)!.main as string)
+        : undefined;
     const mainType = mainId ? record(record(dataSources?.[mainId])?.source)?.type : undefined;
     if (pinned && (mainType === 'pagedJoin' || mainType === 'pagedUnion')) {
       paths.push(`${path}/props/pinnedTop`);
@@ -121,11 +154,17 @@ function pinnedTopLinkedPaths(document: unknown): string[] {
 function tableDefaultSortOrderPaths(document: unknown): string[] {
   const paths: string[] = [];
   walkDocumentComponents(document, (component, path) => {
-    if (component.type !== 'table') return;
+    if (component.type !== 'table') {
+      return;
+    }
     const rules = props(component)?.defaultSort;
-    if (!Array.isArray(rules)) return;
+    if (!Array.isArray(rules)) {
+      return;
+    }
     rules.forEach((rule, index) => {
-      if (has(record(rule), 'order')) paths.push(`${path}/props/defaultSort/${index}/order`);
+      if (has(record(rule), 'order')) {
+        paths.push(`${path}/props/defaultSort/${index}/order`);
+      }
     });
   });
   return paths;
@@ -136,29 +175,33 @@ export const tableCapabilities = {
     minor: 150,
     legacyReadable: false,
     description: '表格本地默认排序支持按命名排序表（order）定义自定义业务行序',
-    usedAt: tableDefaultSortOrderPaths
+    usedAt: tableDefaultSortOrderPaths,
   },
   'table-pinned-top-linked': {
     minor: 144,
     legacyReadable: false,
     description: '置顶汇总支持跟随表头筛选与分页合并源按成员汇总',
-    usedAt: pinnedTopLinkedPaths
+    usedAt: pinnedTopLinkedPaths,
   },
   'table-height': {
     minor: 142,
     legacyReadable: false,
     description: '表格可声明屏幕外框总高度',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'table' && has(props(component), 'height'))
-        .map((path) => `${path}/props/height`)
+      componentPaths(
+        document,
+        (component) => component.type === 'table' && has(props(component), 'height'),
+      ).map((path) => `${path}/props/height`),
   },
   'table-expand': {
     minor: 137,
     legacyReadable: false,
     description: '顶层表格可选择展开至分区整行',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'table' && has(props(component), 'expand'))
-        .map((path) => `${path}/props/expand`)
+      componentPaths(
+        document,
+        (component) => component.type === 'table' && has(props(component), 'expand'),
+      ).map((path) => `${path}/props/expand`),
   },
   'table-slot-search': {
     minor: 109,
@@ -172,15 +215,16 @@ export const tableCapabilities = {
           Array.isArray(search?.options) &&
           search.options.some((option) => record(record(option)?.field) !== undefined)
         );
-      })
+      }),
   },
   'table-default-sort': {
     minor: 108,
     legacyReadable: false,
     description: '完整本地表格按最终字段声明初始排序，先排序再分页',
     usedAt: (document) =>
-      componentPaths(document, (c) => c.type === 'table' && has(props(c), 'defaultSort'))
-        .map((path) => `${path}/props/defaultSort`)
+      componentPaths(document, (c) => c.type === 'table' && has(props(c), 'defaultSort')).map(
+        (path) => `${path}/props/defaultSort`,
+      ),
   },
   'table-child-optional-key': {
     minor: 105,
@@ -192,50 +236,50 @@ export const tableCapabilities = {
         (c) =>
           c.type === 'table' &&
           !!record(record(props(c)?.rowExpansion)?.table) &&
-          !has(record(record(props(c)?.rowExpansion)?.table), 'rowKey')
-      ).map((path) => `${path}/props/rowExpansion/table`)
+          !has(record(record(props(c)?.rowExpansion)?.table), 'rowKey'),
+      ).map((path) => `${path}/props/rowExpansion/table`),
   },
   'table-absolute-display-limit': {
     minor: 119,
     legacyReadable: false,
     description: '表格列按原始绝对值阈值替换主数值展示',
-    usedAt: (document) => columnPropertyPaths(document, 'absoluteDisplayLimit')
+    usedAt: (document) => columnPropertyPaths(document, 'absoluteDisplayLimit'),
   },
   'table-trend-arrows': {
     minor: 99,
     legacyReadable: false,
     description: '表格列独立声明固定或正负映射箭头规则',
-    usedAt: (document) => columnPropertyPaths(document, 'arrowRule')
+    usedAt: (document) => columnPropertyPaths(document, 'arrowRule'),
   },
   'table-filter-search': {
     minor: 112,
     legacyReadable: false,
     description: '表头候选搜索显式配置，静态与动态候选统一支持，新页面默认隐藏',
-    usedAt: (document) => columnDefaultPaths(document, ['showSearch'])
+    usedAt: (document) => columnDefaultPaths(document, ['showSearch']),
   },
   'table-show-select-all': {
     minor: 98,
     legacyReadable: false,
     description: '表头显式配置全选入口，静态和动态候选全选后该列不限',
-    usedAt: (document) => columnDefaultPaths(document, ['showSelectAll'])
+    usedAt: (document) => columnDefaultPaths(document, ['showSelectAll']),
   },
   'table-selection-level': {
     minor: 95,
     legacyReadable: false,
     description: '表格单元格选择显式写入目标筛选层级',
-    usedAt: columnSelectionLevelPaths
+    usedAt: columnSelectionLevelPaths,
   },
   'table-select-param-initialization': {
     minor: 85,
     legacyReadable: false,
     description: '表头参数初值与显式全选不限',
-    usedAt: (document) => columnDefaultPaths(document, ['initialParam', 'allBehavior'])
+    usedAt: (document) => columnDefaultPaths(document, ['initialParam', 'allBehavior']),
   },
   'table-select-default-values': {
     minor: 82,
     legacyReadable: false,
     description: '表格 select 列头筛选固定默认选中值',
-    usedAt: columnDefaultPaths
+    usedAt: columnDefaultPaths,
   },
   'table-multiple-pinned-sources': {
     minor: 79,
@@ -246,14 +290,14 @@ export const tableCapabilities = {
         document,
         (c) =>
           c.type === 'table' &&
-          (has(record(props(c)?.pinnedTop), 'additionalData') || hasPinnedText(props(c)?.columns))
-      )
+          (has(record(props(c)?.pinnedTop), 'additionalData') || hasPinnedText(props(c)?.columns)),
+      ),
   },
   'table-column-enum-values': {
     minor: 80,
     legacyReadable: false,
     description: '表格列前端枚举展示及静态筛选',
-    usedAt: columnEnumPaths
+    usedAt: columnEnumPaths,
   },
   'table-null-predicate': {
     minor: 76,
@@ -263,7 +307,7 @@ export const tableCapabilities = {
       dataSourcePaths(document, (data) => {
         const predicates = record(record(record(data.source)?.initial)?.view)?.predicates;
         return Array.isArray(predicates) && predicates.some((p) => record(p)?.op === 'isNull');
-      })
+      }),
   },
   'table-row-hierarchy-selection': {
     minor: 70,
@@ -272,8 +316,8 @@ export const tableCapabilities = {
     usedAt: (document) =>
       componentPaths(
         document,
-        (c) => c.type === 'table' && has(record(props(c)?.rowExpansion), 'selection')
-      ).map((p) => `${p}/props/rowExpansion/selection`)
+        (c) => c.type === 'table' && has(record(props(c)?.rowExpansion), 'selection'),
+      ).map((p) => `${p}/props/rowExpansion/selection`),
   },
   'table-private-selection-input': {
     minor: 70,
@@ -285,9 +329,9 @@ export const tableCapabilities = {
         (c) =>
           c.type === 'table' &&
           Object.values(record(record(record(props(c)?.rowExpansion)?.data)?.bindings) ?? {}).some(
-            (v) => record(v)?.source === 'selection'
-          )
-      ).map((p) => `${p}/props/rowExpansion/data/bindings`)
+            (v) => record(v)?.source === 'selection',
+          ),
+      ).map((p) => `${p}/props/rowExpansion/data/bindings`),
   },
   'table-complete-hierarchy-export': {
     minor: 70,
@@ -296,29 +340,34 @@ export const tableCapabilities = {
     usedAt: (document) =>
       componentPaths(
         document,
-        (c) => c.type === 'table' && has(record(record(props(c)?.toolbar)?.export), 'rowExpansion')
-      ).map((p) => `${p}/props/toolbar/export/rowExpansion`)
+        (c) => c.type === 'table' && has(record(record(props(c)?.toolbar)?.export), 'rowExpansion'),
+      ).map((p) => `${p}/props/toolbar/export/rowExpansion`),
   },
   'table-pinned-top': {
     minor: 60,
     legacyReadable: false,
     description: '表格独立查询置顶行',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'table' && has(props(component), 'pinnedTop'))
-        .map((path) => `${path}/props/pinnedTop`)
+      componentPaths(
+        document,
+        (component) => component.type === 'table' && has(props(component), 'pinnedTop'),
+      ).map((path) => `${path}/props/pinnedTop`),
   },
   'table-source-navigation': {
     minor: 61,
     legacyReadable: false,
     description: '表格按行来源选择导航',
     usedAt: (document) =>
-      componentPaths(document, (c) => c.type === 'table' && sourceNavigationUsed(props(c)?.columns))
+      componentPaths(
+        document,
+        (c) => c.type === 'table' && sourceNavigationUsed(props(c)?.columns),
+      ),
   },
   'conditional-table-columns': {
     minor: 62,
     legacyReadable: false,
     description: '表格字段列及分组列条件显隐',
-    usedAt: columnConditionPaths
+    usedAt: columnConditionPaths,
   },
   'table-row-ordinal-column': {
     minor: 48,
@@ -330,15 +379,18 @@ export const tableCapabilities = {
         (component) =>
           component.type === 'table' &&
           (has(props(component), 'rowNumber') ||
-            has(record(record(props(component)?.rowExpansion)?.table), 'rowNumber'))
-      )
+            has(record(record(props(component)?.rowExpansion)?.table), 'rowNumber')),
+      ),
   },
   'table-row-expansion': {
     minor: 44,
     legacyReadable: false,
     description: '单层行内子表格与按父行隔离的查询分页',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'table' && has(props(component), 'rowExpansion'))
+      componentPaths(
+        document,
+        (component) => component.type === 'table' && has(props(component), 'rowExpansion'),
+      ),
   },
   'table-search-options': {
     minor: 42,
@@ -348,24 +400,31 @@ export const tableCapabilities = {
       ...componentPaths(
         document,
         (component) =>
-          component.type === 'table' && has(record(record(props(component)?.toolbar)?.search), 'options')
+          component.type === 'table' &&
+          has(record(record(props(component)?.toolbar)?.search), 'options'),
       ),
       ...dataSourcePaths(document, (source) =>
-        has(record(record(record(record(source.source)?.initial)?.view)?.search), 'match')
-      )
-    ]
+        has(record(record(record(record(source.source)?.initial)?.view)?.search), 'match'),
+      ),
+    ],
   },
   'table-toolbar': {
     minor: 21,
     description: '表格独立搜索与完整 Excel 导出工具区',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'table' && has(props(component), 'toolbar'))
+      componentPaths(
+        document,
+        (component) => component.type === 'table' && has(props(component), 'toolbar'),
+      ),
   },
   'table-column-actions': {
     minor: 12,
     description: '表格列独立的导航或详情动作',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'table' && columnDetailUsed(props(component)?.columns))
+      componentPaths(
+        document,
+        (component) => component.type === 'table' && columnDetailUsed(props(component)?.columns),
+      ),
   },
   'table-row-kind-field': {
     minor: 0,
@@ -373,8 +432,8 @@ export const tableCapabilities = {
     usedAt: (document) =>
       componentPaths(
         document,
-        (component) => component.type === 'table' && has(props(component), 'rowKindField')
-      ).map((path) => `${path}/props/rowKindField`)
+        (component) => component.type === 'table' && has(props(component), 'rowKindField'),
+      ).map((path) => `${path}/props/rowKindField`),
   },
   'table-merge-by': {
     minor: 0,
@@ -382,13 +441,13 @@ export const tableCapabilities = {
     usedAt: (document) =>
       componentPaths(
         document,
-        (component) => component.type === 'table' && has(props(component), 'mergeBy')
-      ).map((path) => `${path}/props/mergeBy`)
+        (component) => component.type === 'table' && has(props(component), 'mergeBy'),
+      ).map((path) => `${path}/props/mergeBy`),
   },
   'table-column-link': {
     minor: 0,
     description: '表格列声明为行点击导航入口(ADR-0049)',
-    usedAt: (document) => tableColumnLinkPaths(document)
+    usedAt: (document) => tableColumnLinkPaths(document),
   },
   'table-embedded': {
     minor: 0,
@@ -396,12 +455,12 @@ export const tableCapabilities = {
     usedAt: (document) => [
       ...componentPaths(
         document,
-        (component) => component.type === 'table' && props(component)?.variant === 'embedded'
+        (component) => component.type === 'table' && props(component)?.variant === 'embedded',
       ).map((path) => `${path}/props/variant`),
       ...componentPaths(
         document,
-        (component) => component.type === 'table' && has(props(component), 'bottomFade')
-      ).map((path) => `${path}/props/bottomFade`)
-    ]
-  }
+        (component) => component.type === 'table' && has(props(component), 'bottomFade'),
+      ).map((path) => `${path}/props/bottomFade`),
+    ],
+  },
 } satisfies Record<string, PageCapabilityDefinition>;

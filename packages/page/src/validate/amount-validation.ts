@@ -1,7 +1,11 @@
-import type {Page} from '../page';
-import type {TypedError} from '../errors';
-import {exhaustiveCases,numberRangeIssue,rangeInBaseUnits} from '../filters/amount-filter';
-import {hasQueryFieldMapping,isDictionaryValueFormat,moneyFormatMatchesCurrency} from '../fields/field';
+import type { Page } from '../page';
+import type { TypedError } from '../errors';
+import { exhaustiveCases, numberRangeIssue, rangeInBaseUnits } from '../filters/amount-filter';
+import {
+  hasQueryFieldMapping,
+  isDictionaryValueFormat,
+  moneyFormatMatchesCurrency,
+} from '../fields/field';
 type FailFn = (path: string, message: string) => void;
 type PageFilterList = NonNullable<Page['filters']>;
 type NumberRangeFilter = Extract<PageFilterList[number], { type: 'numberRange' }>;
@@ -69,7 +73,10 @@ function validateNumberRangeBinding(
   sourceId: string,
   source: Page['dataSources'][string],
   filterId: string,
-  binding: Extract<NonNullable<QuerySource['query']['filterBindings']>[string], { target: 'numberRange' }>,
+  binding: Extract<
+    NonNullable<QuerySource['query']['filterBindings']>[string],
+    { target: 'numberRange' }
+  >,
   filters: PageFilterList,
   fail: FailFn,
 ): void {
@@ -103,20 +110,27 @@ function validateNumberRangeBinding(
   }
 }
 
-export function amountErrors(page:Page):TypedError[]{
- const errors: TypedError[] = [];
- const filters = page.filters ?? [];
- const fail: FailFn=(path:string,message:string)=>errors.push({type:'SCHEMA_ERROR',path,message});
- for(const [i,filter]of filters.entries()){
-  if(filter.type==='numberRange')validateNumberRangeFilter(filter,i,filters,fail);
- }
- for(const [id,source]of Object.entries(page.dataSources)){
-  if(source.source.type!=='query')continue;
-  for(const [filterId,binding]of Object.entries(source.source.query.filterBindings??{})){
-   if(binding.target==='numberRange')validateNumberRangeBinding(id,source,filterId,binding,filters,fail);
+export function amountErrors(page: Page): TypedError[] {
+  const errors: TypedError[] = [];
+  const filters = page.filters ?? [];
+  const fail: FailFn = (path: string, message: string) =>
+    errors.push({ type: 'SCHEMA_ERROR', path, message });
+  for (const [i, filter] of filters.entries()) {
+    if (filter.type === 'numberRange') {
+      validateNumberRangeFilter(filter, i, filters, fail);
+    }
   }
- }
- return errors;
+  for (const [id, source] of Object.entries(page.dataSources)) {
+    if (source.source.type !== 'query') {
+      continue;
+    }
+    for (const [filterId, binding] of Object.entries(source.source.query.filterBindings ?? {})) {
+      if (binding.target === 'numberRange') {
+        validateNumberRangeBinding(id, source, filterId, binding, filters, fail);
+      }
+    }
+  }
+  return errors;
 }
 
 function validateSourceDefaultFormats(
@@ -125,33 +139,68 @@ function validateSourceDefaultFormats(
   errors: TypedError[],
 ): void {
   for (const [fieldId, field] of Object.entries(source.fields)) {
-    if (field.type === 'money' && !moneyFormatMatchesCurrency(field.defaultFormat, field.currency)) {
-      errors.push({ type: 'SCHEMA_ERROR', path: `/dataSources/${id}/fields/${fieldId}`, message: '金额格式必须匹配静态货币' });
+    if (
+      field.type === 'money' &&
+      !moneyFormatMatchesCurrency(field.defaultFormat, field.currency)
+    ) {
+      errors.push({
+        type: 'SCHEMA_ERROR',
+        path: `/dataSources/${id}/fields/${fieldId}`,
+        message: '金额格式必须匹配静态货币',
+      });
     }
-    if (field.role !== 'detail' && isDictionaryValueFormat(field.defaultFormat) && field.type !== 'string' && field.type !== 'number') {
-      errors.push({ type: 'SCHEMA_ERROR', path: `/dataSources/${id}/fields/${fieldId}/defaultFormat`, message: '展示字典格式只支持 string 或 number 字段' });
+    if (
+      field.role !== 'detail' &&
+      isDictionaryValueFormat(field.defaultFormat) &&
+      field.type !== 'string' &&
+      field.type !== 'number'
+    ) {
+      errors.push({
+        type: 'SCHEMA_ERROR',
+        path: `/dataSources/${id}/fields/${fieldId}/defaultFormat`,
+        message: '展示字典格式只支持 string 或 number 字段',
+      });
     }
   }
 }
 
 /** Currency equality used to be implicit when CNY was the only money type. */
-export function moneyComputeErrors(page:Page):TypedError[]{
- const errors:TypedError[]=[];
- for(const [id,source]of Object.entries(page.dataSources)){
-  validateSourceDefaultFormats(id,source,errors);
-  for(const [i,op]of (source.compute??[]).entries()){
-   let ids: string[] = [];
-   switch (op.op) {
-    case 'sumFields': ids = op.fields; break;
-    case 'selectField': ids = Object.values(op.cases); break;
-    case 'delta': ids = [op.minuend, op.subtrahend]; break;
-    case 'ratio': ids = [op.numerator, op.denominator]; break;
-    case 'cagr': ids = [op.beginning, op.ending]; break;
-   }
-   const money=ids.map(id=>source.fields[id]).filter(field=>field?.type==='money');
-   const output='output' in op?source.fields[op.output]:undefined;
-   if(output?.type==='money')money.push(output);
-   if(new Set(money.map(field=>field.currency)).size>1)errors.push({type:'SCHEMA_ERROR',path:`/dataSources/${id}/compute/${i}`,message:'计算不能混合静态货币字段'});
+export function moneyComputeErrors(page: Page): TypedError[] {
+  const errors: TypedError[] = [];
+  for (const [id, source] of Object.entries(page.dataSources)) {
+    validateSourceDefaultFormats(id, source, errors);
+    for (const [i, op] of (source.compute ?? []).entries()) {
+      let ids: string[] = [];
+      switch (op.op) {
+        case 'sumFields':
+          ids = op.fields;
+          break;
+        case 'selectField':
+          ids = Object.values(op.cases);
+          break;
+        case 'delta':
+          ids = [op.minuend, op.subtrahend];
+          break;
+        case 'ratio':
+          ids = [op.numerator, op.denominator];
+          break;
+        case 'cagr':
+          ids = [op.beginning, op.ending];
+          break;
+      }
+      const money = ids.map((id) => source.fields[id]).filter((field) => field?.type === 'money');
+      const output = 'output' in op ? source.fields[op.output] : undefined;
+      if (output?.type === 'money') {
+        money.push(output);
+      }
+      if (new Set(money.map((field) => field.currency)).size > 1) {
+        errors.push({
+          type: 'SCHEMA_ERROR',
+          path: `/dataSources/${id}/compute/${i}`,
+          message: '计算不能混合静态货币字段',
+        });
+      }
+    }
   }
- }return errors;
+  return errors;
 }

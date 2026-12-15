@@ -5,9 +5,17 @@ import type { PageI18n, PageLocaleBundle } from '../schema/i18n';
 import { CURRENT_MINOR, PAGE_SCHEMA_MAJOR } from '../version-bounds';
 import { BUILTIN_GLOSSARY_EN_US } from './builtin-glossary';
 import { DEFAULT_LOCALE, isEnglishLocale, normalizeLocale, resolveLocaleBundle } from './locale';
-import { applyPartsTemplate, extractPartsTemplate, validatePartsTemplateTranslation } from './parts-template';
+import {
+  applyPartsTemplate,
+  extractPartsTemplate,
+  validatePartsTemplateTranslation,
+} from './parts-template';
 import { looksLikeHtml, validateSemanticHtmlTranslation } from './semantic-html-guard';
-import { type LocalizableTextEntry, type LocalizableTextKind, walkLocalizableTexts } from './traverse';
+import {
+  type LocalizableTextEntry,
+  type LocalizableTextKind,
+  walkLocalizableTexts,
+} from './traverse';
 import { isEngineHandledUnit, localizeDisplayUnit } from './units';
 
 const CJK_PATTERN = /[\u4e00-\u9fff]/u;
@@ -26,9 +34,13 @@ function lookupTranslation(
   builtin: Readonly<Record<string, string>> | undefined,
 ): string | undefined {
   const override = bundle?.overrides?.[entry.overridePath];
-  if (override !== undefined) return override;
+  if (override !== undefined) {
+    return override;
+  }
   const pageMessage = bundle?.messages?.[entry.source];
-  if (pageMessage !== undefined) return pageMessage;
+  if (pageMessage !== undefined) {
+    return pageMessage;
+  }
   return builtin?.[entry.source];
 }
 
@@ -39,10 +51,14 @@ function lookupTranslation(
 export function localizePageDocument<T>(page: T, locale?: string): T {
   const targetLocale = normalizeLocale(locale);
   const record = page as Record<string, unknown> | null;
-  if (!record || typeof record !== 'object') return page;
+  if (!record || typeof record !== 'object') {
+    return page;
+  }
   const i18n = record.i18n as PageI18n | undefined;
   const sourceLocale = normalizeLocale(i18n?.defaultLocale ?? DEFAULT_LOCALE);
-  if (targetLocale === sourceLocale) return page;
+  if (targetLocale === sourceLocale) {
+    return page;
+  }
 
   const bundle = resolveLocaleBundle(i18n?.locales, targetLocale);
   const builtin = builtinGlossaryFor(targetLocale);
@@ -51,7 +67,9 @@ export function localizePageDocument<T>(page: T, locale?: string): T {
   walkLocalizableTexts(cloned, {
     onText(entry) {
       const translated = lookupTranslation(entry, bundle, builtin);
-      if (translated === undefined) return;
+      if (translated === undefined) {
+        return;
+      }
       if (entry.kind === 'parts' && entry.partsInfo) {
         entry.replace(applyPartsTemplate(entry.partsInfo, translated));
       } else {
@@ -65,7 +83,9 @@ export function localizePageDocument<T>(page: T, locale?: string): T {
         return;
       }
       const localized = localizeDisplayUnit(unitEntry.unit, targetLocale, bundle?.messages);
-      if (localized !== unitEntry.unit) unitEntry.replace(localized);
+      if (localized !== unitEntry.unit) {
+        unitEntry.replace(localized);
+      }
     },
   });
 
@@ -83,18 +103,26 @@ export function localizeFilterTextUsages(
 ): FilterTextValueUsage[] {
   const targetLocale = normalizeLocale(locale);
   const sourceLocale = normalizeLocale(page?.i18n?.defaultLocale ?? DEFAULT_LOCALE);
-  if (targetLocale === sourceLocale || usages.length === 0) return [...usages];
+  if (targetLocale === sourceLocale || usages.length === 0) {
+    return [...usages];
+  }
   const bundle = resolveLocaleBundle(page?.i18n?.locales, targetLocale);
   const builtin = builtinGlossaryFor(targetLocale);
   return usages.map((usage) => {
-    if (!usage.composition) return usage;
+    if (!usage.composition) {
+      return usage;
+    }
     const info = extractPartsTemplate(usage.composition.value);
-    if (!info) return usage;
+    if (!info) {
+      return usage;
+    }
     const translated =
       bundle?.overrides?.[usage.composition.path] ??
       bundle?.messages?.[info.template] ??
       builtin?.[info.template];
-    if (translated === undefined) return usage;
+    if (translated === undefined) {
+      return usage;
+    }
     return {
       ...usage,
       composition: {
@@ -148,7 +176,9 @@ export function extractPageI18n(
 
   walkLocalizableTexts(document, {
     onText(entry) {
-      if (!needsLocalization(entry.source, locale)) return;
+      if (!needsLocalization(entry.source, locale)) {
+        return;
+      }
       const item = grouped.get(entry.source);
       if (item) {
         item.paths.push(entry.jsonPath);
@@ -163,7 +193,9 @@ export function extractPageI18n(
       }
     },
     onUnit(unitEntry) {
-      if (isEngineHandledUnit(unitEntry.unit) || !needsLocalization(unitEntry.unit, locale)) return;
+      if (isEngineHandledUnit(unitEntry.unit) || !needsLocalization(unitEntry.unit, locale)) {
+        return;
+      }
       if (!grouped.has(unitEntry.unit)) {
         grouped.set(unitEntry.unit, {
           source: unitEntry.unit,
@@ -179,7 +211,9 @@ export function extractPageI18n(
   let coveredByPage = 0;
   const pending: PendingI18nItem[] = [];
   for (const [source, item] of grouped.entries()) {
-    const allOverridden = item.overridePaths.every((p) => existing?.overrides && Object.hasOwn(existing.overrides, p));
+    const allOverridden = item.overridePaths.every(
+      (p) => existing?.overrides && Object.hasOwn(existing.overrides, p),
+    );
     if (allOverridden || (existing?.messages && Object.hasOwn(existing.messages, source))) {
       coveredByPage++;
     } else if (Object.hasOwn(mergedGlossary, source)) {
@@ -191,7 +225,14 @@ export function extractPageI18n(
 
   const staleKeys = Object.keys(existing?.messages ?? {}).filter((key) => !grouped.has(key));
   pending.sort((a, b) => a.source.localeCompare(b.source, 'zh-CN'));
-  return { locale, totalUnique: grouped.size, coveredByGlossary, coveredByPage, pending, staleKeys };
+  return {
+    locale,
+    totalUnique: grouped.size,
+    coveredByGlossary,
+    coveredByPage,
+    pending,
+    staleKeys,
+  };
 }
 
 export interface FormatPageI18nOptions {
@@ -213,9 +254,13 @@ export interface FormatPageI18nResult {
 }
 
 function shouldUpgradeVersion(current: unknown): boolean {
-  if (typeof current !== 'string') return false;
+  if (typeof current !== 'string') {
+    return false;
+  }
   const match = /^(\d+)\.(\d+)$/.exec(current);
-  return Boolean(match && Number(match[1]) === PAGE_SCHEMA_MAJOR && Number(match[2]) < CURRENT_MINOR);
+  return Boolean(
+    match && Number(match[1]) === PAGE_SCHEMA_MAJOR && Number(match[2]) < CURRENT_MINOR,
+  );
 }
 
 function collectUsedEntries(
@@ -228,11 +273,15 @@ function collectUsedEntries(
   walkLocalizableTexts(document, {
     onText(entry) {
       overridePaths.add(entry.overridePath);
-      if (needsLocalization(entry.source, locale)) sources.add(entry.source);
+      if (needsLocalization(entry.source, locale)) {
+        sources.add(entry.source);
+      }
     },
     onUnit(unitEntry) {
       overridePaths.add(unitEntry.overridePath);
-      if (!needsLocalization(unitEntry.unit, locale)) return;
+      if (!needsLocalization(unitEntry.unit, locale)) {
+        return;
+      }
       if (!isEngineHandledUnit(unitEntry.unit) || explicitUnitSources?.has(unitEntry.unit)) {
         sources.add(unitEntry.unit);
       }
@@ -253,8 +302,12 @@ function resolveNextMessage(
     options.translations?.[source] ??
     (options.syncGlossary ? mergedGlossary[source] : undefined) ??
     (hasExisting ? current : mergedGlossary[source]);
-  if (candidate === undefined) return { status: 'missing' };
-  if (!hasExisting) return { value: candidate, status: 'added' };
+  if (candidate === undefined) {
+    return { status: 'missing' };
+  }
+  if (!hasExisting) {
+    return { value: candidate, status: 'added' };
+  }
   return candidate !== current
     ? { value: candidate, status: 'updated' }
     : { value: candidate, status: 'kept' };
@@ -273,9 +326,14 @@ function mergeMessages(
   const missing: string[] = [];
 
   for (const key of Object.keys(existingMessages)) {
-    if (sources.has(key)) continue;
-    if (options.prune !== false) pruned++;
-    else nextMessages[key] = existingMessages[key]!;
+    if (sources.has(key)) {
+      continue;
+    }
+    if (options.prune !== false) {
+      pruned++;
+    } else {
+      nextMessages[key] = existingMessages[key]!;
+    }
   }
   for (const source of [...sources].sort((a, b) => a.localeCompare(b, 'zh-CN'))) {
     const resolved = resolveNextMessage(source, existingMessages, mergedGlossary, options);
@@ -283,11 +341,21 @@ function mergeMessages(
       missing.push(source);
       continue;
     }
-    if (resolved.status === 'added') added++;
-    if (resolved.status === 'updated') updated++;
+    if (resolved.status === 'added') {
+      added++;
+    }
+    if (resolved.status === 'updated') {
+      updated++;
+    }
     nextMessages[source] = resolved.value!;
   }
-  return { nextMessages, added, updated, pruned, missing };
+  return {
+    nextMessages,
+    added,
+    updated,
+    pruned,
+    missing,
+  };
 }
 
 function pruneOverrides(
@@ -298,8 +366,11 @@ function pruneOverrides(
   const nextOverrides: Record<string, string> = {};
   let pruned = 0;
   for (const [ovrPath, val] of Object.entries(existingOverrides ?? {})) {
-    if (prune && !overridePaths.has(ovrPath)) pruned++;
-    else nextOverrides[ovrPath] = val;
+    if (prune && !overridePaths.has(ovrPath)) {
+      pruned++;
+    } else {
+      nextOverrides[ovrPath] = val;
+    }
   }
   return { nextOverrides, pruned };
 }
@@ -326,7 +397,11 @@ export function formatPageI18n(
     ...(options.glossary ?? {}),
   };
   const msgResult = mergeMessages(sources, existingBundle.messages ?? {}, mergedGlossary, options);
-  const ovrResult = pruneOverrides(existingBundle.overrides, overridePaths, options.prune !== false);
+  const ovrResult = pruneOverrides(
+    existingBundle.overrides,
+    overridePaths,
+    options.prune !== false,
+  );
 
   const nextBundle: PageLocaleBundle = {
     ...(Object.keys(msgResult.nextMessages).length ? { messages: msgResult.nextMessages } : {}),
@@ -356,7 +431,13 @@ export function formatPageI18n(
 }
 
 export interface PageI18nCheckIssue {
-  kind: 'missing' | 'stale' | 'invalid-override' | 'invalid-parts' | 'invalid-html' | 'residual-cjk';
+  kind:
+    | 'missing'
+    | 'stale'
+    | 'invalid-override'
+    | 'invalid-parts'
+    | 'invalid-html'
+    | 'residual-cjk';
   path: string;
   source: string;
   message: string;
@@ -373,7 +454,9 @@ function collectRenderResiduals(
   locale: string,
   issues: PageI18nCheckIssue[],
 ): void {
-  if (!isEnglishLocale(locale)) return;
+  if (!isEnglishLocale(locale)) {
+    return;
+  }
   const localized = localizePageDocument(document as Page, locale);
   walkLocalizableTexts(localized, {
     onText(entry) {
@@ -417,43 +500,91 @@ export function checkPageI18n(
   walkLocalizableTexts(document, {
     onText(entry) {
       seenOverrides.add(entry.overridePath);
-      if (!needsLocalization(entry.source, locale)) return;
+      if (!needsLocalization(entry.source, locale)) {
+        return;
+      }
       seenSources.add(entry.source);
       const translated = lookupTranslation(entry, bundle, builtin);
       if (translated === undefined) {
-        issues.push({ kind: 'missing', path: entry.jsonPath, source: entry.source, message: `缺少 ${locale} 译文: ${entry.source}` });
+        issues.push({
+          kind: 'missing',
+          path: entry.jsonPath,
+          source: entry.source,
+          message: `缺少 ${locale} 译文: ${entry.source}`,
+        });
         return;
       }
       const partsErr = validatePartsTemplateTranslation(entry.source, translated);
-      if (partsErr) issues.push({ kind: 'invalid-parts', path: entry.jsonPath, source: entry.source, message: partsErr });
+      if (partsErr) {
+        issues.push({
+          kind: 'invalid-parts',
+          path: entry.jsonPath,
+          source: entry.source,
+          message: partsErr,
+        });
+      }
       if (looksLikeHtml(entry.source) || looksLikeHtml(translated)) {
         const htmlErr = validateSemanticHtmlTranslation(entry.source, translated);
-        if (htmlErr) issues.push({ kind: 'invalid-html', path: entry.jsonPath, source: entry.source, message: htmlErr });
+        if (htmlErr) {
+          issues.push({
+            kind: 'invalid-html',
+            path: entry.jsonPath,
+            source: entry.source,
+            message: htmlErr,
+          });
+        }
       }
     },
     onUnit(unitEntry) {
       seenOverrides.add(unitEntry.overridePath);
-      if (!needsLocalization(unitEntry.unit, locale)) return;
-      const hasOverride = Boolean(bundle?.overrides && Object.hasOwn(bundle.overrides, unitEntry.overridePath));
-      const hasMessage = Boolean(bundle?.messages && Object.hasOwn(bundle.messages, unitEntry.unit));
-      if (hasMessage) seenSources.add(unitEntry.unit);
-      if (isEngineHandledUnit(unitEntry.unit) || hasOverride || hasMessage) return;
+      if (!needsLocalization(unitEntry.unit, locale)) {
+        return;
+      }
+      const hasOverride = Boolean(
+        bundle?.overrides && Object.hasOwn(bundle.overrides, unitEntry.overridePath),
+      );
+      const hasMessage = Boolean(
+        bundle?.messages && Object.hasOwn(bundle.messages, unitEntry.unit),
+      );
+      if (hasMessage) {
+        seenSources.add(unitEntry.unit);
+      }
+      if (isEngineHandledUnit(unitEntry.unit) || hasOverride || hasMessage) {
+        return;
+      }
       seenSources.add(unitEntry.unit);
-      issues.push({ kind: 'missing', path: unitEntry.jsonPath, source: unitEntry.unit, message: `缺少自定义单位 ${locale} 译文: ${unitEntry.unit}` });
+      issues.push({
+        kind: 'missing',
+        path: unitEntry.jsonPath,
+        source: unitEntry.unit,
+        message: `缺少自定义单位 ${locale} 译文: ${unitEntry.unit}`,
+      });
     },
   });
 
   for (const key of Object.keys(bundle?.messages ?? {})) {
     if (!seenSources.has(key)) {
-      issues.push({ kind: 'stale', path: `/i18n/locales/${locale}/messages`, source: key, message: `译文死词条（正文已不存在）: ${key}` });
+      issues.push({
+        kind: 'stale',
+        path: `/i18n/locales/${locale}/messages`,
+        source: key,
+        message: `译文死词条（正文已不存在）: ${key}`,
+      });
     }
   }
   for (const ovrPath of Object.keys(bundle?.overrides ?? {})) {
     if (!seenOverrides.has(ovrPath)) {
-      issues.push({ kind: 'invalid-override', path: `/i18n/locales/${locale}/overrides`, source: ovrPath, message: `局部覆盖路径未命中页面节点: ${ovrPath}` });
+      issues.push({
+        kind: 'invalid-override',
+        path: `/i18n/locales/${locale}/overrides`,
+        source: ovrPath,
+        message: `局部覆盖路径未命中页面节点: ${ovrPath}`,
+      });
     }
   }
-  if (options.verifyRender) collectRenderResiduals(document, locale, issues);
+  if (options.verifyRender) {
+    collectRenderResiduals(document, locale, issues);
+  }
   return { ok: issues.length === 0, locale, issues };
 }
 
@@ -474,10 +605,14 @@ export function mineGlossaryCandidates(
     const seen = new Set<string>();
     walkLocalizableTexts(document, {
       onText(entry) {
-        if (CJK_PATTERN.test(entry.source)) seen.add(entry.source);
+        if (CJK_PATTERN.test(entry.source)) {
+          seen.add(entry.source);
+        }
       },
       onUnit(unitEntry) {
-        if (!isEngineHandledUnit(unitEntry.unit) && CJK_PATTERN.test(unitEntry.unit)) seen.add(unitEntry.unit);
+        if (!isEngineHandledUnit(unitEntry.unit) && CJK_PATTERN.test(unitEntry.unit)) {
+          seen.add(unitEntry.unit);
+        }
       },
     });
     for (const source of seen) {
@@ -492,7 +627,9 @@ export function mineGlossaryCandidates(
       source,
       pageCount: pages.size,
       pages: [...pages].sort(),
-      ...(BUILTIN_GLOSSARY_EN_US[source] ? { builtinTranslation: BUILTIN_GLOSSARY_EN_US[source] } : {}),
+      ...(BUILTIN_GLOSSARY_EN_US[source]
+        ? { builtinTranslation: BUILTIN_GLOSSARY_EN_US[source] }
+        : {}),
     }))
     .sort((a, b) => b.pageCount - a.pageCount || a.source.localeCompare(b.source, 'zh-CN'));
 }

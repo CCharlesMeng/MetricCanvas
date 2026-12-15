@@ -17,7 +17,10 @@ import {
   iocHeaderControlErrors,
   sourceIocRegionDocument,
 } from './ioc/ioc-header-normalization';
-import { canonicalLayoutDocument, layoutCompatibilityErrors } from './normalize/layout-compatibility';
+import {
+  canonicalLayoutDocument,
+  layoutCompatibilityErrors,
+} from './normalize/layout-compatibility';
 import { adaptLegacyPageDocument } from './normalize/legacy-compatibility';
 import { materializePageDocument } from './normalize/materialize';
 import { metricBeforeErrors } from './components/metric-before';
@@ -123,7 +126,9 @@ function withVersionDiagnostics(
   result: PageParseResult,
   versionDiagnostics: TypedError[],
 ): PageParseResult {
-  if (result.ok || versionDiagnostics.length === 0) return result;
+  if (result.ok || versionDiagnostics.length === 0) {
+    return result;
+  }
   return { ok: false, errors: [...versionDiagnostics, ...result.errors] };
 }
 
@@ -138,7 +143,9 @@ function parsePageDocument(
     ...chartConstantInputErrors(document),
     ...iocHeaderControlErrors(document),
   ];
-  if (removed.length) return { ok: false, errors: removed };
+  if (removed.length) {
+    return { ok: false, errors: removed };
+  }
   const optionErrors = chartOptionErrors(document);
   if (optionErrors.length) {
     const other = parsePageDocument(
@@ -208,7 +215,9 @@ function materializeValidatedPage(
     declarations,
     runtimeRead ? [] : capabilityIssues,
   );
-  if (documentErrors.length > 0) return { ok: false, errors: documentErrors };
+  if (documentErrors.length > 0) {
+    return { ok: false, errors: documentErrors };
+  }
 
   const materialized = materializePageDocument(document, options.textValues);
   if (materialized.errors.length > 0) {
@@ -225,7 +234,9 @@ function materializeValidatedPage(
   }
 
   const page = nativeIocRuntimePage(canonicalLayoutDocument(materialized.document as Page), false);
-  if (page.params) page.params = JSON.parse(JSON.stringify(declarations)) as PageParamDeclaration[];
+  if (page.params) {
+    page.params = JSON.parse(JSON.stringify(declarations)) as PageParamDeclaration[];
+  }
   const result = validateMaterializedPage(page, materialized, options);
   const diagnostics = [...versionDiagnostics, ...capabilityIssues];
   if (result.ok && runtimeRead && diagnostics.length) {
@@ -276,7 +287,9 @@ function validateMaterializedPage(
     ...periodAggregationErrors(page),
     ...queryBindingWhenErrors(page),
   ];
-  if (selectionErrors.length) return { ok: false, errors: selectionErrors };
+  if (selectionErrors.length) {
+    return { ok: false, errors: selectionErrors };
+  }
   const errors: TypedError[] = [
     ...metricDefinitionErrors(page),
     ...presentationPolicyErrors(page),
@@ -320,17 +333,25 @@ export function normalizePageDocument(
     ...chartConstantInputErrors(document),
     ...iocHeaderControlErrors(document),
   ];
-  if (removed.length) return { ok: false, errors: removed };
+  if (removed.length) {
+    return { ok: false, errors: removed };
+  }
   const optionErrors = chartOptionErrors(document);
-  if (optionErrors.length) return { ok: false, errors: parsePage(document, options).errors };
+  if (optionErrors.length) {
+    return { ok: false, errors: parsePage(document, options).errors };
+  }
   const compatibleDocument = normalizeReportExportScales(adaptLegacyPageDocument(document));
   const parsed = parsePage(compatibleDocument, options);
-  if (!parsed.ok) return parsed;
+  if (!parsed.ok) {
+    return parsed;
+  }
   // JSON 文档也可能是 Svelte Proxy，使用 JSON 树复制，不使用 structuredClone。
   const cloned = JSON.parse(JSON.stringify(compatibleDocument)) as PageDocument;
   const normalized = canonicalLayoutDocument(cloned);
   const positionErrors = aiSummaryPositionErrors(normalized as Page);
-  if (positionErrors.length) return { ok: false, errors: positionErrors };
+  if (positionErrors.length) {
+    return { ok: false, errors: positionErrors };
+  }
   return { ok: true, document: normalized, errors: [] };
 }
 

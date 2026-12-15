@@ -21,7 +21,9 @@ export type { TableLintFinding, TableLintReport, TableLintSeverity };
 export function lintPage(document: unknown): TableLintReport {
   const warnings: TableLintFinding[] = [];
   const runtimePreconditions: TableLintFinding[] = [];
-  if (!isRecord(document)) return { ok: true, warnings, runtimePreconditions };
+  if (!isRecord(document)) {
+    return { ok: true, warnings, runtimePreconditions };
+  }
 
   const index = createPageLintIndex(document);
   lintTableCapabilities(index, warnings, runtimePreconditions);

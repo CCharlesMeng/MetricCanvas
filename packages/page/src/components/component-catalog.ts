@@ -44,9 +44,9 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = componentSchem
       authoringShape: meta.authoringShape,
       requiredProps: requiredPropsOf(shape.props),
       title: meta.title,
-      defaultSpan: meta.defaultSpan
+      defaultSpan: meta.defaultSpan,
     };
-  }
+  },
 );
 
 /**
@@ -57,13 +57,17 @@ export const componentCatalog: readonly ComponentCatalogEntry[] = componentSchem
 function requiredPropsOf(propsSchema: z.ZodTypeAny): string[] {
   if (propsSchema instanceof z.ZodUnion) {
     const branches = (propsSchema.options as z.ZodTypeAny[]).map(requiredPropsOf);
-    return (branches[0] ?? []).filter(key => branches.every(branch => branch.includes(key)));
+    return (branches[0] ?? []).filter((key) => branches.every((branch) => branch.includes(key)));
   }
-  if (!(propsSchema instanceof z.ZodObject)) return [];
+  if (!(propsSchema instanceof z.ZodObject)) {
+    return [];
+  }
   const required: string[] = [];
   for (const [key, fieldSchema] of Object.entries(propsSchema.shape)) {
     const schema = fieldSchema as z.ZodTypeAny;
-    if (schema.isOptional()) continue;
+    if (schema.isOptional()) {
+      continue;
+    }
     if (schema instanceof z.ZodArray) {
       const elementShape = objectShapeOf(schema.element as z.ZodTypeAny);
       if (elementShape) {
@@ -88,7 +92,9 @@ function requiredPropsOf(propsSchema: z.ZodTypeAny): string[] {
  * 里 `columns[].field` 的意图一致（表格列默认按字段列理解）。
  */
 function objectShapeOf(schema: z.ZodTypeAny): Record<string, z.ZodTypeAny> | undefined {
-  if (schema instanceof z.ZodObject) return schema.shape;
+  if (schema instanceof z.ZodObject) {
+    return schema.shape;
+  }
   if (schema instanceof z.ZodUnion) {
     const options = schema.options as z.ZodTypeAny[];
     const firstObject = options.find((option) => option instanceof z.ZodObject);
@@ -97,10 +103,10 @@ function objectShapeOf(schema: z.ZodTypeAny): Record<string, z.ZodTypeAny> | und
   return undefined;
 }
 
-export function componentCatalogEntry(
-  type: Component['type']
-): ComponentCatalogEntry {
+export function componentCatalogEntry(type: Component['type']): ComponentCatalogEntry {
   const entry = componentCatalog.find((candidate) => candidate.type === type);
-  if (!entry) throw new Error(`未知组件类型:${type}`);
+  if (!entry) {
+    throw new Error(`未知组件类型:${type}`);
+  }
   return entry;
 }

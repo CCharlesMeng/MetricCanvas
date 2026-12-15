@@ -6,7 +6,7 @@ import {
   type DataRow,
   type FieldDefinition,
   type QueryDataSourceFieldDefinition,
-  type ResolvedFieldDefinition
+  type ResolvedFieldDefinition,
 } from '../fields/field';
 import type { PageQuery } from './query-primitives';
 import type { CellFallbacks, QueryRowNormalizationWarning } from './snapshot-types';
@@ -56,32 +56,36 @@ export interface QueryDataSource {
   source: QuerySource;
 }
 
-export type DataSource = InlineDataSource | QueryDataSource | PagedJoinDataSource | PagedUnionDataSource;
+export type DataSource =
+  | InlineDataSource
+  | QueryDataSource
+  | PagedJoinDataSource
+  | PagedUnionDataSource;
 export type DataSources = Record<string, DataSource>;
 export type DataSourceMode = 'inline' | 'query' | 'mixed';
 
 export function dataSourceMode(dataSources: DataSources): DataSourceMode {
   const kinds = new Set(
-    Object.values(dataSources).map((dataSource) => dataSource.source.type === 'inline' ? 'inline' : 'query')
+    Object.values(dataSources).map((dataSource) =>
+      dataSource.source.type === 'inline' ? 'inline' : 'query',
+    ),
   );
-  if (kinds.size > 1) return 'mixed';
+  if (kinds.size > 1) {
+    return 'mixed';
+  }
   return kinds.has('query') ? 'query' : 'inline';
 }
 
-export function isInlineDataSource(
-  dataSource: DataSource
-): dataSource is InlineDataSource {
+export function isInlineDataSource(dataSource: DataSource): dataSource is InlineDataSource {
   return dataSource.source.type === 'inline';
 }
 
-export function isQueryDataSource(
-  dataSource: DataSource
-): dataSource is QueryDataSource {
+export function isQueryDataSource(dataSource: DataSource): dataSource is QueryDataSource {
   return dataSource.source.type === 'query';
 }
 
 export function dataSourceRowFilter(
-  dataSource: DataSource | undefined
+  dataSource: DataSource | undefined,
 ): readonly DataSourceRowFilterRule[] | undefined {
   if (!dataSource || (!isInlineDataSource(dataSource) && !isQueryDataSource(dataSource))) {
     return undefined;
@@ -94,20 +98,22 @@ export function hasRowFilter(dataSource: DataSource | undefined): boolean {
 }
 
 export function resolveDataSourceFields(
-  dataSource: DataSource
+  dataSource: DataSource,
 ): Record<string, ResolvedFieldDefinition> {
   if (isInlineDataSource(dataSource)) {
     return Object.fromEntries(
       Object.entries(dataSource.fields).map(([fieldId, definition]) => [
         fieldId,
-        { ...definition }
-      ])
+        { ...definition },
+      ]),
     );
   }
   return Object.fromEntries(
     Object.entries(dataSource.fields).map(([fieldId, definition]) => {
       // 计算阶段产出字段本就没有外部响应字段名，直接原样交付。
-      if (!hasQueryFieldMapping(definition)) return [fieldId, { ...definition }];
+      if (!hasQueryFieldMapping(definition)) {
+        return [fieldId, { ...definition }];
+      }
       if (definition.type !== 'recordList') {
         const { queryField: _queryField, ...field } = definition;
         return [fieldId, field];
@@ -122,18 +128,22 @@ export function resolveDataSourceFields(
               Object.entries(definition.items.fields).map(([itemFieldId, itemDefinition]) => {
                 const { queryField: _itemQueryField, ...itemField } = itemDefinition;
                 return [itemFieldId, itemField];
-              })
-            )
-          }
-        }
+              }),
+            ),
+          },
+        },
       ];
-    })
+    }),
   );
 }
 
-export function isPagedJoinDataSource(source: DataSource): source is PagedJoinDataSource { return source.source.type === 'pagedJoin'; }
+export function isPagedJoinDataSource(source: DataSource): source is PagedJoinDataSource {
+  return source.source.type === 'pagedJoin';
+}
 
 /** Windowed sources reuse member definitions without publishing member reads. */
-export function isCombinedDataSource(source: DataSource | undefined): source is PagedJoinDataSource | PagedUnionDataSource {
+export function isCombinedDataSource(
+  source: DataSource | undefined,
+): source is PagedJoinDataSource | PagedUnionDataSource {
   return source?.source.type === 'pagedJoin' || source?.source.type === 'pagedUnion';
 }

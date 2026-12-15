@@ -1,8 +1,4 @@
-import {
-  isObjectDqeItem,
-  setObjectFieldValues,
-  setObjectTimeRange,
-} from './query/dqe-object';
+import { isObjectDqeItem, setObjectFieldValues, setObjectTimeRange } from './query/dqe-object';
 import type { TimeRangeValue } from './filters/filter-types';
 import type { PageParamValue } from './params/page-param-types';
 import { bindingQueryFields } from './query/query-bindings';
@@ -109,7 +105,9 @@ export function declaredPaginationLimit(query: PageQuery): number | undefined {
 
 /** A first window can be paged without discarding a caller's explicit offset. */
 export function isFirstQueryWindow(query: PageQuery): boolean {
-  if (querySelection(query)) return queryLeaves(query).every(isFirstQueryWindow);
+  if (querySelection(query)) {
+    return queryLeaves(query).every(isFirstQueryWindow);
+  }
   switch (query.language) {
     case 'dqe': {
       const order = ordinaryQuery(query).body.dsl_list[0].order;
@@ -142,8 +140,11 @@ export function initializeQueryParams(
     return initialized;
   }
   for (const [id, binding] of Object.entries(initialized.paramBindings ?? {})) {
-    if (binding.target === 'time') initializeTimeParam(initialized, id, binding, values);
-    else initializeDimensionParam(initialized, id, binding, values);
+    if (binding.target === 'time') {
+      initializeTimeParam(initialized, id, binding, values);
+    } else {
+      initializeDimensionParam(initialized, id, binding, values);
+    }
   }
   return resolveInlineQueryParams(initialized, values);
 }
@@ -154,7 +155,9 @@ function initializeTimeParam(
   values: ReadonlyMap<string, PageParamValue>,
 ): void {
   const value = values.get(id);
-  if (typeof value !== 'string') throw new Error(`时间绑定缺少有效参数:${id}`);
+  if (typeof value !== 'string') {
+    throw new Error(`时间绑定缺少有效参数:${id}`);
+  }
   const item = ordinaryQuery(query).body.dsl_list[0];
   const filter = item.filter;
   if (isObjectDqeItem(item)) {
@@ -162,11 +165,13 @@ function initializeTimeParam(
     setObjectTimeRange(item, binding, range.start, range.end);
     return;
   }
-  if (!filter || typeof filter !== 'object' || Array.isArray(filter))
+  if (!filter || typeof filter !== 'object' || Array.isArray(filter)) {
     throw new Error('时间绑定需要 filter.time');
+  }
   const time = filter.time;
-  if (!time || typeof time !== 'object' || Array.isArray(time))
+  if (!time || typeof time !== 'object' || Array.isArray(time)) {
     throw new Error('时间绑定需要 filter.time');
+  }
   filter.time = { ...time, ...resolveTimeWindow(value, binding.window) };
 }
 function initializeDimensionParam(
@@ -179,10 +184,13 @@ function initializeDimensionParam(
     Object.values(query.filterBindings ?? {}).some((filter) =>
       bindingQueryFields(filter).includes(binding.queryField),
     )
-  )
+  ) {
     return;
+  }
   const value = values.get(id);
-  if (value === undefined) return;
+  if (value === undefined) {
+    return;
+  }
   const item = ordinaryQuery(query).body.dsl_list[0];
   const rawFilter = item.filter;
   if (isObjectDqeItem(item)) {

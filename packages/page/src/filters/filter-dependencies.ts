@@ -3,7 +3,12 @@ import type { TypedError } from '../errors';
 
 /** One graph for invalidation; only candidateDependencies contribute candidate constraints. */
 export function candidateDependencies(filter: FilterDeclaration): string[] {
-  return filter.type === 'dimension' ? [...(filter.dependsOn ? [filter.dependsOn] : []), ...(filter.candidateContext?.filterIds ?? [])] : [];
+  return filter.type === 'dimension'
+    ? [
+        ...(filter.dependsOn ? [filter.dependsOn] : []),
+        ...(filter.candidateContext?.filterIds ?? []),
+      ]
+    : [];
 }
 export function filterDependencies(filter: FilterDeclaration): string[] {
   return [...candidateDependencies(filter), ...(filter.clearOnChangeOf ?? [])];
@@ -11,21 +16,45 @@ export function filterDependencies(filter: FilterDeclaration): string[] {
 /** A default rule depends on its controller for query execution, not for candidate loading. */
 export function filterExecutionDependencies(filter: FilterDeclaration): string[] {
   const dependencies = filterDependencies(filter);
-  if (filter.type === 'dimension' && filter.defaultWhen) dependencies.push(filter.defaultWhen.filter);
+  if (filter.type === 'dimension' && filter.defaultWhen) {
+    dependencies.push(filter.defaultWhen.filter);
+  }
   return dependencies;
 }
-export function matchingDimensionDefault(filter: DimensionFilterDeclaration, selected: readonly string[] | undefined): string[] | undefined {
+export function matchingDimensionDefault(
+  filter: DimensionFilterDeclaration,
+  selected: readonly string[] | undefined,
+): string[] | undefined {
   const condition = filter.defaultWhen;
-  if (condition && selected?.some(value => condition.values.includes(value))) return filter.default;
+  if (condition && selected?.some((value) => condition.values.includes(value))) {
+    return filter.default;
+  }
 }
-export function dimensionSelectionIssue(filter: DimensionFilterDeclaration, values: readonly string[]): string | undefined {
+export function dimensionSelectionIssue(
+  filter: DimensionFilterDeclaration,
+  values: readonly string[],
+): string | undefined {
   // Legacy initialParam arrays may seed tabs with several applied values; the next tab click is single.
   // An explicit selection contract always takes precedence over this compatibility case.
-  const single = filter.selection?.mode === 'single' || filter.display === 'tabs' && !filter.initialParam;
-  if (single && values.length > 1) return '单选筛选器至多选择一个值';
-  if (filter.selection?.required && values.length === 0) return '必选筛选器必须至少选择一个值';
-  if (filter.options && values.some(value => !filter.options!.some(option => option.value === value && !option.disabled))) return '筛选值不在可用封闭枚举中';
-  if (filter.selection && new Set(values).size !== values.length) return '筛选值不能重复';
+  const single =
+    filter.selection?.mode === 'single' || (filter.display === 'tabs' && !filter.initialParam);
+  if (single && values.length > 1) {
+    return '单选筛选器至多选择一个值';
+  }
+  if (filter.selection?.required && values.length === 0) {
+    return '必选筛选器必须至少选择一个值';
+  }
+  if (
+    filter.options &&
+    values.some(
+      (value) => !filter.options!.some((option) => option.value === value && !option.disabled),
+    )
+  ) {
+    return '筛选值不在可用封闭枚举中';
+  }
+  if (filter.selection && new Set(values).size !== values.length) {
+    return '筛选值不能重复';
+  }
   return undefined;
 }
 type ErrorReporter = (path: string, message: string) => void;
@@ -46,7 +75,9 @@ function validateMergedFilterDependencies(
       error(path, '筛选依赖必须引用另一个已声明筛选器');
     }
   }
-  if (cyclic(filter.id)) error(path, '合并筛选依赖存在循环');
+  if (cyclic(filter.id)) {
+    error(path, '合并筛选依赖存在循环');
+  }
 }
 
 function validateDimensionOptionsAndDefaults(
@@ -70,7 +101,9 @@ function validateDimensionOptionsAndDefaults(
   }
   if (filter.default) {
     const issue = dimensionSelectionIssue(filter, filter.default);
-    if (issue) error(path + '/default', issue);
+    if (issue) {
+      error(path + '/default', issue);
+    }
   }
 }
 
@@ -102,40 +135,74 @@ function validateDimensionExtension(
 
 export function filterExtensionErrors(filters: readonly FilterDeclaration[]): TypedError[] {
   const errors: TypedError[] = [];
-  const byId = new Map(filters.map(filter => [filter.id, filter]));
-  const error: ErrorReporter=(path:string,message:string)=>errors.push({type:'SCHEMA_ERROR',path,message});
-  const mergedGraph=filters.some(filter=>filter.clearOnChangeOf||(filter.type==='dimension'&&filter.candidateContext));
+  const byId = new Map(filters.map((filter) => [filter.id, filter]));
+  const error: ErrorReporter = (path: string, message: string) =>
+    errors.push({ type: 'SCHEMA_ERROR', path, message });
+  const mergedGraph = filters.some(
+    (filter) => filter.clearOnChangeOf || (filter.type === 'dimension' && filter.candidateContext),
+  );
   const visiting = new Set<string>();
   const cycles = new Map<string, boolean>();
-  function cyclic(id:string):boolean {
-    if(visiting.has(id))return true;
-    if(cycles.has(id))return cycles.get(id)!;
+  function cyclic(id: string): boolean {
+    if (visiting.has(id)) {
+      return true;
+    }
+    if (cycles.has(id)) {
+      return cycles.get(id)!;
+    }
     visiting.add(id);
-    const result=(byId.get(id)?filterDependencies(byId.get(id)!):[]).some(parent=>cyclic(parent));
-    visiting.delete(id);cycles.set(id,result);return result;
+    const result = (byId.get(id) ? filterDependencies(byId.get(id)!) : []).some((parent) =>
+      cyclic(parent),
+    );
+    visiting.delete(id);
+    cycles.set(id, result);
+    return result;
   }
-  for(const [i,filter] of filters.entries()) {
-    const path=`/filters/${i}`;
-    if(mergedGraph) validateMergedFilterDependencies(filter, byId, path, cyclic, error);
-    if(filter.type==='dimension') validateDimensionExtension(filter, byId, path, error);
+  for (const [i, filter] of filters.entries()) {
+    const path = `/filters/${i}`;
+    if (mergedGraph) {
+      validateMergedFilterDependencies(filter, byId, path, cyclic, error);
+    }
+    if (filter.type === 'dimension') {
+      validateDimensionExtension(filter, byId, path, error);
+    }
   }
   return errors;
 }
 
 /** New candidate/clear relationships cannot cross a detail view's private input boundary. */
-export function filterScopeErrors(page:import('../page').Page):TypedError[] {
-  const owner=new Map<string,string>();
-  for(const view of page.detailViews??[])for(const id of view.filters??[])owner.set(id,view.id);
+export function filterScopeErrors(page: import('../page').Page): TypedError[] {
+  const owner = new Map<string, string>();
+  for (const view of page.detailViews ?? []) {
+    for (const id of view.filters ?? []) {
+      owner.set(id, view.id);
+    }
+  }
   const filters = page.filters ?? [];
-  const byId = new Map(filters.map(filter => [filter.id, filter]));
+  const byId = new Map(filters.map((filter) => [filter.id, filter]));
   const errors: TypedError[] = [];
-  for(const [i,filter]of filters.entries()){
-    if(!filter.clearOnChangeOf && !(filter.type==='dimension'&&filter.candidateContext))continue;
+  for (const [i, filter] of filters.entries()) {
+    if (!filter.clearOnChangeOf && !(filter.type === 'dimension' && filter.candidateContext)) {
+      continue;
+    }
     const queue = filterDependencies(filter);
     const seen = new Set<string>();
-    for(const id of queue){if(seen.has(id))continue;seen.add(id);
-      if(owner.get(id)!==owner.get(filter.id))errors.push({type:'SCHEMA_ERROR',path:`/filters/${i}`,message:'公共筛选与详情私有筛选不能建立跨作用域依赖'});
-      const parent=byId.get(id);if(parent)queue.push(...filterDependencies(parent));
+    for (const id of queue) {
+      if (seen.has(id)) {
+        continue;
+      }
+      seen.add(id);
+      if (owner.get(id) !== owner.get(filter.id)) {
+        errors.push({
+          type: 'SCHEMA_ERROR',
+          path: `/filters/${i}`,
+          message: '公共筛选与详情私有筛选不能建立跨作用域依赖',
+        });
+      }
+      const parent = byId.get(id);
+      if (parent) {
+        queue.push(...filterDependencies(parent));
+      }
     }
   }
   return errors;

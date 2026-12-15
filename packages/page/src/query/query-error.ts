@@ -29,7 +29,7 @@ export const QUERY_ERROR_CODES = [
   'DQE_ENVELOPE_ERROR',
   'DQE_ITEM_ERROR',
   'DQE_FIELD_MAPPING_ERROR',
-  'DQE_ROW_CONTRACT_ERROR'
+  'DQE_ROW_CONTRACT_ERROR',
 ] as const;
 
 export type QueryErrorCode = (typeof QUERY_ERROR_CODES)[number];
@@ -56,9 +56,7 @@ export type QueryErrorDisposition = 'retry' | 'reauth' | 'fail';
  * 错误分类 → 处理语义的唯一映射。组件与嵌入宿主据此决定动作,
  * 不各自维护分类分支,也不解析错误字符串。
  */
-export function queryErrorDisposition(
-  code: QueryError['code']
-): QueryErrorDisposition {
+export function queryErrorDisposition(code: QueryError['code']): QueryErrorDisposition {
   switch (code) {
     case 'DQE_CANCELLED':
     case 'DQE_TIMEOUT':

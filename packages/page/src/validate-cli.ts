@@ -155,12 +155,24 @@ function normalizeError(error: TypedError): TypedError {
     path: error.path,
     message: error.message,
   };
-  if (error.code !== undefined) normalized.code = error.code;
-  if (error.expected !== undefined) normalized.expected = error.expected;
-  if (error.allowedValues !== undefined) normalized.allowedValues = error.allowedValues;
-  if (error.hint !== undefined) normalized.hint = error.hint;
-  if (error.relatedPaths !== undefined) normalized.relatedPaths = error.relatedPaths;
-  if (error.fixOptions !== undefined) normalized.fixOptions = error.fixOptions;
+  if (error.code !== undefined) {
+    normalized.code = error.code;
+  }
+  if (error.expected !== undefined) {
+    normalized.expected = error.expected;
+  }
+  if (error.allowedValues !== undefined) {
+    normalized.allowedValues = error.allowedValues;
+  }
+  if (error.hint !== undefined) {
+    normalized.hint = error.hint;
+  }
+  if (error.relatedPaths !== undefined) {
+    normalized.relatedPaths = error.relatedPaths;
+  }
+  if (error.fixOptions !== undefined) {
+    normalized.fixOptions = error.fixOptions;
+  }
   return normalized;
 }
 
@@ -202,7 +214,9 @@ function validateTargetFile(target: TargetFile): ValidateFileResult {
 function buildJsonOutput(results: ValidateFileResult[]): ValidateJsonOutput {
   let failedCount = 0;
   for (const result of results) {
-    if (!result.ok) failedCount++;
+    if (!result.ok) {
+      failedCount++;
+    }
   }
   return {
     ok: failedCount === 0,
@@ -277,7 +291,9 @@ export function runValidateCli(argv: string[], io: ValidateCliIo = {}): number {
 
 function isDirectExecution(): boolean {
   const entry = process.argv[1];
-  if (!entry) return false;
+  if (!entry) {
+    return false;
+  }
   const selfPath = fileURLToPath(import.meta.url);
   try {
     return realpathSync(entry) === realpathSync(selfPath);

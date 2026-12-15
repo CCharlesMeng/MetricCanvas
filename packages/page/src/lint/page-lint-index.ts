@@ -65,20 +65,35 @@ export function asString(value: unknown): string | undefined {
 }
 
 export function bindingFieldName(binding: unknown): string | undefined {
-  if (typeof binding === 'string') return binding;
-  if (isRecord(binding) && typeof binding.field === 'string') return binding.field;
+  if (typeof binding === 'string') {
+    return binding;
+  }
+  if (isRecord(binding) && typeof binding.field === 'string') {
+    return binding.field;
+  }
   return undefined;
 }
 
-export function getDataSourceFields(dataSources: JsonObject, sourceId: string | undefined): JsonObject {
-  if (!sourceId || !isRecord(dataSources[sourceId])) return {};
+export function getDataSourceFields(
+  dataSources: JsonObject,
+  sourceId: string | undefined,
+): JsonObject {
+  if (!sourceId || !isRecord(dataSources[sourceId])) {
+    return {};
+  }
   const ds = dataSources[sourceId];
-  if (!isRecord(ds.fields)) return {};
-  return isRecord(ds.source) && ds.source.type === 'query' ? expandQueryFieldsForLint(ds.fields) : ds.fields;
+  if (!isRecord(ds.fields)) {
+    return {};
+  }
+  return isRecord(ds.source) && ds.source.type === 'query'
+    ? expandQueryFieldsForLint(ds.fields)
+    : ds.fields;
 }
 
 export function hasRowReshapingCompute(ds: JsonObject): boolean {
-  if (!Array.isArray(ds.compute)) return false;
+  if (!Array.isArray(ds.compute)) {
+    return false;
+  }
   return ds.compute.some(
     (op) =>
       isRecord(op) &&
@@ -90,20 +105,32 @@ export function hasRowReshapingCompute(ds: JsonObject): boolean {
   );
 }
 
-export function rawRowsForAxisLint(ds: JsonObject): { rows: unknown[]; isQuery: boolean } | undefined {
-  if (!isRecord(ds.source)) return undefined;
+export function rawRowsForAxisLint(
+  ds: JsonObject,
+): { rows: unknown[]; isQuery: boolean } | undefined {
+  if (!isRecord(ds.source)) {
+    return undefined;
+  }
   if (ds.source.type === 'inline' && Array.isArray(ds.source.rows)) {
     return { rows: ds.source.rows, isQuery: false };
   }
-  if (ds.source.type === 'query' && isRecord(ds.source.initial) && Array.isArray(ds.source.initial.rows)) {
+  if (
+    ds.source.type === 'query' &&
+    isRecord(ds.source.initial) &&
+    Array.isArray(ds.source.initial.rows)
+  ) {
     return { rows: ds.source.initial.rows, isQuery: true };
   }
   return undefined;
 }
 
 export function expandQueryFieldsForLint(rawFields: unknown): JsonObject {
-  if (!isRecord(rawFields)) return {};
-  if (!Object.hasOwn(rawFields, 'dimensions') && !Object.hasOwn(rawFields, 'measures')) return rawFields;
+  if (!isRecord(rawFields)) {
+    return {};
+  }
+  if (!Object.hasOwn(rawFields, 'dimensions') && !Object.hasOwn(rawFields, 'measures')) {
+    return rawFields;
+  }
 
   const expanded: JsonObject = Object.create(null);
   for (const [groupKey, role] of [
@@ -111,9 +138,13 @@ export function expandQueryFieldsForLint(rawFields: unknown): JsonObject {
     ['measures', 'measure'],
   ] as const) {
     const group = rawFields[groupKey];
-    if (!isRecord(group)) continue;
+    if (!isRecord(group)) {
+      continue;
+    }
     for (const [id, def] of Object.entries(group)) {
-      if (!isRecord(def) || typeof def.type !== 'string') continue;
+      if (!isRecord(def) || typeof def.type !== 'string') {
+        continue;
+      }
       const resolvedRole = def.type === 'money' ? 'measure' : role;
       expanded[id] = { ...def, role: resolvedRole };
     }
@@ -121,12 +152,16 @@ export function expandQueryFieldsForLint(rawFields: unknown): JsonObject {
   return expanded;
 }
 
-function indexComponents(document: JsonObject): Pick<PageLintIndex, 'components' | 'mainComponents' | 'tables'> {
+function indexComponents(
+  document: JsonObject,
+): Pick<PageLintIndex, 'components' | 'mainComponents' | 'tables'> {
   const components: IndexedComponent[] = [];
   const tables: IndexedTable[] = [];
   walkDocumentComponents(document, (component, path): void => {
     const type = asString(component.type);
-    if (!type) return;
+    if (!type) {
+      return;
+    }
     const entry: IndexedComponent = {
       component,
       path,
@@ -136,27 +171,43 @@ function indexComponents(document: JsonObject): Pick<PageLintIndex, 'components'
       detailViewPath: /^\/detailViews\/\d+/.exec(path)?.[0],
     };
     // Capability checks also accept incomplete tables, before structural validation.
-    if (type === 'table') tables.push(entry);
-    if (Object.hasOwn(component, 'props') || Object.hasOwn(component, 'layout')) components.push(entry);
+    if (type === 'table') {
+      tables.push(entry);
+    }
+    if (Object.hasOwn(component, 'props') || Object.hasOwn(component, 'layout')) {
+      components.push(entry);
+    }
   });
-  return { components, tables, mainComponents: components.filter(entry => !entry.detailViewPath) };
+  return {
+    components,
+    tables,
+    mainComponents: components.filter((entry) => !entry.detailViewPath),
+  };
 }
 
 function indexFilters(document: JsonObject): Map<string, JsonObject> {
   const map = new Map<string, JsonObject>();
-  if (!Array.isArray(document.filters)) return map;
+  if (!Array.isArray(document.filters)) {
+    return map;
+  }
   for (const item of document.filters) {
-    if (isRecord(item) && typeof item.id === 'string') map.set(item.id, item);
+    if (isRecord(item) && typeof item.id === 'string') {
+      map.set(item.id, item);
+    }
   }
   return map;
 }
 
 function indexSectionPaths(document: JsonObject): Map<string, string> {
   const map = new Map<string, string>();
-  if (!Array.isArray(document.sections)) return map;
+  if (!Array.isArray(document.sections)) {
+    return map;
+  }
   for (let i = 0; i < document.sections.length; i++) {
     const sec = document.sections[i];
-    if (isRecord(sec) && typeof sec.id === 'string') map.set(sec.id, `/sections/${i}`);
+    if (isRecord(sec) && typeof sec.id === 'string') {
+      map.set(sec.id, `/sections/${i}`);
+    }
   }
   return map;
 }
@@ -165,37 +216,55 @@ function indexComponentPaths(allComponents: IndexedComponent[]): Map<string, str
   const map = new Map<string, string>();
   for (const entry of allComponents) {
     const id = asString(entry.component.id);
-    if (id && !map.has(id)) map.set(id, entry.path);
+    if (id && !map.has(id)) {
+      map.set(id, entry.path);
+    }
   }
   return map;
 }
 
 function addStringItems(items: unknown, out: Set<string>): void {
-  if (!Array.isArray(items)) return;
+  if (!Array.isArray(items)) {
+    return;
+  }
   for (const id of items) {
-    if (typeof id === 'string') out.add(id);
+    if (typeof id === 'string') {
+      out.add(id);
+    }
   }
 }
 
 function collectObjectFilterRefs(obj: JsonObject, out: Set<string>): void {
   for (const key of STRING_FILTER_REF_KEYS) {
-    if (typeof obj[key] === 'string') out.add(obj[key] as string);
+    if (typeof obj[key] === 'string') {
+      out.add(obj[key] as string);
+    }
   }
-  if (obj.source === 'filter' && typeof obj.id === 'string') out.add(obj.id);
+  if (obj.source === 'filter' && typeof obj.id === 'string') {
+    out.add(obj.id);
+  }
   addStringItems(obj.overridesFilters, out);
-  if (isRecord(obj.candidateContext)) addStringItems(obj.candidateContext.filterIds, out);
+  if (isRecord(obj.candidateContext)) {
+    addStringItems(obj.candidateContext.filterIds, out);
+  }
 }
 
 function walkFilterRefs(node: unknown, out: Set<string>): void {
-  if (!node || typeof node !== 'object') return;
+  if (!node || typeof node !== 'object') {
+    return;
+  }
   if (Array.isArray(node)) {
-    for (const item of node) walkFilterRefs(item, out);
+    for (const item of node) {
+      walkFilterRefs(item, out);
+    }
     return;
   }
   const obj = node as JsonObject;
   collectObjectFilterRefs(obj, out);
   for (const [key, value] of Object.entries(obj)) {
-    if (key === 'filterIds' || key === 'filterRows') continue;
+    if (key === 'filterIds' || key === 'filterRows') {
+      continue;
+    }
     walkFilterRefs(value, out);
   }
 }
@@ -205,17 +274,25 @@ export function* conditionFilterRefs(
   condition: unknown,
   path = '',
 ): Generator<{ filterId: string; path: string }> {
-  if (!isRecord(condition)) return;
+  if (!isRecord(condition)) {
+    return;
+  }
   const filterId = asString(condition.filter);
-  if (filterId) yield { filterId, path: `${path}/filter` };
+  if (filterId) {
+    yield { filterId, path: `${path}/filter` };
+  }
   for (const key of ['all', 'any'] as const) {
     const children = condition[key];
-    if (!Array.isArray(children)) continue;
+    if (!Array.isArray(children)) {
+      continue;
+    }
     for (const [index, child] of children.entries()) {
       yield* conditionFilterRefs(child, `${path}/${key}/${index}`);
     }
   }
-  if (condition.not !== undefined) yield* conditionFilterRefs(condition.not, `${path}/not`);
+  if (condition.not !== undefined) {
+    yield* conditionFilterRefs(condition.not, `${path}/not`);
+  }
 }
 
 interface QueryFilterRefs {
@@ -224,25 +301,39 @@ interface QueryFilterRefs {
 }
 
 function collectBindings(bindings: unknown, refs: QueryFilterRefs): void {
-  if (!isRecord(bindings)) return;
+  if (!isRecord(bindings)) {
+    return;
+  }
   for (const [id, binding] of Object.entries(bindings)) {
     refs.bound.add(id);
     if (isRecord(binding) && binding.target === 'dimension') {
-      for (const { filterId } of conditionFilterRefs(binding.when)) refs.conditions.push(filterId);
+      for (const { filterId } of conditionFilterRefs(binding.when)) {
+        refs.conditions.push(filterId);
+      }
     }
   }
 }
 
 function collectQueryFilterBindings(query: JsonObject, refs: QueryFilterRefs): void {
   collectBindings(query.filterBindings, refs);
-  if (isRecord(query.modes)) walkFilterRefs(query.modes, refs.bound);
+  if (isRecord(query.modes)) {
+    walkFilterRefs(query.modes, refs.bound);
+  }
   for (const modeKey of ['queryModes', 'timeModes'] as const) {
     const modeObj = query[modeKey];
-    if (!isRecord(modeObj)) continue;
-    if (typeof modeObj.filterId === 'string') refs.bound.add(modeObj.filterId);
-    if (!isRecord(modeObj.cases)) continue;
+    if (!isRecord(modeObj)) {
+      continue;
+    }
+    if (typeof modeObj.filterId === 'string') {
+      refs.bound.add(modeObj.filterId);
+    }
+    if (!isRecord(modeObj.cases)) {
+      continue;
+    }
     for (const caseDef of Object.values(modeObj.cases)) {
-      if (isRecord(caseDef)) collectBindings(caseDef.filterBindings, refs);
+      if (isRecord(caseDef)) {
+        collectBindings(caseDef.filterBindings, refs);
+      }
     }
   }
 }
@@ -250,13 +341,20 @@ function collectQueryFilterBindings(query: JsonObject, refs: QueryFilterRefs): v
 function collectQueryFilterRefs(dataSources: JsonObject): QueryFilterRefs {
   const refs: QueryFilterRefs = { bound: new Set(), conditions: [] };
   for (const ds of Object.values(dataSources)) {
-    if (!isRecord(ds) || !isRecord(ds.source)) continue;
-    if (isRecord(ds.source.query)) collectQueryFilterBindings(ds.source.query, refs);
+    if (!isRecord(ds) || !isRecord(ds.source)) {
+      continue;
+    }
+    if (isRecord(ds.source.query)) {
+      collectQueryFilterBindings(ds.source.query, refs);
+    }
   }
   return refs;
 }
 
-function collectConsumedFilterIds(document: JsonObject, queryConsumed: ReadonlySet<string>): Set<string> {
+function collectConsumedFilterIds(
+  document: JsonObject,
+  queryConsumed: ReadonlySet<string>,
+): Set<string> {
   const consumed = new Set<string>(queryConsumed);
   walkFilterRefs(document.sections, consumed);
   walkFilterRefs(document.detailViews, consumed);
@@ -270,7 +368,11 @@ function hasIocRegionHeaderControl(
   allComponents: IndexedComponent[],
 ): boolean {
   const regionFilter = filterMap.get('region');
-  if (isRecord(regionFilter) && Array.isArray(regionFilter.hierarchy) && regionFilter.hierarchy.length >= 2) {
+  if (
+    isRecord(regionFilter) &&
+    Array.isArray(regionFilter.hierarchy) &&
+    regionFilter.hierarchy.length >= 2
+  ) {
     return true;
   }
   return allComponents.some(
@@ -286,7 +388,8 @@ export function createPageLintIndex(document: JsonObject): PageLintIndex {
   const filterMap = indexFilters(document);
   // Visibility and map hierarchy use the displayed controls. Declaration and ordering rules use authored filters.
   const projected = expandIocHeaderRegion(document);
-  const visibilityFilters = projected !== document && isRecord(projected) ? indexFilters(projected) : filterMap;
+  const visibilityFilters =
+    projected !== document && isRecord(projected) ? indexFilters(projected) : filterMap;
   const sectionPaths = indexSectionPaths(document);
   const sectionIds = new Set(sectionPaths.keys());
   const { components, mainComponents, tables } = indexComponents(document);

@@ -16,12 +16,18 @@ const IOC_KEY_OFFICE_FILTER_IDS = new Set(['key-office', 'key-national-only', 'k
 function collectIocHeaderFilterIds(props: JsonObject): string[] {
   const seen = new Set<string>();
   const add = (id: unknown): void => {
-    if (typeof id === 'string') seen.add(id);
+    if (typeof id === 'string') {
+      seen.add(id);
+    }
   };
-  if (Array.isArray(props.filterIds)) props.filterIds.forEach(add);
+  if (Array.isArray(props.filterIds)) {
+    props.filterIds.forEach(add);
+  }
   if (Array.isArray(props.filterRows)) {
     for (const row of props.filterRows) {
-      if (isRecord(row) && Array.isArray(row.filterIds)) row.filterIds.forEach(add);
+      if (isRecord(row) && Array.isArray(row.filterIds)) {
+        row.filterIds.forEach(add);
+      }
     }
   }
   if (Array.isArray(props.components)) {
@@ -34,7 +40,10 @@ function collectIocHeaderFilterIds(props: JsonObject): string[] {
   return [...seen];
 }
 
-function isIocKeyOfficeHostConsumed(filterId: string, consumedFilters: ReadonlySet<string>): boolean {
+function isIocKeyOfficeHostConsumed(
+  filterId: string,
+  consumedFilters: ReadonlySet<string>,
+): boolean {
   return IOC_KEY_OFFICE_FILTER_IDS.has(filterId) && consumedFilters.has('region');
 }
 
@@ -80,22 +89,31 @@ function collectFilterRowIds(rows: unknown[]): Set<string> {
   for (const row of rows) {
     if (isRecord(row) && Array.isArray(row.filterIds)) {
       for (const id of row.filterIds) {
-        if (typeof id === 'string') moved.add(id);
+        if (typeof id === 'string') {
+          moved.add(id);
+        }
       }
     }
   }
   return moved;
 }
 
-function lintIocHeaderFilterRowsPrimary(entry: IndexedComponent, warnings: TableLintFinding[]): void {
+function lintIocHeaderFilterRowsPrimary(
+  entry: IndexedComponent,
+  warnings: TableLintFinding[],
+): void {
   const props = entry.props;
   const declaredIds = Array.isArray(props.filterIds)
     ? props.filterIds.filter((id): id is string => typeof id === 'string')
     : [];
   const rows = Array.isArray(props.filterRows) ? props.filterRows : [];
-  if (rows.length === 0 || declaredIds.length === 0) return;
+  if (rows.length === 0 || declaredIds.length === 0) {
+    return;
+  }
   const moved = collectFilterRowIds(rows);
-  if (!declaredIds.every((id) => moved.has(id))) return;
+  if (!declaredIds.every((id) => moved.has(id))) {
+    return;
+  }
   warnings.push({
     severity: 'warning',
     code: 'IOC_HEADER_FILTER_ROWS_EMPTY_PRIMARY',
@@ -116,17 +134,23 @@ function lintIocHeaderSelectLabels(
   warnings: TableLintFinding[],
 ): void {
   const presentation = isRecord(entry.props.presentation) ? entry.props.presentation : undefined;
-  if (asString(presentation?.layout) === 'stacked') return;
+  if (asString(presentation?.layout) === 'stacked') {
+    return;
+  }
   const unlabeledSelects: string[] = [];
   for (const id of collectIocHeaderFilterIds(entry.props)) {
     const def = filterMap.get(id);
-    if (!def || asString(def.type) !== 'dimension') continue;
+    if (!def || asString(def.type) !== 'dimension') {
+      continue;
+    }
     const display = asString(def.display) ?? 'select';
     if ((display === 'select' || display === 'tree') && !asString(def.emptyLabel)) {
       unlabeledSelects.push(id);
     }
   }
-  if (unlabeledSelects.length < 2) return;
+  if (unlabeledSelects.length < 2) {
+    return;
+  }
   warnings.push({
     severity: 'warning',
     code: 'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
@@ -144,10 +168,16 @@ function isQueryScopeBoolean(
   def: JsonObject,
   queryBoundFilters: ReadonlySet<string>,
 ): boolean {
-  if (asString(def.type) !== 'boolean') return false;
-  if (IOC_KEY_OFFICE_FILTER_IDS.has(filterId)) return true;
+  if (asString(def.type) !== 'boolean') {
+    return false;
+  }
+  if (IOC_KEY_OFFICE_FILTER_IDS.has(filterId)) {
+    return true;
+  }
   const label = asString(def.label) ?? '';
-  if (label.includes('重点国代') || /key[-_]?rep|key[-_]?only/i.test(filterId)) return true;
+  if (label.includes('重点国代') || /key[-_]?rep|key[-_]?only/i.test(filterId)) {
+    return true;
+  }
   return queryBoundFilters.has(filterId);
 }
 
@@ -156,9 +186,13 @@ function headerSlotRank(
   def: JsonObject,
   queryBoundFilters: ReadonlySet<string>,
 ): number {
-  if (isQueryScopeBoolean(filterId, def, queryBoundFilters)) return 0;
+  if (isQueryScopeBoolean(filterId, def, queryBoundFilters)) {
+    return 0;
+  }
   const filterType = asString(def.type);
-  if (filterType === 'timeRange' || filterType === 'timePoint') return 1;
+  if (filterType === 'timeRange' || filterType === 'timePoint') {
+    return 1;
+  }
   return 2;
 }
 
@@ -177,7 +211,9 @@ function lintIocHeaderFilterOrder(
   let outOfOrder = false;
   for (const id of primary) {
     const def = index.filterMap.get(id);
-    if (!def) continue;
+    if (!def) {
+      continue;
+    }
     const rank = headerSlotRank(id, def, index.queryBoundFilters);
     if (rank < maxRank) {
       outOfOrder = true;
@@ -185,7 +221,9 @@ function lintIocHeaderFilterOrder(
     }
     maxRank = rank;
   }
-  if (!outOfOrder) return;
+  if (!outOfOrder) {
+    return;
+  }
   warnings.push({
     severity: 'warning',
     code: 'IOC_HEADER_FILTER_ORDER_MISMATCH',
@@ -205,8 +243,13 @@ export function lintComponentVisibility(
   warnings: TableLintFinding[],
 ): void {
   const conditionPath = `${entry.path}/visibleWhen`;
-  for (const { filterId, path } of conditionFilterRefs(entry.component.visibleWhen, conditionPath)) {
-    if (index.visibilityFilters.has(filterId)) continue;
+  for (const { filterId, path } of conditionFilterRefs(
+    entry.component.visibleWhen,
+    conditionPath,
+  )) {
+    if (index.visibilityFilters.has(filterId)) {
+      continue;
+    }
     const target = path === `${conditionPath}/filter` ? 'visibleWhen.filter' : path;
     warnings.push({
       severity: 'warning',
@@ -225,7 +268,9 @@ export function lintFilterGroup(
   warnings: TableLintFinding[],
 ): void {
   const filterId = asString(entry.props.filterId);
-  if (!filterId) return;
+  if (!filterId) {
+    return;
+  }
   if (!index.filterMap.has(filterId)) {
     warnings.push({
       severity: 'warning',
@@ -233,7 +278,10 @@ export function lintFilterGroup(
       path: `${entry.path}/props/filterId`,
       relatedPaths: ['/filters'],
       message: `filterGroup 引用的 filterId "${filterId}" 未在顶层 filters[] 中声明。`,
-      fixOptions: [`在顶层 /filters 补齐 id:"${filterId}" 的维度筛选器`, '或将 filterId 改为已有筛选器 ID'],
+      fixOptions: [
+        `在顶层 /filters 补齐 id:"${filterId}" 的维度筛选器`,
+        '或将 filterId 改为已有筛选器 ID',
+      ],
     });
     return;
   }
@@ -276,7 +324,9 @@ export function lintIocHeader(
         path: `${entry.path}/props/filterIds`,
         relatedPaths: ['/filters'],
         message: `iocHeader 绑定了未在顶层 filters[] 中声明的筛选器 "${filterId}"。`,
-        fixOptions: [`在 /filters 中补充 "${filterId}" 定义，或从 iocHeader.props.filterIds 中移除`],
+        fixOptions: [
+          `在 /filters 中补充 "${filterId}" 定义，或从 iocHeader.props.filterIds 中移除`,
+        ],
       });
       continue;
     }

@@ -14,19 +14,31 @@ import {
   type TableLintFinding,
 } from './page-lint-index';
 
-const METRIC_CHANGE_LABEL_RE = /(同比|环比|较上月|较昨日|较上周|较去年|\byoy\b|\bmom\b|\bdod\b|\bwow\b)/i;
+const METRIC_CHANGE_LABEL_RE =
+  /(同比|环比|较上月|较昨日|较上周|较去年|\byoy\b|\bmom\b|\bdod\b|\bwow\b)/i;
 
 function resolveRelatedDataSourceId(item: unknown): string | undefined {
-  if (typeof item === 'string') return item;
-  if (isRecord(item)) return asString(item.dataSource);
+  if (typeof item === 'string') {
+    return item;
+  }
+  if (isRecord(item)) {
+    return asString(item.dataSource);
+  }
   return undefined;
 }
 
 export function lintTabContainer(entry: IndexedComponent, warnings: TableLintFinding[]): void {
   const defaultTab = asString(entry.props.defaultTab);
   const tabs = Array.isArray(entry.props.tabs) ? entry.props.tabs : [];
-  if (!defaultTab) return;
-  const tabIds = new Set(tabs.filter(isRecord).map((t) => asString(t.id)).filter(Boolean));
+  if (!defaultTab) {
+    return;
+  }
+  const tabIds = new Set(
+    tabs
+      .filter(isRecord)
+      .map((t) => asString(t.id))
+      .filter(Boolean),
+  );
   if (!tabIds.has(defaultTab)) {
     warnings.push({
       severity: 'warning',
@@ -34,7 +46,9 @@ export function lintTabContainer(entry: IndexedComponent, warnings: TableLintFin
       path: `${entry.path}/props/defaultTab`,
       relatedPaths: [`${entry.path}/props/tabs`],
       message: `tabContainer.props.defaultTab "${defaultTab}" 不在 tabs[].id 列表中。`,
-      fixOptions: [`将 defaultTab 改为已声明的 tab id：${[...tabIds].join(', ') || '(先声明 tabs)'}`],
+      fixOptions: [
+        `将 defaultTab 改为已声明的 tab id：${[...tabIds].join(', ') || '(先声明 tabs)'}`,
+      ],
     });
   }
 }
@@ -44,7 +58,9 @@ export function lintAiSummary(
   index: PageLintIndex,
   warnings: TableLintFinding[],
 ): void {
-  const relSources = Array.isArray(entry.props.relatedDataSources) ? entry.props.relatedDataSources : [];
+  const relSources = Array.isArray(entry.props.relatedDataSources)
+    ? entry.props.relatedDataSources
+    : [];
   for (let i = 0; i < relSources.length; i++) {
     const id = resolveRelatedDataSourceId(relSources[i]);
     if (id && !Object.hasOwn(index.dataSources, id)) {
@@ -81,10 +97,14 @@ function checkScrollToAmbiguity(
   warnings: TableLintFinding[],
 ): void {
   const targetId = isRecord(action) ? asString(action.scrollTo) : undefined;
-  if (!targetId) return;
+  if (!targetId) {
+    return;
+  }
   const sectionPath = index.sectionPaths.get(targetId);
   const componentPath = index.componentPaths.get(targetId);
-  if (!sectionPath || !componentPath) return;
+  if (!sectionPath || !componentPath) {
+    return;
+  }
   warnings.push({
     severity: 'warning',
     code: 'METRIC_SCROLL_TO_AMBIGUOUS_ID',
@@ -104,11 +124,15 @@ function isChangeLikeMetricRow(
   dataSources: JsonObject,
 ): boolean {
   const label = asString(row.label);
-  if (label && METRIC_CHANGE_LABEL_RE.test(label)) return true;
+  if (label && METRIC_CHANGE_LABEL_RE.test(label)) {
+    return true;
+  }
   const slot = isRecord(row.valueField) ? (asString(row.valueField.data) ?? 'main') : 'main';
   const fieldId = bindingFieldName(row.valueField);
   const sourceId = asString(entry.data[slot]);
-  if (!fieldId || !sourceId) return false;
+  if (!fieldId || !sourceId) {
+    return false;
+  }
   const fieldDef = getDataSourceFields(dataSources, sourceId)[fieldId];
   return isRecord(fieldDef) && asString(fieldDef.defaultFormat) === 'yoy-p-signed';
 }
@@ -120,7 +144,9 @@ function checkChangeVisibleWhenFilters(
   warnings: TableLintFinding[],
 ): void {
   for (const { filterId } of conditionFilterRefs(change.visibleWhen)) {
-    if (visibilityFilters.has(filterId)) continue;
+    if (visibilityFilters.has(filterId)) {
+      continue;
+    }
     warnings.push({
       severity: 'warning',
       code: 'METRIC_CHANGE_CONDITIONAL_MISSING_FILTER',
@@ -141,12 +167,16 @@ function lintMetricCardRowActionsAndVisibility(
     const rows = Array.isArray(entry.props[key]) ? entry.props[key] : [];
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
-      if (!isRecord(row)) continue;
+      if (!isRecord(row)) {
+        continue;
+      }
       checkScrollToAmbiguity(row.action, `${entry.path}/props/${key}/${i}/action`, index, warnings);
       const changes = Array.isArray(row.changes) ? row.changes : [];
       for (let j = 0; j < changes.length; j++) {
         const change = changes[j];
-        if (!isRecord(change)) continue;
+        if (!isRecord(change)) {
+          continue;
+        }
         const changePath = `${entry.path}/props/${key}/${i}/changes/${j}`;
         checkScrollToAmbiguity(change.action, `${changePath}/action`, index, warnings);
         checkChangeVisibleWhenFilters(change, changePath, index.visibilityFilters, warnings);
@@ -161,11 +191,17 @@ function lintPrimaryDetailSecondaryChanges(
   dataSources: JsonObject,
   warnings: TableLintFinding[],
 ): void {
-  if (entry.props.variant !== 'primaryDetail') return;
+  if (entry.props.variant !== 'primaryDetail') {
+    return;
+  }
   for (let i = 0; i < secondaryRows.length; i++) {
     const row = secondaryRows[i];
-    if (!isRecord(row) || (Array.isArray(row.changes) && row.changes.length > 0)) continue;
-    if (!isChangeLikeMetricRow(row, entry, dataSources)) continue;
+    if (!isRecord(row) || (Array.isArray(row.changes) && row.changes.length > 0)) {
+      continue;
+    }
+    if (!isChangeLikeMetricRow(row, entry, dataSources)) {
+      continue;
+    }
     warnings.push({
       severity: 'warning',
       code: 'METRIC_SECONDARY_ROW_CHANGE_FIELD',
@@ -186,11 +222,19 @@ function lintBareChangeCard(
   dataSources: JsonObject,
   warnings: TableLintFinding[],
 ): void {
-  if (rows.length !== 1 || secondaryRows.length > 0 || entry.props.progress) return;
+  if (rows.length !== 1 || secondaryRows.length > 0 || entry.props.progress) {
+    return;
+  }
   const firstRow = rows[0];
-  if (!isRecord(firstRow)) return;
-  if (Array.isArray(firstRow.changes) && firstRow.changes.length > 0) return;
-  if (!isChangeLikeMetricRow(firstRow, entry, dataSources)) return;
+  if (!isRecord(firstRow)) {
+    return;
+  }
+  if (Array.isArray(firstRow.changes) && firstRow.changes.length > 0) {
+    return;
+  }
+  if (!isChangeLikeMetricRow(firstRow, entry, dataSources)) {
+    return;
+  }
   warnings.push({
     severity: 'warning',
     code: 'METRIC_BARE_CHANGE_CARD',

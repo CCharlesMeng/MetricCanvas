@@ -1,7 +1,16 @@
 import { walkPageComponents } from '../../components/component-walk';
 import type { TypedError } from '../../errors';
-import { fieldSlot, staticFieldBinding, type FieldBinding, type FieldDefinition } from '../../fields/field';
-import { metricCardChangeActionErrors, metricCardSelectTabErrors, metricCardShapeErrors } from '../../components/metric-card';
+import {
+  fieldSlot,
+  staticFieldBinding,
+  type FieldBinding,
+  type FieldDefinition,
+} from '../../fields/field';
+import {
+  metricCardChangeActionErrors,
+  metricCardSelectTabErrors,
+  metricCardShapeErrors,
+} from '../../components/metric-card';
 import type { Component, ComponentData, Page } from '../../page';
 import {
   actionErrors,
@@ -9,7 +18,7 @@ import {
   checkBinding,
   checkColorRule,
   resolveBinding,
-  type ComponentValidationContext
+  type ComponentValidationContext,
 } from '../bindings';
 import { schemaError } from '../helpers';
 
@@ -18,15 +27,15 @@ function checkMetricRowLinks(
   rowsKey: 'rows' | 'secondaryRows',
   componentPath: string,
   hasValueAction: boolean,
-  errors: TypedError[]
+  errors: TypedError[],
 ): void {
   rows?.forEach((row, rowIndex) => {
     if (row.link === true && !row.action && !hasValueAction) {
       errors.push(
         schemaError(
           `${componentPath}/props/${rowsKey}/${rowIndex}/link`,
-          '指标值链接必须至少声明一个 navigate 或 openDetail 动作'
-        )
+          '指标值链接必须至少声明一个 navigate 或 openDetail 动作',
+        ),
       );
     }
   });
@@ -35,7 +44,7 @@ function checkMetricRowLinks(
 function checkMetricRowGroup(
   ctx: ComponentValidationContext,
   component: Extract<Component, { type: 'metricCard' }>,
-  rowsKey: 'rows' | 'secondaryRows'
+  rowsKey: 'rows' | 'secondaryRows',
 ): void {
   (component.props[rowsKey] ?? []).forEach((row, rowIndex) => {
     const rowPath = `${ctx.componentPath}/props/${rowsKey}/${rowIndex}`;
@@ -54,13 +63,20 @@ function checkMetricRowGroup(
 
 export function validateMetricCard(
   ctx: ComponentValidationContext,
-  component: Extract<Component, { type: 'metricCard' }>
+  component: Extract<Component, { type: 'metricCard' }>,
 ): void {
   ctx.errors.push(...metricCardShapeErrors(component.props, ctx.componentPath));
   const hasValueAction =
-    component.props.actions?.some((action) => 'navigate' in action || 'openDetail' in action) ?? false;
+    component.props.actions?.some((action) => 'navigate' in action || 'openDetail' in action) ??
+    false;
   checkMetricRowLinks(component.props.rows, 'rows', ctx.componentPath, hasValueAction, ctx.errors);
-  checkMetricRowLinks(component.props.secondaryRows, 'secondaryRows', ctx.componentPath, hasValueAction, ctx.errors);
+  checkMetricRowLinks(
+    component.props.secondaryRows,
+    'secondaryRows',
+    ctx.componentPath,
+    hasValueAction,
+    ctx.errors,
+  );
   checkMetricRowGroup(ctx, component, 'rows');
   checkMetricRowGroup(ctx, component, 'secondaryRows');
   if (component.props.progress) {
@@ -68,52 +84,82 @@ export function validateMetricCard(
       ctx,
       component.props.progress.valueField,
       `${ctx.componentPath}/props/progress/valueField`,
-      'measure'
+      'measure',
     );
   }
   ctx.errors.push(
-    ...actionErrors(component.props.actions, ctx.componentPath, ctx.page, component, ctx.filterIds, bindingChecker(ctx))
+    ...actionErrors(
+      component.props.actions,
+      ctx.componentPath,
+      ctx.page,
+      component,
+      ctx.filterIds,
+      bindingChecker(ctx),
+    ),
   );
 }
 
 export function validateKeyValuePanel(
   ctx: ComponentValidationContext,
-  component: Extract<Component, { type: 'keyValuePanel' }>
+  component: Extract<Component, { type: 'keyValuePanel' }>,
 ): void {
   component.props.items.forEach((item, index) =>
-    checkBinding(ctx, item.field, `${ctx.componentPath}/props/items/${index}/field`)
+    checkBinding(ctx, item.field, `${ctx.componentPath}/props/items/${index}/field`),
   );
 }
 
 export function validateCategoryBreakdown(
   ctx: ComponentValidationContext,
-  component: Extract<Component, { type: 'categoryBreakdown' }>
+  component: Extract<Component, { type: 'categoryBreakdown' }>,
 ): void {
-  checkBinding(ctx, component.props.categoryField, `${ctx.componentPath}/props/categoryField`, 'dimension');
+  checkBinding(
+    ctx,
+    component.props.categoryField,
+    `${ctx.componentPath}/props/categoryField`,
+    'dimension',
+  );
   component.props.columns.forEach((column, index) =>
-    checkBinding(ctx, column.field, `${ctx.componentPath}/props/columns/${index}/field`, 'measure')
+    checkBinding(ctx, column.field, `${ctx.componentPath}/props/columns/${index}/field`, 'measure'),
   );
   ctx.errors.push(...categorySwatchErrors(ctx.page, component, ctx.componentPath));
 }
 
 export function validateFieldText(
   ctx: ComponentValidationContext,
-  component: Extract<Component, { type: 'fieldText' }>
+  component: Extract<Component, { type: 'fieldText' }>,
 ): void {
-  checkBinding(ctx, component.props.field, `${ctx.componentPath}/props/field`, undefined, 'semanticHtml');
+  checkBinding(
+    ctx,
+    component.props.field,
+    `${ctx.componentPath}/props/field`,
+    undefined,
+    'semanticHtml',
+  );
 }
 
 export function validateRankingCard(
   ctx: ComponentValidationContext,
-  component: Extract<Component, { type: 'rankingCard' }>
+  component: Extract<Component, { type: 'rankingCard' }>,
 ): void {
   checkBinding(ctx, component.props.nameField, `${ctx.componentPath}/props/nameField`, 'dimension');
   checkBinding(ctx, component.props.valueField, `${ctx.componentPath}/props/valueField`, 'measure');
   if (component.props.changeField) {
-    checkBinding(ctx, component.props.changeField, `${ctx.componentPath}/props/changeField`, 'measure');
+    checkBinding(
+      ctx,
+      component.props.changeField,
+      `${ctx.componentPath}/props/changeField`,
+      'measure',
+    );
   }
   ctx.errors.push(
-    ...actionErrors(component.props.actions, ctx.componentPath, ctx.page, component, ctx.filterIds, bindingChecker(ctx))
+    ...actionErrors(
+      component.props.actions,
+      ctx.componentPath,
+      ctx.page,
+      component,
+      ctx.filterIds,
+      bindingChecker(ctx),
+    ),
   );
 }
 
@@ -123,66 +169,109 @@ function checkDetailItemField(
   fieldName: string,
   path: string,
   expectedRole: 'dimension' | 'measure',
-  errors: TypedError[]
+  errors: TypedError[],
 ): void {
   const field = itemFields[fieldName];
   if (!field) {
     errors.push(schemaError(path, `嵌套明细字段 ${detailFieldName} 不包含项字段:${fieldName}`));
   } else if (field.role !== expectedRole) {
     errors.push(
-      schemaError(path, `嵌套明细项字段 ${fieldName} 的 role 为 ${field.role}，此处要求 ${expectedRole}`)
+      schemaError(
+        path,
+        `嵌套明细项字段 ${fieldName} 的 role 为 ${field.role}，此处要求 ${expectedRole}`,
+      ),
     );
   }
 }
 
 function checkRankingDetailRecordList(
   ctx: ComponentValidationContext,
-  component: Extract<Component, { type: 'rankingDetailCard' }>
+  component: Extract<Component, { type: 'rankingDetailCard' }>,
 ): void {
   const details = component.props.details;
-  if (!details) return;
+  if (!details) {
+    return;
+  }
   const detailsPath = `${ctx.componentPath}/props/details`;
   checkBinding(ctx, details.field, `${detailsPath}/field`, 'detail');
   const resolved = resolveBinding(ctx.page, component, details.field);
-  if ('error' in resolved) return;
+  if ('error' in resolved) {
+    return;
+  }
   if (resolved.field.type !== 'recordList') {
     ctx.errors.push(
-      schemaError(`${detailsPath}/field`, `结构化明细必须绑定 recordList 字段:${resolved.fieldName}`)
+      schemaError(
+        `${detailsPath}/field`,
+        `结构化明细必须绑定 recordList 字段:${resolved.fieldName}`,
+      ),
     );
     return;
   }
   const itemFields = resolved.field.items.fields;
   const detailFieldName = resolved.fieldName;
-  checkDetailItemField(itemFields, detailFieldName, details.titleField, `${detailsPath}/titleField`, 'dimension', ctx.errors);
+  checkDetailItemField(
+    itemFields,
+    detailFieldName,
+    details.titleField,
+    `${detailsPath}/titleField`,
+    'dimension',
+    ctx.errors,
+  );
   if (details.valueField) {
-    checkDetailItemField(itemFields, detailFieldName, details.valueField.field, `${detailsPath}/valueField/field`, 'measure', ctx.errors);
+    checkDetailItemField(
+      itemFields,
+      detailFieldName,
+      details.valueField.field,
+      `${detailsPath}/valueField/field`,
+      'measure',
+      ctx.errors,
+    );
   }
   if (details.descriptionField) {
-    checkDetailItemField(itemFields, detailFieldName, details.descriptionField, `${detailsPath}/descriptionField`, 'dimension', ctx.errors);
+    checkDetailItemField(
+      itemFields,
+      detailFieldName,
+      details.descriptionField,
+      `${detailsPath}/descriptionField`,
+      'dimension',
+      ctx.errors,
+    );
   }
 }
 
 export function validateRankingDetailCard(
   ctx: ComponentValidationContext,
-  component: Extract<Component, { type: 'rankingDetailCard' }>
+  component: Extract<Component, { type: 'rankingDetailCard' }>,
 ): void {
   checkBinding(ctx, component.props.nameField, `${ctx.componentPath}/props/nameField`, 'dimension');
   checkBinding(ctx, component.props.valueField, `${ctx.componentPath}/props/valueField`, 'measure');
   if (component.props.changeField) {
-    checkBinding(ctx, component.props.changeField, `${ctx.componentPath}/props/changeField`, 'measure');
+    checkBinding(
+      ctx,
+      component.props.changeField,
+      `${ctx.componentPath}/props/changeField`,
+      'measure',
+    );
   }
   (component.props.badgeFields ?? []).forEach((field, index) =>
-    checkBinding(ctx, field, `${ctx.componentPath}/props/badgeFields/${index}`, 'dimension')
+    checkBinding(ctx, field, `${ctx.componentPath}/props/badgeFields/${index}`, 'dimension'),
   );
   if (component.props.descriptionField) {
-    checkBinding(ctx, component.props.descriptionField, `${ctx.componentPath}/props/descriptionField`, 'dimension');
+    checkBinding(
+      ctx,
+      component.props.descriptionField,
+      `${ctx.componentPath}/props/descriptionField`,
+      'dimension',
+    );
   }
   if (component.props.semanticDescriptionField) {
     const path = `${ctx.componentPath}/props/semanticDescriptionField`;
     checkBinding(ctx, component.props.semanticDescriptionField, path, 'detail');
     const resolved = resolveBinding(ctx.page, component, component.props.semanticDescriptionField);
     if (!('error' in resolved) && resolved.field.type !== 'semanticHtml') {
-      ctx.errors.push(schemaError(path, `语义 HTML 说明必须绑定 semanticHtml 字段:${resolved.fieldName}`));
+      ctx.errors.push(
+        schemaError(path, `语义 HTML 说明必须绑定 semanticHtml 字段:${resolved.fieldName}`),
+      );
     }
   }
   checkRankingDetailRecordList(ctx, component);
@@ -199,27 +288,35 @@ export function validateRankingDetailCard(
 function categorySwatchErrors(
   page: Page,
   component: Extract<Component, { type: 'categoryBreakdown' }>,
-  componentPath: string
+  componentPath: string,
 ): TypedError[] {
-  if (component.props.swatches !== true) return [];
+  if (component.props.swatches !== true) {
+    return [];
+  }
   const own = categoryDomainKey(page, component, component.props.categoryField);
   // 绑定本身有错时不再叠加这条,错误已由字段绑定判定给出。
-  if (own === undefined) return [];
+  if (own === undefined) {
+    return [];
+  }
 
   let shared = false;
   walkPageComponents(page, (candidate) => {
-    if (candidate.type !== 'pieChart') return;
+    if (candidate.type !== 'pieChart') {
+      return;
+    }
     if (categoryDomainKey(page, candidate, candidate.props.categoryField) === own) {
       shared = true;
     }
   });
-  if (shared) return [];
+  if (shared) {
+    return [];
+  }
   return [
     schemaError(
       `${componentPath}/props/swatches`,
       `色点按类别取值取色，要求同页有饼图绑定同一个类别字段:${own} 没有配对的饼图；` +
-        '不需要与扇区同色时去掉 swatches'
-    )
+        '不需要与扇区同色时去掉 swatches',
+    ),
   ];
 }
 
@@ -227,11 +324,13 @@ function categorySwatchErrors(
 function categoryDomainKey(
   page: Page,
   component: Component,
-  binding: FieldBinding
+  binding: FieldBinding,
 ): string | undefined {
   binding = staticFieldBinding(binding);
   const resolved = resolveBinding(page, component, binding);
-  if ('error' in resolved) return undefined;
+  if ('error' in resolved) {
+    return undefined;
+  }
   binding = staticFieldBinding(binding);
   const slot = fieldSlot(binding);
   const sourceId = (component.data as ComponentData | undefined)?.[slot];

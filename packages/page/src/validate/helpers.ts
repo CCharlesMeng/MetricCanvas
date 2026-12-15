@@ -24,14 +24,28 @@ export interface TypedErrorDetails {
 }
 
 function withDetails(base: TypedError, details?: TypedErrorDetails): TypedError {
-  if (!details) return base;
+  if (!details) {
+    return base;
+  }
   const result: TypedError = { ...base };
-  if (details.code !== undefined) result.code = details.code;
-  if (details.expected !== undefined) result.expected = details.expected;
-  if (details.allowedValues !== undefined) result.allowedValues = details.allowedValues;
-  if (details.hint !== undefined) result.hint = details.hint;
-  if (details.relatedPaths !== undefined) result.relatedPaths = details.relatedPaths;
-  if (details.fixOptions !== undefined) result.fixOptions = details.fixOptions;
+  if (details.code !== undefined) {
+    result.code = details.code;
+  }
+  if (details.expected !== undefined) {
+    result.expected = details.expected;
+  }
+  if (details.allowedValues !== undefined) {
+    result.allowedValues = details.allowedValues;
+  }
+  if (details.hint !== undefined) {
+    result.hint = details.hint;
+  }
+  if (details.relatedPaths !== undefined) {
+    result.relatedPaths = details.relatedPaths;
+  }
+  if (details.fixOptions !== undefined) {
+    result.fixOptions = details.fixOptions;
+  }
   return result;
 }
 
@@ -69,9 +83,13 @@ export function stringArray(value: unknown): string[] {
 }
 
 export function dqeMetricNames(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
+  if (!Array.isArray(value)) {
+    return [];
+  }
   return value.flatMap((item) => {
-    if (typeof item === 'string') return [item];
+    if (typeof item === 'string') {
+      return [item];
+    }
     if (
       typeof item === 'object' &&
       item !== null &&
@@ -355,7 +373,9 @@ export function filterDeclarations(document: unknown): FilterDeclaration[] {
 export function compositeCardStructureErrors(document: unknown): TypedError[] {
   const errors: TypedError[] = [];
   walkDocumentComponents(document, (component, path) => {
-    if (component.type !== 'compositeCard') return;
+    if (component.type !== 'compositeCard') {
+      return;
+    }
     checkCompositeCardNode(component, path, errors);
   });
   return errors;
@@ -384,7 +404,9 @@ function checkCompositeCardNode(
     );
   }
   const children = props?.components;
-  if (!Array.isArray(children)) return;
+  if (!Array.isArray(children)) {
+    return;
+  }
   if (children.length === 0) {
     errors.push(schemaError(`${path}/props/components`, '组合卡至少要有一个子组件'));
     return;
@@ -396,7 +418,9 @@ function checkCompositeCardNode(
 
 function checkCompositeCardChild(candidate: unknown, path: string, errors: TypedError[]): void {
   const childType = (candidate as { type?: unknown } | null)?.type;
-  if (typeof childType !== 'string') return;
+  if (typeof childType !== 'string') {
+    return;
+  }
   if (childType === 'compositeCard' || childType === 'tabContainer') {
     errors.push(
       schemaError(
@@ -419,19 +443,28 @@ function checkCompositeCardChild(candidate: unknown, path: string, errors: Typed
 export function tabContainerStructureErrors(document: unknown): TypedError[] {
   const errors: TypedError[] = [];
   walkDocumentComponents(document, (component, path) => {
-    if (component.type !== 'tabContainer') return;
+    if (component.type !== 'tabContainer') {
+      return;
+    }
     const tabs = (
       component.props as
         | { tabs?: Array<{ component?: { type?: string }; components?: Array<{ type?: string }> }> }
         | undefined
     )?.tabs;
-    if (!Array.isArray(tabs)) return;
+    if (!Array.isArray(tabs)) {
+      return;
+    }
     tabs.forEach((tab, index) => {
       let children: Array<{ type?: unknown }> = [];
-      if (tab?.component) children = [tab.component];
-      else if (Array.isArray(tab?.components)) children = tab.components;
+      if (tab?.component) {
+        children = [tab.component];
+      } else if (Array.isArray(tab?.components)) {
+        children = tab.components;
+      }
       children.forEach((child, childIndex) => {
-        if (child?.type !== 'reportHeader' && child?.type !== 'tabContainer') return;
+        if (child?.type !== 'reportHeader' && child?.type !== 'tabContainer') {
+          return;
+        }
         const location = tab.component ? 'component' : `components/${childIndex}`;
         errors.push(
           schemaError(

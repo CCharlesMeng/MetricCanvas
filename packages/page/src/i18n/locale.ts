@@ -17,16 +17,26 @@ const LOCALE_ALIASES: Readonly<Record<string, string>> = {
  * 省略或非法输入安全回退默认语种 zh-CN。
  */
 export function normalizeLocale(value: string | undefined | null): string {
-  if (typeof value !== 'string') return DEFAULT_LOCALE;
+  if (typeof value !== 'string') {
+    return DEFAULT_LOCALE;
+  }
   const cleaned = value.trim().replaceAll('_', '-');
-  if (!cleaned) return DEFAULT_LOCALE;
+  if (!cleaned) {
+    return DEFAULT_LOCALE;
+  }
   const alias = LOCALE_ALIASES[cleaned.toLowerCase()];
-  if (alias) return alias;
+  if (alias) {
+    return alias;
+  }
   const parts = cleaned.split('-');
   if (parts.length === 1 && /^[a-z]{2,3}$/i.test(parts[0]!)) {
     return parts[0]!.toLowerCase();
   }
-  if (parts.length === 2 && /^[a-z]{2,3}$/i.test(parts[0]!) && /^(?:[a-z]{2}|\d{3})$/i.test(parts[1]!)) {
+  if (
+    parts.length === 2 &&
+    /^[a-z]{2,3}$/i.test(parts[0]!) &&
+    /^(?:[a-z]{2}|\d{3})$/i.test(parts[1]!)
+  ) {
     return `${parts[0]!.toLowerCase()}-${parts[1]!.toUpperCase()}`;
   }
   return cleaned;
@@ -47,9 +57,13 @@ export function resolveLocaleBundle<T>(
   bundles: Readonly<Record<string, T>> | undefined,
   locale: string | undefined,
 ): T | undefined {
-  if (!bundles) return undefined;
+  if (!bundles) {
+    return undefined;
+  }
   const normalized = normalizeLocale(locale);
-  if (Object.hasOwn(bundles, normalized)) return bundles[normalized];
+  if (Object.hasOwn(bundles, normalized)) {
+    return bundles[normalized];
+  }
   const prefix = normalized.split('-')[0]!.toLowerCase();
   for (const [key, value] of Object.entries(bundles)) {
     if (normalizeLocale(key).split('-')[0]!.toLowerCase() === prefix) {

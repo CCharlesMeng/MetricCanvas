@@ -28,11 +28,11 @@ const compositeCardChildSchemas = [
   pieChartComponentZ,
   gaugeComponentZ,
   keyValuePanelComponentZ,
-  categoryBreakdownComponentZ
+  categoryBreakdownComponentZ,
 ] as const;
 
 export const compositeCardChildTypes: readonly string[] = compositeCardChildSchemas.map(
-  (schema) => schema.shape.type.value
+  (schema) => schema.shape.type.value,
 );
 
 export const compositeCardChildZ = z
@@ -74,9 +74,9 @@ export const compositeCardComponentZ = z
          * 同一行相邻子组件之间是竖线。
          */
         dividers: z.boolean().optional(),
-        components: z.array(compositeCardChildZ).min(1)
+        components: z.array(compositeCardChildZ).min(1),
       })
-      .strict()
+      .strict(),
   })
   .strict()
   .meta({ id: 'compositeCardComponent' });
@@ -88,10 +88,10 @@ componentCatalogRegistry.add(compositeCardComponentZ, {
   chooseWhen: [
     '需要若干张白卡横向并排,每张卡自带卡壳、可选标题与卡内分隔',
     '要装的这组组件本身就是一个内容分区时改用 section.container: "card"',
-    '卡内是多张表格互斥切换时改用 Tab 容器'
+    '卡内是多张表格互斥切换时改用 Tab 容器',
   ],
   dataShape: '不绑定页面数据源；每个子组件自己声明数据槽与字段绑定',
   authoringShape: { bindsData: false },
   title: 'optional',
-  defaultSpan: 4
+  defaultSpan: 4,
 });

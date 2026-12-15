@@ -23,10 +23,14 @@ function validateTranslationValue(
   errors: TypedError[],
 ): void {
   const partsIssue = validatePartsTemplateTranslation(source, translated);
-  if (partsIssue) errors.push(schemaError(path, partsIssue));
+  if (partsIssue) {
+    errors.push(schemaError(path, partsIssue));
+  }
   if (looksLikeHtml(source) || looksLikeHtml(translated)) {
     const htmlIssue = validateSemanticHtmlTranslation(source, translated);
-    if (htmlIssue) errors.push(schemaError(path, htmlIssue));
+    if (htmlIssue) {
+      errors.push(schemaError(path, htmlIssue));
+    }
   }
 }
 
@@ -46,10 +50,17 @@ function validateLocaleBundle(
   if (bundle.messages) {
     for (const [source, translated] of Object.entries(bundle.messages)) {
       if (!translated.trim()) {
-        errors.push(schemaError(`${basePath}/messages/${escapePointer(source)}`, '译文不能为空白字符'));
+        errors.push(
+          schemaError(`${basePath}/messages/${escapePointer(source)}`, '译文不能为空白字符'),
+        );
         continue;
       }
-      validateTranslationValue(source, translated, `${basePath}/messages/${escapePointer(source)}`, errors);
+      validateTranslationValue(
+        source,
+        translated,
+        `${basePath}/messages/${escapePointer(source)}`,
+        errors,
+      );
     }
   }
   if (bundle.overrides) {
@@ -75,7 +86,9 @@ function validateLocaleBundle(
  * - 受控语义 HTML 译文遵守标签、语义类与 <data> 数值一致性约束。
  */
 export function pageI18nErrors(document: unknown): TypedError[] {
-  if (!isRecord(document) || document.i18n === undefined) return [];
+  if (!isRecord(document) || document.i18n === undefined) {
+    return [];
+  }
   const i18n = document.i18n as PageI18n;
   const errors: TypedError[] = [];
   const localeEntries = isRecord(i18n.locales) ? Object.entries(i18n.locales) : [];

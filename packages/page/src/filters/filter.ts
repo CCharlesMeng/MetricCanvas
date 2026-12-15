@@ -50,7 +50,7 @@ export type {
  */
 export function validateCalendarTimeRange(
   range: TimeRangeValue,
-  precision?: TimeRangePrecision
+  precision?: TimeRangePrecision,
 ): CalendarTimeRangeIssue[] {
   const from = parseCalendarValue(range.from, precision);
   const to = parseCalendarValue(range.to, precision);
@@ -62,27 +62,31 @@ export function validateCalendarTimeRange(
   if (!to.valid) {
     issues.push({ field: 'to', message: calendarValueMessage('to', to, precision) });
   }
-  if (!from.valid || !to.valid) return issues;
+  if (!from.valid || !to.valid) {
+    return issues;
+  }
 
   if (from.precision !== to.precision) {
     return [
       {
         field: null,
-        message: '时间范围 from 与 to 必须使用相同精度'
-      }
+        message: '时间范围 from 与 to 必须使用相同精度',
+      },
     ];
   }
   if (range.from > range.to) {
     issues.push({
       field: null,
-      message: '时间范围 from 不得晚于 to'
+      message: '时间范围 from 不得晚于 to',
     });
   }
   return issues;
 }
 
 export function isRelativeTimeExpression(value: unknown): value is RelativeTimeExpression {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
   const candidate = value as RelativeTimeExpression;
   return (
     (candidate.unit === 'day' ||
@@ -109,11 +113,15 @@ export function isTimeRangeValue(value: unknown): value is TimeRangeValue {
 /** 当前层级声明;无层级时回落到筛选器自身的 dimension。 */
 export function hierarchyLevelOf(
   declaration: DimensionFilterDeclaration,
-  levelId?: string
+  levelId?: string,
 ): FilterHierarchyLevel | undefined {
   const hierarchy = declaration.hierarchy;
-  if (!hierarchy || hierarchy.length === 0) return undefined;
-  if (levelId) return hierarchy.find((level) => level.id === levelId);
+  if (!hierarchy || hierarchy.length === 0) {
+    return undefined;
+  }
+  if (levelId) {
+    return hierarchy.find((level) => level.id === levelId);
+  }
   if (declaration.defaultLevel) {
     return hierarchy.find((level) => level.id === declaration.defaultLevel) ?? hierarchy[0];
   }
@@ -122,7 +130,7 @@ export function hierarchyLevelOf(
 
 export function dimensionOfLevel(
   declaration: DimensionFilterDeclaration,
-  levelId?: string
+  levelId?: string,
 ): string {
   return hierarchyLevelOf(declaration, levelId)?.dimension ?? declaration.dimension;
 }
@@ -134,25 +142,27 @@ export function dimensionOfLevel(
 export function resolveRelativeTime(
   expression: RelativeTimeExpression,
   now: Date,
-  precision: TimeRangePrecision = 'date'
+  precision: TimeRangePrecision = 'date',
 ): TimeRangeValue {
   const anchor = expression.anchor ? parseAnchorDate(expression.anchor, now) : startOfLocalDay(now);
-  const { from, to } = rangeFor(expression, anchor, expression.anchor?anchor:now);
+  const { from, to } = rangeFor(expression, anchor, expression.anchor ? anchor : now);
   if (precision === 'datetime') {
     const toIsToday = sameLocalDay(to, now);
     return {
       from: `${toLocalDate(from)}T00:00`,
-      to: toIsToday ? `${toLocalDate(to)}T${toLocalTime(now)}` : `${toLocalDate(to)}T23:59`
+      to: toIsToday ? `${toLocalDate(to)}T${toLocalTime(now)}` : `${toLocalDate(to)}T23:59`,
     };
   }
-  if(precision==='month')return {from:toLocalDate(from).slice(0,7),to:toLocalDate(to).slice(0,7)};
+  if (precision === 'month') {
+    return { from: toLocalDate(from).slice(0, 7), to: toLocalDate(to).slice(0, 7) };
+  }
   return { from: toLocalDate(from), to: toLocalDate(to) };
 }
 
 function rangeFor(
   expression: RelativeTimeExpression,
   anchor: Date,
-  now: Date
+  now: Date,
 ): { from: Date; to: Date } {
   const { unit, range, includeCurrent } = expression;
   if (range.kind === 'previousComplete') {
@@ -174,7 +184,9 @@ function rangeFor(
 
 function parseAnchorDate(value: string, fallback: Date): Date {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) return startOfLocalDay(fallback);
+  if (!match) {
+    return startOfLocalDay(fallback);
+  }
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
@@ -192,13 +204,19 @@ function startOfUnit(date: Date, unit: RelativeTimeUnit): Date {
   const year = date.getFullYear();
   const month = date.getMonth();
   const day = date.getDate();
-  if (unit === 'day') return new Date(year, month, day);
+  if (unit === 'day') {
+    return new Date(year, month, day);
+  }
   if (unit === 'week') {
     const weekday = (date.getDay() + 6) % 7;
     return new Date(year, month, day - weekday);
   }
-  if (unit === 'month') return new Date(year, month, 1);
-  if (unit === 'quarter') return new Date(year, Math.floor(month / 3) * 3, 1);
+  if (unit === 'month') {
+    return new Date(year, month, 1);
+  }
+  if (unit === 'quarter') {
+    return new Date(year, Math.floor(month / 3) * 3, 1);
+  }
   return new Date(year, 0, 1);
 }
 
@@ -211,10 +229,18 @@ function addUnits(date: Date, unit: RelativeTimeUnit, count: number): Date {
   const year = date.getFullYear();
   const month = date.getMonth();
   const day = date.getDate();
-  if (unit === 'day') return new Date(year, month, day + count);
-  if (unit === 'week') return new Date(year, month, day + count * 7);
-  if (unit === 'month') return new Date(year, month + count, 1);
-  if (unit === 'quarter') return new Date(year, month + count * 3, 1);
+  if (unit === 'day') {
+    return new Date(year, month, day + count);
+  }
+  if (unit === 'week') {
+    return new Date(year, month, day + count * 7);
+  }
+  if (unit === 'month') {
+    return new Date(year, month + count, 1);
+  }
+  if (unit === 'quarter') {
+    return new Date(year, month + count * 3, 1);
+  }
   return new Date(year + count, 0, 1);
 }
 
@@ -255,7 +281,7 @@ function validCalendarDateComponents(
 
 function parseCalendarValue(
   value: unknown,
-  requiredPrecision?: TimeRangePrecision
+  requiredPrecision?: TimeRangePrecision,
 ): ParsedCalendarValue {
   if (typeof value !== 'string') {
     return { valid: false, reason: 'format' };
@@ -264,9 +290,13 @@ function parseCalendarValue(
   const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   const datetimeMatch = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
   let precision: 'datetime' | 'date' | 'month' | undefined;
-  if (datetimeMatch) precision = 'datetime';
-  else if (dateMatch) precision = 'date';
-  else if (monthMatch) precision = 'month';
+  if (datetimeMatch) {
+    precision = 'datetime';
+  } else if (dateMatch) {
+    precision = 'date';
+  } else if (monthMatch) {
+    precision = 'month';
+  }
   const match = datetimeMatch ?? dateMatch ?? monthMatch;
 
   if (!match || (requiredPrecision !== undefined && precision !== requiredPrecision)) {
@@ -287,15 +317,19 @@ function parseCalendarValue(
 function calendarValueMessage(
   field: 'from' | 'to',
   parsed: Exclude<ParsedCalendarValue, { valid: true }>,
-  precision?: TimeRangePrecision
+  precision?: TimeRangePrecision,
 ): string {
   if (parsed.reason === 'calendar') {
     return `时间范围 ${field} 不是有效的公历${parsed.precision === 'datetime' ? '日期时间' : '日期'}`;
   }
   let expected = 'YYYY-MM-DD 或 YYYY-MM-DDTHH:mm';
-  if (precision === 'month') expected = 'YYYY-MM';
-  else if (precision === 'datetime') expected = 'YYYY-MM-DDTHH:mm';
-  else if (precision === 'date') expected = 'YYYY-MM-DD';
+  if (precision === 'month') {
+    expected = 'YYYY-MM';
+  } else if (precision === 'datetime') {
+    expected = 'YYYY-MM-DDTHH:mm';
+  } else if (precision === 'date') {
+    expected = 'YYYY-MM-DD';
+  }
   return `时间范围 ${field} 须为 ${expected} 格式`;
 }
 
@@ -313,27 +347,45 @@ export function validateTimePointValue(
   min?: string,
   disableFuture = false,
   now?: Date,
-  evaluation?: TemporalEvaluation
+  evaluation?: TemporalEvaluation,
 ): string | undefined {
   if (granularity === 'month') {
     const match = /^(\d{4})-(\d{2})$/.exec(value);
-    if (!match) return '时间点须为 YYYY-MM 格式';
+    if (!match) {
+      return '时间点须为 YYYY-MM 格式';
+    }
     const month = Number(match[2]);
-    if (Number(match[1]) < 1 || month < 1 || month > 12) return '时间点不是有效月份';
+    if (Number(match[1]) < 1 || month < 1 || month > 12) {
+      return '时间点不是有效月份';
+    }
   } else {
     const parsed = parseCalendarValue(value, 'date');
-    if (!parsed.valid) return parsed.reason === 'calendar' ? '时间点不是有效的公历日期' : '时间点须为 YYYY-MM-DD 格式';
+    if (!parsed.valid) {
+      return parsed.reason === 'calendar'
+        ? '时间点不是有效的公历日期'
+        : '时间点须为 YYYY-MM-DD 格式';
+    }
   }
-  if (min !== undefined && value < min) return `时间点不得早于 ${min}`;
+  if (min !== undefined && value < min) {
+    return `时间点不得早于 ${min}`;
+  }
   if (disableFuture) {
     const maximum = timePointMaximum(granularity, now, evaluation);
-    if (value > maximum) return granularity === 'month' ? '时间点不得晚于当前月份' : '时间点不得晚于当前日期';
+    if (value > maximum) {
+      return granularity === 'month' ? '时间点不得晚于当前月份' : '时间点不得晚于当前日期';
+    }
   }
   return undefined;
 }
 
-function timePointMaximum(granularity: 'month' | 'date', now?: Date, evaluation?: TemporalEvaluation): string {
-  if (evaluation) return evaluationTimeValue(granularity, evaluation);
+function timePointMaximum(
+  granularity: 'month' | 'date',
+  now?: Date,
+  evaluation?: TemporalEvaluation,
+): string {
+  if (evaluation) {
+    return evaluationTimeValue(granularity, evaluation);
+  }
   const clock = now ?? new Date();
   const month = `${String(clock.getFullYear()).padStart(4, '0')}-${String(clock.getMonth() + 1).padStart(2, '0')}`;
   return granularity === 'month' ? month : `${month}-${String(clock.getDate()).padStart(2, '0')}`;

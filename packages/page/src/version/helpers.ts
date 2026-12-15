@@ -44,14 +44,12 @@ export function escapePointer(segment: string): string {
 
 export function dataSourcePaths(
   document: unknown,
-  matches: (dataSource: Json) => boolean
+  matches: (dataSource: Json) => boolean,
 ): string[] {
   const dataSources = record(record(document)?.dataSources) ?? {};
   return Object.entries(dataSources).flatMap(([sourceId, candidate]) => {
     const dataSource = record(candidate);
-    return dataSource && matches(dataSource)
-      ? [`/dataSources/${escapePointer(sourceId)}`]
-      : [];
+    return dataSource && matches(dataSource) ? [`/dataSources/${escapePointer(sourceId)}`] : [];
   });
 }
 
@@ -60,7 +58,9 @@ export function resultFieldPropertyPaths(document: unknown, property: string): s
   const dataSources = record(record(document)?.dataSources) ?? {};
   return Object.entries(dataSources).flatMap(([sourceId, candidate]) => {
     const fields = record(record(candidate)?.fields);
-    if (!fields) return [];
+    if (!fields) {
+      return [];
+    }
     const paths: string[] = [];
     visitFieldNode(fields, `/dataSources/${escapePointer(sourceId)}/fields`, property, paths);
     return paths;
@@ -68,35 +68,42 @@ export function resultFieldPropertyPaths(document: unknown, property: string): s
 }
 
 function visitFieldNode(node: Json, path: string, property: string, paths: string[]): void {
-  if (typeof node.type === 'string' && has(node, property)) paths.push(`${path}/${property}`);
+  if (typeof node.type === 'string' && has(node, property)) {
+    paths.push(`${path}/${property}`);
+  }
   for (const [key, child] of Object.entries(node)) {
     const nested = record(child);
-    if (nested) visitFieldNode(nested, `${path}/${escapePointer(key)}`, property, paths);
+    if (nested) {
+      visitFieldNode(nested, `${path}/${escapePointer(key)}`, property, paths);
+    }
   }
 }
 
 export function filterPaths(document: unknown, matches: (filter: Json) => boolean): string[] {
   const filters = record(document)?.filters;
-  if (!Array.isArray(filters)) return [];
+  if (!Array.isArray(filters)) {
+    return [];
+  }
   return filters.flatMap((candidate, index) => {
     const filter = record(candidate);
     return filter && matches(filter) ? [`/filters/${index}`] : [];
   });
 }
 
-export function componentPaths(
-  document: unknown,
-  matches: (component: Json) => boolean
-): string[] {
+export function componentPaths(document: unknown, matches: (component: Json) => boolean): string[] {
   const paths: string[] = [];
   walkDocumentComponents(document, (component, path) => {
-    if (matches(component)) paths.push(path);
+    if (matches(component)) {
+      paths.push(path);
+    }
   });
   return paths;
 }
 
 export function containsPresentationKey(value: unknown, key: string): boolean {
-  if (Array.isArray(value)) return value.some((item) => containsPresentationKey(item, key));
+  if (Array.isArray(value)) {
+    return value.some((item) => containsPresentationKey(item, key));
+  }
   const object = record(value);
   return (
     object !== undefined &&
@@ -105,7 +112,9 @@ export function containsPresentationKey(value: unknown, key: string): boolean {
 }
 
 export function containsMissingText(value: unknown): boolean {
-  if (Array.isArray(value)) return value.some(containsMissingText);
+  if (Array.isArray(value)) {
+    return value.some(containsMissingText);
+  }
   const object = record(value);
   return (
     object !== undefined &&
@@ -116,7 +125,7 @@ export function containsMissingText(value: unknown): boolean {
 export function findPaths(
   document: unknown,
   matches: (value: Record<string, unknown>) => boolean,
-  opaque = new WeakSet<object>()
+  opaque = new WeakSet<object>(),
 ): string[] {
   const paths: string[] = [];
   visitMatchedNode(document, '', matches, opaque, paths);
@@ -128,16 +137,24 @@ function visitMatchedNode(
   path: string,
   matches: (value: Record<string, unknown>) => boolean,
   opaque: WeakSet<object>,
-  paths: string[]
+  paths: string[],
 ): void {
   if (Array.isArray(value)) {
-    value.forEach((item, index) => visitMatchedNode(item, `${path}/${index}`, matches, opaque, paths));
+    value.forEach((item, index) =>
+      visitMatchedNode(item, `${path}/${index}`, matches, opaque, paths),
+    );
     return;
   }
-  if (!value || typeof value !== 'object') return;
-  if (opaque.has(value)) return;
+  if (!value || typeof value !== 'object') {
+    return;
+  }
+  if (opaque.has(value)) {
+    return;
+  }
   const item = value as Record<string, unknown>;
-  if (matches(item)) paths.push(path);
+  if (matches(item)) {
+    paths.push(path);
+  }
   for (const [key, child] of Object.entries(item)) {
     visitMatchedNode(child, `${path}/${key}`, matches, opaque, paths);
   }
@@ -148,18 +165,25 @@ function visitNamedFormat(
   path: string,
   key: string,
   pattern: RegExp,
-  paths: string[]
+  paths: string[],
 ): void {
   if (Array.isArray(value)) {
-    value.forEach((child, index) => visitNamedFormat(child, `${path}/${index}`, key, pattern, paths));
+    value.forEach((child, index) =>
+      visitNamedFormat(child, `${path}/${index}`, key, pattern, paths),
+    );
     return;
   }
   const node = record(value);
-  if (!node) return;
+  if (!node) {
+    return;
+  }
   for (const [name, child] of Object.entries(node)) {
     const childPath = `${path}/${escapePointer(name)}`;
-    if (name === key && typeof child === 'string' && pattern.test(child)) paths.push(childPath);
-    else visitNamedFormat(child, childPath, key, pattern, paths);
+    if (name === key && typeof child === 'string' && pattern.test(child)) {
+      paths.push(childPath);
+    } else {
+      visitNamedFormat(child, childPath, key, pattern, paths);
+    }
   }
 }
 
@@ -171,17 +195,19 @@ export function namedFormatPaths(document: unknown, pattern: RegExp): string[] {
       `/dataSources/${escapePointer(id)}/fields`,
       'defaultFormat',
       pattern,
-      paths
+      paths,
     );
   }
   walkDocumentComponents(document, (component, path) =>
-    visitNamedFormat(component.props, `${path}/props`, 'format', pattern, paths)
+    visitNamedFormat(component.props, `${path}/props`, 'format', pattern, paths),
   );
   for (const { path, reference } of [
     ...collectTextValueReferences(document),
-    ...collectFilterTextValueReferences(document)
+    ...collectFilterTextValueReferences(document),
   ]) {
-    if (reference.format && pattern.test(reference.format)) paths.push(`${path}/format`);
+    if (reference.format && pattern.test(reference.format)) {
+      paths.push(`${path}/format`);
+    }
   }
   return [...new Set(paths)];
 }

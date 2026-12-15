@@ -6,14 +6,14 @@ import {
   fieldBindingZ,
   mainDataZ,
   nonEmptyTextValueZ,
-  textValueZ
+  textValueZ,
 } from '../primitives';
 import { componentCatalogRegistry } from '../registry';
 
 const categoryBreakdownColumnZ = z
   .object({
     label: nonEmptyTextValueZ,
-    field: fieldBindingZ
+    field: fieldBindingZ,
   })
   .strict()
   .meta({ id: 'categoryBreakdownColumn' });
@@ -59,9 +59,9 @@ export const categoryBreakdownComponentZ = z
         /** 逐列列出的度量;每列一个列头与一个 measure 字段绑定。 */
         columns: z.array(categoryBreakdownColumnZ).min(1),
         /** 类别列前是否显示色点;颜色按类别取值查得,不进页面文档。 */
-        swatches: z.boolean().optional()
+        swatches: z.boolean().optional(),
       })
-      .strict()
+      .strict(),
   })
   .strict()
   .meta({ id: 'categoryBreakdownComponent' });
@@ -73,15 +73,15 @@ componentCatalogRegistry.add(categoryBreakdownComponentZ, {
   chooseWhen: [
     '环形图旁边那份「类别 + 两三个度量」的小表,或卡内的分档明细',
     '行数与列数都很少、不需要分页排序表头筛选时;需要那些能力改用明细表',
-    '每个类别只有一个取值、结构是键值对时改用信息面板'
+    '每个类别只有一个取值、结构是键值对时改用信息面板',
   ],
   dataShape: '每行一个类别;一个 dimension 类别字段 + 一到多个 measure 字段',
   authoringShape: {
     bindsData: true,
     dimensions: { min: 1, max: 1 },
     measures: { min: 1 },
-    maxRows: 3
+    maxRows: 3,
   },
   title: 'optional',
-  defaultSpan: 6
+  defaultSpan: 6,
 });

@@ -1,21 +1,21 @@
 import { walkDocumentComponents } from '../components/component-walk';
 import { columnPropertyPaths } from '../table/columns';
-import {
-  componentPaths,
-  has,
-  props,
-  record,
-  type PageCapabilityDefinition
-} from './helpers';
+import { componentPaths, has, props, record, type PageCapabilityDefinition } from './helpers';
 
 function barSeriesPropertyPaths(document: unknown, property: string): string[] {
   const paths: string[] = [];
   walkDocumentComponents(document, (component, path) => {
-    if (component.type !== 'barChart') return;
+    if (component.type !== 'barChart') {
+      return;
+    }
     const series = props(component)?.series;
-    if (!Array.isArray(series)) return;
+    if (!Array.isArray(series)) {
+      return;
+    }
     series.forEach((item, index) => {
-      if (has(record(item), property)) paths.push(`${path}/props/series/${index}/${property}`);
+      if (has(record(item), property)) {
+        paths.push(`${path}/props/series/${index}/${property}`);
+      }
     });
   });
   return paths;
@@ -24,11 +24,17 @@ function barSeriesPropertyPaths(document: unknown, property: string): string[] {
 function chartSeriesConditionPaths(document: unknown): string[] {
   const paths: string[] = [];
   walkDocumentComponents(document, (component, path) => {
-    if (component.type !== 'barChart' && component.type !== 'lineChart') return;
+    if (component.type !== 'barChart' && component.type !== 'lineChart') {
+      return;
+    }
     const series = record(component.props)?.series;
-    if (!Array.isArray(series)) return;
+    if (!Array.isArray(series)) {
+      return;
+    }
     series.forEach((item, index) => {
-      if (has(record(item), 'visibleWhen')) paths.push(`${path}/props/series/${index}/visibleWhen`);
+      if (has(record(item), 'visibleWhen')) {
+        paths.push(`${path}/props/series/${index}/visibleWhen`);
+      }
     });
   });
   return paths;
@@ -37,11 +43,17 @@ function chartSeriesConditionPaths(document: unknown): string[] {
 function pieLegendColorRulePaths(document: unknown): string[] {
   const paths: string[] = [];
   walkDocumentComponents(document, (component, path) => {
-    if (component.type !== 'pieChart') return;
+    if (component.type !== 'pieChart') {
+      return;
+    }
     const columns = record(props(component)?.legend)?.columns;
-    if (!Array.isArray(columns)) return;
+    if (!Array.isArray(columns)) {
+      return;
+    }
     columns.forEach((column, index) => {
-      if (has(record(column), 'colorRule')) paths.push(`${path}/props/legend/columns/${index}/colorRule`);
+      if (has(record(column), 'colorRule')) {
+        paths.push(`${path}/props/legend/columns/${index}/colorRule`);
+      }
     });
   });
   return paths;
@@ -50,9 +62,13 @@ function pieLegendColorRulePaths(document: unknown): string[] {
 function chartTooltipColorRulePaths(document: unknown): string[] {
   const paths: string[] = [];
   walkDocumentComponents(document, (component, path) => {
-    if (component.type !== 'barChart' && component.type !== 'lineChart') return;
+    if (component.type !== 'barChart' && component.type !== 'lineChart') {
+      return;
+    }
     const series = props(component)?.series;
-    if (!Array.isArray(series)) return;
+    if (!Array.isArray(series)) {
+      return;
+    }
     series.forEach((item, index) => {
       if (has(record(record(item)?.tooltip), 'colorRule')) {
         paths.push(`${path}/props/series/${index}/tooltip/colorRule`);
@@ -78,11 +94,16 @@ function chartConstantCapability(component: unknown): boolean {
     return false;
   }
   const p = record(c.props);
-  if (!p) return false;
-  if (has(p, 'value') || has(p, 'emptyBehavior')) return true;
+  if (!p) {
+    return false;
+  }
+  if (has(p, 'value') || has(p, 'emptyBehavior')) {
+    return true;
+  }
   return (
     ['series', 'tooltipFields'].some(
-      (key) => Array.isArray(p[key]) && (p[key] as unknown[]).some((item) => has(record(item), 'value'))
+      (key) =>
+        Array.isArray(p[key]) && (p[key] as unknown[]).some((item) => has(record(item), 'value')),
     ) ||
     (Array.isArray(record(p.pinnedSummary)?.fields) &&
       (record(p.pinnedSummary)!.fields as unknown[]).some((item) => has(record(item), 'value')))
@@ -99,68 +120,74 @@ export const chartCapabilities = {
         document,
         (component) =>
           (component.type === 'barChart' || component.type === 'lineChart') &&
-          has(props(component), 'seriesField')
-      ).map((path) => `${path}/props/seriesField`)
+          has(props(component), 'seriesField'),
+      ).map((path) => `${path}/props/seriesField`),
   },
   'map-tooltip-rows': {
     minor: 141,
     legacyReadable: false,
     description: '地图提示框可声明指标与同排对比值',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'mapChart' && has(props(component), 'tooltipRows'))
-        .map((path) => `${path}/props/tooltipRows`)
+      componentPaths(
+        document,
+        (component) => component.type === 'mapChart' && has(props(component), 'tooltipRows'),
+      ).map((path) => `${path}/props/tooltipRows`),
   },
   'map-point-label-value': {
     minor: 141,
     legacyReadable: false,
     description: '地图点位标签可同时显示名称和指标值',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'mapChart' && has(props(component), 'pointLabel'))
-        .map((path) => `${path}/props/pointLabel`)
+      componentPaths(
+        document,
+        (component) => component.type === 'mapChart' && has(props(component), 'pointLabel'),
+      ).map((path) => `${path}/props/pointLabel`),
   },
   'map-geography-overrides': {
     minor: 139,
     legacyReadable: false,
     description: '页面可覆盖组织地图地理资料',
-    usedAt: (document) => (has(record(document), 'mapOverrides') ? ['/mapOverrides'] : [])
+    usedAt: (document) => (has(record(document), 'mapOverrides') ? ['/mapOverrides'] : []),
   },
   'bar-line-marker-color': {
     minor: 128,
     legacyReadable: false,
     description: '柱线组合的字段折线圆点按原始数值正负着色',
-    usedAt: (document) => barSeriesPropertyPaths(document, 'markerColorRule')
+    usedAt: (document) => barSeriesPropertyPaths(document, 'markerColorRule'),
   },
   'bar-series-average': {
     minor: 103,
     legacyReadable: false,
     description: '柱状图字段系列前端求均值，并在每个原类别显示均值柱',
-    usedAt: (document) => barSeriesPropertyPaths(document, 'aggregate')
+    usedAt: (document) => barSeriesPropertyPaths(document, 'aggregate'),
   },
   'chart-series-visibility': {
     minor: 89,
     legacyReadable: false,
     description: '图表系列按展示条件同步显隐折线、柱、图例与空闲数值轴',
-    usedAt: chartSeriesConditionPaths
+    usedAt: chartSeriesConditionPaths,
   },
   'bar-category-order': {
     minor: 132,
     legacyReadable: false,
     description: '柱状图按 main 数据槽的结果字段和方向在前端排序类别',
     usedAt: (document) =>
-      componentPaths(document, (component) => component.type === 'barChart' && has(props(component), 'order'))
-        .map((path) => `${path}/props/order`)
+      componentPaths(
+        document,
+        (component) => component.type === 'barChart' && has(props(component), 'order'),
+      ).map((path) => `${path}/props/order`),
   },
   'pie-legend-color-rule': {
     minor: 133,
     legacyReadable: false,
     description: '饼图表格式图例字段列可声明数字颜色规则',
-    usedAt: pieLegendColorRulePaths
+    usedAt: pieLegendColorRulePaths,
   },
   'chart-tooltip-color-rule': {
     minor: 134,
     legacyReadable: false,
     description: '柱状图与折线图字段系列的悬浮提示支持数字颜色规则',
-    usedAt: chartTooltipColorRulePaths
+    usedAt: chartTooltipColorRulePaths,
   },
   'chart-table-display-unit': {
     minor: 94,
@@ -170,9 +197,11 @@ export const chartCapabilities = {
       ...columnPropertyPaths(document, 'unit'),
       ...componentPaths(
         document,
-        (c) => ['barChart', 'lineChart'].includes(String(c.type)) && chartFieldUnitUsed(props(c)?.series)
-      )
-    ]
+        (c) =>
+          ['barChart', 'lineChart'].includes(String(c.type)) &&
+          chartFieldUnitUsed(props(c)?.series),
+      ),
+    ],
   },
   'pie-legend-table': {
     minor: 64,
@@ -181,14 +210,16 @@ export const chartCapabilities = {
     usedAt: (document) =>
       componentPaths(
         document,
-        (c) => c.type === 'pieChart' && ['legend', 'sort', 'categoryOrder'].some((key) => has(props(c), key))
-      )
+        (c) =>
+          c.type === 'pieChart' &&
+          ['legend', 'sort', 'categoryOrder'].some((key) => has(props(c), key)),
+      ),
   },
   'chart-constant-values': {
     minor: 59,
     legacyReadable: false,
     description: '图表配置项常量取值及图表级空数据策略',
-    usedAt: (document) => componentPaths(document, (c) => chartConstantCapability(c))
+    usedAt: (document) => componentPaths(document, (c) => chartConstantCapability(c)),
   },
   'chart-echarts-option': {
     minor: 32,
@@ -198,8 +229,8 @@ export const chartCapabilities = {
         document,
         (component) =>
           ['barChart', 'lineChart', 'pieChart'].includes(String(component.type)) &&
-          has(props(component), 'echartsOption')
-      ).map((path) => `${path}/props/echartsOption`)
+          has(props(component), 'echartsOption'),
+      ).map((path) => `${path}/props/echartsOption`),
   },
   'chart-local-filter': {
     minor: 29,
@@ -209,8 +240,8 @@ export const chartCapabilities = {
         document,
         (component) =>
           ['barChart', 'lineChart', 'pieChart', 'mapChart'].includes(String(component.type)) &&
-          has(props(component), 'filter')
-      )
+          has(props(component), 'filter'),
+      ),
   },
   'chart-label-presentation': {
     minor: 16,
@@ -220,8 +251,8 @@ export const chartCapabilities = {
         document,
         (component) =>
           (component.type === 'barChart' || component.type === 'lineChart') &&
-          (has(props(component), 'categoryLabels') || has(props(component), 'showValueLabels'))
-      )
+          (has(props(component), 'categoryLabels') || has(props(component), 'showValueLabels')),
+      ),
   },
   'mixed-chart-series': {
     minor: 12,
@@ -233,14 +264,14 @@ export const chartCapabilities = {
           component.type === 'barChart' &&
           Array.isArray(props(component)?.series) &&
           (props(component)!.series as unknown[]).some(
-            (series) => has(record(series), 'kind') || has(record(series), 'axis')
-          )
-      )
+            (series) => has(record(series), 'kind') || has(record(series), 'axis'),
+          ),
+      ),
   },
   'gauge-component': {
     minor: 0,
     description: 'gauge 仪表组件',
-    usedAt: (document) => componentPaths(document, (component) => component.type === 'gauge')
+    usedAt: (document) => componentPaths(document, (component) => component.type === 'gauge'),
   },
   'map-hierarchy-filter': {
     minor: 0,
@@ -248,8 +279,8 @@ export const chartCapabilities = {
     usedAt: (document) =>
       componentPaths(
         document,
-        (component) => component.type === 'mapChart' && has(props(component), 'hierarchyFilter')
-      ).map((path) => `${path}/props/hierarchyFilter`)
+        (component) => component.type === 'mapChart' && has(props(component), 'hierarchyFilter'),
+      ).map((path) => `${path}/props/hierarchyFilter`),
   },
   'map-legend-bands': {
     minor: 0,
@@ -257,8 +288,8 @@ export const chartCapabilities = {
     usedAt: (document) =>
       componentPaths(
         document,
-        (component) => component.type === 'mapChart' && has(props(component), 'legend')
-      ).map((path) => `${path}/props/legend`)
+        (component) => component.type === 'mapChart' && has(props(component), 'legend'),
+      ).map((path) => `${path}/props/legend`),
   },
   'map-tooltip-fields': {
     minor: 0,
@@ -266,8 +297,8 @@ export const chartCapabilities = {
     usedAt: (document) =>
       componentPaths(
         document,
-        (component) => component.type === 'mapChart' && has(props(component), 'tooltipFields')
-      ).map((path) => `${path}/props/tooltipFields`)
+        (component) => component.type === 'mapChart' && has(props(component), 'tooltipFields'),
+      ).map((path) => `${path}/props/tooltipFields`),
   },
   'map-regional-overview': {
     minor: 0,
@@ -275,12 +306,13 @@ export const chartCapabilities = {
     usedAt: (document) => [
       ...componentPaths(
         document,
-        (component) => component.type === 'mapChart' && props(component)?.variant === 'regionalOverview'
+        (component) =>
+          component.type === 'mapChart' && props(component)?.variant === 'regionalOverview',
       ).map((path) => `${path}/props/variant`),
       ...componentPaths(
         document,
-        (component) => component.type === 'mapChart' && has(props(component), 'pinnedSummary')
-      ).map((path) => `${path}/props/pinnedSummary`)
-    ]
-  }
+        (component) => component.type === 'mapChart' && has(props(component), 'pinnedSummary'),
+      ).map((path) => `${path}/props/pinnedSummary`),
+    ],
+  },
 } satisfies Record<string, PageCapabilityDefinition>;

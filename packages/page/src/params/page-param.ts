@@ -1,4 +1,7 @@
-import { tableHeaderParamReferences, tableHeaderParamDeclarationErrors } from '../table/header-params';
+import {
+  tableHeaderParamReferences,
+  tableHeaderParamDeclarationErrors,
+} from '../table/header-params';
 import { chartOptionScopes } from '../components/chart-option';
 import type { TypedError } from '../errors';
 import { isValueFormatPreset, type ValueFormatPreset } from '../fields/field';
@@ -34,22 +37,50 @@ export {
 };
 
 export function isTextValueComposition(value: unknown): value is TextValueComposition {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
   const node = value as Record<string, unknown>;
-  return Object.keys(node).length === 1 && Array.isArray(node.parts) && node.parts.every(part=>typeof part==='string'||isTextValueReference(part)||!!part&&typeof part==='object'&&Object.keys(part).every(key=>key==='filter'||key==='format')&&typeof part.filter==='string');
+  return (
+    Object.keys(node).length === 1 &&
+    Array.isArray(node.parts) &&
+    node.parts.every(
+      (part) =>
+        typeof part === 'string' ||
+        isTextValueReference(part) ||
+        (!!part &&
+          typeof part === 'object' &&
+          Object.keys(part).every((key) => key === 'filter' || key === 'format') &&
+          typeof part.filter === 'string'),
+    )
+  );
 }
 
-export function collectTextValueCompositions(document: unknown): Array<{ path: string; value: TextValueComposition }> {
+export function collectTextValueCompositions(
+  document: unknown,
+): Array<{ path: string; value: TextValueComposition }> {
   const opaque = chartOptionScopes(document);
   const usages: Array<{ path: string; value: TextValueComposition }> = [];
   visit(textValueScope(document), '');
   return usages;
   function visit(value: unknown, path: string): void {
-    if (value && typeof value === 'object' && opaque.has(value)) return;
-    if (!value || typeof value !== 'object') return;
-    if (Array.isArray(value)) { value.forEach((child, index) => visit(child, `${path}/${index}`)); return; }
-    if (isTextValueComposition(value)) { usages.push({ path, value }); return; }
-    for (const [key, child] of Object.entries(value)) visit(child, `${path}/${escapePointer(key)}`);
+    if (value && typeof value === 'object' && opaque.has(value)) {
+      return;
+    }
+    if (!value || typeof value !== 'object') {
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach((child, index) => visit(child, `${path}/${index}`));
+      return;
+    }
+    if (isTextValueComposition(value)) {
+      usages.push({ path, value });
+      return;
+    }
+    for (const [key, child] of Object.entries(value)) {
+      visit(child, `${path}/${escapePointer(key)}`);
+    }
   }
 }
 
@@ -58,7 +89,9 @@ export function collectTextValueCompositions(document: unknown): Array<{ path: s
  * 因此不需要维护一张逐文本位置枚举的白名单——ADR-0047 的规则本就落在位置上。
  */
 export function isTextValueReference(value: unknown): value is TextValueReference {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return false;
+  }
   const keys = Object.keys(value);
   if (!keys.includes('param') || keys.some((key) => key !== 'param' && key !== 'format')) {
     return false;
@@ -116,19 +149,22 @@ const NUMERIC_FORMATS = new Set<ValueFormatPreset>([
   'percent-2',
   'points-1-signed',
   'yoy-p-signed',
-  'percent-2-signed'
+  'percent-2-signed',
 ]);
 
 /** 日历语义的格式预设:参数值是日历字符串时才有意义。 */
 const DATE_FORMATS = new Set<ValueFormatPreset>(['date', 'date-month-day']);
 
-export function formatSuitsParamType(
-  format: ValueFormatPreset,
-  type: PageParamType
-): boolean {
-  if (format === 'period') return type === 'time' || type === 'timeRange';
-  if (NUMERIC_FORMATS.has(format)) return type === 'number';
-  if (DATE_FORMATS.has(format)) return type === 'string';
+export function formatSuitsParamType(format: ValueFormatPreset, type: PageParamType): boolean {
+  if (format === 'period') {
+    return type === 'time' || type === 'timeRange';
+  }
+  if (NUMERIC_FORMATS.has(format)) {
+    return type === 'number';
+  }
+  if (DATE_FORMATS.has(format)) {
+    return type === 'string';
+  }
   return true;
 }
 
@@ -154,12 +190,16 @@ export function collectTextValueReferences(document: unknown): TextValueReferenc
   return usages;
 
   function visit(value: unknown, path: string): void {
-    if (value && typeof value === 'object' && opaque.has(value)) return;
+    if (value && typeof value === 'object' && opaque.has(value)) {
+      return;
+    }
     if (Array.isArray(value)) {
       value.forEach((item, index) => visit(item, `${path}/${index}`));
       return;
     }
-    if (typeof value !== 'object' || value === null) return;
+    if (typeof value !== 'object' || value === null) {
+      return;
+    }
     if (isTextValueReference(value)) {
       usages.push({ path, reference: value });
       return;
@@ -177,7 +217,7 @@ export function collectTextValueReferences(document: unknown): TextValueReferenc
 export function pageParamErrors(
   declarations: readonly PageParamDeclaration[],
   filterIds: ReadonlySet<string>,
-  document: unknown
+  document: unknown,
 ): TypedError[] {
   const errors: TypedError[] = [];
   const byId = new Map<string, PageParamDeclaration>();
@@ -192,84 +232,122 @@ export function pageParamErrors(
     // 可判定的形态,两个位置都能影响同一条件时读页面的人无从裁决。
     if (filterIds.has(declaration.id)) {
       errors.push(
-        schemaError(
-          `${path}/id`,
-          `页面参数与筛选器同名:${declaration.id};同一语义只能取一种形态`
-        )
+        schemaError(`${path}/id`, `页面参数与筛选器同名:${declaration.id};同一语义只能取一种形态`),
       );
     }
-    if (declaration.value !== undefined && !matchesParamDeclaration(declaration.value, declaration)) {
+    if (
+      declaration.value !== undefined &&
+      !matchesParamDeclaration(declaration.value, declaration)
+    ) {
       errors.push(schemaError(path, `实际值不符合参数类型 ${declaration.type}`));
     }
-    if (declaration.default !== undefined && !matchesParamDeclaration(declaration.default, declaration)) {
-      errors.push(
-        schemaError(`${path}/default`, `默认值不符合参数类型 ${declaration.type}`)
-      );
+    if (
+      declaration.default !== undefined &&
+      !matchesParamDeclaration(declaration.default, declaration)
+    ) {
+      errors.push(schemaError(`${path}/default`, `默认值不符合参数类型 ${declaration.type}`));
     }
   });
 
-  errors.push(...tableHeaderParamDeclarationErrors(document,byId));
-  const consumed = new Set(tableHeaderParamReferences(document).map(reference => reference.id));
+  errors.push(...tableHeaderParamDeclarationErrors(document, byId));
+  const consumed = new Set(tableHeaderParamReferences(document).map((reference) => reference.id));
   function queryConsumers(value: unknown): void {
-    if (!value || typeof value !== 'object') return;
-    if (Array.isArray(value)) { value.forEach(queryConsumers); return; }
+    if (!value || typeof value !== 'object') {
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach(queryConsumers);
+      return;
+    }
     const node = value as Record<string, unknown>;
-    if (typeof node.param === 'string') consumed.add(node.param);
+    if (typeof node.param === 'string') {
+      consumed.add(node.param);
+    }
     Object.values(node).forEach(queryConsumers);
   }
-  const raw = document as { sectionGroupParam?: string; dataSources?: Record<string, {source?: {query?: {body?: unknown; paramBindings?: Record<string, unknown>}}}>; filters?: Array<{initialParam?: string}> };
-  if (raw.sectionGroupParam) consumed.add(raw.sectionGroupParam);
+  const raw = document as {
+    sectionGroupParam?: string;
+    dataSources?: Record<
+      string,
+      { source?: { query?: { body?: unknown; paramBindings?: Record<string, unknown> } } }
+    >;
+    filters?: Array<{ initialParam?: string }>;
+  };
+  if (raw.sectionGroupParam) {
+    consumed.add(raw.sectionGroupParam);
+  }
   for (const source of Object.values(raw.dataSources ?? {})) {
     queryConsumers(source.source?.query?.body);
-    for (const id of Object.keys(source.source?.query?.paramBindings ?? {})) consumed.add(id);
+    for (const id of Object.keys(source.source?.query?.paramBindings ?? {})) {
+      consumed.add(id);
+    }
   }
-  for (const filter of raw.filters ?? []) if (filter.initialParam) consumed.add(filter.initialParam);
+  for (const filter of raw.filters ?? []) {
+    if (filter.initialParam) {
+      consumed.add(filter.initialParam);
+    }
+  }
   function navigationConsumers(value: unknown): void {
-    if (!value || typeof value !== 'object') return;
-    if (Array.isArray(value)) { value.forEach(navigationConsumers); return; }
+    if (!value || typeof value !== 'object') {
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach(navigationConsumers);
+      return;
+    }
     const node = value as Record<string, unknown>;
-    if (node.source === 'param' && typeof node.id === 'string') consumed.add(node.id);
+    if (node.source === 'param' && typeof node.id === 'string') {
+      consumed.add(node.id);
+    }
     Object.values(node).forEach(navigationConsumers);
   }
   navigationConsumers(textValueScope(document));
   for (const { path, reference } of collectTextValueReferences(document)) {
     const declaration = byId.get(reference.param);
     if (!declaration) {
-      errors.push(schemaError(`${path}/param`, `文本取值引用了未声明的页面参数:${reference.param}`));
+      errors.push(
+        schemaError(`${path}/param`, `文本取值引用了未声明的页面参数:${reference.param}`),
+      );
       continue;
     }
     consumed.add(reference.param);
-    if (reference.format !== undefined && !formatSuitsParamType(reference.format, declaration.type)) {
+    if (
+      reference.format !== undefined &&
+      !formatSuitsParamType(reference.format, declaration.type)
+    ) {
       errors.push(
         schemaError(
           `${path}/format`,
-          `格式 ${reference.format} 与页面参数 ${reference.param} 的类型 ${declaration.type} 不相容`
-        )
+          `格式 ${reference.format} 与页面参数 ${reference.param} 的类型 ${declaration.type} 不相容`,
+        ),
       );
     }
   }
 
   declarations.forEach((declaration, index) => {
-    if (consumed.has(declaration.id)) return;
+    if (consumed.has(declaration.id)) {
+      return;
+    }
     errors.push(
       schemaError(
         `${declaration.path ?? `/params/${index}`}/id`,
-        `页面参数 ${declaration.id} 没有任何消费者;未被消费的参数通常意味着绑错了位置`
-      )
+        `页面参数 ${declaration.id} 没有任何消费者;未被消费的参数通常意味着绑错了位置`,
+      ),
     );
   });
 
   return errors;
 }
 
-function matchesTimeRangeParam(
-  value: unknown,
-  declaration: PageParamDeclaration,
-): boolean {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+function matchesTimeRangeParam(value: unknown, declaration: PageParamDeclaration): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return false;
+  }
   const range = value as TimeRangeParamValue;
   const declared = value as TimeRangeParamValue & { granularity?: TimeParamGranularity };
-  const validKeys = Object.keys(value).every((k) => k === 'start' || k === 'end' || k === 'granularity');
+  const validKeys = Object.keys(value).every(
+    (k) => k === 'start' || k === 'end' || k === 'granularity',
+  );
   const granularityValid =
     declared.granularity === undefined || declared.granularity === declaration.granularity;
   return (
@@ -281,11 +359,10 @@ function matchesTimeRangeParam(
   );
 }
 
-function matchesDimensionParam(
-  value: unknown,
-  declaration: PageParamDeclaration,
-): boolean {
-  if (!declaration.multiple) return typeof value === 'string' && value.length > 0;
+function matchesDimensionParam(value: unknown, declaration: PageParamDeclaration): boolean {
+  if (!declaration.multiple) {
+    return typeof value === 'string' && value.length > 0;
+  }
   return (
     Array.isArray(value) &&
     value.length > 0 &&
@@ -294,10 +371,19 @@ function matchesDimensionParam(
   );
 }
 
-export function matchesParamDeclaration(value: unknown, declaration: PageParamDeclaration): value is PageParamValue {
-  if (declaration.type === 'timeRange') return matchesTimeRangeParam(value, declaration);
-  if (declaration.type === 'time') return matchesTimeValue(value, declaration.granularity);
-  if (declaration.type === 'dimension') return matchesDimensionParam(value, declaration);
+export function matchesParamDeclaration(
+  value: unknown,
+  declaration: PageParamDeclaration,
+): value is PageParamValue {
+  if (declaration.type === 'timeRange') {
+    return matchesTimeRangeParam(value, declaration);
+  }
+  if (declaration.type === 'time') {
+    return matchesTimeValue(value, declaration.granularity);
+  }
+  if (declaration.type === 'dimension') {
+    return matchesDimensionParam(value, declaration);
+  }
   return typeof value === declaration.type && (typeof value !== 'number' || Number.isFinite(value));
 }
 

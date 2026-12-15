@@ -12,7 +12,11 @@ import { removeAbsentMetricBefore } from '../components/metric-before';
 import type { GroupedQueryFields } from '../page-document';
 import { type GroupedPageParams, pageParamDeclarations } from '../params/page-param';
 import { normalizeQueryRows, type QueryRowNormalizationIssue } from '../query/query-rows';
-import { resolveTextValues, type TextValueResolution, validationResolution } from '../params/text-value';
+import {
+  resolveTextValues,
+  type TextValueResolution,
+  validationResolution,
+} from '../params/text-value';
 
 export interface MaterializedPageDocument {
   document: unknown;
@@ -31,7 +35,9 @@ export function materializePageDocument(
   input: unknown,
   textValues?: TextValueResolution,
 ): MaterializedPageDocument {
-  if (!isRecord(input)) return { document: input, errors: [] };
+  if (!isRecord(input)) {
+    return { document: input, errors: [] };
+  }
 
   // Svelte 等宿主可能把不可信页面文档包成 Proxy；structuredClone 不能复制 Proxy。
   // 页面已经通过结构校验，此处按 JSON 树逐层复制，仍保持不修改输入的纯计算边界。
@@ -47,12 +53,19 @@ export function materializePageDocument(
   materializeMainBindingSlots(document);
   const errors: TypedError[] = [];
   const initialFallbacks: Record<string, CellFallbacks> = {};
-  const initialWarnings: Record<string, import('../query/query-rows').QueryRowNormalizationWarning[]> = {};
+  const initialWarnings: Record<
+    string,
+    import('../query/query-rows').QueryRowNormalizationWarning[]
+  > = {};
 
-  if (!isRecord(document.dataSources)) return { document, errors };
+  if (!isRecord(document.dataSources)) {
+    return { document, errors };
+  }
 
   for (const [sourceId, candidate] of Object.entries(document.dataSources)) {
-    if (!isRecord(candidate) || !isQuerySource(candidate.source)) continue;
+    if (!isRecord(candidate) || !isQuerySource(candidate.source)) {
+      continue;
+    }
     let fields = candidate.fields as Record<string, QueryDataSourceFieldDefinition>;
 
     if (isGroupedQueryFields(candidate.fields)) {
@@ -68,7 +81,9 @@ export function materializePageDocument(
         role: QueryScalarFieldDefinition['role'],
       ): void {
         const group = grouped[groupName];
-        if (!group) return;
+        if (!group) {
+          return;
+        }
         for (const [fieldId, definition] of Object.entries(group)) {
           const path =
             `/dataSources/${escapePointer(sourceId)}/fields/` +
@@ -89,12 +104,18 @@ export function materializePageDocument(
     }
 
     const initial = candidate.source.initial;
-    if (!isRecord(initial)) continue;
+    if (!isRecord(initial)) {
+      continue;
+    }
     const normalized = normalizeQueryRows(initial.rows, fields);
     if (normalized.ok) {
       initial.rows = normalized.rows;
-      if (normalized.cellFallbacks) initialFallbacks[sourceId] = normalized.cellFallbacks;
-      if (normalized.warnings?.length) initialWarnings[sourceId] = normalized.warnings;
+      if (normalized.cellFallbacks) {
+        initialFallbacks[sourceId] = normalized.cellFallbacks;
+      }
+      if (normalized.warnings?.length) {
+        initialWarnings[sourceId] = normalized.warnings;
+      }
     } else {
       errors.push(...normalized.issues.map((issue) => queryRowIssueError(sourceId, issue)));
     }
@@ -213,8 +234,12 @@ function isRecord(value: unknown): value is Record<string, any> {
 }
 
 function cloneJsonTree(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(cloneJsonTree);
-  if (!isRecord(value)) return value;
+  if (Array.isArray(value)) {
+    return value.map(cloneJsonTree);
+  }
+  if (!isRecord(value)) {
+    return value;
+  }
   return Object.fromEntries(
     Object.entries(value).map(([key, child]) => [key, cloneJsonTree(child)]),
   );

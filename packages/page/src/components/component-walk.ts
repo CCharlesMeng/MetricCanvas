@@ -13,7 +13,7 @@ type Json = Record<string, unknown>;
 export function walkComponents<T extends { type: string }>(
   components: readonly T[],
   basePath: string,
-  visit: (component: T, path: string) => void
+  visit: (component: T, path: string) => void,
 ): void {
   components.forEach((component, index) => {
     visitTree(component, `${basePath}/${index}`, visit);
@@ -21,8 +21,11 @@ export function walkComponents<T extends { type: string }>(
 }
 
 export function walkPageComponents<T extends { type: string }>(
-  page: { sections: ReadonlyArray<{ components: readonly T[] }>; detailViews?: ReadonlyArray<{ components: readonly T[] }> },
-  visit: (component: T, path: string) => void
+  page: {
+    sections: ReadonlyArray<{ components: readonly T[] }>;
+    detailViews?: ReadonlyArray<{ components: readonly T[] }>;
+  },
+  visit: (component: T, path: string) => void,
 ): void {
   page.sections.forEach((section, sectionIndex) => {
     walkComponents(section.components, `/sections/${sectionIndex}/components`, visit);
@@ -32,9 +35,10 @@ export function walkPageComponents<T extends { type: string }>(
   });
 }
 
-export function flattenPageComponents<T extends { type: string }>(
-  page: { sections: ReadonlyArray<{ components: readonly T[] }>; detailViews?: ReadonlyArray<{ components: readonly T[] }> }
-): T[] {
+export function flattenPageComponents<T extends { type: string }>(page: {
+  sections: ReadonlyArray<{ components: readonly T[] }>;
+  detailViews?: ReadonlyArray<{ components: readonly T[] }>;
+}): T[] {
   const components: T[] = [];
   walkPageComponents(page, (component) => {
     components.push(component);
@@ -45,13 +49,13 @@ export function flattenPageComponents<T extends { type: string }>(
 function visitTree<T extends { type: string }>(
   component: T,
   path: string,
-  visit: (component: T, path: string) => void
+  visit: (component: T, path: string) => void,
 ): void {
   visit(component, path);
   if (component.type === 'tabContainer') {
-    const tabs = (
-      component as { props?: { tabs?: Array<{ component?: T; components?: T[] }> } }
-    ).props?.tabs ?? [];
+    const tabs =
+      (component as { props?: { tabs?: Array<{ component?: T; components?: T[] }> } }).props
+        ?.tabs ?? [];
     tabs.forEach((tab, tabIndex) => {
       if (tab.component) {
         visitTree(tab.component, `${path}/props/tabs/${tabIndex}/component`, visit);
@@ -64,8 +68,7 @@ function visitTree<T extends { type: string }>(
     return;
   }
   if (component.type === 'compositeCard') {
-    const children =
-      (component as { props?: { components?: T[] } }).props?.components ?? [];
+    const children = (component as { props?: { components?: T[] } }).props?.components ?? [];
     children.forEach((child, childIndex) => {
       visitTree(child, `${path}/props/components/${childIndex}`, visit);
     });
@@ -84,47 +87,58 @@ function record(value: unknown): Json | undefined {
  */
 export function walkDocumentComponents(
   document: unknown,
-  visit: (component: Json, path: string) => void
+  visit: (component: Json, path: string) => void,
 ): void {
   const sections = record(document)?.sections;
-  if (!Array.isArray(sections)) return;
+  if (!Array.isArray(sections)) {
+    return;
+  }
   sections.forEach((sectionCandidate, sectionIndex) => {
     const components = record(sectionCandidate)?.components;
-    if (!Array.isArray(components)) return;
+    if (!Array.isArray(components)) {
+      return;
+    }
     components.forEach((child, componentIndex) => {
-      visitDocumentTree(
-        child,
-        `/sections/${sectionIndex}/components/${componentIndex}`,
-        visit
-      );
+      visitDocumentTree(child, `/sections/${sectionIndex}/components/${componentIndex}`, visit);
     });
   });
   const views = record(document)?.detailViews;
-  if (Array.isArray(views)) views.forEach((view, index) => {
-    const components = record(view)?.components;
-    if (Array.isArray(components)) components.forEach((child, childIndex) =>
-      visitDocumentTree(child, `/detailViews/${index}/components/${childIndex}`, visit));
-  });
+  if (Array.isArray(views)) {
+    views.forEach((view, index) => {
+      const components = record(view)?.components;
+      if (Array.isArray(components)) {
+        components.forEach((child, childIndex) =>
+          visitDocumentTree(child, `/detailViews/${index}/components/${childIndex}`, visit),
+        );
+      }
+    });
+  }
 }
 
 function visitDocumentTree(
   candidate: unknown,
   path: string,
-  visit: (component: Json, path: string) => void
+  visit: (component: Json, path: string) => void,
 ): void {
   const component = record(candidate);
-  if (!component) return;
+  if (!component) {
+    return;
+  }
   visit(component, path);
   if (component.type === 'tabContainer') {
     const tabs = record(component.props)?.tabs;
-    if (!Array.isArray(tabs)) return;
+    if (!Array.isArray(tabs)) {
+      return;
+    }
     tabs.forEach((tabCandidate, tabIndex) => {
       const tab = record(tabCandidate);
       if (tab?.component) {
         visitDocumentTree(tab.component, `${path}/props/tabs/${tabIndex}/component`, visit);
         return;
       }
-      if (!Array.isArray(tab?.components)) return;
+      if (!Array.isArray(tab?.components)) {
+        return;
+      }
       tab.components.forEach((child, childIndex) => {
         visitDocumentTree(child, `${path}/props/tabs/${tabIndex}/components/${childIndex}`, visit);
       });
@@ -133,7 +147,9 @@ function visitDocumentTree(
   }
   if (component.type === 'compositeCard') {
     const children = record(component.props)?.components;
-    if (!Array.isArray(children)) return;
+    if (!Array.isArray(children)) {
+      return;
+    }
     children.forEach((child, childIndex) => {
       visitDocumentTree(child, `${path}/props/components/${childIndex}`, visit);
     });

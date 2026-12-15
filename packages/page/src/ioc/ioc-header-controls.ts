@@ -10,9 +10,15 @@ export const IOC_KEY_OFFICE_CANONICAL_ID = 'key-national-only' as const;
 
 /** Child identity is independent from the existing public filter identity. */
 export function iocHeaderControlFilterId(control: IocHeaderControl): string {
-  if (control.type === 'regionFilter') return 'region';
-  if (control.type === 'periodFilter') return IOC_PERIOD_FILTER_ID;
-  if (control.type === 'keyOfficeFilter') return IOC_KEY_OFFICE_CANONICAL_ID;
+  if (control.type === 'regionFilter') {
+    return 'region';
+  }
+  if (control.type === 'periodFilter') {
+    return IOC_PERIOD_FILTER_ID;
+  }
+  if (control.type === 'keyOfficeFilter') {
+    return IOC_KEY_OFFICE_CANONICAL_ID;
+  }
   return control.props.filterId;
 }
 

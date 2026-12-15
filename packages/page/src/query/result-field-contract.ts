@@ -3,7 +3,7 @@ import type {
   FieldDefinition,
   RecordListFieldDefinition,
   ScalarFieldDefinition,
-  SemanticHtmlFieldDefinition
+  SemanticHtmlFieldDefinition,
 } from '../fields/field';
 import { MAX_DETAIL_RECORDS, MAX_SEMANTIC_HTML_LENGTH } from '../fields/field';
 
@@ -63,9 +63,19 @@ export function queryResultFieldContract<Field extends FieldDefinition>(field: F
     return { ...field, nullable: true };
   }
   if (field.type === 'recordList') {
-    return { ...field, items: { fields: Object.fromEntries(
-      Object.entries(field.items.fields).map(([id, item]) => [id, item.role === 'measure' && (item.type === 'number' || item.type === 'money') ? { ...item, nullable: true } : item])
-    ) } };
+    return {
+      ...field,
+      items: {
+        fields: Object.fromEntries(
+          Object.entries(field.items.fields).map(([id, item]) => [
+            id,
+            item.role === 'measure' && (item.type === 'number' || item.type === 'money')
+              ? { ...item, nullable: true }
+              : item,
+          ]),
+        ),
+      },
+    };
   }
   return field;
 }
@@ -77,7 +87,7 @@ export function queryResultFieldContract<Field extends FieldDefinition>(field: F
  */
 export function validateContractRows(
   rows: unknown,
-  fields: Record<string, FieldDefinition>
+  fields: Record<string, FieldDefinition>,
 ): RowContractValidationResult {
   if (!Array.isArray(rows)) {
     return { ok: false, issues: [{ code: 'ROWS_NOT_ARRAY' }] };
@@ -102,8 +112,8 @@ export function validateContractRows(
         ...fieldContractViolations(row[fieldId], field).map((violation) => ({
           ...violation,
           rowIndex,
-          fieldId
-        }))
+          fieldId,
+        })),
       );
     }
   });
@@ -113,7 +123,7 @@ export function validateContractRows(
 /** 单个字段值对契约的全部违规;空数组表示符合契约。 */
 export function fieldContractViolations(
   value: unknown,
-  field: FieldDefinition
+  field: FieldDefinition,
 ): FieldContractViolation[] {
   switch (field.type) {
     case 'recordList':
@@ -126,19 +136,18 @@ export function fieldContractViolations(
 }
 
 /** 字段值是否符合契约的布尔简写,供组件字段绑定字面量等点位使用。 */
-export function matchesFieldValue(
-  value: unknown,
-  field: FieldDefinition
-): boolean {
+export function matchesFieldValue(value: unknown, field: FieldDefinition): boolean {
   return fieldContractViolations(value, field).length === 0;
 }
 
 function scalarFieldViolations(
   value: unknown,
-  field: ScalarFieldDefinition
+  field: ScalarFieldDefinition,
 ): FieldContractViolation[] {
   const verdict = scalarVerdict(value, field);
-  if (verdict === null) return [];
+  if (verdict === null) {
+    return [];
+  }
   return verdict === 'null'
     ? [{ code: 'NULL_NOT_ALLOWED', expectedType: field.type }]
     : [{ code: 'TYPE_MISMATCH', expectedType: field.type }];
@@ -146,7 +155,7 @@ function scalarFieldViolations(
 
 function recordListViolations(
   value: unknown,
-  field: RecordListFieldDefinition
+  field: RecordListFieldDefinition,
 ): FieldContractViolation[] {
   if (value === null) {
     return field.nullable !== false
@@ -161,8 +170,8 @@ function recordListViolations(
       {
         code: 'DETAIL_LIST_TOO_LARGE',
         maximum: MAX_DETAIL_RECORDS,
-        actualLength: value.length
-      }
+        actualLength: value.length,
+      },
     ];
   }
   const violations: FieldContractViolation[] = [];
@@ -176,7 +185,7 @@ function recordListViolations(
         violations.push({
           code: 'DETAIL_UNDECLARED_FIELD',
           itemIndex,
-          itemFieldId: key
+          itemFieldId: key,
         });
       }
     }
@@ -191,14 +200,14 @@ function recordListViolations(
           code: 'DETAIL_NULL_NOT_ALLOWED',
           itemIndex,
           itemFieldId,
-          expectedType: itemField.type
+          expectedType: itemField.type,
         });
       } else if (verdict === 'type') {
         violations.push({
           code: 'DETAIL_TYPE_MISMATCH',
           itemIndex,
           itemFieldId,
-          expectedType: itemField.type
+          expectedType: itemField.type,
         });
       }
     }
@@ -208,7 +217,7 @@ function recordListViolations(
 
 function semanticHtmlViolations(
   value: unknown,
-  field: SemanticHtmlFieldDefinition
+  field: SemanticHtmlFieldDefinition,
 ): FieldContractViolation[] {
   if (value === null) {
     return field.nullable !== false
@@ -223,8 +232,8 @@ function semanticHtmlViolations(
       {
         code: 'SEMANTIC_HTML_TOO_LARGE',
         maximum: MAX_SEMANTIC_HTML_LENGTH,
-        actualLength: value.length
-      }
+        actualLength: value.length,
+      },
     ];
   }
   return [];
@@ -233,29 +242,26 @@ function semanticHtmlViolations(
 const DATETIME_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:\d{2})?$/;
 
-function scalarVerdict(
-  value: unknown,
-  field: ScalarFieldDefinition
-): 'null' | 'type' | null {
-  if (value === null) return field.nullable !== false ? null : 'null';
+function scalarVerdict(value: unknown, field: ScalarFieldDefinition): 'null' | 'type' | null {
+  if (value === null) {
+    return field.nullable !== false ? null : 'null';
+  }
   if (field.type === 'date') {
     return typeof value === 'string' && isCalendarDate(value) ? null : 'type';
   }
   if (field.type === 'datetime') {
-    return typeof value === 'string' && DATETIME_PATTERN.test(value)
-      ? null
-      : 'type';
+    return typeof value === 'string' && DATETIME_PATTERN.test(value) ? null : 'type';
   }
   if (field.type === 'money') {
-    return typeof value === 'number' && Number.isFinite(value)
-      ? null
-      : 'type';
+    return typeof value === 'number' && Number.isFinite(value) ? null : 'type';
   }
   return typeof value === field.type ? null : 'type';
 }
 
 function isCalendarDate(value: string): boolean {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
   return validateCalendarTimeRange({ from: value, to: value }, 'date').length === 0;
 }
 

@@ -6,7 +6,7 @@ import {
   componentLayoutZ,
   fieldBindingZ,
   mainDataZ,
-  textValueZ
+  textValueZ,
 } from '../primitives';
 import { actionsZ } from '../actions';
 import { componentCatalogRegistry } from '../registry';
@@ -15,17 +15,26 @@ const gaugePropsShape = {
   title: textValueZ.optional(),
   variant: z.literal('mini').optional(),
   emptyBehavior: chartEmptyBehaviorZ.optional(),
-  min: z.number().optional(), max: z.number().positive().optional(),
-  unit: textValueZ.optional(), label: textValueZ.optional(), actions: actionsZ.optional()
+  min: z.number().optional(),
+  max: z.number().positive().optional(),
+  unit: textValueZ.optional(),
+  label: textValueZ.optional(),
+  actions: actionsZ.optional(),
 };
-export const gaugeComponentZ = z.object({
-  id: componentIdZ, ...visibilityShape, type: z.literal('gauge'),
-  layout: componentLayoutZ, data: mainDataZ.optional(),
-  props: z.union([
-    fieldValueSourceZ.extend(gaugePropsShape).strict(),
-    constantValueSourceZ.extend(gaugePropsShape).strict()
-  ])
-}).strict().meta({ id: 'gaugeComponent' });
+export const gaugeComponentZ = z
+  .object({
+    id: componentIdZ,
+    ...visibilityShape,
+    type: z.literal('gauge'),
+    layout: componentLayoutZ,
+    data: mainDataZ.optional(),
+    props: z.union([
+      fieldValueSourceZ.extend(gaugePropsShape).strict(),
+      constantValueSourceZ.extend(gaugePropsShape).strict(),
+    ]),
+  })
+  .strict()
+  .meta({ id: 'gaugeComponent' });
 
 componentCatalogRegistry.add(gaugeComponentZ, {
   label: '仪表',
@@ -37,8 +46,8 @@ componentCatalogRegistry.add(gaugeComponentZ, {
     bindsData: true,
     dimensions: { min: 0, max: 0 },
     measures: { min: 1, max: 1 },
-    maxRows: 1
+    maxRows: 1,
   },
   title: 'optional',
-  defaultSpan: 2
+  defaultSpan: 2,
 });

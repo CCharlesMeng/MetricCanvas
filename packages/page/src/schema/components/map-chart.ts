@@ -1,4 +1,10 @@
-import { fieldSeriesSourceZ, displayConstantSourceZ, fieldValueSourceZ, constantValueSourceZ, chartEmptyBehaviorZ } from '../chart-value';
+import {
+  fieldSeriesSourceZ,
+  displayConstantSourceZ,
+  fieldValueSourceZ,
+  constantValueSourceZ,
+  chartEmptyBehaviorZ,
+} from '../chart-value';
 import { visibilityShape } from '../condition';
 import { z } from 'zod';
 import {
@@ -8,7 +14,7 @@ import {
   idZ,
   mainDataZ,
   nonEmptyTextValueZ,
-  textValueZ
+  textValueZ,
 } from '../primitives';
 import { actionsZ } from '../actions';
 import { componentCatalogRegistry } from '../registry';
@@ -22,7 +28,7 @@ import { componentCatalogRegistry } from '../registry';
 const mapLegendBandZ = z
   .object({
     label: nonEmptyTextValueZ,
-    from: z.number()
+    from: z.number(),
   })
   .strict()
   .meta({ id: 'mapLegendBand' });
@@ -30,72 +36,83 @@ const mapLegendBandZ = z
 const mapLegendZ = z
   .object({
     title: textValueZ.optional(),
-    bands: z.array(mapLegendBandZ).min(2)
+    bands: z.array(mapLegendBandZ).min(2),
   })
   .strict()
   .meta({ id: 'mapLegend' });
 
 const tooltipShape = { label: nonEmptyTextValueZ };
-const mapTooltipFieldZ = z.union([
-  fieldSeriesSourceZ.extend(tooltipShape).strict(),
-  displayConstantSourceZ.extend(tooltipShape).strict()
-]).meta({ id: 'mapTooltipField' });
+const mapTooltipFieldZ = z
+  .union([
+    fieldSeriesSourceZ.extend(tooltipShape).strict(),
+    displayConstantSourceZ.extend(tooltipShape).strict(),
+  ])
+  .meta({ id: 'mapTooltipField' });
 
 const mapTooltipMetricZ = z.object({ ...tooltipShape, field: fieldBindingZ }).strict();
-const mapTooltipRowZ = mapTooltipMetricZ.extend({
-  comparison: mapTooltipMetricZ.optional()
-}).strict().meta({ id: 'mapTooltipRow' });
+const mapTooltipRowZ = mapTooltipMetricZ
+  .extend({
+    comparison: mapTooltipMetricZ.optional(),
+  })
+  .strict()
+  .meta({ id: 'mapTooltipRow' });
 
 const mapPinnedSummaryZ = z
   .object({
     matchField: fieldBindingZ,
     matchValue: z.union([z.string(), z.number()]),
     titleField: fieldBindingZ,
-    fields: z.array(mapTooltipFieldZ).min(1).max(4)
+    fields: z.array(mapTooltipFieldZ).min(1).max(4),
   })
   .strict()
   .meta({ id: 'mapPinnedSummary' });
 
 const mapPropsShape = {
-        title: textValueZ.optional(),
-        emptyBehavior: chartEmptyBehaviorZ.optional(),
-        variant: z.literal('regionalOverview').optional(),
-        nameField: fieldBindingZ,
+  title: textValueZ.optional(),
+  emptyBehavior: chartEmptyBehaviorZ.optional(),
+  variant: z.literal('regionalOverview').optional(),
+  nameField: fieldBindingZ,
 
-        map: z.enum(['china', 'world']),
-        scatter: z.enum(['point', 'effect']).optional(),
-        nameMap: z.record(z.string(), z.string()).optional(),
-        /**
-         * 层级维度筛选器 id。地图读它的当前层级决定底图与行集,
-         * 中间级点击写回下一级,最深一级再走 actions.navigate。
-         */
-        hierarchyFilter: idZ.optional(),
-        /** 行上标识「这行属于哪一级视图」的维度字段。 */
-        levelField: fieldBindingZ.optional(),
-        /** 行上指向父级取值的维度字段,用于收窄当前层级的行。 */
-        parentField: fieldBindingZ.optional(),
-        /** 点击时写入下一层级的维度字段;缺省取下一层的 dimension。 */
-        codeField: fieldBindingZ.optional(),
-        /** 各层级使用的底图;未列出的层级回落到 props.map。 */
-        levelMaps: z.record(z.string(), z.enum(['china', 'world'])).optional(),
-        /** 分档图例:一个标题加若干取值档位;缺省不画图例。 */
-        legend: mapLegendZ.optional(),
-        /** tooltip 在地域名与 valueField 之外追加的字段;每项一个标签与一个字段绑定。 */
-        tooltipFields: z.array(mapTooltipFieldZ).min(1).optional(),
-        tooltipRows: z.array(mapTooltipRowZ).min(1).optional(),
-        pointLabel: z.literal('nameAndValue').optional(),
-        /** 按稳定字段值固定展示一条地域摘要，不按显示名称或页面 id 分支。 */
-        pinnedSummary: mapPinnedSummaryZ.optional(),
-        actions: actionsZ.optional()
+  map: z.enum(['china', 'world']),
+  scatter: z.enum(['point', 'effect']).optional(),
+  nameMap: z.record(z.string(), z.string()).optional(),
+  /**
+   * 层级维度筛选器 id。地图读它的当前层级决定底图与行集,
+   * 中间级点击写回下一级,最深一级再走 actions.navigate。
+   */
+  hierarchyFilter: idZ.optional(),
+  /** 行上标识「这行属于哪一级视图」的维度字段。 */
+  levelField: fieldBindingZ.optional(),
+  /** 行上指向父级取值的维度字段,用于收窄当前层级的行。 */
+  parentField: fieldBindingZ.optional(),
+  /** 点击时写入下一层级的维度字段;缺省取下一层的 dimension。 */
+  codeField: fieldBindingZ.optional(),
+  /** 各层级使用的底图;未列出的层级回落到 props.map。 */
+  levelMaps: z.record(z.string(), z.enum(['china', 'world'])).optional(),
+  /** 分档图例:一个标题加若干取值档位;缺省不画图例。 */
+  legend: mapLegendZ.optional(),
+  /** tooltip 在地域名与 valueField 之外追加的字段;每项一个标签与一个字段绑定。 */
+  tooltipFields: z.array(mapTooltipFieldZ).min(1).optional(),
+  tooltipRows: z.array(mapTooltipRowZ).min(1).optional(),
+  pointLabel: z.literal('nameAndValue').optional(),
+  /** 按稳定字段值固定展示一条地域摘要，不按显示名称或页面 id 分支。 */
+  pinnedSummary: mapPinnedSummaryZ.optional(),
+  actions: actionsZ.optional(),
 };
-export const mapChartComponentZ = z.object({
-  id: componentIdZ, ...visibilityShape, type: z.literal('mapChart'),
-  layout: componentLayoutZ, data: mainDataZ,
-  props: z.union([
-    fieldValueSourceZ.extend(mapPropsShape).strict(),
-    constantValueSourceZ.extend(mapPropsShape).strict()
-  ])
-}).strict().meta({ id: 'mapChartComponent' });
+export const mapChartComponentZ = z
+  .object({
+    id: componentIdZ,
+    ...visibilityShape,
+    type: z.literal('mapChart'),
+    layout: componentLayoutZ,
+    data: mainDataZ,
+    props: z.union([
+      fieldValueSourceZ.extend(mapPropsShape).strict(),
+      constantValueSourceZ.extend(mapPropsShape).strict(),
+    ]),
+  })
+  .strict()
+  .meta({ id: 'mapChartComponent' });
 
 componentCatalogRegistry.add(mapChartComponentZ, {
   label: '地图',
@@ -106,8 +123,8 @@ componentCatalogRegistry.add(mapChartComponentZ, {
     bindsData: true,
     dimensions: { min: 1, max: 1 },
     measures: { min: 1, max: 1 },
-    requiresFieldSemantics: ['地域名称']
+    requiresFieldSemantics: ['地域名称'],
   },
   title: 'optional',
-  defaultSpan: 8
+  defaultSpan: 8,
 });

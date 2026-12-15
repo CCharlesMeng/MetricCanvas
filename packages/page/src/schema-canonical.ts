@@ -20,9 +20,13 @@ function isRecord(value: unknown): value is JsonSchemaObject {
 }
 
 function refDefinitionName(ref: unknown): string | undefined {
-  if (typeof ref !== 'string' || !ref.startsWith(DEFINITIONS_REF_PREFIX)) return undefined;
+  if (typeof ref !== 'string' || !ref.startsWith(DEFINITIONS_REF_PREFIX)) {
+    return undefined;
+  }
   const raw = ref.slice(DEFINITIONS_REF_PREFIX.length);
-  if (raw.includes('/')) return undefined;
+  if (raw.includes('/')) {
+    return undefined;
+  }
   return raw.replaceAll('~1', '/').replaceAll('~0', '~');
 }
 
@@ -31,8 +35,12 @@ function isDeprecatedNode(
   definitions: Readonly<Record<string, unknown>>,
   visited = new Set<string>(),
 ): boolean {
-  if (!isRecord(node)) return false;
-  if (node.deprecated === true) return true;
+  if (!isRecord(node)) {
+    return false;
+  }
+  if (node.deprecated === true) {
+    return true;
+  }
   const target = refDefinitionName(node.$ref);
   if (target !== undefined && !visited.has(target)) {
     visited.add(target);
@@ -46,7 +54,9 @@ function isDeprecatedNode(
 
 function canUnwrapSingleBranch(node: JsonSchemaObject, unionKey: string): boolean {
   for (const key of Object.keys(node)) {
-    if (key !== unionKey && !METADATA_ONLY_KEYS.has(key)) return false;
+    if (key !== unionKey && !METADATA_ONLY_KEYS.has(key)) {
+      return false;
+    }
   }
   return true;
 }
@@ -57,7 +67,9 @@ function mergeMetadataWithBranch(
 ): JsonSchemaObject {
   const merged: JsonSchemaObject = {};
   for (const key of METADATA_ONLY_KEYS) {
-    if (key in enclosing && !(key in branch)) merged[key] = enclosing[key];
+    if (key in enclosing && !(key in branch)) {
+      merged[key] = enclosing[key];
+    }
   }
   return { ...merged, ...branch };
 }
@@ -84,7 +96,9 @@ function filterDefinitions(
 ): JsonSchemaObject {
   const next: JsonSchemaObject = {};
   for (const [name, defSchema] of Object.entries(definitions)) {
-    if (isDeprecatedNode(defSchema, allDefinitions)) continue;
+    if (isDeprecatedNode(defSchema, allDefinitions)) {
+      continue;
+    }
     next[name] = stripDeprecatedNode(defSchema, allDefinitions);
   }
   return next;
@@ -96,7 +110,9 @@ function stripUnionKey(
   definitions: Readonly<Record<string, unknown>>,
 ): JsonSchemaObject | undefined {
   const branches = node[unionKey];
-  if (!Array.isArray(branches)) return undefined;
+  if (!Array.isArray(branches)) {
+    return undefined;
+  }
   const kept = branches
     .filter((branch) => !isDeprecatedNode(branch, definitions))
     .map((branch) => stripDeprecatedNode(branch, definitions));
@@ -107,12 +123,17 @@ function stripUnionKey(
 }
 
 function applyRequiredFilter(result: JsonSchemaObject, removedKeys: Set<string> | undefined): void {
-  if (!removedKeys || removedKeys.size === 0 || !Array.isArray(result.required)) return;
+  if (!removedKeys || removedKeys.size === 0 || !Array.isArray(result.required)) {
+    return;
+  }
   const remaining = result.required.filter(
     (item) => typeof item !== 'string' || !removedKeys.has(item),
   );
-  if (remaining.length > 0) result.required = remaining;
-  else delete result.required;
+  if (remaining.length > 0) {
+    result.required = remaining;
+  } else {
+    delete result.required;
+  }
 }
 
 function stripAllUnions(
@@ -121,9 +142,13 @@ function stripAllUnions(
 ): JsonSchemaObject {
   let working: JsonSchemaObject = node;
   for (const unionKey of UNION_KEYWORDS) {
-    if (!(unionKey in working)) continue;
+    if (!(unionKey in working)) {
+      continue;
+    }
     const narrowed = stripUnionKey(working, unionKey, definitions);
-    if (narrowed !== undefined) working = narrowed;
+    if (narrowed !== undefined) {
+      working = narrowed;
+    }
   }
   return working;
 }
@@ -159,26 +184,38 @@ function stripDeprecatedNode(
   if (Array.isArray(node)) {
     return node.map((item) => stripDeprecatedNode(item, definitions));
   }
-  if (!isRecord(node)) return node;
+  if (!isRecord(node)) {
+    return node;
+  }
   return stripDeprecatedObject(node, definitions);
 }
 
 function collectRefs(node: unknown, refs: Set<string>, skipTopDefinitions = false): void {
   if (Array.isArray(node)) {
-    for (const item of node) collectRefs(item, refs);
+    for (const item of node) {
+      collectRefs(item, refs);
+    }
     return;
   }
-  if (!isRecord(node)) return;
+  if (!isRecord(node)) {
+    return;
+  }
   const target = refDefinitionName(node.$ref);
-  if (target !== undefined) refs.add(target);
+  if (target !== undefined) {
+    refs.add(target);
+  }
   for (const [key, value] of Object.entries(node)) {
-    if (skipTopDefinitions && key === 'definitions') continue;
+    if (skipTopDefinitions && key === 'definitions') {
+      continue;
+    }
     collectRefs(value, refs);
   }
 }
 
 function pruneOrphanedDefinitions(schema: JsonSchemaObject): JsonSchemaObject {
-  if (!isRecord(schema.definitions)) return schema;
+  if (!isRecord(schema.definitions)) {
+    return schema;
+  }
   const definitions = schema.definitions;
   const reachable = new Set<string>();
   const queue: string[] = [];
@@ -194,7 +231,9 @@ function pruneOrphanedDefinitions(schema: JsonSchemaObject): JsonSchemaObject {
 
   for (let index = 0; index < queue.length; index++) {
     const current = queue[index]!;
-    if (!Object.hasOwn(definitions, current)) continue;
+    if (!Object.hasOwn(definitions, current)) {
+      continue;
+    }
     const nested = new Set<string>();
     collectRefs(definitions[current], nested);
     for (const name of nested) {
@@ -207,7 +246,9 @@ function pruneOrphanedDefinitions(schema: JsonSchemaObject): JsonSchemaObject {
 
   const pruned: JsonSchemaObject = {};
   for (const [name, value] of Object.entries(definitions)) {
-    if (reachable.has(name)) pruned[name] = value;
+    if (reachable.has(name)) {
+      pruned[name] = value;
+    }
   }
   return { ...schema, definitions: pruned };
 }

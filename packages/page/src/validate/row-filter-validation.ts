@@ -40,7 +40,9 @@ export function isBuiltinIocNamedSetId(id: string): id is BuiltinIocNamedSetId {
 }
 
 function editDistanceAtMostTwo(a: string, b: string): number {
-  if (Math.abs(a.length - b.length) > 2) return 3;
+  if (Math.abs(a.length - b.length) > 2) {
+    return 3;
+  }
   const prev = Array.from({ length: b.length + 1 }, (_, index) => index);
   const curr = new Array<number>(b.length + 1);
   for (let i = 1; i <= a.length; i++) {
@@ -49,19 +51,31 @@ function editDistanceAtMostTwo(a: string, b: string): number {
     for (let j = 1; j <= b.length; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
       curr[j] = Math.min(prev[j]! + 1, curr[j - 1]! + 1, prev[j - 1]! + cost);
-      if (curr[j]! < rowMin) rowMin = curr[j]!;
+      if (curr[j]! < rowMin) {
+        rowMin = curr[j]!;
+      }
     }
-    if (rowMin > 2) return 3;
-    for (let j = 0; j <= b.length; j++) prev[j] = curr[j]!;
+    if (rowMin > 2) {
+      return 3;
+    }
+    for (let j = 0; j <= b.length; j++) {
+      prev[j] = curr[j]!;
+    }
   }
   return prev[b.length]!;
 }
 
 /** Detect non-canonical aliases or near-misspellings of built-in IOC named sets. */
 export function suggestBuiltinNamedSetId(id: string): BuiltinIocNamedSetId | undefined {
-  if (isBuiltinIocNamedSetId(id)) return undefined;
-  if (Object.hasOwn(BUILTIN_NAMED_SET_ALIASES, id)) return BUILTIN_NAMED_SET_ALIASES[id];
-  if (id.length < 5) return undefined;
+  if (isBuiltinIocNamedSetId(id)) {
+    return undefined;
+  }
+  if (Object.hasOwn(BUILTIN_NAMED_SET_ALIASES, id)) {
+    return BUILTIN_NAMED_SET_ALIASES[id];
+  }
+  if (id.length < 5) {
+    return undefined;
+  }
   let best: BuiltinIocNamedSetId | undefined;
   let bestDistance = 3;
   for (const canonical of BUILTIN_IOC_NAMED_SET_IDS) {
@@ -86,7 +100,10 @@ function checkRule(
     errors.push(schemaError(`${rulePath}/field`, `rowFilter 引用了未声明字段:${rule.field}`));
   } else if (fieldDef.type !== 'string' && fieldDef.type !== 'number') {
     errors.push(
-      schemaError(`${rulePath}/field`, `rowFilter 字段 ${rule.field} 必须为 string 或 number 标量类型`),
+      schemaError(
+        `${rulePath}/field`,
+        `rowFilter 字段 ${rule.field} 必须为 string 或 number 标量类型`,
+      ),
     );
   }
   const pairKey = `${rule.field}\0${rule.in}`;
@@ -112,7 +129,9 @@ function dataSourceRuleErrors(
   errors: TypedError[],
 ): void {
   const rules = dataSourceRowFilter(dataSource);
-  if (!rules) return;
+  if (!rules) {
+    return;
+  }
   const basePath = `/dataSources/${escapePointer(sourceId)}/rowFilter`;
   if (isQueryDataSource(dataSource) && dataSource.source.resultScope !== 'complete') {
     errors.push(
@@ -130,17 +149,25 @@ function dataSourceRuleErrors(
 
 function tablePaginationConflictErrors(page: Page, errors: TypedError[]): void {
   page.sections.forEach((section, sectionIndex) => {
-    walkComponents(section.components, `/sections/${sectionIndex}/components`, (component, path) => {
-      if (component.type !== 'table' || component.props.pagination?.mode !== 'query') return;
-      const source = page.dataSources[component.data.main];
-      if (!dataSourceRowFilter(source)) return;
-      errors.push(
-        schemaError(
-          `${path}/props/pagination`,
-          '使用 rowFilter 的数据源仅支持本地或无分页表格，不能搭配 pagination.mode: "query"',
-        ),
-      );
-    });
+    walkComponents(
+      section.components,
+      `/sections/${sectionIndex}/components`,
+      (component, path) => {
+        if (component.type !== 'table' || component.props.pagination?.mode !== 'query') {
+          return;
+        }
+        const source = page.dataSources[component.data.main];
+        if (!dataSourceRowFilter(source)) {
+          return;
+        }
+        errors.push(
+          schemaError(
+            `${path}/props/pagination`,
+            '使用 rowFilter 的数据源仅支持本地或无分页表格，不能搭配 pagination.mode: "query"',
+          ),
+        );
+      },
+    );
   });
 }
 

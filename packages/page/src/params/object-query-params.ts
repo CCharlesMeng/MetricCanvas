@@ -23,21 +23,31 @@ export function objectParamReferenceErrors(
   const fields = objectConditions(query.body!.dsl_list[0]);
   fields.forEach((field, index) => {
     const ref = dqeRecord(field.value_list);
-    if (!Object.hasOwn(ref, 'param')) return;
+    if (!Object.hasOwn(ref, 'param')) {
+      return;
+    }
     const path = `${root}/dsl_list/0/filter/fields/${index}/value_list`;
     allowed.add(path);
     const declaration = declarations.get(String(ref.param));
-    if (outsideLayer(declaration)) errors.push(issue(path, 'object 参数引用必须位于 params.query'));
-    if (declaration?.type === 'dimension')
+    if (outsideLayer(declaration)) {
+      errors.push(issue(path, 'object 参数引用必须位于 params.query'));
+    }
+    if (declaration?.type === 'dimension') {
       errors.push(...dimensionReferenceErrors(field, ref, declaration, fields, path));
-    else errors.push(...timeReferenceErrors(field, ref, declaration, fields, path));
-    if (controlledField(query, String(field.field_name)))
+    } else {
+      errors.push(...timeReferenceErrors(field, ref, declaration, fields, path));
+    }
+    if (controlledField(query, String(field.field_name))) {
       errors.push(issue(path, '同一 object 字段不能同时由参数引用和绑定控制'));
+    }
   });
   visitReferences(query.body, root, allowed, errors);
-  if (allowed.size && !layered) errors.push(issue(root, '原位引用需要 6.6 分组参数声明'));
-  if (allowed.size && Object.keys(query.paramBindings ?? {}).length)
+  if (allowed.size && !layered) {
+    errors.push(issue(root, '原位引用需要 6.6 分组参数声明'));
+  }
+  if (allowed.size && Object.keys(query.paramBindings ?? {}).length) {
     errors.push(issue(root, '同一查询不得混用原位引用和paramBindings'));
+  }
   return errors;
 }
 function dimensionReferenceErrors(
@@ -52,12 +62,15 @@ function dimensionReferenceErrors(
     Object.keys(ref).length !== 1 ||
     !declaration.required ||
     declaration.dimName !== field.field_name
-  )
+  ) {
     errors.push(issue(path, 'object 维度引用须为必需的同名 dimension 参数，仅声明 param'));
-  if (field.operator !== undefined && field.operator !== '=')
+  }
+  if (field.operator !== undefined && field.operator !== '=') {
     errors.push(issue(path, 'object 维度参数引用仅支持等值条件'));
-  if (fields.filter((other) => other.field_name === field.field_name).length !== 1)
+  }
+  if (fields.filter((other) => other.field_name === field.field_name).length !== 1) {
     errors.push(issue(path, '原位参数目标不能另有同字段条件'));
+  }
   return errors;
 }
 function timeReferenceErrors(
@@ -68,16 +81,19 @@ function timeReferenceErrors(
   path: string,
 ): TypedError[] {
   const errors: TypedError[] = [];
-  if (declaration?.type !== 'timeRange' || !declaration.required)
+  if (declaration?.type !== 'timeRange' || !declaration.required) {
     errors.push(issue(path, 'object 日期引用必须指向必需的 times 参数'));
+  }
   if (
     !['start', 'end'].includes(String(ref.part)) ||
     !['iso', 'compact', 'datetime'].includes(String(ref.valueFormat)) ||
     Object.keys(ref).some((key) => !['param', 'part', 'valueFormat', 'window'].includes(key))
-  )
+  ) {
     errors.push(issue(path, 'object 日期引用须声明 param、part:start/end 和 valueFormat'));
-  if (field.operator !== (ref.part === 'start' ? '>=' : '<='))
+  }
+  if (field.operator !== (ref.part === 'start' ? '>=' : '<=')) {
     errors.push(issue(path, 'object 日期起止引用分别使用 >= 和 <='));
+  }
   errors.push(...referenceWindowErrors(ref, declaration, path));
   const siblings = fields.filter((other) => other.field_name === field.field_name);
   if (
@@ -93,8 +109,9 @@ function timeReferenceErrors(
         );
       }),
     )
-  )
+  ) {
     errors.push(issue(path, 'object 日期字段须成对引用同一参数和格式，不能混入固定条件'));
+  }
   return errors;
 }
 function controlledField(query: PageQuery, field: string): boolean {
@@ -117,16 +134,20 @@ function visitReferences(
     value.forEach((item, index) => visitReferences(item, `${path}/${index}`, allowed, errors));
     return;
   }
-  if (!value || typeof value !== 'object') return;
-  if ('param' in value && !allowed.has(path))
+  if (!value || typeof value !== 'object') {
+    return;
+  }
+  if ('param' in value && !allowed.has(path)) {
     errors.push(issue(path, '此查询位置不允许页面参数引用'));
-  for (const [key, child] of Object.entries(value))
+  }
+  for (const [key, child] of Object.entries(value)) {
     visitReferences(
       child,
       `${path}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`,
       allowed,
       errors,
     );
+  }
 }
 export function objectConditions(item: JsonObject): JsonObject[] {
   const fields = dqeRecord(item.filter).fields;
@@ -138,7 +159,9 @@ export function resolveObjectParamReferences(
 ): void {
   for (const field of objectConditions(query.body!.dsl_list[0])) {
     const ref = dqeRecord(field.value_list);
-    if (typeof ref.param !== 'string') continue;
+    if (typeof ref.param !== 'string') {
+      continue;
+    }
     const value = values.get(ref.param);
     if (Array.isArray(value)) {
       field.value_list = [...value];
@@ -147,7 +170,9 @@ export function resolveObjectParamReferences(
     const range = referenceRange(value, ref);
     const end = ref.part === 'end';
     const boundary = range[end ? 'end' : 'start'];
-    if (typeof boundary !== 'string') throw new Error('object 日期参数缺失或类型错误');
+    if (typeof boundary !== 'string') {
+      throw new Error('object 日期参数缺失或类型错误');
+    }
     field.value_list = [objectDateBoundary(boundary, end, ref.valueFormat as ObjectTimeFormat)];
   }
 }
@@ -157,23 +182,30 @@ function referenceWindowErrors(
   declaration: PageParamDeclaration | undefined,
   path: string,
 ): TypedError[] {
-  if (ref.window === undefined) return [];
+  if (ref.window === undefined) {
+    return [];
+  }
   const window = timeWindowZ.safeParse(ref.window);
   if (
     !window.success ||
     !declaration?.granularity ||
     !timeWindowCompatible(declaration.granularity, window.data)
-  )
+  ) {
     return [issue(path, 'object 日期参数窗口与时间精度不相容')];
+  }
   const range = dqeRecord(declaration.value);
-  if (typeof range.start === 'string' && range.start !== range.end)
+  if (typeof range.start === 'string' && range.start !== range.end) {
     return [issue(path, '窗口派生要求基准时间参数为单点')];
+  }
   return [];
 }
 function referenceRange(value: PageParamValue | undefined, ref: JsonObject): JsonObject {
   const range = dqeRecord(value);
-  if (ref.window === undefined) return range;
-  if (typeof range.end !== 'string' || range.start !== range.end)
+  if (ref.window === undefined) {
+    return range;
+  }
+  if (typeof range.end !== 'string' || range.start !== range.end) {
     throw new Error('object 窗口派生要求单点时间参数');
+  }
   return resolveTimeWindow(range.end, ref.window as unknown as TimeWindow);
 }

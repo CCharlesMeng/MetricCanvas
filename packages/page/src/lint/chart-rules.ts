@@ -28,11 +28,17 @@ const BARE_CHART_TYPES = new Set([
 function findDuplicateRowValue(rows: readonly unknown[], rowKey: string): string | undefined {
   const seen = new Set<string>();
   for (const row of rows) {
-    if (!isRecord(row)) continue;
+    if (!isRecord(row)) {
+      continue;
+    }
     const value = row[rowKey];
-    if (typeof value !== 'string' && typeof value !== 'boolean' && !Number.isFinite(value)) continue;
+    if (typeof value !== 'string' && typeof value !== 'boolean' && !Number.isFinite(value)) {
+      continue;
+    }
     const key = String(value);
-    if (seen.has(key)) return key;
+    if (seen.has(key)) {
+      return key;
+    }
     seen.add(key);
   }
   return undefined;
@@ -43,20 +49,33 @@ function lintChartDuplicateAxis(
   dataSources: JsonObject,
   warnings: TableLintFinding[],
 ): void {
-  if (entry.props.seriesField !== undefined) return;
+  if (entry.props.seriesField !== undefined) {
+    return;
+  }
   const sourceId = asString(entry.data.main);
-  if (!sourceId || !isRecord(dataSources[sourceId])) return;
+  if (!sourceId || !isRecord(dataSources[sourceId])) {
+    return;
+  }
   const ds = dataSources[sourceId] as JsonObject;
-  if (hasRowReshapingCompute(ds)) return;
+  if (hasRowReshapingCompute(ds)) {
+    return;
+  }
   const raw = rawRowsForAxisLint(ds);
-  if (!raw || raw.rows.length < 2) return;
+  if (!raw || raw.rows.length < 2) {
+    return;
+  }
   const axisProp = entry.type === 'barChart' ? 'categoryField' : 'xField';
   const axisField = bindingFieldName(entry.props[axisProp]);
-  if (!axisField) return;
+  if (!axisField) {
+    return;
+  }
   const fieldDef = getDataSourceFields(dataSources, sourceId)[axisField];
-  const rowKey = raw.isQuery && isRecord(fieldDef) ? (asString(fieldDef.queryField) ?? axisField) : axisField;
+  const rowKey =
+    raw.isQuery && isRecord(fieldDef) ? (asString(fieldDef.queryField) ?? axisField) : axisField;
   const duplicate = findDuplicateRowValue(raw.rows, rowKey);
-  if (duplicate === undefined) return;
+  if (duplicate === undefined) {
+    return;
+  }
   warnings.push({
     severity: 'warning',
     code: 'CHART_DUPLICATE_CATEGORY_WITHOUT_SERIES_FIELD',
@@ -70,8 +89,14 @@ function lintChartDuplicateAxis(
   });
 }
 
-function lintDualAxisChart(entry: IndexedComponent, dataSources: JsonObject, warnings: TableLintFinding[]): void {
-  if (entry.props.dualAxis !== true) return;
+function lintDualAxisChart(
+  entry: IndexedComponent,
+  dataSources: JsonObject,
+  warnings: TableLintFinding[],
+): void {
+  if (entry.props.dualAxis !== true) {
+    return;
+  }
   if (entry.type === 'barChart' && entry.props.order !== undefined) {
     warnings.push({
       severity: 'warning',
@@ -90,9 +115,13 @@ function lintDualAxisChart(entry: IndexedComponent, dataSources: JsonObject, war
   const series = Array.isArray(entry.props.series) ? entry.props.series : [];
   for (let i = 0; i < series.length; i++) {
     const item = series[i];
-    if (!isRecord(item)) continue;
+    if (!isRecord(item)) {
+      continue;
+    }
     const fieldName = bindingFieldName(item.field);
-    if (!fieldName) continue;
+    if (!fieldName) {
+      continue;
+    }
     const fieldDef = isRecord(fields[fieldName]) ? fields[fieldName] : undefined;
     if (fieldDef && !asString(fieldDef.unit) && !asString(item.unit)) {
       warnings.push({
@@ -101,23 +130,34 @@ function lintDualAxisChart(entry: IndexedComponent, dataSources: JsonObject, war
         path: `${entry.path}/props/series/${i}`,
         relatedPaths: [`/dataSources/${sourceId}/fields/${fieldName}`],
         message: `双轴图表系列 "${fieldName}" 缺少单位声明（字段契约 unit 或系列 unit）。`,
-        fixOptions: [`在 /dataSources/${sourceId}/fields/${fieldName} 中补齐 unit（如 "元"、"%"、"单"）`],
+        fixOptions: [
+          `在 /dataSources/${sourceId}/fields/${fieldName} 中补齐 unit（如 "元"、"%"、"单"）`,
+        ],
       });
     }
   }
 }
 
-export function lintPlainSectionBareCharts(index: PageLintIndex, warnings: TableLintFinding[]): void {
-  if (asString(index.document.layout) !== 'dashboard') return;
+export function lintPlainSectionBareCharts(
+  index: PageLintIndex,
+  warnings: TableLintFinding[],
+): void {
+  if (asString(index.document.layout) !== 'dashboard') {
+    return;
+  }
   const sections = Array.isArray(index.document.sections) ? index.document.sections : [];
   for (let i = 0; i < sections.length; i++) {
     const sec = sections[i];
-    if (!isRecord(sec) || asString(sec.container) !== 'plain') continue;
+    if (!isRecord(sec) || asString(sec.container) !== 'plain') {
+      continue;
+    }
     const comps = Array.isArray(sec.components) ? sec.components : [];
     const bareCharts = comps
       .filter((c) => isRecord(c) && BARE_CHART_TYPES.has(asString(c.type) ?? ''))
       .map((c) => asString((c as JsonObject).type) ?? '');
-    if (bareCharts.length === 0) continue;
+    if (bareCharts.length === 0) {
+      continue;
+    }
     warnings.push({
       severity: 'warning',
       code: 'PLAIN_SECTION_BARE_CHART',
@@ -147,7 +187,9 @@ export function lintPieChart(
   warnings: TableLintFinding[],
 ): void {
   const legend = isRecord(entry.props.legend) ? entry.props.legend : undefined;
-  if (!legend || legend.type !== 'table' || !Array.isArray(legend.columns)) return;
+  if (!legend || legend.type !== 'table' || !Array.isArray(legend.columns)) {
+    return;
+  }
   const sourceId = asString(entry.data.main);
   const fields = getDataSourceFields(index.dataSources, sourceId);
   for (let i = 0; i < legend.columns.length; i++) {
@@ -174,10 +216,14 @@ export function lintCategoryBreakdown(
   index: PageLintIndex,
   warnings: TableLintFinding[],
 ): void {
-  if (entry.props.swatches !== true) return;
+  if (entry.props.swatches !== true) {
+    return;
+  }
   const sourceId = asString(entry.data.main);
   const catField = bindingFieldName(entry.props.categoryField);
-  if (!sourceId || !catField) return;
+  if (!sourceId || !catField) {
+    return;
+  }
   const hasPairedPie = index.components.some(
     (other) =>
       other.detailViewPath === entry.detailViewPath &&
@@ -206,7 +252,9 @@ export function lintMapChart(
   warnings: TableLintFinding[],
 ): void {
   const hfId = asString(entry.props.hierarchyFilter);
-  if (!hfId) return;
+  if (!hfId) {
+    return;
+  }
   const filterDef = index.visibilityFilters.get(hfId);
   const isHierarchy =
     asString(filterDef?.type) === 'dimension' &&

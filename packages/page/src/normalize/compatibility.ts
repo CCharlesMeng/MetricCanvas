@@ -50,8 +50,12 @@ function resolveToolbarMode(
   hasIocHeader: boolean,
   legacyDashboardHeader: boolean,
 ): DashboardToolbarMode {
-  if (hasIocHeader) return 'hidden';
-  if (toolbar === undefined) return legacyDashboardHeader ? 'visible' : 'hidden';
+  if (hasIocHeader) {
+    return 'hidden';
+  }
+  if (toolbar === undefined) {
+    return legacyDashboardHeader ? 'visible' : 'hidden';
+  }
   return typeof toolbar === 'string' ? toolbar : toolbar.variant;
 }
 
