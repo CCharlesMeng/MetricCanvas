@@ -1,4 +1,5 @@
 /** Recheck only roots whose resolved dependency closure excludes all unavailable modules. */
+import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 
@@ -13,6 +14,30 @@ function componentImport(row, source, components) {
   }
   const path = resolve(dirname(source.fileName), token.text);
   return components.has(path) && ts.sys.fileExists(path);
+}
+
+// The engine packager preserves the source layout but removes its staging tree on exit.
+function registeredGeneratedSource(root, project, file, generated) {
+  if (generated?.has(file)) {
+    return true;
+  }
+  const input = 'packages/engine/.svelte-kit/package-input/';
+  if (project !== 'packages/engine/tsconfig.build.json' || !file.startsWith(input)) {
+    return false;
+  }
+  const original = `packages/engine/${file.slice(input.length)}`;
+  if (!generated?.has(original)) {
+    return false;
+  }
+  const source = resolve(root, original);
+  const copy = resolve(root, file);
+  return (
+    ts.sys.fileExists(source) &&
+    ts.sys.fileExists(copy) &&
+    realpathSync(source) === source &&
+    realpathSync(copy) === copy &&
+    readFileSync(source).equals(readFileSync(copy))
+  );
 }
 
 function knownBlockers(program, result, root, generated) {
@@ -31,7 +56,10 @@ function knownBlockers(program, result, root, generated) {
     if (!source) {
       return undefined;
     }
-    if (row.code === 'disabled-file' && generated?.has(row.file)) {
+    if (
+      row.code === 'disabled-file' &&
+      registeredGeneratedSource(root, result.project, row.file, generated)
+    ) {
       row.reason = 'generated-source';
     } else if (row.code === 2307 && componentImport(row, source, components)) {
       row.reason = 'component-import';

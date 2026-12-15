@@ -1,6 +1,10 @@
 /** 由 check-coding-standard.test.mjs 统一驱动，所有夹具使用真实项目入口。 */
 import assert from 'node:assert/strict';
+import { mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { categoryOf, RULESET_VERSION } from '../check-coding-standard.mjs';
+import { reviewProject } from './project.mjs';
 
 const lifecycleCases = [
   {
@@ -179,7 +183,70 @@ function registerCompatibilityCases(projectFixture) {
   });
 }
 
+function registerBuildCases(projectFixture) {
+  test('v25 引擎构建仅隔离同源生成副本及其依赖，未决项目不放行', (t) => {
+    const { config } = projectFixture(t, {});
+    const root = dirname(config);
+    const project = 'packages/engine/tsconfig.build.json';
+    const input = 'packages/engine/.svelte-kit/package-input/';
+    const module = 'runtime-ui/src/report-export/report-pdf-capture.ts';
+    const original = `packages/engine/${module}`;
+    const staged = input + module;
+    const generated = new Set([original]);
+    const text = '// @ts-' + 'nocheck\nexport const capture = 1;';
+    const put = (path, value) => {
+      const file = join(root, path);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, value);
+    };
+    const settings = JSON.stringify({
+      extends: '../../base.json',
+      include: ['.svelte-kit/package-input/**/*'],
+    });
+    put(project, settings);
+    put(original, text);
+    put(staged, text);
+    put(
+      `${input}consumer.ts`,
+      "export { capture } from './runtime-ui/src/report-export/report-pdf-capture';",
+    );
+    put(`${input}safe.ts`, 'export function stable() { return true; }');
+    const run = (file = project, registry = generated) =>
+      reviewProject(root, file, RULESET_VERSION, categoryOf, registry);
+    const result = run();
+    assert.equal(result.state, 'partial-ts');
+    assert.deepEqual(result.unresolved, [
+      { file: staged, code: 'disabled-file', reason: 'generated-source' },
+    ]);
+    assert.deepEqual(result.roots, [`${input}safe.ts`]);
+    assert.deepEqual(result.excludedRoots.sort(), [`${input}consumer.ts`, staged]);
+    assert.deepEqual(
+      result.hints.map((row) => row.rule),
+      ['exported-return-type'],
+    );
+
+    const blocked = (review) => {
+      assert.equal(review.state, 'unresolved');
+      assert.deepEqual(review.roots, []);
+      assert.deepEqual(review.hints, []);
+    };
+    blocked(run(project, new Set()));
+    put('packages/engine/tsconfig.json', settings);
+    blocked(run('packages/engine/tsconfig.json'));
+    put(staged, `${text}\n`);
+    blocked(run());
+    put(staged, text);
+    rmSync(join(root, original));
+    blocked(run());
+    put(original, text);
+    rmSync(join(root, staged));
+    symlinkSync(join(root, original), join(root, staged));
+    blocked(run());
+  });
+}
+
 export function registerProjectCases(projectFixture) {
   registerLifecycleCases(projectFixture);
   registerCompatibilityCases(projectFixture);
+  registerBuildCases(projectFixture);
 }
