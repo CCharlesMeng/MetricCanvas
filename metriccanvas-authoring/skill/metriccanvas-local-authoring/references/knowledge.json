@@ -1767,7 +1767,7 @@
     },
     {
       "file": "references/page-metadata/index.json",
-      "sha256": "983aa9ed1494cc02d5b4a373e02320a762fd38bb7af7f23674c3d414afc66613"
+      "sha256": "c42a740576e988f5e81d8bbfba831313e0f77db51bc07c171a9843109cc8f64e"
     },
     {
       "file": "references/page-metadata/page.md",
@@ -1839,10 +1839,10 @@
     },
     {
       "file": "scripts/cli.mjs",
-      "sha256": "2eca85360e1acd694340db4e23bccd983545e8f4e5702ac994cdf613c42cea35"
+      "sha256": "642938f6236d7b2900e8161a13d0e7660144f9984cb64d72dc0edb41f26231ae"
     },
     {
-      "file": "scripts/local-authoring-cli-core-J6U4SQV4.mjs",
+      "file": "scripts/local-authoring-cli-core-Z4Z6QQPJ.mjs",
       "sha256": "a83b0fcac0781ac75f068a38821d555f9cfb2ac95ea0be6cda4fc18e67522ae1"
     },
     {

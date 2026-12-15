@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "3b6ca95eee175e87c457b512edd53a47da00b8dd",
+  "sourceCommit": "b7ac368c28aa5b2aa670cc3ea99882c1d2735a5f",
   "snapshot": "HEAD",
-  "inventorySha256": "f3dcca03cefc5491b2ac4ca0c94d769320c6f67d22c53773e2468e2fed3d9dbc",
+  "inventorySha256": "ec546dde951b28e8bcb71ed40d1432632cc81d3db75ac21294549d7df2c45258",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -705,15 +705,6 @@
       "selfCC": 1,
       "subtreeCC": 46,
       "nestedFunctions": 18
-    },
-    {
-      "file": "packages/engine/runtime/src/table/expansion.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createRowExpansionController",
-      "line": 88,
-      "selfCC": 1,
-      "subtreeCC": 48,
-      "nestedFunctions": 27
     },
     {
       "file": "packages/page/src/table/validate-expansion.ts",
