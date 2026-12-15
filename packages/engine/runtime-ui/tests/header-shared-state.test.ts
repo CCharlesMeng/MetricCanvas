@@ -338,7 +338,7 @@ describe('header-shared-state', (): void => {
       declarations,
       seededIds,
       currentValues: latest,
-      resolveCandidates: (d) => (d.id === 'region' ? { status: 'loading' } : { status: 'denied' }),
+      resolveCandidates: (d): { status: 'loading' } | { status: 'denied' } => (d.id === 'region' ? { status: 'loading' } : { status: 'denied' }),
       state,
       sharedState: store,
       displaySnapshot: undefined,

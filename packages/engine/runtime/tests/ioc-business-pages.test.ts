@@ -185,7 +185,7 @@ describe('ioc-opportunity-list', (): void => {
     it('行点击 navigate 用 query 带上详情页参数，不进筛选状态', (): void => {
       const page = loadPage();
       const table = page.sections
-        .flatMap((section) => section.components)
+        .flatMap((section): Component[] => section.components)
         .find((component) => component.type === 'table');
       if (!table || table.type !== 'table') {
         throw new Error('缺少清单表格');

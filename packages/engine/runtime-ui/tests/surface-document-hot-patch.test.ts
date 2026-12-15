@@ -228,41 +228,45 @@ function createHarness(): {
   };
 
   const urlSync: UrlParamSyncController = new UrlParamSyncController({
-    getPageState: () => lifecycleState.pageState,
-    getDeclarationPage: () => lifecycle.currentDeclarationPage,
-    getDeclarations: () => lifecycleState.declarations,
-    getPreparingFilters: () => lifecycleState.preparingFilters,
-    getBlockedFilters: () => lifecycleState.blockedFilters,
-    getFilterValues: () => lifecycleState.filterValues,
-    getPageParams: () => lifecycleState.pageParams,
-    getCandidateClock: () => lifecycleState.candidateClock,
-    getFilterState: () => lifecycle.currentFilterState,
-    getInitialSearch: () => lifecycle.currentAppliedInput?.initialSearch ?? '',
-    getNavigation: () => undefined,
-    getEmit: () => (event) => events.push(event),
-    getSnapshot: () => navState,
-    setPendingOffice: (office) => iocNav.setPendingOffice(office),
-    onChange: (next) => {
+    getPageState: (): SurfaceLifecycleSnapshot['pageState'] => lifecycleState.pageState,
+    getDeclarationPage: (): Page | undefined => lifecycle.currentDeclarationPage,
+    getDeclarations: (): SurfaceLifecycleSnapshot['declarations'] => lifecycleState.declarations,
+    getPreparingFilters: (): string[] => lifecycleState.preparingFilters,
+    getBlockedFilters: (): string[] => lifecycleState.blockedFilters,
+    getFilterValues: (): SurfaceLifecycleSnapshot['filterValues'] => lifecycleState.filterValues,
+    getPageParams: (): SurfaceLifecycleSnapshot['pageParams'] => lifecycleState.pageParams,
+    getCandidateClock: (): Date => lifecycleState.candidateClock,
+    getFilterState: (): PageLifecycleController['currentFilterState'] => lifecycle.currentFilterState,
+    getInitialSearch: (): string => lifecycle.currentAppliedInput?.initialSearch ?? '',
+    getNavigation: (): undefined => undefined,
+    getEmit: (): ((event: RuntimeViewEvent) => number) => (event): number => events.push(event),
+    getSnapshot: (): UrlSyncSnapshot => navState,
+    setPendingOffice: (office): void => iocNav.setPendingOffice(office),
+    onChange: (next): void => {
       navState = next;
     },
   });
 
   const iocNav = new IocNavigationController({
-    getPageState: () => lifecycleState.pageState,
-    getInitializing: () => lifecycleState.initializing,
-    getDeclarations: () => lifecycleState.declarations,
-    getFilterValues: () => lifecycleState.filterValues,
-    getFilterEditingReadOnly: () => false,
-    getRegionMap: () => undefined,
+    getPageState: (): SurfaceLifecycleSnapshot['pageState'] => lifecycleState.pageState,
+    getInitializing: (): boolean => lifecycleState.initializing,
+    getDeclarations: (): SurfaceLifecycleSnapshot['declarations'] => lifecycleState.declarations,
+    getFilterValues: (): SurfaceLifecycleSnapshot['filterValues'] => lifecycleState.filterValues,
+    getFilterEditingReadOnly: (): false => false,
+    getRegionMap: (): undefined => undefined,
     getPresentation: currentPresentation,
-    getEmit: () => (event) => events.push(event),
-    sourceFilterCandidates: () => ({ status: 'empty' }),
-    writeDimension: () => {},
-    targetResult: (target) => ({ ok: true, href: target.href }),
-    navigate: () => {},
-    textLink: (link) => ({ label: link.label, href: link.href, onclick: () => {} }),
-    setNavigationMessage: (msg) => urlSync.setNavigationMessage(msg),
-    onChange: () => {},
+    getEmit: (): ((event: RuntimeViewEvent) => number) => (event): number => events.push(event),
+    sourceFilterCandidates: (): { status: 'empty' } => ({ status: 'empty' }),
+    writeDimension: (): void => {},
+    targetResult: (target): { ok: true; href: string } => ({ ok: true, href: target.href }),
+    navigate: (): void => {},
+    textLink: (link): { label: string; href: string; onclick: () => void } => ({
+      label: link.label,
+      href: link.href,
+      onclick: (): void => {},
+    }),
+    setNavigationMessage: (msg): void => urlSync.setNavigationMessage(msg),
+    onChange: (): void => {},
   });
 
   const closeDetail = vi.fn();
@@ -606,11 +610,11 @@ describe('surface/document-hot-patch', (): void => {
     h.lifecycle.dispose();
   });
 
-  it('NAV-URL-06 keeps the active session without refetching by default when only URL encoding or unknown host query params change and restarts on page-owned param change', async () => {
+  it('NAV-URL-06 keeps the active session without refetching by default when only URL encoding or unknown host query params change and restarts on page-owned param change', async (): Promise<void> => {
     const h = createHarness();
     const { gateway, queries } = createCountingGateway();
     const baseDoc = createQueryDocument();
-    const emit = (event: RuntimeViewEvent) => h.events.push(event);
+    const emit = (event: RuntimeViewEvent): number => h.events.push(event);
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
 
@@ -692,7 +696,7 @@ describe('surface/document-hot-patch', (): void => {
       emit,
     );
     await expect
-      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
     const revisedSession = h.lifecycle.currentSession;
     const revisedQueryCount = queries.length;
@@ -725,7 +729,7 @@ describe('surface/document-hot-patch', (): void => {
       emit,
     );
     await expect
-      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
     const tenantSession = h.lifecycle.currentSession;
     const tenantQueryCount = queries.length;
@@ -774,7 +778,7 @@ describe('surface/document-hot-patch', (): void => {
       emit,
     );
     await expect
-      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
     expect(h.lifecycle.currentSession).toBeGreaterThan(revisedSession);
 

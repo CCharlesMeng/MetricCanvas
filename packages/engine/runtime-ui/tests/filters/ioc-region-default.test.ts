@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
-import { standardIocRegionFilter } from '@metriccanvas/page/internal';
+import { type Page, standardIocRegionFilter } from '@metriccanvas/page/internal';
 import raw from '../../../../page/fixtures/contract-valid/ioc-header-controls.json';
 import { createIocRegionDefault } from '../../src/ioc-region-default';
 import {
@@ -9,7 +9,7 @@ import {
 } from '../../../runtime/src/dimension-values';
 import type { FilterCandidate } from '../../../runtime/src';
 
-function page() {
+function page(): Page {
   const result = parsePage(raw);
   if (!result.ok) {
     throw Error(JSON.stringify(result.errors));
@@ -28,7 +28,7 @@ const nodes: FilterCandidate[] = [
 ];
 function receipts(candidates = nodes): Map<string, DimensionValuesSnapshot> {
   return new Map(
-    standardIocRegionFilter().hierarchy!.map((level) => [
+    standardIocRegionFilter().hierarchy!.map((level): [string, DimensionValuesSnapshot] => [
       candidateScopeKey('region', level.dimension, level.id, 'context'),
       { status: 'ready', candidates } as DimensionValuesSnapshot,
     ]),

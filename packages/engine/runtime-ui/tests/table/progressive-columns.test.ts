@@ -98,6 +98,16 @@ it('allows main-only sort while deferring a sort bound to a waiting supplementar
 });
 
 describe('progressive table hyperlink navigation', (): void => {
+  interface TableHarness {
+    bindings: SurfaceTableBindings;
+    component: TableComponent;
+    readyLinkCol: TableColumn;
+    pendingParamLinkCol: TableColumn;
+    selectionCol: TableColumn;
+    detailCol: TableColumn;
+    navigateTarget: import('vitest').Mock;
+  }
+
   function createTableHarness(options: {
     mainSnapshot: DataSnapshot;
     extraSnapshot?: DataSnapshot;
@@ -105,7 +115,7 @@ describe('progressive table hyperlink navigation', (): void => {
       snapshot: Extract<DataSnapshot, { status: 'ready' }>;
       pendingFields: readonly string[];
     };
-  }) {
+  }): TableHarness {
     const readyLinkCol: TableColumn = {
       field: 'project-name',
       title: '项目名称',
@@ -197,13 +207,13 @@ describe('progressive table hyperlink navigation', (): void => {
       getActiveGateway: () => ({ fetchData: vi.fn() }),
       getTableController: (): never =>
         ({
-          render: () => ({ pageIndex: 0, sort: [], headerFilters: {} }),
+          render: (): { pageIndex: number; sort: never[]; headerFilters: {} } => ({ pageIndex: 0, sort: [], headerFilters: {} }),
           columnEligible: (): boolean => true,
         }) as never,
       writeManyFilters: vi.fn(),
       componentSnapshots: (): Map<string, DataSnapshot> =>
         new Map(
-          Object.entries(component.data).map(([slot, sourceId]) => [
+          Object.entries(component.data).map(([slot, sourceId]): [string, DataSnapshot] => [
             slot,
             snapshots.get(sourceId) ?? ({ status: 'loading' } as DataSnapshot),
           ]),

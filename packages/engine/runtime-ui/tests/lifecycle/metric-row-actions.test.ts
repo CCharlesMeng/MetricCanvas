@@ -160,7 +160,7 @@ describe('surface/page-lifecycle', (): void => {
       mode: 'select',
       values: ['商务'],
     });
-    expect(controller.present(table, rawRows.rows, true).rows.map((row) => row.id)).toEqual(['r1']);
+    expect(controller.present(table, rawRows.rows, true).rows.map((row): FieldValue => row.id)).toEqual(['r1']);
 
     // Idempotent repeated click keeps selection active instead of toggling off.
     h.lifecycle.runMetricRowAction('kpi-1', {
@@ -171,7 +171,7 @@ describe('surface/page-lifecycle', (): void => {
       mode: 'select',
       values: ['商务'],
     });
-    expect(controller.present(table, rawRows.rows, true).rows.map((row) => row.id)).toEqual(['r1']);
+    expect(controller.present(table, rawRows.rows, true).rows.map((row): FieldValue => row.id)).toEqual(['r1']);
 
     // Clicking another metric row replaces bizType selection.
     h.lifecycle.runMetricRowAction('kpi-1', {
@@ -182,7 +182,7 @@ describe('surface/page-lifecycle', (): void => {
       mode: 'select',
       values: ['合同'],
     });
-    expect(controller.present(table, rawRows.rows, true).rows.map((row) => row.id)).toEqual(['r2']);
+    expect(controller.present(table, rawRows.rows, true).rows.map((row): FieldValue => row.id)).toEqual(['r2']);
     h.lifecycle.dispose();
   });
 

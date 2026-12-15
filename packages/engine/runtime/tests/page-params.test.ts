@@ -287,7 +287,7 @@ describe('grouped-params', (): void => {
     const declarations = page.params ?? [];
     const inputs = resolvePageParams('', declarations);
     expect(inputs.missing).toEqual(['report-period', 'report-month']);
-    expect(() => initializePageParams(page, inputs.values)).toThrow();
+    expect((): Page => initializePageParams(page, inputs.values)).toThrow();
     const filled = parse(document());
     const values = resolvePageParams('report-period=2027-01..2027-06', filled.params ?? []);
     expect(values.values.get('report-month')).toEqual({ start: '2026-06', end: '2026-06' });

@@ -1,5 +1,5 @@
 import { type Mock, vi } from 'vitest';
-import { type PageDocument, supportedVersions } from '@metriccanvas/page';
+import { type Page, type PageDocument, supportedVersions } from '@metriccanvas/page';
 import type { DisplaySnapshot } from '../../../runtime/src';
 import { type Presentation, compilePresentation } from '../../../runtime/src/internal';
 import type { HeaderSharedState } from '../../src/header-shared-state';
@@ -83,50 +83,65 @@ export function createLifecycleHarness(
   };
 
   const urlSync: UrlParamSyncController = new UrlParamSyncController({
-    getPageState: () => lifecycleState.pageState,
-    getDeclarationPage: () => lifecycle.currentDeclarationPage,
-    getDeclarations: () => lifecycleState.declarations,
-    getPreparingFilters: () => lifecycleState.preparingFilters,
-    getBlockedFilters: () => lifecycleState.blockedFilters,
-    getFilterValues: () => lifecycleState.filterValues,
-    getPageParams: () => lifecycleState.pageParams,
-    getCandidateClock: () => lifecycleState.candidateClock,
-    getFilterState: () => lifecycle.currentFilterState,
-    getInitialSearch: () => lifecycle.currentAppliedInput?.initialSearch ?? '',
-    getNavigation: () => options.navigation,
-    getEmit: () => (e) => events.push(e),
-    getSnapshot: () => navState,
-    setPendingOffice: (office) => iocNav.setPendingOffice(office),
-    onChange: (next) => {
+    getPageState: (): SurfaceLifecycleSnapshot['pageState'] => lifecycleState.pageState,
+    getDeclarationPage: (): Page | undefined => lifecycle.currentDeclarationPage,
+    getDeclarations: (): SurfaceLifecycleSnapshot['declarations'] => lifecycleState.declarations,
+    getPreparingFilters: (): string[] => lifecycleState.preparingFilters,
+    getBlockedFilters: (): string[] => lifecycleState.blockedFilters,
+    getFilterValues: (): SurfaceLifecycleSnapshot['filterValues'] => lifecycleState.filterValues,
+    getPageParams: (): SurfaceLifecycleSnapshot['pageParams'] => lifecycleState.pageParams,
+    getCandidateClock: (): Date => lifecycleState.candidateClock,
+    getFilterState: (): PageLifecycleController['currentFilterState'] =>
+      lifecycle.currentFilterState,
+    getInitialSearch: (): string => lifecycle.currentAppliedInput?.initialSearch ?? '',
+    getNavigation: (): RuntimeNavigation | undefined => options.navigation,
+    getEmit:
+      (): ((event: RuntimeViewEvent) => number) =>
+      (e): number =>
+        events.push(e),
+    getSnapshot: (): UrlSyncSnapshot => navState,
+    setPendingOffice: (office): void => iocNav.setPendingOffice(office),
+    onChange: (next): void => {
       navState = next;
     },
   });
 
   const iocNav: IocNavigationController = new IocNavigationController({
-    getPageState: () => lifecycleState.pageState,
-    getInitializing: () => lifecycleState.initializing,
-    getDeclarations: () => lifecycleState.declarations,
-    getFilterValues: () => lifecycleState.filterValues,
-    getFilterEditingReadOnly: () => false,
-    getRegionMap: () => undefined,
+    getPageState: (): SurfaceLifecycleSnapshot['pageState'] => lifecycleState.pageState,
+    getInitializing: (): boolean => lifecycleState.initializing,
+    getDeclarations: (): SurfaceLifecycleSnapshot['declarations'] => lifecycleState.declarations,
+    getFilterValues: (): SurfaceLifecycleSnapshot['filterValues'] => lifecycleState.filterValues,
+    getFilterEditingReadOnly: (): false => false,
+    getRegionMap: (): undefined => undefined,
     getPresentation: currentPresentation,
-    getEmit: () => (e) => events.push(e),
-    sourceFilterCandidates: () => ({ status: 'empty' }),
-    writeDimension: () => {},
-    targetResult: (target) => ({ ok: true, href: target.href }),
-    navigate: () => {},
-    textLink: (link) => ({ label: link.label, href: link.href, onclick: () => {} }),
-    setNavigationMessage: (msg) => urlSync.setNavigationMessage(msg),
-    onChange: () => {},
+    getEmit:
+      (): ((event: RuntimeViewEvent) => number) =>
+      (e): number =>
+        events.push(e),
+    sourceFilterCandidates: (): { status: 'empty' } => ({ status: 'empty' }),
+    writeDimension: (): void => {},
+    targetResult: (target): { ok: true; href: string } => ({ ok: true, href: target.href }),
+    navigate: (): void => {},
+    textLink: (link): { label: string; href: string; onclick: () => void } => ({
+      label: link.label,
+      href: link.href,
+      onclick: (): void => {},
+    }),
+    setNavigationMessage: (msg): void => urlSync.setNavigationMessage(msg),
+    onChange: (): void => {},
   });
 
   const lifecycle: PageLifecycleController = new PageLifecycleController({
-    getDisplaySnapshot: (): DisplaySnapshot | undefined => displaySnapshot ?? lifecycleState.sourceSnapshot,
+    getDisplaySnapshot: (): DisplaySnapshot | undefined =>
+      displaySnapshot ?? lifecycleState.sourceSnapshot,
     getFilterEditingReadOnly: (): boolean => false,
     getAiSummary: (): undefined => undefined,
     getHeaderSharedState: (): HeaderSharedState | undefined => options.headerSharedState,
     getOnAuthRequired: (): typeof options.onAuthRequired => options.onAuthRequired,
-    getOnEvent: (): ((event: RuntimeViewEvent) => number) => (e): number => events.push(e),
+    getOnEvent:
+      (): ((event: RuntimeViewEvent) => number) =>
+      (e): number =>
+        events.push(e),
     getPresentation: currentPresentation,
     getLocale: options.getLocale,
     urlSync,

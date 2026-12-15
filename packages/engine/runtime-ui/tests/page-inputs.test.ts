@@ -29,7 +29,7 @@ function load(raw: unknown = example, search = ''): Page {
   }
   return initializeRenderablePage(parsed.page, params.values, params.missing);
 }
-const flush = () => new Promise((resolve) => setTimeout(resolve, 10));
+const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
 function gateway(calls: EffectiveQuery[]) {
   return {
     async fetchData(query: EffectiveQuery) {

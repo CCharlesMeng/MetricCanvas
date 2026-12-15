@@ -322,7 +322,7 @@ describe('surface/page-lifecycle', (): void => {
       'rev-fg',
       undefined,
     );
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
 
     const state = h.getState();
     expect(state.pageState.phase).toBe('ready');

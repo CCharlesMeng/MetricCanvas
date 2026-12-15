@@ -556,7 +556,7 @@ describe('ioc-project-overview', (): void => {
 
     it('地图末级 navigate 携带普通筛选参数，TOP 表 query 带 party-number', (): void => {
       const page = loadPage();
-      const allComponents = page.sections.flatMap((section) => section.components);
+      const allComponents = page.sections.flatMap((section): Component[] => section.components);
       const map = findFirstByType(allComponents, 'mapChart', '缺少地图');
       const mapNavigate = requireNavigateAction(map.props.actions, '缺少地图 navigate');
 
@@ -984,7 +984,7 @@ describe('ioc-project-navigation', (): void => {
     return parsed.page;
   }
 
-  function component(page: Page, id: string) {
+  function component(page: Page, id: string): Component {
     const result = flattenPageComponents(page).find((value): boolean => value.id === id);
     if (!result) {
       throw new Error(`缺少组件 ${id}`);

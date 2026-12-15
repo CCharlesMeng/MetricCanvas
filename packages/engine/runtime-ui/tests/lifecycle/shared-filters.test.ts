@@ -6,6 +6,7 @@ import type { DisplaySnapshot } from '../../../runtime/src';
 import { createHeaderSharedState } from '../../src/header-shared-state';
 import type { RuntimeViewEvent } from '../../src/types';
 import { createLifecycleHarness, validInlineDocument } from './harness';
+import type { FilterValue } from '@metriccanvas/data-execution/runtime';
 
 describe('surface/page-lifecycle', (): void => {
   it('skips redundant replaceSearch and user-edit side effects when finalization completes an existing URL period, and resets filter gates on cross-page switch', async (): Promise<void> => {
@@ -356,7 +357,7 @@ describe('surface/page-lifecycle', (): void => {
           type: 'dimension',
           dimension: 'customerCategory',
           label: '客户分类',
-          options: opts.custOptions.map((v) => ({ value: v, label: v })),
+          options: opts.custOptions.map((v): { value: string; label: string } => ({ value: v, label: v })),
         },
       ],
       dataSources: {
@@ -522,7 +523,7 @@ describe('surface/page-lifecycle', (): void => {
       emit,
     );
     await expect
-      .poll(() => h.getState().filterValues.get('customer-category'))
+      .poll((): FilterValue | undefined => h.getState().filterValues.get('customer-category'))
       .toEqual({ type: 'dimension', dimension: 'customerCategory', values: ['卓越NA'] });
     expect(h.lifecycle.currentHeaderSharedState.get('dim:customerCategory')).toEqual({
       kind: 'dimension',
@@ -541,7 +542,7 @@ describe('surface/page-lifecycle', (): void => {
       navigation,
       emit,
     );
-    await expect.poll(() => h.getState().filterValues.get('customer-category')).toBeUndefined();
+    await expect.poll((): FilterValue | undefined => h.getState().filterValues.get('customer-category')).toBeUndefined();
     expect(h.lifecycle.currentHeaderSharedState.get('dim:customerCategory')).toBeUndefined();
     expect(h.lifecycle.currentHeaderSharedState.get('ioc:period')).toBeUndefined();
 

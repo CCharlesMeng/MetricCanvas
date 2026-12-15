@@ -530,7 +530,7 @@ describe('execution', (): void => {
     response.filterValues = { service: local };
     expect(prepareExecution(request, response).filters.get('service')).toEqual(local);
     response.filterValues.service = { ...local, dimension: 'other' };
-    expect(() => prepareExecution(request, response)).toThrow(
+    expect((): ExecutionBootstrap => prepareExecution(request, response)).toThrow(
       expect.objectContaining({ code: 'RESPONSE_MISMATCH' }),
     );
   });

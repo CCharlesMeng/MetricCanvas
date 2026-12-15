@@ -363,7 +363,7 @@ describe('filter-state', (): void => {
         urlParams: { value: 'period' },
       },
     ] as const;
-    expect(() =>
+    expect((): ReturnType<typeof createFilterState> =>
       createFilterState(
         new Map([['month', { type: 'timePoint', granularity: 'month', value: '2020-05' }]]),
         declarations,
@@ -933,7 +933,7 @@ describe('filter-history', (): void => {
 
 describe('chart-filter-state', (): void => {
   it('keeps closed single-choice values independent through writes and URL restoration', (): void => {
-    const declarations: FilterDeclaration[] = ['one', 'two'].map((id) => ({
+    const declarations: FilterDeclaration[] = ['one', 'two'].map((id): { id: string; type: 'dimension'; dimension: string; default: string[] } => ({
       id,
       type: 'dimension',
       dimension: 'region',

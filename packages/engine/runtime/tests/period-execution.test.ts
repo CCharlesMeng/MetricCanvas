@@ -502,7 +502,7 @@ describe('period-filter', (): void => {
     });
     state.fromURL('period=quarter:2026-Q5', declarations);
     let value: unknown;
-    state.subscribe((v) => (value = v.get('period')))();
+    state.subscribe((v): FilterValue | undefined => (value = v.get('period')))();
     expect(value).toMatchObject({ selection: { mode: 'last12Months' } });
   });
   it('publishes mode-only changes and rejects inconsistent external ranges atomically', (): void => {

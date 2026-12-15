@@ -1,5 +1,6 @@
 import type { Page } from '@metriccanvas/page';
 import {
+  type FilterDeclaration,
   type Component,
   derivePageCapabilities,
   type DimensionFilterDeclaration,
@@ -63,6 +64,27 @@ function makeIocPage(): Page {
   } as Page;
 }
 
+interface NavigationCall {
+  href: string;
+  office?: OfficeNavigationInput;
+  entry?: { replace?: true; sourcePageId?: string };
+}
+
+interface IocHarness {
+  page: Page;
+  declarations: FilterDeclaration[];
+  controller: IocNavigationController;
+  events: RuntimeViewEvent[];
+  messages: string[];
+  writeDimension: import('vitest').Mock;
+  navigateCalls: NavigationCall[];
+  getSnapshot: () => IocNavigationSnapshot;
+  setFilterValues: (next: FilterValues) => void;
+  setCandidates: (next: DimensionValuesSnapshot) => void;
+  setInitializing: (next: boolean) => void;
+  setFilterEditingReadOnly: (next: boolean) => void;
+}
+
 function createHarness(
   options: {
     locationHref?: string;
@@ -74,7 +96,7 @@ function createHarness(
     candidates?: DimensionValuesSnapshot;
     hasRegionMapAdapter?: boolean;
   } = {},
-) {
+): IocHarness {
   const page = options.page ?? makeIocPage();
   const declarations = page.filters ?? [];
   const events: RuntimeViewEvent[] = [];
@@ -84,11 +106,7 @@ function createHarness(
   let filterValues: FilterValues = options.filterValues ?? new Map();
   let candidates: DimensionValuesSnapshot = options.candidates ?? { status: 'empty' };
   const writeDimension = vi.fn();
-  const navigateCalls: Array<{
-    href: string;
-    office?: OfficeNavigationInput;
-    entry?: { replace?: true; sourcePageId?: string };
-  }> = [];
+  const navigateCalls: NavigationCall[] = [];
   let snapshot: IocNavigationSnapshot = { regionURLIssue: '' };
   const pageState: PageState = {
     phase: 'ready',
@@ -96,25 +114,36 @@ function createHarness(
     capabilities: derivePageCapabilities(page),
   };
   const controller = new IocNavigationController({
-    getPageState: () => pageState,
-    getInitializing: () => initializing,
-    getDeclarations: () => declarations,
-    getFilterValues: () => filterValues,
-    getFilterEditingReadOnly: () => filterEditingReadOnly,
-    getRegionMap: () => (options.hasRegionMapAdapter ? { geography: {} } : undefined),
-    getPresentation: () => null,
-    getEmit: () => (event) => events.push(event),
-    sourceFilterCandidates: () => candidates,
+    getPageState: (): typeof pageState => pageState,
+    getInitializing: (): boolean => initializing,
+    getDeclarations: (): FilterDeclaration[] => declarations,
+    getFilterValues: (): FilterValues => filterValues,
+    getFilterEditingReadOnly: (): boolean => filterEditingReadOnly,
+    getRegionMap: (): { geography: {} } | undefined =>
+      options.hasRegionMapAdapter ? { geography: {} } : undefined,
+    getPresentation: (): null => null,
+    getEmit:
+      (): ((event: RuntimeViewEvent) => number) =>
+      (event): number =>
+        events.push(event),
+    sourceFilterCandidates: (): DimensionValuesSnapshot => candidates,
     writeDimension,
-    targetResult: (target) => ({ ok: true, href: options.targetHref ?? target.href }),
-    navigate: (href, _event, entry, office) => navigateCalls.push({ href, entry, office }),
-    textLink: (link) => ({ label: link.label, href: link.href, onclick: () => {} }),
-    setNavigationMessage: (message) => messages.push(message),
-    getCurrentLocation: () => ({
+    targetResult: (target): { ok: true; href: string } => ({
+      ok: true,
+      href: options.targetHref ?? target.href,
+    }),
+    navigate: (href, _event, entry, office): number => navigateCalls.push({ href, entry, office }),
+    textLink: (link): { label: string; href: string; onclick: () => void } => ({
+      label: link.label,
+      href: link.href,
+      onclick: (): void => {},
+    }),
+    setNavigationMessage: (message): number => messages.push(message),
+    getCurrentLocation: (): { href: string; baseURI: string } => ({
       href: options.locationHref ?? 'https://app.test/ioc-overview',
       baseURI: 'https://app.test/',
     }),
-    onChange: (next) => {
+    onChange: (next): void => {
       snapshot = next;
     },
   });
@@ -126,24 +155,24 @@ function createHarness(
     messages,
     writeDimension,
     navigateCalls,
-    getSnapshot: () => snapshot,
-    setFilterValues: (next: FilterValues) => {
+    getSnapshot: (): IocNavigationSnapshot => snapshot,
+    setFilterValues: (next: FilterValues): void => {
       filterValues = next;
     },
-    setCandidates: (next: DimensionValuesSnapshot) => {
+    setCandidates: (next: DimensionValuesSnapshot): void => {
       candidates = next;
     },
-    setInitializing: (next: boolean) => {
+    setInitializing: (next: boolean): void => {
       initializing = next;
     },
-    setFilterEditingReadOnly: (next: boolean) => {
+    setFilterEditingReadOnly: (next: boolean): void => {
       filterEditingReadOnly = next;
     },
   };
 }
 
-describe('surface/ioc-navigation-controller', () => {
-  it('routes office-level header region selection to navigateOffice and region-level to writeDimension', () => {
+describe('surface/ioc-navigation-controller', (): void => {
+  it('routes office-level header region selection to navigateOffice and region-level to writeDimension', (): void => {
     const h = createHarness({ targetHref: '/office-detail?office=O101' });
     const regionDecl = h.declarations[0] as DimensionFilterDeclaration;
 
@@ -163,7 +192,7 @@ describe('surface/ioc-navigation-controller', () => {
     });
   });
 
-  it('rejects same-address office navigation with NAVIGATION_INPUT_INVALID', () => {
+  it('rejects same-address office navigation with NAVIGATION_INPUT_INVALID', (): void => {
     const h = createHarness({
       locationHref: 'https://app.test/ioc-overview?office=O101',
       targetHref: '/ioc-overview?office=O101',
@@ -191,7 +220,7 @@ describe('surface/ioc-navigation-controller', () => {
     });
   });
 
-  it('suppresses redundant URL feedback while pendingOffice is active for same document', () => {
+  it('suppresses redundant URL feedback while pendingOffice is active for same document', (): void => {
     const h = createHarness();
     h.controller.setPendingOffice({ value: 'O101', forwardedKeys: ['office'] });
     const doc = { id: 'ioc-overview' };
@@ -216,7 +245,7 @@ describe('surface/ioc-navigation-controller', () => {
     expect(h.controller.shouldIgnoreSessionFeedback(applied, feedback)).toBe(false);
   });
 
-  it('tracks regionURLIssue state updates cleanly', () => {
+  it('tracks regionURLIssue state updates cleanly', (): void => {
     const h = createHarness();
     h.controller.setRegionURLIssue('URL 指定的区域不在当前授权候选中');
     expect(h.getSnapshot().regionURLIssue).toBe('URL 指定的区域不在当前授权候选中');
@@ -224,7 +253,7 @@ describe('surface/ioc-navigation-controller', () => {
     expect(h.getSnapshot().regionURLIssue).toBe('');
   });
 
-  it('syncs mapBackHandler visibility and target with IOC region header selection', () => {
+  it('syncs mapBackHandler visibility and target with IOC region header selection', (): void => {
     const iocPage = makeIocPage();
     iocPage.filters = [
       {
@@ -345,7 +374,7 @@ describe('surface/ioc-navigation-controller', () => {
     expect(h.controller.mapBackHandler(mapComponent)).toBeUndefined();
   });
 
-  it('hides or blocks mapBackHandler under permission restriction, read-only, and initializing states', () => {
+  it('hides or blocks mapBackHandler under permission restriction, read-only, and initializing states', (): void => {
     const iocPage = makeIocPage();
     iocPage.filters = [
       {
@@ -458,7 +487,7 @@ describe('surface/ioc-navigation-controller', () => {
     expect(readOnlyHarness.controller.mapBackHandler(mapComponent)).toBeUndefined();
   });
 
-  it('supports regionMapActive writeFilter maps and generic hierarchyFilter maps', () => {
+  it('supports regionMapActive writeFilter maps and generic hierarchyFilter maps', (): void => {
     const iocPage = makeIocPage();
     iocPage.filters = [
       {
