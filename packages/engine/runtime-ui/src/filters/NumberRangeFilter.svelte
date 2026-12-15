@@ -3,19 +3,24 @@
   /**
    * 数值区间筛选器(纯渲染):上下界任一端可缺省,两端都空则清除。
    */
-  import {RangePicker} from '@metriccanvas/ui';
-  import {rangeInBaseUnits,type NumberRangeFilterDeclaration} from '@metriccanvas/page/internal';
+  import { RangePicker } from '@metriccanvas/ui';
+  import { rangeInBaseUnits, type NumberRangeFilterDeclaration } from '@metriccanvas/page/internal';
   import { useUiMessages } from '../../../widgets/src/internal';
   interface Props {
-    declaration?:NumberRangeFilterDeclaration;
-    unit?:{currency:'CNY'|'USD';label:string;scale:number;presets?:NumberRangeFilterDeclaration['presets']};
+    declaration?: NumberRangeFilterDeclaration;
+    unit?: {
+      currency: 'CNY' | 'USD';
+      label: string;
+      scale: number;
+      presets?: NumberRangeFilterDeclaration['presets'];
+    };
     label?: string;
     from?: number;
     to?: number;
     onchange: (range: { from?: number; to?: number } | null) => void;
   }
 
-  let { declaration,unit,label, from, to, onchange }: Props = $props();
+  let { declaration, unit, label, from, to, onchange }: Props = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
 
@@ -26,8 +31,12 @@
       onchange(null);
       return;
     }
-    if (parsedFrom !== undefined && !Number.isFinite(parsedFrom)) return;
-    if (parsedTo !== undefined && !Number.isFinite(parsedTo)) return;
+    if (parsedFrom !== undefined && !Number.isFinite(parsedFrom)) {
+      return;
+    }
+    if (parsedTo !== undefined && !Number.isFinite(parsedTo)) {
+      return;
+    }
     onchange({ from: parsedFrom, to: parsedTo });
   }
 </script>

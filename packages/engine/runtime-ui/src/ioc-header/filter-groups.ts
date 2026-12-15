@@ -15,23 +15,25 @@ export interface ResolvedHeaderFilterRow {
 
 export function selectHeaderFilters(
   declarations: readonly FilterDeclaration[],
-  filterIds: readonly string[] = []
+  filterIds: readonly string[] = [],
 ): FilterDeclaration[] {
-  return filterIds.flatMap(id => declarations.find(filter => filter.id === id) ?? []);
+  return filterIds.flatMap((id) => declarations.find((filter) => filter.id === id) ?? []);
 }
 
 export function placeHeaderFilterRows(
   declarations: FilterDeclaration[],
-  rows: IocHeaderDeclaration['filterRows']
+  rows: IocHeaderDeclaration['filterRows'],
 ): { primary: FilterDeclaration[]; filterRows?: ResolvedHeaderFilterRow[] } {
-  if (!rows) return { primary: declarations };
-  const visibleIds = new Set(declarations.map(filter => filter.id));
-  const filterRows = rows.flatMap(row => {
-    const filterIds = row.filterIds.filter(id => visibleIds.has(id));
+  if (!rows) {
+    return { primary: declarations };
+  }
+  const visibleIds = new Set(declarations.map((filter) => filter.id));
+  const filterRows = rows.flatMap((row) => {
+    const filterIds = row.filterIds.filter((id) => visibleIds.has(id));
     return filterIds.length ? [{ key: row.filterIds[0]!, title: row.title, filterIds }] : [];
   });
-  const moved = new Set(filterRows.flatMap(row => row.filterIds));
-  return { primary: declarations.filter(filter => !moved.has(filter.id)), filterRows };
+  const moved = new Set(filterRows.flatMap((row) => row.filterIds));
+  return { primary: declarations.filter((filter) => !moved.has(filter.id)), filterRows };
 }
 
 const STANDARD_INLINE_LIMIT = 5;
@@ -46,7 +48,7 @@ const STANDARD_PRIMARY_COUNT = 4;
  */
 export function headerFilterGroups(
   declarations: readonly FilterDeclaration[],
-  variant?: 'compact'
+  variant?: 'compact',
 ): HeaderFilterGroups {
   const visible = visibleFilterDeclarations(declarations);
   if (variant === 'compact' || visible.length <= STANDARD_INLINE_LIMIT) {
@@ -60,6 +62,6 @@ export function headerFilterGroups(
   return {
     primary: toolbar.slice(0, STANDARD_PRIMARY_COUNT),
     overflow: toolbar.slice(STANDARD_PRIMARY_COUNT),
-    content
+    content,
   };
 }

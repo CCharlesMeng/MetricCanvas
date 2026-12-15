@@ -4,26 +4,61 @@
   import type { DimensionValuesSnapshot } from '../../../runtime/src';
   import type { FilterHierarchyLevel } from '@metriccanvas/page/internal';
   import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
-  import { hierarchyNodeKey, hierarchyTreeOptions, hierarchyTreeSelection, hierarchyTreeStatus } from './hierarchy-tree';
+  import {
+    hierarchyNodeKey,
+    hierarchyTreeOptions,
+    hierarchyTreeSelection,
+    hierarchyTreeStatus,
+  } from './hierarchy-tree';
 
   const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
 
-  let { label, emptyLabel, levels, level, values, snapshot, structural = true, treeSelection = 'independent', required = false, searchable = true, disabled = false, onretry, onchange }: {
-    label?: string; emptyLabel?: string; levels: FilterHierarchyLevel[]; level: string; values: string[];
-    snapshot: DimensionValuesSnapshot; structural?: boolean; treeSelection?: TreeSelection; required?: boolean; searchable?: boolean; disabled?: boolean;
-    onretry?: () => void; onchange: (next: { level: string; values: string[] }) => void;
+  let {
+    label,
+    emptyLabel,
+    levels,
+    level,
+    values,
+    snapshot,
+    structural = true,
+    treeSelection = 'independent',
+    required = false,
+    searchable = true,
+    disabled = false,
+    onretry,
+    onchange,
+  }: {
+    label?: string;
+    emptyLabel?: string;
+    levels: FilterHierarchyLevel[];
+    level: string;
+    values: string[];
+    snapshot: DimensionValuesSnapshot;
+    structural?: boolean;
+    treeSelection?: TreeSelection;
+    required?: boolean;
+    searchable?: boolean;
+    disabled?: boolean;
+    onretry?: () => void;
+    onchange: (next: { level: string; values: string[] }) => void;
   } = $props();
 
   const effectiveLabel = $derived(label ?? ui.dimensionFilterLabel);
   const effectiveEmptyLabel = $derived(emptyLabel ?? ui.all);
-  const options = $derived(hierarchyTreeOptions(snapshot, level, values, structural ? undefined : levels));
-  const controlValues = $derived(values.map(value => hierarchyNodeKey(level, value)));
+  const options = $derived(
+    hierarchyTreeOptions(snapshot, level, values, structural ? undefined : levels),
+  );
+  const controlValues = $derived(values.map((value) => hierarchyNodeKey(level, value)));
   function commit(keys: string[]) {
-    if (required && !keys.length) return;
+    if (required && !keys.length) {
+      return;
+    }
     const next = hierarchyTreeSelection(snapshot, keys, level);
-    if (next) onchange(next);
+    if (next) {
+      onchange(next);
+    }
   }
 </script>
 

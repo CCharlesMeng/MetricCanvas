@@ -7,14 +7,28 @@
   import DimensionFilter from '../filters/DimensionFilter.svelte';
   import HierarchyTreeFilter from '../filters/HierarchyTreeFilter.svelte';
 
-  function selectedLabel(source:SourceFilterBinding,value:string):string {
-    if(source.candidates.status!=='ready')return value;
-    return source.candidates.candidates.find(option=>option.value===value&&option.level===source.level)?.label??value;
+  function selectedLabel(source: SourceFilterBinding, value: string): string {
+    if (source.candidates.status !== 'ready') {
+      return value;
+    }
+    return (
+      source.candidates.candidates.find(
+        (option) => option.value === value && option.level === source.level,
+      )?.label ?? value
+    );
   }
 
-  let { control, source, value, label, exportMode = false, disabled = false, onchange }: {
+  let {
+    control,
+    source,
+    value,
+    label,
+    exportMode = false,
+    disabled = false,
+    onchange,
+  }: {
     control: FilterGroupComponent['props'];
-    source?:SourceFilterBinding;
+    source?: SourceFilterBinding;
     value?: string;
     label: string;
     exportMode?: boolean;
@@ -23,7 +37,13 @@
   } = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  const selectedLabels=$derived(source ? source.values.map(value=>selectedLabel(source,value)).join(ui.listSeparator) || source.declaration.emptyLabel || ui.all : control.options?.find(option=>option.value===value)?.label);
+  const selectedLabels = $derived(
+    source
+      ? source.values.map((value) => selectedLabel(source, value)).join(ui.listSeparator) ||
+          source.declaration.emptyLabel ||
+          ui.all
+      : control.options?.find((option) => option.value === value)?.label,
+  );
 </script>
 
 <div class="filter-group" class:right={control.align === 'right'} data-filter-group={control.filterId} data-mc-view-control role={exportMode ? undefined : 'group'} aria-label={exportMode ? undefined : label}>

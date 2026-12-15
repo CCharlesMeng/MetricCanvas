@@ -55,11 +55,7 @@ import type { TableExportHandler } from '../table/export/host';
 import { exportVisibleTable } from '../table/export/task';
 import type { ReportDownloadOptions } from '../types';
 import type { sourceFilterCandidates } from './filter-candidates';
-import type {
-  PageState,
-  SurfaceExportSnapshot,
-  SurfaceRegionMapSelection,
-} from './types';
+import type { PageState, SurfaceExportSnapshot, SurfaceRegionMapSelection } from './types';
 
 // ':' cannot occur in a component id; page tasks cannot collide with table exports.
 export const PAGE_EXPORT_TASK = 'page:export';
@@ -189,7 +185,9 @@ export class SurfaceExportController {
   sourceBlocked(page: Page, sourceId: string): boolean {
     const stream = this.deps.getStream();
     const filterValues = this.deps.getFilterValues();
-    if (stream?.getSourceProgram()?.preparing(sourceId, filterValues)) return true;
+    if (stream?.getSourceProgram()?.preparing(sourceId, filterValues)) {
+      return true;
+    }
     const blockedFilters = this.deps.getBlockedFilters();
     const membership = supportsMembershipCandidates(this.deps.getActiveGateway());
     return [...conditionSourceIds(page, sourceId)].some((id) =>
@@ -200,7 +198,9 @@ export class SurfaceExportController {
   }
 
   cancelBlockedExports(page: Page): void {
-    if (!this.deps.getBlockedFilters().length) return;
+    if (!this.deps.getBlockedFilters().length) {
+      return;
+    }
     for (const component of flattenPageComponents(page)) {
       if (component.type === 'table' && this.sourceBlocked(page, component.data.main)) {
         this.taskController.cancel(component.id);
@@ -233,19 +233,27 @@ export class SurfaceExportController {
   ): { localizedPage: Page; exportedComponent: TableComponent } | null {
     tableController?.syncColumns(component);
     const projected = tableController?.project(component) ?? component;
-    if (!projected.props.columns.length) return null;
+    if (!projected.props.columns.length) {
+      return null;
+    }
     const frozenLocale = this.deps.getLocale?.();
-    const localizedPage = this.deps.getLocalizedPage?.() ?? localizePageDocument(page, frozenLocale);
+    const localizedPage =
+      this.deps.getLocalizedPage?.() ?? localizePageDocument(page, frozenLocale);
     const localizedComponent =
-      (flattenPageComponents(localizedPage).find((item) => item.id === projected.id) as TableComponent | undefined) ??
-      component;
+      (flattenPageComponents(localizedPage).find((item) => item.id === projected.id) as
+        | TableComponent
+        | undefined) ?? component;
     const exportedComponent = tableController?.project(localizedComponent) ?? projected;
-    if (!exportedComponent.props.columns.length) return null;
+    if (!exportedComponent.props.columns.length) {
+      return null;
+    }
     return { localizedPage, exportedComponent };
   }
 
   async exportTable(component: TableComponent): Promise<void> {
-    if (this.deps.getInitializing() || this.deps.getHostCanExport() === false) return;
+    if (this.deps.getInitializing() || this.deps.getHostCanExport() === false) {
+      return;
+    }
     const pageState = this.deps.getPageState();
     const stream = this.deps.getStream();
     const exportPolicy = component.props.toolbar?.export;
@@ -257,8 +265,14 @@ export class SurfaceExportController {
     ) {
       return;
     }
-    const resolved = this.resolveExportedTable(component, pageState.page, this.deps.getTableController());
-    if (!resolved) return;
+    const resolved = this.resolveExportedTable(
+      component,
+      pageState.page,
+      this.deps.getTableController(),
+    );
+    if (!resolved) {
+      return;
+    }
     const expansionFilter = component.props.rowExpansion?.selection?.filter;
     const blocked =
       this.sourceBlocked(pageState.page, component.data.main) ||
@@ -308,7 +322,8 @@ export class SurfaceExportController {
       projectFieldSelections({ ...declarationPage, detailViews: undefined }, filterValues);
     }
     const frozenLocale = this.deps.getLocale?.();
-    const sourcePage = this.deps.getLocalizedPage?.() ?? localizePageDocument(pageState.page, frozenLocale);
+    const sourcePage =
+      this.deps.getLocalizedPage?.() ?? localizePageDocument(pageState.page, frozenLocale);
     const page = JSON.parse(JSON.stringify(sourcePage)) as Page;
     const summaries = captureSummaryEntries(this.deps.getSummaryCapture());
     if (Object.keys(page.dataSources).some((id) => this.sourceBlocked(page, id))) {
@@ -352,14 +367,25 @@ export class SurfaceExportController {
     const activeGateway = this.deps.getActiveGateway();
     return this.taskController.run(PAGE_EXPORT_TASK, (controller) =>
       runWithReportView(
-        { state, queries, gateway: activeGateway, sourceRoot: surfaceRoot, controller, program, scale, completeData },
+        {
+          state,
+          queries,
+          gateway: activeGateway,
+          sourceRoot: surfaceRoot,
+          controller,
+          program,
+          scale,
+          completeData,
+        },
         consume,
       ),
     );
   }
 
   downloadReport(props: ReportHeaderProps, button: ReportExportButton): Promise<void> {
-    if (this.isReportBusy) return Promise.resolve();
+    if (this.isReportBusy) {
+      return Promise.resolve();
+    }
     // Button failures are already reflected in its status and console diagnostics.
     return this.runReportDownload(props, button).catch(() => undefined);
   }
@@ -374,10 +400,13 @@ export class SurfaceExportController {
       throw new ExportViewError('EXPORT_NOT_READY', '页面实例尚未就绪');
     }
     if (current.page.layout === 'dashboard') {
-      throw new Error(format === 'pdf' ? '仅 Report 页面支持下载整页 PDF' : '仅 Report 页面支持下载整页报告');
+      throw new Error(
+        format === 'pdf' ? '仅 Report 页面支持下载整页 PDF' : '仅 Report 页面支持下载整页报告',
+      );
     }
     const page = this.deps.getLocalizedPage?.() ?? current.page;
-    const header = page.sections.flatMap((section) => section.components)
+    const header = page.sections
+      .flatMap((section) => section.components)
       .find((component) => component.type === 'reportHeader');
     const title = header?.props.title || page.meta?.title || '';
     const scale: 2 | 3 | 4 = options?.scale === 3 || options?.scale === 4 ? options.scale : 2;
@@ -402,14 +431,22 @@ export class SurfaceExportController {
     button: ReportExportButton,
     runtimeOptions?: { scale?: 2 | 3 | 4; completeData?: boolean },
   ): Promise<void> {
-    if (this.isReportBusy) throw new ExportViewError('EXPORT_BUSY', '该导出任务正在执行');
+    if (this.isReportBusy) {
+      throw new ExportViewError('EXPORT_BUSY', '该导出任务正在执行');
+    }
     const generation = ++this.reportExportGeneration;
     const frozenLocale = this.deps.getLocale?.();
     const ui = engineUiMessages(frozenLocale);
     const filename = reportExportFilename(props, button, frozenLocale);
     const scale = runtimeOptions?.scale ?? reportExportScale(button.format, button.scale);
     const completeData = runtimeOptions?.completeData ?? true;
-    const request = { format: button.format, filename, scale, generation, locale: frozenLocale };
+    const request = {
+      format: button.format,
+      filename,
+      scale,
+      generation,
+      locale: frozenLocale,
+    };
     this.publish({
       reportExportActive: button,
       reportExportError: undefined,
@@ -454,11 +491,8 @@ export class SurfaceExportController {
     }
     const png = this.deps.adapters?.generateReportPng ?? generateReportPng;
     const downloadBlob = this.deps.adapters?.downloadReportBlob ?? downloadReportBlob;
-    const file = await png(
-      view.target,
-      view.signal,
-      scale,
-      (done, total) => updateMessage(formatUiMessage(ui.generatingImageProgress, Math.floor((done / total) * 100))),
+    const file = await png(view.target, view.signal, scale, (done, total) =>
+      updateMessage(formatUiMessage(ui.generatingImageProgress, Math.floor((done / total) * 100))),
     );
     view.signal.throwIfAborted();
     const surfaceRoot = this.deps.getSurfaceRoot();
@@ -468,10 +502,15 @@ export class SurfaceExportController {
   }
 
   private handleReportExportError(cause: unknown, generation: number, locale?: string): void {
-    if (generation !== this.reportExportGeneration) return;
-    if (cause instanceof ExportViewError && cause.code === 'EXPORT_CANCELLED') return;
+    if (generation !== this.reportExportGeneration) {
+      return;
+    }
+    if (cause instanceof ExportViewError && cause.code === 'EXPORT_CANCELLED') {
+      return;
+    }
     if (!(cause instanceof ExportViewError && cause.code === 'EXPORT_CHART_FAILED')) {
-      const rawMessage = cause instanceof Error ? cause.message : engineUiMessages(locale).exportFailedRetry;
+      const rawMessage =
+        cause instanceof Error ? cause.message : engineUiMessages(locale).exportFailedRetry;
       this.publish({ reportExportError: localizeEngineErrorMessage(rawMessage, locale) });
     }
     console.error('[MetricCanvas][REPORT_EXPORT_FAILED] 报告导出失败', cause);

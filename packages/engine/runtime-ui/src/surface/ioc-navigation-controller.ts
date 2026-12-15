@@ -72,7 +72,12 @@ export interface IocRegionSession {
     state: RuntimeFilterState,
     filterValues: FilterValues,
     declarations: readonly FilterDeclaration[],
-    candidateContext: { displayInputs: DisplaySnapshot | undefined; filterRevision: number; now: Date; page?: Page },
+    candidateContext: {
+      displayInputs: DisplaySnapshot | undefined;
+      filterRevision: number;
+      now: Date;
+      page?: Page;
+    },
     reloadAllCandidates: () => void,
   ) => void;
 }
@@ -136,7 +141,9 @@ export class IocNavigationController {
   }
 
   setRegionURLIssue(issue: string): void {
-    if (this.state.regionURLIssue === issue) return;
+    if (this.state.regionURLIssue === issue) {
+      return;
+    }
     this.publish({ regionURLIssue: issue });
   }
 
@@ -148,11 +155,10 @@ export class IocNavigationController {
     this.pendingOffice = undefined;
   }
 
-  shouldIgnoreSessionFeedback(
-    appliedInput: SessionInput | undefined,
-    next: SessionInput,
-  ): boolean {
-    if (!appliedInput || !this.pendingOffice) return false;
+  shouldIgnoreSessionFeedback(appliedInput: SessionInput | undefined, next: SessionInput): boolean {
+    if (!appliedInput || !this.pendingOffice) {
+      return false;
+    }
     return (
       next.dataGateway === appliedInput.dataGateway &&
       next.execution === appliedInput.execution &&
@@ -184,16 +190,32 @@ export class IocNavigationController {
       state: RuntimeFilterState,
       filterValues: FilterValues,
       declarations: readonly FilterDeclaration[],
-      candidateContext: { displayInputs: DisplaySnapshot | undefined; filterRevision: number; now: Date; page?: Page },
+      candidateContext: {
+        displayInputs: DisplaySnapshot | undefined;
+        filterRevision: number;
+        now: Date;
+        page?: Page;
+      },
     ) => {
-      if (!state.preparation().has(IOC_REGION_FILTER_ID) || redirectingRegion) return;
-      const context = cascadeContext(input.declaration, declarations, filterValues, candidateContext);
+      if (!state.preparation().has(IOC_REGION_FILTER_ID) || redirectingRegion) {
+        return;
+      }
+      const context = cascadeContext(
+        input.declaration,
+        declarations,
+        filterValues,
+        candidateContext,
+      );
       const resolved = resolveIocRegionURL(input, next, context);
       this.setRegionURLIssue(resolved && 'issue' in resolved ? resolved.issue : '');
-      if (!resolved || 'issue' in resolved) return;
+      if (!resolved || 'issue' in resolved) {
+        return;
+      }
       const target = officeNavigationTarget(loaded, resolved.value);
       if (target) {
-        if ([...pendingPreparationIds].some((id) => state.preparation().has(id))) return;
+        if ([...pendingPreparationIds].some((id) => state.preparation().has(id))) {
+          return;
+        }
         redirectingRegion = true;
         this.navigateOffice(
           target,
@@ -210,7 +232,9 @@ export class IocNavigationController {
       waiting: () => regionDefault.waiting(),
       reconcileInitialization: (previous, values, state) => {
         regionDefault.cancel(primed, changedFilters(previous, values).has(IOC_REGION_FILTER_ID));
-        if (!state.preparation().has(IOC_REGION_FILTER_ID)) this.setRegionURLIssue('');
+        if (!state.preparation().has(IOC_REGION_FILTER_ID)) {
+          this.setRegionURLIssue('');
+        }
         primed = true;
       },
       handleCandidates: (
@@ -226,7 +250,9 @@ export class IocNavigationController {
           return;
         }
         const region = declarations.find((declaration) => isIocRegionFilterId(declaration.id));
-        if (region?.type !== 'dimension') return;
+        if (region?.type !== 'dimension') {
+          return;
+        }
         const waiting = regionDefault.waiting();
         const context = cascadeContext(region, declarations, filterValues, candidateContext);
         const value = regionDefault.take(next, context);
@@ -317,14 +343,24 @@ export class IocNavigationController {
 
   currentRegionMapSelection = (): SurfaceRegionMapSelection => {
     const pageState = this.deps.getPageState();
-    if (pageState.phase !== 'ready' || !usesIocRegion(pageState.page)) return;
+    if (pageState.phase !== 'ready' || !usesIocRegion(pageState.page)) {
+      return;
+    }
     const selected = regionMapSelection(this.deps.getFilterValues().get(IOC_REGION_FILTER_ID));
-    if (!selected) return;
-    const declaration = this.deps
-      .getDeclarations()
-      .find((item) => isIocRegionFilterId(item.id));
-    if (!isHierarchyDeclaration(declaration)) return;
-    if (regionMapCandidate(this.deps.sourceFilterCandidates(declaration), selected.level, selected.value)) {
+    if (!selected) {
+      return;
+    }
+    const declaration = this.deps.getDeclarations().find((item) => isIocRegionFilterId(item.id));
+    if (!isHierarchyDeclaration(declaration)) {
+      return;
+    }
+    if (
+      regionMapCandidate(
+        this.deps.sourceFilterCandidates(declaration),
+        selected.level,
+        selected.value,
+      )
+    ) {
       return selected;
     }
   };
@@ -350,19 +386,22 @@ export class IocNavigationController {
       value,
       parent,
     );
-    if (node) this.selectHeaderDimension(declaration, [node.value], level);
+    if (node) {
+      this.selectHeaderDimension(declaration, [node.value], level);
+    }
   }
 
-  handleMapHierarchyClick(
-    component: Extract<Component, { type: 'mapChart' }>,
-    row: Row,
-  ): boolean {
+  handleMapHierarchyClick(component: Extract<Component, { type: 'mapChart' }>, row: Row): boolean {
     const props = component.props;
-    if (!props.hierarchyFilter) return false;
+    if (!props.hierarchyFilter) {
+      return false;
+    }
     const declaration = this.deps
       .getDeclarations()
       .find((item) => item.id === props.hierarchyFilter);
-    if (!isHierarchyDeclaration(declaration)) return false;
+    if (!isHierarchyDeclaration(declaration)) {
+      return false;
+    }
     const value = this.deps.getFilterValues().get(declaration.id);
     if (
       isIocRegionFilterId(declaration.id) &&
@@ -372,9 +411,14 @@ export class IocNavigationController {
       value?.type === 'dimension' &&
       isIocOrganizationLevel(value.level)
     ) {
-      this.selectRegionFromMap(declaration, IOC_REGION_LEVELS.office, row[fieldName(props.codeField)], {
-        value: row[fieldName(props.parentField)],
-      });
+      this.selectRegionFromMap(
+        declaration,
+        IOC_REGION_LEVELS.office,
+        row[fieldName(props.codeField)],
+        {
+          value: row[fieldName(props.parentField)],
+        },
+      );
       return true;
     }
     const decision = resolveMapClick(props, declaration, value, row);
@@ -399,7 +443,9 @@ export class IocNavigationController {
   }
 
   private mapBackFilterId(component: Extract<Component, { type: 'mapChart' }>): string | undefined {
-    if (component.props.hierarchyFilter) return component.props.hierarchyFilter;
+    if (component.props.hierarchyFilter) {
+      return component.props.hierarchyFilter;
+    }
     if (
       this.regionMapActive() &&
       component.props.actions?.some(
@@ -412,39 +458,57 @@ export class IocNavigationController {
   }
 
   mapBackHandler = (component: Component): (() => void) | undefined => {
-    if (component.type !== 'mapChart') return undefined;
+    if (component.type !== 'mapChart') {
+      return undefined;
+    }
     const page = this.editableMapPage();
     if (!page || this.deps.getPresentation()?.component(component.id).enabled === false) {
       return undefined;
     }
     const filterId = this.mapBackFilterId(component);
-    if (!filterId) return undefined;
+    if (!filterId) {
+      return undefined;
+    }
     const declaration = this.deps.getDeclarations().find((item) => item.id === filterId);
-    if (!isHierarchyDeclaration(declaration)) return undefined;
+    if (!isHierarchyDeclaration(declaration)) {
+      return undefined;
+    }
     const value = this.deps.getFilterValues().get(declaration.id);
     const candidates = this.deps.sourceFilterCandidates(declaration);
     if (isIocRegionFilterId(declaration.id) && usesIocRegion(page)) {
       const target = resolveIocRegionBackTarget(declaration, value, candidates);
-      if (!target) return undefined;
+      if (!target) {
+        return undefined;
+      }
       return () => {
-        if (!this.editableMapPage()) return;
+        if (!this.editableMapPage()) {
+          return;
+        }
         this.selectHeaderDimension(declaration, target.values, target.level);
       };
     }
     const target = resolveHierarchyBackTarget(declaration, value, candidates);
-    if (!target) return undefined;
+    if (!target) {
+      return undefined;
+    }
     return () => {
-      if (!this.editableMapPage()) return;
+      if (!this.editableMapPage()) {
+        return;
+      }
       this.deps.writeDimension(declaration, target.values, target.level);
     };
   };
 
   mapOverride = (component: Component): 'china' | 'world' | undefined => {
-    if (component.type !== 'mapChart' || !component.props.hierarchyFilter) return undefined;
+    if (component.type !== 'mapChart' || !component.props.hierarchyFilter) {
+      return undefined;
+    }
     const declaration = this.deps
       .getDeclarations()
       .find((item) => item.id === component.props.hierarchyFilter);
-    if (!isHierarchyDeclaration(declaration)) return undefined;
+    if (!isHierarchyDeclaration(declaration)) {
+      return undefined;
+    }
     return resolveMapBasemap(
       component.props,
       declaration,
@@ -455,7 +519,9 @@ export class IocNavigationController {
   headerTitleLink(model: ResolvedIocHeader) {
     const target = model.titleNavigate;
     const presentation = this.deps.getPresentation();
-    if (!target || presentation?.gate(target).eligible === false) return;
+    if (!target || presentation?.gate(target).eligible === false) {
+      return;
+    }
     return {
       ...this.deps.textLink({ ...target, label: model.title ?? '' }),
       disabled: presentation?.gate(target).enabled === false,

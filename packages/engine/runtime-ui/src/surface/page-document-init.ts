@@ -65,7 +65,9 @@ export type ParseDocumentOutcome =
 
 export function visibleValidationErrors(errors: TypedError[]): TypedError[] {
   for (const error of errors) {
-    if (isChartOptionError(error)) console.error('[MetricCanvas][CHART_OPTION_INVALID]', error);
+    if (isChartOptionError(error)) {
+      console.error('[MetricCanvas][CHART_OPTION_INVALID]', error);
+    }
   }
   return errors.filter((error) => !isChartOptionError(error));
 }
@@ -131,8 +133,12 @@ export function formatParamTextValue(
   format: ValueFormatPreset | undefined,
   locale?: string,
 ): string {
-  if (Array.isArray(value)) return value.join(engineUiMessages(locale).listSeparator);
-  if (typeof value === 'object') return formatPeriod(value, locale);
+  if (Array.isArray(value)) {
+    return value.join(engineUiMessages(locale).listSeparator);
+  }
+  if (typeof value === 'object') {
+    return formatPeriod(value, locale);
+  }
   return formatValue(value, format, undefined, { locale });
 }
 
@@ -184,7 +190,9 @@ export function parseAndValidateDocument(
       diagnostics,
     ),
   );
-  if (!declared.ok) return parseFailureOutcome(declared.errors, versionIssue);
+  if (!declared.ok) {
+    return parseFailureOutcome(declared.errors, versionIssue);
+  }
   const paramDeclarations = declared.page.params ?? [];
   const initialTabs = initialTabsFromSearch(declared.page, search);
   const params = bootstrap
@@ -204,7 +212,9 @@ export function parseAndValidateDocument(
             format: (value, format) => formatParamTextValue(value, format, sourceLocale),
           },
         });
-  if (!parsed.ok) return parseFailureOutcome(parsed.errors, versionIssue);
+  if (!parsed.ok) {
+    return parseFailureOutcome(parsed.errors, versionIssue);
+  }
   let loaded: Page;
   let selectedGroup: string | undefined;
   try {
@@ -224,7 +234,9 @@ export function parseAndValidateDocument(
     return { ok: false, phase: 'invalid', visibleErrors: errors, rawErrors: errors };
   }
   const configIssue = configurationIssue(dataSourceMode(loaded.dataSources), gatewayOverride);
-  if (configIssue) return { ok: false, phase: 'configuration-error', error: configIssue };
+  if (configIssue) {
+    return { ok: false, phase: 'configuration-error', error: configIssue };
+  }
   return {
     ok: true,
     loaded,
@@ -313,11 +325,15 @@ export function applyPendingPeriodsToFilterState(
       ? ([[filter.id, resolvePendingPeriodChoice(filter, choice, dates, now)] as const] as const)
       : [];
   });
-  if (!chosen.length) return;
+  if (!chosen.length) {
+    return;
+  }
   const result = state.commit({ type: 'applyDraft', changes: chosen });
   if (!result.ok) {
     for (const [id] of chosen) {
-      if (!initialPeriodModes.has(id)) state.preparing(id, false);
+      if (!initialPeriodModes.has(id)) {
+        state.preparing(id, false);
+      }
     }
   }
 }

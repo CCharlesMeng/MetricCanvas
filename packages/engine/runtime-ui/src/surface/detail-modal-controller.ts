@@ -96,7 +96,9 @@ export class DetailModalController {
     return {
       destroy: () => {
         dialog.close();
-        if (this.detailDialog === dialog) this.detailDialog = undefined;
+        if (this.detailDialog === dialog) {
+          this.detailDialog = undefined;
+        }
       },
     };
   };
@@ -107,14 +109,18 @@ export class DetailModalController {
   };
 
   dismissDetailBackdrop = (event: MouseEvent): void => {
-    if (event.target !== event.currentTarget) return;
+    if (event.target !== event.currentTarget) {
+      return;
+    }
     if (isOutsideDialogBounds(event.currentTarget as HTMLDialogElement, event)) {
       this.closeDetail();
     }
   };
 
   trapDetailFocus = (event: KeyboardEvent): void => {
-    if (event.key !== 'Tab') return;
+    if (event.key !== 'Tab') {
+      return;
+    }
     const panel = event.currentTarget as HTMLDialogElement;
     const controls = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
       (element) => element.getClientRects().length > 0,
@@ -132,13 +138,21 @@ export class DetailModalController {
 
   resolveDetailTrigger(component: Component, trigger?: HTMLElement): HTMLElement | undefined {
     const surfaceRoot = this.deps.getSurfaceRoot();
-    if (!surfaceRoot) return trigger;
+    if (!surfaceRoot) {
+      return trigger;
+    }
     const root = surfaceRoot.getRootNode() as Document | ShadowRoot;
-    const sourceCell = Array.from(surfaceRoot.querySelectorAll<HTMLElement>('[data-component]')).find(
-      (element) => element.dataset.component?.split('/').at(-1) === component.id,
+    const sourceCell = Array.from(
+      surfaceRoot.querySelectorAll<HTMLElement>('[data-component]'),
+    ).find((element) => element.dataset.component?.split('/').at(-1) === component.id);
+    if (sourceCell && !sourceCell.hasAttribute('tabindex')) {
+      sourceCell.tabIndex = -1;
+    }
+    return (
+      trigger ??
+      sourceCell ??
+      (root.activeElement instanceof HTMLElement ? root.activeElement : undefined)
     );
-    if (sourceCell && !sourceCell.hasAttribute('tabindex')) sourceCell.tabIndex = -1;
-    return trigger ?? sourceCell ?? (root.activeElement instanceof HTMLElement ? root.activeElement : undefined);
   }
 
   closeDetail = (restoreFocus = true): void => {
@@ -146,7 +160,8 @@ export class DetailModalController {
     const nextGeneration = this.state.detailGeneration + 1;
     this.detailDispose?.();
     this.detailDispose = undefined;
-    const triggerToFocus = restoreFocus && this.detailTrigger?.isConnected ? this.detailTrigger : undefined;
+    const triggerToFocus =
+      restoreFocus && this.detailTrigger?.isConnected ? this.detailTrigger : undefined;
     this.detailTrigger = undefined;
     this.publish({
       detailGeneration: nextGeneration,
@@ -160,7 +175,9 @@ export class DetailModalController {
   reconcileOrigin(): void {
     const { detailOrigin: origin, openDetail } = this.state;
     const presentation = this.deps.getPresentation();
-    if (!origin || !openDetail || !presentation) return;
+    if (!origin || !openDetail || !presentation) {
+      return;
+    }
     const allowed =
       this.deps.actionAllowed(origin.component, origin.action, origin.row) &&
       this.deps.actionAllowed(origin.component, origin.action.openDetail, origin.row);
@@ -176,11 +193,18 @@ export class DetailModalController {
     }
   }
 
-  openDetailFor(component: Component, action: OpenDetailAction, row: Row, trigger?: HTMLElement): void {
+  openDetailFor(
+    component: Component,
+    action: OpenDetailAction,
+    row: Row,
+    trigger?: HTMLElement,
+  ): void {
     const allowed =
       this.deps.actionAllowed(component, action, row) &&
       this.deps.actionAllowed(component, action.openDetail, row);
-    if (!allowed) return;
+    if (!allowed) {
+      return;
+    }
     this.closeDetail(false);
     this.detailTrigger = this.resolveDetailTrigger(component, trigger);
     const detail = action.openDetail;
@@ -189,7 +213,10 @@ export class DetailModalController {
       title: detailTitle(detail, row, componentTitle(component), this.deps.getLocale?.()),
       items:
         'fields' in detail
-          ? detail.fields.map((item) => ({ label: item.label, value: detailValue(row, item.field) }))
+          ? detail.fields.map((item) => ({
+              label: item.label,
+              value: detailValue(row, item.field),
+            }))
           : undefined,
     };
     this.publish({
@@ -249,12 +276,14 @@ export class DetailModalController {
     const filterState = createFilterState(detailFilters, detailPage.filters ?? [], new Map(), {
       unrestrictedFilterClear: resolvePageCompatibility(detailPage).unrestrictedFilterClear,
     });
-    this.detailDispose = orchestrate(detailPage, this.deps.getActiveGateway(), filterState).subscribe(
-      (value) => {
-        if (generation === this.state.detailGeneration && this.state.openDetail) {
-          this.publish({ detailSnapshots: value });
-        }
-      },
-    );
+    this.detailDispose = orchestrate(
+      detailPage,
+      this.deps.getActiveGateway(),
+      filterState,
+    ).subscribe((value) => {
+      if (generation === this.state.detailGeneration && this.state.openDetail) {
+        this.publish({ detailSnapshots: value });
+      }
+    });
   }
 }

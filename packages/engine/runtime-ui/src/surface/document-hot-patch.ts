@@ -51,7 +51,9 @@ export interface DocumentHotPatchInput {
 }
 
 function iocHeaderSemanticSignature(header: IocHeaderDeclaration | undefined) {
-  if (!header) return null;
+  if (!header) {
+    return null;
+  }
   return {
     readOnly: header.readOnly ?? null,
     filterIds: header.filterIds ?? null,
@@ -63,7 +65,9 @@ function iocHeaderSemanticSignature(header: IocHeaderDeclaration | undefined) {
 function tableSearchSemanticSignature(
   search: NonNullable<TableComponent['props']['toolbar']>['search'],
 ) {
-  if (!search) return null;
+  if (!search) {
+    return null;
+  }
   if ('fields' in search) {
     return {
       visibleWhen: search.visibleWhen ?? null,
@@ -137,7 +141,9 @@ function chartPropsSemanticSignature(
   component: Extract<Component, { type: 'barChart' | 'lineChart' }>,
 ) {
   const conditional = component.props.series.some((series) => series.visibleWhen !== undefined);
-  if (!conditional) return { conditional: false };
+  if (!conditional) {
+    return { conditional: false };
+  }
   return {
     conditional: true,
     axisField:
@@ -151,12 +157,12 @@ function chartPropsSemanticSignature(
   };
 }
 
-function metricCardPropsSemanticSignature(
-  component: Extract<Component, { type: 'metricCard' }>,
-) {
+function metricCardPropsSemanticSignature(component: Extract<Component, { type: 'metricCard' }>) {
   const rows = [...component.props.rows, ...(component.props.secondaryRows ?? [])];
   const conditional = rows.some((row) => row.changes?.some((c) => c.visibleWhen !== undefined));
-  if (!conditional) return { conditional: false };
+  if (!conditional) {
+    return { conditional: false };
+  }
   return {
     conditional: true,
     rows: rows.map((row) => ({
@@ -298,11 +304,15 @@ function reconcileHotPatchTabSelections(
 ): Record<string, string> {
   const next: Record<string, string> = {};
   for (const component of flattenPageComponents(loaded)) {
-    if (component.type !== 'tabContainer') continue;
+    if (component.type !== 'tabContainer') {
+      continue;
+    }
     const active = current[component.id];
     const valid = active !== undefined && component.props.tabs.some((tab) => tab.id === active);
     const selected = valid ? active : fallback[component.id];
-    if (selected !== undefined) next[component.id] = selected;
+    if (selected !== undefined) {
+      next[component.id] = selected;
+    }
   }
   return next;
 }
@@ -312,7 +322,9 @@ function reconcileHotPatchSelectedGroup(
   current: string | undefined,
   fallback: string | undefined,
 ): string | undefined {
-  if (!loaded.sectionGroups?.length) return undefined;
+  if (!loaded.sectionGroups?.length) {
+    return undefined;
+  }
   if (current !== undefined && loaded.sectionGroups.some((group) => group.id === current)) {
     return current;
   }
@@ -327,8 +339,12 @@ function isEquivalentHotPatchSearch(
   hasSessionSearch?: boolean,
 ): boolean {
   const hasSession = hasSessionSearch ?? Boolean(sessionSearch);
-  if (sameURLSearch(nextSearch, prevSearch)) return true;
-  if (hasSession && sameURLSearch(nextSearch, sessionSearch ?? '')) return true;
+  if (sameURLSearch(nextSearch, prevSearch)) {
+    return true;
+  }
+  if (hasSession && sameURLSearch(nextSearch, sessionSearch ?? '')) {
+    return true;
+  }
   return (
     samePageURLInput(declarationPage, nextSearch, prevSearch) ||
     (hasSession && samePageURLInput(declarationPage, nextSearch, sessionSearch ?? ''))
@@ -382,7 +398,9 @@ function isHotPatchEligible(input: DocumentHotPatchInput): boolean {
 export function evaluateDocumentHotPatch(
   input: DocumentHotPatchInput,
 ): DocumentHotPatchResult | null {
-  if (!isHotPatchEligible(input)) return null;
+  if (!isHotPatchEligible(input)) {
+    return null;
+  }
 
   const { nextInput, state, activeSemanticSignature } = input;
   const parsed = parseAndValidateDocument(
@@ -391,7 +409,9 @@ export function evaluateDocumentHotPatch(
     nextInput.dataGateway,
     nextInput.execution,
   );
-  if (!parsed.ok) return null;
+  if (!parsed.ok) {
+    return null;
+  }
 
   const textBindings = collectFilterTextValueReferences(
     resolveParamTextValues(nextInput.document, {
@@ -399,8 +419,14 @@ export function evaluateDocumentHotPatch(
       missingParams: new Set(parsed.params.missing),
     }),
   );
-  const semanticSignature = computeDataSemanticSignature(parsed.loaded, parsed.params, textBindings);
-  if (semanticSignature !== activeSemanticSignature) return null;
+  const semanticSignature = computeDataSemanticSignature(
+    parsed.loaded,
+    parsed.params,
+    textBindings,
+  );
+  if (semanticSignature !== activeSemanticSignature) {
+    return null;
+  }
 
   return {
     loaded: parsed.loaded,

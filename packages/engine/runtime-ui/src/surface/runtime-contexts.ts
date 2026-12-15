@@ -84,7 +84,9 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
     capture(key, read) {
       wiring.liveViewports.set(key, read);
       return () => {
-        if (wiring.liveViewports.get(key) === read) wiring.liveViewports.delete(key);
+        if (wiring.liveViewports.get(key) === read) {
+          wiring.liveViewports.delete(key);
+        }
       };
     },
     selection: wiring.currentRegionMapSelection,
@@ -105,7 +107,9 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
 
   setContext(CHART_OPTION_PATHS, () => {
     const pageState = wiring.getLifecycleState().pageState;
-    return pageState.phase === 'ready' ? chartOptionPaths(pageState.page) : new Map<string, string>();
+    return pageState.phase === 'ready'
+      ? chartOptionPaths(pageState.page)
+      : new Map<string, string>();
   });
 
   setContext(TABLE_EXPORT_HANDLER, wiring.getExportHandler);
@@ -120,7 +124,9 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
   setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {
     const state = wiring.getLifecycleState();
     const declaration = state.declarations.find((filter) => filter.id === id);
-    if (declaration?.type !== 'dimension' || !declaration.candidates) return;
+    if (declaration?.type !== 'dimension' || !declaration.candidates) {
+      return;
+    }
     return {
       declaration,
       ...sourceFilterSelection(state.filterValues, id),
@@ -135,10 +141,15 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
 
   const summaryRuntime: AiSummaryRuntimeReader = () => {
     const state = wiring.getLifecycleState();
-    if (state.pageState.phase !== 'ready' || state.initializing) return undefined;
+    if (state.pageState.phase !== 'ready' || state.initializing) {
+      return undefined;
+    }
     const presentation = wiring.getPresentation();
     return {
-      page: { ...state.pageState.page, sections: presentation?.sections ?? state.pageState.page.sections },
+      page: {
+        ...state.pageState.page,
+        sections: presentation?.sections ?? state.pageState.page.sections,
+      },
       pageRevision: wiring.getPageRevisionId(),
       documentKey: canonicalizeJson(wiring.getDocument()),
       filters: state.filterValues,

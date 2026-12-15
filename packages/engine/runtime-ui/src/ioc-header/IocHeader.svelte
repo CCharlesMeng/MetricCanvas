@@ -10,42 +10,83 @@
   import { headerBackAction, type BrowserReturn } from './back';
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let {model, titleLink, filterIds, overflowIds=[], filterRows, controls, returnContext, onback, readOnly=false, note, staticView=false}: {
-    titleLink?:TextBlockLink;
-    model:ResolvedIocHeader;filterIds:string[];overflowIds?:string[];controls:Snippet<[string,boolean]>;
-    filterRows?:ResolvedHeaderFilterRow[];
-    returnContext?:{entryId:string;label?:string;back?:()=>void};onback?:()=>void;readOnly?:boolean;note?:string;staticView?:boolean;
+  let {
+    model,
+    titleLink,
+    filterIds,
+    overflowIds = [],
+    filterRows,
+    controls,
+    returnContext,
+    onback,
+    readOnly = false,
+    note,
+    staticView = false,
+  }: {
+    titleLink?: TextBlockLink;
+    model: ResolvedIocHeader;
+    filterIds: string[];
+    overflowIds?: string[];
+    controls: Snippet<[string, boolean]>;
+    filterRows?: ResolvedHeaderFilterRow[];
+    returnContext?: { entryId: string; label?: string; back?: () => void };
+    onback?: () => void;
+    readOnly?: boolean;
+    note?: string;
+    staticView?: boolean;
   } = $props();
   let browser = $state<BrowserReturn>();
-  onMount(() => { browser = window; });
+  onMount(() => {
+    browser = window;
+  });
   const backAction = $derived(headerBackAction(model, onback, browser));
   $effect(() => {
-    if (note && !staticView) debugWarn('[MetricCanvas][IOC_HEADER_NOTICE]', note);
+    if (note && !staticView) {
+      debugWarn('[MetricCanvas][IOC_HEADER_NOTICE]', note);
+    }
   });
   const withRows = $derived(filterRows !== undefined);
-  const flow=$derived(model.layout==='inline' && model.collapse!=='firstRow' && !withRows);
+  const flow = $derived(model.layout === 'inline' && model.collapse !== 'firstRow' && !withRows);
   const uid = $props.id();
-  const displayedIds=$derived(staticView?[...filterIds,...overflowIds]:filterIds);
-  const showBack=$derived(!staticView && !!backAction);
-  const hasIdentity=$derived(!!(model.title || model.code || model.tags.length || model.description || model.facts.length || showBack));
+  const displayedIds = $derived(staticView ? [...filterIds, ...overflowIds] : filterIds);
+  const showBack = $derived(!staticView && !!backAction);
+  const hasIdentity = $derived(
+    !!(
+      model.title ||
+      model.code ||
+      model.tags.length ||
+      model.description ||
+      model.facts.length ||
+      showBack
+    ),
+  );
   let expanded = $state(false);
   let overflowing = $state(false);
   let firstHeight = $state(0);
   let hiddenIds = $state<string[]>([]);
-  let filters=$state<HTMLDivElement>();
-  $effect(()=>{
+  let filters = $state<HTMLDivElement>();
+  $effect(() => {
     displayedIds;
-    if(!filters)return;
-    const element=filters;
-    let active=true;
-    const measure=()=>{
-      if(!active)return;
-      const nodes=Array.from(element.children) as HTMLElement[];
-      const first=nodes[0]?.getBoundingClientRect().top ?? 0;
-      const hidden=nodes.filter(node=>node.getBoundingClientRect().top > first+2);
-      hiddenIds=hidden.map(node=>node.dataset.iocFilter!);
-      overflowing=hidden.length>0;
-      firstHeight=Math.max(0,...nodes.filter(node=>!hidden.includes(node)).map(node=>node.getBoundingClientRect().bottom-first));
+    if (!filters) {
+      return;
+    }
+    const element = filters;
+    let active = true;
+    const measure = () => {
+      if (!active) {
+        return;
+      }
+      const nodes = Array.from(element.children) as HTMLElement[];
+      const first = nodes[0]?.getBoundingClientRect().top ?? 0;
+      const hidden = nodes.filter((node) => node.getBoundingClientRect().top > first + 2);
+      hiddenIds = hidden.map((node) => node.dataset.iocFilter!);
+      overflowing = hidden.length > 0;
+      firstHeight = Math.max(
+        0,
+        ...nodes
+          .filter((node) => !hidden.includes(node))
+          .map((node) => node.getBoundingClientRect().bottom - first),
+      );
     };
     let frame = 0;
     const observer = new ResizeObserver(() => {
@@ -53,7 +94,9 @@
       frame = requestAnimationFrame(measure);
     });
     observer.observe(element);
-    for(const node of element.children)observer.observe(node);
+    for (const node of element.children) {
+      observer.observe(node);
+    }
     void element.ownerDocument.fonts?.ready.then(measure);
     measure();
     return () => {
@@ -62,13 +105,26 @@
       observer.disconnect();
     };
   });
-  const collapsed=$derived(!staticView && model.collapse==='firstRow' && overflowing && !expanded);
-  function activateTitleLink(event:KeyboardEvent){
-    if(!titleLink?.href && event.key==='Enter'){event.preventDefault();(event.currentTarget as HTMLAnchorElement).click();}
+  const collapsed = $derived(
+    !staticView && model.collapse === 'firstRow' && overflowing && !expanded,
+  );
+  function activateTitleLink(event: KeyboardEvent) {
+    if (!titleLink?.href && event.key === 'Enter') {
+      event.preventDefault();
+      (event.currentTarget as HTMLAnchorElement).click();
+    }
   }
-  function toggle(){
-    if(expanded){for(const details of filters!.querySelectorAll('details[open]'))details.removeAttribute('open');const active=(filters!.getRootNode() as Document|ShadowRoot).activeElement;if(active && filters!.contains(active)) (active as HTMLElement).blur();}
-    expanded=!expanded;
+  function toggle() {
+    if (expanded) {
+      for (const details of filters!.querySelectorAll('details[open]')) {
+        details.removeAttribute('open');
+      }
+      const active = (filters!.getRootNode() as Document | ShadowRoot).activeElement;
+      if (active && filters!.contains(active)) {
+        (active as HTMLElement).blur();
+      }
+    }
+    expanded = !expanded;
   }
 </script>
 {#if model.title || model.code || model.tags.length || model.description || model.facts.length || displayedIds.length || overflowIds.length || filterRows?.length || showBack}

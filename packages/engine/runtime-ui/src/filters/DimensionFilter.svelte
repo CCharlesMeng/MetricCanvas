@@ -3,54 +3,140 @@
   import { TextSkeleton } from '../../../widgets/src/internal-skeleton';
   import { useUiMessages } from '../../../widgets/src/internal';
   import { Selection, type UiTreeOption, type TreeSelection } from '@metriccanvas/ui';
-  import {structuralTree} from './structural-tree';
+  import { structuralTree } from './structural-tree';
   import { formatUiMessage, type DimensionSelectionExtension } from '@metriccanvas/page/internal';
   import type { DimensionValuesSnapshot } from '../../../runtime/src';
   import { buildFilterTree, type FilterTreeNode } from './tree';
   import { candidatePaging, type CandidatePageReader, type CandidatePages } from './candidate-paging';
-  let {label, emptyLabel, allSelectedLabel, candidates, value, display = 'select', selection, searchable = true, treeSelection = 'descendants', explicitParents = false, structural = false, treeLevel = '', disabled = false, showExclusions = false, onretry, onchange, pagination}:
-    {label?: string; emptyLabel?: string; allSelectedLabel?: string; candidates: DimensionValuesSnapshot; value: string[];
-     display?: 'select'|'tabs'|'tree'|'search'; selection?: DimensionSelectionExtension['selection']; searchable?: boolean;
-     treeSelection?: TreeSelection; explicitParents?:boolean; structural?:boolean; treeLevel?:string; onretry?:()=>void; disabled?: boolean; onchange: (values:string[]) => void;
-     pagination?:CandidatePageReader; showExclusions?:boolean} = $props();
+  let {
+    label,
+    emptyLabel,
+    allSelectedLabel,
+    candidates,
+    value,
+    display = 'select',
+    selection,
+    searchable = true,
+    treeSelection = 'descendants',
+    explicitParents = false,
+    structural = false,
+    treeLevel = '',
+    disabled = false,
+    showExclusions = false,
+    onretry,
+    onchange,
+    pagination,
+  }: {
+    label?: string;
+    emptyLabel?: string;
+    allSelectedLabel?: string;
+    candidates: DimensionValuesSnapshot;
+    value: string[];
+    display?: 'select' | 'tabs' | 'tree' | 'search';
+    selection?: DimensionSelectionExtension['selection'];
+    searchable?: boolean;
+    treeSelection?: TreeSelection;
+    explicitParents?: boolean;
+    structural?: boolean;
+    treeLevel?: string;
+    onretry?: () => void;
+    disabled?: boolean;
+    onchange: (values: string[]) => void;
+    pagination?: CandidatePageReader;
+    showExclusions?: boolean;
+  } = $props();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
   const effectiveEmptyLabel = $derived(emptyLabel ?? ui.all);
   const loading = $derived(candidates.status === 'idle' || candidates.status === 'loading');
-  let pages = $state<CandidatePages>({candidates:[], loading:false, error:false});
-  const browser = candidatePaging(next => { pages = next; });
-  $effect(() => { browser.configure(pagination && disabled ? {...pagination, preload:false} : pagination); });
+  let pages = $state<CandidatePages>({ candidates: [], loading: false, error: false });
+  const browser = candidatePaging((next) => {
+    pages = next;
+  });
+  $effect(() => {
+    browser.configure(pagination && disabled ? { ...pagination, preload: false } : pagination);
+  });
   $effect(() => () => browser.dispose());
   const hasRows = $derived(pages.candidates.length > 0);
   const complete = $derived(pages.total === pages.candidates.length);
-  const paging = $derived(pagination ? {
-    onopen:browser.setOpen, onsearch:browser.search, complete, waiting:pagination.waiting,
-    onmore:(pages.total !== undefined && !pages.loading && !pages.error && !complete) ? browser.more : undefined,
-    loadingMore:hasRows && pages.loading, failed:hasRows && pages.error
-  } : undefined);
+  const paging = $derived(
+    pagination
+      ? {
+          onopen: browser.setOpen,
+          onsearch: browser.search,
+          complete,
+          waiting: pagination.waiting,
+          onmore:
+            pages.total !== undefined && !pages.loading && !pages.error && !complete
+              ? browser.more
+              : undefined,
+          loadingMore: hasRows && pages.loading,
+          failed: hasRows && pages.error,
+        }
+      : undefined,
+  );
   const options = $derived.by(() => {
-    if (pagination) return pages.candidates;
+    if (pagination) {
+      return pages.candidates;
+    }
     return candidates.status === 'ready' ? candidates.candidates : [];
   });
   function toUi(node: FilterTreeNode): UiTreeOption {
-    return {value: node.value ?? `structure:${node.path}`, label: node.label, disabled:node.disabled, selectable: node.value !== null, children: node.children.length ? node.children.map(toUi) : undefined};
+    return {
+      value: node.value ?? `structure:${node.path}`,
+      label: node.label,
+      disabled: node.disabled,
+      selectable: node.value !== null,
+      children: node.children.length ? node.children.map(toUi) : undefined,
+    };
   }
-  function toStructuralUi(node:import('@metriccanvas/ui').UiTreeNode):UiTreeOption {return {value:node.value??`structure:${node.key}`,label:node.label,disabled:node.disabled,selectable:node.value!==undefined,children:node.children?.map(toStructuralUi)};}
-  function commit(next:string[]) {if(selection?.required&&next.length===0)return;onchange(next);}
+  function toStructuralUi(node: import('@metriccanvas/ui').UiTreeNode): UiTreeOption {
+    return {
+      value: node.value ?? `structure:${node.key}`,
+      label: node.label,
+      disabled: node.disabled,
+      selectable: node.value !== undefined,
+      children: node.children?.map(toStructuralUi),
+    };
+  }
+  function commit(next: string[]) {
+    if (selection?.required && next.length === 0) {
+      return;
+    }
+    onchange(next);
+  }
   const treeResult = $derived.by(() => {
-    if (display !== 'tree') return {options, error:false};
-    try {return {options:structural ? structuralTree(options,treeLevel).map(toStructuralUi) : buildFilterTree(options,explicitParents).map(toUi), error:false};}
-    catch {return {options:[], error:true};}
+    if (display !== 'tree') {
+      return { options, error: false };
+    }
+    try {
+      return {
+        options: structural
+          ? structuralTree(options, treeLevel).map(toStructuralUi)
+          : buildFilterTree(options, explicitParents).map(toUi),
+        error: false,
+      };
+    } catch {
+      return { options: [], error: true };
+    }
   });
   const statusText = $derived.by(() => {
-    if (treeResult.error) return ui.candidatesInvalidHierarchy;
+    if (treeResult.error) {
+      return ui.candidatesInvalidHierarchy;
+    }
     switch (candidates.status) {
-      case 'empty': return ui.candidatesEmpty;
-      case 'unavailable': return ui.candidatesUnavailable;
-      case 'denied': return ui.candidatesDenied;
-      case 'unconfigured': return ui.candidatesUnconfigured;
-      case 'error': return formatUiMessage(ui.candidatesLoadFailedWithCode, candidates.error.code);
-      default: return undefined;
+      case 'empty':
+        return ui.candidatesEmpty;
+      case 'unavailable':
+        return ui.candidatesUnavailable;
+      case 'denied':
+        return ui.candidatesDenied;
+      case 'unconfigured':
+        return ui.candidatesUnconfigured;
+      case 'error':
+        return formatUiMessage(ui.candidatesLoadFailedWithCode, candidates.error.code);
+      default:
+        return undefined;
     }
   });
 

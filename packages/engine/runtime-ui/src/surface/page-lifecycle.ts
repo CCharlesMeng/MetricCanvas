@@ -48,10 +48,7 @@ import {
   sourceFilterCandidates,
   sourceFilterPagination,
 } from './filter-candidates';
-import {
-  createHeaderSharedState,
-  type HeaderSharedState,
-} from '../header-shared-state';
+import { createHeaderSharedState, type HeaderSharedState } from '../header-shared-state';
 import {
   writeBooleanFilter,
   writeDimensionFilter,
@@ -111,10 +108,7 @@ export interface PageLifecycleDeps {
   scrollToTarget?: (page: Page, targetId: string, sourceId: string) => void;
   cancelBlockedExports: (page: Page) => void;
   clearSummaryCapture: () => void;
-  onChange: (
-    snapshot: SurfaceLifecycleSnapshot,
-    patch: Partial<SurfaceLifecycleSnapshot>,
-  ) => void;
+  onChange: (snapshot: SurfaceLifecycleSnapshot, patch: Partial<SurfaceLifecycleSnapshot>) => void;
 }
 
 export class PageLifecycleController {
@@ -147,22 +141,48 @@ export class PageLifecycleController {
 
   constructor(private readonly deps: PageLifecycleDeps) {}
 
-  get snapshot(): SurfaceLifecycleSnapshot { return this.state; }
-  get currentDeclarationPage(): Page | undefined { return this.declarationPage; }
-  get currentRawDocument(): unknown { return this.rawDocument; }
-  get currentResolvedParams(): { values: PageParamValues; missing: string[] } | undefined { return this.resolvedParams; }
-  get currentTextBindings(): readonly FilterTextValueUsage[] { return this.textBindings; }
-  get currentGateway(): RuntimeDataGateway { return this.activeGateway; }
-  get currentFilterState(): RuntimeFilterState | null { return this.filterState; }
-  get currentStream(): PageSnapshotStream | null { return this.stream; }
-  get currentTableController(): ReturnType<typeof createTableController> | undefined { return this.tableController; }
-  get currentAppliedInput(): SessionInput | undefined { return this.appliedInput; }
-  get currentSession(): number { return this.session; }
-  get currentHeaderSharedState(): HeaderSharedState { return this.activeSharedState(); }
+  get snapshot(): SurfaceLifecycleSnapshot {
+    return this.state;
+  }
+  get currentDeclarationPage(): Page | undefined {
+    return this.declarationPage;
+  }
+  get currentRawDocument(): unknown {
+    return this.rawDocument;
+  }
+  get currentResolvedParams(): { values: PageParamValues; missing: string[] } | undefined {
+    return this.resolvedParams;
+  }
+  get currentTextBindings(): readonly FilterTextValueUsage[] {
+    return this.textBindings;
+  }
+  get currentGateway(): RuntimeDataGateway {
+    return this.activeGateway;
+  }
+  get currentFilterState(): RuntimeFilterState | null {
+    return this.filterState;
+  }
+  get currentStream(): PageSnapshotStream | null {
+    return this.stream;
+  }
+  get currentTableController(): ReturnType<typeof createTableController> | undefined {
+    return this.tableController;
+  }
+  get currentAppliedInput(): SessionInput | undefined {
+    return this.appliedInput;
+  }
+  get currentSession(): number {
+    return this.session;
+  }
+  get currentHeaderSharedState(): HeaderSharedState {
+    return this.activeSharedState();
+  }
 
   private activeSharedState(): HeaderSharedState {
     const external = this.deps.getHeaderSharedState?.();
-    if (external) return external;
+    if (external) {
+      return external;
+    }
     return (this.ownedSharedState ??= createHeaderSharedState());
   }
 
@@ -181,7 +201,9 @@ export class PageLifecycleController {
         this.sessionExplicitURLFilterIds = new Set(ids);
       },
       addSessionExplicitURLFilterIds: (ids) => {
-        for (const id of ids) this.sessionExplicitURLFilterIds.add(id);
+        for (const id of ids) {
+          this.sessionExplicitURLFilterIds.add(id);
+        }
       },
       getState: () => this.state,
       publish: (patch) => this.publish(patch),
@@ -195,11 +217,19 @@ export class PageLifecycleController {
       getLocale: this.deps.getLocale,
       getCandidateSession: () => this.candidateSession,
       getStream: () => this.stream,
-      setStream: (stream) => { this.stream = stream; },
-      setFilterState: (state) => { this.filterState = state; },
+      setStream: (stream) => {
+        this.stream = stream;
+      },
+      setFilterState: (state) => {
+        this.filterState = state;
+      },
       getCandidatesLoader: () => this.candidatesLoader,
-      setCandidatesLoader: (loader) => { this.candidatesLoader = loader; },
-      setRefreshPeriodFactsHandler: (handler) => { this.refreshPeriodFactsHandler = handler; },
+      setCandidatesLoader: (loader) => {
+        this.candidatesLoader = loader;
+      },
+      setRefreshPeriodFactsHandler: (handler) => {
+        this.refreshPeriodFactsHandler = handler;
+      },
       createSessionTableController: (loaded) => this.createSessionTableController(loaded),
       getTableController: () => this.tableController,
       syncTableState: this.syncTableState,
@@ -244,13 +274,17 @@ export class PageLifecycleController {
     });
 
   private resolveActivePageForSearch(document: unknown): Page | undefined {
-    if (this.declarationPage) return this.declarationPage;
+    if (this.declarationPage) {
+      return this.declarationPage;
+    }
     const parsed = parseRuntimePage(document);
     return parsed.ok ? parsed.page : undefined;
   }
 
   private isSameDocument(prevDoc: unknown, nextDoc: unknown): boolean {
-    if (nextDoc === prevDoc) return true;
+    if (nextDoc === prevDoc) {
+      return true;
+    }
     try {
       this.appliedDocumentSignature ??= canonicalizeJson(prevDoc);
       return canonicalizeJson(nextDoc) === this.appliedDocumentSignature;
@@ -292,7 +326,9 @@ export class PageLifecycleController {
     emit: ((event: RuntimeViewEvent) => void) | undefined,
   ): boolean {
     const prev = this.appliedInput;
-    if (!prev || !this.isSameSessionTransport(prev, next, adapter)) return false;
+    if (!prev || !this.isSameSessionTransport(prev, next, adapter)) {
+      return false;
+    }
     const hasSession = this.deps.urlSync.hasSessionSearch();
     const sessionSearch = this.deps.urlSync.getSessionSearch();
     if (
@@ -304,11 +340,15 @@ export class PageLifecycleController {
       return true;
     }
     const page = this.resolveActivePageForSearch(next.document);
-    if (!page) return false;
+    if (!page) {
+      return false;
+    }
     const equivalent =
       samePageURLInput(page, next.initialSearch, prev.initialSearch) ||
       (hasSession && samePageURLInput(page, next.initialSearch, sessionSearch));
-    if (!equivalent) return false;
+    if (!equivalent) {
+      return false;
+    }
     this.syncLiveNavigation(adapter, emit);
     this.appliedInput = next;
     this.deps.urlSync.syncPreservedHostSearch(page, next.initialSearch);
@@ -321,8 +361,12 @@ export class PageLifecycleController {
     emit: ((event: RuntimeViewEvent) => void) | undefined,
   ): void {
     // URL feedback can arrive before the destination document. Keep the source session live.
-    if (this.deps.iocNav.shouldIgnoreSessionFeedback(this.appliedInput, next)) return;
-    if (this.shouldKeepSessionForEquivalentSearch(next, adapter, emit)) return;
+    if (this.deps.iocNav.shouldIgnoreSessionFeedback(this.appliedInput, next)) {
+      return;
+    }
+    if (this.shouldKeepSessionForEquivalentSearch(next, adapter, emit)) {
+      return;
+    }
     const hotPatch = evaluateDocumentHotPatch({
       state: this.state,
       prevInput: this.appliedInput,
@@ -346,7 +390,9 @@ export class PageLifecycleController {
     if (this.appliedInput && next.dataGateway !== this.appliedInput.dataGateway) {
       this.activeSharedState().clear();
     }
-    if (this.appliedInput) this.dispose();
+    if (this.appliedInput) {
+      this.dispose();
+    }
     this.appliedInput = next;
     this.appliedDocumentSignature = undefined;
     this.appliedNavigation = adapter;
@@ -414,12 +460,16 @@ export class PageLifecycleController {
       tabSelections: patch.tabSelections,
       selectedGroup: patch.selectedGroup,
     });
-    if (tabsChanged) this.stream?.setActiveTabs(patch.tabSelections);
+    if (tabsChanged) {
+      this.stream?.setActiveTabs(patch.tabSelections);
+    }
     this.syncPresentation(presentationPage);
   }
 
   private flushSessionDisposers(): void {
-    for (const fn of this.disposers) fn();
+    for (const fn of this.disposers) {
+      fn();
+    }
     this.disposers = [];
     this.filterState = null;
     this.stream = null;
@@ -454,7 +504,9 @@ export class PageLifecycleController {
   }
 
   receiveAuthRequired = (event: AuthRequiredEvent): void => {
-    if (this.authInvalidated) return;
+    if (this.authInvalidated) {
+      return;
+    }
     const callback = this.deps.getOnAuthRequired();
     if (callback) {
       this.authInvalidated = true;
@@ -466,7 +518,9 @@ export class PageLifecycleController {
       this.authNotified = true;
       notifyAuthRequired(this.deps.getOnEvent(), event);
     }
-    if (callback) notifyAuthRequired(callback, event);
+    if (callback) {
+      notifyAuthRequired(callback, event);
+    }
   };
 
   private clearAuthData(): void {
@@ -511,8 +565,14 @@ export class PageLifecycleController {
     }
     let stopped = false;
     const update = (snapshot: DisplaySnapshot) => {
-      if (stopped || this.authInvalidated) return;
-      if (!snapshot || typeof snapshot.permissionRevision !== 'string' || !snapshot.permissionRevision) {
+      if (stopped || this.authInvalidated) {
+        return;
+      }
+      if (
+        !snapshot ||
+        typeof snapshot.permissionRevision !== 'string' ||
+        !snapshot.permissionRevision
+      ) {
         this.clearDisplaySnapshot();
         return;
       }
@@ -539,7 +599,9 @@ export class PageLifecycleController {
   }
 
   syncTableState = (loaded: Page): void => {
-    if (!this.tableController) return;
+    if (!this.tableController) {
+      return;
+    }
     const captured = this.tableController.captureTables(loaded.sections);
     this.publish({
       tableViews: captured.views,
@@ -550,7 +612,9 @@ export class PageLifecycleController {
   };
 
   reconcileSelectedGroup(presentation: PresentationResult | null): void {
-    if (this.state.pageState.phase !== 'ready' || !this.state.pageState.page.sectionGroups) return;
+    if (this.state.pageState.phase !== 'ready' || !this.state.pageState.page.sectionGroups) {
+      return;
+    }
     const groups = this.state.pageState.page.sectionGroups.filter(
       (group) => presentation?.groups.get(group.id)?.eligible !== false,
     );
@@ -558,15 +622,21 @@ export class PageLifecycleController {
       { ...this.state.pageState.page, sectionGroups: groups },
       this.state.selectedGroup,
     );
-    if (next !== this.state.selectedGroup) this.publish({ selectedGroup: next });
+    if (next !== this.state.selectedGroup) {
+      this.publish({ selectedGroup: next });
+    }
   }
 
   selectGroup = (groupId: string | undefined): void => {
-    if (this.state.selectedGroup !== groupId) this.publish({ selectedGroup: groupId });
+    if (this.state.selectedGroup !== groupId) {
+      this.publish({ selectedGroup: groupId });
+    }
   };
 
   selectTab = (componentId: string, tabId: string): void => {
-    if (this.state.tabSelections[componentId] === tabId) return;
+    if (this.state.tabSelections[componentId] === tabId) {
+      return;
+    }
     const next = { ...this.state.tabSelections, [componentId]: tabId };
     this.publish({ tabSelections: next });
     this.stream?.setActiveTabs(next);
@@ -622,7 +692,9 @@ export class PageLifecycleController {
     field: string;
     values: readonly (string | number)[];
   }): void {
-    if (this.state.pageState.phase !== 'ready' || !this.tableController) return;
+    if (this.state.pageState.phase !== 'ready' || !this.tableController) {
+      return;
+    }
     const target = resolveFilterTableTarget(
       this.state.pageState.page,
       this.deps.getPresentation(),
@@ -630,7 +702,9 @@ export class PageLifecycleController {
       targetSpec.componentId,
       targetSpec.field,
     );
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     this.tableController.header(target, targetSpec.field, {
       mode: 'select',
       values: [...targetSpec.values],
@@ -660,11 +734,15 @@ export class PageLifecycleController {
     previousPageId?: string,
     previousExplicitURLIds?: ReadonlySet<string>,
   ): Promise<void> {
-    if (this.authInvalidated) return;
+    if (this.authInvalidated) {
+      return;
+    }
     const mySession = this.resetForNewSession();
     // 保持异步初始化接缝，避免外层 effect 把初始化中的状态读取纳入依赖。
     await Promise.resolve();
-    if (this.session !== mySession || this.authInvalidated) return;
+    if (this.session !== mySession || this.authInvalidated) {
+      return;
+    }
     this.publish({ candidateClock: new Date() });
 
     const activeSearch = this.appliedInput?.initialSearch ?? search;
@@ -676,7 +754,13 @@ export class PageLifecycleController {
     const { loaded, paramDeclarations, params, initialTabs, tabSelections, selectedGroup } = parsed;
     this.lastPageId = loaded.id;
     this.publish({ pageParams: params.values, initialTabs, tabSelections, selectedGroup });
-    this.deps.urlSync.bindSession(loaded, activeSearch, navigationAdapter, emit, () => this.state.tabSelections);
+    this.deps.urlSync.bindSession(
+      loaded,
+      activeSearch,
+      navigationAdapter,
+      emit,
+      () => this.state.tabSelections,
+    );
 
     const { nextCandidateSession, finalizationController, capabilities, textBindings } =
       this.setupSessionGateways(raw, loaded, params, gatewayOverride, revisionId);
@@ -700,9 +784,13 @@ export class PageLifecycleController {
     this.activeRunContext = ctx;
     const prepared = await prepareSessionFilters(host, ctx, paramDeclarations);
     // Re-check session currency in run(): promise unwrapping from prepareSessionFilters yields a microtask where dispose() may run.
-    if (!prepared || this.session !== mySession || this.authInvalidated) return;
+    if (!prepared || this.session !== mySession || this.authInvalidated) {
+      return;
+    }
     const filterState = activateSessionFilterState(host, loaded, prepared, emit);
-    if (!filterState) return;
+    if (!filterState) {
+      return;
+    }
     attachOrchestratorAndLoaders(host, ctx, filterState, prepared);
   }
 
@@ -764,7 +852,10 @@ export class PageLifecycleController {
     revisionId: string | undefined,
   ) {
     this.authPageId = loaded.id;
-    const authGateway = createAuthRequiredGateway(gatewayOverride ?? inlineGateway, this.receiveAuthRequired);
+    const authGateway = createAuthRequiredGateway(
+      gatewayOverride ?? inlineGateway,
+      this.receiveAuthRequired,
+    );
     this.disposers.push(() => authGateway.dispose());
     const localeAuthGateway = withLocaleGateway(authGateway.gateway, this.deps.getLocale);
     const nextCandidateSession = createSourceCandidateSession(loaded, localeAuthGateway, {
@@ -778,7 +869,9 @@ export class PageLifecycleController {
     this.activeGateway = sessionGateway;
     this.disposers.push(() => {
       nextCandidateSession.dispose();
-      if (this.candidateSession === nextCandidateSession) this.candidateSession = undefined;
+      if (this.candidateSession === nextCandidateSession) {
+        this.candidateSession = undefined;
+      }
     });
     const finalizationController = new AbortController();
     this.disposers.push(() => finalizationController.abort());
@@ -788,7 +881,10 @@ export class PageLifecycleController {
     this.resolvedParams = params;
     const capabilities = derivePageCapabilities(loaded);
     const textBindings = collectFilterTextValueReferences(
-      resolveParamTextValues(raw, { values: params.values, missingParams: new Set(params.missing) }),
+      resolveParamTextValues(raw, {
+        values: params.values,
+        missingParams: new Set(params.missing),
+      }),
     );
     this.textBindings = textBindings;
     this.publish({
@@ -834,36 +930,72 @@ export class PageLifecycleController {
 
   /** Hot-switch locale: refetch non-inline sources and reload locale-keyed candidates while preserving filter selections. */
   notifyLocaleChange(): void {
-    if (this.state.pageState.phase !== 'ready' || this.authInvalidated) return;
+    if (this.state.pageState.phase !== 'ready' || this.authInvalidated) {
+      return;
+    }
     this.stream?.refreshAllQueries?.();
-    if (!this.candidatesLoader) return;
+    if (!this.candidatesLoader) {
+      return;
+    }
     const host = this.createBindingHost();
     for (const declaration of this.state.declarations) {
       if (declaration.type === 'dimension') {
-        loadOneDimensionCandidates(host, this.candidatesLoader, declaration, this.state.filterValues, false);
+        loadOneDimensionCandidates(
+          host,
+          this.candidatesLoader,
+          declaration,
+          this.state.filterValues,
+          false,
+        );
       }
     }
   }
 
   choosePendingPeriod = (filterId: string, choice: PendingPeriodChoice): void => {
-    if (this.state.resolvedFinalizationDates || !this.filterState) return;
+    if (this.state.resolvedFinalizationDates || !this.filterState) {
+      return;
+    }
     this.publish({
       chosenPendingPeriods: new Map(this.state.chosenPendingPeriods).set(filterId, choice),
     });
     this.filterState.preparing(filterId, true);
   };
 
-  writeDimension = (declaration: DimensionFilterDeclaration, values: string[], level?: string): void =>
+  writeDimension = (
+    declaration: DimensionFilterDeclaration,
+    values: string[],
+    level?: string,
+  ): void =>
     writeDimensionFilter(this.state.pageState, this.filterState, declaration, values, level);
 
   writeTimeRange = (filterId: string, range: TimeRangeValue | null): void =>
-    writeTimeRangeFilter(this.state.pageState, this.state.declarations, this.filterState, filterId, range);
+    writeTimeRangeFilter(
+      this.state.pageState,
+      this.state.declarations,
+      this.filterState,
+      filterId,
+      range,
+    );
 
   writeTimePoint = (filterId: string, granularity: 'month' | 'date', value: string | null): void =>
-    writeTimePointFilter(this.state.pageState, this.state.declarations, this.filterState, filterId, granularity, value);
+    writeTimePointFilter(
+      this.state.pageState,
+      this.state.declarations,
+      this.filterState,
+      filterId,
+      granularity,
+      value,
+    );
 
   writeBoolean = (filterId: string, checked: boolean): void =>
-    writeBooleanFilter(this.state.pageState, this.state.declarations, this.deps.getPresentation(), this.filterState, filterId, checked);
+    writeBooleanFilter(
+      this.state.pageState,
+      this.state.declarations,
+      this.deps.getPresentation(),
+      this.filterState,
+      filterId,
+      checked,
+    );
 
   writeNumberRange = (filterId: string, range: NumberRangeValue | null): void =>
     writeNumberRangeFilter(this.state.pageState, this.filterState, filterId, range);

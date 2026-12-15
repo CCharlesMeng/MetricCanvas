@@ -91,7 +91,8 @@ export class SurfaceComponentBindings {
       getStream: deps.getStream,
       getActiveGateway: deps.getActiveGateway,
       getTableController: deps.getTableController,
-      getSortOrders: () => mergeTableSortOrders(deps.getSortOrders?.(), deps.getRegionCandidates?.()),
+      getSortOrders: () =>
+        mergeTableSortOrders(deps.getSortOrders?.(), deps.getRegionCandidates?.()),
       writeManyFilters: deps.writeManyFilters,
       componentSnapshots: this.componentSnapshots,
       componentCapability: (component) => this.componentCapability(component),
@@ -106,7 +107,9 @@ export class SurfaceComponentBindings {
 
   componentCapability(component: Component): ComponentCapabilities | undefined {
     const pageState = this.deps.getLifecycleState().pageState;
-    return pageState.phase === 'ready' ? pageState.capabilities.components[component.id] : undefined;
+    return pageState.phase === 'ready'
+      ? pageState.capabilities.components[component.id]
+      : undefined;
   }
 
   actionAllowed = (component: Component, action: PolicyNode, row?: Row): boolean => {
@@ -152,7 +155,9 @@ export class SurfaceComponentBindings {
     sourceId: string,
     raw: DataSnapshot,
   ): DataSnapshot {
-    if (lifecycle.pageState.phase !== 'ready') return raw;
+    if (lifecycle.pageState.phase !== 'ready') {
+      return raw;
+    }
     const page = lifecycle.pageState.page;
     const source = page.dataSources[sourceId];
     const hostValueSets = this.deps.getValueSets?.();
@@ -184,7 +189,9 @@ export class SurfaceComponentBindings {
       sourceId,
       lifecycle.snapshots.get(sourceId) ?? { status: 'loading' },
     );
-    if (base.status === 'loading') return base;
+    if (base.status === 'loading') {
+      return base;
+    }
     return (
       this.deps.getTableController()?.hierarchySnapshot(component, base) ?? { status: 'loading' }
     );
@@ -192,7 +199,9 @@ export class SurfaceComponentBindings {
 
   componentSnapshots = (component: Component): ComponentSnapshots => {
     const lifecycle = this.deps.getLifecycleState();
-    if (component.type === 'table') void lifecycle.tableRevision;
+    if (component.type === 'table') {
+      void lifecycle.tableRevision;
+    }
     return new Map(
       Object.entries(component.data ?? {}).map(([slot, sourceId]) => [
         slot,
@@ -215,9 +224,16 @@ export class SurfaceComponentBindings {
     const displayDictionaries = this.deps.getDisplayDictionaries?.();
     const data: NamedDataSlots = {};
     for (const [slot, sourceId] of Object.entries(component.data ?? {})) {
-      const snapshot = this.prepareSlotSnapshot(component, slot, sourceId, snapshotsBySlot.get(slot));
+      const snapshot = this.prepareSlotSnapshot(
+        component,
+        slot,
+        sourceId,
+        snapshotsBySlot.get(slot),
+      );
       const source = loaded.dataSources[sourceId];
-      if (!source || !snapshot) continue;
+      if (!source || !snapshot) {
+        continue;
+      }
       const fields = resolveDataSourceFields(source);
       const progress =
         slot === 'main' ? this.componentScreenProgress(component, sourceId, snapshot) : undefined;
@@ -247,7 +263,9 @@ export class SurfaceComponentBindings {
   ): Extract<DataSnapshot, { status: 'ready' }> {
     const lifecycle = this.deps.getLifecycleState();
     const declaration = lifecycle.declarations.find((item) => item.id === props.hierarchyFilter);
-    if (!isHierarchyDeclaration(declaration)) return visible;
+    if (!isHierarchyDeclaration(declaration)) {
+      return visible;
+    }
     return {
       ...visible,
       rows: filterMapRows(
@@ -263,20 +281,34 @@ export class SurfaceComponentBindings {
     const rawProgress = this.deps.getStream()?.getScreenProgress?.(sourceId);
     let usable: ReturnType<typeof usableTableProgress> | ReturnType<typeof usableMapProgress>;
     if (component.type === 'table') {
-      usable = usableTableProgress(component, rawProgress, this.deps.getTableController()?.render(component));
+      usable = usableTableProgress(
+        component,
+        rawProgress,
+        this.deps.getTableController()?.render(component),
+      );
     } else if (component.type === 'mapChart' && snapshot.status === 'loading') {
       usable = usableMapProgress(component.props, rawProgress);
     }
-    if (!usable) return;
+    if (!usable) {
+      return;
+    }
     const lifecycle = this.deps.getLifecycleState();
-    if (lifecycle.pageState.phase !== 'ready') return usable;
+    if (lifecycle.pageState.phase !== 'ready') {
+      return usable;
+    }
     const source = lifecycle.pageState.page.dataSources[sourceId];
     const rules = dataSourceRowFilter(source);
-    if (!rules) return usable;
+    if (!rules) {
+      return usable;
+    }
     const pending = new Set(usable.pendingFields);
-    if (rules.some((rule) => pending.has(rule.field))) return;
+    if (rules.some((rule) => pending.has(rule.field))) {
+      return;
+    }
     const filtered = this.resolveSourceSnapshot(lifecycle, sourceId, usable.snapshot);
-    if (filtered.status !== 'ready') return;
+    if (filtered.status !== 'ready') {
+      return;
+    }
     return { ...usable, snapshot: filtered };
   }
 
@@ -286,7 +318,9 @@ export class SurfaceComponentBindings {
     sourceId: string,
     snapshot: DataSnapshot | undefined,
   ): DataSnapshot | undefined {
-    if (!snapshot) return;
+    if (!snapshot) {
+      return;
+    }
     if (
       component.type === 'table' &&
       tablePinnedSlots(component.props).includes(slot) &&
@@ -295,13 +329,21 @@ export class SurfaceComponentBindings {
       this.reportPinnedIssue(component, sourceId, snapshot);
       return;
     }
-    if (snapshot.status === 'ready') restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);
+    if (snapshot.status === 'ready') {
+      restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);
+    }
     return snapshot;
   }
 
-  private reportPinnedIssue(component: TableComponent, sourceId: string, snapshot: DataSnapshot): void {
+  private reportPinnedIssue(
+    component: TableComponent,
+    sourceId: string,
+    snapshot: DataSnapshot,
+  ): void {
     const key = `${component.id}\0${sourceId}`;
-    if (this.reportedPinned.get(key) === snapshot) return;
+    if (this.reportedPinned.get(key) === snapshot) {
+      return;
+    }
     this.reportedPinned.set(key, snapshot);
     debugWarn('[MetricCanvas][TABLE_PINNED_RESULT_INVALID] 置顶结果不可用', {
       componentId: component.id,
@@ -319,13 +361,22 @@ export class SurfaceComponentBindings {
     event.preventDefault();
     const detail = this.componentOpenDetail(component);
     if (detail) {
-      this.deps.detailModal.openDetailFor(component, detail, row, event.currentTarget as HTMLElement);
+      this.deps.detailModal.openDetailFor(
+        component,
+        detail,
+        row,
+        event.currentTarget as HTMLElement,
+      );
     }
   }
 
   private componentActions(component: Component) {
-    if (component.type === 'button') return [component.props.action];
-    if ('actions' in component.props) return component.props.actions ?? [];
+    if (component.type === 'button') {
+      return [component.props.action];
+    }
+    if ('actions' in component.props) {
+      return component.props.actions ?? [];
+    }
     return [];
   }
 
@@ -342,14 +393,20 @@ export class SurfaceComponentBindings {
     }
     const actions = this.componentActions(component);
     for (const action of actions) {
-      if (!this.actionAllowed(component, action, row)) continue;
+      if (!this.actionAllowed(component, action, row)) {
+        continue;
+      }
       if ('navigate' in action) {
-        if (!this.actionAllowed(component, action.navigate, row)) continue;
+        if (!this.actionAllowed(component, action.navigate, row)) {
+          continue;
+        }
         this.deps.urlSync.navigateTarget(action.navigate, row);
         return;
       }
       if ('openDetail' in action) {
-        if (!this.actionAllowed(component, action.openDetail, row)) continue;
+        if (!this.actionAllowed(component, action.openDetail, row)) {
+          continue;
+        }
         this.deps.detailModal.openDetailFor(component, action, row);
         return;
       }
@@ -364,8 +421,12 @@ export class SurfaceComponentBindings {
   ): void {
     const lifecycle = this.deps.getLifecycleState();
     const clicked = 'field' in action ? row[fieldName(action.field)] : action.value;
-    const target = lifecycle.declarations.find((declaration) => declaration.id === action.writeFilter);
-    if (clicked == null || target?.type !== 'dimension') return;
+    const target = lifecycle.declarations.find(
+      (declaration) => declaration.id === action.writeFilter,
+    );
+    if (clicked == null || target?.type !== 'dimension') {
+      return;
+    }
     const level = action.level;
     if (
       component.type === 'mapChart' &&
@@ -414,7 +475,9 @@ export class SurfaceComponentBindings {
       component.type === 'gauge' ||
       component.type === 'rankingCard' ||
       component.type === 'button';
-    if (!this.componentCapability(component)?.actions || !interactive) return undefined;
+    if (!this.componentCapability(component)?.actions || !interactive) {
+      return undefined;
+    }
     return (row: Row) => this.handleChartClick(component, row);
   };
 

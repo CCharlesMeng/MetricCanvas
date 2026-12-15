@@ -4,49 +4,131 @@
   import { untrack } from 'svelte';
   import type { PendingPeriodChoice } from './pending-period-mode';
   import { DatePicker } from '@metriccanvas/ui';
-  import { calendarEndpoint, isEnglishLocale, localizeEngineErrorMessage, timeAvailabilityIssue, resolvePeriodSelection, periodRangeLabel, type PeriodMode, type PeriodRange, type AppliedPeriodSelection } from '@metriccanvas/page/internal';
-  let {label,precision='date',value,readOnly=false,rollingMonth,rollingPending=false,finalizationMonth,monthPending=false,initialMode,pendingMode,periodModes,min,max,blockedRanges=[],onchange,onpendingmode}:{label?:string;precision?:'month'|'date';value:PeriodRange|null;readOnly?:boolean;rollingMonth?:string;rollingPending?:boolean;finalizationMonth?:string;monthPending?:boolean;initialMode?:PeriodMode;pendingMode?:PeriodMode;periodModes?:PeriodMode[];min?:string;max?:string;blockedRanges?:readonly {from:string;to:string}[];onchange:(value:PeriodRange)=>void;onpendingmode?:(choice:PendingPeriodChoice)=>void}=$props();
+  import {
+    calendarEndpoint,
+    isEnglishLocale,
+    localizeEngineErrorMessage,
+    timeAvailabilityIssue,
+    resolvePeriodSelection,
+    periodRangeLabel,
+    type PeriodMode,
+    type PeriodRange,
+    type AppliedPeriodSelection,
+  } from '@metriccanvas/page/internal';
+  let {
+    label,
+    precision = 'date',
+    value,
+    readOnly = false,
+    rollingMonth,
+    rollingPending = false,
+    finalizationMonth,
+    monthPending = false,
+    initialMode,
+    pendingMode,
+    periodModes,
+    min,
+    max,
+    blockedRanges = [],
+    onchange,
+    onpendingmode,
+  }: {
+    label?: string;
+    precision?: 'month' | 'date';
+    value: PeriodRange | null;
+    readOnly?: boolean;
+    rollingMonth?: string;
+    rollingPending?: boolean;
+    finalizationMonth?: string;
+    monthPending?: boolean;
+    initialMode?: PeriodMode;
+    pendingMode?: PeriodMode;
+    periodModes?: PeriodMode[];
+    min?: string;
+    max?: string;
+    blockedRanges?: readonly { from: string; to: string }[];
+    onchange: (value: PeriodRange) => void;
+    onpendingmode?: (choice: PendingPeriodChoice) => void;
+  } = $props();
   const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
   const locale = $derived(readLocale());
   const ui = $derived(readUi());
-  let error=$state('');
-  function commit(range:PeriodRange){
-    const raw = timeAvailabilityIssue({id:'period',type:'timeRange',min,max,blockedRanges:[...blockedRanges]},{type:'timeRange',...range})??'';
+  let error = $state('');
+  function commit(range: PeriodRange) {
+    const raw =
+      timeAvailabilityIssue(
+        {
+          id: 'period',
+          type: 'timeRange',
+          min,
+          max,
+          blockedRanges: [...blockedRanges],
+        },
+        { type: 'timeRange', ...range },
+      ) ?? '';
     error = localizeEngineErrorMessage(raw, locale);
-    if(!error)onchange(range);
+    if (!error) {
+      onchange(range);
+    }
   }
-  const allModes=$derived([{id:'year',label:ui.periodYear},{id:'quarter',label:ui.periodQuarter},{id:'month',label:ui.periodMonth},{id:'last12Months',label:ui.periodLast12Months}] as const);
-  const modes=$derived(periodModes ? periodModes.map(id=>allModes.find(item=>item.id===id)!) : allModes);
-  const mode=$derived(pendingMode ?? value?.selection?.mode ?? initialMode ?? periodModes?.[0] ?? 'month');
+  const allModes = $derived([
+    { id: 'year', label: ui.periodYear },
+    { id: 'quarter', label: ui.periodQuarter },
+    { id: 'month', label: ui.periodMonth },
+    { id: 'last12Months', label: ui.periodLast12Months },
+  ] as const);
+  const modes = $derived(
+    periodModes ? periodModes.map((id) => allModes.find((item) => item.id === id)!) : allModes,
+  );
+  const mode = $derived(
+    pendingMode ?? value?.selection?.mode ?? initialMode ?? periodModes?.[0] ?? 'month',
+  );
   type CalendarMode = Exclude<PeriodMode, 'last12Months'>;
-  let anchor=$state(untrack(()=>anchorOf(value?.selection)));
+  let anchor = $state(untrack(() => anchorOf(value?.selection)));
   // The anchor supplies the initial value for a mode that has not been used yet.
   const rememberedValues: Partial<Record<CalendarMode, string>> = {};
-  function anchorOf(selection?:AppliedPeriodSelection):string {
-    if (selection?.mode==='last12Months' && selection.anchor) return selection.anchor;
-    if (!selection || selection.mode==='last12Months') {const now=new Date();return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;}
-    if(selection.mode==='month')return selection.value;
-    if(selection.mode==='quarter')return `${selection.value.slice(0,4)}-${String((Number(selection.value.slice(6))-1)*3+1).padStart(2,'0')}`;
+  function anchorOf(selection?: AppliedPeriodSelection): string {
+    if (selection?.mode === 'last12Months' && selection.anchor) {
+      return selection.anchor;
+    }
+    if (!selection || selection.mode === 'last12Months') {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
+    if (selection.mode === 'month') {
+      return selection.value;
+    }
+    if (selection.mode === 'quarter') {
+      return `${selection.value.slice(0, 4)}-${String((Number(selection.value.slice(6)) - 1) * 3 + 1).padStart(2, '0')}`;
+    }
     return `${selection.value}-01`;
   }
-  $effect(()=>{
-    const selection=value?.selection;
-    if(!selection || selection.mode==='last12Months')return;
+  $effect(() => {
+    const selection = value?.selection;
+    if (!selection || selection.mode === 'last12Months') {
+      return;
+    }
     rememberedValues[selection.mode] = selection.value;
-    const previous=untrack(()=>anchor);
-    if(selection.mode==='month') anchor=selection.value;
-    else if(selection.mode==='year') anchor=`${selection.value}-${previous.slice(5,7)}`;
-    else {
-      const quarter=Number(selection.value.slice(6));
-      const month=Number(previous.slice(5,7));
-      anchor=`${selection.value.slice(0,4)}-${String(Math.ceil(month/3)===quarter?month:(quarter-1)*3+1).padStart(2,'0')}`;
+    const previous = untrack(() => anchor);
+    if (selection.mode === 'month') {
+      anchor = selection.value;
+    } else if (selection.mode === 'year') {
+      anchor = `${selection.value}-${previous.slice(5, 7)}`;
+    } else {
+      const quarter = Number(selection.value.slice(6));
+      const month = Number(previous.slice(5, 7));
+      anchor = `${selection.value.slice(0, 4)}-${String(Math.ceil(month / 3) === quarter ? month : (quarter - 1) * 3 + 1).padStart(2, '0')}`;
     }
   });
   function initialValueFor(mode: CalendarMode): string {
-    if (mode === 'month') return anchor;
+    if (mode === 'month') {
+      return anchor;
+    }
     const year = anchor.slice(0, 4);
-    if (mode === 'year') return year;
+    if (mode === 'year') {
+      return year;
+    }
     const quarter = Math.ceil(Number(anchor.slice(5, 7)) / 3);
     return `${year}-Q${quarter}`;
   }
@@ -55,33 +137,55 @@
   }
   function calendarModeValue(mode: CalendarMode): string {
     const value = rememberedValues[mode] ?? initialValueFor(mode);
-    return mode === 'month' && finalizationMonth && value > finalizationMonth ? finalizationMonth : value;
+    return mode === 'month' && finalizationMonth && value > finalizationMonth
+      ? finalizationMonth
+      : value;
   }
-  const pickerMax=$derived(mode === 'month' && finalizationMonth
-    && (!max || calendarEndpoint(finalizationMonth, true) < calendarEndpoint(max, true)) ? finalizationMonth : max);
-  function select(next:PeriodMode) {
+  const pickerMax = $derived(
+    mode === 'month' &&
+      finalizationMonth &&
+      (!max || calendarEndpoint(finalizationMonth, true) < calendarEndpoint(max, true))
+      ? finalizationMonth
+      : max,
+  );
+  function select(next: PeriodMode) {
     if (modePending(next)) {
-      if (next !== mode) requestPendingMode(next);
+      if (next !== mode) {
+        requestPendingMode(next);
+      }
       return;
     }
-    const selection = next === 'last12Months'
-      ? { mode: next, anchor: rollingMonth } as const
-      : { mode: next, value: calendarModeValue(next) };
-    commit(resolvePeriodSelection(selection,new Date(),precision));
+    const selection =
+      next === 'last12Months'
+        ? ({ mode: next, anchor: rollingMonth } as const)
+        : { mode: next, value: calendarModeValue(next) };
+    commit(resolvePeriodSelection(selection, new Date(), precision));
   }
   function requestPendingMode(next: PeriodMode) {
-    if (next === 'month') onpendingmode?.({ mode: next, value: calendarModeValue(next) });
-    if (next === 'last12Months') onpendingmode?.({ mode: next });
+    if (next === 'month') {
+      onpendingmode?.({ mode: next, value: calendarModeValue(next) });
+    }
+    if (next === 'last12Months') {
+      onpendingmode?.({ mode: next });
+    }
   }
   const range = $derived(value?.selection?.mode === mode ? value : null);
-  const selected = $derived(range?.selection?.mode === 'last12Months' ? undefined : range?.selection.value);
+  const selected = $derived(
+    range?.selection?.mode === 'last12Months' ? undefined : range?.selection.value,
+  );
   const text = $derived.by(() => {
     if (mode === 'last12Months') {
       return range ? periodRangeLabel(range, locale) : DEFAULT_NULL_TEXT;
     }
-    if (!selected) return DEFAULT_NULL_TEXT;
-    if (isEnglishLocale(locale)) return selected.replace('-Q', ' Q');
-    return selected.replace('-Q', ` ${ui.periodYear} Q`) + (mode === 'year' ? ` ${ui.periodYear}` : '');
+    if (!selected) {
+      return DEFAULT_NULL_TEXT;
+    }
+    if (isEnglishLocale(locale)) {
+      return selected.replace('-Q', ' Q');
+    }
+    return (
+      selected.replace('-Q', ` ${ui.periodYear} Q`) + (mode === 'year' ? ` ${ui.periodYear}` : '')
+    );
   });
 </script>
 <div class="period-filter" data-period-filter>

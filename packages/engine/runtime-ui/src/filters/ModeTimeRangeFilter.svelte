@@ -1,35 +1,95 @@
 <svelte:options css="injected" />
 <script lang="ts">
- import {untrack} from 'svelte';
- import {DatePicker} from '@metriccanvas/ui';
- import {formatUiMessage,initialModeRange,isoWeekRange,isoWeekLabel,localizeEngineErrorMessage,timeAvailabilityIssue,timeFilterBoundaryError,type TimeRangeFilterDeclaration,type TimeRangeValue,type TimeMode,type DisplayInputsSnapshot} from '@metriccanvas/page/internal';
- import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
- interface Props {declaration:TimeRangeFilterDeclaration;value:TimeRangeValue|null;readOnly?:boolean;max?:string;blockedRanges?:readonly TimeRangeValue[];snapshot?:DisplayInputsSnapshot;revision?:number;onchange:(value:TimeRangeValue)=>void}
- let {declaration,value,readOnly=false,max,blockedRanges=[],snapshot,revision,onchange}:Props=$props();
- const readLocale = useRuntimeLocale();
- const readUi = useUiMessages();
- const locale = $derived(readLocale());
- const ui = $derived(readUi());
- let memory=$state<Record<string,TimeRangeValue>>({});
- let error=$state('');
- const mode=$derived(value?.mode??declaration.defaultMode!);
- const modeLabel = (id: TimeMode) => {
-  if (id === 'day') return ui.dayShort;
-  return id === 'month' ? ui.monthShort : ui.isoWeekShort;
- };
- $effect(()=>{if(value?.mode){const current=value;untrack(()=>{memory={...memory,[current.mode!]:current};error='';});}});
- function commit(next:TimeRangeValue){
-  const raw = timeAvailabilityIssue(declaration,{type:'timeRange',...next},snapshot,revision)??timeFilterBoundaryError(declaration,{type:'timeRange',...next})??'';
-  error = localizeEngineErrorMessage(raw, locale);
-  if(!error){memory={...memory,[next.mode!]:next};onchange(next);}
- }
- function changeMode(next:TimeMode){
-  const now = new Date();
-  const remembered = memory[next];
-  const legal=(range:TimeRangeValue)=>!timeAvailabilityIssue(declaration,{type:'timeRange',...range},snapshot,revision)&&!timeFilterBoundaryError(declaration,{type:'timeRange',...range},now);
-  if(remembered&&legal(remembered)){commit(remembered);return;}
-  try{const fallback=initialModeRange(declaration,next,now);if(legal(fallback))commit(fallback);else error=ui.modeDefaultUnavailable;}catch{error=ui.modeDefaultUnavailable;}
- }
+  import { untrack } from 'svelte';
+  import { DatePicker } from '@metriccanvas/ui';
+  import {
+    formatUiMessage,
+    initialModeRange,
+    isoWeekRange,
+    isoWeekLabel,
+    localizeEngineErrorMessage,
+    timeAvailabilityIssue,
+    timeFilterBoundaryError,
+    type TimeRangeFilterDeclaration,
+    type TimeRangeValue,
+    type TimeMode,
+    type DisplayInputsSnapshot,
+  } from '@metriccanvas/page/internal';
+  import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
+  interface Props {
+    declaration: TimeRangeFilterDeclaration;
+    value: TimeRangeValue | null;
+    readOnly?: boolean;
+    max?: string;
+    blockedRanges?: readonly TimeRangeValue[];
+    snapshot?: DisplayInputsSnapshot;
+    revision?: number;
+    onchange: (value: TimeRangeValue) => void;
+  }
+  let {
+    declaration,
+    value,
+    readOnly = false,
+    max,
+    blockedRanges = [],
+    snapshot,
+    revision,
+    onchange,
+  }: Props = $props();
+  const readLocale = useRuntimeLocale();
+  const readUi = useUiMessages();
+  const locale = $derived(readLocale());
+  const ui = $derived(readUi());
+  let memory = $state<Record<string, TimeRangeValue>>({});
+  let error = $state('');
+  const mode = $derived(value?.mode ?? declaration.defaultMode!);
+  const modeLabel = (id: TimeMode) => {
+    if (id === 'day') {
+      return ui.dayShort;
+    }
+    return id === 'month' ? ui.monthShort : ui.isoWeekShort;
+  };
+  $effect(() => {
+    if (value?.mode) {
+      const current = value;
+      untrack(() => {
+        memory = { ...memory, [current.mode!]: current };
+        error = '';
+      });
+    }
+  });
+  function commit(next: TimeRangeValue) {
+    const raw =
+      timeAvailabilityIssue(declaration, { type: 'timeRange', ...next }, snapshot, revision) ??
+      timeFilterBoundaryError(declaration, { type: 'timeRange', ...next }) ??
+      '';
+    error = localizeEngineErrorMessage(raw, locale);
+    if (!error) {
+      memory = { ...memory, [next.mode!]: next };
+      onchange(next);
+    }
+  }
+  function changeMode(next: TimeMode) {
+    const now = new Date();
+    const remembered = memory[next];
+    const legal = (range: TimeRangeValue) =>
+      !timeAvailabilityIssue(declaration, { type: 'timeRange', ...range }, snapshot, revision) &&
+      !timeFilterBoundaryError(declaration, { type: 'timeRange', ...range }, now);
+    if (remembered && legal(remembered)) {
+      commit(remembered);
+      return;
+    }
+    try {
+      const fallback = initialModeRange(declaration, next, now);
+      if (legal(fallback)) {
+        commit(fallback);
+      } else {
+        error = ui.modeDefaultUnavailable;
+      }
+    } catch {
+      error = ui.modeDefaultUnavailable;
+    }
+  }
 </script>
 <div class="mode-range" data-time-modes>
  {#if readOnly}<span data-filter-display>{declaration.label}{ui.colon}{modeLabel(mode)} {value?`${value.from}${ui.rangeDash}${value.to}`:ui.waitingValidPeriod}</span>{:else}

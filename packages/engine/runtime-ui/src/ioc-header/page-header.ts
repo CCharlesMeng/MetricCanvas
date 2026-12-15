@@ -59,7 +59,15 @@ export function resolvePageHeader(
     model = legacyHeader(page, config.compact);
   }
   const { readOnly, note } = config;
-  if (!model) return { primary: [], overflow: [], content: available, readOnly, note };
+  if (!model) {
+    return {
+      primary: [],
+      overflow: [],
+      content: available,
+      readOnly,
+      note,
+    };
+  }
   const selected = header ? selectHeaderFilters(available, header.filterIds) : available;
   const { primary, filterRows } = placeHeaderFilterRows(
     visibleFilterDeclarations(selected),

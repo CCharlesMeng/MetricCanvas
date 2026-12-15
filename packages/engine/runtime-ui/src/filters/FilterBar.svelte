@@ -1,22 +1,28 @@
 <svelte:options css="injected" />
-<script module lang="ts">
-  import type { PeriodRange } from '@metriccanvas/page/internal';
+<script module lang="ts">import type { PeriodRange } from '@metriccanvas/page/internal';
 </script>
 <script lang="ts">
-  import {finalizationMonthLimit,formatUiMessage,localizeEngineErrorMessage,monthFinalizationName,resolvedFinalizationDate,rollingFinalizationName} from '@metriccanvas/page/internal';
-  import {getContext} from 'svelte';
+  import {
+    finalizationMonthLimit,
+    formatUiMessage,
+    localizeEngineErrorMessage,
+    monthFinalizationName,
+    resolvedFinalizationDate,
+    rollingFinalizationName,
+  } from '@metriccanvas/page/internal';
+  import { getContext } from 'svelte';
   import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
   const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
   const locale = $derived(readLocale());
   const ui = $derived(readUi());
-  import {SOURCE_FILTER_CONTEXT,type SourceFilterReader} from '../dashboard/source-filter-context';
-  const sourceFilters=getContext<SourceFilterReader|undefined>(SOURCE_FILTER_CONTEXT);
+  import { SOURCE_FILTER_CONTEXT, type SourceFilterReader } from '../dashboard/source-filter-context';
+  const sourceFilters = getContext<SourceFilterReader | undefined>(SOURCE_FILTER_CONTEXT);
   import FilterConfirmation from './FilterConfirmation.svelte';
   import type { PendingPeriodChoice } from './pending-period-mode';
-  import {PRESENTATION_CONTEXT,type PresentationReader} from '../presentation-context';
-  const presentation=getContext<PresentationReader|undefined>(PRESENTATION_CONTEXT);
-  import {selectedCase,appliedAmountRange} from '@metriccanvas/page/internal';
+  import { PRESENTATION_CONTEXT, type PresentationReader } from '../presentation-context';
+  const presentation = getContext<PresentationReader | undefined>(PRESENTATION_CONTEXT);
+  import { selectedCase, appliedAmountRange } from '@metriccanvas/page/internal';
   import { candidateScopeKey } from '../../../runtime/src/internal';
   /**
    * 筛选栏:页面筛选器声明 → 对应控件的唯一分发点。
@@ -28,17 +34,21 @@
   import type {
     FilterDeclaration,
     NumberRangeValue,
-    TimeRangeValue
+    TimeRangeValue,
   } from '@metriccanvas/page/internal';
   import {
     dimensionValuesSnapshot,
     type DimensionValuesSnapshots,
-    type FilterValues
+    type FilterValues,
   } from '../../../runtime/src';
   import DimensionFilter from './DimensionFilter.svelte';
   import HierarchyFilter from './HierarchyFilter.svelte';
-  import {timeControlLimits,type TimeControlContext} from './time-controls';
-  import {resolveRelativeTime,timeAvailabilityIssue,timeFilterBoundaryError} from '@metriccanvas/page/internal';
+  import { timeControlLimits, type TimeControlContext } from './time-controls';
+  import {
+    resolveRelativeTime,
+    timeAvailabilityIssue,
+    timeFilterBoundaryError,
+  } from '@metriccanvas/page/internal';
   import ModeTimeRangeFilter from './ModeTimeRangeFilter.svelte';
   import PeriodFilter from './PeriodFilter.svelte';
   import TimeRangeFilter from './TimeRangeFilter.svelte';
@@ -49,11 +59,19 @@
   import { dimensionValueOf } from './cascade';
   import { visibleFilterDeclarations } from './filter-bar';
 
-  function closeInactiveMenus(node:HTMLElement) {
-    const observer=new MutationObserver(()=>{ if(node.closest('[inert]')) for(const details of node.querySelectorAll('details[open]')) details.removeAttribute('open'); });
-    const ancestor=node.closest('[data-ioc-filter]');
-    if(ancestor)observer.observe(ancestor,{attributes:true,attributeFilter:['inert']});
-    return {destroy:()=>observer.disconnect()};
+  function closeInactiveMenus(node: HTMLElement) {
+    const observer = new MutationObserver(() => {
+      if (node.closest('[inert]')) {
+        for (const details of node.querySelectorAll('details[open]')) {
+          details.removeAttribute('open');
+        }
+      }
+    });
+    const ancestor = node.closest('[data-ioc-filter]');
+    if (ancestor) {
+      observer.observe(ancestor, { attributes: true, attributeFilter: ['inert'] });
+    }
+    return { destroy: () => observer.disconnect() };
   }
   type DimensionDeclaration = Extract<FilterDeclaration, { type: 'dimension' }>;
 
@@ -61,7 +79,7 @@
     declarations: FilterDeclaration[];
     iocHeader?: boolean;
     confirmationIds?: readonly string[];
-    timeContext?:TimeControlContext;
+    timeContext?: TimeControlContext;
     values: FilterValues;
     candidates: DimensionValuesSnapshots;
     ondimension: (declaration: DimensionDeclaration, values: string[], level?: string) => void;
@@ -72,7 +90,7 @@
     onnumberrange: (filterId: string, range: NumberRangeValue | null) => void;
     onsearch: (filterId: string, query: string) => void;
     /** 保留筛选信息架构但不建立可变状态。 */
-    onretry?: (filterId:string)=>void;
+    onretry?: (filterId: string) => void;
     readOnly?: boolean;
     note?: string;
   }
@@ -81,7 +99,7 @@
     declarations,
     iocHeader = false,
     confirmationIds = [],
-    timeContext={},
+    timeContext = {},
     values,
     candidates,
     ondimension,
@@ -93,19 +111,35 @@
     onsearch,
     onretry,
     readOnly = false,
-    note
+    note,
   }: Props = $props();
 
-  const hintPrefix=$props.id();
+  const hintPrefix = $props.id();
   const visible = $derived(visibleFilterDeclarations(declarations));
-  let presetError=$state('');
-  function preset(filter:Extract<FilterDeclaration,{type:'timeRange'}>,range:import('@metriccanvas/page/internal').RelativeTimeExpression){
+  let presetError = $state('');
+  function preset(
+    filter: Extract<FilterDeclaration, { type: 'timeRange' }>,
+    range: import('@metriccanvas/page/internal').RelativeTimeExpression,
+  ) {
     const now = new Date();
     const current = timeRangeValue(filter.id);
     const precision = current?.mode === 'month' || filter.precision === 'month' ? 'month' : 'date';
-    const next={...resolveRelativeTime(range,now,precision),...(current?.mode?{mode:current.mode}:{})};
-    presetError=timeAvailabilityIssue(filter,{type:'timeRange',...next},timeContext.snapshot,timeContext.revision)??timeFilterBoundaryError(filter,{type:'timeRange',...next},now)??'';
-    if(!presetError)ontimerange(filter.id,next);
+    const next = {
+      ...resolveRelativeTime(range, now, precision),
+      ...(current?.mode ? { mode: current.mode } : {}),
+    };
+    presetError =
+      timeAvailabilityIssue(
+        filter,
+        { type: 'timeRange', ...next },
+        timeContext.snapshot,
+        timeContext.revision,
+      ) ??
+      timeFilterBoundaryError(filter, { type: 'timeRange', ...next }, now) ??
+      '';
+    if (!presetError) {
+      ontimerange(filter.id, next);
+    }
   }
 
   function timeRangeValue(filterId: string): TimeRangeValue | null {
@@ -118,9 +152,14 @@
     return value?.type === 'timePoint' ? value.value : null;
   }
 
-  function initialPeriodMode(filter:Extract<FilterDeclaration,{type:'timeRange'}>) {
-    const mode=filter.default&&typeof filter.default==='object'&&'mode' in filter.default?filter.default.mode:undefined;
-    return mode==='year'||mode==='quarter'||mode==='month'||mode==='last12Months'?mode:undefined;
+  function initialPeriodMode(filter: Extract<FilterDeclaration, { type: 'timeRange' }>) {
+    const mode =
+      filter.default && typeof filter.default === 'object' && 'mode' in filter.default
+        ? filter.default.mode
+        : undefined;
+    return mode === 'year' || mode === 'quarter' || mode === 'month' || mode === 'last12Months'
+      ? mode
+      : undefined;
   }
 
   function booleanValue(filterId: string): boolean {
@@ -149,34 +188,61 @@
   }
 
   function iocEnumName(declaration: FilterDeclaration): string | undefined {
-    if (!iocHeader || declaration.type !== 'dimension' || !declaration.options) return;
-    if ((declaration.display ?? 'select') !== 'select' || declaration.selection?.mode === 'single') return;
+    if (!iocHeader || declaration.type !== 'dimension' || !declaration.options) {
+      return;
+    }
+    if ((declaration.display ?? 'select') !== 'select' || declaration.selection?.mode === 'single') {
+      return;
+    }
     return declaration.label;
   }
 
-  function confirmationCandidates(declaration:DimensionDeclaration) {
-    if (declaration.options || !(declaration.candidates || declaration.candidateContext || declaration.candidateWindow)) return;
+  function confirmationCandidates(declaration: DimensionDeclaration) {
+    if (
+      declaration.options ||
+      !(declaration.candidates || declaration.candidateContext || declaration.candidateWindow)
+    ) {
+      return;
+    }
     const source = sourceFilters?.(declaration.id);
-    if (source) return source.candidates;
+    if (source) {
+      return source.candidates;
+    }
     const current = dimensionValueOf(values, declaration.id);
     const level = current.level ?? declaration.defaultLevel ?? declaration.hierarchy?.[0]?.id;
-    return dimensionValuesSnapshot(candidates, candidateScopeKey(declaration.id,currentDimension(declaration),level));
+    return dimensionValuesSnapshot(
+      candidates,
+      candidateScopeKey(declaration.id, currentDimension(declaration), level),
+    );
   }
 
-  function dimensionDisplay(declaration: DimensionDeclaration, emptyText?: string, allSelectedText?: string): string {
-    const selected=dimensionValueOf(values,declaration.id).values;
+  function dimensionDisplay(
+    declaration: DimensionDeclaration,
+    emptyText?: string,
+    allSelectedText?: string,
+  ): string {
+    const selected = dimensionValueOf(values, declaration.id).values;
     const source = sourceFilters?.(declaration.id);
-    const options = source?.candidates.status === 'ready' ? source.candidates.candidates : declaration.options;
-    if (!selected.length) return emptyText ?? declaration.label ?? ui.all;
-    if (allSelectedText && options) {
-      const enabled = options.filter(option => !option.disabled);
-      if (enabled.length && enabled.every(option => selected.includes(option.value))) return allSelectedText;
+    const options =
+      source?.candidates.status === 'ready' ? source.candidates.candidates : declaration.options;
+    if (!selected.length) {
+      return emptyText ?? declaration.label ?? ui.all;
     }
-    return selected.map(value=>options?.find(option=>option.value===value)?.label??value).join(ui.listSeparator);
+    if (allSelectedText && options) {
+      const enabled = options.filter((option) => !option.disabled);
+      if (enabled.length && enabled.every((option) => selected.includes(option.value))) {
+        return allSelectedText;
+      }
+    }
+    return selected
+      .map((value) => options?.find((option) => option.value === value)?.label ?? value)
+      .join(ui.listSeparator);
   }
 
-  function selectionMode(declaration: Extract<FilterDeclaration, {type: 'dimension'}>) {
-    if (declaration.candidates) return 'independent' as const;
+  function selectionMode(declaration: Extract<FilterDeclaration, { type: 'dimension' }>) {
+    if (declaration.candidates) {
+      return 'independent' as const;
+    }
     return declaration.treeSelection === 'level' ? undefined : declaration.treeSelection;
   }
 </script>

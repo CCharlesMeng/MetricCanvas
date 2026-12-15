@@ -18,7 +18,9 @@ export function writeDimensionFilter(
   values: string[],
   level?: string,
 ): void {
-  if (!filtersWritable(pageState)) return;
+  if (!filtersWritable(pageState)) {
+    return;
+  }
   const dimension =
     declaration.hierarchy && level
       ? (declaration.hierarchy.find((item) => item.id === level)?.dimension ??
@@ -39,12 +41,20 @@ export function writeTimeRangeFilter(
   filterId: string,
   range: TimeRangeValue | null,
 ): void {
-  if (!filtersWritable(pageState)) return;
+  if (!filtersWritable(pageState)) {
+    return;
+  }
   const declaration = declarations.find((filter) => filter.id === filterId);
-  if (declaration?.type !== 'timeRange') return;
-  if (!range && declaration.required) return;
+  if (declaration?.type !== 'timeRange') {
+    return;
+  }
+  if (!range && declaration.required) {
+    return;
+  }
   const precision = range?.mode === 'month' ? 'month' : (declaration.precision ?? 'date');
-  if (range && validateCalendarTimeRange(range, precision).length) return;
+  if (range && validateCalendarTimeRange(range, precision).length) {
+    return;
+  }
   filterState?.write(filterId, range ? { type: 'timeRange', ...range } : null);
 }
 
@@ -56,9 +66,13 @@ export function writeTimePointFilter(
   granularity: 'month' | 'date',
   value: string | null,
 ): void {
-  if (!filtersWritable(pageState)) return;
+  if (!filtersWritable(pageState)) {
+    return;
+  }
   const declaration = declarations.find((filter) => filter.id === filterId);
-  if (!value && declaration?.type === 'timePoint' && declaration.required) return;
+  if (!value && declaration?.type === 'timePoint' && declaration.required) {
+    return;
+  }
   filterState?.write(filterId, value ? { type: 'timePoint', granularity, value } : null);
 }
 
@@ -70,9 +84,13 @@ export function writeBooleanFilter(
   filterId: string,
   checked: boolean,
 ): void {
-  if (!filtersWritable(pageState)) return;
+  if (!filtersWritable(pageState)) {
+    return;
+  }
   const declaration = declarations.find((item) => item.id === filterId);
-  if (declaration?.type !== 'boolean' || !presentation?.gate(declaration).enabled) return;
+  if (declaration?.type !== 'boolean' || !presentation?.gate(declaration).enabled) {
+    return;
+  }
   filterState?.write(filterId, { type: 'boolean', value: checked });
 }
 
@@ -82,7 +100,9 @@ export function writeNumberRangeFilter(
   filterId: string,
   range: NumberRangeValue | null,
 ): void {
-  if (!filtersWritable(pageState)) return;
+  if (!filtersWritable(pageState)) {
+    return;
+  }
   filterState?.write(filterId, range ? { type: 'numberRange', ...range } : null);
 }
 
@@ -92,6 +112,8 @@ export function writeSearchFilter(
   filterId: string,
   query: string,
 ): void {
-  if (!filtersWritable(pageState)) return;
+  if (!filtersWritable(pageState)) {
+    return;
+  }
   filterState?.write(filterId, query.trim() === '' ? null : { type: 'search', query });
 }

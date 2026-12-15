@@ -1,7 +1,11 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Page } from '@metriccanvas/page';
-  import { type Component, formatUiMessage, resolvePageCompatibility } from '@metriccanvas/page/internal';
+  import {
+    type Component,
+    formatUiMessage,
+    resolvePageCompatibility,
+  } from '@metriccanvas/page/internal';
   import { setContext } from 'svelte';
   import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
   import ComponentRenderer from '../ComponentRenderer.svelte';
@@ -67,7 +71,10 @@
   const ui = $derived(readUi());
   const compat = $derived(resolvePageCompatibility(readyPage));
   const header = $derived(
-    resolvePageHeader(readyPage, presentation?.filters ?? readyPage.filters ?? lifecycleState.declarations),
+    resolvePageHeader(
+      readyPage,
+      presentation?.filters ?? readyPage.filters ?? lifecycleState.declarations,
+    ),
   );
   const pageReadOnly = $derived(filterEditing?.readOnly || header.readOnly);
   const layoutForm = $derived(compat.layout);
@@ -97,7 +104,10 @@
   const headerNote = $derived.by(() => {
     if (lifecycleState.blockedFilters.length) {
       const labels = lifecycleState.blockedFilters
-        .map((id) => (readyPage.filters ?? lifecycleState.declarations).find((f) => f.id === id)?.label ?? id)
+        .map(
+          (id) =>
+            (readyPage.filters ?? lifecycleState.declarations).find((f) => f.id === id)?.label ?? id,
+        )
         .join(ui.listSeparator);
       return formatUiMessage(ui.waitingFilterConfirmation, labels);
     }
@@ -105,22 +115,32 @@
   });
 
   function readFilterGroupValue(component: Component): string | undefined {
-    if (component.type !== 'filterGroup') return undefined;
+    if (component.type !== 'filterGroup') {
+      return undefined;
+    }
     const value = lifecycleState.filterValues.get(component.props.filterId);
     return value?.type === 'dimension' ? value.values[0] : undefined;
   }
 
   function handleFilterGroupChange(component: Component, value: string): void {
-    if (component.type !== 'filterGroup') return;
-    if (presentation?.component(component.id).enabled !== true) return;
+    if (component.type !== 'filterGroup') {
+      return;
+    }
+    if (presentation?.component(component.id).enabled !== true) {
+      return;
+    }
     const declaration = lifecycleState.declarations.find(
       (item) => item.id === component.props.filterId,
     );
-    if (declaration?.type === 'dimension') lifecycle.writeDimension(declaration, [value]);
+    if (declaration?.type === 'dimension') {
+      lifecycle.writeDimension(declaration, [value]);
+    }
   }
 
   function componentTextLinks(component: Component) {
-    if (component.type !== 'text') return [];
+    if (component.type !== 'text') {
+      return [];
+    }
     return (component.props.links ?? [])
       .filter((link) => presentation?.gate(link).eligible !== false)
       .map((link) => ({

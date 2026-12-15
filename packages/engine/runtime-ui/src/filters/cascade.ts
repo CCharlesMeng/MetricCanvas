@@ -19,17 +19,24 @@ export function cascadeConstraints(
   values: FilterValues,
   page?: import('@metriccanvas/page/internal').Page,
 ): Readonly<Record<string, readonly string[]>> | undefined {
-  if (!declaration.dependsOn) return undefined;
-  if (overriddenFilterIds(declarations, values).has(declaration.dependsOn)) return undefined;
+  if (!declaration.dependsOn) {
+    return undefined;
+  }
+  if (overriddenFilterIds(declarations, values).has(declaration.dependsOn)) {
+    return undefined;
+  }
   const upstream = declarations.find((item) => item.id === declaration.dependsOn);
-  if (upstream?.type !== 'dimension') return undefined;
+  if (upstream?.type !== 'dimension') {
+    return undefined;
+  }
   const current = values.get(upstream.id);
   if (
     current?.type !== 'dimension' ||
     current.values.length === 0 ||
     isUnrestrictedIocRegion(page, upstream.id, current)
-  )
+  ) {
     return undefined;
+  }
   return { [dimensionOfLevel(upstream, current.level)]: current.values };
 }
 
@@ -40,17 +47,19 @@ export function dependentFilterIds(
 ): string[] {
   const result = new Set<string>();
   const queue = [parentId];
-  for (const parent of queue)
+  for (const parent of queue) {
     for (const declaration of declarations) {
       if (
         !filterDependencies(declaration).includes(parent) ||
         declaration.id === parentId ||
         result.has(declaration.id)
-      )
+      ) {
         continue;
+      }
       result.add(declaration.id);
       queue.push(declaration.id);
     }
+  }
   return [...result];
 }
 
@@ -66,7 +75,9 @@ export function dimensionValueOf(
   filterId: string,
 ): { values: string[]; level?: string } {
   const value = values.get(filterId);
-  if (value?.type !== 'dimension') return { values: [] };
+  if (value?.type !== 'dimension') {
+    return { values: [] };
+  }
   return { values: value.values, level: value.level };
 }
 

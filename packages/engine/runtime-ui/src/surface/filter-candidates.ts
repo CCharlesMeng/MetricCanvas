@@ -75,13 +75,19 @@ export function candidatePreloadScopeReady(
 ): boolean {
   const dependencies = candidateDependencies(declaration);
   return declarations.every((filter) => {
-    if (!dependencies.includes(filter.id)) return true;
-    if (filterValues.has(filter.id)) return true;
+    if (!dependencies.includes(filter.id)) {
+      return true;
+    }
+    if (filterValues.has(filter.id)) {
+      return true;
+    }
     if (isIocRegionFilterId(filter.id)) {
       const key = filterURLKeys(filter, !!declarationPage && usesIocRegion(declarationPage)).value;
       return key !== undefined && new URLSearchParams(initialSearch).get(key) === '';
     }
-    if (filter.type === 'timePoint' || filter.type === 'timeRange') return false;
+    if (filter.type === 'timePoint' || filter.type === 'timeRange') {
+      return false;
+    }
     return true;
   });
 }
@@ -104,7 +110,9 @@ export function sourceFilterPagination(
 ): CandidatePageReader | undefined {
   const { declaration, declarations, filterValues, candidateContext, activeGateway } = input;
   const window = candidateContext.page && sourceCandidateWindow(candidateContext.page, declaration);
-  if (!window) return;
+  if (!window) {
+    return;
+  }
   const request = filterCandidatesRequest(
     declaration,
     declarations,
@@ -141,7 +149,9 @@ export function sourceFilterPagination(
     preload,
     waiting,
     read: (offset, search, signal) => {
-      if (!activeGateway.fetchFilterCandidates) return Promise.resolve({ kind: 'unavailable' });
+      if (!activeGateway.fetchFilterCandidates) {
+        return Promise.resolve({ kind: 'unavailable' });
+      }
       return activeGateway.fetchFilterCandidates(
         { ...request, sourceRead: { kind: 'page', offset, search } },
         { signal },
@@ -185,7 +195,9 @@ export function loadDimensionCandidates(input: LoadDimensionCandidatesInput): vo
     candidateSession,
     force = false,
   } = input;
-  if (!needsDimensionCandidates(declaration, declarations, preparingFilters, candidateContext.page)) {
+  if (
+    !needsDimensionCandidates(declaration, declarations, preparingFilters, candidateContext.page)
+  ) {
     return;
   }
   const context = cascadeContext(declaration, declarations, values, candidateContext);
@@ -220,8 +232,11 @@ export function loadDimensionCandidates(input: LoadDimensionCandidatesInput): vo
         values,
         candidateContext.page,
       );
-      if (force) loader.reload(dimension, constraints, scope);
-      else loader.load(dimension, constraints, scope);
+      if (force) {
+        loader.reload(dimension, constraints, scope);
+      } else {
+        loader.load(dimension, constraints, scope);
+      }
     }
   }
 }
@@ -256,7 +271,9 @@ function loadFilterLevelCandidates(
     loader.unavailable(dimension, { filterId: declaration.id, level, context });
     return;
   }
-  if (force) candidateSession?.invalidate(request);
+  if (force) {
+    candidateSession?.invalidate(request);
+  }
   const levelIds =
     declaration.treeSelection === 'level'
       ? declaration.hierarchy?.map((item) => item.id)
@@ -273,7 +290,11 @@ export function publishCandidateReceipts(
   state: RuntimeFilterState,
 ): void {
   for (const declaration of declarations) {
-    if (declaration.type !== 'dimension' || localOptions.has(declaration.id) || declaration.options) {
+    if (
+      declaration.type !== 'dimension' ||
+      localOptions.has(declaration.id) ||
+      declaration.options
+    ) {
       continue;
     }
     const value = filterValues.get(declaration.id);
@@ -285,7 +306,9 @@ export function publishCandidateReceipts(
       declaration.hierarchy?.find((item) => item.id === level)?.dimension ?? declaration.dimension;
     const context = cascadeContext(declaration, declarations, filterValues, candidateContext);
     const receipt = next.get(candidateScopeKey(declaration.id, dimension, level, context));
-    if (!receipt || receipt.status === 'idle') continue;
+    if (!receipt || receipt.status === 'idle') {
+      continue;
+    }
     const allowed =
       receipt.status === 'ready'
         ? receipt.candidates
@@ -315,7 +338,11 @@ export function loadSessionCandidates(input: LoadSessionCandidatesInput): void {
   const { loader, declarations, preparingFilters, values, localOptions, waitingForRegionDefault } =
     input;
   for (const declaration of declarations) {
-    if (declaration.type !== 'dimension' || localOptions.has(declaration.id) || declaration.options) {
+    if (
+      declaration.type !== 'dimension' ||
+      localOptions.has(declaration.id) ||
+      declaration.options
+    ) {
       continue;
     }
     if (

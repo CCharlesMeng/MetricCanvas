@@ -1,5 +1,10 @@
 import { validFilterCandidates } from '@metriccanvas/data-execution/runtime';
-import { canonicalizeJson, engineUiMessages, formatUiMessage, type FilterHierarchyLevel } from '@metriccanvas/page/internal';
+import {
+  canonicalizeJson,
+  engineUiMessages,
+  formatUiMessage,
+  type FilterHierarchyLevel,
+} from '@metriccanvas/page/internal';
 import type { UiTreeOption } from '@metriccanvas/ui';
 import type { DimensionValuesSnapshot, FilterCandidate } from '../../../runtime/src';
 
@@ -25,18 +30,25 @@ export function hierarchyTreeSnapshot(
   receipts: Readonly<Record<string, DimensionValuesSnapshot>>,
   structural = true,
 ): DimensionValuesSnapshot {
-  if (!structural) receipts = legacyHierarchyReceipts(levels, receipts);
+  if (!structural) {
+    receipts = legacyHierarchyReceipts(levels, receipts);
+  }
   const batches = levels.map((level) => receipts[level.id] ?? ({ status: 'loading' } as const));
   const pending = batches.find((batch) => batch.status !== 'ready' && batch.status !== 'empty');
-  if (pending) return pending;
+  if (pending) {
+    return pending;
+  }
   const candidates = new Map<string, FilterCandidate>();
   for (const batch of batches) {
-    if (batch.status !== 'ready') continue;
+    if (batch.status !== 'ready') {
+      continue;
+    }
     for (const candidate of batch.candidates) {
       const key = hierarchyNodeKey(candidate.level!, candidate.value);
       const previous = candidates.get(key);
-      if (previous && canonicalizeJson(previous) !== canonicalizeJson(candidate))
+      if (previous && canonicalizeJson(previous) !== canonicalizeJson(candidate)) {
         return invalidTree();
+      }
       candidates.set(key, candidate);
     }
   }
@@ -46,15 +58,17 @@ export function hierarchyTreeSnapshot(
       nodes,
       levels.map((level) => level.id),
     )
-  )
+  ) {
     return invalidTree();
+  }
   if (
     levels.some(
       (level, index) =>
         batches[index]!.status === 'empty' && nodes.some((node) => node.level === level.id),
     )
-  )
+  ) {
     return invalidTree();
+  }
   return nodes.length ? { status: 'ready', candidates: nodes } : { status: 'empty' };
 }
 
@@ -66,7 +80,9 @@ function legacyHierarchyReceipts(
   return Object.fromEntries(
     levels.map((level) => {
       const snapshot = receipts[level.id];
-      if (snapshot?.status !== 'ready') return [level.id, snapshot ?? { status: 'loading' }];
+      if (snapshot?.status !== 'ready') {
+        return [level.id, snapshot ?? { status: 'loading' }];
+      }
       return [
         level.id,
         {
@@ -108,12 +124,17 @@ export function hierarchyTreeOptions(
     const parent =
       candidate.parent &&
       nodes.get(hierarchyNodeKey(candidate.parent.level, candidate.parent.value));
-    if (parent) parent.children!.push(node);
-    else roots.push(node);
+    if (parent) {
+      parent.children!.push(node);
+    } else {
+      roots.push(node);
+    }
   }
   for (const value of values) {
     const key = hierarchyNodeKey(level, value);
-    if (!nodes.has(key)) roots.push({ value: key, label: value, disabled: true });
+    if (!nodes.has(key)) {
+      roots.push({ value: key, label: value, disabled: true });
+    }
   }
   return groupLevels ? groupedHierarchyOptions(roots, groupLevels) : roots;
 }
@@ -137,19 +158,32 @@ export function hierarchyTreeSelection(
   keys: readonly string[],
   currentLevel: string,
 ): { level: string; values: string[] } | undefined {
-  if (!keys.length) return { level: currentLevel, values: [] };
-  if (keys.length !== 1 || snapshot.status !== 'ready') return;
+  if (!keys.length) {
+    return { level: currentLevel, values: [] };
+  }
+  if (keys.length !== 1 || snapshot.status !== 'ready') {
+    return;
+  }
   const selected = snapshot.candidates.find(
     (candidate) => hierarchyNodeKey(candidate.level!, candidate.value) === keys[0],
   );
-  if (!selected?.level || selected.disabled) return;
+  if (!selected?.level || selected.disabled) {
+    return;
+  }
   return { level: selected.level, values: [selected.value] };
 }
 
-export function hierarchyTreeStatus(snapshot: DimensionValuesSnapshot, locale?: string): string | undefined {
-  if (snapshot.status === 'ready') return;
+export function hierarchyTreeStatus(
+  snapshot: DimensionValuesSnapshot,
+  locale?: string,
+): string | undefined {
+  if (snapshot.status === 'ready') {
+    return;
+  }
   const ui = engineUiMessages(locale);
-  if (snapshot.status === 'error') return formatUiMessage(ui.candidatesLoadFailedWithCode, snapshot.error.code);
+  if (snapshot.status === 'error') {
+    return formatUiMessage(ui.candidatesLoadFailedWithCode, snapshot.error.code);
+  }
   const labels = {
     idle: undefined,
     loading: undefined,

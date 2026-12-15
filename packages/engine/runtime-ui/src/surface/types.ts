@@ -148,7 +148,9 @@ export function configurationIssue(
       '数据网关必须实现 fetchData；候选值和指标定义端口可选，声明时必须为函数。',
     );
   }
-  if (mode === 'inline') return null;
+  if (mode === 'inline') {
+    return null;
+  }
   if (gatewayValue === undefined) {
     return configurationError('DATA_GATEWAY_REQUIRED', `${mode} 页面必须提供数据网关。`);
   }
@@ -203,29 +205,77 @@ export interface LifecycleSignalGetters {
 
 export function createLifecycleView(signals: LifecycleSignalGetters): SurfaceLifecycleSnapshot {
   return {
-    get pageState() { return signals.getPageState(); },
-    get initializing() { return signals.getInitializing(); },
-    get sourceSnapshot() { return signals.getSourceSnapshot(); },
-    get snapshots() { return signals.getDataSlice().snapshots; },
-    get tableViews() { return signals.getDataSlice().tableViews; },
-    get tablePageSizes() { return signals.getDataSlice().tablePageSizes; },
-    get appliedTableHeaderFilters() { return signals.getDataSlice().appliedTableHeaderFilters; },
-    get tableRevision() { return signals.getDataSlice().tableRevision; },
-    get blockedFilters() { return signals.getFilterSlice().blockedFilters; },
-    get confirmationFilters() { return signals.getFilterSlice().confirmationFilters; },
-    get preparingFilters() { return signals.getFilterSlice().preparingFilters; },
-    get initialPeriodModes() { return signals.getFilterSlice().initialPeriodModes; },
-    get chosenPendingPeriods() { return signals.getFilterSlice().chosenPendingPeriods; },
-    get filterValues() { return signals.getFilterSlice().filterValues; },
-    get pageParams() { return signals.getFilterSlice().pageParams; },
-    get filterRevision() { return signals.getFilterSlice().filterRevision; },
-    get dimensionCandidates() { return signals.getFilterSlice().dimensionCandidates; },
-    get declarations() { return signals.getFilterSlice().declarations; },
-    get candidateClock() { return signals.getFilterSlice().candidateClock; },
-    get resolvedFinalizationDates() { return signals.getFilterSlice().resolvedFinalizationDates; },
-    get initialTabs() { return signals.getNavSlice().initialTabs; },
-    get tabSelections() { return signals.getNavSlice().tabSelections; },
-    get selectedGroup() { return signals.getNavSlice().selectedGroup; },
-    get fetchMetricDefinitions() { return signals.getNavSlice().fetchMetricDefinitions; },
+    get pageState() {
+      return signals.getPageState();
+    },
+    get initializing() {
+      return signals.getInitializing();
+    },
+    get sourceSnapshot() {
+      return signals.getSourceSnapshot();
+    },
+    get snapshots() {
+      return signals.getDataSlice().snapshots;
+    },
+    get tableViews() {
+      return signals.getDataSlice().tableViews;
+    },
+    get tablePageSizes() {
+      return signals.getDataSlice().tablePageSizes;
+    },
+    get appliedTableHeaderFilters() {
+      return signals.getDataSlice().appliedTableHeaderFilters;
+    },
+    get tableRevision() {
+      return signals.getDataSlice().tableRevision;
+    },
+    get blockedFilters() {
+      return signals.getFilterSlice().blockedFilters;
+    },
+    get confirmationFilters() {
+      return signals.getFilterSlice().confirmationFilters;
+    },
+    get preparingFilters() {
+      return signals.getFilterSlice().preparingFilters;
+    },
+    get initialPeriodModes() {
+      return signals.getFilterSlice().initialPeriodModes;
+    },
+    get chosenPendingPeriods() {
+      return signals.getFilterSlice().chosenPendingPeriods;
+    },
+    get filterValues() {
+      return signals.getFilterSlice().filterValues;
+    },
+    get pageParams() {
+      return signals.getFilterSlice().pageParams;
+    },
+    get filterRevision() {
+      return signals.getFilterSlice().filterRevision;
+    },
+    get dimensionCandidates() {
+      return signals.getFilterSlice().dimensionCandidates;
+    },
+    get declarations() {
+      return signals.getFilterSlice().declarations;
+    },
+    get candidateClock() {
+      return signals.getFilterSlice().candidateClock;
+    },
+    get resolvedFinalizationDates() {
+      return signals.getFilterSlice().resolvedFinalizationDates;
+    },
+    get initialTabs() {
+      return signals.getNavSlice().initialTabs;
+    },
+    get tabSelections() {
+      return signals.getNavSlice().tabSelections;
+    },
+    get selectedGroup() {
+      return signals.getNavSlice().selectedGroup;
+    },
+    get fetchMetricDefinitions() {
+      return signals.getNavSlice().fetchMetricDefinitions;
+    },
   };
 }

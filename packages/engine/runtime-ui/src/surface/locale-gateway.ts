@@ -2,16 +2,15 @@ import {
   inheritFinalizationCache,
   inheritMembershipCandidates,
 } from '@metriccanvas/data-execution/runtime';
-import type {
-  QueryDiagnosticContext,
-  RuntimeDataGateway,
-} from '../../../runtime/src';
+import type { QueryDiagnosticContext, RuntimeDataGateway } from '../../../runtime/src';
 
 function withLocaleDiagnostic(
   context: QueryDiagnosticContext | undefined,
   locale: string | undefined,
 ): QueryDiagnosticContext | undefined {
-  if (!locale || context?.locale) return context;
+  if (!locale || context?.locale) {
+    return context;
+  }
   return { ...context, locale };
 }
 
@@ -24,7 +23,9 @@ export function withLocaleGateway(
   base: RuntimeDataGateway,
   getLocale: (() => string | undefined) | undefined,
 ): RuntimeDataGateway {
-  if (!getLocale) return base;
+  if (!getLocale) {
+    return base;
+  }
   const wrapped: RuntimeDataGateway = {
     fetchData(query, diagnosticContext, signal) {
       return base.fetchData(query, withLocaleDiagnostic(diagnosticContext, getLocale()), signal);
@@ -45,10 +46,7 @@ export function withLocaleGateway(
       ? {
           fetchDimensionValues(dimension, options) {
             const locale = options?.locale ?? getLocale();
-            return base.fetchDimensionValues!(
-              dimension,
-              locale ? { ...options, locale } : options,
-            );
+            return base.fetchDimensionValues!(dimension, locale ? { ...options, locale } : options);
           },
         }
       : {}),

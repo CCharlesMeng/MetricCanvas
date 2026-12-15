@@ -6,7 +6,7 @@ import type { FilterDeclaration } from '@metriccanvas/page/internal';
  * 抽成纯函数使这条判定可测,筛选控件本身保持薄。
  */
 export function visibleFilterDeclarations(
-  declarations: readonly FilterDeclaration[]
+  declarations: readonly FilterDeclaration[],
 ): FilterDeclaration[] {
   return declarations.filter((declaration) => declaration.visible !== false);
 }
