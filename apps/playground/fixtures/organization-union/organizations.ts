@@ -1,4 +1,8 @@
-import type { DimensionValuesResult, FilterCandidatesResult } from '@metriccanvas/engine';
+import type {
+  FilterCandidate,
+  DimensionValuesResult,
+  FilterCandidatesResult,
+} from '@metriccanvas/engine';
 import { dqeDimensionConditions, dqeRecord } from '../../../../packages/page/src/query/dqe-object';
 import mock from './mock.json';
 
@@ -15,7 +19,13 @@ export function organizationDimensionValues(dimension: string): DimensionValuesR
     values = undefined;
   }
   return values
-    ? { kind: 'values', candidates: values.map((value) => ({ value, label: value })) }
+    ? {
+        kind: 'values',
+        candidates: values.map((value): { value: string; label: string } => ({
+          value,
+          label: value,
+        })),
+      }
     : { kind: 'unavailable' };
 }
 
@@ -27,13 +37,17 @@ export function organizationFilterCandidates(filterId: string): FilterCandidates
   return {
     kind: 'values',
     candidates: [
-      ...mock.expectedOrganizations.map((value) => ({ value, label: value, level: 'region-dept' })),
-      ...mock.representative.expectedOrganizations.map((value) => ({
-        value,
-        label: value,
-        level: 'representative',
-        parent: { level: 'region-dept', value: parents[value] },
-      })),
+      ...mock.expectedOrganizations.map(
+        (value): FilterCandidate => ({ value, label: value, level: 'region-dept' }),
+      ),
+      ...mock.representative.expectedOrganizations.map(
+        (value): FilterCandidate => ({
+          value,
+          label: value,
+          level: 'representative',
+          parent: { level: 'region-dept', value: parents[value] },
+        }),
+      ),
     ],
   };
 }

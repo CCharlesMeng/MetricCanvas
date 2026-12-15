@@ -1,5 +1,11 @@
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
-import type { RuntimeDataGateway, FilterCandidatesRequest } from '@metriccanvas/engine';
+import type {
+  DataGatewayResult,
+  FilterCandidate,
+  FilterCandidatesResult,
+  FilterCandidatesRequest,
+} from '@metriccanvas/engine';
+import type { PreviewFilterGateway } from '../gateway-types';
 export { createSharedFilterBridge } from '../../../../packages/embed/examples/shared-filter-bridge';
 import { normalizeIocRegionCandidates } from '../../../../packages/embed/examples/ioc-header-candidate-bridge';
 export {
@@ -19,9 +25,9 @@ export function createKeyOfficeGateway(
     kind: 'query' | 'candidates',
     request: EffectiveQuery | FilterCandidatesRequest,
   ) => void,
-): RuntimeDataGateway {
+): PreviewFilterGateway {
   return {
-    async fetchFilterCandidates(request, { signal }) {
+    async fetchFilterCandidates(request, { signal }): Promise<FilterCandidatesResult> {
       signal.throwIfAborted();
       observe?.('candidates', request);
       if (request.dimension === 'rep-office-name' && request.filterId === 'key-office') {
@@ -29,7 +35,10 @@ export function createKeyOfficeGateway(
           kind: 'values',
           candidates: offices
             .filter((item): boolean => item.key)
-            .map((item) => ({ value: item.office, label: item.office })),
+            .map((item): { value: string; label: string } => ({
+              value: item.office,
+              label: item.office,
+            })),
         };
       }
       const visible = offices.filter(
@@ -38,17 +47,21 @@ export function createKeyOfficeGateway(
       return {
         kind: 'values',
         candidates: [
-          ...['A', 'B'].map((value) => ({ value, label: `地区 ${value}`, level: 'region-dept' })),
-          ...visible.map((item) => ({
-            value: item.office,
-            label: `代表处 ${item.office}`,
-            level: 'office',
-            parent: { level: 'region-dept', value: item.region },
-          })),
+          ...['A', 'B'].map(
+            (value): FilterCandidate => ({ value, label: `地区 ${value}`, level: 'region-dept' }),
+          ),
+          ...visible.map(
+            (item): FilterCandidate => ({
+              value: item.office,
+              label: `代表处 ${item.office}`,
+              level: 'office',
+              parent: { level: 'region-dept', value: item.region },
+            }),
+          ),
         ],
       };
     },
-    async fetchData(query) {
+    async fetchData(query): Promise<DataGatewayResult> {
       observe?.('query', query);
       const rows = offices
         .filter((item): boolean =>
@@ -68,7 +81,10 @@ export function createKeyOfficeGateway(
             return true;
           }),
         )
-        .map((item) => ({ office: item.office, amount: item.amount }));
+        .map((item): { office: string; amount: number } => ({
+          office: item.office,
+          amount: item.amount,
+        }));
       return { rows, totalCount: rows.length };
     },
   };
@@ -112,9 +128,9 @@ export function createKeyOfficePriorityGateway(
     request: EffectiveQuery | FilterCandidatesRequest,
   ) => void,
   state = 'ready',
-): RuntimeDataGateway {
+): PreviewFilterGateway {
   return {
-    async fetchFilterCandidates(request, { signal }) {
+    async fetchFilterCandidates(request, { signal }): Promise<FilterCandidatesResult> {
       signal.throwIfAborted();
       observe?.('candidates', request);
       if (request.dimension === 'rep-office-name' && request.filterId !== 'region') {
@@ -128,35 +144,45 @@ export function createKeyOfficePriorityGateway(
               ? []
               : priorityOffices
                   .filter((item): boolean => item.key === 'true')
-                  .map((item) => ({ value: item.office, label: item.office })),
+                  .map((item): { value: string; label: string } => ({
+                    value: item.office,
+                    label: item.office,
+                  })),
         };
       }
       if (request.dimension === 'customer-level') {
         return {
           kind: 'values',
-          candidates: ['战略', '卓越'].map((value) => ({ value, label: value })),
+          candidates: ['战略', '卓越'].map((value): { value: string; label: string } => ({
+            value,
+            label: value,
+          })),
         };
       }
       return {
         kind: 'values',
         candidates: normalizeIocRegionCandidates([
           { value: 'WORLD', label: '全球', level: 'geo' },
-          ...['华东地区部', '华南地区部'].map((value) => ({
-            value,
-            label: value,
-            level: 'region-dept',
-            parent: { level: 'geo', value: 'WORLD' },
-          })),
-          ...priorityOffices.map((item) => ({
-            value: item.office,
-            label: item.office,
-            level: 'office',
-            parent: { level: 'region-dept', value: item.region },
-          })),
+          ...['华东地区部', '华南地区部'].map(
+            (value): FilterCandidate => ({
+              value,
+              label: value,
+              level: 'region-dept',
+              parent: { level: 'geo', value: 'WORLD' },
+            }),
+          ),
+          ...priorityOffices.map(
+            (item): FilterCandidate => ({
+              value: item.office,
+              label: item.office,
+              level: 'office',
+              parent: { level: 'region-dept', value: item.region },
+            }),
+          ),
         ]),
       };
     },
-    async fetchData(query) {
+    async fetchData(query): Promise<DataGatewayResult> {
       observe?.('query', query);
       const rows = priorityOffices
         .filter((item): boolean =>
@@ -173,7 +199,11 @@ export function createKeyOfficePriorityGateway(
             return predicate.values.includes(value);
           }),
         )
-        .map((item) => ({ office: item.office, amount: item.amount, customer: item.customer }));
+        .map((item): { office: string; amount: number; customer: string } => ({
+          office: item.office,
+          amount: item.amount,
+          customer: item.customer,
+        }));
       return { rows, totalCount: rows.length };
     },
   };

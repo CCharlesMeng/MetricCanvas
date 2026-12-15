@@ -1,6 +1,7 @@
 import { iocRegionCandidates } from '../../../../tools/dqe-sim/fixtures/ioc-region-candidates.mjs';
 import { createDqeGateway } from '@metriccanvas/engine/dqe';
 import type {
+  DimensionValuesResult,
   DisplayInputs,
   DisplaySnapshot,
   FilterCandidatesGateway,
@@ -13,11 +14,17 @@ import dimensionFixture from '../../../../tools/dqe-sim/fixtures/ioc-dimension-v
 
 const dimensions: Record<
   string,
-  { parent?: string; values: { value: string; label?: string; of?: string }[] }
+  { parent?: string; values: Array<{ value: string; label?: string; of?: string }> }
 > = dimensionFixture.dimensions;
 const allowedDimensions = new Set(['geo-pc-code', 'region-dept-code', 'rep-office-code']);
 
-function currencyRows(item: JsonObject) {
+interface CurrencyResult {
+  code: string;
+  data: Array<{ ioc_amount_scope: string }>;
+  total_count: number;
+}
+
+function currencyRows(item: JsonObject): CurrencyResult | undefined {
   if (!Array.isArray(item.output_dims) || !item.output_dims.includes('ioc_amount_project')) {
     return undefined;
   }
@@ -60,7 +67,7 @@ function currencyRows(item: JsonObject) {
   const limit = Number(order?.limit ?? rows.length);
   return {
     code: 'SUCCESS',
-    data: rows.slice(offset, offset + limit).map((row) => ({
+    data: rows.slice(offset, offset + limit).map((row): CurrencyResult['data'][number] => ({
       ...row,
       ioc_amount_scope: `合成 · ${JSON.stringify(filter?.metrics ?? [])}`,
     })),
@@ -73,7 +80,12 @@ const previewFetch: typeof fetch = async (_input, init): Promise<Response> => {
   init?.signal?.throwIfAborted();
   const body = JSON.parse(String(init?.body)) as { dsl_list: JsonObject[] };
   const results = body.dsl_list.map(
-    (item) =>
+    (
+      item,
+    ):
+      | CurrencyResult
+      | NonNullable<ReturnType<typeof iocHeaderFixture>>
+      | { code: string; data: never[]; total_count: number; retDesc: string } =>
       currencyRows(item) ??
       iocHeaderFixture(item) ?? {
         code: 'DQE_SIM_UNSUPPORTED_QUERY',
@@ -129,7 +141,7 @@ function calendarCandidates(request: FilterCandidatesRequest): FilterCandidatesR
   const [year, month] = window.from.split('-').map(Number);
   return {
     kind: 'values',
-    candidates: Array.from({ length: 12 }, (_, i) => {
+    candidates: Array.from({ length: 12 }, (_, i): { value: string; label: string } => {
       const offset = month - 1 + i;
       const value = `${year + Math.floor(offset / 12)}-${String((offset % 12) + 1).padStart(2, '0')}`;
       return { value, label: value };
@@ -168,20 +180,29 @@ function modelCandidates(request: FilterCandidatesRequest): FilterCandidatesResu
   } else {
     values = ['A', 'B', 'C'];
   }
-  return { kind: 'values', candidates: values.map((value) => ({ value, label: `模型 ${value}` })) };
+  return {
+    kind: 'values',
+    candidates: values.map((value): { value: string; label: string } => ({
+      value,
+      label: `模型 ${value}`,
+    })),
+  };
 }
 
 /** Development-tool inputs only. Never exported to Page documents or used by other groups. */
-export function createIocHeaderPreview() {
+export function createIocHeaderPreview(): {
+  dataGateway: ReturnType<typeof createDqeGateway>;
+  displayInputs: DisplayInputs;
+} {
   const gateway = createDqeGateway({ fetchImpl: previewFetch });
   const dataGateway: typeof gateway & FilterCandidatesGateway = {
     ...gateway,
-    async fetchDimensionValues(dimension, options) {
+    async fetchDimensionValues(dimension, options): Promise<DimensionValuesResult> {
       options?.signal?.throwIfAborted();
       if (dimension === 'ioc-header-month') {
         return {
           kind: 'values',
-          candidates: Array.from({ length: 12 }, (_, i) => ({
+          candidates: Array.from({ length: 12 }, (_, i): { value: string; label: string } => ({
             value: `2026-${String(i + 1).padStart(2, '0')}`,
             label: `2026年${i + 1}月`,
           })),
@@ -190,7 +211,10 @@ export function createIocHeaderPreview() {
       if (dimension === 'ioc-header-legacy-path') {
         return {
           kind: 'values',
-          candidates: ['North/One', 'North/Two'].map((value) => ({ value, label: value })),
+          candidates: ['North/One', 'North/Two'].map((value): { value: string; label: string } => ({
+            value,
+            label: value,
+          })),
         };
       }
       const fixture = dimensions[dimension];
@@ -206,7 +230,10 @@ export function createIocHeaderPreview() {
         kind: 'values',
         candidates: fixture.values
           .filter((item): boolean => !parent?.length || parent.includes(item.of ?? ''))
-          .map((item) => ({ value: item.value, label: item.label ?? item.value })),
+          .map((item): { value: string; label: string } => ({
+            value: item.value,
+            label: item.label ?? item.value,
+          })),
       };
     },
     async fetchFilterCandidates(request, { signal }): Promise<FilterCandidatesResult> {
@@ -233,7 +260,7 @@ export function createIocHeaderPreview() {
   };
   const displayInputs: DisplayInputs = {
     getSnapshot: (): DisplaySnapshot => structuredClone(snapshot),
-    subscribe: (): () => void => (): void => {},
+    subscribe: (): (() => void) => (): void => {},
   };
   return { dataGateway, displayInputs };
 }

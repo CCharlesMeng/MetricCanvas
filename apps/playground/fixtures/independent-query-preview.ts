@@ -1,11 +1,15 @@
 import { createDqeGateway } from '@metriccanvas/engine/dqe';
 
 /** Synthetic transport: the first five queries take 5s; later queries take 100ms. */
-export function createIndependentRequestsPreview() {
+export function createIndependentRequestsPreview(): {
+  dataGateway: ReturnType<typeof createDqeGateway>;
+} {
   return {
     dataGateway: createDqeGateway({
       fetchImpl: async (_url, init): Promise<Response> => {
-        const body = JSON.parse(String(init?.body)) as { dsl_list: { output_metrics: string[] }[] };
+        const body = JSON.parse(String(init?.body)) as {
+          dsl_list: Array<{ output_metrics: string[] }>;
+        };
         if (body.dsl_list.length !== 1) {
           throw new Error('演示请求必须只有一条查询');
         }

@@ -7,20 +7,26 @@ function dqeRecord(value: unknown): JsonObject {
 export const candidateHttpRoot = '/__playground/column-candidates';
 
 /** 620 synthetic rows: offices 61–80 appear only after the first three 200-row batches. */
-const rows: Row[] = Array.from({ length: 620 }, (_, index) => ({
-  编号: index + 1,
-  区域: index < 600 ? '华北' : '华南',
-  代表处: `办事处${String(index < 600 ? (index % 60) + 1 : index - 539).padStart(2, '0')}`,
-  收入: 1000 + index,
-}));
+const rows: Row[] = Array.from(
+  { length: 620 },
+  (_, index): Row => ({
+    编号: index + 1,
+    区域: index < 600 ? '华北' : '华南',
+    代表处: `办事处${String(index < 600 ? (index % 60) + 1 : index - 539).padStart(2, '0')}`,
+    收入: 1000 + index,
+  }),
+);
 const overLimitRows = [
   ...rows,
-  ...Array.from({ length: 381 }, (_, index) => ({
-    编号: 621 + index,
-    区域: '华北',
-    代表处: `办事处${String((index % 80) + 1).padStart(2, '0')}`,
-    收入: 1620 + index,
-  })),
+  ...Array.from(
+    { length: 381 },
+    (_, index): Row => ({
+      编号: 621 + index,
+      区域: '华北',
+      代表处: `办事处${String((index % 80) + 1).padStart(2, '0')}`,
+      收入: 1620 + index,
+    }),
+  ),
 ];
 
 function matches(row: Row, item: JsonObject): boolean {
@@ -62,6 +68,9 @@ function receipt(item: JsonObject, state: string): JsonObject {
   return { code: 'SUCCESS', data, total_count: selected.length };
 }
 
-export function candidateEnvelope(items: readonly JsonObject[], state = 'ready') {
+export function candidateEnvelope(
+  items: readonly JsonObject[],
+  state = 'ready',
+): { retCode: string; results: JsonObject[] } {
   return { retCode: 'CBC.0000', results: items.map((item): JsonObject => receipt(item, state)) };
 }

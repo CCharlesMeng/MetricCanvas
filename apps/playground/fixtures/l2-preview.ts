@@ -1,10 +1,12 @@
 import type {
+  DataGatewayResult,
   DataGateway,
   FilterCandidate,
   FilterCandidatesRequest,
   FilterCandidatesResult,
   RuntimeDataGateway,
 } from '@metriccanvas/engine';
+import type { ColumnCandidatesResponse } from './gateway-types';
 import type { DqeQueryDefinition, EffectiveQuery, PageDocument } from '@metriccanvas/page/internal';
 import { createKeylessChildPreview } from './child-keyless';
 import { createContractPreviewGateway } from './contract-closure-search';
@@ -108,7 +110,7 @@ function composeGateway(
   return {
     ...base,
     ...extra,
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       const ids = idsFrom(context);
       const target = routes.find((route): boolean => route.match(ids, query))?.gateway ?? fallback;
       return target.fetchData(query, context, signal);
@@ -125,9 +127,10 @@ function composeGateway(
       diagnostics: QueryDiag,
       signal,
       onProgress?: ColumnProgress,
-    ) {
+    ): ColumnCandidatesResponse {
       const ids = idsFrom(diagnostics);
-      const target = columns?.find((route): boolean => route.match(ids, request))?.gateway ?? fallback;
+      const target =
+        columns?.find((route): boolean => route.match(ids, request))?.gateway ?? fallback;
       return (
         target.fetchColumnCandidates?.(request, diagnostics, signal, onProgress) ?? {
           kind: 'unavailable',
@@ -227,12 +230,12 @@ function buildFiltersControlsGateway(opts: L2PreviewOptions): RuntimeDataGateway
     [
       {
         match: (req): boolean => req.filterId === 'fbw-region' || req.filterId === 'site',
-        handle: (req, o): Promise<FilterCandidatesResult> => fbw.fetchFilterCandidates!(req, o),
+        handle: (req, o): Promise<FilterCandidatesResult> => fbw.fetchFilterCandidates(req, o),
       },
       {
         match: (req): boolean =>
           ['area', 'dimop-organization', 'include-office', 'exclude-office'].includes(req.filterId),
-        handle: (req, o): Promise<FilterCandidatesResult> => dimOp.fetchFilterCandidates!(req, o),
+        handle: (req, o): Promise<FilterCandidatesResult> => dimOp.fetchFilterCandidates(req, o),
       },
     ],
   );
@@ -245,9 +248,17 @@ function buildKeyOfficeGateway(opts: L2PreviewOptions): RuntimeDataGateway {
     opts.baseGateway,
     [
       { match: (ids): boolean => ids.includes('kof-offices'), gateway: kof },
-      { match: (ids): boolean => anyId(ids, new Set(['kop-offices', 'icqf-offices'])), gateway: priority },
+      {
+        match: (ids): boolean => anyId(ids, new Set(['kop-offices', 'icqf-offices'])),
+        gateway: priority,
+      },
     ],
-    [{ match: (): true => true, handle: (req, o): Promise<FilterCandidatesResult> => priority.fetchFilterCandidates!(req, o) }],
+    [
+      {
+        match: (): true => true,
+        handle: (req, o): Promise<FilterCandidatesResult> => priority.fetchFilterCandidates(req, o),
+      },
+    ],
   );
 }
 
@@ -269,10 +280,10 @@ function buildNavigationTargetGateway(opts: L2PreviewOptions): RuntimeDataGatewa
     [
       {
         match: (req): boolean => req.filterId === 'region',
-        async handle(req, o) {
+        async handle(req, o): Promise<FilterCandidatesResult> {
           const [fromControls, fromPriority] = await Promise.all([
             controls.fetchFilterCandidates!(req, o),
-            priority.fetchFilterCandidates!(req, o),
+            priority.fetchFilterCandidates(req, o),
           ]);
           return {
             kind: 'values',
@@ -283,7 +294,10 @@ function buildNavigationTargetGateway(opts: L2PreviewOptions): RuntimeDataGatewa
           };
         },
       },
-      { match: (): true => true, handle: (req, o): Promise<FilterCandidatesResult> => priority.fetchFilterCandidates!(req, o) },
+      {
+        match: (): true => true,
+        handle: (req, o): Promise<FilterCandidatesResult> => priority.fetchFilterCandidates(req, o),
+      },
     ],
     undefined,
     { finalizationSource: fin.finalizationSource },
@@ -296,7 +310,8 @@ function buildPeriodFinalizationGateway(opts: L2PreviewOptions): RuntimeDataGate
     opts.baseGateway,
     [
       {
-        match: (ids, query): boolean => Boolean(query.fieldMappings.name) || ids.includes('fin-sales'),
+        match: (ids, query): boolean =>
+          Boolean(query.fieldMappings.name) || ids.includes('fin-sales'),
         gateway: fin,
       },
     ],
@@ -314,7 +329,8 @@ function buildRegionUrlGateway(opts: L2PreviewOptions): RuntimeDataGateway {
     [
       {
         match: (req): boolean => req.filterId === 'region',
-        handle: (req, o): Promise<FilterCandidatesResult> => regionUrl.fetchFilterCandidates!(req, o),
+        handle: (req, o): Promise<FilterCandidatesResult> =>
+          regionUrl.fetchFilterCandidates(req, o),
       },
     ],
   );
@@ -330,8 +346,13 @@ const ROW_FILTER_DEMO_ROWS = [
 
 function createRowFilterDemoGateway(): RuntimeDataGateway {
   return {
-    async fetchData(query) {
-      const region = query.filterValues.find((filter) => filter.target === 'dimension');
+    async fetchData(query): Promise<DataGatewayResult> {
+      const region = query.filterValues.find(
+        (
+          filter,
+        ): filter is Extract<EffectiveQuery['filterValues'][number], { target: 'dimension' }> =>
+          filter.target === 'dimension',
+      );
       const rows = ROW_FILTER_DEMO_ROWS.filter(
         (row): boolean => !region || region.values.includes(row['org-key']),
       );
@@ -366,7 +387,7 @@ function buildHeaderMapGateway(opts: L2PreviewOptions): RuntimeDataGateway {
     [
       {
         match: (req): boolean => req.filterId === 'region',
-        async handle(req, o) {
+        async handle(req, o): Promise<FilterCandidatesResult> {
           if (opts.state === 'region-candidates-error') {
             throw Object.assign(new Error('模拟页头组织候选接口不可用'), {
               code: 'DQE_QUERY_FAILED',
@@ -391,8 +412,10 @@ function buildHeaderMapGateway(opts: L2PreviewOptions): RuntimeDataGateway {
         },
       },
       {
-        match: (req): boolean => ['lookup-office', 'detail-region', 'detail-office'].includes(req.filterId),
-        handle: (req, o): Promise<FilterCandidatesResult> => hierarchy.fetchFilterCandidates(req, o),
+        match: (req): boolean =>
+          ['lookup-office', 'detail-region', 'detail-office'].includes(req.filterId),
+        handle: (req, o): Promise<FilterCandidatesResult> =>
+          hierarchy.fetchFilterCandidates(req, o),
       },
     ],
   );
@@ -424,7 +447,8 @@ function buildQueryGateway(opts: L2PreviewOptions): RuntimeDataGateway {
     [
       {
         match: (req): boolean => req.filterId === 'qzth-region',
-        handle: (req, o): Promise<FilterCandidatesResult> => zeroTotal.fetchFilterCandidates!(req, o),
+        handle: (req, o): Promise<FilterCandidatesResult> =>
+          zeroTotal.fetchFilterCandidates(req, o),
       },
     ],
   );
@@ -451,12 +475,13 @@ function buildTableHierarchyGateway(opts: L2PreviewOptions): RuntimeDataGateway 
     [
       {
         match: (req): boolean => req.filterId.startsWith('ths-') || req.filterId === 'region',
-        handle: (req, o): Promise<FilterCandidatesResult> => hierarchy.fetchFilterCandidates(req, o),
+        handle: (req, o): Promise<FilterCandidatesResult> =>
+          hierarchy.fetchFilterCandidates(req, o),
       },
       {
         match: (req): boolean =>
           req.filterId.startsWith('tck-') || ['year', 'product'].includes(req.filterId),
-        handle: (req, o): Promise<FilterCandidatesResult> => keyless.fetchFilterCandidates!(req, o),
+        handle: (req, o): Promise<FilterCandidatesResult> => keyless.fetchFilterCandidates(req, o),
       },
     ],
   );
@@ -512,7 +537,7 @@ function buildTableJoinsGateway(opts: L2PreviewOptions): RuntimeDataGateway {
     [
       {
         match: (req): boolean => req.filterId === 'recov-region',
-        handle: (req, o): Promise<FilterCandidatesResult> => recovery.fetchFilterCandidates!(req, o),
+        handle: (req, o): Promise<FilterCandidatesResult> => recovery.fetchFilterCandidates(req, o),
       },
     ],
     [
@@ -557,12 +582,18 @@ function buildTableSearchGateway(opts: L2PreviewOptions): RuntimeDataGateway {
     opts.baseGateway,
     [
       { match: (ids): boolean => isTccq(ids), gateway: tccq },
-      { match: (ids, query): boolean => isCandidateSource(ids, query.fieldMappings), gateway: other },
+      {
+        match: (ids, query): boolean => isCandidateSource(ids, query.fieldMappings),
+        gateway: other,
+      },
     ],
     undefined,
     [
       { match: (ids): boolean => isTccq(ids), gateway: tccq },
-      { match: (ids, req): boolean => isCandidateSource(ids, req.query.fieldMappings), gateway: other },
+      {
+        match: (ids, req): boolean => isCandidateSource(ids, req.query.fieldMappings),
+        gateway: other,
+      },
     ],
   );
 }
@@ -590,7 +621,10 @@ function isL2GatewayKind(kind: string): kind is L2GatewayKind {
   return Object.hasOwn(L2_GATEWAY_BUILDERS, kind);
 }
 
-export function createL2DataGateway(kind: L2GatewayKind, opts: L2PreviewOptions): RuntimeDataGateway;
+export function createL2DataGateway(
+  kind: L2GatewayKind,
+  opts: L2PreviewOptions,
+): RuntimeDataGateway;
 export function createL2DataGateway(
   kind: string | undefined,
   opts: L2PreviewOptions,

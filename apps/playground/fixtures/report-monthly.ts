@@ -1,4 +1,4 @@
-import type { RuntimeDataGateway } from '@metriccanvas/engine';
+import type { DataGatewayResult, RuntimeDataGateway } from '@metriccanvas/engine';
 import type { EffectiveQuery, Row } from '@metriccanvas/page/internal';
 
 const regions = [
@@ -39,9 +39,19 @@ function monthOffset(month: string, offset: number): string {
   return date.toISOString().slice(0, 7);
 }
 
-function regionRows(month: string) {
+type RegionRow = {
+  region: string;
+  revenue: number;
+  target: number;
+  orders: number;
+  profit: number;
+  margin: number;
+  achievement: number;
+};
+
+function regionRows(month: string): RegionRow[] {
   const offset = ((Number(month.slice(0, 4)) - 2026) * 12) + Number(month.slice(5, 7)) - 10;
-  return regions.map((row) => {
+  return regions.map((row): RegionRow => {
     const revenue = round(row.revenue * (1 + (offset * 0.035)));
     const target = round(row.target * (1 + (offset * 0.02)));
     const margin = round(row.margin + (offset * 0.16));
@@ -57,7 +67,6 @@ function regionRows(month: string) {
   });
 }
 
-type RegionRow = ReturnType<typeof regionRows>[number];
 function total(rows: RegionRow[], field: 'revenue' | 'orders' | 'profit' | 'target'): number {
   return round(rows.reduce((sum, row): number => sum + row[field], 0));
 }
@@ -86,7 +95,10 @@ function summaryRow(month: string): Row {
 }
 
 function selectedMonth(query: EffectiveQuery): string {
-  const time = query.filterValues.find((value) => value.target === 'time');
+  const time = query.filterValues.find(
+    (value): value is Extract<EffectiveQuery['filterValues'][number], { target: 'time' }> =>
+      value.target === 'time',
+  );
   if (time?.target !== 'time') {
     throw new Error('合成月报需要已应用的报告月份');
   }
@@ -96,7 +108,7 @@ function selectedMonth(query: EffectiveQuery): string {
 /** Deterministic synthetic monthly observations; never a production query adapter. */
 export function createMonthlyReportPreview(): RuntimeDataGateway {
   return {
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       signal?.throwIfAborted();
       const month = selectedMonth(query);
       const id = context?.dataSourceIds?.[0];
@@ -104,7 +116,7 @@ export function createMonthlyReportPreview(): RuntimeDataGateway {
       if (id === 'report-summary') {
         rows = [summaryRow(month)];
       } else if (id === 'report-trend') {
-        rows = Array.from({ length: 6 }, (_, index) => {
+        rows = Array.from({ length: 6 }, (_, index): { month: string } => {
           const period = monthOffset(month, index - 5);
           return { month: period, ...summaryRow(period) };
         });

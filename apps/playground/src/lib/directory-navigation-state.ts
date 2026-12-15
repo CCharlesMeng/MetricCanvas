@@ -17,8 +17,8 @@ export function normalizeDirectoryNavigationState(value: unknown): DirectoryNavi
   const state = (
     value && typeof value === 'object' ? value : {}
   ) as Partial<DirectoryNavigationState>;
-  const selection = (value: unknown, items: readonly { id: string }[]) =>
-    typeof value === 'string' && items.some((item) => item.id === value) ? value : 'all';
+  const selection = (value: unknown, items: ReadonlyArray<{ id: string }>): string =>
+    typeof value === 'string' && items.some((item): boolean => item.id === value) ? value : 'all';
   return {
     query: typeof state.query === 'string' ? state.query : '',
     layoutForm: selection(state.layoutForm, pageLayouts),
@@ -29,7 +29,9 @@ export function normalizeDirectoryNavigationState(value: unknown): DirectoryNavi
       (state.folder === '.' ||
         state.folder
           .split('/')
-          .every((part) => part && part !== '.' && part !== '..' && !/[\\\0]/.test(part)))
+          .every(
+            (part): boolean | '' => part && part !== '.' && part !== '..' && !/[\\\0]/.test(part),
+          ))
         ? state.folder
         : 'all',
     scrollY:

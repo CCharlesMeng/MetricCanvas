@@ -1,4 +1,4 @@
-import type { RuntimeDataGateway } from '@metriccanvas/engine';
+import type { DataGatewayResult, RuntimeDataGateway } from '@metriccanvas/engine';
 import type { EffectiveQuery, Row } from '@metriccanvas/page/internal';
 type QueryDiagnosticContext = NonNullable<Parameters<RuntimeDataGateway['fetchData']>[1]>;
 const candidateRows = [
@@ -28,11 +28,14 @@ function isSecondCandidateWindow(query: EffectiveQuery): boolean {
 }
 
 /** Complete pagination and failures are synthetic; no production DQE or dictionary endpoint. */
-export function createSourceCandidatesPreview(state = 'ready') {
+export function createSourceCandidatesPreview(state = 'ready'): {
+  dataGateway: RuntimeDataGateway;
+  requests: EffectiveQuery[];
+} {
   const requests: EffectiveQuery[] = [];
   let pageFailed = false;
   const dataGateway: RuntimeDataGateway = {
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       signal?.throwIfAborted();
       requests.push(structuredClone(query));
       if (
@@ -75,7 +78,12 @@ export function createSourceCandidatesPreview(state = 'ready') {
   return { dataGateway, requests };
 }
 
-function organizationRows(query: EffectiveQuery) {
+type OrganizationRow = { org: (typeof organizations)[number][0]; amount: number };
+
+function organizationRows(query: EffectiveQuery): {
+  rows: OrganizationRow[];
+  totalCount: number;
+} {
   const org = selected(query, 'org') ?? selected(query, 'office');
   const channel = selected(query, 'channel');
   let multiplier: number;
@@ -88,11 +96,20 @@ function organizationRows(query: EffectiveQuery) {
   }
   const rows = organizations
     .filter(([value]): boolean => !org || org.includes(value))
-    .map(([org, amount]) => ({ org, amount: amount * multiplier }));
+    .map(
+      ([org, amount]): OrganizationRow => ({
+        org,
+        amount: amount * multiplier,
+      }),
+    );
   return { rows, totalCount: rows.length };
 }
 
-function serviceWindow(query: EffectiveQuery, context: QueryDiagnosticContext, state: string) {
+function serviceWindow(
+  query: EffectiveQuery,
+  context: QueryDiagnosticContext,
+  state: string,
+): { rows: Row[]; totalCount: number } {
   const offset = query.pagination?.offset ?? 0;
   const limit = query.pagination?.limit ?? 10;
   const scope = selected(query, '范围')?.[0] ?? '甲';

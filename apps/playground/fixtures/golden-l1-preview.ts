@@ -1,5 +1,6 @@
+import type { DataGateway, DataGatewayResult } from '@metriccanvas/engine';
+import type { ColumnCandidatesResponse } from './gateway-types';
 import { dqeDefaultSort, type EffectiveQuery, type Row } from '@metriccanvas/page/internal';
-import type { DataGateway } from '../../../packages/data-execution/src';
 import {
   filterTableRows,
   localColumnCandidates,
@@ -48,58 +49,82 @@ const PROVINCE_BASE: Row[] = [
   },
 ];
 
-const CONTRACT_MAIN_ROWS: Row[] = Array.from({ length: 24 }, (_, idx) => ({
-  'contract-id': `C-${String(idx + 1).padStart(3, '0')}`,
-  'contract-code': `HT-2026-${String(idx + 1).padStart(3, '0')}`,
-  'contract-type': idx % 2 === 0 ? '框采' : '非框采',
-}));
+const CONTRACT_MAIN_ROWS: Row[] = Array.from(
+  { length: 24 },
+  (_, idx): Row => ({
+    'contract-id': `C-${String(idx + 1).padStart(3, '0')}`,
+    'contract-code': `HT-2026-${String(idx + 1).padStart(3, '0')}`,
+    'contract-type': idx % 2 === 0 ? '框采' : '非框采',
+  }),
+);
 
-const CONTRACT_BASIC_ROWS: Row[] = Array.from({ length: 24 }, (_, idx) => ({
-  'contract-id': `C-${String(idx + 1).padStart(3, '0')}`,
-  'owner-name': OWNERS[idx % OWNERS.length],
-  'create-time': `2026-10-${String((idx % 24) + 1).padStart(2, '0')} 10:00:00`,
-}));
+const CONTRACT_BASIC_ROWS: Row[] = Array.from(
+  { length: 24 },
+  (_, idx): Row => ({
+    'contract-id': `C-${String(idx + 1).padStart(3, '0')}`,
+    'owner-name': OWNERS[idx % OWNERS.length],
+    'create-time': `2026-10-${String((idx % 24) + 1).padStart(2, '0')} 10:00:00`,
+  }),
+);
 
-const APPROVAL_RECORD_ROWS: Row[] = Array.from({ length: 24 }, (_, idx) => ({
-  'record-id': `R-${String(idx + 1).padStart(3, '0')}`,
-  'biz-id': `B-${String(Math.floor(idx / 2) + 1).padStart(3, '0')}`,
-  'biz-code': `BIZ-${String(Math.floor(idx / 2) + 1).padStart(3, '0')}`,
-  'approve-time': `2026-09-${String((idx % 24) + 1).padStart(2, '0')} 14:30:00`,
-  'approval-result': idx % 3 === 0 ? '驳回' : '通过',
-}));
+const APPROVAL_RECORD_ROWS: Row[] = Array.from(
+  { length: 24 },
+  (_, idx): Row => ({
+    'record-id': `R-${String(idx + 1).padStart(3, '0')}`,
+    'biz-id': `B-${String(Math.floor(idx / 2) + 1).padStart(3, '0')}`,
+    'biz-code': `BIZ-${String(Math.floor(idx / 2) + 1).padStart(3, '0')}`,
+    'approve-time': `2026-09-${String((idx % 24) + 1).padStart(2, '0')} 14:30:00`,
+    'approval-result': idx % 3 === 0 ? '驳回' : '通过',
+  }),
+);
 
-const BUSINESS_BASIC_ROWS: Row[] = Array.from({ length: 12 }, (_, idx) => ({
-  'biz-id': `B-${String(idx + 1).padStart(3, '0')}`,
-  'owner-name': OWNERS[idx % OWNERS.length],
-  'life-status': idx % 2 === 0 ? '已关闭' : '进行中',
-}));
+const BUSINESS_BASIC_ROWS: Row[] = Array.from(
+  { length: 12 },
+  (_, idx): Row => ({
+    'biz-id': `B-${String(idx + 1).padStart(3, '0')}`,
+    'owner-name': OWNERS[idx % OWNERS.length],
+    'life-status': idx % 2 === 0 ? '已关闭' : '进行中',
+  }),
+);
 
-const UNION_CONTRACT_ROWS: Row[] = Array.from({ length: 8 }, (_, idx) => ({
-  'c-row-id': `UC-${idx + 1}`,
-  'c-approver': OWNERS[idx % OWNERS.length],
-  'c-office': OFFICES[idx % OFFICES.length],
-  'c-count': 18 - idx,
-}));
+const UNION_CONTRACT_ROWS: Row[] = Array.from(
+  { length: 8 },
+  (_, idx): Row => ({
+    'c-row-id': `UC-${idx + 1}`,
+    'c-approver': OWNERS[idx % OWNERS.length],
+    'c-office': OFFICES[idx % OFFICES.length],
+    'c-count': 18 - idx,
+  }),
+);
 
-const UNION_COMMERCIAL_ROWS: Row[] = Array.from({ length: 8 }, (_, idx) => ({
-  'm-row-id': `UM-${idx + 1}`,
-  'm-approver': OWNERS[(idx + 1) % OWNERS.length],
-  'm-office': OFFICES[(idx + 1) % OFFICES.length],
-  'm-count': 14 - idx,
-}));
+const UNION_COMMERCIAL_ROWS: Row[] = Array.from(
+  { length: 8 },
+  (_, idx): Row => ({
+    'm-row-id': `UM-${idx + 1}`,
+    'm-approver': OWNERS[(idx + 1) % OWNERS.length],
+    'm-office': OFFICES[(idx + 1) % OFFICES.length],
+    'm-count': 14 - idx,
+  }),
+);
 
-const UNION_SPECIAL_ROWS: Row[] = Array.from({ length: 6 }, (_, idx) => ({
-  's-approver': OWNERS[(idx + 2) % OWNERS.length],
-  's-office': OFFICES[(idx + 2) % OFFICES.length],
-  's-count': 9 + idx,
-}));
+const UNION_SPECIAL_ROWS: Row[] = Array.from(
+  { length: 6 },
+  (_, idx): Row => ({
+    's-approver': OWNERS[(idx + 2) % OWNERS.length],
+    's-office': OFFICES[(idx + 2) % OFFICES.length],
+    's-count': 9 + idx,
+  }),
+);
 
-const PINNED_REGION_ROWS: Row[] = Array.from({ length: 15 }, (_, idx) => ({
-  'region-id': `REG-${String(idx + 1).padStart(2, '0')}`,
-  'region-name': `${OFFICES[idx % OFFICES.length]}片区 ${idx + 1}`,
-  target: (10 + idx) * 1_000_000,
-  actual: (8 + idx) * 950_000,
-}));
+const PINNED_REGION_ROWS: Row[] = Array.from(
+  { length: 15 },
+  (_, idx): Row => ({
+    'region-id': `REG-${String(idx + 1).padStart(2, '0')}`,
+    'region-name': `${OFFICES[idx % OFFICES.length]}片区 ${idx + 1}`,
+    target: (10 + idx) * 1_000_000,
+    actual: (8 + idx) * 950_000,
+  }),
+);
 
 const PINNED_SUMMARY_ROWS: Row[] = [
   { 'scope-name': '全国汇总', 'summary-target': 255_000_000, 'summary-actual': 209_000_000 },
@@ -150,7 +175,7 @@ function matchingGoldenRows(query: EffectiveQuery): Row[] {
   let rows = selectDataset(query);
   if (rows === PROVINCE_BASE) {
     const scale = domainScale(query);
-    rows = rows.map((row) => ({
+    rows = rows.map((row): { revenue: number } => ({
       ...row,
       revenue: Math.round(Number(row.revenue) * scale),
     }));
@@ -171,7 +196,7 @@ function matchingGoldenRows(query: EffectiveQuery): Row[] {
     rows = searchTableRows(rows, fields, query.search.query, query.search.match);
   }
   const rules = (query.sort ?? dqeDefaultSort(query.body?.dsl_list?.[0]))
-    .map((rule) => ({
+    .map((rule): { field: string; direction: 'asc' | 'desc' } => ({
       field: fieldNameForQueryField(query, rule.queryField) ?? '',
       direction: rule.direction,
     }))
@@ -182,20 +207,24 @@ function matchingGoldenRows(query: EffectiveQuery): Row[] {
 /** Deterministic synthetic gateway for governed L1 query examples in Playground. */
 export function createGoldenL1Preview(): { dataGateway: DataGateway } {
   const dataGateway: DataGateway = {
-    async fetchData(query) {
+    async fetchData(query): Promise<DataGatewayResult> {
       const rows = matchingGoldenRows(query);
       const window = query.pagination;
       const sliced = window ? rows.slice(window.offset, window.offset + window.limit) : rows;
       return {
-        rows: sliced.map((row) =>
-          Object.fromEntries(
-            Object.keys(query.fieldMappings).map((field) => [field, row[field] ?? null]),
-          ),
+        rows: sliced.map(
+          (row): Row =>
+            Object.fromEntries(
+              Object.keys(query.fieldMappings).map((field): [string, Row[string]] => [
+                field,
+                row[field] ?? null,
+              ]),
+            ),
         ),
         totalCount: rows.length,
       };
     },
-    async fetchColumnCandidates(request) {
+    async fetchColumnCandidates(request): ColumnCandidatesResponse {
       return localColumnCandidates(
         matchingGoldenRows(request.query),
         request.field,

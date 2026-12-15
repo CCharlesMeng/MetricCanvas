@@ -1,6 +1,7 @@
 // THROWAWAY: five layout families, twelve alternatives, one PC review page.
 // Same synthetic fixtures as the previous demonstration. No production styles changed.
 import type {
+  TableColumnNode,
   FieldDefinition,
   Row,
   MetricCardProps,
@@ -135,7 +136,7 @@ export const groups = [
     ],
   },
 ];
-export const candidates: Candidate[] = groups.flatMap((group) => group.options);
+export const candidates: Candidate[] = groups.flatMap((group): Candidate[] => group.options);
 export const decisions = ['保留', '调整', '不采用'] as const;
 export type Decision = (typeof decisions)[number];
 export interface Review {
@@ -144,7 +145,7 @@ export interface Review {
 }
 export function initialReviews(): Record<string, Review> {
   return Object.fromEntries(
-    [...userReview, ...userReviewSupplement].map((entry) => [
+    [...userReview, ...userReviewSupplement].map((entry): [string, Review] => [
       entry.id,
       {
         decision: decisions.find((decision): boolean => decision === entry.decision),
@@ -163,7 +164,13 @@ export function reviewLabel(decision: Decision | undefined): string {
   return decision ?? '待审核';
 }
 
-export function slot(rows: Row[], dimensions: string[], measures: string[]) {
+export function slot(
+  rows: Row[],
+  dimensions: string[],
+  measures: string[],
+): {
+  main: { fields: Record<string, FieldDefinition>; snapshot: { status: 'ready'; rows: Row[] } };
+} {
   const fields: Record<string, FieldDefinition> = {};
   for (const field of dimensions) {
     fields[field] = { type: 'string', role: 'dimension' };
@@ -179,10 +186,12 @@ export const stageData = slot(
   ['name'],
   ['total', 'in-count', 'in-hours', 'out-count', 'out-hours', 'return-count', 'return-hours'],
 );
-export const categoryRows = source.dataSources.categories.source.rows.map((row) => ({
-  ...row,
-  share: (row.count / 60) * 100,
-}));
+export const categoryRows = source.dataSources.categories.source.rows.map(
+  (row): { share: number; category: string; count: number } => ({
+    ...row,
+    share: (row.count / 60) * 100,
+  }),
+);
 export const categoryData = slot(categoryRows, ['category'], ['count', 'share']);
 export const growthData = slot(
   source.dataSources.growth.source.rows,
@@ -196,8 +205,18 @@ export const declineData = slot(
 );
 export const rankingData = slot(
   [
-    ...source.dataSources.growth.source.rows.map((row) => ({ ...row, group: '增长组' })),
-    ...source.dataSources.decline.source.rows.map((row) => ({ ...row, group: '下降组' })),
+    ...source.dataSources.growth.source.rows.map(
+      (row): { group: string; name: string; amount: number; change: number; note: string } => ({
+        ...row,
+        group: '增长组',
+      }),
+    ),
+    ...source.dataSources.decline.source.rows.map(
+      (row): { group: string; name: string; amount: number; change: number; note: string } => ({
+        ...row,
+        group: '下降组',
+      }),
+    ),
   ],
   ['name', 'note', 'group'],
   ['amount', 'change'],
@@ -353,12 +372,14 @@ export const groupedTable: TableProps = {
       width: 140,
       align: 'right',
     },
-    ...stages.map((stage) => ({
-      kind: 'group' as const,
-      id: stage.id,
-      title: stage.name,
-      children: stageTable(stage.id).columns.slice(1),
-    })),
+    ...stages.map(
+      (stage): { kind: 'group'; id: string; title: string; children: TableColumnNode[] } => ({
+        kind: 'group' as const,
+        id: stage.id,
+        title: stage.name,
+        children: stageTable(stage.id).columns.slice(1),
+      }),
+    ),
   ],
 };
 export const breakdownProps: CategoryBreakdownProps = {
@@ -370,10 +391,13 @@ export const breakdownProps: CategoryBreakdownProps = {
     { label: '占比', field: { data: 'main', field: 'share', format: 'percent-1' } },
   ],
 };
-export function revenueComposition(title: string, rows: { name: string; amount: number }[]) {
+export function revenueComposition(
+  title: string,
+  rows: Array<{ name: string; amount: number }>,
+): { title: string; total: number; data: ReturnType<typeof slot> } {
   const total = rows.reduce((sum, row): number => sum + row.amount, 0);
   const data = slot(
-    rows.map((row) => ({
+    rows.map((row): { category: string; count: number; share: number } => ({
       category: row.name,
       count: row.amount,
       share: (row.amount / total) * 100,

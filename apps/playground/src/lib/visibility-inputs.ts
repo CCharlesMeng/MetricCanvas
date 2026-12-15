@@ -1,6 +1,9 @@
 import type { DisplayInputs, DisplaySnapshot } from '@metriccanvas/engine';
 /** Explicit development-only fact source; never serialized into page metadata. */
-export function createVisibilityDemoInputs() {
+export function createVisibilityDemoInputs(): {
+  source: DisplayInputs;
+  publish: (status: 'allow' | 'deny' | 'pending' | 'error' | 'revision') => void;
+} {
   let revision = 0;
   let snapshot: DisplaySnapshot = {
     permissionRevision: 'sim-0',

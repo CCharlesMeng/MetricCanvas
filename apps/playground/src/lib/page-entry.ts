@@ -6,10 +6,12 @@ import {
 } from '@metriccanvas/page/internal';
 import { playgroundComponents } from '../../scenarios/components';
 
-export const pageComponentTypes = playgroundComponents.map((entry) => ({
-  id: entry.type,
-  title: entry.label,
-}));
+export const pageComponentTypes = playgroundComponents.map(
+  (entry): { id: typeof entry.type; title: string } => ({
+    id: entry.type,
+    title: entry.label,
+  }),
+);
 
 export interface PlaygroundPageEntry {
   id: string;
@@ -34,7 +36,11 @@ export function pageEntry(raw: unknown, fallbackId: string): PlaygroundPageEntry
       ...pageListEntry(parsed.page),
       layoutForm,
       componentTypes: [
-        ...new Set(flattenPageComponents(parsed.page).map((component) => component.type)),
+        ...new Set(
+          flattenPageComponents(parsed.page).map(
+            (component): typeof component.type => component.type,
+          ),
+        ),
         ...(parsed.page.iocHeader ? ['iocHeader'] : []),
       ],
       dataKind: Object.values(parsed.page.dataSources).some(

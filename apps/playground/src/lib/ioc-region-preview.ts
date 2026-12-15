@@ -1,4 +1,4 @@
-import type { RuntimeDataGateway } from '@metriccanvas/engine';
+import type { FilterCandidatesResult, RuntimeDataGateway } from '@metriccanvas/engine';
 import type { DisplayInputsSnapshot, DisplayInputsSource } from '@metriccanvas/engine/ui';
 import { iocRegionCandidates } from '../../../../tools/dqe-sim/fixtures/ioc-region-candidates.mjs';
 
@@ -9,7 +9,7 @@ export function withIocRegionCandidates(
 ): RuntimeDataGateway {
   return {
     ...base,
-    async fetchFilterCandidates(request, options) {
+    async fetchFilterCandidates(request, options): Promise<FilterCandidatesResult> {
       options.signal.throwIfAborted();
       return (
         iocRegionCandidates(request, { names: true, includeGeo }) ??

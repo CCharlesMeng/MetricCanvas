@@ -1,4 +1,5 @@
-import type { RuntimeDataGateway } from '@metriccanvas/engine';
+import type { DataGatewayResult, FilterCandidatesResult } from '@metriccanvas/engine';
+import type { PreviewFilterGateway } from './gateway-types';
 import { effectiveDqeItem } from '@metriccanvas/engine/dqe';
 import type { JsonObject } from '@metriccanvas/page/internal';
 
@@ -8,9 +9,11 @@ const rows = [
   { 区域: '南区', 代表处: '广州', 金额: 30 },
 ];
 /** Evaluate actual encoded predicates over synthetic records; no production capability claim. */
-export function createDimensionOperatorPreview(state = 'ready') {
-  const dataGateway: RuntimeDataGateway = {
-    async fetchFilterCandidates() {
+export function createDimensionOperatorPreview(state = 'ready'): {
+  dataGateway: PreviewFilterGateway;
+} {
+  const dataGateway: PreviewFilterGateway = {
+    async fetchFilterCandidates(): Promise<FilterCandidatesResult> {
       return {
         kind: 'values',
         candidates: [
@@ -37,7 +40,7 @@ export function createDimensionOperatorPreview(state = 'ready') {
         ],
       };
     },
-    async fetchData(query, diagnostics) {
+    async fetchData(query, diagnostics): Promise<DataGatewayResult> {
       const item = effectiveDqeItem(query);
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
@@ -58,7 +61,11 @@ export function createDimensionOperatorPreview(state = 'ready') {
         predicates.every((predicate): boolean => matches(row, predicate)),
       );
       return {
-        rows: selected.map((row) => ({ area: row.区域, office: row.代表处, amount: row.金额 })),
+        rows: selected.map((row): { area: string; office: string; amount: number } => ({
+          area: row.区域,
+          office: row.代表处,
+          amount: row.金额,
+        })),
         totalCount: selected.length,
       };
     },

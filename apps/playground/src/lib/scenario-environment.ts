@@ -133,7 +133,7 @@ export function scenarioEnvironment(exampleId: string, state = 'ready'): Scenari
   );
 }
 
-function simpleGatewayPreview(kind: string | undefined) {
+function simpleGatewayPreview(kind: string | undefined): ScenarioEnvironment | undefined {
   switch (kind) {
     case 'golden-l1':
       return createGoldenL1Preview();
@@ -150,7 +150,7 @@ function simpleGatewayPreview(kind: string | undefined) {
   }
 }
 
-function tablePreview(kind: string | undefined, state: string) {
+function tablePreview(kind: string | undefined, state: string): ScenarioEnvironment | undefined {
   if (kind === 'independent-requests') {
     return createIndependentRequestsPreview();
   }
@@ -198,7 +198,10 @@ function tablePreview(kind: string | undefined, state: string) {
   return undefined;
 }
 
-function periodQueryPreview(kind: string | undefined, state: string) {
+function periodQueryPreview(
+  kind: string | undefined,
+  state: string,
+): ScenarioEnvironment | undefined {
   if (kind === 'async-preparation') {
     return createAsyncPreparationPreview(state);
   }

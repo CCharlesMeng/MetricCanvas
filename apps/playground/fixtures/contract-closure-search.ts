@@ -1,6 +1,7 @@
 // Local diagnostic preview only. All business rows are synthetic.
+import type { DataGateway, DataGatewayResult } from '@metriccanvas/engine';
+import type { ColumnCandidatesResponse } from './gateway-types';
 import { dqeDefaultSort, type EffectiveQuery, type Row } from '../../../packages/page/src/internal';
-import type { DataGateway } from '../../../packages/data-execution/src';
 import { sortTableRows, localColumnCandidates } from '../../../packages/data-execution/src/runtime';
 
 type RawRow = Record<string, string | number>;
@@ -60,7 +61,8 @@ function matches(row: RawRow, predicate: Predicate): boolean {
 function fieldId(query: EffectiveQuery, queryField: string): string {
   return (
     Object.entries(query.fieldMappings).find(
-      ([, definition]): boolean => 'queryField' in definition && definition.queryField === queryField,
+      ([, definition]): boolean =>
+        'queryField' in definition && definition.queryField === queryField,
     )?.[0] ?? ''
   );
 }
@@ -82,18 +84,22 @@ function matchingRows(query: EffectiveQuery): Row[] {
         ),
       )
     : selected;
-  const mapped = matching.map((row) =>
+  const mapped = matching.map((row): { [k: string]: string | number | null } =>
     Object.fromEntries(
-      Object.entries(query.fieldMappings).map(([id, definition]) => [
-        id,
-        'queryField' in definition ? (row[definition.queryField] ?? null) : null,
-      ]),
+      Object.entries(query.fieldMappings).map(
+        ([id, definition]): [string, string | number | null] => [
+          id,
+          'queryField' in definition ? (row[definition.queryField] ?? null) : null,
+        ],
+      ),
     ),
   );
-  const sort = (query.sort ?? dqeDefaultSort(query.body.dsl_list[0])).map((rule) => ({
-    field: fieldId(query, rule.queryField),
-    direction: rule.direction,
-  }));
+  const sort = (query.sort ?? dqeDefaultSort(query.body.dsl_list[0])).map(
+    (rule): { field: string; direction: 'asc' | 'desc' } => ({
+      field: fieldId(query, rule.queryField),
+      direction: rule.direction,
+    }),
+  );
   return sortTableRows(mapped, sort);
 }
 
@@ -101,7 +107,7 @@ export function createContractPreviewGateway(
   record: (trace: QueryTrace) => void = (): void => {},
 ): DataGateway {
   return {
-    async fetchData(query) {
+    async fetchData(query): Promise<DataGatewayResult> {
       const rows = matchingRows(query);
       const window = query.pagination;
       record({
@@ -119,7 +125,7 @@ export function createContractPreviewGateway(
         totalCount: rows.length,
       };
     },
-    async fetchColumnCandidates(request) {
+    async fetchColumnCandidates(request): ColumnCandidatesResponse {
       return localColumnCandidates(
         matchingRows(request.query),
         request.field,

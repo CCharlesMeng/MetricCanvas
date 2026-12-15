@@ -26,7 +26,8 @@ export function dataLayout(
     return explicit;
   }
   const legacyPage =
-    params.get('example') ?? available.find((scene): boolean => scene.id === params.get('scene'))?.pages[0];
+    params.get('example') ??
+    available.find((scene): boolean => scene.id === params.get('scene'))?.pages[0];
   return pages.find((page): boolean => page.id === legacyPage)?.layoutForm ?? 'dashboard';
 }
 
@@ -49,7 +50,7 @@ function pagesForReference(
   ids: string[],
   pages: PlaygroundPageEntry[],
 ): FeatureExample[] {
-  return ids.flatMap((id) => {
+  return ids.flatMap((id): FeatureExample[] => {
     const entry = pages.find((page): boolean => page.id === id);
     return entry && scene.pages.includes(id) ? [{ scene, entry }] : [];
   });
@@ -61,16 +62,26 @@ export function featuresForLayout(
   layout: DataLayout,
 ): FeatureView[] {
   return dataFeatures
-    .map((feature) => ({
-      ...feature,
-      entries: featureExamples(feature, available, pages).filter(
-        (example): boolean => example.entry.layoutForm === layout,
-      ),
-    }))
+    .map(
+      (feature): FeatureView => ({
+        ...feature,
+        entries: featureExamples(feature, available, pages).filter(
+          (example): boolean => example.entry.layoutForm === layout,
+        ),
+      }),
+    )
     .filter((feature): boolean => feature.entries.length > 0);
 }
 
-export function resolveFeature(features: FeatureView[], params: URLSearchParams) {
+export function resolveFeature(
+  features: FeatureView[],
+  params: URLSearchParams,
+): {
+  feature: FeatureView | undefined;
+  example: FeatureExample | undefined;
+  unavailable: boolean;
+  staleExample: boolean;
+} {
   const requested = params.get('feature');
   const feature =
     features.find((item): boolean => item.id === requested) ??
@@ -82,7 +93,8 @@ export function resolveFeature(features: FeatureView[], params: URLSearchParams)
     ) ??
     features[0];
   const example =
-    feature?.entries.find((item): boolean => item.entry.id === params.get('example')) ?? feature?.entries[0];
+    feature?.entries.find((item): boolean => item.entry.id === params.get('example')) ??
+    feature?.entries[0];
   const unavailable = requested !== null && requested !== feature?.id;
   const staleExample = params.has('example') && params.get('example') !== example?.entry.id;
   return { feature, example, unavailable, staleExample };
@@ -110,11 +122,13 @@ export function featureSearch(features: FeatureView[], query: string): FeatureVi
       feature.id,
       feature.title,
       feature.description,
-      ...feature.entries.flatMap((example) => [
-        example.entry.id,
-        example.entry.title,
-        example.entry.description,
-      ]),
+      ...feature.entries.flatMap(
+        (example): Array<string | undefined> => [
+          example.entry.id,
+          example.entry.title,
+          example.entry.description,
+        ],
+      ),
     ]
       .join(' ')
       .toLocaleLowerCase();

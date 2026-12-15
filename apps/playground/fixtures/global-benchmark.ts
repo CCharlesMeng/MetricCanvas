@@ -1,4 +1,4 @@
-import type { RuntimeDataGateway } from '@metriccanvas/engine';
+import type { DataGatewayResult, RuntimeDataGateway } from '@metriccanvas/engine';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 
 function selected(query: EffectiveQuery, field: string): string | undefined {
@@ -9,10 +9,13 @@ function selected(query: EffectiveQuery, field: string): string | undefined {
 }
 
 /** Synthetic independent queries; regional selection never enters the benchmark query. */
-export function createGlobalBenchmarkPreview(state = 'ready') {
+export function createGlobalBenchmarkPreview(state = 'ready'): {
+  dataGateway: RuntimeDataGateway;
+  requests: EffectiveQuery[];
+} {
   const requests: EffectiveQuery[] = [];
   const dataGateway: RuntimeDataGateway = {
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       signal?.throwIfAborted();
       requests.push(structuredClone(query));
       const benchmark = context?.dataSourceIds?.includes('benchmark');
@@ -48,7 +51,7 @@ export function createGlobalBenchmarkPreview(state = 'ready') {
       ];
       const rows = offices
         .filter((row): boolean => !dept || row.dept === dept)
-        .map((row) => ({
+        .map((row): { office: string; actual: number; mom: number; yoy: number } => ({
           office: row.office,
           actual: row.actual + adjustment,
           mom: row.mom,
@@ -60,7 +63,10 @@ export function createGlobalBenchmarkPreview(state = 'ready') {
   return { dataGateway, requests };
 }
 
-function benchmarkResult(state: string, adjustment: number) {
+function benchmarkResult(
+  state: string,
+  adjustment: number,
+): { rows: Array<{ average: number }>; totalCount: number } {
   if (state === 'error') {
     throw new Error('合成均值查询失败');
   }

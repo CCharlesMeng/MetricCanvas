@@ -43,13 +43,16 @@ function waitForRead(delayMs: number, signal: AbortSignal): Promise<void> {
 }
 
 /** Two independent pageable mock endpoints. There is no real-network fallback. */
-export function createMemberReader(options: PreviewOptions = {}) {
+export function createMemberReader(options: PreviewOptions = {}): {
+  read: MemberReader;
+  requests: MemberRequest[];
+} {
   const rows = {
     contract: createMemberRows('contract', options.generatedCount),
     commercial: createMemberRows('commercial', options.generatedCount),
   };
   const requests: MemberRequest[] = [];
-  const read: MemberReader = async (request, signal) => {
+  const read: MemberReader = async (request, signal): Promise<MemberPage> => {
     await waitForRead(options.delayMs ?? 8, signal);
     if (request.member === options.failMember) {
       throw previewError('DQE_TIMEOUT', '合成来源超时');

@@ -1,5 +1,6 @@
+import type { DataGateway, DataGatewayResult } from '@metriccanvas/engine';
+import type { ColumnCandidatesResponse } from './gateway-types';
 import { dqeDefaultSort, type EffectiveQuery, type Row } from '@metriccanvas/page/internal';
-import type { DataGateway } from '../../../packages/data-execution/src';
 import {
   sortTableRows,
   filterTableRows,
@@ -7,16 +8,23 @@ import {
 } from '../../../packages/data-execution/src/runtime';
 
 /** All data is synthetic. The request log demonstrates source windows, not real DQE support. */
-export function createPagedJoinPreview(count = 80, supplementKey = 'ready', nulls = 'none') {
+export function createPagedJoinPreview(
+  count = 80,
+  supplementKey = 'ready',
+  nulls = 'none',
+): { dataGateway: DataGateway; calls: EffectiveQuery[] } {
   const calls: EffectiveQuery[] = [];
   function matching(query: EffectiveQuery): Row[] {
-    let rows: Row[] = Array.from({ length: count }, (_, index) => ({
-      'project-id': `P${String(index + 1).padStart(6, '0')}`,
-      'project-name': `测试项目${index + 1}`,
-      'approval-count': count - index,
-      'project-status': index % 2 ? '已关闭' : '进行中',
-      'contract-amount': nulls !== 'none' && index % 11 === 0 ? null : (index + 1) * 1000,
-    }));
+    let rows: Row[] = Array.from(
+      { length: count },
+      (_, index): Row => ({
+        'project-id': `P${String(index + 1).padStart(6, '0')}`,
+        'project-name': `测试项目${index + 1}`,
+        'approval-count': count - index,
+        'project-status': index % 2 ? '已关闭' : '进行中',
+        'contract-amount': nulls !== 'none' && index % 11 === 0 ? null : (index + 1) * 1000,
+      }),
+    );
     const field = (name: string): string =>
       Object.entries(query.fieldMappings).find(
         ([, value]): boolean => 'queryField' in value && value.queryField === name,
@@ -38,14 +46,16 @@ export function createPagedJoinPreview(count = 80, supplementKey = 'ready', null
         ]);
       }
     }
-    const sort = (query.sort ?? dqeDefaultSort(query.body.dsl_list[0])).map((rule) => ({
-      field: field(rule.queryField),
-      direction: rule.direction,
-    }));
+    const sort = (query.sort ?? dqeDefaultSort(query.body.dsl_list[0])).map(
+      (rule): { field: string; direction: 'asc' | 'desc' } => ({
+        field: field(rule.queryField),
+        direction: rule.direction,
+      }),
+    );
     return previewSort(rows, sort, nulls);
   }
   const dataGateway: DataGateway = {
-    async fetchData(query, context) {
+    async fetchData(query, context): Promise<DataGatewayResult> {
       calls.push(structuredClone(query));
       if (typeof globalThis.dispatchEvent === 'function') {
         globalThis.dispatchEvent(
@@ -58,14 +68,20 @@ export function createPagedJoinPreview(count = 80, supplementKey = 'ready', null
       const window = query.pagination;
       const selected = window ? rows.slice(window.offset, window.offset + window.limit) : rows;
       const result = {
-        rows: selected.map((row) =>
-          Object.fromEntries(Object.keys(query.fieldMappings).map((field) => [field, row[field]])),
+        rows: selected.map(
+          (row): Row =>
+            Object.fromEntries(
+              Object.keys(query.fieldMappings).map((field): [string, Row[string]] => [
+                field,
+                row[field],
+              ]),
+            ),
         ),
         totalCount: rows.length,
       };
       return supplementKeyPreview(query, result, supplementKey);
     },
-    async fetchColumnCandidates(request) {
+    async fetchColumnCandidates(request): ColumnCandidatesResponse {
       if (typeof globalThis.dispatchEvent === 'function') {
         globalThis.dispatchEvent(
           new CustomEvent('metriccanvas:synthetic-paged-join-candidates', { detail: request }),
@@ -102,7 +118,7 @@ function supplementKeyPreview(
   query: EffectiveQuery,
   result: { rows: Row[]; totalCount: number },
   mode: string,
-) {
+): { rows: Row[]; totalCount: number } {
   if (!('project-status' in query.fieldMappings)) {
     return result;
   }
@@ -114,7 +130,10 @@ function supplementKeyPreview(
     result.totalCount = result.rows.length;
   }
   if (mode === 'all-empty') {
-    result.rows = result.rows.map((row) => ({ ...row, 'project-id': null }));
+    result.rows = result.rows.map((row): { 'project-id': null } => ({
+      ...row,
+      'project-id': null,
+    }));
   }
   if (mode === 'truncated') {
     result.rows.pop();

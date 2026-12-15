@@ -1,4 +1,10 @@
-import type { RuntimeDataGateway, DisplayInputs } from '@metriccanvas/engine';
+import type {
+  DataGatewayResult,
+  DisplaySnapshot,
+  RuntimeDataGateway,
+  DisplayInputs,
+} from '@metriccanvas/engine';
+import type { ColumnCandidatesResponse } from './gateway-types';
 import type { EffectiveQuery, Row } from '@metriccanvas/page/internal';
 import {
   filterTableRows,
@@ -35,7 +41,7 @@ function monthlyRecord(
 }
 
 function aggregateCustomer(index: number, dates: readonly string[]): Row | undefined {
-  const records = dates.flatMap((date) => {
+  const records = dates.flatMap((date): Array<{ sales: number | null; rate: number | null }> => {
     const row = monthlyRecord(index, date);
     return row ? [row] : [];
   });
@@ -52,11 +58,16 @@ function aggregateCustomer(index: number, dates: readonly string[]): Row | undef
 }
 
 function matchingRows(query: EffectiveQuery, count: number): Row[] {
-  const time = query.filterValues.find((value) => value.target === 'time');
+  const time = query.filterValues.find(
+    (value): value is Extract<EffectiveQuery['filterValues'][number], { target: 'time' }> =>
+      value.target === 'time',
+  );
   if (time?.target !== 'time') {
     throw new Error('合成比较查询缺少时间范围');
   }
-  const dates = monthDates.filter((date): boolean => date >= time.value.from && date <= time.value.to);
+  const dates = monthDates.filter(
+    (date): boolean => date >= time.value.from && date <= time.value.to,
+  );
   const keys = query.filterValues.find(
     (value): boolean => value.target === 'dimension' && value.queryField === 'customer',
   );
@@ -82,7 +93,10 @@ function matchingRows(query: EffectiveQuery, count: number): Row[] {
   }
   return sortTableRows(
     rows,
-    (query.sort ?? []).map((rule) => ({ field: rule.queryField, direction: rule.direction })),
+    (query.sort ?? []).map((rule): { field: string; direction: 'asc' | 'desc' } => ({
+      field: rule.queryField,
+      direction: rule.direction,
+    })),
   );
 }
 
@@ -104,18 +118,18 @@ function filterMetric(
 export function createQueryComparisonPreview(
   state = 'ready',
   count = state === 'large' ? 100000 : 23,
-) {
+): { dataGateway: RuntimeDataGateway; displayInputs: DisplayInputs; calls: EffectiveQuery[] } {
   const calls: EffectiveQuery[] = [];
   let failed = false;
   const displayInputs: DisplayInputs = {
-    getSnapshot: () => comparisonInputs,
+    getSnapshot: (): DisplaySnapshot => comparisonInputs,
     subscribe(run): () => void {
       run(comparisonInputs);
       return (): void => {};
     },
   };
   const dataGateway: RuntimeDataGateway = {
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       signal?.throwIfAborted();
       calls.push(structuredClone(query));
       if (typeof globalThis.dispatchEvent === 'function') {
@@ -126,7 +140,9 @@ export function createQueryComparisonPreview(
         );
       }
       if (
-        context?.dataSourceIds?.some((id): boolean => id === 'year-ago' || id.endsWith('-year-ago')) &&
+        context?.dataSourceIds?.some(
+          (id): boolean => id === 'year-ago' || id.endsWith('-year-ago'),
+        ) &&
         (state === 'error' || (state === 'retry' && !failed))
       ) {
         failed = true;
@@ -137,7 +153,9 @@ export function createQueryComparisonPreview(
       const selected = window ? rows.slice(window.offset, window.offset + window.limit) : rows;
       if (
         state === 'duplicate' &&
-        context?.dataSourceIds?.some((id): boolean => id === 'previous' || id.endsWith('-previous')) &&
+        context?.dataSourceIds?.some(
+          (id): boolean => id === 'previous' || id.endsWith('-previous'),
+        ) &&
         selected.length
       ) {
         selected.push(selected[0]);
@@ -150,7 +168,7 @@ export function createQueryComparisonPreview(
       }
       return { rows: selected, totalCount: rows.length };
     },
-    async fetchColumnCandidates(request) {
+    async fetchColumnCandidates(request): ColumnCandidatesResponse {
       return localColumnCandidates(
         matchingRows(request.query, count),
         request.field,

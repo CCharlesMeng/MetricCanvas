@@ -1,12 +1,15 @@
-import type { DataGateway } from '@metriccanvas/engine';
+import type { DataGatewayResult, DataGateway } from '@metriccanvas/engine';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { effectiveDqeItem } from '@metriccanvas/engine/dqe';
 
 /** Deterministic monthly receipts. They do not implement annual aggregation. */
-export function createPeriodAggregationPreview(state = 'ready') {
+export function createPeriodAggregationPreview(state = 'ready'): {
+  dataGateway: DataGateway;
+  requests: EffectiveQuery[];
+} {
   const requests: EffectiveQuery[] = [];
   const dataGateway: DataGateway = {
-    async fetchData(query, _diagnostics, signal) {
+    async fetchData(query, _diagnostics, signal): Promise<DataGatewayResult> {
       signal?.throwIfAborted();
       requests.push(structuredClone(query));
       const time = effectiveDqeItem(query).filter as {

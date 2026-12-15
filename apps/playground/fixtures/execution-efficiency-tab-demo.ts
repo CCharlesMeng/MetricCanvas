@@ -1,3 +1,4 @@
+import type { Row } from '@metriccanvas/page/internal';
 import { createDqeGateway } from '@metriccanvas/engine/dqe';
 import { sortTableRows } from '../../../packages/data-execution/src/runtime';
 
@@ -7,12 +8,12 @@ type Value = string | number | null;
 type RawRow = Record<string, Value>;
 interface FieldRule {
   field_name: string;
-  value_list: (string | number)[];
+  value_list: Array<string | number>;
   operator?: string;
 }
 interface DimensionRule {
   dim_name: string;
-  dim_value_list: (string | number)[];
+  dim_value_list: Array<string | number>;
   operator?: string;
 }
 export interface ExecutionEfficiencyQuery {
@@ -54,7 +55,7 @@ function business(index: number): RawRow {
 }
 
 function approvalRows(rows: RawRow[]): RawRow[] {
-  return rows.flatMap((row, index) => [
+  return rows.flatMap((row, index): RawRow[] => [
     {
       ...row,
       '账期(month)': '202611',
@@ -73,21 +74,23 @@ function approvalRows(rows: RawRow[]): RawRow[] {
 }
 
 function contractRows(rows: RawRow[]): RawRow[] {
-  return rows.map((row, index) => ({
-    ...row,
-    合同编码: `CT-${String(index + 1).padStart(3, '0')}`,
-    合同ID: `CONTRACT-${index + 1}`,
-    版本号: 'V1',
-    合同类型: '销售合同',
-    合同状态名称: '已生效',
-    合同级别名称: '一级',
-    合同电子流创建时间: row.生效时间,
-    合同激活时间: row.生效时间,
-    实际生效时间: row.生效时间,
-    实际失效时间: '2027-11-01',
-    合同生效日期: row.生效时间,
-    合同失效日期: '2027-11-01',
-  }));
+  return rows.map(
+    (row, index): RawRow => ({
+      ...row,
+      合同编码: `CT-${String(index + 1).padStart(3, '0')}`,
+      合同ID: `CONTRACT-${index + 1}`,
+      版本号: 'V1',
+      合同类型: '销售合同',
+      合同状态名称: '已生效',
+      合同级别名称: '一级',
+      合同电子流创建时间: row.生效时间,
+      合同激活时间: row.生效时间,
+      实际生效时间: row.生效时间,
+      实际失效时间: '2027-11-01',
+      合同生效日期: row.生效时间,
+      合同失效日期: '2027-11-01',
+    }),
+  );
 }
 
 function queryRows(item: ExecutionEfficiencyQuery, rows: RawRow[]): RawRow[] {
@@ -112,9 +115,11 @@ function queryRows(item: ExecutionEfficiencyQuery, rows: RawRow[]): RawRow[] {
   return [];
 }
 
-function matchesValue(value: Value, values: (string | number)[], operator = '='): boolean {
+function matchesValue(value: Value, values: Array<string | number>, operator = '='): boolean {
   if (operator === 'contains') {
-    return values.some((term): boolean => String(value).toLowerCase().includes(String(term).toLowerCase()));
+    return values.some((term): boolean =>
+      String(value).toLowerCase().includes(String(term).toLowerCase()),
+    );
   }
   if (operator === '>=') {
     return value !== null && value >= values[0];
@@ -131,7 +136,7 @@ function matchesValue(value: Value, values: (string | number)[], operator = '=')
 function matchesField(
   row: RawRow,
   field: string,
-  values: (string | number)[],
+  values: Array<string | number>,
   operator?: string,
 ): boolean {
   const raw = row[field];
@@ -151,8 +156,12 @@ function matchingRows(item: ExecutionEfficiencyQuery, rows: RawRow[]): RawRow[] 
     return (
       (!from || month >= from) &&
       (!to || month <= to) &&
-      fields.every((rule): boolean => matchesField(row, rule.field_name, rule.value_list, rule.operator)) &&
-      dims.every((rule): boolean => matchesField(row, rule.dim_name, rule.dim_value_list, rule.operator))
+      fields.every((rule): boolean =>
+        matchesField(row, rule.field_name, rule.value_list, rule.operator),
+      ) &&
+      dims.every((rule): boolean =>
+        matchesField(row, rule.dim_name, rule.dim_value_list, rule.operator),
+      )
     );
   });
 }
@@ -165,7 +174,8 @@ function summaryRows(item: ExecutionEfficiencyQuery, rows: RawRow[]): RawRow[] {
   return [
     {
       商审SDT平均决策时长:
-        approvals.reduce((total, row): number => total + Number(row.商审决策时长), 0) / approvals.length,
+        approvals.reduce((total, row): number => total + Number(row.商审决策时长), 0) /
+        approvals.length,
       商审SDT平均决策人数: 4,
       区域商审闭环率: 86,
       销售合同决策代表处闭环率: 92,
@@ -181,7 +191,7 @@ function previewResultRows(item: ExecutionEfficiencyQuery, rows: RawRow[]): RawR
 }
 
 /** Synthetic November 2026 data evaluated through the IOC page's existing DQE bindings. */
-export function createExecutionEfficiencyTabPreview() {
+export function createExecutionEfficiencyTabPreview(): ReturnType<typeof createDqeGateway> {
   const rows = Array.from({ length: 16 }, (_, index): RawRow => business(index));
   return createDqeGateway({
     fetchImpl: async (_url, init): Promise<Response> => {
@@ -190,13 +200,16 @@ export function createExecutionEfficiencyTabPreview() {
       };
       return Response.json({
         retCode: 'CBC.0000',
-        results: items.map((item) => execute(item, rows)),
+        results: items.map((item): ReturnType<typeof execute> => execute(item, rows)),
       });
     },
   });
 }
 
-function execute(item: ExecutionEfficiencyQuery, rows: RawRow[]) {
+function execute(
+  item: ExecutionEfficiencyQuery,
+  rows: RawRow[],
+): { code: string; total_count: number; data: Row[] } {
   const matching = previewResultRows(item, rows);
   const ordered = item.order?.order_by_field
     ? sortTableRows(matching, [
@@ -215,6 +228,11 @@ function execute(item: ExecutionEfficiencyQuery, rows: RawRow[]) {
     total_count: ordered.length,
     data: ordered
       .slice(offset, offset + limit)
-      .map((row) => Object.fromEntries(fields.map((field) => [field, row[field] ?? null]))),
+      .map(
+        (row): Row =>
+          Object.fromEntries(
+            fields.map((field): [string, Row[string]] => [field, row[field] ?? null]),
+          ),
+      ),
   };
 }

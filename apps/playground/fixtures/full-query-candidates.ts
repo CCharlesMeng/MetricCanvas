@@ -75,7 +75,7 @@ export function createFullQueryCandidatesPreview(
   state = 'ready',
   httpFetch?: CandidateHttpFetch,
   tag?: string,
-) {
+): { dataGateway: ReturnType<typeof createInjectedDqeGateway>; requests: JsonObject[] } {
   const requests: JsonObject[] = [];
   let held = false;
   const fetchImpl: typeof fetch = async (url, init): Promise<Response> => {
@@ -106,26 +106,43 @@ export function createFullQueryCandidatesPreview(
     }
     return Response.json(candidateEnvelope(body.dsl_list, state));
   };
-  const dataGateway = createInjectedDqeGateway(fetchImpl, undefined, () => ({
-    dqeEndpoint: httpFetch ? `${candidateHttpRoot}/execute` : '/synthetic-dqe',
-    pageMetadataBaseUrl: '/synthetic-pages',
-    authToken: 'synthetic',
-    operatorId: 'synthetic',
-    workspaceId: 'synthetic',
-    ...(state === 'raised-limit' ? { columnCandidatesMaxRows: 1200 } : {}),
-  }));
+  const dataGateway = createInjectedDqeGateway(
+    fetchImpl,
+    undefined,
+    (): {
+      columnCandidatesMaxRows?: number | undefined;
+      dqeEndpoint: string;
+      pageMetadataBaseUrl: string;
+      authToken: string;
+      operatorId: string;
+      workspaceId: string;
+    } => ({
+      dqeEndpoint: httpFetch ? `${candidateHttpRoot}/execute` : '/synthetic-dqe',
+      pageMetadataBaseUrl: '/synthetic-pages',
+      authToken: 'synthetic',
+      operatorId: 'synthetic',
+      workspaceId: 'synthetic',
+      ...(state === 'raised-limit' ? { columnCandidatesMaxRows: 1200 } : {}),
+    }),
+  );
   return { dataGateway, requests };
 }
 
 /** Hold only the first second-batch request for this Playground page instance. */
-export function createHttpCandidatePreview(tag?: string) {
+export function createHttpCandidatePreview(
+  tag?: string,
+): ReturnType<typeof createFullQueryCandidatesPreview> & { release(): Promise<void> } {
   const run = Array.from(crypto.getRandomValues(new Uint32Array(4)), (part): string =>
     part.toString(16).padStart(8, '0'),
   ).join('');
   let held = false;
   let released = false;
   const transport: CandidateHttpFetch = async (items, url, init): Promise<Response> => {
-    if (released || held || !items.some((item): boolean => Number(dqeRecord(item.order).offset) === 200)) {
+    if (
+      released ||
+      held ||
+      !items.some((item): boolean => Number(dqeRecord(item.order).offset) === 200)
+    ) {
       return fetch(url, init);
     }
     held = true;

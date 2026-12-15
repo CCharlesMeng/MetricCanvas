@@ -1,6 +1,7 @@
 import { effectiveDqeItem } from '../../../../packages/data-execution/src/dqe/dqe';
 import { dqeDefaultSort } from '@metriccanvas/page/internal';
-import type { DataGateway } from '../../../../packages/data-execution/src/ports';
+import type { DataGatewayResult, DataGateway } from '@metriccanvas/engine';
+import type { ColumnCandidatesResponse } from '../gateway-types';
 import type { EffectiveQuery, Row } from '@metriccanvas/page/internal';
 import {
   filterTableRows,
@@ -17,7 +18,11 @@ export function createUnionPreview(
     delayMs?: number;
     rowFailure?: string | null;
   } = {},
-) {
+): {
+  dataGateway: DataGateway;
+  requests: EffectiveQuery[];
+  data: Record<MemberId, ReturnType<typeof createMemberRows>>;
+} {
   const requests: EffectiveQuery[] = [];
   const data = {
     contract: createMemberRows('contract', options.generatedCount),
@@ -36,13 +41,14 @@ export function createUnionPreview(
       Object.entries(query.fieldMappings).find(
         ([, field]): boolean => 'queryField' in field && field.queryField === queryField,
       )?.[0] ?? '';
-    let result = data[member].map((raw) =>
-      Object.fromEntries(
-        Object.keys(query.fieldMappings).map((field) => [
-          field,
-          raw[field.slice(member.length + 1)],
-        ]),
-      ),
+    let result = data[member].map(
+      (raw): Row =>
+        Object.fromEntries(
+          Object.keys(query.fieldMappings).map((field): [string, Row[string]] => [
+            field,
+            raw[field.slice(member.length + 1)],
+          ]),
+        ),
     );
     for (const predicate of query.filterValues) {
       if (predicate.target === 'dimension') {
@@ -81,17 +87,21 @@ export function createUnionPreview(
     }
     return sortTableRows(
       result,
-      dqeDefaultSort(effectiveDqeItem({ ...query, search: undefined })).map((rule) => ({
-        field: mapping(rule.queryField),
-        direction: rule.direction,
-      })),
+      dqeDefaultSort(effectiveDqeItem({ ...query, search: undefined })).map(
+        (rule): { field: string; direction: 'asc' | 'desc' } => ({
+          field: mapping(rule.queryField),
+          direction: rule.direction,
+        }),
+      ),
     );
   }
   const dataGateway: DataGateway = {
-    async fetchData(query, _diagnostics, signal) {
+    async fetchData(query, _diagnostics, signal): Promise<DataGatewayResult> {
       signal?.throwIfAborted();
       if (options.delayMs) {
-        await new Promise((resolve) => setTimeout(resolve, options.delayMs));
+        await new Promise(
+          (resolve): ReturnType<typeof setTimeout> => setTimeout(resolve, options.delayMs),
+        );
       }
       signal?.throwIfAborted();
       requests.push(structuredClone(query));
@@ -101,7 +111,7 @@ export function createUnionPreview(
       injectRowFailure(batch, options.rowFailure);
       return { rows: batch, totalCount: matching.length };
     },
-    async fetchColumnCandidates(request, _diagnostics, signal) {
+    async fetchColumnCandidates(request, _diagnostics, signal): ColumnCandidatesResponse {
       signal?.throwIfAborted();
       const values = new Map<string, string | number>();
       for (const row of rows(request.query)) {
@@ -111,9 +121,14 @@ export function createUnionPreview(
         }
       }
       const candidates = [...values.values()]
-        .filter((value): boolean => String(value).toLowerCase().includes(request.search.toLowerCase()))
+        .filter((value): boolean =>
+          String(value).toLowerCase().includes(request.search.toLowerCase()),
+        )
         .sort()
-        .map((value) => ({ value, label: String(value) }));
+        .map((value): { value: string | number; label: string } => ({
+          value,
+          label: String(value),
+        }));
       return {
         kind: 'values',
         candidates: candidates.slice(request.offset, request.offset + request.limit),

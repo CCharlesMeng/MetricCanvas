@@ -7,7 +7,9 @@ export const dashboard = {
   id: 'loading-structure-demo',
   layout: dashboardSource.layout,
   meta: dashboardSource.meta,
-  filters: dashboardSource.filters.filter(filter => ['lsd-demo-region', 'loading-round', 'child-category'].includes(filter.id)),
+  filters: dashboardSource.filters.filter((filter): boolean =>
+    ['lsd-demo-region', 'loading-round', 'child-category'].includes(filter.id),
+  ),
   dataSources: {
     'lsd-gallery': dashboardSource.dataSources['lsd-gallery'],
     'lsd-summary': dashboardSource.dataSources['lsd-summary'],
@@ -15,8 +17,15 @@ export const dashboard = {
     children: dashboardSource.dataSources.children,
     secondary: dashboardSource.dataSources.secondary,
   },
-  sections: dashboardSource.sections.filter(section =>
-    ['gallery-intro', 'gallery-values', 'gallery-charts', 'gallery-details', 'gallery-composition', 'lsd-body'].includes(section.id),
+  sections: dashboardSource.sections.filter((section): boolean =>
+    [
+      'gallery-intro',
+      'gallery-values',
+      'gallery-charts',
+      'gallery-details',
+      'gallery-composition',
+      'lsd-body',
+    ].includes(section.id),
   ),
 };
 
@@ -25,7 +34,7 @@ export const report = {
   id: 'loading-ai-summary-demo',
   layout: reportSource.layout,
   meta: reportSource.meta,
-  filters: reportSource.filters.filter(filter => filter.id === 'demo-region'),
+  filters: reportSource.filters.filter((filter): boolean => filter.id === 'demo-region'),
   dataSources: { gallery: reportSource.dataSources.gallery },
-  sections: reportSource.sections.filter(section => section.id === 'summary-review'),
+  sections: reportSource.sections.filter((section): boolean => section.id === 'summary-review'),
 };

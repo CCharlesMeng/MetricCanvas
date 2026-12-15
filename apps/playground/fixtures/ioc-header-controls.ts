@@ -1,16 +1,27 @@
-import { withOperationMapRegion, type RuntimeDataGateway } from '@metriccanvas/engine';
+import type { EffectiveQuery } from '@metriccanvas/page/internal';
+import {
+  type DataGatewayResult,
+  type FilterCandidatesResult,
+  withOperationMapRegion,
+  type RuntimeDataGateway,
+} from '@metriccanvas/engine';
 import { iocRegionCandidates } from '../../../tools/dqe-sim/fixtures/ioc-region-candidates.mjs';
 
 /** Synthetic application-level installation; no Operation Map endpoint or production query. */
-export function createIocHeaderControlsPreview() {
+export function createIocHeaderControlsPreview(): { dataGateway: RuntimeDataGateway } {
   const base: RuntimeDataGateway = {
-    async fetchData(query) {
+    async fetchData(query): Promise<DataGatewayResult> {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
           new CustomEvent('metriccanvas:synthetic-header-controls', { detail: query.filterValues }),
         );
       }
-      const organization = query.filterValues.find((value) => value.target === 'dimension');
+      const organization = query.filterValues.find(
+        (
+          value,
+        ): value is Extract<EffectiveQuery['filterValues'][number], { target: 'dimension' }> =>
+          value.target === 'dimension',
+      );
       return {
         rows: [{ region: organization?.values.join('、') ?? '全球（当前范围不限）', amount: 100 }],
         totalCount: 1,
@@ -18,7 +29,7 @@ export function createIocHeaderControlsPreview() {
     },
   };
   const dataGateway = withOperationMapRegion(base, {
-    async fetchRegionCandidates(request, { signal }) {
+    async fetchRegionCandidates(request, { signal }): Promise<FilterCandidatesResult> {
       signal.throwIfAborted();
       const result = iocRegionCandidates(request, { names: true });
       if (!result) {

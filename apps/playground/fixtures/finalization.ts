@@ -1,8 +1,8 @@
-import type { RuntimeDataGateway } from '@metriccanvas/engine';
+import type { DataGatewayResult, RuntimeDataGateway } from '@metriccanvas/engine';
 import { effectiveDqeItem } from '@metriccanvas/engine/dqe';
 
 /** Synthetic receipts exercise engine initialization; no production table or endpoint is implied. */
-export function createFinalizationPreview(state = 'ready') {
+export function createFinalizationPreview(state = 'ready'): { dataGateway: RuntimeDataGateway } {
   let cutoffReads = 0;
   const dataGateway: RuntimeDataGateway = {
     finalizationSource: {
@@ -11,7 +11,7 @@ export function createFinalizationPreview(state = 'ready') {
       dateField: '截止日期',
       timeoutMs: 50,
     },
-    async fetchData(query, _context, signal) {
+    async fetchData(query, _context, signal): Promise<DataGatewayResult> {
       signal?.throwIfAborted();
       if (query.fieldMappings.name) {
         cutoffReads++;

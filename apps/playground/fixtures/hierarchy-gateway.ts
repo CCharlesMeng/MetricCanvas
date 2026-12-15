@@ -1,6 +1,7 @@
 import { createDqeGateway } from '@metriccanvas/engine/dqe';
 import fixture from '../../../tools/dqe-sim/fixtures/table-hierarchy-selection.json';
 import type {
+  DimensionValuesResult,
   DimensionValueCandidate,
   FilterCandidate,
   FilterCandidatesResult,
@@ -12,11 +13,13 @@ function regionTree(
   offices: DimensionValueCandidate[],
   globalLevel: string,
 ): FilterCandidate[] {
-  const parentByOffice = new Map(fixture.lookup.map((row) => [row.h_office, row.h_parent]));
+  const parentByOffice = new Map(
+    fixture.lookup.map((row): [string, string] => [row.h_office, row.h_parent]),
+  );
   return [
     { value: '全球', label: '全球', level: globalLevel },
-    ...parents.map((candidate) => ({ ...candidate, level: 'region-dept' })),
-    ...offices.map((candidate) => {
+    ...parents.map((candidate): FilterCandidate => ({ ...candidate, level: 'region-dept' })),
+    ...offices.map((candidate): FilterCandidate => {
       const parent = parentByOffice.get(candidate.value);
       return {
         ...candidate,
@@ -27,7 +30,7 @@ function regionTree(
   ];
 }
 /** The Sim scenario exercises the default DQE gateway and supplies a candidate tree. */
-export function createHierarchyGateway(endpoint?: string) {
+export function createHierarchyGateway(endpoint?: string): ReturnType<typeof createDqeGateway> {
   const base = createDqeGateway({ endpoint });
   return {
     ...base,
@@ -37,11 +40,12 @@ export function createHierarchyGateway(endpoint?: string) {
     ): Promise<FilterCandidatesResult> {
       if (request.filterId === 'region') {
         const [parents, offices] = await Promise.all(
-          ['h_region', 'h_office'].map((dimension) =>
-            base.fetchDimensionValues(dimension, {
-              signal: options.signal,
-              constraints: request.constraints.dimensions,
-            }),
+          ['h_region', 'h_office'].map(
+            (dimension): Promise<DimensionValuesResult> =>
+              base.fetchDimensionValues(dimension, {
+                signal: options.signal,
+                constraints: request.constraints.dimensions,
+              }),
           ),
         );
         if (parents.kind !== 'values') {
@@ -67,7 +71,9 @@ export function createHierarchyGateway(endpoint?: string) {
       return result.kind === 'values'
         ? {
             kind: 'values' as const,
-            candidates: result.candidates.map((c) => ({ ...c, level: request.level })),
+            candidates: result.candidates.map(
+              (c): FilterCandidate => ({ ...c, level: request.level }),
+            ),
           }
         : result;
     },

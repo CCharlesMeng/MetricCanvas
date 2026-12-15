@@ -1,5 +1,13 @@
 import { createDqeGateway } from '@metriccanvas/engine/dqe';
-import type { DataGateway, RuntimeDataGateway } from '@metriccanvas/engine';
+import type {
+  DataGatewayResult,
+  FilterCandidate,
+  FilterCandidatesResult,
+  DimensionValuesResult,
+  DimensionValuesGateway,
+  DataGateway,
+  RuntimeDataGateway,
+} from '@metriccanvas/engine';
 import { parsePage } from '@metriccanvas/page';
 import {
   isQueryDataSource,
@@ -30,9 +38,9 @@ function responseRows(
   rows: readonly MockRow[],
   scope: unknown,
 ): Record<string, unknown>[] {
-  return rows.map((row) =>
+  return rows.map((row): { [k: string]: unknown } =>
     Object.fromEntries(
-      Object.entries(source.fields).flatMap(([field, mapping]) => {
+      Object.entries(source.fields).flatMap(([field, mapping]): [] | [[string, unknown]] => {
         if (!('queryField' in mapping)) {
           return [];
         }
@@ -56,7 +64,7 @@ function overviewRows(prefix: string, query: EffectiveQuery, state: string): Moc
   if (!Array.isArray(values)) {
     throw new Error('整体 Mock 查询必须声明国内/海外范围');
   }
-  return values.map((value) => {
+  return values.map((value): MockRow => {
     const scope = overallFixtures[String(value)];
     if (!scope || !Object.hasOwn(scope, prefix)) {
       throw new Error('整体 Mock 范围或子项未配置');
@@ -81,26 +89,31 @@ function responseTotal(state: string, prefix: string, count: number): number {
 }
 
 /** Only the explicit Mock page uses synthetic HTTP receipts; production partner-health never matches. */
-export function createPartnerHealthUnionPreview(state = 'ready') {
-  const requests: { sourceId: string; body: unknown }[] = [];
-  const dataGateway: RuntimeDataGateway = {
-    async fetchFilterCandidates(request, { signal }) {
+export function createPartnerHealthUnionPreview(state = 'ready'): {
+  dataGateway: RuntimeDataGateway;
+  requests: Array<{ sourceId: string; body: unknown }>;
+} {
+  const requests: Array<{ sourceId: string; body: unknown }> = [];
+  const dataGateway: RuntimeDataGateway & DimensionValuesGateway = {
+    async fetchFilterCandidates(request, { signal }): Promise<FilterCandidatesResult> {
       signal.throwIfAborted();
       if (request.filterId === 'region') {
         return organizationFilterCandidates(request.filterId);
       }
-      const result = await dataGateway.fetchDimensionValues!(request.dimension, { signal });
+      const result = await dataGateway.fetchDimensionValues(request.dimension, { signal });
       return result.kind === 'values'
         ? {
             ...result,
-            candidates: result.candidates.map((candidate) => ({
-              ...candidate,
-              level: request.level,
-            })),
+            candidates: result.candidates.map(
+              (candidate): FilterCandidate => ({
+                ...candidate,
+                level: request.level,
+              }),
+            ),
           }
         : result;
     },
-    async fetchDimensionValues(dimension) {
+    async fetchDimensionValues(dimension): Promise<DimensionValuesResult> {
       if (dimension === 'region-dept' || dimension === 'representative') {
         return organizationDimensionValues(dimension);
       }
@@ -112,9 +125,15 @@ export function createPartnerHealthUnionPreview(state = 'ready') {
       } else {
         values = mock.expectedOrganizations;
       }
-      return { kind: 'values', candidates: values.map((value) => ({ value, label: value })) };
+      return {
+        kind: 'values',
+        candidates: values.map((value): { value: string; label: string } => ({
+          value,
+          label: value,
+        })),
+      };
     },
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       const id = context?.dataSourceIds?.[0] ?? '';
       const source = sources[id];
       if (!source || !isQueryDataSource(source)) {

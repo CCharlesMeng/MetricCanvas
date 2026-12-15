@@ -48,7 +48,10 @@ export function mountPdfRuntimeFixture(
   target: HTMLElement,
   input: unknown,
   dataGateway?: RuntimeDataGateway,
-) {
+): {
+  dispose: () => Promise<void>;
+  export(consume: (view: HTMLElement) => void): Promise<{ pageCount: number }>;
+} {
   const document = structuredClone(input) as {
     schemaVersion: string;
     layoutForm?: string;
@@ -56,7 +59,9 @@ export function mountPdfRuntimeFixture(
   };
   document.schemaVersion = versionPolicy.current;
   const header = document.sections
-    .flatMap((section) => section.components)
+    .flatMap(
+      (section): Array<{ type: string; props: Record<string, unknown> }> => section.components,
+    )
     .find((component): boolean => component.type === 'reportHeader');
   if (!header || document.layoutForm === 'dashboard') {
     throw Error('PDF fixture requires a Report header');
@@ -67,7 +72,7 @@ export function mountPdfRuntimeFixture(
   const runtime = mount(RuntimeView, { target, props: { document, dataGateway } });
   return {
     dispose: (): Promise<void> => unmount(runtime),
-    async export(consume: (view: HTMLElement) => void) {
+    async export(consume: (view: HTMLElement) => void): Promise<{ pageCount: number }> {
       const button = target.querySelector<HTMLButtonElement>('[data-report-pdf-download]');
       if (!button) {
         throw Error('PDF button missing');

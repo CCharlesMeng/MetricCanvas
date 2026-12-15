@@ -1,4 +1,9 @@
-import type { RuntimeDataGateway } from '@metriccanvas/engine';
+import type { EffectiveQuery } from '@metriccanvas/page/internal';
+import type {
+  DataGatewayResult,
+  DimensionValuesResult,
+  RuntimeDataGateway,
+} from '@metriccanvas/engine';
 
 /** Only /pages/ioc-header-selection opts into this deterministic local fixture. */
 export const iocSelectionCandidates = {
@@ -45,14 +50,19 @@ const rows = [
   { name: '海外网络升级项目', region: 'EU-DE', category: 'SMB', amount: 62000 },
 ];
 export const iocSelectionGateway: RuntimeDataGateway = {
-  async fetchDimensionValues(dimension) {
+  async fetchDimensionValues(dimension): Promise<DimensionValuesResult> {
     const candidates = iocSelectionCandidates[dimension as keyof typeof iocSelectionCandidates];
     return candidates
       ? { kind: 'values', candidates: structuredClone(candidates) }
       : { kind: 'unavailable' };
   },
-  async fetchData(query) {
-    const dims = query.filterValues.filter((filter) => filter.target === 'dimension');
+  async fetchData(query): Promise<DataGatewayResult> {
+    const dims = query.filterValues.filter(
+      (
+        filter,
+      ): filter is Extract<EffectiveQuery['filterValues'][number], { target: 'dimension' }> =>
+        filter.target === 'dimension',
+    );
     return {
       rows: rows.filter((row): boolean =>
         dims.every((dim): boolean => {

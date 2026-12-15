@@ -1,4 +1,4 @@
-import type { DataGateway } from '../../../../packages/data-execution/src/ports';
+import type { DataGatewayResult, DataGateway } from '@metriccanvas/engine';
 import {
   calendarEndpoint,
   objectDateBoundary,
@@ -14,7 +14,7 @@ export interface RejectionPreviewOptions {
 }
 /** Synthetic approvals: two independent records per business, current basic rows and one missing match. */
 export function rejectionRows(count = 1205): Row[] {
-  return Array.from({ length: count }, (_, index) => {
+  return Array.from({ length: count }, (_, index): Row => {
     const business = Math.floor(index / 2);
     return {
       'record-id': `approval-${String(index).padStart(8, '0')}`,
@@ -55,17 +55,20 @@ function valuesForQuery(query: EffectiveQuery, source: Row[]): Row[] {
   }
   return rows;
 }
-export function createRejectionPreview(options: RejectionPreviewOptions = {}) {
+export function createRejectionPreview(options: RejectionPreviewOptions = {}): {
+  dataGateway: DataGateway;
+  calls: EffectiveQuery[];
+} {
   const calls: EffectiveQuery[] = [];
   let cached: { records: Row[]; basics: Row[] } | undefined;
-  function data() {
+  function data(): { records: Row[]; basics: Row[] } {
     if (cached) {
       return cached;
     }
     const records = rejectionRows(options.rows);
-    const basics = [...new Map(records.map((row) => [row['biz-id'], row])).values()].filter(
-      (row): boolean => row['biz-id'] !== 'B-00000',
-    );
+    const basics = [
+      ...new Map(records.map((row): [Row[string], Row] => [row['biz-id'], row])).values(),
+    ].filter((row): boolean => row['biz-id'] !== 'B-00000');
     if (options.duplicateBasic) {
       basics.push(basics[0]);
     }
@@ -73,7 +76,7 @@ export function createRejectionPreview(options: RejectionPreviewOptions = {}) {
     return cached;
   }
   const dataGateway: DataGateway = {
-    async fetchData(query, _context, signal) {
+    async fetchData(query, _context, signal): Promise<DataGatewayResult> {
       calls.push(structuredClone(query));
       if (options.delayMs) {
         await delay(options.delayMs, signal);
@@ -87,7 +90,7 @@ export function createRejectionPreview(options: RejectionPreviewOptions = {}) {
       if (query.sort) {
         rows = sortTableRows(
           rows,
-          query.sort.map((rule) => ({
+          query.sort.map((rule): { field: string; direction: 'asc' | 'desc' } => ({
             field: Object.entries(query.fieldMappings).find(
               ([, field]): boolean => 'queryField' in field && field.queryField === rule.queryField,
             )![0],

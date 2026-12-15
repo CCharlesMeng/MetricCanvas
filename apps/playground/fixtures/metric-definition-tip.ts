@@ -76,13 +76,15 @@ export function createMetricDefinitionPreview(origin: string): RuntimeDataGatewa
         name: '框架执行率',
         definition: '累计框架执行金额占约定金额的比例。',
       },
-    ].map((definition) => ({
-      ...definition,
-      formula: '示例分子 ÷ 示例分母',
-      manager: '运营组（模拟）',
-      latestUpdateTime: null,
-      url,
-    })),
+    ].map(
+      (definition): MetricDefinition => ({
+        ...definition,
+        formula: '示例分子 ÷ 示例分母',
+        manager: '运营组（模拟）',
+        latestUpdateTime: null,
+        url,
+      }),
+    ),
   ];
   let retryDemoPending = true;
 

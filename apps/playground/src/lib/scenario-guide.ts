@@ -91,7 +91,7 @@ function sourceConsumers(components: RecordValue[], sourceId: string): string[] 
 export function sourceFacts(document: unknown): SourceFact[] {
   const root = record(document);
   const components = documentComponents(root);
-  return Object.entries(record(root.dataSources)).map(([id, value]) => {
+  return Object.entries(record(root.dataSources)).map(([id, value]): SourceFact => {
     const source = record(value);
     const definition = record(source.source);
     const query = record(definition.query);

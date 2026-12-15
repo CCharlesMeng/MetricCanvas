@@ -1,4 +1,9 @@
-import type { RuntimeDataGateway, DisplayInputs, DisplaySnapshot } from '@metriccanvas/engine';
+import type {
+  DataGatewayResult,
+  RuntimeDataGateway,
+  DisplayInputs,
+  DisplaySnapshot,
+} from '@metriccanvas/engine';
 import type { EffectiveQuery, Row } from '@metriccanvas/page/internal';
 
 // Synthetic daily aggregates. Rates aggregate numerator/denominator, never monthly percentages.
@@ -37,7 +42,10 @@ export const comparisonInputs: DisplaySnapshot = {
   periods: { 'sales-through': { status: 'ready', granularity: 'date', latest: '2026-10-28' } },
 };
 export function comparisonRows(query: EffectiveQuery): Row[] {
-  const time = query.filterValues.find((value) => value.target === 'time');
+  const time = query.filterValues.find(
+    (value): value is Extract<EffectiveQuery['filterValues'][number], { target: 'time' }> =>
+      value.target === 'time',
+  );
   if (time?.target !== 'time') {
     throw new Error('合成查询缺少时间边界');
   }
@@ -56,13 +64,19 @@ export function comparisonRows(query: EffectiveQuery): Row[] {
       groups.set(customer, group);
     }
   }
-  return [...groups].map(([customer, g]) => ({
-    customer,
-    sales: g.sales,
-    rate: g.denominator ? (g.numerator / g.denominator) * 100 : null,
-  }));
+  return [...groups].map(
+    ([customer, g]): { customer: string; sales: number; rate: number | null } => ({
+      customer,
+      sales: g.sales,
+      rate: g.denominator ? (g.numerator / g.denominator) * 100 : null,
+    }),
+  );
 }
-export function createPeriodComparisonPreview(state = 'ready') {
+export function createPeriodComparisonPreview(state = 'ready'): {
+  dataGateway: RuntimeDataGateway;
+  displayInputs: DisplayInputs;
+  requests: EffectiveQuery[];
+} {
   const requests: EffectiveQuery[] = [];
   let failed = false;
   const inputs = state === 'missing-fact' ? { ...comparisonInputs, periods: {} } : comparisonInputs;
@@ -74,7 +88,7 @@ export function createPeriodComparisonPreview(state = 'ready') {
     },
   };
   const dataGateway: RuntimeDataGateway = {
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       signal?.throwIfAborted();
       requests.push(structuredClone(query));
       if (

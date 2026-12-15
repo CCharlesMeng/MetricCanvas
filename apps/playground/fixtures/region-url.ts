@@ -1,4 +1,9 @@
-import type { RuntimeDataGateway } from '@metriccanvas/engine';
+import type {
+  DataGatewayResult,
+  FilterCandidate,
+  FilterCandidatesResult,
+} from '@metriccanvas/engine';
+import type { PreviewFilterGateway } from './gateway-types';
 
 /** Synthetic organization values demonstrate Chinese stable values, not production permissions. */
 const offices = [
@@ -7,38 +12,42 @@ const offices = [
   { office: '法国代表处', region: '欧洲地区部', amount: 30 },
 ];
 
-export function createRegionURLGateway(): RuntimeDataGateway {
+export function createRegionURLGateway(): PreviewFilterGateway {
   return {
-    async fetchFilterCandidates(_request, { signal }) {
+    async fetchFilterCandidates(_request, { signal }): Promise<FilterCandidatesResult> {
       signal.throwIfAborted();
       return {
         kind: 'values',
         candidates: [
-          ...['中国地区部', '欧洲地区部'].map((value) => ({
-            value,
-            label: value,
-            level: 'region-dept',
-          })),
-          ...offices.map((item) => ({
-            value: item.office,
-            label: item.office,
-            level: 'office',
-            parent: { level: 'region-dept', value: item.region },
-          })),
+          ...['中国地区部', '欧洲地区部'].map(
+            (value): FilterCandidate => ({
+              value,
+              label: value,
+              level: 'region-dept',
+            }),
+          ),
+          ...offices.map(
+            (item): FilterCandidate => ({
+              value: item.office,
+              label: item.office,
+              level: 'office',
+              parent: { level: 'region-dept', value: item.region },
+            }),
+          ),
           { value: 'SAME', label: '同码地区部', level: 'region-dept' },
           { value: 'SAME', label: '同码代表处', level: 'office' },
         ],
       };
     },
-    async fetchData(query) {
+    async fetchData(query): Promise<DataGatewayResult> {
       if (typeof window !== 'undefined') {
         window.dispatchEvent(
           new CustomEvent('metriccanvas:synthetic-region-url', { detail: query }),
         );
       }
       const rows = offices
-        .filter((item) =>
-          query.filterValues.every((predicate) => {
+        .filter((item): boolean =>
+          query.filterValues.every((predicate): boolean => {
             if (predicate.target !== 'dimension') {
               return true;
             }
@@ -51,7 +60,10 @@ export function createRegionURLGateway(): RuntimeDataGateway {
             return true;
           }),
         )
-        .map((item) => ({ office: item.office, amount: item.amount }));
+        .map((item): { office: string; amount: number } => ({
+          office: item.office,
+          amount: item.amount,
+        }));
       return { rows, totalCount: rows.length };
     },
   };

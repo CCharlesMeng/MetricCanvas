@@ -1,10 +1,17 @@
 import { withAbortSignals } from '@metriccanvas/engine';
+import type { ColumnCandidatesResponse } from '../gateway-types';
 import { effectiveDqeItem } from '../../../../packages/data-execution/src/dqe/dqe';
 import { dqeDefaultSort } from '@metriccanvas/page/internal';
 import type { DataGateway, DataGatewayResult } from '@metriccanvas/engine';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { memberIds, memberLabels, type MemberId, type SortField, type SortRule } from './model';
-import { createMemberReader, previewError, type PreviewOptions } from './member-source';
+import {
+  type MemberPage,
+  type MemberRequest,
+  createMemberReader,
+  previewError,
+  type PreviewOptions,
+} from './member-source';
 import { mergeOpinionPage } from './merge';
 
 const sortableFields: Record<string, SortField> = {
@@ -18,7 +25,7 @@ function querySort(query: EffectiveQuery): SortRule[] {
   if (!rules.length) {
     throw previewError('DQE_CONFIG_ERROR', '合成查询缺少默认排序');
   }
-  return rules.map((rule) => {
+  return rules.map((rule): SortRule => {
     const field = sortableFields[rule.queryField];
     if (!field || (rule.direction !== 'asc' && rule.direction !== 'desc')) {
       throw previewError('DQE_QUERY_REJECTED', '合成排序字段不受支持');
@@ -33,12 +40,14 @@ function queryMembers(query: EffectiveQuery): MemberId[] {
     if (predicate.target !== 'dimension' || predicate.queryField !== 'business_type') {
       throw previewError('DQE_QUERY_REJECTED', '合成筛选字段不受支持');
     }
-    selected = selected.filter((member): boolean => predicate.values.includes(memberLabels[member]));
+    selected = selected.filter((member): boolean =>
+      predicate.values.includes(memberLabels[member]),
+    );
   }
   return selected;
 }
 
-function queryWindow(query: EffectiveQuery) {
+function queryWindow(query: EffectiveQuery): { offset: number; limit: number } {
   const window = query.pagination;
   if (
     !window ||
@@ -54,11 +63,14 @@ function queryWindow(query: EffectiveQuery) {
 }
 
 /** Playground-only adapter prototype, not a pagedUnion product protocol. */
-export function createDecisionOpinionPreview(options: PreviewOptions = {}) {
+export function createDecisionOpinionPreview(options: PreviewOptions = {}): {
+  dataGateway: DataGateway;
+  requests: MemberRequest[];
+} {
   const source = createMemberReader(options);
   const pages = new Map<string, DataGatewayResult>();
   const dataGateway: DataGateway = {
-    async fetchColumnCandidates(request, _diagnostics, signal) {
+    async fetchColumnCandidates(request, _diagnostics, signal): ColumnCandidatesResponse {
       signal?.throwIfAborted();
       if (request.field !== 'businessType' || request.queryField !== 'business_type') {
         return { kind: 'unavailable' };
@@ -66,11 +78,12 @@ export function createDecisionOpinionPreview(options: PreviewOptions = {}) {
       const members = queryMembers(request.query);
       const sort = querySort(request.query);
       const totals = await Promise.all(
-        members.map((member) =>
-          source.read(
-            { member, offset: 0, limit: 1, sort },
-            signal ?? new AbortController().signal,
-          ),
+        members.map(
+          (member): Promise<MemberPage> =>
+            source.read(
+              { member, offset: 0, limit: 1, sort },
+              signal ?? new AbortController().signal,
+            ),
         ),
       );
       const term = request.search.trim().toLowerCase();
@@ -79,14 +92,17 @@ export function createDecisionOpinionPreview(options: PreviewOptions = {}) {
           (member, index): boolean =>
             totals[index].totalCount > 0 && memberLabels[member].toLowerCase().includes(term),
         )
-        .map((member) => ({ value: memberLabels[member], label: memberLabels[member] }));
+        .map((member): { value: string; label: string } => ({
+          value: memberLabels[member],
+          label: memberLabels[member],
+        }));
       return {
         kind: 'values',
         candidates: candidates.slice(request.offset, request.offset + request.limit),
         totalCount: candidates.length,
       };
     },
-    async fetchData(query, _diagnostics, parentSignal) {
+    async fetchData(query, _diagnostics, parentSignal): Promise<DataGatewayResult> {
       parentSignal?.throwIfAborted();
       const dimensions = query.body.dsl_list[0].output_dims;
       if (!Array.isArray(dimensions) || !dimensions.includes('opinion_row_key')) {
@@ -101,24 +117,27 @@ export function createDecisionOpinionPreview(options: PreviewOptions = {}) {
         return structuredClone(cached);
       }
       const controller = new AbortController();
-      return withAbortSignals([parentSignal, controller.signal], async (signal) => {
-        try {
-          const result = await mergeOpinionPage(
-            { members, sort, ...window, batchSize: 16 },
-            source.read,
-            signal,
-          );
-          signal.throwIfAborted();
-          pages.set(key, structuredClone(result));
-          if (pages.size > 8) {
-            pages.delete(pages.keys().next().value!);
+      return withAbortSignals(
+        [parentSignal, controller.signal],
+        async (signal): Promise<MemberPage> => {
+          try {
+            const result = await mergeOpinionPage(
+              { members, sort, ...window, batchSize: 16 },
+              source.read,
+              signal,
+            );
+            signal.throwIfAborted();
+            pages.set(key, structuredClone(result));
+            if (pages.size > 8) {
+              pages.delete(pages.keys().next().value!);
+            }
+            return result;
+          } catch (cause) {
+            controller.abort();
+            throw cause;
           }
-          return result;
-        } catch (cause) {
-          controller.abort();
-          throw cause;
-        }
-      });
+        },
+      );
     },
   };
   return { dataGateway, requests: source.requests };

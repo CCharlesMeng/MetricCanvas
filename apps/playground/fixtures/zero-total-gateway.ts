@@ -1,5 +1,7 @@
+import type { Row } from '@metriccanvas/page/internal';
 import { createDqeGateway } from '@metriccanvas/engine/dqe';
-import type { DataGateway, RuntimeDataGateway } from '@metriccanvas/engine';
+import type { FilterCandidatesResult, DataGateway } from '@metriccanvas/engine';
+import type { PreviewFilterGateway } from './gateway-types';
 
 const parents = [
   { 地区部: '甲地区部', 得分: 0 },
@@ -17,9 +19,14 @@ const candidates = [
 ];
 type ReplayItem = {
   object_type: string;
-  filter?: { fields?: { field_name: string; value_list: string[] }[] };
+  filter?: { fields?: Array<{ field_name: string; value_list: string[] }> };
 };
-function replayResult(item: ReplayItem) {
+function replayResult(item: ReplayItem): {
+  code: string;
+  columns: null;
+  data: Row[];
+  total_count: number;
+} {
   if (item.object_type === 'Demo/Zero Total/lookup') {
     return { code: 'SUCCESS', columns: null, data: [{ 地区部: '甲地区部' }], total_count: 1 };
   }
@@ -37,7 +44,9 @@ function replayResult(item: ReplayItem) {
   };
 }
 /** Synthetic HTTP receipts for the count-mismatch scenarios; business gateways are untouched. */
-export function createZeroTotalPreview(): { dataGateway: RuntimeDataGateway } {
+export function createZeroTotalPreview(): {
+  dataGateway: PreviewFilterGateway;
+} {
   return {
     dataGateway: {
       ...createDqeGateway({
@@ -50,7 +59,7 @@ export function createZeroTotalPreview(): { dataGateway: RuntimeDataGateway } {
           });
         },
       }),
-      async fetchFilterCandidates() {
+      async fetchFilterCandidates(): Promise<FilterCandidatesResult> {
         return { kind: 'values' as const, candidates };
       },
     },

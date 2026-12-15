@@ -15,7 +15,7 @@ export function playgroundPageIdentity(url: URL): string | undefined {
     return undefined;
   }
 }
-export function createPlaygroundPageReturn() {
+export function createPlaygroundPageReturn(): ReturnType<typeof createBrowserDrillReturn> {
   return createBrowserDrillReturn(playgroundPageIdentity);
 }
 

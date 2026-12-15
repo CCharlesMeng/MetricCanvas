@@ -1,3 +1,4 @@
+import type { FilterCandidatesResult, FilterCandidatesGateway } from '@metriccanvas/engine';
 import { createInjectedDqeGateway } from '@metriccanvas/application-runtime';
 import { dqeRecord, type JsonObject, type Row } from '@metriccanvas/page/internal';
 import { iocRegionCandidates } from '../../../tools/dqe-sim/fixtures/ioc-region-candidates.mjs';
@@ -7,7 +8,7 @@ function selected(item: JsonObject, name: string): string | undefined {
   if (!Array.isArray(dims)) {
     return;
   }
-  const entry = dims.map(dqeRecord).find((value) => value.dim_name === name);
+  const entry = dims.map(dqeRecord).find((value): boolean => value.dim_name === name);
   return Array.isArray(entry?.dim_value_list) ? String(entry.dim_value_list[0]) : undefined;
 }
 function metricValue(name: string, narrow: boolean, business: string): number {
@@ -28,11 +29,11 @@ const organizations = [
 ];
 function organizationNames(offices: boolean, region: string | undefined): string[] {
   return organizations
-    .filter((row) => !region || row.code === region)
-    .map((row) => (offices ? row.office : row.department));
+    .filter((row): boolean => !region || row.code === region)
+    .map((row): string => (offices ? row.office : row.department));
 }
 function organizationRow(name: string): Row {
-  const organization = organizations.find((row) => row.office === name);
+  const organization = organizations.find((row): boolean => row.office === name);
   return { 地区部: organization?.department ?? name, 代表处: name };
 }
 function rows(item: JsonObject): Row[] {
@@ -49,14 +50,17 @@ function rows(item: JsonObject): Row[] {
   const types = dims.includes('决策业务类型')
     ? ['商务', '合同']
     : [selected(item, '决策业务类型') ?? '商务'];
-  return names.flatMap((name) =>
-    types.map((business) => {
+  return names.flatMap((name): Row[] =>
+    types.map((business): Row => {
       const row: Row = { ...organizationRow(name), 决策业务类型: business };
       for (const metric of metrics) {
         row[metric] = metricValue(metric, narrow, business);
       }
       return Object.fromEntries(
-        [...dims, ...metrics].map((field) => [field, row[field] ?? '合成候选']),
+        [...dims, ...metrics].map((field): [string, Row[string]] => [
+          field,
+          row[field] ?? '合成候选',
+        ]),
       );
     }),
   );
@@ -70,30 +74,43 @@ function receipt(item: JsonObject, state: string): JsonObject {
   const data = summary && state === 'summary-empty' ? [] : rows(item);
   return { code: 'SUCCESS', data, total_count: data.length };
 }
-export function createBusinessResultPreview(state = 'ready') {
+export function createBusinessResultPreview(state = 'ready'): {
+  dataGateway: ReturnType<typeof createInjectedDqeGateway> & FilterCandidatesGateway;
+  requests: JsonObject[];
+} {
   const requests: JsonObject[] = [];
-  const fetchImpl: typeof fetch = async (_url, init) => {
+  const fetchImpl: typeof fetch = async (_url, init): Promise<Response> => {
     init?.signal?.throwIfAborted();
     const body = JSON.parse(String(init?.body)) as { dsl_list: JsonObject[] };
     requests.push(...structuredClone(body.dsl_list));
     return Response.json({
       retCode: 'CBC.0000',
-      results: body.dsl_list.map((item) => receipt(item, state)),
+      results: body.dsl_list.map((item): JsonObject => receipt(item, state)),
     });
   };
-  const base = createInjectedDqeGateway(fetchImpl, undefined, () => ({
-    dqeEndpoint: '/synthetic-business-result',
-    pageMetadataBaseUrl: '/synthetic-pages',
-    authToken: 'synthetic',
-    operatorId: 'synthetic',
-    workspaceId: 'synthetic',
-  }));
+  const base = createInjectedDqeGateway(
+    fetchImpl,
+    undefined,
+    (): {
+      dqeEndpoint: string;
+      pageMetadataBaseUrl: string;
+      authToken: string;
+      operatorId: string;
+      workspaceId: string;
+    } => ({
+      dqeEndpoint: '/synthetic-business-result',
+      pageMetadataBaseUrl: '/synthetic-pages',
+      authToken: 'synthetic',
+      operatorId: 'synthetic',
+      workspaceId: 'synthetic',
+    }),
+  );
   const dataGateway = {
     ...base,
     async fetchFilterCandidates(
       request: import('@metriccanvas/engine').FilterCandidatesRequest,
       options: { signal: AbortSignal },
-    ) {
+    ): Promise<FilterCandidatesResult> {
       options.signal.throwIfAborted();
       return (
         iocRegionCandidates(request) ?? {

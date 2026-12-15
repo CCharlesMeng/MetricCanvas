@@ -1,5 +1,5 @@
 import { compareOpinionRows, type MemberId, type OpinionRow, type SortRule } from './model';
-import { previewError, type MemberReader } from './member-source';
+import { type MemberPage, previewError, type MemberReader } from './member-source';
 
 interface Cursor {
   member: MemberId;
@@ -75,7 +75,7 @@ export async function mergeOpinionPage(
   request: MergeRequest,
   read: MemberReader,
   signal: AbortSignal,
-) {
+): Promise<MemberPage> {
   const cursors = await Promise.all(
     request.members.map((member): Promise<Cursor> => openCursor(member, request, read, signal)),
   );
@@ -83,7 +83,9 @@ export async function mergeOpinionPage(
   const rows: OpinionRow[] = [];
   for (let position = 0; position < request.offset + request.limit; position++) {
     signal.throwIfAborted();
-    await Promise.all(cursors.map((cursor): Promise<void> => refill(cursor, request, read, signal)));
+    await Promise.all(
+      cursors.map((cursor): Promise<void> => refill(cursor, request, read, signal)),
+    );
     const next = firstCursor(cursors, request.sort);
     if (!next) {
       break;

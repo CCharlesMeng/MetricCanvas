@@ -1,6 +1,12 @@
-import type { RuntimeDataGateway } from '@metriccanvas/engine';
+import type { DataGatewayResult, RuntimeDataGateway } from '@metriccanvas/engine';
 import { effectiveDqeItem } from '@metriccanvas/engine/dqe';
 import type { JsonObject } from '@metriccanvas/page/internal';
+
+type SeriesRow = {
+  region: string;
+  category: string;
+  amount: number;
+};
 
 const categories = ['卓越', '核心', '战略', '商业客户'];
 const groups = [
@@ -9,19 +15,24 @@ const groups = [
   { region: '华北', amounts: [60, 40, 20, 100] },
   { region: '西部', amounts: [40, 30, 0, 60] },
 ];
-const records = groups.flatMap((group) =>
-  categories.map((category, index) => ({
-    region: group.region,
-    category,
-    amount: group.amounts[index],
-  })),
+const records = groups.flatMap((group): SeriesRow[] =>
+  categories.map(
+    (category, index): SeriesRow => ({
+      region: group.region,
+      category,
+      amount: group.amounts[index],
+    }),
+  ),
 );
 
 /** Synthetic grouped query results; evaluate the encoded customer predicate before runtime computation. */
-export function createCustomerSeriesPreview(state = 'ready') {
+export function createCustomerSeriesPreview(state = 'ready'): {
+  dataGateway: RuntimeDataGateway;
+  requests: JsonObject[];
+} {
   const requests: JsonObject[] = [];
   const dataGateway: RuntimeDataGateway = {
-    async fetchData(query, _context, signal) {
+    async fetchData(query, _context, signal): Promise<DataGatewayResult> {
       signal?.throwIfAborted();
       const item = effectiveDqeItem(query);
       requests.push(structuredClone(item));

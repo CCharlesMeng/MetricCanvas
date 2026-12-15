@@ -1,4 +1,4 @@
-import { projectNavigationInputs } from '@metriccanvas/engine';
+import { type NavigationInputContract, projectNavigationInputs } from '@metriccanvas/engine';
 import type { RuntimeNavigation } from '@metriccanvas/engine/ui';
 import type { BrowserDrillReturn } from '@metriccanvas/engine/ui';
 
@@ -59,10 +59,10 @@ export function createPlaygroundNavigation(
 ): RuntimeNavigation {
   const routeBase = options.routeBase ?? '/pages';
   return {
-    resolveHref(href) {
+    resolveHref(href): string {
       return resolvePlaygroundTarget(href, options.baseURL(), pages, routeBase).href;
     },
-    async resolveTargetInputs(href, { signal }) {
+    async resolveTargetInputs(href, { signal }): Promise<NavigationInputContract | undefined> {
       const target = resolvePlaygroundTarget(href, options.baseURL(), pages, routeBase);
       if (target.kind !== 'page' || signal.aborted) {
         return undefined;
@@ -73,7 +73,7 @@ export function createPlaygroundNavigation(
       }
       return projectNavigationInputs(document);
     },
-    navigate(target) {
+    navigate(target): boolean {
       if (target.href.startsWith('#')) {
         return false;
       }
@@ -93,11 +93,11 @@ export function createPlaygroundNavigation(
       }
       if (options.returns && options.rememberSource && match) {
         void options.returns
-          .navigate(href, target.sourcePageId, async (value) => {
+          .navigate(href, target.sourcePageId, async (value): Promise<void> => {
             await options.visit(value);
           })
           .then(options.onReturnChange)
-          .catch((error) => console.warn('[MetricCanvas][NAVIGATION_ERROR]', error));
+          .catch((error): void => console.warn('[MetricCanvas][NAVIGATION_ERROR]', error));
       } else {
         void options.visit(href);
       }

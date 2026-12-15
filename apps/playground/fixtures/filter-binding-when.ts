@@ -1,4 +1,5 @@
-import type { RuntimeDataGateway } from '@metriccanvas/engine';
+import type { DataGatewayResult, FilterCandidatesResult } from '@metriccanvas/engine';
+import type { PreviewFilterGateway } from './gateway-types';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 
 const records = [
@@ -18,10 +19,13 @@ const records = [
   },
 ];
 /** Synthetic data only; preserve predicates for browser inspection. */
-export function createFilterBindingWhenPreview(state = 'ready') {
+export function createFilterBindingWhenPreview(state = 'ready'): {
+  dataGateway: PreviewFilterGateway;
+  requests: EffectiveQuery[];
+} {
   const requests: EffectiveQuery[] = [];
-  const dataGateway: RuntimeDataGateway = {
-    async fetchFilterCandidates() {
+  const dataGateway: PreviewFilterGateway = {
+    async fetchFilterCandidates(): Promise<FilterCandidatesResult> {
       return {
         kind: 'values',
         candidates: [
@@ -47,7 +51,7 @@ export function createFilterBindingWhenPreview(state = 'ready') {
         ],
       };
     },
-    async fetchData(query) {
+    async fetchData(query): Promise<DataGatewayResult> {
       requests.push(structuredClone(query));
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('metriccanvas:binding-when', { detail: query }));
@@ -59,8 +63,13 @@ export function createFilterBindingWhenPreview(state = 'ready') {
         return { rows: [], totalCount: 0 };
       }
       const rows = records
-        .filter((row): boolean => query.filterValues.every((predicate): boolean => matches(row, predicate)))
-        .map((row) => ({ office: row.office, amount: row.amount }));
+        .filter((row): boolean =>
+          query.filterValues.every((predicate): boolean => matches(row, predicate)),
+        )
+        .map((row): { office: string; amount: number } => ({
+          office: row.office,
+          amount: row.amount,
+        }));
       return { rows, totalCount: rows.length };
     },
   };

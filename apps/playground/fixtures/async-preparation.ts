@@ -1,4 +1,8 @@
-import type { RuntimeDataGateway } from '@metriccanvas/engine';
+import type {
+  DataGatewayResult,
+  FilterCandidatesResult,
+  RuntimeDataGateway,
+} from '@metriccanvas/engine';
 import { createKeyOfficePriorityGateway } from './key-office-filter/gateway';
 
 function observe(kind: string, value: unknown): void {
@@ -40,7 +44,7 @@ export function createAsyncPreparationPreview(state = 'ready'): {
       dateField: '截止日期',
       timeoutMs: 3000,
     },
-    async fetchFilterCandidates(request, options) {
+    async fetchFilterCandidates(request, options): Promise<FilterCandidatesResult> {
       if (request.dimension === 'rep-office-name' && request.filterId !== 'region') {
         observe('membership-start', request);
         await delay(1000, options.signal);
@@ -52,9 +56,9 @@ export function createAsyncPreparationPreview(state = 'ready'): {
           return { kind: 'values', candidates: [] };
         }
       }
-      return base.fetchFilterCandidates!(request, options);
+      return base.fetchFilterCandidates(request, options);
     },
-    async fetchData(query, context, signal) {
+    async fetchData(query, context, signal): Promise<DataGatewayResult> {
       if (query.fieldMappings.name) {
         observe('finalization-start', {});
         await delay(1000, signal);

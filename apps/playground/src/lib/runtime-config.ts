@@ -6,7 +6,9 @@ export * from '@metriccanvas/application-runtime';
 import { createInjectedDqeGateway } from '@metriccanvas/application-runtime';
 
 /** Windows 开发入口由 Vite 显式注入 cftk，覆盖查询及维度候选值请求。 */
-export function createPlaygroundDqeGateway(fetchImpl: typeof fetch = fetch) {
+export function createPlaygroundDqeGateway(
+  fetchImpl: typeof fetch = fetch,
+): ReturnType<typeof createInjectedDqeGateway> {
   return createInjectedDqeGateway((async (input, init): Promise<Response> => {
     const cftk = import.meta.env.DEV ? import.meta.env.PLAYGROUND_CLOUDIOC_CFTK : undefined;
     if (!cftk) {
