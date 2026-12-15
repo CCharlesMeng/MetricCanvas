@@ -88,6 +88,24 @@
     pendingFields: data.main.progress?.pendingFields
   });
 
+  const STATIC_EXPORT_ROW_CHUNK = 25;
+  const chunkedStaticExport = $derived(staticExport && typeof window !== 'undefined');
+  let exportRowLimit = $state(STATIC_EXPORT_ROW_CHUNK);
+  const visibleRows = $derived(
+    chunkedStaticExport && rows.length > exportRowLimit
+      ? rows.slice(0, exportRowLimit)
+      : rows
+  );
+  const exportRowsPending = $derived(chunkedStaticExport && visibleRows.length < rows.length);
+
+  $effect(() => {
+    if (!chunkedStaticExport || exportRowLimit >= rows.length) return;
+    const timer = setTimeout(() => {
+      exportRowLimit = Math.min(rows.length, exportRowLimit + STATIC_EXPORT_ROW_CHUNK);
+    }, 0);
+    return () => clearTimeout(timer);
+  });
+
   function columnField(column: TableColumn): string {
     return resolveField(column.field, data).field;
   }
@@ -114,8 +132,10 @@
   data-os-theme={osTheme ? '' : undefined}
   data-fit={props.fit}
   data-static-export={staticExport ? '' : undefined}
+  data-export-pending={exportRowsPending ? 'true' : undefined}
+  data-export-table-pending={exportRowsPending ? 'true' : undefined}
 >
-  {#each rows as row, i (rowKey(row, i))}
+  {#each visibleRows as row, i (rowKey(row, i))}
     {@const canExpandRow = expandable && rowTiers[i] === 'detail' && validExpansionKeys.has(expansion!.key(row.main) ?? '')}
     <tr
       class:subtotal-row={rowTiers[i] === 'subtotal'}
