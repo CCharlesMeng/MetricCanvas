@@ -22,7 +22,7 @@
   import { createDeferredRegionDisplayInputs, withIocRegionCandidates } from '$lib/ioc-region-preview';
   import { createKeyOfficeGateway, createKeyOfficePriorityGateway } from '../../fixtures/key-office-filter/gateway';
   import { sharedKeyOfficeFilters } from '$lib/key-office-shared';
-  import { prepareKeyOfficePreview } from '$lib/key-office-priority-preview';
+  import { onDestroy } from 'svelte';
   import { zeroTotalPreviewGateway } from '../../fixtures/zero-total-gateway';
   import { partnerHealthUnionGateway } from '../../fixtures/organization-union/gateway';
   import { createHierarchyGateway } from '../../fixtures/hierarchy-gateway';
@@ -31,7 +31,7 @@
   import { createDecisionOpinionPreview } from '../../fixtures/decision-opinion/preview';
   import { iocSelectionGateway } from '../../fixtures/selection-gateway';
   import { pageExternalInputs, rejectionPreviewRowCount, rejectionPreviewDelay } from '../../fixtures/preview-inputs';
-  import { createL2DataGateway } from '../../fixtures/l2-preview';
+  import { createL2DataGateway, prepareCompositeKeyOfficePreview } from '../../fixtures/l2-preview';
   import { createDimensionOperatorPreview } from '../../fixtures/dimension-binding-operator';
   import { createCustomerSeriesPreview } from '../../fixtures/customer-series';
   import { createFilterBindingWhenPreview } from '../../fixtures/filter-binding-when';
@@ -96,7 +96,8 @@
   let pageRevisionId = $state<string | undefined>(undefined);
   let activeLocale = $state('zh-CN');
   let activeURL = '';
-  let loadSession = 0;
+  let activeLoad: AbortController | undefined;
+  onDestroy(() => activeLoad?.abort());
   let scrolledHashKey = '';
 
   function scrollHashTarget(hashId: string): boolean {
@@ -289,13 +290,32 @@
     sharedKeyOfficeFilters.recordSearch(projectNavigationInputs(pageState.document), event.search, sharedBindings);
   }
 
-  async function loadPage(id: string) {
-    const session = ++loadSession;
+  async function loadPage(id: string): Promise<void> {
+    const previous = activeLoad;
+    const current = new AbortController();
+    activeLoad = current;
+    previous?.abort();
+    const { signal } = current;
+    if (signal.aborted) {
+      return;
+    }
     pageState = { phase: 'loading' };
     try {
-      const rawDocument = await prepareKeyOfficePreview(await repository.load(id), pageExternalInputs(id), page.url.searchParams.get('state') ?? 'ready');
+      // 静态模块加载不能取消。切页或卸载后不再准备候选值，也不写入共享筛选。
+      const source = await repository.load(id);
+      if (signal.aborted) {
+        return;
+      }
+      const rawDocument = await prepareCompositeKeyOfficePreview(
+        source,
+        pageExternalInputs(id),
+        page.url.searchParams.get('state') ?? 'ready',
+        signal,
+      );
+      if (signal.aborted) {
+        return;
+      }
       const document = scopeDocumentToSections(rawDocument, page.url.searchParams.get('section'));
-      if (session !== loadSession) return;
       if (['key-office', 'key-office-priority', 'l2-key-office', 'l2-navigation-target'].includes(pageExternalInputs(id) ?? '')) {
         const inputs = projectNavigationInputs(document);
         initialSearch = sharedKeyOfficeFilters.initialSearch(inputs, initialSearch, sharedBindings);
@@ -310,7 +330,9 @@
       if (pageExternalInputs(id) === 'query-comparison') pageState.dataGateway = queryComparisonPreview.dataGateway;
       pageState.dataGateway = partnerHealthUnionGateway(id, pageState.dataGateway, page.url.searchParams.get('state') ?? 'ready');
     } catch (cause) {
-      if (session !== loadSession) return;
+      if (signal.aborted) {
+        return;
+      }
       pageState = {
         phase: 'missing',
         message: cause instanceof Error ? cause.message : String(cause)

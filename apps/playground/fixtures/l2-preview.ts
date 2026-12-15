@@ -407,7 +407,12 @@ export function createL2DataGateway(kind: string | undefined, opts: L2PreviewOpt
 }
 
 /** Preserve non-priority kof/koft demo_key_office bindings while preparing IOC key-office sources. */
-export async function prepareCompositeKeyOfficePreview(document: unknown, kind: string | undefined, state = 'ready'): Promise<unknown> {
+export async function prepareCompositeKeyOfficePreview(
+  document: unknown,
+  kind: string | undefined,
+  state: string,
+  signal: AbortSignal,
+): Promise<unknown> {
   if (!['key-office-priority', 'l2-key-office', 'l2-navigation-target'].includes(kind ?? '')) return document;
   const original = document as PageDocument;
   const savedBindings = new Map<string, DqeQueryDefinition['filterBindings']>();
@@ -415,9 +420,7 @@ export async function prepareCompositeKeyOfficePreview(document: unknown, kind: 
     const src = original?.dataSources?.[id];
     if (src?.source.type === 'query') savedBindings.set(id, structuredClone(src.source.query.filterBindings));
   }
-  const prepared = await prepareIocHeaderFilters(document, createKeyOfficePriorityGateway(undefined, state), {
-    signal: new AbortController().signal
-  });
+  const prepared = await prepareIocHeaderFilters(document, createKeyOfficePriorityGateway(undefined, state), { signal });
   for (const [id, bindings] of savedBindings) {
     const src = prepared.dataSources[id];
     if (src?.source.type === 'query') src.source.query.filterBindings = bindings;
