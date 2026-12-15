@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onDestroy } from 'svelte';
+  import type { Attachment } from 'svelte/attachments';
   import { formatUiMessage, type Component, type PageSection } from '@metriccanvas/page/internal';
   import {
     RuntimeSection,
@@ -6,10 +8,8 @@
     useUiMessages,
     type ComponentContent,
   } from '@metriccanvas/engine/ui/composition';
-  import { onDestroy } from 'svelte';
   import CanvasHoverDragHandle from './CanvasHoverDragHandle.svelte';
   import CanvasSelectionActions from './CanvasSelectionActions.svelte';
-  import type { Attachment } from 'svelte/attachments';
   import {
     authoringComponentDropIndex,
     authoringDropSlots,
@@ -116,7 +116,7 @@
   function attachCell(component: Component, index: number): Attachment<HTMLElement> {
     return (node): (() => void) | undefined => {
       if (!authoring) {
-        return;
+        return undefined;
       }
       const registration = selected(component.id) ? ++selectionRegistration : 0;
       if (registration) {
@@ -601,10 +601,11 @@
 {/if}
 
 {#if showHoverDrag && hoverState}
+  {@const componentId = hoverState.component.id}
   <CanvasHoverDragHandle
     target={hoverState.cell}
-    componentId={hoverState.component.id}
-    ondragstart={(event): void => dragStart(event, hoverState!.component.id)}
+    {componentId}
+    ondragstart={(event): void => dragStart(event, componentId)}
     onpointerenter={cancelHoverClose}
     onpointerleave={(): ReturnType<typeof scheduleHoverClose> | null => hoverState && scheduleHoverClose(hoverState.cell)}
   />

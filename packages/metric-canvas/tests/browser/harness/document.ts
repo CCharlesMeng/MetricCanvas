@@ -106,7 +106,7 @@ export function gateway(onfetch: () => void): RuntimeDataGateway {
     },
     async fetchDimensionValues(): Promise<{
       kind: 'values';
-      candidates: { value: string; label: string }[];
+      candidates: Array<{ value: string; label: string }>;
     }> {
       return {
         kind: 'values',

@@ -23,7 +23,7 @@
 
   $effect((): (() => void) | undefined => {
     if (!target || !actions) {
-      return;
+      return undefined;
     }
     return observeSelectionActions(target, actions);
   });

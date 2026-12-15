@@ -101,7 +101,12 @@
   <button onclick={(): boolean => inlineControls = !inlineControls}>切换控件</button>
   <button onclick={(): boolean => mounted = !mounted}>挂载开关</button>
   <button onclick={(): AuthoringDraftSection[] => draftSections = [
-    ...current.sections.map((section): AuthoringDraftSection => ({ id: section.id, title: section.title, container: section.container, componentIds: section.components.map((component): string => component.id) })),
+    ...current.sections.map((section): AuthoringDraftSection => ({
+      id: section.id,
+      title: section.title,
+      container: section.container,
+      componentIds: section.components.map((component): string => component.id),
+    })),
     { id: 'empty', title: '草稿空分区', container: 'card', componentIds: [] },
   ]}>添加空分区</button>
   <button onclick={(): AuthoringDraftSection[] => draftSections = [{ id: 'bad', componentIds: ['missing'] }]}>无效草稿</button>
