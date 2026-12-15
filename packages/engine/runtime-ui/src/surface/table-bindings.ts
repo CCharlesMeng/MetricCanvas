@@ -1,4 +1,4 @@
-import type { SortOrders } from '@metriccanvas/data-execution/runtime';
+import type { ScreenProgress, SortOrders } from '@metriccanvas/data-execution/runtime';
 import type { Page } from '@metriccanvas/page';
 import {
   type Component,
@@ -29,6 +29,7 @@ import { resolvePresentationRow, singleExpandableParent } from '../../../runtime
 import {
   buildTableColumnLayout,
   gateTableProgressAction,
+  type TableActionGate,
   type TablePaginationState,
   type TableProgressContext,
   type TableSelectedCell,
@@ -94,7 +95,7 @@ export function queryPageSize(
 export class SurfaceTableBindings {
   constructor(private readonly deps: TableBindingsDeps) {}
 
-  private screenProgress(component: TableComponent) {
+  private screenProgress(component: TableComponent): ScreenProgress | undefined {
     return usableTableProgress(
       component,
       this.deps.getStream()?.getScreenProgress?.(component.data.main),
@@ -203,7 +204,7 @@ export class SurfaceTableBindings {
   resolvedTablePagination(
     component: TableComponent,
     snapshot = this.deps.componentSnapshots(component).get('main'),
-  ) {
+  ): ReturnType<typeof tablePagination> {
     return tablePagination(
       component,
       snapshot,
@@ -211,7 +212,11 @@ export class SurfaceTableBindings {
     );
   }
 
-  tableDefaultExpansion(loaded: Page, table: TableComponent, snapshot: DataSnapshot | undefined) {
+  tableDefaultExpansion(
+    loaded: Page,
+    table: TableComponent,
+    snapshot: DataSnapshot | undefined,
+  ): { row: Row; snapshot: Extract<DataSnapshot, { status: 'ready' }> } | undefined {
     if (snapshot?.status !== 'ready') {
       return undefined;
     }
@@ -268,7 +273,7 @@ export class SurfaceTableBindings {
     return { pageSize, totalCount };
   }
 
-  tableInteractionGate(component: TableComponent, row: Row, column: TableColumn) {
+  tableInteractionGate(component: TableComponent, row: Row, column: TableColumn): TableActionGate {
     if (
       component.props.rowExpansion?.selection &&
       !this.visibleTableRows(component).includes(row)
@@ -293,7 +298,7 @@ export class SurfaceTableBindings {
       return gateTableProgressAction(gate, row, target, progress, [node]);
     }
     const actions = component.props.actions ?? [];
-    const gates = actions.map((action) => {
+    const gates = actions.map((action): TableActionGate => {
       const gate = presentation?.gate(action, row, presentation.component(component.id)) ?? {
         eligible: true,
         enabled: true,
@@ -473,7 +478,7 @@ export class SurfaceTableBindings {
       ...tableController.candidateBinding(component),
       pagination: this.tablePaginationState(loaded, component, slots),
       paginationConfig: this.resolvedTablePagination(component, slots.get('main')),
-      interactionGate: (row, column) => this.tableInteractionGate(component, row, column),
+      interactionGate: (row, column): TableActionGate => this.tableInteractionGate(component, row, column),
       toolbarEnabled: {
         search: component.props.toolbar?.search
           ? this.deps.actionAllowed(component, component.props.toolbar.search)

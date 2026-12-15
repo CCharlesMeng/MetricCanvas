@@ -1,5 +1,6 @@
 import {
   type FilterValues,
+  type ValueSets,
   createSourceCandidateSession,
   inheritFinalizationCache,
 } from '@metriccanvas/data-execution/runtime';
@@ -217,7 +218,7 @@ export class PageLifecycleController {
       getFilterEditingReadOnly: this.deps.getFilterEditingReadOnly,
       getActiveGateway: (): RuntimeDataGateway => this.activeGateway,
       getLocale: this.deps.getLocale,
-      getCandidateSession: () => this.candidateSession,
+      getCandidateSession: (): typeof this.candidateSession => this.candidateSession,
       getStream: (): PageSnapshotStream | null => this.stream,
       setStream: (stream): void => {
         this.stream = stream;
@@ -225,7 +226,7 @@ export class PageLifecycleController {
       setFilterState: (state): void => {
         this.filterState = state;
       },
-      getCandidatesLoader: () => this.candidatesLoader,
+      getCandidatesLoader: (): typeof this.candidatesLoader => this.candidatesLoader,
       setCandidatesLoader: (loader): void => {
         this.candidatesLoader = loader;
       },
@@ -233,7 +234,7 @@ export class PageLifecycleController {
         this.refreshPeriodFactsHandler = handler;
       },
       createSessionTableController: (loaded): void => this.createSessionTableController(loaded),
-      getTableController: () => this.tableController,
+      getTableController: (): typeof this.tableController => this.tableController,
       syncTableState: this.syncTableState,
       filterCandidateContext: this.filterCandidateContext,
       closeDetail: this.deps.closeDetail,
@@ -252,7 +253,7 @@ export class PageLifecycleController {
     page: this.state.pageState.phase === 'ready' ? this.state.pageState.page : undefined,
   });
 
-  sourceFilterCandidatesFor = (declaration: DimensionFilterDeclaration) =>
+  sourceFilterCandidatesFor = (declaration: DimensionFilterDeclaration): ReturnType<typeof sourceFilterCandidates> =>
     sourceFilterCandidates(
       declaration,
       this.state.declarations,
@@ -261,7 +262,7 @@ export class PageLifecycleController {
       this.filterCandidateContext(),
     );
 
-  sourceFilterPaginationFor = (declaration: DimensionFilterDeclaration) =>
+  sourceFilterPaginationFor = (declaration: DimensionFilterDeclaration): ReturnType<typeof sourceFilterPagination> =>
     sourceFilterPagination({
       declaration,
       declarations: this.state.declarations,
@@ -718,7 +719,7 @@ export class PageLifecycleController {
     sections: Page['sections'],
     presentation: PresentationResult | null,
     selectedGroup: string | undefined,
-  ) {
+  ): Page['sections'] {
     const sectionGroups = page.sectionGroups?.filter(
       (group): boolean => presentation?.groups.get(group.id)?.eligible !== false,
     );
@@ -852,7 +853,12 @@ export class PageLifecycleController {
     params: { values: PageParamValues; missing: string[] },
     gatewayOverride: RuntimeDataGateway | undefined,
     revisionId: string | undefined,
-  ) {
+  ): {
+    nextCandidateSession: ReturnType<typeof createSourceCandidateSession>;
+    finalizationController: AbortController;
+    capabilities: ReturnType<typeof derivePageCapabilities>;
+    textBindings: ReturnType<typeof collectFilterTextValueReferences>;
+  } {
     this.authPageId = loaded.id;
     const authGateway = createAuthRequiredGateway(
       gatewayOverride ?? inlineGateway,
@@ -913,7 +919,7 @@ export class PageLifecycleController {
         displaySnapshot: this.deps.getDisplaySnapshot(),
         filterRevision: this.state.filterRevision,
       }),
-      () => this.deps.getValueSets?.(),
+      (): ValueSets | undefined => this.deps.getValueSets?.(),
     );
   }
 

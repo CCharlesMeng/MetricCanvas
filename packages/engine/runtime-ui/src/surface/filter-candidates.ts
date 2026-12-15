@@ -20,6 +20,7 @@ import type {
   DimensionValuesSnapshots,
   DisplaySnapshot,
   FilterValues,
+  FilterCandidatesResult,
   RuntimeDataGateway,
 } from '../../../runtime/src';
 import { candidateScopeKey } from '../../../runtime/src/internal';
@@ -149,7 +150,7 @@ export function sourceFilterPagination(
     limit: window.limit,
     preload,
     waiting,
-    read: (offset, search, signal) => {
+    read: (offset, search, signal): Promise<FilterCandidatesResult> => {
       if (!activeGateway.fetchFilterCandidates) {
         return Promise.resolve({ kind: 'unavailable' });
       }

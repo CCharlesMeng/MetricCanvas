@@ -223,7 +223,7 @@ export function createLifecycleView(signals: LifecycleSignalGetters): SurfaceLif
     get tablePageSizes(): Record<string, number> {
       return signals.getDataSlice().tablePageSizes;
     },
-    get appliedTableHeaderFilters() {
+    get appliedTableHeaderFilters(): Record<string, TableHeaderFilters> {
       return signals.getDataSlice().appliedTableHeaderFilters;
     },
     get tableRevision(): number {
@@ -274,7 +274,7 @@ export function createLifecycleView(signals: LifecycleSignalGetters): SurfaceLif
     get selectedGroup(): string | undefined {
       return signals.getNavSlice().selectedGroup;
     },
-    get fetchMetricDefinitions() {
+    get fetchMetricDefinitions(): RuntimeDataGateway['fetchMetricDefinitions'] {
       return signals.getNavSlice().fetchMetricDefinitions;
     },
   };

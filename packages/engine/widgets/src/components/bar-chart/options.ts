@@ -9,7 +9,7 @@ import {
 } from '@metriccanvas/data-execution/runtime';
 import type { BarChartProps, Row, ValueFormat } from '@metriccanvas/page/internal';
 import type { BarSeriesOption, EChartsOption, LabelLayoutOptionCallbackParams } from 'echarts';
-import { chartAxisField } from '../../shared/charts/chart-axis-presentation';
+import { type AxisField, chartAxisField } from '../../shared/charts/chart-axis-presentation';
 import {
   alignedSecondaryAxis,
   CHART_PALETTE,
@@ -302,7 +302,7 @@ function buildBarValueAxis(
   rows: readonly Row[],
   declaredEntries: readonly BarSeriesEntry[],
   grouped: boolean,
-) {
+): ReturnType<typeof dualOrSingleAxis> {
   const axisEntries =
     grouped && declaredEntries.length > 0 ? [declaredEntries[0]] : declaredEntries;
   return dualOrSingleAxis(
@@ -311,7 +311,7 @@ function buildBarValueAxis(
     false,
     chartAxisFormats(
       props,
-      axisEntries.map(({ field, series }) => chartAxisField(field, rows, series.unit)),
+      axisEntries.map(({ field, series }): AxisField => chartAxisField(field, rows, series.unit)),
     ),
   );
 }
@@ -469,8 +469,8 @@ function barStackLabels(input: StackLabelInput): Map<number, StackLabel> {
   const shown = order.filter((index): boolean => selected?.[names[index]] !== false);
   const groups = stackLabelGroups(props, shown, declaredEntries);
   const rawSeriesValues = grouped
-    ? declaredEntries.map((entry) => entry.values)
-    : props.series.map((series) => {
+    ? declaredEntries.map((entry): BarSeriesEntry['values'] => entry.values)
+    : props.series.map((series): BarSeriesEntry['values'] => {
         const field = resolveComponentValue(series, data, props.emptyBehavior);
         return rows.map((row): number | undefined => finiteNumber(field.read(row)));
       });
@@ -483,12 +483,12 @@ function barStackLabels(input: StackLabelInput): Map<number, StackLabel> {
       continue;
     }
     const entry = declaredEntries[owner];
-    const points = categories.flatMap((category, index) => {
+    const points = categories.flatMap((category, index): StackTotalPoint[] => {
       if (!group.some((member): boolean => declaredEntries[member].values[index] !== undefined)) {
         return [];
       }
       const anchorValues = props.stacked
-        ? declaredEntries.map((item) => item.values)
+        ? declaredEntries.map((item): BarSeriesEntry['values'] => item.values)
         : rawSeriesValues;
       const visible = shown.map((member): number => anchorValues[member][index] ?? 0);
       return [stackTotalPoint(category, totals[index], visible, props.horizontal)];
@@ -532,7 +532,14 @@ function stackLabelGroups(
 }
 
 /** Anchor outside the visible stack while retaining the net total, including deductions. */
-function stackTotalPoint(category: string, value: number, amounts: number[], horizontal?: boolean) {
+type StackTotalPoint = {
+  name: string;
+  coord: Array<number | string>;
+  value: number;
+  label: { position: ReturnType<typeof barLabelPosition> };
+};
+
+function stackTotalPoint(category: string, value: number, amounts: number[], horizontal?: boolean): StackTotalPoint {
   const positive = amounts.reduce((sum, amount): number => sum + Math.max(amount, 0), 0);
   const negative = amounts.reduce((sum, amount): number => sum + Math.min(amount, 0), 0);
   const end = positive > 0 ? positive : negative;
@@ -562,7 +569,7 @@ function valueLabelFormatter(
   unit?: string,
   displayUnit?: string,
   locale?: string,
-) {
+): (params: unknown) => string {
   const activeLocale = currentWidgetLocale(locale);
   return (params: unknown): string => {
     const value = finiteNumber(formatterValue((params as { value?: unknown })?.value));
@@ -583,7 +590,12 @@ function isFloatingLabel(text: string): boolean {
   return text.length >= FLOATING_LABEL_MIN_LENGTH;
 }
 
-function floatingLabelStyle(color?: string) {
+function floatingLabelStyle(color?: string): {
+  color: string;
+  backgroundColor: string;
+  borderRadius: number;
+  padding: number[];
+} {
   return {
     color: color ?? '#121e3b',
     backgroundColor: 'rgba(255, 255, 255, 0.88)',
@@ -625,7 +637,7 @@ function mixedOption(
   const axis = (name: 'primary' | 'secondary') => {
     const fields = entries
       .filter(({ series }): boolean => (series.axis ?? 'primary') === name)
-      .map(({ field, series }) => chartAxisField(field, rows, series.unit));
+      .map(({ field, series }): AxisField => chartAxisField(field, rows, series.unit));
     return formattedValueAxis(fields);
   };
   return {

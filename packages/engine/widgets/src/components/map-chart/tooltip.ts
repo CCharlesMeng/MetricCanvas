@@ -95,7 +95,7 @@ function resolveTooltipMetric(
   binding: TooltipComparison,
   data: MainDataSlots,
   emptyBehavior: MapChartProps['emptyBehavior'],
-) {
+): ResolvedComponentValue & { label: string } {
   return { ...resolveComponentValue(binding, data, emptyBehavior), label: binding.label };
 }
 

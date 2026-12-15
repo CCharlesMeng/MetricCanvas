@@ -1,4 +1,10 @@
-import type { DataGatewayResult } from '@metriccanvas/data-execution';
+import type {
+  ColumnCandidatesPage,
+  DataGatewayResult,
+  DimensionValuesResult,
+  FilterCandidatesResult,
+  MetricDefinition,
+} from '@metriccanvas/data-execution';
 import {
   inheritFinalizationCache,
   inheritMembershipCandidates,
@@ -39,7 +45,7 @@ export function withLocaleGateway(
     },
     ...(fetchColumnCandidates
       ? {
-          fetchColumnCandidates(request, context, signal, onProgress) {
+          fetchColumnCandidates(request, context, signal, onProgress): Promise<ColumnCandidatesPage> {
             return fetchColumnCandidates.call(
               base,
               request,
@@ -52,7 +58,7 @@ export function withLocaleGateway(
       : {}),
     ...(fetchDimensionValues
       ? {
-          fetchDimensionValues(dimension, options) {
+          fetchDimensionValues(dimension, options): Promise<DimensionValuesResult> {
             const locale = options?.locale ?? getLocale();
             return fetchDimensionValues.call(
               base,
@@ -64,7 +70,7 @@ export function withLocaleGateway(
       : {}),
     ...(fetchFilterCandidates
       ? {
-          fetchFilterCandidates(request, options) {
+          fetchFilterCandidates(request, options): Promise<FilterCandidatesResult> {
             const locale = request.locale ?? getLocale();
             return fetchFilterCandidates.call(
               base,
@@ -76,7 +82,7 @@ export function withLocaleGateway(
       : {}),
     ...(fetchMetricDefinitions
       ? {
-          fetchMetricDefinitions(metricCodes, options) {
+          fetchMetricDefinitions(metricCodes, options): Promise<MetricDefinition[]> {
             const locale = options?.locale ?? getLocale();
             return fetchMetricDefinitions.call(
               base,
@@ -90,7 +96,7 @@ export function withLocaleGateway(
   if (base.finalizationSource !== undefined) {
     Object.defineProperty(wrapped, 'finalizationSource', {
       enumerable: true,
-      get: () => base.finalizationSource,
+      get: (): RuntimeDataGateway['finalizationSource'] => base.finalizationSource,
     });
   }
   inheritMembershipCandidates(wrapped, base);

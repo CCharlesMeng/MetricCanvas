@@ -107,17 +107,19 @@ export function createTableController(
   );
 
   return {
-    view: (table) => currentTableView(ctx, table),
-    hierarchy: (table) => readTableHierarchy(ctx, table),
+    view: (table): ReturnType<typeof currentTableView> => currentTableView(ctx, table),
+    hierarchy: (table): ReturnType<typeof readTableHierarchy> => readTableHierarchy(ctx, table),
     hierarchySnapshot: (table, snapshot): DataSnapshot => resolveHierarchySnapshot(ctx, table, snapshot),
     hierarchyRows: (table, rows): Row[] => resolveHierarchyRows(ctx, table, rows),
-    captureTables: (sections) => captureTablesState(ctx, sections),
+    captureTables: (sections): ReturnType<typeof captureTablesState> => captureTablesState(ctx, sections),
     columnEligible: (table, column): boolean => isColumnEligible(ctx, table, column),
     project: (table): TableComponent => projectTableComponent(ctx, table),
     syncColumns: (table): void => syncTableColumns(ctx, table),
     syncCandidates: (): void => syncAllCandidates(ctx),
-    candidateBinding: (table) => buildCandidateBinding(ctx, table),
-    binding: (table, presentation) => buildTableRenderBinding(ctx, table, presentation),
+    candidateBinding: (table): ReturnType<typeof buildCandidateBinding> =>
+      buildCandidateBinding(ctx, table),
+    binding: (table, presentation): ReturnType<typeof buildTableRenderBinding> =>
+      buildTableRenderBinding(ctx, table, presentation),
     present: (
       table,
       rows,
@@ -125,8 +127,8 @@ export function createTableController(
       sortOrders?: SortOrders,
     ): { rows: Row[]; totalCount: number; pageIndex: number } =>
       presentTableRows(ctx, table, rows, complete, sortOrders),
-    render: (table) => renderTableViewState(ctx, table),
-    headers: (table) => readTableHeaders(ctx, table),
+    render: (table): ReturnType<typeof renderTableViewState> => renderTableViewState(ctx, table),
+    headers: (table): ReturnType<typeof readTableHeaders> => readTableHeaders(ctx, table),
     searchDraft: (table): string => readSearchDraft(ctx, table),
     searchOption: (table): string | undefined => readSearchOption(ctx, table),
     selectSearchOption: (table, value): void => selectTableSearchOption(ctx, table, value),

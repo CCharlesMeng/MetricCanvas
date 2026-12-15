@@ -29,6 +29,7 @@ import {
   resolveRenderState,
   type TableDataSlots,
   widgetHostEnvelope,
+  type WidgetHostEnvelope,
 } from './component-render-state';
 import { compositeFilterToolbar } from '../dashboard/filter-toolbar';
 import { resolvedIocHeader } from '../ioc-header/model';
@@ -63,7 +64,7 @@ export interface ComponentDispatchContext<K extends Component['type'] = Componen
   readonly runtime: ComponentDispatchRuntime;
 }
 
-function hostFor<K extends Component['type']>(ctx: ComponentDispatchContext<K>) {
+function hostFor<K extends Component['type']>(ctx: ComponentDispatchContext<K>): WidgetHostEnvelope {
   return widgetHostEnvelope(ctx.component, ctx.entry, ctx.state, ctx.runtime);
 }
 

@@ -1,4 +1,10 @@
-import type { DataGatewayResult } from '@metriccanvas/data-execution';
+import type {
+  ColumnCandidatesPage,
+  DataGatewayResult,
+  DimensionValuesResult,
+  FilterCandidatesResult,
+  MetricDefinition,
+} from '@metriccanvas/data-execution';
 import { withAbortSignals } from '@metriccanvas/data-execution/runtime';
 import type { RuntimeDataGateway } from '../../runtime/src';
 import {
@@ -106,35 +112,35 @@ export function createAuthRequiredGateway(
   const columns = base.fetchColumnCandidates;
   const definitions = base.fetchMetricDefinitions;
   const gateway: RuntimeDataGateway = {
-    get finalizationSource() {
+    get finalizationSource(): RuntimeDataGateway['finalizationSource'] {
       return base.finalizationSource;
     },
     fetchData: (query, context, signal): Promise<DataGatewayResult> =>
       execute((next): Promise<DataGatewayResult> => base.fetchData(query, context, next), signal),
     ...(dimensions
       ? {
-          fetchDimensionValues: ((dimension, options) =>
+          fetchDimensionValues: ((dimension, options): Promise<DimensionValuesResult> =>
             execute(
-              (next) => dimensions.call(base, dimension, { ...options, signal: next }),
+              (next): Promise<DimensionValuesResult> => dimensions.call(base, dimension, { ...options, signal: next }),
               options?.signal,
             )) as NonNullable<RuntimeDataGateway['fetchDimensionValues']>,
         }
       : {}),
     ...(filters
       ? {
-          fetchFilterCandidates: ((request, options) =>
+          fetchFilterCandidates: ((request, options): Promise<FilterCandidatesResult> =>
             execute(
-              (next) => filters.call(base, request, { signal: next }),
+              (next): Promise<FilterCandidatesResult> => filters.call(base, request, { signal: next }),
               options.signal,
             )) as NonNullable<RuntimeDataGateway['fetchFilterCandidates']>,
         }
       : {}),
     ...(definitions
       ? {
-          fetchMetricDefinitions: (codes, options) => {
-            return withAbortSignals([options?.signal, lifetime.signal], (signal) =>
+          fetchMetricDefinitions: (codes, options): Promise<MetricDefinition[]> => {
+            return withAbortSignals([options?.signal, lifetime.signal], (signal): Promise<MetricDefinition[]> =>
               abortable(
-                (next) => definitions.call(base, codes, { ...options, signal: next }),
+                (next): Promise<MetricDefinition[]> => definitions.call(base, codes, { ...options, signal: next }),
                 signal,
               ),
             );
@@ -143,9 +149,9 @@ export function createAuthRequiredGateway(
       : {}),
     ...(columns
       ? {
-          fetchColumnCandidates: ((request, context, signal, onProgress) =>
+          fetchColumnCandidates: ((request, context, signal, onProgress): Promise<ColumnCandidatesPage> =>
             execute(
-              (next) => columns.call(base, request, context, next, onProgress),
+              (next): Promise<ColumnCandidatesPage> => columns.call(base, request, context, next, onProgress),
               signal,
             )) as NonNullable<RuntimeDataGateway['fetchColumnCandidates']>,
         }

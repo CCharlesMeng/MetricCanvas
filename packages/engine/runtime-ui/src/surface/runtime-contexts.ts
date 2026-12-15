@@ -115,9 +115,9 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
   });
 
   setContext(TABLE_EXPORT_HANDLER, wiring.getExportHandler);
-  setContext(DISPLAY_DICTIONARIES_CONTEXT, () => wiring.getDisplayDictionaries?.());
-  setContext(SORT_ORDERS_CONTEXT, () => wiring.getSortOrders?.());
-  setContext(VALUE_SETS_CONTEXT, () => wiring.getValueSets?.());
+  setContext(DISPLAY_DICTIONARIES_CONTEXT, (): DisplayDictionaries | undefined => wiring.getDisplayDictionaries?.());
+  setContext(SORT_ORDERS_CONTEXT, (): SortOrders | undefined => wiring.getSortOrders?.());
+  setContext(VALUE_SETS_CONTEXT, (): ValueSets | undefined => wiring.getValueSets?.());
   setContext(TABLE_EXPORT_ALLOWED, (): boolean => wiring.getHostCanExport() !== false);
   setContext(RUNTIME_LOCALE_CONTEXT, wiring.getLocale);
   setUiLocale(wiring.getLocale);

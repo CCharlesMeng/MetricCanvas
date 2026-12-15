@@ -40,6 +40,7 @@ import {
   type TableViewState,
 } from '../../../widgets/src/internal';
 import { createExportController } from '../export/task-lifecycle';
+import type { AiSummarySnapshot } from '../ai-summary';
 import type { SummaryCapture } from '../export/export-render-state';
 import type { MapViewport, RegionMapAdapter } from '../region-map';
 import {
@@ -113,9 +114,11 @@ export interface SurfaceExportDeps {
   adapters?: SurfaceExportAdapters;
 }
 
-function captureSummaryEntries(summaryCapture: SummaryCapture) {
+type CapturedSummary = Extract<AiSummarySnapshot, { status: 'ready' | 'empty' }>;
+
+function captureSummaryEntries(summaryCapture: SummaryCapture): Record<string, CapturedSummary> {
   return Object.fromEntries(
-    [...summaryCapture].map(([id, read]) => {
+    [...summaryCapture].map(([id, read]): [string, CapturedSummary] => {
       const value = read();
       return [id, value.status === 'ready' ? { ...value } : { status: 'empty' as const }];
     }),
@@ -170,7 +173,7 @@ export class SurfaceExportController {
       get busy(): boolean {
         return getReactiveSnapshot().tableExportStates[PAGE_EXPORT_TASK]?.busy ?? false;
       },
-      get active() {
+      get active(): SurfaceExportSnapshot['reportExportActive'] {
         return getReactiveSnapshot().reportExportActive;
       },
       get error(): string | undefined {

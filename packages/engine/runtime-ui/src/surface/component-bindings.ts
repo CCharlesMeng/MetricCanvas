@@ -1,6 +1,7 @@
 import {
   debugWarn,
   filterDataSourceSnapshot,
+  type ScreenProgress,
   type SortOrders,
   type ValueSets,
 } from '@metriccanvas/data-execution/runtime';
@@ -91,14 +92,14 @@ export class SurfaceComponentBindings {
       getStream: deps.getStream,
       getActiveGateway: deps.getActiveGateway,
       getTableController: deps.getTableController,
-      getSortOrders: () =>
+      getSortOrders: (): SortOrders | undefined =>
         mergeTableSortOrders(deps.getSortOrders?.(), deps.getRegionCandidates?.()),
       writeManyFilters: deps.writeManyFilters,
       componentSnapshots: this.componentSnapshots,
       componentCapability: (component): ComponentCapabilities | undefined => this.componentCapability(component),
       actionAllowed: this.actionAllowed,
       componentHref: this.componentHref,
-      componentOpenDetail: (component) => this.componentOpenDetail(component),
+      componentOpenDetail: (component): OpenDetailAction | undefined => this.componentOpenDetail(component),
       urlSync: deps.urlSync,
       detailModal: deps.detailModal,
       exportController: deps.exportController,
@@ -277,7 +278,11 @@ export class SurfaceComponentBindings {
     };
   }
 
-  private componentScreenProgress(component: Component, sourceId: string, snapshot: DataSnapshot) {
+  private componentScreenProgress(
+    component: Component,
+    sourceId: string,
+    snapshot: DataSnapshot,
+  ): ScreenProgress | undefined {
     const rawProgress = this.deps.getStream()?.getScreenProgress?.(sourceId);
     let usable: ReturnType<typeof usableTableProgress> | ReturnType<typeof usableMapProgress>;
     if (component.type === 'table') {

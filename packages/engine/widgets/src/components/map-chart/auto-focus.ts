@@ -89,7 +89,7 @@ function selectedPlacement(
   selection: OrganizationSelection,
   geography: GeographyInput,
   locations: ReturnType<typeof mapRows>,
-) {
+): ReturnType<typeof resolvePlacement> {
   const binding = organizationBinding(props);
   if (binding?.level === selection.level) {
     for (const [row, placement] of locations.placements) {
