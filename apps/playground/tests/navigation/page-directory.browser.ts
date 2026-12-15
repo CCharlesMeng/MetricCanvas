@@ -1,8 +1,8 @@
 // Browser invariants for /files page directory: total count, folder/type/source filtering, return scroll/history, JSON download and page smoke.
 // Spec: apps/playground/README.md#页面目录维护
-import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { expect, test, type Page } from '@playwright/test';
 import { playgroundPageEntries } from '../../../../tools/scripts/page-files.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));

@@ -1,7 +1,7 @@
 // Browser invariants for Playground automatic business-route preview, middle-click tabs, zero external requests and /navigation-target fallback.
 // Spec: apps/playground/README.md#业务路由自动预览
-import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
 
 const sourceDoc = readFileSync(
   new URL(

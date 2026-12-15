@@ -1,7 +1,7 @@
 // Browser invariants for table header filter defaults (atomic inline, hidden column retention, remote DQE).
 // Spec: docs/page-metadata/components/table.md#column-filter-defaults
-import { expect, test, type Locator, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import simRows from '../../../../tools/dqe-sim/fixtures/object-query.json' with { type: 'json' };
 
 const require = createRequire(import.meta.url);

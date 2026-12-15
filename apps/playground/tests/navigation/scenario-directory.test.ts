@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
 import type { PageDocument } from '@metriccanvas/page/internal';
 import { componentCatalog, validate } from '@metriccanvas/page';
 import { requireFixture } from '../fixture-values';

@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
 
 const requireTs = createRequire(import.meta.url);
 requireTs('tsx/cjs');

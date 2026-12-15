@@ -1,7 +1,7 @@
+import { readFileSync } from 'node:fs';
 import type { DqeReceipt } from '../fixture-values';
 import type { ChartHost } from '../echart-helper';
 import { expect, test } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 
 interface Field {
   type: string;

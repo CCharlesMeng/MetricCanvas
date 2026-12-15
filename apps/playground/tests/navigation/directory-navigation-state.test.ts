@@ -13,9 +13,7 @@ describe('目录导航状态', (): void => {
       getItem: (key: string): string | null => values.get(key) ?? null,
       setItem: (key: string, value: string): Map<string, string> => values.set(key, value),
     });
-    const { rememberDirectoryNavigationState } = await import(
-      '../../src/lib/directory-navigation-state'
-    );
+    const { rememberDirectoryNavigationState } = await import('../../src/lib/directory-navigation-state');
     const state = {
       query: '详情',
       layoutForm: 'report',
@@ -26,17 +24,16 @@ describe('目录导航状态', (): void => {
     };
     rememberDirectoryNavigationState(state);
     vi.resetModules();
-    const { readDirectoryNavigationState } = await import(
-      '../../src/lib/directory-navigation-state'
-    );
+    const { readDirectoryNavigationState } = await import('../../src/lib/directory-navigation-state');
     expect(readDirectoryNavigationState()).toEqual(state);
   });
 
   it('损坏记录、已删除选项和无效位置回退到可用默认值', async (): Promise<void> => {
     vi.stubGlobal('sessionStorage', { getItem: (): string => '{broken' });
-    const { normalizeDirectoryNavigationState, readDirectoryNavigationState } = await import(
-      '../../src/lib/directory-navigation-state'
-    );
+    const {
+      normalizeDirectoryNavigationState,
+      readDirectoryNavigationState,
+    } = await import('../../src/lib/directory-navigation-state');
     const defaults = {
       query: '',
       layoutForm: 'all',

@@ -1,6 +1,6 @@
+import { expect, test, type Page } from '@playwright/test';
 import type { ChartHost } from '../echart-helper';
 import { readTablePresentation } from './table-presentation-fixture';
-import { expect, test, type Page } from '@playwright/test';
 import { requireFixture } from '../fixture-values';
 
 const fixture = readTablePresentation();

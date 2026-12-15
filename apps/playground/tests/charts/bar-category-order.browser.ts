@@ -1,6 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import type { ChartHost, ChartAxes } from '../echart-helper';
 import { expect, test, type Locator } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
 import example from '../../../../packages/page/fixtures/contract-valid/bar-category-order.json' with {
   type: 'json',
 };

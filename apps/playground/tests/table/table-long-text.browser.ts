@@ -1,6 +1,6 @@
-import { expect, test, type Locator } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { expect, test, type Locator } from '@playwright/test';
 import { requireFixture } from '../fixture-values';
 
 type TextLayout = {

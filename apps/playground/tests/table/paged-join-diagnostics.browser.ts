@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { createRequire } from 'node:module';
+import { expect, test } from '@playwright/test';
 import { type DqeReceipt, requireFixture } from '../fixture-values';
 const requireTs = createRequire(import.meta.url);
 requireTs('tsx/cjs');

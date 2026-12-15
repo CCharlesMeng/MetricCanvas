@@ -1,6 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import type { ChartHost } from '../echart-helper';
 import { expect, test } from '@playwright/test';
-import { readFile } from 'node:fs/promises';
 import example from '../../../../packages/page/fixtures/contract-valid/pie-legend-color-rule.json' with {
   type: 'json',
 };

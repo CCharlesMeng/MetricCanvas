@@ -1,8 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import type { ChartHost, NumberOptions } from '../echart-helper';
 import { expect, test } from '@playwright/test';
 // @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(
   import.meta.url,

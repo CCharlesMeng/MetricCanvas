@@ -1,6 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 import { sortDqeRows } from '../../../../tools/dqe-sim/src/sort';
-import { readFileSync } from 'node:fs';
 import { type DqeReceipt, requireFixture } from '../fixture-values';
 
 type ChartRow = {

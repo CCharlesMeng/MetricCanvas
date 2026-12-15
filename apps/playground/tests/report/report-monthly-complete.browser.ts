@@ -1,6 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { test, expect, type Page } from '@playwright/test';
 import reportDateFixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json' with {
   type: 'json',
 };

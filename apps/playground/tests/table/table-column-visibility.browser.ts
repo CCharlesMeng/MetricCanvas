@@ -1,7 +1,7 @@
 // Browser invariants for table column visibleWhen filtering across main, child and detail tables.
 // Spec: docs/page-metadata/components/table.md#table-column-visibility
-import { expect, test, type Locator, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');

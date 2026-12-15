@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
 import document from '../../../../pages/capabilities/table/table-presentation-and-columns.json' with {
   type: 'json',
 };

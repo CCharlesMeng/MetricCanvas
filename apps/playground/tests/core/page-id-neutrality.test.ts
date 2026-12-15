@@ -1,9 +1,9 @@
-import { playgroundPageEntries } from '../../../../tools/scripts/page-files.mjs';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
+import { playgroundPageEntries } from '../../../../tools/scripts/page-files.mjs';
 
 const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const sourceExtensions = new Set(['.css', '.js', '.json', '.svelte', '.ts']);

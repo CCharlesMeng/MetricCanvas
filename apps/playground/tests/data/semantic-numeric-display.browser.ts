@@ -1,7 +1,7 @@
-import type { ChartHost, MapOptions } from '../echart-helper';
-import { type Locator, test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import type { ChartHost, MapOptions } from '../echart-helper';
+import { type Locator, test, expect } from '@playwright/test';
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 const fixture = JSON.parse(

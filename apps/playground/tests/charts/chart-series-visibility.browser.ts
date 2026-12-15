@@ -1,7 +1,7 @@
+import { readFileSync } from 'node:fs';
 import type { ChartHost, ChartAxes } from '../echart-helper';
 import { expect, test, type Locator } from '@playwright/test';
 // @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
-import { readFileSync } from 'node:fs';
 import { closeSelection, openSelection } from '../selection-actions';
 
 type SeriesState = {

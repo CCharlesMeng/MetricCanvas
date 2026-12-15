@@ -1,7 +1,7 @@
 // Browser invariants for Report PDF fidelity: frozen charts, background/pseudo-elements, gradient text, continuous A4 seams and 0.5px layout parity.
 // Spec: docs/report-export.md#版面与保存
-import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { expect, test, type Page } from '@playwright/test';
 import sdtInput from '../../../../pages/business/report/sdt/commercial-sdt-efficiency-ultimate-monthly.json' with {
   type: 'json',
 };

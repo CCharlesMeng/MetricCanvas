@@ -1,5 +1,5 @@
-import { iocHeaderDeclaration } from '@metriccanvas/page/internal';
 import { expect, it } from 'vitest';
+import { iocHeaderDeclaration } from '@metriccanvas/page/internal';
 import { filterCandidatesRequest } from '../../../../packages/data-execution/src/runtime';
 import {
   createFilterState,

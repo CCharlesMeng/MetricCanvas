@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
 import { requireFixture } from '../fixture-values';
 import { playgroundPageEntries } from '../../../../tools/scripts/page-files.mjs';
 import { type PlaygroundPageEntry, pageEntry } from '../../src/lib/page-entry';

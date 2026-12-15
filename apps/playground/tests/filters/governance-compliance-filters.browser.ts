@@ -1,7 +1,7 @@
+import { readFileSync } from 'node:fs';
 import type { DqeReceipt } from '../fixture-values';
 import type { ChartHost, ChartAxes } from '../echart-helper';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 import { prepareIocHeaderFilters } from '../../../../packages/embed/examples/ioc-header-candidate-bridge';
 
 type AxisPresentation = { name: string; nameLocation: string; nameRotate: number; tick: string };

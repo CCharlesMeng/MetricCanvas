@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
+import { expect, test, type Page } from '@playwright/test';
 import { chooseTree, closeSelection, openSelection } from '../selection-actions';
 
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(

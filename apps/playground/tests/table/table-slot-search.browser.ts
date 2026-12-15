@@ -1,6 +1,6 @@
+import { createRequire } from 'node:module';
 import type { DqeReceipt } from '../fixture-values';
 import { type Locator, expect, test, type Page } from '@playwright/test';
-import { createRequire } from 'node:module';
 import businessPage from '../../../../pages/business/dashboard/ioc/approval/rep-office-execution-efficiency.json' with {
   type: 'json',
 };

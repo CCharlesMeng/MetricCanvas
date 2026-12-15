@@ -1,6 +1,6 @@
+import { readFileSync } from 'node:fs';
 import type { ChartHost } from '../echart-helper';
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 
 const fixture = JSON.parse(
   readFileSync(

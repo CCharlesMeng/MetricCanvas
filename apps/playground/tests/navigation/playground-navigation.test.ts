@@ -1,5 +1,5 @@
-import { type Mock, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { type Mock, describe, expect, it, vi } from 'vitest';
 import { normalizePageDocument } from '@metriccanvas/page';
 import {
   createPlaygroundNavigation,

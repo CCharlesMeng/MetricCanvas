@@ -1,8 +1,8 @@
 // Browser invariants for pagedUnion (composite key, generated UUID key) and data recovery diagnostics.
 // Spec: docs/page-metadata/data-sources.md#paged-union & #table-result-recovery
-import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
 
 const missingKeyDoc = readFileSync(
   new URL(

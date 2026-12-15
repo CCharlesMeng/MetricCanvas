@@ -1,7 +1,7 @@
 // Browser invariants for inline & query-page period comparison (global sort, numeric filter, period switch, XLSX export, 100k domain).
 // Spec: docs/page-metadata/data-sources.md#period-comparison
-import { expect, test, type Locator } from '@playwright/test';
 import { createRequire } from 'node:module';
+import { expect, test, type Locator } from '@playwright/test';
 
 type ComparisonCall = {
   sourceIds?: string[];
@@ -16,7 +16,12 @@ const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 
 const firstCell = (table: Locator): Promise<string> =>
-  table.locator('tbody tr').first().locator('td').first().innerText();
+  table
+    .locator('tbody tr')
+    .first()
+    .locator('td')
+    .first()
+    .innerText();
 
 test('inline period comparison supports global sort, numeric range filter, all period modes and full XLSX export', async ({
   page,

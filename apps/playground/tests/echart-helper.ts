@@ -84,9 +84,9 @@ export interface MapOptions {
     {
       data: Array<{ name: string; value: [number, number, number | null] }>;
       label: {
-        formatter(params: { name?: string }): string;
         position: string;
         rich?: { metric?: Record<string, unknown> };
+        formatter(params: { name?: string }): string;
       };
       symbolOffset?: number[];
     },

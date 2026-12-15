@@ -1,5 +1,5 @@
-import { expect, test, type Locator } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { expect, test, type Locator } from '@playwright/test';
 import { requiredBox, requireFixture } from '../fixture-values';
 
 type HeaderGeometry = {

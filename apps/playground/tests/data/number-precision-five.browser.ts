@@ -1,5 +1,5 @@
-import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { test, expect } from '@playwright/test';
 
 const fixture = JSON.parse(
   readFileSync(

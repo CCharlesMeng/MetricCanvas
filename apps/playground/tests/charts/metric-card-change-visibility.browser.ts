@@ -1,9 +1,9 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import type { RuntimeDataGateway } from '@metriccanvas/engine';
 import cardDemand from '../../../../packages/engine/runtime/tests/fixtures/card-comparison-demand.json' with {
   type: 'json',
 };
-import { readFile } from 'node:fs/promises';
 import example from '../../../../packages/page/fixtures/contract-valid/metric-card-change-visibility.json' with {
   type: 'json',
 };

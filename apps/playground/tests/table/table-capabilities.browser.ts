@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
 import { createRequire } from 'node:module';
+import { expect, test } from '@playwright/test';
 
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
