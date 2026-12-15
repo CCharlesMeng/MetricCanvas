@@ -19,6 +19,13 @@
 | `table-rules.ts` | 表格能力前置检查（远程分页与 `defaultSort`、排序列与 `canSelectPage`、多字段 OR 搜索与 `queryField`、`pagedJoin` 对称筛选与 `records` 行键前置条件）及表格跨节点规则（`rowExpansion`、条件列、报告表格克制、`defaultSort` 命名集合拼写） |
 | `component-rules.ts` | 其余组件跨节点诊断：`tabContainer` 默认页签、`aiSummary` 关联数据源/分区、`metricCard` 的 `scrollTo` 歧义、变化项条件筛选与裸变化卡 |
 
+## 原始输入和规则适用范围
+
+- 查询字段可平铺，也可按 `dimensions` 和 `measures` 分组。诊断按稳定页面字段读取。初始行标量检查只传入通过现有标量声明校验的映射，明细结构由正式校验处理。横轴重复值检查只比较字符串、布尔值和有限数字。
+- 组合查询源的搜索字段只沿成员投影追溯到普通查询一次。查询子表显式声明层级联动、完整 Excel 导出范围和非空去重的父表主数据槽字段时，保留该导出。实际导出时仍要核对字段是否可见。
+- 查询直接绑定和模式选择进入 `queryBoundFilters`，用于 IOC 页头范围开关排序。`queryConsumedFilters` 还包含维度绑定 `when` 引用的筛选器，供筛选按钮组和全页消费检查使用。AI 总结的关联来源须为页面数据源的自有键。
+- 原始输入中某个节点不完整时，保留其他节点的可确定诊断及路径。不得吞掉规则内部异常。
+
 ## 扩展约定
 
 1. **复用索引**：新增规则优先读取 `PageLintIndex`，避免在规则内部重复遍历整份 `dataSources` 或 `sections`。

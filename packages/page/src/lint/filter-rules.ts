@@ -141,21 +141,21 @@ function lintIocHeaderSelectLabels(
 function isQueryScopeBoolean(
   filterId: string,
   def: JsonObject,
-  queryConsumedFilters: ReadonlySet<string>,
+  queryBoundFilters: ReadonlySet<string>,
 ): boolean {
   if (asString(def.type) !== 'boolean') return false;
   if (IOC_KEY_OFFICE_FILTER_IDS.has(filterId)) return true;
   const label = asString(def.label) ?? '';
   if (label.includes('重点国代') || /key[-_]?rep|key[-_]?only/i.test(filterId)) return true;
-  return queryConsumedFilters.has(filterId);
+  return queryBoundFilters.has(filterId);
 }
 
 function headerSlotRank(
   filterId: string,
   def: JsonObject,
-  queryConsumedFilters: ReadonlySet<string>,
+  queryBoundFilters: ReadonlySet<string>,
 ): number {
-  if (isQueryScopeBoolean(filterId, def, queryConsumedFilters)) return 0;
+  if (isQueryScopeBoolean(filterId, def, queryBoundFilters)) return 0;
   const filterType = asString(def.type);
   if (filterType === 'timeRange' || filterType === 'timePoint') return 1;
   return 2;
@@ -177,7 +177,7 @@ function lintIocHeaderFilterOrder(
   for (const id of primary) {
     const def = index.filterMap.get(id);
     if (!def) continue;
-    const rank = headerSlotRank(id, def, index.queryConsumedFilters);
+    const rank = headerSlotRank(id, def, index.queryBoundFilters);
     if (rank < maxRank) {
       outOfOrder = true;
       break;

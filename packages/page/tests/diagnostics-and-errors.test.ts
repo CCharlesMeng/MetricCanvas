@@ -2,9 +2,12 @@ import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import filterBindingPage from '../fixtures/contract-valid/filter-binding-when.json';
+import groupedFieldsPage from '../fixtures/contract-valid/grouped-fields-page.json';
 import groupedParamsPage from '../fixtures/contract-valid/grouped-params-page.json';
 import inlineReport from '../fixtures/contract-valid/inline-report.json';
 import queryDashboard from '../fixtures/contract-valid/query-dashboard.json';
+import childTablePage from '../fixtures/contract-valid/table-child-keyless.json';
 import { parsePage } from '../src/validate';
 import { runValidateCli, type ValidateJsonOutput } from '../src/validate-cli';
 import { validate } from '../src';
@@ -1068,6 +1071,191 @@ describe('page lint behavior freeze', () => {
 });
 
 describe('unvalidated page diagnostics', () => {
+  const sibling = { type: 'tabContainer', props: { defaultTab: 'missing', tabs: [{ id: 'main' }] } };
+  const siblingWarning = {
+    code: 'TAB_DEFAULT_NOT_FOUND',
+    path: '/sections/0/components/1/props/defaultTab',
+    relatedPaths: ['/sections/0/components/1/props/tabs'],
+    fixOptions: [expect.stringContaining('main')],
+  };
+
+  it('stops tracing a self-referencing pagedJoin without losing pagination or sibling diagnostics', () => {
+    const table = {
+      type: 'table',
+      data: { main: 'joined' },
+      props: { toolbar: { search: { fields: ['name'] } } },
+    };
+    const source = {
+      type: 'pagedJoin',
+      members: { base: { source: 'joined' } },
+      projection: { name: { member: 'base', field: 'name' } },
+    };
+    const report = lintPageTables({
+      dataSources: { joined: { source } },
+      sections: [{ components: [table, sibling] }],
+    });
+    expect(report.warnings.filter(item => item.code === siblingWarning.code)).toMatchObject([siblingWarning]);
+    expect(report.runtimePreconditions).toMatchObject([{
+      code: 'DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED',
+      path: '/sections/0/components/0/props/pagination',
+    }]);
+  });
+
+  it('isolates a recordList missing items from scalar and sibling diagnostics', () => {
+    const fields = {
+      details: { type: 'recordList', role: 'detail', queryField: 'items' },
+      month: { type: 'date', role: 'dimension', queryField: 'month' },
+    };
+    const source = { type: 'query', initial: { rows: [{ items: [], month: '2026-04' }] } };
+    const report = lintPageTables({
+      dataSources: { sales: { fields, source } },
+      sections: [{ components: [{ type: 'text', props: { body: '正文' } }, sibling] }],
+    });
+    expect(report.warnings).toMatchObject([
+      { code: 'INITIAL_ROW_SCALAR_TYPE_MISMATCH', path: '/dataSources/sales/source/initial/rows' },
+      siblingWarning,
+    ]);
+  });
+
+  it('ignores non-scalar axis values while retaining repeated scalar and sibling diagnostics', () => {
+    const chart = { type: 'lineChart', data: { main: 'sales' }, props: { xField: 'region' } };
+    const rows = [{ region: { toString: 1 } }, { region: 'east' }, { region: 'east' }];
+    const report = lintPageTables({
+      dataSources: { sales: { source: { type: 'inline', rows } } },
+      sections: [{ components: [chart, sibling] }],
+    });
+    expect(report.warnings).toMatchObject([
+      {
+        code: 'CHART_DUPLICATE_CATEGORY_WITHOUT_SERIES_FIELD',
+        path: '/sections/0/components/0/props/xField',
+        message: expect.stringContaining('east'),
+      },
+      siblingWarning,
+    ]);
+  });
+
+  it('requires own data source IDs for AI summaries and preserves sibling diagnostics', () => {
+    const relatedDataSources = ['sales', 'constructor', 'toString', '__proto__'];
+    const summary = { type: 'aiSummary', props: { relatedDataSources } };
+    const report = lintPageTables({
+      dataSources: { sales: {} },
+      sections: [{ components: [summary, sibling] }],
+    });
+    expect(report.warnings).toMatchObject([
+      ...[1, 2, 3].map(index => ({
+        code: 'AI_SUMMARY_RELATED_SOURCE_MISSING',
+        path: `/sections/0/components/0/props/relatedDataSources/${index}`,
+      })),
+      siblingWarning,
+    ]);
+  });
+
+  it('resolves grouped query fields in pie legends and reports only absent fields', () => {
+    const columns = [
+      { label: '收入', field: 'revenue' },
+      { label: '增长', field: { data: 'main', field: 'growth' } },
+    ];
+    const pie = {
+      id: 'pie',
+      type: 'pieChart',
+      layout: { span: 12 },
+      data: { main: 'grouped' },
+      props: { categoryField: 'customer', valueField: 'revenue', legend: { type: 'table', columns } },
+    };
+    const document = {
+      ...groupedFieldsPage,
+      schemaVersion: '6.81',
+      sections: [{ id: 'main', components: [pie] }],
+    };
+    expect(parsePage(document).errors).toEqual([]);
+    expect(lintPageTables(document)).toEqual({ ok: true, warnings: [], runtimePreconditions: [] });
+
+    columns.push({ label: '未声明', field: 'missing' });
+    const report = lintPageTables({ ...document, sections: [{ components: [pie, sibling] }] });
+    expect(report.warnings).toMatchObject([
+      { code: 'PIE_LEGEND_TABLE_MISSING_FIELD', path: '/sections/0/components/0/props/legend/columns/2/field' },
+      siblingWarning,
+    ]);
+  });
+
+  it('keeps the explicit complete parent and child export separate from unsupported parent exports', () => {
+    const document = structuredClone(childTablePage);
+    const props = document.sections[0]?.components[1]?.props;
+    const exportOptions = props && 'toolbar' in props ? props.toolbar?.export : undefined;
+    if (!exportOptions?.rowExpansion) throw new Error('Expected the complete parent and child export fixture');
+    const headerWarning = {
+      code: 'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
+      path: '/sections/0/components/0/props/filterIds',
+    };
+    expect(parsePage(document).errors).toEqual([]);
+    expect(lintPageTables(document).warnings).toMatchObject([headerWarning]);
+
+    Reflect.deleteProperty(exportOptions, 'rowExpansion');
+    expect(lintPageTables(document).warnings).toMatchObject([
+      headerWarning,
+      {
+        code: 'TABLE_ROW_EXPANSION_EXPORT_CONFLICT',
+        path: '/sections/0/components/1/props/rowExpansion',
+        message: expect.stringContaining('完整父子 Excel 导出'),
+        fixOptions: [
+          expect.stringMatching(/rowExpansion\.selection.*scope.*all.*parentFields/),
+          expect.stringContaining('移除'),
+        ],
+      },
+    ]);
+  });
+
+  it.each([
+    { reason: 'missing selection' },
+    { reason: 'empty parentFields', parentFields: [] },
+    { reason: 'duplicate parentFields', parentFields: ['region-name', 'region-name'] },
+    { reason: 'unknown parent field', parentFields: ['absent'] },
+  ])('keeps the export conflict for $reason', ({ parentFields }) => {
+    const document = structuredClone(childTablePage);
+    const props = document.sections[0]?.components[1]?.props;
+    const scope = props && 'toolbar' in props ? props.toolbar?.export?.rowExpansion : undefined;
+    if (!scope || !props?.rowExpansion) throw new Error('Expected the complete parent and child export fixture');
+    if (parentFields) scope.parentFields = parentFields;
+    else Reflect.deleteProperty(props.rowExpansion, 'selection');
+    expect(lintPageTables(document).warnings.map(item => item.code)).toContain('TABLE_ROW_EXPANSION_EXPORT_CONFLICT');
+  });
+
+  it('counts filterGroup consumption through a binding condition even without a direct binding', () => {
+    const document = structuredClone(filterBindingPage);
+    const bindings = document.dataSources.offices.source.query.filterBindings;
+    Reflect.deleteProperty(bindings, 'site');
+    Object.assign(bindings.region, {
+      when: { filter: 'site', part: 'values', op: 'containsAny', values: ['国内'] },
+    });
+    expect(parsePage(document).errors).toEqual([]);
+    expect(lintPageTables(document).warnings).toEqual([]);
+
+    Reflect.deleteProperty(bindings.region, 'when');
+    expect(lintPageTables(document).warnings).toMatchObject([
+      { code: 'FILTER_GROUP_NO_QUERY_CONSUMER', path: '/sections/0/components/0/props/filterId' },
+    ]);
+  });
+
+  it('keeps conditional consumers separate from direct boolean bindings in IOC header order', () => {
+    const filters = [{ id: 'period', type: 'timeRange' }, { id: 'gate', type: 'boolean' }];
+    const header = { type: 'iocHeader', props: { filterIds: ['period', 'gate'] } };
+    const filterBindings = {
+      period: { target: 'time' },
+      site: { target: 'dimension', when: { not: { filter: 'gate', part: 'value', op: 'eq', value: false } } },
+    };
+    const document = {
+      filters,
+      dataSources: { sales: { source: { type: 'query', query: { filterBindings } } } },
+      sections: [{ components: [header] }],
+    };
+    expect(lintPageTables(document).warnings).toEqual([]);
+
+    Object.assign(filterBindings, { gate: { target: 'boolean' } });
+    expect(lintPageTables(document).warnings).toMatchObject([
+      { code: 'IOC_HEADER_FILTER_ORDER_MISMATCH', path: '/sections/0/components/0/props/filterIds' },
+    ]);
+  });
+
   it('runs common checks and continues registered rules in order after unknown and inherited names', () => {
     const components = [
       { type: 'unknown', props: {}, visibleWhen: { filter: 'missing' } },

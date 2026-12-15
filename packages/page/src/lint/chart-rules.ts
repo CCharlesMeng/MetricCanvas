@@ -30,7 +30,7 @@ function findDuplicateRowValue(rows: readonly unknown[], rowKey: string): string
   for (const row of rows) {
     if (!isRecord(row)) continue;
     const value = row[rowKey];
-    if (value === undefined || value === null) continue;
+    if (typeof value !== 'string' && typeof value !== 'boolean' && !Number.isFinite(value)) continue;
     const key = String(value);
     if (seen.has(key)) return key;
     seen.add(key);

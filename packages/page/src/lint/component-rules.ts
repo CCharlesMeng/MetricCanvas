@@ -5,6 +5,7 @@
 import {
   asString,
   bindingFieldName,
+  collectConditionFilterRefs,
   getDataSourceFields,
   isRecord,
   type IndexedComponent,
@@ -46,7 +47,7 @@ export function lintAiSummary(
   const relSources = Array.isArray(entry.props.relatedDataSources) ? entry.props.relatedDataSources : [];
   for (let i = 0; i < relSources.length; i++) {
     const id = resolveRelatedDataSourceId(relSources[i]);
-    if (id && !(id in index.dataSources)) {
+    if (id && !Object.hasOwn(index.dataSources, id)) {
       warnings.push({
         severity: 'warning',
         code: 'AI_SUMMARY_RELATED_SOURCE_MISSING',
@@ -95,17 +96,6 @@ function checkScrollToAmbiguity(
       `然后同步更新 ${actionPath}/scrollTo 指向唯一目标 ID`,
     ],
   });
-}
-
-function collectConditionFilterRefs(cond: unknown, out: string[]): void {
-  if (!isRecord(cond)) return;
-  const filterId = asString(cond.filter);
-  if (filterId) out.push(filterId);
-  for (const key of ['all', 'any'] as const) {
-    if (!Array.isArray(cond[key])) continue;
-    for (const child of cond[key]) collectConditionFilterRefs(child, out);
-  }
-  if (cond.not !== undefined) collectConditionFilterRefs(cond.not, out);
 }
 
 function isChangeLikeMetricRow(

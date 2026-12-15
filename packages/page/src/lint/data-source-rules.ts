@@ -3,6 +3,7 @@
  * and hierarchy filter binding completeness.
  */
 import { normalizeQueryRows } from '../query/query-rows';
+import { queryScalarFieldZ } from '../schema/primitives';
 import { isBuiltinIocNamedSetId, suggestBuiltinNamedSetId } from '../validate/row-filter-validation';
 import {
   asString,
@@ -40,7 +41,11 @@ function lintSingleQuerySourceInitialRows(
   if (!isRecord(ds) || !isRecord(ds.source) || ds.source.type !== 'query') return;
   const initial = isRecord(ds.source.initial) ? ds.source.initial : undefined;
   if (!initial || !Array.isArray(initial.rows) || initial.rows.length === 0) return;
-  const fields = expandQueryFieldsForLint(ds.fields);
+  // Only scalar mappings can emit SCALAR_TYPE_MISMATCH. Other declarations may still be incomplete.
+  const fields = Object.fromEntries(Object.entries(expandQueryFieldsForLint(ds.fields)).flatMap(([id, field]) => {
+    const parsed = queryScalarFieldZ.safeParse(field);
+    return parsed.success ? [[id, parsed.data] as const] : [];
+  }));
   if (Object.keys(fields).length === 0) return;
   const normalized = normalizeQueryRows(initial.rows, fields);
   if (!normalized.ok || !normalized.warnings?.length) return;

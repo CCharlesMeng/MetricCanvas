@@ -3,6 +3,8 @@
  * preconditions) and cross-node table rules (rowExpansion, conditional columns,
  * report table restraint, defaultSort named-set typos).
  */
+import { tableColumnNodeZ } from '../schema/components/table';
+import { columnMainFields } from '../table/columns';
 import { suggestBuiltinNamedSetId } from '../validate/row-filter-validation';
 import {
   asString,
@@ -162,20 +164,25 @@ function checkSortableColumns(
   }
 }
 
+function hasQueryField(dataSources: JsonObject, sourceId: string, fieldName: string): boolean {
+  const ds = dataSources[sourceId];
+  if (!isRecord(ds) || !isRecord(ds.source) || ds.source.type !== 'query') return false;
+  const field = getDataSourceFields(dataSources, sourceId)[fieldName];
+  return isRecord(field) && typeof field.queryField === 'string' && field.queryField.length > 0;
+}
+
 function resolvePagedJoinQueryField(
   dataSources: JsonObject,
   source: JsonObject,
   fieldName: string,
 ): boolean {
-  const projection = isRecord(source.projection) ? source.projection : undefined;
-  const proj = projection && isRecord(projection[fieldName]) ? projection[fieldName] : undefined;
-  const memberKey = proj ? asString(proj.member) : undefined;
-  const members = isRecord(source.members) ? source.members : undefined;
-  const member = memberKey && members && isRecord(members[memberKey]) ? members[memberKey] : undefined;
-  const memberSourceId = member ? asString(member.source) : undefined;
-  const memberField = proj ? asString(proj.field) : undefined;
-  if (!memberSourceId || !memberField) return false;
-  return resolveQueryFieldPresence(dataSources, memberSourceId, memberField);
+  if (!isRecord(source.projection) || !isRecord(source.members)) return false;
+  const projection = source.projection[fieldName];
+  if (!isRecord(projection) || typeof projection.member !== 'string') return false;
+  const member = source.members[projection.member];
+  if (!isRecord(member) || typeof member.source !== 'string' || typeof projection.field !== 'string') return false;
+  // A pagedJoin member can only be an ordinary query. Never follow another join in raw input.
+  return hasQueryField(dataSources, member.source, projection.field);
 }
 
 function resolveQueryFieldPresence(
@@ -187,11 +194,7 @@ function resolveQueryFieldPresence(
   if (!ds) return true;
   const source = isRecord(ds.source) ? ds.source : {};
   const sourceType = asString(source.type);
-  if (sourceType === 'query') {
-    const fields = isRecord(ds.fields) ? ds.fields : {};
-    const fieldDef = isRecord(fields[fieldName]) ? fields[fieldName] : undefined;
-    return typeof fieldDef?.queryField === 'string' && fieldDef.queryField.length > 0;
-  }
+  if (sourceType === 'query') return hasQueryField(dataSources, sourceId, fieldName);
   if (sourceType === 'pagedJoin') return resolvePagedJoinQueryField(dataSources, source, fieldName);
   return true;
 }
@@ -324,6 +327,17 @@ export function lintTableCapabilities(
   }
 }
 
+function hasCompleteExportScope(options: unknown, expansion: JsonObject, columns: unknown): boolean {
+  if (!isRecord(options) || options.format !== 'xlsx' || !isRecord(options.rowExpansion)) return false;
+  if (!isRecord(expansion.selection) || !isRecord(expansion.data) || expansion.data.type !== 'query') return false;
+  const { scope, parentFields } = options.rowExpansion;
+  if (scope !== 'all' || !Array.isArray(parentFields) || !parentFields.length) return false;
+  const parsed = tableColumnNodeZ.array().safeParse(columns);
+  if (!parsed.success || new Set(parentFields).size !== parentFields.length) return false;
+  const declared = columnMainFields(parsed.data);
+  return parentFields.every(field => typeof field === 'string' && declared.has(field));
+}
+
 function lintTableRowExpansion(
   entry: IndexedComponent,
   dataSources: JsonObject,
@@ -332,14 +346,18 @@ function lintTableRowExpansion(
   const rowExpansion = isRecord(entry.props.rowExpansion) ? entry.props.rowExpansion : undefined;
   if (!rowExpansion) return;
   const toolbar = isRecord(entry.props.toolbar) ? entry.props.toolbar : undefined;
-  if (toolbar?.export !== undefined) {
+  const exportOptions = toolbar?.export;
+  if (exportOptions !== undefined && !hasCompleteExportScope(exportOptions, rowExpansion, entry.props.columns)) {
     warnings.push({
       severity: 'warning',
       code: 'TABLE_ROW_EXPANSION_EXPORT_CONFLICT',
       path: `${entry.path}/props/rowExpansion`,
       relatedPaths: [`${entry.path}/props/toolbar/export`],
-      message: '启用 rowExpansion 行内子表格的父表暂不可同时开启 toolbar.export。',
-      fixOptions: [`移除 ${entry.path}/props/toolbar/export`, '或将导出放到独立明细表页'],
+      message: '启用行内子表格时，父表仅支持显式开启层级联动的完整父子 Excel 导出。',
+      fixOptions: [
+        '查询子表须声明 rowExpansion.selection，并设置 toolbar.export.format 为 "xlsx"、toolbar.export.rowExpansion.scope 为 "all"，parentFields 须列出至少一个当前可见的父表主数据槽字段且不得重复',
+        `若无需完整父子导出，移除 ${entry.path}/props/toolbar/export`,
+      ],
     });
   }
   const expansionData = isRecord(rowExpansion.data) ? rowExpansion.data : undefined;
@@ -470,7 +488,8 @@ function lintReportTimeSeriesTableWithoutChart(
   const dims = fields.filter(([, def]) => isRecord(def) && def.role === 'dimension');
   const measures = fields.filter(([, def]) => isRecord(def) && def.role === 'measure');
   if (dims.length !== 1 || measures.length < 1 || measures.length > 4) return;
-  if (!isTimeDimensionField(dims[0][0], dims[0][1] as unknown as JsonObject)) return;
+  const [fieldId, field] = dims[0];
+  if (!isRecord(field) || !isTimeDimensionField(fieldId, field)) return;
   warnings.push({
     severity: 'warning',
     code: 'TABLE_TIME_SERIES_WITHOUT_CHART',

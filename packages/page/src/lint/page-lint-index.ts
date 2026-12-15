@@ -2,7 +2,6 @@
  * Shared types, JSON helpers, and single-pass cross-node index for page linting.
  */
 import { walkDocumentComponents } from '../components/component-walk';
-import type { QueryDataSourceFieldDefinition } from '../fields/field';
 
 export type TableLintSeverity = 'warning' | 'precondition';
 
@@ -47,6 +46,7 @@ export interface PageLintIndex {
   mainComponents: IndexedComponent[];
   componentPaths: Map<string, string>;
   tables: IndexedTable[];
+  queryBoundFilters: ReadonlySet<string>;
   queryConsumedFilters: ReadonlySet<string>;
   consumedFilters: ReadonlySet<string>;
   hasIocRegion: boolean;
@@ -70,8 +70,9 @@ export function bindingFieldName(binding: unknown): string | undefined {
 
 export function getDataSourceFields(dataSources: JsonObject, sourceId: string | undefined): JsonObject {
   if (!sourceId || !isRecord(dataSources[sourceId])) return {};
-  const ds = dataSources[sourceId] as JsonObject;
-  return isRecord(ds.fields) ? ds.fields : {};
+  const ds = dataSources[sourceId];
+  if (!isRecord(ds.fields)) return {};
+  return isRecord(ds.source) && ds.source.type === 'query' ? expandQueryFieldsForLint(ds.fields) : ds.fields;
 }
 
 export function hasRowReshapingCompute(ds: JsonObject): boolean {
@@ -98,18 +99,11 @@ export function rawRowsForAxisLint(ds: JsonObject): { rows: unknown[]; isQuery: 
   return undefined;
 }
 
-function expandFlatFields(rawFields: JsonObject): Record<string, QueryDataSourceFieldDefinition> {
-  const out: Record<string, QueryDataSourceFieldDefinition> = {};
-  for (const [id, def] of Object.entries(rawFields)) {
-    if (isRecord(def) && typeof def.type === 'string' && typeof def.role === 'string') {
-      out[id] = def as unknown as QueryDataSourceFieldDefinition;
-    }
-  }
-  return out;
-}
+export function expandQueryFieldsForLint(rawFields: unknown): JsonObject {
+  if (!isRecord(rawFields)) return {};
+  if (!Object.hasOwn(rawFields, 'dimensions') && !Object.hasOwn(rawFields, 'measures')) return rawFields;
 
-function expandGroupedFields(rawFields: JsonObject): Record<string, QueryDataSourceFieldDefinition> {
-  const expanded: Record<string, QueryDataSourceFieldDefinition> = {};
+  const expanded: JsonObject = Object.create(null);
   for (const [groupKey, role] of [
     ['dimensions', 'dimension'],
     ['measures', 'measure'],
@@ -119,16 +113,10 @@ function expandGroupedFields(rawFields: JsonObject): Record<string, QueryDataSou
     for (const [id, def] of Object.entries(group)) {
       if (!isRecord(def) || typeof def.type !== 'string') continue;
       const resolvedRole = def.type === 'money' ? 'measure' : role;
-      expanded[id] = { ...def, role: resolvedRole } as unknown as QueryDataSourceFieldDefinition;
+      expanded[id] = { ...def, role: resolvedRole };
     }
   }
   return expanded;
-}
-
-export function expandQueryFieldsForLint(rawFields: unknown): Record<string, QueryDataSourceFieldDefinition> {
-  if (!isRecord(rawFields)) return {};
-  const isGrouped = Object.hasOwn(rawFields, 'dimensions') || Object.hasOwn(rawFields, 'measures');
-  return isGrouped ? expandGroupedFields(rawFields) : expandFlatFields(rawFields);
 }
 
 function indexComponents(document: JsonObject): Pick<PageLintIndex, 'components' | 'mainComponents' | 'tables'> {
@@ -210,32 +198,53 @@ function walkFilterRefs(node: unknown, out: Set<string>): void {
   }
 }
 
-function collectQueryFilterBindings(query: JsonObject, out: Set<string>): void {
-  if (isRecord(query.filterBindings)) {
-    for (const id of Object.keys(query.filterBindings)) out.add(id);
+export function collectConditionFilterRefs(cond: unknown, out: string[]): void {
+  if (!isRecord(cond)) return;
+  const filterId = asString(cond.filter);
+  if (filterId) out.push(filterId);
+  for (const key of ['all', 'any'] as const) {
+    if (!Array.isArray(cond[key])) continue;
+    for (const child of cond[key]) collectConditionFilterRefs(child, out);
   }
-  if (isRecord(query.modes)) walkFilterRefs(query.modes, out);
-  for (const modeKey of ['queryModes', 'timeModes'] as const) {
-    const modeObj = query[modeKey];
-    if (!isRecord(modeObj)) continue;
-    if (typeof modeObj.filterId === 'string') out.add(modeObj.filterId);
-    if (!isRecord(modeObj.cases)) continue;
-    for (const caseDef of Object.values(modeObj.cases)) {
-      if (isRecord(caseDef) && isRecord(caseDef.filterBindings)) {
-        for (const id of Object.keys(caseDef.filterBindings)) out.add(id);
-      }
+  if (cond.not !== undefined) collectConditionFilterRefs(cond.not, out);
+}
+
+interface QueryFilterRefs {
+  bound: Set<string>;
+  conditions: string[];
+}
+
+function collectBindings(bindings: unknown, refs: QueryFilterRefs): void {
+  if (!isRecord(bindings)) return;
+  for (const [id, binding] of Object.entries(bindings)) {
+    refs.bound.add(id);
+    if (isRecord(binding) && binding.target === 'dimension') {
+      collectConditionFilterRefs(binding.when, refs.conditions);
     }
   }
 }
 
-function collectQueryConsumedFilterIds(dataSources: JsonObject): Set<string> {
-  const consumed = new Set<string>();
+function collectQueryFilterBindings(query: JsonObject, refs: QueryFilterRefs): void {
+  collectBindings(query.filterBindings, refs);
+  if (isRecord(query.modes)) walkFilterRefs(query.modes, refs.bound);
+  for (const modeKey of ['queryModes', 'timeModes'] as const) {
+    const modeObj = query[modeKey];
+    if (!isRecord(modeObj)) continue;
+    if (typeof modeObj.filterId === 'string') refs.bound.add(modeObj.filterId);
+    if (!isRecord(modeObj.cases)) continue;
+    for (const caseDef of Object.values(modeObj.cases)) {
+      if (isRecord(caseDef)) collectBindings(caseDef.filterBindings, refs);
+    }
+  }
+}
+
+function collectQueryFilterRefs(dataSources: JsonObject): QueryFilterRefs {
+  const refs: QueryFilterRefs = { bound: new Set(), conditions: [] };
   for (const ds of Object.values(dataSources)) {
     if (!isRecord(ds) || !isRecord(ds.source)) continue;
-    const query = isRecord(ds.source.query) ? ds.source.query : undefined;
-    if (query) collectQueryFilterBindings(query, consumed);
+    if (isRecord(ds.source.query)) collectQueryFilterBindings(ds.source.query, refs);
   }
-  return consumed;
+  return refs;
 }
 
 function collectConsumedFilterIds(document: JsonObject, queryConsumed: ReadonlySet<string>): Set<string> {
@@ -270,7 +279,9 @@ export function createPageLintIndex(document: JsonObject): PageLintIndex {
   const sectionIds = new Set(sectionPaths.keys());
   const { components, mainComponents, tables } = indexComponents(document);
   const componentPaths = indexComponentPaths(mainComponents);
-  const queryConsumedFilters = collectQueryConsumedFilterIds(dataSources);
+  // A condition controls a binding but does not turn its filter into a primary header switch.
+  const { bound: queryBoundFilters, conditions } = collectQueryFilterRefs(dataSources);
+  const queryConsumedFilters = new Set([...queryBoundFilters, ...conditions]);
   const consumedFilters = collectConsumedFilterIds(document, queryConsumedFilters);
   const hasIocRegion = hasIocRegionHeaderControl(filterMap, mainComponents);
 
@@ -284,6 +295,7 @@ export function createPageLintIndex(document: JsonObject): PageLintIndex {
     mainComponents,
     componentPaths,
     tables,
+    queryBoundFilters,
     queryConsumedFilters,
     consumedFilters,
     hasIocRegion,
