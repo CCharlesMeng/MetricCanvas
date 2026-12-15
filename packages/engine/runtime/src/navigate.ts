@@ -13,9 +13,14 @@ export function navigationHref(target: NavigationTarget, filters: FilterValues, 
   const path = queryIndex < 0 ? address : address.slice(0, queryIndex);
   const query = new URLSearchParams(queryIndex < 0 ? '' : address.slice(queryIndex + 1));
   for (const [key, binding] of Object.entries(target.query ?? {})) {
-    const value = binding.source === 'row' ? row[binding.field]
-      : binding.source === 'param' ? params.get(binding.id)
-      : filterPart(filters.get(binding.id), binding.part ?? 'value');
+    let value: unknown;
+    if (binding.source === 'row') {
+      value = row[binding.field];
+    } else if (binding.source === 'param') {
+      value = params.get(binding.id);
+    } else {
+      value = filterPart(filters.get(binding.id), binding.part ?? 'value');
+    }
     if (binding.source === 'param' && value && typeof value === 'object' && !Array.isArray(value) && 'start' in value && typeof value.start === 'string' && 'end' in value && typeof value.end === 'string') {
       query.set(key, serializePageParam({start: value.start, end: value.end}));
       continue;
@@ -79,7 +84,8 @@ function requiredFilter(filter: FilterDeclaration | undefined): boolean | undefi
 
 function mappedLevelIssue(key: string, filter: FilterDeclaration | undefined, source: FilterValue | undefined, supplied: URLSearchParams, iocRegion = false): string | undefined {
   if (filter?.type !== 'dimension' || !filter.hierarchy || source?.type !== 'dimension' || !source.level) return;
-  const keys = filterURLKeys(filter, iocRegion), selected = readLevelURLSelection(keys, supplied);
+  const keys = filterURLKeys(filter, iocRegion);
+  const selected = readLevelURLSelection(keys, supplied);
   if (selected ? key !== selected.key : key !== keys.value) return;
   const level = selected?.level ?? supplied.get(keys.level!) ?? filter.defaultLevel ?? filter.hierarchy[0]?.id;
   if (level !== source.level) return '来源和目标筛选层级不匹配，请显式传递合法层级';

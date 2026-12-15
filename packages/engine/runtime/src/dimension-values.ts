@@ -105,12 +105,12 @@ function candidateLoadIdentity(
   locale?: string,
 ) {
   const scope = typeof inputScope === 'object' ? inputScope : undefined;
-  const slot =
-    typeof inputScope === 'string'
-      ? candidateKey(dimension, inputScope)
-      : scope
-        ? candidateScopeKey(scope.filterId, dimension, scope.level)
-        : dimension;
+  let slot = dimension;
+  if (typeof inputScope === 'string') {
+    slot = candidateKey(dimension, inputScope);
+  } else if (scope) {
+    slot = candidateScopeKey(scope.filterId, dimension, scope.level);
+  }
   const contextSlot =
     scope?.context === undefined
       ? undefined
