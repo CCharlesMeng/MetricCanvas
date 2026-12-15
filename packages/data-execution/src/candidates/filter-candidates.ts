@@ -39,17 +39,7 @@ export function candidateContextKey(
 ): string {
   const values = candidateValues(declarations, input, context.page);
   const now = context.now ?? new Date();
-  const ids = new Set<string>();
-  const queue = filterDependencies(declaration);
-  for (const id of queue) {
-    if (!ids.has(id)) {
-      ids.add(id);
-      const parent = declarations.find((item): boolean => item.id === id);
-      if (parent) {
-        queue.push(...filterDependencies(parent));
-      }
-    }
-  }
+  const ids = collectDependencyIds(declaration, declarations, filterDependencies);
   let scope: {
     window: NonNullable<DimensionFilterDeclaration['candidateWindow']>;
     context: string | undefined;
@@ -93,19 +83,38 @@ export function candidateDependencyIds(
   declaration: DimensionFilterDeclaration,
   declarations: readonly FilterDeclaration[],
 ): Set<string> {
+  return collectDependencyIds(declaration, declarations, candidateDependencies);
+}
+
+function collectDependencyIds(
+  declaration: DimensionFilterDeclaration,
+  declarations: readonly FilterDeclaration[],
+  dependencies: typeof filterDependencies,
+): Set<string> {
   const ids = new Set<string>();
-  const queue = candidateDependencies(declaration);
-  for (const id of queue) {
-    if (!ids.has(id)) {
-      ids.add(id);
-      const parent = declarations.find((item): boolean => item.id === id);
-      if (parent) {
-        queue.push(...candidateDependencies(parent));
-      }
+  let level = dependencies(declaration);
+  if (level.length === 0) {
+    return ids;
+  }
+  const byId = new Map<string, FilterDeclaration>();
+  for (const filter of declarations) {
+    if (!byId.has(filter.id)) {
+      byId.set(filter.id, filter);
     }
+  }
+  while (level.length > 0) {
+    level = level.flatMap((id): string[] => {
+      if (ids.has(id)) {
+        return [];
+      }
+      ids.add(id);
+      const parent = byId.get(id);
+      return parent === undefined ? [] : dependencies(parent);
+    });
   }
   return ids;
 }
+
 function candidateConstraints(
   ids: Iterable<string>,
   values: FilterValues,

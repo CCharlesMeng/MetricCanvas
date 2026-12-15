@@ -65,18 +65,22 @@ function collectFilterIds(
       }
     }
   }
-  const queue = [...ids];
-  for (const id of queue) {
-    const filter = model.byId.get(id);
-    if (!filter) {
-      continue;
-    }
-    for (const parent of filterExecutionDependencies(filter)) {
-      if (!ids.has(parent)) {
-        ids.add(parent);
-        queue.push(parent);
+  let level = [...ids];
+  while (level.length > 0) {
+    const next: string[] = [];
+    for (const id of level) {
+      const filter = model.byId.get(id);
+      if (!filter) {
+        continue;
+      }
+      for (const parent of filterExecutionDependencies(filter)) {
+        if (!ids.has(parent)) {
+          ids.add(parent);
+          next.push(parent);
+        }
       }
     }
+    level = next;
   }
   const overridden = overriddenFilterIds(model.declarations, values ?? new Map());
   return [...ids].filter((id): boolean => !overridden.has(id));

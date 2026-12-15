@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
-import type { Page } from '@metriccanvas/page/internal';
+import type { DimensionFilterDeclaration, Page } from '@metriccanvas/page/internal';
 import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { createCandidateValidator } from '../src/candidates/candidate-validation';
+import { candidateContextKey, candidateDependencyIds } from '../src/candidates/filter-candidates';
 import { initialFilterValues } from '../src/query/filter-values';
-import type { RuntimeDataGateway } from '../src/ports';
+import type { FilterCandidatesResult, RuntimeDataGateway } from '../src/ports';
 const gateway: RuntimeDataGateway = {
   async fetchData(): Promise<never> {
     throw Error('candidate trust must not execute a query');
@@ -78,4 +79,53 @@ it('explicit independent candidate context blocks initial reuse even before a se
   const page = load('ioc-header-unconfigured');
   const validator = createCandidateValidator(page, gateway);
   expect(validator.trusted('request', initialFilterValues(page.filters ?? []))).toBe(false);
+});
+
+it('keeps candidate constraints in breadth-first order and clear dependencies in the cache key', (): void => {
+  const filter: DimensionFilterDeclaration = {
+    id: 'target',
+    type: 'dimension',
+    dimension: 'target',
+    candidateContext: { filterIds: ['left', 'right', 'left'], reconcile: 'clear' },
+    clearOnChangeOf: ['reset'],
+  };
+  const filters: DimensionFilterDeclaration[] = [
+    filter,
+    { id: 'left', type: 'dimension', dimension: 'left', dependsOn: 'shared' },
+    { id: 'left', type: 'dimension', dimension: 'duplicate', dependsOn: 'ignored' },
+    { id: 'right', type: 'dimension', dimension: 'right', dependsOn: 'shared' },
+    { id: 'shared', type: 'dimension', dimension: 'shared', dependsOn: 'left' },
+  ];
+  expect([...candidateDependencyIds(filter, filters)]).toEqual(['left', 'right', 'shared']);
+  expect(candidateContextKey(filter, filters, new Map())).toBe(
+    '[null,[["left",null],["reset",null],["right",null],["shared",null]]]',
+  );
+});
+
+it('validates shared execution dependencies only once after all directly bound filters', async (): Promise<void> => {
+  const page = load('ioc-header-unconfigured');
+  const declared = (id: string, ...parents: string[]): DimensionFilterDeclaration => ({
+    id,
+    type: 'dimension',
+    dimension: id,
+    candidateContext: { filterIds: [], reconcile: 'clear' },
+    clearOnChangeOf: parents,
+  });
+  page.filters = [
+    declared('industry', 'left'),
+    declared('band', 'right'),
+    declared('left', 'shared'),
+    declared('right', 'shared'),
+    declared('shared', 'industry'),
+  ];
+  const requested: string[] = [];
+  const validator = createCandidateValidator(page, {
+    ...gateway,
+    async fetchFilterCandidates(request): Promise<FilterCandidatesResult> {
+      requested.push(request.filterId);
+      return { kind: 'values', candidates: [{ value: 'v', label: 'v' }] };
+    },
+  });
+  await validator.verify('request', new Map(), new AbortController().signal);
+  expect(requested).toEqual(['industry', 'band', 'left', 'right', 'shared']);
 });
