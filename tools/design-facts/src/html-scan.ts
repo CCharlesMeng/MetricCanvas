@@ -47,7 +47,7 @@ export type ScannedElement = {
 function findTagEnd(html: string, from: number): number {
   let quote: string | null = null;
   for (let i = from; i < html.length; i += 1) {
-    const char = html[i]!;
+    const char = html[i];
     if (quote !== null) {
       if (char === quote) {
         quote = null;
@@ -69,15 +69,15 @@ const ATTRIBUTE_PATTERN = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'
 
 function parseAttributes(openTagSource: string, skip: number): Record<string, string> {
   const body = openTagSource.slice(skip, openTagSource.endsWith('/>') ? -2 : -1);
-  const attributes: Record<string, string> = {};
+  const attributes = new Map<string, string>();
   for (const match of body.matchAll(ATTRIBUTE_PATTERN)) {
-    const name = match[1]!.toLowerCase();
-    if (name in attributes) {
+    const name = match[1].toLowerCase();
+    if (attributes.has(name)) {
       continue;
     }
-    attributes[name] = match[2] ?? match[3] ?? match[4] ?? '';
+    attributes.set(name, match[2] ?? match[3] ?? match[4] ?? '');
   }
-  return attributes;
+  return Object.fromEntries(attributes);
 }
 
 export function scanElements(html: string): ScannedElement[] {
@@ -88,7 +88,7 @@ export function scanElements(html: string): ScannedElement[] {
   const appendText = (raw: string): void => {
     const top = openStack.at(-1);
     if (top !== undefined) {
-      elements[top]!.rawText += raw;
+      elements[top].rawText += raw;
     }
   };
 
@@ -122,7 +122,7 @@ export function scanElements(html: string): ScannedElement[] {
         .trim()
         .toLowerCase();
       for (let i = openStack.length - 1; i >= 0; i -= 1) {
-        if (elements[openStack[i]!]!.tag === tag) {
+        if (elements[openStack[i]].tag === tag) {
           openStack.length = i;
           break;
         }
@@ -143,7 +143,7 @@ export function scanElements(html: string): ScannedElement[] {
     }
 
     const openTagSource = html.slice(lt, end + 1);
-    const tag = nameMatch[1]!.toLowerCase();
+    const tag = nameMatch[1].toLowerCase();
     const parentIndex = openStack.at(-1) ?? null;
     const element: ScannedElement = {
       index: elements.length,
@@ -156,7 +156,7 @@ export function scanElements(html: string): ScannedElement[] {
     };
     elements.push(element);
     if (parentIndex !== null) {
-      elements[parentIndex]!.childIndexes.push(element.index);
+      elements[parentIndex].childIndexes.push(element.index);
     }
     cursor = end + 1;
 
@@ -185,13 +185,14 @@ const NAMED_ENTITIES: Record<string, string> = {
 };
 
 export function decodeEntities(raw: string): string {
-  return raw.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, body: string) => {
+  return raw.replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (whole, body: string): string => {
     if (body.startsWith('#x') || body.startsWith('#X')) {
       return String.fromCodePoint(Number.parseInt(body.slice(2), 16));
     }
     if (body.startsWith('#')) {
       return String.fromCodePoint(Number.parseInt(body.slice(1), 10));
     }
-    return NAMED_ENTITIES[body.toLowerCase()] ?? whole;
+    const name = body.toLowerCase();
+    return Object.hasOwn(NAMED_ENTITIES, name) ? NAMED_ENTITIES[name] : whole;
   });
 }

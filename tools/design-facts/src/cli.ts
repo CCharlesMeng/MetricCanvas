@@ -41,10 +41,10 @@ function staleReason(committed: DesignFactArtifact | null, fresh: DesignFactArti
 
 const argv = process.argv.slice(2);
 const checkOnly = argv.includes('--check');
-const overrides = argv.filter((arg) => !arg.startsWith('--'));
+const overrides = argv.filter((arg): boolean => !arg.startsWith('--'));
 const targets =
   overrides.length > 0
-    ? overrides.map((arg) => relative(REPO_ROOT, resolve(arg)))
+    ? overrides.map((arg): string => relative(REPO_ROOT, resolve(arg)))
     : DEFAULT_SOURCES;
 
 let failures = 0;

@@ -145,11 +145,12 @@ export const UTILITY_TABLE: Record<string, UtilityResolution> = {
 };
 
 export function resolveUtility(token: string): UtilityResolution {
-  return (
-    UTILITY_TABLE[token] ?? {
-      resolved: false,
-      family: 'unlisted',
-      reason: '对照表未收录这个 utility,不猜它的值;要解就先在 tailwind-theme.ts 里核过再加',
-    }
-  );
+  if (Object.hasOwn(UTILITY_TABLE, token)) {
+    return UTILITY_TABLE[token];
+  }
+  return {
+    resolved: false,
+    family: 'unlisted',
+    reason: '对照表未收录这个 utility,不猜它的值;要解就先在 tailwind-theme.ts 里核过再加',
+  };
 }

@@ -18,7 +18,7 @@ function isContainer(value: Json): value is JsonContainer {
 }
 
 function hasOnlyScalars(value: JsonContainer): boolean {
-  return Object.values(value).every((item) => !isContainer(item));
+  return Object.values(value).every((item): boolean => !isContainer(item));
 }
 
 function write(value: Json, indent: string): string {
@@ -31,22 +31,22 @@ function write(value: Json, indent: string): string {
       return '[]';
     }
     if (hasOnlyScalars(value)) {
-      return `[${value.map((item) => JSON.stringify(item)).join(', ')}]`;
+      return `[${value.map((item): string => JSON.stringify(item)).join(', ')}]`;
     }
     const inner = indent + '  ';
-    return `[\n${value.map((item) => inner + write(item, inner)).join(',\n')}\n${indent}]`;
+    return `[\n${value.map((item): string => inner + write(item, inner)).join(',\n')}\n${indent}]`;
   }
 
-  const entries = Object.entries(value).filter(([, item]) => item !== undefined);
+  const entries = Object.entries(value).filter(([, item]): boolean => item !== undefined);
   if (entries.length === 0) {
     return '{}';
   }
   if (hasOnlyScalars(value)) {
-    return `{ ${entries.map(([key, item]) => `${JSON.stringify(key)}: ${JSON.stringify(item)}`).join(', ')} }`;
+    return `{ ${entries.map(([key, item]): string => `${JSON.stringify(key)}: ${JSON.stringify(item)}`).join(', ')} }`;
   }
   const inner = indent + '  ';
   return `{\n${entries
-    .map(([key, item]) => `${inner}${JSON.stringify(key)}: ${write(item, inner)}`)
+    .map(([key, item]): string => `${inner}${JSON.stringify(key)}: ${write(item, inner)}`)
     .join(',\n')}\n${indent}}`;
 }
 

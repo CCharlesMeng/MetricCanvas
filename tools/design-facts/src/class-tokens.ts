@@ -115,7 +115,7 @@ function decodeArbitraryValue(raw: string): string {
   let out = '';
   let urlDepth = 0;
   for (let i = 0; i < decoded.length; i += 1) {
-    const char = decoded[i]!;
+    const char = decoded[i];
     if (char === '\\' && decoded[i + 1] === '_') {
       out += '_';
       i += 1;
@@ -205,8 +205,8 @@ export type ParsedToken =
 export function parseClassToken(raw: string): ParsedToken {
   const arbitraryValue = ARBITRARY_VALUE_PATTERN.exec(raw);
   if (arbitraryValue !== null) {
-    const property = arbitraryValue[1]!;
-    const value = decodeArbitraryValue(arbitraryValue[2]!);
+    const property = arbitraryValue[1];
+    const value = decodeArbitraryValue(arbitraryValue[2]);
     const shape = detectShape(value);
     return {
       layer: 'literal',
@@ -224,8 +224,8 @@ export function parseClassToken(raw: string): ParsedToken {
 
   const arbitraryProperty = ARBITRARY_PROPERTY_PATTERN.exec(raw);
   if (arbitraryProperty !== null) {
-    const property = arbitraryProperty[1]!.toLowerCase();
-    const value = decodeArbitraryValue(arbitraryProperty[2]!);
+    const property = arbitraryProperty[1].toLowerCase();
+    const value = decodeArbitraryValue(arbitraryProperty[2]);
     const shape = detectShape(value);
     return {
       layer: 'literal',
@@ -264,11 +264,11 @@ function numericParts(value: string, shape: ValueShape): { number?: number; unit
     return {};
   }
   return {
-    number: Number.parseFloat(numeric[1]!),
+    number: Number.parseFloat(numeric[1]),
     unit: numeric[2] === '' ? undefined : numeric[2],
   };
 }
 
 export function splitClassAttribute(value: string): string[] {
-  return value.split(/\s+/).filter((token) => token.length > 0);
+  return value.split(/\s+/).filter((token): boolean => token.length > 0);
 }

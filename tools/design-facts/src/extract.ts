@@ -23,7 +23,7 @@ import { TAILWIND_BASIS, resolveUtility } from './tailwind-theme';
  * 产物结构版本。改了抽取语义就要 +1,并重跑生成。
  * 校验会比对它与已入库 JSON 的一致性,所以即使拿不到设计稿也能发现"抽取器变了、产物没重生成"。
  */
-export const ARTIFACT_VERSION = '1.1.0';
+export const ARTIFACT_VERSION = '1.1.1';
 
 export type DesignFactNode = {
   /** 文件内唯一引用键:有 `data-node-id` 时用它,否则用文档序 `@n`(此类节点不可作 `design_fact_source`) */
@@ -176,42 +176,41 @@ export type ExtractInput = {
   packageName: string;
 };
 
+interface FactPosition {
+  ref: string;
+  nodeName: string | null;
+  parent: FactPosition | null;
+  siblingIndex: number;
+}
+
+/** Scanner order puts parents before children. Wrappers without facts pass their parent on. */
+function retainedPositions(elements: ScannedElement[]): Map<ScannedElement, FactPosition> {
+  const nearest: Array<FactPosition | null> = [];
+  const counts = new Map<FactPosition | null, number>();
+  const retained = new Map<ScannedElement, FactPosition>();
+  for (const element of elements) {
+    const parent = element.parentIndex === null ? null : nearest[element.parentIndex];
+    if (!isFactBearing(element)) {
+      nearest.push(parent);
+      continue;
+    }
+    const siblingIndex = counts.get(parent) ?? 0;
+    counts.set(parent, siblingIndex + 1);
+    const position = {
+      ref: element.attributes['data-node-id'] ?? `@${retained.size}`,
+      nodeName: element.attributes['data-node-name'] ?? null,
+      parent,
+      siblingIndex,
+    };
+    retained.set(element, position);
+    nearest.push(position);
+  }
+  return retained;
+}
+
 export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
   const elements = scanElements(input.html);
-  const retained = elements.filter(isFactBearing);
-  const retainedSet = new Set(retained.map((element) => element.index));
-
-  const refByIndex = new Map<number, string>();
-  const nameByIndex = new Map<number, string | null>();
-  for (const [order, element] of retained.entries()) {
-    const nodeId = element.attributes['data-node-id'] ?? null;
-    refByIndex.set(element.index, nodeId ?? `@${order}`);
-    nameByIndex.set(element.index, element.attributes['data-node-name'] ?? null);
-  }
-
-  /** 最近的一个被保留的祖先。被丢掉的元素(html/head/preload link)不该在层级里留空洞 */
-  const nearestRetainedAncestor = (element: ScannedElement): number | null => {
-    let cursor = element.parentIndex;
-    while (cursor !== null && !retainedSet.has(cursor)) {
-      cursor = elements[cursor]!.parentIndex;
-    }
-    return cursor;
-  };
-
-  /** 保留树上的父 → 子表。siblingIndex 要按这张表数,否则跨过被丢掉的中间层就数不到 */
-  const parentByIndex = new Map<number, number | null>();
-  const retainedChildren = new Map<number | null, number[]>();
-  for (const element of retained) {
-    const parentIndex = nearestRetainedAncestor(element);
-    parentByIndex.set(element.index, parentIndex);
-    const siblings = retainedChildren.get(parentIndex);
-    if (siblings === undefined) {
-      retainedChildren.set(parentIndex, [element.index]);
-    } else {
-      siblings.push(element.index);
-    }
-  }
-
+  const retained = retainedPositions(elements);
   const stats: DesignFactArtifact['stats'] = {
     nodes: 0,
     namedNodes: 0,
@@ -227,23 +226,20 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
     unlistedUtilities: 0,
     literalsByForm: {},
     literalsByCategory: {},
-    literalsByProperty: {},
-    computedByToken: {},
+    literalsByProperty: Object.create(null),
+    computedByToken: Object.create(null),
   };
   const parseWarnings: ParseWarning[] = [];
-  const nodeNameIndex: Record<string, string[]> = {};
+  const nodeNameIndex = new Map<string, string[]>();
   const assetRefTotals: string[] = [];
   const nodes: DesignFactNode[] = [];
 
-  for (const element of retained) {
-    const ref = refByIndex.get(element.index)!;
-    const parentIndex = parentByIndex.get(element.index)!;
-
+  for (const [element, { ref, nodeName, parent, siblingIndex }] of retained) {
     const path: string[] = [];
-    const namePath: (string | null)[] = [];
-    for (let cursor = parentIndex; cursor !== null; cursor = parentByIndex.get(cursor)!) {
-      path.unshift(refByIndex.get(cursor)!);
-      namePath.unshift(nameByIndex.get(cursor)!);
+    const namePath: Array<string | null> = [];
+    for (let cursor = parent; cursor !== null; cursor = cursor.parent) {
+      path.unshift(cursor.ref);
+      namePath.unshift(cursor.nodeName);
     }
 
     const decodedText = decodeEntities(element.rawText).trim();
@@ -274,7 +270,7 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
         bump(stats.literalsByProperty, declaration.property);
         const url = /url\((['"]?)([^'")]+)\1\)/.exec(declaration.value);
         if (url !== null) {
-          assetRefs.push(url[2]!);
+          assetRefs.push(url[2]);
         }
         continue;
       }
@@ -298,10 +294,11 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
       assetRefs.push(src);
     }
 
-    const nodeName = nameByIndex.get(element.index)!;
     if (nodeName !== null) {
       stats.namedNodes += 1;
-      (nodeNameIndex[nodeName] ??= []).push(ref);
+      const refs = nodeNameIndex.get(nodeName) ?? [];
+      refs.push(ref);
+      nodeNameIndex.set(nodeName, refs);
     }
     if (textLeaf) {
       stats.textLeaves += 1;
@@ -316,8 +313,8 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
       tag: element.tag,
       path,
       namePath,
-      parentRef: parentIndex === null ? null : refByIndex.get(parentIndex)!,
-      siblingIndex: (retainedChildren.get(parentIndex) ?? []).indexOf(element.index),
+      parentRef: parent?.ref ?? null,
+      siblingIndex,
       depth: path.length,
       classRaw,
       literals,
@@ -327,14 +324,14 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
     });
   }
 
-  stats.distinctNodeNames = Object.keys(nodeNameIndex).length;
+  stats.distinctNodeNames = nodeNameIndex.size;
 
   // 计算层 token 逐个查对照表。表是按 utility 聚合的,不下发到节点上——
   // 值不是节点的属性,是 utility + 主题的属性,分开放才不会被读成稿里的字面量。
   const themeResolution: ThemeResolution = {
     basis: TAILWIND_BASIS,
     resolved: {},
-    unresolved: {},
+    unresolved: Object.create(null),
     byProperty: {},
   };
   for (const [token, occurrences] of Object.entries(stats.computedByToken)) {
@@ -389,15 +386,19 @@ export function extractDesignFacts(input: ExtractInput): DesignFactArtifact {
       sha256: sha256(input.bytes ?? Buffer.from(input.html, 'utf8')),
     },
     reading: READING_NOTES,
-    stats,
-    themeResolution,
+    stats: {
+      ...stats,
+      computedByToken: { ...stats.computedByToken },
+      literalsByProperty: { ...stats.literalsByProperty },
+    },
+    themeResolution: { ...themeResolution, unresolved: { ...themeResolution.unresolved } },
     assetReferences: {
       total: assetRefTotals.length,
       distinct: new Set(assetRefTotals).size,
       paths: [...new Set(assetRefTotals)].sort(),
     },
     parseWarnings,
-    nodeNameIndex,
+    nodeNameIndex: Object.fromEntries(nodeNameIndex),
     nodes,
   };
 }
