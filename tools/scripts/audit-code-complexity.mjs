@@ -260,8 +260,8 @@ const subtreeCcSpec = {
 function metricRegressions(violations, baseline, { keyOf, scoreOf, limit, describe }) {
   const available = new Map();
   for (const row of baseline) {
-    const key = keyOf(row),
-      scores = available.get(key) ?? [];
+    const key = keyOf(row);
+    const scores = available.get(key) ?? [];
     scores.push(scoreOf(row));
     available.set(key, scores);
   }
@@ -463,8 +463,8 @@ export function audit(
   const metadata = sourceRef
     ? baselineMetadata(repository, commit)
     : inventory(repository).map((file) => fileMetadata(repository, file));
-  const files = [],
-    errors = [];
+  const files = [];
+  const errors = [];
   for (const file of metadata.filter((file) => !file.file.endsWith('.py'))) {
     try {
       files.push(measureJavaScript(file));
