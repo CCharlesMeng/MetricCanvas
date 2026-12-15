@@ -1,3 +1,5 @@
+import { mountWorkbench, type WorkbenchEmbedOptions } from '../../src/embed/entry';
+import { mountPlatform } from '../../src/lib/integration/mount';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DisplayInputs, RuntimeDataGateway } from '@metriccanvas/engine';
 import { createPlatformNavigation, type PlatformNavigation } from '../../src/lib/integration/navigation';
@@ -262,5 +264,67 @@ describe('workbench embed stylesheet acquisition', () => {
 
     releaseB();
     expect(links).toHaveLength(0);
+  });
+});
+
+// 入口必须先校验宿主，再向 Svelte 挂载层交付规范化后的配置。
+vi.mock('../../src/lib/integration/mount', (): object => ({
+  mountPlatform: vi.fn(async (): Promise<object> => ({ destroy: vi.fn() })),
+}));
+
+describe('工作台 SDK 宿主接线', (): void => {
+  class Host {}
+  const readConfig = (): null => null;
+
+  it('非浏览器环境、无匹配、重复或非 HTML 节点均不可作为目标', async (): Promise<void> => {
+    vi.mocked(mountPlatform).mockClear();
+    vi.stubGlobal('document', undefined);
+    await expect(mountWorkbench('#host', { readConfig })).rejects.toThrow('浏览器环境');
+    const querySelectorAll = vi.fn()
+      .mockReturnValueOnce([])
+      .mockReturnValueOnce([new Host(), new Host()])
+      .mockReturnValueOnce([{}]);
+    vi.stubGlobal('document', { querySelectorAll });
+    vi.stubGlobal('HTMLElement', Host);
+    await expect(mountWorkbench('#host', { readConfig })).rejects.toThrow('找不到工作台挂载目标');
+    await expect(mountWorkbench('#host', { readConfig })).rejects.toThrow('必须唯一');
+    await expect(mountWorkbench('#host', { readConfig })).rejects.toThrow('不是 HTMLElement');
+    await expect(mountWorkbench({} as HTMLElement, { readConfig })).rejects.toThrow('HTMLElement 或 CSS');
+    expect(mountPlatform).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [null, '配置对象'],
+    [{}, 'readConfig'],
+    [{ readConfig, routingMode: 'invalid' }, 'routingMode'],
+    [{ readConfig, subscribeConfig: false }, '配置订阅'],
+    [{ readConfig, readPanguDeployment: false }, '盘古配置读取入口'],
+    [{ readConfig, configChanges: 'invalid' }, '配置变化策略'],
+  ] as const)('拒绝无效宿主参数（%s）', async (options, reason): Promise<void> => {
+    vi.mocked(mountPlatform).mockClear();
+    vi.stubGlobal('document', {});
+    vi.stubGlobal('HTMLElement', Host);
+    const element = new Host() as HTMLElement;
+    await expect(mountWorkbench(element, options as WorkbenchEmbedOptions)).rejects.toThrow(reason);
+    expect(mountPlatform).not.toHaveBeenCalled();
+  });
+
+  it('选择器命中后使用内存导航，根据订阅入口区分刷新策略，保留显式策略', async (): Promise<void> => {
+    const host = new Host();
+    const subscribeConfig = vi.fn();
+    vi.stubGlobal('document', { querySelectorAll: (): Host[] => [host] });
+    vi.stubGlobal('HTMLElement', Host);
+    const scenarios = [
+      [{}, 'reload'],
+      [{ subscribeConfig }, 'subscribe'],
+      [{ subscribeConfig, configChanges: 'reload' }, 'reload'],
+    ] as const;
+    for (const [changes, configChanges] of scenarios) {
+      const handle = await mountWorkbench('#host', { readConfig, stylesheetUrl: false, ...changes });
+      expect(mountPlatform).toHaveBeenLastCalledWith(host, expect.objectContaining({
+        readConfig, routingMode: 'memory', configChanges,
+      }), true);
+      await handle.destroy();
+    }
   });
 });
