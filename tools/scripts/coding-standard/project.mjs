@@ -7,6 +7,7 @@ import { COLLECTION_MESSAGES, collectionReview } from './collections.mjs';
 import { PROJECT_FLOW_MESSAGES, typeFlowReview } from './errors.mjs';
 import { TYPE_MESSAGES, typeReview } from './expressions.mjs';
 import { GLOBAL_MESSAGES, globalReview } from './globals.mjs';
+import { LIFECYCLE_MESSAGES, lifecycleReview } from './lifecycle.mjs';
 import {
   aliasTarget,
   booleanName,
@@ -18,6 +19,7 @@ export const PROJECT_MESSAGES = {
   ...GLOBAL_MESSAGES,
   ...COLLECTION_MESSAGES,
   ...BINDING_MESSAGES,
+  ...LIFECYCLE_MESSAGES,
   ...TYPE_MESSAGES,
   ...PROJECT_FLOW_MESSAGES,
   ...PROJECT_MODULE_MESSAGES,
@@ -316,8 +318,10 @@ function reviewSource(program, source, summary, root, bindings) {
     ...bindings,
   };
   const modules = moduleReview(source, ctx);
+  const lifecycle = lifecycleReview(ctx);
   function visit(node) {
     modules.visit(node);
+    lifecycle.visit(node);
     globalReview(node, ctx);
     collectionReview(node, ctx);
     bindingReview(node, ctx);
@@ -331,6 +335,7 @@ function reviewSource(program, source, summary, root, bindings) {
   }
   visit(source);
   modules.finish();
+  lifecycle.finish();
 }
 
 function reviewRoots(program, sources, result, root, categoryOf) {

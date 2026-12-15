@@ -65,7 +65,7 @@ function libraryReceiver(node, ctx) {
   return Boolean(libraryDeclaration(symbol, ctx));
 }
 
-function libraryMember(node, ctx) {
+export function libraryMember(node, ctx) {
   const ref = origin(node, ctx);
   if (!ts.isIdentifier(ref) && !ts.isPropertyAccessExpression(ref)) {
     return undefined;
