@@ -2,6 +2,11 @@ import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { requiredFixture } from './fixtures/required-fixture';
 import { bundleLockOutputs } from '../tools/scripts/authoring-contracts/bundle-lock';
+interface LockIndex {
+  groups: Array<ReturnType<typeof artifact> & { id: string }>;
+  artifacts?: Array<ReturnType<typeof artifact>>;
+}
+
 const identity = { bundleVersion: 'test', pageSchemaVersion: '6.114' };
 const artifact = (file: string): { file: string; sha256: string } => ({ file, sha256: 'a'.repeat(64) });
 it('separates owners, preserves all hashes and keeps deterministic bounded roots and groups', (): void => {
@@ -16,7 +21,9 @@ it('separates owners, preserves all hashes and keeps deterministic bounded roots
     'README.md',
   ].map(artifact);
   const outputs = bundleLockOutputs(identity, artifacts);
-  const index = JSON.parse(requiredFixture(outputs.get('bundle.lock.json'), 'bundle.lock.json'));
+  const index: LockIndex = JSON.parse(
+    requiredFixture(outputs.get('bundle.lock.json'), 'bundle.lock.json'),
+  );
   expect(index).toMatchObject({ lockVersion: 2, ...identity });
   expect(index.artifacts).toBeUndefined();
   const combined = index.groups.flatMap(

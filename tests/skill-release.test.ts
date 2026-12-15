@@ -6,6 +6,12 @@ import { createHash } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { resolveMetricCanvasPython } from '../tools/scripts/resolve-python.mjs';
 
+interface ReleaseReceipt {
+  files: Record<string, string>;
+  source: { commit: string; uncommitted: boolean };
+  checks: Array<{ exitCode: number }>;
+}
+
 const directory = mkdtempSync(join(tmpdir(), 'skill-release-test-'));
 const source = resolve('metriccanvas-authoring/skill/metriccanvas-local-authoring');
 const archive = join(directory, 'skill.tar.gz');
@@ -30,8 +36,12 @@ afterAll((): void => rmSync(directory, { recursive: true, force: true }));
 
 describe('standalone Skill release archive', (): void => {
   it('records the complete install tree and verifies the actual archive outside the repo', (): void => {
-    const receipt = JSON.parse(readFileSync(receiptFile, 'utf8'));
-    expect(receipt.files['SKILL.md']).toBe(createHash('sha256').update(readFileSync(join(source, 'SKILL.md'))).digest('hex'));
+    const receipt: ReleaseReceipt = JSON.parse(readFileSync(receiptFile, 'utf8'));
+    expect(receipt.files['SKILL.md']).toBe(
+      createHash('sha256')
+        .update(readFileSync(join(source, 'SKILL.md')))
+        .digest('hex'),
+    );
     expect(receipt.source.commit).toMatch(/^[a-f0-9]{40}$/);
     expect(typeof receipt.source.uncommitted).toBe('boolean');
     expect(receipt.checks.map((check: { exitCode: number }): number => check.exitCode)).toEqual([0, 0, 1]);
@@ -44,7 +54,7 @@ describe('standalone Skill release archive', (): void => {
     const corrupt = join(directory, 'corrupt.tar.gz');
     writeFileSync(corrupt, Buffer.concat([readFileSync(archive), Buffer.from('corrupt')]));
     expect(run(['verify', '--archive', corrupt, '--receipt', receiptFile]).status).toBe(2);
-    const receipt = JSON.parse(readFileSync(receiptFile, 'utf8'));
+    const receipt: ReleaseReceipt = JSON.parse(readFileSync(receiptFile, 'utf8'));
     receipt.files['SKILL.md'] = '0'.repeat(64);
     const changed = join(directory, 'changed.release.json');
     writeFileSync(changed, JSON.stringify(receipt));
@@ -54,8 +64,11 @@ describe('standalone Skill release archive', (): void => {
   }, 30_000);
 
   it('rejects a downloaded receipt from a different CI commit', (): void => {
-    const receipt = JSON.parse(readFileSync(receiptFile, 'utf8'));
-    const result = run(['verify', '--archive', archive], { ...process.env, GITHUB_SHA: '0'.repeat(40) });
+    const receipt: ReleaseReceipt = JSON.parse(readFileSync(receiptFile, 'utf8'));
+    const result = run(['verify', '--archive', archive], {
+      ...process.env,
+      GITHUB_SHA: '0'.repeat(40),
+    });
     expect(receipt.source.commit).not.toBe('0'.repeat(40));
     expect(result.status).toBe(2);
     expect(result.stderr).toContain('differs from CI SHA');

@@ -57,12 +57,14 @@ describe('公开入口的递归展开', (): void => {
 
 describe('六个交付物的公开面', (): void => {
   it('发布交付物解除 private 并与页面协议包锁步同版', (): void => {
-    const page = JSON.parse(
+    const page: typeof import('../packages/page/package.json') = JSON.parse(
       readFileSync(resolve(root, artifacts['@metriccanvas/page'].manifest), 'utf8'),
     );
     expect(page.version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
     for (const [name, artifact] of Object.entries(artifacts)) {
-      const manifest = JSON.parse(readFileSync(resolve(root, artifact.manifest), 'utf8'));
+      const manifest: { private?: boolean; version: string } = JSON.parse(
+        readFileSync(resolve(root, artifact.manifest), 'utf8'),
+      );
       expect(manifest.private, `${name} 必须允许发布`).not.toBe(true);
       expect(manifest.version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
       if (productReleaseGroup.includes(name)) {

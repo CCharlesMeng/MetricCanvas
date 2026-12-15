@@ -1,3 +1,4 @@
+import type { JsonObject } from '../packages/page/src/query';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,6 +29,22 @@ function collectAllFiles(dir: string, out: string[] = []): string[] {
     }
   }
   return out;
+}
+
+interface ToolOperation {
+  inputSchema: { properties: Record<string, JsonObject> };
+}
+interface ToolInterface {
+  operations: Record<string, ToolOperation> & {
+    'results.normalize.v2': {
+      inputSchema: {
+        properties: {
+          executions: { items: { oneOf: Array<{ properties: Record<string, JsonObject> }> } };
+        };
+      };
+    };
+    'query.prepare': { inputSchema: { properties: { spec: { $comment: string } } } };
+  };
 }
 
 type ToolSchema = { format: string; examples: object[] };
@@ -108,7 +125,7 @@ describe('profile-scoped 4-artifact packs (Phase 3)', (): void => {
       }
 
       // Out-of-repo standalone execution from unrelated cwd
-      const checkReport = JSON.parse(
+      const checkReport: { ok: boolean; profile: string } = JSON.parse(
         execFileSync('node', [join(reportOut, 'mc-tools/cli.mjs'), 'check-release'], {
           cwd: tmp,
           encoding: 'utf8',
@@ -117,7 +134,7 @@ describe('profile-scoped 4-artifact packs (Phase 3)', (): void => {
       expect(checkReport.ok).toBe(true);
       expect(checkReport.profile).toBe('report');
 
-      const checkDash = JSON.parse(
+      const checkDash: { ok: boolean; profile: string } = JSON.parse(
         execFileSync('node', [join(dashOut, 'mc-tools/cli.mjs'), 'check-release'], {
           cwd: tmp,
           encoding: 'utf8',
@@ -131,7 +148,7 @@ describe('profile-scoped 4-artifact packs (Phase 3)', (): void => {
         reportOut,
         'mc-content/examples/golden-report-business-overview.json',
       );
-      const valReport = JSON.parse(
+      const valReport: { ok: boolean; warnings: string[] } = JSON.parse(
         execFileSync('node', [join(reportOut, 'mc-tools/cli.mjs'), 'validate', sampleReport], {
           cwd: tmp,
           encoding: 'utf8',
@@ -146,7 +163,7 @@ describe('profile-scoped 4-artifact packs (Phase 3)', (): void => {
         pageId: 'out-of-repo-scaffold',
         title: '仓外脚手架测试',
       });
-      const scaffoldRes = JSON.parse(
+      const scaffoldRes: { ok: boolean; document: { schemaVersion: string } } = JSON.parse(
         execFileSync('node', [join(dashOut, 'mc-tools/cli.mjs'), 'scaffold'], {
           cwd: tmp,
           input: intentJson,
@@ -156,14 +173,16 @@ describe('profile-scoped 4-artifact packs (Phase 3)', (): void => {
       expect(scaffoldRes.ok).toBe(true);
       expect(scaffoldRes.document.schemaVersion).toBe(versionPolicy.current);
 
-      const reportIface = JSON.parse(
+      const reportIface: { operations: Record<string, ToolOperation> } = JSON.parse(
         readFileSync(join(reportOut, 'mc-tools/interface.json'), 'utf8'),
       );
       expect(reportIface.operations['table.scaffold']).toBeUndefined();
 
       // Verify interface.json preserves nested input schemas (prevents compactInputSchema regression)
       for (const outDir of [reportOut, dashOut]) {
-        const iface = JSON.parse(readFileSync(join(outDir, 'mc-tools/interface.json'), 'utf8'));
+        const iface: ToolInterface = JSON.parse(
+          readFileSync(join(outDir, 'mc-tools/interface.json'), 'utf8'),
+        );
         expect(iface.operations['page.normalize']).toBeDefined();
         expect(iface.operations['page.bind']).toBeDefined();
         const normExec = iface.operations['results.normalize.v2'].inputSchema.properties.executions;
@@ -174,7 +193,7 @@ describe('profile-scoped 4-artifact packs (Phase 3)', (): void => {
         expect(normExec.items.oneOf[1].properties.total_count).toBeDefined();
         const prepSpec = iface.operations['query.prepare'].inputSchema.properties.spec;
         expect(prepSpec.$comment).toContain("content.read(topic='schemas', key='spec')");
-        const stRes = JSON.parse(
+        const stRes: { status: string; checks: Array<{ passed: boolean }> } = JSON.parse(
           execFileSync('node', [join(outDir, 'mc-tools/cli.mjs'), 'self-test'], {
             cwd: tmp,
             encoding: 'utf8',
@@ -185,7 +204,7 @@ describe('profile-scoped 4-artifact packs (Phase 3)', (): void => {
       }
 
       // Verify 100% lossless partitioned page schema slices + materialized tool input schemas
-      const compat = JSON.parse(
+      const compat: typeof import('../contracts/metriccanvas/page/schema.json') = JSON.parse(
         readFileSync(join(repoRoot, 'contracts/metriccanvas/page/schema.json'), 'utf8'),
       );
       const expectedIntents = JSON.parse(
@@ -202,12 +221,16 @@ describe('profile-scoped 4-artifact packs (Phase 3)', (): void => {
         const fullSchema = deriveProfileAuthoringSchema(compat, versionPolicy.current, profile);
         const expectedDefs = new Set(Object.keys((fullSchema.definitions ?? {}) as object));
         const seenDefs = new Set<string>();
-        const indexJson = JSON.parse(readFileSync(join(outDir, 'mc-content/index.json'), 'utf8'));
+        const indexJson: { schemas: Record<string, string> } = JSON.parse(
+          readFileSync(join(outDir, 'mc-content/index.json'), 'utf8'),
+        );
         const schemaEntries = Object.entries<string>(indexJson.schemas ?? {});
         expect(schemaEntries.length).toBeGreaterThan(20);
         for (const [, relPath] of schemaEntries) {
           const raw = readFileSync(join(outDir, 'mc-content', relPath));
-          const parsed = JSON.parse(raw.toString('utf8'));
+          const parsed: { format: string; definitions?: Record<string, JsonObject> } = JSON.parse(
+            raw.toString('utf8'),
+          );
           if (parsed.format !== 'metriccanvas-schema-slice/1') {
             continue;
           }

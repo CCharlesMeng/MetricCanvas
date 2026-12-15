@@ -31,20 +31,31 @@ const authoring = new Map(
     ([file]): boolean => !file.startsWith('exported/') || file.endsWith('.json'),
   ),
 );
-const snapshot = JSON.parse(requiredFixture(content.get('mc-closed-sets/snapshot.json'), 'snapshot.json'));
-const toolNames = Object.keys(JSON.parse(requiredFixture(content.get('index.json'), 'index.json')).tool);
+const snapshot: Omit<Parameters<typeof checkMcCoverage>[3], 'tools'> = JSON.parse(
+  requiredFixture(content.get('mc-closed-sets/snapshot.json'), 'snapshot.json'),
+);
+const toolNames = Object.keys(
+  JSON.parse(requiredFixture(content.get('index.json'), 'index.json')).tool,
+);
 const raw = {
   ...snapshot,
   tools: Object.fromEntries(
-    toolNames.map((name): [string, JsonObject] => [
+    toolNames.map((name): [string, JsonObject & { inputSchema: JsonObject }] => [
       name,
       JSON.parse(requiredFixture(content.get(`tool-contracts/${name}.json`), 'content entry')),
     ]),
   ),
 };
-const map = JSON.parse(readFileSync('docs/page-metadata/reference-map.json', 'utf8'));
-const check = (outputs: Outputs, denominator = map): object =>
-  checkMcCoverage(outputs, product, authoring, raw, denominator);
+const map: typeof import('../docs/page-metadata/reference-map.json') = JSON.parse(
+  readFileSync('docs/page-metadata/reference-map.json', 'utf8'),
+);
+const check = (
+  outputs: Outputs,
+  denominator: {
+    authoringTopics?: Partial<typeof map.authoringTopics>;
+    modules?: Partial<typeof map.modules>;
+  } = map,
+): object => checkMcCoverage(outputs, product, authoring, raw, denominator);
 
 describe('MC coverage uses the product denominator', (): void => {
   it('covers the independent product, authoring, topic, tool and component registries', (): void => {
@@ -80,14 +91,18 @@ describe('MC coverage uses the product denominator', (): void => {
   });
   it('detects an unreachable layout or semantic topic', (): void => {
     const broken = new Map(content);
-    const index = JSON.parse(requiredFixture(broken.get('index.json'), 'index.json'));
+    const index: { layout: Record<string, string> } = JSON.parse(
+      requiredFixture(broken.get('index.json'), 'index.json'),
+    );
     delete index.layout.dashboard;
     broken.set('index.json', JSON.stringify(index));
     expect((): object => check(broken)).toThrow(/unreachable layout/);
   });
   it('detects a tool branch lost after registration', (): void => {
     const broken = new Map(content);
-    const tool = JSON.parse(requiredFixture(broken.get('tool-contracts/edit_page.json'), 'edit_page.json'));
+    const tool: { inputSchema: { properties: Record<string, JsonObject> } } = JSON.parse(
+      requiredFixture(broken.get('tool-contracts/edit_page.json'), 'edit_page.json'),
+    );
     delete tool.inputSchema.properties.request;
     broken.set('tool-contracts/edit_page.json', JSON.stringify(tool));
     expect((): object => check(broken)).toThrow(/tool registration drift/);
