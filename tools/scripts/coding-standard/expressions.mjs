@@ -168,9 +168,20 @@ function mixedUpdate(operand, ctx) {
   }
 }
 
+// These containers evaluate their child expressions in the surrounding expression.
+function isExpressionContainer(node) {
+  return (
+    ts.isExpression(node) ||
+    ts.isTemplateSpan(node) ||
+    ts.isPropertyAssignment(node) ||
+    ts.isSpreadAssignment(node) ||
+    ts.isComputedPropertyName(node)
+  );
+}
+
 function indirectTernary(node, ctx) {
   let indirect = false;
-  for (let outer = node.parent; outer && ts.isExpression(outer); outer = outer.parent) {
+  for (let outer = node.parent; outer && isExpressionContainer(outer); outer = outer.parent) {
     if (ts.isConditionalExpression(outer)) {
       if (indirect) {
         ctx.report('indirect-ternary', node.questionToken.getStart(ctx.ast));

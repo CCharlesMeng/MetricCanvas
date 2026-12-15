@@ -420,6 +420,30 @@ test('v26 G.EXP.04 reports the update token only when combined with another oper
   }
 });
 
+test('v31 G.EXP.03 follows template substitutions and object initializers', () => {
+  for (const source of [
+    'a ? `value ${b ? x : y}` : z;',
+    'a ? { value: b ? x : y } : z;',
+    'a ? { ...{ value: b ? x : y } } : z;',
+    'a ? { [b ? x : y]: 1 } : z;',
+    '`value ${b ? x : y}` ? x : z;',
+  ]) {
+    assert.deepEqual(positions('indirect-ternary', source), [[1, source.indexOf('b ?') + 3, '']]);
+  }
+  for (const source of [
+    '`sibling ${a ? x : y} ${b ? x : y}`;',
+    '({ a: a ? x : y, b: b ? x : y });',
+    'a ? { value: () => b ? x : y } : z;',
+    'a ? { get value() { return b ? x : y; } } : z;',
+    'a ? class { value = b ? x : y; } : z;',
+    'a ? (b ? x : y) : z;',
+  ]) {
+    assert.deepEqual(positions('indirect-ternary', source), []);
+  }
+  const component = '<p>\r\n{a ? `v ${b ? x : y}` : z}</p>';
+  assert.deepEqual(positions('indirect-ternary', component, 'Panel.svelte'), [[2, 13, '']]);
+});
+
 test('v26 G.EXP.03 reports indirect nested conditionals without duplicating direct hard cases', () => {
   for (const source of [
     'a ? f(b ? x : y) : z;',
