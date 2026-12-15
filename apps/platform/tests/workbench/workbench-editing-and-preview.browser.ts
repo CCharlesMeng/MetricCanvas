@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import {
   buildAssetRecord,
@@ -355,4 +355,84 @@ test('revision preview aborts stale reads/executions and supports plain mode wit
   });
   await expect.poll(async () => (await preview()).executeCalls).toEqual([]);
   await expect(page.locator('#app')).not.toBeEmpty();
+});
+
+async function openDataConfiguration(page: Page): Promise<Locator> {
+  const record = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
+    resourceId: 'res-data-config',
+    revisionNumber: 1,
+    isDraft: true,
+  });
+  await injectRuntimeConfig(page, createTestIdentity('data-config'));
+  await installEmptyDqe(page);
+  await installAssetRoutes(page, { records: [record] });
+  await page.goto(
+    `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
+  );
+  await page.locator('article[data-component-id="opp-table"] button.sort-toggle').first().click();
+  await page.getByRole('button', { name: '配置数据', exact: true }).click();
+  return page.getByTestId('data-source-studio');
+}
+
+async function addFixedCondition(studio: Locator): Promise<void> {
+  await studio.getByRole('button', { name: '+ 添加条件' }).click();
+  await studio.getByLabel('新增过滤值').fill('新增条件');
+  await studio.getByRole('button', { name: '确认', exact: true }).click();
+  await expect(studio.getByLabel('过滤值 1')).toHaveValue('新增条件');
+}
+
+test('字段验真期间修改筛选后，迟到候选不能覆盖更新的工作副本', async ({ page }): Promise<void> => {
+  const studio = await openDataConfiguration(page);
+  let respond: (() => void) | undefined;
+  const pending = new Promise<void>((resolve): void => {
+    respond = resolve;
+  });
+  if (!respond) {
+    throw new Error('未创建延迟响应');
+  }
+  await page.route('**/fixture-dqe**', async (route): Promise<void> => {
+    if (route.request().postData()?.includes('late_metric')) {
+      await pending;
+    }
+    await route.fallback();
+  });
+  const metrics = studio.locator('.group-card').filter({ hasText: '统计指标' });
+  const manual = metrics.getByLabel('手动输入新指标');
+  if (!(await manual.isVisible())) {
+    await metrics.getByRole('button', { name: '+ 手动添加目录外字段' }).click();
+  }
+  await manual.fill('late_metric');
+  const request = page.waitForRequest(
+    (r): boolean => r.url().includes('fixture-dqe') && r.postData()?.includes('late_metric') === true,
+  );
+  await metrics.getByRole('button', { name: '试跑验真并添加' }).click();
+  await request;
+  try {
+    await addFixedCondition(studio);
+  } finally {
+    respond();
+  }
+  await expect(manual).toBeEnabled();
+  await expect(studio.getByLabel('过滤值 1')).toHaveValue('新增条件');
+  await expect(metrics.getByText('late_metric', { exact: true })).toHaveCount(0);
+  await manual.fill('current_metric');
+  await metrics.getByRole('button', { name: '试跑验真并添加' }).click();
+  await expect(metrics.getByText('current_metric', { exact: true })).toBeVisible();
+  await expect(studio.getByLabel('过滤值 1')).toHaveValue('新增条件');
+});
+
+test('数据配置只在当前工作副本显示已加载的试跑预览', async ({ page }): Promise<void> => {
+  const studio = await openDataConfiguration(page);
+  const fields = studio.getByRole('tab', { name: /全部列与预览/ });
+  const refresh = studio.getByRole('button', { name: /刷新预览/ });
+  const loaded = studio.getByText('已加载 0 行示例数据', { exact: true });
+  await fields.click();
+  await refresh.click();
+  await expect(loaded).toBeVisible();
+  await studio.getByRole('tab', { name: '数据内容' }).click();
+  await addFixedCondition(studio);
+  await fields.click();
+  await expect(loaded).toHaveCount(0);
+  await refresh.click();
+  await expect(loaded).toBeVisible();
 });

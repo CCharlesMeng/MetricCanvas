@@ -13,6 +13,10 @@
 | `publishing/` | 发布审查视图、沉淀与状态机（全量迁入、0 复杂度债）：`authoring-publication.ts`（拆出 `publication-protocol.ts`）、`inline-parameter-publication.ts`、`parameter-instance.ts`、`PublicationReview.svelte`、`InlineParameterReview.svelte`、`InlineParameterFixture.svelte`、`preview-parameter-page.ts`、`promote.ts`、`promote-flow.ts`、`PromotePanel.svelte` |
 | `ai-bridge/` | AI 代理、语言创作与页面应用桥接（全量迁入、0 复杂度债）：`authoring-language.ts`（拆出 `language-protocol.ts`）、`authoring-language-recovery.ts`（拆出 `language-recovery-protocol.ts`）、`working-copy-agent.ts`、`apply-page.ts`、`apply-page-fixture.ts`、`analysis-page-state.ts` |
 
+## 数据配置的异步结果
+
+手动字段验真会提交整份候选工作副本。工作副本、数据源或数据网关发生变化时，数据配置编辑器取消原请求，停止写入旧候选并清除旧的试跑预览。关闭编辑器同样取消在途请求。已取消请求的返回结果不更新新请求的加载或错误状态。
+
 ## 会话的安装与回收
 
 `mountWorkbenchSession` 负责单次挂载，创作状态仍由 `session/authoring-coordinator.ts` 持有。每个安装步骤取得资源后，立即用 `workbench-lifetime.ts` 的 `defer` 登记释放动作，再调用外部就绪回调。挂载失败与正常卸载共用同一条清理路径，先阻止晚到回调写入，按登记的逆序撤销订阅和监听，最后释放协调器。重复卸载无副作用。单一错误原样抛出，发生多处错误时 `AggregateError.errors` 先列挂载错误，再按清理顺序列出其余错误。

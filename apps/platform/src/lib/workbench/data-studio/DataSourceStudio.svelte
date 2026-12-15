@@ -76,11 +76,19 @@
     drilledSourceId = null;
   });
 
-  $effect(() => {
+  let previewSignal: AbortSignal | undefined;
+  $effect((): (() => void) => {
+    void open;
     void activeSourceId;
+    void draft;
+    void dataGateway;
+    const controller = new AbortController();
+    previewSignal = controller.signal;
+    previewLoading = false;
     previewRows = [];
     previewError = '';
     previewRan = false;
+    return (): void => controller.abort();
   });
 
   $effect(() => {
@@ -105,7 +113,7 @@
         catalog = resolved;
       }
     });
-    return () => controller.abort();
+    return (): void => controller.abort();
   });
 
   function detachForCurrent() {
@@ -116,26 +124,33 @@
     }
   }
 
-  async function runPreview() {
-    if (!summary || previewLoading) {
+  async function runPreview(): Promise<void> {
+    const signal = previewSignal;
+    if (!open || !summary || previewLoading || !signal || signal.aborted) {
       return;
     }
     previewLoading = true;
     previewError = '';
     try {
-      const controller = new AbortController();
       const result = await executeDataSourcePreview(
         draft.pageDocument as unknown as PageDocument,
         activeSourceId,
         dataGateway,
-        controller.signal,
+        signal,
       );
+      if (signal.aborted) {
+        return;
+      }
       previewRows = result.rows;
       previewRan = true;
     } catch (cause) {
-      previewError = formatDataPreviewError(cause);
+      if (!signal.aborted) {
+        previewError = formatDataPreviewError(cause);
+      }
     } finally {
-      previewLoading = false;
+      if (!signal.aborted) {
+        previewLoading = false;
+      }
     }
   }
 

@@ -69,6 +69,18 @@
     ),
   );
 
+  let verificationSignal: AbortSignal | undefined;
+  $effect((): (() => void) => {
+    // 候选携带整份工作副本，编辑上下文变化后不能再写回。
+    void draft;
+    void summary.id;
+    void dataGateway;
+    const controller = new AbortController();
+    verificationSignal = controller.signal;
+    verifying = false;
+    return (): void => controller.abort();
+  });
+
   let lastSourceId = '';
   $effect(() => {
     const currentId = summary.id;
@@ -128,7 +140,7 @@
     rawInput: string,
     catalogList: readonly DataContextFieldCandidate[],
     clearInput: () => void,
-  ) {
+  ): Promise<void> {
     const queryField = rawInput.trim();
     if (!queryField || verifying || busy) {
       return;
@@ -152,19 +164,25 @@
       return;
     }
 
+    const signal = verificationSignal;
+    if (!signal || signal.aborted) {
+      return;
+    }
     verifying = true;
     feedbackError = '';
     feedbackSuccess = '';
     showFormulaHint = false;
     try {
-      const controller = new AbortController();
       const verified = await verifyCandidateDraftWithGateway(
         candidateResult.draft,
         summary.id,
         queryField,
         dataGateway,
-        controller.signal,
+        signal,
       );
+      if (signal.aborted) {
+        return;
+      }
       if (!verified.ok) {
         feedbackError = verified.message;
         showFormulaHint = kind === 'metric' && verified.suggestFormula !== false;
@@ -174,7 +192,9 @@
       clearInput();
       feedbackSuccess = `已试跑验真并添加「${queryField}」`;
     } finally {
-      verifying = false;
+      if (!signal.aborted) {
+        verifying = false;
+      }
     }
   }
 
