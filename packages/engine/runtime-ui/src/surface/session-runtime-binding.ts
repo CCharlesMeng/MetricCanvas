@@ -496,11 +496,13 @@ export function attachOrchestratorAndLoaders(
     const current = host.getState();
     const candidateContext = host.filterCandidateContext();
     publishCandidateReceipts(
-      current.declarations,
-      prepared.localOptions,
-      current.filterValues,
+      {
+        declarations: current.declarations,
+        localOptions: prepared.localOptions,
+        values: current.filterValues,
+        candidateContext,
+      },
       next,
-      candidateContext,
       state,
     );
     const sharedState = host.getHeaderSharedState?.();

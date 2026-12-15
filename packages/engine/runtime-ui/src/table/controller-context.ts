@@ -70,15 +70,13 @@ export interface TableControllerContext {
   searchOptions: Map<string, string>;
 }
 
-export function createTableControllerContext(
-  page: Page,
-  stream: () => PageSnapshotStream | null,
-  changed: () => void,
-  conditions: () => FilterValues,
-  candidateContext: TableCandidateContextGetter,
-  hierarchyContext?: TableHierarchyContextGetter,
-  valueSets?: () => ValueSets | undefined,
-): TableControllerContext {
+type TableControllerInputs = Pick<
+  TableControllerContext,
+  'page' | 'stream' | 'changed' | 'conditions' | 'candidateContext' | 'hierarchyContext' | 'valueSets'
+>;
+
+export function createTableControllerContext(input: TableControllerInputs): TableControllerContext {
+  const { page, stream, changed, conditions, candidateContext, hierarchyContext, valueSets } = input;
   const declarations = new Map(
     flattenPageComponents(page)
       .filter((node): node is DeclaredTable => node.type === 'table')

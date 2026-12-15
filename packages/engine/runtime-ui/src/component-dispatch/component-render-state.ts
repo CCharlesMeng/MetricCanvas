@@ -112,9 +112,7 @@ export function placeholderSlots(
 }
 
 export function resolveVisibleData(
-  component: Component,
-  data: NamedDataSlots,
-  snapshot: DataSnapshot,
+  { component, data, snapshot }: Pick<RenderEntry, 'component' | 'data' | 'snapshot'>,
   progressing: NamedDataSlots | undefined,
   screen: { data: NamedDataSlots; retained: boolean },
   loadingCard: boolean,
@@ -158,9 +156,7 @@ export function resolveRenderState(
       : runtime.retainedScreenData.read(component, progressing ?? data, snapshot, requestedTable);
   const table = requestedTable ? { ...requestedTable, ...screen.table } : undefined;
   const visibleData = resolveVisibleData(
-    component,
-    data,
-    snapshot,
+    { component, data, snapshot },
     progressing,
     screen,
     loadingCard,

@@ -96,7 +96,7 @@ export function createTableController(
   hierarchyContext?: TableHierarchyContextGetter,
   valueSets?: () => ValueSets | undefined,
 ): TableController {
-  const ctx = createTableControllerContext(
+  const ctx = createTableControllerContext({
     page,
     stream,
     changed,
@@ -104,7 +104,7 @@ export function createTableController(
     candidateContext,
     hierarchyContext,
     valueSets,
-  );
+  });
 
   return {
     view: (table): ReturnType<typeof currentTableView> => currentTableView(ctx, table),

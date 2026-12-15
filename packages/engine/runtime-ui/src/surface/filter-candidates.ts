@@ -280,13 +280,11 @@ function loadFilterLevelCandidates(
 }
 
 export function publishCandidateReceipts(
-  declarations: readonly FilterDeclaration[],
-  localOptions: ReadonlyMap<string, readonly string[]>,
-  filterValues: FilterValues,
+  input: Pick<LoadSessionCandidatesInput, 'declarations' | 'localOptions' | 'values' | 'candidateContext'>,
   next: DimensionValuesSnapshots,
-  candidateContext: FilterCandidateContext,
   state: RuntimeFilterState,
 ): void {
+  const { declarations, localOptions, values: filterValues, candidateContext } = input;
   for (const declaration of declarations) {
     if (
       declaration.type !== 'dimension' ||
