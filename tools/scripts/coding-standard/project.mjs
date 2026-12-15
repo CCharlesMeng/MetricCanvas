@@ -71,8 +71,8 @@ function names(binding) {
   return binding.elements.flatMap((item) => (ts.isBindingElement(item) ? names(item.name) : []));
 }
 
-function isShadowed(name, current, checker) {
-  const scope = ts.getEnclosingBlockScopeContainer(name);
+function isShadowed(name, current, checker, container = name) {
+  const scope = ts.getEnclosingBlockScopeContainer(container);
   if (!scope?.parent) {
     return false;
   }
@@ -88,6 +88,16 @@ function isShadowed(name, current, checker) {
   return Boolean(
     target?.valueDeclaration && !target.valueDeclaration.getSourceFile().isDeclarationFile,
   );
+}
+
+function namedDeclaration(node, ctx) {
+  if (!node.name || (ts.isFunctionDeclaration(node) && !node.body)) {
+    return;
+  }
+  const symbol = ctx.checker.getSymbolAtLocation(node.name);
+  if (symbol && isShadowed(node.name, symbol, ctx.checker, node)) {
+    ctx.report('binding-shadow', node.name);
+  }
 }
 
 function registerBindings(declaration, ctx) {
@@ -288,6 +298,8 @@ function implementation(node, ctx) {
 
 const S = ts.SyntaxKind;
 const checks = new Map([
+  [S.FunctionDeclaration, namedDeclaration],
+  [S.ClassDeclaration, namedDeclaration],
   [S.TypeAliasDeclaration, interfaceCandidate],
   [S.PropertySignature, optionalUndefined],
   [S.PropertyDeclaration, optionalUndefined],

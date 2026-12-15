@@ -1,4 +1,5 @@
 import ts from 'typescript';
+import { libraryMember } from './globals.mjs';
 import { assignedValue } from './syntax.mjs';
 
 export const EXPRESSION_MESSAGES = {
@@ -17,6 +18,8 @@ export const EXPRESSION_MESSAGES = {
 };
 
 export const TYPE_MESSAGES = {
+  'nan-alias': 'G.TYP.02 比较操作数是标准库 NaN 的别名，核实判断意图',
+  'property-self-comparison': 'G.TYP.02 同一接收者的数据属性与自身比较，核实读取是否稳定',
   truthiness: 'G.OTH.01-TS 条件不是确定布尔类型，核实零、空串和空值',
   'nullable-or': 'G.AST.02-TS 可空值使用逻辑或，核实是否需要保留其他假值',
   'mixed-addition': 'G.TYP.14 字符串与数字直接相加，核实隐式转换和顺序',
@@ -310,7 +313,51 @@ function basicKind(type) {
   }
 }
 
+function sameProperty(left, right, checker) {
+  if (!ts.isPropertyAccessExpression(left) || !ts.isPropertyAccessExpression(right)) {
+    return false;
+  }
+  if (left.name.text !== right.name.text || left.questionDotToken || right.questionDotToken) {
+    return false;
+  }
+  if (!ts.isIdentifier(left.expression) || !ts.isIdentifier(right.expression)) {
+    return false;
+  }
+  const owner = checker.getSymbolAtLocation(left.expression);
+  if (!owner || owner !== checker.getSymbolAtLocation(right.expression)) {
+    return false;
+  }
+  const member = checker.getSymbolAtLocation(left.name);
+  return (
+    member?.declarations?.length &&
+    member === checker.getSymbolAtLocation(right.name) &&
+    member.declarations.every(isDataProperty)
+  );
+}
+
+function isDataProperty(node) {
+  return (
+    ts.isPropertyDeclaration(node) || ts.isPropertySignature(node) || ts.isPropertyAssignment(node)
+  );
+}
+
+function comparisonAliases(node, ctx) {
+  const left = ts.skipParentheses(node.left);
+  const right = ts.skipParentheses(node.right);
+  for (const side of [left, right]) {
+    if (ts.isIdentifier(side) && !nan(side) && libraryMember(side, ctx)?.name?.text === 'NaN') {
+      ctx.report('nan-alias', side);
+    }
+  }
+  if (sameProperty(left, right, ctx.checker)) {
+    ctx.report('property-self-comparison', node.operatorToken);
+  }
+}
+
 function typedBinary(node, ctx) {
+  if (RELATIONS.has(node.operatorToken.kind)) {
+    comparisonAliases(node, ctx);
+  }
   if (node.operatorToken.kind === S.BarBarToken) {
     const type = ctx.checker.getTypeAtLocation(node.left);
     if (type.isUnion() && type.types.some((item) => item.flags & F.Nullable)) {

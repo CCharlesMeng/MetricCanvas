@@ -245,8 +245,100 @@ function registerBuildCases(projectFixture) {
   });
 }
 
+function registerSymbolCases(projectFixture) {
+  test('v28 G.DCL.07 locates function and class value shadowing without counting signatures or type names', (t) => {
+    const result = projectFixture(t, {
+      'lib.ts': 'export const load = 1; export type Entry = { value: number };',
+      'main.ts': [
+        "import { load, type Entry } from './lib';",
+        'const Item = 2;',
+        'export function outer() {',
+        '  function load(x: number): number;',
+        '  function load(x: number) { return x; }',
+        '  class Item {}',
+        '  class Entry {}',
+        '  function own() { return 1; }',
+        '  return [load, Item, Entry, own];',
+        '}',
+      ].join('\n'),
+    }).run();
+    assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+    assert.deepEqual(
+      result.hints.filter((r) => r.rule === 'binding-shadow').map((r) => [r.line, r.col]),
+      [
+        [5, 12],
+        [6, 9],
+      ],
+    );
+  });
+
+  test('v28 G.TYP.02 requires standard NaN identity across aliases and matching property symbols', (t) => {
+    const result = projectFixture(t, {
+      'lib.ts': 'export const missing = Number.NaN;',
+      'main.ts': [
+        "import { missing } from './lib';",
+        'const invalid = missing;',
+        'export function test(a: { n:number }, b: { n:number }) {',
+        '  const alias = NaN;',
+        '  const one = a.n === invalid;',
+        '  const two = alias !== 1;',
+        '  const three = a.n === a.n;',
+        '  const four = a.n === b.n;',
+        '  const getter = { get n() { return 1; } };',
+        '  return getter.n === getter.n;',
+        '}',
+        'export function shadow(NaN:number, Number: { NaN: number }) {',
+        '  const alias = Number.NaN; return alias === 1 || NaN === 1;',
+        '}',
+      ].join('\n'),
+    }).run();
+    assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+    assert.deepEqual(
+      result.hints.filter((r) => r.rule === 'nan-alias').map((r) => [r.line, r.col]),
+      [
+        [5, 23],
+        [6, 15],
+      ],
+    );
+    assert.deepEqual(
+      result.hints.filter((r) => r.rule === 'property-self-comparison').map((r) => [r.line, r.col]),
+      [[7, 21]],
+    );
+  });
+
+  test('v28 G.OBJ.05 distinguishes library methods through computed calls and aliases from safe borrowing', (t) => {
+    const result = projectFixture(t, {
+      'main.ts': [
+        'const row = { n: 1 };',
+        "const key = 'hasOwnProperty';",
+        "row[key]('n');",
+        'const own = row.hasOwnProperty;',
+        "own('n');",
+        "own.call(row,'n');",
+        "Object.hasOwn(row,'n');",
+        'const other = { hasOwnProperty(k:string) { return k.length === 1; } };',
+        "other[key]('n');",
+        'const fake: typeof own = other.hasOwnProperty;',
+        "fake('n');",
+        "row.hasOwnProperty('n');",
+      ].join('\n'),
+    }).run();
+    assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+    assert.deepEqual(
+      result.hints
+        .filter((r) => r.rule === 'indirect-prototype-call')
+        .map((r) => [r.line, r.col, r.detail]),
+      [
+        [3, 1, 'hasOwnProperty'],
+        [5, 1, 'hasOwnProperty'],
+      ],
+    );
+  });
+}
+
 export function registerProjectCases(projectFixture) {
   registerLifecycleCases(projectFixture);
   registerCompatibilityCases(projectFixture);
   registerBuildCases(projectFixture);
+  registerSymbolCases(projectFixture);
 }

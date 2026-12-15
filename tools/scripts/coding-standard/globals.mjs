@@ -6,6 +6,7 @@ import { NODE_MESSAGES, nodeModuleName, nodeReview } from './node-boundaries.mjs
 import { aliasTarget } from './project-modules.mjs';
 
 export const GLOBAL_MESSAGES = {
+  'indirect-prototype-call': 'G.OBJ.05 常量键或别名调用标准对象原型方法，核实接收者和借用方式',
   ...BROWSER_MESSAGES,
   ...DISCLOSURE_MESSAGES,
   ...NODE_MESSAGES,
@@ -214,7 +215,47 @@ function standardConstructor(node, ctx) {
   outputReview(node, decl, ctx);
 }
 
+const OBJECT_METHODS = new Set(['hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable']);
+
+function indirectPrototypeTarget(ref, ctx) {
+  if (ts.isElementAccessExpression(ref) && !ts.isStringLiteralLike(ref.argumentExpression)) {
+    return ref;
+  }
+  if (ts.isIdentifier(ref)) {
+    const target = origin(ref, ctx);
+    if (ts.isPropertyAccessExpression(target) || ts.isElementAccessExpression(target)) {
+      return target;
+    }
+  }
+}
+
+function indirectPrototypeCall(node, ctx) {
+  const target = indirectPrototypeTarget(ts.skipParentheses(node.expression), ctx);
+  if (!target) {
+    return;
+  }
+  const decl = ctx.checker.getResolvedSignature(node)?.getDeclaration();
+  if (!decl?.name || !OBJECT_METHODS.has(decl.name.text)) {
+    return;
+  }
+  const owner = decl.parent;
+  const receiver = ctx.checker.getTypeAtLocation(target.expression);
+  const property = ctx.checker.getPropertyOfType(
+    ctx.checker.getNonNullableType(receiver),
+    decl.name.text,
+  );
+  if (
+    property?.declarations?.includes(decl) &&
+    ts.isInterfaceDeclaration(owner) &&
+    owner.name.text === 'Object' &&
+    ctx.program.isSourceFileDefaultLibrary(decl.getSourceFile())
+  ) {
+    ctx.report('indirect-prototype-call', node.expression, decl.name.text);
+  }
+}
+
 function standardCall(node, ctx) {
+  indirectPrototypeCall(node, ctx);
   compatibilityCall(node, ctx);
   browserCall(node, ctx, libraryMember);
   nodeReview(node, ctx);
