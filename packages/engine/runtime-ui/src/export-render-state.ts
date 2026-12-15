@@ -3,15 +3,29 @@ import {
   type SortOrders,
   type ValueSets,
 } from '@metriccanvas/data-execution/runtime';
-import { tablePinnedSlots, restoreCellFallbacks, snapshotCellFallbacks, pinnedSnapshotError } from '@metriccanvas/page/internal';
+import {
+  tablePinnedSlots,
+  restoreCellFallbacks,
+  snapshotCellFallbacks,
+  pinnedSnapshotError,
+} from '@metriccanvas/page/internal';
 import { compilePresentation, projectPresentationRows } from '../../runtime/src/internal';
 import type { Page, Component, DataSnapshot, Row } from '@metriccanvas/page/internal';
 import { resolveDataSourceFields } from '@metriccanvas/page/internal';
 import type { DisplaySnapshot, PageDataSnapshots, FilterValues } from '../../runtime/src';
-import type { DisplayDictionaries, NamedDataSlots, TableViewState, TableHeaderFilterValue } from '../../widgets/src/internal';
+import type {
+  DisplayDictionaries,
+  NamedDataSlots,
+  TableViewState,
+  TableHeaderFilterValue,
+} from '../../widgets/src/internal';
 import { applyTableSearch } from './table/search';
 import { applySearchFilters } from './filters/inline-search';
-import { filterMapRows, isHierarchyDeclaration, resolveMapBasemap } from './region-map/map-hierarchy';
+import {
+  filterMapRows,
+  isHierarchyDeclaration,
+  resolveMapBasemap,
+} from './region-map/map-hierarchy';
 import { sortTableRows, filterTableRowsByHeaders } from './table/state';
 import { tableBaselineSort } from './table/sort-orders';
 import { renderableDataSnapshot, hostRenderSnapshot } from './widget-host-state';
@@ -25,22 +39,26 @@ export interface ExportRenderState {
   displayDictionaries?: DisplayDictionaries;
   sortOrders?: SortOrders;
   valueSets?: ValueSets;
-  regionSelection?: Pick<import('./region-map').RegionMapViewportRequest,'level'|'value'>;
-  viewports?: Map<string,import('./region-map').MapViewport|undefined>;
+  regionSelection?: Pick<import('./region-map').RegionMapViewportRequest, 'level' | 'value'>;
+  viewports?: Map<string, import('./region-map').MapViewport | undefined>;
   page: Page;
   locale?: string;
-  currentYear:number;now?:Date;
+  currentYear: number;
+  now?: Date;
   filters: FilterValues;
-  sourceCandidates?:ReadonlyMap<string,import('../../runtime/src').DimensionValuesSnapshot>;
-  filterRevision?:number;
-  displaySnapshot?:DisplaySnapshot;
+  sourceCandidates?: ReadonlyMap<string, import('../../runtime/src').DimensionValuesSnapshot>;
+  filterRevision?: number;
+  displaySnapshot?: DisplaySnapshot;
   snapshots: PageDataSnapshots;
   tables: Record<string, TableViewState>;
   headerFilters: Record<string, import('@metriccanvas/page/internal').TableHeaderFilters>;
   sourceViews?: ReadonlyMap<string, import('@metriccanvas/page/internal').TableQueryView>;
   summaries: Record<string, AiSummarySnapshot>;
 }
-export function exportComponentSlots(state: ExportRenderState, component: Component): Map<string, DataSnapshot> {
+export function exportComponentSlots(
+  state: ExportRenderState,
+  component: Component,
+): Map<string, DataSnapshot> {
   return new Map(
     Object.entries(component.data ?? {}).map(([slot, id]) => [
       slot,
@@ -52,12 +70,26 @@ export function exportComponentSlots(state: ExportRenderState, component: Compon
     ]),
   );
 }
-export function exportComponentSnapshot(state: ExportRenderState, component: Component): DataSnapshot {
-  const slots=exportComponentSlots(state,component);
+export function exportComponentSnapshot(
+  state: ExportRenderState,
+  component: Component,
+): DataSnapshot {
+  const slots = exportComponentSlots(state, component);
   // A failed comparison slot must not erase the successfully downloaded main data.
-  const available=new Map([...slots].map(([slot,snapshot])=>[slot,snapshot.status==='error'?{status:'empty' as const}:snapshot]));
-  if([...slots.values()].some(snapshot=>snapshot.status==='ready'||snapshot.status==='empty'))return hostRenderSnapshot(component,available);
-  return hostRenderSnapshot(component,slots);
+  const available = new Map(
+    [...slots].map(([slot, snapshot]) => [
+      slot,
+      snapshot.status === 'error' ? { status: 'empty' as const } : snapshot,
+    ]),
+  );
+  if (
+    [...slots.values()].some(
+      (snapshot) => snapshot.status === 'ready' || snapshot.status === 'empty',
+    )
+  ) {
+    return hostRenderSnapshot(component, available);
+  }
+  return hostRenderSnapshot(component, slots);
 }
 function exportTableRows(
   state: ExportRenderState,
@@ -72,42 +104,105 @@ function exportTableRows(
     filterRevision: state.filterRevision,
     displaySnapshot: state.displaySnapshot,
   });
-  if (source.source.type === 'inline' || (source.source.type === 'query' && source.source.resultScope === 'complete')) {
-    rows = applyTableSearch(rows, component, state.tables[component.id]?.searchQuery, state.tables[component.id]?.search);
+  if (
+    source.source.type === 'inline' ||
+    (source.source.type === 'query' && source.source.resultScope === 'complete')
+  ) {
+    rows = applyTableSearch(
+      rows,
+      component,
+      state.tables[component.id]?.searchQuery,
+      state.tables[component.id]?.search,
+    );
   }
-  if (component.props.pagination?.mode === 'query') return rows;
-  rows = filterTableRowsByHeaders(applySearchFilters(rows, state.filters, fields), state.headerFilters[component.id] ?? {});
+  if (component.props.pagination?.mode === 'query') {
+    return rows;
+  }
+  rows = filterTableRowsByHeaders(
+    applySearchFilters(rows, state.filters, fields),
+    state.headerFilters[component.id] ?? {},
+  );
   const userSort = state.tables[component.id]?.sort ?? [];
   const activeSort = userSort.length ? userSort : (tableBaselineSort(component) ?? []);
   return sortTableRows(rows, activeSort, state.sortOrders);
 }
-export function exportComponentData(state:ExportRenderState,component:Component): NamedDataSlots {
-  const data:NamedDataSlots={};
-  for(const [slot,id] of Object.entries(component.data??{})) {
-    const source=state.page.dataSources[id];
-    const snapshot=exportSlotSnapshot(component,slot,filterDataSourceSnapshot(source,state.snapshots.get(id)??{status:'loading'},state.valueSets));
-    if(!source||!snapshot) continue;
-    const fields=resolveDataSourceFields(source);
-    const ready=renderableDataSnapshot(snapshot); if(!ready)continue;
-    let rows:Row[]=component.type==='table'&&slot==='main'?exportTableRows(state,component,source,fields,ready.rows):ready.rows;
-    if(component.type==='mapChart'&&slot==='main'&&component.props.hierarchyFilter) {
-      const declaration=state.page.filters?.find(f=>f.id===component.props.hierarchyFilter);
-      if(isHierarchyDeclaration(declaration))rows=filterMapRows(rows,component.props,declaration,state.filters.get(declaration.id));
+export function exportComponentData(
+  state: ExportRenderState,
+  component: Component,
+): NamedDataSlots {
+  const data: NamedDataSlots = {};
+  for (const [slot, id] of Object.entries(component.data ?? {})) {
+    const source = state.page.dataSources[id];
+    const snapshot = exportSlotSnapshot(
+      component,
+      slot,
+      filterDataSourceSnapshot(
+        source,
+        state.snapshots.get(id) ?? { status: 'loading' },
+        state.valueSets,
+      ),
+    );
+    if (!source || !snapshot) {
+      continue;
     }
-    data[slot]={fields,sourceStatus:snapshot.status,snapshot:{status:'ready',rows,...snapshotCellFallbacks(rows)},displayDictionaries:state.displayDictionaries,diagnostics:{componentId:component.id,sourceId:id,snapshot}};
+    const fields = resolveDataSourceFields(source);
+    const ready = renderableDataSnapshot(snapshot);
+    if (!ready) {
+      continue;
+    }
+    let rows: Row[] =
+      component.type === 'table' && slot === 'main'
+        ? exportTableRows(state, component, source, fields, ready.rows)
+        : ready.rows;
+    if (component.type === 'mapChart' && slot === 'main' && component.props.hierarchyFilter) {
+      const declaration = state.page.filters?.find((f) => f.id === component.props.hierarchyFilter);
+      if (isHierarchyDeclaration(declaration)) {
+        rows = filterMapRows(rows, component.props, declaration, state.filters.get(declaration.id));
+      }
+    }
+    data[slot] = {
+      fields,
+      sourceStatus: snapshot.status,
+      snapshot: { status: 'ready', rows, ...snapshotCellFallbacks(rows) },
+      displayDictionaries: state.displayDictionaries,
+      diagnostics: { componentId: component.id, sourceId: id, snapshot },
+    };
   }
   return data;
 }
 
-export function exportComponentMap(state:ExportRenderState,component:Component):'china'|'world'|undefined {
-  if(component.type!=='mapChart')return;
-  const declaration=state.page.filters?.find(f=>f.id===component.props.hierarchyFilter);
-  return resolveMapBasemap(component.props,isHierarchyDeclaration(declaration)?declaration:undefined,state.filters.get(declaration?.id??''));
+export function exportComponentMap(
+  state: ExportRenderState,
+  component: Component,
+): 'china' | 'world' | undefined {
+  if (component.type !== 'mapChart') {
+    return;
+  }
+  const declaration = state.page.filters?.find((f) => f.id === component.props.hierarchyFilter);
+  return resolveMapBasemap(
+    component.props,
+    isHierarchyDeclaration(declaration) ? declaration : undefined,
+    state.filters.get(declaration?.id ?? ''),
+  );
 }
 
-function exportSlotSnapshot(component: Component, slot: string, snapshot: DataSnapshot | undefined): DataSnapshot | undefined {
-  if (!snapshot) return;
-  if (component.type === 'table' && tablePinnedSlots(component.props).includes(slot) && pinnedSnapshotError(snapshot)) return;
-  if (snapshot.status === 'ready') restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);
+function exportSlotSnapshot(
+  component: Component,
+  slot: string,
+  snapshot: DataSnapshot | undefined,
+): DataSnapshot | undefined {
+  if (!snapshot) {
+    return;
+  }
+  if (
+    component.type === 'table' &&
+    tablePinnedSlots(component.props).includes(slot) &&
+    pinnedSnapshotError(snapshot)
+  ) {
+    return;
+  }
+  if (snapshot.status === 'ready') {
+    restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);
+  }
   return snapshot;
 }

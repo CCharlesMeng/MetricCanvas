@@ -12,7 +12,11 @@
 
   $effect(() => {
     const target = anchor;
-    return () => { if (target) tips.remove(target); };
+    return () => {
+      if (target) {
+        tips.remove(target);
+      }
+    };
   });
 
   function open(node: HTMLButtonElement, keyboard: boolean) {

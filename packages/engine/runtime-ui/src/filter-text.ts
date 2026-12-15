@@ -23,7 +23,9 @@ export function filterTextPage(
 ): Page {
   return projectFieldSelections(
     applyFilterTextValues(page, usages, (reference) =>
-      pending.has(reference.filter) ? DEFAULT_NULL_TEXT : filterText(reference, values, page.filters, locale),
+      pending.has(reference.filter)
+        ? DEFAULT_NULL_TEXT
+        : filterText(reference, values, page.filters, locale),
     ),
     values,
     true,
@@ -38,24 +40,41 @@ export function filterText(
 ): string {
   const ui = engineUiMessages(locale);
   const value = values.get(reference.filter);
-  if (!value) return reference.format === 'period' ? ui.allPeriods : DEFAULT_NULL_TEXT;
+  if (!value) {
+    return reference.format === 'period' ? ui.allPeriods : DEFAULT_NULL_TEXT;
+  }
   switch (value.type) {
-    case 'timePoint': return formatValue(value.value, reference.format, DEFAULT_NULL_TEXT, { locale });
-    case 'timeRange': return formatPeriod({ start: value.from, end: value.to }, locale);
-    case 'dimension': return value.values.length ? value.values.join(ui.listSeparator) : DEFAULT_NULL_TEXT;
-    case 'boolean': return formatValue(value.value, reference.format, DEFAULT_NULL_TEXT, { locale });
-    case 'search': return value.query ? formatValue(value.query, reference.format, DEFAULT_NULL_TEXT, { locale }) : DEFAULT_NULL_TEXT;
+    case 'timePoint':
+      return formatValue(value.value, reference.format, DEFAULT_NULL_TEXT, { locale });
+    case 'timeRange':
+      return formatPeriod({ start: value.from, end: value.to }, locale);
+    case 'dimension':
+      return value.values.length ? value.values.join(ui.listSeparator) : DEFAULT_NULL_TEXT;
+    case 'boolean':
+      return formatValue(value.value, reference.format, DEFAULT_NULL_TEXT, { locale });
+    case 'search':
+      return value.query
+        ? formatValue(value.query, reference.format, DEFAULT_NULL_TEXT, { locale })
+        : DEFAULT_NULL_TEXT;
     case 'numberRange': {
       const declaration = declarations?.find((f) => f.id === reference.filter);
       if (declaration?.type === 'numberRange' && declaration.units) {
         return appliedAmountRange(declaration, value, values, locale);
       }
-      const from = value.from === undefined ? undefined : formatValue(value.from, reference.format, DEFAULT_NULL_TEXT, { locale });
-      const to = value.to === undefined ? undefined : formatValue(value.to, reference.format, DEFAULT_NULL_TEXT, { locale });
+      const from =
+        value.from === undefined
+          ? undefined
+          : formatValue(value.from, reference.format, DEFAULT_NULL_TEXT, { locale });
+      const to =
+        value.to === undefined
+          ? undefined
+          : formatValue(value.to, reference.format, DEFAULT_NULL_TEXT, { locale });
       if (from === undefined) {
         return to === undefined ? DEFAULT_NULL_TEXT : `≤ ${to}`;
       }
-      if (to === undefined) return `≥ ${from}`;
+      if (to === undefined) {
+        return `≥ ${from}`;
+      }
       return from === to ? from : `${from}${ui.rangeTo}${to}`;
     }
   }
@@ -68,10 +87,17 @@ export function periodFactPage(
   locale?: string,
 ): Page {
   return mapIocHeader(page, (header) => {
-    if (!header.identity?.facts) return header;
+    if (!header.identity?.facts) {
+      return header;
+    }
     const facts = header.identity.facts.map((fact) =>
       typeof fact.value === 'object' && 'fact' in fact.value
-        ? { ...fact, value: formatPeriodFact(snapshot, fact.value.fact, fact.value.part, revision, locale) ?? DEFAULT_NULL_TEXT }
+        ? {
+            ...fact,
+            value:
+              formatPeriodFact(snapshot, fact.value.fact, fact.value.part, revision, locale) ??
+              DEFAULT_NULL_TEXT,
+          }
         : fact,
     );
     return { ...header, identity: { ...header.identity, facts } };

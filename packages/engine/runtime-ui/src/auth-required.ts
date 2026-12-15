@@ -1,6 +1,11 @@
 import { withAbortSignals } from '@metriccanvas/data-execution/runtime';
 import type { RuntimeDataGateway } from '../../runtime/src';
-import {observeQueryHttpError,inheritFinalizationCache,invalidateFinalizationCache,inheritMembershipCandidates} from '@metriccanvas/data-execution/runtime';
+import {
+  observeQueryHttpError,
+  inheritFinalizationCache,
+  invalidateFinalizationCache,
+  inheritMembershipCandidates,
+} from '@metriccanvas/data-execution/runtime';
 
 export interface AuthRequiredEvent {
   type: 'auth-required';
@@ -9,14 +14,20 @@ export interface AuthRequiredEvent {
 
 /** Only structured HTTP failures qualify; query rejection/permission results do not. */
 function authStatus(cause: unknown): AuthRequiredEvent['status'] | undefined {
-  if (!cause || typeof cause !== 'object' || !('detail' in cause)) return;
+  if (!cause || typeof cause !== 'object' || !('detail' in cause)) {
+    return;
+  }
   const detail = cause.detail;
-  if (!detail || typeof detail !== 'object' || !('status' in detail)) return;
+  if (!detail || typeof detail !== 'object' || !('status' in detail)) {
+    return;
+  }
   return requiredStatus(detail.status);
 }
 
 function requiredStatus(status: unknown): AuthRequiredEvent['status'] | undefined {
-  if (status === 401 || status === 403 || status === 419) return status;
+  if (status === 401 || status === 403 || status === 419) {
+    return status;
+  }
 }
 
 function cancelled(): Error {
@@ -24,40 +35,69 @@ function cancelled(): Error {
 }
 
 /** Reject immediately on cancellation even if an injected Adapter ignores its signal. */
-async function abortable<T>(operation: (signal: AbortSignal) => Promise<T>, signal: AbortSignal): Promise<T> {
+async function abortable<T>(
+  operation: (signal: AbortSignal) => Promise<T>,
+  signal: AbortSignal,
+): Promise<T> {
   let release = () => {};
   try {
     return await new Promise<T>((resolve, reject) => {
       const abort = () => reject(cancelled());
       release = () => signal.removeEventListener('abort', abort);
       signal.addEventListener('abort', abort, { once: true });
-      void Promise.resolve().then(() => {
-        if (signal.aborted) throw cancelled();
-        return operation(signal);
-      }).then(resolve, reject);
+      void Promise.resolve()
+        .then(() => {
+          if (signal.aborted) {
+            throw cancelled();
+          }
+          return operation(signal);
+        })
+        .then(resolve, reject);
     });
-  } finally { release(); }
+  } finally {
+    release();
+  }
 }
 
 /** A page-owned wrapper: never mutates the supplied gateway or its optional capabilities. */
-export function createAuthRequiredGateway(base: RuntimeDataGateway, observe: (event: AuthRequiredEvent) => void) {
+export function createAuthRequiredGateway(
+  base: RuntimeDataGateway,
+  observe: (event: AuthRequiredEvent) => void,
+) {
   const lifetime = new AbortController();
   function receiveStatus(value: unknown) {
-    const status=requiredStatus(value);
-    if(status!==undefined){invalidateFinalizationCache(base);observe({type:'auth-required',status});}
+    const status = requiredStatus(value);
+    if (status !== undefined) {
+      invalidateFinalizationCache(base);
+      observe({ type: 'auth-required', status });
+    }
   }
-  async function execute<T>(operation: (signal: AbortSignal) => Promise<T>, signal?: AbortSignal): Promise<T> {
-    return withAbortSignals([signal, lifetime.signal], async combined => {
-      if (combined.aborted) throw cancelled();
-      let httpObserved=false;
-      const stopObserving=observeQueryHttpError(combined,status=>{httpObserved=true;receiveStatus(status);});
+  async function execute<T>(
+    operation: (signal: AbortSignal) => Promise<T>,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    return withAbortSignals([signal, lifetime.signal], async (combined) => {
+      if (combined.aborted) {
+        throw cancelled();
+      }
+      let httpObserved = false;
+      const stopObserving = observeQueryHttpError(combined, (status) => {
+        httpObserved = true;
+        receiveStatus(status);
+      });
       try {
         return await abortable(operation, combined);
       } catch (cause) {
-        if (combined.aborted) throw cancelled();
-        if(!httpObserved)receiveStatus(authStatus(cause));
+        if (combined.aborted) {
+          throw cancelled();
+        }
+        if (!httpObserved) {
+          receiveStatus(authStatus(cause));
+        }
         throw cause;
-      } finally { stopObserving(); }
+      } finally {
+        stopObserving();
+      }
     });
   }
   const dimensions = base.fetchDimensionValues;
@@ -65,22 +105,68 @@ export function createAuthRequiredGateway(base: RuntimeDataGateway, observe: (ev
   const columns = base.fetchColumnCandidates;
   const definitions = base.fetchMetricDefinitions;
   const gateway: RuntimeDataGateway = {
-    get finalizationSource() { return base.finalizationSource; },
-    fetchData: (query, context, signal) => execute(next => base.fetchData(query, context, next), signal),
-    ...(dimensions ? { fetchDimensionValues: ((dimension, options) => execute(next => dimensions.call(base, dimension, { ...options, signal: next }), options?.signal)) as NonNullable<RuntimeDataGateway['fetchDimensionValues']> } : {}),
-    ...(filters ? { fetchFilterCandidates: ((request, options) => execute(next => filters.call(base, request, { signal: next }), options.signal)) as NonNullable<RuntimeDataGateway['fetchFilterCandidates']> } : {}),
-    ...(definitions ? { fetchMetricDefinitions: (codes, options) => {
-      return withAbortSignals([options?.signal, lifetime.signal], signal =>
-        abortable(next => definitions.call(base, codes, { ...options, signal: next }), signal));
-    } } : {}),
-    ...(columns ? { fetchColumnCandidates: ((request, context, signal, onProgress) => execute(next => columns.call(base, request, context, next, onProgress), signal)) as NonNullable<RuntimeDataGateway['fetchColumnCandidates']> } : {})
+    get finalizationSource() {
+      return base.finalizationSource;
+    },
+    fetchData: (query, context, signal) =>
+      execute((next) => base.fetchData(query, context, next), signal),
+    ...(dimensions
+      ? {
+          fetchDimensionValues: ((dimension, options) =>
+            execute(
+              (next) => dimensions.call(base, dimension, { ...options, signal: next }),
+              options?.signal,
+            )) as NonNullable<RuntimeDataGateway['fetchDimensionValues']>,
+        }
+      : {}),
+    ...(filters
+      ? {
+          fetchFilterCandidates: ((request, options) =>
+            execute(
+              (next) => filters.call(base, request, { signal: next }),
+              options.signal,
+            )) as NonNullable<RuntimeDataGateway['fetchFilterCandidates']>,
+        }
+      : {}),
+    ...(definitions
+      ? {
+          fetchMetricDefinitions: (codes, options) => {
+            return withAbortSignals([options?.signal, lifetime.signal], (signal) =>
+              abortable(
+                (next) => definitions.call(base, codes, { ...options, signal: next }),
+                signal,
+              ),
+            );
+          },
+        }
+      : {}),
+    ...(columns
+      ? {
+          fetchColumnCandidates: ((request, context, signal, onProgress) =>
+            execute(
+              (next) => columns.call(base, request, context, next, onProgress),
+              signal,
+            )) as NonNullable<RuntimeDataGateway['fetchColumnCandidates']>,
+        }
+      : {}),
   };
-  inheritFinalizationCache(gateway,base);
-  return { gateway:inheritMembershipCandidates(gateway,base), dispose() { lifetime.abort(); } };
+  inheritFinalizationCache(gateway, base);
+  return {
+    gateway: inheritMembershipCandidates(gateway, base),
+    dispose() {
+      lifetime.abort();
+    },
+  };
 }
 
 /** Application observers cannot interrupt cleanup or create unhandled rejections. */
-export function notifyAuthRequired(callback: ((event: AuthRequiredEvent) => void) | undefined, event: AuthRequiredEvent): void {
-  try { void Promise.resolve(callback?.({ ...event })).catch(() => {}); }
-  catch { /* Application callback failure does not revive a terminated page. */ }
+export function notifyAuthRequired(
+  callback: ((event: AuthRequiredEvent) => void) | undefined,
+  event: AuthRequiredEvent,
+): void {
+  try {
+    void Promise.resolve(callback?.({ ...event })).catch(() => {});
+  } catch {
+    /* Application callback failure does not revive a terminated page. */
+  }
 }

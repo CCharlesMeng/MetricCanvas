@@ -5,7 +5,12 @@
   import { installRowAlignment } from './row-alignment';
   import { metricBefore, type SectionLayoutItem } from './metric-connections';
 
-  let { item, cell, contained = false, onbeforeselect }: {
+  let {
+    item,
+    cell,
+    contained = false,
+    onbeforeselect,
+  }: {
     item: SectionLayoutItem;
     cell: Snippet<[Component, number, string?]>;
     contained?: boolean;
@@ -14,33 +19,50 @@
   let box = $state<HTMLDivElement | null>(null);
   let grid = $state<HTMLDivElement | null>(null);
   let stacked = $state(false);
-  const columns = $derived(item.members.map(({ component }, index) =>
-    `${index ? 'max-content ' : ''}minmax(0, ${component.layout.span}fr)`).join(' '));
+  const columns = $derived(
+    item.members
+      .map(
+        ({ component }, index) =>
+          `${index ? 'max-content ' : ''}minmax(0, ${component.layout.span}fr)`,
+      )
+      .join(' '),
+  );
 
-  $effect(() => grid ? installRowAlignment(grid) : undefined);
+  $effect(() => (grid ? installRowAlignment(grid) : undefined));
   $effect(() => {
     const target = box;
     const content = grid;
-    if (!target || !content) return;
+    if (!target || !content) {
+      return;
+    }
     const members = item.members;
-    const gaps = members.slice(1).map(member => metricBefore(member.component)?.gap ?? 8);
+    const gaps = members.slice(1).map((member) => metricBefore(member.component)?.gap ?? 8);
     let active = true;
     const measure = () => {
-      if (!active) return;
+      if (!active) {
+        return;
+      }
       const texts = [...content.querySelectorAll<HTMLElement>(':scope > .connector')];
-      const reserved = texts.reduce((sum, node, index) => sum + node.getBoundingClientRect().width +
-        2 * gaps[index], 0);
-      const minimumSpan = Math.min(...members.map(member => member.component.layout.span));
+      const reserved = texts.reduce(
+        (sum, node, index) => sum + node.getBoundingClientRect().width + 2 * gaps[index],
+        0,
+      );
+      const minimumSpan = Math.min(...members.map((member) => member.component.layout.span));
       // 144px 是连接行的最小卡片空间预算；内容自身的响应仍归指标卡。
       // 使用外框内的实际内容宽度，边框和内边距不计入卡片空间预算。
-      stacked = (content.getBoundingClientRect().width - reserved) * minimumSpan / item.span < 144;
+      stacked = ((content.getBoundingClientRect().width - reserved) * minimumSpan) / item.span < 144;
     };
     const observer = new ResizeObserver(measure);
     observer.observe(target);
-    for (const text of content.querySelectorAll(':scope > .connector')) observer.observe(text);
+    for (const text of content.querySelectorAll(':scope > .connector')) {
+      observer.observe(text);
+    }
     void document.fonts?.ready.then(measure);
     measure();
-    return () => { active = false; observer.disconnect(); };
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
   });
 </script>
 

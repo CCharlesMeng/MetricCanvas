@@ -92,9 +92,15 @@ export const COMPONENT_RENDERER_REGISTRY = {
   fieldText: (plan) => directTarget(FieldText, plan.props),
   gauge: (plan) => directTarget(Gauge, plan.props),
   table: (plan) => {
-    if (plan.mode === 'emptyColumns') return directTarget(Table, plan.props);
-    if (plan.mode === 'expandable') return directTarget(ExpandableTable, plan.props);
-    if (plan.mode === 'standard') return directTarget(Table, plan.props);
+    if (plan.mode === 'emptyColumns') {
+      return directTarget(Table, plan.props);
+    }
+    if (plan.mode === 'expandable') {
+      return directTarget(ExpandableTable, plan.props);
+    }
+    if (plan.mode === 'standard') {
+      return directTarget(Table, plan.props);
+    }
     return { kind: 'none' };
   },
   mapChart: () => composedTarget('mapChart'),

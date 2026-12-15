@@ -137,14 +137,19 @@ function dispatchGaugeClick(
   mainData: MainDataSlots,
   onchartclick: RenderEntry['onchartclick'],
 ): (() => void) | undefined {
-  if (!onchartclick) return undefined;
+  if (!onchartclick) {
+    return undefined;
+  }
   return () => {
     const row =
       component.props.valueField === undefined
         ? mainData.main?.snapshot.rows[0]
         : fieldRow(component.props.valueField, mainData);
-    if (row) onchartclick(row);
-    else if (!component.data) onchartclick({});
+    if (row) {
+      onchartclick(row);
+    } else if (!component.data) {
+      onchartclick({});
+    }
   };
 }
 
@@ -153,13 +158,17 @@ function dispatchMetricRowAction(
   gate: ResolvedRenderState['gate'],
   runtime: ComponentDispatchRuntime,
 ): ((action: NonNullable<MetricCardRow['action']>) => void) | undefined {
-  if (runtime.exportMode || gate?.enabled === false) return undefined;
+  if (runtime.exportMode || gate?.enabled === false) {
+    return undefined;
+  }
   const runMetricRowAction = runtime.metricRowAction;
   if (runMetricRowAction) {
     return (action) => runMetricRowAction(componentId, action);
   }
   const selectFromMetric = runtime.tabSelection?.selectFromMetric;
-  if (!selectFromMetric) return undefined;
+  if (!selectFromMetric) {
+    return undefined;
+  }
   return (action) => {
     if ('selectTab' in action && action.selectTab) {
       selectFromMetric(componentId, action.selectTab.componentId, action.selectTab.tabId);
@@ -198,7 +207,9 @@ function dispatchTable(ctx: ComponentDispatchContext<'table'>) {
     };
   }
   const host = hostFor(ctx);
-  if (!state.table) return { type: 'table' as const, host, mode: 'none' as const };
+  if (!state.table) {
+    return { type: 'table' as const, host, mode: 'none' as const };
+  }
   return {
     type: 'table' as const,
     host,

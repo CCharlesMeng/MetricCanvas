@@ -5,14 +5,34 @@
   import type { ReportDownloadOptions, RuntimeViewProps } from './types';
 
   let {
-    document, hostCanExport, exportHandler, displayInputs, displayDictionaries, sortOrders, valueSets, dataGateway, regionMap, aiSummary, initialSearch, navigation, onevent, onAuthRequired, pageRevisionId, execution, filterEditing, locale, headerSharedState
+    document,
+    hostCanExport,
+    exportHandler,
+    displayInputs,
+    displayDictionaries,
+    sortOrders,
+    valueSets,
+    dataGateway,
+    regionMap,
+    aiSummary,
+    initialSearch,
+    navigation,
+    onevent,
+    onAuthRequired,
+    pageRevisionId,
+    execution,
+    filterEditing,
+    locale,
+    headerSharedState,
   }: RuntimeViewProps = $props();
 
   let surface: ReturnType<typeof RuntimeSurface> | undefined;
 
   export async function downloadReport(options?: ReportDownloadOptions): Promise<void> {
     await tick();
-    if (!surface) throw new ExportViewError('EXPORT_NOT_READY', '页面实例尚未就绪');
+    if (!surface) {
+      throw new ExportViewError('EXPORT_NOT_READY', '页面实例尚未就绪');
+    }
     return surface.downloadReport(options);
   }
 

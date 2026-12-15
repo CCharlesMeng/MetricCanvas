@@ -40,19 +40,31 @@
   $effect(() => {
     const element = panel;
     const trigger = anchor;
-    if (!element) return;
+    if (!element) {
+      return;
+    }
     const doc = trigger.ownerDocument;
     const root = trigger.getRootNode();
     const reposition = (event?: Event) => {
-      if (event?.type === 'scroll' && event.target instanceof Node && element.contains(event.target)) return;
+      if (
+        event?.type === 'scroll' &&
+        event.target instanceof Node &&
+        element.contains(event.target)
+      ) {
+        return;
+      }
       place(trigger, element);
     };
     function outside(event: PointerEvent) {
       const path = event.composedPath();
-      if (!path.includes(trigger) && !path.includes(element!)) onclose();
+      if (!path.includes(trigger) && !path.includes(element!)) {
+        onclose();
+      }
     }
     function escape(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.key !== 'Escape' || event.defaultPrevented) {
+        return;
+      }
       event.preventDefault();
       onclose();
       trigger.focus({ preventScroll: true });
@@ -73,15 +85,21 @@
   });
 
   $effect(() => {
-    if (!panel?.matches(':popover-open')) return;
-    if (state.phase !== 'loading') panel.style.removeProperty('min-height');
+    if (!panel?.matches(':popover-open')) {
+      return;
+    }
+    if (state.phase !== 'loading') {
+      panel.style.removeProperty('min-height');
+    }
     // Recompute even when the box is already viewport-constrained.
     place(anchor, panel);
   });
 
   $effect(() => {
     anchor;
-    if (keyboard) panel?.focus({ preventScroll: true });
+    if (keyboard) {
+      panel?.focus({ preventScroll: true });
+    }
   });
 
   function retry() {

@@ -28,8 +28,12 @@ export function headerPeriod(
     typeof legacyReportHeaderPeriod === 'boolean'
       ? legacyReportHeaderPeriod
       : usesLegacyReportHeaderPeriod(legacyReportHeaderPeriod);
-  if (!enabled) return undefined;
-  if (!props.filterIds?.length) return undefined;
+  if (!enabled) {
+    return undefined;
+  }
+  if (!props.filterIds?.length) {
+    return undefined;
+  }
   const ui = engineUiMessages(locale);
   const sep = isEnglishLocale(locale) ? '; ' : '；';
   const dates = headerDateDeclarations(props, declarations);

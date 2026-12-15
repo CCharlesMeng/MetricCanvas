@@ -12,7 +12,7 @@
     type Component,
     type DataSnapshot,
     type Row,
-    type TabContainerComponent
+    type TabContainerComponent,
   } from '@metriccanvas/page/internal';
   import { Button } from '@metriccanvas/ui';
   import { getContext, type Snippet } from 'svelte';
@@ -23,7 +23,7 @@
     MetricCard,
     TabContainer,
     type NamedDataSlots,
-    type TextBlockLink
+    type TextBlockLink,
   } from '../../widgets/src';
   import { CHART_OPTION_PATHS, useRuntimeLocale } from '../../widgets/src/internal';
   import type { AiSummaryConfig, AiSummarySnapshot } from './ai-summary';
@@ -33,13 +33,10 @@
     type ComponentDispatchPlan,
     type ComponentDispatchPlanFor,
     type ComponentDispatchRuntime,
-    type RenderEntry
+    type RenderEntry,
   } from './component-dispatch';
   import type { NestedComponentRender, TableRenderBinding } from './component-render';
-  import {
-    resolveComponentRenderer,
-    type ComposedRendererKey
-  } from './component-renderer-registry';
+  import { resolveComponentRenderer, type ComposedRendererKey } from './component-renderer-registry';
   import { SOURCE_FILTER_CONTEXT, type SourceFilterReader } from './dashboard/source-filter-context';
   import IocHeader from './ioc-header/IocHeader.svelte';
   import IocHeaderFrame from './ioc-header/IocHeaderFrame.svelte';
@@ -52,7 +49,7 @@
   import {
     createRetainedScreenData,
     RETAINED_SCREEN_DATA,
-    type RetainedScreenData
+    type RetainedScreenData,
   } from './retained-screen-data';
   import RuntimeSection from './RuntimeSection.svelte';
   import { TAB_SELECTION_CONTEXT, type TabSelectionContext } from './tab-selection';
@@ -126,7 +123,7 @@
     onback,
     table: rootTable,
     map: rootMap,
-    nested
+    nested,
   }: Props = $props();
 
   function dispatchRuntime(): ComponentDispatchRuntime {
@@ -149,7 +146,7 @@
       sourceFilters,
       presentation,
       optionPaths,
-      locale: readLocale()
+      locale: readLocale(),
     };
   }
 </script>

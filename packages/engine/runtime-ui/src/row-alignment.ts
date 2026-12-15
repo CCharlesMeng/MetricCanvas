@@ -1,7 +1,7 @@
 import {
   rowAlignmentParticipants,
   subscribeRowAlignment,
-  type RowAlignmentTracks
+  type RowAlignmentTracks,
 } from '../../widgets/src';
 
 /**
@@ -32,8 +32,12 @@ export function alignRowTracks(grid: HTMLElement): void {
     return cell ? [{ cell, tracks }] : [];
   });
 
-  for (const { tracks } of engaged) tracks.apply([]);
-  if (engaged.length < 2) return;
+  for (const { tracks } of engaged) {
+    tracks.apply([]);
+  }
+  if (engaged.length < 2) {
+    return;
+  }
 
   const entries: Entry[] = engaged.map(({ cell, tracks }) => {
     const rect = cell.getBoundingClientRect();
@@ -42,7 +46,7 @@ export function alignRowTracks(grid: HTMLElement): void {
       key: `${cell.dataset.componentType ?? ''}\u0000${cell.dataset.componentVariant ?? ''}`,
       left: rect.left,
       top: rect.top,
-      tracks
+      tracks,
     };
   });
 
@@ -51,32 +55,34 @@ export function alignRowTracks(grid: HTMLElement): void {
     const group = groups.find(
       (candidate) =>
         candidate[0]!.key === entry.key &&
-        Math.abs(candidate[0]!.top - entry.top) <= SAME_ROW_TOLERANCE
+        Math.abs(candidate[0]!.top - entry.top) <= SAME_ROW_TOLERANCE,
     );
-    if (group) group.push(entry);
-    else groups.push([entry]);
+    if (group) {
+      group.push(entry);
+    } else {
+      groups.push([entry]);
+    }
   }
 
   for (const group of groups) {
     group.sort((left, right) => left.left - right.left);
     const stacked =
-      group.length >= 2 &&
-      Math.abs(group[0]!.left - group[1]!.left) <= SAME_ROW_TOLERANCE;
-    if (group.length < 2 || stacked) continue;
+      group.length >= 2 && Math.abs(group[0]!.left - group[1]!.left) <= SAME_ROW_TOLERANCE;
+    if (group.length < 2 || stacked) {
+      continue;
+    }
 
     const naturalHeights = group.map((entry) => entry.tracks.measure());
     const trackCount = Math.max(...naturalHeights.map((heights) => heights.length));
     const targets: number[] = [];
     for (let index = 0; index < trackCount; index += 1) {
       targets.push(
-        Math.max(
-          ...naturalHeights.map((heights) => heights[index] ?? Number.NEGATIVE_INFINITY)
-        )
+        Math.max(...naturalHeights.map((heights) => heights[index] ?? Number.NEGATIVE_INFINITY)),
       );
     }
     for (const [participantIndex, entry] of group.entries()) {
       entry.tracks.apply(
-        naturalHeights[participantIndex]!.map((_, index) => targets[index] ?? null)
+        naturalHeights[participantIndex]!.map((_, index) => targets[index] ?? null),
       );
     }
   }
@@ -88,8 +94,12 @@ export function installRowAlignment(grid: HTMLElement): () => void {
   let observedWidth = grid.getBoundingClientRect().width;
 
   const schedule = () => {
-    if (!active) return;
-    if (animationFrame !== undefined) cancelAnimationFrame(animationFrame);
+    if (!active) {
+      return;
+    }
+    if (animationFrame !== undefined) {
+      cancelAnimationFrame(animationFrame);
+    }
     animationFrame = requestAnimationFrame(() => {
       animationFrame = undefined;
       alignRowTracks(grid);
@@ -97,7 +107,9 @@ export function installRowAlignment(grid: HTMLElement): () => void {
   };
   const resizeObserver = new ResizeObserver(([entry]) => {
     const width = entry?.contentRect.width ?? grid.getBoundingClientRect().width;
-    if (Math.abs(width - observedWidth) <= 0.5) return;
+    if (Math.abs(width - observedWidth) <= 0.5) {
+      return;
+    }
     observedWidth = width;
     schedule();
   });
@@ -114,13 +126,17 @@ export function installRowAlignment(grid: HTMLElement): () => void {
 
   return () => {
     active = false;
-    if (animationFrame !== undefined) cancelAnimationFrame(animationFrame);
+    if (animationFrame !== undefined) {
+      cancelAnimationFrame(animationFrame);
+    }
     resizeObserver.disconnect();
     mutationObserver.disconnect();
     window.removeEventListener('resize', onResize);
     unsubscribe();
     for (const tracks of rowAlignmentParticipants()) {
-      if (grid.contains(tracks.anchor)) tracks.apply([]);
+      if (grid.contains(tracks.anchor)) {
+        tracks.apply([]);
+      }
     }
   };
 }

@@ -17,7 +17,9 @@
   const renderable = $derived(displayDataSnapshot(snapshot));
 
   $effect(() => {
-    if (notices.length) debugWarn('[MetricCanvas][DATA_NOTICE]', ...notices);
+    if (notices.length) {
+      debugWarn('[MetricCanvas][DATA_NOTICE]', ...notices);
+    }
   });
 </script>
 

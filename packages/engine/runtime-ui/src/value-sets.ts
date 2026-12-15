@@ -18,9 +18,15 @@ function collectEnabledLevelValues(
   const seen = new Set<string>();
   const values: string[] = [];
   for (const candidate of candidates) {
-    if (candidate.level !== level || candidate.disabled) continue;
-    if (excludeGlobal && isIocGlobalRegionValue(candidate.value)) continue;
-    if (seen.has(candidate.value)) continue;
+    if (candidate.level !== level || candidate.disabled) {
+      continue;
+    }
+    if (excludeGlobal && isIocGlobalRegionValue(candidate.value)) {
+      continue;
+    }
+    if (seen.has(candidate.value)) {
+      continue;
+    }
     seen.add(candidate.value);
     values.push(candidate.value);
   }
@@ -31,7 +37,9 @@ function collectEnabledLevelValues(
 export function deriveRegionValueSets(
   regionCandidates: DimensionValuesSnapshot | undefined,
 ): ValueSets | undefined {
-  if (regionCandidates?.status !== 'ready') return undefined;
+  if (regionCandidates?.status !== 'ready') {
+    return undefined;
+  }
   const regionDepts = collectEnabledLevelValues(
     regionCandidates.candidates,
     IOC_REGION_LEVELS.regionDept,
@@ -43,8 +51,12 @@ export function deriveRegionValueSets(
     false,
   );
   const derived: Record<string, readonly string[]> = {};
-  if (regionDepts.length) derived['region-dept'] = regionDepts;
-  if (offices.length) derived['rep-office'] = offices;
+  if (regionDepts.length) {
+    derived['region-dept'] = regionDepts;
+  }
+  if (offices.length) {
+    derived['rep-office'] = offices;
+  }
   return Object.keys(derived).length ? derived : undefined;
 }
 
@@ -54,8 +66,12 @@ export function mergeValueSets(
   regionCandidates: DimensionValuesSnapshot | undefined,
 ): ValueSets | undefined {
   const derived = deriveRegionValueSets(regionCandidates);
-  if (!derived) return hostValueSets;
-  if (!hostValueSets) return derived;
+  if (!derived) {
+    return hostValueSets;
+  }
+  if (!hostValueSets) {
+    return derived;
+  }
   return { ...derived, ...hostValueSets };
 }
 
@@ -67,14 +83,19 @@ export function dataSourceValueSetsPending(
   regionCandidates: DimensionValuesSnapshot | undefined,
 ): boolean {
   const rules = dataSourceRowFilter(source);
-  if (!rules) return false;
+  if (!rules) {
+    return false;
+  }
   const needsRegionTree = rules.some(
     (rule) =>
-      isBuiltinIocNamedSetId(rule.in) &&
-      !(hostValueSets && Object.hasOwn(hostValueSets, rule.in)),
+      isBuiltinIocNamedSetId(rule.in) && !(hostValueSets && Object.hasOwn(hostValueSets, rule.in)),
   );
-  if (!needsRegionTree) return false;
-  if (!findIocRegionFilter(page)?.hierarchy) return false;
+  if (!needsRegionTree) {
+    return false;
+  }
+  if (!findIocRegionFilter(page)?.hierarchy) {
+    return false;
+  }
   return (
     regionCandidates === undefined ||
     regionCandidates.status === 'loading' ||

@@ -19,7 +19,7 @@ export interface DataErrorEvent {
  */
 export function collectDataErrors(
   emitted: Map<string, string>,
-  snapshots: ReadonlyMap<string, DataSnapshot>
+  snapshots: ReadonlyMap<string, DataSnapshot>,
 ): DataErrorEvent[] {
   const events: DataErrorEvent[] = [];
   for (const [dataSourceId, snapshot] of snapshots) {
@@ -28,13 +28,15 @@ export function collectDataErrors(
       continue;
     }
     const fingerprint = `${snapshot.error.code}\n${snapshot.error.message}`;
-    if (emitted.get(dataSourceId) === fingerprint) continue;
+    if (emitted.get(dataSourceId) === fingerprint) {
+      continue;
+    }
     emitted.set(dataSourceId, fingerprint);
     events.push({
       type: 'data-error',
       dataSourceId,
       code: snapshot.error.code,
-      message: snapshot.error.message
+      message: snapshot.error.message,
     });
   }
   return events;

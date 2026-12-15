@@ -1,13 +1,30 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { getContext, type Snippet } from 'svelte';
-  import { REPORT_EXPORT_CONTEXT, reportExportButtons, type ReportExportContext } from './report-export/report-export-context';
-  import { formatUiMessage, localizeEngineErrorMessage, type ReportHeaderProps } from '@metriccanvas/page/internal';
+  import {
+    REPORT_EXPORT_CONTEXT,
+    reportExportButtons,
+    type ReportExportContext,
+  } from './report-export/report-export-context';
+  import {
+    formatUiMessage,
+    localizeEngineErrorMessage,
+    type ReportHeaderProps,
+  } from '@metriccanvas/page/internal';
   import { ReportHeader } from '../../widgets/src';
   import { useRuntimeLocale, useUiMessages } from '../../widgets/src/internal';
-  let { props, period, controls, onback, exportMode = false }: {
-    props: ReportHeaderProps; period?: string; controls?: Snippet<[string[]]>;
-    onback?: () => void; exportMode?: boolean;
+  let {
+    props,
+    period,
+    controls,
+    onback,
+    exportMode = false,
+  }: {
+    props: ReportHeaderProps;
+    period?: string;
+    controls?: Snippet<[string[]]>;
+    onback?: () => void;
+    exportMode?: boolean;
   } = $props();
   const exporter = getContext<ReportExportContext | undefined>(REPORT_EXPORT_CONTEXT);
   const readLocale = useRuntimeLocale();
@@ -17,8 +34,16 @@
   const buttons = $derived(reportExportButtons(props, locale));
   const showDates = $derived(!!props.filterIds?.length && !!controls);
   const showToolbar = $derived(!exportMode && (showDates || (!!exporter && buttons.length > 0)));
-  const rendered = $derived(period === undefined ? props : { ...props, asOf: {label:props.asOf?.label??ui.currentPeriod,value:period} });
-  const exportErrorText = $derived(exporter?.error ? formatUiMessage(ui.exportFailedWithReason, localizeEngineErrorMessage(exporter.error, locale)) : undefined);
+  const rendered = $derived(
+    period === undefined
+      ? props
+      : { ...props, asOf: { label: props.asOf?.label ?? ui.currentPeriod, value: period } },
+  );
+  const exportErrorText = $derived(
+    exporter?.error
+      ? formatUiMessage(ui.exportFailedWithReason, localizeEngineErrorMessage(exporter.error, locale))
+      : undefined,
+  );
 </script>
 {#if showToolbar}
   <div class="date-toolbar" data-report-date-toolbar data-report-toolbar>

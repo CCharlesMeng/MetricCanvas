@@ -31,17 +31,25 @@ interface ComponentMatch {
 function tabChildList(
   tab: Extract<Component, { type: 'tabContainer' }>['props']['tabs'][number],
 ): readonly Component[] {
-  if ('components' in tab && Array.isArray(tab.components)) return tab.components;
-  if ('component' in tab && tab.component) return [tab.component];
+  if ('components' in tab && Array.isArray(tab.components)) {
+    return tab.components;
+  }
+  if ('component' in tab && tab.component) {
+    return [tab.component];
+  }
   return [];
 }
 
 function findComponentMatch(component: Component, targetId: string): ComponentMatch | undefined {
-  if (component.id === targetId) return {};
+  if (component.id === targetId) {
+    return {};
+  }
   if (component.type === 'compositeCard') {
     for (const child of component.props.components) {
       const match = findComponentMatch(child, targetId);
-      if (match) return match;
+      if (match) {
+        return match;
+      }
     }
     return undefined;
   }
@@ -108,12 +116,16 @@ export function resolveFilterTableTarget(
   componentId: string,
   field: string,
 ): TableComponent | undefined {
-  if (presentation?.component(componentId).enabled === false) return undefined;
+  if (presentation?.component(componentId).enabled === false) {
+    return undefined;
+  }
   const target = flattenPageComponents(page).find(
     (component): component is TableComponent =>
       component.id === componentId && component.type === 'table',
   );
-  if (!target) return undefined;
+  if (!target) {
+    return undefined;
+  }
   const projected = projector.project(target);
   return hasSelectFilterColumn(tableColumnLeaves(projected.props.columns), field)
     ? target

@@ -2,10 +2,16 @@ import { debugWarn, preservedQueryError } from '@metriccanvas/data-execution/run
 import type { TypedError } from '@metriccanvas/page';
 
 function extractDqeErrorCode(cause: unknown): string | undefined {
-  if (!cause || typeof cause !== 'object') return undefined;
+  if (!cause || typeof cause !== 'object') {
+    return undefined;
+  }
   const code = 'code' in cause && typeof cause.code === 'string' ? cause.code : undefined;
-  if (code?.startsWith('DQE_')) return code;
-  if ('name' in cause && cause.name === 'DqeGatewayError') return code ?? 'DQE_EXECUTION_ERROR';
+  if (code?.startsWith('DQE_')) {
+    return code;
+  }
+  if ('name' in cause && cause.name === 'DqeGatewayError') {
+    return code ?? 'DQE_EXECUTION_ERROR';
+  }
   return undefined;
 }
 

@@ -1,11 +1,20 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import {REGION_MAP_CONTEXT,type RegionMapContext} from './region-map';
-  import {compilePresentation} from '../../runtime/src/internal';
-  import {PRESENTATION_CONTEXT} from './presentation-context';
+  import { REGION_MAP_CONTEXT, type RegionMapContext } from './region-map';
+  import { compilePresentation } from '../../runtime/src/internal';
+  import { PRESENTATION_CONTEXT } from './presentation-context';
   import { chartOptionPaths, engineUiMessages, normalizeLocale } from '@metriccanvas/page/internal';
-  import { CHART_OPTION_PATHS, EXPORT_SCALE_CONTEXT, RUNTIME_LOCALE_CONTEXT, STATIC_EXPORT_CONTEXT } from '../../widgets/src/internal';
-  import {SOURCE_FILTER_CONTEXT,sourceFilterSelection,type SourceFilterReader} from './dashboard/source-filter-context';
+  import {
+    CHART_OPTION_PATHS,
+    EXPORT_SCALE_CONTEXT,
+    RUNTIME_LOCALE_CONTEXT,
+    STATIC_EXPORT_CONTEXT,
+  } from '../../widgets/src/internal';
+  import {
+    SOURCE_FILTER_CONTEXT,
+    sourceFilterSelection,
+    type SourceFilterReader,
+  } from './dashboard/source-filter-context';
   import FilterBar from './filters/FilterBar.svelte';
   import { compatibilityHeaderSection } from './ioc-header/render-plan';
   import { iocHeaderDeclaration, resolvePageCompatibility } from '@metriccanvas/page/internal';
@@ -15,47 +24,115 @@
   import { setContext, untrack } from 'svelte';
   import { projectFieldSelections, type Component } from '@metriccanvas/page/internal';
   import { headerPeriod } from './report-date-header';
-  import { exportComponentData,exportComponentSnapshot,exportComponentMap,type ExportRenderState } from './export-render-state';
+  import {
+    exportComponentData,
+    exportComponentSnapshot,
+    exportComponentMap,
+    type ExportRenderState,
+  } from './export-render-state';
   import { buildExportMountPlan, sliceSectionsForMount } from './report-export/export-mount-plan';
   import ComponentRenderer from './ComponentRenderer.svelte';
   import RuntimeSection from './RuntimeSection.svelte';
-  import type { NestedComponentRender,TableRenderBinding } from './component-render';
-  let {state:inputState,width,padding,gap,scale=2,initialMountStep}: {state:ExportRenderState;width:number;padding:string;gap:string;scale?:number;initialMountStep?:number}=$props();
-  const exportState=$derived({...inputState,page:projectFieldSelections({...inputState.page,detailViews:undefined},inputState.filters)});
-  const presentation=$derived(compilePresentation(exportState.page).evaluate({filters:exportState.filters,filterRevision:exportState.filterRevision,displaySnapshot:exportState.displaySnapshot}));
-  const frozenMap = $derived({geography:exportState.geography,displayNames:exportState.displayNames});
-  setContext<RegionMapContext>(REGION_MAP_CONTEXT, {
-    adapter:()=>frozenMap, overrides:()=>exportState.page.mapOverrides, selection:()=>exportState.regionSelection,
-    frozenViewport:key=>exportState.viewports?.get(key)
+  import type { NestedComponentRender, TableRenderBinding } from './component-render';
+  let {
+    state: inputState,
+    width,
+    padding,
+    gap,
+    scale = 2,
+    initialMountStep,
+  }: {
+    state: ExportRenderState;
+    width: number;
+    padding: string;
+    gap: string;
+    scale?: number;
+    initialMountStep?: number;
+  } = $props();
+  const exportState = $derived({
+    ...inputState,
+    page: projectFieldSelections({ ...inputState.page, detailViews: undefined }, inputState.filters),
   });
-  setContext(PRESENTATION_CONTEXT,()=>presentation);
-  setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT,id=>{
-    const declaration=exportState.page.filters?.find(filter=>filter.id===id);
-    if(declaration?.type!=='dimension'||!declaration.candidates)return;
-    return {declaration,...sourceFilterSelection(exportState.filters,id),candidates:exportState.sourceCandidates?.get(id)??{status:'unavailable'},onchange:()=>{},onretry:()=>{}};
+  const presentation = $derived(
+    compilePresentation(exportState.page).evaluate({
+      filters: exportState.filters,
+      filterRevision: exportState.filterRevision,
+      displaySnapshot: exportState.displaySnapshot,
+    }),
+  );
+  const frozenMap = $derived({
+    geography: exportState.geography,
+    displayNames: exportState.displayNames,
+  });
+  setContext<RegionMapContext>(REGION_MAP_CONTEXT, {
+    adapter: () => frozenMap,
+    overrides: () => exportState.page.mapOverrides,
+    selection: () => exportState.regionSelection,
+    frozenViewport: (key) => exportState.viewports?.get(key),
+  });
+  setContext(PRESENTATION_CONTEXT, () => presentation);
+  setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {
+    const declaration = exportState.page.filters?.find((filter) => filter.id === id);
+    if (declaration?.type !== 'dimension' || !declaration.candidates) {
+      return;
+    }
+    return {
+      declaration,
+      ...sourceFilterSelection(exportState.filters, id),
+      candidates: exportState.sourceCandidates?.get(id) ?? { status: 'unavailable' },
+      onchange: () => {},
+      onretry: () => {},
+    };
   });
   setContext(CHART_OPTION_PATHS, () => chartOptionPaths(exportState.page));
   setContext(RUNTIME_LOCALE_CONTEXT, () => normalizeLocale(exportState.locale));
-  setContext(STATIC_EXPORT_CONTEXT,true);
-  setContext(EXPORT_SCALE_CONTEXT,untrack(() => scale));
+  setContext(STATIC_EXPORT_CONTEXT, true);
+  setContext(
+    EXPORT_SCALE_CONTEXT,
+    untrack(() => scale),
+  );
   const ui = $derived(engineUiMessages(exportState.locale));
-  function table(component:Component):TableRenderBinding|undefined {
-    return component.type==='table'?{view:exportState.tables[component.id]??{pageIndex:0,sort:[],headerFilters:{}},filterOptions:{},paginationConfig:{mode:'none'},onpage:()=>{},onpagesize:()=>{},onsort:()=>{},onheaderfilter:()=>{},oncellselect:()=>{}}:undefined;
+  function table(component: Component): TableRenderBinding | undefined {
+    return component.type === 'table'
+      ? {
+          view: exportState.tables[component.id] ?? { pageIndex: 0, sort: [], headerFilters: {} },
+          filterOptions: {},
+          paginationConfig: { mode: 'none' },
+          onpage: () => {},
+          onpagesize: () => {},
+          onsort: () => {},
+          onheaderfilter: () => {},
+          oncellselect: () => {},
+        }
+      : undefined;
   }
-  const legacyHeader=$derived(compatibilityHeaderSection(exportState.page,true));
-  const compat=$derived(resolvePageCompatibility(exportState.page));
-  const header=$derived(iocHeaderDeclaration(exportState.page));
-  const headerPlacement = $derived(header?.filterRows ? placeHeaderFilterRows(
-    visibleFilterDeclarations(selectHeaderFilters(presentation.filters, header.filterIds)),
-    header.filterRows
-  ) : undefined);
-  const nested:NestedComponentRender={summarySnapshot:c=>exportState.summaries[c.id],map:c=>exportComponentMap(exportState,c),data:c=>exportComponentData(exportState,c),snapshot:c=>exportComponentSnapshot(exportState,c),table,onchartclick:()=>undefined,onmetriclink:()=>undefined,metricHref:()=>()=>undefined};
+  const legacyHeader = $derived(compatibilityHeaderSection(exportState.page, true));
+  const compat = $derived(resolvePageCompatibility(exportState.page));
+  const header = $derived(iocHeaderDeclaration(exportState.page));
+  const headerPlacement = $derived(
+    header?.filterRows
+      ? placeHeaderFilterRows(
+          visibleFilterDeclarations(selectHeaderFilters(presentation.filters, header.filterIds)),
+          header.filterRows,
+        )
+      : undefined,
+  );
+  const nested: NestedComponentRender = {
+    summarySnapshot: (c) => exportState.summaries[c.id],
+    map: (c) => exportComponentMap(exportState, c),
+    data: (c) => exportComponentData(exportState, c),
+    snapshot: (c) => exportComponentSnapshot(exportState, c),
+    table,
+    onchartclick: () => undefined,
+    onmetriclink: () => undefined,
+    metricHref: () => () => undefined,
+  };
   const mountPlan = $derived(buildExportMountPlan(presentation.sections));
   let mountedSteps = $state(untrack(() => initialMountStep));
   const visibleSections = $derived(
     mountedSteps === undefined
       ? presentation.sections
-      : sliceSectionsForMount(presentation.sections, mountPlan, mountedSteps)
+      : sliceSectionsForMount(presentation.sections, mountPlan, mountedSteps),
   );
   export function totalMountSteps(): number {
     return mountPlan.length;

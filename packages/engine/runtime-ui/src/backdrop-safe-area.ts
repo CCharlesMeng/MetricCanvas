@@ -27,7 +27,7 @@ const bounds = (rect: SafeAreaRect): Bounds => ({
   left: rect.x,
   top: rect.y,
   right: rect.x + rect.width,
-  bottom: rect.y + rect.height
+  bottom: rect.y + rect.height,
 });
 
 const overlaps = (a: Bounds, b: Bounds): boolean =>
@@ -50,24 +50,28 @@ const sortedUnique = (values: number[]): number[] =>
  */
 export function backdropSafeArea(
   backdrop: SafeAreaRect,
-  overlays: readonly SafeAreaRect[]
+  overlays: readonly SafeAreaRect[],
 ): SafeAreaRect | null {
-  if (backdrop.width <= 0 || backdrop.height <= 0) return null;
+  if (backdrop.width <= 0 || backdrop.height <= 0) {
+    return null;
+  }
 
   const frame = bounds(backdrop);
   // 只有真正压在 backdrop 上的浮层才参与切割;完全在外面的不构成遮挡。
   const blockers = overlays.map(bounds).filter((overlay) => overlaps(frame, overlay));
-  if (blockers.length === 0) return { ...backdrop };
+  if (blockers.length === 0) {
+    return { ...backdrop };
+  }
 
   const xs = sortedUnique([
     frame.left,
     frame.right,
-    ...blockers.flatMap((overlay) => [overlay.left, overlay.right])
+    ...blockers.flatMap((overlay) => [overlay.left, overlay.right]),
   ]).filter((value) => value >= frame.left && value <= frame.right);
   const ys = sortedUnique([
     frame.top,
     frame.bottom,
-    ...blockers.flatMap((overlay) => [overlay.top, overlay.bottom])
+    ...blockers.flatMap((overlay) => [overlay.top, overlay.bottom]),
   ]).filter((value) => value >= frame.top && value <= frame.bottom);
 
   let best: SafeAreaRect | null = null;
@@ -78,7 +82,9 @@ export function backdropSafeArea(
       const left = xs[leftIndex]!;
       const right = xs[rightIndex]!;
       const width = right - left;
-      if (width <= 0 || width * (frame.bottom - frame.top) <= bestArea) break;
+      if (width <= 0 || width * (frame.bottom - frame.top) <= bestArea) {
+        break;
+      }
 
       for (let topIndex = 0; topIndex < ys.length - 1; topIndex += 1) {
         for (let bottomIndex = ys.length - 1; bottomIndex > topIndex; bottomIndex -= 1) {
@@ -86,10 +92,14 @@ export function backdropSafeArea(
           const bottom = ys[bottomIndex]!;
           const height = bottom - top;
           const area = width * height;
-          if (height <= 0 || area <= bestArea) break;
+          if (height <= 0 || area <= bestArea) {
+            break;
+          }
 
           const candidate: Bounds = { left, top, right, bottom };
-          if (blockers.some((overlay) => overlaps(candidate, overlay))) continue;
+          if (blockers.some((overlay) => overlaps(candidate, overlay))) {
+            continue;
+          }
 
           bestArea = area;
           best = { x: left, y: top, width, height };
@@ -110,7 +120,7 @@ export function safeAreaCustomProperties(rect: SafeAreaRect): Record<string, str
     '--mc-backdrop-safe-x': `${rect.x}px`,
     '--mc-backdrop-safe-y': `${rect.y}px`,
     '--mc-backdrop-safe-w': `${rect.width}px`,
-    '--mc-backdrop-safe-h': `${rect.height}px`
+    '--mc-backdrop-safe-h': `${rect.height}px`,
   };
 }
 
@@ -118,5 +128,5 @@ export const SAFE_AREA_PROPERTY_NAMES = [
   '--mc-backdrop-safe-x',
   '--mc-backdrop-safe-y',
   '--mc-backdrop-safe-w',
-  '--mc-backdrop-safe-h'
+  '--mc-backdrop-safe-h',
 ] as const;

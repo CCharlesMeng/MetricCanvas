@@ -4,10 +4,12 @@ import { walkPageComponents, type Page } from '@metriccanvas/page/internal';
 export function initialTabsFromSearch(page: Page, search: string): ReadonlyMap<string, string> {
   const query = new URLSearchParams(search);
   const initialTabs = new Map<string, string>();
-  walkPageComponents(page, component => {
-    if (component.type !== 'tabContainer' || !component.props.initialTabUrlParam) return;
+  walkPageComponents(page, (component) => {
+    if (component.type !== 'tabContainer' || !component.props.initialTabUrlParam) {
+      return;
+    }
     const values = query.getAll(component.props.initialTabUrlParam);
-    if (values.length === 1 && component.props.tabs.some(tab => tab.id === values[0])) {
+    if (values.length === 1 && component.props.tabs.some((tab) => tab.id === values[0])) {
       initialTabs.set(component.id, values[0]!);
     }
   });

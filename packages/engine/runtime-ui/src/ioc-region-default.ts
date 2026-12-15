@@ -33,16 +33,24 @@ export function createIocRegionDefault(
   return {
     waiting: () => pending && !initialReceipt,
     take(snapshots: DimensionValuesSnapshots, context: string): FilterValue | undefined {
-      if (!pending || !declaration?.hierarchy) return;
+      if (!pending || !declaration?.hierarchy) {
+        return;
+      }
       const tree = regionTree(declaration, snapshots, context);
-      if (tree.status === 'loading' || tree.status === 'idle') return;
+      if (tree.status === 'loading' || tree.status === 'idle') {
+        return;
+      }
       initialReceipt = true;
-      if (tree.status !== 'ready') return;
+      if (tree.status !== 'ready') {
+        return;
+      }
       const available = tree.candidates.filter((candidate) => !candidate.disabled);
       const node =
         available.find((candidate) => isIocGlobalRegionValue(candidate.value)) ?? available[0];
       const level = declaration.hierarchy.find((level) => level.id === node?.level);
-      if (!node || !level) return;
+      if (!node || !level) {
+        return;
+      }
       pending = false;
       return {
         type: 'dimension',
@@ -52,21 +60,31 @@ export function createIocRegionDefault(
       };
     },
     cancel(initialized: boolean, changed: boolean) {
-      if (initialized && changed) pending = false;
+      if (initialized && changed) {
+        pending = false;
+      }
     },
   };
 }
 
 /** A value-only link has an explicit value and needs an authorized level before it can be applied. */
 export function pendingIocRegionURL(page: Page, search: string) {
-  if (!hasIocRegionHeaderFilter(page)) return;
+  if (!hasIocRegionHeaderFilter(page)) {
+    return;
+  }
   const declaration = findIocRegionFilter(page);
-  if (!declaration || declaration.treeSelection !== 'level' || !declaration.hierarchy) return;
+  if (!declaration || declaration.treeSelection !== 'level' || !declaration.hierarchy) {
+    return;
+  }
   const keys = filterURLKeys(declaration, true);
   const query = new URLSearchParams(search);
-  if (!keys.value || query.has(keys.level!) || readLevelURLSelection(keys, query)) return;
+  if (!keys.value || query.has(keys.level!) || readLevelURLSelection(keys, query)) {
+    return;
+  }
   const values = query.getAll(keys.value).filter((value) => value !== '');
-  if (values.length === 1 && values[0]?.trim()) return { declaration, value: values[0] };
+  if (values.length === 1 && values[0]?.trim()) {
+    return { declaration, value: values[0] };
+  }
 }
 
 export function resolveIocRegionURL(
@@ -75,13 +93,21 @@ export function resolveIocRegionURL(
   context: string,
 ): { issue: string } | { value: FilterValue } | undefined {
   const tree = regionTree(input.declaration, snapshots, context);
-  if (tree.status === 'empty') return { issue: 'URL 指定的区域不在当前授权候选中' };
-  if (tree.status !== 'ready') return;
+  if (tree.status === 'empty') {
+    return { issue: 'URL 指定的区域不在当前授权候选中' };
+  }
+  if (tree.status !== 'ready') {
+    return;
+  }
   const matches = tree.candidates.filter((node) => !node.disabled && node.value === input.value);
-  if (matches.length === 0) return { issue: 'URL 指定的区域不在当前授权候选中' };
-  if (matches.length > 1) return { issue: 'URL 指定的区域匹配多个层级，请显式指定区域层级' };
+  if (matches.length === 0) {
+    return { issue: 'URL 指定的区域不在当前授权候选中' };
+  }
+  if (matches.length > 1) {
+    return { issue: 'URL 指定的区域匹配多个层级，请显式指定区域层级' };
+  }
   const level = input.declaration.hierarchy?.find((level) => level.id === matches[0]!.level);
-  if (level)
+  if (level) {
     return {
       value: {
         type: 'dimension',
@@ -90,6 +116,7 @@ export function resolveIocRegionURL(
         values: [input.value],
       },
     };
+  }
 }
 
 function regionTree(

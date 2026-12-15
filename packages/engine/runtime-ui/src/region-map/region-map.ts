@@ -51,7 +51,9 @@ export interface RegionMapContext {
 }
 
 export function regionMapSelection(value: FilterValue | undefined) {
-  if (value?.type !== 'dimension' || value.values.length !== 1) return;
+  if (value?.type !== 'dimension' || value.values.length !== 1) {
+    return;
+  }
   const { level } = value;
   const [selected] = value.values;
   if (isIocOrganizationLevel(level) && selected && !isIocGlobalRegionValue(selected)) {
@@ -65,15 +67,18 @@ export function regionMapCandidate(
   value: unknown,
   parent?: { value: unknown },
 ) {
-  if (snapshot.status !== 'ready' || typeof value !== 'string') return;
+  if (snapshot.status !== 'ready' || typeof value !== 'string') {
+    return;
+  }
   const node = snapshot.candidates.find(
     (candidate) => candidate.level === level && candidate.value === value && !candidate.disabled,
   );
   if (
     !node ||
     (parent && (typeof parent.value !== 'string' || node.parent?.value !== parent.value))
-  )
+  ) {
     return;
+  }
   return node;
 }
 
@@ -83,7 +88,9 @@ export async function resolveRegionMapViewport(
   signal: AbortSignal,
 ): Promise<MapViewport | undefined> {
   const viewport = await adapter.resolveViewport?.(request, { signal });
-  if (!viewport || !Array.isArray(viewport.center) || viewport.center.length !== 2) return;
+  if (!viewport || !Array.isArray(viewport.center) || viewport.center.length !== 2) {
+    return;
+  }
   const [longitude, latitude] = viewport.center;
   if (
     !Number.isFinite(longitude) ||
@@ -92,8 +99,9 @@ export async function resolveRegionMapViewport(
     Math.abs(latitude) > 90 ||
     !Number.isFinite(viewport.zoom) ||
     viewport.zoom <= 0
-  )
+  ) {
     return;
+  }
   return { center: [longitude, latitude], zoom: viewport.zoom };
 }
 
@@ -104,7 +112,9 @@ export function selectedViewport(
 ): MapViewport | undefined {
   const { host, page } = organizationEntries(input, request.basemap, request.level, request.value);
   const merged = { ...dynamic, ...host?.viewport, ...page?.viewport };
-  if (merged.center && merged.zoom) return { center: merged.center, zoom: merged.zoom };
+  if (merged.center && merged.zoom) {
+    return { center: merged.center, zoom: merged.zoom };
+  }
 }
 
 export function viewportKey(basemap: string, level?: string, value?: string) {

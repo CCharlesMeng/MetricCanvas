@@ -119,9 +119,15 @@ export function resolveVisibleData(
   screen: { data: NamedDataSlots; retained: boolean },
   loadingCard: boolean,
 ): NamedDataSlots {
-  if (loadingCard) return data;
-  if (progressing) return progressing;
-  if (screen.retained) return screen.data;
+  if (loadingCard) {
+    return data;
+  }
+  if (progressing) {
+    return progressing;
+  }
+  if (screen.retained) {
+    return screen.data;
+  }
   if (snapshot.status === 'error' || snapshot.status === 'loading') {
     return placeholderSlots(component, data, snapshot.status);
   }
@@ -166,7 +172,14 @@ export function resolveRenderState(
     ...(visibleData.target ? { target: visibleData.target } : {}),
   } as MetricDataSlots;
   const tableData = visibleData as TableDataSlots;
-  return { gate, screen, table, mainData, metricData, tableData };
+  return {
+    gate,
+    screen,
+    table,
+    mainData,
+    metricData,
+    tableData,
+  };
 }
 
 export function nestedRenderEntry(
@@ -203,6 +216,12 @@ export function widgetHostEnvelope(
     retained: state.screen.retained,
     notices: suppressNotices
       ? []
-      : componentDataNotices(component, entry.snapshot, runtime.pageSnapshots, state.table, runtime.locale),
+      : componentDataNotices(
+          component,
+          entry.snapshot,
+          runtime.pageSnapshots,
+          state.table,
+          runtime.locale,
+        ),
   };
 }
