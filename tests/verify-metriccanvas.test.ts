@@ -22,6 +22,8 @@ import {
   writeSession,
 } from '../.agents/skills/verify-metriccanvas/scripts/lib.mjs';
 
+type DoctorReport = { ok: boolean; failures: Array<{ name: string }> };
+
 const CLI_SCRIPT = resolve(
   import.meta.dirname,
   '../.agents/skills/verify-metriccanvas/scripts/verify-metriccanvas.mjs',
@@ -148,7 +150,7 @@ describe('verify-metriccanvas doctor ownership and health checks', (): void => {
 
     const result = runCli(['doctor', '--run-id', 'healthy-run', '--repo-root', repoRoot]);
     expect(result.status, result.stderr).toBe(0);
-    const payload = JSON.parse(result.stdout);
+    const payload: DoctorReport = JSON.parse(result.stdout);
     expect(payload.ok).toBe(true);
     expect(payload.failures).toEqual([]);
   });
@@ -171,7 +173,7 @@ describe('verify-metriccanvas doctor ownership and health checks', (): void => {
 
     const result = runCli(['doctor', '--run-id', 'dead-run', '--repo-root', repoRoot]);
     expect(result.status).toBe(1);
-    const payload = JSON.parse(result.stdout);
+    const payload: DoctorReport = JSON.parse(result.stdout);
     expect(payload.ok).toBe(false);
     expect(payload.failures.some((item: { name: string }): boolean => item.name === `pid:${deadPid}`)).toBe(
       true,
@@ -196,7 +198,7 @@ describe('verify-metriccanvas doctor ownership and health checks', (): void => {
 
     const result = runCli(['doctor', '--run-id', 'cross-checkout-run', '--repo-root', currentRepo]);
     expect(result.status).toBe(1);
-    const payload = JSON.parse(result.stdout);
+    const payload: DoctorReport = JSON.parse(result.stdout);
     expect(payload.ok).toBe(false);
     expect(payload.failures.some((item: { name: string }): boolean => item.name === 'checkout:match')).toBe(
       true,
@@ -221,7 +223,7 @@ describe('verify-metriccanvas doctor ownership and health checks', (): void => {
 
     const result = runCli(['doctor', '--run-id', 'foreign-port-run', '--repo-root', currentRepo]);
     expect(result.status).toBe(1);
-    const payload = JSON.parse(result.stdout);
+    const payload: DoctorReport = JSON.parse(result.stdout);
     expect(payload.ok).toBe(false);
     expect(payload.failures.some((item: { name: string }): boolean => item.name === 'port:app')).toBe(true);
   });
@@ -252,7 +254,9 @@ describe('verify-metriccanvas cleanup isolation', (): void => {
 
     const result = runCli(['cleanup', '--run-id', runId, '--repo-root', repoRoot]);
     expect(result.status, result.stderr).toBe(0);
-    const payload = JSON.parse(result.stdout);
+    const payload: { ok: boolean; portsReleased: boolean; terminatedPids: number[] } = JSON.parse(
+      result.stdout,
+    );
     expect(payload.ok).toBe(true);
     expect(payload.portsReleased).toBe(true);
     expect(payload.terminatedPids).toEqual([target.pid]);

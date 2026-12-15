@@ -170,7 +170,7 @@ describe('本地开发服务端口契约', (): void => {
       'server.proxy./rest/cdi/cdinl2databuilderservice/v1/user-page-metadata',
     );
     expect(rootPackage.scripts['dev:platform']).toBe('pnpm --filter platform dev');
-    const platformPackage = JSON.parse(
+    const platformPackage: typeof import('../apps/platform/package.json') = JSON.parse(
       readFileSync(resolve(import.meta.dirname, '../apps/platform/package.json'), 'utf8'),
     );
     expect(platformPackage.scripts.dev).toBe('vite dev');

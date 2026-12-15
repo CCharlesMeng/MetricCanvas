@@ -37,7 +37,7 @@ it.each([
   }> = [];
   const upstream = createHttpServer(async (request, response): Promise<void> => {
     let body = '';
-    for await (const chunk of request) {
+    for await (const chunk of request as AsyncIterable<Buffer>) {
       body += chunk;
     }
     received.push({

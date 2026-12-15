@@ -22,8 +22,60 @@ const context = {
   sourceTree: tree,
   headTree: tree,
 };
-const regular = parse(readFileSync(resolve(root, '.github/workflows/ci.yml'), 'utf8'));
-const full = parse(readFileSync(resolve(root, '.github/workflows/ci-full.yml'), 'utf8'));
+interface WorkflowStep {
+  id?: string;
+  if?: string;
+  run?: string;
+  uses?: string;
+  env?: Record<string, string>;
+  with?: {
+    name?: string;
+    path?: string;
+    'node-version'?: number;
+    'python-version'?: string;
+    cache?: string;
+    'cache-dependency-path'?: string;
+  };
+}
+interface WorkflowJob {
+  steps: WorkflowStep[];
+  'runs-on': string;
+  if?: string;
+  needs?: string | string[];
+  strategy?: { matrix: { shard?: number[]; os?: string[] } };
+}
+type GateJob = WorkflowJob & { needs: string[] };
+type PlatformJob = WorkflowJob & { strategy: { matrix: { os: string[] } } };
+interface RegularWorkflow {
+  on: { pull_request: null; push: { branches: string[] } };
+  concurrency: { group: string; 'cancel-in-progress': string };
+  jobs: Record<'architecture' | 'authoring' | 'tests' | 'types' | 'build', WorkflowJob> & {
+    ci: GateJob;
+  };
+}
+interface FullWorkflow {
+  on: { schedule: Array<{ cron: string }>; workflow_dispatch: null };
+  jobs: Record<
+    | 'tests'
+    | 'types'
+    | 'compatibility'
+    | 'authoring-distribution'
+    | 'platform-distribution'
+    | 'relay-release',
+    WorkflowJob
+  > &
+    Record<'mc-distribution' | 'relay-distribution' | 'embed-distribution', PlatformJob> & {
+      'ci-full': GateJob;
+      'playground-browser': WorkflowJob & { strategy: { matrix: { shard: number[] } } };
+    };
+}
+
+const regular: RegularWorkflow = parse(
+  readFileSync(resolve(root, '.github/workflows/ci.yml'), 'utf8'),
+);
+const full: FullWorkflow = parse(
+  readFileSync(resolve(root, '.github/workflows/ci-full.yml'), 'utf8'),
+);
 
 function gate(results: unknown): SpawnSyncReturns<string> {
   return spawnSync(process.execPath, [resolve(root, 'tools/scripts/check-ci-results.mjs')], {
@@ -58,9 +110,16 @@ describe('parallel CI keeps a complete required gate', (): void => {
       'types',
     ]);
     expect(ci.if).toBe('${{ always() }}');
-    expect(ci.steps.at(-1).env.CI_JOB_RESULTS).toBe('${{ toJSON(needs) }}');
-    expect(ci.steps.at(-1).run).toBe('node tools/scripts/check-ci-results.mjs');
-    expect(checks.types.steps.at(-1).run).toBe('pnpm check');
+    expect(
+      requiredFixture(requiredFixture(ci.steps.at(-1), 'ci last step').env, 'gate environment')
+        .CI_JOB_RESULTS,
+    ).toBe('${{ toJSON(needs) }}');
+    expect(requiredFixture(ci.steps.at(-1), 'ci last step').run).toBe(
+      'node tools/scripts/check-ci-results.mjs',
+    );
+    expect(requiredFixture(checks.types.steps.at(-1), 'checks.types last step').run).toBe(
+      'pnpm check',
+    );
     const architectureCommands = checks.architecture.steps.map(
       (step: { run?: string }): string => step.run ?? '',
     );
@@ -69,21 +128,26 @@ describe('parallel CI keeps a complete required gate', (): void => {
     expect(architectureCommands).toContain('pnpm design:facts:check');
     expect(architectureCommands).toContain('pnpm docs:check');
     expect(architectureCommands).toContain('pnpm test:governance:check');
-    const architecture = checks.architecture.steps.find((step: { run?: string }): boolean | undefined =>
-      step.run?.includes('pnpm architecture:check'),
+    const architecture = requiredFixture(
+      checks.architecture.steps.find((step: { run?: string }): boolean | undefined =>
+        step.run?.includes('pnpm architecture:check'),
+      ),
+      'architecture check',
     );
-    expect(architecture.env.METRICCANVAS_ARCHITECTURE_BASE).toBe(
-      '${{ github.event.pull_request.base.sha || github.event.before }}',
-    );
-    expect(architecture.run.trim().split('\n').at(-1)).toBe('pnpm architecture:check');
-    const testGovernance = checks.architecture.steps.at(-1);
-    expect(testGovernance.env.METRICCANVAS_TEST_BASE).toBe(
-      '${{ github.event.pull_request.base.sha || github.event.before }}',
-    );
+    expect(
+      requiredFixture(architecture.env, 'architecture environment').METRICCANVAS_ARCHITECTURE_BASE,
+    ).toBe('${{ github.event.pull_request.base.sha || github.event.before }}');
+    expect(
+      requiredFixture(architecture.run, 'architecture command').trim().split('\n').at(-1),
+    ).toBe('pnpm architecture:check');
+    const testGovernance = requiredFixture(checks.architecture.steps.at(-1), 'governance step');
+    expect(
+      requiredFixture(testGovernance.env, 'governance environment').METRICCANVAS_TEST_BASE,
+    ).toBe('${{ github.event.pull_request.base.sha || github.event.before }}');
     // PRs must audit the diff; first pushes of a branch (all-zero before) fall back to static checks.
-    expect(testGovernance.env.METRICCANVAS_REQUIRE_TEST_BASE).toBe(
-      "${{ github.event_name == 'pull_request' && '1' || '' }}",
-    );
+    expect(
+      requiredFixture(testGovernance.env, 'governance environment').METRICCANVAS_REQUIRE_TEST_BASE,
+    ).toBe("${{ github.event_name == 'pull_request' && '1' || '' }}");
     expect(testGovernance.run).toBe('pnpm test:governance:check');
     // Source checks execute independently, rather than serially behind other jobs.
     for (const job of Object.values(checks)) {
@@ -96,7 +160,9 @@ describe('parallel CI keeps a complete required gate', (): void => {
     const run = 'pnpm test --maxWorkers=2 --shard=${{ matrix.shard }}/3';
     expect(regular.jobs.tests.strategy).toEqual(sharding);
     expect(full.jobs.tests.strategy).toEqual(sharding);
-    expect(regular.jobs.tests.steps.at(-1).run).toBe(
+    expect(
+      requiredFixture(regular.jobs.tests.steps.at(-1), 'regular.jobs.tests last step').run,
+    ).toBe(
       [
         run,
         '--exclude tests/authoring-export-isolation.test.ts',
@@ -104,7 +170,9 @@ describe('parallel CI keeps a complete required gate', (): void => {
         '--exclude tests/skill-release.test.ts',
       ].join(' '),
     );
-    expect(full.jobs.tests.steps.at(-1).run).toBe(run);
+    expect(requiredFixture(full.jobs.tests.steps.at(-1), 'full.jobs.tests last step').run).toBe(
+      run,
+    );
     expect(
       regular.jobs.tests.steps.some(
         (step: { run?: string }): boolean => step.run === 'pnpm authoring:materialize',
@@ -115,7 +183,9 @@ describe('parallel CI keeps a complete required gate', (): void => {
         (step: { run?: string }): boolean => step.run === 'pnpm authoring:materialize',
       ),
     ).toBe(true);
-    expect(full.jobs.types.steps.at(-1).run).toBe('pnpm check');
+    expect(requiredFixture(full.jobs.types.steps.at(-1), 'full.jobs.types last step').run).toBe(
+      'pnpm check',
+    );
   });
 
   it('runs the full release checks on schedule and on demand, with a separate result', (): void => {
@@ -135,14 +205,19 @@ describe('parallel CI keeps a complete required gate', (): void => {
       'types',
     ]);
     expect(gate.if).toBe('${{ always() }}');
-    expect(gate.steps.at(-1).run).toBe('node tools/scripts/check-ci-results.mjs');
-    expect(gate.steps.at(-1).env.CI_JOB_RESULTS).toBe('${{ toJSON(needs) }}');
+    expect(requiredFixture(gate.steps.at(-1), 'gate last step').run).toBe(
+      'node tools/scripts/check-ci-results.mjs',
+    );
+    expect(
+      requiredFixture(requiredFixture(gate.steps.at(-1), 'gate last step').env, 'gate environment')
+        .CI_JOB_RESULTS,
+    ).toBe('${{ toJSON(needs) }}');
     const distribution = checks['mc-distribution'];
     expect(distribution.needs).toBe('authoring-distribution');
     expect(distribution.strategy.matrix.os).toEqual(['ubuntu-latest', 'windows-latest']);
     const downloadNames = distribution.steps
       .filter((step: { uses?: string }): boolean => step.uses === 'actions/download-artifact@v4')
-      .map((step: { with: { name: string } }): string => step.with.name);
+      .map((step): string => requiredFixture(step.with?.name, 'download name'));
     expect(downloadNames).toContain('mc-content-${{ github.sha }}');
     expect(downloadNames).toContain('metriccanvas-local-authoring-${{ github.sha }}');
     expect(
@@ -160,7 +235,7 @@ describe('parallel CI keeps a complete required gate', (): void => {
   it('uses the CI-only compatibility profile and uploads diagnostics without workspace dependencies', (): void => {
     const steps = full.jobs.compatibility.steps;
     const setupPythonIndex = steps.findIndex(
-      (step: { uses?: string; with?: Record<string, string> }): boolean =>
+      (step: WorkflowStep): boolean =>
         step.uses === 'actions/setup-python@v5' &&
         step.with?.['python-version'] === '3.12' &&
         step.with?.cache === 'pip' &&
@@ -178,7 +253,9 @@ describe('parallel CI keeps a complete required gate', (): void => {
     expect(pipInstallIndex).toBeGreaterThan(setupPythonIndex);
     expect(compatCheckIndex).toBeGreaterThan(pipInstallIndex);
     expect(steps[compatCheckIndex].run).toContain('--source-checks=ci');
-    const paths = steps.at(-1).with.path.trim().split('\n');
+    const paths = requiredFixture(steps.at(-1)?.with?.path, 'compatibility paths')
+      .trim()
+      .split('\n');
     expect(paths).toContain('${{ runner.temp }}/metriccanvas-compatibility/*/logs/**');
     expect(paths).toContain('${{ runner.temp }}/metriccanvas-compatibility/*/*.tgz');
     expect(paths).not.toContain('${{ runner.temp }}/metriccanvas-compatibility');
@@ -215,7 +292,9 @@ describe('parallel CI keeps a complete required gate', (): void => {
   it('builds chart fixtures in the same job before the selected Embed specs run', (): void => {
     const steps: Array<{ if?: string; run?: string; env?: Record<string, string> }> =
       regular.jobs.build.steps;
-    const fixtures = steps.findIndex((step): boolean => step.run === 'pnpm authoring:page-reference');
+    const fixtures = steps.findIndex(
+      (step): boolean => step.run === 'pnpm authoring:page-reference',
+    );
     const browser = steps.findIndex((step): string | undefined => step.env?.EMBED_SPECS);
     expect(fixtures).toBeGreaterThan(-1);
     expect(fixtures).toBeLessThan(browser);
@@ -269,24 +348,38 @@ describe('parallel CI keeps a complete required gate', (): void => {
     expect(runs.indexOf('pnpm authoring:page-reference')).toBeGreaterThan(-1);
     expect(runs.indexOf('pnpm authoring:page-reference')).toBeLessThan(playwrightRun);
     expect(runs.join('\n')).not.toMatch(/python|authoring:materialize/);
-    expect(distribution.steps.at(-1).with.path).toBe('packages/embed/dist');
+    expect(
+      requiredFixture(
+        requiredFixture(distribution.steps.at(-1), 'distribution last step').with,
+        'distribution artifact',
+      ).path,
+    ).toBe('packages/embed/dist');
   });
 
   it('builds and verifies pure-JS dual Relay handoff packs without Python', (): void => {
     const job = full.jobs['relay-release'];
-    const commands = job.steps.flatMap((step: { run?: string }): string[] => (step.run ? [step.run] : []));
+    const commands = job.steps.flatMap((step: { run?: string }): string[] =>
+      step.run ? [step.run] : [],
+    );
     expect(
       job.steps.some((step: { uses?: string }): boolean => step.uses === 'actions/setup-python@v5'),
     ).toBe(false);
-    expect(commands.some((command: string): boolean => command.startsWith('pnpm relay:handoff '))).toBe(
-      true,
-    );
+    expect(
+      commands.some((command: string): boolean => command.startsWith('pnpm relay:handoff ')),
+    ).toBe(true);
     expect(commands).toContain('pnpm exec vitest run tests/profile-pack.test.ts');
-    const upload = job.steps.find(
-      (step: { uses?: string }): boolean => step.uses === 'actions/upload-artifact@v4',
+    const upload = requiredFixture(
+      job.steps.find(
+        (step: { uses?: string }): boolean => step.uses === 'actions/upload-artifact@v4',
+      ),
+      'upload step',
     );
-    expect(upload.with.name).toBe('relay-handoff-${{ github.sha }}');
-    expect(upload.with.path).toBe('${{ runner.temp }}/relay-handoff');
+    expect(requiredFixture(upload.with, 'upload artifact').name).toBe(
+      'relay-handoff-${{ github.sha }}',
+    );
+    expect(requiredFixture(upload.with, 'upload artifact').path).toBe(
+      '${{ runner.temp }}/relay-handoff',
+    );
     expect(full.jobs['ci-full'].needs).toContain('relay-release');
   });
 
@@ -296,24 +389,35 @@ describe('parallel CI keeps a complete required gate', (): void => {
     expect(job.strategy.matrix.os).toEqual(['ubuntu-latest', 'windows-latest']);
     expect(job['runs-on']).toBe('${{ matrix.os }}');
     expect(
-      job.steps.find((step: { uses?: string }): boolean => step.uses === 'actions/setup-node@v4').with[
-        'node-version'
-      ],
+      requiredFixture(
+        job.steps.find((step: { uses?: string }): boolean => step.uses === 'actions/setup-node@v4')
+          ?.with,
+        'node setup',
+      )['node-version'],
     ).toBe(22);
     expect(
       job.steps.some((step: { uses?: string }): boolean => step.uses === 'actions/setup-python@v5'),
     ).toBe(false);
-    const download = job.steps.find(
-      (step: { uses?: string }): boolean => step.uses === 'actions/download-artifact@v4',
+    const download = requiredFixture(
+      job.steps.find(
+        (step: { uses?: string }): boolean => step.uses === 'actions/download-artifact@v4',
+      ),
+      'download step',
     );
-    expect(download.with.name).toBe('relay-handoff-${{ github.sha }}');
-    const commands = job.steps.flatMap((step: { run?: string }): string[] => (step.run ? [step.run] : []));
+    expect(requiredFixture(download.with, 'download artifact').name).toBe(
+      'relay-handoff-${{ github.sha }}',
+    );
+    const commands = job.steps.flatMap((step: { run?: string }): string[] =>
+      step.run ? [step.run] : [],
+    );
     expect(
       commands.some(
         (command: string): boolean => command.includes('install.mjs') && command.includes('--dest'),
       ),
     ).toBe(true);
-    expect(commands.some((command: string): boolean => command.includes('pythonRequired'))).toBe(true);
+    expect(commands.some((command: string): boolean => command.includes('pythonRequired'))).toBe(
+      true,
+    );
     expect(
       commands.some(
         (command: string): boolean =>

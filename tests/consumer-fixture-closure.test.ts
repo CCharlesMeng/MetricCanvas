@@ -4,6 +4,7 @@ import { mkdtemp, mkdir, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import { copyConsumerFixtures } from '../tools/package-build/consumer-fixtures.mjs';
 
 it('the actual isolated content service starts and serves IOC region candidates without workspace files', async (): Promise<void> => {
@@ -13,9 +14,10 @@ it('the actual isolated content service starts and serves IOC region candidates 
   let processUnderTest: ReturnType<typeof spawn> | undefined;
   try {
     copyConsumerFixtures(resolve(import.meta.dirname, '..'), consumer);
-    const dictionary = JSON.parse(
-      await readFile(join(consumer, 'tools/dqe-sim/fixtures/ioc-dimension-values.json'), 'utf8'),
-    );
+    const dictionary: typeof import('../tools/dqe-sim/fixtures/ioc-dimension-values.json') =
+      JSON.parse(
+        await readFile(join(consumer, 'tools/dqe-sim/fixtures/ioc-dimension-values.json'), 'utf8'),
+      );
     expect(Object.keys(dictionary.dimensions).length).toBeGreaterThan(0);
     const reservation = createServer();
     await new Promise<void>((resolve): Server => reservation.listen(0, '127.0.0.1', resolve));
@@ -44,8 +46,8 @@ it('the actual isolated content service starts and serves IOC region candidates 
       };
       child.once('error', (error): void => failed(error.message));
       child.once('exit', (code): void => failed('Content service exited ' + code + ': '));
-      child.stderr?.on('data', (chunk): string => (output += chunk));
-      child.stdout?.on('data', (chunk): void => {
+      child.stderr?.on('data', (chunk: Buffer): string => (output += chunk));
+      child.stdout?.on('data', (chunk: Buffer): void => {
         output += chunk;
         if (output.includes('DQE 端点')) {
           clearTimeout(deadline);
@@ -59,10 +61,10 @@ it('the actual isolated content service starts and serves IOC region candidates 
       body: JSON.stringify({ filterId: 'region', dimension: 'region-dept-code' }),
     });
     expect(result.status).toBe(200);
-    const body = await result.json();
+    const body: { kind: 'values'; candidates: Array<{ value: string }> } = await result.json();
     expect(body.kind).toBe('values');
     expect(body.candidates).toHaveLength(27);
-    expect(body.candidates.at(-1).value).toBe('NJ-01');
+    expect(requiredFixture(body.candidates.at(-1), 'last region candidate').value).toBe('NJ-01');
   } finally {
     if (processUnderTest && processUnderTest.exitCode === null) {
       const child = processUnderTest;
