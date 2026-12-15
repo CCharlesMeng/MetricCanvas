@@ -25,7 +25,7 @@ export { default as RankingDetailCard } from './components/ranking-detail-card/R
 export { default as KeyValuePanel } from './components/key-value-panel/KeyValuePanel.svelte';
 export { default as FieldText } from './components/field-text/FieldText.svelte';
 export { default as TextBlock } from './components/text/TextBlock.svelte';
-export type { TextBlockLink } from './components/text/TextBlock.svelte';
+export type { TextBlockLink } from './components/text/links';
 /*
  * 分区标题装饰图标的唯一二进制真源。三个消费方(RuntimeSection、
  * ReportHeader、TextBlock heading 变体)横跨 runtime-ui 与本包,依赖方向
@@ -35,14 +35,12 @@ export type { TextBlockLink } from './components/text/TextBlock.svelte';
 export { default as sectionTitleLeftUrl } from './assets/section-title-left.svg';
 export { default as sectionTitleRightUrl } from './assets/section-title-right.svg';
 export { default as Table } from './components/table/Table.svelte';
-export type {
-  TablePaginationState,
-  TableSelectedCell
-} from './components/table/Table.svelte';
 export {
   initialTableSort,
   shouldApplyTableHeaderFilter,
   type TableHeaderFilterValue,
+  type TablePaginationState,
+  type TableSelectedCell,
   type TableSortRule,
   type TableViewState
 } from './components/table/model/view-state';

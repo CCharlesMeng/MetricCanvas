@@ -3,7 +3,21 @@ import type { Component, DataSnapshot, Row, TableComponent } from '@metriccanvas
 import { transformSync } from 'esbuild';
 import { compile } from 'svelte/compiler';
 import { describe, expect, it, vi } from 'vitest';
+import {
+  BarChart,
+  CategoryBreakdown,
+  FieldText,
+  Gauge,
+  KeyValuePanel,
+  LineChart,
+  PieChart,
+  RankingCard,
+  RankingDetailCard,
+  Table,
+  TextBlock,
+} from '../../widgets/src';
 import type { NamedDataSlots } from '../../widgets/src/internal';
+import { AiSummary, AiSummaryView } from '../src/ai-summary';
 import {
   COMPONENT_DISPATCH,
   type ComponentDispatchPlan,
@@ -17,7 +31,14 @@ import {
   type NestedComponentRender,
   type TableRenderBinding,
 } from '../src/component-render';
+import {
+  COMPONENT_RENDERER_REGISTRY,
+  resolveComponentRenderer,
+} from '../src/component-renderer-registry';
+import FilterGroup from '../src/dashboard/FilterGroup.svelte';
+import ReportHeaderView from '../src/ReportHeaderView.svelte';
 import { createRetainedScreenData } from '../src/retained-screen-data';
+import ExpandableTable from '../src/table/views/ExpandableTable.svelte';
 import { COMPONENT_HOST_POLICIES, type ComponentHostPolicyMap } from '../src/widget-host-state';
 
 const READY_SNAPSHOT: DataSnapshot = {
@@ -290,6 +311,23 @@ const EXPECTED_RENDERER_KIND = {
   mapChart: 'composed',
 } satisfies Record<Component['type'], 'component' | 'composed'>;
 
+const LIVE_RENDERERS: Partial<Record<Component['type'], unknown>> = {
+  filterGroup: FilterGroup,
+  reportHeader: ReportHeaderView,
+  text: TextBlock,
+  aiSummary: AiSummary,
+  barChart: BarChart,
+  lineChart: LineChart,
+  pieChart: PieChart,
+  rankingCard: RankingCard,
+  rankingDetailCard: RankingDetailCard,
+  keyValuePanel: KeyValuePanel,
+  categoryBreakdown: CategoryBreakdown,
+  fieldText: FieldText,
+  gauge: Gauge,
+  table: Table,
+};
+
 describe('compile-time exhaustive dispatch registries', () => {
   it('covers every Component["type"] across host policies and dispatch map', () => {
     const allTypes = Object.keys(EXPECTED_HOST_MODES) as Component['type'][];
@@ -305,6 +343,7 @@ describe('compile-time exhaustive dispatch registries', () => {
     expect(policyKeys.sort()).toEqual([...allTypes].sort());
     expect(Object.keys(dispatchGuard).sort()).toEqual([...allTypes].sort());
     expect(Object.keys(rendererKindGuard).sort()).toEqual([...allTypes].sort());
+    expect(Object.keys(COMPONENT_RENDERER_REGISTRY).sort()).toEqual([...allTypes].sort());
   });
 
   it('dispatches every Component["type"] with matching plan type and host mode', () => {
@@ -315,6 +354,14 @@ describe('compile-time exhaustive dispatch registries', () => {
       const plan: ComponentDispatchPlan = resolveComponentDispatch(entry, runtime);
       expect(plan.type).toBe(type);
       expect(plan.host.mode).toBe(EXPECTED_HOST_MODES[type]);
+      const target = resolveComponentRenderer(plan);
+      expect(target.kind, type).toBe(EXPECTED_RENDERER_KIND[type]);
+      if (target.kind === 'composed') expect(target.key).toBe(type);
+      if (target.kind === 'component') {
+        expect(target.component).toBeTypeOf('function');
+        expect(target.component).toBe(LIVE_RENDERERS[type]);
+        expect(target.props).toBe('props' in plan ? plan.props : undefined);
+      }
     }
   });
 });
@@ -379,6 +426,7 @@ describe('dispatch parity per component family', () => {
       makeRuntime({ exportMode: true }),
     );
     expect(exportAi.type).toBe('aiSummary');
+    expect(resolveComponentRenderer(exportAi)).toMatchObject({ component: AiSummaryView });
     if (exportAi.type === 'aiSummary' && exportAi.mode === 'export') {
       expect(exportAi.props.data).toEqual({ status: 'ready', text: '纯文本摘要', format: 'text' });
     }
@@ -599,6 +647,7 @@ describe('dispatch parity per component family', () => {
     } as unknown as TableComponent;
     const emptyPlan = resolveComponentDispatch(makeEntry(emptyColsTable), makeRuntime());
     expect(emptyPlan.type === 'table' && emptyPlan.mode).toBe('emptyColumns');
+    expect(resolveComponentRenderer(emptyPlan)).toMatchObject({ component: Table });
     expect(emptyPlan.host.mode).toBe('direct');
 
     const expandableBinding = makeTableBinding({
@@ -609,6 +658,7 @@ describe('dispatch parity per component family', () => {
       makeRuntime(),
     );
     expect(expLive.type === 'table' && expLive.mode).toBe('expandable');
+    expect(resolveComponentRenderer(expLive)).toMatchObject({ component: ExpandableTable });
     expect(expLive.host.mode).toBe('direct');
 
     const expExport = resolveComponentDispatch(
@@ -616,10 +666,12 @@ describe('dispatch parity per component family', () => {
       makeRuntime({ exportMode: true }),
     );
     expect(expExport.type === 'table' && expExport.mode).toBe('standard');
+    expect(resolveComponentRenderer(expExport)).toMatchObject({ component: Table });
     expect(expExport.host.mode).toBe('widgetHost');
 
     const noBinding = resolveComponentDispatch(makeEntry(SAMPLE_COMPONENTS.table), makeRuntime());
     expect(noBinding.type === 'table' && noBinding.mode).toBe('none');
+    expect(resolveComponentRenderer(noBinding)).toEqual({ kind: 'none' });
 
     const errorTable = resolveComponentDispatch(
       makeEntry(SAMPLE_COMPONENTS.table, {

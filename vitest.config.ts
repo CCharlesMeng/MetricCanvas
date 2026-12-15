@@ -1,5 +1,5 @@
 import { transform as esbuildTransform } from 'esbuild';
-import { compileModule } from 'svelte/compiler';
+import { compile, compileModule } from 'svelte/compiler';
 import { defineConfig, type Plugin } from 'vitest/config';
 
 function svelteModulePlugin(): Plugin {
@@ -8,6 +8,11 @@ function svelteModulePlugin(): Plugin {
     enforce: 'pre',
     async transform(code, id) {
       const filename = id.split('?', 1)[0];
+      // Resolve real component registries in Node without mounting a browser.
+      if (filename.endsWith('.svelte')) {
+        const compiled = compile(code, { filename, generate: 'server', dev: false });
+        return { code: compiled.js.code, map: compiled.js.map };
+      }
       if (!filename.endsWith('.svelte.ts')) return null;
       const stripped = await esbuildTransform(code, {
         loader: 'ts',
