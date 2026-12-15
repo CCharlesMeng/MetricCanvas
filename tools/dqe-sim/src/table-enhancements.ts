@@ -1,3 +1,8 @@
+import {
+  type DemoFilter,
+  readDemoFilter,
+  unsupportedDemoFilter,
+} from '../fixtures/demo-filter.mjs';
 import { sortDqeRows } from './sort';
 import type { DqeSimItemResult } from './execute';
 type RecordValue = Record<string, unknown>;
@@ -12,19 +17,15 @@ const samples: RecordValue[] = [
   { 展示样例: '长横杠', 展示时间: null, 展示文本: '——', 展示数值: ' —–- ' },
 ];
 const regions = ['华东', '华南', '华北', '西南', '西北', '东北'];
-function selected(item: RecordValue, name: string): string | undefined {
-  const filter = item.filter as
-    | { dims?: Array<{ dim_name: string; dim_value_list: string[] }> }
-    | undefined;
-  return filter?.dims?.find((dim): boolean => dim.dim_name === name)?.dim_value_list[0];
+function selected(filter: DemoFilter, name: string): unknown {
+  return filter.dims.find((dim): boolean => dim.dim_name === name)?.dim_value_list[0];
 }
-function factor(item: RecordValue): number {
-  const filter = item.filter as { time?: { start?: string } } | undefined;
+function factor(filter: DemoFilter): number {
   const month = filter?.time?.start?.replaceAll('-', '').slice(0, 6);
-  return (month === '202610' ? 2 : 1) * (selected(item, 'product_code') === 'premium' ? 3 : 1);
+  return (month === '202610' ? 2 : 1) * (selected(filter, 'product_code') === 'premium' ? 3 : 1);
 }
-function regionalRows(item: RecordValue): RecordValue[] {
-  const scale = factor(item);
+function regionalRows(filter: DemoFilter): RecordValue[] {
+  const scale = factor(filter);
   type RegionalRow = {
     region_code: string;
     region_name: string;
@@ -41,18 +42,18 @@ function regionalRows(item: RecordValue): RecordValue[] {
       regional_rate: 80,
     }),
   );
-  const region = selected(item, 'region_code');
+  const region = selected(filter, 'region_code');
   return region ? rows.filter((row): boolean => row.region_code === region) : rows;
 }
-function summaryRows(item: RecordValue): RecordValue[] {
-  const mode = selected(item, 'summary_mode');
+function summaryRows(filter: DemoFilter): RecordValue[] {
+  const mode = selected(filter, 'summary_mode');
   if (mode === 'empty') {
     return [];
   }
   const row = {
     summary_scope: '中国区',
-    summary_target: 2100000 * factor(item),
-    summary_actual: 1680000 * factor(item),
+    summary_target: 2100000 * factor(filter),
+    summary_actual: 1680000 * factor(filter),
     summary_rate: 80,
   };
   return mode === 'multiple' ? [row, { ...row }] : [row];
@@ -127,17 +128,11 @@ const unionContractRows: RecordValue[] = [
     合同有效占比_合表: 60,
   },
 ];
-function filterUnionDemoRows(rows: RecordValue[], item: RecordValue): RecordValue[] {
-  const dims =
-    (
-      item.filter as
-        | { dims?: Array<{ dim_name: string; operator?: string; dim_value_list?: unknown[] }> }
-        | undefined
-    )?.dims ?? [];
+function filterUnionDemoRows(rows: RecordValue[], filter: DemoFilter): RecordValue[] {
   return rows.filter((row): boolean =>
-    dims.every((dim): boolean => {
+    filter.dims.every((dim): boolean => {
       const val = row[dim.dim_name];
-      const list = dim.dim_value_list ?? [];
+      const list = dim.dim_value_list;
       if (!list.length) {
         return true;
       }
@@ -166,8 +161,15 @@ function summarizeUnionDemo(
 function executeUnionPinnedDemo(item: RecordValue): DqeSimItemResult | undefined {
   const dims = Array.isArray(item.output_dims) ? item.output_dims.map(String) : [];
   const metrics = Array.isArray(item.output_metrics) ? item.output_metrics.map(String) : [];
+  if (!metrics.includes('商务决策次数_合表') && !metrics.includes('合同决策次数_合表')) {
+    return undefined;
+  }
+  const filter = readDemoFilter(item.filter);
+  if (!filter) {
+    return unsupportedDemoFilter();
+  }
   if (metrics.includes('商务决策次数_合表')) {
-    const filtered = filterUnionDemoRows(unionBizRows, item);
+    const filtered = filterUnionDemoRows(unionBizRows, filter);
     if (!dims.length) {
       return result(
         summarizeUnionDemo(filtered, '商务决策次数_合表', '商务有效次数_合表', '商务有效占比_合表'),
@@ -176,17 +178,14 @@ function executeUnionPinnedDemo(item: RecordValue): DqeSimItemResult | undefined
     }
     return result(filtered, item);
   }
-  if (metrics.includes('合同决策次数_合表')) {
-    const filtered = filterUnionDemoRows(unionContractRows, item);
-    if (!dims.length) {
-      return result(
-        summarizeUnionDemo(filtered, '合同决策次数_合表', '合同有效次数_合表', '合同有效占比_合表'),
-        item,
-      );
-    }
-    return result(filtered, item);
+  const filtered = filterUnionDemoRows(unionContractRows, filter);
+  if (!dims.length) {
+    return result(
+      summarizeUnionDemo(filtered, '合同决策次数_合表', '合同有效次数_合表', '合同有效占比_合表'),
+      item,
+    );
   }
-  return undefined;
+  return result(filtered, item);
 }
 /** Synthetic indicator-table receipts. No page ID, transport bypass, or real permission claim. */
 export function executeTableEnhancements(value: unknown): DqeSimItemResult | undefined {
@@ -205,15 +204,18 @@ export function executeTableEnhancements(value: unknown): DqeSimItemResult | und
   if (dims.includes('展示样例')) {
     return result(structuredClone(samples), item);
   }
-  if (
+  const regional =
     dims.includes('region_code') &&
     Array.isArray(item.output_metrics) &&
-    item.output_metrics.includes('regional_actual')
-  ) {
-    return result(regionalRows(item), item);
+    item.output_metrics.includes('regional_actual');
+  if (!regional && !dims.includes('summary_scope')) {
+    return undefined;
   }
-  if (dims.includes('summary_scope')) {
-    return result(summaryRows(item), item, selected(item, 'summary_mode') === 'error');
+  const filter = readDemoFilter(item.filter);
+  if (!filter) {
+    return unsupportedDemoFilter();
   }
-  return undefined;
+  return regional
+    ? result(regionalRows(filter), item)
+    : result(summaryRows(filter), item, selected(filter, 'summary_mode') === 'error');
 }

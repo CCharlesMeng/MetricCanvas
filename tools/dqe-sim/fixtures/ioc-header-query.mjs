@@ -1,3 +1,5 @@
+import { readDemoFilter, unsupportedDemoFilter } from './demo-filter.mjs';
+
 /** Local synthetic acceptance only: echo the effective predicates, never business data. */
 export function iocHeaderFixture(item) {
   if (!item || typeof item !== 'object') {
@@ -32,17 +34,24 @@ export function iocHeaderFixture(item) {
     );
   }
   if (
-    !item.output_dims?.includes('ioc_header_scope') ||
+    !Array.isArray(item.output_dims) ||
+    !item.output_dims.includes('ioc_header_scope') ||
     JSON.stringify(item.output_metrics) !== JSON.stringify(['ioc_header_count'])
   ) {
     return undefined;
   }
-  const time = item.filter?.time;
-  const dims = item.filter?.dims ?? [];
+  const filter = readDemoFilter(item.filter);
+  if (!filter) {
+    return unsupportedDemoFilter();
+  }
+  return scopeResult(item, filter);
+}
+
+function scopeResult(item, { time, dims }) {
   const scope =
     [
       time ? `${time.start ?? ''} 至 ${time.end ?? ''}` : '',
-      ...dims.map((d) => `${d.dim_name}=${(d.dim_value_list ?? []).join(',')}`),
+      ...dims.map((d) => `${d.dim_name}=${d.dim_value_list.join(',')}`),
     ]
       .filter(Boolean)
       .join('；') || '无绑定条件';
@@ -53,7 +62,7 @@ export function iocHeaderFixture(item) {
         ...Object.fromEntries(
           item.output_dims.map((field) => [
             field,
-            dims.find((dim) => dim.dim_name === field)?.dim_value_list?.[0] ?? null,
+            dims.find((dim) => dim.dim_name === field)?.dim_value_list[0] ?? null,
           ]),
         ),
         ioc_header_scope: `合成 · ${scope}`,
