@@ -20,6 +20,20 @@ import {
 } from '../query/filter-values';
 import { lookupFinalizationDates } from './finalization';
 
+type FinalizationPreparation = {
+  immediate: Map<string, FilterValue>;
+  deferred: Map<string, TimeRangeFilterValue>;
+  pending: Set<string>;
+  periodModes: Map<string, PeriodMode>;
+  unresolved: Set<string>;
+  initialDates: () => Promise<undefined> | Promise<ReadonlyMap<string, string>>;
+  resolve: () => Promise<ReadonlyMap<string, string>>;
+  values: (
+    dates: ReadonlyMap<string, string>,
+    pendingIds?: ReadonlySet<string>,
+  ) => Map<string, FilterValue>;
+};
+
 /** Keep month inputs out of the applied state until their finalization limit is known. */
 export function createFinalizationPreparation(
   page: Page,
@@ -29,7 +43,7 @@ export function createFinalizationPreparation(
   signal: AbortSignal,
   displayInputs?: DisplayInputsSnapshot,
   rollingInputs: ReadonlySet<string> = new Set(),
-) {
+): FinalizationPreparation {
   const native = supportsNativePreparation(page);
   const configured = !!gateway.finalizationSource;
   const asynchronous = native && configured;

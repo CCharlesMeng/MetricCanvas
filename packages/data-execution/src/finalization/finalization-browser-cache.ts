@@ -42,7 +42,8 @@ function dateEntries(value: unknown): ReadonlyMap<string, string> | undefined {
     return;
   }
   const dates = new Map<string, string>();
-  for (const pair of value) {
+  const pairs: readonly unknown[] = value;
+  for (const pair of pairs) {
     if (
       !Array.isArray(pair) ||
       pair.length !== 2 ||

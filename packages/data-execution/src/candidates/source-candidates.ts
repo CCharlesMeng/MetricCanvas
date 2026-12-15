@@ -174,6 +174,15 @@ export function sourceCandidatesGateway(
   return createSourceCandidateSession(page, base, context).gateway;
 }
 
+function candidateSource(
+  filter: DimensionFilterDeclaration,
+): NonNullable<DimensionFilterDeclaration['candidates']> {
+  if (!filter.candidates) {
+    fail('DQE_QUERY_REJECTED', '候选来源未配置');
+  }
+  return filter.candidates;
+}
+
 async function readCompleteCandidates(
   session: SourceCandidateSession,
   gateway: RuntimeDataGateway,
@@ -184,7 +193,7 @@ async function readCompleteCandidates(
   context: FrozenContext,
 ) {
   const page = session.native.page;
-  const sourceId = filter.candidates!.dataSource;
+  const sourceId = candidateSource(filter).dataSource;
   const program = createCoreSourceProgram(page, {
     gateway,
     candidateSession: session,
@@ -210,7 +219,7 @@ async function readCompleteCandidates(
       kind: 'values' as const,
       candidates: projectSourceCandidates(
         filter,
-        completeRows(snapshot, page.dataSources[sourceId]!.source.type === 'inline'),
+        completeRows(snapshot, page.dataSources[sourceId].source.type === 'inline'),
       ),
     };
   } catch (cause) {
@@ -360,10 +369,17 @@ export function projectSourceCandidates(
   filter: DimensionFilterDeclaration,
   rows: readonly Row[],
 ): FilterCandidate[] {
-  if (filter.candidates?.levelField) {
-    return projectHierarchyCandidates(filter, rows);
+  const spec = candidateSource(filter);
+  if (spec.levelField) {
+    if (!filter.hierarchy || !spec.parentField) {
+      fail('DQE_QUERY_REJECTED', '层级候选缺少层级声明或父节点字段');
+    }
+    return projectHierarchyCandidates(
+      { ...spec, levelField: spec.levelField, parentField: spec.parentField },
+      filter.hierarchy.map((level) => level.id),
+      rows,
+    );
   }
-  const spec = filter.candidates!;
   const byValue = new Map<string, FilterCandidate>();
   for (const row of rows) {
     const value = scalar(row[spec.valueField]);
@@ -387,14 +403,18 @@ export function projectSourceCandidates(
   return candidates;
 }
 
+type HierarchySource = NonNullable<DimensionFilterDeclaration['candidates']> & {
+  levelField: string;
+  parentField: string;
+};
 function projectHierarchyCandidates(
-  filter: DimensionFilterDeclaration,
+  spec: HierarchySource,
+  levels: readonly string[],
   rows: readonly Row[],
 ): FilterCandidate[] {
-  const levels = filter.hierarchy!.map((level) => level.id);
   const byIdentity = new Map<string, FilterCandidate>();
   for (const row of rows) {
-    const candidate = hierarchyCandidate(filter.candidates!, levels, row);
+    const candidate = hierarchyCandidate(spec, levels, row);
     if (!candidate) {
       continue;
     }
@@ -416,11 +436,11 @@ function projectHierarchyCandidates(
 }
 
 function hierarchyCandidate(
-  spec: NonNullable<DimensionFilterDeclaration['candidates']>,
+  spec: HierarchySource,
   levels: readonly string[],
   row: Row,
 ): FilterCandidate | undefined {
-  const level = row[spec.levelField!];
+  const level = row[spec.levelField];
   const index = typeof level === 'string' ? levels.indexOf(level) : -1;
   if (index < 0) {
     fail('DQE_ROW_CONTRACT_ERROR', '候选行必须包含已声明的层级 ID');
@@ -430,21 +450,21 @@ function hierarchyCandidate(
     return;
   }
   const label = spec.labelField ? (scalar(row[spec.labelField]) ?? value) : value;
-  const parentValue = scalar(row[spec.parentField!]);
+  const parentValue = scalar(row[spec.parentField]);
   if (index === 0) {
     if (parentValue !== undefined) {
       fail('DQE_ROW_CONTRACT_ERROR', '根层的候选节点不能声明父节点');
     }
-    return { level: levels[0]!, value, label };
+    return { level: levels[0], value, label };
   }
   if (parentValue === undefined) {
     fail('DQE_ROW_CONTRACT_ERROR', '非根层的候选节点必须声明父节点');
   }
   return {
-    level: levels[index]!,
+    level: levels[index],
     value,
     label,
-    parent: { level: levels[index - 1]!, value: parentValue },
+    parent: { level: levels[index - 1], value: parentValue },
   };
 }
 

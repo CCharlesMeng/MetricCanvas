@@ -29,7 +29,7 @@ function candidateValues(
 export function candidateContextKey(
   declaration: DimensionFilterDeclaration,
   declarations: readonly FilterDeclaration[],
-  values: FilterValues,
+  input: FilterValues,
   context: {
     page?: import('@metriccanvas/page/internal').Page;
     displayInputs?: DisplayInputsSnapshot;
@@ -37,7 +37,7 @@ export function candidateContextKey(
     now?: Date;
   } = {},
 ): string {
-  values = candidateValues(declarations, values, context.page);
+  const values = candidateValues(declarations, input, context.page);
   const now = context.now ?? new Date();
   const ids = new Set<string>();
   const queue = filterDependencies(declaration);
@@ -154,7 +154,7 @@ function calendarWindow(
     anchor = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   }
   const [year, month] = anchor.split('-').map(Number);
-  const end = year! * 12 + month! - 1 - (window.includeCurrent ? 0 : 1);
+  const end = year * 12 + month - 1 - (window.includeCurrent ? 0 : 1);
   const start = end - window.n + 1;
   if (start < 12 || end > 119999) {
     throw Object.assign(new Error('月份窗口超出四位公历年份范围'), { code: 'DQE_QUERY_REJECTED' });

@@ -14,8 +14,18 @@ type Window = NonNullable<ReturnType<typeof sourceCandidateWindow>>;
 type Read = NonNullable<FilterCandidatesRequest['sourceRead']>;
 type Context = { displayInputs?: DisplayInputsSnapshot; filterRevision?: number; now?: Date };
 
+type SourceCandidateWindowReader = (
+  definition: Window,
+  filterId: string,
+  read: Read,
+  conditions: FilterValues,
+  gateway: RuntimeDataGateway,
+  signal: AbortSignal,
+  context: Context,
+) => Promise<FilterCandidatesResult>;
+
 /** The page-owned gateway keeps the latest successful dependency check for each filter. */
-export function createSourceCandidateWindowReader(page: Page) {
+export function createSourceCandidateWindowReader(page: Page): SourceCandidateWindowReader {
   const verified = new Map<string, { key: string | undefined; passed: boolean }>();
 
   async function verifyDependencies(sourceId: string, input: WindowContext) {

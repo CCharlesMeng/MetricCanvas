@@ -161,7 +161,7 @@ function isDimensionSelectionValid(
   const local = localOptions.get(filter.id);
   if (local) {
     return (
-      value?.type === 'dimension' && value.values.length === 1 && local.includes(value.values[0]!)
+      value?.type === 'dimension' && value.values.length === 1 && local.includes(value.values[0])
     );
   }
   return !dimensionSelectionIssue(filter, value?.type === 'dimension' ? value.values : []);
@@ -260,7 +260,7 @@ async function fetchStructuredCandidates(
   if (!gateway.fetchFilterCandidates) {
     reject();
   }
-  const result = await gateway.fetchFilterCandidates!(request, { signal });
+  const result = await gateway.fetchFilterCandidates(request, { signal });
   signal.throwIfAborted();
   const levels =
     dimension.treeSelection === 'level' ? dimension.hierarchy?.map((item) => item.id) : undefined;
@@ -286,7 +286,7 @@ async function fetchLegacyCandidates(
   if (!gateway.fetchDimensionValues) {
     reject();
   }
-  const result = await gateway.fetchDimensionValues!(request.dimension, {
+  const result = await gateway.fetchDimensionValues(request.dimension, {
     signal,
     constraints: legacyConstraints(page, dimension, values, overridden),
   });
@@ -365,12 +365,23 @@ async function verifySingleFilter(
   }
 }
 
+type CandidateValidator = {
+  trusted: (sourceId: string, values: FilterValues) => boolean;
+  verify: (
+    sourceId: string,
+    values: FilterValues,
+    signal: AbortSignal,
+    extraIds?: readonly string[],
+  ) => Promise<void>;
+  requires: (sourceId: string) => boolean;
+};
+
 /** Execution consumers share this fail-closed boundary, including seeded/initial receipts. */
 export function createCandidateValidator(
   page: Page,
   gateway: RuntimeDataGateway,
   context: CandidateValidatorContext = {},
-) {
+): CandidateValidator {
   const declarations = page.filters ?? [];
   const model: ValidatorModel = {
     page,

@@ -1,8 +1,16 @@
 const MAX_RECEIPTS = 32;
 export const MAX_CACHED_CANDIDATES = 32_768;
 
+type CandidateCache<T> = {
+  delete: (key: string) => void;
+  keys: () => MapIterator<string>;
+  get(key: string): T | undefined;
+  set(key: string, value: T): void;
+  clear(): void;
+};
+
 /** @internal Historical candidate results, owned and disposed by one page session. */
-export function createCandidateCache<T>(count: (result: T) => number) {
+export function createCandidateCache<T>(count: (result: T) => number): CandidateCache<T> {
   const entries = new Map<string, { value: T; count: number }>();
   let candidates = 0;
 
@@ -34,7 +42,11 @@ export function createCandidateCache<T>(count: (result: T) => number) {
       entries.set(key, { value, count: size });
       candidates += size;
       while (entries.size > MAX_RECEIPTS || candidates > MAX_CACHED_CANDIDATES) {
-        discard(entries.keys().next().value!);
+        const oldest = entries.keys().next();
+        if (oldest.done) {
+          break;
+        }
+        discard(oldest.value);
       }
     },
     delete: discard,

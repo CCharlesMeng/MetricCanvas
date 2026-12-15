@@ -76,10 +76,28 @@ function executionCopy(page: Page, targets: Map<string, string[]>) {
   }
   return { page: { ...page, dataSources }, bindings };
 }
+type NativeIocPreparation = {
+  page: Page;
+  active: (sourceId: string, values: FilterValues) => boolean;
+  waiting: (sourceId: string, values: FilterValues) => boolean;
+  captured: (
+    sourceId: string,
+    values: FilterValues,
+    query: EffectiveQuery | undefined,
+  ) => EffectiveQuery | undefined;
+  retry(sourceId: string, values: FilterValues): void;
+  ensure(sourceId: string, values: FilterValues, signal: AbortSignal): Promise<void> | undefined;
+  reset(): void;
+  dispose(): void;
+};
+
 /** The candidate session owns one execution copy; pending bindings never escape through snapshots. */
-export function createNativeIocPreparation(input: Page, gateway: RuntimeDataGateway) {
+export function createNativeIocPreparation(
+  page: Page,
+  gateway: RuntimeDataGateway,
+): NativeIocPreparation {
   const hasMembershipCandidates = supportsMembershipCandidates(gateway);
-  input = nativeIocRuntimePage(input, hasMembershipCandidates);
+  const input = nativeIocRuntimePage(page, hasMembershipCandidates);
   const targets = nativeIocBindingTargets(input, hasMembershipCandidates);
   const copy = executionCopy(input, targets);
   const ready = new Set<string>();
