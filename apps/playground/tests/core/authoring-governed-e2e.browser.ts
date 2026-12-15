@@ -344,8 +344,8 @@ function respondToOpportunity(query: OpportunityQuery): DqeReceipt {
     data: rows.slice(offset, offset + (query.order?.limit ?? 5)).map(
       ([id, area, amount, odds]): FixtureRow => ({
         ...opportunitySeed.dataSources['opportunity-list'].source.initial.rows[0],
-        opportunity_code: 'KEY-' + id,
-        opportunity_name: 'Name-' + id,
+        opportunity_code: `KEY-${id}`,
+        opportunity_name: `Name-${id}`,
         region_dept_name: area,
         bidding_amount: amount,
         winodds: odds / 100,
@@ -374,7 +374,7 @@ test('IOC-04 keeps the area and server sort when undoing a lower bound', async (
   const table = page.locator('[data-component="list/opportunity-table"]');
   const keys = table.locator('tbody tr td:first-child');
   const expectKeys = async (ids: string): Promise<void> =>
-    expect(keys).toHaveText([...ids].map((id): string => 'KEY-' + id));
+    expect(keys).toHaveText([...ids].map((id): string => `KEY-${id}`));
   try {
     await expectKeys('ABCEF');
     const overflow = page.locator('[data-dashboard-filter-overflow] > summary');

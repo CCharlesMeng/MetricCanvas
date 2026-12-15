@@ -1,8 +1,8 @@
-import { requiredFixture } from './fixtures/required-fixture';
 import { once } from 'node:events';
 import { createServer as createHttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, expect, it, vi } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import { createServer } from 'vite';
 import {
   AI_SUMMARY_CONVERSATIONS_PATH,

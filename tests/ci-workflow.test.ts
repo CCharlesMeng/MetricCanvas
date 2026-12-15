@@ -1,9 +1,9 @@
-import { requiredFixture } from './fixtures/required-fixture';
 import { execFileSync, spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import { parse } from 'yaml';
 import {
   prepareSourceHistory,

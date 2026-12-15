@@ -238,7 +238,7 @@ test('合同商务地图把图钉放进代表处标签，点击后聚焦代表�
   );
   await page.setViewportSize({ width: 1600, height: 950 });
   await page.goto(
-    '/pages/contract-business-overview?region-dept=' + encodeURIComponent(department),
+    `/pages/contract-business-overview?region-dept=${encodeURIComponent(department)}`,
   );
   const chart = page.locator(
     '[data-component="overview-content/china-department-map"] [_echarts_instance_]',

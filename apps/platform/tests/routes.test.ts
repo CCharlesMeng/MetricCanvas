@@ -11,7 +11,7 @@ describe('platform route contract', (): void => {
   it.each(['/metrics', '/metrics/', '/metrics/ask'])(
     'preserves creation intent through the legacy entry %s',
     (path): void => {
-      const result = resolvePlatformRoute(url(path + '?page=p&resource=r&info=1'), '/metrics');
+      const result = resolvePlatformRoute(url(`${path}?page=p&resource=r&info=1`), '/metrics');
       expect(result.url.pathname).toBe('/metrics/create');
       expect(result.route).toMatchObject({
         kind: 'create',
@@ -68,7 +68,7 @@ describe('platform route contract', (): void => {
   });
   it('keeps opaque identities and unrelated view parameters without cross-prefix rewrites', (): void => {
     const target = createHref('/mc', { pageId: 'a/b + c', resourceId: 'r&1' });
-    const parsed = resolvePlatformRoute(url(target + '&filter=x'), '/mc');
+    const parsed = resolvePlatformRoute(url(`${target}&filter=x`), '/mc');
     expect(parsed.route).toMatchObject({ kind: 'create', pageId: 'a/b + c', resourceId: 'r&1' });
     expect(parsed.url.searchParams.get('filter')).toBe('x');
     expect(resolvePlatformRoute(url('/mc-other/ask'), '/mc').url.pathname).toBe('/mc-other/ask');

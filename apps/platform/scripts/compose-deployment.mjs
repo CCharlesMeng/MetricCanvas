@@ -53,7 +53,7 @@ export function composeDeployment({ platform, adapter, output }) {
   writeFileSync(resolve(target, 'deployment/adapter.js'), adapterBytes);
   writeFileSync(
     resolve(target, 'index.html'),
-    html.replace(marker, '<script src="./deployment/adapter.js"></script>' + marker),
+    html.replace(marker, `<script src="./deployment/adapter.js"></script>${marker}`),
   );
   const walk = (dir) =>
     readdirSync(dir)
@@ -78,7 +78,7 @@ export function composeDeployment({ platform, adapter, output }) {
         .map((p) => [relative(target, p).split(sep).join('/'), hash(readFileSync(p))]),
     ),
   };
-  writeFileSync(resolve(target, 'release.json'), JSON.stringify(manifest, null, 2) + '\n');
+  writeFileSync(resolve(target, 'release.json'), `${JSON.stringify(manifest, null, 2)}\n`);
   return manifest;
 }
 

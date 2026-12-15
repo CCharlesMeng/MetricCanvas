@@ -1,6 +1,6 @@
-import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { expect, it, describe, vi } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import { parsePage } from '../packages/page/src';
 import { flattenPageComponents, type FieldValue } from '../packages/page/src/internal';
 import { initialFilterValues } from '../packages/data-execution/src/runtime';
@@ -510,7 +510,7 @@ describe('partner-health-scores', (): void => {
   };
 
   const score = Object.fromEntries(
-    Object.entries(scoreValues).map(([field, value]): [string, number] => ['raw-' + field, value]),
+    Object.entries(scoreValues).map(([field, value]): [string, number] => [`raw-${field}`, value]),
   );
 
   describe('伙伴健康度使用实际页面声明计算', (): void => {

@@ -110,7 +110,7 @@ it('queries three aligned raw periods with the same site and region, never backe
     ['year-ago', '2025-11', '2025-11'],
   ];
   for (const [suffix, start, end] of expected) {
-    const source = page.dataSources['net-discount-trend-' + suffix] as QueryDataSource;
+    const source = page.dataSources[`net-discount-trend-${suffix}`] as QueryDataSource;
     const item = effectiveDqeItem(
       composeEffectiveQuery(
         { dataSource: source, filters: page.filters, displayInputs: inputs, now },

@@ -196,7 +196,7 @@ test('uses the sorted chart in PDF and PNG downloads', async ({ page }): Promise
     const downloadEvent = page.waitForEvent('download');
     await report.locator(button).click();
     const download = await downloadEvent;
-    expect(download.suggestedFilename()).toMatch(new RegExp('\\.' + format + '$'));
+    expect(download.suggestedFilename()).toMatch(new RegExp(`\\.${format}$`));
     const file = await readFile(await download.path());
     expect(file.subarray(0, 4).toString('hex')).toBe(signature);
     const result = await page.evaluate(

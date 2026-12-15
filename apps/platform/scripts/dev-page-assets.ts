@@ -261,7 +261,7 @@ function handleRequest(request: IncomingMessage, reply: AssetReply): void | Prom
 let writes: Promise<void> = Promise.resolve();
 const server = createServer((request, response): void => {
   const origin = request.headers.origin;
-  if (origin && !/^https?:\/\/(127\.0\.0\.1|localhost):(5174|5175|4174)$/.test(origin)) {
+  if (origin && !/^https?:\/\/(?:127\.0\.0\.1|localhost):(?:5174|5175|4174)$/.test(origin)) {
     response.writeHead(403);
     response.end();
     return;

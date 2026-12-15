@@ -1,6 +1,9 @@
-import { requiredFixture } from '../fixtures/required-fixture';
 import { readFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import path from 'node:path';
+import { tmpdir } from 'node:os';
 import { describe, expect, it, afterAll, beforeAll } from 'vitest';
+import { requiredFixture } from '../fixtures/required-fixture';
 import {
   readLocalPage,
   validateDataReadCommand,
@@ -8,9 +11,6 @@ import {
 import { hashBytes } from '../../tools/scripts/local-authoring/local-authoring-data-analysis';
 import { scanPageData } from '../../metriccanvas-authoring/core/page/data-scan';
 import { scopePageData } from '../../metriccanvas-authoring/core/page/data-scope';
-import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
-import path from 'node:path';
-import { tmpdir } from 'node:os';
 
 interface ReadItem extends Record<string, unknown> {
   kind?: string;
@@ -155,7 +155,7 @@ describe('local-authoring-data-read', (): void => {
           source: 'main',
           slot: 'main',
           field: 'amount',
-          at: tableAt + '/props/columns/1/field',
+          at: `${tableAt}/props/columns/1/field`,
         }),
       );
       expect(facet(document, 'consumers').items).toEqual([
@@ -176,7 +176,7 @@ describe('local-authoring-data-read', (): void => {
         ),
       ).toThrow('ambiguous');
       expect(
-        facet(document, 'fields', { '--at': [tableAt + '/props/columns/1'], '--field': ['amount'] })
+        facet(document, 'fields', { '--at': [`${tableAt}/props/columns/1`], '--field': ['amount'] })
           .items,
       ).toHaveLength(1);
       document.sections.unshift({
@@ -214,7 +214,7 @@ describe('local-authoring-data-read', (): void => {
       document.sections[0].components[0].props.caption = '长文😀'.repeat(800);
       const directory = facet(document, 'config');
       expect(directory.status).toBe('needs-expand');
-      const args = { '--at': [tableAt + '/props/caption'], '--select': ['config'] };
+      const args = { '--at': [`${tableAt}/props/caption`], '--select': ['config'] };
       const parts: Json[] = [];
       let cursor: string | undefined;
       do {
@@ -244,14 +244,14 @@ describe('local-authoring-data-read', (): void => {
     it('超预算列目录包含有限身份，不必逐列读取正文才能定位', (): void => {
       const document = page();
       document.sections[0].components[0].props.columns = Array.from({ length: 30 }, (_, index) => ({
-        title: '列' + index,
+        title: `列${index}`,
         field: { data: 'main', field: 'amount' },
         description: 'PRIVATE_COLUMN_BODY'.repeat(200),
       }));
-      const result = facet(document, 'config', { '--at': [tableAt + '/props/columns'] });
+      const result = facet(document, 'config', { '--at': [`${tableAt}/props/columns`] });
       expect(result.status).toBe('needs-expand');
       expect(result.items[0]).toMatchObject({
-        at: tableAt + '/props/columns/0',
+        at: `${tableAt}/props/columns/0`,
         title: '列0',
         field: 'amount',
       });
@@ -348,9 +348,9 @@ describe('local-authoring-data-read', (): void => {
       };
       expect(JSON.stringify(facet(document, 'config'))).not.toMatch(/PRIVATE_CONFIG|PRIVATE_QUERY/);
       expect(
-        JSON.stringify(facet(document, 'config', { '--at': [tableAt + '/props/source/query'] })),
+        JSON.stringify(facet(document, 'config', { '--at': [`${tableAt}/props/source/query`] })),
       ).not.toContain('PRIVATE_QUERY');
-      expect((): ReadResponse => facet(document, 'config', { '--at': [tableAt + '/props/source/rows'] })).toThrow(
+      expect((): ReadResponse => facet(document, 'config', { '--at': [`${tableAt}/props/source/rows`] })).toThrow(
         'payload',
       );
     });
@@ -359,17 +359,17 @@ describe('local-authoring-data-read', (): void => {
       const cardAt = '/sections/0/components/1';
       const rows = document.sections[0].components[1].props.rows;
       expect(
-        read(document, { '--at': [cardAt + '/props/rows'], '--select': ['config'] }).value,
+        read(document, { '--at': [`${cardAt}/props/rows`], '--select': ['config'] }).value,
       ).toEqual(rows);
       document.sections[0].components[1].props.initial = '合法初始配置';
       expect(
-        read(document, { '--at': [cardAt + '/props/initial'], '--select': ['config'] }).value,
+        read(document, { '--at': [`${cardAt}/props/initial`], '--select': ['config'] }).value,
       ).toBe('合法初始配置');
       document.sections[0].components[0].props.navigate = {
         query: { body: { source: 'row', field: 'id' } },
       };
       expect(
-        facet(document, 'config', { '--at': [tableAt + '/props/navigate/query/body'] }).value,
+        facet(document, 'config', { '--at': [`${tableAt}/props/navigate/query/body`] }).value,
       ).toEqual({ source: 'row', field: 'id' });
       document.sections[0].components[0].props.source = {
         type: 'inline',
@@ -377,7 +377,7 @@ describe('local-authoring-data-read', (): void => {
         initial: [{ secret: 'PRIVATE_INITIAL' }],
       };
       expect(
-        JSON.stringify(facet(document, 'config', { '--at': [tableAt + '/props/source'] })),
+        JSON.stringify(facet(document, 'config', { '--at': [`${tableAt}/props/source`] })),
       ).not.toMatch(/PRIVATE_EMBEDDED|PRIVATE_INITIAL/);
     });
     it('异常字符串data槽不按字符猜来源，原始扫描诊断不进入局部输出', (): void => {
@@ -522,7 +522,7 @@ describe('local-authoring-data-read', (): void => {
         expect.objectContaining({
           source: 'row',
           field: 'project-name',
-          path: nav + '/project',
+          path: `${nav}/project`,
           bindingRole: 'navigation',
         }),
       );
@@ -536,7 +536,7 @@ describe('local-authoring-data-read', (): void => {
       );
       expect(scan.uses).toContainEqual(
         expect.objectContaining({
-          path: nav + '/scope',
+          path: `${nav}/scope`,
           kind: 'filter-reference',
           declaration: { filterId: 'region' },
           bindingRole: 'navigation',
@@ -544,7 +544,7 @@ describe('local-authoring-data-read', (): void => {
       );
       expect(scan.uses).toContainEqual(
         expect.objectContaining({
-          path: nav + '/office',
+          path: `${nav}/office`,
           kind: 'param-reference',
           declaration: { paramId: 'office' },
           bindingRole: 'navigation',
@@ -552,7 +552,7 @@ describe('local-authoring-data-read', (): void => {
       );
       expect(
         scan.uses
-          .filter((use): boolean => [nav + '/scope', nav + '/office'].includes(use.path))
+          .filter((use): boolean => [`${nav}/scope`, `${nav}/office`].includes(use.path))
           .every((use): boolean => use.field === undefined && use.source === undefined),
       ).toBe(true);
       expect(scan.diagnostics.filter((diagnostic): boolean => diagnostic.type === 'UNKNOWN_FIELD')).toEqual(
@@ -669,7 +669,7 @@ describe('local-authoring-data-read-cli', (): void => {
         },
         audit: {
           fields: { payload: { type: 'string', role: 'dimension' } },
-          source: { type: 'inline', rows: [{ payload: 'PRIVATE_AUDIT_' + 'x'.repeat(payload) }] },
+          source: { type: 'inline', rows: [{ payload: `PRIVATE_AUDIT_${'x'.repeat(payload)}` }] },
         },
       },
       filters: [{ id: 'global-filter', type: 'text', label: 'PRIVATE_GLOBAL_FILTER' }],
@@ -837,7 +837,7 @@ describe('local-authoring-data-read-cli', (): void => {
     it('页面身份缺失时仅标partial，不为读取根属性启动自由投影', (): void => {
       const page = document();
       delete page.id;
-      const result = read(target(page), firstAt + '/props/columns/1', 'config');
+      const result = read(target(page), `${firstAt}/props/columns/1`, 'config');
       expect(result.page).toEqual({
         schemaVersion: '6.107',
         layout: 'dashboard',
@@ -883,12 +883,12 @@ describe('local-authoring-data-read-cli', (): void => {
       );
       const file = target(page);
       const original = readFileSync(file);
-      const directory = read(file, firstAt + '/props', 'config');
+      const directory = read(file, `${firstAt}/props`, 'config');
       expect(directory).toMatchObject({ status: 'needs-expand', complete: false });
       expect(directory.items).toContainEqual(
-        expect.objectContaining({ at: firstAt + '/props/columns', type: 'array' }),
+        expect.objectContaining({ at: `${firstAt}/props/columns`, type: 'array' }),
       );
-      expect(read(file, firstAt + '/props/columns/1', 'config').value).toEqual({ field: 'amount' });
+      expect(read(file, `${firstAt}/props/columns/1`, 'config').value).toEqual({ field: 'amount' });
       expect(readFileSync(file)).toEqual(original);
     });
 
@@ -899,15 +899,15 @@ describe('local-authoring-data-read-cli', (): void => {
         remote: { source: { type: 'query', query: { body: 'PRIVATE_QUERY_BODY' } } },
       };
       const file = target(page);
-      const config = read(file, firstAt + '/props/debug', 'config');
+      const config = read(file, `${firstAt}/props/debug`, 'config');
       expect(config.complete).toBe(false);
       expect(config.excludedPositions).toEqual([
-        firstAt + '/props/debug/inline/source/rows',
-        firstAt + '/props/debug/remote/source/query/body',
+        `${firstAt}/props/debug/inline/source/rows`,
+        `${firstAt}/props/debug/remote/source/query/body`,
       ]);
       reject(file, [
         '--at',
-        firstAt + '/props/debug/remote/source/query/body',
+        `${firstAt}/props/debug/remote/source/query/body`,
         '--select',
         'config',
       ]);
@@ -924,7 +924,7 @@ describe('local-authoring-data-read-cli', (): void => {
       expect(read(file, '/sections/0/components/1/props/rows', 'config').value).toEqual([
         { label: 'Amount', valueField: 'amount' },
       ]);
-      expect(read(file, firstAt + '/props/columns/1/navigate/query/body', 'config').value).toEqual({
+      expect(read(file, `${firstAt}/props/columns/1/navigate/query/body`, 'config').value).toEqual({
         source: 'row',
         field: 'note',
       });
@@ -975,7 +975,7 @@ describe('local-authoring-data-read-cli', (): void => {
 
     it('长样本只返回类型和大小，范围外来源不得读取', (): void => {
       const page = document();
-      page.dataSources.records.source.rows[0].note = 'PRIVATE_SAMPLE_LONG_' + 'x'.repeat(20_000);
+      page.dataSources.records.source.rows[0].note = `PRIVATE_SAMPLE_LONG_${'x'.repeat(20_000)}`;
       const result = read(target(page), firstAt, 'samples', [
         '--source',
         'records',

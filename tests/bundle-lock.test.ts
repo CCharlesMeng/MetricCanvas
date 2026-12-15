@@ -1,6 +1,6 @@
-import { requiredFixture } from './fixtures/required-fixture';
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import { bundleLockOutputs } from '../tools/scripts/authoring-contracts/bundle-lock';
 const identity = { bundleVersion: 'test', pageSchemaVersion: '6.114' };
 const artifact = (file: string): { file: string; sha256: string } => ({ file, sha256: 'a'.repeat(64) });
@@ -39,7 +39,7 @@ it('separates owners, preserves all hashes and keeps deterministic bounded roots
 });
 it('refuses an oversized owner instead of cutting it into arbitrary numbered pieces', (): void => {
   const artifacts = Array.from({ length: 7000 }, (_, index): ReturnType<typeof artifact> =>
-    artifact('mc-content/' + String(index).padStart(5, '0') + 'x'.repeat(100)),
+    artifact(`mc-content/${String(index).padStart(5, '0')}${'x'.repeat(100)}`),
   );
   expect((): Map<string, string> => bundleLockOutputs(identity, artifacts)).toThrow(/refine its ownership boundary/);
 });

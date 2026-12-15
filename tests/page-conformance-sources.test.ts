@@ -1,6 +1,6 @@
-import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import { appendIocComponentFixtures } from '../tools/scripts/page-conformance-sources';
 
 it('retains published IOC component resources after all four key-office pages migrate', (): void => {

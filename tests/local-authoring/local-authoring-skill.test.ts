@@ -1,6 +1,3 @@
-import { requiredFixture } from '../fixtures/required-fixture';
-import { pageFilesById } from '../../tools/scripts/page-files.mjs';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   chmod,
   cp,
@@ -16,6 +13,11 @@ import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { requiredFixture } from '../fixtures/required-fixture';
+import { pageFilesById } from '../../tools/scripts/page-files.mjs';
 import { parsePage } from '../../packages/page/src/validate';
 import { fileNameErrors } from '../../packages/page/src/validate/file-name';
 import { versionPolicy } from '../../packages/page/src/version';
@@ -25,8 +27,6 @@ import {
   pagePatternSources,
 } from '../../tools/scripts/local-authoring/local-authoring-patterns';
 import { flattenPageComponents } from '../../packages/page/src/components/component-walk';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { gunzipSync } from 'node:zlib';
 import { referenceProjection } from '../../tools/scripts/local-authoring/local-authoring-projection';
 
 describe('local-authoring-skill', (): void => {
@@ -879,7 +879,7 @@ describe('local-authoring-consumption-scenarios', (): void => {
     return results;
   }
   function exampleFile(id: string): string {
-    return path.join(skill, 'references/page-metadata/examples', id + '.json');
+    return path.join(skill, 'references/page-metadata/examples', `${id}.json`);
   }
   function semanticText(id: string): string {
     const [, module, section] = id.split(':');
@@ -942,7 +942,7 @@ describe('local-authoring-consumption-scenarios', (): void => {
         '--query',
         scenario.discover,
       ]);
-      const id = 'example:' + scenario.page;
+      const id = `example:${scenario.page}`;
       expect(found.items).toContainEqual(expect.objectContaining({ id }));
       const outlines = pages(scenario.name, ['show', '--id', id, '--select', 'outline']);
       const component = outlines

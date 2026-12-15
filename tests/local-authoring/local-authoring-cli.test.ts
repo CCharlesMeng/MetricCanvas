@@ -1,8 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cpSync, mkdtempSync, rmSync, writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { build } from 'esbuild';
 
 describe('local-authoring-context-cli', (): void => {
@@ -441,7 +441,7 @@ describe('local-authoring-continuation-cli', (): void => {
         expect(result.status, result.stderr).toBe(0);
         const help = JSON.parse(result.stdout);
         expect(help.commands.length).toBeGreaterThan(0);
-        expect(help.commands.every((usage: string): boolean => usage.startsWith(command + ' '))).toBe(true);
+        expect(help.commands.every((usage: string): boolean => usage.startsWith(`${command} `))).toBe(true);
         expect(help.continuation).toContain('--cursor');
         expect(help.continuation).toContain('--next');
       },
@@ -769,7 +769,7 @@ describe('local-authoring-query-cli', (): void => {
       }
       const file = path.join(install, 'references/page-metadata/examples/table-time-format.json');
       const original = readFileSync(file, 'utf8');
-      writeFileSync(file, original + ' ');
+      writeFileSync(file, `${original} `);
       try {
         const result = execute([
           'show',

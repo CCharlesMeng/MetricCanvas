@@ -1,10 +1,10 @@
-import { describe, expect, it, beforeAll, afterAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { describe, expect, it, beforeAll, afterAll } from 'vitest';
 import { upgradePageDocument } from '../../packages/page/src/upgrade/upgrade-document';
 import { parsePage } from '../../packages/page/src/validate';
 import { canonicalizeJson } from '../../packages/page/src/canonical-json';
@@ -283,7 +283,7 @@ describe('仓外安装升级工具', (): void => {
 
   it('检查不写文件；写出保留精确原始字节、哈希、报告，校验后可继续开发', async (): Promise<void> => {
     const source = path.join(folder, 'schema-upgrade-demo.json');
-    const bytes = Buffer.from('\n' + JSON.stringify(base(), null, 4) + '\n');
+    const bytes = Buffer.from(`\n${JSON.stringify(base(), null, 4)}\n`);
     await writeFile(source, bytes);
     const entries = await readdir(folder);
     const dryRun = run([source]);
@@ -358,7 +358,7 @@ describe('仓外安装升级工具', (): void => {
     expect(parsePage(premature).ok).toBe(false);
 
     const source = path.join(folder, 'schema-upgrade-demo.json');
-    const bytes = Buffer.from(JSON.stringify(original, null, 2) + '\n');
+    const bytes = Buffer.from(`${JSON.stringify(original, null, 2)}\n`);
     await writeFile(source, bytes);
     const output = path.join(folder, `new-feature-${name}`);
     const migrated = run([source, '--out-dir', output]);

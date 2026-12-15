@@ -1,5 +1,3 @@
-import { requiredFixture } from '../fixtures/required-fixture';
-import { afterAll, describe, expect, it, vi, beforeAll } from 'vitest';
 import {
   cp,
   mkdir,
@@ -16,6 +14,18 @@ import os from 'node:os';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
+  appendFileSync,
+  chmodSync,
+  cpSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { afterAll, describe, expect, it, vi, beforeAll } from 'vitest';
+import { requiredFixture } from '../fixtures/required-fixture';
+import {
   getLocalBuildCacheStats,
   withLocalBuildCache,
 } from '../../tools/scripts/local-authoring/local-authoring-build-cache';
@@ -28,16 +38,6 @@ import { validate } from '../../packages/page/src/validate';
 import { requiredMinorVersion, versionPolicy } from '../../packages/page/src/version';
 import { KnowledgePartCache } from '../../tools/scripts/local-authoring/local-authoring-generation-cache';
 import { syncGeneratedTree } from '../../tools/scripts/local-authoring/local-authoring-output-sync';
-import {
-  appendFileSync,
-  chmodSync,
-  cpSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs';
-import { spawnSync } from 'node:child_process';
 
 interface BuildFixture<Folder extends string = string> {
   outputs: Map<string, string>;
@@ -481,7 +481,7 @@ describe('local-authoring-build-cache', (): void => {
 
   function projectExample(document: unknown): string {
     return requiredFixture(referenceProjection(
-      new Map([['page/reference/examples/sample.json', JSON.stringify(document, null, 2) + '\n']]),
+      new Map([['page/reference/examples/sample.json', `${JSON.stringify(document, null, 2)}\n`]]),
     ).get('examples/sample.json'), 'sample.json');
   }
 
@@ -502,7 +502,7 @@ describe('local-authoring-build-cache', (): void => {
       ],
     };
     expect(validate(document)).toEqual([]);
-    const original = JSON.stringify(document, null, 2) + '\n';
+    const original = `${JSON.stringify(document, null, 2)}\n`;
     expect(projectExample(document)).toBe(original);
     expect(document.schemaVersion).not.toBe(versionPolicy.current);
   });
@@ -812,7 +812,7 @@ describe('local-authoring-finish-edit', (): void => {
       status: 'static-verified',
       intent: 'not-assessed',
       runtime: 'not-assessed',
-      scope: { ok: true, unexpectedCount: 0, changedPaths: [fieldAt + '/format'] },
+      scope: { ok: true, unexpectedCount: 0, changedPaths: [`${fieldAt}/format`] },
       validation: { exitCode: 0, receipt: { ok: true } },
       snapshotIntact: true,
       currentMatchesSnapshot: true,
@@ -942,6 +942,6 @@ describe('local-authoring-finish-edit', (): void => {
     const second = '/sections/10/components/2/props/columns/2/field';
     const result = finish(base, ['--allow', second]);
     expect(result.code).toBe(0);
-    expect(result.receipt.scope.changedPaths).toEqual([fieldAt + '/format', second]);
+    expect(result.receipt.scope.changedPaths).toEqual([`${fieldAt}/format`, second]);
   });
 });

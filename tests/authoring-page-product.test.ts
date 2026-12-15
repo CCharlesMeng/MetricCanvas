@@ -2,6 +2,7 @@ import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { parsePage } from '../packages/page/src/validate';
 import { upgradePageDocument } from '../packages/page/src/upgrade/upgrade-document';
@@ -11,7 +12,6 @@ import { runAuthoringPageOperation } from '../metriccanvas-authoring/core/page/p
 import { authoringPageProgramOutputs } from '../tools/scripts/build-authoring-page-program';
 import { OPERATIONS, SELF_TESTS } from '../metriccanvas-authoring/core/page/product-contract';
 import { scanPageData } from '../metriccanvas-authoring/core/page/data-scan';
-import { createRequire } from 'node:module';
 import { pageSchema } from '../packages/page/src/schema';
 
 const { Ajv } = createRequire(path.resolve('packages/page/package.json'))('ajv');

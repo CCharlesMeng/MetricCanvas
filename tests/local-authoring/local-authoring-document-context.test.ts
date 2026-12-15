@@ -425,24 +425,24 @@ describe('local-authoring-document-context', (): void => {
     const seriesAt = `${tableAt}/props/series/0`;
 
     it('field/value按not:{}互斥声明定位，不借助不相关必填属性', (): void => {
-      expect(locate(chart({ field: 'amount' }), seriesAt + '/field')).toMatchObject({
+      expect(locate(chart({ field: 'amount' }), `${seriesAt}/field`)).toMatchObject({
         status: 'resolved',
         owner: 'barChartSeries',
         id: 'schema:#/definitions/barChartSeries/anyOf/0/properties/field',
       });
-      expect(locate(chart({ value: 0 }), seriesAt + '/format')).toMatchObject({
+      expect(locate(chart({ value: 0 }), `${seriesAt}/format`)).toMatchObject({
         status: 'resolved',
         owner: 'barChartSeries',
         id: 'schema:#/definitions/barChartSeries/anyOf/1/properties/format',
       });
-      expect(locate(chart({ value: null }), seriesAt + '/format').status).toBe('resolved');
+      expect(locate(chart({ value: null }), `${seriesAt}/format`).status).toBe('resolved');
     });
 
     it('field/value同存或都缺时保持缺口，不选择第一分支', (): void => {
-      expect(locate(chart({ field: 'amount', value: 0 }), seriesAt + '/field').status).not.toBe(
+      expect(locate(chart({ field: 'amount', value: 0 }), `${seriesAt}/field`).status).not.toBe(
         'resolved',
       );
-      expect(locate(chart({}), seriesAt + '/field').status).not.toBe('resolved');
+      expect(locate(chart({}), `${seriesAt}/field`).status).not.toBe('resolved');
     });
 
     it('布尔false属性同样排除且不因缺少非判别必填字段拒绝局部修复', (): void => {
@@ -452,13 +452,13 @@ describe('local-authoring-document-context', (): void => {
       branches[1].properties.field = false;
       branches[0].required.push('unrelatedRepairField');
       expect(
-        resolveDocumentContext(altered, chart({ field: 'amount' }), seriesAt + '/field').status,
+        resolveDocumentContext(altered, chart({ field: 'amount' }), `${seriesAt}/field`).status,
       ).toBe('resolved');
       expect(
-        resolveDocumentContext(altered, chart({ value: 0 }), seriesAt + '/format').status,
+        resolveDocumentContext(altered, chart({ value: 0 }), `${seriesAt}/format`).status,
       ).toBe('resolved');
       expect(
-        resolveDocumentContext(altered, chart({ field: 'amount', value: 0 }), seriesAt + '/field')
+        resolveDocumentContext(altered, chart({ field: 'amount', value: 0 }), `${seriesAt}/field`)
           .status,
       ).not.toBe('resolved');
     });
@@ -690,14 +690,14 @@ describe('local-authoring-document-components', (): void => {
                 id: 'test',
                 type: 'table',
                 data: 'PRIVATE_ROWS'.repeat(20_000),
-                props: { title: '合同'.repeat(2000) + '唯一搜索尾词' },
+                props: { title: `${'合同'.repeat(2000)}唯一搜索尾词` },
               },
             ],
           },
         ],
       };
       const item = findDocumentComponents(raw, { query: '唯一搜索尾词' }).items[0];
-      expect(item.title).toBe('合同'.repeat(40) + '…');
+      expect(item.title).toBe(`${'合同'.repeat(40)}…`);
       expect(item.slotsStatus).toBe('unsupported-shape');
       expect(JSON.stringify(item)).not.toContain('PRIVATE_ROWS');
     });

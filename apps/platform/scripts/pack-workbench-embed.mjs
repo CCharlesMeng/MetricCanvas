@@ -114,7 +114,7 @@ const tracked = execFileSync(
   .filter(Boolean);
 const sourceFiles = [...new Set(tracked)]
   .filter((path) =>
-    /^(apps\/platform\/(src|scripts)\/|packages\/(page|engine|metric-canvas|application-runtime|ui|data-execution)\/|apps\/platform\/(package.json|vite.config.ts|svelte.config.js|index.html)|pnpm-lock.yaml|package.json)/.test(
+    /^(?:apps\/platform\/(?:src|scripts)\/|packages\/(?:page|engine|metric-canvas|application-runtime|ui|data-execution)\/|apps\/platform\/(?:package.json|vite.config.ts|svelte.config.js|index.html)|pnpm-lock.yaml|package.json)/.test(
       path,
     ),
   )

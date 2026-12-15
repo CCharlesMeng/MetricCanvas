@@ -1,7 +1,7 @@
-import { requiredFixture } from './fixtures/required-fixture';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import playgroundViteConfig from '../apps/playground/vite.config';
 import platformViteConfig from '../apps/platform/vite.config';
 import { createDqeDevProxy, readCloudIocDevConfig } from '../tools/dev-server';

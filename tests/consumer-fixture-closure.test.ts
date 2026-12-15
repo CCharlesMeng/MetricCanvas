@@ -35,7 +35,7 @@ it('the actual isolated content service starts and serves IOC region candidates 
     let output = '';
     await new Promise<void>((resolve, reject): void => {
       const deadline = setTimeout(
-        (): void => reject(Error('Content service did not start: ' + output)),
+        (): void => reject(Error(`Content service did not start: ${output}`)),
         10000,
       );
       const failed = (message: string): void => {

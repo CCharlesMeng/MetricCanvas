@@ -1,8 +1,8 @@
-import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import { pageSchema } from '../packages/page/src/schema';
 import { scanPresentationBindings } from '../metriccanvas-authoring/core/page/data-scan';
-import { describe, expect, it } from 'vitest';
 import { parsePage } from '../packages/page/src/index';
 import { runPresentationOperation } from '../metriccanvas-authoring/core/presentation/operation';
 import { inspectAuthoringPresentation } from '../metriccanvas-authoring/core/presentation/audit';

@@ -28,7 +28,7 @@ type Stored = { document: PageDocument; number: number; isDraft: boolean; path: 
 const records = new Map<string, Stored>([
   [
     initial.id,
-    { document: initial, number: 1, isDraft: false, path: '/reports/flow?pageId=' + initial.id },
+    { document: initial, number: 1, isDraft: false, path: `/reports/flow?pageId=${initial.id}` },
   ],
 ]);
 const interaction = normalizePageDocument(interactionExample);
@@ -39,7 +39,7 @@ records.set(interaction.document.id, {
   document: interaction.document,
   number: 1,
   isDraft: true,
-  path: '/reports/audit?pageId=' + interaction.document.id,
+  path: `/reports/audit?pageId=${interaction.document.id}`,
 });
 const conversations = new Map<string, ReturnType<typeof writable<string[]>>>();
 function messagesFor(sessionId: string): Writable<string[]> {
@@ -182,7 +182,7 @@ const dialogueAdapter: PlatformDialogueAdapter = {
         document,
         number: (previous?.number ?? 0) + 1,
         isDraft: request.intent !== 'publish',
-        path: previous?.path ?? '/reports/new?pageId=' + document.id,
+        path: previous?.path ?? `/reports/new?pageId=${document.id}`,
       });
       window.dispatchEvent(
         new CustomEvent('metriccanvas:apply-page', { detail: { pageId: document.id } }),
@@ -235,7 +235,7 @@ window.fetch = async (input, init): Promise<Response> => {
   return Response.json(receipt(pageId));
 };
 if (!location.pathname.startsWith('/flow/')) {
-  history.replaceState(null, '', '/flow/create' + location.search);
+  history.replaceState(null, '', `/flow/create${location.search}`);
 }
 log();
 const platform = await mountPlatform(

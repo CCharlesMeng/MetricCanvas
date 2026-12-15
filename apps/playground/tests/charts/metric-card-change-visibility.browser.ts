@@ -110,7 +110,7 @@ test('PDF and PNG use the projected change items for the captured period', async
     const downloadEvent = page.waitForEvent('download');
     await report.locator(button).click();
     const download = await downloadEvent;
-    expect(download.suggestedFilename()).toMatch(new RegExp('\\.' + format + '$'));
+    expect(download.suggestedFilename()).toMatch(new RegExp(`\\.${format}$`));
     expect((await readFile(await download.path())).subarray(0, 4).toString('hex')).toBe(signature);
     expect(await page.evaluate((): unknown => Reflect.get(window, 'metricChangeExport'))).toEqual({
       changeLabels,

@@ -95,7 +95,7 @@ const tracked = execFileSync(
   .filter(Boolean);
 const sourceFiles = [...new Set(tracked)]
   .filter((path) =>
-    /^(apps\/platform\/(src|scripts)\/|packages\/(page|engine|metric-canvas|application-runtime|ui|data-execution)\/|apps\/platform\/(package.json|vite.config.ts|svelte.config.js|index.html)|pnpm-lock.yaml|package.json)/.test(
+    /^(?:apps\/platform\/(?:src|scripts)\/|packages\/(?:page|engine|metric-canvas|application-runtime|ui|data-execution)\/|apps\/platform\/(?:package.json|vite.config.ts|svelte.config.js|index.html)|pnpm-lock.yaml|package.json)/.test(
       path,
     ),
   )
@@ -104,7 +104,7 @@ const sourceHash = createHash('sha256');
 for (const path of sourceFiles) {
   try {
     if (statSync(resolve(root, path)).isFile()) {
-      sourceHash.update(path + '\0');
+      sourceHash.update(`${path}\0`);
       sourceHash.update(readFileSync(resolve(root, path)));
       sourceHash.update('\0');
     }
@@ -131,7 +131,7 @@ const manifest = {
     artifacts.map((path) => [relative(dist, path).split('\\').join('/'), hash(readFileSync(path))]),
   ),
 };
-writeFileSync(resolve(dist, 'release.json'), JSON.stringify(manifest, null, 2) + '\n');
+writeFileSync(resolve(dist, 'release.json'), `${JSON.stringify(manifest, null, 2)}\n`);
 const archive = resolve(
   appRoot,
   `dist/metriccanvas-platform-${version}${debug ? '-debug' : ''}.tar.gz`,

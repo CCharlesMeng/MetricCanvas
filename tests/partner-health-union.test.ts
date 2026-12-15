@@ -1,6 +1,7 @@
-import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
+import { type AddressInfo } from 'node:net';
 import { describe, expect, it, afterAll, beforeAll, vi, afterEach, beforeEach } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import { parsePage } from '../packages/page/src/index';
 import {
   flattenPageComponents,
@@ -33,7 +34,6 @@ import {
 } from '../apps/playground/fixtures/organization-union/gateway';
 import { pageExternalInputs } from '../apps/playground/fixtures/preview-inputs';
 import mock from '../apps/playground/fixtures/organization-union/mock.json';
-import { type AddressInfo } from 'node:net';
 import {
   parsePage as __m_parsePage_2,
   parsePage as __m_parsePage_3,

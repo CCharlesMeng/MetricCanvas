@@ -1,4 +1,3 @@
-import { requiredFixture } from './fixtures/required-fixture';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -14,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import { resolveMetricCanvasPython } from '../tools/scripts/resolve-python.mjs';
 
 const root = process.cwd();
@@ -418,7 +418,7 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
       const relative = `metriccanvas-authoring/skill/metriccanvas-platform-authoring/references/${file}`;
       await withChangedFile(
         relative,
-        readFileSync(path.join(isolated, relative), 'utf8') + '\nchanged shared reference\n',
+        `${readFileSync(path.join(isolated, relative), 'utf8')}\nchanged shared reference\n`,
         async (): Promise<void> => {
           const result = await runInProcess('check', isolated, true);
           expect(result.status).not.toBe(0);
@@ -466,7 +466,7 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
       const relative = `metriccanvas-authoring/skill/metriccanvas-local-authoring/${file}`;
       await withChangedFile(
         relative,
-        readFileSync(path.join(isolated, relative), 'utf8') + '\nchanged generated content\n',
+        `${readFileSync(path.join(isolated, relative), 'utf8')}\nchanged generated content\n`,
         async (): Promise<void> => {
           const result = await runInProcess('check', isolated, true);
           expect(result.status).not.toBe(0);
@@ -493,7 +493,7 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
           'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/local-workflow.md',
         );
         const localOriginal = readFileSync(localAuthored, 'utf8');
-        writeFileSync(localAuthored, localOriginal + '\nLocal authored extension\n');
+        writeFileSync(localAuthored, `${localOriginal}\nLocal authored extension\n`);
         const stale = path.join(
           folder,
           'metriccanvas-authoring/skill/metriccanvas-page-builder/references/page-metadata/stale.md',
@@ -508,7 +508,7 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
         expect(result.status, result.stderr).toBe(0);
         expect(readFileSync(authored, 'utf8')).toBe('# Authored extension\n');
         expect(readFileSync(localAuthored, 'utf8')).toBe(
-          localOriginal + '\nLocal authored extension\n',
+          `${localOriginal}\nLocal authored extension\n`,
         );
         expect(existsSync(stale)).toBe(false);
         expect(existsSync(staleTopic)).toBe(false);
@@ -749,7 +749,7 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
         const marker = 'MC semantic-only source mutation.';
         writeFileSync(
           source,
-          readFileSync(source, 'utf8').replace(/(# .+\n)/, '$1\n' + marker + '\n'),
+          readFileSync(source, 'utf8').replace(/(# .+\n)/, `$1\n${marker}\n`),
         );
         expect(runExport(['--check'], folder).status).not.toBe(0);
         expect(runExport([], folder).status).toBe(0);

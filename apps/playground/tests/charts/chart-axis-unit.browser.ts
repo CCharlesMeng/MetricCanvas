@@ -76,7 +76,7 @@ async function unitAlignment(chart: Locator): Promise<number> {
       .sort((a: { x: number }, b: { x: number }): number => a.x - b.x);
     const ticks = texts
       .filter((item: { style: { text: string } }): boolean =>
-        /^-?\d+(\.\d+)?$/.test(item.style.text),
+        /^-?\d+(?:\.\d+)?$/.test(item.style.text),
       )
       .map(bounds)
       .sort((a: { x: number }, b: { x: number }): number => a.x - b.x);

@@ -1,7 +1,7 @@
-import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import { checkMcCoverage } from '../tools/scripts/mc-content/mc-content-coverage';
 import { indexFor } from '../tools/scripts/mc-content/mc-content';
 

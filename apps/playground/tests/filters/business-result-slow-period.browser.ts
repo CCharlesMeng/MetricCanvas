@@ -59,7 +59,7 @@ function dimensionValue(field: string, suffix: string, index: number): string {
     return regionDepts[index] ?? '华东地区部';
   }
   if (field === '代表处') {
-    return '合成' + field + suffix;
+    return `合成${field}${suffix}`;
   }
   if (field === 'geo-pc-code') {
     return 'R99';
@@ -109,7 +109,7 @@ async function installDqe(
       },
     },
   );
-  await page.route('**' + endpoint, async (route): Promise<void> => {
+  await page.route(`**${endpoint}`, async (route): Promise<void> => {
     const queries: Query[] = route.request().postDataJSON().dsl_list;
     const results = await Promise.all(
       queries.map(async (query): Promise<DqeReceipt> => {
@@ -318,7 +318,7 @@ test('a late month reply cannot append an office after switching to quarter', as
   page,
 }): Promise<void> => {
   const dqe = await installDqe(page, { holdMonth: true });
-  await page.goto(regionDeptPageUrl + '&mtime=month:2026-10');
+  await page.goto(`${regionDeptPageUrl}&mtime=month:2026-10`);
   const table = page.locator('.table-widget').first();
   await expect(page.locator('.table-widget')).toHaveCount(1);
   await expect

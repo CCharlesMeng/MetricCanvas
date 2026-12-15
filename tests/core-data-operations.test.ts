@@ -1,8 +1,8 @@
-import { requiredFixture } from './fixtures/required-fixture';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
-import { buildSync } from 'esbuild';
 import { describe, expect, it } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
+import { buildSync } from 'esbuild';
 import { resolveMetricCanvasPython } from '../tools/scripts/resolve-python.mjs';
 import sourceFormatConformance from '../metriccanvas-authoring/contracts/authored/source-format.conformance.json';
 import {

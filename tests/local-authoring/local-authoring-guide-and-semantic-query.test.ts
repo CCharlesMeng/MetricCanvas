@@ -1,5 +1,6 @@
-import { requiredFixture } from '../fixtures/required-fixture';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { requiredFixture } from '../fixtures/required-fixture';
 import {
   buildExampleGuides,
   exampleGuideText,
@@ -26,7 +27,6 @@ import {
   type QueryResult,
   type KnowledgeExample,
 } from '../../tools/scripts/local-authoring/local-authoring-query-types';
-import { readFileSync } from 'node:fs';
 import {
   findSemantic,
   showSemantic,
@@ -338,7 +338,7 @@ describe('local-authoring-example-query', (): void => {
   }
 
   const tableAt = '/sections/0/components/0/props/tabs/0/component';
-  const columnAt = tableAt + '/props/columns/0';
+  const columnAt = `${tableAt}/props/columns/0`;
   function fixture(payloadSize = 0) {
     const page = examplePage(payloadSize);
     const content = JSON.stringify(page);
@@ -1070,7 +1070,7 @@ describe('local-authoring-example-guides', (): void => {
     });
 
     it('只提取显式关联，默认候选且不从校验通过推断验证层级', (): void => {
-      const index = build('## 历史\n/pages/first 校验通过、浏览器成功。\n' + scenario('first'));
+      const index = build(`## 历史\n/pages/first 校验通过、浏览器成功。\n${scenario('first')}`);
       const guide = requiredFixture(index.byPageId.get('first'), 'first')[0];
       expect(index.byPageId.size).toBe(1);
       expect(guide).toMatchObject({
@@ -1086,7 +1086,7 @@ describe('local-authoring-example-guides', (): void => {
         '可观察预期与环境：点击筛选，再导出。\n\n第二步切换 Tab，状态保持。',
       );
       expect(content).not.toContain('浏览器成功');
-      expect((): string => exampleGuideText(guide, 'expectations', content + 'changed')).toThrow(
+      expect((): string => exampleGuideText(guide, 'expectations', `${content}changed`)).toThrow(
         'content mismatch',
       );
     });

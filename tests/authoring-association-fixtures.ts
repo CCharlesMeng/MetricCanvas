@@ -85,7 +85,7 @@ interface RawAnalysisInput {
 }
 
 export function rawInput(document: unknown = ordinaryPage()): RawAnalysisInput {
-  const documentJson = JSON.stringify(document, null, 2) + '\n';
+  const documentJson = `${JSON.stringify(document, null, 2)}\n`;
   return { documentJson, baseline: { documentSha256: rawSha256(documentJson), source: 'file' } };
 }
 

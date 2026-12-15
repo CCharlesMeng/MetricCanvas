@@ -104,7 +104,7 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
   expect(aggregate).toHaveLength(5);
   const discount = aggregate.filter(isDiscountAggregate);
   expect(discount.map((query): string => query.output_metrics[0])).toEqual(
-    expect.arrayContaining([discountMetric, discountMetric + '月变化']),
+    expect.arrayContaining([discountMetric, `${discountMetric}月变化`]),
   );
   for (const query of discount) {
     expect(query.filter.dims).toEqual(

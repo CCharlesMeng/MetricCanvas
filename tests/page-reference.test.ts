@@ -1,3 +1,9 @@
+import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
+import { readFile, readdir, access, cp, mkdtemp, rm } from 'node:fs/promises';
+import path from 'node:path';
+import { tmpdir } from 'node:os';
+import { describe, expect, it } from 'vitest';
 import { requiredFixture } from './fixtures/required-fixture';
 import { upgradePageDocument } from '../packages/page/src/upgrade/upgrade-document';
 import { upgradeTableCandidateSearch } from '../packages/page/src/table/candidate-search';
@@ -6,12 +12,6 @@ import {
   featureConformancePages,
 } from '../tools/scripts/page-conformance-sources';
 import { pageFilesById } from '../tools/scripts/page-files.mjs';
-import { createHash } from 'node:crypto';
-import { gunzipSync } from 'node:zlib';
-import { describe, expect, it } from 'vitest';
-import { readFile, readdir, access, cp, mkdtemp, rm } from 'node:fs/promises';
-import path from 'node:path';
-import { tmpdir } from 'node:os';
 import {
   flattenPageComponents,
   pageSchema,

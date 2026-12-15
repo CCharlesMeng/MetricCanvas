@@ -1,9 +1,9 @@
-import { requiredFixture } from '../fixtures/required-fixture';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { requiredFixture } from '../fixtures/required-fixture';
 import {
   scanPageData,
   markdownBlocks,
@@ -765,7 +765,7 @@ describe('local-authoring-row-expansion', (): void => {
       ).toEqual(['orders-default', 'orders-optional']);
       expect(scan.uses).toContainEqual(
         expect.objectContaining({
-          path: expansionPath + '/data/bindings/customer-default',
+          path: `${expansionPath}/data/bindings/customer-default`,
           kind: 'row-input',
           source: 'customers',
           field: 'customer-id',
@@ -773,14 +773,14 @@ describe('local-authoring-row-expansion', (): void => {
       );
       expect(scan.uses).toContainEqual(
         expect.objectContaining({
-          path: expansionPath + '/table/rowKey',
+          path: `${expansionPath}/table/rowKey`,
           source: 'orders-default',
           field: 'order-id',
         }),
       );
       expect(scan.uses).toContainEqual(
         expect.objectContaining({
-          path: expansionPath + '/table/columns/1/field',
+          path: `${expansionPath}/table/columns/1/field`,
           source: 'orders-default',
           field: 'product',
         }),
@@ -803,14 +803,14 @@ describe('local-authoring-row-expansion', (): void => {
       expect(scan.diagnostics).toEqual([]);
       expect(scan.uses).toContainEqual(
         expect.objectContaining({
-          path: expansionPath + '/data/field',
+          path: `${expansionPath}/data/field`,
           source: 'customers',
           field: 'orders',
         }),
       );
       expect(scan.uses).toContainEqual(
         expect.objectContaining({
-          path: expansionPath + '/table/rowKey',
+          path: `${expansionPath}/table/rowKey`,
           source: 'customers',
           recordListField: 'orders',
           field: 'order-id',
@@ -871,7 +871,7 @@ describe('local-authoring-row-expansion', (): void => {
       delete page.dataSources.customers.fields.orders.items.fields.product;
       const scan = scanPageData(page, schema);
       expect(scan.diagnostics).toContainEqual({
-        path: expansionPath + '/table/columns/1/field',
+        path: `${expansionPath}/table/columns/1/field`,
         type: 'UNKNOWN_FIELD',
         source: 'customers',
         field: 'product',
@@ -879,7 +879,7 @@ describe('local-authoring-row-expansion', (): void => {
       const report = draftAnalysis(page, schema, hashBytes(JSON.stringify(page)), '');
       expect(
         requiredFixture((report.entries as AnalysisEntry[]).find(
-          (entry): boolean => entry.use.path === expansionPath + '/table/columns/1/field',
+          (entry): boolean => entry.use.path === `${expansionPath}/table/columns/1/field`,
         ), 'local-authoring-tools input').fieldContract,
       ).toBeNull();
     });
@@ -892,21 +892,21 @@ describe('local-authoring-row-expansion', (): void => {
       const scan = scanPageData(page, schema);
       expect(scan.uses).toContainEqual(
         expect.objectContaining({
-          path: expansionPath + '/data/bindings/region',
+          path: `${expansionPath}/data/bindings/region`,
           kind: 'filter-reference',
           declaration: { filterId: 'region' },
         }),
       );
       expect(scan.uses).toContainEqual(
         expect.objectContaining({
-          path: expansionPath + '/data/bindings/year',
+          path: `${expansionPath}/data/bindings/year`,
           kind: 'param-reference',
           declaration: { paramId: 'year' },
         }),
       );
       expect(scan.uses).toContainEqual(
         expect.objectContaining({
-          path: expansionPath + '/data/filters/0',
+          path: `${expansionPath}/data/filters/0`,
           kind: 'filter-reference',
           declaration: { filterId: 'customer-default' },
         }),
@@ -921,10 +921,10 @@ describe('local-authoring-row-expansion', (): void => {
       page.sections[0].components[0].props.rowExpansion.data = { type: 'unknown' };
       const scan = scanPageData(page, schema);
       expect(scan.diagnostics).toContainEqual({
-        path: expansionPath + '/data',
+        path: `${expansionPath}/data`,
         type: 'INVALID_ROW_EXPANSION_CONTEXT',
       });
-      expect(scan.uses.some((use): boolean => use.path.startsWith(expansionPath + '/table'))).toBe(false);
+      expect(scan.uses.some((use): boolean => use.path.startsWith(`${expansionPath}/table`))).toBe(false);
       const missingSchema = structuredClone(schema);
       delete missingSchema.definitions.rowExpansionTable;
       expect(scanPageData(fixture('query'), missingSchema).diagnostics).toContainEqual({

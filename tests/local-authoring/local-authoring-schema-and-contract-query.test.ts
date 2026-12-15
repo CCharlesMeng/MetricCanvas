@@ -1,6 +1,6 @@
-import { requiredFixture } from '../fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { requiredFixture } from '../fixtures/required-fixture';
 import { decodeKnowledge } from '../../tools/scripts/local-authoring/local-authoring-knowledge-core';
 import { type QueryKnowledge } from '../../tools/scripts/local-authoring/local-authoring-query-types';
 import {
@@ -582,16 +582,16 @@ describe('local-authoring-contract-query', (): void => {
 
     it('字符串绑定和未声明format的对象绑定均可查，不要求提前修改页面', (): void => {
       expect(resolve(page('amount')).status).toBe('resolved');
-      expect(resolve(page(), 'numeric-format', fieldAt + '/format').status).toBe('resolved');
+      expect(resolve(page(), 'numeric-format', `${fieldAt}/format`).status).toBe('resolved');
       expect(resolve(page(), 'time-format').status).toBe('resolved');
     });
 
     it('不把导出format、列标题或导航职责当作数值格式', (): void => {
       const base = '/sections/0/components/0/props';
       for (const at of [
-        base + '/toolbar/export/format',
-        base + '/columns/0/title',
-        base + '/columns/0',
+        `${base}/toolbar/export/format`,
+        `${base}/columns/0/title`,
+        `${base}/columns/0`,
       ]) {
         expect(resolve(page(), 'numeric-format', at)).toMatchObject({
           status: 'unregistered',
@@ -600,7 +600,7 @@ describe('local-authoring-contract-query', (): void => {
           items: [],
         });
       }
-      expect(resolve(page(), 'display-unit', base + '/columns/0/title').status).toBe(
+      expect(resolve(page(), 'display-unit', `${base}/columns/0/title`).status).toBe(
         'unregistered',
       );
     });
@@ -667,10 +667,10 @@ describe('local-authoring-contract-query', (): void => {
         complete: false,
       });
       expect(result.items).toEqual([
-        expect.objectContaining({ kind: 'binding', documentAt: fieldAt + '/byFilter/cases/RMB' }),
-        expect.objectContaining({ kind: 'binding', documentAt: fieldAt + '/byFilter/cases/USD' }),
+        expect.objectContaining({ kind: 'binding', documentAt: `${fieldAt}/byFilter/cases/RMB` }),
+        expect.objectContaining({ kind: 'binding', documentAt: `${fieldAt}/byFilter/cases/USD` }),
       ]);
-      expect(resolve(document, 'numeric-format', fieldAt + '/byFilter/cases/USD').status).toBe(
+      expect(resolve(document, 'numeric-format', `${fieldAt}/byFilter/cases/USD`).status).toBe(
         'resolved',
       );
       const malformed = page({ field: 'amount', byFilter: { filterId: 'currency', cases: {} } });

@@ -1,5 +1,5 @@
-import { requiredFixture } from './fixtures/required-fixture';
 import { afterEach, expect, it, vi } from 'vitest';
+import { requiredFixture } from './fixtures/required-fixture';
 import { parsePage } from '../packages/page/src/index';
 import type { DataSnapshot, Page, Row } from '../packages/page/src/internal';
 import { createSourceProgram, initialFilterValues, type FilterValue } from '../packages/data-execution/src/runtime';
