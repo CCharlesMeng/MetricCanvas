@@ -172,7 +172,10 @@
     if (!(element instanceof HTMLElement) || !orderList?.contains(element)) {
       return null;
     }
-    const componentId = element.dataset.orderComponent!;
+    const componentId = element.dataset.orderComponent;
+    if (componentId === undefined) {
+      return null;
+    }
     const bounds = element.getBoundingClientRect();
     const after = event.clientY >= bounds.top + bounds.height / 2;
     const intent = componentListMove(dateDraft.authoringSections, draggingId, componentId, after);
@@ -321,6 +324,7 @@
             </label>
 
             {#if selectedSpan !== null}
+              {@const currentSpan = selectedSpan}
               <div class="width-presets" role="group" aria-label="常用组件宽度">
                 {#each widthPresets as span}
                   <button type="button" class:active={selectedSpan === span} aria-pressed={selectedSpan === span} disabled={busy} onclick={() => onEdit({span})}>{formatWidthPresetLabel(span, selectedColumnCount)}</button>
@@ -328,9 +332,9 @@
               </div>
               <div class="span-row">
                 <span>微调列宽</span>
-                <ToolAction icon="minus" iconOnly ariaLabel="缩小组件" disabled={busy || selectedSpan <= 1} onclick={() => onEdit({ span: selectedSpan! - 1 })}/>
+                <ToolAction icon="minus" iconOnly ariaLabel="缩小组件" disabled={busy || selectedSpan <= 1} onclick={() => onEdit({ span: currentSpan - 1 })}/>
                 <b>{selectedSpan}/{selectedColumnCount}</b>
-                <ToolAction icon="plus" iconOnly ariaLabel="加宽组件" disabled={busy || selectedSpan >= selectedColumnCount} onclick={() => onEdit({ span: selectedSpan! + 1 })}/>
+                <ToolAction icon="plus" iconOnly ariaLabel="加宽组件" disabled={busy || selectedSpan >= selectedColumnCount} onclick={() => onEdit({ span: currentSpan + 1 })}/>
               </div>
             {/if}
           </div>

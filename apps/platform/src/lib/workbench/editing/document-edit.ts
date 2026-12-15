@@ -145,11 +145,8 @@ export function changeComponentType(
   if (component.type === newType) {
     return projectCanvasDraft(next);
   }
-  const dataSourceId =
-    typeof recordOf(component.data)?.main === 'string'
-      ? (recordOf(component.data)!.main as string)
-      : null;
-  if (!dataSourceId) {
+  const dataSourceId = recordOf(component.data)?.main;
+  if (typeof dataSourceId !== 'string' || !dataSourceId) {
     return { ok: false, message: '该组件不消费页面数据源,无法切换形态' };
   }
 

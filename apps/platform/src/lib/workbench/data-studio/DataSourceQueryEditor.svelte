@@ -306,10 +306,11 @@
             <span class="step-tag">{idx + 1}. {step.label}</span>
             <span class="step-detail">{step.detail}</span>
             {#if onInspectSource && step.sourceId}
+              {@const sourceId = step.sourceId}
               <button
                 type="button"
                 class="step-link"
-                onclick={() => onInspectSource?.(step.sourceId!)}
+                onclick={() => onInspectSource?.(sourceId)}
               >编辑来源 ›</button>
             {/if}
           </li>

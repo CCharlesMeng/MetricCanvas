@@ -461,13 +461,14 @@ export function removeDataSourceFilterCondition(
 
   const filter = asObject(ctx.dsl.filter);
   const key = ctx.isObject ? 'fields' : 'dims';
-  const list = Array.isArray(filter?.[key]) ? [...(filter![key] as unknown[])] : [];
-  if (index < 0 || index >= list.length) {
+  const conditions = filter?.[key];
+  if (!filter || !Array.isArray(conditions) || index < 0 || index >= conditions.length) {
     return { ok: false, message: '未找到要删除的过滤条件。' };
   }
 
+  const list = [...conditions];
   list.splice(index, 1);
-  filter![key] = list;
+  filter[key] = list;
   return projectCanvasDraft(next);
 }
 

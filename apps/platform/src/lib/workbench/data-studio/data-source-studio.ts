@@ -138,11 +138,18 @@ export function componentDataSlots(
   return slots;
 }
 
+function objectItems(value: unknown): Record<string, unknown>[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.map(asObject).filter((item): item is Record<string, unknown> => item !== null);
+}
+
 function summarizeJoinStep(raw: Record<string, unknown>): DataSourceComputeSummary {
-  const keyItems = Array.isArray(raw.keys) ? raw.keys.map(asObject).filter(Boolean) : [];
-  const keys = keyItems.map((k) => `${String(k!.local)} = ${String(k!.foreign)}`).join('、');
-  const valItems = Array.isArray(raw.values) ? raw.values.map(asObject).filter(Boolean) : [];
-  const outputs = valItems.map((v) => String(v!.output ?? v!.field ?? '')).join('、');
+  const keyItems = objectItems(raw.keys);
+  const keys = keyItems.map((k): string => `${String(k.local)} = ${String(k.foreign)}`).join('、');
+  const valItems = objectItems(raw.values);
+  const outputs = valItems.map((v): string => String(v.output ?? v.field ?? '')).join('、');
   const sourceId = String(raw.source ?? '');
   return {
     op: 'joinAggregate',
@@ -410,14 +417,14 @@ function readFilterLinks(
   doc: Record<string, unknown>,
   bindings: Record<string, unknown>,
 ): DataSourceFilterLink[] {
-  const pageFilters = Array.isArray(doc.filters) ? doc.filters.map(asObject).filter(Boolean) : [];
-  return pageFilters.map((pf) => {
-    const fid = String(pf!.id ?? '');
+  const pageFilters = objectItems(doc.filters);
+  return pageFilters.map((pf): DataSourceFilterLink => {
+    const fid = String(pf.id ?? '');
     const binding = asObject(bindings[fid]);
     return {
       filterId: fid,
-      filterLabel: typeof pf!.label === 'string' && pf!.label.trim() ? pf!.label : fid,
-      filterType: String(pf!.type ?? ''),
+      filterLabel: typeof pf.label === 'string' && pf.label.trim() ? pf.label : fid,
+      filterType: String(pf.type ?? ''),
       enabled: Boolean(binding),
       targetDescription: describeBindingTarget(binding),
     };
@@ -512,7 +519,7 @@ export function detachDataSourceForComponent(
   const data = asObject(target?.data);
   const oldRef = data?.[slot];
   const oldId = slotSourceId(oldRef);
-  if (!oldId || !dataSources[oldId]) {
+  if (!data || !oldId || !dataSources[oldId]) {
     return { result: { ok: false, message: '未找到要拆分的原数据源。' } };
   }
 
@@ -523,7 +530,7 @@ export function detachDataSourceForComponent(
   }
   dataSources[candidate] = JSON.parse(JSON.stringify(dataSources[oldId]));
   if (typeof oldRef === 'string') {
-    data![slot] = candidate;
+    data[slot] = candidate;
   } else {
     const obj = asObject(oldRef);
     if (obj) {

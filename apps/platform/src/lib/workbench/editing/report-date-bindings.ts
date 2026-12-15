@@ -78,16 +78,17 @@ function editLeaf(
   filterId: string,
   edit: EditableDateBinding | undefined,
 ): boolean {
-  const previous = leaf.filterBindings?.[filterId];
+  const bindings = leaf.filterBindings;
+  const previous = bindings?.[filterId];
   if (edit?.preserve) {
     return false;
   }
   if (!edit) {
-    if (!previous) {
+    if (!bindings || !previous) {
       return false;
     }
-    delete leaf.filterBindings![filterId];
-    if (!Object.keys(leaf.filterBindings!).length) {
+    delete bindings[filterId];
+    if (!Object.keys(bindings).length) {
       delete leaf.filterBindings;
     }
     return true;

@@ -77,8 +77,9 @@
   ): Pick<LeafColEntry, 'clickMode' | 'filterId' | 'targetPageId'> {
     const sel = asObj(col.selection);
     const writes = asObj(sel?.writes);
-    if (writes && Object.keys(writes).length > 0) {
-      return { clickMode: 'filter', filterId: Object.keys(writes)[0]!, targetPageId: '' };
+    const filterId = writes && Object.keys(writes)[0];
+    if (typeof filterId === 'string') {
+      return { clickMode: 'filter', filterId, targetPageId: '' };
     }
     const nav = asObj(col.navigate);
     if (typeof nav?.href === 'string' && nav.href) {
@@ -120,7 +121,7 @@
         const click = readClickInfo(col);
         list.push({
           indices,
-          topIndex: indices[0]!,
+          topIndex: prefix[0] ?? idx,
           canReorder: indices.length === 1,
           title:
             typeof col.title === 'string' && col.title

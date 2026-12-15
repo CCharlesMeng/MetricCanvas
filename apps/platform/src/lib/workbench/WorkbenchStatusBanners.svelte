@@ -123,7 +123,8 @@
             <button type="button" class="notice-btn primary" onclick={() => language?.lookup()}>查询本轮保存结果</button>
           {/if}
           {#if languageState.recovery}
-            <button type="button" class="notice-btn" onclick={() => onPreviewRecovery(languageState!.recovery!)}>
+            {@const recovery = languageState.recovery}
+            <button type="button" class="notice-btn" onclick={() => onPreviewRecovery(recovery)}>
               查看取消后已保存修订
             </button>
             <a class="linkish" href={manageHref}>返回页面目录重新打开</a>
@@ -151,22 +152,24 @@
       {#if notice.action || notice.secondaryAction}
         <span class="notice-actions">
           {#if notice.action}
+            {@const action = notice.action}
             <button
               type="button"
               class="notice-btn"
-              class:primary={notice.action.primary}
-              onclick={() => onNoticeAction?.(notice.action!.kind)}
+              class:primary={action.primary}
+              onclick={() => onNoticeAction?.(action.kind)}
             >
-              {notice.action.label}
+              {action.label}
             </button>
           {/if}
           {#if notice.secondaryAction}
+            {@const secondaryAction = notice.secondaryAction}
             <button
               type="button"
               class="notice-btn"
-              onclick={() => onNoticeAction?.(notice.secondaryAction!.kind)}
+              onclick={() => onNoticeAction?.(secondaryAction.kind)}
             >
-              {notice.secondaryAction.label}
+              {secondaryAction.label}
             </button>
           {/if}
         </span>
