@@ -5,6 +5,10 @@
   },
   "include": [
     "src/lib/platform-page-repository.ts",
+    "playwright.config.ts",
+    "playwright.key-office.config.ts",
+    "fixtures/business-result.ts",
+    "fixtures/loading-review-documents.ts",
     "src/lib/preview-document.ts",
     "tests"
   ]

@@ -26,7 +26,7 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:5183',
     channel: 'chrome',
     headless: true,
-    reducedMotion: 'reduce',
+    contextOptions: { reducedMotion: 'reduce' },
     timezoneId: 'Asia/Shanghai',
   },
   webServer: [
