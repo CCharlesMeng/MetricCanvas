@@ -1150,7 +1150,8 @@ describe('adaptive-money-formats', () => {
 const fixture = () => JSON.parse(readFileSync('packages/page/fixtures/contract-valid/operation-money-formats.json', 'utf8'));
 
 it('validates the complete observable scenario and both static currency selections', () => {
-  const input = fixture(), result = parsePage(input);
+  const input = fixture();
+  const result = parsePage(input);
   expect(result.errors).toEqual([]);
   if (!result.ok) throw Error('scenario must validate');
   for (const currency of ['RMB', 'USD']) {
@@ -1370,7 +1371,8 @@ it('preserves chart and table units when applied currency selects another money 
   const {default:currency}=await import('../fixtures/compat/ioc-header-scenarios/ioc-header-currency-demo.json');
   const {projectFieldSelections}=await import('../src/fields/field-selection');
   const parsed=parsePage(currency);if(!parsed.ok)throw new Error(JSON.stringify(parsed.errors));
-  const chart=parsed.page.sections[0].components[1],table=parsed.page.sections[0].components[2];
+  const chart=parsed.page.sections[0].components[1];
+  const table=parsed.page.sections[0].components[2];
   if(chart.type!=='barChart'||table.type!=='table')throw new Error('wrong fixture components');
   chart.props.series[0].unit='业务金额';
   const column=table.props.columns[1];if(column.kind==='group')throw new Error('wrong fixture column');

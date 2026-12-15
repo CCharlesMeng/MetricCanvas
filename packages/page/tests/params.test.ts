@@ -241,7 +241,8 @@ describe('grouped-params', () => {
 const document = () => JSON.parse(readFileSync('packages/page/fixtures/contract-valid/grouped-params-page.json', 'utf8'));
 
 it('分层参数校验、读写规范化保留原结构，运行态共用声明，原文不变', () => {
-  const raw = document(), before = JSON.stringify(raw);
+  const raw = document();
+  const before = JSON.stringify(raw);
   const parsed = parsePage(raw);
   expect(parsed.errors).toEqual([]);
   if (!parsed.ok) throw new Error('invalid');
@@ -660,11 +661,13 @@ it.each([timePage,requiredDimensions,flowPage])('explicit migration preserves ev
   const migrated=migrateParamBindings(page);
   expect(migrated.ok, JSON.stringify(migrated.issues)).toBe(true);
   if(!migrated.ok)throw Error(JSON.stringify(migrated.issues));
-  const before=resolvePageParams(page), after=resolvePageParams(migrated.document);
+  const before=resolvePageParams(page);
+  const after=resolvePageParams(migrated.document);
   expect(before.ok&&after.ok).toBe(true);
   if(!before.ok||!after.ok)return;
   for(const id of Object.keys(page.dataSources)) {
-    const a=before.resolvedPage.dataSources[id].source,b=after.resolvedPage.dataSources[id].source;
+    const a=before.resolvedPage.dataSources[id].source;
+    const b=after.resolvedPage.dataSources[id].source;
     if(a.type==='query'&&b.type==='query')expect(b.query.body).toEqual(a.query.body);
   }
   expect(JSON.stringify(page)).toBe(original);

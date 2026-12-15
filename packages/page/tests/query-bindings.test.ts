@@ -139,7 +139,8 @@ const fieldPath = '/sections/0/components/0/props/columns/1/field';
 
 describe('object field bindings default to main', () => {
   it('materializes declared bindings without mutating or expanding persisted input', () => {
-    const input = document(), before = structuredClone(input);
+    const input = document();
+    const before = structuredClone(input);
     const page = accepted(input);
     expect(input).toEqual(before);
     expect(defaultMainBindingPaths(input)).toHaveLength(5);
@@ -171,7 +172,8 @@ describe('object field bindings default to main', () => {
   });
 
   it('keeps old explicit declarations valid and produces identical runtime pages', () => {
-    const concise = document(), explicit = structuredClone(concise);
+    const concise = document();
+    const explicit = structuredClone(concise);
     materializeMainBindingSlots(explicit);
     expect(accepted(concise)).toEqual(accepted(explicit));
     explicit.schemaVersion = '6.113';
@@ -379,7 +381,8 @@ describe('query-binding-when', () => {
 const document=()=>JSON.parse(readFileSync('packages/page/fixtures/contract-valid/filter-binding-when.json','utf8'));
 describe('dimension binding applicability',()=>{
   it('accepts a filter condition and subscribes to its controller without binding that controller',()=>{
-    const input=document(),result=parsePage(input);
+    const input=document();
+    const result=parsePage(input);
     expect(result).toMatchObject({ok:true});
     expect(queryFilterIds(input.dataSources.offices.source.query)).toEqual(['site','region']);
     delete input.dataSources.offices.source.query.filterBindings.region;
@@ -403,7 +406,8 @@ describe('dimension binding applicability',()=>{
     expect(parsePage(input).ok).toBe(true);
   });
   it('validates queryModes conditions in every case at their original paths',()=>{
-    const input=document(),query=input.dataSources.offices.source.query;
+    const input=document();
+    const query=input.dataSources.offices.source.query;
     input.filters.push({id:'mode',type:'dimension',dimension:'mode',default:['a'],options:[{label:'A',value:'a'},{label:'B',value:'b'}],selection:{mode:'single',required:true}});
     input.dataSources.offices.source.query={language:'dqe',queryModes:{filterId:'mode',cases:{a:{body:query.body,filterBindings:query.filterBindings},b:structuredClone({body:query.body,filterBindings:query.filterBindings})}}};
     expect(parsePage(input).ok).toBe(true);
@@ -420,7 +424,8 @@ const detail = `${base}-stages`;
 
 describe('raw query result bindings', () => {
   it.each(queryResultCases(fixture()))('shared conformance: $name', ({input, expected}) => {
-    const before = structuredClone(input), errors = validate(input);
+    const before = structuredClone(input);
+    const errors = validate(input);
     expect(errors.length === 0).toBe(expected.ok);
     if (expected.path) expect(errors.some(error => error.path?.startsWith(expected.path!))).toBe(true);
     expect(input).toEqual(before);
@@ -450,7 +455,8 @@ function simultaneousViolations() {
   const parsed = parsePage(structuredClone(fixture));
   if (!parsed.ok) throw Error('fixture');
   const page = parsed.page;
-  const upstream = page.dataSources.projects, downstream = page.dataSources['details-high'];
+  const upstream = page.dataSources.projects;
+  const downstream = page.dataSources['details-high'];
   if (!isQueryDataSource(upstream) || !isQueryDataSource(downstream)) throw Error('query fixture');
   upstream.source.resultScope = 'complete';
   ordinaryQuery(upstream.source.query).body.dsl_list[0].order = { offset: 3, limit: 0 };
@@ -465,7 +471,8 @@ function simultaneousViolations() {
 }
 
 it('preserves the full ordered pre-refactor diagnostics for simultaneous result-binding and dependency violations', () => {
-  const page = simultaneousViolations(), original = structuredClone(page);
+  const page = simultaneousViolations();
+  const original = structuredClone(page);
   expect(queryResultBindingErrors(page)).toEqual(expected);
   expect(page).toEqual(original);
 });

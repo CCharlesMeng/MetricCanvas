@@ -372,14 +372,16 @@ it('derives the policy from exclusive negative bindings, without filter-name con
   expect(independentExclusionFilterIds(document).size).toBe(0);
 });
 it('does not relax a shared filter consumed by an include query',()=>{
-  const document=page(),other=structuredClone(document.dataSources['chart-data']);
+  const document=page();
+  const other=structuredClone(document.dataSources['chart-data']);
   if(other.source.type!=='query')throw Error('fixture');
   other.source.query.filterBindings!.service={target:'dimension',queryField:'云服务'};
   document.dataSources.include=other;
   expect(independentExclusionFilterIds(document).size).toBe(0);
 });
 it.each(['required','hierarchy','explicit-clear','intersection'])('retains the original rules for %s',kind=>{
-  const document=page(),filter=document.filters!.find(item=>item.id==='service');
+  const document=page();
+  const filter=document.filters!.find(item=>item.id==='service');
   if(filter?.type!=='dimension')throw Error('fixture');
   if(kind==='required')filter.selection={mode:'multiple',required:true};
   if(kind==='hierarchy')filter.hierarchy=[{id:'node',dimension:'service'}];
@@ -463,7 +465,8 @@ function document(): Page {
 }
 
 it('accepts the authorization page with the built-in three-level Region and no empty default', () => {
-  const page = document(), region = page.filters!.find(filter => filter.id === 'region')!;
+  const page = document();
+  const region = page.filters!.find(filter => filter.id === 'region')!;
   expect(region).toMatchObject({ defaultLevel: 'geo', hierarchy: [
     { id: 'geo', dimension: 'geo-pc-code' },
     { id: 'region-dept', dimension: 'region-dept-code' },
@@ -474,7 +477,8 @@ it('accepts the authorization page with the built-in three-level Region and no e
 
 it.each(['ordinary', 'extra-level', 'wrong-dimension', 'reversed', 'geo-parent'])(
   'retains hierarchy selection restrictions: %s', kind => {
-    const page = document(), region = page.filters!.find(filter => filter.id === 'region')!;
+    const page = document();
+    const region = page.filters!.find(filter => filter.id === 'region')!;
     if (region.type !== 'dimension') throw Error('region');
     const table = flattenPageComponents(page).find((component): component is TableComponent => component.type === 'table')!;
     if (kind === 'ordinary') page.sections.shift();
@@ -647,7 +651,8 @@ describe('dimension-binding-operator', () => {
   const parsePage = __m_parsePage_9;
 const document=()=>JSON.parse(readFileSync('packages/page/fixtures/contract-valid/dimension-binding-operator.json','utf8'));
 it('accepts omitted, explicit inclusion, exclusion and hierarchical exclusion without mutating input',()=>{
-  const input=document(),saved=structuredClone(input);
+  const input=document();
+  const saved=structuredClone(input);
   expect(parsePage(input)).toMatchObject({ok:true});expect(input).toEqual(saved);
 });
 it.each(['in','notIn','<>','eq',true,null])('rejects unsupported dimension operator %j',operator=>{
@@ -662,7 +667,8 @@ it.each(['=', '!='])('gates explicit %s at 6.114 while historical omission remai
   expect(parsePage(input)).toMatchObject({ok:false,errors:expect.arrayContaining([expect.objectContaining({message:expect.stringContaining('6.114')})])});
 });
 it('checks operator in every queryModes case',()=>{
-  const input=document(),query=input.dataSources.excluded.source.query;
+  const input=document();
+  const query=input.dataSources.excluded.source.query;
   input.filters.push({id:'mode',type:'dimension',dimension:'mode',default:['a'],options:[{label:'A',value:'a'},{label:'B',value:'b'}],selection:{mode:'single',required:true}});
   input.dataSources.excluded.source.query={language:'dqe',queryModes:{filterId:'mode',cases:{a:{body:query.body,filterBindings:query.filterBindings},b:structuredClone({body:query.body,filterBindings:query.filterBindings})}}};
   expect(parsePage(input).ok).toBe(true);
@@ -693,7 +699,8 @@ const doc=()=>JSON.parse(readFileSync('packages/page/fixtures/compat/ioc-header-
 const load=()=>{const result=parsePage(doc());if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;};
 describe('static currency fields and amount rules',()=>{
  it('validates real declaration and selects coherent leaves and metadata without changing static fields',()=>{
-  const page=load(),projection=projectFieldSelections(page,new Map([['currency',{type:'dimension',values:['USD']}]]));
+  const page=load();
+  const projection=projectFieldSelections(page,new Map([['currency',{type:'dimension',values:['USD']}]]));
   const table=projection.sections[0].components[2];if(table.type!=='table')throw Error();
   expect(table.props.columns[1]).toMatchObject({field:{field:'base-usd'},title:'预签金额（美元）'});
   expect(JSON.stringify(projection.sections)).not.toContain('byFilter');expect(page.dataSources).toEqual(projection.dataSources);
@@ -705,7 +712,8 @@ describe('static currency fields and amount rules',()=>{
  it('ignores opaque business data and streams projections sharing unchanged sources',()=>{const page=load();(page.dataSources as Record<string,unknown>).opaque={source:{type:'inline',rows:[{byFilter:'业务值'}]},fields:{}};const variants=fieldSelectionVariants(page);const first=variants.next().value!;expect(first.dataSources).toBe(page.dataSources);expect([...variants]).toHaveLength(1);});
  it('rejects direct bindings with the wrong static currency format',()=>{const page=doc();page.sections[0].components[2].props.columns[1].field={data:'main',field:'base-usd',format:'cny-adaptive'};expect(parsePage(page).ok).toBe(false);});
  it.each(['missing','extra','optional','field','currency','format','nested'])( 'rejects invalid %s branch even when RMB is the default',kind=>{
-  const page=doc(),binding=page.sections[0].components[2].props.columns[1].field;
+  const page=doc();
+  const binding=page.sections[0].components[2].props.columns[1].field;
   if(kind==='missing')delete binding.byFilter.cases.USD;
   if(kind==='extra')binding.byFilter.cases.BAD=binding.byFilter.cases.USD;
   if(kind==='optional')page.filters[1].selection.required=false;
@@ -736,7 +744,8 @@ describe('static currency fields and amount rules',()=>{
  it('ignores opaque business data and streams projections sharing unchanged sources',()=>{const page=load();(page.dataSources as Record<string,unknown>).opaque={source:{type:'inline',rows:[{byFilter:'业务值'}]},fields:{}};const variants=fieldSelectionVariants(page);const first=variants.next().value!;expect(first.dataSources).toBe(page.dataSources);expect([...variants]).toHaveLength(1);});
  it('rejects direct bindings with the wrong static currency format',()=>{const page=doc();page.sections[0].components[2].props.columns[1].field={data:'main',field:'base-usd',format:'cny-adaptive'};expect(parsePage(page).ok).toBe(false);});
  it.each(['missing','wrong','both'])( 'rejects %s metric selection contracts',kind=>{
-  const page=doc(),binding=page.dataSources.main.source.query.filterBindings.amount;
+  const page=doc();
+  const binding=page.dataSources.main.source.query.filterBindings.amount;
   if(kind==='missing')delete binding.metricByFilter.cases.USD;
   if(kind==='wrong')binding.metricByFilter.cases.USD='ioc_amount_base_cny';
   if(kind==='both')binding.metric='ioc_amount_base_cny';

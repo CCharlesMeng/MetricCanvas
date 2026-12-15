@@ -378,14 +378,17 @@ describe('validate component registry & version capability aggregation', () => {
 
 describe('auto-pagination-version', () => {
 it('accepts auto in 6.118 without mutating the declaration and rejects it in 6.117',()=>{
-  const value=structuredClone(document),before=structuredClone(value);
+  const value=structuredClone(document);
+  const before=structuredClone(value);
   expect(parsePage(value).errors).toEqual([]);expect(value).toEqual(before);
   value.schemaVersion='6.117';
   expect(parsePage(value).errors).toContainEqual(expect.objectContaining({path:'/dataSources/rejection-overview/source/pagination/mode',message:expect.stringContaining('6.118')}));
 });
 
 it('requires record-preserving mode and the complete fallback budgets',()=>{
-  const value=structuredClone(document),source=value.dataSources['rejection-overview'].source,records=source.records;
+  const value=structuredClone(document);
+  const source=value.dataSources['rejection-overview'].source;
+  const records=source.records;
   Reflect.deleteProperty(source,'records');
   expect(parsePage(value).errors).toContainEqual(expect.objectContaining({path:'/dataSources/rejection-overview/source/records'}));
   source.records=records;Reflect.deleteProperty(source.records,'batchSize');Reflect.deleteProperty(source,'fallback');
@@ -404,7 +407,8 @@ function configured(timeoutMs: number, schemaVersion = '6.117', queryPage = fals
 
 describe.each([false, true])('record timeout version boundary, query page=%s', queryPage => {
   it.each([120001, 180000])('accepts %s ms only in 6.117 or later', timeoutMs => {
-    const value = configured(timeoutMs, '6.117', queryPage), before = structuredClone(value);
+    const value = configured(timeoutMs, '6.117', queryPage);
+    const before = structuredClone(value);
     expect(parsePage(value).errors).toEqual([]);
     expect(value).toEqual(before);
     expect(parsePage(configured(timeoutMs, '6.116', queryPage)).errors).toContainEqual(expect.objectContaining({

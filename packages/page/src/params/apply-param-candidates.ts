@@ -76,7 +76,8 @@ function replaceText(document: PageDocument, replacements: Readonly<Record<strin
 
 function declareCandidate(document: PageDocument, candidate: ParameterCandidate, values: OriginalValues): Failure | undefined {
   if (!document.params || Array.isArray(document.params)) return;
-  const queryParams = (document.params.query ??= {});
+  document.params.query ??= {};
+  const queryParams = document.params.query;
   if (candidate.declaration.type === 'dimension') return declareDimension(document, candidate, queryParams, values);
   if (candidate.declaration.type !== 'timeRange' || !candidate.declaration.granularity || typeof candidate.originalValue !== 'object' || Array.isArray(candidate.originalValue)) return fail('分组参数不支持此提取类型');
   if (!queryParams.times?.some(t => t.id === candidate.id)) (queryParams.times ??= []).push({ id: candidate.id, granularity: candidate.declaration.granularity, label: candidate.declaration.label });

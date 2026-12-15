@@ -1134,7 +1134,8 @@ const cards = (page: ReturnType<typeof example>) => page.sections.find((section:
 
 describe('指标卡前置连接文字', () => {
   it('验收原有声明：四张卡各占三列，连接文字不再作为组件占列', () => {
-    const page = example(), original = structuredClone(page);
+    const page = example();
+    const original = structuredClone(page);
     expect(parsePage(page).ok).toBe(true);
     expect(cards(page).map((card: {layout:{span:number}}) => card.layout.span)).toEqual([3,3,3,3]);
     expect(cards(page).map((card: {layout:{before?:{text:string}}}) => card.layout.before?.text)).toEqual([undefined,'=','+','+']);
@@ -1149,7 +1150,8 @@ describe('指标卡前置连接文字', () => {
     expect(parsePage(page).ok).toBe(false);
   });
   it.each(['report','tracks','nested','panel','backdrop','connect','span','empty','previous','after','version'])('拒绝超出首期范围：%s', kind => {
-    const page=example(), section=page.sections.find((s:{id:string})=>s.id==='equation');
+    const page=example();
+    const section=page.sections.find((s:{id:string})=>s.id==='equation');
     if(kind==='report')page.layout='report';
     if(kind==='tracks')section.columnTracks=[1,1,1,1];
     if(kind==='panel')section.container='panel';

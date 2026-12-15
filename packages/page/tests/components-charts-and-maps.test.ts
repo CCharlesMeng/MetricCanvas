@@ -317,7 +317,8 @@ function example() {
   return JSON.parse(readFileSync('packages/page/fixtures/contract-valid/sdt-period-aggregation.json', 'utf8'));
 }
 it('declares current and average field series in the same chart without changing the page', () => {
-  const document = example(), before = structuredClone(document);
+  const document = example();
+  const before = structuredClone(document);
   expect(document.sections[0].components.at(-1).props.series).toEqual([
     { field: 'decision-count', label: '当前值', unit: '次' },
     { field: 'decision-count', label: '均值', aggregate: 'avg', unit: '次' }
@@ -326,7 +327,8 @@ it('declares current and average field series in the same chart without changing
   expect(document).toEqual(before);
 });
 it('gates nested average series at 6.103 and keeps ordinary series readable at 6.97', () => {
-  const document = example(), chart = document.sections[0].components.pop();
+  const document = example();
+  const chart = document.sections[0].components.pop();
   document.sections[0].components.push({ id: 'charts', type: 'compositeCard', layout: { span: 12 }, props: { components: [chart] } });
   document.schemaVersion = '6.102';
   expect(parsePage(document).errors).toEqual(expect.arrayContaining([
@@ -341,7 +343,8 @@ it.each(['sum', true, {}, ['avg'], null])('rejects malformed aggregation %j', va
   expect(parsePage(document).errors.some(error => error.path.includes('/series/1/aggregate'))).toBe(true);
 });
 it.each(['stacked', 'variant', 'role', 'line'])('rejects %s mean series', kind => {
-  const document = example(), props = document.sections[0].components.at(-1).props;
+  const document = example();
+  const props = document.sections[0].components.at(-1).props;
   if (kind === 'stacked') props.stacked = true;
   if (kind === 'variant') props.variant = 'reportForecast';
   if (kind === 'role') props.series[1].role = 'actual';
@@ -351,7 +354,8 @@ it.each(['stacked', 'variant', 'role', 'line'])('rejects %s mean series', kind =
   ]));
 });
 it('rejects the abandoned category option and aggregation on a constant', () => {
-  const document = example(), props = document.sections[0].components.at(-1).props;
+  const document = example();
+  const props = document.sections[0].components.at(-1).props;
   props.averageCategory = '均值';
   expect(parsePage(document).errors.some(error => error.path.endsWith('/averageCategory'))).toBe(true);
   delete props.averageCategory;

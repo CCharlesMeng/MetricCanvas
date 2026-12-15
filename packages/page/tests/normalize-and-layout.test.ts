@@ -620,7 +620,8 @@ describe('6.1 layout 兼容公开边界', () => {
         const result = normalizePageDocument(input);
         expect(result.ok).toBe(true);
         if (!result.ok) throw new Error(JSON.stringify(result.errors));
-        expect(result.document).toEqual({ ...legacyBase(), schemaVersion: schemaVersion === '6.11' ? (form==='dashboard'?'6.80':'6.119') : schemaVersion, layout: form });
+        const migratedVersion = form === 'dashboard' ? '6.80' : '6.119';
+        expect(result.document).toEqual({ ...legacyBase(), schemaVersion: schemaVersion === '6.11' ? migratedVersion : schemaVersion, layout: form });
         expect(parsePage(input)).toEqual(parsePage(result.document));
         expect(normalizePageDocument(result.document)).toEqual(result);
         expect(canonicalizeJson(input)).toBe(before);

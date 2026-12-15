@@ -108,7 +108,9 @@ function errors(document:unknown){const parsed=parsePage(document);return parsed
 
 describe('section IOC Header contract and page semantics',()=>{
  it('retains normal component structure and source document without synthesizing a second Header',()=>{
-  const doc=load(),before=JSON.stringify(doc),parsed=page(doc);
+  const doc=load();
+  const before=JSON.stringify(doc);
+  const parsed=page(doc);
   expect(resolveHeaderBinding(parsed)).toMatchObject({source:'component',path:'/sections/0/components/0/props'});
   expect(compatibilityHeaderSection(parsed)).toBeUndefined();expect(normalizePageDocument(doc).ok).toBe(true);
   expect(JSON.stringify(doc)).toBe(before);expect(documentUsesRuntimeBackToolbar(doc)).toBe(true);
@@ -155,8 +157,10 @@ describe('section IOC Header contract and page semantics',()=>{
   expect(compatibilityHeaderSection(old)).toBeDefined();expect(compatibilityHeaderSection(old,true)).toBeUndefined();
  });
  it('migrates root IOC into a stable always-visible section with idempotence and no input mutation',()=>{
-  const doc=load(),header=doc.sections[0].components.shift();doc.schemaVersion='6.80';doc.iocHeader=header.props;
-  const before=JSON.stringify(doc),upgraded=upgradePageDocument(doc);
+  const doc=load();
+  const header=doc.sections[0].components.shift();doc.schemaVersion='6.80';doc.iocHeader=header.props;
+  const before=JSON.stringify(doc);
+  const upgraded=upgradePageDocument(doc);
   expect(upgraded.ok).toBe(true);if(!upgraded.ok)return;
   expect(upgraded.document.iocHeader).toBeUndefined();expect(upgraded.document.sections[0].visibleWhen).toBeUndefined();
   expect(upgraded.document.sections[1].visibleWhen).toEqual(doc.sections[0].visibleWhen);
@@ -192,7 +196,9 @@ describe('IOC Header controls',()=>{
     expect(parsePage(source).ok).toBe(false);
   });
   it('expands one Region for every consumer without mutating or rewriting compact source',()=>{
-    const source=sample(),before=JSON.stringify(source),result=parsePage(source);
+    const source=sample();
+    const before=JSON.stringify(source);
+    const result=parsePage(source);
     expect(result.ok).toBe(true);if(!result.ok)return;
     expect(result.page.filters?.find(filter=>filter.id==='region')).toEqual(standardIocRegionFilter());
     expect(iocHeaderDeclaration(result.page)?.filterIds).toEqual(['stat-year','region']);
@@ -204,7 +210,8 @@ describe('IOC Header controls',()=>{
     expect(normalized.document.sections[0].components[0]).toEqual(source.sections[0].components[0]);
   });
   it('keeps legacy controls, defaults and query bindings readable',()=>{
-    const source=sample(),header=source.sections[0].components[0].props;
+    const source=sample();
+    const header=source.sections[0].components[0].props;
     delete header.components;header.filterIds=['stat-year','region'];source.filters.push(standardIocRegionFilter());source.schemaVersion='6.88';
     for(const column of source.sections[0].components[1].props.columns)delete column.selection.writes.region.level;
     const parsed=parsePage(source);expect(parsed.ok).toBe(true);if(!parsed.ok)return;
@@ -332,7 +339,9 @@ const at='/sections/0/components/0/props/identity/titleNavigate';
 
 describe('IOC header title navigation',()=>{
  it('reads the approved field and preserves the source and dynamic title declaration',()=>{
-  const doc=source(),before=JSON.stringify(doc),parsed=parsePage(doc);
+  const doc=source();
+  const before=JSON.stringify(doc);
+  const parsed=parsePage(doc);
   expect(parsed.errors).toEqual([]);expect(JSON.stringify(doc)).toBe(before);
   if(!parsed.ok)throw Error('source must parse');
   expect(declaredNavigationTargets(parsed.page)).toContainEqual(identity(doc).titleNavigate);
@@ -373,7 +382,8 @@ describe('IOC header title navigation',()=>{
   expect(errors(bad).some(error=>error.path.startsWith(at+'/enabledWhen'))).toBe(true);
  });
  it('uses the same conditional eligibility and enabled gates as table navigation',()=>{
-  const doc=source(),parsed=parsePage(doc);
+  const doc=source();
+  const parsed=parsePage(doc);
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   const filters=new Map([['show-link',{type:'boolean' as const,value:false}],['allow-navigation',{type:'boolean' as const,value:false}]]);
   const compiled=compilePresentation(parsed.page);

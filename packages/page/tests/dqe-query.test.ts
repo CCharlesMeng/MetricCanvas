@@ -374,7 +374,9 @@ describe('DQE object page contract', () => {
     expect(validate(load())).toEqual([]);
   });
   it.each(['object-type', 'empty-output', 'duplicate-output', 'mixed-output', 'time-field', 'time-format', 'field-condition', 'version'])('rejects %s', kind => {
-    const page = load(), query = objectQuery(page), item = query.body.dsl_list[0];
+    const page = load();
+    const query = objectQuery(page);
+    const item = query.body.dsl_list[0];
     if (kind === 'object-type') delete item.object_type;
     if (kind === 'empty-output') item.output_fields = [];
     if (kind === 'duplicate-output') item.output_fields.push(item.output_fields[0]);
@@ -390,7 +392,9 @@ describe('DQE object page contract', () => {
     expect(validate(page).some(error => error.message.includes('DQE 维度'))).toBe(false);
   });
   it('checks object output consistency across query mode branches', () => {
-    const page=load(),query=objectQuery(page),leaf={body:query.body,filterBindings:query.filterBindings};
+    const page=load();
+    const query=objectQuery(page);
+    const leaf={body:query.body,filterBindings:query.filterBindings};
     page.filters.push({id:'mode',type:'dimension',dimension:'object_mode',default:['a'],options:[{label:'A',value:'a'},{label:'B',value:'b'}],selection:{mode:'single',required:true}});
     query.queryModes={filterId:'mode',cases:{a:structuredClone(leaf),b:structuredClone(leaf)}};delete query.body;delete query.filterBindings;
     expect(validate(page)).toEqual([]);
@@ -398,7 +402,8 @@ describe('DQE object page contract', () => {
     expect(validate(page).some(error=>error.message.includes('相同字段'))).toBe(true);
   });
   it('resolves object dimension and paired date parameters without mutating the saved body', () => {
-    const page=load(),query=objectQuery(page);delete query.filterBindings;
+    const page=load();
+    const query=objectQuery(page);delete query.filterBindings;
     page.params={query:{dimensions:[{id:'business-input',dim_name:'商务编号',label:'商务',required:true,dim_value_list:['B001']}],times:[{id:'period-input',label:'期间',required:true,granularity:'month',start:'2025-02',end:'2025-02'}]}};
     query.body.dsl_list[0].filter.fields=[
       {field_name:'商务编号',value_list:{param:'business-input'},operator:'='},
@@ -420,7 +425,8 @@ describe('DQE object page contract', () => {
 
 it('supports month windows and explicit legacy binding migration for object queries',async()=>{
   const {migrateParamBindings,resolvePageParams}=await import('../src');
-  const page=load(),query=objectQuery(page);page.schemaVersion='6.58';page.filters=[];delete query.filterBindings;
+  const page=load();
+  const query=objectQuery(page);page.schemaVersion='6.58';page.filters=[];delete query.filterBindings;
   page.params=[{id:'period-input',type:'time',granularity:'month',required:true,value:'2025-02'}];
   query.paramBindings={'period-input':{target:'time',queryField:'特价审批通过时间',valueFormat:'datetime',window:{kind:'period',unit:'month'}}};
   query.body.dsl_list[0].filter.fields=[];
@@ -434,7 +440,8 @@ it('supports month windows and explicit legacy binding migration for object quer
 
 it('extracts simple object equality parameters and round trips the original query',async()=>{
  const {extractPageParams,applyPageParamSelection}=await import('../src');
- const page=load(),query=objectQuery(page);delete query.filterBindings;page.filters=[];
+ const page=load();
+ const query=objectQuery(page);delete query.filterBindings;page.filters=[];
  page.dataSources={records:page.dataSources.records};page.sections=[{id:'main',components:[{id:'note',type:'text',layout:{span:12},props:{body:'对象参数'}}]}];
  query.body.dsl_list[0].filter.fields=[{field_name:'商务编号',value_list:['B001'],operator:'='}];
  const extraction=extractPageParams(page,{baseline:'object-v1'});if(!extraction.ok)throw Error(JSON.stringify(extraction.issues));
@@ -444,7 +451,9 @@ it('extracts simple object equality parameters and round trips the original quer
 });
 
 it('permits object and metric mode branches with the same explicit result contract',()=>{
- const page=load(),query=objectQuery(page),leaf={body:query.body,filterBindings:query.filterBindings};
+ const page=load();
+ const query=objectQuery(page);
+ const leaf={body:query.body,filterBindings:query.filterBindings};
  page.filters.push({id:'mode',type:'dimension',dimension:'mixed_mode',default:['object'],options:[{label:'对象',value:'object'},{label:'指标',value:'metric'}],selection:{mode:'single',required:true}});
  const metric=structuredClone(leaf);metric.filterBindings['dqeobj-period']={target:'time'};
  metric.body.dsl_list[0]={output_dims:['审批记录ID','商务编号','特价审批通过时间','区域'],output_metrics:['审批金额','预算金额'],filter:{time:{period:'day',is_aggregate:false},dims:[],metrics:[]},order:{limit:5,offset:0}};
@@ -563,7 +572,9 @@ describe('fixed single-select query branches',()=>{
     expect(queryLeaves(query).map(leaf=>leaf.body.dsl_list[0].output_metrics)).toEqual([['签约金额'],['商机金额']]);
   });
   it.each(['missing-case','extra-case','wrong-output','wrong-selector','root-body','root-binding','unknown-field','selector-predicate','time-and-dimension'])('rejects %s',kind=>{
-    const page=load(),query=page.dataSources['amount-trend'].source.query,cases=query.queryModes.cases;
+    const page=load();
+    const query=page.dataSources['amount-trend'].source.query;
+    const cases=query.queryModes.cases;
     if(kind==='missing-case')delete cases.opportunities;
     if(kind==='extra-case')cases.unknown=structuredClone(cases.contracts);
     if(kind==='wrong-output')cases.opportunities.body.dsl_list[0].output_metrics=['其他金额'];
@@ -576,7 +587,8 @@ describe('fixed single-select query branches',()=>{
     expect(validate(page).length).toBeGreaterThan(0);
   });
   it('also accepts a required single enum without a filterGroup',()=>{
-    const page=load(),components=page.sections.find((s: { id: string })=>s.id==='qmode-overview').components[0].props.components;
+    const page=load();
+    const components=page.sections.find((s: { id: string })=>s.id==='qmode-overview').components[0].props.components;
     const business=page.filters.find((f: { id: string })=>f.id==='business');
     const control=components.shift();business.options=control.props.options;business.selection={mode:'single',required:true};
     expect(validate(page)).toEqual([]);
@@ -589,7 +601,9 @@ describe('fixed single-select query branches',()=>{
     const page=load();page.schemaVersion='6.56';expect(validate(page).some(error=>error.message.includes('6.57'))).toBe(true);
   });
   it.each(['missing','unknown','duplicate','mixed-root','missing-branch','fake-alias','initial'])('rejects invalid response mapping: %s',kind=>{
-    const page=load(),source=page.dataSources['amount-trend'],leaf=source.source.query.queryModes.cases.opportunities;
+    const page=load();
+    const source=page.dataSources['amount-trend'];
+    const leaf=source.source.query.queryModes.cases.opportunities;
     if(kind==='missing')delete leaf.fieldMappings.amount;
     if(kind==='unknown')leaf.fieldMappings.unknown='商机金额';
     if(kind==='duplicate')leaf.fieldMappings.amount='月份';
@@ -600,13 +614,15 @@ describe('fixed single-select query branches',()=>{
     expect(validate(page).length).toBeGreaterThan(0);
   });
   it('accepts explicit formula columns without treating ordinary metrics as formulas',()=>{
-    const page=load(),leaf=page.dataSources['amount-trend'].source.query.queryModes.cases.opportunities;
+    const page=load();
+    const leaf=page.dataSources['amount-trend'].source.query.queryModes.cases.opportunities;
     leaf.body.dsl_list[0].output_metrics=[{formula:'COUNT(*)',alias:'商机金额'}];
     expect(validate(page)).toEqual([]);
   });
   it('uses one coherent assignment when query branches and field selection share an enum',()=>{
     const page=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/query-mode-binding-branches-page.json','utf8'));
-    const query=page.dataSources.main.source.query,leaf=query.queryModes.cases.a;
+    const query=page.dataSources.main.source.query;
+    const leaf=query.queryModes.cases.a;
     query.queryModes={filterId:'currency',cases:{RMB:structuredClone(leaf),USD:structuredClone(leaf)}};
     for(const [currency,entry]of Object.entries(query.queryModes.cases) as Array<[string,typeof leaf]>)entry.body.dsl_list[0].filter.dims=[{dim_name:'currency_code',dim_value_list:[currency]}];
     const parsed=parsePage(page);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
@@ -619,9 +635,11 @@ describe('fixed single-select query branches',()=>{
     expect(()=>selectQuery(source.query,new Map(value?[['business',value]]:[]))).toThrow();
   });
   it('checks the complete selection product before expanding variants',()=>{
-    const page=load(),source=page.dataSources['amount-trend'];page.dataSources={};page.sections=[{id:'budget',components:[{id:'note',type:'text',layout:{span:12},props:{body:'组合预算验收'}}]}];page.filters=[];
+    const page=load();
+    const source=page.dataSources['amount-trend'];page.dataSources={};page.sections=[{id:'budget',components:[{id:'note',type:'text',layout:{span:12},props:{body:'组合预算验收'}}]}];page.filters=[];
     for(let index=0;index<13;index++){
-      const id=`mode-${index}`,copy=structuredClone(source);copy.source.query.queryModes.filterId=id;
+      const id=`mode-${index}`;
+      const copy=structuredClone(source);copy.source.query.queryModes.filterId=id;
       for(const leaf of Object.values(copy.source.query.queryModes.cases) as Array<Record<string, unknown>>)leaf.filterBindings={};
       page.dataSources[id]=copy;page.filters.push({id,type:'dimension',dimension:id,default:['contracts'],options:[{label:'签约',value:'contracts'},{label:'商机',value:'opportunities'}],selection:{mode:'single',required:true}});
     }

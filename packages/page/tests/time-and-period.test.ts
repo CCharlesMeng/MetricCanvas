@@ -64,7 +64,10 @@ it('accepts the complete demo and gates all new declarations at 6.77',()=>{
   raw.schemaVersion='6.76';expect(parsePage(raw).ok).toBe(false);
 });
 it.each(['periodPolicy','window','ordinary','granularity','fixed','limited','incomplete','unknown-kind','unknown-field'])('rejects invalid comparison declaration %s',kind=>{
-  const raw=document(),source=raw.dataSources.current.source,binding=source.query.filterBindings.period,item=source.query.body.dsl_list[0];
+  const raw=document();
+  const source=raw.dataSources.current.source;
+  const binding=source.query.filterBindings.period;
+  const item=source.query.body.dsl_list[0];
   if(kind==='periodPolicy')binding.periodPolicy={kind:'fixed',period:'day'};
   if(kind==='window')binding.window={kind:'period',unit:'month'};
   if(kind==='ordinary')delete raw.filters[0].display;
@@ -127,7 +130,8 @@ it.each([
   ['month','2026-10','year','2026','2026',true],
   ['last12Months',undefined,'year','2025','2026',true]
 ] as const)('resolves %s into fixed %s without changing the selection', (mode,value,period,from,to,expanded)=>{
-  const range=resolvePeriodSelection(mode==='last12Months'?{mode}:{mode,value},now,'month'),before=structuredClone(range);
+  const range=resolvePeriodSelection(mode==='last12Months'?{mode}:{mode,value},now,'month');
+  const before=structuredClone(range);
   expect(resolvePeriodQuery(range,{kind:'fixed',period})).toEqual({period,from,to,expanded});
   expect(range).toEqual(before);
 });
@@ -143,7 +147,10 @@ it('keeps legacy documents readable and new policy versioned',()=>{
   const page=policyDocument();page.schemaVersion='6.66';expect(parsePage(page).ok).toBe(false);
 });
 it.each(['period','start','end','param','window','bodyWindow','object','ordinary','duplicate','unknown'])('rejects ambiguous or invalid policy %s',kind=>{
-  const page=policyDocument(),q=page.dataSources.sales.source.query,time=q.body.dsl_list[0].filter.time,b=q.filterBindings['period-filter'];
+  const page=policyDocument();
+  const q=page.dataSources.sales.source.query;
+  const time=q.body.dsl_list[0].filter.time;
+  const b=q.filterBindings['period-filter'];
   if(['period','start','end','param'].includes(kind))time[kind]='bad';
   if(kind==='window')b.window={kind:'period',unit:'month'};
   if(kind==='bodyWindow')time.window={kind:'period',unit:'month'};
@@ -372,7 +379,8 @@ describe('period contract and calendar semantics',()=>{
     const page=document();page.schemaVersion='6.26';expect(parsePage(page).ok).toBe(false);
   });
   it.each(['datetime','invalidQuarter','missingDefault','report','plainRange'])('rejects incompatible declarations %s',kind=>{
-    const page=document(),f=page.filters[0];
+    const page=document();
+    const f=page.filters[0];
     if(kind==='datetime')f.precision='datetime';
     if(kind==='invalidQuarter')f.default={mode:'quarter',value:'2026-Q5'};
     if(kind==='missingDefault')delete f.default;
@@ -404,7 +412,8 @@ function example() {
   return JSON.parse(readFileSync('packages/page/fixtures/contract-valid/sdt-period-aggregation.json', 'utf8'));
 }
 it('accepts the declared field/aggregate shape and preserves the source document', () => {
-  const document = example(), before = structuredClone(document);
+  const document = example();
+  const before = structuredClone(document);
   const result = parsePage(document);
   expect(result.ok ? [] : result.errors).toEqual([]);
   expect(document).toEqual(before);
@@ -425,7 +434,8 @@ it.each([
   expect(result.errors.some(error => error.path.includes('/periodAggregation') && message.test(error.message))).toBe(true);
 });
 it('rejects duplicate, omitted and dimension aggregation fields', () => {
-  const document = example(), config = document.dataSources['rep-office-efficiency'].source.query.periodAggregation.cases.last12Months;
+  const document = example();
+  const config = document.dataSources['rep-office-efficiency'].source.query.periodAggregation.cases.last12Months;
   config.aggregations[1].field = 'decision-count';
   expect(parsePage(document).errors.map(error => error.message)).toEqual(expect.arrayContaining([
     expect.stringContaining('重复'), expect.stringContaining('avg-decision-time')
@@ -434,7 +444,8 @@ it('rejects duplicate, omitted and dimension aggregation fields', () => {
   expect(parsePage(document).errors.some(error => error.message.includes('数值度量'))).toBe(true);
 });
 it('requires the period control, complete monthly source and no unproved initial/window', () => {
-  const document = example(), source = document.dataSources['rep-office-efficiency'].source;
+  const document = example();
+  const source = document.dataSources['rep-office-efficiency'].source;
   source.query.periodAggregation.filterId = 'missing';
   delete source.resultScope;
   source.initial = { capturedAt: '2026-10-01T00:00:00Z', rows: [] };
@@ -463,7 +474,8 @@ const facts:DisplayInputsSnapshot={permissions:{},values:{},permissionRevision:'
 describe('B4 static time contracts',()=>{
  it.each(['time-modes','time-presets','availability','calendar-window'])('validates actual %s page',name=>expect(validate(load(name))).toEqual([]));
  it.each(['missing','ordinary','wrong-period','wrong-output','wrong-binding','unknown-mode'])('rejects %s mode program',kind=>{
-  const page=load(),query=page.dataSources.bound.source.query;
+  const page=load();
+  const query=page.dataSources.bound.source.query;
   if(kind==='missing')delete query.timeModes.cases.month;
   if(kind==='ordinary')query.body=query.timeModes.cases.day.body;
   if(kind==='wrong-period')query.timeModes.cases.isoWeek.body.dsl_list[0].filter.time.period='month';
@@ -497,16 +509,21 @@ describe('B4 static time contracts',()=>{
  });
 });
 it('reports an excessive mode product as TypedError instead of throwing',()=>{
- const page=load(),source=page.dataSources.bound,filter=page.filters[0];page.filters=[];page.dataSources={unbound:page.dataSources.unbound};page.iocHeader.filterIds=[];
- for(let i=0;i<8;i++){const id=`period-${i}`,copy=structuredClone(source);copy.source.query.timeModes.filterId=id;for(const leaf of Object.values(copy.source.query.timeModes.cases) as Array<{filterBindings:Record<string,unknown>}>){leaf.filterBindings[id]=leaf.filterBindings.period;delete leaf.filterBindings.period;}page.filters.push({...structuredClone(filter),id});page.iocHeader.filterIds.push(id);page.dataSources[`time-${i}`]=copy;}
+ const page=load();
+ const source=page.dataSources.bound;
+ const filter=page.filters[0];page.filters=[];page.dataSources={unbound:page.dataSources.unbound};page.iocHeader.filterIds=[];
+ for(let i=0;i<8;i++){const id=`period-${i}`;
+ const copy=structuredClone(source);copy.source.query.timeModes.filterId=id;for(const leaf of Object.values(copy.source.query.timeModes.cases) as Array<{filterBindings:Record<string,unknown>}>){leaf.filterBindings[id]=leaf.filterBindings.period;delete leaf.filterBindings.period;}page.filters.push({...structuredClone(filter),id});page.iocHeader.filterIds.push(id);page.dataSources[`time-${i}`]=copy;}
  page.sections[0].components[0].data.main='time-0';delete page.iocHeader.identity.facts;expect(()=>validate(page)).not.toThrow();expect(validate(page)).toContainEqual(expect.objectContaining({path:'/dataSources',message:'查询模式组合超过4096'}));
 });
 it('requires an explicit integration timezone rather than the browser default',()=>{
  const invalid=JSON.parse(JSON.stringify(facts));delete invalid.timeZone;expect(periodFact(invalid,'sales').status).toBe('error');invalid.timeZone='';expect(periodFact(invalid,'sales').status).toBe('error');
 });
 it('shares the validation budget with static field selection cases',()=>{
- const page=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/time-binding-branches-page.json','utf8')),extra=load();
- for(let i=0;i<7;i++){const id=`extra-${i}`,source=structuredClone(extra.dataSources.bound);source.source.query.timeModes.filterId=id;for(const leaf of Object.values(source.source.query.timeModes.cases) as Array<{filterBindings:Record<string,unknown>}>){leaf.filterBindings[id]=leaf.filterBindings.period;delete leaf.filterBindings.period;}page.filters.push({...structuredClone(extra.filters[0]),id});page.dataSources[id]=source;}
+ const page=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/time-binding-branches-page.json','utf8'));
+ const extra=load();
+ for(let i=0;i<7;i++){const id=`extra-${i}`;
+ const source=structuredClone(extra.dataSources.bound);source.source.query.timeModes.filterId=id;for(const leaf of Object.values(source.source.query.timeModes.cases) as Array<{filterBindings:Record<string,unknown>}>){leaf.filterBindings[id]=leaf.filterBindings.period;delete leaf.filterBindings.period;}page.filters.push({...structuredClone(extra.filters[0]),id});page.dataSources[id]=source;}
  expect(validate(page)).toContainEqual(expect.objectContaining({path:'/dataSources',message:'查询模式组合超过4096'}));
 });
 });
@@ -519,7 +536,8 @@ const load=()=>{
   return page;
 };
 it('accepts a named approval time with no statistical filter.time',()=>{
-  const page=load(),before=structuredClone(page);
+  const page=load();
+  const before=structuredClone(page);
   expect(parsePage(page).errors).toEqual([]);
   expect(page).toEqual(before);
 });
@@ -545,7 +563,8 @@ it('rejects mixing period policy with a named time field',()=>{
   expect(parsePage(page).errors).toContainEqual(expect.objectContaining({path:'/dataSources/rejection-details/source/query/filterBindings/mtime',message:'对象查询不支持指标期间策略'}));
 });
 it('detects named time bindings in static query mode cases',()=>{
-  const page=load(),query=page.dataSources['rejection-details'].source.query;
+  const page=load();
+  const query=page.dataSources['rejection-details'].source.query;
   page.filters.push({id:'mode',type:'dimension',dimension:'mode',default:['a'],options:[{label:'A',value:'a'}],selection:{mode:'single',required:true}});
   query.queryModes={filterId:'mode',cases:{a:{body:query.body,filterBindings:query.filterBindings}}};delete query.body;delete query.filterBindings;
   expect(parsePage(page).errors).toEqual([]);
@@ -692,11 +711,14 @@ it('跨月不改变契约中的未来值校验回执', () => {
 describe('period-comparison-query-page', () => {
 const document=()=>JSON.parse(readFileSync(new URL('../fixtures/contract-valid/period-comparison-query-page.json',import.meta.url),'utf8'));
 it('accepts a complete query-paged comparison without mutating the author document',()=>{
-  const raw=document(),before=structuredClone(raw);
+  const raw=document();
+  const before=structuredClone(raw);
   expect(parsePage(raw)).toMatchObject({ok:true});expect(raw).toEqual(before);
 });
 it.each(['version','legacy','records','fact','role','owner','missing-binding','computed-filter','computed-sort','forward-input','overwrite','nonnullable-output','missing-zero-key','unknown-operator'])('rejects an invalid comparison contract: %s',kind=>{
-  const raw=document(),data=raw.dataSources.comparison,source=data.source;
+  const raw=document();
+  const data=raw.dataSources.comparison;
+  const source=data.source;
   if(kind==='version')raw.schemaVersion='6.77';
   if(kind==='legacy'){source.pagination={pageSize:10};source.fallback={maxRows:1000};}
   if(kind==='records')source.records={maxBytes:4096,timeoutMs:1000};
@@ -714,7 +736,8 @@ it.each(['version','legacy','records','fact','role','owner','missing-binding','c
   expect(parsePage(raw).ok).toBe(false);
 });
 it('gates comparison membership even when the table does not calculate fields',()=>{
-  const raw=document(),data=raw.dataSources.comparison;
+  const raw=document();
+  const data=raw.dataSources.comparison;
   const outputs=new Set(data.compute.map((op:{output:string})=>op.output));delete data.compute;
   for(const field of outputs)delete data.fields[field as string];
   for(const projection of Object.values(data.source.projection) as Array<{onMissing?:string}>)delete projection.onMissing;

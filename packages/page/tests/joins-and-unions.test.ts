@@ -24,7 +24,8 @@ describe('record join member query parameters',()=>{
     expect(document).toEqual(before);
   });
   it('accepts independent parameters in explicit query pagination records',()=>{
-    const page=structuredClone(document),source=page.dataSources.joined.source;
+    const page=structuredClone(document);
+    const source=page.dataSources.joined.source;
     const {fallback:_fallback,records:_records,...rest}=source;
     const updated={...page,schemaVersion:'6.76',dataSources:{...page.dataSources,joined:{...page.dataSources.joined,source:{
       ...rest,pagination:{mode:'query',pageSize:2,batchSize:2},records:{maxBytes:67108864,timeoutMs:60000}
@@ -70,7 +71,8 @@ const contract = (d: ReturnType<typeof document>) => d.dataSources.opinions.sour
 
 describe('pagedUnion composite identity contract', () => {
   it('accepts ordered raw dimension references, preserves the input and keeps legacy declarations readable', () => {
-    const d = document(), before = JSON.stringify(d);
+    const d = document();
+    const before = JSON.stringify(d);
     expect(parsePage(d).errors).toEqual([]);
     expect(JSON.stringify(d)).toBe(before);
     expect(parsePage(legacy).errors).toEqual([]);
@@ -135,7 +137,8 @@ describe('pagedUnion result field contract', () => {
     expect(tableColumnNavigation(column, { memberId: 'constructor' })).toBeUndefined();
   });
   it.each(['missing-source','prototype-source','missing-projection','unknown-projection','incompatible-unit','nonnullable-null','invalid-key','member-window','shared-consumer','nested-member','navigation-unknown-field','navigation-unsafe-href'])('rejects %s', kind => {
-    const document = structuredClone(fixture), source = document.dataSources.opinions.source;
+    const document = structuredClone(fixture);
+    const source = document.dataSources.opinions.source;
     if (kind === 'missing-source') source.members.contract.source = 'missing';
     if (kind === 'prototype-source') source.members.contract.source = 'constructor';
     if (kind === 'missing-projection') Reflect.deleteProperty(source.members.contract.projection, 'approver');
@@ -165,7 +168,8 @@ describe('record join protocol',()=>{
     expect(parsePage(page).errors).toContainEqual(expect.objectContaining({path:`/dataSources/${root}/source/members/basic/source`,message:'每个成员必须显式消费全部组合业务筛选'}));
   });
   it.each(['unknown','consumed','domain','non-time','basic-time','numeric-id'])('rejects invalid %s configuration',kind=>{
-    const page=structuredClone(original),source=page.dataSources[root].source;
+    const page=structuredClone(original);
+    const source=page.dataSources[root].source;
     if(kind==='unknown')source.members.basic.notApplicableFilters.push('missing');
     if(kind==='consumed')source.members.basic.notApplicableFilters.push('region');
     if(kind==='domain')source.members.rejection.notApplicableFilters=['mtime'];
@@ -280,7 +284,8 @@ describe('pagedJoin protocol',()=>{
     expect(affectedSourceIds(parsed.page.dataSources,['office-meeting']).has('office-overview')).toBe(true);
   });
   it.each(['source','key','projection','ordinal','scope','owner'])('rejects invalid %s',kind=>{
-    const page=structuredClone(fixture),source=page.dataSources['office-overview'].source;
+    const page=structuredClone(fixture);
+    const source=page.dataSources['office-overview'].source;
     if(kind==='source')source.members.meeting.source='missing';
     if(kind==='key')source.members.meeting.key.field='analysis-meeting-rate';
     if(kind==='projection')source.projection['bidding-amount'].field='missing';
@@ -353,7 +358,8 @@ describe('explicit generated pagedUnion identities', () => {
     expect(parsePage(old).errors.some(error=>error.message.includes('6.73'))).toBe(true);
   });
   it.each(['rowKey','rowKeyFields'])('rejects combining uuid generation with %s', property => {
-    const d=structuredClone(fixture), member=d.dataSources.opinions.source.members.contract;
+    const d=structuredClone(fixture);
+    const member=d.dataSources.opinions.source.members.contract;
     Object.assign(member,{[property]:property==='rowKey'?'contract-localRowId':['contract-approver','contract-office']});
     expect(parsePage(d).ok).toBe(false);
   });

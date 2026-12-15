@@ -13,7 +13,9 @@ const selectionPath='/sections/0/components/1/props/columns/1/selection/writes/r
 
 describe('table selection level',()=>{
   it('writes the implicit Header Region with explicit levels and retains the authored source',()=>{
-    const source=sample(),before=JSON.stringify(source),parsed=parsePage(source);
+    const source=sample();
+    const before=JSON.stringify(source);
+    const parsed=parsePage(source);
     expect(parsed.ok).toBe(true);if(!parsed.ok)return;
     expect(source.filters.some((filter:{id:string})=>filter.id==='region')).toBe(false);
     expect(parsed.page.filters?.find(filter=>filter.id==='region')).toMatchObject({defaultLevel:'geo'});
@@ -42,7 +44,8 @@ describe('table selection level',()=>{
     expect(parsePage(source).ok).toBe(true);expect(requiredMinorVersion(source)).toBe(91);
   });
   it('enforces the new capability floor in grouped columns',()=>{
-    const source=sample(),table=source.sections[0].components[1];source.schemaVersion='6.94';
+    const source=sample();
+    const table=source.sections[0].components[1];source.schemaVersion='6.94';
     table.props.columns=[{kind:'group',id:'organizations',title:'组织',children:table.props.columns}];
     const parsed=parsePage(source);expect(parsed.ok).toBe(false);if(parsed.ok)return;
     expect(parsed.errors.some(error=>error.path==='/sections/0/components/1/props/columns/0/children/1/selection/writes/region/level')).toBe(true);
@@ -156,7 +159,8 @@ it('accepts front-end enum metadata and rejects use before its capability versio
   expect(parsePage({...document,schemaVersion:'6.77'}).ok).toBe(false);
 });
 it('rejects empty, duplicate and malformed enum declarations without changing input',()=>{
-  const raw=structuredClone(document),before=structuredClone(raw);
+  const raw=structuredClone(document);
+  const before=structuredClone(raw);
   const column=raw.sections[0].components[0].props.columns[1];
   column.enumValues=[{value:'0',label:'甲'},{value:'0',label:'乙'}];
   const duplicate=parsePage(raw);
@@ -212,7 +216,8 @@ function document(kind = 'query') {
   return page;
 }
 it.each(['query', 'inline'])('allows omitted child rowKey in 6.105: %s', kind => {
-  const input = document(kind), original = structuredClone(input);
+  const input = document(kind);
+  const original = structuredClone(input);
   expect(parsePage(input).ok).toBe(true);
   expect(input).toEqual(original);
   input.schemaVersion = '6.104';
@@ -226,7 +231,8 @@ it('keeps the parent key required and validates a declared child key', () => {
   expect(parsePage(declared).ok).toBe(false);
 });
 it('requires explicit source ordering for a keyless query child', () => {
-  const input = document(), order = input.dataSources['orders-default'].source.query.body.dsl_list[0].order;
+  const input = document();
+  const order = input.dataSources['orders-default'].source.query.body.dsl_list[0].order;
   delete order.order_by_field; delete order.type;
   expect(parsePage(input)).toMatchObject({ ok: false, errors: expect.arrayContaining([expect.objectContaining({ message: expect.stringContaining('必须显式声明查询默认排序') })]) });
 });
@@ -248,21 +254,25 @@ function fixture(kind = 'query') { return JSON.parse(readFileSync(new URL(`../fi
 
 describe('row expansion contract', () => {
   it('accepts the service default sort and diagnoses an invented by array', () => {
-    const doc = fixture(), item = doc.dataSources['orders-default'].source.query.body.dsl_list[0];
+    const doc = fixture();
+    const item = doc.dataSources['orders-default'].source.query.body.dsl_list[0];
     item.order = { offset: 0, limit: 10, order_by_field: 'row_order_id', type: 'asc' };
     expect(parsePage(doc).ok).toBe(true);
     item.order = { offset: 0, limit: 10, by: [{ field: 'row_order_id', type: 'asc', priority: 1 }] };
     expect(parsePage(doc)).toMatchObject({ ok: false, errors: expect.arrayContaining([expect.objectContaining({ message: expect.stringContaining('order_by_field/type') })]) });
   });
   it.each(['query', 'inline'])('accepts the real %s example and clean defaults', kind => {
-    const document = fixture(kind), parsed = parsePage(document);
+    const document = fixture(kind);
+    const parsed = parsePage(document);
     expect(parsed, JSON.stringify(parsed)).toMatchObject({ ok: true });
     const props = document.sections[0].components[0].props.rowExpansion.table;
     expect(props.title).toBeUndefined(); expect(props.toolbar).toBeUndefined();
     expect(props.columns.some((column: { sortable?: boolean }) => column.sortable)).toBe(false);
   });
   it.each(['version', 'parent-key', 'source-shared', 'missing-input', 'unbound-parent', 'complete', 'window', 'row-key-mapping', 'actions', 'recursive', 'export'] as const)('rejects %s', mode => {
-    const doc = fixture(), parent = doc.sections[0].components[0], expansion = parent.props.rowExpansion;
+    const doc = fixture();
+    const parent = doc.sections[0].components[0];
+    const expansion = parent.props.rowExpansion;
     if (mode === 'version') doc.schemaVersion = '6.43';
     if (mode === 'parent-key') delete parent.props.rowKey;
     if (mode === 'source-shared') { const table = structuredClone(parent); table.id = 'shared'; table.data.main = 'orders-default'; delete table.props.rowExpansion; doc.sections[0].components.push(table); }

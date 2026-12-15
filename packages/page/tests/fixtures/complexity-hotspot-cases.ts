@@ -5,7 +5,8 @@ function fixture(name: string) {
 }
 function invalidQueryExpansion() {
   const page = fixture('table-row-expansion-query');
-  const table = page.sections[0].components[0], expansion = table.props.rowExpansion;
+  const table = page.sections[0].components[0];
+  const expansion = table.props.rowExpansion;
   delete table.props.rowKey;
   table.props.mergeBy = ['customer-id'];
   table.props.toolbar = { export: { format: 'xlsx' } };

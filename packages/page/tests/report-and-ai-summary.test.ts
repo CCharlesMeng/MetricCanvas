@@ -776,7 +776,14 @@ describe('report date contracts and atomic extraction',()=>{
       const p=clone() as Omit<MutableReportDatePage,'params'|'filters'> & {params?:unknown;filters?:unknown};delete p.params;delete p.filters;delete p.sections[0].components[0].props.filterIds;
       const query=p.dataSources.sales.source.query;delete query.filterBindings;
       const start=granularity==='month'?'2026-01':'2026-01-01';
-      const end=single?start:granularity==='month'?'2026-06':'2026-06-30';
+      let end: string;
+      if (single) {
+        end = start;
+      } else if (granularity==='month') {
+        end = '2026-06';
+      } else {
+        end = '2026-06-30';
+      }
       query.body.dsl_list[0].filter.time={period:granularity==='month'?'month':'day',is_aggregate:false,start,end};
       const extraction=extractPageParams(p,{baseline:'verified-r1'});if(!extraction.ok)throw Error(JSON.stringify(extraction.issues));
       const candidate=extraction.candidates.find(c=>c.declaration.type==='timeRange')!;

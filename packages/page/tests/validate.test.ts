@@ -414,12 +414,14 @@ function spawnValidateCli(argv: string[], cwd = REPO_ROOT) {
 describe('validate CLI', () => {
   it.each(['empty', 'nested', 'wrong', 'duplicate'] as const)('递归目录场景：%s', (kind) => {
     withTempDir((directory) => {
-      const files =
-        kind === 'empty'
-          ? []
-          : kind === 'duplicate'
-            ? [SAMPLE_PAGE_FILE, `nested/deep/${SAMPLE_PAGE_FILE}`]
-            : [`nested/deep/${SAMPLE_PAGE_FILE}`];
+      let files: string[];
+      if (kind === 'empty') {
+        files = [];
+      } else if (kind === 'duplicate') {
+        files = [SAMPLE_PAGE_FILE, `nested/deep/${SAMPLE_PAGE_FILE}`];
+      } else {
+        files = [`nested/deep/${SAMPLE_PAGE_FILE}`];
+      }
       for (const file of files) {
         writeJsonFile(
           directory,
@@ -429,7 +431,7 @@ describe('validate CLI', () => {
       }
 
       const result = spawnValidateCli([directory]);
-      expect(result.status, result.stderr).toBe(kind === 'nested' ? 0 : kind === 'wrong' ? 1 : 2);
+      expect(result.status, result.stderr).toBe({ nested: 0, wrong: 1, empty: 2, duplicate: 2 }[kind]);
       const expected = {
         empty: '没有找到页面文档',
         nested: '共 1 个页面文档,1 通过,0 失败',
@@ -840,8 +842,28 @@ it('当前页面与样例使用受支持版本/layout，旧兼容夹具明确隔
           if (basename(name) === 'report-export-scale-fallback.json') expect(normalizePageDocument(normalized.document)).toEqual(normalized);
           else {
             const legacyDefault=raw.layout==='dashboard'&&!raw.iocHeader&&raw.dashboardToolbar===undefined&&Number(raw.schemaVersion.split('.')[1])<81;
-            const current = supportsNativePreparation(raw) ? (Number(raw.schemaVersion.split('.')[1]) < 124 ? '6.123' : Number(raw.schemaVersion.split('.')[1]) < 125 ? '6.124' : versionPolicy.current) : `6.${NATIVE_IOC_SCHEMA_MINOR-1}`;
-            const outputVersion=['6.5','6.13','6.14'].includes(raw.schemaVersion)?raw.schemaVersion:legacyDefault?'6.80':hasLegacyTableCandidateSearch(raw)?'6.111':current;
+            let current: string;
+            if (supportsNativePreparation(raw)) {
+              if (Number(raw.schemaVersion.split('.')[1]) < 124) {
+                current = '6.123';
+              } else if (Number(raw.schemaVersion.split('.')[1]) < 125) {
+                current = '6.124';
+              } else {
+                current = versionPolicy.current;
+              }
+            } else {
+              current = `6.${NATIVE_IOC_SCHEMA_MINOR-1}`;
+            }
+            let outputVersion: string;
+            if (['6.5','6.13','6.14'].includes(raw.schemaVersion)) {
+              outputVersion = raw.schemaVersion;
+            } else if (legacyDefault) {
+              outputVersion = '6.80';
+            } else if (hasLegacyTableCandidateSearch(raw)) {
+              outputVersion = '6.111';
+            } else {
+              outputVersion = current;
+            }
             expect(normalized.document, name).toEqual({...raw,schemaVersion:outputVersion});
           }
         }

@@ -9,8 +9,16 @@ function makeDoc(schemaVersion: string, options?: {
   fieldType?: 'string' | 'number' | 'boolean' | 'date';
 }) {
   const fieldType = options?.fieldType ?? 'string';
-  const sampleValue =
-    fieldType === 'number' ? 1 : fieldType === 'boolean' ? true : fieldType === 'date' ? '2026-10-01' : '德国代表处';
+  let sampleValue: string | boolean | number;
+  if (fieldType === 'number') {
+    sampleValue = 1;
+  } else if (fieldType === 'boolean') {
+    sampleValue = true;
+  } else if (fieldType === 'date') {
+    sampleValue = '2026-10-01';
+  } else {
+    sampleValue = '德国代表处';
+  }
   return {
     schemaVersion,
     id: 'dict-format-test',

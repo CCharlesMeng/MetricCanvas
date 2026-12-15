@@ -755,7 +755,8 @@ const sample = () => JSON.parse(readFileSync('packages/page/fixtures/contract-va
 const path = '/sections/0/components/0/props/columns/1/children/0/arrowRule';
 
 it('accepts independent arrows, colors and units without mutating the authored page', () => {
-  const page = sample(), before = structuredClone(page);
+  const page = sample();
+  const before = structuredClone(page);
   const parsed = parsePage(page);
   expect(parsed.ok ? [] : parsed.errors).toEqual([]);
   expect(requiredMinorVersion(page)).toBe(99);
@@ -768,7 +769,8 @@ it('allows arrows for money fields', () => {
 });
 
 it.each(['before', 'after'])('accepts %s in both arrow rule modes without changing authored input', position => {
-  const page = sample(), columns = page.sections[0].components[0].props.columns;
+  const page = sample();
+  const columns = page.sections[0].components[0].props.columns;
   columns[1].children[0].arrowRule.position = position;
   columns[2].arrowRule.position = position;
   const before = structuredClone(page);
@@ -880,7 +882,8 @@ it.each([true, false, undefined])('accepts explicit search %s and omission for s
 
 it.each([true, false])('gates explicit search %s in old versions, including nested columns', value => {
   const document = fixture('6.111');
-  const table = document.sections[0].components[0], column = table.props.columns[1];
+  const table = document.sections[0].components[0];
+  const column = table.props.columns[1];
   column.filterable.showSearch = value;
   table.props.columns = [{kind:'group',id:'group',title:'状态',children:[column]}];
   expect(parsePage(document)).toMatchObject({ok:false,errors:expect.arrayContaining([
@@ -899,7 +902,8 @@ it.each(['dateRange', 'numberRange'])('rejects search on %s controls', mode => {
 });
 
 it.each(['6.98','6.109','6.110','6.111','6.112'])('keeps the default after parsing and normalizing %s', version => {
-  const document = fixture(version), parsed = parsePage(document);
+  const document = fixture(version);
+  const parsed = parsePage(document);
   expect(parsed.ok).toBe(true);
   if (!parsed.ok) return;
   expect(legacyTableCandidateSearch(parsed.page.schemaVersion)).toBe(version !== '6.112');
@@ -907,7 +911,8 @@ it.each(['6.98','6.109','6.110','6.111','6.112'])('keeps the default after parsi
 });
 
 it('upgrades old pages without hiding dynamic search or adding search to static enums', () => {
-  const document = fixture('6.111'), original = JSON.stringify(document);
+  const document = fixture('6.111');
+  const original = JSON.stringify(document);
   const result = upgradePageDocument(document);
   expect(result.ok).toBe(true);
   if (!result.ok) throw Error(JSON.stringify(result.errors));
@@ -922,7 +927,8 @@ it('upgrades old pages without hiding dynamic search or adding search to static 
 });
 
 it('preserves grouped dynamic columns inside a Tab when upgrading', () => {
-  const document = fixture('6.111'), table = document.sections[0].components[1];
+  const document = fixture('6.111');
+  const table = document.sections[0].components[1];
   table.props.columns = [{kind:'group',id:'status-group',title:'状态',children:[table.props.columns[1]]}];
   document.sections[0].components = [{id:'tabs',type:'tabContainer',layout:{span:12},props:{tabs:[{id:'main',label:'主表',components:[table]}]}}];
   const result = upgradePageDocument(document);
@@ -952,7 +958,8 @@ it.each([
   const raw=fixture();Object.assign(target(raw).filterable!,patch);expect(parsePage(raw).ok).toBe(false);
 });
 it('requires explicit enum for unrestricted and rejects non-select, non-main and numeric initialization',()=>{
-  const raw=fixture(),column=target(raw);Reflect.deleteProperty(column,'enumValues');
+  const raw=fixture();
+  const column=target(raw);Reflect.deleteProperty(column,'enumValues');
   expect(parsePage(raw)).toMatchObject({ok:false,errors:expect.arrayContaining([expect.objectContaining({path:expect.stringContaining('/allBehavior')})])});
   const paths=[{filterable:{mode:'numberRange',initialParam:'region-input'}},{field:{data:'other',field:'region'}},{field:{byFilter:{filterId:'region',cases:{east:'region'}}}},{field:'amount'}];
   for(const patch of paths){const raw=fixture();Object.assign(target(raw),patch);expect(parsePage(raw).ok).toBe(false);}
@@ -992,7 +999,8 @@ it('rejects query-paged join defaults from different members after resolving act
   const other=raw.sections[0].components[0].props.columns[3];Object.assign(other.filterable!,{defaultValues:['进行中']});expect(parsePage(raw).ok).toBe(false);
 });
 it('keeps ordinary detail tables read-only and rejects header initialization there',()=>{
-  const raw=structuredClone(local),table=structuredClone(raw.sections[1].components[0]);table.id='detail-param-table';
+  const raw=structuredClone(local);
+  const table=structuredClone(raw.sections[1].components[0]);table.id='detail-param-table';
   Object.assign(raw,{detailViews:[{id:'read-only-detail',mode:'snapshot',components:[table]}]});
   expect(parsePage(raw)).toMatchObject({ok:false,errors:expect.arrayContaining([expect.objectContaining({path:'/detailViews/0/components/0',message:'详情表格只支持展示、排序与本地分页'})])});
 });
@@ -1001,7 +1009,9 @@ it('keeps ordinary detail tables read-only and rejects header initialization the
 describe('table-column-visibility', () => {
 const input = () => JSON.parse(readFileSync(new URL('../fixtures/contract-valid/table-column-visibility.json', import.meta.url), 'utf8'));
 it('accepts the observable dashboard and leaves its input intact', () => {
-    const page = input(), before = structuredClone(page), result = parsePage(page);
+    const page = input();
+    const before = structuredClone(page);
+    const result = parsePage(page);
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
     expect(page).toEqual(before);
@@ -1012,10 +1022,12 @@ it.each(['5.4', '6.35', '6.59', '6.60', '6.61'])('rejects column conditions belo
     expect(parsePage(page).errors.some(error => error.path === '/sections/0/components/0/props/columns/0/visibleWhen')).toBe(true);
 });
 it('rejects row context on a column and unowned search fields only for opted-in tables', () => {
-    const page = input(), table = page.sections[0].components[0];
+    const page = input();
+    const table = page.sections[0].components[0];
     table.props.columns[0].visibleWhen = { row: 'name', op: 'eq', value: 'A' };
     expect(parsePage(page).errors.some(error => error.path.endsWith('/columns/0/visibleWhen'))).toBe(true);
-    const copy = input(), props = copy.sections[0].components[0].props;
+    const copy = input();
+    const props = copy.sections[0].components[0].props;
     props.toolbar.search.fields = ['id'];
     expect(parsePage(copy).errors.some(error => error.path.endsWith('/search/fields/0') && error.message.includes('已声明列'))).toBe(true);
     props.columns = [{ field: 'name' }];
@@ -1079,7 +1091,8 @@ it('retains toolbar conditions and rejects the legacy-version bypass for static 
   expect(parsePage(page).ok).toBe(false);
 });
 it.each(['empty', 'duplicate', 'default', 'numeric', 'missing', 'both', 'operator'])('rejects malformed option configuration: %s', kind => {
-  const page = fixture(), config = search(page);
+  const page = fixture();
+  const config = search(page);
   if (kind === 'empty') config.options = [];
   if (kind === 'duplicate') config.options[1].value = config.options[0].value;
   if (kind === 'default') config.defaultValue = 'missing';
@@ -1123,7 +1136,8 @@ it('accepts fixed defaults and enforces capability even for explicit empty array
   expect(parsePage(raw)).toMatchObject({ok:false,errors:expect.arrayContaining([expect.objectContaining({type:'SCHEMA_ERROR',message:expect.stringContaining('6.82')})])});
 });
 it('rejects repeated, wrongly typed and out-of-dictionary values at their paths',()=>{
-  const raw=JSON.parse(JSON.stringify(document)),column=raw.sections[2].components[0].props.columns[1];
+  const raw=JSON.parse(JSON.stringify(document));
+  const column=raw.sections[2].components[0].props.columns[1];
   for(const values of [['pending','pending'],[1],['unknown']]){
     Object.assign(column.filterable,{defaultValues:values});
     expect(parsePage(raw)).toMatchObject({ok:false,errors:expect.arrayContaining([expect.objectContaining({path:expect.stringContaining('/filterable/defaultValues')})])});
@@ -1131,7 +1145,8 @@ it('rejects repeated, wrongly typed and out-of-dictionary values at their paths'
   expect(JSON.stringify(document)).toContain('"defaultValues":["pending"]');
 });
 it('rejects references, non-select defaults and non-main field bindings',()=>{
-  const raw=JSON.parse(JSON.stringify(document)),column=raw.sections[2].components[0].props.columns[1];
+  const raw=JSON.parse(JSON.stringify(document));
+  const column=raw.sections[2].components[0].props.columns[1];
   Object.assign(column.filterable,{defaultValues:{param:'status'}});
   expect(parsePage(raw).ok).toBe(false);
   Object.assign(column.filterable,{mode:'dateRange',defaultValues:['pending']});
@@ -1141,7 +1156,8 @@ it('rejects references, non-select defaults and non-main field bindings',()=>{
   expect(parsePage(raw)).toMatchObject({ok:false,errors:expect.arrayContaining([expect.objectContaining({message:'默认筛选只允许静态 main 字段绑定'})])});
 });
 it('finds grouped and expanded-row capability paths without accepting child filtering',()=>{
-  const raw=JSON.parse(JSON.stringify(document)),table=raw.sections[2].components[0];
+  const raw=JSON.parse(JSON.stringify(document));
+  const table=raw.sections[2].components[0];
   Object.assign(table.props,{columns:[{kind:'group',id:'group',title:'组',children:table.props.columns}]});
   expect(columnDefaultPaths(raw)).toContain('/sections/2/components/0/props/columns/0/children/1/filterable/defaultValues');
   Object.assign(table.props,{rowExpansion:{table:{columns:[{field:'status',filterable:{mode:'select',defaultValues:[]}}]}}});
@@ -1166,7 +1182,8 @@ describe('table-absolute-display-limit', () => {
 const sample = () => JSON.parse(readFileSync('packages/page/fixtures/contract-valid/table-absolute-display-limit.json', 'utf8'));
 const path = '/sections/0/components/0/props/columns/2/children/0/absoluteDisplayLimit';
 it('accepts the agreed single-field declaration without modifying authored values', () => {
-  const page = sample(), before = structuredClone(page);
+  const page = sample();
+  const before = structuredClone(page);
   expect(page.sections[0].components[0].props.columns[2].children[0].absoluteDisplayLimit).toBe(500);
   expect(parsePage(page).ok).toBe(true);
   expect(requiredMinorVersion(page)).toBe(119);

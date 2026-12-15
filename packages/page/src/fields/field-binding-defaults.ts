@@ -29,7 +29,8 @@ function object(value: unknown): ObjectValue | undefined {
 
 /** Follow only product-declared static field bindings, never arbitrary field-shaped JSON. */
 function bindingEntries(document: unknown): BindingEntry[] {
-  const schema = bindingSchema ??= z.toJSONSchema(componentZ, { target: 'draft-7' }) as SchemaNode;
+  bindingSchema ??= z.toJSONSchema(componentZ, { target: 'draft-7' }) as SchemaNode;
+  const schema = bindingSchema;
   const entries = new Map<string, BindingEntry>();
   walkDocumentComponents(document, (component, path) => visit(component, schema, path));
   return [...entries.values()];
