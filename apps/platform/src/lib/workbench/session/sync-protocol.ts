@@ -30,7 +30,9 @@ export type StrongSaveOutcome =
   | { status: 'pending' | 'unknown'; operationId: string; message?: string }
   | { status: 'rejected'; operationId: string; code: string; message: string; retryable: boolean };
 
-export type OperationLookup = StrongSaveOutcome | { status: 'not-applied'; operationId: string; retrySafe: boolean };
+export type OperationLookup =
+  | StrongSaveOutcome
+  | { status: 'not-applied'; operationId: string; retrySafe: boolean };
 
 /** All methods are proposed service ports. No speculative production URL is installed. */
 export interface StableSavePort {
@@ -87,14 +89,23 @@ export interface SyncSnapshot {
   dirty?: boolean;
   pending: number;
   protection: 'pending' | 'protected' | 'failed';
-  phase: 'idle' | 'saving' | 'unavailable' | 'unknown' | 'rejected' | 'storage-failed' | 'identity-changed';
+  phase:
+    | 'idle'
+    | 'saving'
+    | 'unavailable'
+    | 'unknown'
+    | 'rejected'
+    | 'storage-failed'
+    | 'identity-changed';
   message: string;
   base: DraftRef | null;
   lastSaved: StrongSaved | null;
 }
 
 export function canonicalSyncValue(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map(canonicalSyncValue).join(',')}]`;
+  if (Array.isArray(value)) {
+    return `[${value.map(canonicalSyncValue).join(',')}]`;
+  }
   if (value && typeof value === 'object') {
     const entries = Object.entries(value)
       .sort(([a], [b]) => {
@@ -149,19 +160,26 @@ export function normalizeInitialDurableState(
   return state;
 }
 
-export function createInitialSyncStatus(state: DurableAuthoringState, durable: boolean): SyncSnapshot {
+export function createInitialSyncStatus(
+  state: DurableAuthoringState,
+  durable: boolean,
+): SyncSnapshot {
   const restoredOutcome = state.queue[0]?.outcome;
   return {
     pending: state.queue.length,
     protection: durable ? 'protected' : 'pending',
     phase: restoredOutcome?.status === 'rejected' ? 'rejected' : 'idle',
-    message: restoredOutcome && restoredOutcome.status !== 'saved' ? (restoredOutcome.message ?? '') : '',
+    message:
+      restoredOutcome && restoredOutcome.status !== 'saved' ? (restoredOutcome.message ?? '') : '',
     base: state.base,
     lastSaved: null,
   };
 }
 
-export function buildSaveCommand(state: DurableAuthoringState, operation: QueuedOperation): DurableSaveCommand {
+export function buildSaveCommand(
+  state: DurableAuthoringState,
+  operation: QueuedOperation,
+): DurableSaveCommand {
   return {
     context: {
       operationId: operation.operationId,
@@ -180,7 +198,10 @@ export function buildSaveCommand(state: DurableAuthoringState, operation: Queued
 
 const VALID_OUTCOME_STATUSES = new Set(['saved', 'pending', 'unknown', 'rejected']);
 
-export function isValidOutcomeEnvelope(command: DurableSaveCommand, outcome: StrongSaveOutcome): boolean {
+export function isValidOutcomeEnvelope(
+  command: DurableSaveCommand,
+  outcome: StrongSaveOutcome,
+): boolean {
   return (
     !!outcome &&
     typeof outcome === 'object' &&
@@ -198,22 +219,39 @@ export function savedReceiptMatches(
   outcome: StrongSaved,
   delivery: StableSavePort['delivery'],
 ): boolean {
-  if (!outcome.ref || typeof outcome.ref !== 'object') return false;
-  if (!sameSyncValue(outcome.base, command.base) || outcome.ref.pageId !== command.pageId) return false;
-  if (!Number.isInteger(outcome.revisionNumber) || outcome.revisionNumber <= 0) return false;
+  if (!outcome.ref || typeof outcome.ref !== 'object') {
+    return false;
+  }
+  if (!sameSyncValue(outcome.base, command.base) || outcome.ref.pageId !== command.pageId) {
+    return false;
+  }
+  if (!Number.isInteger(outcome.revisionNumber) || outcome.revisionNumber <= 0) {
+    return false;
+  }
   const requiredFields =
     delivery === 'single'
       ? [outcome.ref.revisionId, outcome.ref.resourceId]
-      : [outcome.ref.revisionId, outcome.ref.resourceId, outcome.contentHash, outcome.canonicalization];
-  if (!hasNonEmptyStrings(requiredFields)) return false;
+      : [
+          outcome.ref.revisionId,
+          outcome.ref.resourceId,
+          outcome.contentHash,
+          outcome.canonicalization,
+        ];
+  if (!hasNonEmptyStrings(requiredFields)) {
+    return false;
+  }
   return (
     !command.base ||
-    (outcome.ref.resourceId === command.base.resourceId && outcome.ref.revisionId !== command.base.revisionId)
+    (outcome.ref.resourceId === command.base.resourceId &&
+      outcome.ref.revisionId !== command.base.revisionId)
   );
 }
 
 /** Persist only the declared receipt fields, never arbitrary transport metadata. */
-export function projectDeclaredReceipt(command: DurableSaveCommand, outcome: StrongSaveOutcome): StrongSaveOutcome {
+export function projectDeclaredReceipt(
+  command: DurableSaveCommand,
+  outcome: StrongSaveOutcome,
+): StrongSaveOutcome {
   if (outcome.status === 'saved') {
     return {
       status: 'saved',

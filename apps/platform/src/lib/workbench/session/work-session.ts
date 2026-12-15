@@ -35,13 +35,17 @@ type RuntimeReader = () => { pageId: string | null; resourceId: string | null; b
 
 function parseSessionUrl(value: string | URL, origin: string, base: string) {
   const input = new URL(value, origin);
-  if (input.origin !== origin) throw Error('工作任务目标无效。');
+  if (input.origin !== origin) {
+    throw Error('工作任务目标无效。');
+  }
   return resolvePlatformRoute(input, base);
 }
 
 function parseTaskAddress(value: string | URL, origin: string, base: string) {
   const result = parseSessionUrl(value, origin, base);
-  if (result.route.kind !== 'create') throw Error('工作任务目标无效。');
+  if (result.route.kind !== 'create') {
+    throw Error('工作任务目标无效。');
+  }
   return { ...result, route: result.route };
 }
 
@@ -57,9 +61,13 @@ function isValidWorkSessionEnvelope(value: WorkSessionState): boolean {
 }
 
 function migrateStoredTask(task: WorkTask, origin: string, base: string): WorkTask {
-  if (typeof task.key !== 'string' || typeof task.url !== 'string') throw Error();
+  if (typeof task.key !== 'string' || typeof task.url !== 'string') {
+    throw Error();
+  }
   const { url, route } = parseTaskAddress(task.url, origin, base);
-  if (workTaskKey(route) !== task.key || route.newTask) throw Error();
+  if (workTaskKey(route) !== task.key || route.newTask) {
+    throw Error();
+  }
   url.searchParams.delete('info');
   return { key: task.key, url: url.pathname + url.search };
 }
@@ -69,12 +77,16 @@ function validateAndMigrateSessionState(
   origin: string,
   base: string,
 ): WorkSessionState {
-  if (!isValidWorkSessionEnvelope(value)) throw Error();
+  if (!isValidWorkSessionEnvelope(value)) {
+    throw Error();
+  }
   const tasks = value.tasks.map((task) => migrateStoredTask(task, origin, base));
   const directory = parseSessionUrl(value.directory, origin, base);
   const uniqueKeys = new Set(tasks.map((task) => task.key)).size === tasks.length;
   const validCurrent = value.current === null || tasks.some((task) => task.key === value.current);
-  if (directory.route.kind !== 'management' || !uniqueKeys || !validCurrent) throw Error();
+  if (directory.route.kind !== 'management' || !uniqueKeys || !validCurrent) {
+    throw Error();
+  }
   return {
     ...structuredClone(value),
     tasks,
@@ -82,7 +94,12 @@ function validateAndMigrateSessionState(
   };
 }
 
-function mergeQueryIntoTaskUrl(currentUrl: string, incomingUrl: URL, origin: string, base: string): string {
+function mergeQueryIntoTaskUrl(
+  currentUrl: string,
+  incomingUrl: URL,
+  origin: string,
+  base: string,
+): string {
   const target = parseTaskAddress(currentUrl, origin, base).url;
   for (const name of new Set(incomingUrl.searchParams.keys())) {
     target.searchParams.delete(name);
@@ -108,8 +125,12 @@ function reconcileLocalTaskBinding(
     ['resource', saved.resourceId, requested.resourceId],
   ] as const;
   for (const [name, stored, incoming] of bindings) {
-    if (stored && incoming && stored !== incoming) throw Error('任务与页面地址不一致，原工作已保留。');
-    if (stored && !incoming) url.searchParams.set(name, stored);
+    if (stored && incoming && stored !== incoming) {
+      throw Error('任务与页面地址不一致，原工作已保留。');
+    }
+    if (stored && !incoming) {
+      url.searchParams.set(name, stored);
+    }
   }
 }
 
@@ -145,11 +166,15 @@ class WorkSessionController {
   }
 
   private emit(): void {
-    for (const listener of this.listeners) listener(this.snapshot());
+    for (const listener of this.listeners) {
+      listener(this.snapshot());
+    }
   }
 
   private check(signal?: AbortSignal): void {
-    if (this.disposed) throw Error('平台工作会话已失效。');
+    if (this.disposed) {
+      throw Error('平台工作会话已失效。');
+    }
     signal?.throwIfAborted();
   }
 
@@ -163,7 +188,9 @@ class WorkSessionController {
       this.state = before;
       throw error;
     }
-    if (!this.disposed) this.emit();
+    if (!this.disposed) {
+      this.emit();
+    }
     this.check(signal);
   }
 
@@ -176,14 +203,20 @@ class WorkSessionController {
   register(key: string, read: RuntimeReader): () => void {
     this.runtimes.set(key, read);
     return () => {
-      if (this.runtimes.get(key) === read) this.runtimes.delete(key);
+      if (this.runtimes.get(key) === read) {
+        this.runtimes.delete(key);
+      }
     };
   }
 
   canMutate(asset: { pageId: string; resourceId: string }): boolean {
     return ![...this.runtimes.values()].some((read) => {
       const value = read();
-      return value.pageId === asset.pageId && (!value.resourceId || value.resourceId === asset.resourceId) && value.busy;
+      return (
+        value.pageId === asset.pageId &&
+        (!value.resourceId || value.resourceId === asset.resourceId) &&
+        value.busy
+      );
     });
   }
 
@@ -197,7 +230,9 @@ class WorkSessionController {
 
   async restore(): Promise<void> {
     const record = await this.storage.read(this.scope);
-    if (this.disposed) return;
+    if (this.disposed) {
+      return;
+    }
     if (record) {
       // Validate the whole record before migrating any URL. Invalid records remain untouched.
       try {
@@ -206,7 +241,9 @@ class WorkSessionController {
         if (JSON.stringify(migrated) !== JSON.stringify(record.value)) {
           this.version = await this.storage.write(this.scope, this.version, migrated);
         }
-        if (this.disposed) return;
+        if (this.disposed) {
+          return;
+        }
         this.state = migrated;
       } catch (cause) {
         throw new Error('工作会话恢复记录无效或迁移未成功，原记录已保留。', { cause });
@@ -217,11 +254,17 @@ class WorkSessionController {
 
   async open(input: URL, signal?: AbortSignal): Promise<string> {
     this.check(signal);
-    const { url, route } = parseTaskAddress(navigationTarget(input, this.base), this.origin, this.base);
+    const { url, route } = parseTaskAddress(
+      navigationTarget(input, this.base),
+      this.origin,
+      this.base,
+    );
     const key = workTaskKey(route);
     if (!key) {
       const current = this.state.tasks.find((task) => task.key === this.state.current);
-      return current ? mergeQueryIntoTaskUrl(current.url, url, this.origin, this.base) : url.pathname + url.search;
+      return current
+        ? mergeQueryIntoTaskUrl(current.url, url, this.origin, this.base)
+        : url.pathname + url.search;
     }
     const showPageInfo = route.showPageInfo;
     url.searchParams.delete('info');
@@ -232,12 +275,21 @@ class WorkSessionController {
       }
       const canonical = parseTaskAddress(url, this.origin, this.base).url;
       const address = canonical.pathname + canonical.search;
-      if (existing) existing.url = address;
-      else this.state.tasks.push({ key, url: address });
+      if (existing) {
+        existing.url = address;
+      } else {
+        this.state.tasks.push({ key, url: address });
+      }
       this.state.current = key;
     }, signal);
-    const target = parseTaskAddress(this.state.tasks.find((task) => task.key === key)!.url, this.origin, this.base).url;
-    if (showPageInfo) target.searchParams.set('info', '1');
+    const target = parseTaskAddress(
+      this.state.tasks.find((task) => task.key === key)!.url,
+      this.origin,
+      this.base,
+    ).url;
+    if (showPageInfo) {
+      target.searchParams.set('info', '1');
+    }
     target.searchParams.sort();
     return target.pathname + target.search;
   }
@@ -245,23 +297,33 @@ class WorkSessionController {
   async bind(taskUrl: URL, pageId: string, resourceId?: string): Promise<string | undefined> {
     const { url, route } = parseTaskAddress(taskUrl, this.origin, this.base);
     const key = workTaskKey(route);
-    if (!key) return;
+    if (!key) {
+      return;
+    }
     url.searchParams.set('page', pageId);
-    if (resourceId) url.searchParams.set('resource', resourceId);
+    if (resourceId) {
+      url.searchParams.set('resource', resourceId);
+    }
     url.searchParams.delete('info');
     const canonical = parseTaskAddress(url, this.origin, this.base).url;
     const target = canonical.pathname + canonical.search;
-    if (this.state.tasks.find((task) => task.key === key)?.url === target) return target;
+    if (this.state.tasks.find((task) => task.key === key)?.url === target) {
+      return target;
+    }
     await this.protect(() => {
       const task = this.state.tasks.find((item) => item.key === key);
-      if (task) task.url = target;
+      if (task) {
+        task.url = target;
+      }
     });
     return target;
   }
 
   async rememberDirectory(input: URL, scroll = 0, focus: string | null = null): Promise<void> {
     const { url, route } = parseSessionUrl(input, this.origin, this.base);
-    if (route.kind !== 'management') throw Error('目录返回目标无效。');
+    if (route.kind !== 'management') {
+      throw Error('目录返回目标无效。');
+    }
     await this.protect(() => {
       this.state.directory = url.pathname + url.search;
       this.state.scroll = Math.max(0, scroll);
@@ -273,7 +335,10 @@ class WorkSessionController {
     await this.protect(() => {
       this.state.tasks = this.state.tasks.filter((task) => {
         const { route } = parseTaskAddress(task.url, this.origin, this.base);
-        return route.pageId !== asset.pageId || (!!route.resourceId && route.resourceId !== asset.resourceId);
+        return (
+          route.pageId !== asset.pageId ||
+          (!!route.resourceId && route.resourceId !== asset.resourceId)
+        );
       });
       if (!this.state.tasks.some((task) => task.key === this.state.current)) {
         this.state.current = null;
@@ -298,7 +363,8 @@ export function createWorkSession(options: WorkSessionOptions) {
     subscribe: (listener: (value: WorkSessionState) => void) => controller.subscribe(listener),
     restore: () => controller.restore(),
     open: (input: URL, signal?: AbortSignal) => controller.open(input, signal),
-    bind: (taskUrl: URL, pageId: string, resourceId?: string) => controller.bind(taskUrl, pageId, resourceId),
+    bind: (taskUrl: URL, pageId: string, resourceId?: string) =>
+      controller.bind(taskUrl, pageId, resourceId),
     rememberDirectory: (input: URL, scroll?: number, focus?: string | null) =>
       controller.rememberDirectory(input, scroll, focus),
     forgetAsset: (asset: { pageId: string; resourceId: string }) => controller.forgetAsset(asset),

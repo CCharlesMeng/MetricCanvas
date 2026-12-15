@@ -3,8 +3,15 @@
   import ToolAction from '../../ToolAction.svelte';
   import type { DraftRef } from './authoring-coordinator';
   import type { RevisionHistoryPage, RevisionHistoryEntry } from './authoring-history';
-  let { list, restore }: {
-    list: (cursor: string | null, snapshot?: DraftRef, signal?: AbortSignal) => Promise<RevisionHistoryPage>;
+  let {
+    list,
+    restore,
+  }: {
+    list: (
+      cursor: string | null,
+      snapshot?: DraftRef,
+      signal?: AbortSignal,
+    ) => Promise<RevisionHistoryPage>;
     restore: (ref: DraftRef, signal?: AbortSignal) => Promise<void>;
   } = $props();
   let entries = $state<RevisionHistoryEntry[]>([]);
@@ -16,24 +23,62 @@
   const controller = new AbortController();
   const cursors = new Set<string>();
   async function load() {
-    if (busy) return;
-    busy = true; error = '';
+    if (busy) {
+      return;
+    }
+    busy = true;
+    error = '';
     try {
       const page = await list(next, snapshot, controller.signal);
-      if (controller.signal.aborted) return;
-      if ((page.nextCursor && (page.nextCursor === next || cursors.has(page.nextCursor))) || page.revisions.some((entry) => entries.some((prior) => prior.ref.revisionId === entry.ref.revisionId))) throw Error('历史分页出现重复修订或循环游标，已停止加载。');
-      if (next) cursors.add(next);
-      entries = [...entries, ...page.revisions]; snapshot = page.snapshot; next = page.nextCursor;
-    } catch (cause) { if (!controller.signal.aborted) error = String(cause); }
-    finally { busy = false; }
+      if (controller.signal.aborted) {
+        return;
+      }
+      if (
+        (page.nextCursor && (page.nextCursor === next || cursors.has(page.nextCursor))) ||
+        page.revisions.some((entry) =>
+          entries.some((prior) => prior.ref.revisionId === entry.ref.revisionId),
+        )
+      ) {
+        throw Error('历史分页出现重复修订或循环游标，已停止加载。');
+      }
+      if (next) {
+        cursors.add(next);
+      }
+      entries = [...entries, ...page.revisions];
+      snapshot = page.snapshot;
+      next = page.nextCursor;
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        error = String(cause);
+      }
+    } finally {
+      busy = false;
+    }
   }
   async function choose(ref: DraftRef) {
-    if (busy) return; busy = true; error = ''; notice = '';
-    try { await restore(ref, controller.signal); if (!controller.signal.aborted) notice = '已将历史内容作为新操作加入同步队列，原历史保留。'; }
-    catch (cause) { if (!controller.signal.aborted) error = String(cause); }
-    finally { busy = false; }
+    if (busy) {
+      return;
+    }
+    busy = true;
+    error = '';
+    notice = '';
+    try {
+      await restore(ref, controller.signal);
+      if (!controller.signal.aborted) {
+        notice = '已将历史内容作为新操作加入同步队列，原历史保留。';
+      }
+    } catch (cause) {
+      if (!controller.signal.aborted) {
+        error = String(cause);
+      }
+    } finally {
+      busy = false;
+    }
   }
-  onMount(() => { void load(); return () => controller.abort(); });
+  onMount(() => {
+    void load();
+    return () => controller.abort();
+  });
 </script>
 <section aria-label="页面修订历史" class="history">
   <div class="history-head">

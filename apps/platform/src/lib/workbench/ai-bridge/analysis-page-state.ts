@@ -1,7 +1,13 @@
 import { validate, type PageDocument } from '@metriccanvas/page';
 
 export type AnalysisPagePhase =
-  | 'idle' | 'processing' | 'waiting' | 'page' | 'text' | 'failed' | 'cancelled';
+  | 'idle'
+  | 'processing'
+  | 'waiting'
+  | 'page'
+  | 'text'
+  | 'failed'
+  | 'cancelled';
 
 export interface AnalysisPageSnapshot {
   document: PageDocument | null;
@@ -20,7 +26,9 @@ export function createAnalysisPageState() {
   let state: AnalysisPageSnapshot = { document: null, phase: 'idle', previousPage: false };
 
   function finish(handle: symbol, phase: 'waiting' | 'text' | 'failed' | 'cancelled'): boolean {
-    if (active !== handle) return false;
+    if (active !== handle) {
+      return false;
+    }
     active = null;
     state = { ...state, phase };
     return true;
@@ -53,8 +61,12 @@ export function createAnalysisPageState() {
     },
 
     acceptVerifiedPage(handle: symbol, document: PageDocument): 'accepted' | 'stale' | 'invalid' {
-      if (active !== handle) return 'stale';
-      if (validate(document).length > 0) return 'invalid';
+      if (active !== handle) {
+        return 'stale';
+      }
+      if (validate(document).length > 0) {
+        return 'invalid';
+      }
       state = { document: structuredClone(document), phase: 'page', previousPage: false };
       active = null;
       return 'accepted';
@@ -64,6 +76,6 @@ export function createAnalysisPageState() {
     reset(): void {
       active = null;
       state = { document: null, phase: 'idle', previousPage: false };
-    }
+    },
   };
 }

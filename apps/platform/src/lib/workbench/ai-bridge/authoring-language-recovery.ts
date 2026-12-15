@@ -26,7 +26,13 @@ export {
 class AuthoringLanguageRecoveryController {
   private readonly options: AuthoringLanguageRecoveryOptions;
   private readonly listeners = new Set<(snapshot: LanguageRecoverySnapshot) => void>();
-  private state: LanguageRecoverySnapshot = { phase: 'idle', message: '', summary: null, locked: false, busy: false };
+  private state: LanguageRecoverySnapshot = {
+    phase: 'idle',
+    message: '',
+    summary: null,
+    locked: false,
+    busy: false,
+  };
   private lease: ReturnType<RecoveryCoordinator['beginLanguage']> | null = null;
   private expected: (RecoveryIdentity & { pageId: string | null }) | null = null;
   private requestedPageId: string | null = null;
@@ -40,13 +46,20 @@ class AuthoringLanguageRecoveryController {
 
   private emit(value: Partial<LanguageRecoverySnapshot>): void {
     this.state = { ...this.state, ...value, locked: !!this.lease };
-    for (const listener of this.listeners) listener(this.snapshot());
+    for (const listener of this.listeners) {
+      listener(this.snapshot());
+    }
   }
 
   private identityMatches(): boolean {
-    if (!this.expected) return false;
+    if (!this.expected) {
+      return false;
+    }
     const identity = this.options.identity();
-    return identity.actorId === this.expected.actorId && identity.workspaceId === this.expected.workspaceId;
+    return (
+      identity.actorId === this.expected.actorId &&
+      identity.workspaceId === this.expected.workspaceId
+    );
   }
 
   private isCurrent(signal: AbortSignal, version: number): boolean {
@@ -61,10 +74,16 @@ class AuthoringLanguageRecoveryController {
   }
 
   private lock(pageId: string | null): void {
-    if (!this.lease) this.lease = this.options.coordinator.beginLanguage(pageId ?? undefined);
+    if (!this.lease) {
+      this.lease = this.options.coordinator.beginLanguage(pageId ?? undefined);
+    }
   }
 
-  private async consume(summary: RecoverySummary, signal: AbortSignal, version: number): Promise<void> {
+  private async consume(
+    summary: RecoverySummary,
+    signal: AbortSignal,
+    version: number,
+  ): Promise<void> {
     validateRecoverySummary(summary, this.expected, this.state.summary);
     this.expected!.pageId = summary.pageId;
     this.emit({
@@ -72,13 +91,17 @@ class AuthoringLanguageRecoveryController {
       phase: 'pending',
       message: recoverySummaryMessage(summary),
     });
-    if (!this.isCurrent(signal, version)) return;
+    if (!this.isCurrent(signal, version)) {
+      return;
+    }
     if (isTerminalRecovery(summary)) {
       this.lease?.release();
       this.lease = null;
       this.emit({ phase: 'ready', message: '服务已确认原操作结束，正在打开页面。' });
       await this.options.resume(summary.pageId);
-      if (!this.isCurrent(signal, version)) return;
+      if (!this.isCurrent(signal, version)) {
+        return;
+      }
       this.emit({ message: '原操作已结束，可以继续编辑。' });
     }
   }
@@ -87,7 +110,9 @@ class AuthoringLanguageRecoveryController {
     task: (signal: AbortSignal, version: number) => Promise<void>,
     phase: 'checking' | 'busy',
   ): Promise<void> {
-    if (this.disposed || this.state.busy) return;
+    if (this.disposed || this.state.busy) {
+      return;
+    }
     const active = new AbortController();
     const version = ++this.generation;
     this.controller = active;
@@ -112,15 +137,24 @@ class AuthoringLanguageRecoveryController {
       const done = (error?: Error) => {
         unsubscribe();
         signal.removeEventListener('abort', check);
-        if (error) reject(error);
-        else resolve();
+        if (error) {
+          reject(error);
+        } else {
+          resolve();
+        }
       };
       const check = () => {
         const value = this.options.coordinator.snapshot();
-        if (signal.aborted || this.disposed) return done(Error('恢复读取已取消。'));
+        if (signal.aborted || this.disposed) {
+          return done(Error('恢复读取已取消。'));
+        }
         const failure = protectionFailureMessage(value);
-        if (failure) return done(Error(failure));
-        if (isProtectionSettled(value)) done();
+        if (failure) {
+          return done(Error(failure));
+        }
+        if (isProtectionSettled(value)) {
+          done();
+        }
       };
       unsubscribe = this.options.coordinator.subscribe(() => queueMicrotask(check));
       signal.addEventListener('abort', check, { once: true });
@@ -129,7 +163,9 @@ class AuthoringLanguageRecoveryController {
 
   private async runOperation(kind: 'recover' | 'cancel' | 'retryOriginal'): Promise<void> {
     const summary = this.state.summary;
-    if (!summary || !this.expected || this.disposed || this.state.busy) return;
+    if (!summary || !this.expected || this.disposed || this.state.busy) {
+      return;
+    }
     try {
       this.lock(this.expected.pageId);
     } catch (error) {
@@ -137,7 +173,9 @@ class AuthoringLanguageRecoveryController {
       return;
     }
     await this.runRequest(async (signal, version) => {
-      if (!this.isCurrent(signal, version)) return;
+      if (!this.isCurrent(signal, version)) {
+        return;
+      }
       const result =
         kind === 'cancel'
           ? await this.options.port.cancel(summary.recoveryRef, signal)
@@ -146,16 +184,24 @@ class AuthoringLanguageRecoveryController {
               (this.options.id ?? (() => crypto.randomUUID()))(),
               signal,
             );
-      if (this.isCurrent(signal, version)) await this.consume(result, signal, version);
+      if (this.isCurrent(signal, version)) {
+        await this.consume(result, signal, version);
+      }
     }, 'busy');
   }
 
   snapshot(): LanguageRecoverySnapshot {
     if (
       this.expected &&
-      (!this.identityMatches() || (this.options.currentPageId && this.options.currentPageId() !== this.requestedPageId))
+      (!this.identityMatches() ||
+        (this.options.currentPageId && this.options.currentPageId() !== this.requestedPageId))
     ) {
-      return { ...this.state, summary: null, phase: 'error', message: '身份或页面已变化，请重新打开页面。' };
+      return {
+        ...this.state,
+        summary: null,
+        phase: 'error',
+        message: '身份或页面已变化，请重新打开页面。',
+      };
     }
     return structuredClone(this.state);
   }
@@ -169,12 +215,16 @@ class AuthoringLanguageRecoveryController {
   }
 
   async check(pageId: string | null): Promise<void> {
-    if (this.disposed || this.state.busy) return;
+    if (this.disposed || this.state.busy) {
+      return;
+    }
     if (this.lease && this.expected && this.requestedPageId !== pageId) {
       this.emit({ phase: 'error', message: '原操作尚未核实，不能切换页面。' });
       return;
     }
-    if (this.lease && this.state.summary) return;
+    if (this.lease && this.state.summary) {
+      return;
+    }
     this.requestedPageId = pageId;
     this.expected = { ...this.options.identity(), pageId };
     try {
@@ -184,11 +234,16 @@ class AuthoringLanguageRecoveryController {
       return;
     }
     await this.runRequest(async (signal, version) => {
-      if (![this.expected!.actorId, this.expected!.workspaceId].every(isRecoveryText) || (pageId !== null && !isRecoveryText(pageId))) {
+      if (
+        ![this.expected!.actorId, this.expected!.workspaceId].every(isRecoveryText) ||
+        (pageId !== null && !isRecoveryText(pageId))
+      ) {
         throw Error('请先打开需要恢复的页面。');
       }
       const result = await this.options.port.loadPending({ ...this.expected! }, signal);
-      if (!this.isCurrent(signal, version)) return;
+      if (!this.isCurrent(signal, version)) {
+        return;
+      }
       if (result === null) {
         this.lease?.release();
         this.lease = null;
@@ -214,16 +269,30 @@ class AuthoringLanguageRecoveryController {
 
   async openSaved(): Promise<void> {
     const summary = this.state.summary;
-    if (!summary || summary.status !== 'saved' || !summary.ref || !this.lease) return;
+    if (!summary || summary.status !== 'saved' || !summary.ref || !this.lease) {
+      return;
+    }
     await this.runRequest(async (signal, version) => {
-      if (!this.isCurrent(signal, version)) return;
-      const draft = await this.options.port.readVerified(summary.recoveryRef, structuredClone(summary.ref!), signal);
-      if (!this.isCurrent(signal, version)) return;
+      if (!this.isCurrent(signal, version)) {
+        return;
+      }
+      const draft = await this.options.port.readVerified(
+        summary.recoveryRef,
+        structuredClone(summary.ref!),
+        signal,
+      );
+      if (!this.isCurrent(signal, version)) {
+        return;
+      }
       assertVerifiedSavedDraft(draft, summary);
       this.options.protectSaved?.();
-      if (!this.lease!.accept(draft)) throw Error('当前工作副本存在冲突，保留本地内容与恢复锁。');
+      if (!this.lease!.accept(draft)) {
+        throw Error('当前工作副本存在冲突，保留本地内容与恢复锁。');
+      }
       await this.waitForProtection(signal);
-      if (!this.isCurrent(signal, version)) return;
+      if (!this.isCurrent(signal, version)) {
+        return;
+      }
       if (!sameCanonicalJson(this.options.coordinator.snapshot().ref, summary.ref)) {
         throw Error('本地队列与已保存修订不同，保留本地内容与恢复锁。');
       }
@@ -247,7 +316,8 @@ export function createAuthoringLanguageRecovery(options: AuthoringLanguageRecove
   const controller = new AuthoringLanguageRecoveryController(options);
   return {
     snapshot: () => controller.snapshot(),
-    subscribe: (listener: (snapshot: LanguageRecoverySnapshot) => void) => controller.subscribe(listener),
+    subscribe: (listener: (snapshot: LanguageRecoverySnapshot) => void) =>
+      controller.subscribe(listener),
     check: (pageId: string | null) => controller.check(pageId),
     recover: () => controller.recover(),
     cancel: () => controller.cancel(),

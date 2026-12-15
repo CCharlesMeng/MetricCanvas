@@ -76,6 +76,24 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   disposed = false;
   private read: AbortController | null = null;
 
+  readSavedDraft: ReadSavedDraft = async (draftId, signal) => {
+    if (this.preparation || this.languageLease || this.languageBlocked()) {
+      throw new Error('保存结果未确定或身份已变化，暂不能接收新的草稿。');
+    }
+    if (this.state.dirty) {
+      throw new Error('工作副本有未保存修改，保留当前页面，请先保存后重试草稿通知。');
+    }
+    if (!this.options.port.capabilities.exactDraftRead || !this.options.port.readSavedDraft) {
+      return unavailableDraftReader(draftId, signal);
+    }
+    const expected = this.scope();
+    const result = await this.options.port.readSavedDraft(draftId, signal);
+    if (signal.aborted || this.scope() !== expected || this.languageBlocked() || this.state.dirty) {
+      throw new Error('草稿读取期间工作范围已变化，保留当前工作副本。');
+    }
+    return result;
+  };
+
   constructor(options: AuthoringCoordinatorOptions) {
     this.options = options;
   }
@@ -105,7 +123,9 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   emit(): void {
-    for (const listener of this.listeners) listener(this.snapshot());
+    for (const listener of this.listeners) {
+      listener(this.snapshot());
+    }
   }
 
   identityKey(): string {
@@ -181,11 +201,18 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   restorationBlocked(): boolean {
-    return !!this.preparation || !!this.languageLease || this.disposed || this.owner !== this.identityKey();
+    return (
+      !!this.preparation ||
+      !!this.languageLease ||
+      this.disposed ||
+      this.owner !== this.identityKey()
+    );
   }
 
   savePermitted(permit?: symbol): boolean {
-    return !(this.preparation && this.preparation !== permit) && !this.languageLease && !this.disposed;
+    return (
+      !(this.preparation && this.preparation !== permit) && !this.languageLease && !this.disposed
+    );
   }
 
   saveBlockedByReceipt(): boolean {
@@ -232,7 +259,9 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     }
     const ref = refOf(revision);
     const parsed = createCanvasAuthoringDraft({ ...revision.document });
-    if (!parsed.ok) throw new Error(parsed.message);
+    if (!parsed.ok) {
+      throw new Error(parsed.message);
+    }
     this.owner = this.identityKey();
     this.change(parsed.draft);
     this.state = { ...this.state, ref, dirty: false, save: null };
@@ -246,7 +275,9 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   bindSyncInstance(active: ReturnType<typeof createAuthoringSync>): void {
     this.sync = active;
     active.subscribe((value) => {
-      if (this.disposed || this.sync !== active) return;
+      if (this.disposed || this.sync !== active) {
+        return;
+      }
       if (this.owner !== this.identityKey()) {
         this.state = { ...this.state, error: '身份已变化，原队列已停写停发，请重新打开页面。' };
         this.emit();
@@ -274,7 +305,9 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   enableAutoSync(config: SyncConfig): void {
     this.syncConfig = config;
-    if (this.state.draft) void this.attachSync();
+    if (this.state.draft) {
+      void this.attachSync();
+    }
   }
 
   setOnline(value: boolean): void {
@@ -309,11 +342,18 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   /** Local lease; trusted Relay association is separately verified by authoring-language. */
   beginLanguage(newPageId?: string, workingCopy = false): LanguageLease {
-    if (this.preparation || this.languageLease || this.languageBlocked() || (this.state.dirty && !workingCopy)) {
+    if (
+      this.preparation ||
+      this.languageLease ||
+      this.languageBlocked() ||
+      (this.state.dirty && !workingCopy)
+    ) {
       throw Error('等待当前工作保护后再进行语言修改。');
     }
     const identity = this.options.identity();
-    if (!identity.actorId || !identity.workspaceId) throw Error('身份失效。');
+    if (!identity.actorId || !identity.workspaceId) {
+      throw Error('身份失效。');
+    }
     const token = Symbol('language');
     this.languageLease = token;
     this.state = { ...this.state, languageLocked: true };
@@ -323,7 +363,9 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   /** Locks new writers before draining already-started input. Sync itself remains live. */
   beginPreparation(): PreparationLease {
-    if (this.preparation || this.languageLease || this.disposed) throw Error('当前轮次尚未结束。');
+    if (this.preparation || this.languageLease || this.disposed) {
+      throw Error('当前轮次尚未结束。');
+    }
     const token = Symbol('preparation');
     const identity = this.identityKey();
     this.preparation = token;
@@ -350,7 +392,9 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     forceOperation = false,
     clearHistory = false,
   ): boolean {
-    if (this.replacementBlocked()) return false;
+    if (this.replacementBlocked()) {
+      return false;
+    }
     if (this.owner && this.owner !== this.identityKey()) {
       this.state = { ...this.state, error: '身份已变化，请重新打开页面后编辑。' };
       this.emit();
@@ -362,14 +406,26 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       return false;
     }
     this.owner ??= this.identityKey();
-    const changed = stableSerialize(this.state.draft?.pageDocument) !== stableSerialize(draft.pageDocument);
+    const changed =
+      stableSerialize(this.state.draft?.pageDocument) !== stableSerialize(draft.pageDocument);
     this.change(draft);
-    if (changed || forceOperation) this.state = { ...this.state, dirty: true };
-    if (this.state.save?.status === 'saved') this.state = { ...this.state, save: null };
+    if (changed || forceOperation) {
+      this.state = { ...this.state, dirty: true };
+    }
+    if (this.state.save?.status === 'saved') {
+      this.state = { ...this.state, save: null };
+    }
     this.emit();
     if (this.sync) {
       void this.sync
-        .enqueue(draft, description, this.retainDimensionValues, forceOperation, undefined, clearHistory)
+        .enqueue(
+          draft,
+          description,
+          this.retainDimensionValues,
+          forceOperation,
+          undefined,
+          clearHistory,
+        )
         .catch((error: unknown) => {
           this.state = { ...this.state, error: coordinatorErrorMessage(error) };
           this.emit();
@@ -395,7 +451,13 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     this.sync = null;
     this.owner = this.identityKey();
     this.change(draft);
-    this.state = { ...this.state, ref: null, dirty: true, save: null, sync: null };
+    this.state = {
+      ...this.state,
+      ref: null,
+      dirty: true,
+      save: null,
+      sync: null,
+    };
     this.emit();
     if (this.syncConfig) {
       void this.attachSync().then(async () => {
@@ -405,44 +467,45 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     return true;
   }
 
-  load(pageId: string, optionsForLoad?: { refreshCurrent?: boolean; resourceId?: string; localOnly?: boolean }): Promise<void> {
+  load(
+    pageId: string,
+    optionsForLoad?: { refreshCurrent?: boolean; resourceId?: string; localOnly?: boolean },
+  ): Promise<void> {
     return runCoordinatorLoad(this, pageId, optionsForLoad);
   }
 
-  readSavedDraft: ReadSavedDraft = async (draftId, signal) => {
-    if (this.preparation || this.languageLease || this.languageBlocked()) {
-      throw new Error('保存结果未确定或身份已变化，暂不能接收新的草稿。');
-    }
-    if (this.state.dirty) throw new Error('工作副本有未保存修改，保留当前页面，请先保存后重试草稿通知。');
-    if (!this.options.port.capabilities.exactDraftRead || !this.options.port.readSavedDraft) {
-      return unavailableDraftReader(draftId, signal);
-    }
-    const expected = this.scope();
-    const result = await this.options.port.readSavedDraft(draftId, signal);
-    if (signal.aborted || this.scope() !== expected || this.languageBlocked() || this.state.dirty) {
-      throw new Error('草稿读取期间工作范围已变化，保留当前工作副本。');
-    }
-    return result;
-  };
-
   acceptSavedDraft(draft: SavedDraft, lease?: symbol, newPage = false): boolean {
-    if (this.preparation || (this.languageLease && this.languageLease !== lease) || this.languageBlocked()) {
+    if (
+      this.preparation ||
+      (this.languageLease && this.languageLease !== lease) ||
+      this.languageBlocked()
+    ) {
       return false;
     }
     const dirtyConflict = this.state.dirty && lease !== this.languageLease;
-    if (dirtyConflict || isIncompatibleSavedDraft(draft, newPage, this.state.ref, this.state.draft)) {
+    if (
+      dirtyConflict ||
+      isIncompatibleSavedDraft(draft, newPage, this.state.ref, this.state.draft)
+    ) {
       this.state = { ...this.state, error: '草稿通知与当前工作副本不兼容，保留当前页面。' };
       this.emit();
       return false;
     }
     if (
       this.options.port.assets &&
-      (!Number.isSafeInteger(draft.revisionNumber) || Number(draft.revisionNumber) < 1 || draft.isDraft !== true)
+      (!Number.isSafeInteger(draft.revisionNumber) ||
+        Number(draft.revisionNumber) < 1 ||
+        draft.isDraft !== true)
     ) {
       return false;
     }
     const receipt: PageRevision | undefined = draft.revisionNumber
-      ? { ...draft.ref, document: draft.document, revisionNumber: draft.revisionNumber, isDraft: draft.isDraft }
+      ? {
+          ...draft.ref,
+          document: draft.document,
+          revisionNumber: draft.revisionNumber,
+          isDraft: draft.isDraft,
+        }
       : undefined;
     const parsed = createCanvasAuthoringDraft({ ...draft.document });
     if (!parsed.ok) {
@@ -476,7 +539,9 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       direction === 'undo'
         ? await this.sync.undo(this.retainDimensionValues)
         : await this.sync.redo(this.retainDimensionValues);
-    if (this.disposed || this.scope() !== expected) return;
+    if (this.disposed || this.scope() !== expected) {
+      return;
+    }
     if (draft) {
       this.change(draft);
       this.emit();
@@ -493,17 +558,29 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   async publish(): Promise<void> {
     this.requireSynchronizedRef();
-    if (!this.sync || !this.state.draft) throw Error('工作尚未保护。');
+    if (!this.sync || !this.state.draft) {
+      throw Error('工作尚未保护。');
+    }
     await this.sync.enqueue(this.state.draft, '发布页面', true, true, 'publish');
   }
 
-  async publishTemplate(document: PageDocument, expectedSource: string, selectedIds: readonly string[]): Promise<void> {
+  async publishTemplate(
+    document: PageDocument,
+    expectedSource: string,
+    selectedIds: readonly string[],
+  ): Promise<void> {
     const ref = this.requireSynchronizedRef();
-    if (expectedSource !== canonicalizeJson({ ref, scope: this.scope() })) throw Error('发布来源已变化');
-    if (!this.sync || !this.state.draft || document.id !== ref.pageId) throw Error('工作尚未保护或页面不匹配');
+    if (expectedSource !== canonicalizeJson({ ref, scope: this.scope() })) {
+      throw Error('发布来源已变化');
+    }
+    if (!this.sync || !this.state.draft || document.id !== ref.pageId) {
+      throw Error('工作尚未保护或页面不匹配');
+    }
     assertValidTemplatePublication(document, selectedIds);
     const draft = createCanvasAuthoringDraft({ ...document });
-    if (!draft.ok) throw Error(draft.message);
+    if (!draft.ok) {
+      throw Error(draft.message);
+    }
     await this.sync.enqueue(draft.draft, '发布参数模板', false, true, 'publish');
   }
 
@@ -543,27 +620,40 @@ export function createAuthoringCoordinator(options: AuthoringCoordinatorOptions)
     setRetainDimensionValues: (value: boolean) => controller.setRetainDimensionValues(value),
     retrySync: () => controller.retrySync(),
     requireSynchronizedRef: () => controller.requireSynchronizedRef(),
-    beginLanguage: (newPageId?: string, workingCopy = false) => controller.beginLanguage(newPageId, workingCopy),
+    beginLanguage: (newPageId?: string, workingCopy = false) =>
+      controller.beginLanguage(newPageId, workingCopy),
     beginPreparation: () => controller.beginPreparation(),
     protect: () => controller.protect(),
     capabilities: options.port.capabilities,
     subscribe: (listener: (state: AuthoringSnapshot) => void) => controller.subscribe(listener),
-    replaceDraft: (draft: CanvasAuthoringDraft, description = '手工页面修改', forceOperation = false) =>
-      controller.replaceDraft(draft, description, forceOperation),
+    replaceDraft: (
+      draft: CanvasAuthoringDraft,
+      description = '手工页面修改',
+      forceOperation = false,
+    ) => controller.replaceDraft(draft, description, forceOperation),
     applyPreview: (previewJson: unknown) => controller.applyPreview(previewJson),
-    load: (pageId: string, optionsForLoad?: { refreshCurrent?: boolean; resourceId?: string; localOnly?: boolean }) =>
-      controller.load(pageId, optionsForLoad),
+    load: (
+      pageId: string,
+      optionsForLoad?: { refreshCurrent?: boolean; resourceId?: string; localOnly?: boolean },
+    ) => controller.load(pageId, optionsForLoad),
     readSavedDraft: controller.readSavedDraft,
     acceptSavedDraft: (draft: SavedDraft, lease?: symbol, newPage = false) =>
       controller.acceptSavedDraft(draft, lease, newPage),
     undo: () => controller.undo(),
     redo: () => controller.redo(),
     publish: () => controller.publish(),
-    publishTemplate: (document: PageDocument, expectedSource: string, selectedIds: readonly string[]) =>
-      controller.publishTemplate(document, expectedSource, selectedIds),
-    listHistory: (cursor: string | null = null, expectedSnapshot?: DraftRef, signal?: AbortSignal) =>
-      controller.listHistory(cursor, expectedSnapshot, signal),
-    restoreRevision: (ref: DraftRef, signal?: AbortSignal) => controller.restoreRevision(ref, signal),
+    publishTemplate: (
+      document: PageDocument,
+      expectedSource: string,
+      selectedIds: readonly string[],
+    ) => controller.publishTemplate(document, expectedSource, selectedIds),
+    listHistory: (
+      cursor: string | null = null,
+      expectedSnapshot?: DraftRef,
+      signal?: AbortSignal,
+    ) => controller.listHistory(cursor, expectedSnapshot, signal),
+    restoreRevision: (ref: DraftRef, signal?: AbortSignal) =>
+      controller.restoreRevision(ref, signal),
     preview: (ref: DraftRef, signal?: AbortSignal) => controller.preview(ref, signal),
     save: (preparationPermit?: symbol) => controller.save(preparationPermit),
     dispose: () => controller.dispose(),

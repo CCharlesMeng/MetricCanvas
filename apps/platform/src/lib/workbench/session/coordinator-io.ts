@@ -5,7 +5,11 @@ import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editin
 import { validateHistoryPage } from './authoring-history';
 import { validateAuthoringRecord } from './authoring-recovery';
 import type { AuthoringStorage } from './authoring-storage';
-import { createAuthoringSync, type DurableAuthoringState, type StableSavePort } from './authoring-sync';
+import {
+  createAuthoringSync,
+  type DurableAuthoringState,
+  type StableSavePort,
+} from './authoring-sync';
 import {
   assertLegacyWorkResolved,
   assertSyncIdentity,
@@ -84,8 +88,12 @@ async function resolveSyncRecord(
 ): Promise<LocalWorkRecord | null | 'stale'> {
   const raw = prepared === undefined ? await host.syncConfig!.storage.read(storageScope) : prepared;
   const stored = raw === null ? null : validateAuthoringRecord(raw, storageScope);
-  if (!host.currentScopeMatches(expected)) return 'stale';
-  if (!incoming || !stored || stored.value.queue.length > 0) return stored;
+  if (!host.currentScopeMatches(expected)) {
+    return 'stale';
+  }
+  if (!incoming || !stored || stored.value.queue.length > 0) {
+    return stored;
+  }
   const value = createIncomingSyncState({
     format: resolveDurableFormat(host.options.manualSave, host.syncConfig?.port.delivery),
     manualSave: host.options.manualSave,
@@ -96,8 +104,14 @@ async function resolveSyncRecord(
     receipt,
     undoDraft,
   });
-  const version = await host.syncConfig!.storage.write(storageScope, stored.version, structuredClone(value));
-  if (!host.currentScopeMatches(expected)) return 'stale';
+  const version = await host.syncConfig!.storage.write(
+    storageScope,
+    stored.version,
+    structuredClone(value),
+  );
+  if (!host.currentScopeMatches(expected)) {
+    return 'stale';
+  }
   return { version, value };
 }
 
@@ -108,7 +122,9 @@ export async function runCoordinatorAttachSync(
   receipt?: PageRevision,
   undoDraft?: CanvasAuthoringDraft,
 ): Promise<void> {
-  if (!host.syncConfig || !host.state.draft) return;
+  if (!host.syncConfig || !host.state.draft) {
+    return;
+  }
   host.disposeActiveSync();
   const identity = host.options.identity();
   const expected = host.scope();
@@ -124,10 +140,24 @@ export async function runCoordinatorAttachSync(
   host.emit();
   try {
     assertSyncIdentity(identity);
-    const stored = await resolveSyncRecord(host, storageScope, prepared, incoming, receipt, undoDraft, expected);
-    if (stored === 'stale') return;
+    const stored = await resolveSyncRecord(
+      host,
+      storageScope,
+      prepared,
+      incoming,
+      receipt,
+      undoDraft,
+      expected,
+    );
+    if (stored === 'stale') {
+      return;
+    }
     if (stored) {
-      host.patchState({ draft: stored.value.draft, ref: stored.value.base, dirty: hasPendingLocalWork(stored) });
+      host.patchState({
+        draft: stored.value.draft,
+        ref: stored.value.base,
+        dirty: hasPendingLocalWork(stored),
+      });
     }
     const initial =
       stored?.value ??
@@ -171,10 +201,17 @@ export async function runCoordinatorAttachSync(
   }
 }
 
-function refreshBlockedReason(host: CoordinatorIoHost, pageId: string, refresh: boolean): string | undefined {
-  if (!refresh) return;
+function refreshBlockedReason(
+  host: CoordinatorIoHost,
+  pageId: string,
+  refresh: boolean,
+): string | undefined {
+  if (!refresh) {
+    return;
+  }
   const identityOrPageMismatch =
-    (host.owner !== null && host.owner !== host.identityKey()) || (!!host.state.ref && host.state.ref.pageId !== pageId);
+    (host.owner !== null && host.owner !== host.identityKey()) ||
+    (!!host.state.ref && host.state.ref.pageId !== pageId);
   if (host.workBlocked() || host.state.dirty || identityOrPageMismatch) {
     return '当前页面有未完成工作、身份已变化或通知属于其他页面，保留当前页面。';
   }
@@ -205,7 +242,11 @@ function shouldRestoreLocal(
   localOnly: boolean | undefined,
   refresh: boolean,
 ): stored is LocalWorkRecord {
-  return !!stored && (!host.options.port.assets || !!localOnly || hasPendingLocalWork(stored)) && !refresh;
+  return (
+    !!stored &&
+    (!host.options.port.assets || !!localOnly || hasPendingLocalWork(stored)) &&
+    !refresh
+  );
 }
 
 async function readStoredWorkForLoad(
@@ -217,7 +258,9 @@ async function readStoredWorkForLoad(
   expected: string,
 ): Promise<LocalWorkRecord | null | 'stale'> {
   const identity = host.options.identity();
-  if (!identity.actorId || !identity.workspaceId) return null;
+  if (!identity.actorId || !identity.workspaceId) {
+    return null;
+  }
   const storageScope = buildLoadStorageScope({
     identity,
     targetScope: buildTargetScope(host.options.storageTarget, host.options.localTaskId),
@@ -230,7 +273,9 @@ async function readStoredWorkForLoad(
     assertLegacyWorkResolved(legacy);
   }
   const raw = await host.syncConfig!.storage.read(storageScope);
-  if (outdatedLoad(host, signal, expected)) return 'stale';
+  if (outdatedLoad(host, signal, expected)) {
+    return 'stale';
+  }
   return checkedLoadRecord(raw, storageScope, refreshCurrent);
 }
 
@@ -242,15 +287,29 @@ async function executeLoadBody(
   expected: string,
 ): Promise<void> {
   const refreshCurrent = optionsForLoad.refreshCurrent === true;
-  const shouldResolveAsset = optionsForLoad.resourceId === undefined && !!host.options.port.assets && !host.options.localTaskId;
+  const shouldResolveAsset =
+    optionsForLoad.resourceId === undefined &&
+    !!host.options.port.assets &&
+    !host.options.localTaskId;
   const resourceId = shouldResolveAsset
     ? (await host.options.port.assets!.resolve(pageId, signal)).resourceId
     : optionsForLoad.resourceId;
-  if (outdatedLoad(host, signal, expected)) return;
+  if (outdatedLoad(host, signal, expected)) {
+    return;
+  }
   let stored: LocalWorkRecord | null = null;
   if (host.syncConfig) {
-    const loaded = await readStoredWorkForLoad(host, pageId, resourceId, refreshCurrent, signal, expected);
-    if (loaded === 'stale') return;
+    const loaded = await readStoredWorkForLoad(
+      host,
+      pageId,
+      resourceId,
+      refreshCurrent,
+      signal,
+      expected,
+    );
+    if (loaded === 'stale') {
+      return;
+    }
     stored = loaded;
     if (shouldRestoreLocal(host, stored, optionsForLoad.localOnly, refreshCurrent)) {
       host.setOwnerToCurrentIdentity();
@@ -260,9 +319,16 @@ async function executeLoadBody(
       return;
     }
   }
-  if (optionsForLoad.localOnly) return;
-  const revision = preferConfirmedRevision(stored, await host.options.port.getLatest(pageId, signal, resourceId));
-  if (outdatedLoad(host, signal, expected)) return;
+  if (optionsForLoad.localOnly) {
+    return;
+  }
+  const revision = preferConfirmedRevision(
+    stored,
+    await host.options.port.getLatest(pageId, signal, resourceId),
+  );
+  if (outdatedLoad(host, signal, expected)) {
+    return;
+  }
   host.adoptLoadedRevision(revision, pageId);
   await host.attachSync(stored, true);
   host.emit();
@@ -279,7 +345,9 @@ export async function runCoordinatorLoad(
     host.emit();
     return;
   }
-  if (host.workBlocked()) return;
+  if (host.workBlocked()) {
+    return;
+  }
   const signal = host.startNewRead();
   const expected = host.scope();
   host.patchState({ loading: true, error: '' });
@@ -303,12 +371,22 @@ export async function runCoordinatorPreview(
   ref: DraftRef,
   signal?: AbortSignal,
 ): Promise<PageRevision> {
-  const revision = await host.options.port.getRevision(ref.pageId, ref.revisionId, signal, ref.resourceId);
-  if (stableSerialize(refOf(revision)) !== stableSerialize(ref) || revision.document.id !== ref.pageId) {
+  const revision = await host.options.port.getRevision(
+    ref.pageId,
+    ref.revisionId,
+    signal,
+    ref.resourceId,
+  );
+  if (
+    stableSerialize(refOf(revision)) !== stableSerialize(ref) ||
+    revision.document.id !== ref.pageId
+  ) {
     throw new Error('RESPONSE_MISMATCH：预览引用不匹配。');
   }
   const parsed = normalizePageDocument(revision.document);
-  if (!parsed.ok) throw new Error('预览页面校验失败。');
+  if (!parsed.ok) {
+    throw new Error('预览页面校验失败。');
+  }
   return { ...revision, document: parsed.document };
 }
 
@@ -318,17 +396,25 @@ export async function runCoordinatorListHistory(
   expectedSnapshot?: DraftRef,
   signal?: AbortSignal,
 ) {
-  if (host.disposed || !host.state.ref || host.owner !== host.identityKey()) throw Error('当前工作副本不能读取历史。');
+  if (host.disposed || !host.state.ref || host.owner !== host.identityKey()) {
+    throw Error('当前工作副本不能读取历史。');
+  }
   if (!host.options.port.capabilities.history || !host.options.port.listRevisions) {
     throw Error('当前生命周期端口尚未开放页面历史，不能用对话历史代替。');
   }
-  if (cursor !== null && !expectedSnapshot) throw Error('历史后续分页必须携带原快照。');
+  if (cursor !== null && !expectedSnapshot) {
+    throw Error('历史后续分页必须携带原快照。');
+  }
   const pageId = host.state.ref.pageId;
   const expected = host.scope();
   const result = await host.options.port.listRevisions(pageId, cursor, 20, signal);
-  if (host.disposed || signal?.aborted || host.scope() !== expected) throw Error('历史读取范围已变化。');
+  if (host.disposed || signal?.aborted || host.scope() !== expected) {
+    throw Error('历史读取范围已变化。');
+  }
   const valid = validateHistoryPage(result, pageId, expectedSnapshot);
-  if (valid.snapshot.resourceId !== host.state.ref?.resourceId) throw Error('历史快照资源不属于当前页面。');
+  if (valid.snapshot.resourceId !== host.state.ref?.resourceId) {
+    throw Error('历史快照资源不属于当前页面。');
+  }
   return valid;
 }
 
@@ -337,20 +423,32 @@ export async function runCoordinatorRestoreRevision(
   ref: DraftRef,
   signal?: AbortSignal,
 ): Promise<void> {
-  if (!host.options.port.capabilities.exactRead) throw Error('当前生命周期端口尚未开放历史精确读取。');
-  if (!host.sync || host.restorationBlocked()) throw Error('当前工作副本不能恢复历史。');
+  if (!host.options.port.capabilities.exactRead) {
+    throw Error('当前生命周期端口尚未开放历史精确读取。');
+  }
+  if (!host.sync || host.restorationBlocked()) {
+    throw Error('当前工作副本不能恢复历史。');
+  }
   const before = host.scope();
-  if ((host.state.sync?.pending ?? 0) > 0) await host.sync.retry();
-  if (host.disposed || host.scope() !== before) throw Error('历史恢复范围已变化。');
+  if ((host.state.sync?.pending ?? 0) > 0) {
+    await host.sync.retry();
+  }
+  if (host.disposed || host.scope() !== before) {
+    throw Error('历史恢复范围已变化。');
+  }
   const current = host.requireSynchronizedRef();
   if (current.pageId !== ref.pageId || current.resourceId !== ref.resourceId) {
     throw Error('历史修订引用不属于当前页面资源。');
   }
   const revision = await runCoordinatorPreview(host, ref, signal);
-  if (host.disposed || signal?.aborted || host.scope() !== before) throw Error('历史恢复期间工作副本已变化。');
+  if (host.disposed || signal?.aborted || host.scope() !== before) {
+    throw Error('历史恢复期间工作副本已变化。');
+  }
   host.requireSynchronizedRef();
   const parsed = createCanvasAuthoringDraft({ ...revision.document });
-  if (!parsed.ok) throw Error(parsed.message);
+  if (!parsed.ok) {
+    throw Error(parsed.message);
+  }
   if (!host.replaceDraft(parsed.draft, `恢复历史修订 ${ref.revisionId}`, true, true)) {
     throw Error('当前工作副本不能恢复历史。');
   }
@@ -381,13 +479,20 @@ export async function runCoordinatorSave(
   host: CoordinatorIoHost,
   preparationPermit?: symbol,
 ): Promise<SaveOutcome | null> {
-  if (!host.savePermitted(preparationPermit) || !host.state.draft) return null;
-  if (host.sync) {
-    if (host.options.manualSave) await host.sync.commit(host.retainDimensionValues);
-    else await host.sync.retry();
+  if (!host.savePermitted(preparationPermit) || !host.state.draft) {
     return null;
   }
-  if (host.saveBlockedByReceipt()) return host.state.save;
+  if (host.sync) {
+    if (host.options.manualSave) {
+      await host.sync.commit(host.retainDimensionValues);
+    } else {
+      await host.sync.retry();
+    }
+    return null;
+  }
+  if (host.saveBlockedByReceipt()) {
+    return host.state.save;
+  }
   const identity = host.options.identity();
   const context: OperationContext = {
     ...identity,
@@ -421,7 +526,11 @@ export async function runCoordinatorSave(
   const base = host.state.ref ? structuredClone(host.state.ref) : null;
   host.advanceEpochAndAbortRead();
   const expected = host.scope();
-  host.patchState({ loading: false, error: '', save: { status: 'pending', context, message: '保存中…' } });
+  host.patchState({
+    loading: false,
+    error: '',
+    save: { status: 'pending', context, message: '保存中…' },
+  });
   host.emit();
   let outcome = await executeDirectSave(host, pageId, base, document, context);
   if (!host.disposed) {

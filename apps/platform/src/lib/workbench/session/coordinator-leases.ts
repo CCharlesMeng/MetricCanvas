@@ -1,8 +1,17 @@
 import { normalizePageDocument } from '@metriccanvas/page';
 import type { SavedDraft } from '../../dialogue/port';
 import type { PageRevision } from '../../page-assets/contract';
-import { createCanvasAuthoringDraft, projectCanvasDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
-import type { AuthoringPort, AuthoringSnapshot, DraftRef, SaveOutcome } from './coordinator-helpers';
+import {
+  createCanvasAuthoringDraft,
+  projectCanvasDraft,
+  type CanvasAuthoringDraft,
+} from '../editing/document-edit';
+import type {
+  AuthoringPort,
+  AuthoringSnapshot,
+  DraftRef,
+  SaveOutcome,
+} from './coordinator-helpers';
 import type { StoredRecord } from './authoring-storage';
 import type { DurableAuthoringState, createAuthoringSync } from './authoring-sync';
 import { refOf, stableSerialize } from './coordinator-helpers';
@@ -72,7 +81,12 @@ class LanguageLeaseController {
   private readonly workingCopy: boolean;
   private expected: string;
 
-  constructor(host: CoordinatorLeaseHost, token: symbol, newPageId: string | undefined, workingCopy: boolean) {
+  constructor(
+    host: CoordinatorLeaseHost,
+    token: symbol,
+    newPageId: string | undefined,
+    workingCopy: boolean,
+  ) {
     this.host = host;
     this.token = token;
     this.newPageId = newPageId;
@@ -81,21 +95,36 @@ class LanguageLeaseController {
   }
 
   current(): boolean {
-    return !this.host.disposed && this.host.languageLease === this.token && this.host.scope() === this.expected;
+    return (
+      !this.host.disposed &&
+      this.host.languageLease === this.token &&
+      this.host.scope() === this.expected
+    );
   }
 
   accept(draft: SavedDraft): boolean {
-    if (!this.current()) return false;
-    if (this.newPageId && draft.ref.pageId !== this.newPageId) return false;
+    if (!this.current()) {
+      return false;
+    }
+    if (this.newPageId && draft.ref.pageId !== this.newPageId) {
+      return false;
+    }
     return this.host.acceptSavedDraft(draft, this.token, !!this.newPageId);
   }
 
   async applyDocument(value: unknown): Promise<void> {
-    if (!this.workingCopy || !this.current()) throw Error('本轮页面更新已过期。');
+    if (!this.workingCopy || !this.current()) {
+      throw Error('本轮页面更新已过期。');
+    }
     const raw = typeof value === 'string' ? JSON.parse(value) : value;
     const parsed = createCanvasAuthoringDraft(raw);
-    if (!parsed.ok) throw Error(parsed.message);
-    if (this.host.state.draft && parsed.draft.pageDocument.id !== this.host.state.draft.pageDocument.id) {
+    if (!parsed.ok) {
+      throw Error(parsed.message);
+    }
+    if (
+      this.host.state.draft &&
+      parsed.draft.pageDocument.id !== this.host.state.draft.pageDocument.id
+    ) {
       throw Error('本轮页面身份不匹配。');
     }
     this.host.setOwnerToCurrentIdentity();
@@ -103,15 +132,24 @@ class LanguageLeaseController {
     this.host.patchState({ dirty: true });
     this.expected = this.host.scope();
     this.host.emit();
-    if (!this.host.sync && this.host.hasSyncConfig) await this.host.attachSync();
+    if (!this.host.sync && this.host.hasSyncConfig) {
+      await this.host.attachSync();
+    }
     if (this.host.sync) {
-      await this.host.sync.enqueue(parsed.draft, 'Agent 组件更新工作副本', this.host.retainDimensionValues, true);
+      await this.host.sync.enqueue(
+        parsed.draft,
+        'Agent 组件更新工作副本',
+        this.host.retainDimensionValues,
+        true,
+      );
     }
     this.expected = this.host.scope();
   }
 
   async applyRevision(revision: PageRevision): Promise<void> {
-    if (!this.workingCopy || !this.current()) throw Error('本轮页面更新已过期。');
+    if (!this.workingCopy || !this.current()) {
+      throw Error('本轮页面更新已过期。');
+    }
     const pageId = String(this.host.state.draft?.pageDocument.id ?? revision.pageId);
     this.host.adoptLoadedRevision(revision, pageId);
     this.expected = this.host.scope();
@@ -121,7 +159,9 @@ class LanguageLeaseController {
   }
 
   release(): void {
-    if (this.host.languageLease !== this.token) return;
+    if (this.host.languageLease !== this.token) {
+      return;
+    }
     this.host.setLanguageLease(null);
     this.host.patchState({ languageLocked: this.host.recoveryLocked() });
     this.host.emit();
@@ -161,11 +201,17 @@ class PreparationLeaseController {
   }
 
   current(): boolean {
-    return !this.host.disposed && this.host.preparation === this.token && this.host.identityKey() === this.identity;
+    return (
+      !this.host.disposed &&
+      this.host.preparation === this.token &&
+      this.host.identityKey() === this.identity
+    );
   }
 
   flush(callback: () => void): void {
-    if (!this.current()) throw Error('工作范围已变化。');
+    if (!this.current()) {
+      throw Error('工作范围已变化。');
+    }
     this.host.setFlushing(true);
     try {
       callback();
@@ -175,7 +221,9 @@ class PreparationLeaseController {
   }
 
   async synchronize(): Promise<void> {
-    if (!this.current()) throw Error('工作范围已变化。');
+    if (!this.current()) {
+      throw Error('工作范围已变化。');
+    }
     if (this.host.manualSave && this.host.state.dirty) {
       throw Error('人工修改尚未明确保存，请保存或取消本次 AI 修改。');
     }
@@ -187,10 +235,19 @@ class PreparationLeaseController {
     }
   }
 
-  async protectWorkingCopy(): Promise<{ document: Record<string, unknown> | null; ref: DraftRef | null }> {
-    if (!this.current()) throw Error('工作范围已变化。');
-    if (this.host.sync && !(await this.host.sync.protect())) throw Error('前端工作副本保护失败。');
-    if (!this.current() || this.host.languageBlocked()) throw Error('当前工作副本不可用。');
+  async protectWorkingCopy(): Promise<{
+    document: Record<string, unknown> | null;
+    ref: DraftRef | null;
+  }> {
+    if (!this.current()) {
+      throw Error('工作范围已变化。');
+    }
+    if (this.host.sync && !(await this.host.sync.protect())) {
+      throw Error('前端工作副本保护失败。');
+    }
+    if (!this.current() || this.host.languageBlocked()) {
+      throw Error('当前工作副本不可用。');
+    }
     return {
       document: this.host.state.draft ? structuredClone(this.host.state.draft.pageDocument) : null,
       ref: this.host.state.ref ? structuredClone(this.host.state.ref) : null,
@@ -198,14 +255,22 @@ class PreparationLeaseController {
   }
 
   async rebaseTitle(revision: PageRevision, title: string): Promise<void> {
-    if (!this.current() || !this.host.state.draft) throw Error('工作范围已变化。');
-    if (revision.pageId !== this.host.state.draft.pageDocument.id) throw Error('标题回执页面不匹配。');
+    if (!this.current() || !this.host.state.draft) {
+      throw Error('工作范围已变化。');
+    }
+    if (revision.pageId !== this.host.state.draft.pageDocument.id) {
+      throw Error('标题回执页面不匹配。');
+    }
     const parsed = projectCanvasDraft({
       ...this.host.state.draft.canvasDocument,
       meta: { ...(this.host.state.draft.canvasDocument.meta as object), title },
     });
-    if (!parsed.ok) throw Error(parsed.message);
-    if (this.host.sync) await this.host.sync.rebase(revision, parsed.draft);
+    if (!parsed.ok) {
+      throw Error(parsed.message);
+    }
+    if (this.host.sync) {
+      await this.host.sync.rebase(revision, parsed.draft);
+    }
     this.host.change(parsed.draft);
     this.host.patchState({
       ref: refOf(revision),
@@ -215,27 +280,41 @@ class PreparationLeaseController {
   }
 
   async latest(signal: AbortSignal): Promise<PageRevision> {
-    if (!this.current() || this.host.languageBlocked() || this.host.state.dirty) throw Error('当前工作尚未同步。');
+    if (!this.current() || this.host.languageBlocked() || this.host.state.dirty) {
+      throw Error('当前工作尚未同步。');
+    }
     if (!this.host.port.capabilities.latestRead && !this.host.port.assets) {
       throw Error('CAPABILITY_UNAVAILABLE：当前页面读取尚未接通。');
     }
     const pageId = this.host.state.ref?.pageId;
-    if (!pageId) throw Error('必须明确新建或打开已有页面。');
-    const revision = await this.host.port.getLatest(pageId, signal, this.host.state.ref?.resourceId);
+    if (!pageId) {
+      throw Error('必须明确新建或打开已有页面。');
+    }
+    const revision = await this.host.port.getLatest(
+      pageId,
+      signal,
+      this.host.state.ref?.resourceId,
+    );
     const scopeChanged =
       signal.aborted ||
       !this.current() ||
       revision.pageId !== pageId ||
       revision.document.id !== pageId ||
       revision.resourceId !== this.host.state.ref?.resourceId;
-    if (scopeChanged) throw Error('RESPONSE_MISMATCH：最新页面范围已变化。');
+    if (scopeChanged) {
+      throw Error('RESPONSE_MISMATCH：最新页面范围已变化。');
+    }
     refOf(revision);
-    if (!normalizePageDocument(revision.document).ok) throw Error('最新页面校验失败。');
+    if (!normalizePageDocument(revision.document).ok) {
+      throw Error('最新页面校验失败。');
+    }
     return structuredClone(revision);
   }
 
   async adoptLatest(revision: PageRevision): Promise<void> {
-    if (!this.current() || this.host.state.dirty || this.host.languageBlocked()) throw Error('工作范围已变化。');
+    if (!this.current() || this.host.state.dirty || this.host.languageBlocked()) {
+      throw Error('工作范围已变化。');
+    }
     const targetRef = refOf(revision);
     if (
       stableSerialize(this.host.state.ref) === stableSerialize(targetRef) &&
@@ -244,7 +323,9 @@ class PreparationLeaseController {
       return;
     }
     const parsed = createCanvasAuthoringDraft({ ...revision.document });
-    if (!parsed.ok) throw Error(parsed.message);
+    if (!parsed.ok) {
+      throw Error(parsed.message);
+    }
     this.host.change(parsed.draft);
     this.host.patchState({ ref: targetRef, dirty: false, save: null });
     await this.host.attachSync(undefined, true);
@@ -255,7 +336,9 @@ class PreparationLeaseController {
   }
 
   acquire(newPageId?: string, workingCopy = false): LanguageLease {
-    if (!this.current()) throw Error('工作范围已变化。');
+    if (!this.current()) {
+      throw Error('工作范围已变化。');
+    }
     this.host.setPreparation(null);
     try {
       return this.host.beginLanguage(newPageId, workingCopy);
@@ -266,7 +349,9 @@ class PreparationLeaseController {
   }
 
   release(): void {
-    if (this.host.preparation !== this.token) return;
+    if (this.host.preparation !== this.token) {
+      return;
+    }
     this.host.setPreparation(null);
     this.host.patchState({ languageLocked: this.host.recoveryLocked() });
     this.host.emit();
@@ -287,7 +372,8 @@ export function createPreparationLease(
     rebaseTitle: (revision: PageRevision, title: string) => controller.rebaseTitle(revision, title),
     latest: (signal: AbortSignal) => controller.latest(signal),
     adoptLatest: (revision: PageRevision) => controller.adoptLatest(revision),
-    acquire: (newPageId?: string, workingCopy = false) => controller.acquire(newPageId, workingCopy),
+    acquire: (newPageId?: string, workingCopy = false) =>
+      controller.acquire(newPageId, workingCopy),
     release: () => controller.release(),
   };
 }

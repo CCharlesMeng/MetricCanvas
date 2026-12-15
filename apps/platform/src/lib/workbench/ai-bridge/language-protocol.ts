@@ -5,7 +5,11 @@ import {
 } from '../../../../../../metriccanvas-authoring/contracts/authored/authoring-turn-contract';
 import { draftIdOf, type SavedDraft } from '../../dialogue/port';
 import type { PageRevision } from '../../page-assets/contract';
-import type { AuthoringSnapshot, createAuthoringCoordinator, DraftRef } from '../session/authoring-coordinator';
+import type {
+  AuthoringSnapshot,
+  createAuthoringCoordinator,
+  DraftRef,
+} from '../session/authoring-coordinator';
 
 /** Internal trusted program port, not a Java/Relay wire contract. No document in run results. */
 export interface LanguageContext {
@@ -54,7 +58,10 @@ export interface LanguagePort {
   run(context: LanguageContext, prompt: string, signal: AbortSignal): Promise<LanguageResult>;
   lookup(context: LanguageContext, signal: AbortSignal): Promise<LanguageResult>;
   /** Authenticated original integrity check precedes return; binding comes from trusted program output. */
-  read(draftId: string, signal: AbortSignal): Promise<{ binding: LanguageContext; draft: SavedDraft }>;
+  read(
+    draftId: string,
+    signal: AbortSignal,
+  ): Promise<{ binding: LanguageContext; draft: SavedDraft }>;
 }
 
 export const unavailableLanguagePort: LanguagePort = {
@@ -95,20 +102,27 @@ export interface AuthoringLanguageOptions {
   coordinator: LanguageCoordinator;
   port: LanguagePort;
   target: EventTarget;
-  identity(): { actorId: string; workspaceId: string };
   id?: () => string;
+  identity(): { actorId: string; workspaceId: string };
   /** Synchronous flush of input captured before the lock. No asynchronous/new edits are admitted. */
   flushPendingInput?(): void;
   selection?(): { pageId: string; componentId: string } | null;
 }
 
 export async function authoringDocumentHash(document: unknown): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonicalizeJson(document)));
-  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join('');
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(canonicalizeJson(document)),
+  );
+  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join(
+    '',
+  );
 }
 
 export function sameDraftRef(a: DraftRef | null, b: DraftRef | null): boolean {
-  if (a === null || b === null) return a === b;
+  if (a === null || b === null) {
+    return a === b;
+  }
   return a.pageId === b.pageId && a.revisionId === b.revisionId && a.resourceId === b.resourceId;
 }
 
@@ -132,7 +146,9 @@ export function resolveSelectedComponentId(
   latest: PageRevision | null,
   selection: { pageId: string; componentId: string } | null | undefined,
 ): string | null {
-  if (!latest || selection?.pageId !== latest.pageId) return null;
+  if (!latest || selection?.pageId !== latest.pageId) {
+    return null;
+  }
   const exists = latest.document.sections.some((section) =>
     section.components.some((component) => component.id === selection.componentId),
   );
@@ -167,13 +183,26 @@ function matchesPreparedRequest(
   hash: string | null,
   selected: string | null,
 ): boolean {
-  const keys = ['actorId', 'workspaceId', 'requestId', 'runId', 'turnId', 'mode', 'access'] as const;
+  const keys = [
+    'actorId',
+    'workspaceId',
+    'requestId',
+    'runId',
+    'turnId',
+    'mode',
+    'access',
+  ] as const;
   const allMatched = keys.every((key) => binding[key] === request[key]);
   return allMatched && binding.documentSha256 === hash && binding.selectedComponentId === selected;
 }
 
-function matchesPreparedSource(binding: AuthoringTurnBinding, latest: PageRevision | null): boolean {
-  if (!latest) return binding.baseRef === null && binding.documentSha256 === null;
+function matchesPreparedSource(
+  binding: AuthoringTurnBinding,
+  latest: PageRevision | null,
+): boolean {
+  if (!latest) {
+    return binding.baseRef === null && binding.documentSha256 === null;
+  }
   const expectedRef = {
     pageId: latest.pageId,
     revisionId: latest.revisionId,
@@ -195,14 +224,22 @@ export function assertPreparedContext(
     binding.capabilityVersion === '1.0' &&
     matchesPreparedRequest(binding, request, hash, selected) &&
     matchesPreparedSource(binding, latest);
-  if (!valid) throw Error('RESPONSE_MISMATCH：本轮上下文绑定不匹配。');
+  if (!valid) {
+    throw Error('RESPONSE_MISMATCH：本轮上下文绑定不匹配。');
+  }
 }
 
 function hasValidDeliveryRef(draft: SavedDraft, context: LanguageContext): boolean {
-  if (!draft.ref || draft.ref.pageId !== context.binding.pageId) return false;
+  if (!draft.ref || draft.ref.pageId !== context.binding.pageId) {
+    return false;
+  }
   const ids = [draft.ref.pageId, draft.ref.revisionId, draft.ref.resourceId];
-  if (!ids.every((value) => draftIdOf({ draftId: value }))) return false;
-  if (!context.base) return true;
+  if (!ids.every((value) => draftIdOf({ draftId: value }))) {
+    return false;
+  }
+  if (!context.base) {
+    return true;
+  }
   return (
     draft.ref.pageId === context.base.pageId &&
     draft.ref.resourceId === context.base.resourceId &&
@@ -221,12 +258,16 @@ export function validateLanguageDelivery(
     !hasValidDeliveryRef(result.draft, context) ||
     validate(result.draft.document).length > 0 ||
     result.draft.document.id !== result.draft.ref.pageId;
-  if (mismatch) throw Error('RESPONSE_MISMATCH：通知不属于当前可信操作，保留当前页面。');
+  if (mismatch) {
+    throw Error('RESPONSE_MISMATCH：通知不属于当前可信操作，保留当前页面。');
+  }
   return result.draft;
 }
 
 export function syncWaitFailure(state: AuthoringSnapshot): string | null {
-  const failedPhase = ['unavailable', 'rejected', 'unknown', 'identity-changed'].includes(state.sync?.phase ?? '');
+  const failedPhase = ['unavailable', 'rejected', 'unknown', 'identity-changed'].includes(
+    state.sync?.phase ?? '',
+  );
   const failedSave = state.save?.status === 'rejected' || state.save?.status === 'unknown';
   if (state.sync?.protection === 'failed' || failedPhase || failedSave) {
     return state.sync?.message || '同步失败，保留当前工作。';
@@ -235,6 +276,7 @@ export function syncWaitFailure(state: AuthoringSnapshot): string | null {
 }
 
 export function isSyncWaitSettled(state: AuthoringSnapshot): boolean {
-  const syncSettled = !state.sync || (state.sync.protection === 'protected' && state.sync.pending === 0);
+  const syncSettled =
+    !state.sync || (state.sync.protection === 'protected' && state.sync.pending === 0);
   return !state.loading && !state.dirty && syncSettled && state.save?.status !== 'pending';
 }
