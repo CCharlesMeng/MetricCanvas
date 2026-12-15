@@ -594,8 +594,7 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
           'metriccanvas-authoring/mc-content/mc-content.version.json',
         );
         const previous: ReleaseManifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
-        const expected =
-          previous.alignedWith.pageSchemaVersion.split('.')[0] + '.' + (Number(match[1]) + 1);
+        const expected = `${previous.alignedWith.pageSchemaVersion.split('.')[0]}.${Number(match[1]) + 1}`;
         const oldFile = path.join(
           folder,
           'packages/page/fixtures/compat/mc-layout-business-report.json',

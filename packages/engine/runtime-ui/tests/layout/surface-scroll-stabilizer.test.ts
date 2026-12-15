@@ -83,7 +83,7 @@ class FakeElement {
     return null;
   }
 
-  getRootNode(): unknown {
+  getRootNode(): this {
     return this;
   }
 

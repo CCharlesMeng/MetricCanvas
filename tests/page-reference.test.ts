@@ -184,7 +184,7 @@ describe('页面参考手册生成与分发', (): void => {
     const stable = stableGeneratedExample(document);
     const futureStamp = {
       ...document,
-      schemaVersion: '6.' + (Number(versionPolicy.current.split('.')[1]) + 1),
+      schemaVersion: `6.${Number(versionPolicy.current.split('.')[1]) + 1}`,
     };
     expect(stableGeneratedExample(futureStamp)).toEqual(stable);
     expect(validate(stable)).toEqual([]);

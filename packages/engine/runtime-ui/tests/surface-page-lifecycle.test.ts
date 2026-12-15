@@ -210,12 +210,12 @@ describe('surface/page-lifecycle', (): void => {
 
   it('isolates data/table patches from pageState and filter slices in createLifecycleView', (): void => {
     const h = createLifecycleHarness();
-    let pageState = h.lifecycle.snapshot.pageState;
-    let initializing = h.lifecycle.snapshot.initializing;
-    let sourceSnapshot = h.lifecycle.snapshot.sourceSnapshot;
+    const pageState = h.lifecycle.snapshot.pageState;
+    const initializing = h.lifecycle.snapshot.initializing;
+    const sourceSnapshot = h.lifecycle.snapshot.sourceSnapshot;
     let dataSlice = h.lifecycle.snapshot;
-    let filterSlice = h.lifecycle.snapshot;
-    let navSlice = h.lifecycle.snapshot;
+    const filterSlice = h.lifecycle.snapshot;
+    const navSlice = h.lifecycle.snapshot;
     const view = createLifecycleView({
       getPageState: (): typeof pageState => pageState,
       getInitializing: (): boolean => initializing,

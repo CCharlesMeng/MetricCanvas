@@ -2,7 +2,6 @@ import { type Page, type PageDocument, supportedVersions } from '@metriccanvas/p
 import type { DataSnapshot, EffectiveQuery, TableComponent } from '@metriccanvas/page/internal';
 import { type Mock, describe, expect, it, vi } from 'vitest';
 import type {
-  DisplaySnapshot,
   RuntimeDataGateway,
   DataGatewayResult,
   DimensionValuesResult,
@@ -214,7 +213,6 @@ function createHarness(): {
   const events: RuntimeViewEvent[] = [];
   let lifecycleState: SurfaceLifecycleSnapshot;
   let navState: UrlSyncSnapshot = { navigationMessage: '', targetInputs: new Map() };
-  const displaySnapshot: DisplaySnapshot | undefined = undefined;
 
   const currentPresentation = (): Presentation | null => {
     if (lifecycleState.pageState.phase !== 'ready') {
@@ -223,7 +221,7 @@ function createHarness(): {
     return compilePresentation(lifecycleState.pageState.page).evaluate({
       filters: lifecycleState.filterValues,
       filterRevision: lifecycleState.filterRevision,
-      displaySnapshot,
+      displaySnapshot: undefined,
     });
   };
 
@@ -271,7 +269,7 @@ function createHarness(): {
 
   const closeDetail = vi.fn();
   const lifecycle: PageLifecycleController = new PageLifecycleController({
-    getDisplaySnapshot: (): undefined => displaySnapshot,
+    getDisplaySnapshot: (): undefined => undefined,
     getFilterEditingReadOnly: (): boolean => false,
     getAiSummary: (): undefined => undefined,
     getOnAuthRequired: (): undefined => undefined,
