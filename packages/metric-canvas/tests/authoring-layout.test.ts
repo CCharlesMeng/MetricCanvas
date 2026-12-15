@@ -103,12 +103,19 @@ describe('画布创作态插槽', (): void => {
     expect(
       resolveAuthoringSections(pageSections, [{ id: 'main', componentIds: ['missing'] }]),
     ).toBe(pageSections);
+    for (const invalid of [
+      [{ id: 'main', componentIds: ['one', 'one'] }],
+      [{ id: 'main', componentIds: [] }],
+      [{ id: 'main', componentIds: ['one'] }, { id: 'main', componentIds: [] }],
+    ]) {
+      expect(resolveAuthoringSections(pageSections, invalid)).toBe(pageSections);
+    }
   });
 
   it('编辑态点击按创作铬、导航拦截、页内视图控件与常规选中分流，且 IOC 页头不可移动', (): void => {
     const fakeTarget = (matched: readonly string[]): EventTarget =>
       ({
-        closest(selector: string) {
+        closest(selector: string): object | null {
           return matched.some((token): boolean => selector.includes(token)) ? {} : null;
         },
       }) as unknown as EventTarget;

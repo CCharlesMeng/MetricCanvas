@@ -1,4 +1,4 @@
-import type { PageSection } from '@metriccanvas/page/internal';
+import type { Component, PageSection } from '@metriccanvas/page/internal';
 import type { AuthoringComponentLocator, AuthoringDraftSection } from './types';
 export { normalizeAuthoringDropTarget } from './types';
 
@@ -21,6 +21,29 @@ export function authoringComponentDropIndex(
   return pointer < start + size / 2 ? componentIndex : componentIndex + 1;
 }
 
+interface OriginalPlacement {
+  component: Component;
+  sectionId: string;
+  previousId?: string;
+}
+
+/** A before connection belongs to the original adjacent pair in its original section. */
+function placeComponent(
+  { component, sectionId, previousId }: OriginalPlacement,
+  targetSection: string,
+  previous: Component | undefined,
+): Component {
+  if (
+    component.type !== 'metricCard' ||
+    !component.layout.before ||
+    (sectionId === targetSection && previousId === previous?.id)
+  ) {
+    return component;
+  }
+  const { before: _before, ...layout } = component.layout;
+  return { ...component, layout };
+}
+
 /**
  * 以正式页面中的组件实体填充创作态 Section 排布。草稿只决定 Section
  * 身份与组件顺序；缺失、重复或漏组件时失败关闭，退回正式排布。
@@ -33,11 +56,16 @@ export function resolveAuthoringSections(
     return pageSections;
   }
 
-  const componentsById = new Map(
-    pageSections.flatMap((section) =>
-      section.components.map((component) => [component.id, component] as const),
-    ),
-  );
+  const sectionsById = new Map<string, PageSection>();
+  const componentsById = new Map<string, OriginalPlacement>();
+  for (const section of pageSections) {
+    sectionsById.set(section.id, section);
+    let previousId: string | undefined;
+    for (const component of section.components) {
+      componentsById.set(component.id, { component, sectionId: section.id, previousId });
+      previousId = component.id;
+    }
+  }
   const seenSections = new Set<string>();
   const seenComponents = new Set<string>();
   const resolved: PageSection[] = [];
@@ -47,29 +75,15 @@ export function resolveAuthoringSections(
       return pageSections;
     }
     seenSections.add(draftSection.id);
-    const components = [];
-    const sourceSection = pageSections.find((section): boolean => section.id === draftSection.id);
+    const components: Component[] = [];
+    const sourceSection = sectionsById.get(draftSection.id);
     for (const componentId of draftSection.componentIds) {
-      const component = componentsById.get(componentId);
-      if (!component || seenComponents.has(componentId)) {
+      const placement = componentsById.get(componentId);
+      if (!placement || seenComponents.has(componentId)) {
         return pageSections;
       }
       seenComponents.add(componentId);
-      const oldSection = pageSections.find((section): boolean =>
-        section.components.some((item): boolean => item.id === componentId),
-      );
-      const oldIndex = oldSection?.components.findIndex((item): boolean => item.id === componentId) ?? -1;
-      if (
-        component.type === 'metricCard' &&
-        component.layout.before &&
-        (oldSection?.id !== draftSection.id ||
-          oldSection?.components[oldIndex - 1]?.id !== components.at(-1)?.id)
-      ) {
-        const { before: _before, ...layout } = component.layout;
-        components.push({ ...component, layout });
-      } else {
-        components.push(component);
-      }
+      components.push(placeComponent(placement, draftSection.id, components.at(-1)));
     }
     resolved.push({
       ...(sourceSection?.visibleWhen === undefined
