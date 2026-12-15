@@ -47,7 +47,8 @@ import legacyLayoutDashboard from '../fixtures/contract-valid/legacy-layout-dash
 import tabContentTable from '../fixtures/contract-valid/tab-content-table.json';
 import { rowExpansionErrors } from '../src/table/validate-expansion';
 import { presentationPolicyErrors } from '../src/edit/presentation-policy';
-import { validate } from '../src/validate';
+import { parsePage, validate } from '../src/validate';
+import type { TypedError } from '../src/errors';
 import type { Page } from '../src/page';
 import { hotspotCases } from './fixtures/complexity-hotspot-cases';
 import expected from './fixtures/complexity-hotspot-errors.json';
@@ -833,6 +834,29 @@ describe('authoring-schema', (): void => {
 
 describe('complexity-hotspot-parity', (): void => {
   describe('complexity hotspot refactor preserves complete ordered diagnostics and inputs', (): void => {
+    it('retains the order and paths of projected table and page errors', (): void => {
+      const parsed = parsePage(hotspotCases().inline);
+      if (!parsed.ok) {
+        throw new Error(JSON.stringify(parsed.errors));
+      }
+      const errors = rowExpansionErrors(parsed.page, (): TypedError[] => [
+        {
+          type: 'SCHEMA_ERROR',
+          path: '/sections/0/components/0/props/columns/1',
+          message: 'column',
+        },
+        { type: 'FILTER_BINDING_ERROR', path: '/filters/0', message: 'filter' },
+      ]);
+      const first = '/sections/0/components/0/props/rowExpansion';
+      const second = '/sections/1/components/0/props/rowExpansion';
+      expect(errors).toEqual([
+        { type: 'SCHEMA_ERROR', path: `${first}/table/columns/1`, message: 'column' },
+        { type: 'FILTER_BINDING_ERROR', path: `${first}/filters/0`, message: 'filter' },
+        { type: 'SCHEMA_ERROR', path: `${second}/table/columns/1`, message: 'column' },
+        { type: 'FILTER_BINDING_ERROR', path: `${second}/filters/0`, message: 'filter' },
+      ]);
+    });
+
     it.each(Object.entries(hotspotCases()))('%s', (name, page): void => {
       const original = structuredClone(page);
       const result = {

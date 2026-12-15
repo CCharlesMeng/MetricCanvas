@@ -1380,6 +1380,26 @@ describe('condition', (): void => {
         ).status,
       ).toBe('pending');
     });
+    it.each([
+      { op: 'isEmpty' as const },
+      { op: 'isNotEmpty' as const },
+      { op: 'ne' as const, value: 1 },
+      { op: 'notIn' as const, values: [1] },
+    ])('does not match a null row value with $op', (test): void => {
+      expect(evaluateCondition({ row: 'x', ...test }, { ...context, row: { x: null } })).toEqual({
+        status: 'deny',
+      });
+    });
+
+    it.each([
+      { op: 'containsAny' as const, status: 'allow' },
+      { op: 'containsAll' as const, status: 'deny' },
+    ])('checks partial array matches with $op', ({ op, status }): void => {
+      expect(
+        evaluateCondition({ row: 'x', op, values: [1, 2] }, { ...context, row: { x: [1] } }),
+      ).toEqual({ status });
+    });
+
     it('keeps condition nodes strict', (): void => {
       expect(
         conditionZ.safeParse({

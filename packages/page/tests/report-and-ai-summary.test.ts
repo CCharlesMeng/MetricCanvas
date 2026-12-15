@@ -851,6 +851,24 @@ describe('report-dsl', (): void => {
       });
     });
 
+    it('未绑定的查询数据源只改变页面能力，不改变静态组件的能力', (): void => {
+      const document = structuredClone(mixedPage);
+      const section = document.sections[0];
+      section.components = section.components.filter((item): boolean => item.id !== 'sales-trend');
+      const result = parsePage(document);
+      if (!result.ok) {
+        throw new Error(JSON.stringify(result.errors));
+      }
+      const capabilities = derivePageCapabilities(result.page);
+      expect(capabilities).toMatchObject({ dataMode: 'mixed', live: true, filters: true });
+      expect(capabilities.components['target-card']).toMatchObject({
+        dataMode: 'inline',
+        live: false,
+        filters: false,
+        actions: false,
+      });
+    });
+
     it('只接受 schemaVersion 与嵌套 components，拒绝旧根字段和组件内 query', (): void => {
       const oldPage = {
         formatVersion: '1.0',

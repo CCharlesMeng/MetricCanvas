@@ -1,8 +1,7 @@
-import { documentIocHeader, hasLegacyDefaultHeader } from './ioc/header-binding';
-import { filterHasObservableConsumer } from './edit/presentation-policy';
-import type { DataSourceMode } from './query/data-source';
 import { flattenPageComponents } from './components/component-walk';
 import { hasMetricRowAction } from './components/metric-card';
+import { filterHasObservableConsumer } from './edit/presentation-policy';
+import { documentIocHeader, hasLegacyDefaultHeader } from './ioc/header-binding';
 import type {
   ChartComponent,
   Component,
@@ -16,6 +15,7 @@ import type {
   PageSection,
   TableColumnNode,
 } from './page-types';
+import type { DataSourceMode } from './query/data-source';
 
 export type {
   AiSummaryComponent,
@@ -166,6 +166,13 @@ export function isChartComponent(component: Component): component is ChartCompon
   );
 }
 
+function pageDataMode(hasInline: boolean, hasQuery: boolean): DataSourceMode {
+  if (hasInline && hasQuery) {
+    return 'mixed';
+  }
+  return hasQuery ? 'query' : 'inline';
+}
+
 /**
  * 能力只由组件实际绑定的数据源推导。mixed 页面中，inline 组件不会因页面上另有
  * query 数据源而获得筛选或动作能力。表格分页、排序与表头筛选是本地展示能力，
@@ -193,14 +200,8 @@ export function derivePageCapabilities(page: Page): PageCapabilities {
     hasQuery ||= dataSource.source.type !== 'inline';
   }
 
-  let dataMode: DataSourceMode = 'inline';
-  if (hasInline && hasQuery) {
-    dataMode = 'mixed';
-  } else if (hasQuery) {
-    dataMode = 'query';
-  }
   return {
-    dataMode,
+    dataMode: pageDataMode(hasInline, hasQuery),
     static: !hasQuery,
     live: hasQuery,
     /**
@@ -227,30 +228,16 @@ export function deriveComponentCapabilities(
     ),
   );
   const hasInline = sourceTypes.has('inline');
-  const hasQuery = [...sourceTypes].some((type) => type !== 'inline');
-  let dataMode: ComponentDataMode = 'inline';
-  if (sourceTypes.size === 0) {
-    dataMode = 'none';
-  } else if (hasInline && hasQuery) {
-    dataMode = 'mixed';
-  } else if (hasQuery) {
-    dataMode = 'query';
-  }
+  const hasQuery = [...sourceTypes].some((type): boolean => type !== 'inline');
+  const dataMode: ComponentDataMode =
+    sourceTypes.size === 0 ? 'none' : pageDataMode(hasInline, hasQuery);
   const props = component.props as { actions?: ComponentAction[]; pagination?: { mode: string } };
   const tableSelection =
     component.type === 'table' &&
     component.props.columns.some((column): boolean => tableColumnHasSelection(column));
   const hasStandaloneAction =
-    props.actions?.some((action) => 'navigate' in action || 'openDetail' in action) ||
+    props.actions?.some((action): boolean => 'navigate' in action || 'openDetail' in action) ||
     hasMetricRowAction(component);
-  const columnDetail = (columns: TableColumnNode[]): boolean =>
-    columns.some((column): boolean =>
-      column.kind === 'group'
-        ? columnDetail(column.children)
-        : column.openDetail !== undefined ||
-          column.navigate !== undefined ||
-          column.navigateBySource !== undefined,
-    );
   const hasMapHierarchy =
     component.type === 'mapChart' && component.props.hierarchyFilter !== undefined;
   return {
@@ -264,14 +251,30 @@ export function deriveComponentCapabilities(
      */
     actions:
       component.type === 'button' ||
-      ((hasQuery ||
-        (Number(page.schemaVersion.split('.')[1]) >= 34 && hasObservableWrites(page, component))) &&
-        ((props.actions?.length ?? 0) > 0 || tableSelection)) ||
+      hasBoundAction() ||
       hasStandaloneAction ||
       (component.type === 'table' && columnDetail(component.props.columns)) ||
       hasMapHierarchy,
     remotePagination: component.type === 'table' && component.props.pagination?.mode === 'query',
   };
+
+  function hasBoundAction(): boolean {
+    return (
+      (hasQuery ||
+        (Number(page.schemaVersion.split('.')[1]) >= 34 && hasObservableWrites(page, component))) &&
+      ((props.actions?.length ?? 0) > 0 || tableSelection)
+    );
+  }
+}
+
+function columnDetail(columns: TableColumnNode[]): boolean {
+  return columns.some((column): boolean =>
+    column.kind === 'group'
+      ? columnDetail(column.children)
+      : column.openDetail !== undefined ||
+        column.navigate !== undefined ||
+        column.navigateBySource !== undefined,
+  );
 }
 
 function tableColumnHasSelection(column: TableColumnNode): boolean {

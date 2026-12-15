@@ -1,5 +1,3 @@
-import type { FilterDeclaration, PeriodMode } from './filters/filter-types';
-import type { Condition, ConditionTest } from './schema/condition';
 import type {
   ConditionContext,
   ConditionInput,
@@ -7,8 +5,11 @@ import type {
   ConditionValue,
   DisplaySnapshot,
 } from './condition-types';
+import type { FilterDeclaration, PeriodMode } from './filters/filter-types';
+import type { Condition, ConditionTest } from './schema/condition';
 
 export type { ConditionContext, ConditionInput, ConditionResult, ConditionValue, DisplaySnapshot };
+
 const ready = (value: ConditionValue): ConditionInput => ({ status: 'ready', value });
 
 export function conditionLeaves(
@@ -119,8 +120,12 @@ export function isConditionValue(value: unknown): value is ConditionValue {
     value.every((item): boolean => typeof item === typeof value[0])
   );
 }
+
 export function conditionTestTypeError(test: ConditionTest, value: ConditionValue): boolean {
-  if ('values' in test && test.values.some((item): boolean => typeof item !== typeof test.values[0])) {
+  if (
+    'values' in test &&
+    test.values.some((item): boolean => typeof item !== typeof test.values[0])
+  ) {
     return true;
   }
   if (test.op === 'isNull' || test.op === 'isNotNull') {
@@ -138,6 +143,10 @@ export function conditionTestTypeError(test: ConditionTest, value: ConditionValu
       (value.length > 0 && test.values.some((item): boolean => typeof item !== typeof value[0]))
     );
   }
+  return scalarTestTypeError(test, value);
+}
+
+function scalarTestTypeError(test: ConditionTest, value: NonNullable<ConditionValue>): boolean {
   if (Array.isArray(value)) {
     return true;
   }
@@ -149,26 +158,38 @@ export function conditionTestTypeError(test: ConditionTest, value: ConditionValu
   }
   return literals.some((item): boolean => typeof item !== typeof value);
 }
+
 export function testConditionValue(test: ConditionTest, value: ConditionValue): boolean {
-  if (test.op === 'isNull') {
-    return value === null;
+  switch (test.op) {
+    case 'isNull':
+      return value === null;
+    case 'isNotNull':
+      return value !== null;
+    case 'isEmpty':
+      return (
+        value !== null && (typeof value === 'string' || Array.isArray(value)) && value.length === 0
+      );
+    case 'isNotEmpty':
+      return (
+        value !== null && (typeof value === 'string' || Array.isArray(value)) && value.length > 0
+      );
+    default:
+      return value !== null && compareConditionValue(test, value);
   }
-  if (test.op === 'isNotNull') {
-    return value !== null;
-  }
-  if (test.op === 'isEmpty') {
-    return (
-      value !== null && (typeof value === 'string' || Array.isArray(value)) && value.length === 0
-    );
-  }
-  if (test.op === 'isNotEmpty') {
-    return (
-      value !== null && (typeof value === 'string' || Array.isArray(value)) && value.length > 0
-    );
-  }
-  if (value === null) {
-    return false;
-  }
+}
+
+function containsValues(
+  test: Extract<ConditionTest, { values: unknown }>,
+  value: NonNullable<ConditionValue>,
+  match: 'some' | 'every',
+): boolean {
+  return Array.isArray(value) && test.values[match]((item): boolean => value.includes(item));
+}
+
+function compareConditionValue(
+  test: Extract<ConditionTest, { value: unknown } | { values: unknown }>,
+  value: NonNullable<ConditionValue>,
+): boolean {
   switch (test.op) {
     case 'eq':
       return value === test.value;
@@ -179,9 +200,9 @@ export function testConditionValue(test: ConditionTest, value: ConditionValue): 
     case 'notIn':
       return !test.values.some((item): boolean => item === value);
     case 'containsAny':
-      return Array.isArray(value) && test.values.some((item): boolean => value.includes(item));
+      return containsValues(test, value, 'some');
     case 'containsAll':
-      return Array.isArray(value) && test.values.every((item): boolean => value.includes(item));
+      return containsValues(test, value, 'every');
     case 'gt':
       return typeof value === 'number' && value > test.value;
     case 'gte':
@@ -192,6 +213,7 @@ export function testConditionValue(test: ConditionTest, value: ConditionValue): 
       return typeof value === 'number' && value <= test.value;
   }
 }
+
 /** Resolve and type-check every input before boolean evaluation, including not/any. */
 export function evaluateCondition(
   condition: Condition | undefined,
