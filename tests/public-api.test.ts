@@ -1,9 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { artifacts, productReleaseGroup, renderSnapshot } from '../tools/package-build/surface';
+import { artifacts, exportedNames, productReleaseGroup, renderSnapshot } from '../tools/package-build/surface';
 
 /**
  * 六个交付物的公开面快照门禁(ADR-0071)。
@@ -21,6 +22,38 @@ import { artifacts, productReleaseGroup, renderSnapshot } from '../tools/package
 const root = fileURLToPath(new URL('..', import.meta.url));
 const snapshotDir = resolve(root, 'tests/public-api');
 const update = process.env.UPDATE_PUBLIC_API === '1';
+
+describe('公开入口的递归展开', (): void => {
+  it('按声明顺序保留别名和命名空间，只访问一次循环依赖，按需排除类型', (): void => {
+    const dir = mkdtempSync(resolve(tmpdir(), 'mc-public-entry-'));
+    try {
+      const entry = resolve(dir, 'index.ts');
+      writeFileSync(entry, [
+        "export * from './child';",
+        "export { type Shape, first as renamed } from './child';",
+        "export type * from './types';",
+        "export * as child from './child';",
+        'export default class View {}',
+      ].join('\n'));
+      writeFileSync(resolve(dir, 'child.ts'), [
+        "export * from './index';",
+        'export interface Shape {}',
+        'export const first = 1, second = 2;',
+      ].join('\n'));
+      writeFileSync(resolve(dir, 'types.ts'), 'export type Code = string;');
+      expect(exportedNames(entry)).toEqual([
+        'Shape', 'first', 'second', 'Shape', 'renamed', 'Code', 'child', 'default',
+      ]);
+      expect(exportedNames(entry, new Set(), true)).toEqual([
+        'first', 'second', 'renamed', 'child', 'default',
+      ]);
+      rmSync(resolve(dir, 'child.ts'));
+      expect((): string[] => exportedNames(entry)).toThrow('export * 无法解析：./child');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('六个交付物的公开面', (): void => {
   it('发布交付物解除 private 并与页面协议包锁步同版', (): void => {

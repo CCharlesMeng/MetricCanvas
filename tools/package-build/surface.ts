@@ -75,6 +75,76 @@ function resolveModule(fromFile: string, specifier: string): string | undefined 
   return undefined;
 }
 
+function reexportNames(
+  statement: ts.ExportDeclaration,
+  file: string,
+  seen: Set<string>,
+  valuesOnly: boolean,
+): string[] {
+  if (valuesOnly && statement.isTypeOnly) {
+    return [];
+  }
+  const clause = statement.exportClause;
+  if (!clause) {
+    // export * 必须递归展开，缺失的源文件不能静默落成空快照。
+    const module = statement.moduleSpecifier;
+    const specifier = module && ts.isStringLiteral(module) ? module.text : undefined;
+    const target = specifier ? resolveModule(file, specifier) : undefined;
+    if (!target) {
+      throw new Error(`${relative(root, file)} 的 export * 无法解析：${specifier}`);
+    }
+    return exportedNames(target, seen, valuesOnly);
+  }
+  if (!ts.isNamedExports(clause)) {
+    return [clause.name.text];
+  }
+  return clause.elements
+    .filter((element): boolean => !valuesOnly || !element.isTypeOnly)
+    .map((element): string => element.name.text);
+}
+
+function declarationName(statement: ts.Statement): string | undefined {
+  if (
+    ts.isFunctionDeclaration(statement) ||
+    ts.isClassDeclaration(statement) ||
+    ts.isInterfaceDeclaration(statement) ||
+    ts.isTypeAliasDeclaration(statement) ||
+    ts.isEnumDeclaration(statement) ||
+    ts.isModuleDeclaration(statement)
+  ) {
+    const { name } = statement;
+    return name && ts.isIdentifier(name) ? name.text : undefined;
+  }
+  return undefined;
+}
+
+function localExportNames(statement: ts.Statement, valuesOnly: boolean): string[] {
+  const modifiers = ts.canHaveModifiers(statement) ? ts.getModifiers(statement) : undefined;
+  if (!modifiers?.some((modifier): boolean => modifier.kind === ts.SyntaxKind.ExportKeyword)) {
+    return [];
+  }
+  if (
+    valuesOnly &&
+    (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement))
+  ) {
+    return [];
+  }
+  if (modifiers.some((modifier): boolean => modifier.kind === ts.SyntaxKind.DefaultKeyword)) {
+    return ['default'];
+  }
+  if (ts.isVariableStatement(statement)) {
+    const names: string[] = [];
+    for (const { name } of statement.declarationList.declarations) {
+      if (ts.isIdentifier(name)) {
+        names.push(name.text);
+      }
+    }
+    return names;
+  }
+  const name = declarationName(statement);
+  return name === undefined ? [] : [name];
+}
+
 export function exportedNames(
   file: string,
   seen = new Set<string>(),
@@ -90,71 +160,15 @@ export function exportedNames(
     ts.ScriptTarget.ESNext,
     true,
   );
-  const names: string[] = [];
-
-  for (const statement of source.statements) {
-    if (ts.isExportDeclaration(statement)) {
-      if (valuesOnly && statement.isTypeOnly) {
-        continue;
-      }
-      const clause = statement.exportClause;
-      if (!clause) {
-        // `export * from './m'`：公开面等于被转出模块的全部导出，必须展开。
-        const specifier = (statement.moduleSpecifier as ts.StringLiteral | undefined)?.text;
-        const target = specifier ? resolveModule(file, specifier) : undefined;
-        if (!target) {
-          throw new Error(`${relative(root, file)} 的 export * 无法解析：${specifier}`);
-        }
-        names.push(...exportedNames(target, seen, valuesOnly));
-      } else if (ts.isNamedExports(clause)) {
-        for (const element of clause.elements) {
-          if (!valuesOnly || !element.isTypeOnly) {
-            names.push(element.name.text);
-          }
-        }
-      } else {
-        names.push(clause.name.text);
-      }
-      continue;
-    }
-
-    const modifiers = ts.canHaveModifiers(statement) ? ts.getModifiers(statement) : undefined;
-    if (!modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword)) {
-      continue;
-    }
-    if (
-      valuesOnly &&
-      (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement))
-    ) {
-      continue;
-    }
-    if (modifiers.some((modifier) => modifier.kind === ts.SyntaxKind.DefaultKeyword)) {
-      names.push('default');
-    } else if (ts.isVariableStatement(statement)) {
-      for (const declaration of statement.declarationList.declarations) {
-        if (ts.isIdentifier(declaration.name)) {
-          names.push(declaration.name.text);
-        }
-      }
-    } else if (
-      (ts.isFunctionDeclaration(statement) ||
-        ts.isClassDeclaration(statement) ||
-        ts.isInterfaceDeclaration(statement) ||
-        ts.isTypeAliasDeclaration(statement) ||
-        ts.isEnumDeclaration(statement) ||
-        ts.isModuleDeclaration(statement)) &&
-      statement.name &&
-      ts.isIdentifier(statement.name)
-    ) {
-      names.push(statement.name.text);
-    }
-  }
-
-  return names;
+  return source.statements.flatMap((statement): string[] =>
+    ts.isExportDeclaration(statement)
+      ? reexportNames(statement, file, seen, valuesOnly)
+      : localExportNames(statement, valuesOnly),
+  );
 }
 
 export function renderSnapshot(name: string, entries: Record<string, string>): string {
-  const sections = Object.entries(entries).map(([subpath, entry]) => {
+  const sections = Object.entries(entries).map(([subpath, entry]): string => {
     const names = [...new Set(exportedNames(resolve(root, entry)))].sort();
     return `## ${subpath}\n${names.join('\n')}`;
   });
