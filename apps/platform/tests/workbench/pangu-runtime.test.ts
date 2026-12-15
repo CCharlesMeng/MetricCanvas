@@ -34,8 +34,8 @@ function environment() {
   };
   vi.stubGlobal('window', window);
   vi.stubGlobal('document', document);
-  const host = (id = 'existing') => ({ id, isConnected: true }) as HTMLElement;
-  const complete = (index: number) => {
+  const host = (id = 'existing'): HTMLElement => ({ id, isConnected: true }) as HTMLElement;
+  const complete = (index: number): void => {
     window.pangu = { instance };
     scripts[index].onload?.();
   };
@@ -48,22 +48,22 @@ function environment() {
     complete,
   };
 }
-const tick = async () => {
+const tick = async (): Promise<void> => {
   await Promise.resolve();
   await Promise.resolve();
 };
 
-beforeEach(() => {
+beforeEach((): void => {
   vi.resetModules();
   vi.useFakeTimers();
 });
-afterEach(() => {
+afterEach((): void => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
-describe('Pangu resource and instance boundary', () => {
-  it('reads deployment configuration lazily at every mount without using the legacy global', async () => {
+describe('Pangu resource and instance boundary', (): void => {
+  it('reads deployment configuration lazily at every mount without using the legacy global', async (): Promise<void> => {
     const env = environment();
     env.window.__METRICCANVAS_PANGU__ = { resourceUrl: '/wrong.js', version: 'legacy' };
     const read = vi.fn(() => ({ resourceUrl: '/sdk.js', version: '1' }));
@@ -82,10 +82,10 @@ describe('Pangu resource and instance boundary', () => {
 
   it.each([null, undefined])(
     'does not fall back from an explicit empty reader result (%s)',
-    async (config) => {
+    async (config): Promise<void> => {
       const env = environment();
       const { createPanguDialogueAdapter } = await import('../../src/lib/dialogue/runtime');
-      await expect(createPanguDialogueAdapter(() => config).mount(env.host())).rejects.toThrow(
+      await expect(createPanguDialogueAdapter((): null | undefined => config).mount(env.host())).rejects.toThrow(
         '未配置盘古静态资源地址和版本号',
       );
       expect(env.append).not.toHaveBeenCalled();
@@ -93,11 +93,11 @@ describe('Pangu resource and instance boundary', () => {
     },
   );
 
-  it('masks deployment reader errors and permits recovery on a later mount', async () => {
+  it('masks deployment reader errors and permits recovery on a later mount', async (): Promise<void> => {
     const env = environment();
     const read = vi
       .fn()
-      .mockImplementationOnce(() => {
+      .mockImplementationOnce((): never => {
         throw Error('private-deployment-value');
       })
       .mockReturnValue({ resourceUrl: '/sdk.js', version: '1' });
@@ -113,7 +113,7 @@ describe('Pangu resource and instance boundary', () => {
     (await pending)();
   });
 
-  it('shares the version pin across injected readers and the legacy default adapter', async () => {
+  it('shares the version pin across injected readers and the legacy default adapter', async (): Promise<void> => {
     const env = environment();
     const { createPanguDialogueAdapter, panguDialogueAdapter } = await import(
       '../../src/lib/dialogue/runtime'
@@ -130,7 +130,7 @@ describe('Pangu resource and instance boundary', () => {
     expect(env.scripts).toHaveLength(1);
   });
 
-  it('rejects incomplete explicit configuration instead of borrowing legacy fields', async () => {
+  it('rejects incomplete explicit configuration instead of borrowing legacy fields', async (): Promise<void> => {
     const env = environment();
     const { createPanguDialogueAdapter } = await import('../../src/lib/dialogue/runtime');
     const adapter = createPanguDialogueAdapter(() => ({ resourceUrl: '/sdk.js', version: '' }));
@@ -138,7 +138,7 @@ describe('Pangu resource and instance boundary', () => {
     expect(env.append).not.toHaveBeenCalled();
   });
 
-  it('reuses an identifiable preloaded portal SDK without appending another loader', async () => {
+  it('reuses an identifiable preloaded portal SDK without appending another loader', async (): Promise<void> => {
     const env = environment();
     env.scripts.push({
       src: 'https://platform.test/sdk.js?v=1',
@@ -156,7 +156,7 @@ describe('Pangu resource and instance boundary', () => {
     expect(env.scripts[0].remove).not.toHaveBeenCalled();
   });
 
-  it('rejects an unidentified preloaded SDK instead of loading a second version', async () => {
+  it('rejects an unidentified preloaded SDK instead of loading a second version', async (): Promise<void> => {
     const env = environment();
     env.window.pangu = { instance: env.instance };
     const { panguDialogueAdapter: adapter } = await import('../../src/lib/dialogue/runtime');
@@ -165,7 +165,7 @@ describe('Pangu resource and instance boundary', () => {
     expect(env.instance).not.toHaveBeenCalled();
   });
 
-  it('shares one load, confines independent instances, restores only owned container IDs', async () => {
+  it('shares one load, confines independent instances, restores only owned container IDs', async (): Promise<void> => {
     const env = environment();
     const { panguDialogueAdapter: adapter } = await import('../../src/lib/dialogue/runtime');
     const left = env.host('left');
@@ -204,11 +204,11 @@ describe('Pangu resource and instance boundary', () => {
 
   it.each(['error', 'timeout', 'missing-api', 'append-error'] as const)(
     'releases a failed resource (%s), retries only the same version',
-    async (failure) => {
+    async (failure): Promise<void> => {
       const env = environment();
       const { panguDialogueAdapter: adapter } = await import('../../src/lib/dialogue/runtime');
       if (failure === 'append-error') {
-        env.append.mockImplementationOnce(() => {
+        env.append.mockImplementationOnce((): never => {
           throw Error('append failed');
         });
       }
@@ -243,7 +243,7 @@ describe('Pangu resource and instance boundary', () => {
     },
   );
 
-  it('does not instantiate a detached container after resource completion', async () => {
+  it('does not instantiate a detached container after resource completion', async (): Promise<void> => {
     const env = environment();
     const { panguDialogueAdapter: adapter } = await import('../../src/lib/dialogue/runtime');
     const host = env.host();
@@ -256,13 +256,13 @@ describe('Pangu resource and instance boundary', () => {
     expect(host.id).toBe('existing');
   });
 
-  it('releases a failed render, masks SDK errors and permits a fresh instance retry', async () => {
+  it('releases a failed render, masks SDK errors and permits a fresh instance retry', async (): Promise<void> => {
     const env = environment();
     const failed = {
-      renderChat: vi.fn(() => {
+      renderChat: vi.fn((): never => {
         throw Error('runtime-private-value');
       }),
-      destroy: vi.fn(() => {
+      destroy: vi.fn((): never => {
         throw Error('cleanup-private-value');
       }),
     };
@@ -282,9 +282,9 @@ describe('Pangu resource and instance boundary', () => {
     expect(host.id).toBe('existing');
   });
 
-  it('restores the container if instance creation throws', async () => {
+  it('restores the container if instance creation throws', async (): Promise<void> => {
     const env = environment();
-    env.instance.mockImplementation(() => {
+    env.instance.mockImplementation((): never => {
       throw Error('private');
     });
     const { panguDialogueAdapter: adapter } = await import('../../src/lib/dialogue/runtime');
@@ -296,11 +296,11 @@ describe('Pangu resource and instance boundary', () => {
     expect(host.id).toBe('existing');
   });
 
-  it('never retries destroy or overwrites a replacement ID when destruction fails', async () => {
+  it('never retries destroy or overwrites a replacement ID when destruction fails', async (): Promise<void> => {
     const env = environment();
     const sdk = {
       renderChat: vi.fn(),
-      destroy: vi.fn(() => {
+      destroy: vi.fn((): never => {
         throw Error('private');
       }),
     };
@@ -317,7 +317,7 @@ describe('Pangu resource and instance boundary', () => {
     expect(sdk.destroy).toHaveBeenCalledTimes(1);
   });
 
-  it('loads a new deployment version in a new document with the same adapter contract', async () => {
+  it('loads a new deployment version in a new document with the same adapter contract', async (): Promise<void> => {
     const env = environment();
     let adapter = (await import('../../src/lib/dialogue/runtime')).panguDialogueAdapter;
     const first = adapter.mount(env.host());
@@ -336,11 +336,11 @@ describe('Pangu resource and instance boundary', () => {
     (await second)();
   });
 
-  it('normalizes a synchronous loader failure into a retryable rejection', async () => {
+  it('normalizes a synchronous loader failure into a retryable rejection', async (): Promise<void> => {
     const { createPanguResourceLoader } = await import('../../src/lib/dialogue/runtime');
     const load = vi
       .fn()
-      .mockImplementationOnce(() => {
+      .mockImplementationOnce((): never => {
         throw Error('offline');
       })
       .mockResolvedValue(undefined);

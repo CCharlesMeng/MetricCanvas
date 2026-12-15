@@ -13,11 +13,11 @@ const config = {
   operatorId: 'a',
   workspaceId: 'w',
 };
-describe('platform instance boundary', () => {
-  it('refreshes credentials per request and isolates separate readers without requiring DQE', async () => {
+describe('platform instance boundary', (): void => {
+  it('refreshes credentials per request and isolates separate readers without requiring DQE', async (): Promise<void> => {
     let first = { ...config };
     const headers: string[] = [];
-    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       headers.push(new Headers(init?.headers).get('X-Auth-Token')!);
       return Response.json({ retCode: 'CBC.0000', total: 0, page_metadata_list: [] });
     });
@@ -39,9 +39,9 @@ describe('platform instance boundary', () => {
   });
   it.each(['operatorId', 'workspaceId', 'pageMetadataBaseUrl', 'dqeEndpoint'] as const)(
     'invalidates on %s before any new send and unsubscribes once',
-    async (field) => {
+    async (field): Promise<void> => {
       let current = { ...config };
-      let changed = () => {};
+      let changed = (): void => {};
       const off = vi.fn();
       const event = vi.fn();
       const fetchImpl = vi.fn();
@@ -64,15 +64,15 @@ describe('platform instance boundary', () => {
       expect(off).toHaveBeenCalledTimes(1);
     },
   );
-  it('aborts an outstanding request and never accepts a late response after logout', async () => {
+  it('aborts an outstanding request and never accepts a late response after logout', async (): Promise<void> => {
     let current: typeof config | null = { ...config };
     let finish!: (response: Response) => void;
     let signal: AbortSignal | undefined | null;
     const session = createPlatformSession({
       readConfig: () => current,
-      fetchImpl: async (_input, init) => {
+      fetchImpl: async (_input, init): Promise<Response> => {
         signal = init?.signal;
-        return new Promise((resolve) => {
+        return new Promise((resolve): void => {
           finish = resolve;
         });
       },
@@ -84,22 +84,22 @@ describe('platform instance boundary', () => {
     finish(Response.json({ ok: true }));
     await expect(pending).rejects.toThrow('旧请求结果不可用');
   });
-  it('does not interpret token refresh as an identity change and reports 401 without retry', async () => {
+  it('does not interpret token refresh as an identity change and reports 401 without retry', async (): Promise<void> => {
     const events = vi.fn();
-    const fetchImpl = vi.fn(async () => new Response(null, { status: 401 }));
+    const fetchImpl = vi.fn(async (): Promise<Response> => new Response(null, { status: 401 }));
     const session = createPlatformSession({ readConfig: () => config, fetchImpl, onEvent: events });
     expect((await session.fetchImpl('/java')).status).toBe(401);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(events).toHaveBeenCalledWith(expect.objectContaining({ code: 'login-required' }));
     session.destroy();
   });
-  it('normalizes path prefixes and encodes opaque page identifiers', () => {
+  it('normalizes path prefixes and encodes opaque page identifiers', (): void => {
     expect(normalizeRouteBase('/metrics/')).toBe('/metrics');
     expect(isPlatformPath('/metrics-other', '/metrics')).toBe(false);
     expect(isPlatformPath('/metrics/manage', '/metrics')).toBe(true);
     expect(platformPath('/metrics', '/manage/pages/[pageId]', { pageId: 'a/b' })).toBe(
       '/metrics/manage/pages/a%2Fb',
     );
-    expect(() => normalizeRouteBase('/metrics/../other')).toThrow();
+    expect((): string => normalizeRouteBase('/metrics/../other')).toThrow();
   });
 });

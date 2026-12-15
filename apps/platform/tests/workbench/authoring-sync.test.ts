@@ -31,7 +31,7 @@ function draft(title: string) {
   }
   return result.draft;
 }
-const hash = (command: DurableSaveCommand) =>
+const hash = (command: DurableSaveCommand): string =>
   createHash('sha256').update(JSON.stringify(command.document)).digest('hex');
 function saved(command: DurableSaveCommand, index: number): StrongSaved {
   return {
@@ -49,10 +49,10 @@ function setup(manualSave = false) {
   let failStorage = false;
   let identity = 'alice';
   const storage: AuthoringStorage<DurableAuthoringState> = {
-    async read() {
+    async read(): Promise<null> {
       return null;
     },
-    async write(_scope, version, value) {
+    async write(_scope, version, value): Promise<number> {
       if (failStorage) {
         throw Error('quota');
       }
@@ -64,12 +64,12 @@ function setup(manualSave = false) {
   let operation = 0;
   const port: StableSavePort = {
     stableSave: true,
-    save: vi.fn(async (command) => saved(command, ++count)),
+    save: vi.fn(async (command): Promise<StrongSaved> => saved(command, ++count)),
     lookup: vi.fn<StableSavePort['lookup']>(async (context) => ({
       status: 'unknown',
       operationId: context.operationId,
     })),
-    async verifySaved(command, receipt) {
+    async verifySaved(command, receipt): Promise<boolean> {
       return receipt.contentHash === hash(command);
     },
   };
@@ -85,37 +85,37 @@ function setup(manualSave = false) {
     storage,
     port,
     identity: () => ({ actorId: identity, workspaceId: 'w' }),
-    operationId: () => `op-${++operation}`,
+    operationId: (): string => `op-${++operation}`,
   });
   return {
     sync,
     port,
     writes,
-    failStorage: (value: boolean) => {
+    failStorage: (value: boolean): void => {
       failStorage = value;
     },
-    changeIdentity: () => {
+    changeIdentity: (): void => {
       identity = 'bob';
     },
   };
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
-describe('durable serial authoring operations', () => {
-  it('protects each operation before serial save, uses confirmed bases and ignores no-change', async () => {
+describe('durable serial authoring operations', (): void => {
+  it('protects each operation before serial save, uses confirmed bases and ignores no-change', async (): Promise<void> => {
     const { sync, port, writes } = setup();
     let finish!: (receipt: StrongSaved) => void;
     const commands: DurableSaveCommand[] = [];
-    port.save = vi.fn<StableSavePort['save']>((command) => {
+    port.save = vi.fn<StableSavePort['save']>((command): Promise<StrongSaved> => {
       commands.push(command);
       expect(
-        writes.some((state) =>
+        writes.some((state): boolean =>
           state.queue.some(
-            (item) => item.command?.context.operationId === command.context.operationId,
+            (item): boolean => item.command?.context.operationId === command.context.operationId,
           ),
         ),
       ).toBe(true);
       return commands.length === 1
-        ? new Promise<StrongSaved>((resolve) => {
+        ? new Promise<StrongSaved>((resolve): void => {
             finish = resolve;
           })
         : Promise.resolve(saved(command, 3));
@@ -139,7 +139,7 @@ describe('durable serial authoring operations', () => {
     expect(JSON.stringify(writes.at(-1)?.draft)).toContain('two');
     sync.dispose();
   });
-  it('storage failure never sends unprotected work; explicit retry protects then sends', async () => {
+  it('storage failure never sends unprotected work; explicit retry protects then sends', async (): Promise<void> => {
     const { sync, port, failStorage } = setup();
     failStorage(true);
     await sync.enqueue(draft('one'), 'one', true);
@@ -153,14 +153,14 @@ describe('durable serial authoring operations', () => {
     expect(sync.snapshot().pending).toBe(0);
     sync.dispose();
   });
-  it('lost acknowledgement queries original operation rather than creating another revision', async () => {
+  it('lost acknowledgement queries original operation rather than creating another revision', async (): Promise<void> => {
     const { sync, port } = setup();
     let result!: StrongSaved;
-    port.save = vi.fn<StableSavePort['save']>(async (command) => {
+    port.save = vi.fn<StableSavePort['save']>(async (command): Promise<never> => {
       result = saved(command, 2);
       throw Error('lost ack');
     });
-    port.lookup = vi.fn(async () => result);
+    port.lookup = vi.fn(async (): Promise<StrongSaved> => result);
     await sync.enqueue(draft('one'), 'one', true);
     await settle();
     expect(sync.snapshot()).toMatchObject({
@@ -174,10 +174,10 @@ describe('durable serial authoring operations', () => {
     expect(sync.snapshot().pending).toBe(0);
     sync.dispose();
   });
-  it('unknown and expired dedup windows never resend; authoritative not-applied retries identical command', async () => {
+  it('unknown and expired dedup windows never resend; authoritative not-applied retries identical command', async (): Promise<void> => {
     const { sync, port } = setup();
     const commands: DurableSaveCommand[] = [];
-    port.save = vi.fn<StableSavePort['save']>(async (command) => {
+    port.save = vi.fn<StableSavePort['save']>(async (command): Promise<StrongSaved> => {
       commands.push(command);
       if (commands.length === 1) {
         throw Error('offline');
@@ -212,7 +212,7 @@ describe('durable serial authoring operations', () => {
     expect(commands[2].document.schemaVersion).toBe('6.5');
     sync.dispose();
   });
-  it('conflict or bad integrity preserves queue and never advances base', async () => {
+  it('conflict or bad integrity preserves queue and never advances base', async (): Promise<void> => {
     for (const kind of ['conflict', 'hash'] as const) {
       const { sync, port } = setup();
       port.save = vi.fn<StableSavePort['save']>(async (command) =>
@@ -235,7 +235,7 @@ describe('durable serial authoring operations', () => {
       sync.dispose();
     }
   });
-  it('unavailable service and changed identity do not send', async () => {
+  it('unavailable service and changed identity do not send', async (): Promise<void> => {
     const { sync, port, changeIdentity } = setup();
     port.stableSave = false;
     await sync.enqueue(draft('one'), 'one', true);
@@ -249,7 +249,7 @@ describe('durable serial authoring operations', () => {
   });
 });
 
-it('malformed transport results become unknown without a retry loop', async () => {
+it('malformed transport results become unknown without a retry loop', async (): Promise<void> => {
   const { sync, port } = setup();
   port.save = vi.fn(async () => JSON.parse('null'));
   await sync.enqueue(draft('one'), 'one', true);
@@ -259,12 +259,12 @@ it('malformed transport results become unknown without a retry loop', async () =
   sync.dispose();
 });
 
-it('does not advance or discard an issued command when identity changes during verification', async () => {
+it('does not advance or discard an issued command when identity changes during verification', async (): Promise<void> => {
   const { sync, port, writes, changeIdentity } = setup();
   let resolve!: (value: boolean) => void;
   port.verifySaved = vi.fn(
-    () =>
-      new Promise<boolean>((done) => {
+    (): Promise<boolean> =>
+      new Promise<boolean>((done): void => {
         resolve = done;
       }),
   );
@@ -284,7 +284,7 @@ it('does not advance or discard an issued command when identity changes during v
   sync.dispose();
 });
 
-it('never writes a new identity edit into the previous identity scope', async () => {
+it('never writes a new identity edit into the previous identity scope', async (): Promise<void> => {
   const { sync, port, writes, changeIdentity } = setup();
   port.stableSave = false;
   await sync.enqueue(draft('old-user'), 'old', true);
@@ -298,8 +298,8 @@ it('never writes a new identity edit into the previous identity scope', async ()
   sync.dispose();
 });
 
-describe('explicit manual save', () => {
-  it('protects repeated edits and local undo without any network write, then saves one final snapshot', async () => {
+describe('explicit manual save', (): void => {
+  it('protects repeated edits and local undo without any network write, then saves one final snapshot', async (): Promise<void> => {
     const { sync, port, writes } = setup(true);
     sync.start();
     await settle();
@@ -320,7 +320,7 @@ describe('explicit manual save', () => {
     expect(port.save).toHaveBeenCalledTimes(1);
     sync.dispose();
   });
-  it('storage failure cannot send an unprotected draft; retrying protection still requires explicit Save', async () => {
+  it('storage failure cannot send an unprotected draft; retrying protection still requires explicit Save', async (): Promise<void> => {
     const { sync, port, failStorage } = setup(true);
     failStorage(true);
     await sync.enqueue(draft('protected later'), 'input', true);
@@ -336,20 +336,20 @@ describe('explicit manual save', () => {
     expect(port.save).toHaveBeenCalledTimes(1);
     sync.dispose();
   });
-  it('refresh restores local dirty content without sending and keeps a lost acknowledgement on its original operation', async () => {
+  it('refresh restores local dirty content without sending and keeps a lost acknowledgement on its original operation', async (): Promise<void> => {
     const { sync, port, writes } = setup(true);
     await sync.enqueue(draft('local'), 'input', true);
     const local = structuredClone(writes.at(-1)!);
     sync.dispose();
     const write = vi.fn(
-      async (_scope, version: number, _value: DurableAuthoringState) => version + 1,
+      async (_scope, version: number, _value: DurableAuthoringState): Promise<number> => version + 1,
     );
     const restored = createAuthoringSync({
       manualSave: true,
       initial: local,
       restoredVersion: 1,
       storage: {
-        async read() {
+        async read(): Promise<null> {
           return null;
         },
         write,

@@ -31,8 +31,8 @@ function baseSnapshot(patch: Partial<AuthoringSnapshot> = {}): AuthoringSnapshot
   };
 }
 
-describe('workbench-notices product rules', () => {
-  it('stays silent on load and normal editing, even when local browser storage or initial identity is unavailable', () => {
+describe('workbench-notices product rules', (): void => {
+  it('stays silent on load and normal editing, even when local browser storage or initial identity is unavailable', (): void => {
     const missingIdentityOnOpen = buildWorkbenchNotices({
       authoring: baseSnapshot({
         sync: {
@@ -87,7 +87,7 @@ describe('workbench-notices product rules', () => {
     expect(normalDirtyDraft).toEqual([]);
   });
 
-  it('alerts on corrupted IndexedDB records with direct recovery actions', () => {
+  it('alerts on corrupted IndexedDB records with direct recovery actions', (): void => {
     const notices = buildWorkbenchNotices({
       authoring: baseSnapshot({
         sync: {
@@ -110,7 +110,7 @@ describe('workbench-notices product rules', () => {
     expect(notices[0].secondaryAction).toMatchObject({ label: '刷新页面', kind: 'refresh-window' });
   });
 
-  it('offers one-click check or reload buttons on unknown save without duplicating banners', () => {
+  it('offers one-click check or reload buttons on unknown save without duplicating banners', (): void => {
     const withLookup = buildWorkbenchNotices({
       authoring: baseSnapshot({
         dirty: true,
@@ -162,7 +162,7 @@ describe('workbench-notices product rules', () => {
     expect(singleDelivery[0].action).toMatchObject({ label: '刷新核对', kind: 'refresh-window' });
   });
 
-  it('maps auth, conflict, unsaved blockers and internal error codes to plain Chinese with actionable buttons', () => {
+  it('maps auth, conflict, unsaved blockers and internal error codes to plain Chinese with actionable buttons', (): void => {
     expect(stripErrorPrefix('Error: RESPONSE_MISMATCH：页面身份不匹配。')).toBe('页面身份不匹配。');
     expect(
       humanizeWorkbenchMessage('CAPABILITY_UNAVAILABLE：历史未接通', 'fallback'),
@@ -215,7 +215,7 @@ describe('workbench-notices product rules', () => {
     expect(unsavedEdit[0].secondaryAction).toMatchObject({ label: '知道了', kind: 'dismiss-edit' });
   });
 
-  it('defers identity error until explicit save when sync attach degraded silently', async () => {
+  it('defers identity error until explicit save when sync attach degraded silently', async (): Promise<void> => {
     const doc = {
       schemaVersion: '6.5',
       layout: 'report',
@@ -246,9 +246,9 @@ describe('workbench-notices product rules', () => {
     };
     const port: AuthoringPort = {
       capabilities: confirmedPageAssetCapabilities,
-      getLatest: vi.fn(async () => revision),
-      getRevision: vi.fn(async () => revision),
-      saveRevision: vi.fn(async () => revision),
+      getLatest: vi.fn(async (): Promise<PageRevision> => revision),
+      getRevision: vi.fn(async (): Promise<PageRevision> => revision),
+      saveRevision: vi.fn(async (): Promise<PageRevision> => revision),
     };
     const coordinator = createAuthoringCoordinator({
       port,
@@ -257,22 +257,22 @@ describe('workbench-notices product rules', () => {
     });
     coordinator.enableAutoSync({
       storage: {
-        async read() {
+        async read(): Promise<null> {
           return null;
         },
-        async write() {
+        async write(): Promise<number> {
           return 1;
         },
       },
       port: {
         stableSave: false,
-        async save() {
+        async save(): Promise<never> {
           throw Error('unused');
         },
-        async lookup() {
+        async lookup(): Promise<never> {
           throw Error('unused');
         },
-        async verifySaved() {
+        async verifySaved(): Promise<false> {
           return false;
         },
       },
@@ -304,20 +304,20 @@ describe('workbench-notices product rules', () => {
     coordinator.dispose();
   });
 
-  it('never misclassifies HTTP 500 or incidental 401 digits as login failure, and provides reload action on load errors', async () => {
+  it('never misclassifies HTTP 500 or incidental 401 digits as login failure, and provides reload action on load errors', async (): Promise<void> => {
     const port: AuthoringPort = {
       capabilities: confirmedPageAssetCapabilities,
-      getLatest: vi.fn(async () => {
+      getLatest: vi.fn(async (): Promise<never> => {
         throw new PageAssetsError(
           'CBC.500401',
           '数据库连接异常 (requestId: 8a401b, upstream: 401)',
           500,
         );
       }),
-      getRevision: vi.fn(async () => {
+      getRevision: vi.fn(async (): Promise<never> => {
         throw new Error('unused');
       }),
-      saveRevision: vi.fn(async () => {
+      saveRevision: vi.fn(async (): Promise<never> => {
         throw new Error('unused');
       }),
     };
@@ -352,11 +352,11 @@ describe('workbench-notices product rules', () => {
     }
   });
 
-  it('distinguishes load-time 401, missing runtime config, 403/404/409 resource errors, and avoids bare "加载" button false positives', async () => {
+  it('distinguishes load-time 401, missing runtime config, 403/404/409 resource errors, and avoids bare "加载" button false positives', async (): Promise<void> => {
     // Missing host runtime config with empty identity surfaces real config guidance instead of fake auth error.
     const configMissingPort: AuthoringPort = {
       capabilities: confirmedPageAssetCapabilities,
-      getLatest: vi.fn(async () => {
+      getLatest: vi.fn(async (): Promise<never> => {
         throw new DqeGatewayError('DQE_CONFIG_ERROR', '集成应用未注入运行配置');
       }),
       getRevision: vi.fn(),
@@ -369,22 +369,22 @@ describe('workbench-notices product rules', () => {
     });
     missingConfigCoordinator.enableAutoSync({
       storage: {
-        async read() {
+        async read(): Promise<null> {
           return null;
         },
-        async write() {
+        async write(): Promise<number> {
           return 1;
         },
       },
       port: {
         stableSave: false,
-        async save() {
+        async save(): Promise<never> {
           throw Error('unused');
         },
-        async lookup() {
+        async lookup(): Promise<never> {
           throw Error('unused');
         },
-        async verifySaved() {
+        async verifySaved(): Promise<false> {
           return false;
         },
       },

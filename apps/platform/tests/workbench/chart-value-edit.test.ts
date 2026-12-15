@@ -14,9 +14,9 @@ function componentProps(document: Record<string, unknown>, id: string): Record<s
   const sections = document.sections as {
     components: { id: string; props: Record<string, unknown> }[];
   }[];
-  return sections[0].components.find((c) => c.id === id)!.props;
+  return sections[0].components.find((c): boolean => c.id === id)!.props;
 }
-it('switches field and constant sources atomically while keeping data sources unchanged', () => {
+it('switches field and constant sources atomically while keeping data sources unchanged', (): void => {
   const original = draft();
   const before = structuredClone(original);
   const locator = { sectionId: 'charts', componentId: 'line' };
@@ -56,17 +56,17 @@ it('switches field and constant sources atomically while keeping data sources un
     (componentProps(restored.draft.pageDocument, 'line').series as Record<string, unknown>[])[0],
   ).not.toHaveProperty('value');
 });
-it('adds an ordinary constant series and exposes shared source controls', () => {
+it('adds an ordinary constant series and exposes shared source controls', (): void => {
   const original = draft();
   const locator = { sectionId: 'charts', componentId: 'line' };
-  expect(propertyControls(original, locator).map((c) => c.id)).toContain('chart-series-1-source');
+  expect(propertyControls(original, locator).map((c): string => c.id)).toContain('chart-series-1-source');
   const result = editProperty(original, locator, { kind: 'chart-series-add', value: 'constant' });
   expect(result.ok).toBe(true);
   if (result.ok) {
     expect(componentProps(result.draft.pageDocument, 'line').series).toHaveLength(3);
   }
 });
-it('edits map tooltip constants and the chart-level empty policy', () => {
+it('edits map tooltip constants and the chart-level empty policy', (): void => {
   const original = draft();
   const locator = { sectionId: 'charts', componentId: 'map' };
   const result = editProperty(original, locator, {
@@ -88,7 +88,7 @@ it('edits map tooltip constants and the chart-level empty policy', () => {
     expect(componentProps(empty.draft.pageDocument, 'map').emptyBehavior).toBe('showConstants');
   }
 });
-it('rejects invalid values, stale indices and a missing field slot without altering the draft', () => {
+it('rejects invalid values, stale indices and a missing field slot without altering the draft', (): void => {
   const original = draft();
   const before = structuredClone(original);
   for (const index of [0, 99]) {
@@ -122,7 +122,7 @@ it('rejects invalid values, stale indices and a missing field slot without alter
   expect(original).toEqual(before);
 });
 
-it('uses the product role expansion when editing grouped query field declarations', () => {
+it('uses the product role expansion when editing grouped query field declarations', (): void => {
   const input = {
     ...sample,
     dataSources: {

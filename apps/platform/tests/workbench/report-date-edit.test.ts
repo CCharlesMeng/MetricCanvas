@@ -24,7 +24,7 @@ function draft() {
   return result.draft;
 }
 const locator = { sectionId: 'header', componentId: 'page-header' };
-it('updates date bindings and placement atomically, then removes all owned references', () => {
+it('updates date bindings and placement atomically, then removes all owned references', (): void => {
   const before = draft();
   const original = structuredClone(before);
   const edited = editReportDate(before, locator, {
@@ -58,7 +58,7 @@ it('updates date bindings and placement atomically, then removes all owned refer
   }
   expect(JSON.stringify(removed.draft.pageDocument)).not.toContain('period-filter');
 });
-it('invalid range configuration preserves the entire canvas draft', () => {
+it('invalid range configuration preserves the entire canvas draft', (): void => {
   const before = draft();
   const original = structuredClone(before);
   const result = editReportDate(before, locator, {
@@ -75,7 +75,7 @@ it('invalid range configuration preserves the entire canvas draft', () => {
   expect(result.ok).toBe(false);
   expect(before).toEqual(original);
 });
-it('Dashboard page-level period editing does not need a report header and preserves query aggregation', () => {
+it('Dashboard page-level period editing does not need a report header and preserves query aggregation', (): void => {
   const result = createCanvasAuthoringDraft(dashboardFixture);
   if (!result.ok) {
     throw Error(result.message);
@@ -113,7 +113,7 @@ it('Dashboard page-level period editing does not need a report header and preser
     time: { period: 'day', is_aggregate: false },
   });
   expect(page.iocHeader?.filterIds).toEqual(['period-filter']);
-  expect(page.sections.some((s) => s.components.some((c) => c.type === 'reportHeader'))).toBe(
+  expect(page.sections.some((s): boolean => s.components.some((c) => c.type === 'reportHeader'))).toBe(
     false,
   );
   const removed = editReportDate(edit.draft, null, { filterId: 'period-filter', remove: true });
@@ -123,7 +123,7 @@ it('Dashboard page-level period editing does not need a report header and preser
   }
 });
 
-it('component IOC date ownership is edited and removed at props without adding a root declaration', () => {
+it('component IOC date ownership is edited and removed at props without adding a root declaration', (): void => {
   const document: {
     schemaVersion: string;
     iocHeader?: typeof dashboardFixture.iocHeader;

@@ -35,7 +35,7 @@ const document: PageRevision['document'] = {
 const base = { pageId: 'p', revisionId: 'opaque-old', resourceId: 'resource' };
 const flush = () => new Promise((resolve) => setTimeout(resolve, 10));
 const cleanups: (() => void)[] = [];
-afterEach(() => cleanups.splice(0).forEach((f) => f()));
+afterEach((): void => cleanups.splice(0).forEach((f): void => f()));
 async function setup(empty = false, manualSave = false) {
   let identity = { actorId: 'alice', workspaceId: 'work' };
   let serial = 0;
@@ -51,8 +51,8 @@ async function setup(empty = false, manualSave = false) {
   };
   const authoringPort: AuthoringPort = {
     capabilities: { ...confirmedPageAssetCapabilities, latestRead: true },
-    getLatest: async () => revision,
-    getRevision: async () => revision,
+    getLatest: async (): Promise<PageRevision> => revision,
+    getRevision: async (): Promise<PageRevision> => revision,
     saveRevision: async (_pageId, command) => ({
       ...revision,
       document: command.document as PageRevision['document'],
@@ -94,9 +94,9 @@ async function setup(empty = false, manualSave = false) {
       documentSha256: request.latest ? await authoringDocumentHash(request.latest.document) : null,
       selectedComponentId: request.selectedComponentId,
     })),
-    run: vi.fn(async (value) => {
+    run: vi.fn(async (value): Promise<LanguageResult> => {
       context = value;
-      return new Promise<LanguageResult>((done) => {
+      return new Promise<LanguageResult>((done): void => {
         resolve = done;
       });
     }),
@@ -114,14 +114,14 @@ async function setup(empty = false, manualSave = false) {
     port,
     target,
     identity: () => identity,
-    id: () => `id-${++serial}`,
+    id: (): string => `id-${++serial}`,
   });
-  cleanups.push(() => {
+  cleanups.push((): void => {
     language.dispose();
     coordinator.dispose();
   });
   const deliver = async (id = 'notification', suppliedBinding?: LanguageContext) => {
-    await vi.waitFor(() => expect(suppliedBinding ?? context).toBeDefined());
+    await vi.waitFor((): void => expect(suppliedBinding ?? context).toBeDefined());
     const binding = suppliedBinding ?? context;
     const updated = structuredClone(document);
     updated.sections[0].components[0].props.title = 'Changed';
@@ -142,18 +142,18 @@ async function setup(empty = false, manualSave = false) {
     authoringPort,
     target,
     deliveries,
-    context: () => context,
+    context: (): LanguageContext => context,
     deliver,
-    resolve: async (value: LanguageResult) => {
-      await vi.waitFor(() => expect(resolve).toBeTypeOf('function'));
+    resolve: async (value: LanguageResult): Promise<void> => {
+      await vi.waitFor((): void => expect(resolve).toBeTypeOf('function'));
       resolve(value);
     },
-    identity: () => {
+    identity: (): void => {
       identity = { actorId: 'bob', workspaceId: 'work' };
     },
   };
 }
-it('manual-save mode rejects dirty AI preparation without saving or starting a provider turn', async () => {
+it('manual-save mode rejects dirty AI preparation without saving or starting a provider turn', async (): Promise<void> => {
   const f = await setup(false, true);
   const save = vi.spyOn(f.authoringPort, 'saveRevision');
   const edited = structuredClone(f.coordinator.snapshot().draft!);
@@ -173,14 +173,14 @@ it('manual-save mode rejects dirty AI preparation without saving or starting a p
     draft: edited,
   });
 });
-it('manual-save mode accepts an AI saved receipt without a second frontend save', async () => {
+it('manual-save mode accepts an AI saved receipt without a second frontend save', async (): Promise<void> => {
   const f = await setup(false, true);
   const save = vi.spyOn(f.authoringPort, 'saveRevision');
   const running = f.language.start('change title');
-  await vi.waitFor(() => expect(f.port.run).toHaveBeenCalledTimes(1));
+  await vi.waitFor((): void => expect(f.port.run).toHaveBeenCalledTimes(1));
   await f.resolve(await f.deliver());
   await running;
-  await vi.waitFor(() => expect(f.language.snapshot().phase).toBe('saved'));
+  await vi.waitFor((): void => expect(f.language.snapshot().phase).toBe('saved'));
   expect(save).not.toHaveBeenCalled();
   expect(f.coordinator.snapshot()).toMatchObject({
     dirty: false,
@@ -188,7 +188,7 @@ it('manual-save mode accepts an AI saved receipt without a second frontend save'
     ref: { revisionId: 'opaque-new' },
   });
 });
-it('waits for synchronization, locks all manual writes, then accepts only exact saved content', async () => {
+it('waits for synchronization, locks all manual writes, then accepts only exact saved content', async (): Promise<void> => {
   const f = await setup();
   const draft = f.coordinator.snapshot().draft!;
   const edit = structuredClone(draft);
@@ -196,16 +196,16 @@ it('waits for synchronization, locks all manual writes, then accepts only exact 
   f.coordinator.replaceDraft(edit);
   let completeSave!: () => void;
   const save = f.authoringPort.saveRevision;
-  f.authoringPort.saveRevision = async (...args) => {
+  f.authoringPort.saveRevision = async (...args): Promise<PageRevision> => {
     await new Promise<void>((resolve) => (completeSave = resolve));
     return save(...args);
   };
   const running = f.language.start('change title');
-  await vi.waitFor(() => expect(completeSave).toBeTypeOf('function'));
+  await vi.waitFor((): void => expect(completeSave).toBeTypeOf('function'));
   expect(f.port.run).not.toHaveBeenCalled();
   expect(f.coordinator.snapshot().languageLocked).toBe(true);
   completeSave();
-  await vi.waitFor(() => expect(f.port.run).toHaveBeenCalledTimes(1));
+  await vi.waitFor((): void => expect(f.port.run).toHaveBeenCalledTimes(1));
   expect(f.coordinator.snapshot().languageLocked).toBe(true);
   expect(f.coordinator.replaceDraft(draft)).toBe(false);
   expect(await f.coordinator.save()).toBeNull();
@@ -221,11 +221,11 @@ it('waits for synchronization, locks all manual writes, then accepts only exact 
     sections: [{ components: [{ props: { title: 'Changed' } }] }],
   });
 });
-it('creates no asset or local page until a legal first saved reference is verified', async () => {
+it('creates no asset or local page until a legal first saved reference is verified', async (): Promise<void> => {
   const f = await setup(true);
   const run = f.language.start('create', { mode: 'new' });
   await flush();
-  await vi.waitFor(() => expect(f.context()).toBeDefined());
+  await vi.waitFor((): void => expect(f.context()).toBeDefined());
   expect(f.context().base).toBeNull();
   expect(f.coordinator.snapshot().draft).toBeNull();
   await f.resolve(await f.deliver());
@@ -234,7 +234,7 @@ it('creates no asset or local page until a legal first saved reference is verifi
   expect(f.coordinator.snapshot().ref?.revisionId).toBe('opaque-new');
 });
 for (const status of ['text', 'waiting', 'failed'] as const) {
-  it(`${status} preserves the old page and releases editing`, async () => {
+  it(`${status} preserves the old page and releases editing`, async (): Promise<void> => {
     const f = await setup();
     const before = f.coordinator.snapshot().draft;
     const run = f.language.start(status);
@@ -245,10 +245,10 @@ for (const status of ['text', 'waiting', 'failed'] as const) {
     expect(f.coordinator.snapshot().languageLocked).toBe(false);
   });
 }
-it('unknown queries the exact original operation without another run or manufactured success', async () => {
+it('unknown queries the exact original operation without another run or manufactured success', async (): Promise<void> => {
   const f = await setup();
   const run = f.language.start('lost ack');
-  await vi.waitFor(() => expect(f.context()).toBeDefined());
+  await vi.waitFor((): void => expect(f.context()).toBeDefined());
   const original = structuredClone(f.context());
   await f.resolve({ status: 'unknown', operations: [] });
   await run;
@@ -261,7 +261,7 @@ it('unknown queries the exact original operation without another run or manufact
   expect(f.port.run).toHaveBeenCalledTimes(1);
   expect(f.language.snapshot().phase).toBe('saved');
 });
-it('cancelled saved operation is recovered for explicit viewing without replacing the old page', async () => {
+it('cancelled saved operation is recovered for explicit viewing without replacing the old page', async (): Promise<void> => {
   const f = await setup();
   const run = f.language.start('slow');
   await flush();
@@ -280,7 +280,7 @@ it('cancelled saved operation is recovered for explicit viewing without replacin
   expect(f.coordinator.snapshot().ref).toEqual(base);
   expect(f.coordinator.snapshot().languageLocked).toBe(true);
 });
-it('rejects old first notification after cancel → authoritative not-applied → new round, without parsing opaque IDs', async () => {
+it('rejects old first notification after cancel → authoritative not-applied → new round, without parsing opaque IDs', async (): Promise<void> => {
   const f = await setup();
   const oldRun = f.language.start('old');
   await flush();
@@ -295,16 +295,16 @@ it('rejects old first notification after cancel → authoritative not-applied �
     return originalPrepare(request, signal);
   });
   const newRun = f.language.start('new');
-  await vi.waitFor(() => expect(f.port.run).toHaveBeenCalledTimes(2));
+  await vi.waitFor((): void => expect(f.port.run).toHaveBeenCalledTimes(2));
   f.target.dispatchEvent(new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: old.draftId } }));
-  await vi.waitFor(() => expect(f.language.snapshot().message).toContain('RESPONSE_MISMATCH'));
+  await vi.waitFor((): void => expect(f.language.snapshot().message).toContain('RESPONSE_MISMATCH'));
   expect(f.coordinator.snapshot().ref).toEqual(base);
   await f.resolve(await f.deliver('aaaa'));
   await newRun;
   await flush();
   expect(f.language.snapshot().phase).toBe('saved');
 });
-it('isolates changed identity before and after an in-flight exact read', async () => {
+it('isolates changed identity before and after an in-flight exact read', async (): Promise<void> => {
   const f = await setup();
   const run = f.language.start('edit');
   await flush();
@@ -319,7 +319,7 @@ it('isolates changed identity before and after an in-flight exact read', async (
   await run;
   await flush();
   f.identity();
-  await vi.waitFor(() => expect(complete).toBeTypeOf('function'));
+  await vi.waitFor((): void => expect(complete).toBeTypeOf('function'));
   complete();
   await flush();
   expect(f.coordinator.snapshot().ref).toEqual(base);
@@ -336,7 +336,7 @@ for (const mismatch of [
   'invalid-page',
   'resource',
 ] as const) {
-  it(`rejects trusted-read ${mismatch} mismatch`, async () => {
+  it(`rejects trusted-read ${mismatch} mismatch`, async (): Promise<void> => {
     const f = await setup();
     const run = f.language.start('edit');
     await flush();
@@ -358,7 +358,7 @@ for (const mismatch of [
     expect(f.language.snapshot().phase).toBe('unknown');
   });
 }
-it('read failure keeps a partial-success summary truthful and retries only the read through original lookup', async () => {
+it('read failure keeps a partial-success summary truthful and retries only the read through original lookup', async (): Promise<void> => {
   const f = await setup();
   const run = f.language.start('partial');
   await flush();
@@ -372,14 +372,14 @@ it('read failure keeps a partial-success summary truthful and retries only the r
   });
   await run;
   await flush();
-  expect(f.language.snapshot().operations.map((o) => o.status)).toEqual(['applied', 'failed']);
+  expect(f.language.snapshot().operations.map((o): string => o.status)).toEqual(['applied', 'failed']);
   expect(f.coordinator.snapshot().ref).toEqual(base);
   f.port.lookup = vi.fn(async () => await f.deliver('later'));
   await f.language.lookup();
   await flush();
   expect(f.language.snapshot().phase).toBe('saved');
 });
-it('pending/accepted duplicate notifications and disposed late reads never apply twice', async () => {
+it('pending/accepted duplicate notifications and disposed late reads never apply twice', async (): Promise<void> => {
   const f = await setup();
   const run = f.language.start('edit');
   await flush();
@@ -397,17 +397,17 @@ it('pending/accepted duplicate notifications and disposed late reads never apply
   await flush();
   expect(f.port.read).toHaveBeenCalledTimes(1);
 });
-it('an accepted program notification wins over a later run failure and permits a new round', async () => {
+it('an accepted program notification wins over a later run failure and permits a new round', async (): Promise<void> => {
   const f = await setup();
   let reject!: (error: Error) => void;
   let binding!: LanguageContext;
-  f.port.run = vi.fn(async (context) => {
+  f.port.run = vi.fn(async (context): Promise<LanguageResult> => {
     binding = context;
     return new Promise<LanguageResult>((_resolve, fail) => (reject = fail));
   });
   const run = f.language.start('async');
   await flush();
-  await vi.waitFor(() => expect(binding).toBeDefined());
+  await vi.waitFor((): void => expect(binding).toBeDefined());
   const saved = await f.deliver('early', binding);
   f.target.dispatchEvent(
     new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: saved.draftId } }),
@@ -421,7 +421,7 @@ it('an accepted program notification wins over a later run failure and permits a
   await f.language.start('next');
   expect(f.port.run).toHaveBeenCalledTimes(1);
 });
-it('unmount aborts an unsettled exact read and keeps the old page', async () => {
+it('unmount aborts an unsettled exact read and keeps the old page', async (): Promise<void> => {
   const f = await setup();
   const run = f.language.start('edit');
   await flush();
@@ -436,60 +436,60 @@ it('unmount aborts an unsettled exact read and keeps the old page', async () => 
   await run;
   await flush();
   f.language.dispose();
-  await vi.waitFor(() => expect(complete).toBeTypeOf('function'));
+  await vi.waitFor((): void => expect(complete).toBeTypeOf('function'));
   complete();
   await flush();
   expect(f.coordinator.snapshot().ref).toEqual(base);
 });
-it('waits for durable browser protection before acquiring a language lease', async () => {
+it('waits for durable browser protection before acquiring a language lease', async (): Promise<void> => {
   const f = await setup();
   let protect!: () => void;
   f.coordinator.enableAutoSync({
     storage: {
-      read: async () => null,
-      write: async () => {
+      read: async (): Promise<null> => null,
+      write: async (): Promise<number> => {
         await new Promise<void>((resolve) => (protect = resolve));
         return 1;
       },
     },
     port: {
       stableSave: false,
-      save: async () => {
+      save: async (): Promise<never> => {
         throw Error('not used');
       },
-      lookup: async () => {
+      lookup: async (): Promise<never> => {
         throw Error('not used');
       },
-      verifySaved: async () => false,
+      verifySaved: async (): Promise<false> => false,
     },
   });
-  await vi.waitFor(() => expect(protect).toBeTypeOf('function'));
+  await vi.waitFor((): void => expect(protect).toBeTypeOf('function'));
   const run = f.language.start('edit');
   await flush();
   expect(f.port.run).not.toHaveBeenCalled();
   protect();
-  await vi.waitFor(() => expect(f.port.run).toHaveBeenCalledTimes(1));
+  await vi.waitFor((): void => expect(f.port.run).toHaveBeenCalledTimes(1));
   await f.resolve({ status: 'text', operations: [] });
   await run;
 });
-it('storage failure leaves language pending and cancellation never invokes Relay', async () => {
+it('storage failure leaves language pending and cancellation never invokes Relay', async (): Promise<void> => {
   const f = await setup();
   f.coordinator.enableAutoSync({
     storage: {
-      read: async () => {
+      read: async (): Promise<never> => {
         throw Error('denied');
       },
-      write: async () => 1,
+      write: async (): Promise<number> => 1,
     },
     port: {
       stableSave: false,
-      save: async () => {
+      save: async (): Promise<never> => {
         throw Error('not used');
       },
-      lookup: async () => {
+      lookup: async (): Promise<never> => {
         throw Error('not used');
       },
-      verifySaved: async () => false,
+      verifySaved: async (): Promise<false> => false,
     },
   });
   await flush();
@@ -501,7 +501,7 @@ it('storage failure leaves language pending and cancellation never invokes Relay
   expect(f.coordinator.snapshot().ref).toEqual(base);
 });
 for (const field of ['pageId', 'revisionId', 'resourceId'] as const) {
-  it(`cancelled first creation rejects a saved recovery missing ${field}`, async () => {
+  it(`cancelled first creation rejects a saved recovery missing ${field}`, async (): Promise<void> => {
     const f = await setup(true);
     const run = f.language.start('create', { mode: 'new' });
     await flush();
@@ -520,7 +520,7 @@ for (const field of ['pageId', 'revisionId', 'resourceId'] as const) {
   });
 }
 for (const missing of ['prepare', 'latestRead'] as const) {
-  it(`fails closed without ${missing}, preserving the local document`, async () => {
+  it(`fails closed without ${missing}, preserving the local document`, async (): Promise<void> => {
     const f = await setup();
     const before = f.coordinator.snapshot().draft;
     if (missing === 'prepare') {
@@ -538,13 +538,13 @@ for (const missing of ['prepare', 'latestRead'] as const) {
     expect(f.coordinator.snapshot().languageLocked).toBe(false);
   });
 }
-it('requires explicit new intent when no current page exists', async () => {
+it('requires explicit new intent when no current page exists', async (): Promise<void> => {
   const f = await setup(true);
   await f.language.start('make something');
   expect(f.port.prepare).not.toHaveBeenCalled();
   expect(f.port.run).not.toHaveBeenCalled();
 });
-it('re-reads latest for clarification and read-only turns and updates the unlocked local baseline', async () => {
+it('re-reads latest for clarification and read-only turns and updates the unlocked local baseline', async (): Promise<void> => {
   const f = await setup();
   let number = 1;
   const initial = await f.authoringPort.getLatest('p');
@@ -567,10 +567,10 @@ it('re-reads latest for clarification and read-only turns and updates the unlock
   expect(vi.mocked(f.port.run).mock.calls[1][0]).not.toHaveProperty('document');
   expect(second.documentJson).toContain('latest-3');
 });
-it('latest failure never uses cache or invokes prepare/run', async () => {
+it('latest failure never uses cache or invokes prepare/run', async (): Promise<void> => {
   const f = await setup();
   const before = f.coordinator.snapshot().draft;
-  f.authoringPort.getLatest = async () => {
+  f.authoringPort.getLatest = async (): Promise<never> => {
     throw Error('latest failed');
   };
   await f.language.start('edit');
@@ -589,7 +589,7 @@ for (const field of [
   'capabilityVersion',
   'selectedComponentId',
 ] as const) {
-  it(`rejects prepare ${field} mismatch before content execution`, async () => {
+  it(`rejects prepare ${field} mismatch before content execution`, async (): Promise<void> => {
     const f = await setup();
     const prepare = f.port.prepare!;
     f.port.prepare = async (...args) => ({ ...(await prepare(...args)), [field]: 'wrong' });
@@ -598,7 +598,7 @@ for (const field of [
     expect(f.language.snapshot().message).toContain('RESPONSE_MISMATCH');
   });
 }
-it('cancellation releases preparation lock and late prepare never runs content', async () => {
+it('cancellation releases preparation lock and late prepare never runs content', async (): Promise<void> => {
   const f = await setup();
   let complete!: () => void;
   const prepare = f.port.prepare!;
@@ -610,13 +610,13 @@ it('cancellation releases preparation lock and late prepare never runs content',
   await flush();
   expect(f.coordinator.replaceDraft(f.coordinator.snapshot().draft!)).toBe(false);
   f.language.cancel();
-  await vi.waitFor(() => expect(complete).toBeTypeOf('function'));
+  await vi.waitFor((): void => expect(complete).toBeTypeOf('function'));
   complete();
   await run;
   expect(f.port.run).not.toHaveBeenCalled();
   expect(f.coordinator.snapshot().languageLocked).toBe(false);
 });
-it('flush admits preexisting input under the lock and synchronizes it before reading latest', async () => {
+it('flush admits preexisting input under the lock and synchronizes it before reading latest', async (): Promise<void> => {
   const f = await setup();
   const draft = f.coordinator.snapshot().draft!;
   draft.pageDocument.meta = { description: 'pending input' };
@@ -636,7 +636,7 @@ it('flush admits preexisting input under the lock and synchronizes it before rea
     port: f.port,
     target: f.target,
     identity: () => ({ actorId: 'alice', workspaceId: 'work' }),
-    flushPendingInput: () => {
+    flushPendingInput: (): void => {
       expect(f.coordinator.snapshot().languageLocked).toBe(true);
       order.push('flush');
       expect(f.coordinator.replaceDraft(draft)).toBe(true);
@@ -649,7 +649,7 @@ it('flush admits preexisting input under the lock and synchronizes it before rea
     description: 'pending input',
   });
 });
-it('read-only saved response never announces or reads an unauthorized save', async () => {
+it('read-only saved response never announces or reads an unauthorized save', async (): Promise<void> => {
   const f = await setup();
   const run = f.language.start('explain configuration', { access: 'read' });
   await flush();
@@ -667,7 +667,7 @@ for (const selection of [
   { pageId: 'p', componentId: 'deleted' },
   { pageId: 'p', componentId: 'text' },
 ]) {
-  it(`binds only a live top-level selection ${JSON.stringify(selection)}`, async () => {
+  it(`binds only a live top-level selection ${JSON.stringify(selection)}`, async (): Promise<void> => {
     const f = await setup();
     f.port.run = vi.fn<LanguagePort['run']>(async () => ({ status: 'text', operations: [] }));
     const language = createAuthoringLanguage({
@@ -685,12 +685,12 @@ for (const selection of [
     );
   });
 }
-it('unknown synchronization preserves the draft and recovery lock without requesting content', async () => {
+it('unknown synchronization preserves the draft and recovery lock without requesting content', async (): Promise<void> => {
   const f = await setup();
   const draft = f.coordinator.snapshot().draft!;
   draft.pageDocument.meta = { description: 'local' };
   f.coordinator.replaceDraft(draft);
-  f.authoringPort.saveRevision = async () => {
+  f.authoringPort.saveRevision = async (): Promise<never> => {
     throw Error('lost save response');
   };
   await f.language.start('edit');
@@ -703,7 +703,7 @@ it('unknown synchronization preserves the draft and recovery lock without reques
   });
   expect(f.coordinator.replaceDraft(draft)).toBe(false);
 });
-it('first creation rejects a returned page different from the allocated identity', async () => {
+it('first creation rejects a returned page different from the allocated identity', async (): Promise<void> => {
   const f = await setup(true);
   const prepare = f.port.prepare!;
   f.port.prepare = async (...args) => ({ ...(await prepare(...args)), pageId: 'allocated-other' });
@@ -715,18 +715,18 @@ it('first creation rejects a returned page different from the allocated identity
   expect(f.coordinator.snapshot().draft).toBeNull();
   expect(f.language.snapshot().phase).toBe('unknown');
 });
-it('a failed preparation-to-language transition can release its temporary lock', async () => {
+it('a failed preparation-to-language transition can release its temporary lock', async (): Promise<void> => {
   const f = await setup();
   const preparation = f.coordinator.beginPreparation();
   const draft = f.coordinator.snapshot().draft!;
   draft.pageDocument.meta = { description: 'unsynchronized' };
-  preparation.flush(() => f.coordinator.replaceDraft(draft));
+  preparation.flush((): boolean => f.coordinator.replaceDraft(draft));
   expect(() => preparation.acquire()).toThrow();
   preparation.release();
   expect(f.coordinator.snapshot().languageLocked).toBe(false);
   expect(f.coordinator.replaceDraft(draft)).toBe(true);
 });
-it('latest refuses a resource replacement for the current page', async () => {
+it('latest refuses a resource replacement for the current page', async (): Promise<void> => {
   const f = await setup();
   const revision = await f.authoringPort.getLatest('p');
   f.authoringPort.getLatest = async () => ({ ...revision, resourceId: 'another-resource' });
@@ -736,11 +736,11 @@ it('latest refuses a resource replacement for the current page', async () => {
   expect(f.coordinator.snapshot().ref).toEqual(base);
 });
 for (const interruption of ['identity', 'cancel'] as const) {
-  it(`does not send a complete document after ${interruption} during hashing`, async () => {
+  it(`does not send a complete document after ${interruption} during hashing`, async (): Promise<void> => {
     const f = await setup();
     const digest = crypto.subtle.digest.bind(crypto.subtle);
     let complete!: () => void;
-    const spy = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (...args) => {
+    const spy = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (...args): Promise<ArrayBuffer> => {
       await new Promise<void>((resolve) => (complete = resolve));
       return digest(...args);
     });
@@ -752,7 +752,7 @@ for (const interruption of ['identity', 'cancel'] as const) {
       } else {
         f.language.cancel();
       }
-      await vi.waitFor(() => expect(complete).toBeTypeOf('function'));
+      await vi.waitFor((): void => expect(complete).toBeTypeOf('function'));
       complete();
       await run;
       expect(f.port.prepare).not.toHaveBeenCalled();
@@ -763,7 +763,7 @@ for (const interruption of ['identity', 'cancel'] as const) {
   });
 }
 
-it('accepts a bound saved receipt directly without reading or saving the asset again', async () => {
+it('accepts a bound saved receipt directly without reading or saving the asset again', async (): Promise<void> => {
   const f = await setup();
   const save = vi.spyOn(f.authoringPort, 'saveRevision');
   const run = f.language.start('edit');
@@ -778,7 +778,7 @@ it('accepts a bound saved receipt directly without reading or saving the asset a
   expect(save).not.toHaveBeenCalled();
 });
 
-it('rejects an inline saved receipt bound to another resource', async () => {
+it('rejects an inline saved receipt bound to another resource', async (): Promise<void> => {
   const f = await setup();
   const run = f.language.start('edit');
   await flush();

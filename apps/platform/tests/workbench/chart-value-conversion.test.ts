@@ -7,7 +7,7 @@ import {
 } from '../../src/lib/workbench/editing/document-edit';
 import { versionPolicy } from '@metriccanvas/page';
 
-it('retains mixed field/constant series when switching between cartesian chart shapes', () => {
+it('retains mixed field/constant series when switching between cartesian chart shapes', (): void => {
   const previous = {
     xField: 'date',
     emptyBehavior: 'showConstants',
@@ -27,7 +27,7 @@ it('retains mixed field/constant series when switching between cartesian chart s
     },
   });
 });
-it('retains a scalar constant across single-value shapes and into a series', () => {
+it('retains a scalar constant across single-value shapes and into a series', (): void => {
   expect(retainChartConstants({ value: 2, unit: '个' }, 'gauge', { valueField: 'actual' })).toEqual(
     { ok: true, props: { value: 2, unit: '个' } },
   );
@@ -36,7 +36,7 @@ it('retains a scalar constant across single-value shapes and into a series', () 
     props: { xField: 'date', series: [{ value: 2 }] },
   });
 });
-it('rejects lossy series and axis conversions rather than silently deleting constants', () => {
+it('rejects lossy series and axis conversions rather than silently deleting constants', (): void => {
   expect(
     retainChartConstants({ series: [{ field: 'actual' }, { value: 2 }] }, 'pieChart', {
       valueField: 'actual',
@@ -58,7 +58,7 @@ it('rejects lossy series and axis conversions rather than silently deleting cons
   expect(retainChartConstants({ value: 2 }, 'table', {}).ok).toBe(false);
 });
 
-it('preserves a constant through the real whole-document type-change operation', () => {
+it('preserves a constant through the real whole-document type-change operation', (): void => {
   const input = structuredClone(fixture);
   input.schemaVersion = versionPolicy.current;
   const chart = input.sections[0].components[1];

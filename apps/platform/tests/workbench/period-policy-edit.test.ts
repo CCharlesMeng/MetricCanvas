@@ -30,7 +30,7 @@ function query(kind: 'body' | 'queryModes' | 'timeModes'): DqeQueryDefinition {
 }
 it.each(['body', 'queryModes'] as const)(
   'migrates every %s branch and preserves aggregation',
-  (kind) => {
+  (kind): void => {
     const q = query(kind);
     expect(inferredPeriodPolicy(q)).toEqual({ kind: 'fixed', period: 'month' });
     editDateQueryBindings(q, 'period', {
@@ -45,15 +45,15 @@ it.each(['body', 'queryModes'] as const)(
       });
     }
     editDateQueryBindings(q, 'period', undefined);
-    expect(dateQueryLeaves(q).every((leaf) => !leaf.filterBindings)).toBe(true);
+    expect(dateQueryLeaves(q).every((leaf): boolean => !leaf.filterBindings)).toBe(true);
   },
 );
-it('removes a legacy binding from every timeModes leaf', () => {
+it('removes a legacy binding from every timeModes leaf', (): void => {
   const q = query('timeModes');
   expect(editDateQueryBindings(q, 'period', undefined)).toBe(true);
-  expect(dateQueryLeaves(q).every((leaf) => !leaf.filterBindings)).toBe(true);
+  expect(dateQueryLeaves(q).every((leaf): boolean => !leaf.filterBindings)).toBe(true);
 });
-it('preserves different per-case legacy declarations until explicit migration', () => {
+it('preserves different per-case legacy declarations until explicit migration', (): void => {
   const q = query('queryModes');
   const leaves = dateQueryLeaves(q);
   leaves[1].body!.dsl_list[0] = { filter: { time: { period: 'day', is_aggregate: false } } };
@@ -82,7 +82,7 @@ it('preserves different per-case legacy declarations until explicit migration', 
   });
   expect(q).toEqual(withGap);
 });
-it('previews expansion and unsupported modes and never invents a default', () => {
+it('previews expansion and unsupported modes and never invents a default', (): void => {
   const now = new Date(2026, 9, 15);
   expect(policyFromChoice('', [])).toBeUndefined();
   expect(periodPolicyPreview('month', '2026-10', { kind: 'fixed', period: 'year' }, now)).toContain(
@@ -92,11 +92,11 @@ it('previews expansion and unsupported modes and never invents a default', () =>
     periodPolicyPreview('year', '2026', { kind: 'selection', supportedPeriods: ['month'] }, now),
   ).toContain('不支持');
 });
-it('edits period-mode column conditions through the existing basic editor', () => {
+it('edits period-mode column conditions through the existing basic editor', (): void => {
   const choices = filterConditionChoices([
     { id: 'period', type: 'timeRange', display: 'period', label: '统计期间' },
   ]);
-  const quarter = choices.find((choice) => choice.mode === 'quarter')!;
+  const quarter = choices.find((choice): boolean => choice.mode === 'quarter')!;
   const condition = basicFilterCondition(quarter, true);
   expect(condition).toEqual({ filter: 'period', part: 'mode', op: 'eq', value: 'quarter' });
   expect(basicConditionSelection(condition, choices)).toEqual({
@@ -105,7 +105,7 @@ it('edits period-mode column conditions through the existing basic editor', () =
   });
 });
 
-it('previews quarter query encoding and explicit expansion', () => {
+it('previews quarter query encoding and explicit expansion', (): void => {
   const now = new Date(2026, 9, 15);
   expect(
     periodPolicyPreview(

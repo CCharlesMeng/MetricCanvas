@@ -12,7 +12,7 @@ import {
 } from '../../src/lib/workbench/session/authoring-sync';
 import type { StoredRecord } from '../../src/lib/workbench/session/authoring-storage';
 
-it('validates event payloads and removes the listener on disposal', async () => {
+it('validates event payloads and removes the listener on disposal', async (): Promise<void> => {
   for (const detail of [
     null,
     [],
@@ -27,7 +27,7 @@ it('validates event payloads and removes the listener on disposal', async () => 
   }
   expect(pageIdOf({ pageId: 'p' })).toBe('p');
   const target = new EventTarget();
-  const onapply = vi.fn(async () => {});
+  const onapply = vi.fn(async (): Promise<void> => {});
   const onerror = vi.fn();
   let identity = 'a';
   const stop = listenForApplyPage({
@@ -35,9 +35,9 @@ it('validates event payloads and removes the listener on disposal', async () => 
     onapply,
     onpreview: vi.fn(),
     onerror,
-    captureIdentity: () => identity,
+    captureIdentity: (): string => identity,
   });
-  const send = () =>
+  const send = (): boolean =>
     target.dispatchEvent(new CustomEvent(APPLY_PAGE_EVENT, { detail: { pageId: 'p' } }));
   send();
   await Promise.resolve();
@@ -55,7 +55,7 @@ it('validates event payloads and removes the listener on disposal', async () => 
   expect(onapply).toHaveBeenCalledTimes(2);
 });
 
-it('refreshes past a protected local snapshot and preserves the refreshed content in storage', async () => {
+it('refreshes past a protected local snapshot and preserves the refreshed content in storage', async (): Promise<void> => {
   const { port } = createApplyPageFixture(new EventTarget());
   const revision = await port.getLatest('mock-page-001');
   const getLatest = vi.fn(async () => structuredClone(revision));
@@ -71,7 +71,7 @@ it('refreshes past a protected local snapshot and preserves the refreshed conten
       async read() {
         return structuredClone(stored);
       },
-      async write(scope, expected, value) {
+      async write(scope, expected, value): Promise<number> {
         expect(expected).toBe(stored?.version ?? 0);
         stored = { version: expected + 1, value: structuredClone(value) };
         return stored.version;
@@ -79,7 +79,7 @@ it('refreshes past a protected local snapshot and preserves the refreshed conten
     },
   });
   await coordinator.load('mock-page-001');
-  await vi.waitFor(() => expect(coordinator.snapshot().sync?.protection).toBe('protected'));
+  await vi.waitFor((): void => expect(coordinator.snapshot().sync?.protection).toBe('protected'));
   revision.revisionId = 'mock-r2';
   await coordinator.load('mock-page-001', { refreshCurrent: true });
   expect(getLatest).toHaveBeenCalledTimes(2);
@@ -90,7 +90,7 @@ it('refreshes past a protected local snapshot and preserves the refreshed conten
   coordinator.dispose();
 });
 
-it('preserves the page on foreign notifications, failed reads and unsaved edits', async () => {
+it('preserves the page on foreign notifications, failed reads and unsaved edits', async (): Promise<void> => {
   const { port } = createApplyPageFixture(new EventTarget());
   const revision = await port.getLatest('mock-page-001');
   port.getLatest = vi.fn(async () => revision);
@@ -103,7 +103,7 @@ it('preserves the page on foreign notifications, failed reads and unsaved edits'
   expect(coordinator.snapshot().error).toContain('通知属于其他页面');
   expect(coordinator.snapshot().error).not.toContain('身份已变化');
   expect(port.getLatest).toHaveBeenCalledTimes(1);
-  port.getLatest = vi.fn(async () => {
+  port.getLatest = vi.fn(async (): Promise<never> => {
     throw Error('network failure');
   });
   await coordinator.load('mock-page-001', { refreshCurrent: true });
@@ -117,7 +117,7 @@ it('preserves the page on foreign notifications, failed reads and unsaved edits'
   coordinator.dispose();
 });
 
-it('applies previewJson without reading or saving and gives it precedence over pageId', async () => {
+it('applies previewJson without reading or saving and gives it precedence over pageId', async (): Promise<void> => {
   const target = new EventTarget();
   const { port } = createApplyPageFixture(target);
   const { document } = await port.getLatest('mock-page-001');
@@ -127,16 +127,16 @@ it('applies previewJson without reading or saving and gives it precedence over p
     port,
     identity: () => ({ actorId: 'a', workspaceId: 'w' }),
   });
-  const onapply = vi.fn(async () => {});
+  const onapply = vi.fn(async (): Promise<void> => {});
   const onerror = vi.fn();
   const stop = listenForApplyPage({
     target,
     onapply,
-    onpreview: (value) => {
+    onpreview: (value): void => {
       coordinator.applyPreview(value);
     },
     onerror,
-    captureIdentity: () => 'a',
+    captureIdentity: (): string => 'a',
   });
   for (const previewJson of [document, JSON.stringify(document)]) {
     target.dispatchEvent(
@@ -154,7 +154,7 @@ it('applies previewJson without reading or saving and gives it precedence over p
       new CustomEvent(APPLY_PAGE_EVENT, { detail: { pageId: 'fallback', previewJson } }),
     );
   }
-  await vi.waitFor(() => expect(onerror).toHaveBeenCalledTimes(4));
+  await vi.waitFor((): void => expect(onerror).toHaveBeenCalledTimes(4));
   expect(onapply).not.toHaveBeenCalled();
   expect(coordinator.snapshot().draft?.pageDocument).toEqual(document);
   stop();

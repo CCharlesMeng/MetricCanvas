@@ -6,11 +6,11 @@ import {
   samePlatformRoute,
   workTaskKey,
 } from '../src/lib/integration/routes';
-const url = (path: string) => new URL(path, 'https://portal.test');
-describe('platform route contract', () => {
+const url = (path: string): URL => new URL(path, 'https://portal.test');
+describe('platform route contract', (): void => {
   it.each(['/metrics', '/metrics/', '/metrics/ask'])(
     'preserves creation intent through the legacy entry %s',
-    (path) => {
+    (path): void => {
       const result = resolvePlatformRoute(url(path + '?page=p&resource=r&info=1'), '/metrics');
       expect(result.url.pathname).toBe('/metrics/create');
       expect(result.route).toMatchObject({
@@ -22,7 +22,7 @@ describe('platform route contract', () => {
       expect(resolvePlatformRoute(result.url, '/metrics')).toEqual(result);
     },
   );
-  it('distinguishes saved reading from editing by path, not reading query flags', () => {
+  it('distinguishes saved reading from editing by path, not reading query flags', (): void => {
     expect(resolvePlatformRoute(url('/manage/pages/a%2Fb?resource=r'), '').route).toMatchObject({
       kind: 'reading',
       pageId: 'a/b',
@@ -40,7 +40,7 @@ describe('platform route contract', () => {
     });
     expect(edit.url.searchParams.has('reading')).toBe(false);
   });
-  it('canonicalizes trailing slashes, page numbers and completed new-task intent', () => {
+  it('canonicalizes trailing slashes, page numbers and completed new-task intent', (): void => {
     expect(
       resolvePlatformRoute(url('/manage/?page=02&state=draft'), '').url.pathname +
         resolvePlatformRoute(url('/manage/?page=02&state=draft'), '').url.search,
@@ -63,17 +63,17 @@ describe('platform route contract', () => {
     '/manage?page=-1',
     '/manage?state=other',
     '/manage/pages/%E0%A4',
-  ])('rejects ambiguous or malformed parameters: %s', (path) => {
+  ])('rejects ambiguous or malformed parameters: %s', (path): void => {
     expect(resolvePlatformRoute(url(path), '').route.kind).toBe('invalid');
   });
-  it('keeps opaque identities and unrelated view parameters without cross-prefix rewrites', () => {
+  it('keeps opaque identities and unrelated view parameters without cross-prefix rewrites', (): void => {
     const target = createHref('/mc', { pageId: 'a/b + c', resourceId: 'r&1' });
     const parsed = resolvePlatformRoute(url(target + '&filter=x'), '/mc');
     expect(parsed.route).toMatchObject({ kind: 'create', pageId: 'a/b + c', resourceId: 'r&1' });
     expect(parsed.url.searchParams.get('filter')).toBe('x');
     expect(resolvePlatformRoute(url('/mc-other/ask'), '/mc').url.pathname).toBe('/mc-other/ask');
   });
-  it('computes stable platform route identity independent of unknown host query params', () => {
+  it('computes stable platform route identity independent of unknown host query params', (): void => {
     const a = url('/mc/manage/pages/p1?resource=r1&hostPanel=closed');
     const b = url('/mc/manage/pages/p1?resource=r1&hostPanel=open&trace=42');
     const c = url('/mc/manage/pages/p1?resource=r2&hostPanel=open');

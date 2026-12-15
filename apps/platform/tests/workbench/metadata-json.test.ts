@@ -117,8 +117,8 @@ function documentWithMixedSources(): Record<string, unknown> {
   };
 }
 
-describe('页面文档 metadata.json 格式化', () => {
-  it('以两空格缩进输出完整页面文档', () => {
+describe('页面文档 metadata.json 格式化', (): void => {
+  it('以两空格缩进输出完整页面文档', (): void => {
     const document = {
       schemaVersion: '6.5',
       id: 'ask-transient-8f2c3a1b',
@@ -143,7 +143,7 @@ describe('页面文档 metadata.json 格式化', () => {
     expect(formatMetadataJson(document)).toBe(JSON.stringify(document, null, 2));
   });
 
-  it('只枚举当前具有 initial 的查询页面数据源，空 rows 仍可选择', () => {
+  it('只枚举当前具有 initial 的查询页面数据源，空 rows 仍可选择', (): void => {
     const document = documentWithMixedSources();
     expect(validate(document)).toEqual([]);
     expect(metadataInitialSources(document)).toEqual([
@@ -152,7 +152,7 @@ describe('页面文档 metadata.json 格式化', () => {
     ]);
   });
 
-  it('默认从序列化投影排除全部 query initial，inline 与其他字段保持且输入不变', () => {
+  it('默认从序列化投影排除全部 query initial，inline 与其他字段保持且输入不变', (): void => {
     const document = documentWithMixedSources();
     const original = structuredClone(document);
     const projected = JSON.parse(formatMetadataJson(document)) as {
@@ -169,7 +169,7 @@ describe('页面文档 metadata.json 格式化', () => {
     expect(document).toEqual(original);
   });
 
-  it('按查询页面数据源保留完整 initial，未知选择不影响其他数据源', () => {
+  it('按查询页面数据源保留完整 initial，未知选择不影响其他数据源', (): void => {
     const projected = JSON.parse(
       formatMetadataJson(
         documentWithMixedSources(),
@@ -189,10 +189,10 @@ describe('页面文档 metadata.json 格式化', () => {
   });
 });
 
-describe('metadata.json 精确复制', () => {
-  it('把抽屉正在展示的字符串原样交给 Clipboard writer', async () => {
+describe('metadata.json 精确复制', (): void => {
+  it('把抽屉正在展示的字符串原样交给 Clipboard writer', async (): Promise<void> => {
     const formatted = '{\n  "id": "ask-transient-8f2c3a1b"\n}';
-    const writeText = vi.fn(async (_value: string) => undefined);
+    const writeText = vi.fn(async (_value: string): Promise<undefined> => undefined);
 
     await copyMetadataJson(formatted, writeText);
 
@@ -200,9 +200,9 @@ describe('metadata.json 精确复制', () => {
     expect(writeText).toHaveBeenCalledWith(formatted);
   });
 
-  it('保留 Clipboard writer 的拒绝结果供抽屉显示失败状态', async () => {
+  it('保留 Clipboard writer 的拒绝结果供抽屉显示失败状态', async (): Promise<void> => {
     const denied = new Error('clipboard denied');
-    const writeText = vi.fn(async (_value: string) => {
+    const writeText = vi.fn(async (_value: string): Promise<never> => {
       throw denied;
     });
 

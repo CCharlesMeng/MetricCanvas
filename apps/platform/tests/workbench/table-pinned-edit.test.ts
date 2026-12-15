@@ -18,8 +18,8 @@ function findTable(
     id: string;
     components: Array<Record<string, unknown>>;
   }>;
-  const section = sections.find((item) => item.id === sectionId)!;
-  return section.components.find((item) => item.id === componentId)!;
+  const section = sections.find((item): boolean => item.id === sectionId)!;
+  return section.components.find((item): boolean => item.id === componentId)!;
 }
 
 function buildTopLevelUnionDoc(): Record<string, unknown> {
@@ -28,8 +28,8 @@ function buildTopLevelUnionDoc(): Record<string, unknown> {
     id: string;
     components: Array<Record<string, unknown>>;
   }>;
-  const unionSection = sections.find((item) => item.id === 'union-pinned-metric-filter')!;
-  const tabs = unionSection.components.find((item) => item.id === 'upm-detail-tabs') as {
+  const unionSection = sections.find((item): boolean => item.id === 'union-pinned-metric-filter')!;
+  const tabs = unionSection.components.find((item): boolean => item.id === 'upm-detail-tabs') as {
     props: { tabs: Array<{ components: Array<Record<string, unknown>> }> };
   };
   const table = structuredClone(tabs.props.tabs[0].components[0]);
@@ -44,13 +44,13 @@ function buildTopLevelUnionDoc(): Record<string, unknown> {
     }
   }
   unionSection.components = [
-    ...unionSection.components.filter((item) => item.id !== 'upm-detail-tabs'),
+    ...unionSection.components.filter((item): boolean => item.id !== 'upm-detail-tabs'),
     table,
   ];
   return doc;
 }
 
-it('edits the pinned source and its fields atomically and preserves body configuration', () => {
+it('edits the pinned source and its fields atomically and preserves body configuration', (): void => {
   const original = { ...structuredClone(fixture), schemaVersion: versionPolicy.current };
   const created = createCanvasAuthoringDraft(original);
   if (!created.ok) {
@@ -58,7 +58,7 @@ it('edits the pinned source and its fields atomically and preserves body configu
   }
   const locator = { sectionId: 'table-pinned-summary', componentId: 'regional-table' };
   const control = propertyControls(created.draft, locator).find(
-    (control) => control.id === 'table-pinned',
+    (control): boolean => control.id === 'table-pinned',
   );
   expect(control?.kind).toBe('json');
   expect(control?.value).toMatchObject({
@@ -85,7 +85,7 @@ it('edits the pinned source and its fields atomically and preserves body configu
   expect(created.draft.pageDocument).toEqual(original);
 });
 
-it('preserves followFilters and additionalData for single-slot pinnedTop and cleans removed extra slots', () => {
+it('preserves followFilters and additionalData for single-slot pinnedTop and cleans removed extra slots', (): void => {
   const doc = { ...structuredClone(fixture), schemaVersion: versionPolicy.current } as Record<
     string,
     unknown
@@ -109,7 +109,7 @@ it('preserves followFilters and additionalData for single-slot pinnedTop and cle
 
   const locator = { sectionId: 'table-pinned-summary', componentId: 'regional-table' };
   const control = propertyControls(created.draft, locator).find(
-    (item) => item.id === 'table-pinned',
+    (item): boolean => item.id === 'table-pinned',
   );
   expect(control?.value).toMatchObject({
     slot: 'china',
@@ -160,7 +160,7 @@ it('preserves followFilters and additionalData for single-slot pinnedTop and cle
   expect(trimmedTable.data).not.toHaveProperty('china-extra');
 });
 
-it('reads, edits, removes, and restores byMember + followFilters + sum/ratio/text pinnedTop atomically', () => {
+it('reads, edits, removes, and restores byMember + followFilters + sum/ratio/text pinnedTop atomically', (): void => {
   const doc = buildTopLevelUnionDoc();
   const created = createCanvasAuthoringDraft(doc);
   expect(created.ok).toBe(true);
@@ -173,7 +173,7 @@ it('reads, edits, removes, and restores byMember + followFilters + sum/ratio/tex
     componentId: 'upm-union-decision-table',
   };
   const control = propertyControls(created.draft, locator).find(
-    (item) => item.id === 'table-pinned',
+    (item): boolean => item.id === 'table-pinned',
   );
   expect(control?.kind).toBe('json');
   expect(control?.value).toEqual({
@@ -244,7 +244,7 @@ it('reads, edits, removes, and restores byMember + followFilters + sum/ratio/tex
   expect(removedTable.props).not.toHaveProperty('pinnedTop');
   expect(
     (removedTable.props as { columns: Array<Record<string, unknown>> }).columns.some(
-      (col) => 'pinnedTop' in col,
+      (col): boolean => 'pinnedTop' in col,
     ),
   ).toBe(false);
 
@@ -294,7 +294,7 @@ it('reads, edits, removes, and restores byMember + followFilters + sum/ratio/tex
   expect(created.draft).toEqual(snapshot);
 });
 
-it('supports direct pinnedTableControl and editPinnedTable on 6.144 acceptance fixture nested inside tabContainer', () => {
+it('supports direct pinnedTableControl and editPinnedTable on 6.144 acceptance fixture nested inside tabContainer', (): void => {
   const doc = structuredClone(unionFixture) as Record<string, unknown>;
   const sections = doc.sections as Array<{
     id: string;
@@ -304,8 +304,8 @@ it('supports direct pinnedTableControl and editPinnedTable on 6.144 acceptance f
     }>;
   }>;
   const tabsComp = sections
-    .find((item) => item.id === 'union-pinned-metric-filter')!
-    .components.find((item) => item.id === 'upm-detail-tabs')!;
+    .find((item): boolean => item.id === 'union-pinned-metric-filter')!
+    .components.find((item): boolean => item.id === 'upm-detail-tabs')!;
   const nestedTable = tabsComp.props.tabs[0].components[0];
 
   const control = pinnedTableControl(nestedTable);

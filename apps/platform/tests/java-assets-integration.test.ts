@@ -45,13 +45,13 @@ const receipt = {
   page_metadata_definition: JSON.stringify(document),
 };
 const asset = { resourceId: 'resource/1', pageId: document.id };
-afterEach(() => installRuntimeConfig(null));
+afterEach((): void => installRuntimeConfig(null));
 
-it('publishes an extracted 6.5 template through the actual coordinator and single-save Java adapter', async () => {
+it('publishes an extracted 6.5 template through the actual coordinator and single-save Java adapter', async (): Promise<void> => {
   installRuntimeConfig(config);
   const writes: Record<string, unknown>[] = [];
   const api = createPageAssetsClient({
-    fetchImpl: async (_url, init) => {
+    fetchImpl: async (_url, init): Promise<Response> => {
       if (init?.method === 'PUT') {
         const body = JSON.parse(String(init.body));
         writes.push(body);
@@ -77,7 +77,7 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
       assets: api,
       getLatest: async () => api.read({ ...asset, pageId: tokensSource.id }),
       getRevision: async () => api.read({ ...asset, pageId: tokensSource.id }),
-      saveRevision: async () => {
+      saveRevision: async (): Promise<never> => {
         throw Error('legacy save must not be called');
       },
     },
@@ -88,7 +88,7 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
   coordinator.enableAutoSync({
     storage: {
       read: async () => (stored ? { version, value: structuredClone(stored) } : null),
-      write: async (_scope, _version, value) => {
+      write: async (_scope, _version, value): Promise<number> => {
         stored = structuredClone(value);
         return ++version;
       },
@@ -97,7 +97,7 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
   });
   await coordinator.load(tokensSource.id, { resourceId: asset.resourceId });
   expect(coordinator.snapshot().error).toBe('');
-  await vi.waitFor(() => expect(coordinator.snapshot().sync?.protection).toBe('protected'));
+  await vi.waitFor((): void => expect(coordinator.snapshot().sync?.protection).toBe('protected'));
   const baseline = canonicalizeJson({
     ref: coordinator.requireSynchronizedRef(),
     scope: coordinator.scope(),
@@ -113,7 +113,7 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
   }
   const selected = applyPageParamSelection(
     e,
-    e.candidates.map((c) => c.id),
+    e.candidates.map((c): string => c.id),
   );
   if (!selected.ok) {
     throw Error('fixture');
@@ -123,7 +123,7 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
   ).rejects.toThrow('来源');
   expect(writes).toHaveLength(0);
   await coordinator.publishTemplate(selected.document, baseline, ['region', 'report-period']);
-  await vi.waitFor(() =>
+  await vi.waitFor((): void =>
     expect(coordinator.snapshot().sync?.lastSaved?.revision?.isDraft).toBe(false),
   );
   expect(writes).toHaveLength(1);
@@ -134,10 +134,10 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
   coordinator.dispose();
 });
 
-describe('Java YAML assets boundary', () => {
-  it('projects YAML directory metadata without requesting definitions and tolerates missing or malformed field summaries', async () => {
+describe('Java YAML assets boundary', (): void => {
+  it('projects YAML directory metadata without requesting definitions and tolerates missing or malformed field summaries', async (): Promise<void> => {
     installRuntimeConfig(config);
-    const fetchImpl = vi.fn(async (_input: RequestInfo | URL) =>
+    const fetchImpl = vi.fn(async (_input: RequestInfo | URL): Promise<Response> =>
       Response.json({
         retCode: 'CBC.0000',
         total: 3,
@@ -165,11 +165,11 @@ describe('Java YAML assets boundary', () => {
     expect(String(fetchImpl.mock.calls[0][0])).toContain('needDefinition=false');
   });
 
-  it('lists distinct resources, encodes direct reads, and needs no DQE configuration', async () => {
+  it('lists distinct resources, encodes direct reads, and needs no DQE configuration', async (): Promise<void> => {
     installRuntimeConfig(config);
     const calls: string[] = [];
     const api = createPageAssetsClient({
-      fetchImpl: async (input) => {
+      fetchImpl: async (input): Promise<Response> => {
         const url = String(input);
         calls.push(url);
         return Response.json(
@@ -184,18 +184,18 @@ describe('Java YAML assets boundary', () => {
       },
     });
     expect(
-      (await api.list({ page: 1, pageSize: 20, state: 'draft' })).items.map((x) => x.resourceId),
+      (await api.list({ page: 1, pageSize: 20, state: 'draft' })).items.map((x): string => x.resourceId),
     ).toEqual(['resource/1', 'resource/2']);
     expect(calls[0]).toContain('isDraft=true');
     expect((await api.read(asset)).resourceId).toBe(asset.resourceId);
     expect(calls[1]).toContain('resource%2F1');
     await expect(api.resolve(document.id)).rejects.toMatchObject({ code: 'AMBIGUOUS_RESOURCE' });
   });
-  it('maps publish, history, targeted restore and DELETE 204', async () => {
+  it('maps publish, history, targeted restore and DELETE 204', async (): Promise<void> => {
     installRuntimeConfig(config);
     const calls: Array<[string, RequestInit | undefined]> = [];
     const api = createPageAssetsClient({
-      fetchImpl: async (input, init) => {
+      fetchImpl: async (input, init): Promise<Response> => {
         const url = String(input);
         calls.push([url, init]);
         if (init?.method === 'DELETE') {
@@ -239,9 +239,9 @@ describe('Java YAML assets boundary', () => {
     ['timeout', 0],
     ['server', 500],
     ['wrong receipt', 200],
-  ])('%s is unknown and never automatically resent', async (_name, status) => {
+  ])('%s is unknown and never automatically resent', async (_name, status): Promise<void> => {
     installRuntimeConfig(config);
-    const fetchImpl = vi.fn<typeof fetch>(async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async (): Promise<Response> => {
       if (!status) {
         throw Error('timeout');
       }
@@ -259,10 +259,10 @@ describe('Java YAML assets boundary', () => {
     ).toBe('unknown');
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
-  it('rejects conflicts and treats state mismatch as uncertain', async () => {
+  it('rejects conflicts and treats state mismatch as uncertain', async (): Promise<void> => {
     installRuntimeConfig(config);
     const api = createPageAssetsClient({
-      fetchImpl: async () => Response.json({ code: 'conflict' }, { status: 409 }),
+      fetchImpl: async (): Promise<Response> => Response.json({ code: 'conflict' }, { status: 409 }),
     });
     expect(
       await api.save({
@@ -272,7 +272,7 @@ describe('Java YAML assets boundary', () => {
       }),
     ).toMatchObject({ status: 'rejected', code: 'REVISION_CONFLICT' });
     const wrong = createPageAssetsClient({
-      fetchImpl: async () => Response.json({ ...receipt, is_draft: null }),
+      fetchImpl: async (): Promise<Response> => Response.json({ ...receipt, is_draft: null }),
     });
     expect(
       (
@@ -286,9 +286,9 @@ describe('Java YAML assets boundary', () => {
   });
 });
 
-it('persists a single-attempt write and does not resend after reconnect, retry or restart', async () => {
+it('persists a single-attempt write and does not resend after reconnect, retry or restart', async (): Promise<void> => {
   installRuntimeConfig(config);
-  const fetchImpl = vi.fn<typeof fetch>(async () => {
+  const fetchImpl = vi.fn<typeof fetch>(async (): Promise<never> => {
     throw Error('connection lost');
   });
   const port = createSingleSavePort(createPageAssetsClient({ fetchImpl }));
@@ -300,7 +300,7 @@ it('persists a single-attempt write and does not resend after reconnect, retry o
   let version = 0;
   const storage = {
     read: async () => (stored ? { version, value: structuredClone(stored) } : null),
-    write: async (_scope: unknown, _v: number, value: DurableAuthoringState) => {
+    write: async (_scope: unknown, _v: number, value: DurableAuthoringState): Promise<number> => {
       stored = structuredClone(value);
       return ++version;
     },
@@ -324,9 +324,9 @@ it('persists a single-attempt write and does not resend after reconnect, retry o
     identity: () => ({ actorId: 'user', workspaceId: 'ws' }),
   });
   sync.start();
-  await vi.waitFor(() => expect(sync.snapshot().protection).toBe('protected'));
+  await vi.waitFor((): void => expect(sync.snapshot().protection).toBe('protected'));
   await sync.enqueue(draft.draft, 'publish', true, true, 'publish');
-  await vi.waitFor(() => expect(sync.snapshot().phase).toBe('unknown'));
+  await vi.waitFor((): void => expect(sync.snapshot().phase).toBe('unknown'));
   await sync.retry();
   sync.setOnline(false);
   sync.setOnline(true);
@@ -352,10 +352,10 @@ const wireVectors: {
 } = JSON.parse(
   readFileSync('metriccanvas-authoring/test-harness/fixtures/java-page-assets.json', 'utf8'),
 );
-it.each(wireVectors.successCodes)('accepts shared Java success vector %s', async (retCode) => {
+it.each(wireVectors.successCodes)('accepts shared Java success vector %s', async (retCode): Promise<void> => {
   installRuntimeConfig(config);
   const api = createPageAssetsClient({
-    fetchImpl: async () => Response.json({ ...receipt, retCode }),
+    fetchImpl: async (): Promise<Response> => Response.json({ ...receipt, retCode }),
   });
   expect(
     (
@@ -367,9 +367,9 @@ it.each(wireVectors.successCodes)('accepts shared Java success vector %s', async
     ).status,
   ).toBe('confirmed');
 });
-it.each(wireVectors.unknownHttp)('classifies shared Java status %s as unknown', async (status) => {
+it.each(wireVectors.unknownHttp)('classifies shared Java status %s as unknown', async (status): Promise<void> => {
   installRuntimeConfig(config);
-  const api = createPageAssetsClient({ fetchImpl: async () => Response.json({}, { status }) });
+  const api = createPageAssetsClient({ fetchImpl: async (): Promise<Response> => Response.json({}, { status }) });
   expect(
     (
       await api.save({
@@ -381,7 +381,7 @@ it.each(wireVectors.unknownHttp)('classifies shared Java status %s as unknown', 
   ).toBe('unknown');
 });
 
-it('never replaces injected asset-only configuration with local development defaults', async () => {
+it('never replaces injected asset-only configuration with local development defaults', async (): Promise<void> => {
   const { installLocalDevRuntimeConfig, readPageAssetsRuntimeConfig } = await import(
     '../src/lib/runtime-config'
   );
@@ -390,7 +390,7 @@ it('never replaces injected asset-only configuration with local development defa
   expect(readPageAssetsRuntimeConfig()).toEqual(config);
 });
 
-it('keeps uncertain management operations stopped across a new controller', async () => {
+it('keeps uncertain management operations stopped across a new controller', async (): Promise<void> => {
   const { createAssetManagement } = await import('../src/lib/page-assets/management');
   type Action = import('../src/lib/page-assets/management').ActionRecord;
   installRuntimeConfig(config);
@@ -398,14 +398,14 @@ it('keeps uncertain management operations stopped across a new controller', asyn
   let version = 0;
   const records = {
     read: async () => (saved ? { version, value: saved } : null),
-    write: async (_scope: unknown, _v: number, value: Action) => {
+    write: async (_scope: unknown, _v: number, value: Action): Promise<number> => {
       saved = value;
       return ++version;
     },
   };
-  const drafts = { read: async () => null, write: async () => 1 };
+  const drafts = { read: async (): Promise<null> => null, write: async (): Promise<number> => 1 };
   const api = createPageAssetsClient({
-    fetchImpl: async () => {
+    fetchImpl: async (): Promise<never> => {
       throw Error('timeout');
     },
   });
@@ -415,13 +415,13 @@ it('keeps uncertain management operations stopped across a new controller', asyn
   expect(remove).toHaveBeenCalledTimes(1);
 });
 
-it('does not send management requests when identity changes during durable claim', async () => {
+it('does not send management requests when identity changes during durable claim', async (): Promise<void> => {
   const { createAssetManagement } = await import('../src/lib/page-assets/management');
   installRuntimeConfig(config);
   let version = 0;
   const records = {
-    read: async () => null,
-    write: async () => {
+    read: async (): Promise<null> => null,
+    write: async (): Promise<number> => {
       installRuntimeConfig({ ...config, operatorId: 'another-user' });
       return ++version;
     },
@@ -429,14 +429,14 @@ it('does not send management requests when identity changes during durable claim
   const api = createPageAssetsClient({ fetchImpl: vi.fn() });
   const remove = vi.spyOn(api, 'remove');
   const result = await createAssetManagement(api, records, {
-    read: async () => null,
-    write: async () => 1,
+    read: async (): Promise<null> => null,
+    write: async (): Promise<number> => 1,
   }).remove(asset);
   expect(result).toMatchObject({ status: 'rejected', code: 'IDENTITY_CHANGED' });
   expect(remove).not.toHaveBeenCalled();
 });
 
-it('keeps Java wire fields inside the adapter', async () => {
+it('keeps Java wire fields inside the adapter', async (): Promise<void> => {
   const { readdirSync } = await import('node:fs');
   const root = 'apps/platform/src';
   const sources = readdirSync(root, { recursive: true, withFileTypes: true });
@@ -454,18 +454,18 @@ it('keeps Java wire fields inside the adapter', async () => {
   }
 });
 
-it('replaces the local confirmed projection after rollback even when revision numbering decreases', async () => {
+it('replaces the local confirmed projection after rollback even when revision numbering decreases', async (): Promise<void> => {
   const { createAssetManagement } = await import('../src/lib/page-assets/management');
   installRuntimeConfig(config);
   const api = createPageAssetsClient({
-    fetchImpl: async () =>
+    fetchImpl: async (): Promise<Response> =>
       Response.json({ ...receipt, revision_id: 'restored', revision_number: 1 }),
   });
-  const write = vi.fn(async () => 1);
+  const write = vi.fn(async (): Promise<number> => 1);
   const result = await createAssetManagement(
     api,
-    { read: async () => null, write: async () => 1 },
-    { read: async () => null, write },
+    { read: async (): Promise<null> => null, write: async (): Promise<number> => 1 },
+    { read: async (): Promise<null> => null, write },
   ).restore(asset, 1);
   expect(result.status).toBe('confirmed');
   expect(write).toHaveBeenCalledWith(
@@ -478,18 +478,18 @@ it('replaces the local confirmed projection after rollback even when revision nu
   );
 });
 
-it('preserves the AI receipt across repeated reopenings with an eventually consistent GET', async () => {
+it('preserves the AI receipt across repeated reopenings with an eventually consistent GET', async (): Promise<void> => {
   const { createAuthoringCoordinator, confirmedPageAssetCapabilities } = await import(
     '../src/lib/workbench/session/authoring-coordinator'
   );
   installRuntimeConfig(config);
   const api = createPageAssetsClient({
-    fetchImpl: async () => Response.json({ ...receipt, revision_id: 'r1', revision_number: 1 }),
+    fetchImpl: async (): Promise<Response> => Response.json({ ...receipt, revision_id: 'r1', revision_number: 1 }),
   });
   const records = new Map<string, { version: number; value: DurableAuthoringState }>();
   const storage = {
     read: async (scope: unknown) => structuredClone(records.get(JSON.stringify(scope)) ?? null),
-    write: async (scope: unknown, version: number, value: DurableAuthoringState) => {
+    write: async (scope: unknown, version: number, value: DurableAuthoringState): Promise<number> => {
       records.set(JSON.stringify(scope), { version: version + 1, value: structuredClone(value) });
       return version + 1;
     },
@@ -502,7 +502,7 @@ it('preserves the AI receipt across repeated reopenings with an eventually consi
         capabilities: { ...confirmedPageAssetCapabilities, currentRead: true },
         getLatest: async () => api.read(asset),
         getRevision: async () => api.read(asset),
-        saveRevision: async () => {
+        saveRevision: async (): Promise<never> => {
           throw Error('must not save AI output');
         },
       },
@@ -512,7 +512,7 @@ it('preserves the AI receipt across repeated reopenings with an eventually consi
   };
   const first = create();
   await first.load(document.id, { resourceId: asset.resourceId });
-  await vi.waitFor(() => expect(first.snapshot().sync?.protection).toBe('protected'));
+  await vi.waitFor((): void => expect(first.snapshot().sync?.protection).toBe('protected'));
   const updated = structuredClone(document);
   updated.meta = { description: 'AI updated' };
   expect(
@@ -524,12 +524,12 @@ it('preserves the AI receipt across repeated reopenings with an eventually consi
       isDraft: true,
     }),
   ).toBe(true);
-  await vi.waitFor(() => expect(first.snapshot().sync?.protection).toBe('protected'));
+  await vi.waitFor((): void => expect(first.snapshot().sync?.protection).toBe('protected'));
   first.dispose();
   for (let i = 0; i < 2; i++) {
     const reopened = create();
     await reopened.load(document.id, { resourceId: asset.resourceId });
-    await vi.waitFor(() => expect(reopened.snapshot().sync?.protection).toBe('protected'));
+    await vi.waitFor((): void => expect(reopened.snapshot().sync?.protection).toBe('protected'));
     expect(reopened.snapshot().ref?.revisionId).toBe('r2');
     expect(reopened.snapshot().draft?.pageDocument.meta).toMatchObject({
       description: 'AI updated',

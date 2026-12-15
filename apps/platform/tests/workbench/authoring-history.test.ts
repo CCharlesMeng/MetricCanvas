@@ -63,7 +63,7 @@ function setup() {
   let count = 1;
   const storage: AuthoringStorage<DurableAuthoringState> = {
     read: async () => ({ value: structuredClone(value), version }),
-    write: vi.fn(async (_scope, _version, next) => {
+    write: vi.fn(async (_scope, _version, next): Promise<number> => {
       value = structuredClone(next);
       return ++version;
     }),
@@ -83,12 +83,12 @@ function setup() {
       status: 'unknown',
       operationId: context.operationId,
     })),
-    verifySaved: async () => true,
+    verifySaved: async (): Promise<true> => true,
   };
   return { storage, port, stored: () => ({ value, version }) };
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
-it('undo is a new compensating operation, preserves the unsent original and survives reopening', async () => {
+it('undo is a new compensating operation, preserves the unsent original and survives reopening', async (): Promise<void> => {
   const f = setup();
   const first = createAuthoringSync({
     initial: f.stored().value,
@@ -124,7 +124,7 @@ it('undo is a new compensating operation, preserves the unsent original and surv
   expect(calls[1][0].retainDimensionValues).toBe(false);
   sync.dispose();
 });
-it('undo queries an unknown issued operation and never deletes or overwrites a conflict', async () => {
+it('undo queries an unknown issued operation and never deletes or overwrites a conflict', async (): Promise<void> => {
   const f = setup();
   f.port.save = vi.fn<StableSavePort['save']>(async (command) => ({
     status: 'unknown',
@@ -156,7 +156,7 @@ it('undo queries an unknown issued operation and never deletes or overwrites a c
   expect(f.port.save).toHaveBeenCalledTimes(1);
   sync.dispose();
 });
-it('restoring an exact old revision saves a new operation against current base and keeps source content', async () => {
+it('restoring an exact old revision saves a new operation against current base and keeps source content', async (): Promise<void> => {
   const f = setup();
   let actorId = 'alice';
   const old = normalizePageDocument(draft('historical').pageDocument);
@@ -208,7 +208,7 @@ it('restoring an exact old revision saves a new operation against current base a
   await expect(coordinator.restoreRevision(oldRef)).rejects.toThrow();
   coordinator.dispose();
 });
-it('history rejects unavailable capabilities, wrong resources, changed snapshots and duplicate entries', async () => {
+it('history rejects unavailable capabilities, wrong resources, changed snapshots and duplicate entries', async (): Promise<void> => {
   const f = setup();
   const port: AuthoringPort = {
     capabilities: confirmedPageAssetCapabilities,
@@ -239,7 +239,7 @@ it('history rejects unavailable capabilities, wrong resources, changed snapshots
     ),
   ).toThrow();
 });
-it('late historical reads cannot overwrite a new manual operation or a switched identity', async () => {
+it('late historical reads cannot overwrite a new manual operation or a switched identity', async (): Promise<void> => {
   const f = setup();
   let resolve!: (value: Awaited<ReturnType<AuthoringPort['getRevision']>>) => void;
   const port: AuthoringPort = {
@@ -247,7 +247,7 @@ it('late historical reads cannot overwrite a new manual operation or a switched 
     getLatest: vi.fn(),
     getRevision: vi.fn<AuthoringPort['getRevision']>(
       () =>
-        new Promise((done) => {
+        new Promise((done): void => {
           resolve = done;
         }),
     ),
@@ -277,7 +277,7 @@ it('late historical reads cannot overwrite a new manual operation or a switched 
   expect(JSON.stringify(coordinator.snapshot().draft)).toContain('new manual');
   coordinator.dispose();
 });
-it('restore waits for unknown save resolution and rejects a mismatched exact revision without overwriting', async () => {
+it('restore waits for unknown save resolution and rejects a mismatched exact revision without overwriting', async (): Promise<void> => {
   const f = setup();
   const parsed = normalizePageDocument(draft('history').pageDocument);
   if (!parsed.ok) {
@@ -316,7 +316,7 @@ it('restore waits for unknown save resolution and rejects a mismatched exact rev
   expect(port.getRevision).not.toHaveBeenCalled();
   coordinator.dispose();
 });
-it('identity changes during a paginated history read discard the returned page', async () => {
+it('identity changes during a paginated history read discard the returned page', async (): Promise<void> => {
   const f = setup();
   let actorId = 'alice';
   let resolve!: (value: Awaited<ReturnType<NonNullable<AuthoringPort['listRevisions']>>>) => void;
@@ -327,7 +327,7 @@ it('identity changes during a paginated history read discard the returned page',
     saveRevision: vi.fn(),
     listRevisions: vi.fn<NonNullable<AuthoringPort['listRevisions']>>(
       () =>
-        new Promise((done) => {
+        new Promise((done): void => {
           resolve = done;
         }),
     ),
@@ -345,7 +345,7 @@ it('identity changes during a paginated history read discard the returned page',
   coordinator.dispose();
 });
 
-it('undo of a chart type switch restores the exact hidden option tree', async () => {
+it('undo of a chart type switch restores the exact hidden option tree', async (): Promise<void> => {
   const f = setup();
   const document = structuredClone(typeFixture);
   document.id = 'p';
@@ -366,7 +366,7 @@ it('undo of a chart type switch restores the exact hidden option tree', async ()
     identity: () => scope,
     online: false,
   });
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
   const changed = changeComponentType(
     created.draft,
     { sectionId: 'main', componentId: 'region-tokens-bar-chart' },
@@ -382,14 +382,14 @@ it('undo of a chart type switch restores the exact hidden option tree', async ()
   sync.dispose();
 });
 
-it('authoring-sync delegates local undo history through the injectable HistoryController seam', async () => {
+it('authoring-sync delegates local undo history through the injectable HistoryController seam', async (): Promise<void> => {
   const f = setup();
   const baseController = createSingleStepHistoryController();
   const calls: string[] = [];
   const spyHistory: HistoryController = {
-    canUndo: (state) => baseController.canUndo(state),
-    canRedo: (state) => baseController.canRedo(state),
-    record: (state, previousDraft) => {
+    canUndo: (state): boolean => baseController.canUndo(state),
+    canRedo: (state): boolean => baseController.canRedo(state),
+    record: (state, previousDraft): void => {
       calls.push('record');
       baseController.record(state, previousDraft);
     },
@@ -397,13 +397,13 @@ it('authoring-sync delegates local undo history through the injectable HistoryCo
       calls.push('peekUndo');
       return baseController.peekUndo(state);
     },
-    applyUndo: (state, targetDraft) => {
+    applyUndo: (state, targetDraft): void => {
       calls.push('applyUndo');
       baseController.applyUndo(state, targetDraft);
     },
     peekRedo: (state) => baseController.peekRedo(state),
-    applyRedo: (state, targetDraft) => baseController.applyRedo(state, targetDraft),
-    clear: (state) => baseController.clear(state),
+    applyRedo: (state, targetDraft): void => baseController.applyRedo(state, targetDraft),
+    clear: (state): void => baseController.clear(state),
   };
   const sync = createAuthoringSync({
     initial: f.stored().value,
@@ -431,7 +431,7 @@ function titleOf(value: ReturnType<typeof draft> | null | undefined): string {
   return String(sections?.[0]?.components?.[0]?.props?.title ?? '');
 }
 
-it('supports multi-step undo/redo and clears redo stack on a new edit after undo', async () => {
+it('supports multi-step undo/redo and clears redo stack on a new edit after undo', async (): Promise<void> => {
   const f = setup();
   const sync = createAuthoringSync({
     manualSave: true,
@@ -479,7 +479,7 @@ it('supports multi-step undo/redo and clears redo stack on a new edit after undo
   sync.dispose();
 });
 
-it('caps in-memory undo history at the default 30-step bound by dropping the oldest entries', async () => {
+it('caps in-memory undo history at the default 30-step bound by dropping the oldest entries', async (): Promise<void> => {
   const f = setup();
   const sync = createAuthoringSync({
     manualSave: true,
@@ -508,7 +508,7 @@ it('caps in-memory undo history at the default 30-step bound by dropping the old
   sync.dispose();
 });
 
-it('preserves multi-step undo/redo across manual save and marks localDirty again on undo/redo', async () => {
+it('preserves multi-step undo/redo across manual save and marks localDirty again on undo/redo', async (): Promise<void> => {
   const f = setup();
   const sync = createAuthoringSync({
     manualSave: true,
@@ -538,7 +538,7 @@ it('preserves multi-step undo/redo across manual save and marks localDirty again
   sync.dispose();
 });
 
-it('external rebase clears in-memory undo/redo stacks and persisted undoDraft', async () => {
+it('external rebase clears in-memory undo/redo stacks and persisted undoDraft', async (): Promise<void> => {
   const f = setup();
   const sync = createAuthoringSync({
     manualSave: true,
@@ -579,7 +579,7 @@ it('external rebase clears in-memory undo/redo stacks and persisted undoDraft', 
   sync.dispose();
 });
 
-it('reload recovery keeps one durable undo fallback step without changing format 3 and allows redo', async () => {
+it('reload recovery keeps one durable undo fallback step without changing format 3 and allows redo', async (): Promise<void> => {
   const f = setup();
   const first = createAuthoringSync({
     manualSave: true,
@@ -616,7 +616,7 @@ it('reload recovery keeps one durable undo fallback step without changing format
   second.dispose();
 });
 
-it('coordinator.redo enforces lease/identity gates and restoreRevision clears undo/redo history', async () => {
+it('coordinator.redo enforces lease/identity gates and restoreRevision clears undo/redo history', async (): Promise<void> => {
   const f = setup();
   let actorId = 'alice';
   const old = normalizePageDocument(draft('historical').pageDocument);
@@ -686,7 +686,7 @@ it('coordinator.redo enforces lease/identity gates and restoreRevision clears un
   coordinator.dispose();
 });
 
-it('same-page acceptSavedDraft clears stale redo and preserves previous draft as undo fallback', async () => {
+it('same-page acceptSavedDraft clears stale redo and preserves previous draft as undo fallback', async (): Promise<void> => {
   const f = setup();
   const port: AuthoringPort = {
     capabilities: confirmedPageAssetCapabilities,
@@ -736,7 +736,7 @@ it('same-page acceptSavedDraft clears stale redo and preserves previous draft as
   coordinator.dispose();
 });
 
-it('resolveWorkbenchHistoryShortcut matches platform keys and never hijacks editable targets or blocked overlays', () => {
+it('resolveWorkbenchHistoryShortcut matches platform keys and never hijacks editable targets or blocked overlays', (): void => {
   const canvasTarget = { tagName: 'DIV', isContentEditable: false };
   const inputTarget = { tagName: 'INPUT', isContentEditable: false };
   const textareaTarget = { tagName: 'TEXTAREA', isContentEditable: false };

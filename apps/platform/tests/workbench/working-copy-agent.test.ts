@@ -37,8 +37,8 @@ function fixture() {
     isDraft: true,
     document,
   };
-  const getLatest = vi.fn(async () => revision);
-  const saveRevision = vi.fn(async () => revision);
+  const getLatest = vi.fn(async (): Promise<PageRevision> => revision);
+  const saveRevision = vi.fn(async (): Promise<PageRevision> => revision);
   const identity = { actorId: 'a', workspaceId: 'w' };
   const coordinator = createAuthoringCoordinator({
     manualSave: true,
@@ -68,7 +68,7 @@ function edited(title: string) {
   return parsed.draft;
 }
 
-it('sends the flushed unsaved frontend document without saving or reading a remote latest revision', async () => {
+it('sends the flushed unsaved frontend document without saving or reading a remote latest revision', async (): Promise<void> => {
   const f = fixture();
   await f.coordinator.load('p');
   let finish!: (value: { requestId: string; status: 'completed' }) => void;
@@ -82,13 +82,13 @@ it('sends the flushed unsaved frontend document without saving or reading a remo
     coordinator: f.coordinator,
     port,
     sessionId: 's1',
-    flushInput: () => {
+    flushInput: (): void => {
       f.coordinator.replaceDraft(edited('输入框中的最后修改'));
     },
     readPage: f.getLatest,
   });
   const pending = agent.start('补充分析');
-  await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  await vi.waitFor((): void => expect(send).toHaveBeenCalledTimes(1));
   expect(captured?.input.documentJson).toContain('输入框中的最后修改');
   expect(captured?.input.persistedRef?.revisionId).toBe('v1');
   expect(captured?.input.documentSha256).toMatch(/^[a-f0-9]{64}$/);
@@ -107,7 +107,7 @@ it('sends the flushed unsaved frontend document without saving or reading a remo
   f.coordinator.dispose();
 });
 
-it('keeps the manual working copy after a failed Agent turn and rejects late component updates', async () => {
+it('keeps the manual working copy after a failed Agent turn and rejects late component updates', async (): Promise<void> => {
   const f = fixture();
   await f.coordinator.load('p');
   f.coordinator.replaceDraft(edited('未保存的本地内容'));
@@ -119,7 +119,7 @@ it('keeps the manual working copy after a failed Agent turn and rejects late com
     coordinator: f.coordinator,
     port,
     sessionId: 's',
-    flushInput: () => {},
+    flushInput: (): void => {},
     readPage: f.getLatest,
   });
   await agent.start('调整');
@@ -131,7 +131,7 @@ it('keeps the manual working copy after a failed Agent turn and rejects late com
   f.coordinator.dispose();
 });
 
-it('allows an empty new session to receive its first page through the existing pageId notification', async () => {
+it('allows an empty new session to receive its first page through the existing pageId notification', async (): Promise<void> => {
   const f = fixture();
   let agent: ReturnType<typeof createWorkingCopyAgent>;
   const port: DialogueAgentPort = {
@@ -146,7 +146,7 @@ it('allows an empty new session to receive its first page through the existing p
     coordinator: f.coordinator,
     port,
     sessionId: 'new-session',
-    flushInput: () => {},
+    flushInput: (): void => {},
     readPage: f.getLatest,
   });
   await agent.start('创建页面', 'create');
@@ -158,7 +158,7 @@ it('allows an empty new session to receive its first page through the existing p
 
 it.each(['unknown', 'mismatch', 'network'] as const)(
   'keeps the lock and never resends an uncertain %s turn',
-  async (kind) => {
+  async (kind): Promise<void> => {
     const f = fixture();
     await f.coordinator.load('p');
     f.coordinator.replaceDraft(edited('需要保护的内容'));
@@ -175,7 +175,7 @@ it.each(['unknown', 'mismatch', 'network'] as const)(
       coordinator: f.coordinator,
       port: { openSession: vi.fn(), send },
       sessionId: 's',
-      flushInput: () => {},
+      flushInput: (): void => {},
       readPage: f.getLatest,
     });
     await agent.start('调整');
@@ -190,7 +190,7 @@ it.each(['unknown', 'mismatch', 'network'] as const)(
   },
 );
 
-it('aborts on disposal and rejects the stale component and send receipts', async () => {
+it('aborts on disposal and rejects the stale component and send receipts', async (): Promise<void> => {
   const f = fixture();
   await f.coordinator.load('p');
   let finish!: (value: { requestId: string; status: 'completed' }) => void;
@@ -205,11 +205,11 @@ it('aborts on disposal and rejects the stale component and send receipts', async
     coordinator: f.coordinator,
     port: { openSession: vi.fn(), send },
     sessionId: 's',
-    flushInput: () => {},
+    flushInput: (): void => {},
     readPage: f.getLatest,
   });
   const pending = agent.start('调整');
-  await vi.waitFor(() => expect(send).toHaveBeenCalledOnce());
+  await vi.waitFor((): void => expect(send).toHaveBeenCalledOnce());
   agent.dispose();
   expect(cancel?.aborted).toBe(true);
   await expect(agent.applyPage('p')).rejects.toThrow('不属于');
@@ -220,7 +220,7 @@ it('aborts on disposal and rejects the stale component and send receipts', async
   f.coordinator.dispose();
 });
 
-it('waits for title confirmation before freezing or sending the page', async () => {
+it('waits for title confirmation before freezing or sending the page', async (): Promise<void> => {
   const f = fixture();
   await f.coordinator.load('p');
   const send = vi.fn();
@@ -228,10 +228,10 @@ it('waits for title confirmation before freezing or sending the page', async () 
     coordinator: f.coordinator,
     port: { openSession: vi.fn(), send },
     sessionId: 's',
-    beforeStart: async () => {
+    beforeStart: async (): Promise<never> => {
       throw Error('标题保存失败');
     },
-    flushInput: () => {},
+    flushInput: (): void => {},
     readPage: f.getLatest,
   });
   await agent.start('发布', 'publish');
@@ -242,7 +242,7 @@ it('waits for title confirmation before freezing or sending the page', async () 
   f.coordinator.dispose();
 });
 
-it('rejects a receipt after identity changes and preserves the original page', async () => {
+it('rejects a receipt after identity changes and preserves the original page', async (): Promise<void> => {
   const f = fixture();
   await f.coordinator.load('p');
   const port: DialogueAgentPort = {
@@ -256,7 +256,7 @@ it('rejects a receipt after identity changes and preserves the original page', a
     coordinator: f.coordinator,
     port,
     sessionId: 's',
-    flushInput: () => {},
+    flushInput: (): void => {},
     readPage: f.getLatest,
   });
   await agent.start('调整');

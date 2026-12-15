@@ -17,8 +17,8 @@ function draftOf(document: Record<string, unknown> = scenario) {
   return result.draft;
 }
 
-describe('搭建画布删除与恢复', () => {
-  it('删除分区最后一个组件后保留草稿分区，正式投影有效，原草稿可完整恢复', () => {
+describe('搭建画布删除与恢复', (): void => {
+  it('删除分区最后一个组件后保留草稿分区，正式投影有效，原草稿可完整恢复', (): void => {
     const original = draftOf();
     const before = JSON.stringify(original);
     const result = deleteComponent(original, { sectionId: 'details', componentId: 'third' });
@@ -42,7 +42,7 @@ describe('搭建画布删除与恢复', () => {
     }
   });
 
-  it('删除查询消费者保留页面数据源、查询与其他消费者', () => {
+  it('删除查询消费者保留页面数据源、查询与其他消费者', (): void => {
     const original = draftOf(queryPage);
     const result = deleteComponent(original, {
       sectionId: queryPage.sections[0]!.id,
@@ -57,7 +57,7 @@ describe('搭建画布删除与恢复', () => {
     expect(validate(result.draft.pageDocument)).toEqual([]);
   });
 
-  it('拒绝陈旧定位及删除页面最后一个组件', () => {
+  it('拒绝陈旧定位及删除页面最后一个组件', (): void => {
     const original = draftOf();
     expect(deleteComponent(original, { sectionId: 'missing', componentId: 'first' }).ok).toBe(
       false,

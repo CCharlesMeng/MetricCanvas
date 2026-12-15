@@ -9,14 +9,14 @@ import {
 } from '../../src/lib/workbench/editing/document-edit';
 import { editProperty, propertyControls } from '../../src/lib/workbench/editing/property-edit';
 
-it('ordinary edits and persisted reopening retain hidden options; controls do not expose them', () => {
+it('ordinary edits and persisted reopening retain hidden options; controls do not expose them', (): void => {
   const created = createCanvasAuthoringDraft(scene);
   if (!created.ok) {
     throw Error(created.message);
   }
   const locator = { sectionId: 'charts', componentId: 'bars' };
   expect(
-    propertyControls(created.draft, locator).some((control) => control.id === 'echartsOption'),
+    propertyControls(created.draft, locator).some((control): boolean => control.id === 'echartsOption'),
   ).toBe(false);
   const edited = editComponent(created.draft, locator, { title: '新标题', span: 12 });
   if (!edited.ok) {
@@ -38,7 +38,7 @@ it('ordinary edits and persisted reopening retain hidden options; controls do no
   expect(JSON.stringify(reopened.draft)).toContain('echartsOption');
 });
 
-it('same type retains options, cross-type discards them and only logs to console', () => {
+it('same type retains options, cross-type discards them and only logs to console', (): void => {
   const document = structuredClone(typeFixture);
   document.schemaVersion = '6.32';
   Object.assign(document.sections[0]!.components[0]!.props, {
@@ -50,7 +50,7 @@ it('same type retains options, cross-type discards them and only logs to console
   }
   const locator = { sectionId: 'main', componentId: 'region-tokens-bar-chart' };
   expect(changeComponentType(created.draft, locator, 'barChart')).toEqual(created);
-  const log = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const log = vi.spyOn(console, 'warn').mockImplementation((): void => {});
   const switched = changeComponentType(created.draft, locator, 'lineChart');
   expect(switched.ok).toBe(true);
   if (!switched.ok) {

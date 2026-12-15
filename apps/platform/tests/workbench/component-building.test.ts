@@ -30,8 +30,8 @@ function input(vector: Vector): ComponentInput {
       body: {
         dsl_list: [
           {
-            output_dims: Object.keys(fields).filter((id) => fields[id].role === 'dimension'),
-            output_metrics: Object.keys(fields).filter((id) => fields[id].role === 'measure'),
+            output_dims: Object.keys(fields).filter((id): boolean => fields[id].role === 'dimension'),
+            output_metrics: Object.keys(fields).filter((id): boolean => fields[id].role === 'measure'),
             filter: { dims: [], metrics: [] },
             order: {},
           },
@@ -46,9 +46,9 @@ function input(vector: Vector): ComponentInput {
   };
 }
 
-describe('浏览器与 Python 共同的局部组件构造规则（ADR-0074）', () => {
+describe('浏览器与 Python 共同的局部组件构造规则（ADR-0074）', (): void => {
   for (const vector of vectors.accepted) {
-    it(`${vector.type}: 固定字段绑定、默认属性与布局保留`, () => {
+    it(`${vector.type}: 固定字段绑定、默认属性与布局保留`, (): void => {
       const unit = input(vector);
       const built = constructComponent(unit, vector.type as ComponentCandidate['type']);
       expect(built.ok).toBe(true);
@@ -93,7 +93,7 @@ describe('浏览器与 Python 共同的局部组件构造规则（ADR-0074）', 
     });
   }
   for (const [index, vector] of vectors.rejected.entries()) {
-    it(`${vector.type}: 准入失败 ${index}`, () => {
+    it(`${vector.type}: 准入失败 ${index}`, (): void => {
       expect(constructComponent(input(vector), vector.type as ComponentCandidate['type']).ok).toBe(
         false,
       );

@@ -4,7 +4,7 @@ import { createAuthoringPublication } from '../../src/lib/workbench/publishing/a
 import { createPublicationFixture } from '../fixtures/publication-fixture';
 
 const cleanups: (() => void)[] = [];
-afterEach(() => cleanups.splice(0).forEach((f) => f()));
+afterEach((): void => cleanups.splice(0).forEach((f): void => f()));
 function setup() {
   const fixture = createPublicationFixture();
   let scope = '1';
@@ -13,24 +13,24 @@ function setup() {
     port: fixture.port,
     human: fixture.human,
     identity: () => identity,
-    scope: () => scope,
+    scope: (): string => scope,
     synchronizedRef: () => fixture.ref,
   });
-  cleanups.push(() => api.dispose());
+  cleanups.push((): void => api.dispose());
   return {
     ...fixture,
     api,
-    edit: () => {
+    edit: (): void => {
       scope += 'x';
       api.invalidate();
     },
-    switchIdentity: () => {
+    switchIdentity: (): void => {
       identity = { actorId: 'other', workspaceId: 'elsewhere' };
       api.invalidate();
     },
   };
 }
-it('requires preview and explicit human proof, publishes an immutable reference', async () => {
+it('requires preview and explicit human proof, publishes an immutable reference', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare(true);
   expect(f.api.snapshot().phase).toBe('review');
@@ -45,7 +45,7 @@ it('requires preview and explicit human proof, publishes an immutable reference'
   f.edit();
   expect(f.api.snapshot().published).toEqual(published);
 });
-it('corrections invalidate preview and bind new version and retained/missing values', async () => {
+it('corrections invalidate preview and bind new version and retained/missing values', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare(true);
   await f.api.preview();
@@ -65,7 +65,7 @@ it('corrections invalidate preview and bind new version and retained/missing val
   expect(f.api.snapshot().phase).toBe('published');
 });
 for (const mode of ['expired', 'lease', 'forbidden', 'bad-proof']) {
-  it(`rejects ${mode} even after local review`, async () => {
+  it(`rejects ${mode} even after local review`, async (): Promise<void> => {
     const f = setup();
     await f.api.prepare(true);
     await f.api.preview();
@@ -75,7 +75,7 @@ for (const mode of ['expired', 'lease', 'forbidden', 'bad-proof']) {
     expect(f.api.snapshot().published).toBeNull();
   });
 }
-it('blocking candidate stays readable but cannot confirm', async () => {
+it('blocking candidate stays readable but cannot confirm', async (): Promise<void> => {
   const f = setup();
   f.setMode('blocking');
   await f.api.prepare(true);
@@ -84,7 +84,7 @@ it('blocking candidate stays readable but cannot confirm', async () => {
   await f.api.confirmAndPublish();
   expect(f.counts().human).toBe(0);
 });
-it('source edits and identity switch invalidate prior candidate', async () => {
+it('source edits and identity switch invalidate prior candidate', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare(true);
   await f.api.preview();
@@ -96,13 +96,13 @@ it('source edits and identity switch invalidate prior candidate', async () => {
   f.switchIdentity();
   expect(f.api.snapshot().candidate).toBeNull();
 });
-it('identity changes while proof is pending never submit publish', async () => {
+it('identity changes while proof is pending never submit publish', async (): Promise<void> => {
   const f = setup();
   const confirm = f.human.confirm;
   let resolve!: (v: Awaited<ReturnType<typeof confirm>>) => void;
   f.human.confirm = async (...args) => {
     const value = await confirm(...args);
-    return new Promise((done) => (resolve = () => done(value)));
+    return new Promise((done): () => void => (resolve = (): void => done(value)));
   };
   await f.api.prepare(true);
   await f.api.preview();
@@ -113,7 +113,7 @@ it('identity changes while proof is pending never submit publish', async () => {
   await work;
   expect(f.counts().publish).toBe(0);
 });
-it('lost publish acknowledgement queries the original command without another proof or publication', async () => {
+it('lost publish acknowledgement queries the original command without another proof or publication', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare(true);
   await f.api.preview();
@@ -126,7 +126,7 @@ it('lost publish acknowledgement queries the original command without another pr
   expect(f.api.snapshot().phase).toBe('published');
   expect(f.counts()).toMatchObject({ human: 1, publish: 1, lookup: 1 });
 });
-it('cancelled late prepare cannot reopen the review and lease release is explicit', async () => {
+it('cancelled late prepare cannot reopen the review and lease release is explicit', async (): Promise<void> => {
   const f = setup();
   const mutate = f.port.mutate;
   let done!: () => void;
@@ -151,7 +151,7 @@ for (const field of [
   'canonicalization',
   'reviewCanonicalization',
 ] as const) {
-  it(`shared confirmation mismatch ${field} blocks mutation`, async () => {
+  it(`shared confirmation mismatch ${field} blocks mutation`, async (): Promise<void> => {
     const f = setup();
     const confirm = f.human.confirm;
     f.human.confirm = async (...args) => {
@@ -165,7 +165,7 @@ for (const field of [
     expect(f.counts().publish).toBe(0);
   });
 }
-it('rejects both frozen eq/in cardinality mismatch directions at the UI consumer', async () => {
+it('rejects both frozen eq/in cardinality mismatch directions at the UI consumer', async (): Promise<void> => {
   for (const kind of ['dimension-eq', 'dimension-in'] as const) {
     const f = setup();
     const mutate = f.port.mutate;
@@ -176,12 +176,12 @@ it('rejects both frozen eq/in cardinality mismatch directions at the UI consumer
       }
       return result;
     };
-    f.port.verifyResult = async () => true;
+    f.port.verifyResult = async (): Promise<true> => true;
     await f.api.prepare(true);
     expect(f.api.snapshot().candidate).toBeNull();
   }
 });
-it('mismatched execute document and untrusted result never become a preview or published success', async () => {
+it('mismatched execute document and untrusted result never become a preview or published success', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare(true);
   const execute = f.port.execution.execute;
@@ -200,7 +200,7 @@ it('mismatched execute document and untrusted result never become a preview or p
   expect(f.api.snapshot().phase).toBe('unknown');
 });
 for (const mutation of ['change', 'delete', 'add'] as const) {
-  it(`all-eq/in candidate cannot ${mutation} non-dimension parameters`, async () => {
+  it(`all-eq/in candidate cannot ${mutation} non-dimension parameters`, async (): Promise<void> => {
     const f = setup();
     const mutate = f.port.mutate;
     f.port.mutate = async (...args) => {
@@ -213,9 +213,9 @@ for (const mutation of ['change', 'delete', 'add'] as const) {
           default?: unknown;
         }[];
         if (mutation === 'change') {
-          params.find((p) => p.id === 'heading')!.default = 'changed';
+          params.find((p): boolean => p.id === 'heading')!.default = 'changed';
         } else if (mutation === 'delete') {
-          result.candidate.document.params = params.filter((p) => p.id !== 'heading');
+          result.candidate.document.params = params.filter((p): boolean => p.id !== 'heading');
         } else {
           params.push({ id: 'extra', type: 'string', required: false, default: 'new' });
         }
@@ -245,13 +245,13 @@ for (const mutation of ['change', 'delete', 'add'] as const) {
       }
       return result;
     };
-    f.port.verifyResult = async () => true;
-    f.port.verifyCandidate = async () => true;
+    f.port.verifyResult = async (): Promise<true> => true;
+    f.port.verifyCandidate = async (): Promise<true> => true;
     await f.api.prepare(true);
     expect(f.api.snapshot().candidate).toBeNull();
   });
 }
-it('unknown with unsafe not-applied remains unresolved and cannot reprepare', async () => {
+it('unknown with unsafe not-applied remains unresolved and cannot reprepare', async (): Promise<void> => {
   const f = setup();
   f.setMode('lost-ack');
   await f.api.prepare(true);
@@ -261,13 +261,13 @@ it('unknown with unsafe not-applied remains unresolved and cannot reprepare', as
     operationId: request.context.operationId,
     retrySafe: false,
   });
-  f.port.verifyResult = async () => true;
+  f.port.verifyResult = async (): Promise<true> => true;
   await f.api.lookup();
   await f.api.prepare(true);
   expect(f.api.snapshot().phase).toBe('unknown');
   expect(f.counts().prepare).toBe(1);
 });
-it('a changed preview input clears eligibility for human confirmation', async () => {
+it('a changed preview input clears eligibility for human confirmation', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare(true);
   await f.api.preview();
@@ -275,17 +275,17 @@ it('a changed preview input clears eligibility for human confirmation', async ()
   await f.api.confirmAndPublish();
   expect(f.counts().human).toBe(0);
 });
-it('reselecting an offered parameter is a provider correction and requires fresh preview', async () => {
+it('reselecting an offered parameter is a provider correction and requires fresh preview', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare(true);
   await f.api.revise({ parameterSelections: [{ parameterId: 'segment', selected: false }] });
   await f.api.revise({ parameterSelections: [{ parameterId: 'segment', selected: true }] });
   expect(
-    f.api.snapshot().candidate!.parameterSummary.find((p) => p.parameterId === 'segment')?.selected,
+    f.api.snapshot().candidate!.parameterSummary.find((p): boolean => p.parameterId === 'segment')?.selected,
   ).toBe(true);
   expect(f.api.snapshot().preview).toBeNull();
 });
-it('missing required values are not invented as executable defaults', async () => {
+it('missing required values are not invented as executable defaults', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare(false);
   await f.api.preview();
@@ -294,7 +294,7 @@ it('missing required values are not invented as executable defaults', async () =
   await f.api.preview({ regions: ['APAC'] });
   expect(f.api.snapshot().preview).not.toBeNull();
 });
-it('unavailable production capability is a known no-send state, not an unresolved mutation', async () => {
+it('unavailable production capability is a known no-send state, not an unresolved mutation', async (): Promise<void> => {
   const f = setup();
   f.port.available = false;
   await f.api.prepare(true);
@@ -304,7 +304,7 @@ it('unavailable production capability is a known no-send state, not an unresolve
   await f.api.prepare(true);
   expect(f.api.snapshot().phase).toBe('review');
 });
-it('cancel releases local transport ownership so an ignored abort cannot block original-operation lookup', async () => {
+it('cancel releases local transport ownership so an ignored abort cannot block original-operation lookup', async (): Promise<void> => {
   const f = setup();
   const mutate = f.port.mutate;
   let complete!: () => void;
@@ -327,14 +327,14 @@ it('cancel releases local transport ownership so an ignored abort cannot block o
 });
 
 for (const operation of ['confirm', 'cancel'] as const) {
-  it(`late ${operation} lease-release failure cannot replace a newer review`, async () => {
+  it(`late ${operation} lease-release failure cannot replace a newer review`, async (): Promise<void> => {
     const f = setup();
     await f.api.prepare(true);
     await f.api.preview();
     let rejectRelease!: (reason: Error) => void;
     let started!: () => void;
     const releasing = new Promise<void>((resolve) => (started = resolve));
-    f.port.release = async () => {
+    f.port.release = async (): Promise<void> => {
       started();
       await new Promise<void>((_, reject) => (rejectRelease = reject));
     };

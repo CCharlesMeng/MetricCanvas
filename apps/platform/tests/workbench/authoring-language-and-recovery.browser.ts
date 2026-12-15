@@ -25,7 +25,7 @@ function sha256Hex(doc: unknown): string {
   return createHash('sha256').update(canonicalizeJson(doc)).digest('hex');
 }
 
-async function installLanguageRoutes(page: Page, initialDoc: PageDocument) {
+async function installLanguageRoutes(page: Page, initialDoc: PageDocument): Promise<void> {
   const store = new Map<
     string,
     {
@@ -126,7 +126,7 @@ async function installLanguageRoutes(page: Page, initialDoc: PageDocument) {
   };
   handlers.revision = handlers.latest;
 
-  await page.route('**/__fixtures/language/**', async (route) => {
+  await page.route('**/__fixtures/language/**', async (route): Promise<void> => {
     const endpoint = new URL(route.request().url()).pathname.split('/').at(-1) ?? '';
     const body = route.request().postDataJSON() as Record<string, unknown>;
     const respond = handlers[endpoint];
@@ -138,7 +138,7 @@ async function installLanguageRoutes(page: Page, initialDoc: PageDocument) {
   });
 }
 
-test('language lab verifies bound draft delivery, lookup after unknown and rejects mismatched identity', async ({ page }) => {
+test('language lab verifies bound draft delivery, lookup after unknown and rejects mismatched identity', async ({ page }): Promise<void> => {
   const identity = createTestIdentity('lang');
   const initial = makeDoc('lang-page', '初始语言页');
 
@@ -171,7 +171,7 @@ test('language lab verifies bound draft delivery, lookup after unknown and rejec
   await expect(canvas.getByText('查询恢复第2版 正文内容', { exact: true })).toBeVisible();
 });
 
-test('language recovery lab locks pending edits, recovers verified revision and allows canceling operation', async ({ page }) => {
+test('language recovery lab locks pending edits, recovers verified revision and allows canceling operation', async ({ page }): Promise<void> => {
   const identity = createTestIdentity('lang-rec');
   const baseDoc = makeDoc('lang-rec-page', '待恢复页面');
   const recoveredDoc = makeDoc('lang-rec-page', '已核实恢复修订');
@@ -179,7 +179,7 @@ test('language recovery lab locks pending edits, recovers verified revision and 
 
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
-  await page.route('**/__fixtures/language-recovery/**', async (route) => {
+  await page.route('**/__fixtures/language-recovery/**', async (route): Promise<void> => {
     const endpoint = new URL(route.request().url()).pathname.split('/').at(-1);
     const body = route.request().postDataJSON() as Record<string, unknown>;
     if (endpoint === 'latest' || endpoint === 'revision') {

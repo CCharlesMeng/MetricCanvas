@@ -9,7 +9,7 @@ import {
 } from '../src/lib/workbench/session/authoring-coordinator';
 import { createCanvasAuthoringDraft } from '../src/lib/workbench/editing/document-edit';
 
-it('direct title updates preserve published state and do not submit unsaved canvas changes', async () => {
+it('direct title updates preserve published state and do not submit unsaved canvas changes', async (): Promise<void> => {
   let document: PageDocument = {
     schemaVersion: '6.5',
     id: 'p',
@@ -35,7 +35,7 @@ it('direct title updates preserve published state and do not submit unsaved canv
       operatorId: 'a',
       workspaceId: 'w',
     }),
-    fetchImpl: async (_input, init) => {
+    fetchImpl: async (_input, init): Promise<Response> => {
       if (init?.method === 'PUT') {
         const body = JSON.parse(String(init.body));
         writes.push(body);
@@ -90,7 +90,7 @@ it('direct title updates preserve published state and do not submit unsaved canv
   coordinator.dispose();
 });
 
-it('validates a deployment-provided access path while preserving its page identity', () => {
+it('validates a deployment-provided access path while preserving its page identity', (): void => {
   const info = {
     pageId: 'p',
     resourceId: 'r',

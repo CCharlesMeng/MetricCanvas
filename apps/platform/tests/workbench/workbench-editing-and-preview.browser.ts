@@ -30,7 +30,7 @@ const chartFixture = JSON.parse(
 
 test('workbench selects components, edits properties, previews working vs saved copy and undoes edits', async ({
   page,
-}) => {
+}): Promise<void> => {
   const identity = createTestIdentity('canvas');
   const record = buildAssetRecord(canvasFixture, {
     resourceId: 'res-canvas-1',
@@ -41,7 +41,7 @@ test('workbench selects components, edits properties, previews working vs saved 
 
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
-  await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
+  await installAssetRoutes(page, { records: [record], onWrite: (event): number => writes.push(event) });
 
   await page.goto(
     `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
@@ -65,7 +65,7 @@ test('workbench selects components, edits properties, previews working vs saved 
   await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
   await page
     .locator('.runtime-view')
-    .evaluate((el) => el.setAttribute('data-preview-session', 'same'));
+    .evaluate((el): void => el.setAttribute('data-preview-session', 'same'));
   await page.getByRole('button', { name: '预览当前页面', exact: true }).click();
   await expect(page.getByRole('button', { name: '继续编辑', exact: true })).toBeVisible();
   await expect(page.locator('.runtime-view')).toHaveAttribute('data-preview-session', 'same');
@@ -87,10 +87,10 @@ test('workbench selects components, edits properties, previews working vs saved 
   await titleInput.fill('正式提交标题');
   await titleInput.press('Enter');
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
-  await expect.poll(() => writes.some((entry) => entry.method === 'PUT')).toBe(true);
+  await expect.poll((): boolean => writes.some((entry): boolean => entry.method === 'PUT')).toBe(true);
 });
 
-test('workbench supports multi-step undo and redo with button states', async ({ page }) => {
+test('workbench supports multi-step undo and redo with button states', async ({ page }): Promise<void> => {
   const identity = createTestIdentity('multistep-undo-redo');
   const record = buildAssetRecord(canvasFixture, {
     resourceId: 'res-multistep-1',
@@ -151,7 +151,7 @@ test('workbench supports multi-step undo and redo with button states', async ({ 
 
 test('chart inspector edits emptyBehavior switch and adds constant series into saved draft', async ({
   page,
-}) => {
+}): Promise<void> => {
   const identity = createTestIdentity('chart-edit');
   const record = buildAssetRecord(chartFixture, {
     resourceId: 'res-chart-1',
@@ -162,7 +162,7 @@ test('chart inspector edits emptyBehavior switch and adds constant series into s
 
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
-  await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
+  await installAssetRoutes(page, { records: [record], onWrite: (event): number => writes.push(event) });
 
   await page.goto(
     `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
@@ -179,7 +179,7 @@ test('chart inspector edits emptyBehavior switch and adds constant series into s
   await page.getByRole('option', { name: '固定数值', exact: true }).click();
 
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
-  await expect.poll(() => writes.length).toBeGreaterThan(0);
+  await expect.poll((): number => writes.length).toBeGreaterThan(0);
 
   const savedSections = writes.at(-1)?.definition?.sections as Array<{
     components: Array<{ props: Record<string, unknown> }>;
@@ -191,7 +191,7 @@ test('chart inspector edits emptyBehavior switch and adds constant series into s
 
 test('table column editor updates header label, width, alignment, fixed side and sort switch', async ({
   page,
-}) => {
+}): Promise<void> => {
   const gatewayErrors = collectDqeErrors(page);
   const identity = createTestIdentity('prop-edit');
   const record = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
@@ -203,7 +203,7 @@ test('table column editor updates header label, width, alignment, fixed side and
 
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
-  await installAssetRoutes(page, { records: [record], onWrite: (event) => writes.push(event) });
+  await installAssetRoutes(page, { records: [record], onWrite: (event): number => writes.push(event) });
 
   await page.goto(
     `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
@@ -250,7 +250,7 @@ test('table column editor updates header label, width, alignment, fixed side and
   await page.getByRole('switch', { name: '点击表头排序', exact: true }).click();
 
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
-  await expect.poll(() => writes.length).toBeGreaterThan(0);
+  await expect.poll((): number => writes.length).toBeGreaterThan(0);
 
   const savedSections = writes.at(-1)?.definition?.sections as Array<{
     components: Array<{ props: { columns?: Array<Record<string, unknown>> } }>;
@@ -263,7 +263,7 @@ test('table column editor updates header label, width, alignment, fixed side and
 
 test('revision preview aborts stale reads/executions and supports plain mode without executeRevision', async ({
   page,
-}) => {
+}): Promise<void> => {
   const preview = () =>
     page.evaluate(() => {
       const api = (
@@ -277,11 +277,11 @@ test('revision preview aborts stale reads/executions and supports plain mode wit
       return {
         calls: [...api.calls],
         readCalls: api.calls
-          .filter((entry) => entry.startsWith('read:'))
-          .map((entry) => entry.slice('read:'.length)),
+          .filter((entry): boolean => entry.startsWith('read:'))
+          .map((entry): string => entry.slice('read:'.length)),
         executeCalls: api.calls
-          .filter((entry) => entry.startsWith('execute:'))
-          .map((entry) => entry.slice('execute:'.length)),
+          .filter((entry): boolean => entry.startsWith('execute:'))
+          .map((entry): string => entry.slice('execute:'.length)),
         signals: Object.fromEntries(
           Object.entries(api.signals).map(([key, signal]) => [key, Boolean(signal?.aborted)]),
         ),
@@ -289,71 +289,71 @@ test('revision preview aborts stale reads/executions and supports plain mode wit
     });
 
   await page.goto('/tests/browser/revision-preview.html');
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcRevisionPreview')));
-  await expect.poll(async () => (await preview()).readCalls).toEqual(['r1']);
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcRevisionPreview')));
+  await expect.poll(async (): Promise<string[]> => (await preview()).readCalls).toEqual(['r1']);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveRead('r1');
   });
-  await expect.poll(async () => (await preview()).executeCalls).toEqual(['r1']);
+  await expect.poll(async (): Promise<string[]> => (await preview()).executeCalls).toEqual(['r1']);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.controls.change('r2');
   });
-  await expect.poll(async () => (await preview()).signals['execute:r1']).toBe(true);
-  await expect.poll(async () => (await preview()).readCalls).toEqual(['r1', 'r2']);
+  await expect.poll(async (): Promise<boolean> => (await preview()).signals['execute:r1']).toBe(true);
+  await expect.poll(async (): Promise<string[]> => (await preview()).readCalls).toEqual(['r1', 'r2']);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveExecution('r1', false, true);
     api.resolveRead('r2');
   });
-  await expect.poll(async () => (await preview()).executeCalls).toEqual(['r1', 'r2']);
+  await expect.poll(async (): Promise<string[]> => (await preview()).executeCalls).toEqual(['r1', 'r2']);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveExecution('r2');
   });
   await expect(page.getByText('EXEC-r2')).toBeVisible();
   await expect(page.getByText('ORIGINAL')).toBeVisible();
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.controls.change('r3');
   });
-  await expect.poll(async () => (await preview()).readCalls).toContain('r3');
-  await page.evaluate(() => {
+  await expect.poll(async (): Promise<string[]> => (await preview()).readCalls).toContain('r3');
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveRead('r3');
   });
-  await expect.poll(async () => (await preview()).executeCalls).toContain('r3');
-  await page.evaluate(() => {
+  await expect.poll(async (): Promise<string[]> => (await preview()).executeCalls).toContain('r3');
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveExecution('r3', false, true);
   });
   await expect(page.getByRole('alert')).toContainText('执行预览文档与已读精确修订不匹配');
   await expect(page.getByText('REPLACED-DOCUMENT')).toHaveCount(0);
 
-  await page.evaluate(() => {
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.controls.change('r4');
   });
-  await expect.poll(async () => (await preview()).readCalls).toContain('r4');
-  await page.evaluate(() => {
+  await expect.poll(async (): Promise<string[]> => (await preview()).readCalls).toContain('r4');
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.controls.remove();
   });
-  await expect.poll(async () => (await preview()).signals['read:r4']).toBe(true);
+  await expect.poll(async (): Promise<boolean> => (await preview()).signals['read:r4']).toBe(true);
 
   await page.goto('/tests/browser/revision-preview.html?plain=1');
-  await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcRevisionPreview')));
-  await page.evaluate(() => {
+  await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcRevisionPreview')));
+  await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveRead('r1');
   });
-  await expect.poll(async () => (await preview()).executeCalls).toEqual([]);
+  await expect.poll(async (): Promise<string[]> => (await preview()).executeCalls).toEqual([]);
   await expect(page.locator('#app')).not.toBeEmpty();
 });
 

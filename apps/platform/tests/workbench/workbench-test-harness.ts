@@ -79,7 +79,7 @@ export async function injectRuntimeConfig(
     workspaceId: config.workspaceId,
     ...(config.cftk ? { cftk: config.cftk } : {}),
   };
-  await target.addInitScript((value) => {
+  await target.addInitScript((value): void => {
     (window as unknown as { __METRICCANVAS__: TestRuntimeIdentity }).__METRICCANVAS__ = value;
   }, payload);
   if (extraScript) {
@@ -204,7 +204,7 @@ async function handleAssetMutation(
   const method = route.request().method();
   if (method === 'DELETE') {
     const resource = url.pathname.split('/').at(-1) ?? '';
-    const index = records.findIndex((item) => item.page_metadata_id === resource);
+    const index = records.findIndex((item): boolean => item.page_metadata_id === resource);
     if (index >= 0) {
       options.onWrite?.({ method: 'DELETE', path: url.pathname });
       records.splice(index, 1);
@@ -214,13 +214,13 @@ async function handleAssetMutation(
   }
   if (method === 'PUT') {
     const resource = url.pathname.split('/').at(-1) ?? '';
-    const index = records.findIndex((item) => item.page_metadata_id === resource);
+    const index = records.findIndex((item): boolean => item.page_metadata_id === resource);
     await handleAssetPut(route, records, index, options);
     return true;
   }
   if (method === 'POST' && url.pathname.endsWith('/rollback')) {
     const resource = url.pathname.split('/').at(-2) ?? '';
-    const index = records.findIndex((item) => item.page_metadata_id === resource);
+    const index = records.findIndex((item): boolean => item.page_metadata_id === resource);
     if (options.failRollback?.() || index < 0) {
       await route.fulfill({ status: 500, json: { retCode: 'CBC.500' } });
       return true;
@@ -262,7 +262,7 @@ export async function installAssetRoutes(
   options: MockAssetOptions,
   urlPattern = '**/fixture-assets/user-page-metadata**',
 ): Promise<void> {
-  await target.route(urlPattern, async (route) => {
+  await target.route(urlPattern, async (route): Promise<void> => {
     const url = new URL(route.request().url());
     if (url.pathname.endsWith('/history')) {
       const resource = url.pathname.split('/').at(-2) ?? '';
@@ -275,7 +275,7 @@ export async function installAssetRoutes(
       return;
     }
     const resource = url.pathname.split('/').at(-1) ?? '';
-    const found = options.records.find((item) => item.page_metadata_id === resource);
+    const found = options.records.find((item): boolean => item.page_metadata_id === resource);
     if (found) {
       await route.fulfill({ json: { retCode: 'CBC.0000', ...found } });
       return;
@@ -283,7 +283,7 @@ export async function installAssetRoutes(
     const state = url.searchParams.get('isDraft');
     options.onList?.(state);
     const visible = options.records.filter(
-      (item) => state === null || item.is_draft === (state === 'true'),
+      (item): boolean => state === null || item.is_draft === (state === 'true'),
     );
     await route.fulfill({
       json: { retCode: 'CBC.0000', total: visible.length, page_metadata_list: visible },

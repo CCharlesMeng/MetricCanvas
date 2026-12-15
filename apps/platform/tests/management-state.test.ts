@@ -35,8 +35,8 @@ const revisions: RevisionAudit[] = [
   },
 ];
 
-describe('管理界面修订状态', () => {
-  it('按基线 id 而非传输顺序确定比较对象', () => {
+describe('管理界面修订状态', (): void => {
+  it('按基线 id 而非传输顺序确定比较对象', (): void => {
     expect(selectRevisionComparison(revisions, 'revision-3')).toMatchObject({
       selected: { revisionId: 'revision-3' },
       base: { revisionId: 'revision-2' },
@@ -47,7 +47,7 @@ describe('管理界面修订状态', () => {
     });
   });
 
-  it('以稳定键顺序显示结构化 JSON 差异', () => {
+  it('以稳定键顺序显示结构化 JSON 差异', (): void => {
     expect(formatStructuredJson({ z: [{ b: 2, a: 1 }], a: 'first' })).toBe(
       '{\n  "a": "first",\n  "z": [\n    {\n      "a": 1,\n      "b": 2\n    }\n  ]\n}',
     );

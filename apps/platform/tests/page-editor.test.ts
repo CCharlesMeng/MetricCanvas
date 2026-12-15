@@ -42,8 +42,8 @@ const document: Page = {
   ],
 };
 
-describe('页面修订编辑工作副本', () => {
-  it('列出可选择组件并按组件类型暴露可编辑内容', () => {
+describe('页面修订编辑工作副本', (): void => {
+  it('列出可选择组件并按组件类型暴露可编辑内容', (): void => {
     expect(listEditableComponents(document)).toEqual([
       expect.objectContaining({
         locator: { sectionId: 'overview', componentId: 'header' },
@@ -65,7 +65,7 @@ describe('页面修订编辑工作副本', () => {
     ]);
   });
 
-  it('在不改变基线文档的前提下修改内容和布局', () => {
+  it('在不改变基线文档的前提下修改内容和布局', (): void => {
     const edited = editComponent(
       document,
       { sectionId: 'overview', componentId: 'header' },
@@ -82,15 +82,15 @@ describe('页面修订编辑工作副本', () => {
     });
   });
 
-  it('调整同一内容分区中的组件顺序', () => {
+  it('调整同一内容分区中的组件顺序', (): void => {
     const moved = moveComponent(document, { sectionId: 'overview', componentId: 'gmv' }, -1);
-    expect(moved.sections[0]?.components.map((component) => component.id)).toEqual([
+    expect(moved.sections[0]?.components.map((component): string => component.id)).toEqual([
       'gmv',
       'header',
     ]);
   });
 
-  it('工作副本支持撤销、重做，提交新操作后清空重做栈', () => {
+  it('工作副本支持撤销、重做，提交新操作后清空重做栈', (): void => {
     const initial = createPageEditorHistory(document);
     const firstDocument = editComponent(
       initial.current,
@@ -114,7 +114,7 @@ describe('页面修订编辑工作副本', () => {
     expect(alternate.future).toEqual([]);
   });
 
-  it('组合卡只作为顶层原子编辑，修改标题与跨度不破坏子组件 JSON', () => {
+  it('组合卡只作为顶层原子编辑，修改标题与跨度不破坏子组件 JSON', (): void => {
     const compositeDocument: Page = {
       ...document,
       schemaVersion: '6.5',
@@ -169,7 +169,7 @@ describe('页面修订编辑工作副本', () => {
     expect(JSON.stringify(card.props.components)).toBe(beforeChildren);
   });
 
-  it('自定义列轨分区按实际轨数展示并夹取组件跨度', () => {
+  it('自定义列轨分区按实际轨数展示并夹取组件跨度', (): void => {
     const weighted: Page = {
       ...document,
       schemaVersion: '6.5',

@@ -8,7 +8,7 @@ import {
   loadPlaygroundPageRecord,
 } from './workbench-test-harness';
 
-async function installAuthoringFixtureRoutes(page: Page) {
+async function installAuthoringFixtureRoutes(page: Page): Promise<void> {
   let rev = 1;
   const savedByOp = new Map<string, Record<string, unknown>>();
   const docFor = (revisionId: string, body: string) => ({
@@ -28,7 +28,7 @@ async function installAuthoringFixtureRoutes(page: Page) {
     ],
   });
 
-  await page.route('**/__fixtures/authoring/**', async (route) => {
+  await page.route('**/__fixtures/authoring/**', async (route): Promise<void> => {
     const endpoint = new URL(route.request().url()).pathname.split('/').at(-1);
     const body = route.request().postDataJSON() as Record<string, unknown>;
     if (endpoint === 'save') {
@@ -139,7 +139,7 @@ async function installAuthoringFixtureRoutes(page: Page) {
 test('manual edits persist in IndexedDB across reload, recover from lost-ack via retry and stay isolated per operator', async ({
   page,
   context,
-}) => {
+}): Promise<void> => {
   const identityA = createTestIdentity('storage-a');
   const record = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
     resourceId: 'res-storage-1',
@@ -165,7 +165,7 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
   await expect(page.getByTestId('workbench-save-status')).toContainText('未保存');
   await expect(page.getByRole('button', { name: '保存草稿', exact: true })).toBeEnabled();
 
-  await page.evaluate(() =>
+  await page.evaluate((): void =>
     history.replaceState(null, '', '/dialogue?page=fixture-page&resource=fixture-resource'),
   );
   await page.reload();
@@ -198,7 +198,7 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
 
 test('corrupt or incompatible IndexedDB record alerts user and preserves the original entry', async ({
   page,
-}) => {
+}): Promise<void> => {
   const identity = createTestIdentity('recovery');
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
@@ -216,18 +216,18 @@ test('corrupt or incompatible IndexedDB record alerts user and preserves the ori
 
   const poisonedKey = JSON.stringify([identity.operatorId, identity.workspaceId, 'dialogue-draft']);
   await page.evaluate(
-    async ({ key, opId, wsId }) => {
+    async ({ key, opId, wsId }): Promise<void> => {
       const req = indexedDB.open('metriccanvas-authoring', 1);
-      const db = await new Promise<IDBDatabase>((resolve, reject) => {
-        req.onupgradeneeded = () => req.result.createObjectStore('work');
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => reject(req.error);
+      const db = await new Promise<IDBDatabase>((resolve, reject): void => {
+        req.onupgradeneeded = (): IDBObjectStore => req.result.createObjectStore('work');
+        req.onsuccess = (): void => resolve(req.result);
+        req.onerror = (): void => reject(req.error);
       });
-      const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
+      const keys = await new Promise<IDBValidKey[]>((resolve, reject): void => {
         const tx = db.transaction('work', 'readonly');
         const getAllKeys = tx.objectStore('work').getAllKeys();
-        getAllKeys.onsuccess = () => resolve(getAllKeys.result);
-        getAllKeys.onerror = () => reject(getAllKeys.error);
+        getAllKeys.onsuccess = (): void => resolve(getAllKeys.result);
+        getAllKeys.onerror = (): void => reject(getAllKeys.error);
       });
       const targetKey = keys[0] ?? key;
       const tx = db.transaction('work', 'readwrite');
@@ -244,9 +244,9 @@ test('corrupt or incompatible IndexedDB record alerts user and preserves the ori
         },
         targetKey,
       );
-      await new Promise<void>((resolve, reject) => {
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
+      await new Promise<void>((resolve, reject): void => {
+        tx.oncomplete = (): void => resolve();
+        tx.onerror = (): void => reject(tx.error);
       });
       db.close();
     },
@@ -258,14 +258,14 @@ test('corrupt or incompatible IndexedDB record alerts user and preserves the ori
   await page.getByRole('button', { name: 'draft-a', exact: true }).click();
   await expect(page.getByRole('alert').first()).toContainText('校验失败');
 
-  const preserved = await page.evaluate(async () => {
+  const preserved = await page.evaluate(async (): Promise<string> => {
     const req = indexedDB.open('metriccanvas-authoring', 1);
-    const db = await new Promise<IDBDatabase>((resolve) => {
-      req.onsuccess = () => resolve(req.result);
+    const db = await new Promise<IDBDatabase>((resolve): void => {
+      req.onsuccess = (): void => resolve(req.result);
     });
-    const keys = await new Promise<IDBValidKey[]>((resolve) => {
+    const keys = await new Promise<IDBValidKey[]>((resolve): void => {
       const getAll = db.transaction('work', 'readonly').objectStore('work').getAll();
-      getAll.onsuccess = () => resolve(getAll.result as IDBValidKey[]);
+      getAll.onsuccess = (): void => resolve(getAll.result as IDBValidKey[]);
     });
     db.close();
     return JSON.stringify(keys);
@@ -275,7 +275,7 @@ test('corrupt or incompatible IndexedDB record alerts user and preserves the ori
 
 test('dialogue history lists saved revisions and restores an earlier revision as a new draft', async ({
   page,
-}) => {
+}): Promise<void> => {
   const identity = createTestIdentity('history');
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);

@@ -22,7 +22,7 @@ export async function startStaticTestServer(
   extraHandler?: (req: IncomingMessage, res: ServerResponse) => Promise<boolean> | boolean,
 ): Promise<StaticTestServer> {
   const normalizedRoot = resolve(rootDir);
-  const server = createServer(async (req, res) => {
+  const server = createServer(async (req, res): Promise<void> => {
     res.setHeader('Access-Control-Allow-Origin', '*');
     if (extraHandler && (await extraHandler(req, res))) {
       return;
@@ -50,9 +50,9 @@ export async function startStaticTestServer(
   const address = server.address() as AddressInfo;
   return {
     origin: `http://127.0.0.1:${address.port}`,
-    close: () =>
+    close: (): Promise<void> =>
       new Promise<void>((resolveClose, rejectClose) =>
-        server.close((err) => (err ? rejectClose(err) : resolveClose())),
+        server.close((err): void => (err ? rejectClose(err) : resolveClose())),
       ),
   };
 }

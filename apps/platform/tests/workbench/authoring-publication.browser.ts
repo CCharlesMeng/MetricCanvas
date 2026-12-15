@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('publication review verifies diffs, previews parameterized candidate and confirms immutable publish across failure modes', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/publication');
   const review = page.getByRole('region', { name: '发布候选评审', exact: true });
   await expect(review).toBeVisible();
@@ -42,8 +42,8 @@ test('publication review verifies diffs, previews parameterized candidate and co
 
 test('inline parameter template workflow extracts, validates overrides, previews and saves', async ({
   page,
-}) => {
-  await page.route('**/inline-publication-dqe', async (route) => {
+}): Promise<void> => {
+  await page.route('**/inline-publication-dqe', async (route): Promise<void> => {
     const payload = route.request().postDataJSON() as {
       dsl_list?: Array<{ output_dims?: string[]; output_metrics?: string[] }>;
     };
@@ -59,7 +59,7 @@ test('inline parameter template workflow extracts, validates overrides, previews
     });
     await route.fulfill({ json: { retCode: 'CBC.0000', retDesc: null, results } });
   });
-  await page.route('**/inline-publication-save', async (route) => {
+  await page.route('**/inline-publication-save', async (route): Promise<void> => {
     await route.fulfill({ json: { status: 'confirmed' } });
   });
   await page.goto('/publication?inline=1');

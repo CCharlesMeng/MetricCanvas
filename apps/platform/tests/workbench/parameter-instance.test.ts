@@ -19,8 +19,8 @@ if (!result.ok) {
 }
 const document = result.document;
 const disposals: Array<() => void> = [];
-afterEach(() => {
-  disposals.splice(0).forEach((fn) => fn());
+afterEach((): void => {
+  disposals.splice(0).forEach((fn): void => fn());
   vi.useRealTimers();
 });
 function fixture() {
@@ -39,14 +39,14 @@ function fixture() {
     payload: { document },
   };
   const port: ParameterInstancePort = { read: vi.fn(async () => structuredClone(record)) };
-  const api = createParameterInstanceSession({ port, scope: () => scope, clock: () => 1000 });
-  disposals.push(() => api.dispose());
+  const api = createParameterInstanceSession({ port, scope: (): ParameterInstanceScope => scope, clock: (): number => 1000 });
+  disposals.push((): void => api.dispose());
   let state: { document: unknown; error: string; loading: boolean } = {
     document: null,
     error: '',
     loading: false,
   };
-  api.subscribe((s) => {
+  api.subscribe((s): void => {
     state = s;
   });
   return {
@@ -54,12 +54,12 @@ function fixture() {
     record,
     port,
     state: () => state,
-    change: () => {
+    change: (): void => {
       scope = { ...scope, sourceKey: 'r2' };
     },
   };
 }
-it('consumes only a trusted matching filled instance without changing the template or saving', async () => {
+it('consumes only a trusted matching filled instance without changing the template or saving', async (): Promise<void> => {
   const f = fixture();
   const before = JSON.stringify(template);
   await f.api.open('instance-1');
@@ -69,18 +69,18 @@ it('consumes only a trusted matching filled instance without changing the templa
   f.api.close();
   expect(f.state().document).toBeNull();
 });
-it('rejects wrong identity, ref, expired records and incomplete input before rendering', async () => {
+it('rejects wrong identity, ref, expired records and incomplete input before rendering', async (): Promise<void> => {
   for (const change of [
-    (r: ReturnType<typeof fixture>['record']) => {
+    (r: ReturnType<typeof fixture>['record']): void => {
       r.binding.actorId = 'bob';
     },
-    (r: ReturnType<typeof fixture>['record']) => {
+    (r: ReturnType<typeof fixture>['record']): void => {
       r.ref = 'other';
     },
-    (r: ReturnType<typeof fixture>['record']) => {
+    (r: ReturnType<typeof fixture>['record']): void => {
       r.expiresAt = 999;
     },
-    (r: ReturnType<typeof fixture>['record']) => {
+    (r: ReturnType<typeof fixture>['record']): void => {
       r.payload.document = template;
     },
   ]) {
@@ -91,11 +91,11 @@ it('rejects wrong identity, ref, expired records and incomplete input before ren
     expect(f.state().error).not.toBe('');
   }
 });
-it('invalidates on source change and drops a late ignored-abort read', async () => {
+it('invalidates on source change and drops a late ignored-abort read', async (): Promise<void> => {
   const f = fixture();
   let finish!: (r: typeof f.record) => void;
   f.port.read = () =>
-    new Promise((resolve) => {
+    new Promise((resolve): void => {
       finish = resolve;
     });
   const pending = f.api.open('instance-1');
@@ -105,7 +105,7 @@ it('invalidates on source change and drops a late ignored-abort read', async () 
   await pending;
   expect(f.state().document).toBeNull();
 });
-it('removes the displayed instance at expiry', async () => {
+it('removes the displayed instance at expiry', async (): Promise<void> => {
   vi.useFakeTimers();
   const f = fixture();
   await f.api.open('instance-1');

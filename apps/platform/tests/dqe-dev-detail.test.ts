@@ -28,8 +28,8 @@ function sentinelItem(): JsonObject {
   };
 }
 
-describe('开发期明细通道(显式启用、脱敏、采样、环境限制)', () => {
-  it('environment 不是 development 时通道不存在(失败关闭)', () => {
+describe('开发期明细通道(显式启用、脱敏、采样、环境限制)', (): void => {
+  it('environment 不是 development 时通道不存在(失败关闭)', (): void => {
     const sink = vi.fn();
     for (const environment of ['production', 'test', 'staging', '']) {
       expect(createDqeDevDetail({ environment, sink })).toBeUndefined();
@@ -37,11 +37,11 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
     expect(sink).not.toHaveBeenCalled();
   });
 
-  it('development 下记录脱敏后的生效 DQE 项:名称保留,筛选值与未知取值掩码', () => {
+  it('development 下记录脱敏后的生效 DQE 项:名称保留,筛选值与未知取值掩码', (): void => {
     const records: DqeDevDetailRecord[] = [];
     const devDetail = createDqeDevDetail({
       environment: 'development',
-      sink: (record) => records.push(record),
+      sink: (record): number => records.push(record),
     })!;
 
     devDetail.record('dqe-exec-1', sentinelItem());
@@ -66,12 +66,12 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
     expect(JSON.stringify(records)).not.toContain(SENTINEL);
   });
 
-  it('采样:sampleRate 为 0 不记录,随机源大于采样率时跳过', () => {
+  it('采样:sampleRate 为 0 不记录,随机源大于采样率时跳过', (): void => {
     const zeroRecords: DqeDevDetailRecord[] = [];
     const zero = createDqeDevDetail({
       environment: 'development',
       sampleRate: 0,
-      sink: (record) => zeroRecords.push(record),
+      sink: (record): number => zeroRecords.push(record),
     })!;
     zero.record('dqe-exec-1', { output_metrics: [] });
     expect(zeroRecords).toEqual([]);
@@ -81,8 +81,8 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
     const sampled = createDqeDevDetail({
       environment: 'development',
       sampleRate: 0.5,
-      random: () => next,
-      sink: (record) => sampledRecords.push(record),
+      random: (): number => next,
+      sink: (record): number => sampledRecords.push(record),
     })!;
     sampled.record('dqe-exec-2', { output_metrics: [] });
     expect(sampledRecords).toEqual([]);
@@ -92,7 +92,7 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
     expect(sampledRecords[0]!.executionId).toBe('dqe-exec-3');
   });
 
-  it('脱敏失败关闭:未知键的取值一律替换为掩码', () => {
+  it('脱敏失败关闭:未知键的取值一律替换为掩码', (): void => {
     expect(
       sanitizeDqeDevDetailItem({
         output_metrics: ['流水'],

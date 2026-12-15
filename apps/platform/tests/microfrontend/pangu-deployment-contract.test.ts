@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, it } from 'vitest';
 
-it('compiles a standalone deployment consumer using only the portable declaration', () => {
+it('compiles a standalone deployment consumer using only the portable declaration', (): void => {
   const directory = mkdtempSync(join(tmpdir(), 'pangu-deployment-types-'));
   try {
     copyFileSync(

@@ -16,8 +16,8 @@ const config = {
   workspaceId: 'workspace-1',
 };
 
-beforeEach(() => installRuntimeConfig(config));
-afterEach(() => {
+beforeEach((): void => installRuntimeConfig(config));
+afterEach((): void => {
   installRuntimeConfig(null);
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -47,13 +47,13 @@ function response(data: unknown[] = [{ 客户级别: '卓越NA', NA客户数: 15
   });
 }
 
-describe('平台浏览器直连 DQE', () => {
-  it('工作台开发明细显式启用后可用，业务取值、身份与结果不进入记录', async () => {
+describe('平台浏览器直连 DQE', (): void => {
+  it('工作台开发明细显式启用后可用，业务取值、身份与结果不进入记录', async (): Promise<void> => {
     vi.stubEnv('DEV', true);
     vi.stubEnv('VITE_DQE_DEV_DETAIL', '1');
     vi.stubEnv('VITE_DQE_DEV_DETAIL_SAMPLE_RATE', '1');
-    const sink = vi.spyOn(console, 'debug').mockImplementation(() => {});
-    await createWorkbenchDqeGateway(async () => response()).fetchData(query);
+    const sink = vi.spyOn(console, 'debug').mockImplementation((): void => {});
+    await createWorkbenchDqeGateway(async (): Promise<Response> => response()).fetchData(query);
     expect(sink).toHaveBeenCalledOnce();
     expect(sink.mock.calls[0]?.[1]).toMatchObject({
       executionId: expect.any(String),
@@ -79,25 +79,25 @@ describe('平台浏览器直连 DQE', () => {
     { dev: true, enabled: '', rate: '1' },
     { dev: true, enabled: '1', rate: '0' },
     { dev: true, enabled: '1', rate: 'invalid' },
-  ])('工作台明细闸门失败关闭：%j', async ({ dev, enabled, rate }) => {
+  ])('工作台明细闸门失败关闭：%j', async ({ dev, enabled, rate }): Promise<void> => {
     vi.stubEnv('DEV', dev);
     vi.stubEnv('VITE_DQE_DEV_DETAIL', enabled);
     vi.stubEnv('VITE_DQE_DEV_DETAIL_SAMPLE_RATE', rate);
-    const sink = vi.spyOn(console, 'debug').mockImplementation(() => {});
-    await createWorkbenchDqeGateway(async () => response()).fetchData(query);
+    const sink = vi.spyOn(console, 'debug').mockImplementation((): void => {});
+    await createWorkbenchDqeGateway(async (): Promise<Response> => response()).fetchData(query);
     expect(sink).not.toHaveBeenCalled();
   });
 
-  it('正式渲染网关不消费工作台开发明细开关', async () => {
+  it('正式渲染网关不消费工作台开发明细开关', async (): Promise<void> => {
     vi.stubEnv('DEV', true);
     vi.stubEnv('VITE_DQE_DEV_DETAIL', '1');
-    const sink = vi.spyOn(console, 'debug').mockImplementation(() => {});
-    await createInjectedDqeGateway(async () => response()).fetchData(query);
+    const sink = vi.spyOn(console, 'debug').mockImplementation((): void => {});
+    await createInjectedDqeGateway(async (): Promise<Response> => response()).fetchData(query);
     expect(sink).not.toHaveBeenCalled();
   });
-  it('查询与候选值走同一个注入端点，带上三个身份头并归一化结果', async () => {
+  it('查询与候选值走同一个注入端点，带上三个身份头并归一化结果', async (): Promise<void> => {
     const requests: Array<{ input: string; init?: RequestInit }> = [];
-    const gateway = createInjectedDqeGateway(async (input, init) => {
+    const gateway = createInjectedDqeGateway(async (input, init): Promise<Response> => {
       requests.push({ input: String(input), init });
       return response();
     });
@@ -124,14 +124,14 @@ describe('平台浏览器直连 DQE', () => {
     });
   });
 
-  it('相对地址改成跨源地址并更换身份后，两种请求均使用新配置', async () => {
+  it('相对地址改成跨源地址并更换身份后，两种请求均使用新配置', async (): Promise<void> => {
     const requests: Array<{
       url: string;
       token: string | null;
       actor: string | null;
       workspace: string | null;
     }> = [];
-    const gateway = createInjectedDqeGateway(async (input, init) => {
+    const gateway = createInjectedDqeGateway(async (input, init): Promise<Response> => {
       const headers = new Headers(init?.headers);
       requests.push({
         url: String(input),
@@ -169,7 +169,7 @@ describe('平台浏览器直连 DQE', () => {
 
   it.each(['absent', 'incomplete'] as const)(
     '%s 配置不阻止创建网关，但取数明确报告配置缺失',
-    async (kind) => {
+    async (kind): Promise<void> => {
       installRuntimeConfig(kind === 'absent' ? null : { ...config, authToken: ' ' });
       const fetchImpl = vi.fn<typeof fetch>();
       const gateway = createInjectedDqeGateway(fetchImpl);
@@ -183,8 +183,8 @@ describe('平台浏览器直连 DQE', () => {
     },
   );
 
-  it.each([401, 403])('HTTP %s 沿用引擎身份错误，401 提示需要登录', async (status) => {
-    const gateway = createInjectedDqeGateway(async () => new Response('upstream', { status }));
+  it.each([401, 403])('HTTP %s 沿用引擎身份错误，401 提示需要登录', async (status): Promise<void> => {
+    const gateway = createInjectedDqeGateway(async (): Promise<Response> => new Response('upstream', { status }));
     for (const pending of [gateway.fetchData(query), gateway.fetchDimensionValues('客户级别')]) {
       const error = await pending.catch((cause: unknown) => cause);
       expect(error).toBeInstanceOf(DqeGatewayError);
@@ -196,26 +196,26 @@ describe('平台浏览器直连 DQE', () => {
     }
   });
 
-  it('网络失败保留传输分类，与配置缺失可区分', async () => {
-    const gateway = createInjectedDqeGateway(async () => {
+  it('网络失败保留传输分类，与配置缺失可区分', async (): Promise<void> => {
+    const gateway = createInjectedDqeGateway(async (): Promise<never> => {
       throw new TypeError('fetch failed');
     });
     await expect(gateway.fetchData(query)).rejects.toMatchObject({ code: 'DQE_TRANSPORT_ERROR' });
   });
 
-  it.each(['query', 'dimension'] as const)('%s 的取消信号到达实际 DQE 请求', async (kind) => {
+  it.each(['query', 'dimension'] as const)('%s 的取消信号到达实际 DQE 请求', async (kind): Promise<void> => {
     let started!: () => void;
-    const sent = new Promise<void>((resolve) => {
+    const sent = new Promise<void>((resolve): void => {
       started = resolve;
     });
     let upstreamSignal: AbortSignal | null | undefined;
     const gateway = createInjectedDqeGateway(
-      (_input, init) =>
-        new Promise<Response>((_resolve, reject) => {
+      (_input, init): Promise<Response> =>
+        new Promise<Response>((_resolve, reject): void => {
           upstreamSignal = init?.signal;
           upstreamSignal?.addEventListener(
             'abort',
-            () => reject(new DOMException('aborted', 'AbortError')),
+            (): void => reject(new DOMException('aborted', 'AbortError')),
             { once: true },
           );
           started();

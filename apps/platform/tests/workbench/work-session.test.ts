@@ -13,13 +13,13 @@ const scope: StorageScope = {
   pageId: '__session__',
   serviceTarget: 'https://assets-a',
 };
-function storage() {
+function storage(): AuthoringStorage<WorkSessionState> {
   const records = new Map<string, { version: number; value: WorkSessionState }>();
   const port: AuthoringStorage<WorkSessionState> = {
     async read(key) {
       return structuredClone(records.get(JSON.stringify(key)) ?? null);
     },
-    async write(key, version, value) {
+    async write(key, version, value): Promise<number> {
       const id = JSON.stringify(key);
       if ((records.get(id)?.version ?? 0) !== version) {
         throw Error('conflict');
@@ -30,9 +30,9 @@ function storage() {
   };
   return port;
 }
-const url = (path: string) => new URL(path, 'https://portal.test');
-describe('instance work session', () => {
-  it('information deep links reuse a task without persisting the panel intent into its identity', async () => {
+const url = (path: string): URL => new URL(path, 'https://portal.test');
+describe('instance work session', (): void => {
+  it('information deep links reuse a task without persisting the panel intent into its identity', async (): Promise<void> => {
     const session = createWorkSession({
       scope,
       storage: storage(),
@@ -48,7 +48,7 @@ describe('instance work session', () => {
     expect(session.snapshot().tasks[0].url).toBe('/create?page=p&resource=r');
     expect(await session.open(url('/create'))).toBe('/create?page=p&resource=r');
   });
-  it('forgetting a deleted record removes its task and pointer while preserving another resource of the same page', async () => {
+  it('forgetting a deleted record removes its task and pointer while preserving another resource of the same page', async (): Promise<void> => {
     const port = storage();
     const session = createWorkSession({
       scope,
@@ -74,7 +74,7 @@ describe('instance work session', () => {
     expect(reopened.snapshot()).toEqual(session.snapshot());
     expect(await reopened.open(url('/create'))).toBe('/create');
   });
-  it('preserves each resource task and restores the current pointer and directory context', async () => {
+  it('preserves each resource task and restores the current pointer and directory context', async (): Promise<void> => {
     const port = storage();
     const session = createWorkSession({
       scope,
@@ -101,7 +101,7 @@ describe('instance work session', () => {
       focus: 'r2',
     });
   });
-  it('new tasks have local identities; binding a document does not create a second task', async () => {
+  it('new tasks have local identities; binding a document does not create a second task', async (): Promise<void> => {
     const session = createWorkSession({
       scope,
       storage: storage(),
@@ -115,7 +115,7 @@ describe('instance work session', () => {
     await session.open(url(session.snapshot().tasks[0].url));
     expect(session.snapshot().tasks).toHaveLength(1);
   });
-  it('different service targets cannot recover each other and failed protection cannot move the pointer', async () => {
+  it('different service targets cannot recover each other and failed protection cannot move the pointer', async (): Promise<void> => {
     const port = storage();
     const one = createWorkSession({
       scope,
@@ -137,7 +137,7 @@ describe('instance work session', () => {
       scope,
       storage: {
         read: port.read,
-        async write() {
+        async write(): Promise<never> {
           throw Error('quota');
         },
       },
@@ -151,8 +151,8 @@ describe('instance work session', () => {
   });
 });
 
-describe('route recovery and redirect convergence', () => {
-  it('migrates old URLs without changing task keys, current pointer or directory context', async () => {
+describe('route recovery and redirect convergence', (): void => {
+  it('migrates old URLs without changing task keys, current pointer or directory context', async (): Promise<void> => {
     const port = storage();
     const key = JSON.stringify(['p', 'r']);
     await port.write(scope, 0, {
@@ -182,7 +182,7 @@ describe('route recovery and redirect convergence', () => {
     await session.restore();
     expect(await port.read(scope)).toEqual(stored);
   });
-  it('rejects mutually redirecting task identities and preserves the original record', async () => {
+  it('rejects mutually redirecting task identities and preserves the original record', async (): Promise<void> => {
     const port = storage();
     const one = JSON.stringify(['p', 'r1']);
     const two = JSON.stringify(['p', 'r2']);
@@ -208,7 +208,7 @@ describe('route recovery and redirect convergence', () => {
     await expect(session.restore()).rejects.toThrow('原记录已保留');
     expect(await port.read(scope)).toEqual(stored);
   });
-  it('accepts new non-identity query values instead of redirecting to historic values', async () => {
+  it('accepts new non-identity query values instead of redirecting to historic values', async (): Promise<void> => {
     const session = createWorkSession({
       scope,
       storage: storage(),
@@ -221,7 +221,7 @@ describe('route recovery and redirect convergence', () => {
     expect(await session.open(url(input))).toBe(input);
     expect(await session.open(url(input))).toBe(input);
   });
-  it('consumes new intent and preserves later page binding when the original task deep link is revisited', async () => {
+  it('consumes new intent and preserves later page binding when the original task deep link is revisited', async (): Promise<void> => {
     const session = createWorkSession({
       scope,
       storage: storage(),
@@ -238,7 +238,7 @@ describe('route recovery and redirect convergence', () => {
     expect(await session.open(url(canonical))).toBe(canonical);
     expect(session.snapshot().tasks).toHaveLength(1);
   });
-  it('does not open or persist an already-cancelled task request', async () => {
+  it('does not open or persist an already-cancelled task request', async (): Promise<void> => {
     const port = storage();
     const session = createWorkSession({
       scope,
@@ -253,7 +253,7 @@ describe('route recovery and redirect convergence', () => {
     expect(session.snapshot().tasks).toHaveLength(0);
     expect(await port.read(scope)).toBeNull();
   });
-  it('normalizes a trailing-slash directory before remembering its scroll and focus', async () => {
+  it('normalizes a trailing-slash directory before remembering its scroll and focus', async (): Promise<void> => {
     const session = createWorkSession({
       scope,
       storage: storage(),

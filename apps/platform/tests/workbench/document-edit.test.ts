@@ -33,8 +33,8 @@ function componentAt(document: Record<string, unknown>, index: number) {
   return sections[0]!.components[index]!;
 }
 
-describe('画布与配置面板的本地文档改写', () => {
-  it('创作草稿允许最后一个组件跨分区后保留空内容分区，正式投影仍通过页面校验', () => {
+describe('画布与配置面板的本地文档改写', (): void => {
+  it('创作草稿允许最后一个组件跨分区后保留空内容分区，正式投影仍通过页面校验', (): void => {
     const document = assembled();
     const sections = document.sections as Array<{
       id: string;
@@ -84,7 +84,7 @@ describe('画布与配置面板的本地文档改写', () => {
       componentIds: [],
     });
     expect(
-      (moved.draft.pageDocument.sections as Array<{ id: string }>).map((section) => section.id),
+      (moved.draft.pageDocument.sections as Array<{ id: string }>).map((section): string => section.id),
     ).toEqual(['secondary']);
     expect(validate(moved.draft.pageDocument)).toEqual([]);
     expect(document).toEqual(original);
@@ -106,7 +106,7 @@ describe('画布与配置面板的本地文档改写', () => {
         }>
       ).map((section) => ({
         id: section.id,
-        componentIds: section.components.map((component) => component.id),
+        componentIds: section.components.map((component): string => component.id),
       })),
     ).toEqual([
       { id: 'main', componentIds: [sourceComponent.id] },
@@ -115,7 +115,7 @@ describe('画布与配置面板的本地文档改写', () => {
     expect(validate(movedBack.draft.pageDocument)).toEqual([]);
   });
 
-  it('由文档反推取数单元:字段契约、查询定义与内嵌初始行完整还原', () => {
+  it('由文档反推取数单元:字段契约、查询定义与内嵌初始行完整还原', (): void => {
     const document = assembled();
     const unit = unitOfDataSource(document, 'region-tokens');
     expect(unit).toMatchObject({
@@ -126,17 +126,17 @@ describe('画布与配置面板的本地文档改写', () => {
     expect(Object.keys(unit!.fields)).toEqual(['region', 'tokens']);
   });
 
-  it('组件候选由推荐唯一实现给出:硬闸拒绝的形态带原因', () => {
+  it('组件候选由推荐唯一实现给出:硬闸拒绝的形态带原因', (): void => {
     const document = assembled();
     const candidates = componentCandidatesFor(document, 'region-tokens');
-    const bar = candidates.find((candidate) => candidate.type === 'barChart');
-    const metricCard = candidates.find((candidate) => candidate.type === 'metricCard');
+    const bar = candidates.find((candidate): boolean => candidate.type === 'barChart');
+    const metricCard = candidates.find((candidate): boolean => candidate.type === 'metricCard');
     expect(bar?.ok).toBe(true);
     expect(metricCard?.ok).toBe(false);
     expect(metricCard?.reasons.length).toBeGreaterThan(0);
   });
 
-  it('组件形态切换:type/props 由装配重建,id 与用户宽度保留,出口过 validate,输入不被修改', () => {
+  it('组件形态切换:type/props 由装配重建,id 与用户宽度保留,出口过 validate,输入不被修改', (): void => {
     const document = assembled();
     const original = structuredClone(document);
     const first = componentAt(document, 0);
@@ -160,7 +160,7 @@ describe('画布与配置面板的本地文档改写', () => {
     );
   });
 
-  it('切换到硬闸拒绝的形态失败并给出原因,不产出文档', () => {
+  it('切换到硬闸拒绝的形态失败并给出原因,不产出文档', (): void => {
     const document = assembled();
     const first = componentAt(document, 0);
     const result = changeComponentType(
@@ -175,7 +175,7 @@ describe('画布与配置面板的本地文档改写', () => {
     expect(result.message.length).toBeGreaterThan(0);
   });
 
-  it('组件重排:移动到目标插槽,出口过 validate', () => {
+  it('组件重排:移动到目标插槽,出口过 validate', (): void => {
     const document = assembled();
     const [first, second] = [componentAt(document, 0), componentAt(document, 1)];
     const result = moveComponent(
@@ -192,7 +192,7 @@ describe('画布与配置面板的本地文档改写', () => {
     expect(validate(result.draft.pageDocument)).toEqual([]);
   });
 
-  it('组件重排:支持同内容分区末位和跨内容分区首位,组件字段逐项保持', () => {
+  it('组件重排:支持同内容分区末位和跨内容分区首位,组件字段逐项保持', (): void => {
     const document = assembled();
     const first = componentAt(document, 0);
     const second = componentAt(document, 1);
@@ -234,7 +234,7 @@ describe('画布与配置面板的本地文档改写', () => {
     expect(componentAt(moveToEnd.draft.canvasDocument, 1).id).toBe(first.id);
   });
 
-  it('组件重排:无效插槽失败，原插槽等价移动成功但文档内容不变', () => {
+  it('组件重排:无效插槽失败，原插槽等价移动成功但文档内容不变', (): void => {
     const document = assembled();
     const original = structuredClone(document);
     const first = componentAt(document, 0);
@@ -265,7 +265,7 @@ describe('画布与配置面板的本地文档改写', () => {
     });
   });
 
-  it('标题与宽度编辑:宽度夹取 1–12,空标题移除 props.title', () => {
+  it('标题与宽度编辑:宽度夹取 1–12,空标题移除 props.title', (): void => {
     const document = assembled();
     const first = componentAt(document, 0);
     const locator = { sectionId: 'main', componentId: first.id as string };
@@ -288,7 +288,7 @@ describe('画布与配置面板的本地文档改写', () => {
     expect(validate(cleared.draft.pageDocument)).toEqual([]);
   });
 
-  it('自定义列轨分区按实际轨数夹取宽度，编辑结果保持可发布', () => {
+  it('自定义列轨分区按实际轨数夹取宽度，编辑结果保持可发布', (): void => {
     const document = assembled();
     document.schemaVersion = '6.5';
     const section = (document.sections as Array<Record<string, unknown>>)[0]!;
@@ -308,7 +308,7 @@ describe('画布与配置面板的本地文档改写', () => {
     expect(validate(widened.draft.pageDocument)).toEqual([]);
   });
 
-  it('组件 id 反查定位:存在返回分区+组件,不存在返回 null', () => {
+  it('组件 id 反查定位:存在返回分区+组件,不存在返回 null', (): void => {
     const document = assembled();
     const first = componentAt(document, 0);
     expect(locatorOfComponent(document, first.id as string)).toEqual({
@@ -319,10 +319,10 @@ describe('画布与配置面板的本地文档改写', () => {
   });
 });
 
-describe('旧页面进入创作草稿的规范化', () => {
+describe('旧页面进入创作草稿的规范化', (): void => {
   it.each(['report', 'dashboard'])(
     '%s 文档两份投影只写6.1/layout，原始查询与初始行不变',
-    (layoutForm) => {
+    (layoutForm): void => {
       const input: Record<string, unknown> = { ...assembled(), schemaVersion: '6.5', layoutForm };
       const original = structuredClone(input);
       const result = createCanvasAuthoringDraft(input);
@@ -339,7 +339,7 @@ describe('旧页面进入创作草稿的规范化', () => {
       expect(input).toEqual(original);
     },
   );
-  it('双字段与未来版本不能借草稿投影进入工作台', () => {
+  it('双字段与未来版本不能借草稿投影进入工作台', (): void => {
     for (const input of [
       { ...assembled(), schemaVersion: '6.5', layout: 'report', layoutForm: 'report' },
       { ...assembled(), schemaVersion: '6.999' },
@@ -349,7 +349,7 @@ describe('旧页面进入创作草稿的规范化', () => {
   });
 });
 
-it('page title edits retain component titles, source bindings and unrelated metadata', () => {
+it('page title edits retain component titles, source bindings and unrelated metadata', (): void => {
   const original = assembled();
   original.meta = { title: '页面旧标题', description: '保留描述' };
   const draft = authoringDraftOf(original);
@@ -372,7 +372,7 @@ it('page title edits retain component titles, source bindings and unrelated meta
   }
 });
 
-it('edits IOC identity title through props and rejects a partial-width Header atomically', () => {
+it('edits IOC identity title through props and rejects a partial-width Header atomically', (): void => {
   const draft = authoringDraftOf(iocHeaderPage);
   const locator = { sectionId: 'main', componentId: 'page-header' };
   const changed = editComponent(draft, locator, { title: '页头新标题' });

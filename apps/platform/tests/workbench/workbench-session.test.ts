@@ -49,22 +49,22 @@ function stubMemoryIndexedDB() {
   const factory = {
     open: () => {
       const req: Record<string, unknown> = {};
-      queueMicrotask(() => {
+      queueMicrotask((): void => {
         const db = {
-          close: () => {},
+          close: (): void => {},
           createObjectStore: () => ({}),
           transaction: () => {
             const tx: Record<string, unknown> = {};
             const objectStore = {
               get: (key: string) => {
                 const getReq: Record<string, unknown> = { result: store.get(key) };
-                queueMicrotask(() => {
+                queueMicrotask((): void => {
                   (getReq.onsuccess as (() => void) | undefined)?.();
                   (tx.oncomplete as (() => void) | undefined)?.();
                 });
                 return getReq;
               },
-              put: (val: unknown, key: string) => {
+              put: (val: unknown, key: string): void => {
                 store.set(key, structuredClone(val));
               },
             };
@@ -87,7 +87,7 @@ function stubMemoryIndexedDB() {
 function createWindowStub() {
   stubMemoryIndexedDB();
   const target = new EventTarget();
-  const confirm = vi.fn(() => true);
+  const confirm = vi.fn((): boolean => true);
   const stub = Object.assign(target, { confirm });
   vi.stubGlobal('window', stub);
   vi.stubGlobal('document', { activeElement: null });
@@ -100,7 +100,7 @@ function createBrowserEnv(mode: 'browser' | 'memory', path = '/create?task=t-1')
   const origin = 'https://portal.test';
   const location = { href: new URL(path, origin).href, origin };
   const windowTarget = new EventTarget();
-  const confirm = vi.fn(() => true);
+  const confirm = vi.fn((): boolean => true);
   const windowStub = Object.assign(windowTarget, { confirm });
   const container = new EventTarget();
   const entries: Array<{ url: string; state: unknown }> = [{ url: location.href, state: null }];
@@ -109,11 +109,11 @@ function createBrowserEnv(mode: 'browser' | 'memory', path = '/create?task=t-1')
     get state() {
       return entries[position]?.state ?? null;
     },
-    replaceState(state: unknown, _unused: string, target: string | URL) {
+    replaceState(state: unknown, _unused: string, target: string | URL): void {
       location.href = new URL(target, location.href).href;
       entries[position] = { state: structuredClone(state), url: location.href };
     },
-    pushState(state: unknown, _unused: string, target: string | URL) {
+    pushState(state: unknown, _unused: string, target: string | URL): void {
       location.href = new URL(target, location.href).href;
       entries.splice(position + 1);
       entries.push({ state: structuredClone(state), url: location.href });
@@ -143,11 +143,11 @@ function createMountFixture(options?: {
   let saveCount = 0;
   const port: AuthoringPort = {
     capabilities: confirmedPageAssetCapabilities,
-    getLatest: vi.fn(async () => revision),
-    getRevision: vi.fn(async () => revision),
+    getLatest: vi.fn(async (): Promise<PageRevision> => revision),
+    getRevision: vi.fn(async (): Promise<PageRevision> => revision),
     saveRevision:
       options?.saveRevision ??
-      vi.fn(async () => {
+      vi.fn(async (): Promise<PageRevision> => {
         saveCount += 1;
         return fixtureRevision(`r${saveCount + 1}`, saveCount + 1, true);
       }),
@@ -156,7 +156,7 @@ function createMountFixture(options?: {
     manualSave: true,
     port,
     identity: () => ({ actorId: 'tester', workspaceId: 'ws-1' }),
-    operationId: () => `op-${saveCount + 1}`,
+    operationId: (): string => `op-${saveCount + 1}`,
   });
   const store = new WorkbenchStore(coordinator);
   const guards: Array<{
@@ -168,24 +168,24 @@ function createMountFixture(options?: {
 
   const navigation: PlatformNavigation = options?.navigation ?? {
     base: '',
-    replaceSearch: () => {},
-    resolve: (path) => path,
-    navigate: async () => true,
-    canLeave: () => true,
-    current: () => options?.taskUrl ?? new URL('https://portal.test/create?task=t-1'),
+    replaceSearch: (): void => {},
+    resolve: (path): string => path,
+    navigate: async (): Promise<true> => true,
+    canLeave: (): true => true,
+    current: (): URL => options?.taskUrl ?? new URL('https://portal.test/create?task=t-1'),
     checkpoint: () => ({ href: 'https://portal.test/create?task=t-1', revision: 0 }),
-    subscribe: () => () => {},
-    registerGuard: (guard, urgent) => {
+    subscribe: (): () => void => (): void => {},
+    registerGuard: (guard, urgent): () => void => {
       const entry = { guard, urgent };
       guards.push(entry);
-      return () => {
+      return (): void => {
         const index = guards.indexOf(entry);
         if (index >= 0) {
           guards.splice(index, 1);
         }
       };
     },
-    destroy: () => {},
+    destroy: (): void => {},
   };
 
   const services = {
@@ -199,9 +199,9 @@ function createMountFixture(options?: {
         operatorId: 'tester',
         workspaceId: 'ws-1',
       }),
-      onInvalidate: (listener: () => void) => {
+      onInvalidate: (listener: () => void): () => boolean => {
         invalidationListeners.add(listener);
-        return () => invalidationListeners.delete(listener);
+        return (): boolean => invalidationListeners.delete(listener);
       },
     },
     workSession: {
@@ -218,11 +218,11 @@ function createMountFixture(options?: {
     authoringPort: port,
     stableSavePort: unavailableStableSave,
     dialogueAdapter: {
-      mount: () => () => {},
+      mount: (): () => void => (): void => {},
     } as unknown as WorkbenchMountContext['dialogueAdapter'],
     publicationPort: unavailablePublicationPort,
     humanConfirmation: unavailableHumanConfirmation,
-    getActive: () => active,
+    getActive: (): boolean => active,
   };
 
   return {
@@ -233,10 +233,10 @@ function createMountFixture(options?: {
     revision,
     guards,
     workSessionUnregister,
-    setActive: (next: boolean) => {
+    setActive: (next: boolean): void => {
       active = next;
     },
-    triggerInvalidate: () => {
+    triggerInvalidate: (): void => {
       for (const listener of invalidationListeners) {
         listener();
       }
@@ -244,14 +244,14 @@ function createMountFixture(options?: {
   };
 }
 
-async function loadAndWaitForSync(fixture: ReturnType<typeof createMountFixture>) {
+async function loadAndWaitForSync(fixture: ReturnType<typeof createMountFixture>): Promise<void> {
   await fixture.coordinator.load(fixture.revision.pageId);
-  await vi.waitFor(() => {
+  await vi.waitFor((): void => {
     expect(fixture.coordinator.snapshot().sync).not.toBeNull();
   });
 }
 
-function makeDirtyDraft(store: WorkbenchStore) {
+function makeDirtyDraft(store: WorkbenchStore): void {
   const edited = editPageTitle(store.currentDraft!, '已修改标题');
   if (!edited.ok) {
     throw new Error(edited.message);
@@ -283,13 +283,13 @@ function dispatchKeydown(
   return event;
 }
 
-afterEach(() => {
+afterEach((): void => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-describe('workbench-session 挂载、离开保护与对称清理', () => {
-  it('未保存修改离开保护保留原生 confirm：无目标与保护失败时遵循确认/取消，保护成功时不弹窗', async () => {
+describe('workbench-session 挂载、离开保护与对称清理', (): void => {
+  it('未保存修改离开保护保留原生 confirm：无目标与保护失败时遵循确认/取消，保护成功时不弹窗', async (): Promise<void> => {
     const { confirm } = createWindowStub();
     const fixture = createMountFixture();
     const cleanup = mountWorkbenchSession(fixture.ctx);
@@ -329,7 +329,7 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
     cleanup();
   });
 
-  it('SDK 内存路由与独立平台浏览器路由下，离开保护行为一致', async () => {
+  it('SDK 内存路由与独立平台浏览器路由下，离开保护行为一致', async (): Promise<void> => {
     for (const mode of ['memory', 'browser'] as const) {
       const env = createBrowserEnv(mode, '/create?task=t-1');
       const fixture = createMountFixture({ navigation: env.navigation });
@@ -354,7 +354,7 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
     }
   });
 
-  it('云端代理锁定期间阻止跳离其他页面并提示，允许同一会话页地址同步', async () => {
+  it('云端代理锁定期间阻止跳离其他页面并提示，允许同一会话页地址同步', async (): Promise<void> => {
     createWindowStub();
     const fixture = createMountFixture({
       taskUrl: new URL('https://portal.test/create?sessionId=s-1'),
@@ -366,7 +366,7 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
       start: vi.fn(),
       applyPreview: vi.fn(),
       applyPage: vi.fn(),
-      subscribe: () => () => {},
+      subscribe: (): () => void => (): void => {},
       dispose: vi.fn(),
     } as unknown as WorkbenchStore['cloudAgent'];
     const snapshot = fixture.coordinator.snapshot();
@@ -390,44 +390,44 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
     cleanup();
   });
 
-  it('导航守卫注册中断时撤销已登记的工作会话和身份监听', () => {
+  it('导航守卫注册中断时撤销已登记的工作会话和身份监听', (): void => {
     createWindowStub();
     const fixture = createMountFixture();
     const failure = new Error('navigation unavailable');
     const dispose = vi.spyOn(fixture.coordinator, 'dispose');
-    vi.spyOn(fixture.ctx.services.navigation, 'registerGuard').mockImplementation(() => {
+    vi.spyOn(fixture.ctx.services.navigation, 'registerGuard').mockImplementation((): never => {
       throw failure;
     });
-    expect(() => mountWorkbenchSession(fixture.ctx)).toThrow(failure);
+    expect((): () => void => mountWorkbenchSession(fixture.ctx)).toThrow(failure);
     expect(fixture.workSessionUnregister).toHaveBeenCalledTimes(1);
     expect(dispose).toHaveBeenCalledTimes(1);
     fixture.triggerInvalidate();
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
-  it('参数实例交接失败时先清理实例，再移除守卫并释放工作副本', () => {
+  it('参数实例交接失败时先清理实例，再移除守卫并释放工作副本', (): void => {
     const { windowStub } = createWindowStub();
     const fixture = createMountFixture();
     const failure = new Error('instance unavailable');
     const order: string[] = [];
     const setOnline = vi.spyOn(fixture.coordinator, 'setOnline');
     const dispose = fixture.coordinator.dispose;
-    vi.spyOn(fixture.coordinator, 'dispose').mockImplementation(() => {
+    vi.spyOn(fixture.coordinator, 'dispose').mockImplementation((): void => {
       order.push('coordinator');
       dispose();
     });
-    fixture.workSessionUnregister.mockImplementation(() => order.push('work'));
+    fixture.workSessionUnregister.mockImplementation((): number => order.push('work'));
     fixture.ctx.parameterInstancePort = { read: vi.fn() };
-    fixture.ctx.parameterContextRef = () => 'context';
-    fixture.ctx.onParameterInstanceReady = (api) => {
+    fixture.ctx.parameterContextRef = (): string => 'context';
+    fixture.ctx.onParameterInstanceReady = (api): never => {
       const close = api.dispose;
-      vi.spyOn(api, 'dispose').mockImplementation(() => {
+      vi.spyOn(api, 'dispose').mockImplementation((): void => {
         order.push('instance');
         close();
       });
       throw failure;
     };
-    expect(() => mountWorkbenchSession(fixture.ctx)).toThrow(failure);
+    expect((): () => void => mountWorkbenchSession(fixture.ctx)).toThrow(failure);
     expect(order).toEqual(['instance', 'work', 'coordinator']);
     expect(fixture.guards).toHaveLength(0);
     expect(fixture.store.activateTask).toBeNull();
@@ -436,12 +436,12 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
     expect(setOnline).not.toHaveBeenCalled();
   });
 
-  it('单个清理动作抛错仍释放协调器，重复卸载不再执行', () => {
+  it('单个清理动作抛错仍释放协调器，重复卸载不再执行', (): void => {
     createWindowStub();
     const fixture = createMountFixture();
     const failure = new Error('unregister failed');
     const dispose = vi.spyOn(fixture.coordinator, 'dispose');
-    fixture.workSessionUnregister.mockImplementation(() => {
+    fixture.workSessionUnregister.mockImplementation((): never => {
       throw failure;
     });
     const cleanup = mountWorkbenchSession(fixture.ctx);
@@ -451,16 +451,16 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
-  it('安装和回收同时失败时按发生顺序保留原错误', () => {
+  it('安装和回收同时失败时按发生顺序保留原错误', (): void => {
     createWindowStub();
     const fixture = createMountFixture();
     const installError = new Error('guard unavailable');
     const cleanupError = new Error('unregister failed');
     const dispose = vi.spyOn(fixture.coordinator, 'dispose');
-    vi.spyOn(fixture.ctx.services.navigation, 'registerGuard').mockImplementation(() => {
+    vi.spyOn(fixture.ctx.services.navigation, 'registerGuard').mockImplementation((): never => {
       throw installError;
     });
-    fixture.workSessionUnregister.mockImplementation(() => {
+    fixture.workSessionUnregister.mockImplementation((): never => {
       throw cleanupError;
     });
     const mount = (): void => {
@@ -470,14 +470,14 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
-  it('重挂后按 Cmd+S 只保存一次，且卸载后所有监听与异步回调不再写入状态', async () => {
+  it('重挂后按 Cmd+S 只保存一次，且卸载后所有监听与异步回调不再写入状态', async (): Promise<void> => {
     const { windowStub } = createWindowStub();
     let resolveLateSave: (() => void) | undefined;
     const firstFixture = createMountFixture();
     const firstSaveSpy = vi.spyOn(firstFixture.coordinator, 'save').mockImplementation(
-      () =>
-        new Promise<null>((resolve) => {
-          resolveLateSave = () => resolve(null);
+      (): Promise<null> =>
+        new Promise<null>((resolve): void => {
+          resolveLateSave = (): void => resolve(null);
         }),
     );
     const cleanupFirst = mountWorkbenchSession(firstFixture.ctx);
@@ -508,7 +508,7 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
     makeDirtyDraft(secondFixture.store);
 
     dispatchKeydown(windowStub, { key: 's', metaKey: true });
-    await vi.waitFor(() => {
+    await vi.waitFor((): void => {
       expect(secondSaveSpy).toHaveBeenCalledTimes(1);
     });
     expect(firstSaveSpy).toHaveBeenCalledTimes(1);
@@ -516,7 +516,7 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
     cleanupSecond();
   });
 
-  it('快捷键支持撤销、重做与 Escape 关闭面板/清除选区，且卸载后不响应', async () => {
+  it('快捷键支持撤销、重做与 Escape 关闭面板/清除选区，且卸载后不响应', async (): Promise<void> => {
     const { windowStub } = createWindowStub();
     const fixture = createMountFixture();
     const cleanup = mountWorkbenchSession(fixture.ctx);
@@ -565,7 +565,7 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
     expect(undoSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('DOM 焦点刷新与组件滚动辅助仅作用于当前工作台容器内的有效节点', async () => {
+  it('DOM 焦点刷新与组件滚动辅助仅作用于当前工作台容器内的有效节点', async (): Promise<void> => {
     class FakeInput extends EventTarget {
       blur = vi.fn();
     }
@@ -582,7 +582,7 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
       scrollIntoView,
     };
     const workbenchElement = {
-      contains: (node: unknown) => node === insideInput,
+      contains: (node: unknown): boolean => node === insideInput,
       querySelectorAll: () => [cell],
     } as unknown as HTMLDivElement;
 

@@ -94,14 +94,14 @@ function makePreviewPageDocument(): PageDocument {
   } as unknown as PageDocument;
 }
 
-afterEach(() => {
+afterEach((): void => {
   installRuntimeConfig(null);
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
-describe('workbench/workbench-query-cache', () => {
-  it('reuses DataSourceStudio preview result when the canvas orchestrates the same query signature', async () => {
+describe('workbench/workbench-query-cache', (): void => {
+  it('reuses DataSourceStudio preview result when the canvas orchestrates the same query signature', async (): Promise<void> => {
     const fetchData = vi.fn(
       async (): Promise<DataGatewayResult> => ({
         rows: [{ region: '华东', revenue: 420 }],
@@ -128,10 +128,10 @@ describe('workbench/workbench-query-cache', () => {
       return;
     }
 
-    const canvasRows = await new Promise<unknown[]>((resolve, reject) => {
+    const canvasRows = await new Promise<unknown[]>((resolve, reject): void => {
       const stop = orchestrate(parsed.page, cached, undefined, {
         pageRevisionId: 'rev-canvas-1',
-      }).subscribe((snapshots) => {
+      }).subscribe((snapshots): void => {
         const snap = snapshots.get('sales');
         if (!snap || snap.status === 'loading') {
           return;
@@ -150,7 +150,7 @@ describe('workbench/workbench-query-cache', () => {
     expect(fetchData).toHaveBeenCalledTimes(1);
   });
 
-  it('misses cache on different query signatures or locale and clones cached results defensively', async () => {
+  it('misses cache on different query signatures or locale and clones cached results defensively', async (): Promise<void> => {
     let call = 0;
     const fetchData = vi.fn(async (query: EffectiveQuery): Promise<DataGatewayResult> => {
       call += 1;
@@ -184,7 +184,7 @@ describe('workbench/workbench-query-cache', () => {
     expect(fetchData).toHaveBeenCalledTimes(3);
   });
 
-  it('never caches failed, 401/403 auth-error, or cancelled responses', async () => {
+  it('never caches failed, 401/403 auth-error, or cancelled responses', async (): Promise<void> => {
     const errors = [
       new DqeGatewayError('DQE_AUTH_REQUIRED', '需要登录'),
       new DqeGatewayError('DQE_FORBIDDEN', '无权限'),
@@ -219,7 +219,7 @@ describe('workbench/workbench-query-cache', () => {
     expect(fetchData).toHaveBeenCalledTimes(errors.length + 2);
   });
 
-  it('expires entries after TTL, evicts LRU beyond maxEntries, and invalidates on clear() including in-flight requests', async () => {
+  it('expires entries after TTL, evicts LRU beyond maxEntries, and invalidates on clear() including in-flight requests', async (): Promise<void> => {
     let clock = 1_000;
     let resolveInFlight!: (value: DataGatewayResult) => void;
     let count = 0;
@@ -228,7 +228,7 @@ describe('workbench/workbench-query-cache', () => {
       const rawMetrics = query.body?.dsl_list?.[0]?.output_metrics;
       const metric = Array.isArray(rawMetrics) ? String(rawMetrics[0] ?? '') : '';
       if (metric === 'inflight') {
-        return new Promise<DataGatewayResult>((resolve) => {
+        return new Promise<DataGatewayResult>((resolve): void => {
           resolveInFlight = resolve;
         });
       }
@@ -237,7 +237,7 @@ describe('workbench/workbench-query-cache', () => {
     const cached = withWorkbenchQueryCache({ fetchData } satisfies DataGateway, {
       ttlMs: 15_000,
       maxEntries: 2,
-      now: () => clock,
+      now: (): number => clock,
     });
 
     const qa = makeQuery('a');
@@ -279,7 +279,7 @@ describe('workbench/workbench-query-cache', () => {
     await pending2;
   });
 
-  it('wraps only services.workbenchGateway (cleared on session invalidate) and leaves services.dataGateway uncached', async () => {
+  it('wraps only services.workbenchGateway (cleared on session invalidate) and leaves services.dataGateway uncached', async (): Promise<void> => {
     vi.stubGlobal('location', { origin: 'http://localhost' });
     const config = {
       dqeEndpoint: '/dqe/execute',
@@ -289,7 +289,7 @@ describe('workbench/workbench-query-cache', () => {
       workspaceId: 'ws-1',
     };
     installRuntimeConfig(config);
-    const fetchMock = vi.fn(async () =>
+    const fetchMock = vi.fn(async (): Promise<Response> =>
       Response.json({
         retCode: 'CBC.0000',
         results: [{ code: 'SUCCESS', data: [{ region: '华东', revenue: 88 }], total_count: 1 }],
@@ -303,15 +303,15 @@ describe('workbench/workbench-query-cache', () => {
       session,
       {
         base: '/',
-        resolve: (path: string) => path,
-        navigate: async () => true,
-        canLeave: async () => true,
-        replaceSearch: () => {},
-        current: () => new URL('http://localhost/'),
+        resolve: (path: string): string => path,
+        navigate: async (): Promise<true> => true,
+        canLeave: async (): Promise<boolean> => true,
+        replaceSearch: (): void => {},
+        current: (): URL => new URL('http://localhost/'),
         checkpoint: () => ({ href: 'http://localhost/', revision: 0 }),
-        subscribe: () => () => {},
-        registerGuard: () => () => {},
-        destroy: () => {},
+        subscribe: (): () => void => (): void => {},
+        registerGuard: (): () => void => (): void => {},
+        destroy: (): void => {},
       },
       { embedded: false },
     );

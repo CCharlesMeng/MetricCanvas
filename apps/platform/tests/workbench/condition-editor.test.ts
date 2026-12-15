@@ -22,14 +22,14 @@ const filters = [
   { id: 'period', label: '时间范围', type: 'timeRange' },
 ];
 
-it('keeps table JSON properties independent and labels current column presentation targets', () => {
+it('keeps table JSON properties independent and labels current column presentation targets', (): void => {
   const parsed = createCanvasAuthoringDraft(auditScenario);
   if (!parsed.ok) {
     throw Error(parsed.message);
   }
   const locator = { sectionId: 'bottom', componentId: 'audit-table' };
   const controls = propertyControls(parsed.draft, locator);
-  expect(controls.find((control) => control.target.kind === 'table-pinned')?.kind).toBe('json');
+  expect(controls.find((control): boolean => control.target.kind === 'table-pinned')?.kind).toBe('json');
   expect(
     presentationLabel(parsed.draft.canvasDocument, {
       kind: 'tableColumn',
@@ -38,7 +38,7 @@ it('keeps table JSON properties independent and labels current column presentati
     }),
   ).toBe('区域 · 表格列');
   const control = controls.find(
-    (control) =>
+    (control): boolean =>
       control.target.kind === 'presentation' && control.target.target.kind === 'tableColumn',
   );
   if (!control) {
@@ -51,15 +51,15 @@ it('keeps table JSON properties independent and labels current column presentati
   expect(updated.ok).toBe(true);
   if (updated.ok) {
     expect(
-      propertyControls(updated.draft, locator).find((item) => item.id === control.id)?.value,
+      propertyControls(updated.draft, locator).find((item): boolean => item.id === control.id)?.value,
     ).toEqual({ filter: 'region', part: 'values', op: 'isNotEmpty' });
   }
   expect(parsed.draft.pageDocument.dataSources).toEqual(auditScenario.dataSources);
 });
 
-it('builds selection rules with collection and scalar empty semantics, independent of JSON key order', () => {
+it('builds selection rules with collection and scalar empty semantics, independent of JSON key order', (): void => {
   const choices = filterConditionChoices(filters);
-  expect(choices.map((choice) => choice.label)).toEqual([
+  expect(choices.map((choice): string => choice.label)).toEqual([
     '区域',
     '月份',
     '时间范围 · 开始',
@@ -90,7 +90,7 @@ it('builds selection rules with collection and scalar empty semantics, independe
   ).toBeNull();
 });
 
-it('summarizes complete existing conditions without discarding nested rules or typed values', () => {
+it('summarizes complete existing conditions without discarding nested rules or typed values', (): void => {
   const condition: Condition = {
     all: [
       { filter: 'region', part: 'values', op: 'containsAny', values: ['华东', '华北'] },
@@ -115,7 +115,7 @@ it('summarizes complete existing conditions without discarding nested rules or t
   expect(condition).toEqual(before);
 });
 
-it('uses business labels and validates condition updates atomically through the existing page operation', () => {
+it('uses business labels and validates condition updates atomically through the existing page operation', (): void => {
   const parsed = createCanvasAuthoringDraft(scenario);
   if (!parsed.ok) {
     throw Error(parsed.message);
@@ -126,7 +126,7 @@ it('uses business labels and validates condition updates atomically through the 
     '经营概况 · 文本',
   );
   const control = presentationControls(draft).find(
-    (item) => item.target.kind === 'presentation' && item.target.target.id === 'first',
+    (item): boolean => item.target.kind === 'presentation' && item.target.target.id === 'first',
   );
   if (!control) {
     throw Error('missing condition control');
@@ -140,7 +140,7 @@ it('uses business labels and validates condition updates atomically through the 
   if (!updated.ok) {
     return;
   }
-  expect(presentationControls(updated.draft).find((item) => item.id === control.id)?.value).toEqual(
+  expect(presentationControls(updated.draft).find((item): boolean => item.id === control.id)?.value).toEqual(
     { permission: 'existing-view' },
   );
   expect(
@@ -158,7 +158,7 @@ it('uses business labels and validates condition updates atomically through the 
   expect(cleared.ok).toBe(true);
   if (cleared.ok) {
     expect(
-      presentationControls(cleared.draft).find((item) => item.id === control.id)?.value,
+      presentationControls(cleared.draft).find((item): boolean => item.id === control.id)?.value,
     ).toBeUndefined();
   }
   expect(draft).toEqual(before);

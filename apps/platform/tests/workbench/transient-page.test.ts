@@ -65,8 +65,8 @@ function pageDocument(pageId: string): Record<string, unknown> {
   };
 }
 
-describe('临时页面 id 命名规范', () => {
-  it('规范为 ask-transient- 前缀 + 8 位十六进制', () => {
+describe('临时页面 id 命名规范', (): void => {
+  it('规范为 ask-transient- 前缀 + 8 位十六进制', (): void => {
     expect(isTransientPageId(TRANSIENT_ID)).toBe(true);
     expect(isTransientPageId('ask-transient-00000000')).toBe(true);
     expect(isTransientPageId('ask-transient-8F2C3A1B')).toBe(false);
@@ -76,14 +76,14 @@ describe('临时页面 id 命名规范', () => {
     expect(isTransientPageId('transient-ask-8f2c3a1b')).toBe(false);
   });
 
-  it('符合规范的临时 id 通过页面校验', () => {
+  it('符合规范的临时 id 通过页面校验', (): void => {
     expect(TRANSIENT_PAGE_ID_PATTERN.test(TRANSIENT_ID)).toBe(true);
     expect(validate(pageDocument(TRANSIENT_ID))).toEqual([]);
   });
 });
 
-describe('统一运行时不按页面 id 分叉(ADR-0021 对照自证)', () => {
-  it('同一文档内容在临时 id 与正式 id 下的页面解析结果一致', () => {
+describe('统一运行时不按页面 id 分叉(ADR-0021 对照自证)', (): void => {
+  it('同一文档内容在临时 id 与正式 id 下的页面解析结果一致', (): void => {
     const transient = parsePage(pageDocument(TRANSIENT_ID));
     const asset = parsePage(pageDocument(ASSET_ID));
     if (!transient.ok || !asset.ok) {
@@ -98,7 +98,7 @@ describe('统一运行时不按页面 id 分叉(ADR-0021 对照自证)', () => {
     });
   });
 
-  it('工作台视图模型除徽标与修订归属闸门外不因 id 而不同', () => {
+  it('工作台视图模型除徽标与修订归属闸门外不因 id 而不同', (): void => {
     const transient = workbenchPageViewModel(pageDocument(TRANSIENT_ID));
     const asset = workbenchPageViewModel(pageDocument(ASSET_ID));
 
@@ -112,8 +112,8 @@ describe('统一运行时不按页面 id 分叉(ADR-0021 对照自证)', () => {
   });
 });
 
-describe('工作台页面视图模型', () => {
-  it('临时指标可辨(#67):查询定义含 formula 项时检出表达式,inline 页面为空', () => {
+describe('工作台页面视图模型', (): void => {
+  it('临时指标可辨(#67):查询定义含 formula 项时检出表达式,inline 页面为空', (): void => {
     // inline 文档没有查询定义,自然没有临时指标。
     expect(workbenchPageViewModel(pageDocument(TRANSIENT_ID)).adHocFormulas).toEqual([]);
 
@@ -154,7 +154,7 @@ describe('工作台页面视图模型', () => {
     ]);
   });
 
-  it('派生组件清单:类型、目录中文名、数据槽引用与标题', () => {
+  it('派生组件清单:类型、目录中文名、数据槽引用与标题', (): void => {
     const model = workbenchPageViewModel(pageDocument(TRANSIENT_ID));
     expect(model).toMatchObject({
       pageId: TRANSIENT_ID,

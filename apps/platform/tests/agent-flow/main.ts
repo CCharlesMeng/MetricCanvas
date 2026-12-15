@@ -55,12 +55,12 @@ let assetWrites = 0;
 let lastInput: string | null = null;
 let lastIntent: string | null = null;
 const openings: string[] = [];
-let finishSession = () => {};
-let finishTurn = () => {};
-document.getElementById('complete-turn')!.addEventListener('click', () => finishTurn());
+let finishSession = (): void => {};
+let finishTurn = (): void => {};
+document.getElementById('complete-turn')!.addEventListener('click', (): void => finishTurn());
 const completeButton = document.getElementById('complete-session')!;
-completeButton.addEventListener('click', () => finishSession());
-function log() {
+completeButton.addEventListener('click', (): void => finishSession());
+function log(): void {
   document.querySelector('pre')!.textContent = JSON.stringify(
     {
       sessions,
@@ -75,7 +75,7 @@ function log() {
     2,
   );
 }
-function stored(pageId: string) {
+function stored(pageId: string): Stored {
   const record = records.get(pageId);
   if (!record) {
     throw Error('页面不存在');
@@ -94,7 +94,7 @@ function info(pageId: string): PageInfoRecord {
     documentJson: canonicalizeJson(record.document),
   };
 }
-function updateInfo(target: PageInfoRecord, changes: PageInfoChanges) {
+function updateInfo(target: PageInfoRecord, changes: PageInfoChanges): PageInfoRecord {
   const record = stored(target.pageId);
   if (target.revisionId !== 'r' + record.number) {
     throw Error('冲突');
@@ -116,8 +116,8 @@ function updateInfo(target: PageInfoRecord, changes: PageInfoChanges) {
   return info(target.pageId);
 }
 const pageInfo: PageInfoPort = {
-  read: async (target) => info(target.pageId),
-  update: async (target, changes) =>
+  read: async (target): Promise<PageInfoRecord> => info(target.pageId),
+  update: async (target, changes): Promise<PageInfoRecord> =>
     updateInfo({ ...info(target.pageId), revisionId: target.revisionId }, changes),
 };
 
@@ -127,7 +127,7 @@ const dialogueAdapter: PlatformDialogueAdapter = {
       target: element,
       props: { context, messages: messagesFor(context?.sessionId ?? 'legacy') },
     });
-    return () => {
+    return (): void => {
       void unmount(component);
     };
   },
@@ -151,7 +151,7 @@ const dialogueAdapter: PlatformDialogueAdapter = {
       sendCount++;
       lastInput = request.input.documentJson;
       lastIntent = request.intent;
-      messages.update((items) => [...items, '你：' + request.question]);
+      messages.update((items): string[] => [...items, '你：' + request.question]);
       log();
       if (new URL(location.href).searchParams.has('delayTurn')) {
         await new Promise<void>((resolve) => (finishTurn = resolve));
@@ -176,7 +176,7 @@ const dialogueAdapter: PlatformDialogueAdapter = {
       window.dispatchEvent(
         new CustomEvent('metriccanvas:apply-page', { detail: { pageId: document.id } }),
       );
-      messages.update((items) => [...items, '云宝：本轮已完成，现有组件已通知页面更新。']);
+      messages.update((items): string[] => [...items, '云宝：本轮已完成，现有组件已通知页面更新。']);
       return { requestId: request.requestId, status: 'completed' };
     },
   },
@@ -195,7 +195,7 @@ function receipt(pageId: string) {
     page_metadata_definition: JSON.stringify(record.document),
   };
 }
-window.fetch = async (input, init) => {
+window.fetch = async (input, init): Promise<Response> => {
   const url = new URL(String(input), location.href);
   if (!url.pathname.startsWith('/fixture-assets')) {
     return originalFetch(input, init);
@@ -242,7 +242,7 @@ const platform = await mountPlatform(
   false,
 );
 
-document.getElementById('new-session')!.addEventListener('click', () => {
+document.getElementById('new-session')!.addEventListener('click', (): void => {
   const url = new URL(platform.services.navigation.current());
   url.searchParams.delete('sessionId');
   void platform.services.navigation.navigate(url);

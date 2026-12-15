@@ -21,14 +21,14 @@ const runtimeViewSource = readFileSync(
   'utf8',
 );
 
-describe('Platform 样式 token 边界', () => {
-  it('统一运行时保有 --mc-* token，Platform 壳层不重复声明', () => {
+describe('Platform 样式 token 边界', (): void => {
+  it('统一运行时保有 --mc-* token，Platform 壳层不重复声明', (): void => {
     expect(runtimeViewSource).toContain('--mc-color-canvas:');
     expect(runtimeViewSource).toContain('--mc-color-surface:');
     expect(`${layoutSource}\n${workbenchSource}`).not.toMatch(/--mc-[\w-]+\s*:/);
   });
 
-  it('分析会话轨使用浅色 surface，输入由独立盘古模块承担', () => {
+  it('分析会话轨使用浅色 surface，输入由独立盘古模块承担', (): void => {
     expect(workbenchSource).toMatch(
       /\.chat\s*\{[^}]*color:\s*var\(--text\)[^}]*background:\s*var\(--surface\)/,
     );
@@ -36,14 +36,14 @@ describe('Platform 样式 token 边界', () => {
     expect(workbenchSource).not.toContain('<textarea');
   });
 
-  it('工作台工具轨宽度由 Platform 壳层统一持有', () => {
+  it('工作台工具轨宽度由 Platform 壳层统一持有', (): void => {
     expect(layoutSource).toMatch(/--analysis-rail-w:\s*400px;/);
     expect(layoutSource).toMatch(/--inspector-rail-w:\s*280px;/);
     expect(workbenchSource).toContain('grid-template-columns: var(--analysis-rail-w)');
     expect(workbenchSource).not.toMatch(/--analysis-rail-w\s*:/);
   });
 
-  it('强调背景前景消费语义 token，页面管理入口只保留在全局导航', () => {
+  it('强调背景前景消费语义 token，页面管理入口只保留在全局导航', (): void => {
     expect(layoutSource).toMatch(/--text-on-strong:\s*#(?:fff|ffffff);/);
     expect(layoutSource).toMatch(/--down-strong:\s*#[0-9a-f]{6};/i);
     expect(`${layoutSource}\n${workbenchSource}`).not.toMatch(/(?:color|background):\s*#fff\b/);
@@ -53,8 +53,8 @@ describe('Platform 样式 token 边界', () => {
   });
 });
 
-describe('AI composer 键盘与禁用判定', () => {
-  it('仅在非输入法组词、未按 Shift 的 Enter 上提交', () => {
+describe('AI composer 键盘与禁用判定', (): void => {
+  it('仅在非输入法组词、未按 Shift 的 Enter 上提交', (): void => {
     expect(shouldSubmitComposerKeydown({ key: 'Enter', shiftKey: false, isComposing: false })).toBe(
       true,
     );
@@ -69,7 +69,7 @@ describe('AI composer 键盘与禁用判定', () => {
     );
   });
 
-  it('空白输入或运行中拒绝再次提交', () => {
+  it('空白输入或运行中拒绝再次提交', (): void => {
     expect(canSubmitComposer('', false)).toBe(false);
     expect(canSubmitComposer('   ', false)).toBe(false);
     expect(canSubmitComposer('各区域 Tokens 消耗量', true)).toBe(false);

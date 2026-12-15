@@ -75,7 +75,7 @@ function fixture(issued = true) {
   let stored: StoredRecord<DurableAuthoringState> = { version: 7, value };
   const storage: AuthoringStorage<DurableAuthoringState> = {
     read: vi.fn(async () => structuredClone(stored)),
-    write: vi.fn(async (_scope, version, next) => {
+    write: vi.fn(async (_scope, version, next): Promise<number> => {
       if (version !== stored.version) {
         throw new AuthoringStorageConflict();
       }
@@ -96,23 +96,23 @@ function fixture(issued = true) {
     stableSave: true,
     save: vi.fn(async () => receipt),
     lookup: vi.fn(async () => receipt),
-    verifySaved: vi.fn(async () => true),
+    verifySaved: vi.fn(async (): Promise<boolean> => true),
   };
   return {
     command,
     value,
     storage,
     port,
-    stored: () => stored,
-    overwrite: () => {
+    stored: (): StoredRecord<DurableAuthoringState> => stored,
+    overwrite: (): void => {
       stored.version++;
     },
   };
 }
 const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
 const cleanups: (() => void)[] = [];
-afterEach(() => {
-  cleanups.splice(0).forEach((cleanup) => cleanup());
+afterEach((): void => {
+  cleanups.splice(0).forEach((cleanup): void => cleanup());
   vi.useRealTimers();
 });
 function start(
@@ -128,11 +128,11 @@ function start(
     retryDelays: [],
     ...extra,
   });
-  cleanups.push(() => sync.dispose());
+  cleanups.push((): void => sync.dispose());
   sync.start();
   return sync;
 }
-it('reopening an issued command without outcome queries the original key and never repeats save', async () => {
+it('reopening an issued command without outcome queries the original key and never repeats save', async (): Promise<void> => {
   const f = fixture();
   const sync = start(f);
   await settle();
@@ -145,7 +145,7 @@ it('reopening an issued command without outcome queries the original key and nev
   });
   expect(f.stored().version).toBe(8);
 });
-it('offline recovery keeps editing; reconnect sends unissued work with original operation and frozen choice', async () => {
+it('offline recovery keeps editing; reconnect sends unissued work with original operation and frozen choice', async (): Promise<void> => {
   const f = fixture(false);
   const sync = start(f, { online: false });
   await sync.enqueue(draft('later'), 'later', true);
@@ -168,7 +168,7 @@ it('offline recovery keeps editing; reconnect sends unissued work with original 
   });
   expect(sync.snapshot()).toMatchObject({ pending: 2, phase: 'rejected' });
 });
-it('recovery resends an issued command only after authoritative not-applied and preserves all fields', async () => {
+it('recovery resends an issued command only after authoritative not-applied and preserves all fields', async (): Promise<void> => {
   const f = fixture();
   f.port.lookup = vi.fn<StableSavePort['lookup']>(async () => ({
     status: 'not-applied',
@@ -179,7 +179,7 @@ it('recovery resends an issued command only after authoritative not-applied and 
   await settle();
   expect(f.port.save).toHaveBeenCalledExactlyOnceWith(f.command);
 });
-it('rejects damaged, future, cross-identity and injected operational fields without writing', () => {
+it('rejects damaged, future, cross-identity and injected operational fields without writing', (): void => {
   const f = fixture();
   function issuedCommand(record: ReturnType<typeof f.stored>): DurableSaveCommand {
     const command = record.value.queue[0].command;
@@ -190,21 +190,21 @@ it('rejects damaged, future, cross-identity and injected operational fields with
   }
   const changes: ((record: ReturnType<typeof f.stored>) => void)[] = [
     (r) => Object.assign(r.value, { format: 999 }),
-    (r) => (r.value.scope.actorId = 'bob'),
-    (r) => (r.value.draft.pageDocument.schemaVersion = '6.999'),
+    (r): string => (r.value.scope.actorId = 'bob'),
+    (r): string => (r.value.draft.pageDocument.schemaVersion = '6.999'),
     (r) => Object.assign(issuedCommand(r).context, { token: 'credential' }),
     (r) => (issuedCommand(r).base = { ...base, revisionId: 'other' }),
-    (r) => (r.value.queue[0].operationId = 'different'),
-    (r) => (r.value.draft.authoringSections = []),
+    (r): string => (r.value.queue[0].operationId = 'different'),
+    (r): never[] => (r.value.draft.authoringSections = []),
   ];
   for (const change of changes) {
     const raw = structuredClone(f.stored());
     change(raw);
-    expect(() => validateAuthoringRecord(raw, scope)).toThrow(/原记录已保留/);
+    expect((): StoredRecord<DurableAuthoringState> => validateAuthoringRecord(raw, scope)).toThrow(/原记录已保留/);
   }
   expect(f.storage.write).not.toHaveBeenCalled();
 });
-it('restores empty authoring sections without changing the formal page or frozen version', () => {
+it('restores empty authoring sections without changing the formal page or frozen version', (): void => {
   const f = fixture();
   const raw = structuredClone(f.stored());
   (raw.value.draft.canvasDocument.sections as unknown[]).push({ id: 'empty', components: [] });
@@ -216,7 +216,7 @@ it('restores empty authoring sections without changing the formal page or frozen
 });
 it.each(['AUTH_REQUIRED', 'VALIDATION_FAILED', 'REVISION_CONFLICT'])(
   'restored %s stays paused and keeps content',
-  async (code) => {
+  async (code): Promise<void> => {
     const f = fixture();
     f.value.queue[0].outcome = {
       status: 'rejected',
@@ -235,7 +235,7 @@ it.each(['AUTH_REQUIRED', 'VALIDATION_FAILED', 'REVISION_CONFLICT'])(
     expect(sync.snapshot().pending).toBe(1);
   },
 );
-it('unknown lookup retries with bounded backoff and stops at the configured budget', async () => {
+it('unknown lookup retries with bounded backoff and stops at the configured budget', async (): Promise<void> => {
   vi.useFakeTimers();
   const f = fixture();
   f.port.lookup = vi.fn<StableSavePort['lookup']>(async () => ({
@@ -250,7 +250,7 @@ it('unknown lookup retries with bounded backoff and stops at the configured budg
   await vi.advanceTimersByTimeAsync(1000);
   expect(f.port.lookup).toHaveBeenCalledTimes(4);
 });
-it('a conflicting storage version cannot overwrite another window or send work', async () => {
+it('a conflicting storage version cannot overwrite another window or send work', async (): Promise<void> => {
   const f = fixture(false);
   const sync = start(f, { online: false });
   f.overwrite();
@@ -262,7 +262,7 @@ it('a conflicting storage version cannot overwrite another window or send work',
   expect(f.stored()).toEqual(before);
   expect(f.port.save).not.toHaveBeenCalled();
 });
-it('coordinator restores local work before any remote read and scopes each user separately', async () => {
+it('coordinator restores local work before any remote read and scopes each user separately', async (): Promise<void> => {
   const f = fixture(false);
   f.port.stableSave = false;
   let actorId = 'alice';
@@ -271,7 +271,7 @@ it('coordinator restores local work before any remote read and scopes each user 
   );
   const port: AuthoringPort = {
     capabilities: confirmedPageAssetCapabilities,
-    getLatest: vi.fn(async () => {
+    getLatest: vi.fn(async (): Promise<never> => {
       throw Error('offline');
     }),
     getRevision: vi.fn(),
@@ -281,7 +281,7 @@ it('coordinator restores local work before any remote read and scopes each user 
     port,
     identity: () => ({ actorId, workspaceId: 'w' }),
   });
-  cleanups.push(() => coordinator.dispose());
+  cleanups.push((): void => coordinator.dispose());
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   await coordinator.load('p');
   expect(port.getLatest).not.toHaveBeenCalled();
@@ -296,7 +296,7 @@ it('coordinator restores local work before any remote read and scopes each user 
     port,
     identity: () => ({ actorId, workspaceId: 'w' }),
   });
-  cleanups.push(() => second.dispose());
+  cleanups.push((): void => second.dispose());
   second.enableAutoSync({ storage: f.storage, port: f.port });
   await second.load('p');
   expect(second.snapshot().draft).toBeNull();
@@ -306,12 +306,12 @@ it('coordinator restores local work before any remote read and scopes each user 
     pageId: 'p',
   });
 });
-it('a delayed local read cannot restore old user content after identity changes', async () => {
+it('a delayed local read cannot restore old user content after identity changes', async (): Promise<void> => {
   const f = fixture();
   let resolve!: (value: StoredRecord<DurableAuthoringState>) => void;
   let actorId = 'alice';
   f.storage.read = () =>
-    new Promise((done) => {
+    new Promise((done): void => {
       resolve = done;
     });
   const port: AuthoringPort = {
@@ -324,7 +324,7 @@ it('a delayed local read cannot restore old user content after identity changes'
     port,
     identity: () => ({ actorId, workspaceId: 'w' }),
   });
-  cleanups.push(() => coordinator.dispose());
+  cleanups.push((): void => coordinator.dispose());
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   const loading = coordinator.load('p');
   actorId = 'bob';
@@ -334,9 +334,9 @@ it('a delayed local read cannot restore old user content after identity changes'
   expect(port.getLatest).not.toHaveBeenCalled();
   expect(f.port.lookup).not.toHaveBeenCalled();
 });
-it('failed local read preserves visible edits without claiming protection or overwriting unknown records', async () => {
+it('failed local read preserves visible edits without claiming protection or overwriting unknown records', async (): Promise<void> => {
   const f = fixture();
-  f.storage.read = vi.fn(async () => {
+  f.storage.read = vi.fn(async (): Promise<never> => {
     throw Error('denied');
   });
   const port: AuthoringPort = {
@@ -346,7 +346,7 @@ it('failed local read preserves visible edits without claiming protection or ove
     saveRevision: vi.fn(),
   };
   const coordinator = createAuthoringCoordinator({ port, identity: () => scope });
-  cleanups.push(() => coordinator.dispose());
+  cleanups.push((): void => coordinator.dispose());
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   expect(
     coordinator.acceptSavedDraft({ draftId: 'draft', ref: base, document: f.command.document }),
@@ -358,7 +358,7 @@ it('failed local read preserves visible edits without claiming protection or ove
   expect(f.storage.write).not.toHaveBeenCalled();
   expect(f.port.save).not.toHaveBeenCalled();
 });
-it('a fully protected recovered revision opens the shared synchronized-content gate', async () => {
+it('a fully protected recovered revision opens the shared synchronized-content gate', async (): Promise<void> => {
   const f = fixture();
   f.value.queue = [];
   const port: AuthoringPort = {
@@ -368,13 +368,13 @@ it('a fully protected recovered revision opens the shared synchronized-content g
     saveRevision: vi.fn(),
   };
   const coordinator = createAuthoringCoordinator({ port, identity: () => scope });
-  cleanups.push(() => coordinator.dispose());
+  cleanups.push((): void => coordinator.dispose());
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   await coordinator.load('p');
   expect(coordinator.requireSynchronizedRef()).toEqual(base);
   expect(f.port.save).not.toHaveBeenCalled();
 });
-it('a new accepted exact draft replaces an already synchronized local record using its CAS version', async () => {
+it('a new accepted exact draft replaces an already synchronized local record using its CAS version', async (): Promise<void> => {
   const f = fixture();
   f.value.queue = [];
   const port: AuthoringPort = {
@@ -384,7 +384,7 @@ it('a new accepted exact draft replaces an already synchronized local record usi
     saveRevision: vi.fn(),
   };
   const coordinator = createAuthoringCoordinator({ port, identity: () => scope });
-  cleanups.push(() => coordinator.dispose());
+  cleanups.push((): void => coordinator.dispose());
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   const newer = normalizePageDocument(draft('new exact draft').pageDocument);
   if (!newer.ok) {
@@ -400,7 +400,7 @@ it('a new accepted exact draft replaces an already synchronized local record usi
   expect(JSON.stringify(f.stored().value.draft)).toContain('new exact draft');
   expect(f.stored().version).toBe(8);
 });
-it('unmount cancels scheduled retries and ignores an in-flight recovered result without deleting the command', async () => {
+it('unmount cancels scheduled retries and ignores an in-flight recovered result without deleting the command', async (): Promise<void> => {
   vi.useFakeTimers();
   const f = fixture();
   f.port.lookup = vi.fn<StableSavePort['lookup']>(async () => ({
@@ -416,7 +416,7 @@ it('unmount cancels scheduled retries and ignores an in-flight recovered result 
   let resolve!: (value: Awaited<ReturnType<StableSavePort['lookup']>>) => void;
   second.port.lookup = vi.fn<StableSavePort['lookup']>(
     () =>
-      new Promise((done) => {
+      new Promise((done): void => {
         resolve = done;
       }),
   );
@@ -428,9 +428,9 @@ it('unmount cancels scheduled retries and ignores an in-flight recovered result 
   expect(second.storage.write).not.toHaveBeenCalled();
   expect(second.stored().value.queue[0].command).toEqual(second.command);
 });
-it('opening a fresh remote revision protects its initial copy before opening the synchronized gate', async () => {
+it('opening a fresh remote revision protects its initial copy before opening the synchronized gate', async (): Promise<void> => {
   const f = fixture();
-  f.storage.read = vi.fn(async () => null);
+  f.storage.read = vi.fn(async (): Promise<null> => null);
   f.storage.write = vi.fn(async (_scope, version) => version + 1);
   const port: AuthoringPort = {
     capabilities: confirmedPageAssetCapabilities,
@@ -439,7 +439,7 @@ it('opening a fresh remote revision protects its initial copy before opening the
     saveRevision: vi.fn(),
   };
   const coordinator = createAuthoringCoordinator({ port, identity: () => scope });
-  cleanups.push(() => coordinator.dispose());
+  cleanups.push((): void => coordinator.dispose());
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   coordinator.acceptSavedDraft({ draftId: 'new', ref: base, document: f.command.document });
   await settle();
@@ -447,13 +447,13 @@ it('opening a fresh remote revision protects its initial copy before opening the
   expect(f.storage.write).toHaveBeenCalledTimes(1);
   expect(f.port.save).not.toHaveBeenCalled();
 });
-it('language reads and receipts wait for initial protection while an empty canvas can receive creation', async () => {
+it('language reads and receipts wait for initial protection while an empty canvas can receive creation', async (): Promise<void> => {
   const f = fixture();
-  f.storage.read = vi.fn(async () => null);
+  f.storage.read = vi.fn(async (): Promise<null> => null);
   let protect!: (version: number) => void;
   f.storage.write = vi.fn(
-    () =>
-      new Promise<number>((resolve) => {
+    (): Promise<number> =>
+      new Promise<number>((resolve): void => {
         protect = resolve;
       }),
   );
@@ -466,7 +466,7 @@ it('language reads and receipts wait for initial protection while an empty canva
     readSavedDraft: vi.fn(async () => savedDraft),
   };
   const coordinator = createAuthoringCoordinator({ port, identity: () => scope });
-  cleanups.push(() => coordinator.dispose());
+  cleanups.push((): void => coordinator.dispose());
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   await expect(coordinator.readSavedDraft('new', new AbortController().signal)).resolves.toEqual(
     savedDraft,
@@ -493,7 +493,7 @@ it('language reads and receipts wait for initial protection while an empty canva
   await expect(coordinator.readSavedDraft('new', new AbortController().signal)).rejects.toThrow();
   expect(coordinator.acceptSavedDraft(savedDraft)).toBe(false);
 });
-it('a changed owner with an empty protected queue cannot read or accept language results', async () => {
+it('a changed owner with an empty protected queue cannot read or accept language results', async (): Promise<void> => {
   const f = fixture();
   f.value.queue = [];
   let actorId = 'alice';
@@ -509,7 +509,7 @@ it('a changed owner with an empty protected queue cannot read or accept language
     port,
     identity: () => ({ actorId, workspaceId: 'w' }),
   });
-  cleanups.push(() => coordinator.dispose());
+  cleanups.push((): void => coordinator.dispose());
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   await coordinator.load('p');
   actorId = 'bob';

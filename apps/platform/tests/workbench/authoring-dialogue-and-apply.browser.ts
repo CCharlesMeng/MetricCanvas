@@ -7,7 +7,7 @@ import {
   loadPlaygroundPageRecord,
 } from './workbench-test-harness';
 
-test('apply-page fixture updates workbench on confirmed card and ignores mismatched or failed events', async ({ page }) => {
+test('apply-page fixture updates workbench on confirmed card and ignores mismatched or failed events', async ({ page }): Promise<void> => {
   await installEmptyDqe(page);
 
   await page.goto('/apply-page');
@@ -27,7 +27,7 @@ test('apply-page fixture updates workbench on confirmed card and ignores mismatc
   await expect(canvas.getByText('模拟页面第 1 版', { exact: true })).toBeVisible();
 });
 
-test('workbench mounts dialogue region cleanly alongside manual canvas authoring and handles unavailable chat', async ({ page }) => {
+test('workbench mounts dialogue region cleanly alongside manual canvas authoring and handles unavailable chat', async ({ page }): Promise<void> => {
   const identity = createTestIdentity('authoring');
   const record = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
     resourceId: 'res-auth-1',

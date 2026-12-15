@@ -14,13 +14,13 @@ function draft() {
   return result.draft;
 }
 
-describe('检查器列表复用画布移动语义', () => {
+describe('检查器列表复用画布移动语义', (): void => {
   it.each([
     ['second', 'first', false, [['second', 'first'], ['third']]],
     ['first', 'second', true, [['second', 'first'], ['third']]],
     ['first', 'third', true, [['second'], ['third', 'first']]],
     ['third', 'first', false, [['third', 'first', 'second'], []]],
-  ] as const)('将 %s 拖到 %s 的相邻插槽', (source, target, after, expected) => {
+  ] as const)('将 %s 拖到 %s 的相邻插槽', (source, target, after, expected): void => {
     const current = draft();
     const before = structuredClone(current);
     const intent = componentListMove(current.authoringSections, source, target, after);
@@ -44,7 +44,7 @@ describe('检查器列表复用画布移动语义', () => {
     ['second', 'first', true],
     ['removed', 'first', false],
     ['first', 'removed', true],
-  ] as const)('不提交无变化或过期的移动 %s -> %s', (source, target, after) => {
+  ] as const)('不提交无变化或过期的移动 %s -> %s', (source, target, after): void => {
     expect(componentListMove(draft().authoringSections, source, target, after)).toBeNull();
   });
 });

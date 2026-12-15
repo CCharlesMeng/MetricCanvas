@@ -15,21 +15,21 @@ function createHost() {
   const placeholder = {
     textContent: '',
     setAttribute: vi.fn(),
-    remove: () => {
+    remove: (): void => {
       children.delete(placeholder);
     },
   };
   const element = {
     ownerDocument: { createElement: vi.fn(() => placeholder) },
-    appendChild: (child: unknown) => {
+    appendChild: (child: unknown): void => {
       children.add(child);
     },
   } as unknown as HTMLElement;
   return { element, children, placeholder };
 }
 
-describe('dialogue seam', () => {
-  it('mounts a placeholder and destroys only its own node, repeatedly and independently', async () => {
+describe('dialogue seam', (): void => {
+  it('mounts a placeholder and destroys only its own node, repeatedly and independently', async (): Promise<void> => {
     const { element, children, placeholder } = createHost();
     const existing = {};
     children.add(existing);
@@ -46,7 +46,7 @@ describe('dialogue seam', () => {
     expect(other.children.size).toBe(0);
   });
 
-  it('releases an injected adapter exactly once', async () => {
+  it('releases an injected adapter exactly once', async (): Promise<void> => {
     const destroy = vi.fn();
     const adapter: DialogueAdapter = { mount: vi.fn(async () => destroy) };
     const { element } = createHost();
@@ -58,9 +58,9 @@ describe('dialogue seam', () => {
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 
-  it('destroys a late mount after the container was removed', async () => {
+  it('destroys a late mount after the container was removed', async (): Promise<void> => {
     let resolveMount!: (destroy: () => void) => void;
-    const pending = new Promise<() => void>((resolve) => {
+    const pending = new Promise<() => void>((resolve): void => {
       resolveMount = resolve;
     });
     const destroy = vi.fn();
@@ -71,11 +71,11 @@ describe('dialogue seam', () => {
     expect(destroy).toHaveBeenCalledTimes(1);
   });
 
-  it('reports mount failure but ignores failure after disposal', async () => {
+  it('reports mount failure but ignores failure after disposal', async (): Promise<void> => {
     const failure = new Error('unavailable');
     const onError = vi.fn();
     const adapter: DialogueAdapter = {
-      mount: async () => {
+      mount: async (): Promise<never> => {
         throw failure;
       },
     };
@@ -88,7 +88,7 @@ describe('dialogue seam', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
-  it('delivers an immutable exact draft reference across the event boundary', () => {
+  it('delivers an immutable exact draft reference across the event boundary', (): void => {
     const target = new EventTarget();
     const detail = { draftId: 'draft/revision-17' };
     const received = vi.fn();
@@ -115,18 +115,18 @@ describe('dialogue seam', () => {
     { draftId: 'draft-1', pageDocument: {} },
     { draftId: 'a'.repeat(513) },
     { draftId: 'draft\u0000-1' },
-  ])('rejects an invalid draft event payload: %j', (detail) => {
+  ])('rejects an invalid draft event payload: %j', (detail): void => {
     expect(readDraftSavedDetail(new CustomEvent(DRAFT_SAVED_EVENT, { detail }))).toBeNull();
   });
 
-  it('rejects other events and events without detail', () => {
+  it('rejects other events and events without detail', (): void => {
     expect(
       readDraftSavedDetail(new CustomEvent('other', { detail: { draftId: 'draft-1' } })),
     ).toBeNull();
     expect(readDraftSavedDetail(new Event(DRAFT_SAVED_EVENT))).toBeNull();
   });
 
-  it('compiles the injectable container for client and server', () => {
+  it('compiles the injectable container for client and server', (): void => {
     const file = new URL('../src/lib/dialogue/PanguDialogue.svelte', import.meta.url);
     const source = readFileSync(file, 'utf8');
     for (const generate of ['client', 'server'] as const) {

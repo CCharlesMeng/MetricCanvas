@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { connectPortal, portalConfig } from '../../src/microfrontend/portal-config';
 import type { PlatformDeploymentAdapter } from '../../src/lib/integration/contract';
 
-const props = { routeBase: '/metrics', readConfig: () => null, configChanges: 'reload' as const };
-describe('independent deployment adapter', () => {
-  it('rejects an invalid optional Pangu reader and cleans the deployment connection', async () => {
+const props = { routeBase: '/metrics', readConfig: (): null => null, configChanges: 'reload' as const };
+describe('independent deployment adapter', (): void => {
+  it('rejects an invalid optional Pangu reader and cleans the deployment connection', async (): Promise<void> => {
     const disconnect = vi.fn();
     const invalid = { ...props, readPanguDeployment: {} };
     await expect(
@@ -18,7 +18,7 @@ describe('independent deployment adapter', () => {
     ).rejects.toThrow('盘古配置读取入口必须是函数');
     expect(disconnect).toHaveBeenCalledTimes(1);
   });
-  it('handles host replacement of props without relying on the discarded standard config', async () => {
+  it('handles host replacement of props without relying on the discarded standard config', async (): Promise<void> => {
     const app: { props: Record<string, unknown> } = { props };
     const appList = [{ appUrl: '/metrics' }];
     const roleList = ['reader'];
@@ -37,18 +37,18 @@ describe('independent deployment adapter', () => {
     expect(connect).toHaveBeenCalledTimes(1);
     await connection.disconnect();
   });
-  it('accepts an explicit reload deployment without inventing a subscription', () => {
+  it('accepts an explicit reload deployment without inventing a subscription', (): void => {
     expect(portalConfig(props).subscribeConfig).toBeUndefined();
     expect(() => portalConfig({ ...props, configChanges: undefined })).toThrow('配置订阅');
   });
-  it('keeps direct props integration and live subscriptions compatible', async () => {
+  it('keeps direct props integration and live subscriptions compatible', async (): Promise<void> => {
     const subscribeConfig = vi.fn(() => vi.fn());
     const result = await connectPortal({ ...props, configChanges: undefined, subscribeConfig });
     expect(result.props.subscribeConfig).toBe(subscribeConfig);
     expect(subscribeConfig).not.toHaveBeenCalled();
     await result.disconnect();
   });
-  it('maps unknown host props outside platform code and disconnects only once', async () => {
+  it('maps unknown host props outside platform code and disconnects only once', async (): Promise<void> => {
     const disconnect = vi.fn();
     const connect = vi.fn((input) => {
       expect(Object.isFrozen(input)).toBe(true);
@@ -64,7 +64,7 @@ describe('independent deployment adapter', () => {
     expect(disconnect).toHaveBeenCalledTimes(1);
     expect(connect).toHaveBeenCalledTimes(1);
   });
-  it('cleans up on invalid mapped config without falling back to valid raw props', async () => {
+  it('cleans up on invalid mapped config without falling back to valid raw props', async (): Promise<void> => {
     const disconnect = vi.fn();
     await expect(
       connectPortal(props, {
@@ -74,7 +74,7 @@ describe('independent deployment adapter', () => {
     ).rejects.toThrow('routeBase');
     expect(disconnect).toHaveBeenCalledTimes(1);
   });
-  it('rejects incompatible contracts before invoking connect', async () => {
+  it('rejects incompatible contracts before invoking connect', async (): Promise<void> => {
     const connect = vi.fn();
     await expect(
       connectPortal(props, {

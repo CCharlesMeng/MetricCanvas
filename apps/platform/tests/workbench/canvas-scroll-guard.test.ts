@@ -26,7 +26,7 @@ function createMockElement(opts: {
     offsetWidth: opts.offsetWidth ?? opts.clientWidth,
     scrollLeft: 0,
     parentElement: opts.parent ?? null,
-    classList: { contains: (cls: string) => classSet.has(cls) },
+    classList: { contains: (cls: string): boolean => classSet.has(cls) },
     ownerDocument: {
       defaultView: {
         getComputedStyle: () => ({ overflowX: opts.overflowX ?? 'auto' }),
@@ -39,13 +39,13 @@ function createMockElement(opts: {
         right: opts.offsetWidth ?? opts.clientWidth,
         bottom: opts.offsetHeight ?? 200,
       },
-    contains: (node: unknown) => node === el || node === childRef.current,
+    contains: (node: unknown): boolean => node === el || node === childRef.current,
     querySelector: () => childRef.current,
     addEventListener: (
       type: string,
       fn: EventListener,
       options?: boolean | AddEventListenerOptions,
-    ) => {
+    ): void => {
       const capture = typeof options === 'boolean' ? options : Boolean(options?.capture);
       const list = listeners.get(type) ?? [];
       list.push({ fn, capture });
@@ -55,15 +55,15 @@ function createMockElement(opts: {
       type: string,
       fn: EventListener,
       options?: boolean | AddEventListenerOptions,
-    ) => {
+    ): void => {
       const capture = typeof options === 'boolean' ? options : Boolean(options?.capture);
       const list = listeners.get(type) ?? [];
       listeners.set(
         type,
-        list.filter((item) => item.fn !== fn || item.capture !== capture),
+        list.filter((item): boolean => item.fn !== fn || item.capture !== capture),
       );
     },
-    dispatch: (type: string, event: Record<string, unknown>) => {
+    dispatch: (type: string, event: Record<string, unknown>): void => {
       for (const item of listeners.get(type) ?? []) {
         item.fn(event as unknown as Event);
       }
@@ -74,14 +74,14 @@ function createMockElement(opts: {
     el: el as unknown as HTMLElement & {
       dispatch: (type: string, event: Record<string, unknown>) => void;
     },
-    setChild: (c: unknown) => {
+    setChild: (c: unknown): void => {
       childRef.current = c;
     },
   };
 }
 
-describe('canvas-scroll-guard', () => {
-  it('detects scrollbar track hit coordinates accurately', () => {
+describe('canvas-scroll-guard', (): void => {
+  it('detects scrollbar track hit coordinates accurately', (): void => {
     const { el } = createMockElement({
       clientWidth: 400,
       scrollWidth: 1000,
@@ -94,8 +94,8 @@ describe('canvas-scroll-guard', () => {
     expect(isPointOnScrollbar(el, 220, 150)).toBe(false);
   });
 
-  it('routes Shift+Wheel to horizontal scroll, blocks boundary overscroll, and guards scrollbar clicks', () => {
-    const FakeElement = function () {} as unknown as typeof Element;
+  it('routes Shift+Wheel to horizontal scroll, blocks boundary overscroll, and guards scrollbar clicks', (): void => {
+    const FakeElement = function (): void {} as unknown as typeof Element;
     const prevElement = globalThis.Element;
     const prevHTMLElement = globalThis.HTMLElement;
     (globalThis as unknown as { Element: unknown }).Element = FakeElement;

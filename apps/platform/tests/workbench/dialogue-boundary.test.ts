@@ -27,11 +27,11 @@ function draft(id: string): SavedDraft {
   };
 }
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-function emit(target: EventTarget, id: unknown) {
+function emit(target: EventTarget, id: unknown): void {
   target.dispatchEvent(new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: id } }));
 }
-describe('global draft reference boundary v1', () => {
-  it('accepts only a single opaque nonempty ID', () => {
+describe('global draft reference boundary v1', (): void => {
+  it('accepts only a single opaque nonempty ID', (): void => {
     for (const value of [
       null,
       {},
@@ -44,12 +44,12 @@ describe('global draft reference boundary v1', () => {
     }
     expect(draftIdOf({ draftId: 'opaque:revision/1' })).toBe('opaque:revision/1');
   });
-  it('ignores duplicate and late reads, failures and invalid documents preserve last accepted page', async () => {
+  it('ignores duplicate and late reads, failures and invalid documents preserve last accepted page', async (): Promise<void> => {
     const target = new EventTarget();
     let old!: (value: SavedDraft) => void;
-    const read = vi.fn(async (id: string) => {
+    const read = vi.fn(async (id: string): Promise<SavedDraft> => {
       if (id === 'old') {
-        return new Promise<SavedDraft>((resolve) => {
+        return new Promise<SavedDraft>((resolve): void => {
           old = resolve;
         });
       }
@@ -83,7 +83,7 @@ describe('global draft reference boundary v1', () => {
     emit(target, 'removed');
     expect(read).toHaveBeenCalledTimes(4);
   });
-  it('rejects mismatched references and stale scope, cleans up pending reads on unmount/remount', async () => {
+  it('rejects mismatched references and stale scope, cleans up pending reads on unmount/remount', async (): Promise<void> => {
     const target = new EventTarget();
     let resolve!: (value: SavedDraft) => void;
     let scope = 'alice';
@@ -93,9 +93,9 @@ describe('global draft reference boundary v1', () => {
       target,
       onpage,
       onerror,
-      captureScope: () => scope,
-      read: async () =>
-        new Promise<SavedDraft>((done) => {
+      captureScope: (): string => scope,
+      read: async (): Promise<SavedDraft> =>
+        new Promise<SavedDraft>((done): void => {
           resolve = done;
         }),
     });
@@ -113,14 +113,14 @@ describe('global draft reference boundary v1', () => {
       target,
       onpage,
       onerror,
-      read: async () => draft('wrong'),
+      read: async (): Promise<SavedDraft> => draft('wrong'),
     });
     emit(target, 'c');
     await flush();
     expect(onerror).toHaveBeenCalledWith(expect.stringContaining('RESPONSE_MISMATCH'));
     stopAgain();
   });
-  it('versions deployment resources without touching saved deployment configuration', () => {
+  it('versions deployment resources without touching saved deployment configuration', (): void => {
     const config = { resourceUrl: '/pangu.js?env=test', version: 'v1' };
     const before = { ...config };
     expect(panguResourceUrl(config, 'https://example.test')).toBe(
@@ -130,7 +130,7 @@ describe('global draft reference boundary v1', () => {
     expect(panguResourceUrl({ ...config, version: 'v2' }, 'https://example.test')).toContain(
       'v=v2',
     );
-    expect(() =>
+    expect((): string =>
       panguResourceUrl(
         { resourceUrl: 'javascript:alert(1)', version: '1' },
         'https://example.test',
@@ -139,8 +139,8 @@ describe('global draft reference boundary v1', () => {
   });
 });
 
-describe('notification retry and SDK document lifetime', () => {
-  it('retries a failed ID, suppresses pending/accepted duplicates, isolates identity and old cleanup', async () => {
+describe('notification retry and SDK document lifetime', (): void => {
+  it('retries a failed ID, suppresses pending/accepted duplicates, isolates identity and old cleanup', async (): Promise<void> => {
     const target = new EventTarget();
     let identity = 'alice';
     let scope = 0;
@@ -149,8 +149,8 @@ describe('notification retry and SDK document lifetime', () => {
       .fn()
       .mockRejectedValueOnce(Error('offline'))
       .mockImplementationOnce(
-        () =>
-          new Promise<SavedDraft>((resolve) => {
+        (): Promise<SavedDraft> =>
+          new Promise<SavedDraft>((resolve): void => {
             complete = resolve;
           }),
       )
@@ -162,8 +162,8 @@ describe('notification retry and SDK document lifetime', () => {
       read,
       onpage,
       onerror,
-      captureScope: () => scope,
-      captureIdentity: () => identity,
+      captureScope: (): number => scope,
+      captureIdentity: (): string => identity,
     });
     emit(target, 'a');
     await flush();
@@ -188,7 +188,7 @@ describe('notification retry and SDK document lifetime', () => {
     expect(read).toHaveBeenCalledTimes(4);
     stop();
   });
-  it('retries the same failed resource but rejects v1→v2→v1 in one document', async () => {
+  it('retries the same failed resource but rejects v1→v2→v1 in one document', async (): Promise<void> => {
     const load = vi.fn().mockRejectedValueOnce(Error('offline')).mockResolvedValue(undefined);
     const resource = createPanguResourceLoader(load);
     await expect(resource('sdk?v=1')).rejects.toThrow('offline');
@@ -200,12 +200,12 @@ describe('notification retry and SDK document lifetime', () => {
   });
 });
 
-it('releases an aborted unsettled A synchronously so A→B→A can re-read', async () => {
+it('releases an aborted unsettled A synchronously so A→B→A can re-read', async (): Promise<void> => {
   const target = new EventTarget();
   const pending: Array<(value: SavedDraft) => void> = [];
   const read = vi.fn(
-    () =>
-      new Promise<SavedDraft>((resolve) => {
+    (): Promise<SavedDraft> =>
+      new Promise<SavedDraft>((resolve): void => {
         pending.push(resolve);
       }),
   );

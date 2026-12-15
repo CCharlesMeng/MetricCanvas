@@ -40,30 +40,30 @@ function revision(id = 'r1'): PageRevision {
     createdAt: '',
   };
 }
-function setup(save = vi.fn(async () => revision('r2'))) {
+function setup(save = vi.fn(async (): Promise<PageRevision> => revision('r2'))) {
   let identity = { actorId: 'alice', workspaceId: 'work' };
   const port: AuthoringPort = {
     capabilities: confirmedPageAssetCapabilities,
-    getLatest: vi.fn(async () => revision()),
-    getRevision: vi.fn(async () => revision()),
+    getLatest: vi.fn(async (): Promise<PageRevision> => revision()),
+    getRevision: vi.fn(async (): Promise<PageRevision> => revision()),
     saveRevision: save,
   };
   const coordinator = createAuthoringCoordinator({
     port,
     identity: () => identity,
-    operationId: () => 'op-1',
+    operationId: (): string => 'op-1',
   });
   return {
     port,
     coordinator,
     save,
-    identity: () => {
+    identity: (): void => {
       identity = { actorId: 'bob', workspaceId: 'work' };
     },
   };
 }
-describe('authoring coordination public boundary', () => {
-  it('opens, edits through one working copy, saves once against exact resource/base and preserves provider limits', async () => {
+describe('authoring coordination public boundary', (): void => {
+  it('opens, edits through one working copy, saves once against exact resource/base and preserves provider limits', async (): Promise<void> => {
     const { coordinator, save } = setup();
     await coordinator.load('p');
     const draft = coordinator.snapshot().draft!;
@@ -89,9 +89,9 @@ describe('authoring coordination public boundary', () => {
       coordinator.readSavedDraft('opaque', new AbortController().signal),
     ).rejects.toThrow('CAPABILITY_UNAVAILABLE');
   });
-  it('unknown save result blocks new sends, writes and loads while preserving local content', async () => {
+  it('unknown save result blocks new sends, writes and loads while preserving local content', async (): Promise<void> => {
     const { coordinator, save } = setup(
-      vi.fn(async () => {
+      vi.fn(async (): Promise<never> => {
         throw Error('offline');
       }),
     );
@@ -105,11 +105,11 @@ describe('authoring coordination public boundary', () => {
     expect(coordinator.snapshot().draft?.pageDocument.id).toBe('p');
     expect(coordinator.snapshot().ref?.revisionId).toBe('r1');
   });
-  it('pending duplicates and manual edits do not issue another request; identity change leaves an unknown result', async () => {
+  it('pending duplicates and manual edits do not issue another request; identity change leaves an unknown result', async (): Promise<void> => {
     let resolve!: (revision: PageRevision) => void;
     const save = vi.fn(
-      () =>
-        new Promise<PageRevision>((done) => {
+      (): Promise<PageRevision> =>
+        new Promise<PageRevision>((done): void => {
           resolve = done;
         }),
     );
@@ -127,9 +127,9 @@ describe('authoring coordination public boundary', () => {
     expect(coordinator.snapshot().ref?.revisionId).toBe('r1');
     expect(save).toHaveBeenCalledTimes(1);
   });
-  it('known conflict stays rejected and preserves the working copy without resending', async () => {
+  it('known conflict stays rejected and preserves the working copy without resending', async (): Promise<void> => {
     const { coordinator, save } = setup(
-      vi.fn(async () => {
+      vi.fn(async (): Promise<never> => {
         throw new PageAssetsError('REVISION_CONFLICT', 'conflict', 409);
       }),
     );
@@ -142,7 +142,7 @@ describe('authoring coordination public boundary', () => {
     expect(save).toHaveBeenCalledTimes(1);
     expect(coordinator.snapshot().draft?.pageDocument).toEqual(document);
   });
-  it('mismatched save receipt is unknown, preview refuses a different revision', async () => {
+  it('mismatched save receipt is unknown, preview refuses a different revision', async (): Promise<void> => {
     const { coordinator } = setup(vi.fn(async () => ({ ...revision('r2'), pageId: 'other' })));
     await coordinator.load('p');
     expect(await coordinator.save()).toMatchObject({ status: 'unknown' });
@@ -150,13 +150,13 @@ describe('authoring coordination public boundary', () => {
       coordinator.preview({ pageId: 'p', resourceId: 'resource', revisionId: 'old' }),
     ).rejects.toThrow('RESPONSE_MISMATCH');
   });
-  it('a late load cannot replace manual changes and invalid pages keep the current document', async () => {
+  it('a late load cannot replace manual changes and invalid pages keep the current document', async (): Promise<void> => {
     const { coordinator, port } = setup();
     await coordinator.load('p');
     let resolve!: (revision: PageRevision) => void;
     port.getLatest = vi.fn(
-      () =>
-        new Promise<PageRevision>((done) => {
+      (): Promise<PageRevision> =>
+        new Promise<PageRevision>((done): void => {
           resolve = done;
         }),
     );
@@ -181,7 +181,7 @@ describe('authoring coordination public boundary', () => {
   });
 });
 
-it('does not send a previous identity’s working copy under a new identity', async () => {
+it('does not send a previous identity’s working copy under a new identity', async (): Promise<void> => {
   const { coordinator, identity, save } = setup();
   await coordinator.load('p');
   identity();
@@ -189,7 +189,7 @@ it('does not send a previous identity’s working copy under a new identity', as
   expect(save).not.toHaveBeenCalled();
 });
 
-it('preserves unsaved work and rejects a notification for a different page', async () => {
+it('preserves unsaved work and rejects a notification for a different page', async (): Promise<void> => {
   const { coordinator } = setup();
   await coordinator.load('p');
   expect(
@@ -213,7 +213,7 @@ it('preserves unsaved work and rejects a notification for a different page', asy
   expect(JSON.stringify(coordinator.snapshot().draft)).toContain('未保存');
 });
 
-it('refuses valid documents whose page ID differs from the requested asset', async () => {
+it('refuses valid documents whose page ID differs from the requested asset', async (): Promise<void> => {
   const { coordinator, port } = setup();
   await coordinator.load('p');
   port.getLatest = async () => ({
@@ -223,13 +223,13 @@ it('refuses valid documents whose page ID differs from the requested asset', asy
   await coordinator.load('p');
   expect(coordinator.snapshot().draft?.pageDocument.id).toBe('p');
   expect(coordinator.snapshot().error).toContain('RESPONSE_MISMATCH');
-  port.getRevision = (pageId) => port.getLatest(pageId);
+  port.getRevision = (pageId): Promise<PageRevision> => port.getLatest(pageId);
   await expect(
     coordinator.preview({ pageId: 'p', revisionId: 'r1', resourceId: 'resource' }),
   ).rejects.toThrow('RESPONSE_MISMATCH');
 });
 
-it('does not advance the base when a PUT receipt changes the opened resource', async () => {
+it('does not advance the base when a PUT receipt changes the opened resource', async (): Promise<void> => {
   const { coordinator } = setup(
     vi.fn(async () => ({ ...revision('r2'), resourceId: 'different-resource' })),
   );
@@ -242,7 +242,7 @@ it('does not advance the base when a PUT receipt changes the opened resource', a
   });
 });
 
-it('retries an ID after workbench rejection, then deduplicates successful delivery', async () => {
+it('retries an ID after workbench rejection, then deduplicates successful delivery', async (): Promise<void> => {
   const { coordinator, port } = setup();
   await coordinator.load('p');
   const target = new EventTarget();
@@ -257,7 +257,7 @@ it('retries an ID after workbench rejection, then deduplicates successful delive
     onpage: coordinator.acceptSavedDraft,
     onerror: vi.fn(),
   });
-  const notify = () =>
+  const notify = (): boolean =>
     target.dispatchEvent(
       new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: 'draft-other' } }),
     );
@@ -290,7 +290,7 @@ describe('工作副本同步挂接', (): void => {
       gate.signal.addEventListener('abort', (): void => resolve(null), { once: true });
     });
     coordinator.enableAutoSync({
-      storage: { read: () => release, write: async (): Promise<number> => 1 },
+      storage: { read: (): Promise<null> => release, write: async (): Promise<number> => 1 },
       port: unavailableStableSave,
     });
     try {

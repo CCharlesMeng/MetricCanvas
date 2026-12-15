@@ -112,10 +112,10 @@ function resolveBreakpointTargets(
     { suffix: '/PlatformRoot.svelte', statement: 'untrack(()=>setContext' },
   ];
   return specs.map(({ suffix, statement }) => {
-    const index = map.sources.findIndex((source) => source.endsWith(suffix));
+    const index = map.sources.findIndex((source): boolean => source.endsWith(suffix));
     expect(index).toBeGreaterThanOrEqual(0);
     const content = map.sourcesContent?.[index] ?? '';
-    const line = content.split('\n').findIndex((text) => text.includes(statement)) + 1;
+    const line = content.split('\n').findIndex((text): boolean => text.includes(statement)) + 1;
     expect(line).toBeGreaterThan(0);
     const generated = consumer.generatedPositionFor({
       source: map.sources[index],
@@ -216,14 +216,14 @@ function readQiankunUmdBuffer(): Buffer {
 async function createDebugHostServer(composedDir: string) {
   const qiankun = readQiankunUmdBuffer();
   const requests: string[] = [];
-  const server = await startStaticTestServer(composedDir, (req, res) => {
+  const server = await startStaticTestServer(composedDir, (req, res): true => {
     const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
     requests.push(pathname);
     if (pathname === '/qiankun.js') {
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' }).end(qiankun);
       return true;
     }
-    const prefix = PREFIXES.find((candidate) => pathname.startsWith(candidate));
+    const prefix = PREFIXES.find((candidate): boolean => pathname.startsWith(candidate));
     if (prefix) {
       const body = readComposedPrefixFile(composedDir, prefix, pathname);
       if (!body) {
@@ -297,7 +297,7 @@ async function verifyPrefixMountAndMap(
 ): Promise<void> {
   const before = hits.length;
   await page.evaluate(
-    (entry) => (window as unknown as { run(entry: string): Promise<void> }).run(entry),
+    (entry): Promise<void> => (window as unknown as { run(entry: string): Promise<void> }).run(entry),
     `${prefix}index.html`,
   );
   const err = getProbeError();
@@ -323,17 +323,17 @@ async function verifyPrefixMountAndMap(
   // The qiankun loader prefixes its wrapper on line 1 while compiled app mappings stay line-aligned.
   expect(sourceResult.scriptSource.split('\n').length).toBeGreaterThan(1000);
 
-  await page.evaluate(() => (window as unknown as { stop(): Promise<void> }).stop());
+  await page.evaluate((): Promise<void> => (window as unknown as { stop(): Promise<void> }).stop());
   await expect(page.getByTestId('platform-app')).toHaveCount(0);
 }
 
 test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixes and error stack source mapping', async ({
   page,
-}) => {
+}): Promise<void> => {
   const fixture = prepareDebugReleaseFixture();
   const { server, requests } = await createDebugHostServer(fixture.composedDir);
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
 
   const cdp = await page.context().newCDPSession(page);
   const parsed: ParsedScriptInfo[] = [];
@@ -341,18 +341,18 @@ test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixe
   const breakpoints = new Map<string, BreakpointTarget>();
   let probeError: unknown = null;
 
-  cdp.on('Debugger.scriptParsed', (event) => {
+  cdp.on('Debugger.scriptParsed', (event): void => {
     if (event.url.endsWith('/assets/platform.umd.js')) {
       parsed.push({ scriptId: event.scriptId, url: event.url, sourceMapURL: event.sourceMapURL });
     }
   });
-  cdp.on('Debugger.paused', async (event) => {
+  cdp.on('Debugger.paused', async (event): Promise<void> => {
     try {
       await inspectPausedBreakpoint(cdp, event, fixture.consumer, breakpoints, hits);
     } catch (error) {
       probeError = error;
     } finally {
-      await cdp.send('Debugger.resume').catch(() => {});
+      await cdp.send('Debugger.resume').catch((): void => {});
     }
   });
 
@@ -390,7 +390,7 @@ test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixe
     }));
     expect(counters).toEqual({ ready: 2, connectionCounts: { open: 2, closed: 2 } });
 
-    const stack = await page.evaluate(async (entry) => {
+    const stack = await page.evaluate(async (entry): Promise<string> => {
       try {
         await (window as unknown as { run(entry: string, fail?: boolean): Promise<void> }).run(
           entry,
@@ -419,7 +419,7 @@ test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixe
       (await page.request.get(`${server.origin}${PREFIXES[0]}assets/missing.js`)).status(),
     ).toBe(404);
   } finally {
-    await cdp.detach().catch(() => {});
+    await cdp.detach().catch((): void => {});
     await server.close();
     rmSync(fixture.tempDir, { recursive: true, force: true });
   }

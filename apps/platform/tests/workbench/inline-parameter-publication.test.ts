@@ -23,7 +23,7 @@ function setup(status: 'queued' | 'unknown' | 'confirmed' = 'queued') {
   );
   const preview = vi.fn(async (p: unknown) => p);
   const api = createInlineParameterPublication({
-    sourceKey: () => key,
+    sourceKey: (): string => key,
     readVerifiedSource: async () => ({ document: source, baseline: key }),
     preview,
     save,
@@ -32,16 +32,16 @@ function setup(status: 'queued' | 'unknown' | 'confirmed' = 'queued') {
     api,
     save,
     preview,
-    edit: () => {
+    edit: (): void => {
       key = 'r2';
       api.invalidate();
     },
   };
 }
-it('requires current preview, saves only the unfilled template once, and does not call queued a publication', async () => {
+it('requires current preview, saves only the unfilled template once, and does not call queued a publication', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare();
-  f.api.select(f.api.snapshot().extraction!.candidates.map((c) => c.id));
+  f.api.select(f.api.snapshot().extraction!.candidates.map((c): string => c.id));
   await f.api.confirmAndPublish();
   expect(f.save).not.toHaveBeenCalled();
   await f.api.preview();
@@ -56,14 +56,14 @@ it('requires current preview, saves only the unfilled template once, and does no
   expect(params.query.dimensions.length).toBeGreaterThan(0);
   expect(params.query.times.length).toBeGreaterThan(0);
   expect(
-    params.query.dimensions.every((p) => !('dim_value_list' in p)) &&
-      params.query.times.every((p) => !('start' in p) && !('end' in p)),
+    params.query.dimensions.every((p): boolean => !('dim_value_list' in p)) &&
+      params.query.times.every((p): boolean => !('start' in p) && !('end' in p)),
   ).toBe(true);
 });
-it('invalidates preview on input, selection and source change', async () => {
+it('invalidates preview on input, selection and source change', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare();
-  f.api.select(f.api.snapshot().extraction!.candidates.map((c) => c.id));
+  f.api.select(f.api.snapshot().extraction!.candidates.map((c): string => c.id));
   await f.api.preview();
   f.api.setInputs({ wrong: 'x' });
   await f.api.confirmAndPublish();
@@ -74,7 +74,7 @@ it('invalidates preview on input, selection and source change', async () => {
 });
 it.each(['unknown', 'confirmed'] as const)(
   'uses the actual %s result without retrying the save',
-  async (status) => {
+  async (status): Promise<void> => {
     const f = setup(status);
     await f.api.prepare();
     await f.api.preview();
@@ -86,13 +86,13 @@ it.each(['unknown', 'confirmed'] as const)(
     expect(f.api.snapshot().phase).toBe(status === 'confirmed' ? 'published' : 'unknown');
   },
 );
-it('cancellation discards an in-flight preview and never authorizes saving', async () => {
+it('cancellation discards an in-flight preview and never authorizes saving', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare();
   let finish!: (p: unknown) => void;
   f.preview.mockImplementation(
     () =>
-      new Promise((resolve) => {
+      new Promise((resolve): void => {
         finish = resolve;
       }),
   );

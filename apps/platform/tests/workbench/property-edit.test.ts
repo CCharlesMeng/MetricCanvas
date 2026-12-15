@@ -29,7 +29,7 @@ function apply(id: string, edit: PropertyEdit) {
   return {
     original,
     result: result.draft,
-    props: components[0].components.find((c) => c.id === id)!.props,
+    props: components[0].components.find((c): boolean => c.id === id)!.props,
   };
 }
 it.each([
@@ -42,17 +42,17 @@ it.each([
   ['table', { kind: 'property', name: 'fit', value: 'container' }],
 ] satisfies [string, PropertyEdit][])(
   'edits the supported %s property without touching sources or siblings',
-  (id, edit) => {
+  (id, edit): void => {
     const { original, result } = apply(id, edit);
     expect(result.pageDocument.dataSources).toEqual(original.pageDocument.dataSources);
     const before = (original.pageDocument.sections as { components: { id: string }[] }[])[0]
       .components;
     const after = (result.pageDocument.sections as { components: { id: string }[] }[])[0]
       .components;
-    expect(after.filter((c) => c.id !== id)).toEqual(before.filter((c) => c.id !== id));
+    expect(after.filter((c): boolean => c.id !== id)).toEqual(before.filter((c): boolean => c.id !== id));
   },
 );
-it('series and metric row edits preserve roles, field formats, changes and actions', () => {
+it('series and metric row edits preserve roles, field formats, changes and actions', (): void => {
   const series = apply('bar', { kind: 'series-label', index: 0, value: '新系列' });
   expect(series.props.series).toEqual([
     { field: 'value', label: '新系列', role: 'actual', stackOrder: 1 },
@@ -74,7 +74,7 @@ it('series and metric row edits preserve roles, field formats, changes and actio
     },
   ]);
 });
-it('nested existing table columns preserve group titles, binding, visual and pagination', () => {
+it('nested existing table columns preserve group titles, binding, visual and pagination', (): void => {
   const result = apply('table', {
     kind: 'table-column',
     indices: [0, 1],
@@ -92,7 +92,7 @@ it('nested existing table columns preserve group titles, binding, visual and pag
   ]);
   expect(result.props.pagination).toEqual({ mode: 'local', pageSize: 10 });
 });
-it('rejects out-of-whitelist, invalid target and schema-invalid values atomically', () => {
+it('rejects out-of-whitelist, invalid target and schema-invalid values atomically', (): void => {
   const draft = setup();
   const before = structuredClone(draft);
   const cases: [string, unknown][] = [
@@ -121,16 +121,16 @@ it('rejects out-of-whitelist, invalid target and schema-invalid values atomicall
   }
   expect(draft).toEqual(before);
 });
-it('clearing an optional choice restores absence and a same-value operation changes nothing', () => {
+it('clearing an optional choice restores absence and a same-value operation changes nothing', (): void => {
   const result = apply('metric', { kind: 'property', name: 'showTrendArrows', value: undefined });
   expect(result.props).not.toHaveProperty('showTrendArrows');
   const unchanged = apply('header', { kind: 'property', name: 'subtitle', value: '原副标题' });
   expect(unchanged.result).toEqual(unchanged.original);
   expect(
-    propertyControls(setup(), { sectionId: 's', componentId: 'line' }).map((item) => item.id),
+    propertyControls(setup(), { sectionId: 's', componentId: 'line' }).map((item): string => item.id),
   ).not.toContain('stacked');
 });
-it('property edits preserve empty authoring sections outside the formal projection', () => {
+it('property edits preserve empty authoring sections outside the formal projection', (): void => {
   const draft = setup();
   (draft.canvasDocument.sections as unknown[]).push({ id: 'empty', components: [] });
   draft.authoringSections.push({ id: 'empty', componentIds: [] });
@@ -147,7 +147,7 @@ it('property edits preserve empty authoring sections outside the formal projecti
   expect(result.draft.pageDocument.sections).toHaveLength(1);
 });
 
-it('报告图片导出启用、倍率和文件名保存重开，保持已有PDF和文本引用', () => {
+it('报告图片导出启用、倍率和文件名保存重开，保持已有PDF和文本引用', (): void => {
   const draft = setup();
   const locator = { sectionId: 's', componentId: 'header' };
   const enabled = editProperty(draft, locator, {
@@ -161,7 +161,7 @@ it('报告图片导出启用、倍率和文件名保存重开，保持已有PDF�
     return;
   }
   expect(enabled.draft.pageDocument.schemaVersion).toBe(versionPolicy.current);
-  expect(propertyControls(enabled.draft, locator).map((c) => c.id)).toEqual(
+  expect(propertyControls(enabled.draft, locator).map((c): string => c.id)).toEqual(
     expect.arrayContaining(['export-png-enabled', 'export-png-scale', 'export-png-filename']),
   );
   const scale = editProperty(enabled.draft, locator, {
@@ -190,10 +190,10 @@ it('报告图片导出启用、倍率和文件名保存重开，保持已有PDF�
     return;
   }
   expect(
-    propertyControls(reopened.draft, locator).find((c) => c.id === 'export-png-scale')?.value,
+    propertyControls(reopened.draft, locator).find((c): boolean => c.id === 'export-png-scale')?.value,
   ).toBe(4);
   expect(
-    propertyControls(reopened.draft, locator).find((c) => c.id === 'export-png-filename')?.value,
+    propertyControls(reopened.draft, locator).find((c): boolean => c.id === 'export-png-filename')?.value,
   ).toBe('经营报告.png');
   const disabled = editProperty(reopened.draft, locator, {
     kind: 'report-export',
@@ -206,7 +206,7 @@ it('报告图片导出启用、倍率和文件名保存重开，保持已有PDF�
     return;
   }
   expect(
-    propertyControls(disabled.draft, locator).find((c) => c.id === 'export-png-enabled')?.value,
+    propertyControls(disabled.draft, locator).find((c): boolean => c.id === 'export-png-enabled')?.value,
   ).toBe(false);
   expect(disabled.draft.pageDocument.dataSources).toEqual(draft.pageDocument.dataSources);
   const fallback = editProperty(enabled.draft, locator, {
@@ -218,7 +218,7 @@ it('报告图片导出启用、倍率和文件名保存重开，保持已有PDF�
   expect(fallback.ok).toBe(true);
   if (fallback.ok) {
     expect(
-      propertyControls(fallback.draft, locator).find((c) => c.id === 'export-png-scale')?.value,
+      propertyControls(fallback.draft, locator).find((c): boolean => c.id === 'export-png-scale')?.value,
     ).toBe(3);
   }
   expect(
@@ -230,7 +230,7 @@ it('报告图片导出启用、倍率和文件名保存重开，保持已有PDF�
   ).toBe(false);
 });
 
-it('同一种导出按钮配置支持 PDF 和 PNG 不同名称和倍率，编辑旧字段时迁移且保留配置', () => {
+it('同一种导出按钮配置支持 PDF 和 PNG 不同名称和倍率，编辑旧字段时迁移且保留配置', (): void => {
   const draft = setup();
   const locator = { sectionId: 's', componentId: 'header' };
   const props = (
@@ -248,7 +248,7 @@ it('同一种导出按钮配置支持 PDF 和 PNG 不同名称和倍率，编辑
     return;
   }
   const controls = propertyControls(result.draft, locator);
-  expect(controls.find((c) => c.id === 'export-pdf-label')?.value).toBe('旧 PDF');
+  expect(controls.find((c): boolean => c.id === 'export-pdf-label')?.value).toBe('旧 PDF');
   const updated = editProperty(result.draft, locator, {
     kind: 'report-export',
     format: 'pdf',

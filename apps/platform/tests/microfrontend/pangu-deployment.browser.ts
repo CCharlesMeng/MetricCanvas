@@ -60,7 +60,7 @@ function readReleaseFile(outputDir: string, pathname: string): Buffer | null {
 async function createPanguTestServer(outputDir: string) {
   const qiankunPath = process.env.QIANKUN_DIST || require.resolve('qiankun/dist/index.umd.js');
   const qiankun = readFileSync(qiankunPath);
-  return startStaticTestServer(outputDir, (req, res) => {
+  return startStaticTestServer(outputDir, (req, res): true => {
     const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
     if (pathname === '/qiankun.js') {
       res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8' }).end(qiankun);
@@ -120,8 +120,8 @@ async function verifyScenario(browser: Browser, origin: string, mode: PanguMode)
   const page = await context.newPage();
   const errors: string[] = [];
   const resources: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  page.on('request', (request) => {
+  page.on('pageerror', (error): number => errors.push(error.message));
+  page.on('request', (request): void => {
     if (request.url().includes('sdk.js')) {
       resources.push(request.url());
     }
@@ -133,18 +133,18 @@ async function verifyScenario(browser: Browser, origin: string, mode: PanguMode)
     await expect(page.getByTestId('workbench')).toBeVisible();
     await assertModeBehavior(page, origin, mode, resources);
 
-    await page.evaluate(() => (window as unknown as { leave(): void }).leave());
+    await page.evaluate((): void => (window as unknown as { leave(): void }).leave());
     await expect(page.getByTestId('workbench')).toHaveCount(0);
     await expect
-      .poll(() =>
+      .poll((): Promise<number> =>
         page.evaluate(
-          () => (window as unknown as { receipts: { disconnected: number } }).receipts.disconnected,
+          (): number => (window as unknown as { receipts: { disconnected: number } }).receipts.disconnected,
         ),
       )
       .toBe(1);
 
     const receipts = await page.evaluate(
-      () => (window as unknown as { receipts: Record<string, number> }).receipts,
+      (): Record<string, number> => (window as unknown as { receipts: Record<string, number> }).receipts,
     );
     const mounted = mode === 'injected' || mode === 'legacy' || mode === 'custom' ? 1 : 0;
     expect(receipts).toEqual({
@@ -162,7 +162,7 @@ async function verifyScenario(browser: Browser, origin: string, mode: PanguMode)
 
 test('composed microfrontend verifies all 6 pangu deployment adapter modes under qiankun', async ({
   browser,
-}) => {
+}): Promise<void> => {
   const platformDir = resolveBundleDir();
   const tempDir = mkdtempSync(resolve(tmpdir(), 'pangu-deployment-browser-'));
   const outputDir = resolve(tempDir, 'composed');

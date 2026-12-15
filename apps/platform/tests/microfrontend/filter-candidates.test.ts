@@ -13,7 +13,7 @@ const request = {
   dimension: 'model',
   constraints: { dimensions: {}, times: {} },
 };
-it('rejects malformed ports and forwards the canonical request', async () => {
+it('rejects malformed ports and forwards the canonical request', async (): Promise<void> => {
   const session = createPlatformSession({ readConfig: () => config });
   expect(() => platformFilterCandidates({}, session)).toThrow();
   const fetchFilterCandidates = vi.fn(async () => ({ kind: 'unconfigured' as const }));
@@ -24,7 +24,7 @@ it('rejects malformed ports and forwards the canonical request', async () => {
   expect(fetchFilterCandidates.mock.calls).toHaveLength(1);
   session.destroy();
 });
-it('cancels and rejects a late receipt after identity invalidation', async () => {
+it('cancels and rejects a late receipt after identity invalidation', async (): Promise<void> => {
   let current = config;
   const session = createPlatformSession({ readConfig: () => current });
   let release!: (value: { kind: 'unconfigured' }) => void;

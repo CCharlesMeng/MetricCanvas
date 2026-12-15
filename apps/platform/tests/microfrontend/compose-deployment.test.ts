@@ -17,12 +17,12 @@ import { composeDeployment } from '../../scripts/compose-deployment.mjs';
 // @ts-expect-error Node packaging script is independently executable JS.
 import { packDeployment } from '../../scripts/pack-deployment.mjs';
 const paths: string[] = [];
-afterEach(() => {
+afterEach((): void => {
   for (const path of paths.splice(0)) {
     rmSync(path, { recursive: true, force: true });
   }
 });
-const hash = (text: string) => createHash('sha256').update(text).digest('hex');
+const hash = (text: string): string => createHash('sha256').update(text).digest('hex');
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(), 'platform-deployment-'));
   paths.push(dir);
@@ -43,8 +43,8 @@ function fixture() {
   writeFileSync(adapter, 'window.MetricCanvasDeploymentAdapter={contractVersion:"1"};');
   return { platform, adapter, output };
 }
-describe('static deployment composition', () => {
-  it('packages from a downloaded release outside the repository and preserves every listed digest', () => {
+describe('static deployment composition', (): void => {
+  it('packages from a downloaded release outside the repository and preserves every listed digest', (): void => {
     const input = fixture();
     for (const name of ['compose-deployment.mjs', 'pack-deployment.mjs']) {
       copyFileSync(new URL(`../../scripts/${name}`, import.meta.url), join(input.platform, name));
@@ -74,7 +74,7 @@ describe('static deployment composition', () => {
     expect(manifest.deployment.adapterSha256).toBe(hash(readFileSync(input.adapter, 'utf8')));
     expect(manifest.deployment.targetPortal).toBe('NOT_RUN');
   });
-  it.each(['.tar.gz', '.tar.gz.sha256'])('rejects an existing %s before composing', (suffix) => {
+  it.each(['.tar.gz', '.tar.gz.sha256'])('rejects an existing %s before composing', (suffix): void => {
     const input = fixture();
     const existing = input.output + suffix;
     writeFileSync(existing, 'preserve');
@@ -82,7 +82,7 @@ describe('static deployment composition', () => {
     expect(readFileSync(existing, 'utf8')).toBe('preserve');
     expect(existsSync(input.output)).toBe(false);
   });
-  it('preserves upstream files and records separate adapter provenance', () => {
+  it('preserves upstream files and records separate adapter provenance', (): void => {
     const input = fixture();
     const before = readFileSync(join(input.platform, 'index.html'), 'utf8');
     const result = composeDeployment(input);
@@ -96,12 +96,12 @@ describe('static deployment composition', () => {
     expect(result.deployment.adapterSha256).toBe(hash(readFileSync(input.adapter, 'utf8')));
     expect(() => composeDeployment(input)).toThrow('already exist');
   });
-  it('rejects a changed upstream release', () => {
+  it('rejects a changed upstream release', (): void => {
     const input = fixture();
     writeFileSync(join(input.platform, 'index.html'), 'tampered');
     expect(() => composeDeployment(input)).toThrow('integrity');
   });
-  it('rejects incompatible deployment versions and overlapping output', () => {
+  it('rejects incompatible deployment versions and overlapping output', (): void => {
     const input = fixture();
     expect(() =>
       composeDeployment({ ...input, output: join(input.platform, 'deployment') }),

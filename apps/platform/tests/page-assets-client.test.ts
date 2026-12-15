@@ -36,10 +36,10 @@ const command = {
   pageIdConfirmed: true,
 };
 
-afterEach(() => installRuntimeConfig(null));
+afterEach((): void => installRuntimeConfig(null));
 
-it('页面元数据读写携带跨源凭据，cftk 随运行配置更新且可移除', async () => {
-  const fetchImpl = vi.fn<typeof fetch>(async (input) =>
+it('页面元数据读写携带跨源凭据，cftk 随运行配置更新且可移除', async (): Promise<void> => {
+  const fetchImpl = vi.fn<typeof fetch>(async (input): Promise<Response> =>
     String(input).includes('?')
       ? Response.json({ retCode: '0', page_metadata_list: [providerRevision], total: 1 })
       : Response.json(providerRevision),
@@ -69,9 +69,9 @@ it('页面元数据读写携带跨源凭据，cftk 随运行配置更新且可�
   expect(new Headers(fetchImpl.mock.calls.at(-1)?.[1]?.headers).has('cftk')).toBe(false);
 });
 
-it('uses YAML publication state and sends explicit state and draft comments', async () => {
+it('uses YAML publication state and sends explicit state and draft comments', async (): Promise<void> => {
   installRuntimeConfig(config);
-  const fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
+  const fetchImpl = vi.fn<typeof fetch>(async (input, init): Promise<Response> => {
     if (init?.method === 'GET') {
       return Response.json({
         retCode: 'CBC.0000',
@@ -110,12 +110,12 @@ it('uses YAML publication state and sends explicit state and draft comments', as
   });
 });
 
-describe('静态平台页面资产客户端', () => {
-  it('目录与详情按已确认的 user-page-metadata 契约读取', async () => {
+describe('静态平台页面资产客户端', (): void => {
+  it('目录与详情按已确认的 user-page-metadata 契约读取', async (): Promise<void> => {
     installRuntimeConfig(config);
     const calls: Array<{ url: string; init?: RequestInit }> = [];
     const client = createPageAssetsClient({
-      fetchImpl: async (input, init) => {
+      fetchImpl: async (input, init): Promise<Response> => {
         calls.push({ url: String(input), init });
         return String(input).includes('?')
           ? Response.json({
@@ -147,7 +147,7 @@ describe('静态平台页面资产客户端', () => {
       document,
     });
 
-    expect(calls.map((call) => call.url)).toEqual([
+    expect(calls.map((call): string => call.url)).toEqual([
       `${config.pageMetadataBaseUrl}user-page-metadata?pageNo=1&pageSize=1000&needDefinition=false`,
       `${config.pageMetadataBaseUrl}user-page-metadata?pageNo=1&pageSize=1000&needDefinition=false`,
       `${config.pageMetadataBaseUrl}user-page-metadata/metadata-1`,
@@ -160,11 +160,11 @@ describe('静态平台页面资产客户端', () => {
     }
   });
 
-  it('首建使用 POST，后续修订先解析记录 id 再使用 PUT', async () => {
+  it('首建使用 POST，后续修订先解析记录 id 再使用 PUT', async (): Promise<void> => {
     installRuntimeConfig(config);
     const calls: Array<{ url: string; init?: RequestInit }> = [];
     const client = createPageAssetsClient({
-      fetchImpl: async (input, init) => {
+      fetchImpl: async (input, init): Promise<Response> => {
         calls.push({ url: String(input), init });
         if (String(input).includes('?')) {
           return Response.json({ retCode: '0', page_metadata_list: [providerRevision], total: 1 });
@@ -202,11 +202,11 @@ describe('静态平台页面资产客户端', () => {
     });
   });
 
-  it('每次请求现读基址与身份，不保留 Node 同源回退', async () => {
+  it('每次请求现读基址与身份，不保留 Node 同源回退', async (): Promise<void> => {
     installRuntimeConfig(config);
     const calls: Array<{ url: string; headers: Headers }> = [];
     const client = createPageAssetsClient({
-      fetchImpl: async (input, init) => {
+      fetchImpl: async (input, init): Promise<Response> => {
         calls.push({ url: String(input), headers: new Headers(init?.headers) });
         return Response.json({ retCode: '0', page_metadata_list: [], total: 0 });
       },
@@ -226,7 +226,7 @@ describe('静态平台页面资产客户端', () => {
     expect(calls[1]?.headers.get('X-Operator-Id')).toBe('operator-2');
   });
 
-  it('未注入完整配置时在发网前失败', async () => {
+  it('未注入完整配置时在发网前失败', async (): Promise<void> => {
     installRuntimeConfig({ ...config, pageMetadataBaseUrl: '' });
     const fetchImpl = vi.fn<typeof fetch>();
     const client = createPageAssetsClient({ fetchImpl });
@@ -237,10 +237,10 @@ describe('静态平台页面资产客户端', () => {
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
-  it('精确修订只能命中当前修订，不伪造历史读取', async () => {
+  it('精确修订只能命中当前修订，不伪造历史读取', async (): Promise<void> => {
     installRuntimeConfig(config);
     const client = createPageAssetsClient({
-      fetchImpl: async (input) =>
+      fetchImpl: async (input): Promise<Response> =>
         String(input).includes('?')
           ? Response.json({ retCode: '0', page_metadata_list: [providerRevision], total: 1 })
           : Response.json(providerRevision),
@@ -254,7 +254,7 @@ describe('静态平台页面资产客户端', () => {
     });
   });
 
-  it('HTTP 401 报告需要登录，CommonRsp 业务失败保留返回码', async () => {
+  it('HTTP 401 报告需要登录，CommonRsp 业务失败保留返回码', async (): Promise<void> => {
     installRuntimeConfig(config);
     const unauthorized = createPageAssetsClient({
       fetchImpl: vi
@@ -275,10 +275,10 @@ describe('静态平台页面资产客户端', () => {
   });
 });
 
-it('rejects malformed CommonRsp and sends an explicit resource ID without rediscovering latest', async () => {
+it('rejects malformed CommonRsp and sends an explicit resource ID without rediscovering latest', async (): Promise<void> => {
   installRuntimeConfig(config);
   const malformed = createPageAssetsClient({
-    fetchImpl: async () => Response.json({ ...providerRevision, retCode: 0 }),
+    fetchImpl: async (): Promise<Response> => Response.json({ ...providerRevision, retCode: 0 }),
   });
   await expect(malformed.getLatest('report')).rejects.toMatchObject({
     code: 'PAGE_ASSETS_RESPONSE_ERROR',
@@ -303,9 +303,9 @@ it.each([
   ['document', { page_metadata_definition: JSON.stringify({ ...document, id: 'other-page' }) }],
 ])(
   'rejects mismatched %s identity from current detail and update receipts',
-  async (_field, mismatch) => {
+  async (_field, mismatch): Promise<void> => {
     installRuntimeConfig(config);
-    const fetchImpl = vi.fn<typeof fetch>(async (input) =>
+    const fetchImpl = vi.fn<typeof fetch>(async (input): Promise<Response> =>
       String(input).includes('?')
         ? Response.json({ retCode: '0', page_metadata_list: [providerRevision], total: 1 })
         : Response.json({ ...providerRevision, ...mismatch }),
@@ -327,17 +327,17 @@ it.each([
 it.each([
   { page_id: 'other-page' },
   { page_metadata_definition: JSON.stringify({ ...document, id: 'other-page' }) },
-])('rejects wrong-page creation receipts', async (mismatch) => {
+])('rejects wrong-page creation receipts', async (mismatch): Promise<void> => {
   installRuntimeConfig(config);
   const client = createPageAssetsClient({
-    fetchImpl: async () => Response.json({ ...providerRevision, ...mismatch }),
+    fetchImpl: async (): Promise<Response> => Response.json({ ...providerRevision, ...mismatch }),
   });
   await expect(client.saveRevision('report', command)).rejects.toMatchObject({
     code: 'PAGE_ASSETS_RESPONSE_ERROR',
   });
 });
 
-it('keeps a mismatched HTTP success unknown and prevents resubmission through the workbench', async () => {
+it('keeps a mismatched HTTP success unknown and prevents resubmission through the workbench', async (): Promise<void> => {
   installRuntimeConfig(config);
   const page = {
     schemaVersion: '6.5',
@@ -355,7 +355,7 @@ it('keeps a mismatched HTTP success unknown and prevents resubmission through th
       },
     ],
   };
-  const fetchImpl = vi.fn<typeof fetch>(async (input, init) =>
+  const fetchImpl = vi.fn<typeof fetch>(async (input, init): Promise<Response> =>
     String(input).includes('?')
       ? Response.json({ retCode: '0', page_metadata_list: [providerRevision], total: 1 })
       : Response.json({
@@ -368,12 +368,12 @@ it('keeps a mismatched HTTP success unknown and prevents resubmission through th
   const coordinator = createAuthoringCoordinator({
     port: { ...client, capabilities: confirmedPageAssetCapabilities },
     identity: () => ({ actorId: 'operator-1', workspaceId: 'ws-1' }),
-    operationId: () => 'save-1',
+    operationId: (): string => 'save-1',
   });
   await coordinator.load('report');
   await expect(coordinator.save()).resolves.toMatchObject({ status: 'unknown' });
   await coordinator.save();
-  expect(fetchImpl.mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1);
+  expect(fetchImpl.mock.calls.filter(([, init]): boolean => init?.method === 'PUT')).toHaveLength(1);
   expect(coordinator.snapshot().ref?.resourceId).toBe('metadata-1');
   expect(coordinator.snapshot().draft?.pageDocument).toEqual(page);
   coordinator.dispose();

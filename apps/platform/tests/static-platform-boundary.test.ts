@@ -6,12 +6,12 @@ import { describe, expect, it } from 'vitest';
 const appRoot = dirname(fileURLToPath(new URL('../package.json', import.meta.url)));
 const repositoryRoot = join(appRoot, '../..');
 
-describe('纯前端静态平台边界', () => {
-  it('不包含 SvelteKit 服务端入口或服务端页面资产依赖', () => {
+describe('纯前端静态平台边界', (): void => {
+  it('不包含 SvelteKit 服务端入口或服务端页面资产依赖', (): void => {
     const forbiddenEntries = walk(join(appRoot, 'src'))
-      .map((file) => relative(appRoot, file))
+      .map((file): string => relative(appRoot, file))
       .filter(
-        (file) =>
+        (file): boolean =>
           file.endsWith('+server.ts') ||
           file.endsWith('+page.server.ts') ||
           file.endsWith('+layout.server.ts') ||
@@ -35,14 +35,14 @@ describe('纯前端静态平台边界', () => {
     }
   });
 
-  it('独立入口与 HTML 微前端有各自静态产物', () => {
+  it('独立入口与 HTML 微前端有各自静态产物', (): void => {
     const manifest = JSON.parse(readFileSync(join(appRoot, 'package.json'), 'utf8'));
     expect(manifest.scripts['build:microfrontend']).toBe('vite build --mode microfrontend');
     expect(manifest.devDependencies).not.toHaveProperty('@sveltejs/kit');
     expect(existsSync(join(appRoot, 'index.html'))).toBe(true);
   });
 
-  it('主线不再携带旧页面服务端与离线启动器', () => {
+  it('主线不再携带旧页面服务端与离线启动器', (): void => {
     for (const relativePath of [
       'packages/server/page-assets-java/package.json',
       'packages/server/page-lifecycle/package.json',
@@ -69,7 +69,7 @@ function walk(directory: string): string[] {
   if (!existsSync(directory)) {
     return [];
   }
-  return readdirSync(directory).flatMap((entry) => {
+  return readdirSync(directory).flatMap((entry): string[] => {
     const path = join(directory, entry);
     return statSync(path).isDirectory() ? walk(path) : [path];
   });

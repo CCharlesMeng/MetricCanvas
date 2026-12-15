@@ -48,17 +48,17 @@ function setupStore(options?: { settingsOpen?: boolean }) {
   const revision = fixtureRevision();
   const port: AuthoringPort = {
     capabilities: confirmedPageAssetCapabilities,
-    getLatest: vi.fn(async () => revision),
-    getRevision: vi.fn(async () => revision),
-    saveRevision: vi.fn(async () => fixtureRevision('r2', 2, true)),
+    getLatest: vi.fn(async (): Promise<PageRevision> => revision),
+    getRevision: vi.fn(async (): Promise<PageRevision> => revision),
+    saveRevision: vi.fn(async (): Promise<PageRevision> => fixtureRevision('r2', 2, true)),
   };
   const coordinator = createAuthoringCoordinator({
     port,
     identity: () => ({ actorId: 'tester', workspaceId: 'ws-1' }),
-    operationId: () => 'op-store-1',
+    operationId: (): string => 'op-store-1',
   });
   const store = new WorkbenchStore(coordinator, options);
-  const unsubscribe = coordinator.subscribe((snapshot) => {
+  const unsubscribe = coordinator.subscribe((snapshot): void => {
     store.authoring = snapshot;
   });
   return {
@@ -70,8 +70,8 @@ function setupStore(options?: { settingsOpen?: boolean }) {
   };
 }
 
-describe('WorkbenchStore 响应式状态与派生投影', () => {
-  it('按初始快照与配置项构建，并随 authoring/cloudState/publicationBusy 派生保存门控与标题', async () => {
+describe('WorkbenchStore 响应式状态与派生投影', (): void => {
+  it('按初始快照与配置项构建，并随 authoring/cloudState/publicationBusy 派生保存门控与标题', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore({ settingsOpen: true });
     expect(store.settingsOpen).toBe(true);
     expect(store.currentDraft).toBeNull();
@@ -107,7 +107,7 @@ describe('WorkbenchStore 响应式状态与派生投影', () => {
     coordinator.dispose();
   });
 
-  it('选中组件后派生视图、候选类型、布局跨度、字段清单与属性控件，并支持预览与数据槽辅助', async () => {
+  it('选中组件后派生视图、候选类型、布局跨度、字段清单与属性控件，并支持预览与数据槽辅助', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
 
@@ -175,8 +175,8 @@ describe('WorkbenchStore 响应式状态与派生投影', () => {
   });
 });
 
-describe('workbench-actions 直接读写 WorkbenchStore', () => {
-  it('标题编辑、意图分发与属性编辑直接通过 Store 完成，并遵守 savePending 与 flushingInput 门控', async () => {
+describe('workbench-actions 直接读写 WorkbenchStore', (): void => {
+  it('标题编辑、意图分发与属性编辑直接通过 Store 完成，并遵守 savePending 与 flushingInput 门控', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
 
@@ -222,7 +222,7 @@ describe('workbench-actions 直接读写 WorkbenchStore', () => {
     coordinator.dispose();
   });
 
-  it('readWorkbenchSavedPreview 回填已保存修订元信息，目标变化时拒绝读取', async () => {
+  it('readWorkbenchSavedPreview 回填已保存修订元信息，目标变化时拒绝读取', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
 
@@ -241,7 +241,7 @@ describe('workbench-actions 直接读写 WorkbenchStore', () => {
     coordinator.dispose();
   });
 
-  it('directPublishWorkbench 保留原生 confirm 保护：取消时不发布，确认后调用发布并捕获失败', async () => {
+  it('directPublishWorkbench 保留原生 confirm 保护：取消时不发布，确认后调用发布并捕获失败', async (): Promise<void> => {
     const { store, coordinator, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
     const publishSpy = vi.spyOn(coordinator, 'publish').mockResolvedValue(undefined);
@@ -267,7 +267,7 @@ describe('workbench-actions 直接读写 WorkbenchStore', () => {
   });
 });
 
-afterEach(() => {
+afterEach((): void => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });

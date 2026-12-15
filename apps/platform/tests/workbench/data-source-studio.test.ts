@@ -50,8 +50,8 @@ const COMMERCIAL_DETAILS_PATH = resolve(
   'pages/business/dashboard/ioc/commercial/business-decision-all-details.json',
 );
 
-describe('data-source-studio (component-agnostic data inspection & isolation)', () => {
-  it('distinguishes metric tables vs object tables accurately', () => {
+describe('data-source-studio (component-agnostic data inspection & isolation)', (): void => {
+  it('distinguishes metric tables vs object tables accurately', (): void => {
     const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const metricInfo = inspectDataSource(overview, 'regions');
     expect(metricInfo?.kind).toBe('metric');
@@ -71,17 +71,17 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     const compositeInfo = inspectDataSource(details, 'decision-overview');
     expect(compositeInfo?.kind).toBe('composite');
     expect(compositeInfo?.kindLabel).toBe('多表关联');
-    expect(compositeInfo?.compositeMembers.map((m) => m.sourceId)).toEqual([
+    expect(compositeInfo?.compositeMembers.map((m): string => m.sourceId)).toEqual([
       'decision-details',
       'business-basic',
     ]);
     expect(compositeInfo?.compositeMembers[0].roleLabel).toBe('主表');
     expect(compositeInfo?.compositeMembers[0].joinKey).toBe('商务ID');
-    expect(compositeInfo?.filterLinks.some((f) => f.enabled)).toBe(true);
-    expect(compositeInfo?.fields.every((f) => !f.isComputed)).toBe(true);
+    expect(compositeInfo?.filterLinks.some((f): boolean => f.enabled)).toBe(true);
+    expect(compositeInfo?.fields.every((f): boolean => !f.isComputed)).toBe(true);
   });
 
-  it('lists multi-slot data bindings with shared consumers and detaches cleanly into an isolated copy', () => {
+  it('lists multi-slot data bindings with shared consumers and detaches cleanly into an isolated copy', (): void => {
     const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
@@ -91,17 +91,17 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
 
     const tableLocator = { sectionId: 'overview-content', componentId: 'global-overview-table' };
     const tableSlots = componentDataSlots(created.draft, tableLocator);
-    expect(tableSlots.map((s) => s.slot)).toContain('main');
+    expect(tableSlots.map((s): string => s.slot)).toContain('main');
     expect(tableSlots[0].dataSourceId).toBe('regions');
     expect(tableSlots[0].sharedWith.length).toBeGreaterThan(0);
 
     // Multi-slot binding (e.g. table with main + pinned) lists every bound slot cleanly.
     const multiDoc = structuredClone(overview);
     const overviewSection = multiDoc.sections.find(
-      (s: { id: string }) => s.id === 'overview-content',
+      (s: { id: string }): boolean => s.id === 'overview-content',
     );
     const overviewTable = overviewSection.components.find(
-      (c: { id: string }) => c.id === 'global-overview-table',
+      (c: { id: string }): boolean => c.id === 'global-overview-table',
     );
     overviewTable.data = { main: 'regions', pinned: 'regions' };
     const multiCreated = createCanvasAuthoringDraft(multiDoc);
@@ -109,7 +109,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     if (!multiCreated.ok) {
       return;
     }
-    expect(componentDataSlots(multiCreated.draft, tableLocator).map((s) => s.slot)).toEqual([
+    expect(componentDataSlots(multiCreated.draft, tableLocator).map((s): string => s.slot)).toEqual([
       'main',
       'pinned',
     ]);
@@ -124,7 +124,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     expect(afterSlots[0].sharedWith).toEqual([]);
   });
 
-  it('toggles filter bindings cleanly (keeping document minimal) and renames field labels', () => {
+  it('toggles filter bindings cleanly (keeping document minimal) and renames field labels', (): void => {
     const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
@@ -138,7 +138,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       return;
     }
     const offInfo = inspectDataSource(off.draft.pageDocument as Record<string, unknown>, 'regions');
-    expect(offInfo?.filterLinks.find((f) => f.filterId === 'mtime')?.enabled).toBe(false);
+    expect(offInfo?.filterLinks.find((f): boolean => f.filterId === 'mtime')?.enabled).toBe(false);
 
     const renamed = renameDataSourceFieldLabel(off.draft, 'regions', 'discount', '净商务折扣率');
     expect(renamed.ok).toBe(true);
@@ -149,10 +149,10 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       renamed.draft.pageDocument as Record<string, unknown>,
       'regions',
     );
-    expect(renamedInfo?.fields.find((f) => f.fieldId === 'discount')?.label).toBe('净商务折扣率');
+    expect(renamedInfo?.fields.find((f): boolean => f.fieldId === 'discount')?.label).toBe('净商务折扣率');
   });
 
-  it('edits metric table metrics, dimensions, fixed filters, and sort cleanly while keeping time page-scoped', () => {
+  it('edits metric table metrics, dimensions, fixed filters, and sort cleanly while keeping time page-scoped', (): void => {
     const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
@@ -230,7 +230,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       'regions',
     );
     expect(afterRemoveInfo?.metrics).not.toContain('合同总数');
-    expect(afterRemoveInfo?.fields.some((f) => f.queryField === '合同总数')).toBe(false);
+    expect(afterRemoveInfo?.fields.some((f): boolean => f.queryField === '合同总数')).toBe(false);
     expect(afterRemoveInfo?.sortConfig.field).toBe('');
 
     // Add & remove dimension
@@ -265,7 +265,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     expect(afterTime).toEqual(beforeTime);
   });
 
-  it('edits object table output_fields, filter.fields, and order cleanly without touching filter.dims/time', () => {
+  it('edits object table output_fields, filter.fields, and order cleanly without touching filter.dims/time', (): void => {
     const details = JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(details);
     expect(created.ok).toBe(true);
@@ -314,7 +314,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     ).not.toContain('合同编号');
   });
 
-  it('adds and removes delta, ratio, and sumFields formula columns cleanly', () => {
+  it('adds and removes delta, ratio, and sumFields formula columns cleanly', (): void => {
     const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
@@ -365,7 +365,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       withSum.draft.pageDocument as Record<string, unknown>,
       'regions',
     )!;
-    const addedSum = summary.formulaItems.find((item) => item.outputLabel === '任务总计');
+    const addedSum = summary.formulaItems.find((item): boolean => item.outputLabel === '任务总计');
     expect(addedSum?.op).toBe('sumFields');
 
     // Remove the newly added formula column -> removes both operator and field definition
@@ -379,11 +379,11 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       removed.draft.pageDocument as Record<string, unknown>,
       'regions',
     )!;
-    expect(afterRemove.formulaItems.some((item) => item.outputLabel === '任务总计')).toBe(false);
-    expect(afterRemove.fields.some((f) => f.fieldId === addedSum!.outputFieldId)).toBe(false);
+    expect(afterRemove.formulaItems.some((item): boolean => item.outputLabel === '任务总计')).toBe(false);
+    expect(afterRemove.fields.some((f): boolean => f.fieldId === addedSum!.outputFieldId)).toBe(false);
   });
 
-  it('resolves read-only dataContext port with local fallback and verifies manual entries via real dataGateway', async () => {
+  it('resolves read-only dataContext port with local fallback and verifies manual entries via real dataGateway', async (): Promise<void> => {
     const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
@@ -408,8 +408,8 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       },
     });
     expect(fromPortal.source).toBe('portal');
-    expect(fromPortal.metrics.some((m) => m.queryField === '签约毛利额')).toBe(true);
-    expect(fromPortal.dimensions.some((d) => d.queryField === '产品线')).toBe(true);
+    expect(fromPortal.metrics.some((m): boolean => m.queryField === '签约毛利额')).toBe(true);
+    expect(fromPortal.dimensions.some((d): boolean => d.queryField === '产品线')).toBe(true);
     expect(JSON.stringify(created.draft.pageDocument)).toBe(pageSnapshotBefore);
 
     // 2. Local fallback extracts items from current page + local preview snapshot
@@ -451,7 +451,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     expect(passRes.ok).toBe(true);
 
     const failGateway: DataGateway = {
-      fetchData: async () => {
+      fetchData: async (): Promise<never> => {
         throw new Error('未知指标：自定义验真指标');
       },
     };
@@ -470,7 +470,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     }
 
     const authFailGateway: DataGateway = {
-      fetchData: async () => {
+      fetchData: async (): Promise<never> => {
         throw new DqeGatewayError('DQE_AUTH_REQUIRED', '需要登录后才能执行查询(401)');
       },
     };
