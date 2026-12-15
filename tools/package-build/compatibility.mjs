@@ -104,6 +104,11 @@ for (const version of versions) {
   const uiRequire = createRequire(join(uiOnly, 'package.json'));
   for (const name of ['@metriccanvas/page', '@metriccanvas/engine', '@metriccanvas/metric-canvas', '@metriccanvas/embed', 'echarts']) assert.throws(() => uiRequire.resolve(name));
   cpSync(join(source, 'tools/package-build/fixtures/ui-only'), uiOnly, { recursive: true });
+  const uiHarnessSource = readFileSync(join(source, 'packages/ui/tests/browser/UiHarness.svelte'), 'utf8');
+  const uiOnlyApp = uiHarnessSource.replace("from '../../src'", "from '@metriccanvas/ui'");
+  assert.notEqual(uiOnlyApp, uiHarnessSource, 'UiHarness.svelte must import from ../../src');
+  assert(!uiOnlyApp.includes('../../src'), 'ui-only App.svelte must not import workspace src');
+  writeFileSync(join(uiOnly, 'App.svelte'), uiOnlyApp);
   for (const [command, args] of [['svelte-check', ['--tsconfig', './tsconfig.json']], ['vite', ['build']]]) {
     run(join(uiOnly, 'node_modules/.bin', command), args, uiOnly, join(logs, `ui-${command}.log`));
   }
