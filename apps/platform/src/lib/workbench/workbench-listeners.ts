@@ -1,3 +1,4 @@
+import type { WorkbenchLifetime } from './workbench-lifetime';
 import { type DialogueAdapter, listenForSavedDrafts } from '../dialogue/port';
 import type { PlatformServices } from '../integration/services';
 import { listenForApplyPage } from './ai-bridge/apply-page';
@@ -21,22 +22,15 @@ export interface WorkbenchListenerContext {
   getActive: () => boolean;
 }
 
-function readRuntimeIdentity(readRuntimeConfig: PlatformServices['session']['readConfig']) {
-  return () => {
-    const config = readRuntimeConfig();
-    return { actorId: config?.operatorId ?? '', workspaceId: config?.workspaceId ?? '' };
-  };
-}
-
 function setupCloudAgent(
   ctx: WorkbenchListenerContext,
-  isDisposed: () => boolean,
-): { agent: ReturnType<typeof createWorkingCopyAgent> | null; cleanup: () => void } {
+  { isDisposed, defer }: WorkbenchLifetime,
+): ReturnType<typeof createWorkingCopyAgent> | null {
   const { store, authoringPort, dialogueAdapter, taskUrl } = ctx;
   const cloudPort = dialogueAdapter.agent;
   const cloudSessionId = taskUrl?.searchParams.get('sessionId');
   if (!cloudPort || !cloudSessionId) {
-    return { agent: null, cleanup: () => {} };
+    return null;
   }
   const cloudAgent = createWorkingCopyAgent({
     coordinator: store.coordinator,
@@ -46,6 +40,7 @@ function setupCloudAgent(
     beforeStart: async () => flushWorkbenchActiveInput(store, { trackFlushing: true }),
     readPage: (pageId, signal) => authoringPort.getLatest(pageId, signal),
   });
+  defer(() => cloudAgent.dispose());
   store.cloudAgent = cloudAgent;
   const unsubscribe = cloudAgent.subscribe((value) => {
     if (isDisposed()) return;
@@ -57,26 +52,24 @@ function setupCloudAgent(
       store.editError = '';
     }
   });
+  defer(unsubscribe);
   store.dialogueContext = {
     sessionId: cloudSessionId,
     submit: (question) =>
       cloudAgent.start(question, store.coordinator.snapshot().draft ? 'adjust' : 'create'),
   };
-  return {
-    agent: cloudAgent,
-    cleanup: () => {
-      unsubscribe();
-      cloudAgent.dispose();
-    },
-  };
+  return cloudAgent;
 }
+
+type ReadIdentity = () => { actorId: string; workspaceId: string };
 
 function setupAuthoringLanguage(
   ctx: WorkbenchListenerContext,
-  isDisposed: () => boolean,
-): () => void {
-  const { store, services, dialogueAdapter, languagePort, onLanguageReady } = ctx;
-  if (!languagePort || dialogueAdapter.agent) return () => {};
+  { isDisposed, defer }: WorkbenchLifetime,
+  identity: ReadIdentity,
+): void {
+  const { store, dialogueAdapter, languagePort, onLanguageReady } = ctx;
+  if (!languagePort || dialogueAdapter.agent) return;
   const language = createAuthoringLanguage({
     coordinator: store.coordinator,
     port: languagePort,
@@ -90,25 +83,23 @@ function setupAuthoringLanguage(
     },
     flushPendingInput: () =>
       flushWorkbenchActiveInput(store, { trackFlushing: true, blur: true }),
-    identity: readRuntimeIdentity(services.session.readConfig),
+    identity,
   });
+  defer(() => language.dispose());
   store.language = language;
   const unsubscribe = language.subscribe((value) => {
     if (isDisposed()) return;
     store.languageState = value;
   });
+  defer(unsubscribe);
   onLanguageReady?.(language);
-  return () => {
-    unsubscribe();
-    language.dispose();
-  };
 }
 
 function setupExternalPageListeners(
   ctx: WorkbenchListenerContext,
   cloudAgent: ReturnType<typeof createWorkingCopyAgent> | null,
-  isDisposed: () => boolean,
-): () => void {
+  { isDisposed, defer }: WorkbenchLifetime,
+): void {
   const { store, services, dialogueAdapter, languagePort, languageRecoveryPort } = ctx;
   const { coordinator } = store;
   const readConfig = services.session.readConfig;
@@ -138,6 +129,7 @@ function setupExternalPageListeners(
             if (!isDisposed()) store.saveError = message;
           },
         });
+  defer(stopSaved);
   const stopApplyPage = listenForApplyPage({
     target: window,
     captureIdentity,
@@ -176,22 +168,15 @@ function setupExternalPageListeners(
       if (!isDisposed()) store.saveError = message;
     },
   });
-  return () => {
-    stopApplyPage();
-    stopSaved();
-  };
+  defer(stopApplyPage);
 }
 
 export function setupWorkbenchDialogueAndListeners(
   ctx: WorkbenchListenerContext,
-  isDisposed: () => boolean,
-): () => void {
-  const cloud = setupCloudAgent(ctx, isDisposed);
-  const stopLanguage = setupAuthoringLanguage(ctx, isDisposed);
-  const stopExternal = setupExternalPageListeners(ctx, cloud.agent, isDisposed);
-  return () => {
-    stopExternal();
-    stopLanguage();
-    cloud.cleanup();
-  };
+  lifetime: WorkbenchLifetime,
+  identity: ReadIdentity,
+): void {
+  const cloudAgent = setupCloudAgent(ctx, lifetime);
+  setupAuthoringLanguage(ctx, lifetime, identity);
+  setupExternalPageListeners(ctx, cloudAgent, lifetime);
 }

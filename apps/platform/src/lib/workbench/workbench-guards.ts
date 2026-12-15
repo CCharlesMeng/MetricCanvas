@@ -1,3 +1,4 @@
+import type { WorkbenchLifetime } from './workbench-lifetime';
 import { resolvePlatformRoute } from '../integration/routes';
 import type { PlatformServices } from '../integration/services';
 import type { createAuthoringCoordinator } from './session/authoring-coordinator';
@@ -86,17 +87,19 @@ function createLeaveGuard(
 
 export function registerWorkbenchGuards(
   ctx: WorkbenchGuardContext,
-  isDisposed: () => boolean,
-): () => void {
+  { isDisposed, defer }: WorkbenchLifetime,
+): void {
   const { store, services, taskUrl } = ctx;
   const { coordinator } = store;
   const stopWork = services.workSession.register(
     taskUrl?.href ?? crypto.randomUUID(),
     () => readWorkSessionStatus(coordinator, taskUrl),
   );
+  defer(stopWork);
   const stopInvalidation = services.session.onInvalidate(() => {
     if (!isDisposed()) coordinator.dispose();
   });
+  defer(stopInvalidation);
   const stopGuard = services.navigation.registerGuard(
     createLeaveGuard(ctx, isDisposed),
     () =>
@@ -104,6 +107,7 @@ export function registerWorkbenchGuards(
       hasUnsavedWorkbenchWork(coordinator) &&
       coordinator.snapshot().sync?.protection !== 'protected',
   );
+  defer(stopGuard);
   coordinator.setOnline(navigator.onLine);
   const online = () => {
     if (!isDisposed()) coordinator.setOnline(true);
@@ -112,12 +116,7 @@ export function registerWorkbenchGuards(
     if (!isDisposed()) coordinator.setOnline(false);
   };
   window.addEventListener('online', online);
+  defer(() => window.removeEventListener('online', online));
   window.addEventListener('offline', offline);
-  return () => {
-    window.removeEventListener('online', online);
-    window.removeEventListener('offline', offline);
-    stopGuard();
-    stopInvalidation();
-    stopWork();
-  };
+  defer(() => window.removeEventListener('offline', offline));
 }

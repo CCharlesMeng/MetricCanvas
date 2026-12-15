@@ -1,3 +1,4 @@
+import { installWorkbench, type WorkbenchLifetime } from './workbench-lifetime';
 import { canonicalizeJson } from '@metriccanvas/page';
 import {
   type DialogueAdapter,
@@ -118,7 +119,7 @@ function refreshActiveTaskIfIdle(
   }
 }
 
-function setupRecoveryAndSync(ctx: WorkbenchMountContext, isDisposed: () => boolean): () => void {
+function setupRecoveryAndSync(ctx: WorkbenchMountContext, { isDisposed, defer }: WorkbenchLifetime): void {
   const {
     store,
     services,
@@ -157,16 +158,15 @@ function setupRecoveryAndSync(ctx: WorkbenchMountContext, isDisposed: () => bool
       resume,
       protectSaved: enableSync,
     });
+    defer(() => recovery.dispose());
     store.languageRecovery = recovery;
     const unsubscribeRecovery = recovery.subscribe((value) => {
       if (!isDisposed()) store.recoveryState = value;
     });
+    defer(unsubscribeRecovery);
     void recovery.check(pageId);
     onLanguageRecoveryReady?.(recovery);
-    return () => {
-      unsubscribeRecovery();
-      recovery.dispose();
-    };
+    return;
   }
   const resumed = resume(pageId);
   store.activated = ctx.getActive();
@@ -177,15 +177,15 @@ function setupRecoveryAndSync(ctx: WorkbenchMountContext, isDisposed: () => bool
       if (!isDisposed()) refreshActiveTaskIfIdle(coordinator, taskUrl);
     });
   };
-  return () => {
+  defer(() => {
     store.activateTask = null;
-  };
+  });
 }
 
 function setupInstanceAndPublication(
   ctx: WorkbenchMountContext,
-  isDisposed: () => boolean,
-): () => void {
+  { isDisposed, defer }: WorkbenchLifetime,
+): void {
   const {
     store,
     services,
@@ -199,7 +199,6 @@ function setupInstanceAndPublication(
   const { coordinator } = store;
   const readConfig = services.session.readConfig;
   const dataGateway = services.workbenchGateway;
-  const unsubscribes: Array<() => void> = [];
 
   if (parameterInstancePort && parameterContextRef) {
     const api = createParameterInstanceSession({
@@ -221,8 +220,9 @@ function setupInstanceAndPublication(
         };
       },
     });
+    defer(() => api.dispose());
     store.parameterInstance = api;
-    unsubscribes.push(
+    defer(
       api.subscribe((value) => {
         if (!isDisposed()) store.instanceState = value;
       }),
@@ -237,15 +237,16 @@ function setupInstanceAndPublication(
       synchronizedRef: coordinator.requireSynchronizedRef,
       identity: readRuntimeIdentity(readConfig),
     });
+    defer(() => pub.dispose());
     store.publication = pub;
-    unsubscribes.push(
+    defer(
       pub.subscribe((value) => {
         if (!isDisposed()) store.publicationBusy = value.phase === 'busy' || value.phase === 'unknown';
       }),
     );
   }
   if (parameterSourcePort) {
-    store.parameterReview = createInlineParameterPublication({
+    const review = createInlineParameterPublication({
       readVerifiedSource: (baseline) => parameterSourcePort.readVerifiedSource(baseline),
       sourceKey: () =>
         canonicalizeJson({
@@ -261,8 +262,10 @@ function setupInstanceAndPublication(
         return { status: 'queued' };
       },
     });
+    defer(() => review.dispose());
+    store.parameterReview = review;
   }
-  unsubscribes.push(
+  defer(
     coordinator.subscribe((snapshot) => {
       if (isDisposed()) return;
       store.authoring = snapshot;
@@ -271,30 +274,16 @@ function setupInstanceAndPublication(
       store.parameterInstance?.invalidate();
     }),
   );
-  return () => {
-    for (const unsubscribe of unsubscribes) unsubscribe();
-    store.publication?.dispose();
-    store.parameterReview?.dispose();
-    store.parameterInstance?.dispose();
-  };
 }
 
 export function mountWorkbenchSession(ctx: WorkbenchMountContext): () => void {
-  let disposed = false;
-  const isDisposed = () => disposed;
-  const cleanups = [
-    registerWorkbenchGuards(ctx, isDisposed),
-    setupRecoveryAndSync(ctx, isDisposed),
-    setupInstanceAndPublication(ctx, isDisposed),
-    setupWorkbenchDialogueAndListeners(ctx, isDisposed),
-    registerWorkbenchShortcuts(ctx, isDisposed),
-  ];
-  return () => {
-    if (disposed) return;
-    disposed = true;
-    for (let index = cleanups.length - 1; index >= 0; index -= 1) {
-      cleanups[index]!();
-    }
-    ctx.store.coordinator.dispose();
-  };
+  return installWorkbench((lifetime) => {
+    const { coordinator } = ctx.store;
+    lifetime.defer(() => coordinator.dispose());
+    registerWorkbenchGuards(ctx, lifetime);
+    setupRecoveryAndSync(ctx, lifetime);
+    setupInstanceAndPublication(ctx, lifetime);
+    setupWorkbenchDialogueAndListeners(ctx, lifetime, readRuntimeIdentity(ctx.services.session.readConfig));
+    lifetime.defer(registerWorkbenchShortcuts(ctx, lifetime.isDisposed));
+  });
 }
