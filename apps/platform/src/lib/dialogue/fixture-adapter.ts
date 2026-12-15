@@ -6,7 +6,7 @@ export function createDialogueFixture(target: EventTarget): {
 } {
   return {
     adapter: {
-      async mount(element) {
+      async mount(element): Promise<() => void> {
         const label = document.createElement('p');
         label.textContent = '受控替身：非真实盘古，不保存页面';
         element.append(label);
@@ -20,7 +20,7 @@ export function createDialogueFixture(target: EventTarget): {
         return (): void => element.replaceChildren();
       },
     },
-    async read(draftId) {
+    async read(draftId): ReturnType<ReadSavedDraft> {
       // Deliberately ignore abort to test late provider responses.
       if (draftId === 'slow') {
         await new Promise((resolve): ReturnType<typeof setTimeout> => setTimeout(resolve, 500));

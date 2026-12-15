@@ -97,7 +97,7 @@ export function readSelectedSpan(
       ? (section.components as Array<Record<string, unknown>>)
       : [];
     const component = components.find(
-      (candidate) => candidate.id === selectedComponent.componentId,
+      (candidate): boolean => candidate.id === selectedComponent.componentId,
     );
     const layout = component?.layout;
     if (typeof layout === 'object' && layout !== null) {
@@ -118,7 +118,7 @@ export function readSelectedColumnCount(
   const sections = Array.isArray(canvasDocument.sections)
     ? (canvasDocument.sections as Array<Record<string, unknown>>)
     : [];
-  const section = sections.find((candidate) => candidate.id === selectedComponent.sectionId);
+  const section = sections.find((candidate): boolean => candidate.id === selectedComponent.sectionId);
   return Array.isArray(section?.columnTracks) ? section.columnTracks.length : 12;
 }
 
@@ -142,7 +142,7 @@ export function readSelectedFieldRows(
     return [];
   }
   return Object.entries(fields as Record<string, Record<string, unknown>>).map(
-    ([fieldId, field]) => ({
+    ([fieldId, field]): { fieldId: string; label: string; role: string; type: string } => ({
       fieldId,
       label: typeof field.label === 'string' ? field.label : fieldId,
       role: typeof field.role === 'string' ? field.role : '',
@@ -221,8 +221,7 @@ export class WorkbenchStore {
       this.authoring.sync?.phase === 'identity-changed' ||
       this.savePending ||
       this.authoring.save?.status === 'unknown' ||
-      (this.authoring.save?.status === 'rejected' &&
-        this.authoring.save.code === 'REVISION_CONFLICT'),
+      (this.authoring.save?.status === 'rejected' && this.authoring.save.code === 'REVISION_CONFLICT'),
   );
   readonly loading = $derived(this.authoring.loading);
   readonly saveNotice = $derived(
@@ -234,14 +233,12 @@ export class WorkbenchStore {
   readonly displayTitle = $derived(readDisplayTitle(this.currentDraft));
   readonly currentDocument = $derived(this.currentDraft?.pageDocument ?? null);
   readonly canvasDocument = $derived(this.currentDraft?.canvasDocument ?? null);
-  readonly pageModel = $derived(
-    this.currentDocument ? workbenchPageViewModel(this.currentDocument) : null,
-  );
+  readonly pageModel = $derived(this.currentDocument ? workbenchPageViewModel(this.currentDocument) : null);
   readonly selectedView = $derived(
     this.selectedComponent === null
       ? null
       : (this.pageModel?.components.find(
-          (candidate) => candidate.componentId === this.selectedComponent?.componentId,
+          (candidate): boolean => candidate.componentId === this.selectedComponent?.componentId,
         ) ?? null),
   );
   readonly typeCandidates = $derived(
@@ -253,12 +250,8 @@ export class WorkbenchStore {
   readonly selectedColumnCount = $derived(
     readSelectedColumnCount(this.canvasDocument, this.selectedComponent),
   );
-  readonly selectedFieldRows = $derived(
-    readSelectedFieldRows(this.currentDocument, this.selectedView),
-  );
-  readonly inspectorProperties = $derived(
-    propertyControls(this.currentDraft, this.selectedComponent),
-  );
+  readonly selectedFieldRows = $derived(readSelectedFieldRows(this.currentDocument, this.selectedView));
+  readonly inspectorProperties = $derived(propertyControls(this.currentDraft, this.selectedComponent));
 
   constructor(
     coordinator: ReturnType<typeof createAuthoringCoordinator>,
@@ -269,7 +262,7 @@ export class WorkbenchStore {
     this.settingsOpen = options?.settingsOpen ?? false;
   }
 
-  relocateSelection() {
+  relocateSelection(): void {
     if (this.selectedComponent && this.currentDraft) {
       this.selectedComponent = locatorOfComponent(
         this.currentDraft.canvasDocument,
@@ -278,54 +271,54 @@ export class WorkbenchStore {
     }
   }
 
-  setSavedPreview(info: SavedPreviewInfo) {
+  setSavedPreview(info: SavedPreviewInfo): void {
     this.savedPreviewTitle = info.title;
     this.savedPreviewNumber = info.revisionNumber;
     this.savedPreviewStatus = info.status;
   }
 
-  resetSavedPreview() {
+  resetSavedPreview(): void {
     this.savedPreviewTitle = '';
     this.savedPreviewNumber = undefined;
     this.savedPreviewStatus = undefined;
   }
 
-  exitPreview() {
+  exitPreview(): void {
     this.previewOpen = false;
     this.previewRef = null;
   }
 
-  togglePreview() {
+  togglePreview(): void {
     this.previewRef = null;
     this.previewOpen = !this.previewOpen;
   }
 
-  toggleChatPanel() {
+  toggleChatPanel(): void {
     this.chatCollapsed = !this.chatCollapsed;
   }
 
-  toggleInspectorPanel() {
+  toggleInspectorPanel(): void {
     this.inspectorCollapsed = !this.inspectorCollapsed;
   }
 
-  toggleMobilePanel(panel: 'chat' | 'inspector') {
+  toggleMobilePanel(panel: 'chat' | 'inspector'): void {
     this.mobilePanel = this.mobilePanel === panel ? null : panel;
   }
 
-  closeMobilePanel() {
+  closeMobilePanel(): void {
     this.mobilePanel = null;
   }
 
-  setPreviewSource(source: string) {
+  setPreviewSource(source: string): void {
     this.previewRef = source === 'saved' && this.authoring.ref ? { ...this.authoring.ref } : null;
   }
 
-  openRecoveryPreview(ref: DraftRef) {
+  openRecoveryPreview(ref: DraftRef): void {
     this.previewRef = ref;
     this.previewOpen = true;
   }
 
-  rebindDataStudioSlot(newId: string) {
+  rebindDataStudioSlot(newId: string): void {
     if (this.dataStudioSlot) {
       this.dataStudioSlot = { ...this.dataStudioSlot, dataSourceId: newId, sharedWith: [] };
     }

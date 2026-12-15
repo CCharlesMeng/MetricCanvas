@@ -1,5 +1,10 @@
 import type { DialogueAgentPort } from '../integration/contract';
 
+type DialogueSessions = {
+  open(sessionId: string | null, openingKey: string): Promise<string>;
+  dispose(): void;
+};
+
 export function sessionIdOf(value: unknown): string {
   if (
     typeof value !== 'string' ||
@@ -14,7 +19,7 @@ export function sessionIdOf(value: unknown): string {
 }
 
 /** Reuse pending creation across route effects; only the returned cloud ID becomes identity. */
-export function createDialogueSessions(port: DialogueAgentPort) {
+export function createDialogueSessions(port: DialogueAgentPort): DialogueSessions {
   const pending = new Map<string, Promise<string>>();
   const openedFrom = new Map<string, string>();
   const restored = new Set<string>();

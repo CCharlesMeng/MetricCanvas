@@ -90,19 +90,21 @@ export function sanitizeDqeDevDetailItem(value: JsonValue): JsonValue {
 function sanitizeValue(value: JsonValue, parentKey: string | undefined): JsonValue {
   if (Array.isArray(value)) {
     if (parentKey !== undefined && NAME_LIST_KEYS.has(parentKey)) {
-      return value.map((entry): JsonValue =>
-        typeof entry === 'string' ? entry : sanitizeValue(entry, undefined),
+      return value.map(
+        (entry): JsonValue => (typeof entry === 'string' ? entry : sanitizeValue(entry, undefined)),
       );
     }
-    return value.map((entry): JsonValue =>
-      typeof entry === 'object' && entry !== null
-        ? sanitizeValue(entry, undefined)
-        : DQE_DEV_DETAIL_MASK,
+    return value.map(
+      (entry): JsonValue =>
+        typeof entry === 'object' && entry !== null ? sanitizeValue(entry, undefined) : DQE_DEV_DETAIL_MASK,
     );
   }
   if (typeof value === 'object' && value !== null) {
     return Object.fromEntries(
-      Object.entries(value).map(([key, entry]) => [key, sanitizeEntry(key, entry as JsonValue)]),
+      Object.entries(value).map(([key, entry]): [string, JsonValue] => [
+        key,
+        sanitizeEntry(key, entry as JsonValue),
+      ]),
     );
   }
   return DQE_DEV_DETAIL_MASK;

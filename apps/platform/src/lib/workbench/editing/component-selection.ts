@@ -1,6 +1,9 @@
 import { componentCatalog } from '@metriccanvas/page';
 import { componentCatalogEntry, type ComponentCatalogEntry } from '../../page-bridge';
 
+type CandidateEntry = { entry: ComponentCatalogEntry; candidate: ComponentCandidate };
+type RankedCandidate = CandidateEntry & { catalogOrder: number; score: number };
+
 /**
  * 人工组件选择（创作期）：以组件能力目录 `componentCatalog` 为唯一硬闸来源，
  * 由取数单元真实执行后的结果形状推荐组件。硬闸不满足者一律 `ok: false`
@@ -101,32 +104,37 @@ export function recommendComponents(
     componentCatalogEntry(options.pinned);
   }
 
-  const evaluated = componentCatalog.map((entry) => ({
-    entry,
-    candidate: evaluateCandidate(entry, shape, options.pinned),
-  }));
+  const evaluated = componentCatalog.map(
+    (entry): CandidateEntry => ({
+      entry,
+      candidate: evaluateCandidate(entry, shape, options.pinned),
+    }),
+  );
 
   const allowed = evaluated.filter(({ candidate }): boolean => candidate.ok);
   const rejected = evaluated.filter(({ candidate }): boolean => !candidate.ok);
 
   const scored = allowed
-    .map((item, catalogOrder) => ({
-      ...item,
-      catalogOrder,
-      score: candidateScore(item.entry, item.candidate, shape, options.intent),
-    }))
+    .map(
+      (item, catalogOrder): RankedCandidate => ({
+        ...item,
+        catalogOrder,
+        score: candidateScore(item.entry, item.candidate, shape, options.intent),
+      }),
+    )
     .sort((a, b): number => b.score - a.score || a.catalogOrder - b.catalogOrder);
 
   // 钉住的组件硬闸不通过时，不把推荐让给其他组件（不得自动改写钉住选择）。
   const pinnedBlocked =
     options.pinned !== undefined && !allowed.some(({ candidate }): boolean => candidate.pinned);
-  const recommendedType =
-    pinnedBlocked || scored.length === 0 ? undefined : scored[0]?.candidate.type;
+  const recommendedType = pinnedBlocked || scored.length === 0 ? undefined : scored[0]?.candidate.type;
 
-  return [...scored, ...rejected].map(({ candidate }) => ({
-    ...candidate,
-    recommended: candidate.type === recommendedType,
-  }));
+  return [...scored, ...rejected].map(
+    ({ candidate }): ComponentCandidate => ({
+      ...candidate,
+      recommended: candidate.type === recommendedType,
+    }),
+  );
 }
 
 function evaluateCandidate(
@@ -202,21 +210,11 @@ function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): stri
       `数据形状「${entry.dataShape}」要求「${semantic}」语义，` +
       '结果形状不携带字段语义，且不得从样例值推断',
   );
-  const dimReason = countRangeReason(
-    entry.dataShape,
-    '维度字段',
-    shape.dimensionCount,
-    reading.dimensions,
-  );
+  const dimReason = countRangeReason(entry.dataShape, '维度字段', shape.dimensionCount, reading.dimensions);
   if (dimReason) {
     reasons.push(dimReason);
   }
-  const measureReason = countRangeReason(
-    entry.dataShape,
-    '度量字段',
-    shape.measureCount,
-    reading.measures,
-  );
+  const measureReason = countRangeReason(entry.dataShape, '度量字段', shape.measureCount, reading.measures);
   if (measureReason) {
     reasons.push(measureReason);
   }
@@ -224,9 +222,7 @@ function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): stri
     reading.minScalarFields !== undefined &&
     shape.dimensionCount + shape.measureCount < reading.minScalarFields
   ) {
-    reasons.push(
-      `数据形状「${entry.dataShape}」不满足：结果形状不含任何 dimension/measure 标量字段`,
-    );
+    reasons.push(`数据形状「${entry.dataShape}」不满足：结果形状不含任何 dimension/measure 标量字段`);
   }
   const rowsReason = rowCountReason(entry.dataShape, shape.rowCount, reading.maxRows);
   if (rowsReason) {

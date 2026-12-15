@@ -27,7 +27,9 @@ declare global {
   }
 }
 /** One SDK version per document. A version change requires a full page reload. */
-export function createPanguResourceLoader(load: (url: string) => Promise<void>) {
+export function createPanguResourceLoader(
+  load: (url: string) => Promise<void>,
+): (url: string) => Promise<void> {
   let selected: string | undefined;
   let pending: Promise<void> | undefined;
   return (url: string): Promise<void> => {
@@ -135,7 +137,7 @@ export function createPanguDialogueAdapter(
   readDeployment: ReadPanguDeployment = (): PanguDeployment | undefined => window.__METRICCANVAS_PANGU__,
 ): DialogueAdapter {
   return {
-    async mount(element) {
+    async mount(element): Promise<() => void> {
       const config = readDeploymentConfig(readDeployment);
       await loadResource(panguResourceUrl(config, window.location.href));
       if (!element.isConnected) {

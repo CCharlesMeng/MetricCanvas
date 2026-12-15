@@ -9,6 +9,12 @@ import {
   QUERY_PERIODS,
 } from '../../page-bridge';
 
+type DateFilterBinding = {
+  key: string;
+  binding: Extract<DqeFilterBinding, { target: 'time' | 'timePoint' }>;
+  mixed: boolean;
+};
+
 export type EditableDateBinding = {
   dataSourceId: string;
   binding: DqeFilterBinding;
@@ -21,12 +27,13 @@ export function dateQueryLeaves(query: DqeQueryDefinition): EditableQueryLeaf[] 
 }
 export function queryTime(query: EditableQueryLeaf): JsonObject | undefined {
   const filter = query.body?.dsl_list[0].filter;
-  const time =
-    filter && typeof filter === 'object' && !Array.isArray(filter) ? filter.time : undefined;
+  const time = filter && typeof filter === 'object' && !Array.isArray(filter) ? filter.time : undefined;
   return time && typeof time === 'object' && !Array.isArray(time) ? time : undefined;
 }
 export function inferredPeriodPolicy(query: DqeQueryDefinition): PeriodQueryPolicy | undefined {
-  const periods = dateQueryLeaves(query).map((leaf) => queryTime(leaf)?.period);
+  const periods = dateQueryLeaves(query).map(
+    (leaf): JsonObject[string] | undefined => queryTime(leaf)?.period,
+  );
   const period = periods[0];
   return QUERY_PERIODS.includes(period as (typeof QUERY_PERIODS)[number]) &&
     periods.every((item): boolean => item === period)
@@ -41,13 +48,18 @@ export function periodBindable(query: DqeQueryDefinition): boolean {
     (leaf): boolean => !!queryTime(leaf) && !isObjectDqeItem(leaf.body?.dsl_list[0]),
   );
 }
-export function dateBindingsForFilter(sources: Record<string, DataSource>, id: string) {
-  return Object.entries(sources).flatMap(([sourceId, source]) => {
+export function dateBindingsForFilter(
+  sources: Record<string, DataSource>,
+  id: string,
+): DateFilterBinding[] {
+  return Object.entries(sources).flatMap(([sourceId, source]): DateFilterBinding[] => {
     if (source.source.type !== 'query') {
       return [];
     }
     const leaves = dateQueryLeaves(source.source.query);
-    const binding = leaves.map((leaf): DqeFilterBinding | undefined => leaf.filterBindings?.[id]).find(Boolean);
+    const binding = leaves
+      .map((leaf): DqeFilterBinding | undefined => leaf.filterBindings?.[id])
+      .find(Boolean);
     if (!binding || (binding.target !== 'time' && binding.target !== 'timePoint')) {
       return [];
     }
@@ -112,12 +124,7 @@ function editLeaf(
 }
 function removeBoundDimension(leaf: EditableQueryLeaf, field: string): void {
   const filter = leaf.body?.dsl_list[0].filter;
-  if (
-    filter &&
-    typeof filter === 'object' &&
-    !Array.isArray(filter) &&
-    Array.isArray(filter.dims)
-  ) {
+  if (filter && typeof filter === 'object' && !Array.isArray(filter) && Array.isArray(filter.dims)) {
     filter.dims = filter.dims.filter(
       (dim): boolean => !dim || typeof dim !== 'object' || Array.isArray(dim) || dim.dim_name !== field,
     );

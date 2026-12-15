@@ -88,7 +88,7 @@ const WORKBENCH_MESSAGE_FORMATTERS: Record<
   },
   'config-missing': (): string =>
     '宿主系统未注入完整的运行配置（需提供 pageMetadataBaseUrl、authToken、operatorId、workspaceId），无法连接页面与数据服务。请点击「刷新页面」重试，或联系集成开发检查门户 readConfig 配置。',
-  'network-timeout': (_info, ctx) => {
+  'network-timeout': (_info, ctx): string => {
     if (ctx.scene === 'load' && !ctx.hasUnsavedWork) {
       return '网络连接异常或请求超时，未能读取页面数据。请检查网络连接后点击「重新加载」重试。';
     }
@@ -107,7 +107,7 @@ const WORKBENCH_MESSAGE_FORMATTERS: Record<
     '该页面已被他人更新（或在其他窗口有新保存），直接覆盖会导致最新内容丢失。请先点击「加载最新版本」同步后，再重新应用你的修改。',
   'revision-not-found': (): string =>
     '所请求的页面版本已过期或不存在。请点击「加载最新版本」获取服务器当前最新内容。',
-  'page-not-found': (_info, ctx) =>
+  'page-not-found': (_info, ctx): string =>
     ctx.scene === 'load'
       ? '未找到该页面记录（页面不存在、已被删除或链接中的页面 ID 有误）。请点击「返回页面管理」重新选择或新建页面。'
       : '服务器端已找不到该页面记录（可能已被删除），当前修改仍保留在页面中。请点击「返回页面管理」核实或新建页面重新保存。',
@@ -128,11 +128,11 @@ const WORKBENCH_MESSAGE_FORMATTERS: Record<
   },
   'unsaved-blocker': (): string =>
     '当前页面有未保存的修改，为避免改动丢失已暂停切换或覆盖。请先点击「立即保存」保存草稿后再继续操作。',
-  'identity-changed': (_info, ctx) =>
+  'identity-changed': (_info, ctx): string =>
     ctx.hasUnsavedWork || ctx.scene === 'save'
       ? '检测到当前登录账号或工作空间已变更，为防止串号覆盖数据已暂停保存，原修改保留在原账号本地缓存中。请点击「刷新页面」同步当前账号，或切回原账号继续保存。'
       : '检测到当前登录账号或工作空间已变更。请点击「刷新页面」使用当前账号重新打开页面。',
-  'auth-expired': (_info, ctx) =>
+  'auth-expired': (_info, ctx): string =>
     ctx.hasUnsavedWork || ctx.scene === 'save'
       ? '登录状态已失效（401），当前修改尚未保存到服务器，仍保留在页面中。请在宿主系统完成重新登录后，点击「刷新页面」继续操作。'
       : '当前登录状态已失效或未通过鉴权（401），无法读取页面数据。请在宿主系统重新登录（或检查门户鉴权凭据）后，点击「刷新页面」重试。',
@@ -165,26 +165,30 @@ export function humanizeWorkbenchMessage(
 const ACTION_BY_KIND: Partial<
   Record<PlatformErrorKind, (scene: WorkbenchErrorScene) => NoticeAction | undefined>
 > = {
-  'server-5xx': (scene) =>
+  'server-5xx': (scene): NoticeAction =>
     scene === 'load'
       ? { label: '重新加载', kind: 'reload-latest', primary: true }
       : { label: '重试保存', kind: 'save', primary: true },
-  'config-missing': () => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
-  'network-timeout': (scene) =>
+  'config-missing': (): NoticeAction => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
+  'network-timeout': (scene): NoticeAction =>
     scene === 'load'
       ? { label: '重新加载', kind: 'reload-latest', primary: true }
       : { label: '重试保存', kind: 'save', primary: true },
-  forbidden: (scene) =>
+  forbidden: (scene): NoticeAction | undefined =>
     scene === 'load' ? { label: '返回页面管理', kind: 'go-manage', primary: true } : undefined,
-  'ambiguous-resource': () => ({ label: '返回页面管理', kind: 'go-manage', primary: true }),
-  conflict: () => ({ label: '加载最新版本', kind: 'reload-latest', primary: true }),
-  'revision-not-found': () => ({ label: '加载最新版本', kind: 'reload-latest', primary: true }),
-  'page-not-found': () => ({ label: '返回页面管理', kind: 'go-manage', primary: true }),
-  'response-mismatch': () => ({ label: '重新加载', kind: 'reload-latest', primary: true }),
-  'unsaved-blocker': () => ({ label: '立即保存', kind: 'save', primary: true }),
-  'identity-changed': () => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
-  'auth-expired': () => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
-  other: (scene) =>
+  'ambiguous-resource': (): NoticeAction => ({ label: '返回页面管理', kind: 'go-manage', primary: true }),
+  conflict: (): NoticeAction => ({ label: '加载最新版本', kind: 'reload-latest', primary: true }),
+  'revision-not-found': (): NoticeAction => ({
+    label: '加载最新版本',
+    kind: 'reload-latest',
+    primary: true,
+  }),
+  'page-not-found': (): NoticeAction => ({ label: '返回页面管理', kind: 'go-manage', primary: true }),
+  'response-mismatch': (): NoticeAction => ({ label: '重新加载', kind: 'reload-latest', primary: true }),
+  'unsaved-blocker': (): NoticeAction => ({ label: '立即保存', kind: 'save', primary: true }),
+  'identity-changed': (): NoticeAction => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
+  'auth-expired': (): NoticeAction => ({ label: '刷新页面', kind: 'refresh-window', primary: true }),
+  other: (scene): NoticeAction | undefined =>
     scene === 'load' ? { label: '重新加载', kind: 'reload-latest', primary: true } : undefined,
 };
 
@@ -201,9 +205,7 @@ function actionForError(
 function unknownSaveMessage(rawMessage: string, canLookup: boolean): string {
   const info = classifyPlatformError(rawMessage);
   const reason =
-    info.kind === 'server-5xx'
-      ? `页面服务返回 ${serverStatusLabel(info)}`
-      : '网络中断或服务响应未确认';
+    info.kind === 'server-5xx' ? `页面服务返回 ${serverStatusLabel(info)}` : '网络中断或服务响应未确认';
   return canLookup
     ? `保存结果未确认（${reason}），为避免重复提交已暂停写入。请先点击「检查保存状态」核实服务器是否已保存成功。`
     : `保存结果未确认（${reason}），当前修改仍保留在页面中。请点击「刷新核对」查看服务器最新内容后再继续。`;
@@ -356,18 +358,15 @@ function buildLoadErrorNotice(authoring: AuthoringSnapshot): WorkbenchNotice | n
   const hasUnsavedWork = hasLocalPendingWork(authoring);
   const primaryAction = actionForError(authoring.error, 'load');
   const secondaryAction =
-    primaryAction?.kind === 'go-manage'
-      ? { label: '重新加载', kind: 'reload-latest' as const }
-      : undefined;
+    primaryAction?.kind === 'go-manage' ? { label: '重新加载', kind: 'reload-latest' as const } : undefined;
   return {
     id: 'load-error',
     type: 'error',
     role: 'alert',
-    message: humanizeWorkbenchMessage(
-      authoring.error,
-      '页面加载未成功，请点击「重新加载」稍后重试。',
-      { scene: 'load', hasUnsavedWork },
-    ),
+    message: humanizeWorkbenchMessage(authoring.error, '页面加载未成功，请点击「重新加载」稍后重试。', {
+      scene: 'load',
+      hasUnsavedWork,
+    }),
     action: primaryAction,
     secondaryAction,
   };
@@ -415,11 +414,7 @@ export function buildWorkbenchNotices(input: WorkbenchNoticeInput): WorkbenchNot
   if (syncNotice) {
     notices.push(syncNotice);
   }
-  const directSaveNotice = buildDirectSaveNotice(
-    input.authoring,
-    input.saveNotice,
-    syncNotice !== null,
-  );
+  const directSaveNotice = buildDirectSaveNotice(input.authoring, input.saveNotice, syncNotice !== null);
   if (directSaveNotice) {
     notices.push(directSaveNotice);
   }

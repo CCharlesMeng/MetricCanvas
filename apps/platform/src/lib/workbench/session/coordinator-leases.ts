@@ -6,12 +6,7 @@ import {
   projectCanvasDraft,
   type CanvasAuthoringDraft,
 } from '../editing/document-edit';
-import type {
-  AuthoringPort,
-  AuthoringSnapshot,
-  DraftRef,
-  SaveOutcome,
-} from './coordinator-helpers';
+import type { AuthoringPort, AuthoringSnapshot, DraftRef, SaveOutcome } from './coordinator-helpers';
 import type { StoredRecord } from './authoring-storage';
 import type { DurableAuthoringState, createAuthoringSync } from './authoring-sync';
 import { refOf, stableSerialize } from './coordinator-helpers';
@@ -96,9 +91,7 @@ class LanguageLeaseController {
 
   current(): boolean {
     return (
-      !this.host.disposed &&
-      this.host.languageLease === this.token &&
-      this.host.scope() === this.expected
+      !this.host.disposed && this.host.languageLease === this.token && this.host.scope() === this.expected
     );
   }
 
@@ -121,10 +114,7 @@ class LanguageLeaseController {
     if (!parsed.ok) {
       throw Error(parsed.message);
     }
-    if (
-      this.host.state.draft &&
-      parsed.draft.pageDocument.id !== this.host.state.draft.pageDocument.id
-    ) {
+    if (this.host.state.draft && parsed.draft.pageDocument.id !== this.host.state.draft.pageDocument.id) {
       throw Error('本轮页面身份不匹配。');
     }
     this.host.setOwnerToCurrentIdentity();
@@ -291,11 +281,7 @@ class PreparationLeaseController {
     if (!pageId) {
       throw Error('必须明确新建或打开已有页面。');
     }
-    const revision = await this.host.port.getLatest(
-      pageId,
-      signal,
-      this.host.state.ref?.resourceId,
-    );
+    const revision = await this.host.port.getLatest(pageId, signal, this.host.state.ref?.resourceId);
     const scopeChanged =
       signal.aborted ||
       !this.current() ||
@@ -369,8 +355,10 @@ export function createPreparationLease(
     current: (): boolean => controller.current(),
     flush: (callback: () => void): void => controller.flush(callback),
     synchronize: (): Promise<void> => controller.synchronize(),
-    protectWorkingCopy: () => controller.protectWorkingCopy(),
-    rebaseTitle: (revision: PageRevision, title: string): Promise<void> => controller.rebaseTitle(revision, title),
+    protectWorkingCopy: (): ReturnType<PreparationLease['protectWorkingCopy']> =>
+      controller.protectWorkingCopy(),
+    rebaseTitle: (revision: PageRevision, title: string): Promise<void> =>
+      controller.rebaseTitle(revision, title),
     latest: (signal: AbortSignal): Promise<PageRevision> => controller.latest(signal),
     adoptLatest: (revision: PageRevision): Promise<void> => controller.adoptLatest(revision),
     acquire: (newPageId?: string, workingCopy = false): LanguageLease =>

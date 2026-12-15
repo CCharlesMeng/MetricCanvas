@@ -25,6 +25,22 @@ import {
   unavailableStableSave,
 } from './sync-protocol';
 
+type AuthoringSync = Pick<
+  AuthoringSyncController,
+  | 'snapshot'
+  | 'start'
+  | 'setOnline'
+  | 'subscribe'
+  | 'enqueue'
+  | 'commit'
+  | 'protect'
+  | 'rebase'
+  | 'undo'
+  | 'redo'
+  | 'retry'
+  | 'dispose'
+>;
+
 export {
   unavailableStableSave,
   type DurableAuthoringState,
@@ -178,18 +194,12 @@ class AuthoringSyncController {
   }
 
   private canPump(): boolean {
-    return (
-      !this.running && !this.disposed && this.durable && this.state.queue.length > 0 && this.online
-    );
+    return !this.running && !this.disposed && this.durable && this.state.queue.length > 0 && this.online;
   }
 
   private canContinue(): boolean {
     return (
-      !this.disposed &&
-      this.durable &&
-      this.online &&
-      this.state.queue.length > 0 &&
-      this.identityMatches()
+      !this.disposed && this.durable && this.online && this.state.queue.length > 0 && this.identityMatches()
     );
   }
 
@@ -213,14 +223,7 @@ class AuthoringSyncController {
     if (this.options.manualSave || this.options.port.delivery === 'single') {
       return false;
     }
-    if (
-      this.timer ||
-      this.disposed ||
-      this.running ||
-      !this.online ||
-      !this.durable ||
-      this.retryBlocked
-    ) {
+    if (this.timer || this.disposed || this.running || !this.online || !this.durable || this.retryBlocked) {
       return false;
     }
     if (!this.options.port.stableSave || !this.state.queue.length) {
@@ -300,10 +303,7 @@ class AuthoringSyncController {
     };
   }
 
-  private async accept(
-    command: DurableSaveCommand,
-    rawOutcome: StrongSaveOutcome,
-  ): Promise<boolean> {
+  private async accept(command: DurableSaveCommand, rawOutcome: StrongSaveOutcome): Promise<boolean> {
     if (!this.identityMatches()) {
       this.pause('identity-changed', '身份已变化，已停止同步；原工作保留在原用户范围。');
       return false;
@@ -625,9 +625,7 @@ class AuthoringSyncController {
         throw Error(`${label}期间工作副本已变化，请重新选择操作。`);
       }
       const draft =
-        direction === 'undo'
-          ? this.history.peekUndo(this.state)
-          : this.history.peekRedo(this.state);
+        direction === 'undo' ? this.history.peekUndo(this.state) : this.history.peekRedo(this.state);
       if (!draft) {
         return null;
       }
@@ -661,10 +659,7 @@ class AuthoringSyncController {
     return this.applyHistoryStep('redo', retainDimensionValues);
   }
 
-  private async lookupAndResolveHead(
-    head: QueuedOperation,
-    command: DurableSaveCommand,
-  ): Promise<boolean> {
+  private async lookupAndResolveHead(head: QueuedOperation, command: DurableSaveCommand): Promise<boolean> {
     const result = await this.options.port.lookup(command.context);
     if (!this.identityMatches()) {
       this.pause('identity-changed', '身份已变化，已暂停同步。');
@@ -736,13 +731,13 @@ class AuthoringSyncController {
   }
 }
 
-export function createAuthoringSync(options: AuthoringSyncOptions) {
+export function createAuthoringSync(options: AuthoringSyncOptions): AuthoringSync {
   const controller = new AuthoringSyncController(options);
   return {
     snapshot: (): SyncSnapshot => controller.snapshot(),
     start: (): void => controller.start(),
     setOnline: (value: boolean): void => controller.setOnline(value),
-    subscribe: (listener: (value: SyncSnapshot) => void): () => void => controller.subscribe(listener),
+    subscribe: (listener: (value: SyncSnapshot) => void): (() => void) => controller.subscribe(listener),
     enqueue: (
       draft: CanvasAuthoringDraft,
       description: string,
@@ -751,20 +746,15 @@ export function createAuthoringSync(options: AuthoringSyncOptions) {
       intent?: 'saveDraft' | 'publish',
       clearHistory = false,
     ): Promise<void> =>
-      controller.enqueue(
-        draft,
-        description,
-        retainDimensionValues,
-        forceOperation,
-        intent,
-        clearHistory,
-      ),
+      controller.enqueue(draft, description, retainDimensionValues, forceOperation, intent, clearHistory),
     commit: (retainDimensionValues = true): Promise<void> => controller.commit(retainDimensionValues),
     protect: (): Promise<boolean> => controller.protect(),
     rebase: (revision: PageRevision, draft: CanvasAuthoringDraft): Promise<void> =>
       controller.rebase(revision, draft),
-    undo: (retainDimensionValues = true) => controller.undo(retainDimensionValues),
-    redo: (retainDimensionValues = true) => controller.redo(retainDimensionValues),
+    undo: (retainDimensionValues = true): Promise<CanvasAuthoringDraft | null> =>
+      controller.undo(retainDimensionValues),
+    redo: (retainDimensionValues = true): Promise<CanvasAuthoringDraft | null> =>
+      controller.redo(retainDimensionValues),
     retry: (manual = true): Promise<void> => controller.retry(manual),
     dispose: (): void => controller.dispose(),
   };

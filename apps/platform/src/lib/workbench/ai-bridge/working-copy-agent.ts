@@ -1,11 +1,16 @@
 import { canonicalizeJson } from '@metriccanvas/page';
-import type {
-  DialogueAgentPort,
-  DialoguePageRequest,
-  DialoguePageInput,
-} from '../../integration/contract';
+import type { DialogueAgentPort, DialoguePageRequest, DialoguePageInput } from '../../integration/contract';
 import type { PageRevision } from '../../page-assets/contract';
 import type { createAuthoringCoordinator } from '../session/authoring-coordinator';
+
+type WorkingCopyAgent = {
+  snapshot: () => WorkingAgentState;
+  subscribe(listener: (value: WorkingAgentState) => void): () => void;
+  start(question: string, intent?: DialoguePageRequest['intent']): Promise<void>;
+  applyPreview(value: unknown): Promise<void>;
+  applyPage(pageId: string): Promise<void>;
+  dispose(): void;
+};
 
 type Coordinator = ReturnType<typeof createAuthoringCoordinator>;
 type Lease = ReturnType<Coordinator['beginLanguage']>;
@@ -13,7 +18,7 @@ export interface WorkingAgentState {
   phase: 'idle' | 'preparing' | 'running' | 'completed' | 'failed' | 'unknown';
   message: string;
 }
-async function documentHash(documentJson: string | null) {
+async function documentHash(documentJson: string | null): Promise<string | null> {
   if (documentJson === null) {
     return null;
   }
@@ -31,7 +36,7 @@ export function createWorkingCopyAgent(options: {
   flushInput(): void;
   beforeStart?(): Promise<void>;
   readPage(pageId: string, signal: AbortSignal): Promise<PageRevision>;
-}) {
+}): WorkingCopyAgent {
   let state: WorkingAgentState = { phase: 'idle', message: '' };
   let disposed = false;
   let starting = false;
@@ -77,8 +82,7 @@ export function createWorkingCopyAgent(options: {
     }
     emit(
       result.status,
-      result.message ??
-        (result.status === 'completed' ? '本轮处理完成。' : '本轮未完成，工作副本已保留。'),
+      result.message ?? (result.status === 'completed' ? '本轮处理完成。' : '本轮未完成，工作副本已保留。'),
     );
     finish();
   }
@@ -130,7 +134,7 @@ export function createWorkingCopyAgent(options: {
   }
 
   return {
-    snapshot: () => ({ ...state }),
+    snapshot: (): WorkingAgentState => ({ ...state }),
     subscribe(listener: (value: WorkingAgentState) => void): () => void {
       listeners.add(listener);
       listener({ ...state });

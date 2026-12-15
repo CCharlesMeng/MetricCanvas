@@ -38,13 +38,11 @@ export function createPlatformServices(
     dataContext?: DataContextPort;
     aiSummary?: AiSummaryConfig;
   },
-) {
+): PlatformServices {
   if (options.displayInputs !== undefined && !isDisplayInputs(options.displayInputs)) {
     throw Error('displayInputs必须实现getSnapshot/subscribe');
   }
-  const legacyDisplayInputs = isDisplayInputs(options.displayInputs)
-    ? options.displayInputs
-    : undefined;
+  const legacyDisplayInputs = isDisplayInputs(options.displayInputs) ? options.displayInputs : undefined;
   const candidates = platformFilterCandidates(options.filterCandidates, session);
   const config = session.readConfig();
   const workSession = createWorkSession({
@@ -70,7 +68,7 @@ export function createPlatformServices(
   const dialogueSessions = dialogueAdapter.agent
     ? createDialogueSessions(dialogueAdapter.agent)
     : undefined;
-  session.onInvalidate(() => dialogueSessions?.dispose());
+  session.onInvalidate((): void => dialogueSessions?.dispose());
   const defaultWorkbenchGateway = withWorkbenchQueryCache(
     { ...createWorkbenchDqeGateway(session.fetchImpl, session.readConfig), ...candidates },
     {
@@ -103,13 +101,13 @@ export function createPlatformServices(
     runtime,
     updateRuntime: runtime.update,
     pageInfo: options.pageInfo ?? createPageInfoPort(assets.pageAssets),
-    get displayInputs() {
+    get displayInputs(): PlatformServices['displayInputs'] {
       return runtime.displayInputs;
     },
-    get workbenchGateway() {
+    get workbenchGateway(): PlatformServices['workbenchGateway'] {
       return runtime.workbenchGateway;
     },
-    get dataGateway() {
+    get dataGateway(): PlatformServices['dataGateway'] {
       return runtime.dataGateway;
     },
     get aiSummary(): AiSummaryConfig {
@@ -121,7 +119,24 @@ export function createPlatformServices(
     dataContext: options.dataContext,
   };
 }
-export type PlatformServices = ReturnType<typeof createPlatformServices>;
+type RuntimeStore = ReturnType<typeof createRuntimeBindingsStore>;
+export type PlatformServices = ReturnType<typeof createPageAssetServices> & {
+  session: ReturnType<typeof createPlatformSession>;
+  workSession: ReturnType<typeof createWorkSession>;
+  navigation: PlatformNavigation;
+  dialogueSessions: ReturnType<typeof createDialogueSessions> | undefined;
+  runtime: RuntimeStore;
+  updateRuntime: RuntimeStore['update'];
+  pageInfo: PageInfoPort;
+  readonly displayInputs: RuntimeStore['displayInputs'];
+  readonly dataGateway: RuntimeStore['dataGateway'];
+  readonly workbenchGateway: RuntimeStore['workbenchGateway'];
+  readonly aiSummary: AiSummaryConfig;
+  embedded: boolean;
+  dialogueAdapter: DialogueAdapter;
+  authoring: AuthoringIntegration | undefined;
+  dataContext: DataContextPort | undefined;
+};
 export function usePlatformServices(): PlatformServices {
   const services = getContext<PlatformServices>(PLATFORM_CONTEXT);
   if (!services) {

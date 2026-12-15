@@ -1,7 +1,7 @@
 /** Development-only external-boundary stand-in; routes are supplied by the browser test harness. */
 import type { StableSavePort } from './authoring-sync';
 export type SyncFixtureMode = 'delay' | 'lost-ack' | 'conflict' | 'offline';
-async function request(path: string, body: unknown) {
+async function request<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch(`/__fixtures/authoring/${path}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -15,8 +15,8 @@ async function request(path: string, body: unknown) {
 export function createStableSaveFixture(mode: () => SyncFixtureMode): StableSavePort {
   return {
     stableSave: true,
-    save: (command) => request('save', { command, mode: mode() }),
-    lookup: (context) => request('lookup', { context }),
+    save: (command): ReturnType<StableSavePort['save']> => request('save', { command, mode: mode() }),
+    lookup: (context): ReturnType<StableSavePort['lookup']> => request('lookup', { context }),
     async verifySaved(command, saved): Promise<boolean> {
       const bytes = new TextEncoder().encode(JSON.stringify(command.document));
       const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
@@ -36,7 +36,9 @@ export function createAuthoringHistoryFixture(): AuthoringPort {
   return {
     ...rest,
     capabilities: { ...pageAuthoringPort.capabilities, history: true, exactRead: true },
-    getRevision: (pageId, revisionId) => request('read-revision', { pageId, revisionId }),
-    listRevisions: (pageId, cursor, limit) => request('list-revisions', { pageId, cursor, limit }),
+    getRevision: (pageId, revisionId): ReturnType<AuthoringPort['getRevision']> =>
+      request('read-revision', { pageId, revisionId }),
+    listRevisions: (pageId, cursor, limit): ReturnType<NonNullable<AuthoringPort['listRevisions']>> =>
+      request('list-revisions', { pageId, cursor, limit }),
   };
 }

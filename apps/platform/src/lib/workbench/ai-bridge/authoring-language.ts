@@ -22,6 +22,11 @@ import {
   validateLanguageDelivery,
 } from './language-protocol';
 
+type AuthoringLanguage = Pick<
+  AuthoringLanguageController,
+  'snapshot' | 'subscribe' | 'start' | 'cancel' | 'lookup' | 'dispose'
+>;
+
 export {
   authoringDocumentHash,
   unavailableLanguagePort,
@@ -71,10 +76,7 @@ class AuthoringLanguageController {
 
   private isCurrent(turn: ActiveLanguageTurn): boolean {
     return (
-      !this.disposed &&
-      this.active === turn &&
-      turn.lease.current() &&
-      this.identityMatches(turn.context)
+      !this.disposed && this.active === turn && turn.lease.current() && this.identityMatches(turn.context)
     );
   }
 
@@ -180,7 +182,12 @@ class AuthoringLanguageController {
     if (!this.isCurrent(turn) || turn.cancelled) {
       return;
     }
-    this.emit({ operations: result.operations.map(({ id, status }) => ({ id, status })) });
+    this.emit({
+      operations: result.operations.map(({ id, status }): { id: string; status: string } => ({
+        id,
+        status,
+      })),
+    });
     if (result.status === 'saved') {
       await this.handleSavedOutcome(turn, result);
       return;
@@ -213,11 +220,7 @@ class AuthoringLanguageController {
   }
 
   private reportStartFailure(controller: AbortController, error: unknown): void {
-    if (
-      !this.disposed &&
-      !controller.signal.aborted &&
-      (!this.active || this.isCurrent(this.active))
-    ) {
+    if (!this.disposed && !controller.signal.aborted && (!this.active || this.isCurrent(this.active))) {
       this.emit({ phase: this.active ? 'unknown' : 'failed', message: formatLanguageError(error) });
     }
   }
@@ -271,7 +274,7 @@ class AuthoringLanguageController {
     const latest: PageRevision | null =
       mode === 'existing' ? await preparing.latest(controller.signal) : null;
     const selectedComponentId = resolveSelectedComponentId(latest, this.options.selection?.());
-    const nextId = this.options.id ?? (() => crypto.randomUUID());
+    const nextId = this.options.id ?? ((): ReturnType<Crypto['randomUUID']> => crypto.randomUUID());
     const request = buildPrepareLanguageRequest(
       this.options.identity(),
       nextId,
@@ -347,7 +350,7 @@ class AuthoringLanguageController {
     try {
       const preparing = this.options.coordinator.beginPreparation();
       this.preparation = preparing;
-      preparing.flush(() => this.options.flushPendingInput?.());
+      preparing.flush((): void => this.options.flushPendingInput?.());
       await preparing.synchronize();
       await this.waitForSync(controller.signal);
       if (!this.preparationCurrent(controller, preparing)) {
@@ -360,11 +363,7 @@ class AuthoringLanguageController {
       this.active = turn;
       this.stopNotifications = this.bindNotifications(turn);
       this.emit({ phase: 'running', message: '语言修改处理中，暂不能手工修改当前页面。' });
-      const result = await this.options.port.run(
-        structuredClone(turn.context),
-        prompt,
-        controller.signal,
-      );
+      const result = await this.options.port.run(structuredClone(turn.context), prompt, controller.signal);
       await this.handleOutcome(turn, result);
     } catch (error) {
       this.reportStartFailure(controller, error);
@@ -434,10 +433,7 @@ class AuthoringLanguageController {
     this.lookupPending = true;
     try {
       const controller = new AbortController();
-      const result = await this.options.port.lookup(
-        structuredClone(turn.context),
-        controller.signal,
-      );
+      const result = await this.options.port.lookup(structuredClone(turn.context), controller.signal);
       if (!this.isCurrent(turn)) {
         return;
       }
@@ -467,11 +463,12 @@ class AuthoringLanguageController {
   }
 }
 
-export function createAuthoringLanguage(options: AuthoringLanguageOptions) {
+export function createAuthoringLanguage(options: AuthoringLanguageOptions): AuthoringLanguage {
   const controller = new AuthoringLanguageController(options);
   return {
     snapshot: (): LanguageSnapshot => controller.snapshot(),
-    subscribe: (listener: (value: LanguageSnapshot) => void): () => void => controller.subscribe(listener),
+    subscribe: (listener: (value: LanguageSnapshot) => void): (() => void) =>
+      controller.subscribe(listener),
     start: (
       prompt: string,
       intent: { mode?: 'new' | 'existing'; access?: 'read' | 'write' } = {},

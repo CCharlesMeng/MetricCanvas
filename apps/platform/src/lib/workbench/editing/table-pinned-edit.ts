@@ -49,7 +49,7 @@ function columnPaths(
   if (!Array.isArray(columns)) {
     return [];
   }
-  return columns.flatMap((value, index) => {
+  return columns.flatMap((value, index): Array<{ path: number[]; column: Record<string, unknown> }> => {
     const column = object(value);
     const path = [...prefix, index];
     if (!column) {
@@ -61,8 +61,8 @@ function columnPaths(
 
 function readPinnedCells(columns: unknown): Record<string, unknown>[] {
   return columnPaths(columns)
-    .filter(({ column }) => object(column.pinnedTop))
-    .map(({ path, column }) => ({ path, ...object(column.pinnedTop) }));
+    .filter(({ column }): Record<string, unknown> | undefined => object(column.pinnedTop))
+    .map(({ path, column }): { path: number[] } => ({ path, ...object(column.pinnedTop) }));
 }
 
 function readAdditionalData(
@@ -74,7 +74,7 @@ function readAdditionalData(
   }
   const entries = rawSlots
     .filter((slot): slot is string => typeof slot === 'string')
-    .map((slot) => [slot, data?.[slot]] as const);
+    .map((slot): readonly [string, unknown] => [slot, data?.[slot]] as const);
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
@@ -84,7 +84,10 @@ function readByMember(
 ): Record<string, { slot: string; source: unknown }> {
   const entries = Object.entries(rawMembers)
     .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
-    .map(([member, slot]) => [member, { slot, source: data?.[slot] }] as const);
+    .map(
+      ([member, slot]): readonly [string, { readonly slot: string; readonly source: unknown }] =>
+        [member, { slot, source: data?.[slot] }] as const,
+    );
   return Object.fromEntries(entries);
 }
 
@@ -96,8 +99,7 @@ function readPinnedValue(
   if (!pinned) {
     return undefined;
   }
-  const follow =
-    typeof pinned.followFilters === 'boolean' ? { followFilters: pinned.followFilters } : {};
+  const follow = typeof pinned.followFilters === 'boolean' ? { followFilters: pinned.followFilters } : {};
   const cells = readPinnedCells(props?.columns);
   const rawByMember = object(pinned.byMember);
   if (rawByMember) {
@@ -235,16 +237,14 @@ function pinnedSetting(value: unknown): PinnedSetting | undefined {
       return undefined;
     }
     const byMember = parseByMember(setting.byMember);
-    return byMember
-      ? { kind: 'byMember', byMember, followFilters, cells: setting.cells }
-      : undefined;
+    return byMember ? { kind: 'byMember', byMember, followFilters, cells: setting.cells } : undefined;
   }
   return parseDataSetting(setting, followFilters, setting.cells);
 }
 
 function slotBindings(setting: PinnedSetting): Array<[string, string]> {
   if (setting.kind === 'byMember') {
-    return Object.values(setting.byMember).map(({ slot, source }) => [slot, source]);
+    return Object.values(setting.byMember).map(({ slot, source }): [string, string] => [slot, source]);
   }
   return [[setting.slot, setting.source], ...Object.entries(setting.additionalData ?? {})];
 }
@@ -312,8 +312,7 @@ function writePinnedSetting(
   props: Record<string, unknown>,
   data: Record<string, unknown>,
 ): void {
-  const follow =
-    setting.followFilters !== undefined ? { followFilters: setting.followFilters } : {};
+  const follow = setting.followFilters !== undefined ? { followFilters: setting.followFilters } : {};
   if (setting.kind === 'byMember') {
     const byMember: Record<string, string> = {};
     for (const [member, { slot, source }] of Object.entries(setting.byMember)) {

@@ -33,10 +33,7 @@ export function createPageEditorHistory(document: PageDocument): PageEditorHisto
   return { past: [], current: clonePage(document), future: [] };
 }
 
-export function commitPageEdit(
-  history: PageEditorHistory,
-  document: PageDocument,
-): PageEditorHistory {
+export function commitPageEdit(history: PageEditorHistory, document: PageDocument): PageEditorHistory {
   if (JSON.stringify(history.current) === JSON.stringify(document)) {
     return history;
   }
@@ -72,19 +69,21 @@ export function redoPageEdit(history: PageEditorHistory): PageEditorHistory {
 }
 
 export function listEditableComponents(document: PageDocument): EditableComponent[] {
-  return document.sections.flatMap((section) =>
-    section.components.map((component, index) => ({
-      locator: { sectionId: section.id, componentId: component.id },
-      type: component.type,
-      typeLabel: componentCatalogEntry(component.type).label,
-      title: componentTitle(component),
-      detail: componentDetail(component),
-      detailLabel: componentDetailLabel(component),
-      span: component.layout.span,
-      columnCount: section.columnTracks?.length ?? 12,
-      position: index,
-      count: section.components.length,
-    })),
+  return document.sections.flatMap((section): EditableComponent[] =>
+    section.components.map(
+      (component, index): EditableComponent => ({
+        locator: { sectionId: section.id, componentId: component.id },
+        type: component.type,
+        typeLabel: componentCatalogEntry(component.type).label,
+        title: componentTitle(component),
+        detail: componentDetail(component),
+        detailLabel: componentDetailLabel(component),
+        span: component.layout.span,
+        columnCount: section.columnTracks?.length ?? 12,
+        position: index,
+        count: section.components.length,
+      }),
+    ),
   );
 }
 
@@ -170,11 +169,7 @@ function setComponentDetail(component: Component, value: string): void {
   }
 }
 
-function setOptionalText<T extends object, K extends keyof T>(
-  target: T,
-  key: K,
-  value: string,
-): void {
+function setOptionalText<T extends object, K extends keyof T>(target: T, key: K, value: string): void {
   if (value.length === 0) {
     delete target[key];
   } else {

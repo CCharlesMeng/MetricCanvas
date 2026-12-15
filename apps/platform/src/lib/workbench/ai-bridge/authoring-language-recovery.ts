@@ -16,6 +16,11 @@ import {
   validateRecoverySummary,
 } from './language-recovery-protocol';
 
+type AuthoringLanguageRecovery = Pick<
+  AuthoringLanguageRecoveryController,
+  'snapshot' | 'subscribe' | 'check' | 'recover' | 'cancel' | 'retryOriginal' | 'openSaved' | 'dispose'
+>;
+
 export {
   type AuthoringLanguageRecoveryOptions,
   type LanguageRecoverySnapshot,
@@ -56,10 +61,7 @@ class AuthoringLanguageRecoveryController {
       return false;
     }
     const identity = this.options.identity();
-    return (
-      identity.actorId === this.expected.actorId &&
-      identity.workspaceId === this.expected.workspaceId
-    );
+    return identity.actorId === this.expected.actorId && identity.workspaceId === this.expected.workspaceId;
   }
 
   private isCurrent(signal: AbortSignal, version: number): boolean {
@@ -79,11 +81,7 @@ class AuthoringLanguageRecoveryController {
     }
   }
 
-  private async consume(
-    summary: RecoverySummary,
-    signal: AbortSignal,
-    version: number,
-  ): Promise<void> {
+  private async consume(summary: RecoverySummary, signal: AbortSignal, version: number): Promise<void> {
     validateRecoverySummary(summary, this.expected, this.state.summary);
     this.expected.pageId = summary.pageId;
     this.emit({
@@ -181,7 +179,7 @@ class AuthoringLanguageRecoveryController {
           ? await this.options.port.cancel(summary.recoveryRef, signal)
           : await this.options.port[kind](
               summary.recoveryRef,
-              (this.options.id ?? (() => crypto.randomUUID()))(),
+              (this.options.id ?? ((): ReturnType<Crypto['randomUUID']> => crypto.randomUUID()))(),
               signal,
             );
       if (this.isCurrent(signal, version)) {
@@ -279,11 +277,7 @@ class AuthoringLanguageRecoveryController {
       if (!this.isCurrent(signal, version)) {
         return;
       }
-      const draft = await this.options.port.readVerified(
-        summary.recoveryRef,
-        structuredClone(ref),
-        signal,
-      );
+      const draft = await this.options.port.readVerified(summary.recoveryRef, structuredClone(ref), signal);
       if (!this.isCurrent(signal, version)) {
         return;
       }
@@ -318,11 +312,13 @@ class AuthoringLanguageRecoveryController {
   }
 }
 
-export function createAuthoringLanguageRecovery(options: AuthoringLanguageRecoveryOptions) {
+export function createAuthoringLanguageRecovery(
+  options: AuthoringLanguageRecoveryOptions,
+): AuthoringLanguageRecovery {
   const controller = new AuthoringLanguageRecoveryController(options);
   return {
     snapshot: (): LanguageRecoverySnapshot => controller.snapshot(),
-    subscribe: (listener: (snapshot: LanguageRecoverySnapshot) => void): () => void =>
+    subscribe: (listener: (snapshot: LanguageRecoverySnapshot) => void): (() => void) =>
       controller.subscribe(listener),
     check: (pageId: string | null): Promise<void> => controller.check(pageId),
     recover: (): Promise<void> => controller.recover(),

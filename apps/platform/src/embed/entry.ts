@@ -66,10 +66,7 @@ function assertOptionalFunctions(options: EmbedOptions): void {
   if (options.subscribeConfig !== undefined && typeof options.subscribeConfig !== 'function') {
     throw Error('无效的配置订阅。');
   }
-  if (
-    options.readPanguDeployment !== undefined &&
-    typeof options.readPanguDeployment !== 'function'
-  ) {
+  if (options.readPanguDeployment !== undefined && typeof options.readPanguDeployment !== 'function') {
     throw Error('盘古配置读取入口必须是函数。');
   }
 }
@@ -150,7 +147,7 @@ export async function mountWorkbench(
       }
       return instance.navigation.navigate(destination, navOptions);
     },
-    canLeave() {
+    canLeave(): boolean | Promise<boolean> {
       if (destroyed) {
         return true;
       }

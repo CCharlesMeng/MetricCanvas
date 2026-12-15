@@ -1,10 +1,6 @@
 import { installWorkbench, type WorkbenchLifetime } from '../workbench-lifetime';
 import { canonicalizeJson } from '@metriccanvas/page';
-import {
-  type DialogueAdapter,
-  type ReadSavedDraft,
-  unavailableDraftReader,
-} from '../../dialogue/port';
+import { type DialogueAdapter, type ReadSavedDraft, unavailableDraftReader } from '../../dialogue/port';
 import type { PlatformServices } from '../../integration/services';
 import type { createAuthoringLanguage, LanguagePort } from '../ai-bridge/authoring-language';
 import {
@@ -19,6 +15,7 @@ import {
 import {
   createInlineParameterPublication,
   type ParameterSourcePort,
+  type VerifiedParameterSource,
 } from '../publishing/inline-parameter-publication';
 import {
   createParameterInstanceSession,
@@ -32,6 +29,8 @@ import { registerWorkbenchGuards } from '../workbench-guards';
 import { setupWorkbenchDialogueAndListeners } from '../workbench-listeners';
 import { registerWorkbenchShortcuts } from '../workbench-shortcut-bindings';
 import type { WorkbenchStore } from '../workbench-store.svelte';
+
+type WorkbenchIdentity = { actorId: string; workspaceId: string };
 
 export { flushWorkbenchActiveInput, scrollComponentIntoView } from '../workbench-dom';
 export { CLOUD_NAVIGATION_NOTICE } from '../workbench-guards';
@@ -71,12 +70,11 @@ export function buildWorkbenchCoordinator(options: {
   readRuntimeConfig: PlatformServices['session']['readConfig'];
   authoringPort: AuthoringPort;
   readSavedDraft?: ReadSavedDraft;
-}) {
+}): ReturnType<typeof createAuthoringCoordinator> {
   const { taskUrl, readRuntimeConfig, authoringPort, readSavedDraft } = options;
   return createAuthoringCoordinator({
     manualSave: true,
-    localTaskId:
-      taskUrl?.searchParams.get('sessionId') ?? taskUrl?.searchParams.get('task') ?? undefined,
+    localTaskId: taskUrl?.searchParams.get('sessionId') ?? taskUrl?.searchParams.get('task') ?? undefined,
     storageTarget: (): string => {
       const config = readRuntimeConfig();
       return JSON.stringify([config?.pageMetadataBaseUrl, config?.dqeEndpoint]);
@@ -93,8 +91,10 @@ export function buildWorkbenchCoordinator(options: {
   });
 }
 
-export function readRuntimeIdentity(readRuntimeConfig: PlatformServices['session']['readConfig']) {
-  return () => {
+export function readRuntimeIdentity(
+  readRuntimeConfig: PlatformServices['session']['readConfig'],
+): () => WorkbenchIdentity {
+  return (): WorkbenchIdentity => {
     const config = readRuntimeConfig();
     return { actorId: config?.operatorId ?? '', workspaceId: config?.workspaceId ?? '' };
   };
@@ -122,18 +122,8 @@ function refreshActiveTaskIfIdle(
   }
 }
 
-function setupRecoveryAndSync(
-  ctx: WorkbenchMountContext,
-  { isDisposed, defer }: WorkbenchLifetime,
-): void {
-  const {
-    store,
-    services,
-    taskUrl,
-    stableSavePort,
-    languageRecoveryPort,
-    onLanguageRecoveryReady,
-  } = ctx;
+function setupRecoveryAndSync(ctx: WorkbenchMountContext, { isDisposed, defer }: WorkbenchLifetime): void {
+  const { store, services, taskUrl, stableSavePort, languageRecoveryPort, onLanguageRecoveryReady } = ctx;
   const { coordinator } = store;
   const pageId = (taskUrl ?? services.navigation.current()).searchParams.get('page');
   let syncEnabled = false;
@@ -156,8 +146,7 @@ function setupRecoveryAndSync(
       return;
     }
     await coordinator.load(targetPageId, {
-      resourceId:
-        (taskUrl ?? services.navigation.current()).searchParams.get('resource') ?? undefined,
+      resourceId: (taskUrl ?? services.navigation.current()).searchParams.get('resource') ?? undefined,
       localOnly: !ctx.getActive(),
     });
   };
@@ -166,7 +155,8 @@ function setupRecoveryAndSync(
       coordinator,
       port: languageRecoveryPort,
       identity: readRuntimeIdentity(services.session.readConfig),
-      currentPageId: (): string | null => (taskUrl ?? services.navigation.current()).searchParams.get('page'),
+      currentPageId: (): string | null =>
+        (taskUrl ?? services.navigation.current()).searchParams.get('page'),
       resume,
       protectSaved: enableSync,
     });
@@ -221,7 +211,13 @@ function setupInstanceAndPublication(
   if (parameterInstancePort && parameterContextRef) {
     const api = createParameterInstanceSession({
       port: parameterInstancePort,
-      scope: () => {
+      scope: (): {
+        contextRef: string;
+        actorId: string;
+        workspaceId: string;
+        pageId: string;
+        sourceKey: string;
+      } => {
         const config = readConfig();
         const snapshot = coordinator.snapshot();
         const instancePageId = snapshot.ref?.pageId ?? snapshot.draft?.pageDocument.id;
@@ -269,7 +265,8 @@ function setupInstanceAndPublication(
   }
   if (parameterSourcePort) {
     const review = createInlineParameterPublication({
-      readVerifiedSource: (baseline) => parameterSourcePort.readVerifiedSource(baseline),
+      readVerifiedSource: (baseline): Promise<VerifiedParameterSource> =>
+        parameterSourcePort.readVerifiedSource(baseline),
       sourceKey: (): string =>
         canonicalizeJson({
           ref: coordinator.requireSynchronizedRef(),
@@ -281,7 +278,7 @@ function setupInstanceAndPublication(
         }
         return previewParameterPage(document, dataGateway, signal);
       },
-      save: async (document, key, selected) => {
+      save: async (document, key, selected): Promise<{ status: 'queued' }> => {
         await coordinator.publishTemplate(document, key, selected);
         return { status: 'queued' };
       },
@@ -309,11 +306,7 @@ export function mountWorkbenchSession(ctx: WorkbenchMountContext): () => void {
     registerWorkbenchGuards(ctx, lifetime);
     setupRecoveryAndSync(ctx, lifetime);
     setupInstanceAndPublication(ctx, lifetime);
-    setupWorkbenchDialogueAndListeners(
-      ctx,
-      lifetime,
-      readRuntimeIdentity(ctx.services.session.readConfig),
-    );
+    setupWorkbenchDialogueAndListeners(ctx, lifetime, readRuntimeIdentity(ctx.services.session.readConfig));
     lifetime.defer(registerWorkbenchShortcuts(ctx, lifetime.isDisposed));
   });
 }

@@ -1,13 +1,13 @@
 import type { DialogueAdapter } from '../../dialogue/port';
 import type { PageRevision } from '../../page-assets/contract';
-import {
-  confirmedPageAssetCapabilities,
-  type AuthoringPort,
-} from '../session/authoring-coordinator';
+import { confirmedPageAssetCapabilities, type AuthoringPort } from '../session/authoring-coordinator';
 import { APPLY_PAGE_EVENT } from './apply-page';
 
 /** Standalone manual fixture: no SDK, backend, DQE or production writes. */
-export function createApplyPageFixture(target: EventTarget) {
+export function createApplyPageFixture(target: EventTarget): {
+  port: AuthoringPort;
+  adapter: DialogueAdapter;
+} {
   let version = 0;
   let fail = false;
   const pageId = 'mock-page-001';
@@ -62,7 +62,7 @@ export function createApplyPageFixture(target: EventTarget) {
     },
   };
   const adapter: DialogueAdapter = {
-    async mount(element) {
+    async mount(element): Promise<() => void> {
       const label = document.createElement('p');
       label.textContent = '工作台接入模拟：非真实盘古。生成后点确认，观察右侧画布；可重复生成。';
       const card = document.createElement('section');

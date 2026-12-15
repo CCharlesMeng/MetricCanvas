@@ -41,9 +41,7 @@ export interface SchemaInspectionResult {
 type JsonSchemaNode = Record<string, unknown>;
 
 const asObject = (value: unknown): Record<string, unknown> | null =>
-  value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 
 function resolveSchemaRef(
   node: JsonSchemaNode | null,
@@ -134,7 +132,10 @@ function classifyScalarSchema(
       label: businessPropLabel(key),
       kind: 'choice',
       value: currentValue,
-      choices: (node.enum as string[]).map((v) => ({ value: v, label: businessEnumLabel(v) })),
+      choices: (node.enum as string[]).map((v): { value: string; label: string } => ({
+        value: v,
+        label: businessEnumLabel(v),
+      })),
     };
   }
   if (typeof node.const === 'string') {
@@ -292,10 +293,7 @@ function resolveLeafColumn(columns: unknown, indices: number[]): Record<string, 
   return target && target.kind !== 'group' ? target : null;
 }
 
-function applyColumnClickMode(
-  column: Record<string, unknown>,
-  patch: TableColumnInteractionPatch,
-): void {
+function applyColumnClickMode(column: Record<string, unknown>, patch: TableColumnInteractionPatch): void {
   if (!patch.clickMode) {
     return;
   }
@@ -318,9 +316,7 @@ function applyColumnClickMode(
   if (patch.clickMode === 'navigate' && patch.targetPageId) {
     delete column.selection;
     column.link = true;
-    const href = patch.targetPageId.startsWith('/')
-      ? patch.targetPageId
-      : `/pages/${patch.targetPageId}`;
+    const href = patch.targetPageId.startsWith('/') ? patch.targetPageId : `/pages/${patch.targetPageId}`;
     column.navigate = { href };
   }
 }
@@ -375,15 +371,15 @@ export function editIocHeader(
     props.identity = identity;
   }
   if (patch.filterIds !== undefined) {
-    const existing = Array.isArray(props.components)
-      ? props.components.map(asObject).filter(Boolean)
-      : [];
+    const existing = Array.isArray(props.components) ? props.components.map(asObject).filter(Boolean) : [];
     const nonFilterControls = existing.filter((item): boolean => item?.type !== 'filterControl');
-    const filterControls = patch.filterIds.map((filterId) => ({
-      id: `header-filter-${filterId}`,
-      type: 'filterControl',
-      props: { filterId },
-    }));
+    const filterControls = patch.filterIds.map(
+      (filterId): { id: string; type: string; props: { filterId: string } } => ({
+        id: `header-filter-${filterId}`,
+        type: 'filterControl',
+        props: { filterId },
+      }),
+    );
     props.components = [...filterControls, ...nonFilterControls];
   }
   next.schemaVersion = versionPolicy.current;

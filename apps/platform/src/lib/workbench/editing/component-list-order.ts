@@ -4,7 +4,10 @@ import {
   type AuthoringIntent,
 } from '@metriccanvas/metric-canvas/types';
 
-function positionOf(sections: readonly AuthoringDraftSection[], componentId: string) {
+function positionOf(
+  sections: readonly AuthoringDraftSection[],
+  componentId: string,
+): { sectionId: string; index: number; count: number } | null {
   for (const section of sections) {
     const index = section.componentIds.indexOf(componentId);
     if (index >= 0) {

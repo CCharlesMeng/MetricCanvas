@@ -20,19 +20,25 @@ export function platformFilterCandidates(
   }
   const gateway = input as FilterCandidatesGateway;
   return {
-    async fetchFilterCandidates(request, { signal }) {
+    async fetchFilterCandidates(
+      request,
+      { signal },
+    ): ReturnType<FilterCandidatesGateway['fetchFilterCandidates']> {
       if (!session.readConfig()) {
         throw Error('平台会话不可用');
       }
-      return withAbortSignals([signal, session.signal], async (combined) => {
-        combined.throwIfAborted();
-        const result = await gateway.fetchFilterCandidates(request, { signal: combined });
-        if (!session.readConfig()) {
-          throw Error('平台会话已失效');
-        }
-        combined.throwIfAborted();
-        return result;
-      });
+      return withAbortSignals(
+        [signal, session.signal],
+        async (combined): ReturnType<FilterCandidatesGateway['fetchFilterCandidates']> => {
+          combined.throwIfAborted();
+          const result = await gateway.fetchFilterCandidates(request, { signal: combined });
+          if (!session.readConfig()) {
+            throw Error('平台会话已失效');
+          }
+          combined.throwIfAborted();
+          return result;
+        },
+      );
     },
   };
 }

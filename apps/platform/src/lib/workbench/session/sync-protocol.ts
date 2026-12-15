@@ -45,7 +45,7 @@ export interface StableSavePort {
 
 export const unavailableStableSave: StableSavePort = {
   stableSave: false,
-  async save(command) {
+  async save(command): Promise<StrongSaveOutcome> {
     return {
       status: 'rejected',
       operationId: command.context.operationId,
@@ -54,7 +54,7 @@ export const unavailableStableSave: StableSavePort = {
       retryable: false,
     };
   },
-  async lookup(context) {
+  async lookup(context): Promise<OperationLookup> {
     return { status: 'unknown', operationId: context.operationId };
   },
   async verifySaved(): Promise<false> {
@@ -89,14 +89,7 @@ export interface SyncSnapshot {
   dirty?: boolean;
   pending: number;
   protection: 'pending' | 'protected' | 'failed';
-  phase:
-    | 'idle'
-    | 'saving'
-    | 'unavailable'
-    | 'unknown'
-    | 'rejected'
-    | 'storage-failed'
-    | 'identity-changed';
+  phase: 'idle' | 'saving' | 'unavailable' | 'unknown' | 'rejected' | 'storage-failed' | 'identity-changed';
   message: string;
   base: DraftRef | null;
   lastSaved: StrongSaved | null;
@@ -108,7 +101,7 @@ export function canonicalSyncValue(value: unknown): string {
   }
   if (value && typeof value === 'object') {
     const entries = Object.entries(value)
-      .sort(([a], [b]) => {
+      .sort(([a], [b]): 1 | 0 | -1 => {
         if (a < b) {
           return -1;
         }
@@ -160,17 +153,13 @@ export function normalizeInitialDurableState(
   return state;
 }
 
-export function createInitialSyncStatus(
-  state: DurableAuthoringState,
-  durable: boolean,
-): SyncSnapshot {
+export function createInitialSyncStatus(state: DurableAuthoringState, durable: boolean): SyncSnapshot {
   const restoredOutcome = state.queue[0]?.outcome;
   return {
     pending: state.queue.length,
     protection: durable ? 'protected' : 'pending',
     phase: restoredOutcome?.status === 'rejected' ? 'rejected' : 'idle',
-    message:
-      restoredOutcome && restoredOutcome.status !== 'saved' ? (restoredOutcome.message ?? '') : '',
+    message: restoredOutcome && restoredOutcome.status !== 'saved' ? (restoredOutcome.message ?? '') : '',
     base: state.base,
     lastSaved: null,
   };
@@ -198,10 +187,7 @@ export function buildSaveCommand(
 
 const VALID_OUTCOME_STATUSES = new Set(['saved', 'pending', 'unknown', 'rejected']);
 
-export function isValidOutcomeEnvelope(
-  command: DurableSaveCommand,
-  outcome: StrongSaveOutcome,
-): boolean {
+export function isValidOutcomeEnvelope(command: DurableSaveCommand, outcome: StrongSaveOutcome): boolean {
   return (
     !!outcome &&
     typeof outcome === 'object' &&
@@ -231,12 +217,7 @@ export function savedReceiptMatches(
   const requiredFields =
     delivery === 'single'
       ? [outcome.ref.revisionId, outcome.ref.resourceId]
-      : [
-          outcome.ref.revisionId,
-          outcome.ref.resourceId,
-          outcome.contentHash,
-          outcome.canonicalization,
-        ];
+      : [outcome.ref.revisionId, outcome.ref.resourceId, outcome.contentHash, outcome.canonicalization];
   if (!hasNonEmptyStrings(requiredFields)) {
     return false;
   }

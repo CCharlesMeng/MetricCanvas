@@ -1,10 +1,17 @@
 import { withAbortSignals } from '@metriccanvas/engine';
-import {
-  readPageAssetsRuntimeConfig,
-  type RuntimeConfigSource,
-} from '@metriccanvas/application-runtime';
+import { readPageAssetsRuntimeConfig, type RuntimeConfigSource } from '@metriccanvas/application-runtime';
 
 import type { PlatformEvent } from './contract';
+
+type PlatformSession = {
+  readConfig: () => ReturnType<typeof readPageAssetsRuntimeConfig>;
+  fetchImpl: typeof fetch;
+  signal: AbortSignal;
+  isActive: () => boolean;
+  destroy: () => void;
+  onInvalidate(listener: () => void): () => void;
+};
+
 export type { PlatformEvent } from './contract';
 /** Credentials are refreshed per request; only identity and service targets bind a session. */
 export function createPlatformSession(options: {
@@ -12,7 +19,7 @@ export function createPlatformSession(options: {
   subscribeConfig?: (changed: () => void) => () => void;
   onEvent?: (event: PlatformEvent) => void;
   fetchImpl?: typeof fetch;
-}) {
+}): PlatformSession {
   const lifetime = new AbortController();
   const listeners = new Set<() => void>();
   const key = (value: ReturnType<typeof readPageAssetsRuntimeConfig>): string =>
@@ -46,7 +53,7 @@ export function createPlatformSession(options: {
       });
     }
   }
-  function readConfig() {
+  function readConfig(): ReturnType<typeof readPageAssetsRuntimeConfig> {
     if (!active) {
       return null;
     }

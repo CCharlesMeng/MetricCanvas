@@ -8,6 +8,21 @@ import {
 } from '@metriccanvas/page';
 import type { TextValue } from '../../page-bridge';
 
+type InlineParameterPublication = Pick<
+  InlineParameterPublicationController,
+  | 'snapshot'
+  | 'subscribe'
+  | 'prepare'
+  | 'select'
+  | 'setInputs'
+  | 'setTextReplacements'
+  | 'preview'
+  | 'confirmAndPublish'
+  | 'invalidate'
+  | 'cancel'
+  | 'dispose'
+>;
+
 export interface VerifiedParameterSource extends ExtractionContext {
   document: unknown;
 }
@@ -49,9 +64,7 @@ function isPlainRecord(value: unknown): boolean {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
-function projectSaveReceipt(
-  result: InlineSaveReceipt,
-): Pick<InlinePublicationState, 'phase' | 'message'> {
+function projectSaveReceipt(result: InlineSaveReceipt): Pick<InlinePublicationState, 'phase' | 'message'> {
   let phase: InlinePublicationState['phase'];
   if (result.status === 'confirmed') {
     phase = 'published';
@@ -316,11 +329,13 @@ class InlineParameterPublicationController {
   }
 }
 
-export function createInlineParameterPublication(options: InlineParameterPublicationOptions) {
+export function createInlineParameterPublication(
+  options: InlineParameterPublicationOptions,
+): InlineParameterPublication {
   const controller = new InlineParameterPublicationController(options);
   return {
     snapshot: (): InlinePublicationState => controller.snapshot(),
-    subscribe: (listener: (state: InlinePublicationState) => void): () => void =>
+    subscribe: (listener: (state: InlinePublicationState) => void): (() => void) =>
       controller.subscribe(listener),
     prepare: (): Promise<void> => controller.prepare(),
     select: (ids: string[]): void => controller.select(ids),

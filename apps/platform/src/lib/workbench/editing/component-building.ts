@@ -4,11 +4,7 @@ import {
   type DqeQueryDefinition,
   type DataRow,
 } from '../../page-bridge';
-import {
-  recommendComponents,
-  type ComponentCandidate,
-  type ResultShape,
-} from './component-selection';
+import { recommendComponents, type ComponentCandidate, type ResultShape } from './component-selection';
 
 /** 工作台局部构造输入，不携带整页装配、口径分组或服务端编排。 */
 export interface ComponentInput {
@@ -63,7 +59,7 @@ interface NamedField {
 }
 
 function scalarFieldsOf(fields: Record<string, QueryFieldDefinition>): NamedField[] {
-  return Object.entries(fields).flatMap(([fieldId, definition]) =>
+  return Object.entries(fields).flatMap(([fieldId, definition]): NamedField[] =>
     definition.role === 'detail' ? [] : [{ fieldId, definition }],
   );
 }
@@ -87,8 +83,7 @@ function buildComponent(unit: ComponentInput, candidate: ComponentCandidate): Lo
   const timeDimension = dimensions.find(
     ({ definition }): boolean => definition.type === 'date' || definition.type === 'datetime',
   );
-  const title =
-    entry.title === 'unsupported' || unit.title === undefined ? {} : { title: unit.title };
+  const title = entry.title === 'unsupported' || unit.title === undefined ? {} : { title: unit.title };
 
   const base = {
     id: `${unit.dataSourceId}-${kebabCase(candidate.type)}`,
@@ -104,7 +99,7 @@ function buildComponent(unit: ComponentInput, candidate: ComponentCandidate): Lo
         props: {
           ...title,
           variant: measures.length === 1 ? 'primaryDetail' : 'compactStack',
-          rows: measures.map((measure) => ({
+          rows: measures.map((measure): { label: string; valueField: string } => ({
             label: labelOf(measure),
             valueField: measure.fieldId,
           })),
@@ -116,7 +111,7 @@ function buildComponent(unit: ComponentInput, candidate: ComponentCandidate): Lo
         props: {
           ...title,
           categoryField: dimensions[0]?.fieldId,
-          series: measures.map((measure) => ({
+          series: measures.map((measure): { field: string; label: string } => ({
             field: measure.fieldId,
             label: labelOf(measure),
           })),
@@ -128,7 +123,7 @@ function buildComponent(unit: ComponentInput, candidate: ComponentCandidate): Lo
         props: {
           ...title,
           xField: (timeDimension ?? dimensions[0])?.fieldId,
-          series: measures.map((measure) => ({
+          series: measures.map((measure): { field: string; label: string } => ({
             field: measure.fieldId,
             label: labelOf(measure),
           })),
@@ -139,7 +134,7 @@ function buildComponent(unit: ComponentInput, candidate: ComponentCandidate): Lo
         ...base,
         props: {
           ...title,
-          columns: scalars.map((field) => ({
+          columns: scalars.map((field): { field: string; title: string } => ({
             field: field.fieldId,
             title: labelOf(field),
           })),
@@ -171,7 +166,7 @@ function buildComponent(unit: ComponentInput, candidate: ComponentCandidate): Lo
         ...base,
         props: {
           ...title,
-          items: scalars.map((field) => ({
+          items: scalars.map((field): { label: string; field: string } => ({
             label: labelOf(field),
             field: field.fieldId,
           })),
@@ -183,7 +178,10 @@ function buildComponent(unit: ComponentInput, candidate: ComponentCandidate): Lo
         props: {
           ...title,
           categoryField: dimensions[0]?.fieldId,
-          columns: measures.map((field) => ({ label: labelOf(field), field: field.fieldId })),
+          columns: measures.map((field): { label: string; field: string } => ({
+            label: labelOf(field),
+            field: field.fieldId,
+          })),
         },
       };
     default:

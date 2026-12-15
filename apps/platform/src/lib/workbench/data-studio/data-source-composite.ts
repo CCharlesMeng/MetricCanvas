@@ -7,6 +7,14 @@ import {
   type DataSourceFieldItem,
 } from './data-source-types';
 
+type CompositeMetadata = {
+  compositeMode: 'pagedJoin' | 'pagedUnion';
+  compositeMembers: DataSourceCompositeMember[];
+  compositeOrdering: string | undefined;
+  compositePageSize: number | undefined;
+  effectiveBindings: Record<string, unknown>;
+};
+
 function readCompositeMemberColumns(
   source: Record<string, unknown>,
   memberKey: string,
@@ -34,7 +42,7 @@ function readCompositeMembers(
   }
   const membersObj = asObject(source.members) ?? {};
   const allSources = asObject(doc.dataSources) ?? {};
-  return Object.entries(membersObj).map(([memberKey, rawMember]) => {
+  return Object.entries(membersObj).map(([memberKey, rawMember]): DataSourceCompositeMember => {
     const m = asObject(rawMember) ?? {};
     const sourceId = String(m.source ?? '');
     const childDs = asObject(allSources[sourceId]);
@@ -93,8 +101,7 @@ function collectCompositeFilterBindings(
   const allSources = asObject(doc.dataSources) ?? {};
   for (const member of members) {
     const childDs = asObject(allSources[member.sourceId]);
-    const childBindings =
-      asObject(asObject(asObject(childDs?.source)?.query)?.filterBindings) ?? {};
+    const childBindings = asObject(asObject(asObject(childDs?.source)?.query)?.filterBindings) ?? {};
     for (const [fid, binding] of Object.entries(childBindings)) {
       if (!(fid in merged)) {
         merged[fid] = binding;
@@ -109,13 +116,11 @@ export function buildCompositeMetadata(
   source: Record<string, unknown>,
   sourceType: string,
   fields: DataSourceFieldItem[],
-) {
+): CompositeMetadata {
   const compositeMembers = readCompositeMembers(doc, source, fields);
   const pageSize = asObject(source.pagination)?.pageSize;
   return {
-    compositeMode: (sourceType === 'pagedUnion' ? 'pagedUnion' : 'pagedJoin') as
-      | 'pagedJoin'
-      | 'pagedUnion',
+    compositeMode: (sourceType === 'pagedUnion' ? 'pagedUnion' : 'pagedJoin') as 'pagedJoin' | 'pagedUnion',
     compositeMembers,
     compositeOrdering: readCompositeOrderingText(source, fields),
     compositePageSize: typeof pageSize === 'number' ? pageSize : undefined,

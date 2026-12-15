@@ -2,11 +2,23 @@ import { mount, unmount, tick } from 'svelte';
 import PlatformRoot from '../PlatformRoot.svelte';
 import { createPlatformSession } from './session';
 import { createPlatformNavigation } from './navigation';
-import { createPlatformServices } from './services';
+import { createPlatformServices, type PlatformServices } from './services';
 import type { PlatformPortalProps } from './contract';
 import type { AuthoringIntegration } from '../dialogue/authoring-integration';
+
+type PlatformInstance = {
+  destroy: () => Promise<void>;
+  services: PlatformServices;
+  navigation: PlatformServices['navigation'];
+  updateRuntime: PlatformServices['updateRuntime'];
+};
+
 type PlatformProps = PlatformPortalProps<AuthoringIntegration>;
-export async function mountPlatform(container: HTMLElement, props: PlatformProps, embedded = true) {
+export async function mountPlatform(
+  container: HTMLElement,
+  props: PlatformProps,
+  embedded = true,
+): Promise<PlatformInstance> {
   const target = document.createElement('div');
   target.style.height = '100%';
   container.append(target);
@@ -19,9 +31,9 @@ export async function mountPlatform(container: HTMLElement, props: PlatformProps
     (destroyed ??= (async (): Promise<void> => {
       const failures: unknown[] = [];
       for (const cleanup of [
-        () => session?.destroy(),
-        () => releaseGuard?.(),
-        () => navigation?.destroy(),
+        (): void => session?.destroy(),
+        (): void => releaseGuard?.(),
+        (): void => navigation?.destroy(),
       ]) {
         try {
           cleanup();

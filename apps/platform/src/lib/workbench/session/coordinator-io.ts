@@ -2,14 +2,10 @@ import { normalizePageDocument } from '@metriccanvas/page';
 import type { PageRevision } from '../../page-assets/contract';
 import { serializePlatformError } from '../../page-assets/error-guidance';
 import { createCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
-import { validateHistoryPage } from './authoring-history';
+import { validateHistoryPage, type RevisionHistoryPage } from './authoring-history';
 import { validateAuthoringRecord } from './authoring-recovery';
 import type { AuthoringStorage } from './authoring-storage';
-import {
-  createAuthoringSync,
-  type DurableAuthoringState,
-  type StableSavePort,
-} from './authoring-sync';
+import { createAuthoringSync, type DurableAuthoringState, type StableSavePort } from './authoring-sync';
 import {
   assertLegacyWorkResolved,
   assertSyncIdentity,
@@ -111,11 +107,7 @@ async function resolveSyncRecord(
     receipt,
     undoDraft,
   });
-  const version = await config.storage.write(
-    storageScope,
-    stored.version,
-    structuredClone(value),
-  );
+  const version = await config.storage.write(storageScope, stored.version, structuredClone(value));
   if (!host.currentScopeMatches(expected)) {
     return 'stale';
   }
@@ -264,11 +256,7 @@ function shouldRestoreLocal(
   localOnly: boolean | undefined,
   refresh: boolean,
 ): stored is LocalWorkRecord {
-  return (
-    !!stored &&
-    (!host.options.port.assets || !!localOnly || hasPendingLocalWork(stored)) &&
-    !refresh
-  );
+  return !!stored && (!host.options.port.assets || !!localOnly || hasPendingLocalWork(stored)) && !refresh;
 }
 
 async function readStoredWorkForLoad(
@@ -395,16 +383,8 @@ export async function runCoordinatorPreview(
   ref: DraftRef,
   signal?: AbortSignal,
 ): Promise<PageRevision> {
-  const revision = await host.options.port.getRevision(
-    ref.pageId,
-    ref.revisionId,
-    signal,
-    ref.resourceId,
-  );
-  if (
-    stableSerialize(refOf(revision)) !== stableSerialize(ref) ||
-    revision.document.id !== ref.pageId
-  ) {
+  const revision = await host.options.port.getRevision(ref.pageId, ref.revisionId, signal, ref.resourceId);
+  if (stableSerialize(refOf(revision)) !== stableSerialize(ref) || revision.document.id !== ref.pageId) {
     throw new Error('RESPONSE_MISMATCH：预览引用不匹配。');
   }
   const parsed = normalizePageDocument(revision.document);
@@ -419,7 +399,7 @@ export async function runCoordinatorListHistory(
   cursor: string | null = null,
   expectedSnapshot?: DraftRef,
   signal?: AbortSignal,
-) {
+): Promise<RevisionHistoryPage> {
   if (host.disposed || !host.state.ref || host.owner !== host.identityKey()) {
     throw Error('当前工作副本不能读取历史。');
   }

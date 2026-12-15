@@ -24,6 +24,16 @@ import {
   type DataSourceSummary,
 } from './data-source-types';
 
+type QuerySummaryFields = {
+  isQuery: boolean;
+  objectType: string | undefined;
+  metrics: string[];
+  dimensions: string[];
+  objectFields: string[];
+  filterItems: DataSourceFilterItem[];
+  filterConditions: string[];
+};
+
 export type {
   ComponentDataSlotInfo,
   DataSourceCompositeMember,
@@ -44,9 +54,7 @@ const SLOT_LABELS: Record<string, string> = {
 };
 
 function readStringArray(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : [];
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
 }
 
 function componentDisplayTitle(comp: Record<string, unknown>): string {
@@ -246,7 +254,7 @@ function readDataSourceFields(ds: Record<string, unknown>): DataSourceFieldItem[
   const fieldsObj = asObject(ds.fields) ?? {};
   const computedIds = collectComputedFieldIds(ds.compute);
   const source = asObject(ds.source);
-  return Object.entries(fieldsObj).map(([fieldId, raw]) => {
+  return Object.entries(fieldsObj).map(([fieldId, raw]): DataSourceFieldItem => {
     const f = asObject(raw) ?? {};
     const hasQueryField = typeof f.queryField === 'string' && f.queryField.trim().length > 0;
     const queryField = hasQueryField ? String(f.queryField).trim() : '';
@@ -271,10 +279,7 @@ function normalizeFilterOperator(value: unknown): DataSourceFilterItem['operator
   return '=';
 }
 
-function readFilterItems(
-  dsl: Record<string, unknown>,
-  isObjectQuery: boolean,
-): DataSourceFilterItem[] {
+function readFilterItems(dsl: Record<string, unknown>, isObjectQuery: boolean): DataSourceFilterItem[] {
   const filter = asObject(dsl.filter);
   const rawList = isObjectQuery ? filter?.fields : filter?.dims;
   if (!Array.isArray(rawList)) {
@@ -380,10 +385,7 @@ function parseFormulaItem(
   };
 }
 
-function readFormulaItems(
-  rawCompute: unknown,
-  fields: DataSourceFieldItem[],
-): DataSourceFormulaItem[] {
+function readFormulaItems(rawCompute: unknown, fields: DataSourceFieldItem[]): DataSourceFormulaItem[] {
   if (!Array.isArray(rawCompute)) {
     return [];
   }
@@ -439,7 +441,7 @@ function extractFirstDsl(source: Record<string, unknown>): Record<string, unknow
   return asObject(dslList[0]) ?? {};
 }
 
-function buildQuerySummaryFields(kind: DataSourceKind, dsl: Record<string, unknown>) {
+function buildQuerySummaryFields(kind: DataSourceKind, dsl: Record<string, unknown>): QuerySummaryFields {
   const isQuery = kind === 'metric' || kind === 'object';
   const filterItems = isQuery ? readFilterItems(dsl, kind === 'object') : [];
   return {
@@ -468,16 +470,14 @@ export function inspectDataSource(
   const kind = resolveDataSourceKind(sourceType, dsl);
   const fields = readDataSourceFields(ds);
   const queryPart = buildQuerySummaryFields(kind, dsl);
-  const composite =
-    kind === 'composite' ? buildCompositeMetadata(doc, source, sourceType, fields) : null;
+  const composite = kind === 'composite' ? buildCompositeMetadata(doc, source, sourceType, fields) : null;
   const computeSteps = Array.isArray(ds.compute)
     ? ds.compute
         .map(asObject)
         .filter((item): item is Record<string, unknown> => item !== null)
         .map(summarizeComputeStep)
     : [];
-  const bindings =
-    composite?.effectiveBindings ?? asObject(asObject(source.query)?.filterBindings) ?? {};
+  const bindings = composite?.effectiveBindings ?? asObject(asObject(source.query)?.filterBindings) ?? {};
 
   return {
     id: dataSourceId,

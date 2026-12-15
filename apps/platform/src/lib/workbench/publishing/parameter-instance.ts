@@ -1,5 +1,10 @@
 import { type PageDocument, resolvePageParams } from '@metriccanvas/page';
 
+type ParameterInstanceSession = Pick<
+  ParameterInstanceController,
+  'subscribe' | 'open' | 'invalidate' | 'close' | 'dispose'
+>;
+
 export interface ParameterInstanceRecord {
   ref: string;
   kind: 'instance';
@@ -10,11 +15,7 @@ export interface ParameterInstanceRecord {
 
 export interface ParameterInstancePort {
   /** Host rechecks current identity, turn, record integrity and expiry before returning. */
-  read(
-    contextRef: string,
-    instanceRef: string,
-    signal: AbortSignal,
-  ): Promise<ParameterInstanceRecord>;
+  read(contextRef: string, instanceRef: string, signal: AbortSignal): Promise<ParameterInstanceRecord>;
 }
 
 export interface ParameterInstanceScope {
@@ -109,11 +110,7 @@ class ParameterInstanceController {
       if (!hasCompleteScope(scope)) {
         throw Error('运行上下文不可用');
       }
-      const record = await this.options.port.read(
-        scope.contextRef,
-        instanceRef,
-        this.controller.signal,
-      );
+      const record = await this.options.port.read(scope.contextRef, instanceRef, this.controller.signal);
       if (turn !== this.generation) {
         return;
       }
@@ -172,10 +169,12 @@ class ParameterInstanceController {
 }
 
 /** Temporary presentation only: deliberately has no coordinator/save dependency. */
-export function createParameterInstanceSession(options: ParameterInstanceSessionOptions) {
+export function createParameterInstanceSession(
+  options: ParameterInstanceSessionOptions,
+): ParameterInstanceSession {
   const controller = new ParameterInstanceController(options);
   return {
-    subscribe: (listener: (value: ParameterInstanceState) => void): () => void =>
+    subscribe: (listener: (value: ParameterInstanceState) => void): (() => void) =>
       controller.subscribe(listener),
     open: (instanceRef: string): Promise<void> => controller.open(instanceRef),
     invalidate: (): void => controller.invalidate(),

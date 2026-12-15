@@ -332,9 +332,7 @@ export function validateAcceptedSaveRevision(
 export function classifyFailedSaveOutcome(cause: unknown, context: OperationContext): SaveOutcome {
   const error = cause as { code?: string; message?: string };
   const isAssetReject =
-    cause instanceof PageAssetsError &&
-    cause.code !== 'PAGE_ASSETS_RESPONSE_ERROR' &&
-    cause.status < 500;
+    cause instanceof PageAssetsError && cause.code !== 'PAGE_ASSETS_RESPONSE_ERROR' && cause.status < 500;
   const isDqeReject = error.code === 'DQE_CONFIG_ERROR' || error.code === 'DQE_AUTH_REQUIRED';
   if (isAssetReject || isDqeReject) {
     return {
@@ -364,7 +362,9 @@ export function assertValidTemplatePublication(
   selectedIds: readonly string[],
 ): void {
   const declarations = pageParamDeclarations(document.params);
-  const hasUnknownParam = selectedIds.some((id): boolean => !declarations.some((param): boolean => param.id === id));
+  const hasUnknownParam = selectedIds.some(
+    (id): boolean => !declarations.some((param): boolean => param.id === id),
+  );
   const hasConcreteParam = declarations.some(
     (param): boolean =>
       selectedIds.includes(param.id) && (param.value !== undefined || param.default !== undefined),
@@ -372,7 +372,8 @@ export function assertValidTemplatePublication(
   const hasInitialRows =
     selectedIds.length > 0 &&
     Object.values(document.dataSources).some(
-      (ds) => ds.source.type === 'query' && ds.source.initial,
+      (ds): false | Extract<PageDocument['dataSources'][string]['source'], { type: 'query' }>['initial'] =>
+        ds.source.type === 'query' && ds.source.initial,
     );
   if (hasUnknownParam || hasConcreteParam || hasInitialRows) {
     throw Error('模板不得保存所选参数实际值或旧初始行');

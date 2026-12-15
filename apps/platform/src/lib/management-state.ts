@@ -49,6 +49,6 @@ function sortJson(value: unknown): unknown {
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>)
       .sort(([left], [right]): number => left.localeCompare(right))
-      .map(([key, child]) => [key, sortJson(child)]),
+      .map(([key, child]): [string, unknown] => [key, sortJson(child)]),
   );
 }

@@ -33,16 +33,22 @@ export function portalConfig(props: PlatformProps): PlatformProps {
 export async function connectPortal(
   input: Record<string, unknown>,
   adapter?: PlatformDeploymentAdapter<AuthoringIntegration>,
-) {
+): Promise<{ props: PlatformProps; disconnect: () => Promise<void> }> {
   if (!adapter) {
-    return { props: portalConfig(input as unknown as PlatformProps), disconnect: async (): Promise<void> => {} };
+    return {
+      props: portalConfig(input as unknown as PlatformProps),
+      disconnect: async (): Promise<void> => {},
+    };
   }
   if (adapter.contractVersion !== '1' || typeof adapter.connect !== 'function') {
     throw Error('不兼容的平台部署 Adapter 契约。');
   }
   const connection = adapter.connect(Object.freeze({ ...input }));
   let cleanup: Promise<void> | undefined;
-  const disconnect = (): Promise<void> => (cleanup ??= Promise.resolve().then(() => connection.disconnect?.()));
+  const disconnect = (): Promise<void> =>
+    (cleanup ??= Promise.resolve().then(
+      (): ReturnType<NonNullable<typeof connection.disconnect>> => connection.disconnect?.(),
+    ));
   try {
     if (
       !connection ||

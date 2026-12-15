@@ -4,19 +4,20 @@ import {
 } from '../workbench/session/authoring-coordinator';
 import { createIndexedAuthoringStorage } from '../workbench/session/authoring-storage';
 import { readPageAssetsRuntimeConfig } from '../runtime-config';
-import {
-  PageAssetsError,
-  type MutationOutcome,
-  type PageRevision,
-  type SaveAsset,
-} from './contract';
+import { PageAssetsError, type MutationOutcome, type PageRevision, type SaveAsset } from './contract';
 import { createPageAssetsClient } from './java-adapter';
 import type { ActionRecord } from './management';
 import { createSingleSavePort } from './single-save';
 
+type PageAssetServices = {
+  pageAssets: ReturnType<typeof createPageAssetsClient>;
+  pageSavePort: ReturnType<typeof createSingleSavePort>;
+  pageAuthoringPort: AuthoringPort;
+};
+
 export function createPageAssetServices(
   options: Parameters<typeof createPageAssetsClient>[0] = {},
-) {
+): PageAssetServices {
   const readConfig = options.readConfig ?? readPageAssetsRuntimeConfig;
   const javaAssets = createPageAssetsClient(options);
   const actionRecords = createIndexedAuthoringStorage<ActionRecord>();
@@ -37,10 +38,7 @@ export function createPageAssetServices(
             serviceTarget: JSON.stringify([config.pageMetadataBaseUrl, config.dqeEndpoint]),
           });
           const current = readConfig();
-          if (
-            current?.operatorId !== config.operatorId ||
-            current?.workspaceId !== config.workspaceId
-          ) {
+          if (current?.operatorId !== config.operatorId || current?.workspaceId !== config.workspaceId) {
             return {
               status: 'rejected',
               code: 'IDENTITY_CHANGED',
@@ -74,11 +72,7 @@ export function createPageAssetServices(
     async getRevision(pageId, revisionId, signal, resourceId): Promise<PageRevision> {
       const value = await this.getLatest(pageId, signal, resourceId);
       if (value.revisionId !== revisionId) {
-        throw new PageAssetsError(
-          'REVISION_NOT_FOUND',
-          '此修订不再是当前修订，请重新打开页面。',
-          404,
-        );
+        throw new PageAssetsError('REVISION_NOT_FOUND', '此修订不再是当前修订，请重新打开页面。', 404);
       }
       return value;
     },

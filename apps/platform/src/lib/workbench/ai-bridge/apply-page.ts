@@ -40,7 +40,7 @@ export function listenForApplyPage(options: {
       return;
     }
     void Promise.resolve()
-      .then(() => {
+      .then((): ReturnType<typeof options.onpreview> => {
         if (!disposed && identity === options.captureIdentity()) {
           if (id !== null) {
             return options.onapply(id);

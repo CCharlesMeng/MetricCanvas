@@ -1,5 +1,15 @@
 import { validate, type PageDocument } from '@metriccanvas/page';
 
+type AnalysisPageState = {
+  snapshot(): AnalysisPageSnapshot;
+  begin(): symbol;
+  waitForConfirmation(handle: symbol): boolean;
+  finishWithoutPage(handle: symbol, outcome: 'text' | 'failed'): boolean;
+  cancel(handle: symbol): boolean;
+  acceptVerifiedPage(handle: symbol, document: PageDocument): 'accepted' | 'stale' | 'invalid';
+  reset(): void;
+};
+
 export type AnalysisPagePhase =
   | 'idle'
   | 'processing'
@@ -21,7 +31,7 @@ export interface AnalysisPageSnapshot {
  * 身份、产物来源、hash/version，再调用 acceptVerifiedPage；这里复验页面协议。
  * 不映射 SDK 事件，也不把消息流 finish 自动解释为“只有文本”。
  */
-export function createAnalysisPageState() {
+export function createAnalysisPageState(): AnalysisPageState {
   let active: symbol | null = null;
   let state: AnalysisPageSnapshot = { document: null, phase: 'idle', previousPage: false };
 

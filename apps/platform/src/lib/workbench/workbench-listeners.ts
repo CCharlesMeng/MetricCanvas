@@ -1,3 +1,4 @@
+import type { PageRevision } from '../page-assets/contract';
 import type { WorkbenchLifetime } from './workbench-lifetime';
 import { type DialogueAdapter, listenForSavedDrafts } from '../dialogue/port';
 import type { PlatformServices } from '../integration/services';
@@ -38,7 +39,7 @@ function setupCloudAgent(
     sessionId: cloudSessionId,
     flushInput: (): void => flushWorkbenchActiveInput(store, { trackFlushing: true }),
     beforeStart: async (): Promise<void> => flushWorkbenchActiveInput(store, { trackFlushing: true }),
-    readPage: (pageId, signal) => authoringPort.getLatest(pageId, signal),
+    readPage: (pageId, signal): Promise<PageRevision> => authoringPort.getLatest(pageId, signal),
   });
   defer((): void => cloudAgent.dispose());
   store.cloudAgent = cloudAgent;
@@ -78,7 +79,7 @@ function setupAuthoringLanguage(
     coordinator: store.coordinator,
     port: languagePort,
     target: window,
-    selection: () => {
+    selection: (): { pageId: string; componentId: string } | null => {
       const doc = store.currentDocument;
       const selected = store.selectedComponent;
       return doc && selected ? { pageId: String(doc.id), componentId: selected.componentId } : null;

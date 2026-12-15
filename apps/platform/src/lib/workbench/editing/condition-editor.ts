@@ -18,9 +18,7 @@ export interface ConditionFilter {
 }
 
 /** Basic controls only emit existing empty/nonempty tests; other conditions stay intact. */
-export function filterConditionChoices(
-  filters: readonly ConditionFilter[],
-): FilterConditionChoice[] {
+export function filterConditionChoices(filters: readonly ConditionFilter[]): FilterConditionChoice[] {
   return filters.flatMap((filter): FilterConditionChoice[] => {
     const label = typeof filter.label === 'string' ? filter.label : filter.id;
     let parts: readonly FilterConditionChoice['part'][];
@@ -31,7 +29,7 @@ export function filterConditionChoices(
     } else {
       parts = ['values'] as const;
     }
-    const choices: FilterConditionChoice[] = parts.map((part) => {
+    const choices: FilterConditionChoice[] = parts.map((part): FilterConditionChoice => {
       let partLabel = label;
       if (part === 'from') {
         partLabel += ' · 开始';
@@ -60,14 +58,16 @@ function periodConditionChoices(filter: ConditionFilter, label: string): FilterC
     month: '月',
     last12Months: '近一年',
   };
-  return (filter.periodModes ?? Object.keys(labels)).map((mode) => ({
-    value: `${filter.id}:mode:${mode}`,
-    filter: filter.id,
-    part: 'mode',
-    mode,
-    collection: false,
-    label: `${label} · 选择${labels[mode]}`,
-  }));
+  return (filter.periodModes ?? Object.keys(labels)).map(
+    (mode): FilterConditionChoice => ({
+      value: `${filter.id}:mode:${mode}`,
+      filter: filter.id,
+      part: 'mode',
+      mode,
+      collection: false,
+      label: `${label} · 选择${labels[mode]}`,
+    }),
+  );
 }
 
 export function basicFilterCondition(choice: FilterConditionChoice, selected: boolean): Condition {
@@ -92,7 +92,7 @@ export function basicFilterCondition(choice: FilterConditionChoice, selected: bo
 export function basicConditionSelection(
   condition: Condition | undefined,
   choices: FilterConditionChoice[],
-) {
+): { choice: string; selected: boolean } | null {
   if (!condition || !('filter' in condition)) {
     return null;
   }
@@ -131,10 +131,7 @@ const operations: Record<string, string> = {
   isNotEmpty: '已选择且非空',
 };
 
-export function conditionSummary(
-  condition: Condition,
-  filters: readonly ConditionFilter[],
-): string {
+export function conditionSummary(condition: Condition, filters: readonly ConditionFilter[]): string {
   if ('all' in condition) {
     return condition.all.map((item): string => `（${conditionSummary(item, filters)}）`).join(' 且 ');
   }

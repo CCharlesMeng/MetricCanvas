@@ -1,5 +1,5 @@
 import { validate } from '@metriccanvas/page';
-import { restoreCanvasAuthoringDraft } from '../editing/document-edit';
+import { restoreCanvasAuthoringDraft, type CanvasAuthoringDraft } from '../editing/document-edit';
 import type { DurableAuthoringState } from './authoring-sync';
 import type { StorageScope, StoredRecord } from './authoring-storage';
 
@@ -77,19 +77,13 @@ export function validateAuthoringRecord(
   return structuredClone(input) as unknown as StoredRecord<DurableAuthoringState>;
 }
 
-function validateQueue(
-  value: Record<string, unknown> & { queue: unknown[] },
-  scope: StorageScope,
-): void {
+function validateQueue(value: Record<string, unknown> & { queue: unknown[] }, scope: StorageScope): void {
   const ids = new Set<string>();
   for (const [index, operation] of value.queue.entries()) {
     if (!validOperation(operation, ids, scope.pageId)) {
       return invalidRecord();
     }
-    if (
-      operation.intent !== undefined &&
-      !['saveDraft', 'publish'].includes(String(operation.intent))
-    ) {
+    if (operation.intent !== undefined && !['saveDraft', 'publish'].includes(String(operation.intent))) {
       return invalidRecord();
     }
     ids.add(operation.operationId);
@@ -111,16 +105,7 @@ function validState(
 ): value is Record<string, unknown> & { queue: unknown[] } {
   if (
     !record(value) ||
-    !keys(value, [
-      'format',
-      'scope',
-      'base',
-      'draft',
-      'queue',
-      'undoDraft',
-      'confirmed',
-      'localDirty',
-    ]) ||
+    !keys(value, ['format', 'scope', 'base', 'draft', 'queue', 'undoDraft', 'confirmed', 'localDirty']) ||
     ![1, 2, 3].includes(Number(value.format)) ||
     stable(value.scope) !== stable(scope) ||
     !ref(value.base, scope.pageId) ||
@@ -154,7 +139,7 @@ function validConfirmed(value: unknown, scope: StorageScope): boolean {
   );
 }
 
-function restoredDraft(value: unknown, pageId: string) {
+function restoredDraft(value: unknown, pageId: string): CanvasAuthoringDraft | undefined {
   if (!record(value) || !keys(value, ['canvasDocument', 'pageDocument', 'authoringSections'])) {
     return undefined;
   }

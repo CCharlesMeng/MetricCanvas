@@ -99,23 +99,22 @@ const labels: Record<PropertyName, string> = {
   fit: '表格适配',
 };
 const object = (value: unknown): Record<string, unknown> | null =>
-  value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+  value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 
 function exportButtons(props: Record<string, unknown>): Record<string, unknown>[] {
   if (Array.isArray(props.exportButtons)) {
-    return props.exportButtons.map((value) => ({ ...object(value) }));
+    return props.exportButtons.map((value): Record<string, unknown> => ({ ...object(value) }));
   }
   return [
-    ...(object(props.pdfExport)
-      ? [{ format: 'pdf', label: '下载 PDF', ...object(props.pdfExport) }]
-      : []),
+    ...(object(props.pdfExport) ? [{ format: 'pdf', label: '下载 PDF', ...object(props.pdfExport) }] : []),
     ...(object(props.pngExport) ? [{ format: 'png', ...object(props.pngExport) }] : []),
   ];
 }
 
-function componentOf(document: Record<string, unknown>, locator: ComponentLocator) {
+function componentOf(
+  document: Record<string, unknown>,
+  locator: ComponentLocator,
+): Record<string, unknown> | null {
   const section = (Array.isArray(document.sections) ? document.sections : [])
     .map(object)
     .find((value): boolean => value?.id === locator.sectionId);
@@ -138,14 +137,16 @@ export function propertyControls(
   if (!props) {
     return [];
   }
-  const controls: PropertyControl[] = (names[type] ?? []).map((name) => ({
-    id: name,
-    label: labels[name],
-    target: { kind: 'property', name },
-    value: props[name],
-    kind: propertyKind(name),
-    ...(name === 'fit' ? { choices: ['content', 'container'] } : {}),
-  }));
+  const controls: PropertyControl[] = (names[type] ?? []).map(
+    (name): PropertyControl => ({
+      id: name,
+      label: labels[name],
+      target: { kind: 'property', name },
+      value: props[name],
+      kind: propertyKind(name),
+      ...(name === 'fit' ? { choices: ['content', 'container'] } : {}),
+    }),
+  );
   controls.push(...chartValueControls(type, props));
   addMetricBeforeControls(draft, locator);
   if (isReportHeader(type, draft)) {
@@ -259,9 +260,7 @@ export function propertyControls(
       type === 'metricCard' &&
       (draft.canvasDocument.layout ?? draft.canvasDocument.layoutForm) === 'dashboard'
     ) {
-      const sections = Array.isArray(draft.canvasDocument.sections)
-        ? draft.canvasDocument.sections
-        : [];
+      const sections = Array.isArray(draft.canvasDocument.sections) ? draft.canvasDocument.sections : [];
       const section = sections.map(object).find((value): boolean => value?.id === locator.sectionId);
       if (
         section &&
@@ -316,9 +315,7 @@ export function editProperty(
 }
 
 function isChartValueEdit(edit: PropertyEdit): edit is ChartValueTarget & { value: unknown } {
-  return (
-    edit.kind === 'chart-value' || edit.kind === 'chart-empty' || edit.kind === 'chart-series-add'
-  );
+  return edit.kind === 'chart-value' || edit.kind === 'chart-empty' || edit.kind === 'chart-series-add';
 }
 
 function editChartProperty(
@@ -400,11 +397,7 @@ function propertyTarget(
     case 'property':
       return names[type].includes(edit.name) ? { target: props, key: edit.name } : null;
     case 'series-label': {
-      if (
-        !['barChart', 'lineChart'].includes(type) ||
-        !Number.isInteger(edit.index) ||
-        edit.index < 0
-      ) {
+      if (!['barChart', 'lineChart'].includes(type) || !Number.isInteger(edit.index) || edit.index < 0) {
         return null;
       }
       const target = object(Array.isArray(props.series) ? props.series[edit.index] : null);
@@ -536,11 +529,11 @@ export function presentationControls(draft: CanvasAuthoringDraft | null): Proper
   if (!draft) {
     return [];
   }
-  return presentationTargets(draft.canvasDocument).flatMap(({ target, enabled }) => {
+  return presentationTargets(draft.canvasDocument).flatMap(({ target, enabled }): PropertyControl[] => {
     const node = presentationTarget(draft.canvasDocument, target);
     const label = presentationLabel(draft.canvasDocument, target);
     return (enabled ? (['visibleWhen', 'enabledWhen'] as const) : (['visibleWhen'] as const)).map(
-      (field) => ({
+      (field): PropertyControl => ({
         id: `condition-${JSON.stringify(target)}-${field}`,
         label: `${label} · ${field === 'visibleWhen' ? '显示条件' : '执行条件'}`,
         kind: 'json' as const,

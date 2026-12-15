@@ -57,7 +57,7 @@ export function createIndexedAuthoringStorage<T>(factory?: IDBFactory): Authorin
     });
   }
   return {
-    async read(scope) {
+    async read(scope): Promise<StoredRecord<T> | null> {
       const db = await open();
       return new Promise((resolve, reject): void => {
         const tx = db.transaction('work', 'readonly');
@@ -98,9 +98,7 @@ export function createIndexedAuthoringStorage<T>(factory?: IDBFactory): Authorin
         };
         tx.onabort = (): void => {
           db.close();
-          reject(
-            conflict ? new AuthoringStorageConflict() : (tx.error ?? new Error('浏览器保护失败。')),
-          );
+          reject(conflict ? new AuthoringStorageConflict() : (tx.error ?? new Error('浏览器保护失败。')));
         };
         tx.onerror = (): void => {
           db.close();

@@ -24,6 +24,27 @@ import {
   unavailablePublicationPort,
 } from './publication-protocol';
 
+type ManualPublicationContext = {
+  operationId: string;
+  origin: { kind: 'manual' };
+  actorId: string;
+  workspaceId: string;
+};
+type AuthoringPublication = Pick<
+  AuthoringPublicationController,
+  | 'snapshot'
+  | 'subscribe'
+  | 'invalidate'
+  | 'prepare'
+  | 'revise'
+  | 'clearPreview'
+  | 'preview'
+  | 'confirmAndPublish'
+  | 'lookup'
+  | 'cancel'
+  | 'dispose'
+>;
+
 export {
   unavailableHumanConfirmation,
   unavailablePublicationPort,
@@ -98,8 +119,8 @@ class AuthoringPublicationController {
     return anchor;
   }
 
-  private makeContext() {
-    const nextId = this.options.id ?? (() => crypto.randomUUID());
+  private makeContext(): ManualPublicationContext {
+    const nextId = this.options.id ?? ((): ReturnType<Crypto['randomUUID']> => crypto.randomUUID());
     return {
       ...this.options.identity(),
       operationId: nextId(),
@@ -121,10 +142,7 @@ class AuthoringPublicationController {
     if (!sameCanonicalJson(candidate.ref.source, anchor.source)) {
       throw Error('SOURCE_MISMATCH');
     }
-    const source = await this.options.port.readSource(
-      structuredClone(candidate.ref.source),
-      signal,
-    );
+    const source = await this.options.port.readSource(structuredClone(candidate.ref.source), signal);
     this.requireCurrent();
     signal.throwIfAborted();
     assertValidCandidateAgainstSource(candidate, source);
@@ -188,11 +206,7 @@ class AuthoringPublicationController {
   ): Promise<void> {
     assertValidOutcomeForRequest(request, result);
     if (
-      !(await this.options.port.verifyResult(
-        structuredClone(request),
-        structuredClone(result),
-        signal,
-      ))
+      !(await this.options.port.verifyResult(structuredClone(request), structuredClone(result), signal))
     ) {
       throw Error('发布操作回执未通过可信核验。');
     }
@@ -227,9 +241,7 @@ class AuthoringPublicationController {
     this.consumeUnresolved(result);
   }
 
-  private async perform(
-    task: (signal: AbortSignal, expected: number) => Promise<void>,
-  ): Promise<void> {
+  private async perform(task: (signal: AbortSignal, expected: number) => Promise<void>): Promise<void> {
     if (this.disposed || this.busy) {
       return;
     }
@@ -256,11 +268,7 @@ class AuthoringPublicationController {
     }
   }
 
-  private async submit(
-    request: MutationRequest,
-    signal: AbortSignal,
-    expected: number,
-  ): Promise<void> {
+  private async submit(request: MutationRequest, signal: AbortSignal, expected: number): Promise<void> {
     this.requireCurrent();
     requireNoPublicationIssues(
       validatePublicationStructure('Request', request, publicationStructureOptions),
@@ -324,17 +332,18 @@ class AuthoringPublicationController {
     this.releaseCandidateQuietly(this.state.candidate);
     this.generation++;
     this.emit({ candidate: null, preview: null });
-    await this.perform((signal, expected): Promise<void> =>
-      this.submit(
-        {
-          kind: 'prepare',
-          context: this.makeContext(),
-          source,
-          retainDimensionValues,
-        },
-        signal,
-        expected,
-      ),
+    await this.perform(
+      (signal, expected): Promise<void> =>
+        this.submit(
+          {
+            kind: 'prepare',
+            context: this.makeContext(),
+            source,
+            retainDimensionValues,
+          },
+          signal,
+          expected,
+        ),
     );
   }
 
@@ -394,10 +403,7 @@ class AuthoringPublicationController {
     });
   }
 
-  private async releaseFailedPublishCandidate(
-    candidate: Candidate,
-    expected: number,
-  ): Promise<void> {
+  private async releaseFailedPublishCandidate(candidate: Candidate, expected: number): Promise<void> {
     if (expected !== this.generation || this.pending || this.state.phase !== 'error') {
       return;
     }
@@ -498,16 +504,18 @@ class AuthoringPublicationController {
   }
 }
 
-export function createAuthoringPublication(options: AuthoringPublicationOptions) {
+export function createAuthoringPublication(options: AuthoringPublicationOptions): AuthoringPublication {
   const controller = new AuthoringPublicationController(options);
   return {
     snapshot: (): PublicationSnapshot => controller.snapshot(),
-    subscribe: (listener: (value: PublicationSnapshot) => void): () => void => controller.subscribe(listener),
+    subscribe: (listener: (value: PublicationSnapshot) => void): (() => void) =>
+      controller.subscribe(listener),
     invalidate: (): void => controller.invalidate(),
     prepare: (retainDimensionValues: boolean): Promise<void> => controller.prepare(retainDimensionValues),
     revise: (corrections: Corrections): Promise<void> => controller.revise(corrections),
     clearPreview: (): void => controller.clearPreview(),
-    preview: (explicitInputs: Record<string, unknown> = {}): Promise<void> => controller.preview(explicitInputs),
+    preview: (explicitInputs: Record<string, unknown> = {}): Promise<void> =>
+      controller.preview(explicitInputs),
     confirmAndPublish: (): Promise<void> => controller.confirmAndPublish(),
     lookup: (): Promise<void> => controller.lookup(),
     cancel: (): Promise<void> => controller.cancel(),

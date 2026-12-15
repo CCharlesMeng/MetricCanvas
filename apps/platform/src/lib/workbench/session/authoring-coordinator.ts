@@ -1,3 +1,4 @@
+import type { RevisionHistoryPage } from './authoring-history';
 import { canonicalizeJson, type PageDocument } from '@metriccanvas/page';
 import { type ReadSavedDraft, type SavedDraft, unavailableDraftReader } from '../../dialogue/port';
 import type { PageRevision } from '../../page-assets/contract';
@@ -39,6 +40,34 @@ import {
   type LanguageLease,
   type PreparationLease,
 } from './coordinator-leases';
+
+type AuthoringCoordinator = Pick<
+  AuthoringCoordinatorController,
+  | 'snapshot'
+  | 'scope'
+  | 'enableAutoSync'
+  | 'setOnline'
+  | 'setRetainDimensionValues'
+  | 'retrySync'
+  | 'requireSynchronizedRef'
+  | 'beginLanguage'
+  | 'beginPreparation'
+  | 'protect'
+  | 'subscribe'
+  | 'replaceDraft'
+  | 'applyPreview'
+  | 'load'
+  | 'acceptSavedDraft'
+  | 'undo'
+  | 'redo'
+  | 'publish'
+  | 'publishTemplate'
+  | 'listHistory'
+  | 'restoreRevision'
+  | 'preview'
+  | 'save'
+  | 'dispose'
+> & { capabilities: AuthoringCapabilities; readSavedDraft: ReadSavedDraft };
 
 export {
   confirmedPageAssetCapabilities,
@@ -201,18 +230,11 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   restorationBlocked(): boolean {
-    return (
-      !!this.preparation ||
-      !!this.languageLease ||
-      this.disposed ||
-      this.owner !== this.identityKey()
-    );
+    return !!this.preparation || !!this.languageLease || this.disposed || this.owner !== this.identityKey();
   }
 
   savePermitted(permit?: symbol): boolean {
-    return (
-      !(this.preparation && this.preparation !== permit) && !this.languageLease && !this.disposed
-    );
+    return !(this.preparation && this.preparation !== permit) && !this.languageLease && !this.disposed;
   }
 
   saveBlockedByReceipt(): boolean {
@@ -407,8 +429,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       return false;
     }
     this.owner ??= this.identityKey();
-    const changed =
-      stableSerialize(this.state.draft?.pageDocument) !== stableSerialize(draft.pageDocument);
+    const changed = stableSerialize(this.state.draft?.pageDocument) !== stableSerialize(draft.pageDocument);
     this.change(draft);
     if (changed || forceOperation) {
       this.state = { ...this.state, dirty: true };
@@ -419,14 +440,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     this.emit();
     if (this.sync) {
       void this.sync
-        .enqueue(
-          draft,
-          description,
-          this.retainDimensionValues,
-          forceOperation,
-          undefined,
-          clearHistory,
-        )
+        .enqueue(draft, description, this.retainDimensionValues, forceOperation, undefined, clearHistory)
         .catch((error: unknown): void => {
           this.state = { ...this.state, error: coordinatorErrorMessage(error) };
           this.emit();
@@ -484,10 +498,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
       return false;
     }
     const dirtyConflict = this.state.dirty && lease !== this.languageLease;
-    if (
-      dirtyConflict ||
-      isIncompatibleSavedDraft(draft, newPage, this.state.ref, this.state.draft)
-    ) {
+    if (dirtyConflict || isIncompatibleSavedDraft(draft, newPage, this.state.ref, this.state.draft)) {
       this.state = { ...this.state, error: '草稿通知与当前工作副本不兼容，保留当前页面。' };
       this.emit();
       return false;
@@ -585,7 +596,11 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     await this.sync.enqueue(draft.draft, '发布参数模板', false, true, 'publish');
   }
 
-  listHistory(cursor: string | null = null, expectedSnapshot?: DraftRef, signal?: AbortSignal) {
+  listHistory(
+    cursor: string | null = null,
+    expectedSnapshot?: DraftRef,
+    signal?: AbortSignal,
+  ): Promise<RevisionHistoryPage> {
     return runCoordinatorListHistory(this, cursor, expectedSnapshot, signal);
   }
 
@@ -611,7 +626,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 }
 
-export function createAuthoringCoordinator(options: AuthoringCoordinatorOptions) {
+export function createAuthoringCoordinator(options: AuthoringCoordinatorOptions): AuthoringCoordinator {
   const controller = new AuthoringCoordinatorController(options);
   return {
     snapshot: (): AuthoringSnapshot => controller.snapshot(),
@@ -626,7 +641,8 @@ export function createAuthoringCoordinator(options: AuthoringCoordinatorOptions)
     beginPreparation: (): PreparationLease => controller.beginPreparation(),
     protect: (): Promise<boolean> => controller.protect(),
     capabilities: options.port.capabilities,
-    subscribe: (listener: (state: AuthoringSnapshot) => void): () => void => controller.subscribe(listener),
+    subscribe: (listener: (state: AuthoringSnapshot) => void): (() => void) =>
+      controller.subscribe(listener),
     replaceDraft: (
       draft: CanvasAuthoringDraft,
       description = '手工页面修改',
@@ -652,11 +668,12 @@ export function createAuthoringCoordinator(options: AuthoringCoordinatorOptions)
       cursor: string | null = null,
       expectedSnapshot?: DraftRef,
       signal?: AbortSignal,
-    ) => controller.listHistory(cursor, expectedSnapshot, signal),
+    ): Promise<RevisionHistoryPage> => controller.listHistory(cursor, expectedSnapshot, signal),
     restoreRevision: (ref: DraftRef, signal?: AbortSignal): Promise<void> =>
       controller.restoreRevision(ref, signal),
-    preview: (ref: DraftRef, signal?: AbortSignal): Promise<PageRevision> => controller.preview(ref, signal),
-    save: (preparationPermit?: symbol) => controller.save(preparationPermit),
+    preview: (ref: DraftRef, signal?: AbortSignal): Promise<PageRevision> =>
+      controller.preview(ref, signal),
+    save: (preparationPermit?: symbol): Promise<SaveOutcome | null> => controller.save(preparationPermit),
     dispose: (): void => controller.dispose(),
   };
 }

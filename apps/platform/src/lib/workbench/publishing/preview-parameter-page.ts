@@ -30,7 +30,9 @@ export async function previewParameterPage(
       queueMicrotask((): void => {
         stop();
         signal.removeEventListener('abort', abort);
-        const failed = [...snapshots.values()].find((s) => s.status === 'error');
+        const failed = [...snapshots.values()].find(
+          (s): s is Extract<typeof s, { status: 'error' }> => s.status === 'error',
+        );
         if (failed?.status === 'error') {
           reject(Error(failed.error.message));
         } else {

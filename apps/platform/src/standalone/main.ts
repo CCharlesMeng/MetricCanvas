@@ -9,7 +9,7 @@ const instance = await mountPlatform(
   document.getElementById('app')!,
   {
     routeBase: import.meta.env.BASE_URL.replace(/\/$/, '') || '/',
-    readConfig: () => readPageAssetsRuntimeConfig(),
+    readConfig: (): ReturnType<typeof readPageAssetsRuntimeConfig> => readPageAssetsRuntimeConfig(),
     subscribeConfig(changed): () => void {
       window.addEventListener('metriccanvas:config-changed', changed);
       return (): void => window.removeEventListener('metriccanvas:config-changed', changed);

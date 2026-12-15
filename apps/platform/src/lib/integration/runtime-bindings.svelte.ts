@@ -4,17 +4,28 @@ import {
   type FilterCandidatesGateway,
   type RuntimeDataGateway,
 } from '@metriccanvas/engine';
-import {
-  isDataGateway,
-  type AiSummaryConfig,
-  type AuthRequiredEvent,
-} from '@metriccanvas/engine/ui/types';
-import type {
-  DisplayDictionaries,
-  RegionMapAdapter,
-  TableExportHandler,
-} from '@metriccanvas/engine/ui';
+import { isDataGateway, type AiSummaryConfig, type AuthRequiredEvent } from '@metriccanvas/engine/ui/types';
+import type { DisplayDictionaries, RegionMapAdapter, TableExportHandler } from '@metriccanvas/engine/ui';
 import type { PlatformRuntimeBindings } from './contract';
+
+type ParsedBindings = {
+  dataGateway: RuntimeDataGateway | undefined;
+  displayInputs: DisplayInputs | undefined;
+  displayDictionaries: DisplayDictionaries | undefined;
+  regionMap: RegionMapAdapter | undefined;
+  hostCanExport: boolean | undefined;
+  exportHandler: TableExportHandler | undefined;
+  aiSummary: AiSummaryConfig | undefined;
+  onAuthRequired: ((event: AuthRequiredEvent) => void) | undefined;
+  locale: string | undefined;
+  filterEditing: { readOnly: boolean; reason?: string } | undefined;
+};
+type RuntimeBindingsStore = Readonly<Omit<ParsedBindings, 'dataGateway' | 'aiSummary'>> & {
+  readonly dataGateway: RuntimeDataGateway;
+  readonly workbenchGateway: RuntimeDataGateway;
+  readonly aiSummary: AiSummaryConfig;
+  update: (next: PlatformRuntimeBindings) => void;
+};
 
 interface RuntimeBindingsFallbacks {
   dataGateway: RuntimeDataGateway;
@@ -28,9 +39,7 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function readExportPermission(
-  permissions: PlatformRuntimeBindings['permissions'],
-): boolean | undefined {
+function readExportPermission(permissions: PlatformRuntimeBindings['permissions']): boolean | undefined {
   return permissions === undefined ? undefined : permissions?.canExport === true;
 }
 
@@ -120,7 +129,7 @@ function composeHostGateway(
 function parseBindings(
   input: PlatformRuntimeBindings | undefined,
   candidates: FilterCandidatesGateway | undefined,
-) {
+): ParsedBindings {
   const hostGateway = composeHostGateway(validateDataGateway(input?.dataGateway), candidates);
   return {
     dataGateway: hostGateway,
@@ -143,13 +152,11 @@ function parseBindings(
 export function createRuntimeBindingsStore(
   initial: PlatformRuntimeBindings | undefined,
   fallbacks: RuntimeBindingsFallbacks,
-) {
+): RuntimeBindingsStore {
   const parsed = parseBindings(initial, fallbacks.filterCandidates);
   let hostGateway = $state.raw<RuntimeDataGateway | undefined>(parsed.dataGateway);
   let hostDisplayInputs = $state.raw<DisplayInputs | undefined>(parsed.displayInputs);
-  let hostDisplayDictionaries = $state.raw<DisplayDictionaries | undefined>(
-    parsed.displayDictionaries,
-  );
+  let hostDisplayDictionaries = $state.raw<DisplayDictionaries | undefined>(parsed.displayDictionaries);
   let hostRegionMap = $state.raw<RegionMapAdapter | undefined>(parsed.regionMap);
   let hostCanExport = $state<boolean | undefined>(parsed.hostCanExport);
   let hostExportHandler = $state.raw<TableExportHandler | undefined>(parsed.exportHandler);
@@ -162,7 +169,7 @@ export function createRuntimeBindingsStore(
     parsed.filterEditing,
   );
 
-  function update(next: PlatformRuntimeBindings) {
+  function update(next: PlatformRuntimeBindings): void {
     const validated = parseBindings(next, fallbacks.filterCandidates);
     hostGateway = validated.dataGateway;
     hostDisplayInputs = validated.displayInputs;

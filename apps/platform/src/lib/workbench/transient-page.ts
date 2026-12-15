@@ -57,16 +57,12 @@ export function workbenchPageViewModel(document: Record<string, unknown>): Workb
   const dataSources = isRecord(document.dataSources) ? document.dataSources : {};
   const sections = Array.isArray(document.sections) ? document.sections : [];
 
-  const components: PageComponentView[] = sections.flatMap((section) => {
+  const components: PageComponentView[] = sections.flatMap((section): PageComponentView[] => {
     if (!isRecord(section) || !Array.isArray(section.components)) {
       return [];
     }
-    return section.components.flatMap((component) => {
-      if (
-        !isRecord(component) ||
-        typeof component.id !== 'string' ||
-        typeof component.type !== 'string'
-      ) {
+    return section.components.flatMap((component): PageComponentView[] => {
+      if (!isRecord(component) || typeof component.id !== 'string' || typeof component.type !== 'string') {
         return [];
       }
       const data = isRecord(component.data) ? component.data : {};
