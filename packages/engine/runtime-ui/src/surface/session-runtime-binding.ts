@@ -1,15 +1,8 @@
-import {
-  createFinalizationPreparation,
-  type createSourceCandidateSession,
-} from '@metriccanvas/data-execution/runtime';
 import type { Page, TypedError } from '@metriccanvas/page';
 import {
   type DimensionFilterDeclaration,
-  type FilterDeclaration,
-  filterGroupOptions,
   flattenPageComponents,
   IOC_REGION_FILTER_ID,
-  type NavigationTarget,
   resolvePageCompatibility,
   usesIocRegion,
 } from '@metriccanvas/page/internal';
@@ -18,38 +11,23 @@ import {
   createFilterState,
   type DimensionValuesSnapshots,
   type DisplaySnapshot,
-  type ExecutionBootstrap,
-  type FilterValue,
   type FilterValues,
-  initialFilterValues,
   orchestrate,
-  type PageSnapshotStream,
-  type RuntimeDataGateway,
 } from '../../../runtime/src';
 import { collectDataErrors } from '../data-error-events';
 import { filterTextPage, periodFactPage } from '../filters/filter-text';
 import {
-  adaptSharedHeaderFilters,
   enrichSharedRegionParentDept,
   reconcileSharedHeaderCandidates,
   resolveRegionOfficeParentDept,
 } from '../header-shared-adapt';
-import {
-  clearRemovedSamePageHeaderSlots,
-  type HeaderSharedState,
-  recordHeaderFilterValues,
-} from '../header-shared-state';
-import { initialFilterInputIssue } from '../filters/initial-filter-input';
-import { officeNavigationTarget } from '../ioc-header/office-navigation';
+import { recordHeaderFilterValues } from '../header-shared-state';
 import { pageFiltersReadOnly } from '../ioc-header/page-header';
 import { discardPreparingData } from './preparation-blocked';
-import type { RetainedScreenData } from '../component-dispatch/retained-screen-data';
 import { classifyRuntimeError, warnRuntimeFallback } from '../runtime-errors';
-import type { createTableController } from '../table/controller';
 import { changedFilters } from '../filters/filter-changes';
-import type { RuntimeNavigation, RuntimeViewEvent } from '../types';
+import type { RuntimeViewEvent } from '../types';
 import {
-  type FilterCandidateContext,
   loadDimensionCandidates,
   loadSessionCandidates,
   publishCandidateReceipts,
@@ -60,285 +38,18 @@ import {
   type FilterSearchTrigger,
   urlHasDeclaredFilterKeys,
 } from './filter-search-policy';
-import type { IocNavigationController, IocRegionSession } from './ioc-navigation-controller';
+import type { IocRegionSession } from './ioc-navigation-controller';
 import {
   applyPendingPeriodsToFilterState,
   collectPendingInitialFilters,
   computePeriodFactDefaults,
   computePeriodFactKey,
-  localFilterInitializationIssue,
   seedPendingInitialFilters,
-} from './page-document-init';
-import type { PageCapabilities, RuntimeFilterState, SurfaceLifecycleSnapshot } from './types';
-import {
-  initialSearchWithFinalization,
-  readInitialFilterURL,
-  type UrlParamSyncController,
-} from './url-param-sync';
-
-export interface SessionRunContext {
-  loaded: Page;
-  capabilities: PageCapabilities;
-  textBindings: Parameters<typeof filterTextPage>[1];
-  nextCandidateSession: ReturnType<typeof createSourceCandidateSession>;
-  signal: AbortSignal;
-  search: string;
-  navigationAdapter: RuntimeNavigation | undefined;
-  emit: ((event: RuntimeViewEvent) => void) | undefined;
-  revisionId: string | undefined;
-  bootstrap: ExecutionBootstrap | undefined;
-  mySession: number;
-  previousPageId?: string;
-  previousExplicitURLIds?: ReadonlySet<string>;
-}
-
-export interface PreparedSessionFilters {
-  fromURL: Map<string, FilterValue>;
-  pendingRegion: ReturnType<typeof readInitialFilterURL>['pendingRegion'];
-  preparation: ReturnType<typeof createFinalizationPreparation>;
-  localOptions: ReadonlyMap<string, readonly string[]>;
-  initialFilters: FilterValues;
-  finalizationDates: ReadonlyMap<string, string> | undefined;
-  sharedSeededIds: Set<string>;
-}
-
-export interface SessionBindingHost {
-  readonly retainedScreenData: RetainedScreenData;
-  readonly urlSync: UrlParamSyncController;
-  readonly iocNav: IocNavigationController;
-  getHeaderSharedState?: () => HeaderSharedState;
-  setSessionExplicitURLFilterIds?: (ids: ReadonlySet<string>) => void;
-  addSessionExplicitURLFilterIds?: (ids: ReadonlySet<string>) => void;
-  getState: () => SurfaceLifecycleSnapshot;
-  publish: (patch: Partial<SurfaceLifecycleSnapshot>) => void;
-  addDisposer: (fn: () => void) => void;
-  isSessionCurrent: (mySession: number) => boolean;
-  isAuthInvalidated: () => boolean;
-  getDisplaySnapshot: () => DisplaySnapshot | undefined;
-  getDeclarationPage: () => Page | undefined;
-  getFilterEditingReadOnly: () => boolean | undefined;
-  getActiveGateway: () => RuntimeDataGateway;
-  getLocale?: () => string | undefined;
-  getCandidateSession: () => ReturnType<typeof createSourceCandidateSession> | undefined;
-  getStream: () => PageSnapshotStream | null;
-  setStream: (stream: PageSnapshotStream | null) => void;
-  setFilterState: (state: RuntimeFilterState | null) => void;
-  getCandidatesLoader: () => ReturnType<typeof createDimensionValuesLoader> | null;
-  setCandidatesLoader: (loader: ReturnType<typeof createDimensionValuesLoader> | null) => void;
-  setRefreshPeriodFactsHandler: (
-    handler: ((snapshot: DisplaySnapshot | undefined) => void) | undefined,
-  ) => void;
-  createSessionTableController: (loaded: Page) => void;
-  getTableController: () => ReturnType<typeof createTableController> | undefined;
-  syncTableState: (loaded: Page) => void;
-  filterCandidateContext: () => FilterCandidateContext;
-  closeDetail: (restoreFocus?: boolean) => void;
-  cancelBlockedExports: (page: Page) => void;
-}
-
-function publishFilterError(
-  host: SessionBindingHost,
-  emit: ((event: RuntimeViewEvent) => void) | undefined,
-  error: TypedError,
-): void {
-  host.publish({ pageState: { phase: 'invalid', errors: [error] } });
-  emit?.({ type: 'invalid', errors: [error] });
-}
-
-function failTimeInitialization(
-  host: SessionBindingHost,
-  mySession: number,
-  signal: AbortSignal,
-  emit: ((event: RuntimeViewEvent) => void) | undefined,
-  cause?: unknown,
-): void {
-  if (!host.isSessionCurrent(mySession) || signal.aborted) {
-    return;
-  }
-  publishFilterError(
-    host,
-    emit,
-    classifyRuntimeError(cause, '/filters', '时间默认值或可信初始期间不符合声明精度和边界'),
-  );
-}
-
-function resolveSharedInitialFilters(
-  host: SessionBindingHost,
-  ctx: SessionRunContext,
-  urlResult: ReturnType<typeof readInitialFilterURL>,
-  localOptions: ReadonlyMap<string, readonly string[]>,
-): { values: Map<string, FilterValue>; seededIds: Set<string> } {
-  const { loaded, bootstrap } = ctx;
-  const { fromURL, rollingInputs, pendingRegion } = urlResult;
-  const explicitURLIds = new Set<string>([
-    ...fromURL.keys(),
-    ...(pendingRegion ? [IOC_REGION_FILTER_ID] : []),
-  ]);
-  host.setSessionExplicitURLFilterIds?.(explicitURLIds);
-  const sharedState = host.getHeaderSharedState?.();
-  if (!sharedState || bootstrap) {
-    return { values: new Map<string, FilterValue>(), seededIds: new Set<string>() };
-  }
-  if (ctx.previousPageId === loaded.id) {
-    if (ctx.previousExplicitURLIds) {
-      clearRemovedSamePageHeaderSlots(
-        sharedState,
-        loaded,
-        loaded.filters ?? [],
-        ctx.previousExplicitURLIds,
-        explicitURLIds,
-      );
-    }
-    return { values: new Map<string, FilterValue>(), seededIds: new Set<string>() };
-  }
-  const excluded = new Set<string>([...explicitURLIds, ...rollingInputs]);
-  return adaptSharedHeaderFilters(sharedState, loaded, loaded.filters ?? [], excluded, {
-    clock: host.getState().candidateClock,
-    localOptions,
-  });
-}
-
-export async function prepareSessionFilters(
-  host: SessionBindingHost,
-  ctx: SessionRunContext,
-  paramDeclarations: NonNullable<Page['params']>,
-): Promise<PreparedSessionFilters | undefined> {
-  const { loaded, search, bootstrap, capabilities, textBindings, signal, mySession, emit } = ctx;
-  const clock = host.getState().candidateClock;
-  const inputMessage = initialFilterInputIssue(loaded, search, clock);
-  if (inputMessage) {
-    host.publish({ pageState: { phase: 'input-invalid', message: inputMessage } });
-    emit?.({
-      type: 'invalid',
-      errors: [{ type: 'DATA_CONTEXT_ERROR', path: '/filters', message: inputMessage }],
-    });
-    return;
-  }
-  const urlEnabled =
-    capabilities.filters && !paramDeclarations.some((p): boolean => !p.path && p.value !== undefined);
-  let urlResult: ReturnType<typeof readInitialFilterURL>;
-  try {
-    urlResult = readInitialFilterURL(loaded, search, clock, urlEnabled, bootstrap);
-  } catch (cause) {
-    publishFilterError(
-      host,
-      emit,
-      classifyRuntimeError(cause, '/filters', '时间模式URL必须为合法完整mode/from/to'),
-    );
-    return;
-  }
-  const { fromURL, rollingInputs, pendingRegion } = urlResult;
-  const localOptions = filterGroupOptions(loaded);
-  const localIssue = localFilterInitializationIssue(
-    localOptions,
-    fromURL,
-    bootstrap,
-    loaded.strictURLInputs === true,
-  );
-  if (localIssue) {
-    publishFilterError(host, emit, localIssue);
-    return;
-  }
-  const shared = resolveSharedInitialFilters(host, ctx, urlResult, localOptions);
-  const explicit = bootstrap?.filters ?? new Map([...shared.values, ...fromURL]);
-  const displaySnapshot = host.getDisplaySnapshot();
-  const preparation = createFinalizationPreparation(
-    loaded,
-    host.getActiveGateway(),
-    explicit,
-    clock,
-    signal,
-    displaySnapshot,
-    rollingInputs,
-  );
-  let fromDeclarations: Map<string, FilterValue>;
-  try {
-    const needsDefault = (filter: FilterDeclaration): boolean =>
-      !fromURL.has(filter.id) &&
-      !shared.seededIds.has(filter.id) &&
-      !preparation.unresolved.has(filter.id) &&
-      !(pendingRegion && filter.id === IOC_REGION_FILTER_ID);
-    fromDeclarations = initialFilterValues(
-      (loaded.filters ?? []).filter(needsDefault),
-      clock,
-      displaySnapshot,
-      0,
-      undefined,
-      explicit,
-    );
-  } catch (cause) {
-    failTimeInitialization(host, mySession, signal, emit, cause);
-    return;
-  }
-  const immediateFilters = new Map([...fromDeclarations, ...preparation.immediate]);
-  const officeRedirect = officeNavigationTarget(loaded, immediateFilters.get(IOC_REGION_FILTER_ID));
-  host.publish({
-    filterValues: immediateFilters,
-    initialPeriodModes: preparation.periodModes,
-    preparingFilters: [...preparation.unresolved],
-  });
-  host.createSessionTableController(loaded);
-  if (!officeRedirect) {
-    const readyPage = periodFactPage(
-      filterTextPage(loaded, textBindings, immediateFilters, preparation.unresolved),
-      displaySnapshot,
-      0,
-    );
-    host.publish({ pageState: { phase: 'ready', page: readyPage, capabilities } });
-  }
-  return resolveInitialNavigation(host, ctx, officeRedirect, preparation, {
-    defaults: bootstrap ? new Map() : fromDeclarations,
-    urlResult,
-    localOptions,
-    sharedSeededIds: shared.seededIds,
-  });
-}
-
-interface InitialNavigationSeed {
-  defaults: Map<string, FilterValue>;
-  urlResult: ReturnType<typeof readInitialFilterURL>;
-  localOptions: ReadonlyMap<string, readonly string[]>;
-  sharedSeededIds: Set<string>;
-}
-
-async function resolveInitialNavigation(
-  host: SessionBindingHost,
-  ctx: SessionRunContext,
-  redirect: NavigationTarget | undefined,
-  preparation: ReturnType<typeof createFinalizationPreparation>,
-  seed: InitialNavigationSeed,
-): Promise<PreparedSessionFilters | undefined> {
-  try {
-    const finalizationDates = await (redirect && preparation.unresolved.size
-      ? preparation.resolve()
-      : preparation.initialDates());
-    if (!host.isSessionCurrent(ctx.mySession) || host.isAuthInvalidated()) {
-      return;
-    }
-    const restored = finalizationDates ? preparation.values(finalizationDates) : [];
-    const initialFilters = new Map([...seed.defaults, ...restored, ...preparation.immediate]);
-    if (redirect) {
-      host.iocNav.navigateOffice(redirect, initialFilters, {
-        replace: true,
-        sourcePageId: ctx.loaded.id,
-      });
-      return;
-    }
-    host.publish({ resolvedFinalizationDates: finalizationDates });
-    return {
-      fromURL: seed.urlResult.fromURL,
-      pendingRegion: seed.urlResult.pendingRegion,
-      preparation,
-      localOptions: seed.localOptions,
-      initialFilters,
-      finalizationDates,
-      sharedSeededIds: seed.sharedSeededIds,
-    };
-  } catch (cause) {
-    failTimeInitialization(host, ctx.mySession, ctx.signal, ctx.emit, cause);
-    return;
-  }
-}
+} from './initial-state/period-defaults';
+import type { RuntimeFilterState } from './types';
+import type { PreparedSessionFilters } from './initial-state/prepare-filters';
+import type { SessionBindingHost, SessionRunContext } from './session-context';
+import { initialSearchWithFinalization } from './url-param-sync';
 
 export function activateSessionFilterState(
   host: SessionBindingHost,

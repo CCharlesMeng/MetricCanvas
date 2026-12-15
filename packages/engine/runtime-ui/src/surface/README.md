@@ -2,13 +2,15 @@
 
 承载 `../RuntimeSurface.svelte` 的页面级生命周期、筛选与取数会话绑定、URL 参数同步、详情浮层、导出及 IOC 导航编排。
 
-首次激活的页签由几处代码共同决定。[页面初始化](page-document-init.ts)调用 [initialTabsFromSearch](initial-tabs.ts) 读取显式输入。[组件分派](../component-dispatch/plan.ts)将初值与声明中的默认值分开传递。[TabContainer](../../../widgets/src/components/tab-container/TabContainer.svelte)读取受控选择或组件自己的选择，交给 [resolveActiveTab](../../../widgets/src/components/tab-container/tabs.ts) 判断有效性与回退。
+首屏页签或筛选值不符合预期时，先查[首屏状态](initial-state/README.md)。[页面初始化](page-document-init.ts)分别取得显式页签初值和受控选择。[页面会话](page-lifecycle.ts)在筛选准备完成后重新检查会话身份，随后才激活筛选状态并接入取数。
 
 ## 入口与模块清单
 
 - `../RuntimeSurface.svelte`、`SurfacePageContent.svelte`、`SurfaceStatusView.svelte`、`SurfaceDetailModal.svelte`：顶层交互面、页面内容与布局形态分发、状态回退视图与详情弹窗/抽屉。
 - `page-lifecycle.ts`、`page-document-init.ts`、`locale-gateway.ts`：校验页面版本号与文档结构、本地化文本、解析不可变 `PageParamValues`，并在挂载面边界统一注入 `locale` 透传数据网关。
-- `session-runtime-binding.ts`：绑定 `createFilterState`、`orchestrate`、`createTableController` 与候选加载会话，管理屏幕保留数据，并区分初始化、系统补值、修订号刷新与用户提交四类筛选同步触发源。
+- [initial-state](initial-state/README.md) 读取页签输入，校验筛选初值，组合默认值与准备结果，并处理迟到的期间事实。
+- `session-context.ts` 定义准备和绑定共用的本次运行上下文与页面会话接口。
+- `session-runtime-binding.ts` 绑定 `createFilterState`、`orchestrate`、`createTableController` 与候选加载会话，管理屏幕保留数据，并区分初始化、系统补值、修订号刷新与用户提交四类筛选同步触发源。
 - `filter-search-policy.ts`：纯决策策略模块（不依赖 Svelte），通过 `decideFilterSearch` 统一决定不同触发源的地址写回范围与 `filter-change` 事件负载，并提供 `urlHasDeclaredFilterKeys` 键存在性判定。
 - `url-param-sync.ts`：执行器角色，初始化读取 URL 筛选参数，委托 `filter-search-policy.ts` 将已提交筛选与 Tab 选择回写至浏览器地址栏并派发事件。
 - `../url-search.ts`、`../filters/filter-changes.ts`、`../header-shared-adapt.ts`：上级目录共享支撑模块，分别负责页面 URL 键归属与外部参数保留、通用筛选快照差异计算 `changedFilters`，以及跨页共享页头筛选适配与候选对账。
@@ -19,7 +21,7 @@
 
 ### 挂载面输入与上下文
 
-- `page-inputs.ts` 核对查询依赖的页面参数，`initial-tabs.ts` 读取合法页签，`preparation-blocked.ts` 决定准备阶段的交互限制。严格筛选输入校验在 `../filters/initial-filter-input.ts`。
+- `page-inputs.ts` 核对查询依赖的页面参数，`preparation-blocked.ts` 决定准备阶段的交互限制。
 - `DetailContent.svelte` 装配详情的独立会话，`detail-title.ts` 解析标题用到的行字段。打开、替换和关闭的时机仍由 `detail-modal-controller.ts` 决定。
 - `context-keys.ts` 只声明呈现、排序、值集、显示字典和待处理分区槽的键与读取类型。各入口共用键的身份，`runtime-contexts.ts` 负责主页面的绑定，详情和导出按需提供或读取相应值。
 

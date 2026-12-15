@@ -70,10 +70,9 @@ import {
   activateSessionFilterState,
   attachOrchestratorAndLoaders,
   loadOneDimensionCandidates,
-  prepareSessionFilters,
-  type SessionBindingHost,
-  type SessionRunContext,
 } from './session-runtime-binding';
+import { prepareSessionFilters } from './initial-state/prepare-filters';
+import type { SessionBindingHost, SessionRunContext } from './session-context';
 import { withLocaleGateway } from './locale-gateway';
 import {
   inlineGateway,
@@ -83,16 +82,6 @@ import {
   type SurfaceLifecycleSnapshot,
 } from './types';
 import type { UrlParamSyncController } from './url-param-sync';
-
-export {
-  collectPendingInitialFilters,
-  computePeriodFactKey,
-  localFilterInitializationIssue,
-  parseAndValidateDocument,
-  seedPendingInitialFilters,
-  singleOptionSelected,
-  visibleValidationErrors,
-} from './page-document-init';
 
 export interface PageLifecycleDeps {
   getDisplaySnapshot: () => DisplaySnapshot | undefined;

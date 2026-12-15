@@ -9,13 +9,13 @@ import type {
   DimensionValuesResult,
   MetricDefinition,
 } from '../../runtime/src';
+import { localFilterInitializationIssue } from '../src/surface/initial-state/filter-input';
 import {
   collectPendingInitialFilters,
   computePeriodFactKey,
-  localFilterInitializationIssue,
-  parseAndValidateDocument,
   seedPendingInitialFilters,
-} from '../src/surface/page-lifecycle';
+} from '../src/surface/initial-state/period-defaults';
+import { parseAndValidateDocument } from '../src/surface/page-document-init';
 import {
   createLifecycleView,
   DATA_LIFECYCLE_KEYS,

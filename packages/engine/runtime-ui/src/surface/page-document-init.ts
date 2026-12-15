@@ -5,7 +5,6 @@ import {
   collectFilterTextValueReferences,
   dataSourceMode,
   engineUiMessages,
-  type FilterDeclaration,
   type FilterTextValueUsage,
   formatPeriod,
   initialTabSelections,
@@ -19,31 +18,19 @@ import {
   type ValueFormatPreset,
 } from '@metriccanvas/page/internal';
 import {
-  type DisplaySnapshot,
   type ExecutionBootstrap,
-  type FilterValue,
-  type FilterValues,
-  initialFilterValues,
   type PageParamValues,
   type RuntimeDataGateway,
   resolvePageParams,
 } from '../../../runtime/src';
 import { formatValue } from '../../../widgets/src/internal';
-import {
-  type PendingPeriodChoice,
-  resolvePendingPeriodChoice,
-} from '../filters/pending-period-mode';
-import { initialTabsFromSearch } from './initial-tabs';
+import { initialTabsFromSearch } from './initial-state/initial-tabs';
 import { initializeRenderablePage } from './page-inputs';
-import { classifyRuntimeError, warnRuntimeFallback } from '../runtime-errors';
+import { classifyRuntimeError } from '../runtime-errors';
 import { initialSectionGroup } from '../section-navigation';
 import type { RuntimeConfigurationError, RuntimeViewEvent } from '../types';
 import { runtimeVersionError } from '../version-error';
-import {
-  configurationIssue,
-  type RuntimeFilterState,
-  type SurfaceLifecycleSnapshot,
-} from './types';
+import { configurationIssue, type SurfaceLifecycleSnapshot } from './types';
 
 export type ParseDocumentOutcome =
   | {
@@ -70,43 +57,6 @@ export function visibleValidationErrors(errors: TypedError[]): TypedError[] {
     }
   }
   return errors.filter((error): boolean => !isChartOptionError(error));
-}
-
-export function singleOptionSelected(
-  value: FilterValue | undefined,
-  options: readonly string[],
-): boolean {
-  return (
-    value?.type === 'dimension' && value.values.length === 1 && options.includes(value.values[0])
-  );
-}
-
-export function localFilterInitializationIssue(
-  optionsById: ReadonlyMap<string, readonly string[]>,
-  values: Map<string, FilterValue>,
-  bootstrap: ExecutionBootstrap | undefined,
-  strict: boolean,
-): TypedError | undefined {
-  for (const [id, options] of optionsById) {
-    const value = values.get(id);
-    if (value && !singleOptionSelected(value, options)) {
-      if (strict) {
-        return {
-          type: 'DATA_CONTEXT_ERROR',
-          path: `/filters/${id}`,
-          message: '目标筛选取值不在可用候选中',
-        };
-      }
-      values.delete(id);
-    }
-    if (bootstrap && !singleOptionSelected(bootstrap.filters.get(id), options)) {
-      return {
-        type: 'DATA_CONTEXT_ERROR',
-        path: '/filters',
-        message: '执行快照中的筛选按钮组值不在候选项中',
-      };
-    }
-  }
 }
 
 function parseFailureOutcome(
@@ -246,96 +196,6 @@ export function parseAndValidateDocument(
     tabSelections: initialTabSelections(loaded, search),
     selectedGroup,
   };
-}
-
-export function computePeriodFactKey(snapshot: DisplaySnapshot | undefined): string {
-  return canonicalizeJson([snapshot?.periods ?? {}, snapshot?.timeZone ?? null]);
-}
-
-export function collectPendingInitialFilters(
-  declarations: readonly FilterDeclaration[],
-  filterValues: FilterValues,
-  fromURL: ReadonlyMap<string, FilterValue>,
-): Set<string> {
-  return new Set(
-    declarations
-      .filter(
-        (filter): boolean | undefined =>
-          (filter.type === 'timePoint' || filter.type === 'timeRange') &&
-          filter.availability?.initial &&
-          !filterValues.has(filter.id) &&
-          !fromURL.has(filter.id),
-      )
-      .map((filter): string => filter.id),
-  );
-}
-
-export function seedPendingInitialFilters(
-  pendingInitial: Set<string>,
-  filterValues: FilterValues,
-  defaults: ReadonlyMap<string, FilterValue>,
-): Map<string, FilterValue> {
-  const seeded = new Map(filterValues);
-  for (const id of pendingInitial) {
-    if (filterValues.has(id)) {
-      pendingInitial.delete(id);
-      continue;
-    }
-    const value = defaults.get(id);
-    if (value) {
-      seeded.set(id, value);
-      pendingInitial.delete(id);
-    }
-  }
-  return seeded;
-}
-
-export function computePeriodFactDefaults(
-  declarations: readonly FilterDeclaration[],
-  displaySnapshot: DisplaySnapshot | undefined,
-  revision: number,
-  finalizationDates: ReadonlyMap<string, string> | undefined,
-): Map<string, FilterValue> {
-  try {
-    return initialFilterValues(
-      [...declarations],
-      new Date(),
-      displaySnapshot,
-      revision,
-      finalizationDates,
-    );
-  } catch (cause) {
-    warnRuntimeFallback('PERIOD_FACTS', '刷新统计期间默认值失败，回退空默认值', cause);
-    return new Map();
-  }
-}
-
-export function applyPendingPeriodsToFilterState(
-  state: RuntimeFilterState,
-  page: Page,
-  dates: ReadonlyMap<string, string>,
-  chosenPendingPeriods: ReadonlyMap<string, PendingPeriodChoice>,
-  initialPeriodModes: ReadonlyMap<string, unknown>,
-): void {
-  const pending = state.preparation();
-  const now = state.clock();
-  const chosen = (page.filters ?? []).flatMap((filter): never[] | readonly [readonly [string, FilterValue]] => {
-    const choice = chosenPendingPeriods.get(filter.id);
-    return filter.type === 'timeRange' && choice && pending.has(filter.id)
-      ? ([[filter.id, resolvePendingPeriodChoice(filter, choice, dates, now)] as const] as const)
-      : [];
-  });
-  if (!chosen.length) {
-    return;
-  }
-  const result = state.commit({ type: 'applyDraft', changes: chosen });
-  if (!result.ok) {
-    for (const [id] of chosen) {
-      if (!initialPeriodModes.has(id)) {
-        state.preparing(id, false);
-      }
-    }
-  }
 }
 
 export function initialLifecycleSnapshot(): SurfaceLifecycleSnapshot {

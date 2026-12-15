@@ -56,7 +56,7 @@ flowchart TB
 
 | 目录 / 入口 | 贴身文档 | 核心职责 |
 |---|---|---|
-| `RuntimeView.svelte`、`RuntimeSurface.svelte`、`surface/` | [surface/README.md](../packages/engine/runtime-ui/src/surface/README.md) | 顶层挂载面与会话控制：`page-lifecycle.ts` / `page-document-init.ts` 文档校验与初始化、`session-runtime-binding.ts` 绑定筛选/编排/表格与屏幕保留缓存、`url-param-sync.ts` 地址栏同步、`detail-modal-controller.ts` / `page-export.ts`（任务互斥与取消见 `export/task-lifecycle.ts`） / `ioc-navigation-controller.ts` |
+| `RuntimeView.svelte`、`RuntimeSurface.svelte`、`surface/` | [surface/README.md](../packages/engine/runtime-ui/src/surface/README.md) | 顶层挂载面与会话控制：`page-lifecycle.ts` / `page-document-init.ts` 校验文档，`initial-state/` 读取初始页签、准备筛选与补齐日期，`session-runtime-binding.ts` 绑定筛选/编排/表格与屏幕保留缓存、`url-param-sync.ts` 地址栏同步、`detail-modal-controller.ts` / `page-export.ts`（任务互斥与取消见 `export/task-lifecycle.ts`） / `ioc-navigation-controller.ts` |
 | `section-layout/` | — | 计算分区列宽、同行对齐和指标连接线布局，`RuntimeSection.svelte` 消费布局结果 |
 | `export/` | — | 管理导出任务及其渲染快照，`report-export/` 执行报告导出 |
 | `component-dispatch/` | [组件派发与渲染状态](../packages/engine/runtime-ui/src/component-dispatch/README.md) | 三层 `Record<Component['type'], ...>` 编译期穷尽派发；统一承载 `loading`/`empty`/`error`/`retained` 屏幕策略与无障碍属性 |
@@ -83,10 +83,10 @@ flowchart TB
 unknown 页面文档 + 初始 URL + 可选 bootstrap
   → parseAndValidateDocument（packages/page 校验 + compatibility.ts 一次性规范化）
   ├─ 失败 → SurfaceStatusView（页面校验/配置错误）
-  └─ 通过 → prepareSessionFilters（session-runtime-binding.ts）
+  └─ 通过 → prepareSessionFilters（surface/initial-state/prepare-filters.ts）
              ├─ 校验与清洗宽容模式本地 filterGroup URL 输入
              ├─ createFinalizationPreparation（解析定稿日期与初始筛选）
-             └─ activateSessionFilterState（创建唯一 FilterState 并同步 URL）
+             └─ activateSessionFilterState（session-runtime-binding.ts 创建唯一 FilterState 并同步 URL）
                   → orchestrate（启动 SourceProgram 与 TableSession）
                   → 分发 PageSnapshots → ComponentRenderer → WidgetHost → Widgets
 ```
