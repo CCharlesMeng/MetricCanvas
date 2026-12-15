@@ -1,9 +1,9 @@
-import type { FieldValue, JsonObject } from '@metriccanvas/page/internal';
+import type { FieldValue, JsonObject, Row } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import { dqeDefaultSort, stableRowQuery, type EffectiveQuery } from '@metriccanvas/page/internal';
 import { parsePage } from '@metriccanvas/page';
 import { resolvePageParams } from '@metriccanvas/page';
-import { requestBody } from './fixtures/dqe-body';
+import { requestBody, responseField } from './fixtures/dqe-body';
 import { createDqeGateway, effectiveDqeItem } from '../src/dqe/dqe';
 import fixture from '../../page/fixtures/contract-valid/paged-union-page.json';
 import sdtMonthly from '../../../pages/business/report/sdt/business-sdt-report-monthly.json';
@@ -199,13 +199,14 @@ describe('metric DQE ordering at the transport boundary', (): void => {
       const fields = page.dataSources[member].fields;
       const data = preview.data[member]
         .slice(order.offset, order.offset + order.limit)
-        .map((row) =>
-          Object.fromEntries(
-            Object.entries(fields).map(([id, field]): [unknown, FieldValue] => [
-              'queryField' in field ? field.queryField : id,
-              row[id.slice(member.length + 1)],
-            ]),
-          ),
+        .map(
+          (row): Row =>
+            Object.fromEntries(
+              Object.entries(fields).map(([id, field]): [string, FieldValue] => [
+                responseField(id, field),
+                row[id.slice(member.length + 1)],
+              ]),
+            ),
         );
       return { code: 'SUCCESS', data, total_count: preview.data[member].length };
     }

@@ -32,3 +32,14 @@ export function singleRequest(body: unknown): BatchBody & { dsl_list: [JsonObjec
   }
   return value;
 }
+
+/** Preserve the declared query field and fall back to the field ID only when no mapping exists. */
+export function responseField(id: string, field: object): string {
+  if (!('queryField' in field)) {
+    return id;
+  }
+  if (typeof field.queryField !== 'string') {
+    throw new Error('测试回执的查询字段必须是字符串');
+  }
+  return field.queryField;
+}

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { requestBody } from './fixtures/dqe-body';
+import { requestBody, responseField } from './fixtures/dqe-body';
 import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import { dqeDimensionConditions } from '@metriccanvas/page/internal';
@@ -85,13 +85,15 @@ function responseFor(item: JsonObject, page: Page, requests: JsonObject[]): Json
     return {
       code: 'SUCCESS',
       total_count: 1299225,
-      data: Array.from({ length: order.limit }, () =>
-        Object.fromEntries(
-          Object.entries(definition.fields).map(([id, field]): [unknown, FieldValue] => [
-            'queryField' in field ? field.queryField : id,
-            raw[0][id],
-          ]),
-        ),
+      data: Array.from(
+        { length: order.limit },
+        (): Row =>
+          Object.fromEntries(
+            Object.entries(definition.fields).map(([id, field]): [string, FieldValue] => [
+              responseField(id, field),
+              raw[0][id],
+            ]),
+          ),
       ),
     };
   }
@@ -108,13 +110,14 @@ function responseFor(item: JsonObject, page: Page, requests: JsonObject[]): Json
     total_count: filtered.length,
     data: filtered
       .slice(order.offset, order.offset + order.limit)
-      .map((row) =>
-        Object.fromEntries(
-          Object.entries(definition.fields).map(([id, field]): [unknown, FieldValue] => [
-            'queryField' in field ? field.queryField : id,
-            row[id],
-          ]),
-        ),
+      .map(
+        (row): Row =>
+          Object.fromEntries(
+            Object.entries(definition.fields).map(([id, field]): [string, FieldValue] => [
+              responseField(id, field),
+              row[id],
+            ]),
+          ),
       ),
   };
 }
