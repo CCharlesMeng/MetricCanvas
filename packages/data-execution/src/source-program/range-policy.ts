@@ -48,7 +48,11 @@ export function reusableInitialSnapshot(
     return undefined;
   }
   if (source.source.type === 'pagedJoin' || source.source.type === 'pagedUnion') {
-    if (!view || canonicalizeJson(source.source.initial!.view) !== canonicalizeJson(view)) {
+    if (
+      !view ||
+      !('view' in initial) ||
+      canonicalizeJson(initial.view) !== canonicalizeJson(view)
+    ) {
       return undefined;
     }
   } else if (view && changedInitialView(view)) {

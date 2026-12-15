@@ -140,6 +140,38 @@ function runnerCacheKey(
   );
 }
 
+function remember(cache: Map<string, Result>, key: string, result: Result): void {
+  cache.delete(key);
+  cache.set(key, result);
+  while (cache.size > 256) {
+    const oldest = cache.keys().next();
+    if (oldest.done) {
+      break;
+    }
+    cache.delete(oldest.value);
+  }
+}
+
+export type QueryRunner = {
+  run(
+    query: EffectiveQuery,
+    diagnostics: QueryDiagnosticContext,
+    scope: string,
+    signal?: AbortSignal,
+    background?: boolean,
+  ): Promise<DataSnapshot>;
+  runCandidates(
+    request: ColumnCandidatesQuery,
+    diagnostics: QueryDiagnosticContext,
+    scope: string,
+    signal?: AbortSignal,
+    background?: boolean,
+    onProgress?: ColumnCandidateProgress,
+  ): Promise<ColumnCandidatesPage>;
+  forgetScope(scope: string): void;
+  dispose(): void;
+};
+
 /** Ready foreground reads dispatch immediately by default; explicit limits and idle preloads remain supported. */
 export function createQueryRunner({
   gateway,
@@ -147,7 +179,7 @@ export function createQueryRunner({
 }: {
   gateway: DataGateway;
   maxConcurrent?: number;
-}) {
+}): QueryRunner {
   const pending = new Map<string, Request>();
   const cache = new Map<string, Result>();
   const queue: Request[] = [];
@@ -178,14 +210,7 @@ export function createQueryRunner({
     validateFinalProgress(request.progress, validated);
     return validated;
   }
-  function remember(key: string, result: Result): void {
-    cache.delete(key);
-    cache.set(key, result);
-    while (cache.size > 256) {
-      cache.delete(cache.keys().next().value!);
-    }
-  }
-  function pump() {
+  function pump(): void {
     while (!disposed && running.size < maxConcurrent && queue.length) {
       const foreground = queue.findIndex((request) => !request.background);
       // Preloads run serially, only after interactive data/candidate reads have settled.
@@ -204,14 +229,14 @@ export function createQueryRunner({
               !request.controller.signal.aborted &&
               ('kind' in result || result.status === 'ready' || result.status === 'empty')
             ) {
-              remember(request.key, result);
+              remember(cache, request.key, result);
             }
             for (const consumer of [...request.consumers]) {
               consumer.detach();
               consumer.resolve(result);
             }
           },
-          (cause) => {
+          (cause: unknown) => {
             for (const consumer of [...request.consumers]) {
               consumer.detach();
               consumer.reject(cause);
@@ -322,13 +347,7 @@ export function createQueryRunner({
     });
   }
   return {
-    async run(
-      query: EffectiveQuery,
-      diagnostics: QueryDiagnosticContext,
-      scope: string,
-      signal?: AbortSignal,
-      background = false,
-    ): Promise<DataSnapshot> {
+    async run(query, diagnostics, scope, signal, background = false): Promise<DataSnapshot> {
       const result = await run(query, diagnostics, scope, signal, undefined, background);
       if ('status' in result) {
         return result;
@@ -336,10 +355,10 @@ export function createQueryRunner({
       throw new Error('查询结果类型不匹配');
     },
     async runCandidates(
-      request: ColumnCandidatesQuery,
-      diagnostics: QueryDiagnosticContext,
-      scope: string,
-      signal?: AbortSignal,
+      request,
+      diagnostics,
+      scope,
+      signal,
       background = false,
       onProgress?: ColumnCandidateProgress,
     ): Promise<ColumnCandidatesPage> {
@@ -379,4 +398,3 @@ export function createQueryRunner({
     },
   };
 }
-export type QueryRunner = ReturnType<typeof createQueryRunner>;

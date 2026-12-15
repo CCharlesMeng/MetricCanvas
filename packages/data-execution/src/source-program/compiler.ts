@@ -21,7 +21,13 @@ function componentSources(page: Page, component: Component, context?: ConditionC
   return Object.values((projected ?? component).data ?? {});
 }
 
-export function compileSources(page: Page) {
+type CompiledSources = {
+  sources: Map<string, DataSource>;
+  limits: Map<string, number>;
+  automatic: Set<string>;
+};
+
+export function compileSources(page: Page): CompiledSources {
   const sources = new Map<string, DataSource>(Object.entries(page.dataSources));
   const limits = new Map<string, number>();
   for (const component of flattenPageComponents({

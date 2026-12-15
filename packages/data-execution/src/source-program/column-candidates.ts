@@ -140,8 +140,8 @@ export function createColumnCandidatesReader(
   read: Read,
   limits: ReadonlyMap<string, number>,
   context: CandidateContext,
-) {
-  return async (input: ColumnCandidatesRead): Promise<ColumnCandidatesPage> => {
+): (input: ColumnCandidatesRead) => Promise<ColumnCandidatesPage> {
+  return async (input): Promise<ColumnCandidatesPage> => {
     const request = freezeCandidateRequest(input, context);
     const signal = input.signal;
     request.onProgress = input.onProgress;

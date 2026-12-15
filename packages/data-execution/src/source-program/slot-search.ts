@@ -42,8 +42,18 @@ function defaultSort(input: SlotSearchRead) {
   });
 }
 
+export type TableSlotSearchReader = {
+  clear(): void;
+  owns(
+    input: Pick<SlotSearchRead, 'page'>,
+    id: string,
+    views?: ReadonlyMap<string, TableQueryView>,
+  ): boolean;
+  read(input: SlotSearchRead): Promise<SearchRows | undefined>;
+};
+
 /** Only a complete successful materialization is cached. No pending or failed read can seed another view. */
-export function createTableSlotSearchReader() {
+export function createTableSlotSearchReader(): TableSlotSearchReader {
   const cache = new Map<string, { key: string; value: SearchRows }>();
   const scopes = new Map<string, { value: string; users: number }>();
   let generation = 0;
@@ -53,11 +63,7 @@ export function createTableSlotSearchReader() {
       generation++;
       cache.clear();
     },
-    owns(
-      input: Pick<SlotSearchRead, 'page'>,
-      id: string,
-      views?: ReadonlyMap<string, TableQueryView>,
-    ): boolean {
+    owns(input, id, views): boolean {
       return flattenPageComponents(input.page).some(
         (node) =>
           node.type === 'table' &&
@@ -66,7 +72,7 @@ export function createTableSlotSearchReader() {
           !!views.get(node.data.main)?.search?.query.trim(),
       );
     },
-    async read(input: SlotSearchRead): Promise<SearchRows | undefined> {
+    async read(input): Promise<SearchRows | undefined> {
       const plan = searchPlan(input);
       if (!plan) {
         return undefined;
@@ -125,9 +131,12 @@ export function createTableSlotSearchReader() {
     },
   };
 }
-export type TableSlotSearchReader = ReturnType<typeof createTableSlotSearchReader>;
 
-export function selectSearchRows(input: SlotSearchRead, data: SearchRows, complete: boolean) {
+export function selectSearchRows(
+  input: SlotSearchRead,
+  data: SearchRows,
+  complete: boolean,
+): { snapshots: Map<string, DataSnapshot>; pageIndex: number } {
   const sort = input.view.sort.length ? input.view.sort : defaultSort(input);
   const result = evaluateTableView(data.rows, { ...input.view, sort, search: undefined }, complete);
   if (complete) {

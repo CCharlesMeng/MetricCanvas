@@ -351,7 +351,7 @@ async function executeSource(ctx: ReadContext, id: string): Promise<void> {
 function runSourceTask(ctx: ReadContext, id: string): Promise<void> {
   let task = ctx.tasks.get(id);
   if (!task) {
-    task = executeSource(ctx, id).catch((cause): void => {
+    task = executeSource(ctx, id).catch((cause: unknown): void => {
       if (slotSearchFailureMustPropagate(ctx, id)) {
         // Member reads may wrap cancellation in a query error. Restore the caller's reason.
         ctx.request.signal.throwIfAborted();

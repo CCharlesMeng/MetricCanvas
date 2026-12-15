@@ -27,11 +27,8 @@ export function ordinaryScreenProgress(
   ) {
     return;
   }
-  if (source.compute.some((op) => !operationFields(op))) {
-    return;
-  }
-  const outputs = new Set(source.compute.flatMap((op) => operationFields(op)!.outputs));
-  if (!stableRowDomain(source.compute, raw.rows, outputs)) {
+  const outputs = progressOutputs(source.compute);
+  if (!outputs || !stableRowDomain(source.compute, raw.rows, outputs)) {
     return;
   }
   const dependencies = new Map<string, readonly Row[]>();
@@ -73,6 +70,20 @@ export function ordinaryScreenProgress(
 }
 
 /** Join keys must already prove that the computation preserves every raw main row. */
+function progressOutputs(operators: NonNullable<DataSource['compute']>): Set<string> | undefined {
+  const outputs = new Set<string>();
+  for (const op of operators) {
+    const fields = operationFields(op);
+    if (!fields) {
+      return undefined;
+    }
+    for (const field of fields.outputs) {
+      outputs.add(field);
+    }
+  }
+  return outputs;
+}
+
 function stableRowDomain(
   operations: NonNullable<DataSource['compute']>,
   rows: Row[],

@@ -3,7 +3,10 @@ type SignalInput = AbortSignal | null | undefined;
 const noop = () => {};
 
 /** Owns the listeners for one operation when the browser lacks AbortSignal.any. */
-export function linkAbortSignals(inputs: readonly SignalInput[]) {
+export function linkAbortSignals(inputs: readonly SignalInput[]): {
+  signal: AbortSignal;
+  dispose: () => void;
+} {
   const signals = inputs.filter((signal): signal is AbortSignal => signal != null);
   if (typeof AbortSignal.any === 'function') {
     return { signal: AbortSignal.any(signals), dispose: noop };
