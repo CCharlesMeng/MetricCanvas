@@ -2,6 +2,8 @@
 
 页面级筛选条件的唯一状态源（纯 TypeScript，兼容 Svelte Store `subscribe` 契约），协调用户输入提交、级联依赖清理、候选合法性门控及 URL 双向同步。
 
+排查首屏筛选值时，先从[页面会话的准备与激活](../../../runtime-ui/src/surface/session-runtime-binding.ts)跟到 `createFilterState` 的第一个参数。若传入前已有偏差，回查 `prepareSessionFilters` 里的[声明默认值](../../../../data-execution/src/query/filter-values.ts)与[地址输入](../../../runtime-ui/src/surface/url-param-sync.ts)。严格模式下提前拒绝输入的条件见[初始筛选校验](../../../runtime-ui/src/filters/initial-filter-input.ts)。
+
 ## 入口与模块清单
 
 - `../filter-state.ts`：`createFilterState` 与 `filterBlockedIds`，对外提供 `subscribe`、`commit`、`write`/`writeMany`、`blocked`、`toURL`/`fromURL`。

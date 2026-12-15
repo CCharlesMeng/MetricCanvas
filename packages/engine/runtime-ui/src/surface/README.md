@@ -2,6 +2,8 @@
 
 承载 `../RuntimeSurface.svelte` 的页面级生命周期、筛选与取数会话绑定、URL 参数同步、详情浮层、导出及 IOC 导航编排。
 
+首次激活的页签由几处代码共同决定。[页面初始化](page-document-init.ts)调用 [initialTabsFromSearch](initial-tabs.ts) 读取显式输入。[组件分派](../component-dispatch/plan.ts)将初值与声明中的默认值分开传递。[TabContainer](../../../widgets/src/components/tab-container/TabContainer.svelte)读取受控选择或组件自己的选择，交给 [resolveActiveTab](../../../widgets/src/components/tab-container/tabs.ts) 判断有效性与回退。
+
 ## 入口与模块清单
 
 - `../RuntimeSurface.svelte`、`SurfacePageContent.svelte`、`SurfaceStatusView.svelte`、`SurfaceDetailModal.svelte`：顶层交互面、页面内容与布局形态分发、状态回退视图与详情弹窗/抽屉。

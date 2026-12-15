@@ -117,6 +117,14 @@ flowchart TB
 8. **改开发态场景导航或第一方页面目录/工作台壳？**
    → 分别落 `apps/playground/` 或 `apps/platform/`；共用运行配置读取落 `packages/application-runtime/`。
 
+### 首屏状态从哪里来
+
+| 看到的现象 | 首先检查 | 下一步 |
+|---|---|---|
+| 打开页面时选中的页签不对 | [页面实例读取页签](packages/engine/runtime-ui/src/surface/initial-tabs.ts)只接受唯一且存在的页签值 | [组件分派](packages/engine/runtime-ui/src/component-dispatch/plan.ts)分别传入初值和默认值。[页签组件](packages/engine/widgets/src/components/tab-container/tabs.ts)决定回退 |
+| 打开页面时筛选初值不对 | [会话装配](packages/engine/runtime-ui/src/surface/session-runtime-binding.ts)的 `prepareSessionFilters` 汇集声明、恢复值和即时准备结果 | [声明默认值](packages/data-execution/src/query/filter-values.ts)、[地址输入](packages/engine/runtime-ui/src/surface/url-param-sync.ts)和[严格校验](packages/engine/runtime-ui/src/filters/initial-filter-input.ts)分别检查 |
+| 首次显示正确，提交后才出错 | [筛选状态](packages/engine/runtime/src/filter-state/README.md)处理提交、级联与候选校验 | [页面会话](packages/engine/runtime-ui/src/surface/README.md)说明刷新、事件与地址写回的分工 |
+
 ## 4. 按包快速验证矩阵
 
 先跑定向包测试与 `pnpm verify:fast` 获得秒级反馈，再按影响面补全类型、构建与契约门禁：
