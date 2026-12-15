@@ -77,7 +77,7 @@ function relatedSources(page: Page, ids: string[]): NonNullable<AiSummaryProps['
 
 export function aiSummaryErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  const error = (path: string, message: string) =>
+  const error = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR' as const, path, message });
   walkPageComponents(page, (component, path) => {
     if (component.type !== 'aiSummary') {

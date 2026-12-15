@@ -15,7 +15,7 @@ export function iocHeaderErrors(page: Page): TypedError[] {
   }
   const base = binding.path;
   const errors: TypedError[] = componentPlacementErrors(page);
-  const issue = (path: string, message: string) =>
+  const issue = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   const identity = header.identity;
   if (
@@ -107,7 +107,7 @@ function iocRegionErrors(page: Page, base: string): TypedError[] {
   const filter = filters[index];
   const path = `/filters/${index}`;
   const errors: TypedError[] = [];
-  const fail = (suffix: string, message: string) =>
+  const fail = (suffix: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path: path + suffix, message });
   if (!iocHeaderDeclaration(page)?.filterIds?.includes('region')) {
     fail(
@@ -162,7 +162,7 @@ function duplicatedRegionLevel(page: Page, region: DimensionFilterDeclaration): 
 function componentPlacementErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   let count = 0;
-  const fail = (path: string, message: string) =>
+  const fail = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   walkPageComponents(page, (component, path) => {
     if (component.type !== 'iocHeader') {

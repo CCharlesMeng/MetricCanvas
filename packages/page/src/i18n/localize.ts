@@ -77,7 +77,7 @@ export function localizePageDocument<T>(page: T, locale?: string): T {
         entry.replace(translated);
       }
     },
-    onUnit(unitEntry) {
+    onUnit(unitEntry): void {
       const override = ownEntry(bundle?.overrides, unitEntry.overridePath);
       if (override !== undefined) {
         unitEntry.replace(override);
@@ -193,7 +193,7 @@ export function extractPageI18n(
         });
       }
     },
-    onUnit(unitEntry) {
+    onUnit(unitEntry): void {
       if (isEngineHandledUnit(unitEntry.unit) || !needsLocalization(unitEntry.unit, locale)) {
         return;
       }
@@ -225,7 +225,7 @@ export function extractPageI18n(
   }
 
   const staleKeys = Object.keys(existing?.messages ?? {}).filter((key) => !grouped.has(key));
-  pending.sort((a, b) => a.source.localeCompare(b.source, 'zh-CN'));
+  pending.sort((a, b): number => a.source.localeCompare(b.source, 'zh-CN'));
   return {
     locale,
     totalUnique: grouped.size,
@@ -268,7 +268,7 @@ function collectUsedEntries(
   document: unknown,
   locale: string,
   explicitUnitSources?: ReadonlySet<string>,
-) {
+): { sources: Set<string>; overridePaths: Set<string> } {
   const sources = new Set<string>();
   const overridePaths = new Set<string>();
   walkLocalizableTexts(document, {
@@ -278,7 +278,7 @@ function collectUsedEntries(
         sources.add(entry.source);
       }
     },
-    onUnit(unitEntry) {
+    onUnit(unitEntry): void {
       overridePaths.add(unitEntry.overridePath);
       if (!needsLocalization(unitEntry.unit, locale)) {
         return;
@@ -320,7 +320,9 @@ function mergeMessages(
   existingMessages: Readonly<Record<string, string>>,
   mergedGlossary: Readonly<Record<string, string>>,
   options: FormatPageI18nOptions,
-) {
+): Pick<FormatPageI18nResult, 'added' | 'updated' | 'pruned' | 'missing'> & {
+  nextMessages: Record<string, string>;
+} {
   const nextMessages: Record<string, string> = {};
   let added = 0;
   let updated = 0;
@@ -337,7 +339,7 @@ function mergeMessages(
       setOwnEntry(nextMessages, key, existingMessages[key]);
     }
   }
-  for (const source of [...sources].sort((a, b) => a.localeCompare(b, 'zh-CN'))) {
+  for (const source of [...sources].sort((a, b): number => a.localeCompare(b, 'zh-CN'))) {
     const resolved = resolveNextMessage(source, existingMessages, mergedGlossary, options);
     if (resolved.status === 'missing') {
       missing.push(source);
@@ -471,7 +473,7 @@ function collectRenderResiduals(
         });
       }
     },
-    onUnit(unitEntry) {
+    onUnit(unitEntry): void {
       if (CJK_PATTERN.test(unitEntry.unit)) {
         issues.push({
           kind: 'residual-cjk',
@@ -537,7 +539,7 @@ export function checkPageI18n(
         }
       }
     },
-    onUnit(unitEntry) {
+    onUnit(unitEntry): void {
       seenOverrides.add(unitEntry.overridePath);
       if (!needsLocalization(unitEntry.unit, locale)) {
         return;
@@ -611,7 +613,7 @@ export function mineGlossaryCandidates(
           seen.add(entry.source);
         }
       },
-      onUnit(unitEntry) {
+      onUnit(unitEntry): void {
         if (!isEngineHandledUnit(unitEntry.unit) && CJK_PATTERN.test(unitEntry.unit)) {
           seen.add(unitEntry.unit);
         }
@@ -633,5 +635,5 @@ export function mineGlossaryCandidates(
         ? { builtinTranslation: BUILTIN_GLOSSARY_EN_US[source] }
         : {}),
     }))
-    .sort((a, b) => b.pageCount - a.pageCount || a.source.localeCompare(b.source, 'zh-CN'));
+    .sort((a, b): number => b.pageCount - a.pageCount || a.source.localeCompare(b.source, 'zh-CN'));
 }

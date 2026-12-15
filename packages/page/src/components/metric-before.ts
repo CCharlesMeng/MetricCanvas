@@ -60,7 +60,7 @@ function validateMetricBeforeEntry(
     return;
   }
   const before = object(layout.before);
-  const fail = (message: string) =>
+  const fail = (message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path: `${path}/layout/before`, message });
   const match = /^\/sections\/(\d+)\/components\/(\d+)$/.exec(path);
   if (component.type !== 'metricCard' || !match) {

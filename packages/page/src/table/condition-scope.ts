@@ -57,7 +57,7 @@ function privateOwners(page: Page): Map<string, string> {
 export function columnScopeErrors(page: Page): TypedError[] {
   const owners = privateOwners(page);
   const errors: TypedError[] = [];
-  function check(columns: readonly TableColumnNode[], path: string, scope?: string) {
+  function check(columns: readonly TableColumnNode[], path: string, scope?: string): void {
     visitTableColumns(columns, path, (node, own) => {
       if (!node.visibleWhen) {
         return;

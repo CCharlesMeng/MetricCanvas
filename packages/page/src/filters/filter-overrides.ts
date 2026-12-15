@@ -76,8 +76,9 @@ function overrideReferenceErrors(
 ): TypedError[] {
   const errors: TypedError[] = [];
   const filters = page.filters ?? [];
-  const owner = (id: string) => page.detailViews?.find((view) => view.filters?.includes(id))?.id;
-  const error = (message: string) =>
+  const owner = (id: string): string | undefined =>
+    page.detailViews?.find((view) => view.filters?.includes(id))?.id;
+  const error = (message: string): number =>
     errors.push({
       type: 'SCHEMA_ERROR',
       path: `/filters/${index}${filter.overridesFilters ? '/overridesFilters' : ''}`,

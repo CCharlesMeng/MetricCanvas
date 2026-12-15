@@ -73,7 +73,7 @@ export function runPageParameterProgram(request: ParameterProgramRequest): Param
     throw Error('Unknown parameter program action');
   }
   const textSlots: TextSlot[] = [];
-  const visit = (value: unknown, path: string) => {
+  const visit = (value: unknown, path: string): void => {
     if (typeof value === 'string') {
       const candidates = extraction.candidates
         .filter((c) => {

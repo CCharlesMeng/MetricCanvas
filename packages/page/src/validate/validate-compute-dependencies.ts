@@ -10,7 +10,8 @@ import type { FieldDefinition } from '../fields/field';
 type ErrorReporter = (path: string, message: string) => void;
 type FullRowsCheck = (id: string, source: DataSource, path: string) => void;
 type JoinOperator = Extract<ComputeOperator, { op: 'joinAggregate' }>;
-const pointer = (id: string) => `/dataSources/${id.replaceAll('~', '~0').replaceAll('/', '~1')}`;
+const pointer = (id: string): string =>
+  `/dataSources/${id.replaceAll('~', '~0').replaceAll('/', '~1')}`;
 
 /** 跨源约束只用于新算子，不收紧存量单源页面。 */
 export function crossSourceComputeErrors(page: Page): TypedError[] {

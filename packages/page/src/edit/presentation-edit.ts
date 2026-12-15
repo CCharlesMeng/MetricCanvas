@@ -196,7 +196,7 @@ function actionTargets(node: Node): TargetItem[] {
   const props = node.props as Props;
   const id = node.id as string;
   const items: TargetItem[] = [];
-  const add = (target: PresentationTarget, label: string, enabled = false) =>
+  const add = (target: PresentationTarget, label: string, enabled = false): number =>
     items.push({ target, label, enabled });
   for (const action of node.type === 'button' ? [props.action] : (props.actions ?? [])) {
     for (const kind of ['navigate', 'openDetail', 'writeFilter'] as const) {
@@ -219,7 +219,7 @@ function actionTargets(node: Node): TargetItem[] {
 export function presentationTargets(document: unknown): TargetItem[] {
   const page = document as EditablePage;
   const items: TargetItem[] = [];
-  const add = (target: PresentationTarget, label: string, enabled = false) =>
+  const add = (target: PresentationTarget, label: string, enabled = false): number =>
     items.push({ target, label, enabled });
   for (const [key, kind] of [
     ['sections', 'section'],

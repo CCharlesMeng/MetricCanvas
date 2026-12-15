@@ -63,7 +63,8 @@ function rowContractErrors(
 
 /** 共享校验的结构化问题 → 指向页面文档数据行的字段契约错误。 */
 function rowContractError(issue: RowContractIssue, rowsPath: string): TypedError {
-  const fail = (path: string, message: string) => typedError('FIELD_CONTRACT_ERROR', path, message);
+  const fail = (path: string, message: string): TypedError =>
+    typedError('FIELD_CONTRACT_ERROR', path, message);
   switch (issue.code) {
     case 'ROWS_NOT_ARRAY':
       return fail(rowsPath, '数据行必须是数组');

@@ -32,7 +32,9 @@ export function applyPresentationOperation(
     schemaVersion: string;
     sections?: Array<{ id: string; components: unknown[] }>;
   };
-  const invalid = (message: string) => ({
+  const invalid = (
+    message: string,
+  ): { ok: boolean; errors: Array<{ type: 'SCHEMA_ERROR'; path: string; message: string }> } => ({
     ok: false,
     errors: [{ type: 'SCHEMA_ERROR' as const, path: '/operation', message }],
   });

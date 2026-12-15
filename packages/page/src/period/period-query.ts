@@ -36,7 +36,7 @@ function calendarBounds(range: PeriodRange): { from: string; to: string } {
 }
 
 function quarterBounds(bounds: { from: string; to: string }): ResolvedPeriodQuery {
-  const quarter = (date: string) =>
+  const quarter = (date: string): string =>
     `${date.slice(0, 4)}-Q${Math.ceil(Number(date.slice(5, 7)) / 3)}`;
   const from = quarter(bounds.from);
   const to = quarter(bounds.to);

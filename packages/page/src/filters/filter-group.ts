@@ -64,7 +64,7 @@ function isIndependentDimension(
 export function filterGroupErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   const owners = new Set<string>();
-  const error = (path: string, message: string, details?: Partial<TypedError>) =>
+  const error = (path: string, message: string, details?: Partial<TypedError>): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message, ...details });
   walkPageComponents(page, (component, path) => {
     if (component.type !== 'filterGroup') {
@@ -150,7 +150,7 @@ function fixedGroupErrors(
     return [];
   }
   const errors: TypedError[] = [];
-  const error = (path: string, message: string) =>
+  const error = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   const values = control.options.map((option) => option.value);
   if (new Set(values).size !== values.length) {

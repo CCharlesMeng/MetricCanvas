@@ -1,6 +1,6 @@
 import { dqeRecord, isObjectDqeItem } from '../query/dqe-object';
 import { ordinaryQuery, hasQuerySelection } from '../query/query-selection';
-import { isPeriodSelection, resolvePeriodSelection } from '../period/period-filter';
+import { isPeriodSelection, resolvePeriodSelection, type PeriodRange } from '../period/period-filter';
 import { canonicalizeJson } from '../canonical-json';
 import { record, pointer } from './inline-query-params';
 import {
@@ -8,6 +8,7 @@ import {
   pageParamDeclarations,
   type PageParamDeclaration,
   type PageParamValue,
+  type TimeRangeParamValue,
 } from './page-param';
 import type { PageDocument } from '../page-document';
 import type { FilterDeclaration } from '../filters/filter';
@@ -71,7 +72,7 @@ export function collectParameterCandidates(
     }
   }
   const occupied = new Set(pageParamDeclarations(source.params).map((p) => p.id));
-  const candidates = [...groups.values()].sort((a, b) =>
+  const candidates = [...groups.values()].sort((a, b): number =>
     a.identity.localeCompare(b.identity, 'en'),
   );
   for (const candidate of candidates) {
@@ -268,7 +269,10 @@ function collectTimeCandidate(
   }
 }
 
-function absoluteFilterPeriod(filter: DateFilter, granularity: 'month' | 'date') {
+function absoluteFilterPeriod(
+  filter: DateFilter,
+  granularity: 'month' | 'date',
+): PeriodRange | undefined {
   if (
     filter.type !== 'timeRange' ||
     filter.display !== 'period' ||
@@ -285,7 +289,7 @@ function initialFilterValue(
   source: PageDocument,
   filter: DateFilter,
   granularity: 'month' | 'date',
-) {
+): TimeRangeParamValue | undefined {
   const existing = filter.initialParam
     ? pageParamDeclarations(source.params).find((p) => p.id === filter.initialParam)
     : undefined;

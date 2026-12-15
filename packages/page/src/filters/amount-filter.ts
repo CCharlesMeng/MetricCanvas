@@ -132,7 +132,7 @@ export function queryFilterIds(
 function appliedQueryLeaves(
   query: DqeQueryDefinition,
   values: ReadonlyMap<string, QuerySelectorValue>,
-) {
+): ReturnType<typeof queryLeaves> {
   try {
     return [selectQuery(query, values)];
   } catch {

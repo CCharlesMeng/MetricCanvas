@@ -29,7 +29,7 @@ export function currentTimeValue(
     return evaluationTimeValue(precision, evaluation);
   }
   now ??= new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
+  const pad = (n: number): string => String(n).padStart(2, '0');
   const month = `${String(now.getFullYear()).padStart(4, '0')}-${pad(now.getMonth() + 1)}`;
   if (precision === 'month') {
     return month;

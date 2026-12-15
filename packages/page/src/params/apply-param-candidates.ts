@@ -3,7 +3,7 @@ import { ordinaryQuery } from '../period/time-mode';
 import { isPeriodSelection } from '../period/period-filter';
 import { flattenPageComponents } from '../components/component-walk';
 import { compatibleWriteVersion } from '../normalize/write-version';
-import { bindingQueryFields, type DqeQueryDefinition } from '../query';
+import { bindingQueryFields, type DqeQueryDefinition, type DqeRequestBody } from '../query';
 import { canonicalizeJson } from '../canonical-json';
 import { dqeRecord } from '../query/dqe-object';
 import { record, pointer } from './inline-query-params';
@@ -127,7 +127,7 @@ function replaceText(
   replacements: Readonly<Record<string, TextValue>>,
 ): Failure | undefined {
   const paths = new Set<string>();
-  const collect = (_text: string, path: string) => {
+  const collect = (_text: string, path: string): void => {
     paths.add(path);
   };
   walkText(document.sections, '/sections', collect);
@@ -418,7 +418,7 @@ function bindDateLocation(
       : { target: 'time' };
 }
 
-function originalStrings(candidate: ParameterCandidate) {
+function originalStrings(candidate: ParameterCandidate): string[] {
   const value = candidate.originalValue;
   if (typeof value === 'string') {
     return [value];
@@ -431,7 +431,7 @@ function originalStrings(candidate: ParameterCandidate) {
 
 function remainingLiteralPaths(document: PageDocument, selected: ParameterCandidate[]): string[] {
   const pending: string[] = [];
-  const collect = (text: string, path: string) => {
+  const collect = (text: string, path: string): void => {
     if (
       selected.some((candidate) => originalStrings(candidate).some((value) => text.includes(value)))
     ) {
@@ -468,7 +468,10 @@ function needsDimensionRestore(
   );
 }
 
-function restoredDimensionValues(candidate: ParameterCandidate, location: Location) {
+function restoredDimensionValues(
+  candidate: ParameterCandidate,
+  location: Location,
+): (string | number | boolean)[] {
   const original = candidate.originalValue;
   if (typeof original === 'object' && !Array.isArray(original)) {
     return [original.start.replaceAll('-', location.valueFormat === 'compact' ? '' : '-')];
@@ -480,7 +483,7 @@ function restoreOriginalBody(
   query: DqeQueryDefinition,
   selected: ParameterCandidate[],
   id: string,
-) {
+): DqeRequestBody {
   const body = structuredClone(ordinaryQuery(query).body);
   const filter = dqeRecord(body.dsl_list[0].filter);
   const restored = selected
@@ -493,7 +496,7 @@ function restoreOriginalBody(
           index: Number(location.path.split('/').at(-2)),
         })),
     )
-    .sort((a, b) => a.index - b.index);
+    .sort((a, b): number => a.index - b.index);
   for (const { candidate, location, index } of restored) {
     filter.dims ??= [];
     const dimensions = filter.dims;

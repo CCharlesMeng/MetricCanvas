@@ -18,7 +18,10 @@ export function hasBindingConditions(query: DqeQueryDefinition): boolean {
     ),
   );
 }
-function queryBindingSites(query: DqeQueryDefinition, path: string) {
+function queryBindingSites(
+  query: DqeQueryDefinition,
+  path: string,
+): Array<{ bindings: Record<string, DqeFilterBinding>; path: string }> {
   if (query.queryModes) {
     return Object.entries(query.queryModes.cases).map(([id, leaf]) => ({
       bindings: leaf.filterBindings,
@@ -51,7 +54,7 @@ export function queryBindingWhenErrors(page: Page): TypedError[] {
 }
 function bindingWhenErrors(condition: Condition, page: Page, path: string): TypedError[] {
   const errors: TypedError[] = [];
-  const fail = (message: string) => errors.push({ type: 'SCHEMA_ERROR', path, message });
+  const fail = (message: string): number => errors.push({ type: 'SCHEMA_ERROR', path, message });
   if (conditionDepth(condition) > 4 || conditionLeaves(condition).length > 64) {
     fail('条件超过4层或64个叶子');
   }

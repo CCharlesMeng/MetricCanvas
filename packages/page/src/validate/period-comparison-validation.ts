@@ -12,7 +12,7 @@ type TimeBinding = Extract<DqeFilterBinding, { target: 'time' }>;
 export function periodComparisonErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   const combined = comparisonMemberContexts(page);
-  const error = (path: string, message: string) => {
+  const error = (path: string, message: string): void => {
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   };
   for (const variant of queryVariants(page)) {

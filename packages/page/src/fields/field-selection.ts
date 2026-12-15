@@ -50,7 +50,7 @@ function visit(
 export function fieldSelectionIds(value: unknown): string[] {
   const ids = new Set<string>();
   const opaque = chartOptionScopes(value);
-  const collect = (props: unknown) =>
+  const collect = (props: unknown): void =>
     visit(props, (binding) => ids.add(binding.byFilter.filterId), opaque);
   if (value && typeof value === 'object' && 'sections' in value) {
     walkPageComponents(value as Page, (component) => collect(component.props));

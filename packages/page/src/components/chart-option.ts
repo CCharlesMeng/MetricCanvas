@@ -72,7 +72,7 @@ const forbidden = new Set([
   'optionToContent',
   'renderItem',
 ]);
-const pointer = (key: string) => key.replaceAll('~', '~0').replaceAll('/', '~1');
+const pointer = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 const record = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 const issue = (path: string, message: string): TypedError => ({
@@ -265,7 +265,10 @@ function validateOptionTree(value: unknown, at: string, errors: TypedError[]): v
   }
 }
 
-function chartSeriesAxesPolicy(type: ExtensibleChartType, props: Record<string, unknown>) {
+function chartSeriesAxesPolicy(
+  type: ExtensibleChartType,
+  props: Record<string, unknown>,
+): { seriesCount: number; horizontal: boolean; valueAxes: number } {
   let seriesCount = 0;
   if (type === 'pieChart') {
     seriesCount = 1;

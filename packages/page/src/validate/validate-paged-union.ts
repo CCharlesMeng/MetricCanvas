@@ -14,7 +14,7 @@ import {
 } from '../query/paged-union-identity';
 
 type Fail = (path: string, message: string) => void;
-const ptr = (value: string) => value.replaceAll('~', '~0').replaceAll('/', '~1');
+const ptr = (value: string): string => value.replaceAll('~', '~0').replaceAll('/', '~1');
 export function pagedUnionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   const fail: Fail = (path, message) => errors.push({ type: 'SCHEMA_ERROR', path, message });

@@ -117,7 +117,7 @@ export function queryResultWhereErrors(
   path: string,
 ): TypedError[] {
   const errors: TypedError[] = [];
-  const fail = (at: string, message: string) =>
+  const fail = (at: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR' as const, path: at, message });
   let leaves = 0;
   function visit(node: QueryResultWhere, at: string, depth: number): void {

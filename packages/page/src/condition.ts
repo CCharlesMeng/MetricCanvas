@@ -106,7 +106,7 @@ function resolveInput(
   return input;
 }
 export function isConditionValue(value: unknown): value is ConditionValue {
-  const scalar = (item: unknown) =>
+  const scalar = (item: unknown): boolean =>
     typeof item === 'string' ||
     typeof item === 'boolean' ||
     (typeof item === 'number' && Number.isFinite(item));

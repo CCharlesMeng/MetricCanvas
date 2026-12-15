@@ -13,12 +13,12 @@ export { isNavigationHref } from '../validate/navigation-target-validation';
 
 export function navigationErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  const fail = (path: string, message: string) =>
+  const fail = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   walkPageComponents(page, (component, path) => {
     const targets: Array<[NavigationTarget, string]> = [];
     if (component.type === 'table') {
-      const visit = (columns: TableColumnNode[], columnPath: string) =>
+      const visit = (columns: TableColumnNode[], columnPath: string): void =>
         columns.forEach((column, index) => {
           if (column.kind === 'group') {
             visit(column.children, `${columnPath}/${index}/children`);
@@ -175,7 +175,7 @@ export function declaredNavigationTargets(page: Page): NavigationTarget[] {
     }
   }
   return result;
-  function visit(columns: TableColumnNode[]) {
+  function visit(columns: TableColumnNode[]): void {
     if (!Array.isArray(columns)) {
       return;
     }

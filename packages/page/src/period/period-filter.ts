@@ -10,8 +10,8 @@ import type {
 import { isFinalizationDefault } from './finalization-default';
 
 export type { AppliedPeriodSelection, PeriodMode, PeriodRange, PeriodSelection };
-const pad = (n: number) => String(n).padStart(2, '0');
-const yearText = (n: number) => String(n).padStart(4, '0');
+const pad = (n: number): string => String(n).padStart(2, '0');
+const yearText = (n: number): string => String(n).padStart(4, '0');
 
 export function isPeriodSelection(value: unknown): value is PeriodSelection {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
@@ -149,7 +149,7 @@ export function periodRangeLabel(range: TimeRangeValue, locale?: string): string
   if (isEnglishLocale(locale)) {
     return `${range.from.slice(0, 7)}–${range.to.slice(0, 7)}`;
   }
-  const month = (value: string) => `${value.slice(2, 4)}年${Number(value.slice(5, 7))}月`;
+  const month = (value: string): string => `${value.slice(2, 4)}年${Number(value.slice(5, 7))}月`;
   return `${month(range.from)}~${month(range.to)}`;
 }
 

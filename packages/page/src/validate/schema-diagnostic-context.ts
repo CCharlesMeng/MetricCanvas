@@ -218,7 +218,9 @@ function suggestFieldNames(extra: string, allowed: readonly string[]): string[] 
       fuzzy.push({ name, score, diff: Math.abs(name.length - extra.length) });
     }
   }
-  fuzzy.sort((a, b) => a.score - b.score || a.diff - b.diff || a.name.localeCompare(b.name));
+  fuzzy.sort(
+    (a, b): number => a.score - b.score || a.diff - b.diff || a.name.localeCompare(b.name),
+  );
   const merged: string[] = [];
   for (const name of [...aliasHits, ...fuzzy.map((item) => item.name)]) {
     if (!merged.includes(name)) {

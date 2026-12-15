@@ -20,7 +20,7 @@ function candidateErrors(
   path: string,
 ): TypedError[] {
   const errors: TypedError[] = [];
-  const error = (suffix: string, message: string) =>
+  const error = (suffix: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path: path + suffix, message });
   const source = page.dataSources[spec.dataSource];
   if (!source) {

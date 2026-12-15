@@ -111,7 +111,7 @@ function defaultTypeMatches(type: string | undefined, value: string | number): b
 }
 function sourceUsages(page: Page): Map<string, string[]> {
   const references = new Map<string, string[]>();
-  function add(id: string, path: string) {
+  function add(id: string, path: string): void {
     references.set(id, [...(references.get(id) ?? []), path]);
   }
   walkPageComponents(page, (component, path) => {

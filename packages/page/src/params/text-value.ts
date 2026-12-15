@@ -157,7 +157,7 @@ function resolveTexts(
   resolvedTexts?: ResolvedTextPath[],
 ): unknown {
   const format =
-    resolution.format ?? ((value: PageParamValue) => defaultFormatter(value, resolution.locale));
+    resolution.format ?? ((value: PageParamValue): string => defaultFormatter(value, resolution.locale));
   if (typeof document !== 'object' || document === null || Array.isArray(document)) {
     return document;
   }
@@ -242,7 +242,7 @@ export function resolveFilterTextValue(
     return reference.format === 'period' ? ui.allPeriods : '—';
   }
   const format =
-    resolution.format ?? ((value: PageParamValue) => defaultFormatter(value, resolution.locale));
+    resolution.format ?? ((value: PageParamValue): string => defaultFormatter(value, resolution.locale));
   return format(selected, reference.format);
 }
 

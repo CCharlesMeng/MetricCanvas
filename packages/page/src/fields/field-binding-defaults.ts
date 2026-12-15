@@ -19,7 +19,7 @@ interface BindingEntry {
   path: string;
 }
 let bindingSchema: SchemaNode | undefined;
-const token = (key: string) => key.replaceAll('~', '~0').replaceAll('/', '~1');
+const token = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
 function matchesComponentType(value: ObjectValue | undefined, node: SchemaNode): boolean {
   const type = node.properties?.type;

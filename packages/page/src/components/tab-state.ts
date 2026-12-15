@@ -34,7 +34,7 @@ export function initialTabSelections(page: Page, search = ''): Record<string, st
         ? params.getAll(component.props.initialTabUrlParam)
         : [];
       const restored = restoresTab(component) ? params.getAll(`tab.${component.id}`) : [];
-      const valid = (values: string[]) =>
+      const valid = (values: string[]): string | undefined =>
         values.length === 1 && component.props.tabs.some((tab) => tab.id === values[0])
           ? values[0]
           : undefined;
@@ -72,7 +72,7 @@ export function tabSearch(search: string, selections: TabSelections, page?: Page
 /** Presentation demand only; full tree traversal remains available for export/validation. */
 export function activePageComponents(page: Page, selections: TabSelections = {}): Component[] {
   const result: Component[] = [];
-  function visit(component: Component) {
+  function visit(component: Component): void {
     result.push(component);
     if (component.type === 'tabContainer') {
       const tab = activeTab(component, selections);

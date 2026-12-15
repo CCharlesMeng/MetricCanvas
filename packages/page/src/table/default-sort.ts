@@ -16,7 +16,7 @@ export function tableDefaultSortErrors(
     return [];
   }
   const errors: TypedError[] = [];
-  const issue = (suffix: string, message: string) =>
+  const issue = (suffix: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path: `${path}/props/defaultSort${suffix}`, message });
   if (tableDefaultsRemote(page, table)) {
     issue('', '默认本地排序要求完整本地结果；远程排序请在查询或组合源声明');

@@ -145,7 +145,7 @@ export function queryParamReferenceErrors(document: unknown): TypedError[] {
   const declarations = new Map(pageParamDeclarations(page.params).map((p) => [p.id, p]));
   const layered = !!page.params && !Array.isArray(page.params);
   /** 分层声明下,「能不能进查询」按声明位置判——类型对但放在 display 下的参数也不行。 */
-  const outsideQueryLayer = (p: PageParamDeclaration | undefined) =>
+  const outsideQueryLayer = (p: PageParamDeclaration | undefined): boolean =>
     layered && !!p && !isQueryInputDeclaration(p);
   const errors: TypedError[] = [];
   const error: QueryParamErrorFn = (path: string, message: string) =>

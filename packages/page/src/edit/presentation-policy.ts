@@ -37,12 +37,12 @@ export function presentationPolicies(page: Page): PolicySite[] {
     node: PolicyNode | undefined,
     path: string,
     fields?: Record<string, FieldDefinition>,
-  ) => {
+  ): void => {
     if (node) {
       sites.push({ node, path, fields });
     }
   };
-  function metricCardChanges(node: Extract<Component, { type: 'metricCard' }>, path: string) {
+  function metricCardChanges(node: Extract<Component, { type: 'metricCard' }>, path: string): void {
     for (const key of ['rows', 'secondaryRows'] as const) {
       node.props[key]?.forEach((row, rowIndex) => {
         row.changes?.forEach((change, changeIndex) => {
@@ -73,7 +73,7 @@ export function presentationPolicies(page: Page): PolicySite[] {
       });
     }
   }
-  function component(node: Component, path: string) {
+  function component(node: Component, path: string): void {
     add(node, path);
     if (node.type === 'barChart' || node.type === 'lineChart') {
       node.props.series.forEach((series, i) => add(series, `${path}/props/series/${i}`));
@@ -118,7 +118,7 @@ export function presentationPolicies(page: Page): PolicySite[] {
       }
     }
   }
-  function entry(node: PolicyEntry, path: string, fields?: Record<string, FieldDefinition>) {
+  function entry(node: PolicyEntry, path: string, fields?: Record<string, FieldDefinition>): void {
     add(node, path, fields);
     if (node.navigate) {
       add(node.navigate, `${path}/navigate`, fields);

@@ -229,11 +229,11 @@ function isGroupedQueryFields(value: unknown): value is GroupedQueryFields {
   );
 }
 
-function isQuerySource(value: unknown): boolean {
+function isQuerySource(value: unknown): value is { type: 'query'; initial?: unknown } {
   return isRecord(value) && value.type === 'query';
 }
 
-function isRecord(value: unknown): value is Record<string, any> {
+function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 

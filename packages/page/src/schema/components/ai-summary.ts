@@ -3,7 +3,7 @@ import { visibilityShape } from '../condition';
 import { componentIdZ, componentLayoutZ, fieldNameZ, idZ, textValueZ } from '../primitives';
 import { componentCatalogRegistry } from '../registry';
 
-const nonBlankZ = (minLength: number) => z.string().min(minLength).regex(/\S/);
+const nonBlankZ = (minLength: number): z.ZodString => z.string().min(minLength).regex(/\S/);
 const aiSummarySourceIdsZ = z.array(idZ.meta({ id: 'aiSummaryDataSourceReference' })).min(1);
 
 const aiSummaryRelatedFieldZ = z

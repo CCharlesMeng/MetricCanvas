@@ -95,7 +95,7 @@ export function columnSelectionLevelPaths(document: unknown): string[] {
 }
 export function columnPropertyPaths(document: unknown, property: string): string[] {
   const paths: string[] = [];
-  const collect = (value: unknown, path: string) => {
+  const collect = (value: unknown, path: string): void => {
     if (!Array.isArray(value)) {
       return;
     }

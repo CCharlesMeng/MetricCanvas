@@ -17,7 +17,7 @@ import { flattenPageComponents } from '../components/component-walk';
 
 export function queryResultBindingErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
-  const fail = (path: string, message: string) =>
+  const fail = (path: string, message: string): number =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
   const paged = new Set(
     flattenPageComponents(page).flatMap((component) =>
@@ -90,7 +90,7 @@ export function queryResultBindingErrors(page: Page): TypedError[] {
   }
   const visiting = new Set<string>();
   const visited = new Set<string>();
-  function visit(id: string, stage: 'query' | 'compute') {
+  function visit(id: string, stage: 'query' | 'compute'): void {
     const key = `${stage}:${id}`;
     if (visiting.has(key)) {
       fail(`/dataSources/${id}`, '查询或计算阶段依赖成环');

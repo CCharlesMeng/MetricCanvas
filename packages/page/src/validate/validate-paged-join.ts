@@ -24,7 +24,7 @@ import { queryResultFieldContract, validateContractRows } from '../query/result-
 
 type ErrorReporter = (path: string, message: string) => void;
 type QuerySource = Extract<DataSource, { source: { type: 'query' } }>;
-const ptr = (s: string) => s.replaceAll('~', '~0').replaceAll('/', '~1');
+const ptr = (s: string): string => s.replaceAll('~', '~0').replaceAll('/', '~1');
 
 export function pagedJoinErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
