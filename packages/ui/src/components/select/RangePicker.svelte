@@ -87,8 +87,24 @@
 <details use:detailsPopover class="range-picker" bind:open use:closeWhenInert>
  <summary aria-label={label} onclick={toggle}>{summary}<span aria-hidden="true">▾</span></summary>
  <div popover="auto" class="panel" role="group" aria-label={formatUiTemplate(ui.rangeAriaSuffix, label)}>
-  {#if presets.length}<div class="presets">{#each presets as preset(preset.id)}<button type="button" onclick={(): void => draft(preset.range)}>{preset.label}</button>{/each}</div>{/if}
-  <div class="bounds"><label>{ui.minLabel}<input aria-label={formatUiTemplate(ui.minAriaSuffix, label)} inputmode="decimal" bind:value={from}/></label><span>{ui.rangeTo}</span><label>{ui.maxLabel}<input aria-label={formatUiTemplate(ui.maxAriaSuffix, label)} inputmode="decimal" bind:value={to}/></label></div>
+    {#if presets.length}
+      <div class="presets">
+        {#each presets as preset(preset.id)}
+          <button type="button" onclick={(): void => draft(preset.range)}>{preset.label}</button>
+        {/each}
+      </div>
+    {/if}
+    <div class="bounds">
+      <label>{ui.minLabel}<input
+          aria-label={formatUiTemplate(ui.minAriaSuffix, label)}
+          inputmode="decimal"
+          bind:value={from}
+        /></label><span>{ui.rangeTo}</span><label>{ui.maxLabel}<input
+          aria-label={formatUiTemplate(ui.maxAriaSuffix, label)}
+          inputmode="decimal"
+          bind:value={to}
+        /></label>
+    </div>
   {#if unit}<p class="unit">{ui.unitPrefix}{unit}</p>{/if}{#if error}<p role="alert">{error}</p>{/if}
   <div class="actions"><button type="button" onclick={cancel}>{ui.cancel}</button><button type="button" onclick={apply}>{ui.confirm}</button></div>
  </div>

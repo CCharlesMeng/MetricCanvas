@@ -24,4 +24,20 @@
     invalid?: boolean;
   } = $props();
 </script>
-<Theme><div class="mc-ui-input" class:is-disabled={disabled}><input class="mc-ui-input__inner" {id} {type} {value} {disabled} {readonly} {placeholder} aria-label={label} aria-invalid={invalid} oninput={(event): void => oninput?.(event.currentTarget.value)} onchange={(event): void => oncommit?.(event.currentTarget.value)}/></div></Theme>
+<Theme>
+  <div class="mc-ui-input" class:is-disabled={disabled}>
+    <input
+      class="mc-ui-input__inner"
+      {id}
+      {type}
+      {value}
+      {disabled}
+      {readonly}
+      {placeholder}
+      aria-label={label}
+      aria-invalid={invalid}
+      oninput={(event): void => oninput?.(event.currentTarget.value)}
+      onchange={(event): void => oncommit?.(event.currentTarget.value)}
+    />
+  </div>
+</Theme>

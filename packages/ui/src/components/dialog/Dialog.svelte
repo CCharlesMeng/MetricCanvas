@@ -43,7 +43,31 @@
     };
   });
 </script>
-<Theme><dialog bind:this={dialog} class="mc-ui-dialog-box ui-dialog" aria-label={title} oncancel={(e): void => {e.preventDefault();onclose();}}><div class="mc-ui-dialog-box__header"><span class="mc-ui-dialog-box__title">{title}</span><button class="mc-ui-dialog-box__headerbtn" aria-label={readUi().closeDialog} onclick={onclose}><span class="mc-ui-dialog-box__close"><Icon name="clear"/></span></button></div><div class="mc-ui-dialog-box__body">{@render children()}</div>{#if footer}<div class="mc-ui-dialog-box__footer">{@render footer()}</div>{/if}</dialog></Theme>
+<Theme>
+  <dialog
+    bind:this={dialog}
+    class="mc-ui-dialog-box ui-dialog"
+    aria-label={title}
+    oncancel={(e): void => {
+      e.preventDefault();
+      onclose();
+    }}
+  >
+    <div class="mc-ui-dialog-box__header">
+      <span class="mc-ui-dialog-box__title">{title}</span><button
+        class="mc-ui-dialog-box__headerbtn"
+        aria-label={readUi().closeDialog}
+        onclick={onclose}
+      >
+        <span class="mc-ui-dialog-box__close">
+          <Icon name="clear" />
+        </span>
+      </button>
+    </div><div class="mc-ui-dialog-box__body">{@render children()}</div>{#if footer}
+      <div class="mc-ui-dialog-box__footer">{@render footer()}</div>
+    {/if}
+  </dialog>
+</Theme>
 <style>dialog.mc-ui-dialog-box.ui-dialog {
   --tv-DialogBox-padding:24px;
   --tv-DialogBox-vertical-padding:16px;

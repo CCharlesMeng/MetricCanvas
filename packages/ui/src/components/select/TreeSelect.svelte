@@ -45,15 +45,52 @@
     );
   }
 </script>
-<details use:detailsPopover class="tree-select" inert={disabled || undefined}><summary aria-label={label} aria-disabled={disabled || loading}>{selectedLabel}<span aria-hidden="true">▾</span></summary><div popover="auto" class="nodes" role="tree" aria-label={label}>
+<details
+  use:detailsPopover
+  class="tree-select"
+  inert={disabled || undefined}
+>
+  <summary
+    aria-label={label}
+    aria-disabled={disabled || loading}
+  >{selectedLabel}<span aria-hidden="true">▾</span></summary><div
+    popover="auto"
+    class="nodes"
+    role="tree"
+    aria-label={label}
+  >
   {#if loading}<LoadingPlaceholder />{/if}{#if error}<span role="alert">{error}</span>{/if}
   {#each options as node(node.key)}{@render row(node, 0)}{/each}
   {#if !required}<button type="button" disabled={disabled || loading} onclick={(): void => onchange([])}>{ui.clearFilter}</button>{/if}
 </div></details>
 {#snippet row(node:UiTreeNode,depth:number)}
-  <div class="node" role="treeitem" aria-selected={node.value !== undefined ? selected.has(node.value) : undefined} aria-expanded={node.children?.length ? !collapsed[node.key] : undefined} style:padding-left="{depth * 16}px">
-    {#if node.children?.length}<button type="button" aria-label={formatUiTemplate(collapsed[node.key] ? ui.expandLabel : ui.collapseLabel, node.label)} onclick={(): Record<string, boolean> => collapsed = {...collapsed, [node.key]:!collapsed[node.key]}}>{collapsed[node.key] ? '▸' : '▾'}</button>{:else}<span class="spacer"></span>{/if}
-    {#if node.value !== undefined}<label><input type="checkbox" checked={selected.has(node.value)} disabled={disabled || loading || node.disabled || (required && value.length === 1 && selected.has(node.value))} onchange={(): void => toggle(node)}/>{node.label}</label>{:else}<span>{node.label}</span>{/if}
+  <div
+    class="node"
+    role="treeitem"
+    aria-selected={node.value !== undefined ? selected.has(node.value) : undefined}
+    aria-expanded={node.children?.length ? !collapsed[node.key] : undefined}
+    style:padding-left="{depth * 16}px"
+  >
+    {#if node.children?.length}
+      <button
+        type="button"
+        aria-label={formatUiTemplate(collapsed[node.key] ? ui.expandLabel : ui.collapseLabel, node.label)}
+        onclick={(): Record<string, boolean> => collapsed = {...collapsed, [node.key]:!collapsed[node.key]}}
+      >{collapsed[node.key] ? '▸' : '▾'}</button>
+    {:else}
+      <span class="spacer"></span>
+    {/if}
+    {#if node.value !== undefined}
+      <label>
+        <input
+          type="checkbox"
+          checked={selected.has(node.value)}
+          disabled={disabled || loading || node.disabled || (required && value.length === 1 && selected.has(node.value))}
+          onchange={(): void => toggle(node)}
+        />{node.label}</label>
+    {:else}
+      <span>{node.label}</span>
+    {/if}
   </div>
   {#if !collapsed[node.key]}{#each node.children ?? [] as child(child.key)}{@render row(child, depth + 1)}{/each}{/if}
 {/snippet}

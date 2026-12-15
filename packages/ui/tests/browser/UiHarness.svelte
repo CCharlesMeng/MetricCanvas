@@ -81,12 +81,75 @@
 </script>
 <main>
  <h1>MetricCanvas UI</h1><label><input type="checkbox" bind:checked={disabled}/>禁用控件</label>
- <section aria-label="表单"><Input value={text} oninput={(value): string => text = value} label="标题" {disabled}/><Textarea value={note} oninput={(value): string => note = value} label="说明" {disabled}/><Button variant="primary" {disabled} onclick={(): string => saved = `${text}:${note}`}>保存输入</Button><output aria-label="保存结果">{saved}</output><Select value={choice} {options} onchange={(value): string => choice = value} label="选择" {disabled}/></section>
+  <section aria-label="表单">
+    <Input
+      value={text}
+      oninput={(value): string => text = value}
+      label="标题"
+      {disabled}
+    /><Textarea
+      value={note}
+      oninput={(value): string => note = value}
+      label="说明"
+      {disabled}
+    /><Button
+      variant="primary"
+      {disabled}
+      onclick={(): string => saved = `${text}:${note}`}
+    >保存输入</Button><output aria-label="保存结果">{saved}</output><Select
+      value={choice}
+      {options}
+      onchange={(value): string => choice = value}
+      label="选择"
+      {disabled}
+    />
+  </section>
  <Tabs {options} value={tab} onchange={(value): string => tab = value}/><p data-choice>{choice}:{tab}</p><Tag type="success">已确认</Tag><Empty/>
- <Grid {rows} columns={[{key:'name', label:'名称', sortable:true}, {key:'action', label:'操作'}]} rowKey={(row): string => row.id} sort={sorted} onsort={(sort): GridSort => sorted = sort}>{#snippet cell(row,column)}{#if column.key === 'name'}{row.name}{:else}<Button onclick={(): string => action = row.id}>打开</Button>{/if}{/snippet}</Grid><output aria-label="排序结果">{JSON.stringify(sorted)}</output>
+  <Grid
+    {rows}
+    columns={[{key:'name', label:'名称', sortable:true}, {key:'action', label:'操作'}]}
+    rowKey={(row): string => row.id}
+    sort={sorted}
+    onsort={(sort): GridSort => sorted = sort}
+  >
+    {#snippet cell(row,column)}
+      {#if column.key === 'name'}{row.name}
+      {:else}
+        <Button onclick={(): string => action = row.id}>打开</Button>
+      {/if}
+    {/snippet}
+  </Grid><output aria-label="排序结果">{JSON.stringify(sorted)}</output>
  <Pagination {page} total={100} pageSize={20} onchange={(value): number => page = value}/><output aria-label="当前页">{page}</output>
- <Dropdown {options} onselect={(value): string => action = value}/><output aria-label="菜单结果">{action}</output><Button onclick={(): boolean => dialog = true}>打开对话框</Button><Dialog open={dialog} title="确认操作" onclose={(): boolean => dialog = false}><Input label="对话框输入"/>{#snippet footer()}<Button onclick={(): boolean => dialog = false}>确认</Button>{/snippet}</Dialog>
- <label>日期形态<select bind:value={mode}><option value="year">年份</option><option value="quarter">季度</option><option value="date">日期</option><option value="month">月份</option><option value="daterange">日期范围</option><option value="monthrange">月份范围</option></select></label><div data-date><DatePicker label="日期选择" precision={datePrecision} range={mode.endsWith('range')} value={date} onchange={(value): DateRangeValue | null => date = value} {disabled}/></div><output aria-label="日期结果">{JSON.stringify(date)}</output>
+  <Dropdown
+    {options}
+    onselect={(value): string => action = value}
+  /><output aria-label="菜单结果">{action}</output><Button onclick={(): boolean => dialog = true}>打开对话框</Button><Dialog
+    open={dialog}
+    title="确认操作"
+    onclose={(): boolean => dialog = false}
+  >
+    <Input label="对话框输入"/>
+    {#snippet footer()}
+      <Button onclick={(): boolean => dialog = false}>确认</Button>
+    {/snippet}
+  </Dialog>
+  <label>日期形态<select bind:value={mode}>
+      <option value="year">年份</option>
+      <option value="quarter">季度</option>
+      <option value="date">日期</option>
+      <option value="month">月份</option>
+      <option value="daterange">日期范围</option>
+      <option value="monthrange">月份范围</option>
+    </select></label><div data-date>
+    <DatePicker
+      label="日期选择"
+      precision={datePrecision}
+      range={mode.endsWith('range')}
+      value={date}
+      onchange={(value): DateRangeValue | null => date = value}
+      {disabled}
+    />
+  </div><output aria-label="日期结果">{JSON.stringify(date)}</output>
  <section aria-label="扩展原语">
   <Alert type="warning" closable testId="harness-alert" description="告警内容" onclose={(): boolean => alertClosed = true}/>
   <output aria-label="告警关闭">{String(alertClosed)}</output>
