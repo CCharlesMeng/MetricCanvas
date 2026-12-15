@@ -72,7 +72,7 @@ test('其余正式报告页与 inline 参数报告完整渲染且表格工具栏
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
   }
 
-  await page.goto('/pages/report-filters-and-queries#title-composition');
+  await page.goto('/pages/report-filters-and-queries?section=title-composition,table-toolbar-demo#title-composition');
   const header = page.locator('[data-component="title-composition/title-header"]');
   await expect(header.getByRole('heading', { level: 1 })).toHaveText('2026-09 经营分析报告', { timeout: 15_000 });
   const month = page.locator('[data-filter-id="rdf-report-month"]').getByRole('combobox', { name: '报告月份', exact: true });

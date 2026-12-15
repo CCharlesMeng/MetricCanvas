@@ -43,7 +43,7 @@ test('native components stay mounted through initial loading, filtering, paginat
   });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`/pages/${fixture.id}`);
+  await page.goto(`/pages/${fixture.id}?section=gallery-intro,lsd-body`);
   const lsd = page.locator('[data-section-id="lsd-body"]');
   const orders = lsd.locator('[data-tab-panel="orders"]');
   const metric = orders.locator('.metric-card');

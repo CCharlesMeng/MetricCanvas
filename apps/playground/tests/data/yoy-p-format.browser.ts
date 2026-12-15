@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 
 test('compares the unrounded P value to 500 and keeps numeric Excel cells', async ({ page }) => {
-  await page.goto('/pages/data-formats-and-compute#yoyp-comparison');
+  await page.goto('/pages/data-formats-and-compute?section=yoyp-comparison#yoyp-comparison');
   const table = page.locator('[data-component="yoyp-comparison/yoy-table"]');
   const expected = ['+12P', '-6P', '+29P', '0P', '0P', '+1P', '-1P', '0P', '—', '+500P', '-500P', '>500P', '<-500P'];
   for (const field of ['yoy', 'defaultYoy']) {

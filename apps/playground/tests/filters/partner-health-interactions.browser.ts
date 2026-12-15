@@ -58,7 +58,7 @@ test('computed health scores sort before local pagination, compose row titles an
     CanvasRenderingContext2D.prototype.fillText=function(...args){paints.push(args[0]);return fillText.apply(this,args);};
   });
   await page.setViewportSize({width:1440,height:1100});
-  await page.goto('/pages/table-joins-union-and-recovery#partner-health-interactions');
+  await page.goto('/pages/table-joins-union-and-recovery?section=partner-health-interactions#partner-health-interactions');
   const table=page.locator('[data-component="partner-health-interactions/region-table"]');
   await table.scrollIntoViewIfNeeded();
   await expect(table.getByRole('cell',{name:'合成地区部08',exact:true})).toBeVisible({timeout:15_000});
@@ -83,7 +83,7 @@ test('computed health scores sort before local pagination, compose row titles an
 test('legend filters move the stack totals without changing their values', async ({page}) => {
   const chartSelector = '[data-component="partner-health-interactions/regional-chart"] [_echarts_instance_]';
   await page.setViewportSize({width:1440,height:1100});
-  await page.goto('/pages/table-joins-union-and-recovery#partner-health-interactions');
+  await page.goto('/pages/table-joins-union-and-recovery?section=partner-health-interactions#partner-health-interactions');
   await page.locator(chartSelector).scrollIntoViewIfNeeded();
   await expect(page.locator(chartSelector)).toBeVisible({timeout:15_000});
   const chartState = (name?: string) => page.evaluate(({selector, name}) => {

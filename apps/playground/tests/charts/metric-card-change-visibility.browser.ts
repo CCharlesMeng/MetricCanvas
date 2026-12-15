@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import example from '../../../../packages/page/fixtures/contract-valid/metric-card-change-visibility.json' with { type: 'json' };
 
 test('switches change items by applied period while preserving both metric values', async ({ page }) => {
-  await page.goto('/pages/layout-cards-tabs-and-i18n#mccv-metrics');
+  await page.goto('/pages/layout-cards-tabs-and-i18n?section=mccv-metrics#mccv-metrics');
   const card = page.locator('[data-component="mccv-metrics/rates"]');
   const period = page.locator('[data-filter-id="mccv-period"]');
   await expect(card.locator('.change-label')).toHaveText(['环比', '环比', '较目标']);
@@ -32,7 +32,7 @@ test('switches change items by applied period while preserving both metric value
 });
 
 test('PDF and PNG use the projected change items for the captured period', async ({ page }) => {
-  await page.goto('/pages/layout-cards-tabs-and-i18n#mccv-metrics');
+  await page.goto('/pages/layout-cards-tabs-and-i18n?section=mccv-metrics#mccv-metrics');
   await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(async input => {
     const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as
@@ -87,7 +87,7 @@ test('PDF and PNG use the projected change items for the captured period', async
 });
 
 test('renders the current value and table while a separate comparison request is pending', async ({ page }) => {
-  await page.goto('/pages/layout-cards-tabs-and-i18n');
+  await page.goto('/pages/layout-cards-tabs-and-i18n?section=mccv-metrics');
   await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(async document => {
     const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as

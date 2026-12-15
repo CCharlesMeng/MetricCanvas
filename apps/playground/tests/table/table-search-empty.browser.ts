@@ -39,7 +39,7 @@ test('rapid typing in a query table sends a single DQE search for the final term
 });
 
 test('applied table search hides the independent summary until cleared', async ({ page }) => {
-  await page.goto('/pages/table-presentation-and-columns#table-pinned-summary');
+  await page.goto('/pages/table-presentation-and-columns?section=table-pinned-summary#table-pinned-summary');
   const table = page.locator('[data-component="table-pinned-summary/regional-table"]');
   const summary = table.locator('[data-pinned-top]');
   const search = table.getByRole('searchbox');

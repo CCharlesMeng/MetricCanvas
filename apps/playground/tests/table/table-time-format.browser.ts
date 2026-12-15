@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
 
 test('time format renders UTC+8 independently of browser timezone and exports it', async ({ page }, testInfo) => {
-  await page.goto(`/pages/${fixture.id}#table-time-format`);
+  await page.goto(`/pages/${fixture.id}?section=table-time-format#table-time-format`);
   const table = page.locator('[data-component="table-time-format/times"]');
   const rows = table.locator('tbody tr');
   await expect(rows).toHaveCount(10);

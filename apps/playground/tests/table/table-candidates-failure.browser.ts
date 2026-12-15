@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test('keeps header candidates usable when a comparison supplement fails', async ({ page }) => {
   const errors: string[] = [];
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
-  await page.goto('/pages/data-formats-and-compute?state=error#pcmpq-comparison');
+  await page.goto('/pages/data-formats-and-compute?section=pcmpq-comparison&state=error#pcmpq-comparison');
   await expect.poll(() => errors.some(text => text.includes('合成去年同期补查失败'))).toBe(true);
   const table = page.locator('[data-component="pcmpq-comparison/pcmpq-comparison-table"]');
   await expect(table.getByRole('button', { name: '重试', exact: true })).toHaveCount(0);
@@ -25,7 +25,7 @@ test('keeps header candidates usable when a comparison supplement fails', async 
 });
 
 test('recovers through a configured header filter without injected controls', async ({ page }) => {
-  await page.goto('/pages/data-formats-and-compute?state=retry#pcmpq-comparison');
+  await page.goto('/pages/data-formats-and-compute?section=pcmpq-comparison&state=retry#pcmpq-comparison');
   const table = page.locator('[data-component="pcmpq-comparison/pcmpq-comparison-table"]');
   await expect(table.getByRole('table')).toBeVisible();
   await expect(table.getByRole('button', { name: '重试', exact: true })).toHaveCount(0);

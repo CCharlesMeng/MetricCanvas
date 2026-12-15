@@ -27,7 +27,7 @@ test('constant chart series render canvases, tooltips, responsive layouts and fr
     }
   });
 
-  await page.goto('/pages/charts-presentation-and-series#constv-charts');
+  await page.goto('/pages/charts-presentation-and-series?section=constv-charts#constv-charts');
   const component = (id: string) => page.locator(`[data-component="constv-charts/${id}"]`);
   await expect(component('gauge').locator('strong')).toHaveText('2个');
   await expect(component('gauge-empty-default').locator('strong')).toHaveText('—');

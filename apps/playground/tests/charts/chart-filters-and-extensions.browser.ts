@@ -47,7 +47,7 @@ test('filterGroup 按钮与右侧下拉、隐藏后保留状态及 readonly 禁�
 test('echartsOption 扩展图元在图表与报表章节正常渲染且无报错', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto('/pages/report-filters-and-queries#charts');
+  await page.goto('/pages/report-filters-and-queries?section=charts#charts');
   const section = page.locator('[data-section-id="charts"]');
   await expect(section.locator('.echart[data-chart-render-mode="extended"]')).toHaveCount(3, { timeout: 15_000 });
   await expect(section.locator('.echart canvas')).toHaveCount(3);

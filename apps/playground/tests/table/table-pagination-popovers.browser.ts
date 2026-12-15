@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/pages/table-presentation-and-columns');
+  await page.goto('/pages/table-presentation-and-columns?section=table-pagination-popovers');
   await expect(page.locator('[data-component="table-pagination-popovers/tpp-records-table"] tbody tr')).toHaveCount(1, { timeout: 15_000 });
 });
 

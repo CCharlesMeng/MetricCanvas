@@ -33,7 +33,7 @@ for(const mode of ['ready','null','duplicate','truncated','budget'] as const){
       }
       await route.fulfill({json:{retCode:'CBC.0000',results}});
     });
-    await page.goto('/pages/table-joins-union-and-recovery?mqt-period.from=2026-08&mqt-period.to=2026-08#pjd-overview');
+    await page.goto('/pages/table-joins-union-and-recovery?section=pjd-overview&mqt-period.from=2026-08&mqt-period.to=2026-08#pjd-overview');
     const table=page.locator('[data-component="pjd-overview/pjd-office-overview-table"]');
     await expect(table.getByRole('table')).toBeVisible({timeout:15_000});
     await table.scrollIntoViewIfNeeded();

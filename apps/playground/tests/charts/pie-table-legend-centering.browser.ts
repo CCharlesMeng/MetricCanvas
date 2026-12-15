@@ -44,7 +44,7 @@ async function expectCentered(chart: Locator, position: 'left' | 'right', stacke
 
 test('centers the visible ring and legend with either side and stacks on narrow cards', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/pages/charts-presentation-and-series#centered-pair');
+  await page.goto('/pages/charts-presentation-and-series?section=centered-pair,left#centered-pair');
   const right = page.locator('[data-component="centered-pair/execution-distribution"] .pie-chart');
   const left = page.locator('[data-component="left/left-pie"] .pie-chart');
   await expectCentered(right, 'right', false, 56);

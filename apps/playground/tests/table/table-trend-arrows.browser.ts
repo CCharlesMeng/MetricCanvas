@@ -9,7 +9,7 @@ test('table arrows share precision and units while staying independent of colors
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1100 });
-  await page.goto(`/pages/${fixture.id}#table-trend-arrows`);
+  await page.goto(`/pages/${fixture.id}?section=table-trend-arrows,tta-variants#table-trend-arrows`);
   const table = page.locator('[data-component="table-trend-arrows/trend-table"]');
   const rows = table.locator('tbody tr');
   const growth = rows.locator('[data-column-field="growth"]');

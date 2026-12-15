@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 
 test('Tiny OS 表格皮肤与 compact 样式、排序搜索及分页在 L2 页面保持一致', async ({ page }, testInfo) => {
-  await page.goto('/pages/table-presentation-and-columns#tto-ordinary');
+  await page.goto('/pages/table-presentation-and-columns?section=tto-ordinary,tto-forecast,tto-embedded,tto-compact#tto-ordinary');
   for (const id of ['tto-ordinary', 'tto-forecast', 'tto-embedded']) {
     const widget = page.locator(`[data-component="${id}/${id}-table"] .table-widget`);
     await widget.scrollIntoViewIfNeeded();
@@ -30,7 +30,7 @@ test('Tiny OS 表格皮肤与 compact 样式、排序搜索及分页在 L2 页�
 });
 
 test('表格序号列在翻页、排序、搜索、范围筛选与 Excel 导出时连续重排', async ({ page }) => {
-  await page.goto('/pages/table-presentation-and-columns#table-row-number');
+  await page.goto('/pages/table-presentation-and-columns?section=table-row-number,trn-embedded#table-row-number');
   const table = page.locator('[data-component="table-row-number/trn-records-table"]');
   const numbers = table.locator('tbody > tr > td[data-row-number]');
   await expect(numbers).toHaveText(Array.from({ length: 10 }, (_, i) => String(i + 1)), { timeout: 15_000 });
