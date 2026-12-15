@@ -1,7 +1,9 @@
-import { iocNameFilterItem } from '../../../tools/dqe-sim/fixtures/ioc-name-filters.mjs';
-import { iocHeaderFixture } from '../../../tools/dqe-sim/fixtures/ioc-header-query.mjs';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+
+import { filterFixtureMetrics, filterListDimensions } from '../../../tools/dqe-sim/fixtures/list-filters.mjs';
+import { iocNameFilterItem } from '../../../tools/dqe-sim/fixtures/ioc-name-filters.mjs';
+import { iocHeaderFixture } from '../../../tools/dqe-sim/fixtures/ioc-header-query.mjs';
 
 /**
  * 嵌入测试宿主的 DQE 端点：按 DQE 协议信封回答 `tools/dqe-sim` 的 IOC
@@ -9,8 +11,8 @@ import { resolve } from 'node:path';
  *
  * 为什么不直接引 `tools/dqe-sim`：本宿主要在 ADR-0074 的隔离基线里以
  * 纯 node 跑起来，那份消费者工程只装已发布的 tarball，没有工作区包，
- * 也没有 tsx。因此这里只复用夹具数据，不复用它的 TypeScript 实现；
- * 两侧对同一请求给出相同结果由 `tools/dqe-sim/tests/embed-host-parity.test.ts` 钉住。
+ * 也没有 tsx。因此这里复用夹具数据与纯 JS 筛选规则；
+ * 两侧对同一请求给出相同结果由 `tools/dqe-sim/tests/ioc-opportunity-list.test.ts` 钉住。
  */
 
 /**
@@ -61,86 +63,28 @@ function listResult(item) {
   if (!Array.isArray(fixture.filterableDims)) {
     return unsupported('夹具缺少 filterableDims');
   }
-  const filterable = new Set([...fixture.filterableDims, ...fixture.output_dims]);
-  let rows = fixture.rows;
-  for (const entry of item.filter.dims) {
-    if (!isRecord(entry) || typeof entry.dim_name !== 'string') {
-      return unsupported('维度筛选格式无效');
-    }
-    const name = entry.dim_name;
-    if (!filterable.has(name)) {
-      return unsupported(`机会点清单不支持的维度筛选:${name}`);
-    }
-    const values = stringArray(entry.dim_value_list);
-    if (!values) {
-      return unsupported(`维度筛选 ${name} 必须是字符串数组`);
-    }
-    if (values.length === 0) {
-      continue;
-    }
-    if (entry.operator !== undefined) {
-      if (values.length !== 1) {
-        return unsupported(`维度区间筛选 ${name} 需要单个端点`);
-      }
-      const bound = values[0];
-      let passes;
-      if (entry.operator === '>=') {
-        passes = (value) => value >= bound;
-      } else if (entry.operator === '<=') {
-        passes = (value) => value <= bound;
-      } else {
-        passes = undefined;
-      }
-      if (!passes) {
-        return unsupported(`不支持的维度比较算子:${String(entry.operator)}`);
-      }
-      rows = rows.filter((row) => passes(String(row[name] ?? '')));
-      continue;
-    }
-    rows = rows.filter((row) => values.includes(String(row[name] ?? '')));
+  const filtered = filterListDimensions(fixture, item.filter.dims);
+  if ('error' in filtered) {
+    return unsupported(filtered.error);
   }
-  const sorted = sortRows(rows, item.order);
+  const sorted = sortRows(filtered.rows, item.order);
   if (sorted.error) {
     return sorted.error;
   }
-  rows = sorted.rows;
-  const metrics = item.filter.metrics;
-  if (metrics !== undefined) {
-    if (!Array.isArray(metrics)) {
-      return unsupported('filter.metrics 必须是数组');
-    }
-    const compare = {
-      '>=': (left, right) => left >= right,
-      '<=': (left, right) => left <= right,
-      '>': (left, right) => left > right,
-      '<': (left, right) => left < right,
-    };
-    const known = new Set(fixture.output_metrics);
-    for (const entry of metrics) {
-      if (!isRecord(entry) || typeof entry.metric_name !== 'string') {
-        return unsupported('指标筛选格式无效');
-      }
-      if (!known.has(entry.metric_name)) {
-        return unsupported(`不支持的指标筛选:${entry.metric_name}`);
-      }
-      const operator = compare[entry.operator];
-      if (!operator) {
-        return unsupported(`不支持的比较算子:${String(entry.operator)}`);
-      }
-      const bounds = Array.isArray(entry.metric_value_list) ? entry.metric_value_list : [];
-      if (bounds.length !== 1 || typeof bounds[0] !== 'number') {
-        return unsupported(`指标筛选 ${entry.metric_name} 需要单个数值端点`);
-      }
-      rows = rows.filter((row) => {
-        const value = row[entry.metric_name];
-        return typeof value === 'number' && operator(value, bounds[0]);
-      });
-    }
+  const metrics = filterFixtureMetrics(
+    sorted.rows,
+    item.filter.metrics,
+    new Set(fixture.output_metrics),
+  );
+  if ('error' in metrics) {
+    return unsupported(metrics.error);
   }
   const outputs = [...fixture.output_dims, ...fixture.output_metrics];
   return success(
     item,
-    rows.map((row) => Object.fromEntries(outputs.map((field) => [field, row[field] ?? null]))),
+    metrics.rows.map((row) =>
+      Object.fromEntries(outputs.map((field) => [field, row[field] ?? null])),
+    ),
     columns(fixture.output_dims, fixture.output_metrics),
   );
 }
@@ -161,31 +105,13 @@ function candidatesResult(item) {
   if (!declaration) {
     return undefined;
   }
-  let values = declaration.values;
-  const dims = isRecord(item.filter) && item.filter.dims !== undefined ? item.filter.dims : [];
-  if (!Array.isArray(dims)) {
-    return unsupported('候选值查询的 filter.dims 必须是数组');
-  }
-  for (const entry of dims) {
-    if (!isRecord(entry) || typeof entry.dim_name !== 'string') {
-      return unsupported('候选值查询的级联约束格式无效');
-    }
-    const parentValues = stringArray(entry.dim_value_list);
-    if (!parentValues) {
-      return unsupported(`级联约束 ${entry.dim_name} 必须是字符串数组`);
-    }
-    if (parentValues.length === 0) {
-      continue;
-    }
-    if (declaration.parent !== entry.dim_name) {
-      return unsupported(`维度 ${name} 不接受来自 ${entry.dim_name} 的级联约束`);
-    }
-    const allowed = new Set(parentValues);
-    values = values.filter((candidate) => allowed.has(candidate.of));
+  const filtered = candidateValues(item, name, declaration);
+  if ('error' in filtered) {
+    return filtered.error;
   }
   return success(
     item,
-    values.map((candidate) => ({
+    filtered.values.map((candidate) => ({
       [name]: candidate.value,
       [`${name}__label`]: candidate.label ?? candidate.value,
     })),
@@ -199,6 +125,32 @@ function candidatesResult(item) {
       },
     ],
   );
+}
+
+function candidateValues(item, name, declaration) {
+  let values = declaration.values;
+  const dims = isRecord(item.filter) && item.filter.dims !== undefined ? item.filter.dims : [];
+  if (!Array.isArray(dims)) {
+    return { error: unsupported('候选值查询的 filter.dims 必须是数组') };
+  }
+  for (const entry of dims) {
+    if (!isRecord(entry) || typeof entry.dim_name !== 'string') {
+      return { error: unsupported('候选值查询的级联约束格式无效') };
+    }
+    const parentValues = stringArray(entry.dim_value_list);
+    if (!parentValues) {
+      return { error: unsupported(`级联约束 ${entry.dim_name} 必须是字符串数组`) };
+    }
+    if (parentValues.length === 0) {
+      continue;
+    }
+    if (declaration.parent !== entry.dim_name) {
+      return { error: unsupported(`维度 ${name} 不接受来自 ${entry.dim_name} 的级联约束`) };
+    }
+    const allowed = new Set(parentValues);
+    values = values.filter((candidate) => allowed.has(candidate.of));
+  }
+  return { values };
 }
 
 /** Service-compatible single-field ordering. */

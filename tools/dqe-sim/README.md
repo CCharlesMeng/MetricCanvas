@@ -1,5 +1,7 @@
 # DQE Sim
 
+机会点清单的维度与指标筛选由 `fixtures/list-filters.mjs` 统一实现。仿真服务和独立安装的 Embed 测试宿主分别负责排序与应答封装，均按维度筛选、排序、指标筛选、分页的顺序执行。两端结果由 `tests/ioc-opportunity-list.test.ts` 对照。
+
 ## 伙伴健康度 HTTP Mock
 
 启动 `pnpm dev:dqe` 后访问 `/pages/partner-health-union-null-probe?state=zeroTotal`。

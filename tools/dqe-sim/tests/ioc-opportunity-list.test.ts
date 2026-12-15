@@ -27,6 +27,61 @@ function query(
   return { ...pageItem, filter: { dims, metrics: [] }, order };
 }
 
+describe('清单指标范围比较', (): void => {
+  const metricQuery = (operator: unknown): Record<string, unknown> => ({
+    ...query(),
+    filter: {
+      dims: [],
+      metrics: [{ metric_name: 'bidding_amount', operator, metric_value_list: [0] }],
+    },
+  });
+
+  it.each([
+    { operator: 'constructor' },
+    { operator: 'toString' },
+    { operator: '__proto__' },
+    { operator: ['>='] },
+    { operator: { toString: 'invalid' } },
+  ])('仿真与嵌入宿主都拒绝非协议算子 $operator', ({ operator }): void => {
+    const item = metricQuery(operator);
+    const before = structuredClone(item);
+    for (const run of [executeDqeItem, executeFixtureItem]) {
+      expect(run(item)).toMatchObject({
+        code: 'DQE_SIM_UNSUPPORTED_QUERY',
+        retDesc: expect.stringContaining('不支持的比较算子'),
+        data: [],
+        total_count: 0,
+      });
+      expect(item).toStrictEqual(before);
+    }
+    expect(executeFixtureItem(item)).toStrictEqual(executeDqeItem(item));
+  });
+
+  it('维度比较算子包含不可转为字符串的对象时两侧都返回拒绝结果', (): void => {
+    const item = query([
+      {
+        dim_name: 'create_time',
+        dim_value_list: ['2025-12'],
+        operator: { toString: 'invalid' },
+      },
+    ]);
+    const result = executeDqeItem(item);
+    expect(result).toMatchObject({
+      code: 'DQE_SIM_UNSUPPORTED_QUERY',
+      retDesc: '不支持的维度比较算子:格式无效',
+      data: [],
+    });
+    expect(executeFixtureItem(item)).toStrictEqual(result);
+  });
+
+  it.each(['>=', '<=', '>', '<'])('保留指标范围算子 %s 的数值边界', (operator): void => {
+    const item = metricQuery(operator);
+    const result = executeDqeItem(item);
+    expect(result.code).toBe('SUCCESS');
+    expect(executeFixtureItem(item)).toStrictEqual(result);
+  });
+});
+
 describe('IOC 维度名称别名', (): void => {
   it.each(['constructor', '__proto__', 'toString', 'unknown_dimension'])(
     '未知维度 %s 保留原名并在两个执行入口给出相同诊断',

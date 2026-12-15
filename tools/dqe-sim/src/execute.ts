@@ -2,6 +2,7 @@ import customerActivityInspectionFixtureJson from '../fixtures/customer-activity
 import customerActivityRiskFixtureJson from '../fixtures/customer-activity-risk.json';
 import customerActivityRiskTop100FixtureJson from '../fixtures/customer-activity-risk-top100.json';
 import flowAnalysisReportFixtureJson from '../fixtures/flow-analysis-report.json';
+import { filterFixtureMetrics, filterListDimensions } from '../fixtures/list-filters.mjs';
 import { iocHeaderFixture } from '../fixtures/ioc-header-query.mjs';
 import { iocNameFilterItem } from '../fixtures/ioc-name-filters.mjs';
 import iocOpportunityListFixtureJson from '../fixtures/ioc-opportunity-list.json';
@@ -384,52 +385,6 @@ function executeDimensionValuesQuery(item: JsonRecord): DqeSimItemResult | undef
 
 type FilteredRows = { rows: JsonRecord[] } | { error: DqeSimItemResult };
 
-/**
- * 数值区间谓词:`filter.metrics` 上的比较条目(ADR-0085)。只认封闭的四个
- * 比较算子与单值列表;算子看不懂、指标不在输出里都拒答,不静默放行。
- */
-function applyMetricRangeFilters(
-  rows: JsonRecord[],
-  metrics: unknown,
-  known: ReadonlySet<string>,
-): FilteredRows {
-  if (metrics === undefined) {
-    return { rows };
-  }
-  if (!Array.isArray(metrics)) {
-    return { error: unsupported('filter.metrics 必须是数组') };
-  }
-  const compare: Record<string, (left: number, right: number) => boolean> = {
-    '>=': (left, right): boolean => left >= right,
-    '<=': (left, right): boolean => left <= right,
-    '>': (left, right): boolean => left > right,
-    '<': (left, right): boolean => left < right,
-  };
-  let filtered = rows;
-  for (const entry of metrics) {
-    if (!isRecord(entry) || typeof entry.metric_name !== 'string') {
-      return { error: unsupported('指标筛选格式无效') };
-    }
-    if (!known.has(entry.metric_name)) {
-      return { error: unsupported(`不支持的指标筛选:${entry.metric_name}`) };
-    }
-    const operator = typeof entry.operator === 'string' ? compare[entry.operator] : undefined;
-    if (!operator) {
-      return { error: unsupported(`不支持的比较算子:${String(entry.operator)}`) };
-    }
-    const bounds = Array.isArray(entry.metric_value_list) ? entry.metric_value_list : [];
-    if (bounds.length !== 1 || typeof bounds[0] !== 'number') {
-      return { error: unsupported(`指标筛选 ${entry.metric_name} 需要单个数值端点`) };
-    }
-    const bound = bounds[0];
-    filtered = filtered.filter((row): boolean => {
-      const value = row[entry.metric_name as string];
-      return typeof value === 'number' && operator(value, bound);
-    });
-  }
-  return { rows: filtered };
-}
-
 /** 候选值查询的级联约束:形状不合法直接拒答,不静默丢弃一条约束。 */
 function dimensionValueConstraints(
   dims: unknown,
@@ -625,9 +580,9 @@ function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefin
   if (!validOrder(item.order)) {
     return unsupported('order 必须为 {} 或包含非负 offset/正整数 limit');
   }
-  const filtered = filterOpportunityDimensions(fixture, item.filter.dims);
+  const filtered = filterListDimensions(fixture, item.filter.dims);
   if ('error' in filtered) {
-    return filtered.error;
+    return unsupported(filtered.error);
   }
   const sorted = sortDqeRows(filtered.rows, item.order, [
     ...fixture.output_dims,
@@ -636,13 +591,13 @@ function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefin
   if (!sorted) {
     return unsupported('排序须使用已输出字段的 order_by_field/type 单字段格式');
   }
-  const metricFiltered = applyMetricRangeFilters(
+  const metricFiltered = filterFixtureMetrics(
     sorted,
     item.filter.metrics,
     new Set(fixture.output_metrics),
   );
   if ('error' in metricFiltered) {
-    return metricFiltered.error;
+    return unsupported(metricFiltered.error);
   }
   const rows = metricFiltered.rows;
   const projected = rows.map((row): { [k: string]: {} | null } =>
@@ -677,52 +632,6 @@ function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefin
     offset: -1,
     sql: null,
   });
-}
-
-function filterOpportunityDimensions(
-  fixture: IocOpportunityListFixture,
-  dimensions: unknown[],
-): FilteredRows {
-  const filterable = new Set([...fixture.filterableDims, ...fixture.output_dims]);
-  let rows = fixture.rows;
-  for (const entry of dimensions) {
-    if (!isRecord(entry) || typeof entry.dim_name !== 'string') {
-      return { error: unsupported('维度筛选格式无效') };
-    }
-    const name = entry.dim_name;
-    if (!filterable.has(name)) {
-      return { error: unsupported(`机会点清单不支持的维度筛选:${name}`) };
-    }
-    const values = stringArray(entry.dim_value_list);
-    if (!values) {
-      return { error: unsupported(`维度筛选 ${name} 必须是字符串数组`) };
-    }
-    if (values.length === 0) {
-      continue;
-    }
-    // 带 operator 的维度谓词是表头区间筛选(ADR-0086);不带即集合包含。
-    if (entry.operator !== undefined) {
-      if (values.length !== 1) {
-        return { error: unsupported(`维度区间筛选 ${name} 需要单个端点`) };
-      }
-      const bound = values[0];
-      let passes: ((value: string) => boolean) | undefined;
-      if (entry.operator === '>=') {
-        passes = (value: string): boolean => value >= bound;
-      } else if (entry.operator === '<=') {
-        passes = (value: string): boolean => value <= bound;
-      } else {
-        passes = undefined;
-      }
-      if (!passes) {
-        return { error: unsupported(`不支持的维度比较算子:${String(entry.operator)}`) };
-      }
-      rows = rows.filter((row): boolean => passes(String(row[name] ?? '')));
-      continue;
-    }
-    rows = rows.filter((row): boolean => values.includes(String(row[name] ?? '')));
-  }
-  return { rows };
 }
 
 function flowAnalysisMetadata(query: FlowAnalysisQueryFixture): DqeSimItemResult['dqe'] {
