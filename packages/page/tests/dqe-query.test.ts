@@ -1230,6 +1230,59 @@ describe('query-numeric-tolerance', () => {
 });
 
 describe('display-query-rows', () => {
+  it('保留原型同名的查询字段、明细和页面字段，不改变结果行原型', () => {
+    const fields: Record<string, QueryDataSourceFieldDefinition> = {
+      ['__proto__']: { queryField: 'constructor', type: 'string', role: 'dimension' },
+      constructor: {
+        queryField: 'toString',
+        type: 'recordList',
+        role: 'detail',
+        items: {
+          fields: { ['__proto__']: { queryField: 'name', type: 'string', role: 'dimension' } },
+        },
+      } as const,
+    };
+    const input = [{ constructor: '甲', toString: [{ name: '乙' }] }];
+    const rows = [{ ['__proto__']: '甲', constructor: [{ ['__proto__']: '乙' }] }];
+    const query = normalizeQueryRows(input, fields);
+    expect(query).toMatchObject({ ok: true, rows });
+    const display = normalizeDisplayQueryRows(input, fields);
+    const repeated = normalizeDisplayQueryRows(display.rows, fields, true);
+    for (const result of [display, repeated]) {
+      expect(result.rows.map(Object.entries)).toStrictEqual(rows.map(Object.entries));
+      expect(Object.getPrototypeOf(result.rows[0])).toBe(Object.prototype);
+    }
+  });
+
+  it('仅将真实存在的列降级证据写入快照，保留原型同名列及其空值', () => {
+    const fields: Record<string, QueryDataSourceFieldDefinition> = {
+      ['__proto__']: { queryField: 'n', type: 'number', role: 'measure' },
+      ok: { queryField: 'str', type: 'string', role: 'dimension' },
+    };
+    const input = [{ n: '未披露', str: 42 }, { str: '空' }];
+    const rows = [{ ['__proto__']: null, ok: null }, { ['__proto__']: null, ok: '空' }];
+    const query = normalizeQueryRows(input, fields);
+    expect(query).toMatchObject({ ok: true, rows });
+    const display = normalizeDisplayQueryRows(input, fields);
+    expect(display.rows).toStrictEqual(rows);
+    expect(display.cellFallbacks).toStrictEqual({
+      0: {
+        ['__proto__']: { raw: '未披露', reason: 'INVALID_NUMERIC_VALUE' },
+        ok: { raw: 42, reason: 'TYPE_MISMATCH' },
+      },
+    });
+    expect(normalizeDisplayQueryRows(display.rows, fields, true)).toStrictEqual(display);
+  });
+
+  it('其他列出现降级时，原型同名但无证据的列仍为空', () => {
+    const display = normalizeDisplayQueryRows([{ str: 42 }], {
+      ok: { queryField: 'str', type: 'string', role: 'dimension' },
+    });
+    for (const field of ['constructor', 'toString', '__proto__']) {
+      expect(rowCellFallback(display.rows[0], field)).toBeUndefined();
+    }
+  });
+
   it('keeps valid nested detail mappings in both raw and normalized field spaces', () => {
     const fields: Record<string, QueryDataSourceFieldDefinition> = {
       details: {

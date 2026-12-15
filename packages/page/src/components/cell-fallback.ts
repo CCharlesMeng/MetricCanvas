@@ -1,3 +1,4 @@
+import { ownEntry, setOwnEntry } from '../own-entry';
 import type { DataSources } from '../query/data-source';
 import type {
   CellFallbacks,
@@ -22,7 +23,7 @@ export function rowCellFallback(
   row: Row | undefined,
   field: string,
 ): ScalarDisplayFallback | undefined {
-  return row && evidence.get(row)?.[field];
+  return row && ownEntry(evidence.get(row), field);
 }
 export function restoreCellFallbacks(rows: readonly Row[], cells?: CellFallbacks): void {
   if (!cells) {
@@ -62,7 +63,7 @@ export function copyFieldFallback(
   const fields = { ...evidence.get(target) };
   delete fields[to];
   if (fallback) {
-    fields[to] = fallback;
+    setOwnEntry(fields, to, fallback);
   }
   evidence.delete(target);
   setRowCellFallbacks(target, fields);
@@ -76,15 +77,17 @@ export function attachInitialFallbacks(
 ): void {
   const ids = new Set([...Object.keys(cells ?? {}), ...Object.keys(warnings ?? {})]);
   for (const id of ids) {
-    const source = page.dataSources[id];
+    const source = ownEntry(page.dataSources, id);
     if (source?.source.type !== 'query' || !source.source.initial) {
       continue;
     }
-    if (cells?.[id]) {
-      source.source.initial.cellFallbacks = cells[id];
+    const sourceCells = ownEntry(cells, id);
+    const sourceWarnings = ownEntry(warnings, id);
+    if (sourceCells) {
+      source.source.initial.cellFallbacks = sourceCells;
     }
-    if (warnings?.[id]) {
-      source.source.initial.warnings = warnings[id];
+    if (sourceWarnings) {
+      source.source.initial.warnings = sourceWarnings;
     }
   }
 }

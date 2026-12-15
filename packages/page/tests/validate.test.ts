@@ -685,6 +685,38 @@ describe('page-document', () => {
   }
 
   describe('query 页面数据源的局部显式字段分组', () => {
+    it.each(['__proto__', 'toString', 'constructor'])('保留分组字段 %s 的声明和初始值', (id) => {
+      const document = groupedPage();
+      const data = document.dataSources.current;
+      document.sections[0].components[0].props.columns[0].field = id;
+      const parsed = parsePage({
+        ...document,
+        dataSources: {
+          current: {
+            fields: {
+              dimensions: { [id]: data.fields.dimensions.region },
+              measures: data.fields.measures,
+            },
+            source: {
+              ...data.source,
+              initial: {
+                capturedAt: '2026-08-05T15:32:01+08:00',
+                rows: [{ 区域: '华东', 销售额: 18 }],
+              },
+            },
+          },
+        },
+      });
+      if (!parsed.ok) {
+        throw new Error(JSON.stringify(parsed.errors));
+      }
+      const { fields, source } = parsed.page.dataSources.current;
+      expect(Object.hasOwn(fields, id)).toBe(true);
+      expect(source.type === 'query' && source.initial?.rows).toStrictEqual([
+        { [id]: '华东', revenue: 18 },
+      ]);
+    });
+
     it('把 DQE 原始内嵌初始行归一化为稳定页面字段，不修改原文档', () => {
       const document = groupedPage() as ReturnType<typeof groupedPage> & {
         dataSources: { current: { source: { initial?: unknown } } };

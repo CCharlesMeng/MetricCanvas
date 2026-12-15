@@ -1,3 +1,4 @@
+import { setOwnEntry } from '../own-entry';
 import {
   hasQueryFieldMapping,
   type FieldValue,
@@ -97,7 +98,7 @@ export function normalizeQueryRows(
       }
       if (!Object.hasOwn(rawRow, mapping.queryField)) {
         if (isNumericMeasure(mapping)) {
-          row[fieldId] = null;
+          setOwnEntry(row, fieldId, null);
           addWarning(warnings, 'MISSING_NUMERIC_QUERY_FIELD', {
             fieldId,
             queryField: mapping.queryField,
@@ -137,7 +138,7 @@ export function normalizeQueryRows(
           !mapped.misses.has(`${violation.itemIndex}:${violation.itemFieldId}`),
       );
       if (violations.length === 0 && mapped.issues.length === 0) {
-        row[fieldId] = mapped.value as FieldValue;
+        setOwnEntry(row, fieldId, mapped.value as FieldValue);
       }
       issues.push(
         ...violations.map((violation) =>
@@ -209,12 +210,13 @@ function mapDetailItems(
         });
         continue;
       }
-      record[itemFieldId] = numericValue(rawItem[itemMapping.queryField], itemMapping, {
+      const value = numericValue(rawItem[itemMapping.queryField], itemMapping, {
         fieldId,
         queryField: mapping.queryField,
         itemFieldId,
         itemQueryField: itemMapping.queryField,
       });
+      setOwnEntry(record, itemFieldId, value);
     }
     return record;
   });
@@ -317,7 +319,7 @@ function normalizeScalar(
   const normalized = normalizeNumeric(value, field, context, warnings);
   if (isNumericMeasure(field)) {
     if (normalized === null && displayScalar(value)) {
-      fallbacks[context.fieldId] = { raw: value, reason: 'INVALID_NUMERIC_VALUE' };
+      setOwnEntry(fallbacks, context.fieldId, { raw: value, reason: 'INVALID_NUMERIC_VALUE' });
     }
     return normalized;
   }
@@ -332,7 +334,7 @@ function normalizeScalar(
   if (!displayScalar(value)) {
     return value;
   }
-  fallbacks[context.fieldId] = { raw: value, reason: 'TYPE_MISMATCH' };
+  setOwnEntry(fallbacks, context.fieldId, { raw: value, reason: 'TYPE_MISMATCH' });
   addWarning(warnings, 'SCALAR_TYPE_MISMATCH', { ...context, expectedType: field.type });
   return null;
 }

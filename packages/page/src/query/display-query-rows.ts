@@ -1,3 +1,4 @@
+import { ownEntry, setOwnEntry } from '../own-entry';
 import { hasQueryFieldMapping, type QueryDataSourceFieldDefinition } from '../fields/field';
 import {
   copyFieldFallback,
@@ -5,14 +6,14 @@ import {
   snapshotCellFallbacks,
 } from '../components/cell-fallback';
 import { normalizeQueryRows } from './query-rows';
-import type { Row } from './snapshot';
+import type { CellFallbacks, Row } from './snapshot-types';
 
 /** Recovery keeps raw row slots so offset always advances by the upstream window. */
 export function normalizeDisplayQueryRows(
   value: unknown,
   fields: Record<string, QueryDataSourceFieldDefinition>,
   pageFields = false,
-) {
+): { rows: Row[]; cellFallbacks?: CellFallbacks } {
   const input = Array.isArray(value) ? value : [];
   const mappings = pageFields ? pageMappings(fields) : fields;
   const rows = input.map((raw) => displayRow(raw, mappings));
@@ -26,14 +27,17 @@ function displayRow(raw: unknown, fields: Record<string, QueryDataSourceFieldDef
     if (!hasQueryFieldMapping(field)) {
       continue;
     }
-    const result = normalizeQueryRows([{ [field.queryField]: input[field.queryField] ?? null }], {
-      [id]: field,
-    });
+    const result = normalizeQueryRows(
+      [{ [field.queryField]: ownEntry(input, field.queryField) ?? null }],
+      {
+        [id]: field,
+      },
+    );
     if (!result.ok) {
-      row[id] = null;
+      setOwnEntry(row, id, null);
       continue;
     }
-    row[id] = result.rows[0][id];
+    setOwnEntry(row, id, result.rows[0][id]);
     copyFieldFallback(result.rows[0], id, row, id);
     if (rowCellFallback(input as Row, id)) {
       copyFieldFallback(input as Row, id, row, id);

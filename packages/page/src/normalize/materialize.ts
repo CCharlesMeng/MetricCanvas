@@ -1,3 +1,4 @@
+import { setOwnEntry } from '../own-entry';
 import type { CellFallbacks } from '../components/cell-fallback';
 import type { TypedError } from '../errors';
 import type {
@@ -95,10 +96,13 @@ export function materializePageDocument(
           if (definition.label === fieldId) {
             errors.push(schemaError(`${path}/label`, `label 与字段 id 相同，应省略:${fieldId}`));
           }
-          expanded[fieldId] =
+          setOwnEntry(
+            expanded,
+            fieldId,
             definition.type === 'money'
               ? { ...definition, role: 'measure' }
-              : { ...definition, role };
+              : { ...definition, role },
+          );
         }
       }
     }
