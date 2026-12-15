@@ -43,10 +43,10 @@ function appendUnknownParams(
   target: URLSearchParams,
   source: URLSearchParams,
   managed: ReadonlySet<string>,
-  incomingKeys: ReadonlySet<string>,
+  shadowed?: ReadonlySet<string>,
 ): void {
   for (const [key, value] of source) {
-    if (!managed.has(key) && !incomingKeys.has(key)) target.append(key, value);
+    if (!managed.has(key) && !shadowed?.has(key)) target.append(key, value);
   }
 }
 
@@ -58,18 +58,17 @@ export function browserSearchURL(
 ): URL {
   const url = new URL(href);
   const route = HASH_ROUTE_PATTERN.exec(url.hash);
+  const managed = options?.managedKeys === undefined ? undefined : new Set(options.managedKeys);
   const incoming = new URLSearchParams(search);
-  const preserveUnknown = options?.managedKeys !== undefined;
-  const managed = new Set(options?.managedKeys ?? []);
-  const incomingKeys = new Set(incoming.keys());
-  if (!route) {
-    if (preserveUnknown) {
-      const merged = new URLSearchParams(incoming);
-      appendUnknownParams(merged, url.searchParams, managed, incomingKeys);
-      url.search = merged.toString();
-    } else {
-      url.search = search;
+  // The session contains a historical copy of host parameters. Only page-owned keys can be written.
+  if (managed) {
+    for (const key of new Set(incoming.keys())) {
+      if (!managed.has(key)) incoming.delete(key);
     }
+  }
+  if (!route) {
+    if (managed) appendUnknownParams(incoming, url.searchParams, managed);
+    url.search = managed ? incoming.toString() : search;
     return url;
   }
   const outerKeys = new Set(url.searchParams.keys());
@@ -80,9 +79,10 @@ export function browserSearchURL(
   for (const [key, value] of incoming) {
     (outerKeys.has(key) && !routeKeys.has(key) ? outer : inner).append(key, value);
   }
-  if (preserveUnknown) {
-    appendUnknownParams(outer, url.searchParams, managed, incomingKeys);
-    appendUnknownParams(inner, routeParams, managed, incomingKeys);
+  if (managed) {
+    // The hash route owns the complete group when both layers contain the same key.
+    appendUnknownParams(outer, url.searchParams, managed, routeKeys);
+    appendUnknownParams(inner, routeParams, managed);
   }
   url.search = outer.toString();
   const query = inner.toString();

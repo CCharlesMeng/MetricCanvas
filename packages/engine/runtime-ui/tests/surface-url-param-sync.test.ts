@@ -7,6 +7,8 @@ import {
 import { describe, expect, it, vi } from 'vitest';
 import { createFilterState } from '../../runtime/src';
 import type { OfficeNavigationInput } from '../src/ioc-header/office-navigation';
+import { decideFilterSearch } from '../src/surface/filter-search-policy';
+import type { FilterSearchExecutionContext } from '../src/surface/url-param-sync';
 import type { PageState, UrlSyncSnapshot } from '../src/surface/types';
 import {
   mergedSearch,
@@ -160,14 +162,15 @@ describe('surface/url-param-sync', () => {
     expect(h.events.at(-1)).toEqual({ type: 'tab-change', search: h.controller.getSessionSearch() });
 
     h.filterState.write('region', { type: 'dimension', dimension: 'region', values: ['US'] });
-    const nextSearch = h.controller.syncFilterSearch(
-      h.page,
-      h.declarations,
-      [],
-      h.filterState,
-      { replaceSearch },
-      (e) => h.events.push(e),
-    );
+    const context: FilterSearchExecutionContext = {
+      page: h.page,
+      declarations: h.declarations,
+      preparingFilters: [],
+      state: h.filterState,
+      navigationAdapter: { replaceSearch },
+      emit: (event): void => { h.events.push(event); },
+    };
+    const nextSearch = h.controller.applyFilterSearch(decideFilterSearch({ kind: 'user-commit' }), context);
     expect(nextSearch).toContain('region=US');
     expect(nextSearch).toContain('tab.tabs-1=b');
     expect(h.events.at(-1)?.type).toBe('filter-change');
@@ -175,32 +178,19 @@ describe('surface/url-param-sync', () => {
     // Semantically equivalent search (key order / percent-encoding) skips replaceSearch but still emits filter-change.
     const callsBefore = replaceSearch.mock.calls.length;
     h.controller.setSessionSearch('tab.tabs-1=b&region=US');
-    h.controller.syncFilterSearch(
-      h.page,
-      h.declarations,
-      [],
-      h.filterState,
-      { replaceSearch },
-      (e) => h.events.push(e),
-    );
+    h.controller.applyFilterSearch(decideFilterSearch({ kind: 'user-commit' }), context);
     expect(replaceSearch).toHaveBeenCalledTimes(callsBefore);
     expect(h.events.at(-1)).toMatchObject({ type: 'filter-change', filterRevision: h.filterState.revision });
 
     // System sync with eventFilterIds emits the extra filter in filter-change without writing it to the URL or sessionSearch.
     replaceSearch.mockClear();
     h.controller.setSessionSearch('');
-    const eventSearch = h.controller.syncFilterSearch(
-      h.page,
-      h.declarations,
-      [],
-      h.filterState,
-      { replaceSearch },
-      (e) => h.events.push(e),
-      false,
-      new Set(),
-      true,
-      new Set(['region']),
-    );
+    const eventSearch = h.controller.applyFilterSearch(decideFilterSearch({
+      kind: 'system-sync',
+      changedIds: new Set(),
+      urlHasChangedKeys: false,
+      systemAppliedIds: new Set(['region']),
+    }), context);
     expect(replaceSearch).not.toHaveBeenCalled();
     expect(h.controller.getSessionSearch()).toBe('');
     expect(eventSearch).toContain('region=US');

@@ -39,8 +39,6 @@ import {
 import {
   decideFilterSearch,
   type FilterSearchDecision,
-  type FilterSearchTrigger,
-  urlHasDeclaredFilterKeys,
 } from './filter-search-policy';
 import type { PageState, UrlSyncSnapshot } from './types';
 
@@ -338,57 +336,6 @@ export class UrlParamSyncController {
       emit?.({ type: 'filter-change', search: eventSearch, filterRevision: state.revision });
     }
     return eventSearch;
-  }
-
-  syncFilterSearch(
-    page: Page,
-    declarations: readonly FilterDeclaration[],
-    preparingFilters: readonly string[],
-    state: FilterState,
-    navigationAdapter: RuntimeNavigation | undefined,
-    emit: ((event: RuntimeViewEvent) => void) | undefined,
-    replaceWhenUnchanged = false,
-    onlyFilterIds?: ReadonlySet<string>,
-    syncURLOnlyIfPresent = false,
-    eventFilterIds?: ReadonlySet<string>,
-  ): string {
-    const emptyIds: ReadonlySet<string> = new Set();
-    let trigger: FilterSearchTrigger;
-    if (syncURLOnlyIfPresent) {
-      const changedIds = onlyFilterIds ?? emptyIds;
-      trigger = {
-        kind: 'system-sync',
-        changedIds,
-        systemAppliedIds: eventFilterIds ?? emptyIds,
-        urlHasChangedKeys: urlHasDeclaredFilterKeys(page, declarations, this.sessionSearch, changedIds),
-      };
-    } else if (onlyFilterIds) {
-      trigger = {
-        kind: 'revision-sync',
-        systemAppliedIds: eventFilterIds ?? emptyIds,
-      };
-    } else {
-      trigger = { kind: 'user-commit', replaceWhenUnchanged };
-    }
-    const decision = decideFilterSearch(trigger);
-    const effectiveDecision: FilterSearchDecision =
-      !syncURLOnlyIfPresent && onlyFilterIds?.size
-        ? {
-            ...decision,
-            urlFilterIds: onlyFilterIds,
-            eventFilterIds: eventFilterIds?.size
-              ? new Set([...onlyFilterIds, ...eventFilterIds])
-              : undefined,
-          }
-        : decision;
-    return this.applyFilterSearch(effectiveDecision, {
-      page,
-      declarations,
-      preparingFilters,
-      state,
-      navigationAdapter,
-      emit,
-    });
   }
 
   loadTargetInputs(

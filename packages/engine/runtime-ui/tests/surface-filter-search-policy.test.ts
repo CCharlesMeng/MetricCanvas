@@ -171,3 +171,23 @@ describe('surface/filter-search-policy', () => {
     ).toBe(true);
   });
 });
+
+it.each([
+  { search: 'external=1', writeURL: false },
+  { search: 'region=CN', writeURL: true },
+  { search: 'period.from=2026-01', writeURL: true },
+  { search: 'region=CN&period.from=2026-01&period.to=2026-02', writeURL: true },
+])('records current group writeback for simultaneous system changes with $search', ({ search, writeURL }) => {
+  const page = makePage();
+  const changedIds = new Set(['region', 'period']);
+  const decision = decideFilterSearch({
+    kind: 'system-sync',
+    changedIds,
+    systemAppliedIds: changedIds,
+    urlHasChangedKeys: urlHasDeclaredFilterKeys(page, page.filters ?? [], search, changedIds),
+  });
+  expect(decision.writeURL).toBe(writeURL);
+  expect(decision.urlFilterIds).toEqual(changedIds);
+  expect(decision.eventFilterIds).toEqual(changedIds);
+  expect(decision.emitEvent).toBe(true);
+});

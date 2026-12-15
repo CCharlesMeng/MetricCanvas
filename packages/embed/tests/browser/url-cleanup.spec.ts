@@ -589,3 +589,30 @@ test('shares IOC header state across pages with different filter names via exter
   expect(result.bSnapshot['dim:customerCategory']).toEqual({ kind: 'dimension', values: ['战略NA'] });
   expect(result.bSnapshot['ioc:period']).toMatchObject({ kind: 'time', selection: { mode: 'month', value: '2026-09' } });
 });
+
+for (const mode of ['esm', 'classic']) {
+  test(`${mode}: tab changes keep host edits and deletions made after mount`, async ({ page }) => {
+    await open(page, mode, '/examples/inline.html?account=A&view=detail&tenant=old&gone=1#section');
+    const tab = page.getByRole('tab', { name: '概况', exact: true });
+    await expect(tab).toBeVisible();
+    const length = await page.evaluate(() => {
+      const url = new URL(location.href);
+      url.searchParams.set('tenant', 'live');
+      url.searchParams.delete('gone');
+      url.searchParams.append('added', 'yes');
+      url.searchParams.append('tenant', 'second');
+      history.replaceState({ navigationId: 8 }, '', url);
+      return history.length;
+    });
+    await tab.click();
+    await expect(page).toHaveURL(/tab\.views=overview/);
+    const url = new URL(page.url());
+    expect(url.searchParams.getAll('tenant')).toEqual(['live', 'second']);
+    expect(url.searchParams.has('gone')).toBe(false);
+    expect(url.searchParams.get('added')).toBe('yes');
+    expect(url.hash).toBe('#section');
+    expect(await page.evaluate(() => history.length)).toBe(length);
+    expect(await page.evaluate(() => history.state)).toEqual({ navigationId: 8 });
+    expect(await page.evaluate(() => window.cleanupProbe.events)).toEqual(['ready', 'tab-change']);
+  });
+}

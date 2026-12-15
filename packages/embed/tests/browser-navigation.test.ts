@@ -78,3 +78,34 @@ function windowFixture(href = 'https://example.test/page?account=A&extra=x#secti
   return { location,
     history: { state: { navigationId: 7 }, replaceState: vi.fn((_state, _title, next) => { location.href = String(next); }) } } as unknown as Window;
 }
+
+describe('live host ownership during managed writes', () => {
+  it('keeps only live external values, clears disabled keys and retains the order of repeated parameters', () => {
+    const url = browserSearchURL(
+      'https://example.test/path?tenant=live&region=old&new=one&tenant=other&disabled=1#anchor',
+      'tenant=stale&removed=yes&region=CN&region=EU',
+      { managedKeys: ['region', 'disabled'] },
+    );
+    expect(url.pathname).toBe('/path');
+    expect(url.hash).toBe('#anchor');
+    expect([...url.searchParams]).toEqual([
+      ['region', 'CN'], ['region', 'EU'], ['tenant', 'live'], ['new', 'one'], ['tenant', 'other'],
+    ]);
+  });
+
+  it('keeps live hash values for collisions, preserves layer ownership and drops deleted keys', () => {
+    const url = browserSearchURL(
+      'https://example.test/path?tenant=outer&region=CN&portal=live#!/detail?tenant=a&tenant=b&tab=v#section',
+      'portal=old&tenant=old&gone=1&region=EU&tab=u&extraTab=x',
+      { managedKeys: ['region', 'tab', 'extraTab'] },
+    );
+    expect(url.search).toBe('?region=EU&portal=live');
+    expect(url.hash).toBe('#!/detail?tab=u&extraTab=x&tenant=a&tenant=b#section');
+  });
+
+  it('distinguishes explicitly empty ownership from whole-query replacement', () => {
+    const href = 'https://example.test/path?host=live#anchor';
+    expect(browserSearchURL(href, 'host=old&gone=1', { managedKeys: [] }).href).toBe(href);
+    expect(browserSearchURL(href, 'host=old&gone=1').search).toBe('?host=old&gone=1');
+  });
+});
