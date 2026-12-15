@@ -412,3 +412,88 @@ it('候选订阅方同步标记不可用后，其他订阅方不再收到过时�
   expect(calls).toHaveLength(0);
   loader.dispose();
 });
+
+describe('普通维度候选回执的运行时边界', (): void => {
+  it.each([
+    { candidates: undefined },
+    { candidates: {} },
+    { candidates: [null] },
+    { candidates: [{}] },
+    { candidates: [{ value: 42, label: 'private-label' }] },
+    { candidates: [{ value: 'private-code', label: 3 }] },
+    { candidates: [{ value: 'private-code', label: 'private-label', parentValue: false }] },
+  ])('拒绝损坏的回执并允许重读 $candidates', async ({ candidates }): Promise<void> => {
+    const { gateway, calls } = deferredGateway();
+    const loader = createDimensionValuesLoader(gateway);
+    const snapshot = track(loader);
+    loader.load('region');
+    const receipt: unknown = { kind: 'values', candidates };
+    calls[0].deferred.resolve(receipt as DimensionValuesResult);
+    await settled();
+    expect(snapshot('region')).toEqual({
+      status: 'error',
+      error: { code: 'DQE_ROW_CONTRACT_ERROR', message: '候选回执形状无效' },
+    });
+    loader.reload('region');
+    calls[1].deferred.resolve({ kind: 'values', candidates: [] });
+    await settled();
+    expect(snapshot('region')).toEqual({ status: 'empty' });
+    loader.dispose();
+  });
+
+  it('保留空字符串、零值代码和父节点，同值候选更新标签但不换位', async (): Promise<void> => {
+    const { gateway, calls } = deferredGateway();
+    const loader = createDimensionValuesLoader(gateway);
+    const snapshot = track(loader);
+    loader.load('region');
+    const rows = [
+      { value: '0', label: '旧标签' },
+      { value: '', label: '' },
+      { value: '0', label: '新标签' },
+      { value: '1', label: '下级', parentValue: '0' },
+    ];
+    calls[0].deferred.resolve({ kind: 'values', candidates: rows });
+    await settled();
+    expect(snapshot('region')).toEqual({ status: 'ready', candidates: [rows[2], rows[1], rows[3]] });
+    loader.dispose();
+  });
+
+  it('切换约束和销毁后忽略迟到的非法回执', async (): Promise<void> => {
+    const { gateway, calls } = deferredGateway();
+    const loader = createDimensionValuesLoader(gateway);
+    const snapshot = track(loader);
+    const invalid: unknown = { kind: 'values', candidates: [null] };
+    loader.load('region');
+    loader.load('region', { parent: ['next'] });
+    calls[1].deferred.resolve({ kind: 'values', candidates: [] });
+    calls[0].deferred.resolve(invalid as DimensionValuesResult);
+    await settled();
+    expect(snapshot('region')).toEqual({ status: 'empty' });
+    loader.reload('region');
+    loader.dispose();
+    calls[2].deferred.resolve(invalid as DimensionValuesResult);
+    await settled();
+    expect(snapshot('region')).toEqual({ status: 'loading' });
+  });
+
+  it('独立筛选候选仍按声明拒绝重复值', async (): Promise<void> => {
+    const { gateway } = deferredGateway();
+    const row = { value: '0', label: '零' };
+    const loader = createDimensionValuesLoader({
+      ...gateway,
+      async fetchFilterCandidates(): Promise<DimensionValuesResult> {
+        return { kind: 'values', candidates: [row, row] };
+      },
+    });
+    const snapshot = track(loader);
+    loader.loadFilter({
+      dimension: 'region', filterId: 'area', constraints: { dimensions: {}, times: {} },
+    }, 'current');
+    await settled();
+    expect(snapshot(candidateScopeKey('area', 'region'))).toEqual({
+      status: 'error',
+      error: { code: 'DQE_QUERY_REJECTED', message: '候选结构不符合声明' },
+    });
+    loader.dispose();
+  });
+});

@@ -97,6 +97,24 @@ function invokeCandidateGateway(
   });
 }
 
+// Ordinary dictionaries allow empty strings and duplicate codes, unlike filter trees.
+function validDimensionValues(candidates: readonly DimensionValueCandidate[]): boolean {
+  if (!Array.isArray(candidates)) {
+    return false;
+  }
+  for (const candidate of candidates) {
+    if (
+      !candidate ||
+      typeof candidate.value !== 'string' ||
+      typeof candidate.label !== 'string' ||
+      (candidate.parentValue !== undefined && typeof candidate.parentValue !== 'string')
+    ) {
+      return false;
+    }
+  }
+  return true;
+}
+
 function candidateLoadIdentity(
   dimension: string,
   constraints: Readonly<Record<string, readonly string[]>> | undefined,
@@ -281,7 +299,14 @@ export function createDimensionValuesLoader(
     }
     pending.then(
       (result): void => {
-        if (!result || !['values', 'unavailable', 'denied', 'unconfigured'].includes(result.kind)) {
+        if (requests.get(slot) !== controller) {
+          return;
+        }
+        if (
+          !result ||
+          !['values', 'unavailable', 'denied', 'unconfigured'].includes(result.kind) ||
+          (result.kind === 'values' && !filterRequest && !validDimensionValues(result.candidates))
+        ) {
           settle({
             status: 'error',
             error: { code: 'DQE_ROW_CONTRACT_ERROR', message: '候选回执形状无效' },
