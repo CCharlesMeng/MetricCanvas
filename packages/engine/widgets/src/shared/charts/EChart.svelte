@@ -52,6 +52,7 @@
   let mounted = $state(false);
   let minHeight = $state<number>();
   let instance: echarts.ECharts | undefined;
+  let paintedSize: { width: number; height: number } | undefined;
   let stopped = false;
   let current: ChartSource | undefined;
   let legendSelection: Record<string, boolean> | undefined;
@@ -79,6 +80,7 @@
     if (container) delete (container as unknown as Record<symbol, unknown>)[ECHART_INSTANCE_SYMBOL];
     if (instance && !instance.isDisposed()) instance.dispose();
     instance = undefined;
+    paintedSize = undefined;
   }
   function markFailure() {
     if (!staticExport || !container) return;
@@ -126,6 +128,7 @@
     }
     stage = 'apply';
     instance.setOption(final, { notMerge: staticExport || updateMode === 'replace' });
+    paintedSize = { width: el.clientWidth, height: el.clientHeight };
     if (staticExport && !el.dataset.exportChartError) el.dataset.exportChartReady = 'true';
   }
   function canPaint(el: HTMLDivElement | undefined): el is HTMLDivElement {
@@ -186,6 +189,7 @@
         resizeFrame = undefined;
         // 同行表格放大时容器会暂时隐藏，恢复尺寸后再调整图表。
         if (stopped || mode === 'failed' || el.clientWidth === 0 || el.clientHeight === 0) return;
+        if (staticExport && instance && paintedSize && paintedSize.width === el.clientWidth && paintedSize.height === el.clientHeight) return;
         // Repaint the selected mode: resizing never re-enables a failed extension.
         try { instance?.resize(); } catch (cause) {
           dispose();

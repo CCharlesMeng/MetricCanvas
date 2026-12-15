@@ -1,5 +1,5 @@
 import { planPdfPages } from './report-pdf-pagination';
-import { reportScheduler } from './report-scheduler';
+import { reportScheduler, yieldMainTask } from './report-scheduler';
 import { createPdfWorker } from './report-pdf-worker';
 import { prepareReportCapture } from './report-pdf-capture';
 import { prepareReportFonts } from './report-fonts';
@@ -27,7 +27,53 @@ export async function downloadReportPdf(target: HTMLElement, signal: AbortSignal
   }
 }
 
-async function createCaptureFrameDocument(target: HTMLElement, pause: () => Promise<void> | undefined): Promise<Document> {
+const CAPTURE_ROW_CHUNK = 40;
+
+interface DeferredTableRows {
+  tbodyIndex: number;
+  rows: Element[];
+}
+
+function detachOverflowTableRows(root: HTMLElement): DeferredTableRows[] {
+  const deferred: DeferredTableRows[] = [];
+  const bodies = root.querySelectorAll('tbody');
+  for (let tbodyIndex = 0; tbodyIndex < bodies.length; tbodyIndex++) {
+    const tbody = bodies[tbodyIndex];
+    if (tbody.children.length <= CAPTURE_ROW_CHUNK) continue;
+    const rows = Array.from(tbody.children).slice(CAPTURE_ROW_CHUNK);
+    for (const row of rows) row.remove();
+    deferred.push({ tbodyIndex, rows });
+  }
+  return deferred;
+}
+
+async function appendDeferredTableRows(
+  view: HTMLElement,
+  deferred: readonly DeferredTableRows[],
+  signal: AbortSignal,
+): Promise<void> {
+  if (!deferred.length) return;
+  const targetDoc = view.ownerDocument;
+  const bodies = view.querySelectorAll('tbody');
+  for (const { tbodyIndex, rows } of deferred) {
+    const tbody = bodies[tbodyIndex];
+    if (!tbody) continue;
+    for (let offset = 0; offset < rows.length; offset += CAPTURE_ROW_CHUNK) {
+      await abortable(yieldMainTask(), signal);
+      const fragment = targetDoc.createDocumentFragment();
+      const end = Math.min(offset + CAPTURE_ROW_CHUNK, rows.length);
+      for (let index = offset; index < end; index++) {
+        fragment.append(targetDoc.adoptNode(rows[index]));
+      }
+      tbody.append(fragment);
+    }
+  }
+}
+
+async function createCaptureFrameDocument(
+  target: HTMLElement,
+  pause: () => Promise<void> | undefined,
+): Promise<{ document: Document; deferredRows: DeferredTableRows[] }> {
   const owner = target.ownerDocument;
   const document = owner.implementation.createHTMLDocument('报告 PDF 编码视图');
   document.documentElement.lang = owner.documentElement.lang || 'zh-CN';
@@ -39,8 +85,10 @@ async function createCaptureFrameDocument(target: HTMLElement, pause: () => Prom
   base.href = owner.baseURI;
   document.head.prepend(charset, base);
   document.head.append(style);
-  document.body.append(await copyPdfView(target, pause));
-  return document;
+  const copy = await copyPdfView(target, pause);
+  const deferredRows = detachOverflowTableRows(copy);
+  document.body.append(copy);
+  return { document, deferredRows };
 }
 
 function triggerPdfDownload(owner: Document, buffer: ArrayBuffer, filename: string): void {
@@ -91,7 +139,7 @@ async function encodeReport(target:HTMLElement,signal:AbortSignal,filename:strin
   if (!Number.isFinite(pageWidth) || pageWidth <= 0) throw new Error('报告尺寸无效，无法生成 PDF');
   signal.throwIfAborted();
   const owner = target.ownerDocument;
-  const document = await createCaptureFrameDocument(target, pause);
+  const { document, deferredRows } = await createCaptureFrameDocument(target, pause);
 
   const frame = owner.createElement('iframe');
   frame.dataset.reportPdfFrame = '';
@@ -108,6 +156,7 @@ async function encodeReport(target:HTMLElement,signal:AbortSignal,filename:strin
     await abortable(loaded, signal);
     const view = frame.contentDocument?.querySelector<HTMLElement>('[data-export-view]');
     if (!view) throw new Error('无法创建报告 PDF 编码视图');
+    await appendDeferredTableRows(view, deferredRows, signal);
     await abortable(prepareReportFonts(owner, view), signal);
     await abortable(Promise.all(Array.from(view.querySelectorAll('img')).map(image => image.decode())), signal);
     await freezeGradientText(view, signal,pause,scale);
@@ -122,7 +171,7 @@ async function encodeReport(target:HTMLElement,signal:AbortSignal,filename:strin
     // Render several pages together when safe: html2canvas reparses the entire DOM per call.
     // Bound both dimensions and area so long reports never allocate a report-sized canvas.
     const maxCaptureHeight = Math.floor(Math.min(8192 / scale, 16_777_216 / (Math.ceil(pageWidth * scale) * scale)));
-    const capture = await abortable(prepareReportCapture(view,{scale,width:pageWidth,windowHeight:pageHeight},pause),signal);
+    const capture = await abortable(prepareReportCapture(view,{scale,width:pageWidth,windowHeight:pageHeight,inPlace:true},pause),signal);
     let encoding: Promise<import('./report-pdf-protocol').PdfWorkerReply> | undefined;
     try {
       for (let top = 0; top < height; top += maxCaptureHeight) {
@@ -154,6 +203,7 @@ async function encodeReport(target:HTMLElement,signal:AbortSignal,filename:strin
     triggerPdfDownload(owner, file.buffer, filename);
     return { pageCount: pages.length };
   } finally {
+    await yieldMainTask();
     for(const image of frame.contentDocument?.querySelectorAll<HTMLImageElement>('[data-pdf-gradient-text]')??[])URL.revokeObjectURL(image.src);
     frame.remove();
   }

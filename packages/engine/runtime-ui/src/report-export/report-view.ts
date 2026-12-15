@@ -9,7 +9,7 @@ import type { ExportRenderState } from '../export-render-state';
 
 import { createReportDocument } from './report-document';
 import { abortable } from './report-capture-view';
-import { reportScheduler } from './report-scheduler';
+import { reportScheduler, yieldMainTask } from './report-scheduler';
 interface ReportView {target:HTMLElement;signal:AbortSignal}
 interface ProgressiveExportView {
   totalMountSteps(): number;
@@ -33,7 +33,7 @@ export async function withReportView<T>(input:{state:ExportRenderState;queries:R
   let instance:ReturnType<typeof mount>|undefined;
   try {
     if (input.completeData !== false) {
-      const prepared = await abortable(prepareExportSnapshots(state.page,input.gateway,input.queries,state.filters,signal,undefined,state.currentYear,[],state.sourceViews,input.program,{allowPartial:true,displayInputs:state.displaySnapshot,filterRevision:state.filterRevision,now:state.now}),signal);
+      const prepared = await abortable(prepareExportSnapshots(state.page,input.gateway,input.queries,state.filters,signal,undefined,state.currentYear,[],state.sourceViews,input.program,{allowPartial:true,displayInputs:state.displaySnapshot,filterRevision:state.filterRevision,now:state.now,pause:reportScheduler(signal)}),signal);
       for(const [id,snapshot] of prepared) {
         const captured=state.snapshots.get(id);
         if(snapshot.status==='error' && (captured?.status==='ready'||captured?.status==='empty')) {
@@ -45,6 +45,7 @@ export async function withReportView<T>(input:{state:ExportRenderState;queries:R
         }
       }
       state.snapshots=prepared;
+      await abortable(yieldMainTask(),signal);
     }
     state.displayDictionaries=freezeDisplayDictionaries(state.displayDictionaries,state.snapshots);
     state.sortOrders=freezeSortOrders(state.sortOrders,state.snapshots);
@@ -52,7 +53,7 @@ export async function withReportView<T>(input:{state:ExportRenderState;queries:R
     signal.throwIfAborted();
     document=await createReportDocument(sourceRoot,runtimeWidth,signal);
     // Yield after iframe load/theme setup so mounting large report tables starts in a fresh task.
-    await abortable(new Promise<void>(resolve=>setTimeout(resolve,0)),signal);
+    await abortable(yieldMainTask(),signal);
     const holder=document.holder;
     // Establish the visible box before charts mount; post-mount resizing can look like overflow.
     // Mount the first step synchronously so RuntimeSection's injected <style> attaches to the iframe document.
@@ -69,7 +70,17 @@ export async function withReportView<T>(input:{state:ExportRenderState;queries:R
     clearTimeout(timer);
     controller.abort(new ExportViewError('EXPORT_CANCELLED','导出视图生命周期已结束'));
     for(const url of objectUrls)URL.revokeObjectURL(url);
-    try {if(instance)await unmount(instance);} finally {document?.dispose();}
+    try {
+      if (instance) {
+        await yieldMainTask();
+        await unmount(instance);
+      }
+    } finally {
+      if (document) {
+        await yieldMainTask();
+        document.dispose();
+      }
+    }
   }
 }
 async function waitForPendingTables(target:HTMLElement,signal:AbortSignal) {
