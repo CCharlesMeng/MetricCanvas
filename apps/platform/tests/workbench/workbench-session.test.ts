@@ -45,6 +45,11 @@ function fixtureRevision(id = 'r1', revisionNumber = 1, isDraft = true): PageRev
   };
 }
 
+interface MemoryObjectStore {
+  get: (key: string) => Record<string, unknown>;
+  put: (val: unknown, key: string) => void;
+}
+
 function stubMemoryIndexedDB(): Map<string, unknown> {
   const store = new Map<string, unknown>();
   const factory = {
@@ -55,11 +60,8 @@ function stubMemoryIndexedDB(): Map<string, unknown> {
           close: (): void => {},
           createObjectStore: (): Record<string, never> => ({}),
           transaction: (): Record<string, unknown> & {
-            objectStore: () => {
-              get: (key: string) => Record<string, unknown>;
-              put: (val: unknown, key: string) => void;
-            };
-            abort: () => void | undefined;
+            objectStore: () => MemoryObjectStore;
+            abort: () => void;
           } => {
             const tx: Record<string, unknown> = {};
             const objectStore = {
@@ -76,11 +78,8 @@ function stubMemoryIndexedDB(): Map<string, unknown> {
               },
             };
             return Object.assign(tx, {
-              objectStore: (): {
-                get: (key: string) => Record<string, unknown>;
-                put: (val: unknown, key: string) => void;
-              } => objectStore,
-              abort: (): void | undefined => (tx.onabort as (() => void) | undefined)?.(),
+              objectStore: (): MemoryObjectStore => objectStore,
+              abort: (): void => (tx.onabort as (() => void) | undefined)?.(),
             });
           },
         };
