@@ -148,12 +148,13 @@ export function createDimensionValuesLoader(
   const snapshots = new Map<string, DimensionValuesSnapshot>();
   const subscribers = new Set<(value: DimensionValuesSnapshots) => void>();
   const requests = new Map<string, AbortController>();
-  const activeKeys = new Map<string, string>();
+  const activeLoads = new Map<string, { key?: string }>();
   const contextKeys = new Map<string, string>();
   const cache = createCandidateCache<DimensionValuesSnapshot>((snapshot) =>
     snapshot.status === 'ready' ? snapshot.candidates.length : 0,
   );
   let disposed = false;
+  let publication = 0;
 
   function publish(slot: string, snapshot: DimensionValuesSnapshot, contextSlot?: string): void {
     const previous = contextKeys.get(slot);
@@ -167,13 +168,28 @@ export function createDimensionValuesLoader(
       snapshots.set(contextSlot, snapshot);
     }
     const current: DimensionValuesSnapshots = new Map(snapshots);
-    for (const subscriber of subscribers) notify(subscriber, current);
+    const revision = ++publication;
+    for (const subscriber of subscribers) {
+      // Nested publication already delivered the newer full snapshot.
+      if (revision !== publication) {
+        return;
+      }
+      notify(subscriber, current);
+    }
   }
 
-  function cancel(slot: string) {
+  function cancel(slot: string): void {
     const controller = requests.get(slot);
     requests.delete(slot);
     controller?.abort();
+  }
+
+  function claimSlot(slot: string, key?: string): boolean {
+    // Aborting the previous request may synchronously reload even the same key.
+    const claim = { key };
+    activeLoads.set(slot, claim);
+    cancel(slot);
+    return activeLoads.get(slot) === claim;
   }
 
   function start(
@@ -181,10 +197,12 @@ export function createDimensionValuesLoader(
     constraints: Readonly<Record<string, readonly string[]>> | undefined,
     force: boolean,
     inputScope?: { filterId: string; level?: string; context?: string } | string,
-    filterRequest?: FilterCandidatesRequest,
-    levels?: readonly string[],
+    filter?: { request: FilterCandidatesRequest; levels?: readonly string[] },
   ): void {
-    if (disposed) return;
+    if (disposed) {
+      return;
+    }
+    const filterRequest = filter?.request;
     const locale = filterRequest?.locale ?? getLocale?.();
     const effectiveRequest = withCandidateLocale(filterRequest, locale);
     const { slot, contextSlot, normalized, key } = candidateLoadIdentity(
@@ -194,10 +212,15 @@ export function createDimensionValuesLoader(
       effectiveRequest,
       locale,
     );
-    if (!force && activeKeys.get(slot) === key) return;
-    activeKeys.set(slot, key);
-    cancel(slot);
-    if (force) cache.delete(key);
+    if (!force && activeLoads.get(slot)?.key === key) {
+      return;
+    }
+    if (force) {
+      cache.delete(key);
+    }
+    if (!claimSlot(slot, key)) {
+      return;
+    }
     const cached = cache.get(key);
     if (cached) {
       publish(slot, cached, contextSlot);
@@ -218,18 +241,23 @@ export function createDimensionValuesLoader(
     const controller = new AbortController();
     requests.set(slot, controller);
     publish(slot, { status: 'loading' }, contextSlot);
-    function settle(snapshot: DimensionValuesSnapshot) {
-      if (requests.get(slot) !== controller) return;
+    if (requests.get(slot) !== controller) {
+      return;
+    }
+    function settle(snapshot: DimensionValuesSnapshot): void {
+      if (requests.get(slot) !== controller) {
+        return;
+      }
       requests.delete(slot);
       cache.set(key, snapshot);
       publish(slot, snapshot, contextSlot);
     }
-    function fail(cause: unknown) {
+    function fail(cause: unknown): void {
       const error = preservedQueryError(cause);
       if (error.code === 'DQE_CANCELLED') {
         if (requests.get(slot) === controller) {
           requests.delete(slot);
-          activeKeys.delete(slot);
+          activeLoads.delete(slot);
         }
         return;
       }
@@ -252,7 +280,7 @@ export function createDimensionValuesLoader(
       return;
     }
     pending.then(
-      (result) => {
+      (result): void => {
         if (!result || !['values', 'unavailable', 'denied', 'unconfigured'].includes(result.kind)) {
           settle({
             status: 'error',
@@ -266,7 +294,8 @@ export function createDimensionValuesLoader(
         }
         if (
           filterRequest &&
-          (!Array.isArray(result.candidates) || !validFilterCandidates(result.candidates, levels))
+          (!Array.isArray(result.candidates) ||
+            !validFilterCandidates(result.candidates, filter?.levels))
         ) {
           settle({
             status: 'error',
@@ -299,7 +328,7 @@ export function createDimensionValuesLoader(
     reload(dimension, constraints, scope) {
       start(dimension, constraints, true, scope);
     },
-    loadFilter(request, context, levels, force = false) {
+    loadFilter(request, context, levels, force = false): void {
       const normalized = {
         ...request,
         constraints: {
@@ -329,16 +358,23 @@ export function createDimensionValuesLoader(
         normalized.constraints.dimensions,
         force,
         { filterId: request.filterId, level: request.level, context },
-        normalized,
-        levels,
+        { request: normalized, levels },
       );
     },
-    unavailable(dimension, scope) {
-      if (disposed) return;
+    unavailable(dimension, scope): void {
+      if (disposed) {
+        return;
+      }
       const slot = candidateScopeKey(scope.filterId, dimension, scope.level);
-      cancel(slot);
-      activeKeys.delete(slot);
-      for (const key of cache.keys()) if (JSON.parse(key)[0] === slot) cache.delete(key);
+      for (const key of cache.keys()) {
+        if (JSON.parse(key)[0] === slot) {
+          cache.delete(key);
+        }
+      }
+      if (!claimSlot(slot)) {
+        return;
+      }
+      activeLoads.delete(slot);
       publish(
         slot,
         { status: 'unavailable' },
@@ -347,12 +383,16 @@ export function createDimensionValuesLoader(
           : candidateScopeKey(scope.filterId, dimension, scope.level, scope.context),
       );
     },
-    dispose() {
-      if (disposed) return;
+    dispose(): void {
+      if (disposed) {
+        return;
+      }
       disposed = true;
-      for (const slot of requests.keys()) cancel(slot);
+      for (const slot of requests.keys()) {
+        cancel(slot);
+      }
       cache.clear();
-      activeKeys.clear();
+      activeLoads.clear();
       contextKeys.clear();
       snapshots.clear();
       subscribers.clear();

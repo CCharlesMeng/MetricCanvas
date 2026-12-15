@@ -318,3 +318,97 @@ it('silently drops external abort/DQE_CANCELLED without caching error and allows
   });
   loader.dispose();
 });
+
+describe('候选请求取消期间的同步重入', (): void => {
+  it.each(['B', 'C'])('中止回调强制重读 %s 时，外层请求让出同一槽位', async (parent): Promise<void> => {
+    const { gateway, calls } = deferredGateway();
+    const loader = createDimensionValuesLoader(gateway);
+    const snapshot = track(loader);
+    const latest = { parent: [parent] };
+    loader.load('child', { parent: ['A'] });
+    calls[0].signal?.addEventListener('abort', (): void => loader.reload('child', latest));
+    loader.load('child', { parent: ['B'] });
+
+    expect(calls).toHaveLength(2);
+    calls[1].deferred.resolve({ kind: 'values', candidates: [{ value: parent, label: parent }] });
+    calls[0].deferred.reject(new Error('迟到的旧范围错误'));
+    await settled();
+    loader.load('child', latest);
+    expect(calls).toHaveLength(2);
+    expect(snapshot('child')).toEqual({ status: 'ready', candidates: [{ value: parent, label: parent }] });
+    loader.dispose();
+  });
+
+  it('中止回调销毁会话后不再启动新请求', (): void => {
+    const { gateway, calls } = deferredGateway();
+    const loader = createDimensionValuesLoader(gateway);
+    loader.load('region');
+    calls[0].signal?.addEventListener('abort', (): void => loader.dispose());
+    loader.reload('region');
+    expect(calls).toHaveLength(1);
+  });
+
+  it('广播 loading 期间销毁会话时不再调用网关', (): void => {
+    const { gateway, calls } = deferredGateway();
+    const loader = createDimensionValuesLoader(gateway);
+    loader.subscribe((next): void => {
+      if (next.get('region')?.status === 'loading') {
+        loader.dispose();
+      }
+    });
+    loader.load('region');
+    expect(calls).toHaveLength(0);
+  });
+
+  it('上游失效触发的同步恢复可发布失败并再次重试', async (): Promise<void> => {
+    const { gateway, calls } = deferredGateway();
+    const loader = createDimensionValuesLoader(gateway);
+    const snapshot = track(loader);
+    const scope = { filterId: 'scope' };
+    const slot = candidateScopeKey(scope.filterId, 'region');
+    loader.load('region', undefined, scope);
+    calls[0].signal?.addEventListener('abort', (): void => loader.load('region', undefined, scope));
+    loader.unavailable('region', scope);
+    expect(snapshot(slot)).toEqual({ status: 'loading' });
+    calls[1].deferred.reject(new Error('新请求失败'));
+    await settled();
+    expect(snapshot(slot)).toEqual({ status: 'error', error: { code: 'UNKNOWN', message: '新请求失败' } });
+    loader.reload('region', undefined, scope);
+    calls[2].deferred.resolve({ kind: 'values', candidates: [] });
+    await settled();
+    expect(snapshot(slot)).toEqual({ status: 'empty' });
+    loader.dispose();
+  });
+
+  it('重读时同步失效阻止新请求和过期回执', async (): Promise<void> => {
+    const { gateway, calls } = deferredGateway();
+    const loader = createDimensionValuesLoader(gateway);
+    const snapshot = track(loader);
+    const scope = { filterId: 'scope' };
+    loader.load('region', undefined, scope);
+    calls[0].signal?.addEventListener('abort', (): void => loader.unavailable('region', scope));
+    loader.reload('region', undefined, scope);
+    calls[0].deferred.resolve({ kind: 'values', candidates: [] });
+    await settled();
+    expect(snapshot(candidateScopeKey(scope.filterId, 'region'))).toEqual({ status: 'unavailable' });
+    expect(calls).toHaveLength(1);
+    loader.dispose();
+  });
+});
+
+it('候选订阅方同步标记不可用后，其他订阅方不再收到过时的加载状态', (): void => {
+  const { gateway, calls } = deferredGateway();
+  const loader = createDimensionValuesLoader(gateway);
+  const scope = { filterId: 'scope' };
+  const slot = candidateScopeKey(scope.filterId, 'region');
+  loader.subscribe((next): void => {
+    if (next.get(slot)?.status === 'loading') {
+      loader.unavailable('region', scope);
+    }
+  });
+  const snapshot = track(loader);
+  loader.load('region', undefined, scope);
+  expect(snapshot(slot)).toEqual({ status: 'unavailable' });
+  expect(calls).toHaveLength(0);
+  loader.dispose();
+});
