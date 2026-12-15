@@ -21,6 +21,8 @@ class PageContractIssue:
     expected: str | None = None
     allowedValues: tuple[str | int | float | bool, ...] | None = None
     hint: str | None = None
+    relatedPaths: tuple[str, ...] | None = None
+    fixOptions: tuple[str, ...] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         result: dict[str, Any] = {
@@ -36,6 +38,10 @@ class PageContractIssue:
             result["allowedValues"] = list(self.allowedValues)
         if self.hint is not None:
             result["hint"] = self.hint
+        if self.relatedPaths is not None:
+            result["relatedPaths"] = list(self.relatedPaths)
+        if self.fixOptions is not None:
+            result["fixOptions"] = list(self.fixOptions)
         return result
 
 
