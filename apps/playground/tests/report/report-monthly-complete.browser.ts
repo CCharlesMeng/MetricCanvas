@@ -29,7 +29,7 @@ test('完整月报的月份联动、响应布局与当前月份 PDF',async({page
       requests.push(request.url());
     }
   });
-  await page.goto('/pages/report-filters-and-queries#cover');
+  await page.goto('/pages/report-filters-and-queries?section=cover,rmc-overview,performance,regional-detail#cover');
   const cover=page.locator('[data-section-id="cover"]');
   const cards=page.locator('[data-section-id="rmc-overview"] .metric-card');
   const table=page.locator('[data-component="regional-detail/regional-table"]');
