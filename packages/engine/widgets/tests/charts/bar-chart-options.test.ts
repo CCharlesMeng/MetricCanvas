@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { BarChartProps } from '@metriccanvas/page/internal';
+import type { Row, BarChartProps } from '@metriccanvas/page/internal';
 import type { MainDataSlots } from '../../src/shared/component-data';
 import { barOption } from '../../src/components/bar-chart/options';
 
@@ -248,7 +248,7 @@ describe('barOption 实际/预测系列', (): void => {
         ...data.main,
         snapshot: {
           ...data.main.snapshot,
-          rows: data.main.snapshot.rows.map((row, index) =>
+          rows: data.main.snapshot.rows.map((row, index): Row =>
             index === 0 ? { ...row, coreActual: 123_456_789_000 } : row,
           ),
         },

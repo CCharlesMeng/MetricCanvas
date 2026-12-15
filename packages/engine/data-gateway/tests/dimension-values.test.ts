@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-afterEach(() => vi.useRealTimers());
+afterEach((): typeof vi => vi.useRealTimers());
 import type { QueryErrorCode } from '@metriccanvas/page/internal';
 import { DqeGatewayError, createDqeGateway, dimensionValuesDqeItem } from '../src';
 

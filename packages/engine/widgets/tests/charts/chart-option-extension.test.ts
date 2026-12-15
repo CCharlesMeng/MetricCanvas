@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import scene from '../../../../page/fixtures/contract-valid/chart-echarts-option-page.json';
 import {
+  type Component,
+  type FieldValue,
   flattenPageComponents,
   parsePage,
   resolveDataSourceFields,
@@ -16,7 +18,7 @@ import {
 } from '../../src/shared/charts/chart-option-extension';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
-function parsed() {
+function parsed(): { components: Component[]; data: MainDataSlots } {
   const result = parsePage(scene);
   if (!result.ok) {
     throw Error(JSON.stringify(result.errors));
@@ -116,7 +118,7 @@ describe('ECharts 呈现合并', (): void => {
       throw Error('fixture missing pie');
     }
     const rows = pieRows(data, pie.props);
-    expect(rows.map((row) => row.actual)).toEqual([12, 0, 26]);
+    expect(rows.map((row): FieldValue => row.actual)).toEqual([12, 0, 26]);
     expect(rows[1]).toBe(data.main.snapshot.rows[2]);
     const option = pieOption(data, pie.props);
     expect(Array.isArray(option.series) && option.series[0]?.data).toHaveLength(3);

@@ -1,6 +1,7 @@
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { expect, it } from 'vitest';
 import { createDqeGateway } from '../src/index';
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
 
 const query = (id: string): EffectiveQuery => ({
   language: 'dqe',
@@ -8,7 +9,7 @@ const query = (id: string): EffectiveQuery => ({
   fieldMappings: { value: { queryField: id, type: 'string', role: 'dimension' } },
   filterValues: [],
 });
-const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+const turn = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
 it('submits fifteen single-query HTTP requests before any response completes by default', async (): Promise<void> => {
   const pending: { field: string; resolve(response: Response): void }[] = [];
@@ -22,7 +23,7 @@ it('submits fifteen single-query HTTP requests before any response completes by 
       );
     },
   });
-  const work = Array.from({ length: 15 }, (_, id) =>
+  const work = Array.from({ length: 15 }, (_, id): Promise<DataGatewayResult> =>
     gateway.fetchData(query(`query-${id}`), undefined, controller.signal),
   );
   try {
@@ -61,7 +62,7 @@ it('releases a fast query while an independent slow query is still pending', asy
   });
   let completed = false;
   const slow = gateway.fetchData(query('slow'));
-  const fast = gateway.fetchData(query('fast')).then((result) => {
+  const fast = gateway.fetchData(query('fast')).then((result): DataGatewayResult => {
     completed = true;
     return result;
   });

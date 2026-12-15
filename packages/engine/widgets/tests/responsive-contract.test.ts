@@ -8,19 +8,27 @@ import { type MissingVariants, responsiveFixtures, responsiveQueryContracts } fr
 const componentsDir = new URL('../src/components/', import.meta.url);
 const componentsPath = fileURLToPath(componentsDir);
 
-function componentSources(): Array<{ file: string; source: string }> {
-  return readdirSync(componentsDir, { withFileTypes: true }).flatMap((entry) => {
+type ComponentSource = { file: string; source: string };
+
+function componentSources(): ComponentSource[] {
+  return readdirSync(componentsDir, { withFileTypes: true }).flatMap((entry): ComponentSource[] => {
     if (!entry.isDirectory()) {
       return [];
     }
     const directory = join(componentsPath, entry.name);
     return readdirSync(directory)
       .filter((file): boolean => file.endsWith('.svelte'))
-      .map((file) => ({
+      .map((file): ComponentSource => ({
         file: `${entry.name}/${file}`,
         source: readFileSync(join(directory, file), 'utf8'),
       }));
   });
+}
+
+function componentSourceMap(): Record<string, string> {
+  return Object.fromEntries(
+    componentSources().map((item): [string, string] => [item.file, item.source]),
+  );
 }
 
 describe('Page Component 响应式架构契约', (): void => {
@@ -60,7 +68,7 @@ describe('Page Component 响应式架构契约', (): void => {
   });
 
   it('布局所有者不保存已确认的页面派生根宽', (): void => {
-    const sources = Object.fromEntries(componentSources().map((item) => [item.file, item.source]));
+    const sources = componentSourceMap();
     expect(sources['composite-card/CompositeCard.svelte']).not.toMatch(/width:\s*1168px/);
     expect(sources['tab-container/TabContainer.svelte']).not.toMatch(/width:\s*(?:516|550)px/);
     expect(sources['table/Table.svelte']).not.toMatch(/width:\s*(?:518|532|1584)px/);
@@ -71,7 +79,7 @@ describe('Page Component 响应式架构契约', (): void => {
       new URL('../../runtime-ui/src/RuntimeSection.svelte', import.meta.url),
       'utf8',
     );
-    const sources = Object.fromEntries(componentSources().map((item) => [item.file, item.source]));
+    const sources = componentSourceMap();
     expect(runtimeSection).toMatch(
       /\.cell\s*\{[^}]*container:\s*mc-component-box\s*\/\s*inline-size/s,
     );

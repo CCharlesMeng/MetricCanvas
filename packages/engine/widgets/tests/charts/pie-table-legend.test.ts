@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PieChartProps } from '@metriccanvas/page/internal';
+import type { FieldValue, PieChartProps } from '@metriccanvas/page/internal';
 import type { PieSeriesOption } from 'echarts';
 import type { MainDataSlots } from '../../src/shared/component-data';
 import {
@@ -42,7 +42,7 @@ const props: PieChartProps = {
 };
 const palette = ['#111', '#222', '#333', '#444', '#555'];
 
-function table(config = props, input = data) {
+function table(config = props, input = data): ReturnType<typeof categoryBreakdownView> {
   const projection = pieLegendData(input, config);
   return categoryBreakdownView(
     projection.data,
@@ -136,14 +136,14 @@ describe('pie table legend', (): void => {
 
   it('keeps source order by default and stable ties in explicit value sorting, without mutating source', (): void => {
     const original = structuredClone(data);
-    expect(pieRows(data, props).map((row) => row.band)).toEqual(['低', '中', '高', '零']);
-    expect(pieRows(data, { ...props, sort: 'desc' }).map((row) => row.band)).toEqual([
+    expect(pieRows(data, props).map((row): FieldValue => row.band)).toEqual(['低', '中', '高', '零']);
+    expect(pieRows(data, { ...props, sort: 'desc' }).map((row): FieldValue => row.band)).toEqual([
       '中',
       '低',
       '高',
       '零',
     ]);
-    expect(pieRows(data, { ...props, sort: 'asc' }).map((row) => row.band)).toEqual([
+    expect(pieRows(data, { ...props, sort: 'asc' }).map((row): FieldValue => row.band)).toEqual([
       '零',
       '低',
       '高',
@@ -171,7 +171,7 @@ describe('pie table legend', (): void => {
     expect(rows[0]).toBe(data.main.snapshot.rows[1]);
     expect(rows[3]).toBe(data.main.snapshot.rows[4]);
     expect(table({ ...props, sort: 'desc' }).rows.map((row): string => row.category)).toEqual(
-      rows.map((row) => row.band),
+      rows.map((row): FieldValue => row.band),
     );
   });
 

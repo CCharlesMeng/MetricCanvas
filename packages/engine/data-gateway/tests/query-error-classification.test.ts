@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-afterEach(() => vi.useRealTimers());
+afterEach((): typeof vi => vi.useRealTimers());
 
 import type { EffectiveQuery, JsonObject, QueryErrorCode } from '@metriccanvas/page/internal';
 import { createDqeGateway, DqeGatewayError } from '../src/index';

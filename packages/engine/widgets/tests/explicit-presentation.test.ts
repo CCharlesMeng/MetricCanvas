@@ -11,6 +11,7 @@ import { CHART_FONT_FAMILY, withChartTextStyle } from '../src/shared/charts/char
 import { cartesianFrame, pointValueLabel } from '../src/shared/charts/chart-presentation';
 import { init } from 'echarts';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
+import type { FieldValue } from '@metriccanvas/page/internal';
 
 describe('numeric color rules', (): void => {
   it.each([
@@ -254,7 +255,7 @@ describe('all labels and persistent values', (): void => {
     ]) {
       expect(option.dataZoom).toBeUndefined();
       expect(option.xAxis).toMatchObject({
-        data: data.main.snapshot.rows.map((row) => row.name),
+        data: data.main.snapshot.rows.map((row): FieldValue => row.name),
         axisLabel: { interval: 0, hideOverlap: false, rotate: 45 },
       });
       for (const series of Array.isArray(option.series) ? option.series : []) {

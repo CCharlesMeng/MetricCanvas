@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { NamedDataSlots } from '../src/shared/component-data';
 import { resolveField, semanticHtmlFieldPresentation } from '../src/shared/component-data';
 import { alignTableRows, alignedFieldValue } from '../src/components/table/model/rows';
+import type { FieldValue } from '@metriccanvas/page/internal';
 
 const fields = {
   'representative-office': { type: 'string', role: 'dimension' },
@@ -40,7 +41,7 @@ describe('表格多数据槽行对齐', (): void => {
 
     const rows = alignTableRows(data, 'representative-office');
 
-    expect(rows.map((row) => row.main['representative-office'])).toEqual([
+    expect(rows.map((row): FieldValue => row.main['representative-office'])).toEqual([
       '上海代表处',
       '北京代表处',
     ]);

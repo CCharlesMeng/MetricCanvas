@@ -10,6 +10,7 @@ import {
 } from '../src/components/table/model/rows';
 import type { MainDataSlots } from '../src/shared/component-data';
 import type { BarChartProps } from '@metriccanvas/page/internal';
+import type { EChartsOption } from 'echarts';
 
 const data: MainDataSlots = {
   main: {
@@ -58,7 +59,7 @@ it('uses the explicit unit in every bar/line numeric presentation and the single
     },
   ];
   const options = [
-    ...bars.map((props) => barOption(data, props)),
+    ...bars.map((props): EChartsOption => barOption(data, props)),
     lineOption(data, { xField: 'category', series, showValueLabels: true }),
     lineOption(data, { xField: 'category', series, showPointLabels: true }),
   ] as unknown as Display[];

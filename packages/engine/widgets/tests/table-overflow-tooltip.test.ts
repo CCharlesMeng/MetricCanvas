@@ -9,7 +9,7 @@ function fixture(rect = { left: 700, right: 800, top: 550, bottom: 571 }) {
     clientWidth: 100,
     scrollHeight: 21,
     clientHeight: 21,
-    getBoundingClientRect: () => rect,
+    getBoundingClientRect: (): typeof rect => rect,
   });
   let opened = false;
   const panel = Object.assign(new EventTarget(), {
@@ -23,11 +23,11 @@ function fixture(rect = { left: 700, right: 800, top: 550, bottom: 571 }) {
       opened = false;
     }),
     contains: (target: EventTarget): boolean => target === panel,
-    getBoundingClientRect: () => ({ width: 300, height: 100 }),
+    getBoundingClientRect: (): { width: number; height: number } => ({ width: 300, height: 100 }),
   });
   const root = Object.assign(new EventTarget(), {
     ownerDocument: doc,
-    querySelector: (selector: string) => (selector === '.cell-text' ? anchor : panel),
+    querySelector: (selector: string): typeof anchor | typeof panel => (selector === '.cell-text' ? anchor : panel),
   });
   return {
     anchor,

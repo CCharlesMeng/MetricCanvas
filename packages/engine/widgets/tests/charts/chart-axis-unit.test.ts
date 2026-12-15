@@ -1,3 +1,4 @@
+import type { EChartsOption } from 'echarts';
 import { expect, it } from 'vitest';
 import type { ValueFormatPreset } from '@metriccanvas/page/internal';
 import { barOption } from '../../src/components/bar-chart/options';
@@ -12,12 +13,14 @@ type Axis = {
   axisLabel: { formatter: (value: number) => string };
 };
 
+type Chart = { option: EChartsOption; axis: Axis };
+
 function charts(
   format: ValueFormatPreset,
   unit: string | undefined,
   max: number,
   displayUnit?: string,
-) {
+): Chart[] {
   const data: MainDataSlots = {
     main: {
       fields: {
@@ -44,7 +47,7 @@ function charts(
     }),
     barOption(data, { categoryField: 'category', horizontal: true, series }),
   ];
-  return options.map((option, index) => ({
+  return options.map((option, index): Chart => ({
     option,
     axis: (index === 3 ? option.xAxis : option.yAxis) as Axis,
   }));

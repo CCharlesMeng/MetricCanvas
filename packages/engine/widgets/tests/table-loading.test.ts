@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { build } from 'esbuild';
+import { build, type OnLoadResult } from 'esbuild';
 import type { Component } from 'svelte';
 import { compile } from 'svelte/compiler';
 import { render } from 'svelte/server';
@@ -10,6 +10,7 @@ import type { Condition, TableColumn, TableProps } from '@metriccanvas/page/inte
 import { gateTableCellProgress } from '../src/components/table/model/progress-interaction';
 import type { NamedDataSlots } from '../src/shared/component-data';
 import { alignTableRows, alignedCellLoading } from '../src/components/table/model/rows';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 async function loadTableComponent(): Promise<Component<Record<string, unknown>>> {
   const entry = {
@@ -29,7 +30,7 @@ async function loadTableComponent(): Promise<Component<Record<string, unknown>>>
       {
         name: 'svelte-server',
         setup(plugin): void {
-          plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
+          plugin.onLoad({ filter: /\.svelte$/ }, (args): OnLoadResult => ({
             contents: compile(readFileSync(args.path, 'utf8'), {
               generate: 'server',
               filename: args.path,
@@ -66,9 +67,9 @@ it('distinguishes pending fields from zero, confirmed missing values and failed 
   expect(alignedCellLoading('missing', data, row)).toBe(false);
   expect(alignedCellLoading('pending', data, row)).toBe(true);
   expect(alignedCellLoading({ data: 'extra', field: 'amount' }, data, row)).toBe(true);
-  data.extra!.sourceStatus = 'error';
+  requiredFixture(data.extra, 'extra source').sourceStatus = 'error';
   expect(alignedCellLoading({ data: 'extra', field: 'amount' }, data, row)).toBe(false);
-  data.extra!.sourceStatus = 'ready';
+  requiredFixture(data.extra, 'extra source').sourceStatus = 'ready';
   expect(alignedCellLoading({ data: 'extra', field: 'amount' }, data, row)).toBe(false);
 });
 

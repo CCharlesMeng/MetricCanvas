@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import {
+  type FieldValue,
+  type TableProps,
   columnBindingKey,
   parsePage,
   resolveDataSourceFields,
@@ -10,7 +12,7 @@ import { buildTableColumnLayout } from '../src/components/table/header/columns';
 import { alignTableRows, alignedFieldValue } from '../src/components/table/model/rows';
 import type { NamedDataSlots } from '../src/shared/component-data';
 
-function multislotFixture() {
+function multislotFixture(): { data: NamedDataSlots; props: TableProps } {
   const parsed = parsePage(
     JSON.parse(
       readFileSync(
@@ -54,7 +56,12 @@ describe('table column binding identity', (): void => {
     ]);
     const rows = alignTableRows(data, props.rowKey);
     expect(
-      rows.map((row) => leaves.map((column) => alignedFieldValue(column.field, data, row))),
+      rows.map(
+        (row): Array<FieldValue | undefined> =>
+          leaves.map((column): FieldValue | undefined =>
+            alignedFieldValue(column.field, data, row),
+          ),
+      ),
     ).toEqual([
       ['a', 2000000, undefined],
       ['b', 3000000, 1000000],
