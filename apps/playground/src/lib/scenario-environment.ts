@@ -57,7 +57,7 @@ function l2ScenarioEnv(kind: string | undefined, state: string): ScenarioEnviron
         origin: 'http://localhost',
         catalogMode: true,
         comparisonGateway: comparison.dataGateway,
-      })!,
+      }),
       displayInputs: comparison.displayInputs,
     };
   }
@@ -69,7 +69,7 @@ function l2ScenarioEnv(kind: string | undefined, state: string): ScenarioEnviron
         state,
         origin: 'http://localhost',
         catalogMode: true,
-      })!,
+      }),
       displayInputs: visibility.source,
       setFact: visibility.publish,
     };

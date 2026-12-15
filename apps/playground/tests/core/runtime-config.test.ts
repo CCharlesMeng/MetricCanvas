@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { EffectiveQuery, JsonObject } from '@metriccanvas/page/internal';
 import { DqeGatewayError } from '@metriccanvas/engine/dqe';
+import { createL2DataGateway } from '../../fixtures/l2-preview';
 import { createPlatformSession } from '../../../platform/src/lib/integration/session';
 import {
   MISSING_RUNTIME_CONFIG_MESSAGE,
@@ -55,6 +56,31 @@ function successResponse(): Response {
 afterEach((): void => {
   installRuntimeConfig(null);
   vi.unstubAllEnvs();
+});
+
+describe('L2 数据网关注册表', (): void => {
+  it.each(['constructor', '__proto__', 'toString', 'missing', undefined])(
+    '未注册的名称 %s 不创建数据网关',
+    (kind): void => {
+      const fetchData = vi.fn();
+      const options = { baseGateway: { fetchData }, state: 'ready', origin: 'http://localhost' };
+      expect(createL2DataGateway(kind, options)).toBeUndefined();
+      expect(fetchData).not.toHaveBeenCalled();
+    },
+  );
+
+  it('已注册的图表网关将未命中的请求交给基础数据网关', async (): Promise<void> => {
+    const result = { rows: [], totalCount: 0 };
+    const fetchData = vi.fn(async (): Promise<typeof result> => result);
+    const gateway = createL2DataGateway('l2-charts', {
+      baseGateway: { fetchData },
+      state: 'ready',
+      origin: 'http://localhost',
+    });
+    expect(await gateway.fetchData(query)).toBe(result);
+    expect(fetchData).toHaveBeenCalledTimes(1);
+    expect(fetchData).toHaveBeenCalledWith(query, undefined, undefined);
+  });
 });
 
 describe('运行配置注入面', (): void => {

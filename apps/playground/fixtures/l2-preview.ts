@@ -567,7 +567,7 @@ function buildTableSearchGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   );
 }
 
-const L2_GATEWAY_BUILDERS: Record<string, (opts: L2PreviewOptions) => RuntimeDataGateway> = {
+const L2_GATEWAY_BUILDERS = {
   'l2-charts': buildChartsGateway,
   'l2-data': buildDataGateway,
   'l2-filters-controls': buildFiltersControlsGateway,
@@ -582,16 +582,28 @@ const L2_GATEWAY_BUILDERS: Record<string, (opts: L2PreviewOptions) => RuntimeDat
   'l2-table-hierarchy': buildTableHierarchyGateway,
   'l2-table-joins': buildTableJoinsGateway,
   'l2-table-search': buildTableSearchGateway,
-};
+} satisfies Record<string, (opts: L2PreviewOptions) => RuntimeDataGateway>;
+
+type L2GatewayKind = keyof typeof L2_GATEWAY_BUILDERS;
+
+function isL2GatewayKind(kind: string): kind is L2GatewayKind {
+  return Object.hasOwn(L2_GATEWAY_BUILDERS, kind);
+}
+
+export function createL2DataGateway(kind: L2GatewayKind, opts: L2PreviewOptions): RuntimeDataGateway;
+export function createL2DataGateway(
+  kind: string | undefined,
+  opts: L2PreviewOptions,
+): RuntimeDataGateway | undefined;
 
 export function createL2DataGateway(
   kind: string | undefined,
   opts: L2PreviewOptions,
 ): RuntimeDataGateway | undefined {
-  if (!kind) {
+  if (!kind || !isL2GatewayKind(kind)) {
     return undefined;
   }
-  return L2_GATEWAY_BUILDERS[kind]?.(opts);
+  return L2_GATEWAY_BUILDERS[kind](opts);
 }
 
 /** Preserve non-priority kof/koft demo_key_office bindings while preparing IOC key-office sources. */
