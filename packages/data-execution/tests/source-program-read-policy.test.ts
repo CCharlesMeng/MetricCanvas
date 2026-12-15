@@ -541,6 +541,27 @@ describe('computed source publication after a suspended read', () => {
     });
   }
 
+  it('reads the clock only once per stream and respects an explicit request time', async () => {
+    const roots = ['first', 'second'];
+    const clock = vi.fn(() => new Date('2026-12-15T00:00:00Z'));
+    const program = createSourceProgram(computedPage(roots), {
+      gateway: { fetchData: vi.fn<DataGateway['fetchData']>() },
+      clock,
+    });
+    try {
+      clock.mockClear();
+      const request = { roots, conditions: new Map() };
+      const updates = await collectSnapshots(program.read(request));
+      expect([...updates.keys()]).toEqual(roots);
+      expect(clock).toHaveBeenCalledTimes(1);
+      const explicit = new Date('2026-12-16T00:00:00Z');
+      expect(await collectSnapshots(program.read({ ...request, now: explicit }))).toEqual(updates);
+      expect(clock).toHaveBeenCalledTimes(1);
+    } finally {
+      program.dispose();
+    }
+  });
+
   it.each([
     { roots: ['first'], received: ['first'] },
     { roots: ['first', 'second'], received: ['first', 'second', 'first'] },

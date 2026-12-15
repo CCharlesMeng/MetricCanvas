@@ -59,10 +59,10 @@ function readSignals(controller: AbortController, input: SourceRead): AbortSigna
   ];
 }
 
-function freezeReadRequest(state: ProgramState, input: SourceRead) {
+function freezeReadRequest(input: SourceRead, now: Date) {
   return {
     ...input,
-    now: input.now ?? state.config.now ?? state.config.clock?.() ?? new Date(),
+    now,
     conditions: structuredClone(new Map(input.conditions)),
     views: input.views && structuredClone(new Map(input.views)),
     pinnedViews: input.pinnedViews && structuredClone(new Map(input.pinnedViews)),
@@ -419,7 +419,7 @@ export async function* readSourceProgram(
     filterRevision: frozenRevision,
     now,
   });
-  const frozen = freezeReadRequest(state, { ...input, now });
+  const frozen = freezeReadRequest(input, now);
   const execution = candidateQueryRunner(state.runner, frozen.background);
   const currentUnion = candidateUnionReader(state.union, execution, frozen.background);
   const candidates = createCandidateValidator(state.page, candidateScope.gateway, {
