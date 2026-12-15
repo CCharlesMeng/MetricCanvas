@@ -103,7 +103,7 @@ export async function prepareSessionFilters(
       type: 'invalid',
       errors: [{ type: 'DATA_CONTEXT_ERROR', path: '/filters', message: inputMessage }],
     });
-    return;
+    return undefined;
   }
   const urlEnabled =
     capabilities.filters && !paramDeclarations.some((p): boolean => !p.path && p.value !== undefined);
@@ -116,7 +116,7 @@ export async function prepareSessionFilters(
       emit,
       classifyRuntimeError(cause, '/filters', '时间模式URL必须为合法完整mode/from/to'),
     );
-    return;
+    return undefined;
   }
   const { fromURL, rollingInputs, pendingRegion } = urlResult;
   const localOptions = filterGroupOptions(loaded);
@@ -128,7 +128,7 @@ export async function prepareSessionFilters(
   );
   if (localIssue) {
     publishFilterError(host, emit, localIssue);
-    return;
+    return undefined;
   }
   const shared = resolveSharedInitialFilters(host, ctx, urlResult, localOptions);
   const explicit = bootstrap?.filters ?? new Map([...shared.values, ...fromURL]);
@@ -159,7 +159,7 @@ export async function prepareSessionFilters(
     );
   } catch (cause) {
     failTimeInitialization(host, mySession, signal, emit, cause);
-    return;
+    return undefined;
   }
   const immediateFilters = new Map([...fromDeclarations, ...preparation.immediate]);
   const officeRedirect = officeNavigationTarget(loaded, immediateFilters.get(IOC_REGION_FILTER_ID));
@@ -204,7 +204,7 @@ async function resolveInitialNavigation(
       ? preparation.resolve()
       : preparation.initialDates());
     if (!host.isSessionCurrent(ctx.mySession) || host.isAuthInvalidated()) {
-      return;
+      return undefined;
     }
     const restored = finalizationDates ? preparation.values(finalizationDates) : [];
     const initialFilters = new Map([...seed.defaults, ...restored, ...preparation.immediate]);
@@ -213,7 +213,7 @@ async function resolveInitialNavigation(
         replace: true,
         sourcePageId: ctx.loaded.id,
       });
-      return;
+      return undefined;
     }
     host.publish({ resolvedFinalizationDates: finalizationDates });
     return {
@@ -227,6 +227,6 @@ async function resolveInitialNavigation(
     };
   } catch (cause) {
     failTimeInitialization(host, ctx.mySession, ctx.signal, ctx.emit, cause);
-    return;
+    return undefined;
   }
 }

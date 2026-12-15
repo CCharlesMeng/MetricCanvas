@@ -10,7 +10,7 @@ export function initialFilterInputIssue(
   clock: Date,
 ): string | undefined {
   if (page.strictURLInputs !== true) {
-    return;
+    return undefined;
   }
   const privateIds = new Set((page.detailViews ?? []).flatMap((view): string[] => view.filters ?? []));
   const query = new URLSearchParams(search);

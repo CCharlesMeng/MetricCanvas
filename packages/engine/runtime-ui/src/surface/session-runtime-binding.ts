@@ -78,7 +78,7 @@ export function activateSessionFilterState(
     const errors = [classifyRuntimeError(cause, '/filters', '筛选初始化值不符合声明或日期边界')];
     host.publish({ pageState: { phase: 'invalid', errors } });
     emit?.({ type: 'invalid', errors });
-    return;
+    return undefined;
   }
   state.configurePage(loaded);
   for (const id of prepared.preparation.pending) {
