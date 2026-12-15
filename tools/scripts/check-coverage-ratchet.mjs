@@ -1,6 +1,7 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import vitestConfig from '../../vitest.config.ts';
 
 export const COVERAGE_SUMMARY_PATH = 'coverage/coverage-summary.json';
 export const COVERAGE_RATCHET_PATH = 'tools/scripts/coverage-ratchet.json';
@@ -24,12 +25,67 @@ function normalizePath(filePath) {
   return filePath.replaceAll('\\', '/').replace(/^\.\//, '');
 }
 
+function sourcePath(filePath, cwd) {
+  return normalizePath(relative(cwd, resolve(cwd, normalizePath(filePath))));
+}
+
 export function resolvePackageBucket(filePath, cwd) {
-  const rel = normalizePath(filePath.startsWith(cwd) ? relative(cwd, filePath) : filePath);
+  const rel = sourcePath(filePath, cwd);
   for (const prefix of PACKAGE_PREFIXES) {
     if (rel.startsWith(prefix)) return prefix.slice(0, -1);
   }
   return null;
+}
+
+// Check individual V8 rows before aggregating. An omitted source can look like an improvement.
+function fileViolations(summary, cwd) {
+  const { include, exclude } = vitestConfig.test.coverage;
+  const expected = new Set(globSync(include, { cwd, exclude }).map(normalizePath));
+  const seen = new Set();
+  const issues = [];
+  for (const [key, metrics] of Object.entries(summary)) {
+    if (key === 'total') {
+      continue;
+    }
+    const file = sourcePath(key, cwd);
+    const rule = sourceIssue(file, metrics, expected, seen, cwd);
+    if (rule) {
+      issues.push({ rule, file });
+    }
+    seen.add(file);
+  }
+  // The package check reports empty-report without repeating the entire source list.
+  if (seen.size === 0) {
+    return issues;
+  }
+  for (const file of expected) {
+    if (!seen.has(file)) {
+      issues.push({ rule: 'missing-file', file });
+    }
+  }
+  return issues;
+}
+
+function sourceIssue(file, metrics, expected, seen, cwd) {
+  if (seen.has(file)) {
+    return 'duplicate-file';
+  }
+  if (!expected.has(file)) {
+    return 'unexpected-file';
+  }
+  if (!resolvePackageBucket(file, cwd)) {
+    return 'unregistered-package';
+  }
+  const { total, covered } = metrics?.branches ?? {};
+  if (!validBranches(total, covered)) {
+    return 'invalid-metrics';
+  }
+}
+
+function validBranches(total, covered) {
+  return (
+    Number.isSafeInteger(total) && Number.isSafeInteger(covered) && covered >= 0 && covered <= total
+  );
 }
 
 export function aggregatePackageCoverage(summaryJson, cwd = process.cwd()) {
@@ -38,7 +94,12 @@ export function aggregatePackageCoverage(summaryJson, cwd = process.cwd()) {
     if (key === 'total' || !metrics?.branches) continue;
     const bucket = resolvePackageBucket(key, cwd);
     if (!bucket) continue;
-    const cur = buckets.get(bucket) ?? { totalBranches: 0, coveredBranches: 0, totalStatements: 0, coveredStatements: 0 };
+    const cur = buckets.get(bucket) ?? {
+      totalBranches: 0,
+      coveredBranches: 0,
+      totalStatements: 0,
+      coveredStatements: 0,
+    };
     cur.totalBranches += metrics.branches.total ?? 0;
     cur.coveredBranches += metrics.branches.covered ?? 0;
     cur.totalStatements += metrics.statements?.total ?? 0;
@@ -49,7 +110,10 @@ export function aggregatePackageCoverage(summaryJson, cwd = process.cwd()) {
   for (const name of [...buckets.keys()].sort()) {
     const item = buckets.get(name);
     const uncoveredBranches = item.totalBranches - item.coveredBranches;
-    const branchPct = item.totalBranches > 0 ? Number(((item.coveredBranches / item.totalBranches) * 100).toFixed(2)) : 100;
+    const branchPct =
+      item.totalBranches > 0
+        ? Number(((item.coveredBranches / item.totalBranches) * 100).toFixed(2))
+        : 100;
     result[name] = {
       totalBranches: item.totalBranches,
       coveredBranches: item.coveredBranches,
@@ -67,7 +131,7 @@ function hasExplanation(text) {
 
 function isValidMetrics(m) {
   const { totalBranches: t, coveredBranches: c, uncoveredBranches: u } = m ?? {};
-  return [t, c, u].every(Number.isFinite) && t >= 0 && c >= 0 && c <= t && u === t - c;
+  return validBranches(t, c) && u === t - c;
 }
 
 function checkPackage(pkg, metrics, entry) {
@@ -75,14 +139,28 @@ function checkPackage(pkg, metrics, entry) {
     return { violation: { pkg, rule: 'invalid-metrics', actual: null, allowed: null } };
   }
   const allowed = entry?.maxUncoveredBranches;
-  if (!Number.isFinite(allowed)) {
-    return { violation: { pkg, rule: 'unregistered-package', actual: metrics.uncoveredBranches, allowed: null } };
+  if (!Number.isSafeInteger(allowed) || allowed < 0) {
+    return {
+      violation: {
+        pkg,
+        rule: 'unregistered-package',
+        actual: metrics.uncoveredBranches,
+        allowed: null,
+      },
+    };
   }
   if (metrics.totalBranches === 0 && !hasExplanation(entry.zeroBranchReason)) {
     return { violation: { pkg, rule: 'zero-denominator', actual: 0, allowed } };
   }
   if (metrics.uncoveredBranches > allowed) {
-    return { violation: { pkg, rule: 'uncovered-branches-increased', actual: metrics.uncoveredBranches, allowed } };
+    return {
+      violation: {
+        pkg,
+        rule: 'uncovered-branches-increased',
+        actual: metrics.uncoveredBranches,
+        allowed,
+      },
+    };
   }
   if (metrics.uncoveredBranches < allowed) {
     return { tightening: { pkg, previous: allowed, actual: metrics.uncoveredBranches } };
@@ -102,7 +180,14 @@ export function evaluateCoverageRatchet(actualByPackage, ratchet) {
     violations.push({ pkg: '(ledger)', rule: 'empty-ledger', actual: null, allowed: null });
   }
   for (const pkg of Object.keys(baseline)) {
-    if (!(pkg in actual)) violations.push({ pkg, rule: 'missing-package', actual: null, allowed: baseline[pkg]?.maxUncoveredBranches ?? null });
+    if (!Object.hasOwn(actual, pkg)) {
+      violations.push({
+        pkg,
+        rule: 'missing-package',
+        actual: null,
+        allowed: baseline[pkg]?.maxUncoveredBranches ?? null,
+      });
+    }
   }
   for (const [pkg, metrics] of Object.entries(actual)) {
     const { violation, tightening } = checkPackage(pkg, metrics, baseline[pkg]);
@@ -120,7 +205,12 @@ export function planBaselineWrite(actualByPackage, ratchet) {
   const packages = Object.fromEntries(
     Object.entries(actualByPackage).map(([pkg, m]) => [
       pkg,
-      { ...existing[pkg], maxUncoveredBranches: m.uncoveredBranches, totalBranches: m.totalBranches, branchPct: m.branchPct },
+      {
+        ...existing[pkg],
+        maxUncoveredBranches: m.uncoveredBranches,
+        totalBranches: m.totalBranches,
+        branchPct: m.branchPct,
+      },
     ]),
   );
   return { ok: true, packages };
@@ -128,7 +218,13 @@ export function planBaselineWrite(actualByPackage, ratchet) {
 
 function reportViolations(violations) {
   for (const v of violations) {
-    console.error(`  - [${v.rule}] ${v.pkg}: actual uncovered branches=${v.actual}, allowed=${v.allowed}`);
+    if (v.file !== undefined) {
+      console.error(`  - [${v.rule}] ${v.file}`);
+      continue;
+    }
+    console.error(
+      `  - [${v.rule}] ${v.pkg}: actual uncovered branches=${v.actual}, allowed=${v.allowed}`,
+    );
   }
   process.exitCode = 1;
 }
@@ -140,9 +236,27 @@ function writeBaseline(actual, ratchetPath) {
     reportViolations(plan.violations);
     return;
   }
-  const payload = { format: 'metriccanvas-coverage-ratchet/1', updatedAt: new Date().toISOString(), packages: plan.packages };
+  const payload = {
+    format: 'metriccanvas-coverage-ratchet/1',
+    updatedAt: new Date().toISOString(),
+    packages: plan.packages,
+  };
   writeFileSync(ratchetPath, `${JSON.stringify(payload, null, 2)}\n`);
   console.log(`Wrote ${COVERAGE_RATCHET_PATH} for ${Object.keys(actual).length} packages.`);
+}
+
+function readSummary(path) {
+  try {
+    const summary = JSON.parse(readFileSync(path, 'utf8'));
+    if (summary && typeof summary === 'object' && !Array.isArray(summary)) {
+      return summary;
+    }
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) {
+      throw error;
+    }
+  }
+  reportViolations([{ rule: 'invalid-report', file: COVERAGE_SUMMARY_PATH }]);
 }
 
 function main(argv = process.argv.slice(2)) {
@@ -153,18 +267,31 @@ function main(argv = process.argv.slice(2)) {
     process.exitCode = 1;
     return;
   }
-  const actual = aggregatePackageCoverage(JSON.parse(readFileSync(summaryPath, 'utf8')), cwd);
+  const summary = readSummary(summaryPath);
+  if (!summary) {
+    return;
+  }
+  const issues = fileViolations(summary, cwd);
+  const actual = aggregatePackageCoverage(summary, cwd);
   const ratchetPath = resolve(cwd, COVERAGE_RATCHET_PATH);
-  if (argv.includes('--write-baseline')) {
+  if (!issues.length && argv.includes('--write-baseline')) {
     writeBaseline(actual, ratchetPath);
     return;
   }
   const result = evaluateCoverageRatchet(actual, JSON.parse(readFileSync(ratchetPath, 'utf8')));
-  console.log(`Coverage ratchet: checked ${Object.keys(actual).length} packages, ${result.violations.length} violation(s).`);
-  for (const item of result.tightenings) {
-    console.log(`  [TIGHTEN] ${item.pkg}: uncovered branches improved ${item.previous} -> ${item.actual} (run with --write-baseline to lock)`);
+  const violations = [...issues, ...result.violations];
+  console.log(
+    `Coverage ratchet: checked ${Object.keys(actual).length} packages, ${violations.length} violation(s).`,
+  );
+  if (violations.length) {
+    reportViolations(violations);
+    return;
   }
-  if (!result.ok) reportViolations(result.violations);
+  for (const item of result.tightenings) {
+    console.log(
+      `  [TIGHTEN] ${item.pkg}: uncovered branches improved ${item.previous} -> ${item.actual} (run with --write-baseline to lock)`,
+    );
+  }
 }
 
 const isDirectRun =
