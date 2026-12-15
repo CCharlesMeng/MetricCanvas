@@ -222,7 +222,7 @@ function initialIdentityErrors(
     const identity = parsedIdentity(row[data.source.rowKey]);
     const member =
       identity && Object.hasOwn(data.source.members, identity[0])
-        ? data.source.members[identity![0]]
+        ? data.source.members[identity[0]]
         : undefined;
     if (
       !identity ||

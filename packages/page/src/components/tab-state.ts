@@ -11,12 +11,16 @@ export function selectedTab(
   component: TabContainerComponent,
   selections: TabSelections = {},
 ): string {
+  return activeTab(component, selections).id;
+}
+function activeTab(
+  component: TabContainerComponent,
+  selections: TabSelections,
+): TabContainerComponent['props']['tabs'][number] {
   const { tabs, defaultTab } = component.props;
   const selected = selections[component.id];
   return (
-    tabs.find((tab) => tab.id === selected)?.id ??
-    tabs.find((tab) => tab.id === defaultTab)?.id ??
-    tabs[0]!.id
+    tabs.find((tab) => tab.id === selected) ?? tabs.find((tab) => tab.id === defaultTab) ?? tabs[0]
   );
 }
 export function initialTabSelections(page: Page, search = ''): Record<string, string> {
@@ -71,9 +75,7 @@ export function activePageComponents(page: Page, selections: TabSelections = {})
   function visit(component: Component) {
     result.push(component);
     if (component.type === 'tabContainer') {
-      const tab = component.props.tabs.find(
-        (tab) => tab.id === selectedTab(component, selections),
-      )!;
+      const tab = activeTab(component, selections);
       tabChildren(tab).forEach(visit);
     } else if (component.type === 'compositeCard') {
       component.props.components.forEach(visit);

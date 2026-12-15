@@ -10,6 +10,7 @@ import {
   UNRESTRICTED_FILTER_CLEAR_MINOR,
 } from '../version-bounds';
 import {
+  arrayValue,
   componentPaths,
   dataSourcePaths,
   filterPaths,
@@ -51,8 +52,7 @@ function booleanCandidatePaths(document: unknown): string[] {
     document,
     (f) =>
       f.type === 'dimension' &&
-      Array.isArray(record(f.candidateContext)?.filterIds) &&
-      (record(f.candidateContext)!.filterIds as unknown[]).some((id) => ids.has(id)),
+      (arrayValue(record(f.candidateContext)?.filterIds) ?? []).some((id) => ids.has(id)),
   );
 }
 
@@ -82,6 +82,14 @@ function timeFormatPaths(document: unknown): string[] {
   return paths;
 }
 
+function groupedDictionaryPaths(fields: Record<string, unknown>, path: string): string[] {
+  return Object.entries(fields).flatMap(([key, field]) =>
+    record(record(field)?.defaultFormat)?.type === 'dictionary'
+      ? [`${path}/${key}/defaultFormat`]
+      : [],
+  );
+}
+
 function dictionaryFormatPaths(document: unknown): string[] {
   const paths: string[] = [];
   for (const sourcePath of dataSourcePaths(document, () => true)) {
@@ -99,11 +107,7 @@ function dictionaryFormatPaths(document: unknown): string[] {
       if (record(item.defaultFormat)?.type === 'dictionary') {
         paths.push(`${sourcePath}/fields/${key}/defaultFormat`);
       } else if (key === 'dimensions' || key === 'measures') {
-        for (const [nestedKey, nested] of Object.entries(item)) {
-          if (record(record(nested)?.defaultFormat)?.type === 'dictionary') {
-            paths.push(`${sourcePath}/fields/${key}/${nestedKey}/defaultFormat`);
-          }
-        }
+        paths.push(...groupedDictionaryPaths(item, `${sourcePath}/fields/${key}`));
       }
     }
   }
@@ -329,12 +333,10 @@ export const filterAndFormatCapabilities = {
         ['availability', 'max', 'blockedRanges'].some((key) => has(f, key)),
       ),
       ...headerDeclarations(document)
-        .filter(
-          (header) =>
-            Array.isArray(record(header.props.identity)?.facts) &&
-            (record(header.props.identity)!.facts as unknown[]).some((value) =>
-              has(record(record(value)?.value), 'fact'),
-            ),
+        .filter((header) =>
+          (arrayValue(record(header.props.identity)?.facts) ?? []).some((value) =>
+            has(record(record(value)?.value), 'fact'),
+          ),
         )
         .map((header) => `${header.path}/identity/facts`),
     ],

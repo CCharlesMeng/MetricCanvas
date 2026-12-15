@@ -51,14 +51,15 @@ function retainsExclusion(filter: FilterDeclaration): boolean {
   return !!(filter.candidates || filter.candidateContext);
 }
 
+type ConditionalExclusionFilter = DimensionFilterDeclaration & {
+  defaultWhen: NonNullable<DimensionFilterDeclaration['defaultWhen']>;
+};
+
 export function conditionalExclusionDefaultErrors(page: Page): TypedError[] {
   const filters = page.filters ?? [];
   const withDefaults = filters.filter(
-    (
-      filter,
-    ): filter is DimensionFilterDeclaration & {
-      defaultWhen: NonNullable<DimensionFilterDeclaration['defaultWhen']>;
-    } => filter.type === 'dimension' && filter.defaultWhen !== undefined,
+    (filter): filter is ConditionalExclusionFilter =>
+      filter.type === 'dimension' && filter.defaultWhen !== undefined,
   );
   if (!withDefaults.length) {
     return [];
@@ -76,7 +77,7 @@ export function conditionalExclusionDefaultErrors(page: Page): TypedError[] {
 }
 
 function conditionalDefaultIssue(
-  filter: DimensionFilterDeclaration,
+  filter: ConditionalExclusionFilter,
   driver: FilterDeclaration | undefined,
   exclusions: ReadonlySet<string>,
   privateIds: ReadonlySet<string>,
@@ -87,7 +88,7 @@ function conditionalDefaultIssue(
   if (!filter.default?.length || filter.default.some((value) => !value.trim())) {
     return '联动默认值需要非空的 default 名单';
   }
-  const values = filter.defaultWhen!.values;
+  const values = filter.defaultWhen.values;
   if (new Set(values).size !== values.length || values.some((value) => !value.trim())) {
     return '联动默认条件必须使用非空且唯一的筛选值';
   }

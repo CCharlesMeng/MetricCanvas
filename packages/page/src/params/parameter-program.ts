@@ -3,9 +3,10 @@ import {
   extractPageParams,
   applyPageParamSelection,
   type ExtractionContext,
+  type PageParamExtraction,
 } from './extract-page-params';
-import { resolvePageParams } from './resolve-page-params';
-import type { TextValue } from './page-param';
+import { resolvePageParams, type ResolvePageParamsResult } from './resolve-page-params';
+import type { PageParamValue, TextValue } from './page-param';
 
 export type ParameterProgramRequest =
   | {
@@ -23,8 +24,20 @@ export type ParameterProgramRequest =
       textReplacements?: Record<string, TextValue>;
     };
 
+type TextSlot = { id: string; path: string; candidates: string[] };
+type ParameterProgramResult =
+  | Extract<ResolvePageParamsResult, { ok: false }>
+  | (Omit<Extract<ResolvePageParamsResult, { ok: true }>, 'effectiveInputs'> & {
+      effectiveInputs: Record<string, PageParamValue>;
+    })
+  | (Extract<ReturnType<typeof applyPageParamSelection>, { ok: true }> &
+      Pick<PageParamExtraction, 'baseline' | 'sourceKey' | 'candidates' | 'skipped'> & {
+        selectedIds: string[];
+      })
+  | (PageParamExtraction & { textSlots: TextSlot[] });
+
 /** Trusted serializable program interface; no renderer, I/O, storage or model channel. */
-export function runPageParameterProgram(request: ParameterProgramRequest) {
+export function runPageParameterProgram(request: ParameterProgramRequest): ParameterProgramResult {
   if (request.action === 'resolve') {
     const result = resolvePageParams(request.document, request.suppliedValues, request.evaluation);
     return result.ok
@@ -59,7 +72,7 @@ export function runPageParameterProgram(request: ParameterProgramRequest) {
   if (request.action !== 'extract') {
     throw Error('Unknown parameter program action');
   }
-  const textSlots: Array<{ id: string; path: string; candidates: string[] }> = [];
+  const textSlots: TextSlot[] = [];
   const visit = (value: unknown, path: string) => {
     if (typeof value === 'string') {
       const candidates = extraction.candidates

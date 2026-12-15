@@ -180,11 +180,11 @@ function editDistance(source: string, target: string): number {
     const current = [i];
     for (let j = 1; j <= cols; j += 1) {
       const cost = source[i - 1] === target[j - 1] ? 0 : 1;
-      current[j] = Math.min(previous[j]! + 1, current[j - 1]! + 1, previous[j - 1]! + cost);
+      current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
     }
     previous = current;
   }
-  return previous[cols]!;
+  return previous[cols];
 }
 
 function matchScore(extraLower: string, candidate: string): number | undefined {

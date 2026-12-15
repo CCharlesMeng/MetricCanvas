@@ -1014,7 +1014,7 @@ function narrowConditionValue(value: unknown, path: string): ErrorObject[] | und
   }
   const combinatorIndex = ['all', 'any', 'not', 'permission'].findIndex((key) => key in record);
   if (combinatorIndex >= 0) {
-    const selected = validateBranch(conditionBranches[combinatorIndex]!, record, path);
+    const selected = validateBranch(conditionBranches[combinatorIndex], record, path);
     return selected ? narrowConditionChildren(record, path, selected) : undefined;
   }
   const refOffset = conditionRefOffset(record);
@@ -1023,7 +1023,7 @@ function narrowConditionValue(value: unknown, path: string): ErrorObject[] | und
   }
   const op = typeof record.op === 'string' ? record.op : undefined;
   if (op !== undefined && op in CONDITION_OP_OFFSET) {
-    return validateBranch(conditionBranches[refOffset + CONDITION_OP_OFFSET[op]!]!, record, path);
+    return validateBranch(conditionBranches[refOffset + CONDITION_OP_OFFSET[op]], record, path);
   }
   if (op !== undefined) {
     return [
@@ -1036,7 +1036,7 @@ function narrowConditionValue(value: unknown, path: string): ErrorObject[] | und
       },
     ];
   }
-  return validateBranch(conditionBranches[refOffset]!, record, path);
+  return validateBranch(conditionBranches[refOffset], record, path);
 }
 
 function narrowConditions(document: unknown, errors: ErrorObject[]): ErrorObject[] {
@@ -1044,7 +1044,7 @@ function narrowConditions(document: unknown, errors: ErrorObject[]): ErrorObject
   for (const error of errors) {
     const match = error.instancePath.match(CONDITION_PATH_RE);
     if (match) {
-      targets.add(match[1]!);
+      targets.add(match[1]);
     }
   }
   if (targets.size === 0) {

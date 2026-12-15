@@ -12,12 +12,17 @@ export function hasAiSummaryBody(props: AiSummaryProps): boolean {
 }
 
 /** 兼容拼写在此归一化；保留原键以报告准确的文档路径。 */
-export function aiSummarySourceReferences(props: AiSummaryProps) {
+export function aiSummarySourceReferences(
+  props: AiSummaryProps,
+):
+  | { key: 'relatedDataSources'; ids: string[] }
+  | { key: 'relatedDataSource'; ids: string[] }
+  | undefined {
   if (props.relatedDataSources) {
-    return { key: 'relatedDataSources' as const, ids: props.relatedDataSources };
+    return { key: 'relatedDataSources', ids: props.relatedDataSources };
   }
   if (props.relatedDataSource) {
-    return { key: 'relatedDataSource' as const, ids: props.relatedDataSource };
+    return { key: 'relatedDataSource', ids: props.relatedDataSource };
   }
 }
 
@@ -27,7 +32,7 @@ export function aiSummaryRelatedData(
   props: AiSummaryProps,
   selections: TabSelections = {},
   componentId = '',
-) {
+): NonNullable<AiSummaryProps['relatedData']> {
   if (hasAiSummaryBody(props)) {
     return {};
   }
@@ -55,7 +60,7 @@ function regionSections(page: Page, componentId: string): Page['sections'] {
   return region ? [{ id: region.sectionId, components: [...region.components] }] : [];
 }
 
-function relatedSources(page: Page, ids: string[]) {
+function relatedSources(page: Page, ids: string[]): NonNullable<AiSummaryProps['relatedData']> {
   return Object.fromEntries(
     [...new Set(ids)].sort().flatMap((id) => {
       const source = page.dataSources[id];

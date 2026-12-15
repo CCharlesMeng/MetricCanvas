@@ -45,7 +45,7 @@ function bindingEntries(document: unknown): BindingEntry[] {
       return;
     }
     if (node.$ref) {
-      const name = node.$ref.split('/').at(-1)!;
+      const name = node.$ref.slice(node.$ref.lastIndexOf('/') + 1);
       if (name === 'staticFieldBinding') {
         const binding = object(value);
         if (binding && typeof binding.field === 'string') {

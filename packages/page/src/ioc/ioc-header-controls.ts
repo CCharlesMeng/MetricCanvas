@@ -26,7 +26,11 @@ export function iocHeaderFilterIds(header: IocHeaderDeclaration): string[] {
   return header.components?.map(iocHeaderControlFilterId) ?? header.filterIds ?? [];
 }
 
-export function iocOfficeNavigation(header: IocHeaderDeclaration | undefined) {
+type RegionProps = NonNullable<Extract<IocHeaderControl, { type: 'regionFilter' }>['props']>;
+
+export function iocOfficeNavigation(
+  header: IocHeaderDeclaration | undefined,
+): RegionProps['officeNavigate'] {
   const region = header?.components?.find((control) => control.type === 'regionFilter');
   return region?.props?.officeNavigate;
 }

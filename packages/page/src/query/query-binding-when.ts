@@ -62,14 +62,14 @@ function bindingWhenErrors(condition: Condition, page: Page, path: string): Type
     }
     const filter = page.filters?.find((filter) => filter.id === leaf.filter);
     const sample = filter ? declaredFilterSample(filter, leaf.part) : undefined;
-    if (sample === undefined) {
+    if (!filter || sample === undefined) {
       fail('条件引用了不存在的筛选器或非法筛选部分');
       continue;
     }
     if (conditionTestTypeError(leaf, sample)) {
       fail('条件操作或字面量与来源类型不匹配');
     }
-    if (unknownModeLiteral(leaf, filter!)) {
+    if (unknownModeLiteral(leaf, filter)) {
       fail('条件引用了未声明的层级或期间模式');
     }
   }

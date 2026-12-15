@@ -243,7 +243,7 @@ export function objectBindingFields(binding: DqeFilterBinding): string[] {
     return ['周期类型', '账期'];
   }
   if (isObjectPeriodRangeBinding(binding)) {
-    return ['周期类型', binding.queryField!];
+    return ['周期类型', binding.queryField];
   }
   if (binding.target === 'dimension') {
     return 'queryField' in binding ? [binding.queryField] : Object.values(binding.levelQueryFields);

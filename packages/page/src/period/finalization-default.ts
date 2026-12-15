@@ -134,7 +134,7 @@ export function localCalendarDate(now: Date): string {
 export function calendarDateClock(date: string): Date {
   const result = new Date(0);
   const [year, month, day] = date.split('-').map(Number);
-  result.setFullYear(year!, month! - 1, day!);
+  result.setFullYear(year, month - 1, day);
   result.setHours(12, 0, 0, 0);
   return result;
 }

@@ -47,7 +47,7 @@ function initialFilterTextValue(filter: FilterDeclaration): PageParamValue | und
       break;
     }
     case 'numberRange':
-      return numberRangeTextDefault(filter.default!);
+      return filter.default && numberRangeTextDefault(filter.default);
     case 'boolean':
       return filter.default === true ? true : undefined;
     case 'dimension':

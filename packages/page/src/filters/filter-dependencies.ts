@@ -44,11 +44,10 @@ export function dimensionSelectionIssue(
   if (filter.selection?.required && values.length === 0) {
     return '必选筛选器必须至少选择一个值';
   }
+  const options = filter.options;
   if (
-    filter.options &&
-    values.some(
-      (value) => !filter.options!.some((option) => option.value === value && !option.disabled),
-    )
+    options &&
+    values.some((value) => !options.some((option) => option.value === value && !option.disabled))
   ) {
     return '筛选值不在可用封闭枚举中';
   }
@@ -147,13 +146,13 @@ export function filterExtensionErrors(filters: readonly FilterDeclaration[]): Ty
     if (visiting.has(id)) {
       return true;
     }
-    if (cycles.has(id)) {
-      return cycles.get(id)!;
+    const previous = cycles.get(id);
+    if (previous !== undefined) {
+      return previous;
     }
     visiting.add(id);
-    const result = (byId.get(id) ? filterDependencies(byId.get(id)!) : []).some((parent) =>
-      cyclic(parent),
-    );
+    const filter = byId.get(id);
+    const result = filter ? filterDependencies(filter).some(cyclic) : false;
     visiting.delete(id);
     cycles.set(id, result);
     return result;

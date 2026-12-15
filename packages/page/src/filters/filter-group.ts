@@ -19,7 +19,7 @@ export function filterGroupOptions(page: {
         ? [
             [
               component.props.filterId,
-              component.props.options!.map((option) => option.value),
+              component.props.options.map((option) => option.value),
             ] as const,
           ]
         : [],
@@ -156,7 +156,7 @@ function fixedGroupErrors(
   if (new Set(values).size !== values.length) {
     error(`${location}/options`, '筛选按钮组选项的 value 不得重复');
   }
-  if (declaration.default?.length !== 1 || !values.includes(declaration.default[0]!)) {
+  if (declaration.default?.length !== 1 || !values.includes(declaration.default[0])) {
     error(`${location}/filterId`, '筛选按钮组 default 必须是候选项中的一个值');
   }
   if (page.filters?.some((filter) => filterDependencies(filter).includes(declaration.id))) {

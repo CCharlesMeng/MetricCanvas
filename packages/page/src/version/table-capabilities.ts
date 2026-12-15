@@ -138,10 +138,8 @@ function pinnedTopLinkedPaths(document: unknown): string[] {
     if (has(pinned, 'byMember')) {
       paths.push(`${path}/props/pinnedTop/byMember`);
     }
-    const mainId =
-      typeof record(component.data)?.main === 'string'
-        ? (record(component.data)!.main as string)
-        : undefined;
+    const main = record(component.data)?.main;
+    const mainId = typeof main === 'string' ? main : undefined;
     const mainType = mainId ? record(record(dataSources?.[mainId])?.source)?.type : undefined;
     if (pinned && (mainType === 'pagedJoin' || mainType === 'pagedUnion')) {
       paths.push(`${path}/props/pinnedTop`);

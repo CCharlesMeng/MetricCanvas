@@ -1,15 +1,19 @@
 import type { TableComponent } from '../page';
 import type { TableQueryView } from './query-view';
 type Search = NonNullable<TableComponent['props']['toolbar']>['search'];
-/** Static options select the field for the same contains search as a field list. */
-export function tableSearchOption(search: Search, value?: string) {
-  if (!search || !('options' in search)) {
-    return undefined;
-  }
+type OptionsSearch = Extract<Search, { options: unknown }>;
+type SearchOption = OptionsSearch['options'][number];
+
+function selectedOption(search: OptionsSearch, value?: string): SearchOption {
   return (
     search.options.find((option) => option.value === (value ?? search.defaultValue)) ??
     search.options[0]
   );
+}
+
+/** Static options select the field for the same contains search as a field list. */
+export function tableSearchOption(search: Search, value?: string): SearchOption | undefined {
+  return search && 'options' in search ? selectedOption(search, value) : undefined;
 }
 export function tableSearchValue(
   search: Search,
@@ -22,7 +26,7 @@ export function tableSearchValue(
   if ('fields' in search) {
     return { fields: [...search.fields], query };
   }
-  const option = tableSearchOption(search, value)!;
+  const option = selectedOption(search, value);
   const target =
     typeof option.field === 'string' ? { data: 'main', field: option.field } : option.field;
   return {

@@ -83,10 +83,10 @@ export function exhaustiveCases(
   cases: Record<string, unknown>,
 ): boolean {
   const selector = enumSelector(filters, id);
-  if (!selector) {
+  if (!selector?.options) {
     return false;
   }
-  const options = selector.options!.filter((item) => !item.disabled).map((item) => item.value);
+  const options = selector.options.filter((item) => !item.disabled).map((item) => item.value);
   return (
     options.length > 0 &&
     options.length === Object.keys(cases).length &&
@@ -104,7 +104,7 @@ export function selectedCase<T>(cases: Record<string, T>, selected: unknown): T 
       code: 'DQE_QUERY_REJECTED',
     });
   }
-  return cases[selected[0]]!;
+  return cases[selected[0]];
 }
 /** Includes selectors consumed indirectly by metricByFilter. */
 export function queryFilterIds(

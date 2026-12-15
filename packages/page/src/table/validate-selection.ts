@@ -166,7 +166,7 @@ function standardRegionHierarchy(
     levels.length === standard.length &&
     standard.every(
       (level, index) =>
-        level.id === levels[index]!.id && level.dimension === levels[index]!.dimension,
+        level.id === levels[index].id && level.dimension === levels[index].dimension,
     )
   );
 }
@@ -186,8 +186,8 @@ function validHierarchyLevels(
     filter.selection?.mode === 'single' &&
     filter.treeSelection === 'level' &&
     levels?.length === 2 &&
-    levels[0]!.id === parent &&
-    levels[1]!.id === child
+    levels[0].id === parent &&
+    levels[1].id === child
   );
 }
 function selectionDeclarationErrors(page: Page, table: TableComponent, path: string): TypedError[] {

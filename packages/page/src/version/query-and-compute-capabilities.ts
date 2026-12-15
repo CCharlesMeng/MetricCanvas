@@ -7,6 +7,7 @@ import {
 } from '../validate/period-comparison-validation';
 import { hasNumericDimensionMeasure } from '../query/query-output-measures';
 import {
+  arrayValue,
   dataSourcePaths,
   escapePointer,
   filterPaths,
@@ -277,9 +278,7 @@ export const queryAndComputeCapabilities = {
           Array.isArray(data.compute) &&
           data.compute.some(
             (op) =>
-              record(op)?.op === 'joinAggregate' &&
-              Array.isArray(record(op)?.keys) &&
-              (record(op)!.keys as unknown[]).length === 0,
+              record(op)?.op === 'joinAggregate' && arrayValue(record(op)?.keys)?.length === 0,
           ),
       ),
   },
@@ -382,9 +381,7 @@ export const queryAndComputeCapabilities = {
           data.compute.some(
             (op) =>
               record(op)?.op === 'sumFields' &&
-              (record(op)?.onMissing === 'zero' ||
-                (Array.isArray(record(op)?.fields) &&
-                  (record(op)!.fields as unknown[]).length === 1)),
+              (record(op)?.onMissing === 'zero' || arrayValue(record(op)?.fields)?.length === 1),
           ),
       ),
   },
@@ -533,8 +530,7 @@ export const queryAndComputeCapabilities = {
           source.compute.some(
             (op) =>
               record(op)?.op === 'pivot' &&
-              Array.isArray(record(op)?.columns) &&
-              (record(op)!.columns as unknown[]).some((column) =>
+              (arrayValue(record(op)?.columns) ?? []).some((column) =>
                 has(record(column), 'valueField'),
               ),
           ),

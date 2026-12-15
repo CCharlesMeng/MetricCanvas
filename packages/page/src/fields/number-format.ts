@@ -1,7 +1,9 @@
 import type { ValueFormat } from './field';
 
 /** Basic number presets share precision, grouping and signs across screen and XLSX. */
-export function basicNumberFormat(format: ValueFormat | undefined) {
+export function basicNumberFormat(
+  format: ValueFormat | undefined,
+): { digits: number | undefined; grouped: boolean; signed: boolean } | undefined {
   if (typeof format !== 'string') {
     return undefined;
   }

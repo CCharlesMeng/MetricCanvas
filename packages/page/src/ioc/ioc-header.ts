@@ -9,10 +9,11 @@ import { walkPageComponents } from '../components/component-walk';
 /** Root placement is validated once for every serialized consumer. */
 export function iocHeaderErrors(page: Page): TypedError[] {
   const header = iocHeaderDeclaration(page);
-  if (!header) {
+  const binding = resolveHeaderBinding(page);
+  if (!header || !binding) {
     return componentPlacementErrors(page);
   }
-  const base = resolveHeaderBinding(page)!.path;
+  const base = binding.path;
   const errors: TypedError[] = componentPlacementErrors(page);
   const issue = (path: string, message: string) =>
     errors.push({ type: 'SCHEMA_ERROR', path, message });
@@ -98,11 +99,12 @@ function iocHeaderFilterRowErrors(
 
 /** IOC business Region is a reserved public input; ordinary dimension filters are unchanged. */
 function iocRegionErrors(page: Page, base: string): TypedError[] {
-  const index = page.filters?.findIndex((filter) => filter.id === 'region') ?? -1;
+  const filters = page.filters ?? [];
+  const index = filters.findIndex((filter) => filter.id === 'region');
   if (index < 0) {
     return [];
   }
-  const filter = page.filters![index]!;
+  const filter = filters[index];
   const path = `/filters/${index}`;
   const errors: TypedError[] = [];
   const fail = (suffix: string, message: string) =>

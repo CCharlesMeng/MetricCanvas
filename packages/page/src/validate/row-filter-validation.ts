@@ -50,19 +50,19 @@ function editDistanceAtMostTwo(a: string, b: string): number {
     let rowMin = i;
     for (let j = 1; j <= b.length; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      curr[j] = Math.min(prev[j]! + 1, curr[j - 1]! + 1, prev[j - 1]! + cost);
-      if (curr[j]! < rowMin) {
-        rowMin = curr[j]!;
+      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+      if (curr[j] < rowMin) {
+        rowMin = curr[j];
       }
     }
     if (rowMin > 2) {
       return 3;
     }
     for (let j = 0; j <= b.length; j++) {
-      prev[j] = curr[j]!;
+      prev[j] = curr[j];
     }
   }
-  return prev[b.length]!;
+  return prev[b.length];
 }
 
 /** Detect non-canonical aliases or near-misspellings of built-in IOC named sets. */

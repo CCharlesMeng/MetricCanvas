@@ -30,6 +30,10 @@ export function has(value: Json | undefined, key: string): boolean {
   return value !== undefined && value[key] !== undefined;
 }
 
+export function arrayValue(value: unknown): readonly unknown[] | undefined {
+  return Array.isArray(value) ? value : undefined;
+}
+
 export function nonEmptyArray(value: unknown): boolean {
   return Array.isArray(value) && value.length > 0;
 }

@@ -3,6 +3,7 @@ import { headerDeclarations } from '../ioc/header-binding';
 import { declaredNavigationTargets } from '../components/navigate';
 import type { Page } from '../page-types';
 import {
+  arrayValue,
   componentPaths,
   containsMissingText,
   containsPresentationKey,
@@ -339,11 +340,9 @@ export const headerAndLayoutCapabilities = {
         : componentPaths(
             document,
             (component) =>
-              (Array.isArray(props(component)?.actions) &&
-                (props(component)!.actions as unknown[]).some((action) =>
-                  has(record(record(action)?.openDetail), 'view'),
-                )) ||
-              columnDetailUsed(props(component)?.columns),
+              (arrayValue(props(component)?.actions) ?? []).some((action) =>
+                has(record(record(action)?.openDetail), 'view'),
+              ) || columnDetailUsed(props(component)?.columns),
           ),
   },
   'section-navigation': {
@@ -358,11 +357,8 @@ export const headerAndLayoutCapabilities = {
     minor: 10,
     description: '组件点击在页内打开详情浮层',
     usedAt: (document) =>
-      componentPaths(
-        document,
-        (component) =>
-          Array.isArray(props(component)?.actions) &&
-          (props(component)!.actions as unknown[]).some((a) => has(record(a), 'openDetail')),
+      componentPaths(document, (component) =>
+        (arrayValue(props(component)?.actions) ?? []).some((a) => has(record(a), 'openDetail')),
       ).map((path) => `${path}/props/actions`),
   },
   'page-layout': {

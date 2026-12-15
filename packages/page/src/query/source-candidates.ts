@@ -9,19 +9,19 @@ import type { TypedError } from '../errors';
 export function sourceCandidateErrors(page: Page): TypedError[] {
   return (page.filters ?? []).flatMap((filter, index) =>
     filter.type === 'dimension' && filter.candidates
-      ? candidateErrors(page, filter, `/filters/${index}/candidates`)
+      ? candidateErrors(page, filter, filter.candidates, `/filters/${index}/candidates`)
       : [],
   );
 }
 function candidateErrors(
   page: Page,
   filter: DimensionFilterDeclaration,
+  spec: NonNullable<DimensionFilterDeclaration['candidates']>,
   path: string,
 ): TypedError[] {
   const errors: TypedError[] = [];
   const error = (suffix: string, message: string) =>
     errors.push({ type: 'SCHEMA_ERROR', path: path + suffix, message });
-  const spec = filter.candidates!;
   const source = page.dataSources[spec.dataSource];
   if (!source) {
     error('/dataSource', '候选必须引用已声明的页面数据源');
@@ -33,7 +33,7 @@ function candidateErrors(
   if (spec.levelField && source.source.type !== 'inline') {
     error('/dataSource', '层级候选必须引用 inline 页面数据源');
   }
-  checkShape(filter, error);
+  checkShape(filter, spec, error);
   checkFields();
   const dependencies = new Set(candidateDependencies(filter));
   const used = new Set(
@@ -51,7 +51,7 @@ function candidateErrors(
   }
   return errors;
   function checkFields(): void {
-    const fields = resolveDataSourceFields(source!);
+    const fields = resolveDataSourceFields(source);
     if (spec.levelField && fields[spec.levelField]?.type !== 'string') {
       error('/levelField', '候选层级字段必须引用已声明的字符串输出');
     }
@@ -70,9 +70,9 @@ function candidateErrors(
 
 function checkShape(
   filter: DimensionFilterDeclaration,
+  spec: NonNullable<DimensionFilterDeclaration['candidates']>,
   error: (suffix: string, message: string) => unknown,
 ): void {
-  const spec = filter.candidates!;
   if (spec.levelField) {
     checkHierarchyShape(filter, error);
     return;

@@ -59,7 +59,7 @@ function checkChartSeriesField(
   if (bindingKey(seriesField) === bindingKey(axisField)) {
     ctx.errors.push(schemaError(seriesFieldPath, 'seriesField 不得与横轴/类别字段相同'));
   }
-  if (series.length !== 1 || valueSourceBinding(series[0]!) === undefined) {
+  if (series.length !== 1 || valueSourceBinding(series[0]) === undefined) {
     ctx.errors.push(
       schemaError(
         `${propsPath}/series`,

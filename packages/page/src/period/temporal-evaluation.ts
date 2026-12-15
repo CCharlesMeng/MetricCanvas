@@ -14,9 +14,9 @@ function validInstant(value: string): boolean {
   }
   const calendar = new Date(0);
   const [year, month, day] = match.slice(1).map(Number);
-  calendar.setUTCFullYear(year!, month! - 1, day);
+  calendar.setUTCFullYear(year, month - 1, day);
   return (
-    year! >= 1 &&
+    year >= 1 &&
     calendar.getUTCFullYear() === year &&
     calendar.getUTCMonth() + 1 === month &&
     calendar.getUTCDate() === day
@@ -68,7 +68,7 @@ export function evaluationTimeValue(
   if (values.era !== 'AD' || Number(values.year) > 9999) {
     throw Error('Evaluation calendar is out of range');
   }
-  const month = `${values.year!.padStart(4, '0')}-${values.month}`;
+  const month = `${values.year.padStart(4, '0')}-${values.month}`;
   if (precision === 'month') {
     return month;
   }

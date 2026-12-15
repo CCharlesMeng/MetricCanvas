@@ -37,7 +37,7 @@ export function rowExpansionPage(
   }
   const input = expansion.data;
   const sourceId = input.type === 'query' ? input.source : `${parent.id}-row-data`;
-  const parentFields = resolveDataSourceFields(page.dataSources[parent.data.main]!);
+  const parentFields = resolveDataSourceFields(page.dataSources[parent.data.main]);
   const field = input.type === 'recordList' ? parentFields[input.field] : undefined;
   if (input.type === 'recordList' && field?.type !== 'recordList') {
     throw new Error('子表格必须绑定嵌套明细字段');
@@ -79,7 +79,7 @@ export function rowExpansionPage(
   // Page input can be a reactive UI proxy. The isolated scope owns JSON metadata,
   // and must never leak proxies into a host DataGateway.
   const isolated = JSON.parse(JSON.stringify(scope)) as Page;
-  return { page: isolated, table: isolated.sections[0]!.components[0] as TableComponent };
+  return { page: isolated, table: isolated.sections[0].components[0] as TableComponent };
 }
 /** Preserve primitive types: numeric 1 and string "1" are different row identities. */
 export function expansionRowKey(value: unknown): string | undefined {

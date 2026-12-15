@@ -244,7 +244,7 @@ export function formatPeriodFact(
     return value;
   }
   return new Intl.DateTimeFormat(normalizeLocale(locale), {
-    timeZone: snapshot!.timeZone!,
+    timeZone: snapshot?.timeZone,
     dateStyle: 'medium',
     timeStyle: 'medium',
     hour12: false,

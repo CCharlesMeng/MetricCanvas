@@ -34,7 +34,7 @@ export function rowExpansionErrors(
     const path = `${componentPath}/props/rowExpansion`;
     errors.push(...hierarchySelectionErrors(page, component, path, owners, inputs));
     const fields = page.dataSources[table.data.main]
-      ? resolveDataSourceFields(page.dataSources[table.data.main]!)
+      ? resolveDataSourceFields(page.dataSources[table.data.main])
       : {};
     checkParent();
     checkReadOnlyColumns();
@@ -198,7 +198,7 @@ export function rowExpansionErrors(
     function checkProjectedScope(): void {
       try {
         const scope = rowExpansionPage(page, table);
-        const childFields = resolveDataSourceFields(scope.page.dataSources[scope.table.data.main]!);
+        const childFields = resolveDataSourceFields(scope.page.dataSources[scope.table.data.main]);
         const childKey =
           expansion.table.rowKey === undefined ? undefined : childFields[expansion.table.rowKey];
         if (
@@ -218,7 +218,7 @@ export function rowExpansionErrors(
           ].filter((id): id is string => id !== undefined)) {
             if (
               !scope.page.dataSources[scope.table.data.main]?.fields[id] ||
-              !hasQueryFieldMapping(scope.page.dataSources[scope.table.data.main]!.fields[id]!)
+              !hasQueryFieldMapping(scope.page.dataSources[scope.table.data.main].fields[id])
             ) {
               errors.push(
                 error(`${path}/table/columns`, '查询子表格行键与排序字段必须具有 queryField 映射'),

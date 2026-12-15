@@ -299,7 +299,11 @@ function parseCalendarValue(
   }
   const match = datetimeMatch ?? dateMatch ?? monthMatch;
 
-  if (!match || (requiredPrecision !== undefined && precision !== requiredPrecision)) {
+  if (
+    !match ||
+    !precision ||
+    (requiredPrecision !== undefined && precision !== requiredPrecision)
+  ) {
     return { valid: false, reason: 'format', precision };
   }
 
@@ -311,7 +315,7 @@ function parseCalendarValue(
   if (!validCalendarDateComponents(year, month, day, hour, minute)) {
     return { valid: false, reason: 'calendar', precision };
   }
-  return { valid: true, precision: precision! };
+  return { valid: true, precision };
 }
 
 function calendarValueMessage(

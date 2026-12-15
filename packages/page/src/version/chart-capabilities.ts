@@ -1,6 +1,13 @@
 import { walkDocumentComponents } from '../components/component-walk';
 import { columnPropertyPaths } from '../table/columns';
-import { componentPaths, has, props, record, type PageCapabilityDefinition } from './helpers';
+import {
+  arrayValue,
+  componentPaths,
+  has,
+  props,
+  record,
+  type PageCapabilityDefinition,
+} from './helpers';
 
 function barSeriesPropertyPaths(document: unknown, property: string): string[] {
   const paths: string[] = [];
@@ -105,8 +112,7 @@ function chartConstantCapability(component: unknown): boolean {
       (key) =>
         Array.isArray(p[key]) && (p[key] as unknown[]).some((item) => has(record(item), 'value')),
     ) ||
-    (Array.isArray(record(p.pinnedSummary)?.fields) &&
-      (record(p.pinnedSummary)!.fields as unknown[]).some((item) => has(record(item), 'value')))
+    (arrayValue(record(p.pinnedSummary)?.fields) ?? []).some((item) => has(record(item), 'value'))
   );
 }
 
@@ -262,8 +268,7 @@ export const chartCapabilities = {
         document,
         (component) =>
           component.type === 'barChart' &&
-          Array.isArray(props(component)?.series) &&
-          (props(component)!.series as unknown[]).some(
+          (arrayValue(props(component)?.series) ?? []).some(
             (series) => has(record(series), 'kind') || has(record(series), 'axis'),
           ),
       ),
