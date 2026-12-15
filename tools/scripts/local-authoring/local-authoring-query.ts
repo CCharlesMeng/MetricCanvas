@@ -93,10 +93,10 @@ function validateQuery(
       throw new TypeError(`${key} must be a string`);
     }
   }
-  const forbidden =
-    command === 'find'
-      ? ['id', 'select', 'branch', ...(hasDocument ? [] : ['at'])]
-      : ['query', 'kind'];
+  const forbidden = command === 'find' ? ['id', 'select', 'branch'] : ['query', 'kind'];
+  if (command === 'find' && !hasDocument) {
+    forbidden.push('at');
+  }
   if (forbidden.some((key): boolean => options[key as keyof KnowledgeQuery] !== undefined)) {
     throw new TypeError(`Unsupported ${command} option`);
   }

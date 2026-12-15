@@ -53,7 +53,8 @@ const sourceCommands = sourceCheckCommands(checkMode, {
   sourceTree,
   headTree,
 });
-const versions = selected ? [selected === 'current' ? current : selected] : [current];
+const requestedVersion = selected === 'current' ? current : selected;
+const versions = [requestedVersion || current];
 for (const version of versions) {
   assert(version === current, `Unsupported matrix version ${version}`);
 }

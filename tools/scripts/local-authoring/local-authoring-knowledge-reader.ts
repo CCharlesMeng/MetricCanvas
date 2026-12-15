@@ -128,10 +128,12 @@ function queryOptions(command: 'find' | 'show' | 'resolve', rest: string[]): Cli
   if (command === 'resolve') {
     return value;
   }
-  const disallowed =
-    command === 'find'
-      ? ['id', 'select', 'branch', ...(value.document ? [] : ['at'])]
-      : ['query', 'kind', 'document', 'example'];
+  const disallowed = command === 'find'
+    ? ['id', 'select', 'branch']
+    : ['query', 'kind', 'document', 'example'];
+  if (command === 'find' && !value.document) {
+    disallowed.push('at');
+  }
   for (const key of disallowed) {
     if (Object.hasOwn(value, key) && value[key as keyof KnowledgeQuery] !== undefined) {
       throw new TypeError(`${command} does not accept --${key}`);

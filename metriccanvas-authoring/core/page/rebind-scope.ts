@@ -18,14 +18,16 @@ function mappedDimensions(dimensions: unknown, fields: Json): string[] | undefin
   return result.sort();
 }
 
-const normalizedTime = (time: Json | null | undefined): Json | null =>
-  time
-    ? {
-        granularity: time.granularity === 'M' ? 'month' : time.granularity,
-        start: time.start,
-        end: time.end,
-      }
-    : null;
+function normalizedTime(time: Json | null | undefined): Json | null {
+  if (!time) {
+    return null;
+  }
+  return {
+    granularity: time.granularity === 'M' ? 'month' : time.granularity,
+    start: time.start,
+    end: time.end,
+  };
+}
 
 function queryScope(source: Json): Json | undefined {
   const query = source.source?.query;

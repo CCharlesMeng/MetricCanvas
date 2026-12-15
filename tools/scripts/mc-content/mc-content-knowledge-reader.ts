@@ -56,12 +56,13 @@ try {
   if (command !== undefined && command !== 'find' && command !== 'show' && command !== 'resolve') {
     throw new TypeError('Unknown knowledge command');
   }
+  const target = Object.hasOwn(value, 'document') ? { document } : {};
   const result =
     command === undefined
       ? knowledgeSelection(model, value.topics ?? [], value.pointers ?? [])
       : queryKnowledge(model, command, options, example, {
           readGuide: guideText,
-          ...(Object.hasOwn(value, 'document') ? { document } : {}),
+          ...target,
         });
   console.log(JSON.stringify(result));
 } catch (error) {

@@ -315,6 +315,16 @@ describe('流水分析报告 DQE fixture', (): void => {
   });
 });
 
+function filterFields(filter: FlowQueryFixture['filter']): NonNullable<FlowQueryFixture['filter']> {
+  if (!filter) {
+    return { dims: [], metrics: [] };
+  }
+  return {
+    ...(Object.hasOwn(filter, 'dims') ? { dims: filter.dims } : {}),
+    ...(Object.hasOwn(filter, 'metrics') ? { metrics: filter.metrics } : {}),
+  };
+}
+
 function dqeItem(query: FlowQueryFixture): {
   output_dims: string[];
   output_metrics: string[];
@@ -326,12 +336,7 @@ function dqeItem(query: FlowQueryFixture): {
     output_metrics: query.output_metrics,
     filter: {
       time: { ...query.time },
-      ...(query.filter
-        ? {
-            ...(Object.hasOwn(query.filter, 'dims') ? { dims: query.filter.dims } : {}),
-            ...(Object.hasOwn(query.filter, 'metrics') ? { metrics: query.filter.metrics } : {}),
-          }
-        : { dims: [], metrics: [] }),
+      ...filterFields(query.filter),
     },
     order: query.order ?? {},
   };

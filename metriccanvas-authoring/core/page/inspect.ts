@@ -49,7 +49,8 @@ export function inspectPageSchema(input: unknown, evaluation?: TemporalEvaluatio
       : undefined;
   const parsed = normalizePageDocument(input, { evaluation });
   const upgrade = upgradePageDocument(input, undefined, evaluation);
-  const scan = parsed.ok ? scanPageData(parsed.document, pageSchema) : undefined;
+  const document = parsed.ok ? parsed.document : undefined;
+  const scan = document ? scanPageData(document, pageSchema) : undefined;
   const fields = scan?.uses.filter((use): string | undefined => use.field && use.source) ?? [];
   const components: object[] = [];
   if (parsed.ok) {
@@ -86,7 +87,7 @@ export function inspectPageSchema(input: unknown, evaluation?: TemporalEvaluatio
     dataCoverage: scan
       ? {
           diagnostics: scan.diagnostics,
-          sources: sourceCoverage(parsed.ok ? parsed.document : undefined),
+          sources: sourceCoverage(document),
           declarationScope:
             'all declared data slots, filter branches and source dependencies; no query bodies or data rows',
         }

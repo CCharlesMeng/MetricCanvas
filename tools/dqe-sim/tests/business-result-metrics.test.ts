@@ -350,12 +350,9 @@ it('normalizes the supplied intranet ratio scales once while keeping already sca
             (dim): boolean => JSON.stringify(dim.dim_value_list) === '["合同"]',
           );
           const metrics = item.output_metrics as string[];
+          const closureRate = contract ? 105.88235294117648 : 148.38709677419354;
           const data = metrics.includes('决策闭环任务总体闭环率(投标-商务-合同)')
-            ? {
-                '决策闭环任务总体闭环率(投标-商务-合同)': contract
-                  ? 105.88235294117648
-                  : 148.38709677419354,
-              }
+            ? { '决策闭环任务总体闭环率(投标-商务-合同)': closureRate }
             : Object.fromEntries(
                 metrics.map((metric): [string, number] => [
                   metric,

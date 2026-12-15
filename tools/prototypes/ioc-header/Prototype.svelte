@@ -226,11 +226,13 @@
       )
       .sort(ascending ? (a, b): number => b - a : (a, b): number => a - b);
   });
-  const amounts = $derived(
-    applied.amount
-      ? `${applied.amount.min ?? '不限'} ～ ${applied.amount.max ?? '不限'} ${applied.currency === 'RMB' ? '元' : '美元'}`
-      : '全部金额',
-  );
+  const amounts = $derived.by((): string => {
+    if (!applied.amount) {
+      return '全部金额';
+    }
+    const unit = applied.currency === 'RMB' ? '元' : '美元';
+    return `${applied.amount.min ?? '不限'} ～ ${applied.amount.max ?? '不限'} ${unit}`;
+  });
   const periodLabel = $derived.by((): string => {
     if (applied.period.selection.mode === 'last12Months') {
       return periodRangeLabel(applied.period);
@@ -290,6 +292,13 @@
     }
     return detail ? { from: `${applied.month}-01`, to: monthEnd(applied.month) } : applied.period;
   });
+  const requestWindow = $derived.by((): { kind: string; from?: string; to?: string } => {
+    if (windowMode !== 'ytd') {
+      return { kind: 'selectedPeriod' };
+    }
+    const range = scene === 'time' ? applied : applied.period;
+    return { from: `${range.from.slice(0, 4)}-01-01`, to: range.to, kind: 'yearToDate' };
+  });
   const effectiveRequest = $derived({
     region: applied.region,
     dimensions: effectiveDimensions,
@@ -299,14 +308,7 @@
     amount: applied.amount,
     months: scene === 'contract' ? applied.months : undefined,
     range: effectiveRange,
-    window:
-      windowMode === 'ytd'
-        ? {
-            from: `${(scene === 'time' ? applied.from : applied.period.from).slice(0, 4)}-01-01`,
-            to: scene === 'time' ? applied.to : applied.period.to,
-            kind: 'yearToDate',
-          }
-        : { kind: 'selectedPeriod' },
+    window: requestWindow,
     aggregation: scene === 'time' ? applied.mode : applied.period.selection.mode,
     scope: 'local-prototype-only',
   });

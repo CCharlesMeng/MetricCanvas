@@ -173,13 +173,12 @@ const validation = named(
 );
 const page: Node<Record<string, unknown>> = {
   schema: { $ref: '#/$defs/Page' },
-  check: (value, path, context): ContractIssue[] =>
-    context.validatePageStructure?.(value)
-      ? []
-      : issue(
-          path,
-          context.validatePageStructure ? 'PAGE_STRUCTURE_ERROR' : 'PAGE_VALIDATOR_REQUIRED',
-        ),
+  check: (value, path, context): ContractIssue[] => {
+    if (context.validatePageStructure?.(value)) {
+      return [];
+    }
+    return issue(path, context.validatePageStructure ? 'PAGE_STRUCTURE_ERROR' : 'PAGE_VALIDATOR_REQUIRED');
+  },
 };
 const candidate = named(
   'Candidate',

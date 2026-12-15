@@ -766,6 +766,7 @@ function inspectionDetailRows(office: string, top100: boolean, cutoff: string): 
     ? customerActivityInspectionFixture.top100Rows
     : customerActivityInspectionFixture.nonTopRows;
   const progress = progressRows.find((row): boolean => row.代表处 === office);
+  const year = cutoff === '2024-01-01' ? '2023' : '2025';
   const countField = cutoff === '2024-01-01' ? '无公司考察客户数' : '当年未公司考察客户数';
   const count = typeof progress?.[countField] === 'number' ? Number(progress[countField]) : 0;
   return Array.from(
@@ -785,7 +786,7 @@ function inspectionDetailRows(office: string, top100: boolean, cutoff: string): 
       最近一次公司考察时间:
         index % 4 === 3
           ? null
-          : `${cutoff === '2024-01-01' ? '2023' : '2025'}-${String((index % 12) + 1).padStart(2, '0')}-01`,
+          : `${year}-${String((index % 12) + 1).padStart(2, '0')}-01`,
     }),
   );
 }

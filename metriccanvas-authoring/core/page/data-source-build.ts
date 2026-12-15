@@ -216,9 +216,8 @@ function buildFieldContract(
 ): Record<string, unknown> {
   const role = hint?.role ?? item.inferredRole;
   const sampleType = inferSampleValueType(item.queryField, sampleRows);
-  const type =
-    hint?.type ??
-    (hint?.currency ? 'money' : (sampleType ?? (role === 'measure' ? 'number' : 'string')));
+  const defaultType = role === 'measure' ? 'number' : 'string';
+  const type = hint?.type ?? (hint?.currency ? 'money' : (sampleType ?? defaultType));
   const contract: Record<string, unknown> = {
     type,
     role,
