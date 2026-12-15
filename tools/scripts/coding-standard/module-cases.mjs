@@ -250,3 +250,136 @@ test('v22 G.OTH.04 reports documentation tag positions and omits identities and 
     /SyntheticFixtureLabel|NotARecord/,
   );
 });
+
+function importCase(source, files) {
+  const tree = new Map([['probe.ts', source]]);
+  for (const file of files) {
+    tree.set(file, 'export const f = 1;');
+  }
+  return scan(tree)
+    .filter((row) => row.rule === 'import-case')
+    .map(({ file, line, col, level }) => [file, line, col, level]);
+}
+
+for (const [suffix, file] of [
+  ['mjs', 'Foo.mts'],
+  ['cjs', 'Foo.cts'],
+  ['js', 'Foo.ts'],
+]) {
+  test(`v23 G.NAM.07 resolves runtime suffix ${suffix} against the unique typed source`, () => {
+    const source = `import { f } from "./foo.${suffix}";`;
+    assert.deepEqual(importCase(source, [file]), [['probe.ts', 1, 19, 'hint']]);
+    assert.deepEqual(importCase(source, [file.toLowerCase()]), []);
+    assert.deepEqual(importCase(source, [file, file.toUpperCase()]), []);
+    assert.deepEqual(importCase(source, [file, `foo.${suffix}`]), []);
+    assert.deepEqual(importCase(source, ['Foo.tsx', 'Foo.ts']), []);
+  });
+}
+
+test('v23 G.NAM.07 keeps runtime matches and does not cross module kinds', () => {
+  assert.deepEqual(importCase('import("./foo.cjs");', ['Foo.mts']), []);
+  assert.deepEqual(importCase('export * from "./foo.mjs";', ['Foo.cts']), []);
+  assert.deepEqual(importCase('import("./foo.cjs");', ['Foo.cjs', 'foo.cts']), [
+    ['probe.ts', 1, 8, 'hint'],
+  ]);
+});
+
+for (const [label, code] of [
+  ['imports', 'import {\n  first,\n  second\n} from "pkg";'],
+  ['arrays', 'const values = [\n  first,\n  second\n];'],
+  ['tuples', 'type Pair = [\n  string,\n  string\n];'],
+  ['exports', 'export {\n  first,\n  second\n};'],
+]) {
+  test(`v23 G.FMT.11 checks multi-line ${label} at the last element`, () => {
+    assert.deepEqual(positions('trailing-comma', code), [[3, 3, '']]);
+    assert.deepEqual(positions('trailing-comma', code.replace(/\n(?=[}\]])/, ',\r\n')), []);
+    assert.deepEqual(positions('trailing-comma', code.replace(/\n(?=[}\]])/, '')), []);
+  });
+}
+
+test('v23 G.FMT.11 preserves rest, omitted elements and comment boundaries', () => {
+  for (const code of [
+    'type List = [\n  ...string[]\n];',
+    'type List = [\n  ...rest: string[]\n];',
+    'const slots = [first,,\n];',
+    'function run(\n  ...entries: number[]\n) {}',
+    'export {\n  one, /* keep */\n};',
+    'import {} from "pkg";',
+  ]) {
+    assert.deepEqual(positions('trailing-comma', code), [], code);
+  }
+  assert.deepEqual(positions('trailing-comma', 'export {\r\n  first /* ref */\r\n};'), [
+    [2, 3, ''],
+  ]);
+});
+
+test('v23 G.FMT.09 covers loop bodies while preserving explicit blocks', () => {
+  assert.deepEqual(positions('control-braces', 'do work(); while (ready);'), [[1, 4, '']]);
+  assert.deepEqual(positions('control-braces', 'for await (const entry of records) go(entry);'), [
+    [1, 36, ''],
+  ]);
+  assert.deepEqual(positions('control-braces', 'do { work(); } while (ready);'), []);
+  assert.deepEqual(positions('control-braces', 'for await (const x of xs) { go(x); }'), []);
+});
+
+test('v23 G.FMT.04 and G.FMT.05 preserve object and chain thresholds', () => {
+  assert.deepEqual(positions('object-property-lines', 'const v = {a,b,c,d,e};'), [[1, 11, '']]);
+  assert.deepEqual(positions('method-chain-line', 'o.a().b().c().d().e();'), [[1, 1, '']]);
+  assert.deepEqual(positions('method-chain-line', 'o.a().b().c().d()\n.e();'), []);
+});
+
+test('v23 G.FMT.08 marks each ternary token once and retains binary spacing checks', () => {
+  assert.deepEqual(positions('operator-space', 'const value = ready?1:2;'), [
+    [1, 20, '?'],
+    [1, 22, ':'],
+  ]);
+  assert.deepEqual(positions('operator-space', 'a ?b: c;'), [
+    [1, 3, '?'],
+    [1, 5, ':'],
+  ]);
+  assert.deepEqual(positions('operator-space', 'const value = x+y;'), [[1, 16, '']]);
+  const component = '<script lang="ts"></script>\r\n<p>{ok?1:2}</p>';
+  assert.deepEqual(positions('operator-space', component, 'View.svelte'), [
+    [2, 7, '?'],
+    [2, 9, ':'],
+  ]);
+  assert.deepEqual(
+    analyze('probe.ts', 'ok?1:2;').filter((r) => r.rule === 'operator-space'),
+    [],
+  );
+});
+
+test('v23 project arrow spacing checks both sides without treating type arrows as expressions', () => {
+  assert.deepEqual(positions('operator-space', 'const f = (x: number)=>x;'), [[1, 22, 'arrow']]);
+  assert.deepEqual(positions('operator-space', 'x =>x;'), [[1, 3, 'arrow']]);
+  assert.deepEqual(positions('operator-space', 'x=> x;'), [[1, 2, 'arrow']]);
+  for (const code of [
+    'type F = (x?: number)=>void;',
+    'const fn = <T,>(x: T) => x;',
+    'const v = obj?.field ?? 1;',
+    'const v = a\n  ? b\n  : c;',
+    'const fn = x /* left */=>/* right */ x;',
+    'const v = a/* ok */?/* one */b : c;',
+  ]) {
+    assert.deepEqual(positions('operator-space', code), [], code);
+  }
+});
+
+for (const [rule, code, column, valid] of [
+  ['call-name-space', 'run (item);', 5, 'run(/* keep */ item);'],
+  ['call-name-space', 'function run () {}', 14, 'const f = function () {};'],
+  ['keyword-space', 'if (x) {}else {}', 10, 'if (x) {} /* gap */ else {}'],
+  ['keyword-space', 'try {}catch { recover(); }', 7, 'try {} catch { recover(); }'],
+  ['brace-space', 'if (x){}', 7, 'if (x) {}'],
+  ['brace-space', 'function run(){}', 15, 'function run() {}'],
+  ['brace-space', 'function run() { return{}; }', 24, 'run({ a: [{ b }] });'],
+  ['separator-before-space', 'run(a , b);', 7, 'run(a /* keep */, b);'],
+  ['separator-before-space', 'run() ;', 7, 'run();'],
+  ['array-inner-space', 'const a = [ x ];', 11, 'const a = [x];'],
+  ['array-inner-space', 'const a = [x, ];', 15, 'const a = [x,\n];'],
+]) {
+  test(`v23 G.FMT.08 checks horizontal space in ${code}`, () => {
+    assert.deepEqual(positions(rule, code), [[1, column, '']]);
+    assert.deepEqual(positions(rule, valid), []);
+  });
+}

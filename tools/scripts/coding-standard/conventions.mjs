@@ -357,7 +357,7 @@ export function pathFindings(tree, references) {
     add(file, 'path-case');
   }
   for (const edge of references) {
-    const candidates = targets(edge);
+    const candidates = targets(edge, first);
     if (candidates.some((path) => tree.has(path))) {
       continue;
     }
@@ -378,11 +378,15 @@ export function pathFindings(tree, references) {
   return rows;
 }
 
-function targets(edge) {
+function targets(edge, first) {
   const path = posix.join(posix.dirname(edge.file), edge.path);
   if (path.endsWith('.js')) {
     const stem = path.slice(0, -3);
     return [path, `${stem}.ts`, `${stem}.tsx`];
+  }
+  // 直接引用的运行时文件存在时优先沿用原判定，否则只尝试同模块种类的源码。
+  if (/\.[cm]js$/i.test(path) && !first.has(path.toLowerCase())) {
+    return [path, `${path.slice(0, -2)}ts`];
   }
   if (posix.extname(path)) {
     return [path];

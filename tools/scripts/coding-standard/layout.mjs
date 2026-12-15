@@ -29,8 +29,12 @@ export const REVIEW_MESSAGES = {
   'joined-clause': 'G.FMT.06 将 else 或 catch 接在前一块的右括号后',
   'blank-lines': 'G.FMT.07 连续空行超过两行，核实逻辑分组',
   'block-padding': 'G.FMT.07 块首尾不保留空行',
-  'keyword-space': 'G.FMT.08 控制关键字与左括号之间留空格',
-  'operator-space': 'G.FMT.08 二元运算符两侧留空格',
+  'keyword-space': 'G.FMT.08 控制关键字与左括号之间、右大括号与 else 或 catch 之间留空格',
+  'call-name-space': 'G.FMT.08 函数名与参数列表左括号之间不留空格',
+  'brace-space': 'G.FMT.08 语句块与函数体的左大括号前留空格',
+  'array-inner-space': 'G.FMT.08 数组字面量方括号内侧不留空格',
+  'separator-before-space': 'G.FMT.08 逗号和分号前不留空格',
+  'operator-space': 'G.FMT.08 二元与三元运算符两侧留空格，表达式箭头间距按项目约定',
   'separator-space': 'G.FMT.08 列表逗号后留空格',
   'control-braces': 'G.FMT.09 条件和循环语句体加大括号，保留分支配对',
   'opening-brace': 'G.FMT.10 左大括号跟随语句或函数头',
@@ -228,6 +232,9 @@ function control(node, ctx) {
 
 function joined(block, next, ctx) {
   const gap = ctx.text.slice(block.end, next.getStart(ctx.ast));
+  if (!gap || gap.startsWith('else')) {
+    ctx.report('keyword-space', block.end);
+  }
   const whitespace = /^\s*/.exec(gap)[0];
   if (/[\r\n]/.test(whitespace) && (whitespace === gap || gap.trim() === 'else')) {
     ctx.report('joined-clause', block.end + whitespace.length);
@@ -238,6 +245,9 @@ function block(node, ctx) {
   const start = node.getStart(ctx.ast);
   if (node.parent && !ts.isBlock(node.parent) && !ts.isSourceFile(node.parent)) {
     const before = ctx.text.slice(node.pos, start);
+    if (!before && start && !ts.isArrowFunction(node.parent)) {
+      ctx.report('brace-space', start);
+    }
     if (/^\s*[\r\n]\s*$/.test(before)) {
       ctx.report('opening-brace', start);
     }
@@ -286,13 +296,75 @@ function binary(node, ctx) {
   }
 }
 
+function expressionSpace(token, right, detail, ctx) {
+  const start = token.getStart(ctx.ast);
+  if (token.pos === start || token.end === right.getStart(ctx.ast)) {
+    ctx.report('operator-space', start, detail);
+  }
+}
+
+function conditional(node, ctx) {
+  expressionSpace(node.questionToken, node.whenTrue, '?', ctx);
+  expressionSpace(node.colonToken, node.whenFalse, ':', ctx);
+}
+
+function functionNameSpace(node, ctx) {
+  const target = node.arguments ? node.expression : node.name;
+  if (!target || node.questionDotToken || node.typeArguments || node.typeParameters) {
+    return;
+  }
+  const open = ts.skipTrivia(ctx.text, target.end);
+  if (ctx.text[open] === '(' && /^[ \t]+$/.test(ctx.text.slice(target.end, open))) {
+    ctx.report('call-name-space', open);
+  }
+}
+
+function arraySpace(node, items, ctx) {
+  const open = node.getStart(ctx.ast);
+  const close = node.end - 1;
+  const first = items[0]?.getStart(ctx.ast) ?? close;
+  const last = items.end;
+  if (/^[ \t]+$/.test(ctx.text.slice(open + 1, first))) {
+    ctx.report('array-inner-space', open);
+  } else if (/^[ \t]+$/.test(ctx.text.slice(last, close))) {
+    ctx.report('array-inner-space', close);
+  }
+}
+
+function commaSpace(item, ctx) {
+  const comma = ts.skipTrivia(ctx.text, item.end);
+  if (ctx.text[comma] === ',' && /^[ \t]+$/.test(ctx.text.slice(item.end, comma))) {
+    ctx.report('separator-before-space', comma);
+  }
+}
+
+function listSpacing(node, items, ctx) {
+  if (node.arguments || node.parameters) {
+    functionNameSpace(node, ctx);
+  } else if (ts.isArrayLiteralExpression(node)) {
+    arraySpace(node, items, ctx);
+  } else if (ts.isObjectLiteralExpression(node)) {
+    const parent = node.parent;
+    if (
+      (ts.isReturnStatement(parent) || ts.isThrowStatement(parent)) &&
+      node.pos === node.getStart(ctx.ast)
+    ) {
+      ctx.report('brace-space', node.pos);
+    }
+  }
+}
+
 function list(node, ctx) {
   const items = node.elements ?? node.arguments ?? node.properties ?? node.parameters;
+  listSpacing(node, items, ctx);
   if (!items?.length) {
     return;
   }
   if (node.arguments || node.parameters) {
     parens(items[0].getStart(ctx.ast), items.at(-1).end, ctx);
+  }
+  for (const item of items) {
+    commaSpace(item, ctx);
   }
   for (let i = 1; i < items.length; i++) {
     const p = items[i].getStart(ctx.ast);
@@ -312,7 +384,12 @@ function trailingComma(node, items, ctx) {
   if ((ts.isSpreadElement(last) || ts.isSpreadAssignment(last)) && ts.isAssignmentTarget(node)) {
     return;
   }
-  if (items.hasTrailingComma || last.dotDotDotToken || ts.isOmittedExpression(last)) {
+  if (
+    items.hasTrailingComma ||
+    last.dotDotDotToken ||
+    ts.isRestTypeNode(last) ||
+    ts.isOmittedExpression(last)
+  ) {
     return;
   }
   // 函数签名可含返回类型和实现体，只检查参数列表紧接的右括号。
@@ -453,6 +530,11 @@ const nodeChecks = new Map([
   [S.SwitchStatement, control],
   [S.Block, block],
   [S.BinaryExpression, binary],
+  [S.ConditionalExpression, conditional],
+  [
+    S.ArrowFunction,
+    (node, ctx) => expressionSpace(node.equalsGreaterThanToken, node.body, 'arrow', ctx),
+  ],
   [S.PropertyAssignment, property],
   [S.StringLiteral, string],
   [S.InterfaceDeclaration, members],
@@ -466,6 +548,9 @@ const nodeChecks = new Map([
   [S.RegularExpressionLiteral, regexp],
   [S.ObjectLiteralExpression, list],
   [S.ArrayLiteralExpression, list],
+  [S.NamedImports, list],
+  [S.NamedExports, list],
+  [S.TupleType, list],
   [S.CallExpression, list],
   [S.NewExpression, list],
 ]);
@@ -483,6 +568,25 @@ const terminated = new Set([
   S.ExportAssignment,
   S.TypeAliasDeclaration,
 ]);
+
+function statementEnd(node, declaration, ctx) {
+  const end = node.end - 1;
+  if (ctx.text[end] === ';') {
+    let before = end;
+    while (ctx.text[before - 1] === ' ' || ctx.text[before - 1] === '\t') {
+      before--;
+    }
+    if (
+      before < end &&
+      !/\s/.test(ctx.text[before - 1]) &&
+      ctx.text.slice(before - 2, before) !== '*/'
+    ) {
+      ctx.report('separator-before-space', end);
+    }
+  } else if (!(declaration && node.parent === ctx.ast)) {
+    ctx.report('explicit-semicolon', end);
+  }
+}
 
 function comment(match, ctx) {
   const start = ctx.line(match.index);
@@ -586,12 +690,8 @@ export function createReview(ast, covered, declaration, report) {
         implementation(node, ctx);
         list(node, ctx);
       }
-      if (
-        terminated.has(node.kind) &&
-        ctx.text[node.end - 1] !== ';' &&
-        !(declaration && node.parent === ast)
-      ) {
-        report('explicit-semicolon', node.end - 1);
+      if (terminated.has(node.kind)) {
+        statementEnd(node, declaration, ctx);
       }
       if (
         ts.isStringLiteralLike(node) ||
