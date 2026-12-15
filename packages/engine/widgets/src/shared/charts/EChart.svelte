@@ -107,14 +107,16 @@
     }
     return { type: 'bar', markPoint: series.markPoint ?? { data: [] } };
   }
+  function exportSeries(input: EChartsOption['series']): SeriesOption[] | undefined {
+    if (input === undefined) {
+      return undefined;
+    }
+    const entries = Array.isArray(input) ? input : [input];
+    return entries.map((item): SeriesOption => ({ ...item, animation: false }));
+  }
+
   function exportOption(option: EChartsOption): EChartsOption {
-    const series =
-      option.series === undefined
-        ? undefined
-        : (Array.isArray(option.series) ? option.series : [option.series]).map((item) => ({
-            ...item,
-            animation: false,
-          }));
+    const series = exportSeries(option.series);
     const fit = (axis: XAXisComponentOption): XAXisComponentOption =>
       axis.type === 'category'
         ? {

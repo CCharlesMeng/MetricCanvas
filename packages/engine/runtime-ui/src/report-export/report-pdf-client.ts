@@ -288,7 +288,7 @@ async function encodeReport(
     const loaded = new Promise<void>((resolve): void =>
       frame.addEventListener('load', (): void => resolve(), { once: true }),
     );
-    frame.srcdoc = '<!doctype html>' + document.documentElement.outerHTML;
+    frame.srcdoc = `<!doctype html>${document.documentElement.outerHTML}`;
     owner.body.append(frame);
     await abortable(loaded, signal);
     const view = frame.contentDocument?.querySelector<HTMLElement>('[data-export-view]');

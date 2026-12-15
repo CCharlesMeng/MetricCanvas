@@ -440,9 +440,8 @@ function gradientTextImage(
   foreign.append(wrapper);
   svg.append(foreign);
   const image = document.createElement('img');
-  image.src =
-    'data:image/svg+xml;charset=utf-8,' +
-    encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  const encodedSvg = encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  image.src = `data:image/svg+xml;charset=utf-8,${encodedSvg}`;
   return image;
 }
 

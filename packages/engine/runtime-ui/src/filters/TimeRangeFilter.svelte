@@ -45,7 +45,7 @@
   let error = $state('');
   let clock = $state(new Date());
   const datetimeMax = $derived(
-    max && !max.includes('T') ? calendarEndpoint(max, true) + 'T23:59' : max,
+    max && !max.includes('T') ? `${calendarEndpoint(max, true)}T23:59` : max,
   );
   const maximum = $derived.by((): string | undefined => {
     const nowValue = currentTimeValue('datetime', clock);

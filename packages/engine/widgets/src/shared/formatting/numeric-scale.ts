@@ -89,7 +89,10 @@ function countScale(magnitude: number, unit: string, english: boolean): NumericS
   if (english) {
     return enCompactScale(magnitude);
   }
-  return magnitude < 1e4 ? scale(1, unit, 0) : scale(1e4, `万${unit}`, magnitude < 1e5 ? 1 : 0);
+  if (magnitude < 1e4) {
+    return scale(1, unit, 0);
+  }
+  return scale(1e4, `万${unit}`, magnitude < 1e5 ? 1 : 0);
 }
 
 const EN_RESOURCE_SUFFIX: Readonly<Record<string, string>> = {

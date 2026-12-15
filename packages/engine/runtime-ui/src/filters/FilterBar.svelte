@@ -201,6 +201,21 @@
     return declaration.label;
   }
 
+  function dimensionEmptyText(declaration: FilterDeclaration, enumName?: string): string | undefined {
+    if (declaration.type !== 'dimension') {
+      return undefined;
+    }
+    return declaration.emptyLabel ?? (enumName ? formatUiMessage(ui.selectOf, enumName) : undefined);
+  }
+
+  function dimensionCandidates(declaration: DimensionDeclaration): DimensionValuesSnapshot {
+    if (declaration.options) {
+      return { status: 'ready', candidates: declaration.options };
+    }
+    const key = candidateScopeKey(declaration.id, declaration.dimension);
+    return dimensionValuesSnapshot(candidates, candidates.has(key) ? key : declaration.dimension);
+  }
+
   function confirmationCandidates(
     declaration: DimensionDeclaration,
   ): DimensionValuesSnapshot | undefined {
@@ -265,7 +280,7 @@
   {#each visible as declaration (declaration.id)}
     {@const limits=timeControlLimits(declaration, timeContext)}
     {@const enumName = iocEnumName(declaration)}
-    {@const emptyText = declaration.type === 'dimension' ? declaration.emptyLabel ?? (enumName ? formatUiMessage(ui.selectOf, enumName) : undefined) : undefined}
+    {@const emptyText = dimensionEmptyText(declaration, enumName)}
     {@const allSelectedText = enumName ? formatUiMessage(ui.allOf, enumName) : undefined}
     <div
       data-filter-control
@@ -392,14 +407,7 @@
         label={declaration.label}
         emptyLabel={emptyText}
         allSelectedLabel={allSelectedText}
-        candidates={declaration.options
-        ? { status: 'ready', candidates: declaration.options }
-        : dimensionValuesSnapshot(
-            candidates,
-            candidates.has(candidateScopeKey(declaration.id, declaration.dimension))
-              ? candidateScopeKey(declaration.id, declaration.dimension)
-              : declaration.dimension,
-          )}
+        candidates={dimensionCandidates(declaration)}
         value={dimensionValueOf(values, declaration.id).values}
         display={declaration.display ?? 'select'}
         onchange={(next): void => ondimension(declaration, next)}

@@ -55,11 +55,9 @@ export function semanticDataPresentation(
   visual?: 'signed',
   locale?: string,
 ): SemanticDataPresentation {
+  const context = locale ? { locale } : undefined;
   return {
-    text:
-      format === undefined
-        ? node.raw
-        : formatValue(node.value, format, undefined, locale ? { locale } : undefined),
+    text: format === undefined ? node.raw : formatValue(node.value, format, undefined, context),
     tone: visual === 'signed' ? valuePolarity(node.value) : undefined,
   };
 }

@@ -98,7 +98,7 @@ function displayCell(
   if (!arrow) {
     return text;
   }
-  return column.arrowRule?.position === 'after' ? text + ' ' + arrow : arrow + ' ' + text;
+  return column.arrowRule?.position === 'after' ? `${text} ${arrow}` : `${arrow} ${text}`;
 }
 
 // Screen labels use the declared title; units and scaling already appear in the display text.

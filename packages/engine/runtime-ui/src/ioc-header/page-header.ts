@@ -73,9 +73,10 @@ export function resolvePageHeader(
     visibleFilterDeclarations(selected),
     header?.filterRows,
   );
+  const variant = model.density === 'compact' ? 'compact' : undefined;
   const groups =
     model.collapse === 'overflow'
-      ? headerFilterGroups(primary, model.density === 'compact' ? 'compact' : undefined)
+      ? headerFilterGroups(primary, variant)
       : { primary, overflow: [], content: [] };
   const claimed = new Set(selected.map((filter): string => filter.id));
   return {

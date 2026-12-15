@@ -24,7 +24,7 @@
   }
 </script>
 
-{#key code + '\u0000' + title}
+{#key `${code}\u0000${title}`}
   <button
     bind:this={anchor}
     class="metric-definition-trigger"

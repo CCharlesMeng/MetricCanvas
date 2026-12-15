@@ -112,9 +112,9 @@
 </script>
 
 <div bind:this={panel} id={panelId} class="metric-definition-panel" data-metric-definition-panel
-  popover="manual" role="dialog" aria-labelledby={panelId + '-title'} tabindex="-1"
+  popover="manual" role="dialog" aria-labelledby={`${panelId}-title`} tabindex="-1"
   onpointerenter={onenter} onpointerleave={onleave} onfocusout={onleave}>
-  <h2 id={panelId + '-title'}>{state.title}</h2>
+  <h2 id={`${panelId}-title`}>{state.title}</h2>
   {#if state.phase === 'loading'}
     <p class="notice" role="status"><span class="spinner" aria-hidden="true"></span>{messages.loading}</p>
   {:else if state.phase === 'error'}

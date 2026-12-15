@@ -61,9 +61,8 @@ function basicStyle(format: ValueFormat | undefined, value: number): NumberStyle
   if (code === undefined || !options) {
     return { code: 'General' };
   }
-  const digits = code.includes('E+')
-    ? undefined
-    : (options.digits ?? (options.grouped ? 30 : 0)) || undefined;
+  const fallbackDigits = options.grouped ? 30 : 0;
+  const digits = code.includes('E+') ? undefined : (options.digits ?? fallbackDigits) || undefined;
   return { code, digits };
 }
 
