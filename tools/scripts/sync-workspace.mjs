@@ -2,18 +2,30 @@
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { resolveMetricCanvasPython } from './resolve-python.mjs';
 
 const defaultRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
 export function buildSyncSteps(options = {}) {
+  const cwd = options.cwd ?? defaultRoot;
   const steps = [];
   if (!options.skipMaterialize) {
-    steps.push({
-      id: 'authoring-materialize',
-      label: 'Materialize authoring contracts, Skill projections, and MC content',
-      command: process.execPath,
-      args: ['--import', 'tsx', 'tools/scripts/export-authoring-contracts.ts'],
-    });
+    const python = options.python ?? resolveMetricCanvasPython(cwd);
+    steps.push(
+      {
+        id: 'authoring-materialize',
+        label: 'Materialize authoring contracts, Skill projections, and MC content',
+        command: process.execPath,
+        args: ['--import', 'tsx', 'tools/scripts/export-authoring-contracts.ts'],
+      },
+      {
+        id: 'mc-content-fixtures',
+        label: 'Refresh MC content layout and diagnostic fixtures',
+        command: python,
+        args: ['tools/scripts/mc-content/mc-content-fixtures.py'],
+        env: { PYTHONDONTWRITEBYTECODE: '1' },
+      },
+    );
   }
   if (!options.skipPublicApi) {
     steps.push({
@@ -54,14 +66,18 @@ export function runWorkspaceSync(options = {}) {
   const cwd = options.cwd ?? defaultRoot;
   const runCommand =
     options.runCommand ??
-    ((command, args, runCwd) => {
-      execFileSync(command, args, { cwd: runCwd, stdio: 'inherit' });
+    ((command, args, runCwd, extraEnv) => {
+      execFileSync(command, args, {
+        cwd: runCwd,
+        stdio: 'inherit',
+        env: extraEnv ? { ...process.env, ...extraEnv } : process.env,
+      });
     });
-  const steps = buildSyncSteps(options);
+  const steps = buildSyncSteps({ ...options, cwd });
   const completed = [];
   for (const step of steps) {
     console.log(`[sync] ${step.label}...`);
-    runCommand(step.command, step.args, cwd);
+    runCommand(step.command, step.args, cwd, step.env);
     completed.push(step.id);
   }
   return { ok: true, completed };
