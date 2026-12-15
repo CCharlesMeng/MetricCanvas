@@ -12,12 +12,12 @@
  */
 import type { DqeSimItemResult } from './execute';
 import {
+  type BusinessDomain,
   findDimension,
   findMetric,
-  semanticSurface,
-  type BusinessDomain,
   type SurfaceDimension,
   type SurfaceMetric,
+  semanticSurface,
   type TimeGranularity,
 } from './semantic-surface';
 
@@ -46,28 +46,11 @@ interface DimensionFilter {
 type OutputAxis = { kind: 'dimension'; dimension: SurfaceDimension } | { kind: 'time' };
 
 export function runSemanticSurface(item: JsonRecord): SemanticSurfaceOutcome {
-  const metricNames = stringArray(item.output_metrics);
-  if (!metricNames || metricNames.length === 0) {
-    return { kind: 'out-of-surface' };
+  const fields = resolveSurfaceFields(item);
+  if (fields.kind !== 'fields') {
+    return fields;
   }
-  const touchesSurface = metricNames.some((name): boolean =>
-    semanticSurface.some((domain): SurfaceMetric | undefined => findMetric(domain, name)),
-  );
-  if (!touchesSurface) {
-    return { kind: 'out-of-surface' };
-  }
-
-  if (new Set(metricNames).size !== metricNames.length) {
-    return rejected('语义面查询不支持重复的指标名');
-  }
-  const outputDimNames = stringArray(item.output_dims ?? []);
-  if (!outputDimNames) {
-    return rejected('语义面查询的 output_dims 必须是字符串数组');
-  }
-  if (new Set(outputDimNames).size !== outputDimNames.length) {
-    return rejected('语义面查询不支持重复的输出维度');
-  }
-
+  const { metricNames, outputDimNames } = fields;
   if (!isRecord(item.filter)) {
     return rejected('语义面查询必须携带 filter 对象与 filter.time');
   }
@@ -139,6 +122,36 @@ export function runSemanticSurface(item: JsonRecord): SemanticSurfaceOutcome {
   return { kind: 'rows', rows, columns };
 }
 
+type SurfaceFields =
+  | { kind: 'fields'; metricNames: string[]; outputDimNames: string[] }
+  | Exclude<SemanticSurfaceOutcome, { kind: 'rows' }>;
+
+function resolveSurfaceFields(item: JsonRecord): SurfaceFields {
+  const metricNames = stringArray(item.output_metrics);
+  if (!metricNames || metricNames.length === 0) {
+    return { kind: 'out-of-surface' };
+  }
+  const touchesSurface = metricNames.some((name): boolean =>
+    semanticSurface.some((domain): SurfaceMetric | undefined => findMetric(domain, name)),
+  );
+  if (!touchesSurface) {
+    return { kind: 'out-of-surface' };
+  }
+
+  if (new Set(metricNames).size !== metricNames.length) {
+    return rejected('语义面查询不支持重复的指标名');
+  }
+  const outputDimNames = stringArray(item.output_dims ?? []);
+  if (!outputDimNames) {
+    return rejected('语义面查询的 output_dims 必须是字符串数组');
+  }
+  if (new Set(outputDimNames).size !== outputDimNames.length) {
+    return rejected('语义面查询不支持重复的输出维度');
+  }
+
+  return { kind: 'fields', metricNames, outputDimNames };
+}
+
 function groupByAxes(
   domain: BusinessDomain,
   axes: OutputAxis[],
@@ -192,7 +205,7 @@ function resolvedMember<T>(value: T | undefined, name: string): T {
   return value;
 }
 
-function rejected(reason: string): SemanticSurfaceOutcome {
+function rejected(reason: string): Extract<SemanticSurfaceOutcome, { kind: 'rejected' }> {
   return { kind: 'rejected', reason };
 }
 

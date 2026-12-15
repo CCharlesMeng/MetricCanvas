@@ -1,6 +1,12 @@
 import fixtures from '../fixtures/chart-local-filter.json';
 import type { DqeSimItemResult } from './execute';
 
+interface ChartFilter {
+  dim_name: string;
+  dim_value_list: string[];
+  operator?: string;
+}
+
 /** Fixed synthetic data; unknown predicates fail instead of silently broadening. */
 export function executeChartLocalFilter(input: unknown): DqeSimItemResult | undefined {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
@@ -29,7 +35,7 @@ export function executeChartLocalFilter(input: unknown): DqeSimItemResult | unde
   });
   const filter = item.filter as
     | {
-        dims?: Array<{ dim_name: string; dim_value_list: string[]; operator?: string }>;
+        dims?: ChartFilter[];
         metrics?: unknown[];
         time?: unknown;
       }
@@ -44,22 +50,9 @@ export function executeChartLocalFilter(input: unknown): DqeSimItemResult | unde
   ) {
     return result(false, []);
   }
-  let rows: Array<Record<string, unknown>> = fixture.rows;
-  for (const dimension of filter.dims) {
-    if (
-      !dimension ||
-      !fixture.filterableDims.includes(dimension.dim_name) ||
-      !Array.isArray(dimension.dim_value_list) ||
-      dimension.dim_value_list.some((v) => typeof v !== 'string') ||
-      dimension.operator !== undefined
-    ) {
-      return result(false, []);
-    }
-    if (dimension.dim_value_list.length) {
-      rows = rows.filter((row): boolean =>
-        dimension.dim_value_list.includes(String(row[dimension.dim_name])),
-      );
-    }
+  const rows = filteredChartRows(fixture, filter.dims);
+  if (!rows) {
+    return result(false, []);
   }
   const outputs = [...fixture.output_dims, ...fixture.output_metrics];
   return result(
@@ -70,4 +63,28 @@ export function executeChartLocalFilter(input: unknown): DqeSimItemResult | unde
       ),
     ),
   );
+}
+
+function filteredChartRows(
+  fixture: (typeof fixtures)[number],
+  dimensions: ChartFilter[],
+): Array<Record<string, unknown>> | undefined {
+  let rows: Array<Record<string, unknown>> = fixture.rows;
+  for (const dimension of dimensions) {
+    if (
+      !dimension ||
+      !fixture.filterableDims.includes(dimension.dim_name) ||
+      !Array.isArray(dimension.dim_value_list) ||
+      dimension.dim_value_list.some((v) => typeof v !== 'string') ||
+      dimension.operator !== undefined
+    ) {
+      return undefined;
+    }
+    if (dimension.dim_value_list.length) {
+      rows = rows.filter((row): boolean =>
+        dimension.dim_value_list.includes(String(row[dimension.dim_name])),
+      );
+    }
+  }
+  return rows;
 }

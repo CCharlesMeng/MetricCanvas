@@ -1,6 +1,7 @@
-import { sortDqeRows } from './sort';
 import fixture from '../fixtures/multi-query-table.json';
 import type { DqeSimItemResult } from './execute';
+import { sortDqeRows } from './sort';
+
 type RecordValue = Record<string, unknown>;
 const record = (v: unknown): v is RecordValue =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -68,23 +69,49 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
     ) ||
     !Array.isArray(metrics) ||
     !metrics.every((v): boolean => columns.includes(v)) ||
-    !record(item.filter) ||
-    !record(item.filter.time) ||
-    String(item.filter.time.start).replaceAll('-', '') !== '202609' ||
-    String(item.filter.time.end).replaceAll('-', '') !== '202609' ||
-    !Array.isArray(item.filter.dims) ||
-    !Array.isArray(item.filter.metrics) ||
+    !isMonthlyFilter(item.filter) ||
     !record(item.order)
   ) {
     return reject();
   }
+  const offices = rankedOfficeRows(item.filter.dims);
+  if (!offices) {
+    return reject();
+  }
+  const rows = filterMeasures(offices, metrics, item.filter.metrics);
+  if (!rows) {
+    return reject();
+  }
+  const order = item.order;
+  const sorted = sortDqeRows(rows, order, [...dims, ...metrics]);
+  if (!sorted) {
+    return reject();
+  }
+  return officePage(sorted, order, dims, metrics);
+}
+
+function isMonthlyFilter(filter: unknown): filter is { dims: unknown[]; metrics: unknown[] } {
+  if (
+    !record(filter) ||
+    !record(filter.time) ||
+    String(filter.time.start).replaceAll('-', '') !== '202609' ||
+    String(filter.time.end).replaceAll('-', '') !== '202609' ||
+    !Array.isArray(filter.dims) ||
+    !Array.isArray(filter.metrics)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function rankedOfficeRows(dimensions: unknown[]): RecordValue[] | undefined {
   let rows: RecordValue[] = fixture.map(
     (row): typeof row & { bidding_rank: number | undefined } => ({
       ...row,
       bidding_rank: biddingRanks.get(row.rep_office_code),
     }),
   );
-  for (const f of item.filter.dims) {
+  for (const f of dimensions) {
     if (
       !record(f) ||
       f.dim_name !== 'rep_office_code' ||
@@ -94,13 +121,21 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
         fixture.some((row): boolean => row.rep_office_code === v),
       )
     ) {
-      return reject();
+      return undefined;
     }
-    rows = rows.filter((row): boolean =>
-      (f.dim_value_list as unknown[]).includes(row.rep_office_code),
-    );
+    const offices = f.dim_value_list;
+    rows = rows.filter((row): boolean => offices.includes(row.rep_office_code));
   }
-  for (const f of item.filter.metrics) {
+  return rows;
+}
+
+function filterMeasures(
+  offices: RecordValue[],
+  metrics: unknown[],
+  filters: unknown[],
+): RecordValue[] | undefined {
+  let rows = offices;
+  for (const f of filters) {
     if (
       !record(f) ||
       !metrics.includes(f.metric_name) ||
@@ -109,22 +144,26 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
       f.metric_value_list.length !== 1 ||
       typeof f.metric_value_list[0] !== 'number'
     ) {
-      return reject();
+      return undefined;
     }
+    const threshold = f.metric_value_list[0];
     rows = rows.filter(
       (row): boolean =>
         typeof row[String(f.metric_name)] === 'number' &&
         (f.operator === '>='
-          ? Number(row[String(f.metric_name)]) >= Number((f.metric_value_list as number[])[0])
-          : Number(row[String(f.metric_name)]) <= Number((f.metric_value_list as number[])[0])),
+          ? Number(row[String(f.metric_name)]) >= threshold
+          : Number(row[String(f.metric_name)]) <= threshold),
     );
   }
-  const order = item.order;
-  const sorted = sortDqeRows(rows, order, [...dims, ...metrics]);
-  if (!sorted) {
-    return reject();
-  }
-  rows = sorted;
+  return rows;
+}
+
+function officePage(
+  rows: RecordValue[],
+  order: RecordValue,
+  dims: string[],
+  metrics: string[],
+): DqeSimItemResult {
   const total = rows.length;
   const offset = order.offset ?? 0;
   const limit = order.limit;
@@ -135,12 +174,11 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
   ) {
     return reject();
   }
-  if (limit !== undefined) {
-    rows = rows.slice(Number(offset), Number(offset) + Number(limit));
-  }
+  const page =
+    limit === undefined ? rows : rows.slice(Number(offset), Number(offset) + Number(limit));
   return {
     code: 'SUCCESS',
-    data: rows.map(
+    data: page.map(
       (row): RecordValue =>
         Object.fromEntries([...dims, ...metrics].map((v): [string, unknown] => [v, row[v]])),
     ),

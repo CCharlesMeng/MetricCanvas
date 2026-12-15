@@ -1,14 +1,16 @@
-import type { DataSnapshot } from '../../../packages/page/src/internal';
 import { expect, it } from 'vitest';
-import fixture from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
-import { parsePage } from '../../../packages/page/src';
 import { createDqeGateway } from '../../../packages/data-execution/src/dqe';
 import {
   createSourceProgram,
   defaultSourceView,
   initialFilterValues,
 } from '../../../packages/data-execution/src/runtime';
+import { parsePage } from '../../../packages/page/src';
+import type { DataSnapshot } from '../../../packages/page/src/internal';
+import fixture from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
+import { executeMultiQueryTable } from '../src/multi-query-table';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
+
 it('executes selection/fill, complete cross-source filters and complete export through HTTP DQE encoding', async (): Promise<void> => {
   const server = createDqeSimServer({ logger: false });
   await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
@@ -160,4 +162,27 @@ it('the copy-ready real-acceptance CLI mechanics run against Sim without claimin
       server.close((e): void => (e ? reject(e) : resolve())),
     );
   }
+});
+
+it('uses the full-month rank for a single office and refuses unsupported rank comparisons', (): void => {
+  const query = (operator: string): Record<string, unknown> => ({
+    output_dims: ['rep_office_code'],
+    output_metrics: ['bidding_amount', 'bidding_rank'],
+    filter: {
+      time: { period: 'month', start: '202609', end: '202609' },
+      dims: [{ dim_name: 'rep_office_code', dim_value_list: ['SZ-01'] }],
+      metrics: [{ metric_name: 'bidding_rank', metric_value_list: [4], operator }],
+    },
+    order: { offset: 0, limit: 1 },
+  });
+  expect(executeMultiQueryTable(query('>='))).toMatchObject({
+    code: 'SUCCESS',
+    data: [{ rep_office_code: 'SZ-01', bidding_rank: 4 }],
+    total_count: 1,
+  });
+  expect(executeMultiQueryTable(query('>'))).toMatchObject({
+    code: 'DQE_SIM_UNSUPPORTED_QUERY',
+    data: [],
+    total_count: 0,
+  });
 });
