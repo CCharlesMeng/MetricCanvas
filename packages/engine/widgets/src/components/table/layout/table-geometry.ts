@@ -11,7 +11,8 @@ export function tableGeometry(root: HTMLElement, enabled: boolean) {
     const targetTable = root.querySelector('table');
     const targetScroll = root.querySelector<HTMLElement>('.scroll');
     if(!targetTable || !targetScroll)return;
-    const table=targetTable,scroll=targetScroll;
+    const table = targetTable;
+    const scroll = targetScroll;
     const win = root.ownerDocument.defaultView!;
     let frame = 0;
     const observed = new Set<Element>();

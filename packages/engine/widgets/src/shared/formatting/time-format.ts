@@ -38,7 +38,9 @@ function calendarInstant(text: string): number | undefined {
 function calendarParts(year: number, month: number, day: number, clock: string): number | undefined {
   const match = CLOCK_PATTERN.exec(clock);
   if (!match) return undefined;
-  const hour = Number(match[1] ?? 0), minute = Number(match[2] ?? 0), second = Number(match[3] ?? 0);
+  const hour = Number(match[1] ?? 0);
+  const minute = Number(match[2] ?? 0);
+  const second = Number(match[3] ?? 0);
   const ms = Number((match[4] ?? '').padEnd(3, '0').slice(0, 3));
   const calendar = new Date(0);
   calendar.setUTCFullYear(year, month - 1, day);
@@ -58,7 +60,8 @@ function sameCalendar(date: Date, expected: number[]): boolean {
 function offsetMinutes(zone: string | undefined): number | undefined {
   if (!zone || zone.toUpperCase() === 'Z') return 0;
   const compact = zone.replace(':', '');
-  const hour = Number(compact.slice(1, 3)), minute = Number(compact.slice(3, 5));
+  const hour = Number(compact.slice(1, 3));
+  const minute = Number(compact.slice(3, 5));
   if (hour > 14 || minute > 59 || (hour === 14 && minute !== 0)) return undefined;
   return (hour * 60 + minute) * (compact[0] === '-' ? -1 : 1);
 }

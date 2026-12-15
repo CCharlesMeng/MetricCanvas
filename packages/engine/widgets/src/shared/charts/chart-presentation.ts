@@ -44,7 +44,12 @@ export function cartesianFrame(option: EChartsOption, width: number, expand: boo
   const { legend, legendHeight } = resolveLegendFrame(option, width);
   const numericAxes = [...array(option.xAxis), ...array(option.yAxis)].filter(axis => axis.type !== 'category');
   const axisNameSpace = numericAxes.some(axis => axis.name) ? 20 : 0;
-  const topGap = expand ? 24 : legendHeight > 0 ? 12 : 8;
+  let topGap = 8;
+  if (expand) {
+    topGap = 24;
+  } else if (legendHeight > 0) {
+    topGap = 12;
+  }
   const top = Math.max(number(grid.top, height), legendHeight + axisNameSpace + topGap);
   const labelSpace = categoryLabelSpace(option);
   const fittedGrid: GridComponentOption = { ...grid, top,
@@ -72,10 +77,18 @@ function resolveLegendFrame(option: EChartsOption, width: number): { legend: ECh
   return { legend: option.legend, legendHeight: rows * 24 };
 }
 
+function legendItemName(item: unknown): string | undefined {
+  if (typeof item === 'string') return item;
+  if (item && typeof item === 'object' && 'name' in item && typeof item.name === 'string') {
+    return item.name;
+  }
+  return undefined;
+}
+
 function legendNames(option: EChartsOption, legend: LegendComponentOption): string[] {
-  const series = option.series ? (Array.isArray(option.series) ? option.series : [option.series]) : [];
+  const series = array(option.series);
   return [...new Set((legend.data ?? series.map(item => item.name))
-    .map(item => typeof item === 'string' ? item : item && typeof item === 'object' ? item.name : undefined)
+    .map(legendItemName)
     .filter((name): name is string => typeof name === 'string'))];
 }
 
@@ -99,14 +112,21 @@ function numericXAxisSpace(option: EChartsOption, grid: GridComponentOption, wid
   if (!names.length) return {};
   return { right: Math.max(number(grid.right, width), ...names.map(axis => textWidth(String(axis.name)) + 20)) };
 }
-function number(value: unknown, size: number) { return typeof value === 'number' ? value : typeof value === 'string' && /^\d+(?:\.\d+)?%$/.test(value) ? parseFloat(value) * size / 100 : 0; }
-function array<T>(value: T | T[] | undefined): T[] { return value === undefined ? [] : Array.isArray(value) ? value : [value]; }
+function number(value: unknown, size: number) {
+  if (typeof value === 'number') return value;
+  return typeof value === 'string' && /^\d+(?:\.\d+)?%$/.test(value) ? parseFloat(value) * size / 100 : 0;
+}
+function array<T>(value: T | T[] | undefined): T[] {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value];
+}
 function first<T>(value: T | T[] | undefined): T | undefined { return array(value)[0]; }
 
 function legendRows(legend: LegendComponentOption, names: string[], width: number) {
   if (legend.type === 'scroll') return 1;
   const available = Math.max(80, width - 32);
-  let rows = 1, used = 0;
+  let rows = 1;
+  let used = 0;
   for (const name of names) {
     const item = (legend.itemWidth ?? 25) + 5 + textWidth(name) + (legend.itemGap ?? 10);
     if (used > 0 && used + item > available) { rows += 1; used = 0; }

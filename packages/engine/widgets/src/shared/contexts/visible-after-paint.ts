@@ -1,6 +1,8 @@
 /** Wait for actual visibility and a completed paint before allowing idle prefetch. */
 export function visibleAfterPaint(node: HTMLElement, notify?: (visible: boolean) => void) {
-  let callback = notify, visible = false, disposed = false;
+  let callback = notify;
+  let visible = false;
+  let disposed = false;
   let frame: number | undefined;
   let observer: IntersectionObserver | undefined;
   function cancelFrame() { if (frame !== undefined) cancelAnimationFrame(frame); frame = undefined; }

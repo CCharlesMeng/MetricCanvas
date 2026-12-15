@@ -6,8 +6,9 @@ export type ValueColor = 'red' | 'green' | undefined;
 
 /** Both numeric consumers share theme tokens and identical fallback shades. */
 export function valueColorStyle(color: ValueColor): string | undefined {
-  return color === 'red' ? 'var(--mc-color-negative, #f5222d)'
-    : color === 'green' ? 'var(--mc-color-positive, #52c41a)' : undefined;
+  if (color === 'red') return 'var(--mc-color-negative, #f5222d)';
+  if (color === 'green') return 'var(--mc-color-positive, #52c41a)';
+  return undefined;
 }
 
 export function valueColor(value: FieldValue | undefined, rule: ColorRule, format?: ValueFormat): ValueColor {
@@ -15,7 +16,8 @@ export function valueColor(value: FieldValue | undefined, rule: ColorRule, forma
   if (numeric === undefined) return undefined;
   if (rule.mode === 'fixed') return rule.color;
   const polarity = valuePolarity(numeric, format);
-  return polarity === 'positive' ? rule.positive : polarity === 'negative' ? rule.negative : undefined;
+  if (polarity === 'positive') return rule.positive;
+  return polarity === 'negative' ? rule.negative : undefined;
 }
 
 /** Explicit rules win only on validated inputs; old pages keep their documented color behavior. */
@@ -36,5 +38,6 @@ export function changeValueColor(value: FieldValue | undefined, change: MetricCa
 
 function legacyColor(value: FieldValue | undefined, format?: ValueFormat): ValueColor {
   const polarity = valuePolarity(value, format);
-  return polarity === 'positive' ? 'green' : polarity === 'negative' ? 'red' : undefined;
+  if (polarity === 'positive') return 'green';
+  return polarity === 'negative' ? 'red' : undefined;
 }

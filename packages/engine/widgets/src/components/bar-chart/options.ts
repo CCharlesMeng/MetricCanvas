@@ -154,6 +154,14 @@ function buildBarItemStyle(
   };
 }
 
+function barLabelPosition(
+  value: number,
+  horizontal?: boolean,
+): 'left' | 'right' | 'top' | 'bottom' {
+  if (horizontal) return value < 0 ? 'left' : 'right';
+  return value < 0 ? 'bottom' : 'top';
+}
+
 function buildBarDisplayedValues(
   values: Array<number | undefined>,
   props: BarChartProps,
@@ -167,13 +175,7 @@ function buildBarDisplayedValues(
         : {
             value,
             label: {
-              position: props.horizontal
-                ? value < 0
-                  ? ('left' as const)
-                  : ('right' as const)
-                : value < 0
-                  ? ('bottom' as const)
-                  : ('top' as const),
+              position: barLabelPosition(value, props.horizontal),
             },
           },
     );
@@ -234,12 +236,10 @@ function barGridOption(
   categoryCount: number,
   props: BarChartProps,
 ): Record<string, unknown> {
-  const extraPadding =
-    categoryCount > 20 && props.categoryLabels?.mode !== 'all'
-      ? props.horizontal
-        ? { right: 40 }
-        : { bottom: 36 }
-      : {};
+  let extraPadding: Record<string, number> = {};
+  if (categoryCount > 20 && props.categoryLabels?.mode !== 'all') {
+    extraPadding = props.horizontal ? { right: 40 } : { bottom: 36 };
+  }
   return {
     ...GRID,
     ...(reportForecast ? { top: 44, right: 0, bottom: 20, left: 0 } : {}),
@@ -448,7 +448,7 @@ function stackTotalPoint(category: string, value: number, amounts: number[], hor
   const positive = amounts.reduce((sum, amount) => sum + Math.max(amount, 0), 0);
   const negative = amounts.reduce((sum, amount) => sum + Math.min(amount, 0), 0);
   const end = positive > 0 ? positive : negative;
-  const position = horizontal ? (end < 0 ? 'left' : 'right') : end < 0 ? 'bottom' : 'top';
+  const position = barLabelPosition(end, horizontal);
   const label: { position: 'left' | 'right' | 'top' | 'bottom' } = { position };
   return { name: category, coord: horizontal ? [end, category] : [category, end], value, label };
 }

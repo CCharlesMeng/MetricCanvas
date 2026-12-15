@@ -59,7 +59,12 @@ export function reconcileChartSeries(
   const key =
     'horizontal' in props && props.horizontal && !explicitChartAxes(props) ? 'xAxis' : 'yAxis';
   const value = option[key];
-  const axes = value === undefined ? [] : Array.isArray(value) ? value : [value];
+  let axes: Array<Record<string, unknown>>;
+  if (value === undefined) {
+    axes = [];
+  } else {
+    axes = Array.isArray(value) ? value : [value];
+  }
   const used = new Set(
     series.map((item) => (key === 'xAxis' ? (item.xAxisIndex ?? 0) : (item.yAxisIndex ?? 0))),
   );
