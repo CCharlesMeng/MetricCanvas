@@ -71,7 +71,9 @@ export function stripInternalErrorPrefix(raw: string): string {
       .replace(ENGINE_WRAPPER_PREFIX, '')
       .replace(KNOWN_CODE_PREFIX, '')
       .trim();
-    if (next === current) return current;
+    if (next === current) {
+      return current;
+    }
     current = next;
   }
 }
@@ -234,7 +236,9 @@ export function classifyPlatformError(raw: string): ClassifiedPlatformError {
 }
 
 export function meaningfulErrorDetail(info: ParsedPlatformError): string {
-  if (!info.detail || GENERIC_HTTP_BOILERPLATE.test(info.detail)) return '';
+  if (!info.detail || GENERIC_HTTP_BOILERPLATE.test(info.detail)) {
+    return '';
+  }
   return info.detail;
 }
 
@@ -265,10 +269,8 @@ const ASSET_VIEW_FORMATTERS: Partial<
     const labels = SCENE_ACTION_LABELS[scene];
     return `网络连接异常或请求超时，未能${labels.target}。请检查网络连接后${labels.retry}。`;
   },
-  'auth-expired': () =>
-    '需要登录后才能访问页面资产(401)，请在宿主系统重新登录后刷新页面重试。',
-  'identity-changed': () =>
-    '检测到当前登录账号或工作空间已变更，请刷新页面使用当前账号重新打开。',
+  'auth-expired': () => '需要登录后才能访问页面资产(401)，请在宿主系统重新登录后刷新页面重试。',
+  'identity-changed': () => '检测到当前登录账号或工作空间已变更，请刷新页面使用当前账号重新打开。',
   forbidden: (info, scene) => {
     const detail = meaningfulErrorDetail(info);
     const suffix = detail ? `（${detail}）` : '';
@@ -282,8 +284,7 @@ const ASSET_VIEW_FORMATTERS: Partial<
     '所请求的页面版本已过期或不存在，请返回「页面管理」重新打开最新版本。',
   'ambiguous-resource': () =>
     '同一页面 ID 关联了多条记录，请返回「页面管理」列表选择具体的页面记录打开。',
-  conflict: () =>
-    '页面已被他人或其他窗口更新，请先返回重新读取最新内容后再修改。',
+  conflict: () => '页面已被他人或其他窗口更新，请先返回重新读取最新内容后再修改。',
   'capability-unavailable': (info) => {
     const detail = meaningfulErrorDetail(info);
     return detail
@@ -301,6 +302,8 @@ export function formatAssetViewError(cause: unknown, scene: AssetViewErrorScene)
   const serialized = typeof cause === 'string' ? cause : serializePlatformError(cause);
   const info = classifyPlatformError(serialized);
   const formatter = ASSET_VIEW_FORMATTERS[info.kind];
-  if (formatter) return formatter(info, scene);
+  if (formatter) {
+    return formatter(info, scene);
+  }
   return info.detail || `未能${SCENE_ACTION_LABELS[scene].target}，请稍后重试。`;
 }

@@ -19,16 +19,18 @@ export interface RevisionComparison {
  */
 export function selectRevisionComparison(
   revisions: RevisionAudit[],
-  revisionId: string
+  revisionId: string,
 ): RevisionComparison | null {
   const selected = revisions.find((revision) => revision.revisionId === revisionId);
-  if (!selected) return null;
+  if (!selected) {
+    return null;
+  }
   return {
     selected,
     base:
       selected.baseRevisionId === null
         ? null
-        : revisions.find((revision) => revision.revisionId === selected.baseRevisionId) ?? null
+        : (revisions.find((revision) => revision.revisionId === selected.baseRevisionId) ?? null),
   };
 }
 
@@ -38,11 +40,15 @@ export function formatStructuredJson(value: unknown): string {
 }
 
 function sortJson(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sortJson);
-  if (value === null || typeof value !== 'object') return value;
+  if (Array.isArray(value)) {
+    return value.map(sortJson);
+  }
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>)
       .sort(([left], [right]) => left.localeCompare(right))
-      .map(([key, child]) => [key, sortJson(child)])
+      .map(([key, child]) => [key, sortJson(child)]),
   );
 }

@@ -3,7 +3,13 @@
   import type { PageInfoRecord } from '../integration/contract';
   import { Grid, Input, Pagination, Tag } from '@metriccanvas/ui';
   import StatusColumnFilter from '../StatusColumnFilter.svelte';
-  import { createHref, managementHref, readingHref, resolvePlatformRoute, settingsHref } from '../integration/routes';
+  import {
+    createHref,
+    managementHref,
+    readingHref,
+    resolvePlatformRoute,
+    settingsHref,
+  } from '../integration/routes';
   import ToolAction from '../ToolAction.svelte';
   import { usePlatformServices } from '../integration/services';
   import { onMount, tick } from 'svelte';
@@ -38,7 +44,9 @@
 
   const visiblePages = $derived.by(() => {
     const q = keyword.trim().toLowerCase();
-    if (!q) return pages;
+    if (!q) {
+      return pages;
+    }
     return pages.filter((page) => {
       const title = (infoCache[page.resourceId]?.title ?? page.pageId).toLowerCase();
       const desc = (infoCache[page.resourceId]?.description ?? page.description ?? '').toLowerCase();
@@ -62,14 +70,18 @@
     const old = services.workSession.snapshot();
     void load().then(async () => {
       await tick();
-      if (controller.signal.aborted || error) return;
+      if (controller.signal.aborted || error) {
+        return;
+      }
       const previous = new URL(old.directory, initial);
       const sameDirectory =
         previous.pathname === initial.pathname &&
         ['page', 'state'].every(
           (key) => (previous.searchParams.get(key) ?? '') === (initial.searchParams.get(key) ?? ''),
         );
-      if (!sameDirectory) return;
+      if (!sameDirectory) {
+        return;
+      }
       const target = [...list.querySelectorAll<HTMLElement>('[data-asset-focus]')].find(
         (element) => element.dataset.assetFocus === old.focus,
       );
@@ -100,7 +112,9 @@
   });
 
   function displayDate(value: string) {
-    if (!value) return '—';
+    if (!value) {
+      return '—';
+    }
     const date = new Date(value);
     return Number.isNaN(date.valueOf())
       ? value
@@ -135,9 +149,13 @@
         await loadInfo(result.items, id);
       }
     } catch (cause) {
-      if (id === request) error = formatAssetViewError(cause, 'directory');
+      if (id === request) {
+        error = formatAssetViewError(cause, 'directory');
+      }
     } finally {
-      if (id === request) loading = false;
+      if (id === request) {
+        loading = false;
+      }
     }
   }
 
@@ -145,10 +163,10 @@
     const results = await Promise.allSettled(
       items.map((page) => services.pageInfo.read(page, controller.signal)),
     );
-    if (id !== request || controller.signal.aborted) return;
-    const values = results.flatMap((result) =>
-      result.status === 'fulfilled' ? [result.value] : [],
-    );
+    if (id !== request || controller.signal.aborted) {
+      return;
+    }
+    const values = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []));
     infoCache = Object.fromEntries(values.map((value) => [value.resourceId, value]));
   }
 </script>
