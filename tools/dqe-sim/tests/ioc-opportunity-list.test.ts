@@ -6,6 +6,7 @@ import {
 } from '../../../packages/embed/tests/dqe-fixture-endpoint.mjs';
 import { DEFAULT_DQE_ENDPOINT } from '../../../packages/engine/data-gateway/src/index';
 import { parsePage } from '../../../packages/page/src';
+import { iocNameFilterItem } from '../fixtures/ioc-name-filters.mjs';
 import fixture from '../fixtures/ioc-opportunity-list.json';
 import { executeDqeItem } from '../src/execute';
 
@@ -25,6 +26,82 @@ function query(
 } {
   return { ...pageItem, filter: { dims, metrics: [] }, order };
 }
+
+describe('IOC 维度名称别名', (): void => {
+  it.each(['constructor', '__proto__', 'toString', 'unknown_dimension'])(
+    '未知维度 %s 保留原名并在两个执行入口给出相同诊断',
+    (name): void => {
+      const unknown = { dim_name: name, dim_value_list: ['上海代表处'] };
+      const item = query([unknown]);
+      const before = structuredClone(item);
+      expect(iocNameFilterItem(item)).toStrictEqual(before);
+      const mixed = query([{ dim_name: '代表处', dim_value_list: ['上海代表处'] }, unknown]);
+      expect(iocNameFilterItem(mixed)).toMatchObject({
+        filter: { dims: [{ dim_name: 'rep_office_code', dim_value_list: ['SH-01'] }, unknown] },
+      });
+      const result = executeDqeItem(item);
+      expect(result).toMatchObject({
+        code: 'DQE_SIM_UNSUPPORTED_QUERY',
+        retDesc: `机会点清单不支持的维度筛选:${name}`,
+        data: [],
+        total_count: 0,
+      });
+      expect(executeFixtureItem(item)).toStrictEqual(result);
+      expect(item).toStrictEqual(before);
+    },
+  );
+
+  it('只转换已声明的三个别名，保留其他筛选、未命中字典的值、比较算子和查询窗口', (): void => {
+    const region = { dim_name: '地区部', dim_value_list: ['北京', '未登记地区部'] };
+    const office = { dim_name: '代表处', dim_value_list: ['上海代表处'] };
+    const level = { dim_name: '客户级别', dim_value_list: ['核心NA'] };
+    const existing = { dim_name: 'create_time', operator: '>=', dim_value_list: ['2025-12'] };
+    const item = query([region, office, level, existing], { offset: 1, limit: 2 });
+    const before = structuredClone(item);
+    expect(iocNameFilterItem(item)).toStrictEqual({
+      ...before,
+      filter: {
+        ...before.filter,
+        dims: [
+          { dim_name: 'region_dept_code', dim_value_list: ['CN-BJ', '未登记地区部'] },
+          { dim_name: 'rep_office_code', dim_value_list: ['SH-01'] },
+          { dim_name: 'public_cloud_na_level', dim_value_list: ['核心NA'] },
+          existing,
+        ],
+      },
+    });
+    const selected = query([office]);
+    const expected = executeDqeItem(
+      query([{ dim_name: 'rep_office_code', dim_value_list: ['SH-01'] }]),
+    );
+    expect(expected).toMatchObject({ code: 'SUCCESS', total_count: 1 });
+    expect(executeDqeItem(selected)).toStrictEqual(expected);
+    expect(executeFixtureItem(selected)).toStrictEqual(expected);
+    expect(item).toStrictEqual(before);
+  });
+
+  it('非字符串维度名不应通过隐式转换命中已知别名', (): void => {
+    const item = query([{ dim_name: ['代表处'], dim_value_list: ['上海代表处'] }]);
+    const before = structuredClone(item);
+    expect(iocNameFilterItem(item)).toStrictEqual(before);
+    expect(executeDqeItem(item)).toMatchObject({
+      code: 'DQE_SIM_UNSUPPORTED_QUERY',
+      retDesc: '维度筛选格式无效',
+    });
+    expect(item).toStrictEqual(before);
+  });
+
+  it('不转换未匹配签名中的已知别名或未知名称', (): void => {
+    const item = query([
+      { dim_name: '代表处', dim_value_list: ['上海代表处'] },
+      { dim_name: 'constructor', dim_value_list: ['A'] },
+    ]);
+    item.output_metrics = ['unregistered_metric'];
+    const before = structuredClone(item);
+    expect(iocNameFilterItem(item)).toBe(item);
+    expect(item).toStrictEqual(before);
+  });
+});
 
 describe('DQE Sim 机会点清单', (): void => {
   it('夹具的输出字段与页面查询逐字一致，缺一项就换不出数据', (): void => {

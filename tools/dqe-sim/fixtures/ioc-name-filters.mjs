@@ -28,10 +28,11 @@ function nameFilter(entry) {
   if (!record(entry) || !Array.isArray(entry.dim_value_list)) {
     return entry;
   }
-  const field = fields[entry.dim_name];
-  if (!field) {
+  const name = entry.dim_name;
+  if (typeof name !== 'string' || !Object.hasOwn(fields, name)) {
     return entry;
   }
+  const field = fields[name];
   const values = field[1] ? dictionary.dimensions[field[1]].values : [];
   return {
     ...entry,
