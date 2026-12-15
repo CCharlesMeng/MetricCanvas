@@ -1,5 +1,9 @@
-import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { createDqeGateway } from '../../../packages/data-execution/src/dqe/dqe';
+import {
+  createSourceProgram,
+  initialFilterValues,
+} from '../../../packages/data-execution/src/runtime';
 import { parsePage } from '../../../packages/page/src/index';
 import type {
   DataSnapshot,
@@ -9,17 +13,11 @@ import type {
   Row,
 } from '../../../packages/page/src/internal';
 import { resolvePeriodSelection } from '../../../packages/page/src/internal';
-import { createDqeGateway } from '../../../packages/data-execution/src/dqe/dqe';
-import {
-  createSourceProgram,
-  initialFilterValues,
-} from '../../../packages/data-execution/src/runtime';
+import businessResultMetrics2Fixture from '../fixtures/business-result-metrics-2.json';
 import { executeDqeItem } from '../src/execute';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
 
-const raw = JSON.parse(
-  readFileSync('tools/dqe-sim/fixtures/business-result-metrics-2.json', 'utf8'),
-);
+const raw = structuredClone(businessResultMetrics2Fixture);
 const parsed = parsePage(raw);
 if (!parsed.ok) {
   throw Error(JSON.stringify(parsed.errors));
@@ -185,8 +183,10 @@ it('keeps department summaries global and narrows office summaries to the select
   }
 });
 
-function query(source: string): JsonObject {
-  const item = structuredClone(raw.dataSources[source].source.query.body.dsl_list[0]);
+function regionSummaryQuery(): JsonObject {
+  const item: { filter: { time: JsonObject } } = structuredClone(
+    raw.dataSources['region-dept-summary'].source.query.body.dsl_list[0],
+  );
   item.filter.time = { ...item.filter.time, start: '2026-11', end: '2026-11' };
   return item;
 }
@@ -224,7 +224,7 @@ it('sorts and deduplicates business cloud candidates before paging through the m
 });
 
 it('rejects unsupported predicates even after an empty match and refuses windowed summaries', (): void => {
-  const main = query('region-dept-summary');
+  const main = regionSummaryQuery();
   expect(executeDqeItem({ ...main, order: { limit: 1, offset: 0 } }).code).toBe(
     'DQE_SIM_UNSUPPORTED_QUERY',
   );

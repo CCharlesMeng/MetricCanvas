@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   DQE_EXECUTE_PATH,
@@ -6,13 +5,12 @@ import {
 } from '../../../packages/embed/tests/dqe-fixture-endpoint.mjs';
 import { DEFAULT_DQE_ENDPOINT } from '../../../packages/engine/data-gateway/src/index';
 import { parsePage } from '../../../packages/page/src';
+import iocOpportunityListFixture from '../../../pages/business/dashboard/ioc/opportunity/ioc-opportunity-list.json';
 import { iocNameFilterItem } from '../fixtures/ioc-name-filters.mjs';
 import fixture from '../fixtures/ioc-opportunity-list.json';
 import { executeDqeItem } from '../src/execute';
 
-const page = JSON.parse(
-  readFileSync('pages/business/dashboard/ioc/opportunity/ioc-opportunity-list.json', 'utf8'),
-);
+const page = structuredClone(iocOpportunityListFixture);
 const pageItem = page.dataSources['opportunity-list'].source.query.body.dsl_list[0];
 
 function query(

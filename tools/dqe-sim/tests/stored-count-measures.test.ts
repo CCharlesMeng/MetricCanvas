@@ -1,19 +1,17 @@
-import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { parsePage } from '../../../packages/page/src';
 import { createDqeGateway } from '../../../packages/data-execution/src/dqe';
 import {
   createSourceProgram,
   initialFilterValues,
 } from '../../../packages/data-execution/src/runtime';
-import type { DataSnapshot } from '../../../packages/page/src/internal';
 import { barOption } from '../../../packages/engine/widgets/src/components/bar-chart/options';
+import { parsePage } from '../../../packages/page/src';
+import type { DataSnapshot } from '../../../packages/page/src/internal';
+import queryExecutionAndObjectsFixture from '../../../pages/capabilities/query/query-execution-and-objects.json';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
 
 it('实际页面通过 HTTP 返回现成计数，筛选和完整读取不改写查询或聚合', async (): Promise<void> => {
-  const document = JSON.parse(
-    readFileSync('pages/capabilities/query/query-execution-and-objects.json', 'utf8'),
-  );
+  const document = structuredClone(queryExecutionAndObjectsFixture);
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw new Error(JSON.stringify(parsed.errors));

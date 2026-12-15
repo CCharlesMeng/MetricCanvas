@@ -26,8 +26,8 @@ const ids = (rows: Array<Record<string, unknown>>, field = '项目编号'): unkn
   rows.map((row): unknown => row[field]);
 const sorted = (field: string, direction: 'asc' | 'desc'): typeof fixture.projects =>
   [...fixture.projects].sort((a, b): number => {
-    const x = Reflect.get(a, field);
-    const y = Reflect.get(b, field);
+    const x: unknown = Reflect.get(a, field);
+    const y: unknown = Reflect.get(b, field);
     return (
       (direction === 'asc' ? 1 : -1) *
         (typeof x === 'number' && typeof y === 'number'

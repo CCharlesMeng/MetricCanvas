@@ -1,22 +1,17 @@
-import { readFileSync } from 'node:fs';
-import type { DataSnapshot } from '../../../packages/page/src/internal';
 import { expect, it } from 'vitest';
-import { parsePage } from '../../../packages/page/src';
 import { createDqeGateway } from '../../../packages/data-execution/src/dqe';
 import {
   createSourceProgram,
   initialFilterValues,
 } from '../../../packages/data-execution/src/runtime';
+import { parsePage } from '../../../packages/page/src';
+import type { DataSnapshot } from '../../../packages/page/src/internal';
+import filtersControlsExclusionsAndVisibilityFixture from '../../../pages/capabilities/filters/filters-controls-exclusions-and-visibility.json';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
 import { requiredFixture } from './required-fixture';
 
 it('ordinary demo metrics use native names, never unsupported name/alias objects', (): void => {
-  const page = JSON.parse(
-    readFileSync(
-      'pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',
-      'utf8',
-    ),
-  );
+  const page = structuredClone(filtersControlsExclusionsAndVisibilityFixture);
   for (const id of ['amount-trend', 'amount-total'] as const) {
     const source = page.dataSources[id];
     const cases = source.source.query.queryModes.cases;
@@ -26,14 +21,7 @@ it('ordinary demo metrics use native names, never unsupported name/alias objects
 });
 
 it('the actual demo normalizes native HTTP response keys and exports the selected synthetic branch', async (): Promise<void> => {
-  const parsed = parsePage(
-    JSON.parse(
-      readFileSync(
-        'pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',
-        'utf8',
-      ),
-    ),
-  );
+  const parsed = parsePage(structuredClone(filtersControlsExclusionsAndVisibilityFixture));
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
@@ -121,18 +109,20 @@ it('the actual demo normalizes native HTTP response keys and exports the selecte
     expect(result.get('amount-total')).toMatchObject({ rows: [{ amount: 630000 }] });
     for (const exchange of exchanges) {
       for (const item of exchange.request.dsl_list) {
-        expect(item.output_metrics.every((metric: unknown): metric is string => typeof metric === 'string')).toBe(
-          true,
-        );
+        expect(
+          item.output_metrics.every(
+            (metric: unknown): metric is string => typeof metric === 'string',
+          ),
+        ).toBe(true);
         expect(item).not.toHaveProperty('fieldMappings');
       }
       for (const item of exchange.response.results) {
         expect(item.total_count).toBe(0);
         for (const row of item.data) {
           expect(row).not.toHaveProperty('金额');
-          expect(Object.keys(row).some((key): boolean => key === '签约金额' || key === '商机金额')).toBe(
-            true,
-          );
+          expect(
+            Object.keys(row).some((key): boolean => key === '签约金额' || key === '商机金额'),
+          ).toBe(true);
         }
       }
     }

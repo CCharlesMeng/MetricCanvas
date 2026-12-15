@@ -250,8 +250,8 @@ describe('DQE Sim HTTP 契约', (): void => {
       order: {},
     };
 
-    const first = await (await execute(baseUrl, item)).json();
-    const second = await (await execute(baseUrl, item)).json();
+    const first: unknown = await (await execute(baseUrl, item)).json();
+    const second: unknown = await (await execute(baseUrl, item)).json();
     expect(first).toMatchObject({
       retCode: 'CBC.0000',
       results: [
@@ -271,7 +271,9 @@ describe('DQE Sim HTTP 契约', (): void => {
     // 确定性:同一候选值查询多次执行逐字节一致。
     expect(second).toEqual(first);
 
-    const outside = await (await execute(baseUrl, { ...item, output_dims: ['面外维度'] })).json();
+    const outside: unknown = await (
+      await execute(baseUrl, { ...item, output_dims: ['面外维度'] })
+    ).json();
     expect(outside).toMatchObject({
       results: [{ code: 'DQE_SIM_UNSUPPORTED_QUERY', data: [], total_count: 0 }],
     });

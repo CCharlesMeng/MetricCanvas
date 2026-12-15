@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import businessRejectionDetailsPagination10Fixture from '../../../packages/data-execution/fixtures/business-rejection-details-pagination-10.json';
 import { executeRejectionDetails, rejectionSimRows } from '../src/rejection-details';
 
 const query = (): {
@@ -39,12 +39,7 @@ it('rejects unknown predicates and unsupported operators rather than broadening 
   expect(executeRejectionDetails(input)).toMatchObject({ code: 'DQE_SIM_UNSUPPORTED_QUERY' });
 });
 it('serves the exact ten-row Playground page fields and keeps time filtering in both windows', (): void => {
-  const page = JSON.parse(
-    readFileSync(
-      'packages/data-execution/fixtures/business-rejection-details-pagination-10.json',
-      'utf8',
-    ),
-  );
+  const page = structuredClone(businessRejectionDetailsPagination10Fixture);
   const item = page.dataSources['rejection-details'].source.query.body.dsl_list[0];
   const filter = {
     fields: [

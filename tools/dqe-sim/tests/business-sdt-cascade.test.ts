@@ -1,5 +1,4 @@
-import type { FieldValue } from '../../../packages/page/src/internal';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { expect, it } from 'vitest';
 import { createDqeGateway } from '../../../packages/engine/data-gateway/src/index';
@@ -8,31 +7,28 @@ import {
   orchestrate,
   type PageDataSnapshots,
 } from '../../../packages/engine/runtime/src/orchestrator';
+import type { FieldValue } from '../../../packages/page/src/internal';
 import { parsePage } from '../../../packages/page/src/validate';
+import reportFiltersAndQueriesFixture from '../../../pages/capabilities/report/report-filters-and-queries.json';
 import fixture from '../fixtures/business-sdt-cascade.json';
 import october from '../fixtures/business-sdt-cascade-october.json';
+import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import { executeBusinessSdt } from '../src/business-sdt';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
-import { requiredFixture } from './required-fixture';
+import { type DimensionQuery, requiredFixture } from './required-fixture';
 
 it.each([fixture, october])(
   'HTTP accepts ISO and compact $month identically for Top5 and stages',
   async (dataset): Promise<void> => {
-    const document = JSON.parse(
-      readFileSync(
-        new URL(
-          '../../../pages/capabilities/report/report-filters-and-queries.json',
-          import.meta.url,
-        ),
-        'utf8',
-      ),
-    );
+    const document = structuredClone(reportFiltersAndQueriesFixture);
     const server = createDqeSimServer({ logger: (): void => {} });
     await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
     const endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}${DQE_EXECUTE_PATH}`;
     try {
-      for (const suffix of ['', '-stages']) {
-        const item = structuredClone(
+      for (const suffix of ['', '-stages'] as const) {
+        const item: DimensionQuery & {
+          filter: { time: { period: string; start: unknown; end: unknown } };
+        } = structuredClone(
           document.dataSources[`project-efficiency-bottom5${suffix}`].source.query.body.dsl_list[0],
         );
         if (suffix) {
@@ -54,7 +50,14 @@ it.each([fixture, october])(
             headers: { 'content-type': 'application/json' },
             body: JSON.stringify({ dsl_list: [item] }),
           });
-          const result = (await response.json()).results[0];
+          const payload: unknown = await response.json();
+          if (!isRecord(payload) || !isInputArray(payload.results)) {
+            throw new Error('Expected DQE results');
+          }
+          const result = payload.results[0];
+          if (!isRecord(result) || !isInputArray(result.data)) {
+            throw new Error('Expected DQE rows');
+          }
           expect(result.code).toBe('SUCCESS');
           expect(result.data.length).toBeGreaterThan(0);
           results.push(result);
@@ -98,7 +101,7 @@ function assertStageResults(
   expect(second.every((item): boolean => (item.output_dims as string[]).includes('阶段名称'))).toBe(
     true,
   );
-  for (const rank of ['bottom5', 'top5']) {
+  for (const rank of ['bottom5', 'top5'] as const) {
     const id = `project-efficiency-${rank}`;
     const snapshot = snapshots.get(id);
     if (snapshot?.status !== 'ready') {
@@ -133,17 +136,9 @@ function assertStageResults(
 }
 
 function parseSdtScenario(month: string): Extract<ReturnType<typeof parsePage>, { ok: true }> {
-  const document = JSON.parse(
-    readFileSync(
-      new URL(
-        '../../../pages/capabilities/report/report-filters-and-queries.json',
-        import.meta.url,
-      ),
-      'utf8',
-    ),
-  );
-  for (const rank of ['bottom5', 'top5']) {
-    for (const suffix of ['', '-stages']) {
+  const document = structuredClone(reportFiltersAndQueriesFixture);
+  for (const rank of ['bottom5', 'top5'] as const) {
+    for (const suffix of ['', '-stages'] as const) {
       const time =
         document.dataSources[`project-efficiency-${rank}${suffix}`].source.query.body.dsl_list[0]
           .filter.time;

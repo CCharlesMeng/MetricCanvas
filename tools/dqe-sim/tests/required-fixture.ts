@@ -5,3 +5,8 @@ export function requiredFixture<T>(value: T, field: string): NonNullable<T> {
   }
   return value;
 }
+
+/** Empty fixture arrays infer never[]. Give the cloned test request its mutable dimensions. */
+export type DimensionQuery = {
+  filter: { dims: Array<{ dim_name: string; dim_value_list: string[] }> };
+};

@@ -11,6 +11,7 @@ import {
 import { parsePage } from '../../../packages/page/src';
 import type { DataSnapshot } from '../../../packages/page/src/internal';
 import fixture from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
+import { isInputArray, isRecord } from '../fixtures/input-shape.mjs';
 import { executeMultiQueryTable } from '../src/multi-query-table';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
 
@@ -173,11 +174,14 @@ it.each(['complete', 'query', 'invalid'])(
         return;
       }
       const result = await execution;
-      const receipt = JSON.parse(result.stdout);
+      const receipt: unknown = JSON.parse(result.stdout);
+      if (!isRecord(receipt) || !isInputArray(receipt.results)) {
+        throw new Error('Expected verification receipt');
+      }
       expect(receipt.status).toBe('PASS');
       expect(receipt.domainRows).toBe(8);
       expect(
-        receipt.results.find((v: { case: string }): boolean => v.case === 'complete-export'),
+        receipt.results.find((v): boolean => isRecord(v) && v.case === 'complete-export'),
       ).toMatchObject({ rows: 8, passed: true });
       expect(receipt.results).toContainEqual(
         expect.objectContaining({ case: 'page2:support-rate:desc', passed: true }),

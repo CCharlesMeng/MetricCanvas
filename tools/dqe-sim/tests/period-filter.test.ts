@@ -1,12 +1,12 @@
-import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import filtersPeriodAndFinalizationFixture from '../../../pages/capabilities/filters/filters-period-and-finalization.json';
 import { executeDqeItem } from '../src/execute';
 
 it('serves the actual period page and keeps the unbound comparison independent', (): void => {
-  const page = JSON.parse(
-    readFileSync('pages/capabilities/filters/filters-period-and-finalization.json', 'utf8'),
-  );
-  const sales = page.dataSources['dpf-sales'].source.query.body.dsl_list[0];
+  const page = structuredClone(filtersPeriodAndFinalizationFixture);
+  const sales: {
+    filter: { time: { period: string; start?: string; end?: string }; dims?: unknown[] };
+  } = page.dataSources['dpf-sales'].source.query.body.dsl_list[0];
   Object.assign(sales.filter.time, { start: '2024-01-01', end: '2024-12-31' });
   expect(executeDqeItem(sales)).toMatchObject({
     code: 'SUCCESS',

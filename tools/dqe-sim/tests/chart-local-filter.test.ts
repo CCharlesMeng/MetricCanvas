@@ -1,27 +1,28 @@
-import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import chartsPresentationAndSeriesFixture from '../../../pages/capabilities/chart/charts-presentation-and-series.json';
+import filtersControlsExclusionsAndVisibilityFixture from '../../../pages/capabilities/filters/filters-controls-exclusions-and-visibility.json';
+import layoutCardsTabsAndI18nFixture from '../../../pages/capabilities/layout/layout-cards-tabs-and-i18n.json';
 import { executeDqeItem } from '../src/execute';
+import { type DimensionQuery, requiredFixture } from './required-fixture';
 
 it('serves the actual acceptance page and refuses unknown demo predicates', (): void => {
-  const page = JSON.parse(
-    readFileSync(
-      new URL(
-        '../../../pages/capabilities/chart/charts-presentation-and-series.json',
-        import.meta.url,
-      ),
-      'utf8',
-    ),
-  );
+  const page = structuredClone(chartsPresentationAndSeriesFixture);
   for (const id of ['orders-data', 'revenue-data', 'share-data', 'map-data'] as const) {
     const source = page.dataSources[id];
-    const item = structuredClone(source.source.query.body.dsl_list[0]);
+    const item: DimensionQuery = structuredClone(source.source.query.body.dsl_list[0]);
     const filterId = Object.keys(source.source.query.filterBindings ?? {})[0];
     if (filterId) {
+      const initial = requiredFixture(
+        page.filters.find((f): boolean => f.id === filterId),
+        filterId,
+      ).default;
+      if (!Array.isArray(initial)) {
+        throw new Error('Expected initial chart values');
+      }
       item.filter.dims = [
         {
           dim_name: 'chart_demo_region',
-          dim_value_list: page.filters.find((f: { id: string }): boolean => f.id === filterId)
-            .default,
+          dim_value_list: initial,
         },
       ];
     }
@@ -34,15 +35,7 @@ it('serves the actual acceptance page and refuses unknown demo predicates', (): 
 });
 
 it('serves both toolbar predicates and an independently totaled summary', (): void => {
-  const page = JSON.parse(
-    readFileSync(
-      new URL(
-        '../../../pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',
-        import.meta.url,
-      ),
-      'utf8',
-    ),
-  );
+  const page = structuredClone(filtersControlsExclusionsAndVisibilityFixture);
   for (const [metric, region, total] of [
     ['revenue', 'all', 1710],
     ['orders', 'all', 5579],
@@ -53,9 +46,11 @@ it('serves both toolbar predicates and an independently totaled summary', (): vo
       { dim_name: 'toolbar_metric', dim_value_list: [metric] },
       { dim_name: 'toolbar_region', dim_value_list: [region] },
     ];
-    const trend = structuredClone(page.dataSources['fg-trend-data'].source.query.body.dsl_list[0]);
+    const trend: DimensionQuery = structuredClone(
+      page.dataSources['fg-trend-data'].source.query.body.dsl_list[0],
+    );
     trend.filter.dims = dims;
-    const summary = structuredClone(
+    const summary: DimensionQuery = structuredClone(
       page.dataSources['fg-summary-data'].source.query.body.dsl_list[0],
     );
     summary.filter.dims = dims;
@@ -79,21 +74,15 @@ it('serves both toolbar predicates and an independently totaled summary', (): vo
 });
 
 it('serves four connected metrics from the declared synthetic region and rejects unknown predicates', (): void => {
-  const page = JSON.parse(
-    readFileSync(
-      new URL(
-        '../../../pages/capabilities/layout/layout-cards-tabs-and-i18n.json',
-        import.meta.url,
-      ),
-      'utf8',
-    ),
-  );
+  const page = structuredClone(layoutCardsTabsAndI18nFixture);
   for (const [region, total, product, service, other] of [
     ['all', 1200, 680, 360, 160],
     ['east', 720, 408, 216, 96],
     ['south', 480, 272, 144, 64],
-  ]) {
-    const item = structuredClone(page.dataSources['region-metrics'].source.query.body.dsl_list[0]);
+  ] as const) {
+    const item: DimensionQuery = structuredClone(
+      page.dataSources['region-metrics'].source.query.body.dsl_list[0],
+    );
     item.filter.dims = [{ dim_name: 'metric_equation_region', dim_value_list: [region] }];
     expect(executeDqeItem(item)).toMatchObject({
       code: 'SUCCESS',

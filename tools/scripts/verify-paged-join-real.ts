@@ -80,7 +80,7 @@ function trustedHeaders(): Record<string, string> {
     !headers ||
     typeof headers !== 'object' ||
     Array.isArray(headers) ||
-    Object.values(headers).some((v): boolean => typeof v !== 'string')
+    Object.values(headers).some((v: unknown): boolean => typeof v !== 'string')
   ) {
     throw Error('可信请求头配置不合法');
   }
