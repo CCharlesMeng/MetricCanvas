@@ -17,7 +17,7 @@ test('pagedUnion composite key paginates, searches, sorts, exports and handles r
   page.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
 
   const table = page.locator('[data-component="multi-source-composite-key/msck-opinions-table"]');
-  await page.goto('/pages/table-joins-union-and-recovery#multi-source-composite-key');
+  await page.goto('/pages/table-joins-union-and-recovery?section=multi-source-composite-key#multi-source-composite-key');
   await expect(table.locator('.total')).toContainText('256', { timeout: 25_000 });
   await expect(table.getByRole('cell', { name: '审批人甲', exact: true })).toHaveCount(3);
   await table.getByRole('button', { name: '下一页', exact: true }).click();
@@ -36,7 +36,7 @@ test('pagedUnion composite key paginates, searches, sorts, exports and handles r
   expect((await readFile((await downloaded.path())!)).subarray(0, 2).toString()).toBe('PK');
 
   for (const failure of ['duplicate-composite', 'missing-composite-key']) {
-    await page.goto(`/pages/table-joins-union-and-recovery?rowFailure=${failure}#multi-source-composite-key`);
+    await page.goto(`/pages/table-joins-union-and-recovery?section=multi-source-composite-key&rowFailure=${failure}#multi-source-composite-key`);
     await expect(table.locator('.total')).toContainText('255');
     await expect(table.getByText('部分数据异常，当前展示可用结果', { exact: true })).toHaveCount(0);
   }
@@ -50,7 +50,7 @@ test('pagedUnion generated UUID key retains duplicate/nullable tuples and restor
   page.on('console', msg => { if (msg.type() === 'error') consoleErrors.push(msg.text()); });
 
   const table = page.locator('[data-component="multi-source-generated-key/msgk-opinions-table"]');
-  await page.goto('/pages/table-joins-union-and-recovery#multi-source-generated-key');
+  await page.goto('/pages/table-joins-union-and-recovery?section=multi-source-generated-key#multi-source-generated-key');
   await expect(table.locator('.total')).toContainText('256', { timeout: 25_000 });
   await table.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(table.locator('button[aria-current="page"]')).toHaveText('2');
@@ -59,7 +59,7 @@ test('pagedUnion generated UUID key retains duplicate/nullable tuples and restor
   await expect(table.locator('.total')).toContainText('3');
 
   for (const failure of ['missing-composite-key', 'duplicate-composite', 'order']) {
-    await page.goto(`/pages/table-joins-union-and-recovery?rowFailure=${failure}#multi-source-generated-key`);
+    await page.goto(`/pages/table-joins-union-and-recovery?section=multi-source-generated-key&rowFailure=${failure}#multi-source-generated-key`);
     await expect(table.locator('.total')).toContainText('256');
     await expect(table.locator('tbody tr')).toHaveCount(20);
     await expect(table.getByText('部分数据异常，当前展示可用结果', { exact: true })).toHaveCount(0);
@@ -71,7 +71,7 @@ test('table data recovery and missing keys warn only in console without page ban
   const warnings: string[] = [];
   page.on('console', msg => { if (msg.type() === 'warning') warnings.push(msg.text()); });
 
-  await page.goto('/pages/table-joins-union-and-recovery#table-data-recovery');
+  await page.goto('/pages/table-joins-union-and-recovery?section=table-data-recovery#table-data-recovery');
   const union = page.locator('[data-component="table-data-recovery/recov-opinions-table"]');
   const records = page.locator('[data-component="table-data-recovery/recov-rejection-details-table"]');
   await expect(union.locator('.total')).toContainText('6', { timeout: 25_000 });
@@ -80,7 +80,7 @@ test('table data recovery and missing keys warn only in console without page ban
   await expect.poll(() => warnings.join('\n')).toContain('TABLE_RESULT_RECOVERED');
 
   warnings.length = 0;
-  await page.goto('/pages/table-joins-union-and-recovery?recoveryState=ready#table-data-recovery');
+  await page.goto('/pages/table-joins-union-and-recovery?section=table-data-recovery&recoveryState=ready#table-data-recovery');
   await expect(union.locator('.total')).toContainText('8');
   expect(warnings.filter(message => message.includes('TABLE_RESULT_RECOVERED'))).toEqual([]);
 

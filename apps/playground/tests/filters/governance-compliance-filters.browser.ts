@@ -120,9 +120,10 @@ async function numericAxes(chart: Locator) {
 }
 
 test('all four charts put units above both numeric axes without repeating them on ticks', async ({ page }, info) => {
-  await responses(page, 'ready');
+  const items = await responses(page, 'ready');
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
   await page.goto(`/pages/governance-compliance?${search}&region-dept=全球`);
+  await expect.poll(() => items.filter(query => query.output_metrics?.length).length).toBeGreaterThanOrEqual(6);
   for (const [id, units] of [
     ['sdt-duration-card', ['天', '天']],
     ['sdt-count-card', ['人', '人']],
@@ -131,9 +132,8 @@ test('all four charts put units above both numeric axes without repeating them o
   ] as const) {
     const chart = page.locator(`[data-component$="/${id}"] .echart`);
     await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
-    const axes = await numericAxes(chart);
     // @test-governance-allow-assertion-change: chart-axis-presentation moves % unit into axisLabel ticks rather than axis.name
-    expect(axes).toEqual(
+    await expect.poll(() => numericAxes(chart)).toEqual(
       units.map(name => ({
         name: name === '%' ? undefined : name,
         nameLocation: 'end',
