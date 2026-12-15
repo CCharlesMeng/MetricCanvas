@@ -154,12 +154,17 @@ test('shows the selected month heading while finalization waits and fills slow d
   await expect(tables.first().locator('tbody')).toContainText('华东地区部');
   await expect
     .poll(
-      (): number => dqe.business.filter((query): boolean => query.output_metrics?.includes(monthlyMetric)).length,
+      (): number =>
+        dqe.business.filter((query): boolean => query.output_metrics?.includes(monthlyMetric))
+          .length,
     )
     .toBeGreaterThan(0);
   const cells = await tables.evaluateAll((widgets): boolean[] =>
     widgets.map((widget): boolean => {
-      const row = widget.querySelector('tbody tr:not([data-pinned-top])')!;
+      const row = widget.querySelector('tbody tr:not([data-pinned-top])');
+      if (!row) {
+        throw Error('缺少首个数据行');
+      }
       const index = Array.from(widget.querySelectorAll('thead th')).findIndex((cell): boolean =>
         cell.textContent.includes('月环比变化'),
       );
@@ -201,12 +206,16 @@ test('shows the selected month heading while finalization waits and fills slow d
   await expect
     .poll(
       (): number =>
-        officeDqe.business.filter((query): boolean => query.output_metrics?.includes(monthlyMetric)).length,
+        officeDqe.business.filter((query): boolean => query.output_metrics?.includes(monthlyMetric))
+          .length,
     )
     .toBeGreaterThan(0);
   const officeCells = await officeTables.evaluateAll((widgets): boolean[] =>
     widgets.map((widget): boolean => {
-      const row = widget.querySelector('tbody tr:not([data-pinned-top])')!;
+      const row = widget.querySelector('tbody tr:not([data-pinned-top])');
+      if (!row) {
+        throw Error('缺少首个数据行');
+      }
       const index = Array.from(widget.querySelectorAll('thead th')).findIndex((cell): boolean =>
         cell.textContent.includes('月环比变化'),
       );
@@ -227,7 +236,9 @@ test('shows the selected month heading while finalization waits and fills slow d
   expect(errors).toEqual([]);
 });
 
-test('switches year, quarter and back to month while finalization is pending', async ({ page }): Promise<void> => {
+test('switches year, quarter and back to month while finalization is pending', async ({
+  page,
+}): Promise<void> => {
   const dqe = await installDqe(page, { holdDate: true });
   await page.goto(pageUrl);
   const period = page.locator('[data-filter-id="mtime"]');
@@ -240,7 +251,9 @@ test('switches year, quarter and back to month while finalization is pending', a
     await expect(heading(page, mode)).toHaveCount(1);
     await expect(heading(page, 'month')).toHaveCount(0);
     await expect
-      .poll((): boolean => dqe.business.some((query): boolean => query.filter.time?.period === mode))
+      .poll((): boolean =>
+        dqe.business.some((query): boolean => query.filter.time?.period === mode),
+      )
       .toBe(true);
   }
   await period.getByRole('button', { name: '月', exact: true }).click();
@@ -251,7 +264,8 @@ test('switches year, quarter and back to month while finalization is pending', a
   await expect
     .poll((): boolean =>
       dqe.business.some(
-        (query): boolean => query.filter.time?.period === 'month' && query.filter.time.start === '2026-10',
+        (query): boolean =>
+          query.filter.time?.period === 'month' && query.filter.time.start === '2026-10',
       ),
     )
     .toBe(true);
@@ -288,13 +302,17 @@ test('reuses finalization through a new browser page until the calendar day or i
   await expect.poll(subsequent.dates).toBe(1);
 });
 
-test('a late month reply cannot append an office after switching to quarter', async ({ page }): Promise<void> => {
+test('a late month reply cannot append an office after switching to quarter', async ({
+  page,
+}): Promise<void> => {
   const dqe = await installDqe(page, { holdMonth: true });
   await page.goto(regionDeptPageUrl + '&mtime=month:2026-10');
   const table = page.locator('.table-widget').first();
   await expect(page.locator('.table-widget')).toHaveCount(1);
   await expect
-    .poll((): boolean => dqe.business.some((query): boolean => query.output_metrics.includes(monthlyMetric)))
+    .poll((): boolean =>
+      dqe.business.some((query): boolean => query.output_metrics.includes(monthlyMetric)),
+    )
     .toBe(true);
   await expect(table.locator('tbody')).toContainText('合成代表处A');
   await page

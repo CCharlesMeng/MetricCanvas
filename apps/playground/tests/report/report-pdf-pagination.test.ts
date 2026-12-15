@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { planPdfPages } from '../../../../packages/engine/runtime-ui/src/report-export/report-pdf-pagination';
+import { requireFixture } from '../fixture-values';
 
 describe('report PDF continuous pagination', (): void => {
   it('covers a long report exactly once without inserted gaps or repeated content', (): void => {
     const height = 180024;
     const pages = planPdfPages(height, 1046);
     expect(pages[0].top).toBe(0);
-    expect(pages.at(-1)!.bottom).toBe(height);
+    expect(requireFixture(pages.at(-1), '最后一页').bottom).toBe(height);
     pages.forEach((page, index): void => {
       expect(page.bottom - page.top).toBeLessThanOrEqual(1046);
       expect(page.headerHeight).toBe(0);

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { requiredBox } from '../fixture-values';
 // @test-governance-allow-assertion-change: Wave T3 upgraded non-retrying expect(await ...) to retrying await expect.poll(...).
 
 test('Report region summaries stay above their own content and isolate card/Tab data', async ({
@@ -27,10 +28,10 @@ test('Report region summaries stay above their own content and isolate card/Tab 
   );
   await expect(left.locator('.ai-summary')).not.toContainText('comparison');
   await expect(right.locator('.ai-summary')).not.toContainText('usage：');
-  const leftBox = await left.boundingBox();
-  const rightBox = await right.boundingBox();
-  expect(leftBox!.x + leftBox!.width).toBeLessThanOrEqual(rightBox!.x + 1);
-  expect(Math.abs(leftBox!.y - rightBox!.y)).toBeLessThan(2);
+  const leftBox = requiredBox(await left.boundingBox());
+  const rightBox = requiredBox(await right.boundingBox());
+  expect(leftBox.x + leftBox.width).toBeLessThanOrEqual(rightBox.x + 1);
+  expect(Math.abs(leftBox.y - rightBox.y)).toBeLessThan(2);
   const tabRegion = runtime.locator('[data-section-id="tabs-region"]');
   await expect(tabRegion.locator('.ai-summary:visible')).toContainText('usage：2 行');
   await tabRegion.getByRole('tab', { name: '对照视角' }).click();
@@ -57,7 +58,10 @@ test('Report region summaries stay above their own content and isolate card/Tab 
   await expect(left.locator('.ai-summary')).toBeVisible();
   await expect(right.locator('.ai-summary')).toBeVisible();
   await expect
-    .poll((): Promise<boolean> => runtime.evaluate((element): boolean => element.scrollWidth <= element.clientWidth + 1))
+    .poll(
+      (): Promise<boolean> =>
+        runtime.evaluate((element): boolean => element.scrollWidth <= element.clientWidth + 1),
+    )
     .toBe(true);
   await page.screenshot({ path: info.outputPath('regions-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);

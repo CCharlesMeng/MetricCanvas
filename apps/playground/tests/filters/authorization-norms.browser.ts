@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { requiredBox } from '../fixture-values';
 
 type QueryItem = {
   output_dims?: string[];
@@ -19,7 +20,10 @@ const authorizedRegionDepts = [
   '亚太地区部',
 ];
 
-async function responses(page: Page, state: 'ready' | 'empty' | 'error' = 'ready'): Promise<QueryItem[]> {
+async function responses(
+  page: Page,
+  state: 'ready' | 'empty' | 'error' = 'ready',
+): Promise<QueryItem[]> {
   const items: QueryItem[] = [];
   await page.route(endpoint, async (route): Promise<void> => {
     const queries: QueryItem[] = route.request().postDataJSON().dsl_list;
@@ -56,7 +60,9 @@ async function responses(page: Page, state: 'ready' | 'empty' | 'error' = 'ready
 
 function distinctQueryCount(items: QueryItem[]): number {
   return new Set(
-    items.map((item): string => JSON.stringify([item.output_dims ?? [], item.output_metrics ?? []])),
+    items.map((item): string =>
+      JSON.stringify([item.output_dims ?? [], item.output_metrics ?? []]),
+    ),
   ).size;
 }
 
@@ -82,13 +88,17 @@ test('business page queries on first load and keeps search outside Region scroll
   const search = page.getByRole('textbox', { name: '搜索区域' });
   await search.fill('代表处');
   const tree = page.getByRole('tree', { name: '区域选项' });
-  expect(await popup.evaluate((el): number => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+  expect(
+    await popup.evaluate((el): number => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(1);
   expect(await tree.evaluate((el): number => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
-  const before = await search.boundingBox();
+  const before = requiredBox(await search.boundingBox());
   await tree.hover();
   await page.mouse.wheel(0, 500);
-  await expect.poll((): Promise<number> => tree.evaluate((el): number => el.scrollTop)).toBeGreaterThan(0);
-  expect((await search.boundingBox())!.y).toBe(before!.y);
+  await expect
+    .poll((): Promise<number> => tree.evaluate((el): number => el.scrollTop))
+    .toBeGreaterThan(0);
+  expect(requiredBox(await search.boundingBox()).y).toBe(before.y);
   await page.screenshot({ path: info.outputPath('region-single-scroll.png') });
   await search.fill('全球');
   await popup.getByRole('button', { name: '全球', exact: true }).click();
@@ -140,8 +150,8 @@ test('both global tables display the missing-value remark with their export cont
     await expect(table.getByRole('button', { name: '导出', exact: true })).toBeEnabled();
     const subtitle = table.getByText(remark, { exact: true });
     await expect(subtitle).toHaveCSS('font-size', '12px');
-    const titleBox = (await table.getByRole('heading', { name: title }).boundingBox())!;
-    const remarkBox = (await subtitle.boundingBox())!;
+    const titleBox = requiredBox(await table.getByRole('heading', { name: title }).boundingBox());
+    const remarkBox = requiredBox(await subtitle.boundingBox());
     expect(remarkBox.x - titleBox.x - titleBox.width).toBeCloseTo(16, 1);
   }
 

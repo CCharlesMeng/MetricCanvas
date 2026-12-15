@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { requireFixture } from '../fixture-values';
 type Trace = {
   kind: string;
   at: number;
@@ -16,7 +17,9 @@ type Trace = {
 };
 async function observe(page: Page): Promise<Trace[]> {
   const traces: Trace[] = [];
-  await page.exposeFunction('captureAsyncPreparation', (value: Trace): number => traces.push(value));
+  await page.exposeFunction('captureAsyncPreparation', (value: Trace): number =>
+    traces.push(value),
+  );
   await page.addInitScript((): void =>
     window.addEventListener('metriccanvas:async-preparation', (event): void => {
       (
@@ -28,7 +31,8 @@ async function observe(page: Page): Promise<Trace[]> {
 }
 function mainQueries(traces: Trace[]): Trace[] {
   return traces.filter(
-    (item): boolean | undefined => item.kind === 'query' && item.value.context?.dataSourceIds?.includes('offices'),
+    (item): boolean | undefined =>
+      item.kind === 'query' && item.value.context?.dataSourceIds?.includes('offices'),
   );
 }
 
@@ -54,10 +58,16 @@ test('structure and unrelated data appear before defaults; first business query 
     ]),
   );
   expect(query.at).toBeGreaterThanOrEqual(
-    traces.find((item): boolean => item.kind === 'membership-ready')!.at,
+    requireFixture(
+      traces.find((item): boolean => item.kind === 'membership-ready'),
+      '成员请求记录',
+    ).at,
   );
   expect(query.at).toBeGreaterThanOrEqual(
-    traces.find((item): boolean => item.kind === 'finalization-ready')!.at,
+    requireFixture(
+      traces.find((item): boolean => item.kind === 'finalization-ready'),
+      '结果请求记录',
+    ).at,
   );
   await expect(page.locator('[data-filter-pending]')).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -82,7 +92,10 @@ for (const [requested, applied] of [
     await expect(page.getByRole('cell', { name: '南京代表处', exact: true })).toBeVisible();
     expect(traces.filter((item): boolean => item.kind === 'membership-start')).toEqual([]);
     expect(mainQueries(traces)[0].at).toBeGreaterThanOrEqual(
-      traces.find((item): boolean => item.kind === 'finalization-ready')!.at,
+      requireFixture(
+        traces.find((item): boolean => item.kind === 'finalization-ready'),
+        '结果请求记录',
+      ).at,
     );
     expect(mainQueries(traces)[0].value.query?.filterValues).toContainEqual({
       target: 'time',

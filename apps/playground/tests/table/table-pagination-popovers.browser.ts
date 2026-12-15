@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { requiredBox } from '../fixture-values';
 
 test.beforeEach(async ({ page }): Promise<void> => {
   await page.goto('/pages/table-presentation-and-columns?section=table-pagination-popovers');
@@ -7,7 +8,9 @@ test.beforeEach(async ({ page }): Promise<void> => {
   ).toHaveCount(1, { timeout: 15_000 });
 });
 
-test('page size remains available after sixteen pages become one', async ({ page }): Promise<void> => {
+test('page size remains available after sixteen pages become one', async ({
+  page,
+}): Promise<void> => {
   const table = page.locator('[data-component="table-pagination-popovers/tpp-records-table"]');
   await table.getByLabel('每页 1 条', { exact: true }).click();
   await table.getByRole('option', { name: '20', exact: true }).click();
@@ -63,8 +66,8 @@ for (const edge of ['start', 'end'] as const) {
         return !!rect && rect.y >= 7 && rect.y + rect.height <= 473;
       })
       .toBe(true);
-    const anchor = (await trigger.boundingBox())!;
-    const panel = (await menu.boundingBox())!;
+    const anchor = requiredBox(await trigger.boundingBox());
+    const panel = requiredBox(await menu.boundingBox());
     if (edge === 'start') {
       expect(panel.y).toBeGreaterThanOrEqual(anchor.y + anchor.height);
     } else {

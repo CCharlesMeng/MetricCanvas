@@ -6,50 +6,57 @@ interface ObjectQuery {
 }
 
 async function mockAuthorization(page: Page, count = 1): Promise<void> {
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route): Promise<void> => {
-    const queries: ObjectQuery[] = route.request().postDataJSON().dsl_list;
-    await route.fulfill({
-      json: {
-        retCode: 'CBC.0000',
-        results: queries.map((query) => {
-          const fields = query.output_fields ?? [];
-          const child = fields.includes('代表处');
-          const rows = Array.from({ length: child ? 1 : count }, (_, index) => ({
-            地区部: count === 1 ? '华东地区部' : `地区部${index + 1}`,
-            代表处: '江苏代表处',
-            地总是否向代表处授权: '是',
-            地区部是否销售管理规定: '是',
-            地区部是否转授权: '是',
-            地区部是否有任命: '是',
-            是否销售管理规定: '是',
-            是否转授权: '是',
-            是否有任命: '是',
-          }));
-          return {
-            code: 'SUCCESS',
-            total_count: rows.length,
-            data: rows.map((row) =>
-              Object.fromEntries(fields.map((field) => [field, row[field as keyof typeof row]])),
-            ),
-          };
-        }),
-      },
-    });
-  });
+  await page.route(
+    '**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
+    async (route): Promise<void> => {
+      const queries: ObjectQuery[] = route.request().postDataJSON().dsl_list;
+      await route.fulfill({
+        json: {
+          retCode: 'CBC.0000',
+          results: queries.map((query) => {
+            const fields = query.output_fields ?? [];
+            const child = fields.includes('代表处');
+            const rows = Array.from({ length: child ? 1 : count }, (_, index) => ({
+              地区部: count === 1 ? '华东地区部' : `地区部${index + 1}`,
+              代表处: '江苏代表处',
+              地总是否向代表处授权: '是',
+              地区部是否销售管理规定: '是',
+              地区部是否转授权: '是',
+              地区部是否有任命: '是',
+              是否销售管理规定: '是',
+              是否转授权: '是',
+              是否有任命: '是',
+            }));
+            return {
+              code: 'SUCCESS',
+              total_count: rows.length,
+              data: rows.map((row) =>
+                Object.fromEntries(fields.map((field) => [field, row[field as keyof typeof row]])),
+              ),
+            };
+          }),
+        },
+      });
+    },
+  );
 }
 
 async function assertExpandedContentFits(parent: Locator): Promise<void> {
   await expect
-    .poll((): Promise<boolean> =>
-      parent.evaluate((root): boolean => {
-        const scroll = root.querySelector<HTMLElement>('.table-widget > .scroll')!;
-        const bounds = scroll.getBoundingClientRect();
-        const expansions = [...root.querySelectorAll<HTMLElement>('.row-expansion-content')];
-        return expansions.every((content): boolean => {
-          const rect = content.getBoundingClientRect();
-          return rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1;
-        });
-      }),
+    .poll(
+      (): Promise<boolean> =>
+        parent.evaluate((root): boolean => {
+          const scroll = root.querySelector<HTMLElement>('.table-widget > .scroll');
+          if (!scroll) {
+            throw Error('缺少滚动区');
+          }
+          const bounds = scroll.getBoundingClientRect();
+          const expansions = [...root.querySelectorAll<HTMLElement>('.row-expansion-content')];
+          return expansions.every((content): boolean => {
+            const rect = content.getBoundingClientRect();
+            return rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1;
+          });
+        }),
     )
     .toBe(true);
 }
@@ -129,7 +136,9 @@ test('a source read exception leaves the authorization table visible and reports
   await expect(parent).not.toContainText('页面取数未完成');
   // @test-governance-allow-assertion-change: orchestrator-error-preservation forwards underlying AbortSignal/read failure text
   await expect
-    .poll((): boolean => diagnostics.some((message): boolean => message.includes('synthetic source read exception')))
+    .poll((): boolean =>
+      diagnostics.some((message): boolean => message.includes('synthetic source read exception')),
+    )
     .toBe(true);
 });
 

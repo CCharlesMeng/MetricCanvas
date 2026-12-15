@@ -1,12 +1,13 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { chooseTree, closeSelection, openSelection } from '../selection-actions';
+import { requiredBox } from '../fixture-values';
 
 async function expectCenteredToTheRight(heading: Locator, control: Locator): Promise<void> {
   await expect(control).toBeVisible();
   await expect
     .poll(async () => {
-      const title = (await heading.boundingBox())!;
-      const filter = (await control.boundingBox())!;
+      const title = requiredBox(await heading.boundingBox());
+      const filter = requiredBox(await control.boundingBox());
       return {
         centerDifference: Math.abs(title.y + title.height / 2 - (filter.y + filter.height / 2)),
         onTheRight: title.x + title.width <= filter.x,
@@ -19,8 +20,8 @@ async function expectBelow(heading: Locator, control: Locator): Promise<void> {
   await expect(control).toBeVisible();
   await expect
     .poll(async (): Promise<number> => {
-      const title = (await heading.boundingBox())!;
-      const filter = (await control.boundingBox())!;
+      const title = requiredBox(await heading.boundingBox());
+      const filter = requiredBox(await control.boundingBox());
       return filter.y - (title.y + title.height);
     })
     .toBeGreaterThan(0);
@@ -46,7 +47,10 @@ test('left and right filters share a row below the title', async ({ page }): Pro
   await expectBelow(heading, left);
   await expectBelow(heading, right.first());
   await expect
-    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth))
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth),
+    )
     .toBe(true);
 });
 
@@ -85,7 +89,9 @@ test('IOC cards move the toolbar when Region hides or reveals the left filter', 
   await expect(frameworkLeft).toHaveCount(0);
 });
 
-test('a table title is bold and centered with its search field selector', async ({ page }): Promise<void> => {
+test('a table title is bold and centered with its search field selector', async ({
+  page,
+}): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/pages/table-search-and-filters#scope-tab');
   const heading = page.getByRole('heading', { name: '内嵌表：搜索字段选择', exact: true });

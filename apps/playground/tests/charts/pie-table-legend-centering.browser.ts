@@ -1,10 +1,18 @@
 import type { ChartHost } from '../echart-helper';
 import { expect, test, type Locator } from '@playwright/test';
+import { requiredBox, requireFixture } from '../fixture-values';
 
 async function measurePie(chart: Locator, position: 'left' | 'right') {
   return chart.evaluate((card, position) => {
-    const plot = card.querySelector<HTMLElement>('[_echarts_instance_]')!;
-    const legend = card.querySelector<HTMLElement>('.pie-legend')!.getBoundingClientRect();
+    const plot = card.querySelector<HTMLElement>('[_echarts_instance_]');
+    if (!plot) {
+      throw Error('缺少图表容器');
+    }
+    const legendElement = card.querySelector<HTMLElement>('.pie-legend');
+    if (!legendElement) {
+      throw Error('缺少图例');
+    }
+    const legend = legendElement.getBoundingClientRect();
     const instance = (plot as unknown as ChartHost<unknown, SectorReader>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
@@ -76,8 +84,8 @@ test('centers the visible ring and legend with either side and stacks on narrow 
     '[data-component="centered-pair/execution-by-interval"] [_echarts_instance_]',
   );
   await expect(bar).toBeVisible();
-  const barBox = (await bar.boundingBox())!;
-  const ringBox = (await right.boundingBox())!;
+  const barBox = requiredBox(await bar.boundingBox());
+  const ringBox = requiredBox(await right.boundingBox());
   expect(barBox.x).toBeGreaterThanOrEqual(ringBox.x + ringBox.width);
   expect(barBox.y).toBeLessThan(ringBox.y + ringBox.height);
   expect(barBox.y + barBox.height).toBeGreaterThan(ringBox.y);
@@ -93,7 +101,7 @@ test('centers the visible ring and legend with either side and stacks on narrow 
   await page.setViewportSize({ width: 1440, height: 900 });
   await expectCentered(right, 'right', false, 56);
   await right.scrollIntoViewIfNeeded();
-  const { slice } = (await measurePie(right, 'right'))!;
+  const { slice } = requireFixture(await measurePie(right, 'right'), '饼图布局');
   await page.mouse.click(slice.x, slice.y);
   await expect(page.getByRole('dialog')).toContainText('0–25%');
 });

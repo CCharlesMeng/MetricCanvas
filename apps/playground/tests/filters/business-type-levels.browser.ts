@@ -1,4 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
+import { requireFixture, requiredBox } from '../fixture-values';
 
 type Predicate = { dim_name: string; dim_value_list: string[]; is_exclude?: boolean };
 type QueryItem = {
@@ -77,7 +78,7 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
       }
       if (dimension === '云服务' && item.output_metrics.includes('净付费金额')) {
         expect(item.order?.limit).toBe(20);
-        cloudPages.push(item.order!.offset!);
+        cloudPages.push(requireFixture(item.order?.offset, '排序偏移量'));
         return cloudServiceWindow(item);
       }
       if (item.output_metrics.some((metric): boolean => metric.startsWith('净商务折扣（原价）'))) {
@@ -92,7 +93,9 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
   );
   await expect(page).toHaveURL(/business-result-metrics.*region-dept=/);
   await expect
-    .poll((): boolean => requests.some((item): boolean => item.output_metrics.includes('净商务折扣（原价）')))
+    .poll((): boolean =>
+      requests.some((item): boolean => item.output_metrics.includes('净商务折扣（原价）')),
+    )
     .toBe(true);
   await expect.poll((): number[] => cloudPages).toEqual([0]);
   const header = page.locator('[data-ioc-header]');
@@ -111,7 +114,9 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
     .poll(() =>
       requests
         .filter((request): boolean =>
-          businessTypePredicates(request).some((item): boolean => item.dim_name === childPredicate.dim_name),
+          businessTypePredicates(request).some(
+            (item): boolean => item.dim_name === childPredicate.dim_name,
+          ),
         )
         .map((request) => ({
           dimensions: request.output_dims,
@@ -159,7 +164,7 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
   const cloudPopup = cloudControl.getByRole('dialog', { name: '云服务排除项候选' });
   const list = cloudControl.getByRole('listbox');
   await expect(list.getByRole('option', { name: '合成云服务10', exact: true })).toBeVisible();
-  const initialPopupWidth = (await cloudPopup.boundingBox())!.width;
+  const initialPopupWidth = requiredBox(await cloudPopup.boundingBox()).width;
   expect(initialPopupWidth).toBeGreaterThanOrEqual(160);
   expect(cloudPages).toEqual([0]);
   await list.evaluate((element): void => {
@@ -169,16 +174,22 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
   await expect(choice).toBeVisible();
   expect(cloudPages).toEqual([0, 20]);
   await expect
-    .poll(async (): Promise<number> => (await cloudPopup.boundingBox())!.width)
+    .poll(async (): Promise<number> => requiredBox(await cloudPopup.boundingBox()).width)
     .toBeGreaterThan(initialPopupWidth);
   const label = choice.getByText(longCloudService, { exact: true });
-  await expect.poll((): Promise<number> => label.evaluate((node): number => node.scrollWidth - node.clientWidth)).toBe(0);
+  await expect
+    .poll(
+      (): Promise<number> => label.evaluate((node): number => node.scrollWidth - node.clientWidth),
+    )
+    .toBe(0);
   await choice.click();
   await expect
     .poll((): boolean =>
       requests.some(
         ({ filter }): boolean =>
-          filter.dims.some((predicate): boolean => predicate.dim_name === childPredicate.dim_name) &&
+          filter.dims.some(
+            (predicate): boolean => predicate.dim_name === childPredicate.dim_name,
+          ) &&
           filter.dims.some(
             (predicate): boolean | undefined =>
               predicate.dim_name === '云服务' &&

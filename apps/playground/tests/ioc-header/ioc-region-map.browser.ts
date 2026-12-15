@@ -1,5 +1,6 @@
 import type { ChartHost, MapOptions } from '../echart-helper';
 import { expect, test, type Locator } from '@playwright/test';
+import { requireFixture } from '../fixture-values';
 
 function chartState(chart: Locator, name?: string) {
   return chart.evaluate((element, name) => {
@@ -49,7 +50,7 @@ async function clickPoint(chart: Locator, name: string): Promise<void> {
       return ready;
     })
     .toBe(true);
-  const [x, y] = target!;
+  const [x, y] = requireFixture(target, '地图目标');
   await chart.click({ position: { x, y } });
 }
 

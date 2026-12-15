@@ -39,7 +39,9 @@ async function horizontalOnly(strip: Locator): Promise<void> {
   expect(facts.left).toBeGreaterThan(0);
 }
 
-test('Tab title strips keep full button height and horizontal navigation', async ({ page }): Promise<void> => {
+test('Tab title strips keep full button height and horizontal navigation', async ({
+  page,
+}): Promise<void> => {
   const components = ['compact', 'analysisStack'].map((variant) => ({
     id: variant.toLowerCase(),
     type: 'tabContainer',
@@ -65,10 +67,13 @@ test('Tab title strips keep full button height and horizontal navigation', async
       const container = page.locator(`.tab-container.${variant}`);
       const strip = container.getByRole('tablist');
       await horizontalOnly(strip);
-      const height = await strip.evaluate((element) => ({
-        available: element.clientHeight,
-        button: element.querySelector('button')!.getBoundingClientRect().height,
-      }));
+      const height = await strip.evaluate((element) => {
+        const button = element.querySelector('button');
+        if (!button) {
+          throw Error('缺少页签按钮');
+        }
+        return { available: element.clientHeight, button: button.getBoundingClientRect().height };
+      });
       expect(height.button).toBeLessThanOrEqual(height.available);
       await container.getByRole('tab', { name: '业务分析页签 11', exact: true }).click();
       await expect(container.getByRole('tabpanel')).toContainText('内容 11');
@@ -110,9 +115,9 @@ test('compact IOC header wraps without scrollbars and keeps selection popovers u
   const header = page.locator('[data-ioc-header]');
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(await header.evaluate((element): boolean => element.scrollWidth <= element.clientWidth + 1)).toBe(
-      true,
-    );
+    expect(
+      await header.evaluate((element): boolean => element.scrollWidth <= element.clientWidth + 1),
+    ).toBe(true);
     expect(
       await header.evaluate((element): boolean =>
         Array.from(element.querySelectorAll('[data-ioc-filter]')).every(
@@ -128,9 +133,9 @@ test('compact IOC header wraps without scrollbars and keeps selection popovers u
     await expect(last.getByRole('button', { name: '业务筛选 9', exact: true })).toContainText(
       '选项乙',
     );
-    expect(await header.evaluate((element): boolean => element.scrollWidth <= element.clientWidth + 1)).toBe(
-      true,
-    );
+    expect(
+      await header.evaluate((element): boolean => element.scrollWidth <= element.clientWidth + 1),
+    ).toBe(true);
     expect(
       await header.evaluate((element): boolean =>
         Array.from(element.querySelectorAll('[data-ioc-filter]')).every(

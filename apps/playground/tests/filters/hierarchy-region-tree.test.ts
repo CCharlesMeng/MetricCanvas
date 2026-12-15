@@ -15,6 +15,7 @@ import {
 } from '../../../../packages/engine/runtime-ui/src/filters/hierarchy-tree';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../../../../tools/dqe-sim/src/server';
 import { createHierarchyGateway } from '../../fixtures/hierarchy-gateway';
+import { requireFixture } from '../fixture-values';
 
 it('the actual Playground page chooses an office inside one tree and resolves its parent over Sim HTTP', async (): Promise<void> => {
   const server = createDqeSimServer({ logger: false });
@@ -26,19 +27,28 @@ it('the actual Playground page chooses an office inside one tree and resolves it
     }
     const gateway = createHierarchyGateway(`http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`);
     const { page, table, filters } = hierarchyFixture();
-    const region = page.filters!.find((filter): boolean => filter.id === 'region')!;
+    const declarations = requireFixture(page.filters, '筛选声明');
+    const region = requireFixture(
+      declarations.find((filter): boolean => filter.id === 'region'),
+      '区域筛选',
+    );
     if (region.type !== 'dimension') {
       throw Error('region declaration');
     }
-    expect(iocHeaderDeclaration(page)!.filterIds).toContain(region.id);
-    expect(usesHierarchyTree(region.display!, region.selection?.mode, region.hierarchyPicker)).toBe(
-      true,
-    );
+    expect(requireFixture(iocHeaderDeclaration(page), 'IOC 页头').filterIds).toContain(region.id);
+    expect(
+      usesHierarchyTree(
+        requireFixture(region.display, '区域展示方式'),
+        region.selection?.mode,
+        region.hierarchyPicker,
+      ),
+    ).toBe(true);
     const signal = new AbortController().signal;
     const receipts: Record<string, import('@metriccanvas/engine').DimensionValuesSnapshot> = {};
-    for (const level of region.hierarchy!) {
+    const hierarchy = requireFixture(region.hierarchy, '区域层级');
+    for (const level of hierarchy) {
       const result = await gateway.fetchFilterCandidates(
-        filterCandidatesRequest(region, page.filters!, filters, level.id),
+        filterCandidatesRequest(region, declarations, filters, level.id),
         { signal },
       );
       if (result.kind !== 'values') {
@@ -46,13 +56,21 @@ it('the actual Playground page chooses an office inside one tree and resolves it
       }
       receipts[level.id] = { status: 'ready', candidates: result.candidates };
     }
-    const snapshot = hierarchyTreeSnapshot(region.hierarchy!, receipts);
+    const snapshot = hierarchyTreeSnapshot(hierarchy, receipts);
     expect(snapshot.status).toBe('ready');
     const tree = hierarchyTreeOptions(snapshot, 'region-dept', []);
-    const shanghai = tree
-      .find((node): boolean => node.label === '华东')!
-      .children!.find((node): boolean => node.label === '上海')!;
-    const next = hierarchyTreeSelection(snapshot, [shanghai.value], 'region-dept')!;
+    const east = requireFixture(
+      tree.find((node): boolean => node.label === '华东'),
+      '华东节点',
+    );
+    const shanghai = requireFixture(
+      east.children?.find((node): boolean => node.label === '上海'),
+      '上海节点',
+    );
+    const next = requireFixture(
+      hierarchyTreeSelection(snapshot, [shanghai.value], 'region-dept'),
+      '上海选择结果',
+    );
     expect(next).toEqual({ level: 'office', values: ['O101'] });
     const state = createFilterState(filters, page.filters, new Map(), {
       iocRegion: !!iocHeaderDeclaration(page),

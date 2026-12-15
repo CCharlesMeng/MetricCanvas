@@ -1,5 +1,6 @@
 import type { ChartHost } from '../echart-helper';
 import { expect, test } from '@playwright/test';
+import { deferredResponse } from '../fixture-values';
 
 type Query = {
   output_dims: string[];
@@ -34,16 +35,15 @@ function isDiscountAggregate(query: Query): boolean {
 
 const chartSelector = '[data-component="net-discount-chart/net-discount-card"] .bar-chart .echart';
 
-test('shows each pinned total row while its DQE response is pending', async ({ context }): Promise<void> => {
+test('shows each pinned total row while its DQE response is pending', async ({
+  context,
+}): Promise<void> => {
   for (const url of [
     '/pages/business-result-metrics?region=&mtime=month:2026-10',
     '/pages/business-result-metrics?region=CN-EAST&region.level=region-dept&mtime=month:2026-10',
   ]) {
     const page = await context.newPage();
-    let release!: () => void;
-    const response = new Promise<void>((resolve): void => {
-      release = resolve;
-    });
+    const { promise: response, resolve: release } = deferredResponse();
     await page.route('**/dsl/execute', async (route): Promise<void> => {
       await response;
       await route.continue();
@@ -155,7 +155,9 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
       page.evaluate((selector) => {
         const el = document.querySelector(selector);
         const chart = el
-          ? (el as unknown as ChartHost<{ series: Array<{ name: string }> }, VisualReader>)[Symbol.for('metriccanvas.echartInstance')]
+          ? (el as unknown as ChartHost<{ series: Array<{ name: string }> }, VisualReader>)[
+              Symbol.for('metriccanvas.echartInstance')
+            ]
           : undefined;
         const series = (chart?.getOption().series ?? []) as {
           name: string;
@@ -288,7 +290,9 @@ test('refreshes just the discount totals for discount filters and all totals for
 });
 
 for (const period of ['quarter:2026-Q3', 'year:2026']) {
-  test(`the year-over-year line uses the monthly yellow in ${period}`, async ({ page }): Promise<void> => {
+  test(`the year-over-year line uses the monthly yellow in ${period}`, async ({
+    page,
+  }): Promise<void> => {
     await page.goto(`/pages/business-result-metrics?region=&mtime=${period}`);
     await page.locator(chartSelector).scrollIntoViewIfNeeded();
     await expect(page.locator(chartSelector)).toHaveAttribute('_echarts_instance_', /.+/);
@@ -297,7 +301,9 @@ for (const period of ['quarter:2026-Q3', 'year:2026']) {
         page.evaluate((selector): string | undefined => {
           const el = document.querySelector(selector);
           const chart = el
-            ? (el as unknown as ChartHost<{ series: Array<{ name: string }> }, VisualReader>)[Symbol.for('metriccanvas.echartInstance')]
+            ? (el as unknown as ChartHost<{ series: Array<{ name: string }> }, VisualReader>)[
+                Symbol.for('metriccanvas.echartInstance')
+              ]
             : undefined;
           const seriesIndex =
             chart
@@ -345,10 +351,7 @@ test('opening the header candidates before finalization waits for the applied pe
       }),
     { endpoint, nameField, dateField },
   );
-  let release!: () => void;
-  const delayed = new Promise<void>((resolve): void => {
-    release = resolve;
-  });
+  const { promise: delayed, resolve: release } = deferredResponse();
   const candidate: Query[] = [];
   let finalizationRequested = false;
   const regions: Record<string, string> = {
@@ -404,10 +407,7 @@ test('an unrestricted Region preloads the first 20 cloud services and waits for 
   page,
 }): Promise<void> => {
   const pages: Query[] = [];
-  let release!: () => void;
-  const more = new Promise<void>((resolve): void => {
-    release = resolve;
-  });
+  const { promise: more, resolve: release } = deferredResponse();
   await page.route('**/dsl/execute', async (route): Promise<void> => {
     const items = route.request().postDataJSON().dsl_list as Query[];
     const results = await Promise.all(
@@ -433,7 +433,9 @@ test('an unrestricted Region preloads the first 20 cloud services and waits for 
     await page.goto('/pages/business-result-metrics?region=&mtime=month:2026-10');
     const trigger = page.getByRole('button', { name: '云服务排除项', exact: true });
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    await expect.poll((): unknown[] => pages.map((item): unknown => item.order.offset)).toEqual([0]);
+    await expect
+      .poll((): unknown[] => pages.map((item): unknown => item.order.offset))
+      .toEqual([0]);
     expect(pages[0].order.limit).toBe(20);
     expect(pages[0].filter).toMatchObject({
       dims: [],
@@ -451,7 +453,9 @@ test('an unrestricted Region preloads the first 20 cloud services and waits for 
     await list.evaluate((element): void => {
       element.scrollTop = element.scrollHeight;
     });
-    await expect.poll((): unknown[] => pages.map((item): unknown => item.order.offset)).toEqual([0, 20]);
+    await expect
+      .poll((): unknown[] => pages.map((item): unknown => item.order.offset))
+      .toEqual([0, 20]);
     await expect(list.getByRole('status')).toHaveText('正在加载更多');
     await expect(list.getByRole('status')).toHaveCSS('clip-path', 'inset(50%)');
     release();
@@ -518,7 +522,8 @@ test('云服务排除项关闭 URL 同步，默认值和手动排除继续下推
   ]);
   await page.goto(`/pages/business-result-metrics?${search}`);
   await expect(page).toHaveURL(
-    (url): boolean => !url.searchParams.has('cloud-service') && url.searchParams.get('mtime') === period,
+    (url): boolean =>
+      !url.searchParams.has('cloud-service') && url.searchParams.get('mtime') === period,
   );
 
   const trigger = page.getByRole('button', { name: '云服务排除项', exact: true });
@@ -548,7 +553,8 @@ test('云服务排除项关闭 URL 同步，默认值和手动排除继续下推
   await newChoice.click();
   await expect.poll(discountExclusions).toContain(service);
   await expect(page).toHaveURL(
-    (url): boolean => !url.searchParams.has('cloud-service') && url.searchParams.get('mtime') === period,
+    (url): boolean =>
+      !url.searchParams.has('cloud-service') && url.searchParams.get('mtime') === period,
   );
 
   await page.reload();

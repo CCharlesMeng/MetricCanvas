@@ -1,16 +1,9 @@
 import type { ChartHost } from '../echart-helper';
-import { readFileSync } from 'node:fs';
+import { readTablePresentation } from './table-presentation-fixture';
 import { expect, test, type Page } from '@playwright/test';
+import { requireFixture } from '../fixture-values';
 
-const fixture = JSON.parse(
-  readFileSync(
-    new URL(
-      '../../../../pages/capabilities/table/table-presentation-and-columns.json',
-      import.meta.url,
-    ),
-    'utf8',
-  ),
-);
+const fixture = readTablePresentation();
 
 declare global {
   interface Window {
@@ -22,7 +15,9 @@ async function categoryPaints(page: Page, chart: string) {
   return page.evaluate(
     (id) =>
       ['乙代表处', '丙代表处', '甲代表处'].map((text) =>
-        window.__sortCategoryPaints.find((paint): boolean => paint.chart === id && paint.text === text),
+        window.__sortCategoryPaints.find(
+          (paint): boolean => paint.chart === id && paint.text === text,
+        ),
       ),
     chart,
   );
@@ -59,20 +54,26 @@ test('query default direction is visible before clicking, with constant baseline
     '[data-component="sorted/sdt-duration-bar-chart"] [_echarts_instance_], [data-component="sorted/sdt-count-bar-chart"] [_echarts_instance_]',
   );
   await expect(charts).toHaveCount(2);
-  const sortedSection = fixture.sections.find(
-    (section: { id: string }): boolean => section.id === 'sorted',
-  )!;
+  const sortedSection = fixture.section('sorted');
   for (const [index, values] of [
     [6, 3, 1],
     [8, 4, 2],
   ].entries()) {
     const chart = charts.nth(index);
-    const baseline = sortedSection.components[index + 1].props.series[1];
-    const id = (await chart.getAttribute('_echarts_instance_'))!;
-    await expect.poll(async (): Promise<number> => (await categoryPaints(page, id)).filter(Boolean).length).toBe(3);
+    const baseline = requireFixture(
+      sortedSection.components[index + 1].props?.series?.[1],
+      '基准序列',
+    );
+    const id = requireFixture(await chart.getAttribute('_echarts_instance_'), '图表实例标识');
+    await expect
+      .poll(async (): Promise<number> => (await categoryPaints(page, id)).filter(Boolean).length)
+      .toBe(3);
     const paints = await categoryPaints(page, id);
-    expect(paints[0]!.x).toBeLessThan(paints[1]!.x);
-    expect(paints[1]!.x).toBeLessThan(paints[2]!.x);
+    if (!paints[0] || !paints[1] || !paints[2]) {
+      throw Error('缺少分类轴绘制点');
+    }
+    expect(paints[0].x).toBeLessThan(paints[1].x);
+    expect(paints[1].x).toBeLessThan(paints[2].x);
     for (const [point, value] of values.entries()) {
       await chart.scrollIntoViewIfNeeded();
       const pos = await chart.evaluate((element, categoryIndex) => {

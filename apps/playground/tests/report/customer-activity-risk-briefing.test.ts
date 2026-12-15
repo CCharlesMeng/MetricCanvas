@@ -7,6 +7,7 @@ import {
   type TableComponent,
 } from '@metriccanvas/page/internal';
 import customerActivityRiskBriefing from '../../../../pages/business/report/customer/customer-activity-risk-briefing.json';
+import { requireFixture } from '../fixture-values';
 
 describe('客户活动风险简报页面文档', (): void => {
   it('通过当前契约，并声明查询驱动的表格联动', (): void => {
@@ -21,10 +22,12 @@ describe('客户活动风险简报页面文档', (): void => {
     const components = page.sections.flatMap((section) => section.components);
     expect(page.id).toBe('customer-activity-risk-briefing');
     expect(page.sections.some((section): boolean => section.id === 'report-footer')).toBe(false);
-    expect(components.filter((component): component is TableComponent => component.type === 'table')).toHaveLength(16);
-    expect(Object.values(page.dataSources).every((source): boolean => source.source.type === 'query')).toBe(
-      true,
-    );
+    expect(
+      components.filter((component): component is TableComponent => component.type === 'table'),
+    ).toHaveLength(16);
+    expect(
+      Object.values(page.dataSources).every((source): boolean => source.source.type === 'query'),
+    ).toBe(true);
     expect(page.filters).toHaveLength(9);
     expect(page.filters?.every((filter): boolean => filter.visible === false)).toBe(true);
 
@@ -53,7 +56,7 @@ describe('客户活动风险简报页面文档', (): void => {
     if (!isDqeQueryDefinition(top100Query)) {
       throw new Error('overview-top 不是 DQE 查询');
     }
-    expect(top100Query.body!.dsl_list[0].output_metrics).toEqual([
+    expect(requireFixture(top100Query.body, '客户排行查询体').dsl_list[0].output_metrics).toEqual([
       { formula: 'COUNT(*)', alias: '数量' },
     ]);
 
@@ -76,7 +79,9 @@ describe('客户活动风险简报页面文档', (): void => {
       ).toBe(true);
     }
 
-    const riskSummaries = components.filter((component): boolean => component.id.endsWith('-risk-summary'));
+    const riskSummaries = components.filter((component): boolean =>
+      component.id.endsWith('-risk-summary'),
+    );
     expect(riskSummaries.map((component): string => component.id)).toEqual([
       'inspection-risk-summary',
       'visit-risk-summary',

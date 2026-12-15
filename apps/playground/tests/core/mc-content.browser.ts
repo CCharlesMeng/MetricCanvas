@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { requireFixture } from '../fixture-values';
 
 test('MC diagnostics render in the product engine with sorting and narrow scrolling', async ({
   page,
@@ -26,17 +27,19 @@ test('MC diagnostics render in the product engine with sorting and narrow scroll
   await expect(table).toContainText('CONTENT_RESOURCE_MISMATCH / line-endings');
   const before = await table.locator('tbody tr').first().textContent();
   await table.getByRole('button', { name: '检查项', exact: true }).click();
-  await expect(table.locator('tbody tr').first()).not.toHaveText(before!);
+  await expect(table.locator('tbody tr').first()).not.toHaveText(
+    requireFixture(before, '表格初始正文'),
+  );
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await expect(table).toBeVisible();
     await expect(detail).toBeVisible();
-    expect(await detail.evaluate((element): boolean => element.scrollWidth <= element.clientWidth)).toBe(
-      true,
-    );
-    expect(await page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth)).toBe(
-      true,
-    );
+    expect(
+      await detail.evaluate((element): boolean => element.scrollWidth <= element.clientWidth),
+    ).toBe(true);
+    expect(
+      await page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+    ).toBe(true);
     await page.screenshot({ path: info.outputPath(`mc-content-${width}.png`), fullPage: true });
   }
   expect(failures).toEqual([]);
@@ -70,7 +73,9 @@ test('semantic chart-filter migration replays with the real engine and local DQE
   if (!migrated.ok) {
     return;
   }
-  expect(migrated.changes.filter((change): boolean => change.rule === 'chart-filter')).toHaveLength(4);
+  expect(migrated.changes.filter((change): boolean => change.rule === 'chart-filter')).toHaveLength(
+    4,
+  );
   const requests: string[] = [];
   await page.addInitScript(() =>
     Object.assign(window, {
@@ -107,7 +112,9 @@ test('semantic chart-filter migration replays with the real engine and local DQE
     .poll((): boolean =>
       requests
         .slice(previousRequests)
-        .some((value): boolean => value.includes('chart_demo_orders') && value.includes('OVERSEAS')),
+        .some(
+          (value): boolean => value.includes('chart_demo_orders') && value.includes('OVERSEAS'),
+        ),
     )
     .toBe(true);
   await expect(page.getByText('Page 文档未通过契约校验', { exact: true })).toHaveCount(0);

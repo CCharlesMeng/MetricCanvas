@@ -103,7 +103,10 @@ test('完整月报的月份联动、响应布局与当前月份 PDF', async ({ p
   for (const width of [1440, 1024, 390]) {
     await page.setViewportSize({ width, height: 1100 });
     await expect
-      .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth))
+      .poll(
+        (): Promise<boolean> =>
+          page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+      )
       .toBe(true);
     await settleCharts(charts);
     await page.screenshot({
@@ -140,7 +143,8 @@ test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async (
     document.body.append(host);
     const sections = structuredClone(
       full.sections.filter(
-        (s: { id: string }): boolean => s.id === 'tcvr-report-header' || s.id.startsWith('visibility-'),
+        (s: { id: string }): boolean =>
+          s.id === 'tcvr-report-header' || s.id.startsWith('visibility-'),
       ),
     ) as Array<{ id: string; components: Array<{ type: string; props: Record<string, unknown> }> }>;
     const header = sections[0]?.components.find((c): boolean => c.type === 'reportHeader');
@@ -201,7 +205,7 @@ test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async (
       .getByRole('button', { name: buttonName, exact: true })
       .click();
     await setColumnMode('完整列');
-    const bytes = await readFile((await (await pending).path()));
+    const bytes = await readFile(await (await pending).path());
     expect(bytes.toString('utf8', 0, 5)).toContain(magic);
   }
   const facts = await page.evaluate(
@@ -314,9 +318,12 @@ test('局部数据源失败且含 aiSummary 时报告仍可导出可用内容 PD
         text: view.textContent ?? '',
       };
     });
-    return { ...facts!, ...pdf };
+    if (!facts) {
+      throw Error('导出未提供布局信息');
+    }
+    return { ...facts, ...pdf };
   });
-  const bytes = await readFile((await (await downloaded).path()));
+  const bytes = await readFile(await (await downloaded).path());
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
   expect(exportFacts.rows).toBe(10);
   expect(exportFacts.text).toContain('available-9');

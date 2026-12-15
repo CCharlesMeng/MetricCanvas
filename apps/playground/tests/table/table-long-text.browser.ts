@@ -1,6 +1,7 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
+import { requireFixture } from '../fixture-values';
 
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(
   import.meta.url,
@@ -16,8 +17,11 @@ const fixture = JSON.parse(
 );
 const sourceRows: { id: string; opinion: string | null }[] =
   fixture.dataSources.opinions.source.rows;
-const longText = sourceRows[0].opinion!;
-const shortText = sourceRows.find((row): boolean => row.id === '未配置导航')!.opinion!;
+const longText = requireFixture(sourceRows[0].opinion, '首行意见');
+const shortText = requireFixture(
+  sourceRows.find((row): boolean => row.id === '未配置导航')?.opinion,
+  '未配置行意见',
+);
 
 async function textMetrics(cell: Locator) {
   return cell.locator('.cell-text').evaluate((element) => ({
@@ -99,7 +103,7 @@ for (const id of [
     await table.getByRole('button', { name: '导出', exact: true }).click();
     const download = await pending;
     const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.readFile((await download.path()));
+    await workbook.xlsx.readFile(await download.path());
     const sheet = workbook.worksheets[0];
     expect(sheet.getCell('B1').value).toBe('审批意见');
     for (const [index, row] of sourceRows.entries()) {

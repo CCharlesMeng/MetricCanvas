@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createRequire } from 'node:module';
+import { requireFixture } from '../fixture-values';
 const requireTs = createRequire(import.meta.url);
 requireTs('tsx/cjs');
 const { executeDqeItem } = requireTs(
@@ -14,7 +15,9 @@ for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as cons
     const logs: Array<Promise<unknown[]>> = [];
     page.on('console', (message): void => {
       if (message.type() === 'error' || message.type() === 'warning') {
-        logs.push(Promise.all(message.args().map((arg) => arg.jsonValue().catch((): null => null))));
+        logs.push(
+          Promise.all(message.args().map((arg) => arg.jsonValue().catch((): null => null))),
+        );
       }
     });
     await page.addInitScript(() =>
@@ -45,7 +48,9 @@ for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as cons
         item.filter?.time?.start === '2026-09' &&
         item.output_dims?.includes('rep_office_code') &&
         ((item.output_metrics?.length ?? 0) === 0 ||
-          item.output_metrics!.some((metric): boolean => pjdMetrics.has(metric)));
+          requireFixture(item.output_metrics, '输出指标').some((metric): boolean =>
+            pjdMetrics.has(metric),
+          ));
       const body = route.request().postDataJSON();
       const pjdItems = body.dsl_list.filter(isPjdItem);
       if (pjdItems.length) {
@@ -110,7 +115,9 @@ for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as cons
     } else {
       await expect(table.getByRole('cell', { name: '暂无数据', exact: true })).toBeVisible();
       const code = 'DQE_QUERY_REJECTED';
-      await expect.poll(async (): Promise<string> => JSON.stringify(await Promise.all(logs))).toContain(code);
+      await expect
+        .poll(async (): Promise<string> => JSON.stringify(await Promise.all(logs)))
+        .toContain(code);
       const output = await Promise.all(logs);
       const text = JSON.stringify(output);
       for (const locator of [

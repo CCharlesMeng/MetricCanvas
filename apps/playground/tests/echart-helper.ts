@@ -6,14 +6,15 @@ export const ECHART_INSTANCE_KEY = Symbol.for('metriccanvas.echartInstance');
 export async function waitEChartReady(chart: Locator): Promise<void> {
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
   await expect
-    .poll((): Promise<boolean> =>
-      chart.evaluate((element): boolean =>
-        Boolean(
-          (element as unknown as Record<symbol, unknown>)[
-            Symbol.for('metriccanvas.echartInstance')
-          ],
+    .poll(
+      (): Promise<boolean> =>
+        chart.evaluate((element): boolean =>
+          Boolean(
+            (element as unknown as Record<symbol, unknown>)[
+              Symbol.for('metriccanvas.echartInstance')
+            ],
+          ),
         ),
-      ),
     )
     .toBe(true);
 }
@@ -22,37 +23,44 @@ export async function waitEChartReady(chart: Locator): Promise<void> {
 export async function waitEChartSettled(chart: Locator): Promise<void> {
   await waitEChartReady(chart);
   await expect
-    .poll((): Promise<boolean> =>
-      chart.evaluate(
-        (element): Promise<boolean> =>
-          new Promise<boolean>((resolve): void => {
-            const instance = (
-              element as unknown as Record<
-                symbol,
-                { getZr?: () => { animation?: { isFinished?: () => boolean } } }
-              >
-            )[Symbol.for('metriccanvas.echartInstance')];
-            requestAnimationFrame((): number =>
-              requestAnimationFrame((): void => {
-                const animation = instance?.getZr?.()?.animation;
-                resolve(!animation?.isFinished || animation.isFinished());
-              }),
-            );
-          }),
-      ),
+    .poll(
+      (): Promise<boolean> =>
+        chart.evaluate(
+          (element): Promise<boolean> =>
+            new Promise<boolean>((resolve): void => {
+              const instance = (
+                element as unknown as Record<
+                  symbol,
+                  { getZr?: () => { animation?: { isFinished?: () => boolean } } }
+                >
+              )[Symbol.for('metriccanvas.echartInstance')];
+              requestAnimationFrame((): number =>
+                requestAnimationFrame((): void => {
+                  const animation = instance?.getZr?.()?.animation;
+                  resolve(!animation?.isFinished || animation.isFinished());
+                }),
+              );
+            }),
+        ),
     )
     .toBe(true);
 }
 
 /** The browser exposes this handle on the chart element, never in the Playwright process. */
-export type ChartHost<Options = unknown, Extra = unknown> = Record<symbol, Extra & {
-  getOption(): Options;
-  getWidth(): number;
-  dispatchAction(action: { type: string; name: string }): void;
-  convertToPixel(finder: { geoIndex: number }, point: readonly (number | null)[]): [number, number];
-  convertToPixel(finder: { xAxisIndex: number }, index: number): number;
-  convertToPixel(finder: { seriesIndex: number }, point: number[]): [number, number];
-}>;
+export type ChartHost<Options = unknown, Extra = unknown> = Record<
+  symbol,
+  Extra & {
+    getOption(): Options;
+    getWidth(): number;
+    dispatchAction(action: { type: string; name: string }): void;
+    convertToPixel(
+      finder: { geoIndex: number },
+      point: readonly (number | null)[],
+    ): [number, number];
+    convertToPixel(finder: { xAxisIndex: number }, index: number | string): number;
+    convertToPixel(finder: { seriesIndex: number }, point: number[]): [number, number];
+  }
+>;
 
 export interface ChartAxes {
   xAxis: Axis[];

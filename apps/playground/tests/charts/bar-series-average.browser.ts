@@ -13,7 +13,9 @@ const fixture = JSON.parse(
 );
 const chartId = fixture.sections
   .find((s: { id: string }): boolean => s.id === 'efficiency')
-  .components.find((component: { id: string }): boolean => component.id === 'efficiency-average-chart').id;
+  .components.find(
+    (component: { id: string }): boolean => component.id === 'efficiency-average-chart',
+  ).id;
 const selector = `[data-component="efficiency/${chartId}"]`;
 
 declare global {
@@ -28,11 +30,13 @@ async function hoverOffice(page: Page, office: string): Promise<void> {
   await expect(canvas).toBeVisible();
   await canvas.scrollIntoViewIfNeeded();
   await expect
-    .poll((): Promise<boolean> =>
-      page.evaluate(
-        (name): boolean => window.__pairedAveragePaints.some((paint): boolean => paint.text === name),
-        office,
-      ),
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate(
+          (name): boolean =>
+            window.__pairedAveragePaints.some((paint): boolean => paint.text === name),
+          office,
+        ),
     )
     .toBe(true);
   let pos = { x: 1, y: 1 };
@@ -43,7 +47,9 @@ async function hoverOffice(page: Page, office: string): Promise<void> {
           const element = document.querySelector(`${selector} [_echarts_instance_]`);
           const rect = element?.getBoundingClientRect();
           const instance = element
-            ? (element as unknown as ChartHost<ChartAxes>)[Symbol.for('metriccanvas.echartInstance')]
+            ? (element as unknown as ChartHost<ChartAxes>)[
+                Symbol.for('metriccanvas.echartInstance')
+              ]
             : undefined;
           if (!instance || !rect || Math.abs(instance.getWidth() - rect.width) > 2) {
             return null;
@@ -67,7 +73,12 @@ async function hoverOffice(page: Page, office: string): Promise<void> {
   await canvas.hover({ position: pos });
   await expect(chart.getByText('当前值（次）', { exact: true })).toBeVisible();
 }
-async function expectPair(page: Page, office: string, current: number | null, mean: number): Promise<void> {
+async function expectPair(
+  page: Page,
+  office: string,
+  current: number | null,
+  mean: number,
+): Promise<void> {
   const chart = page.locator(selector);
   await expect(async (): Promise<void> => {
     await hoverOffice(page, office);
@@ -81,13 +92,21 @@ async function expectPair(page: Page, office: string, current: number | null, me
 }
 async function toggleMeanLegend(page: Page): Promise<void> {
   const canvas = page.locator(selector).locator('canvas').first();
-  const point = await page.evaluate(
-    () => window.__pairedAveragePaints.filter((paint): boolean => paint.text === '均值（次）').at(-1)!,
-  );
+  const point = await page.evaluate(() => {
+    const paint = window.__pairedAveragePaints
+      .filter((item): boolean => item.text === '均值（次）')
+      .at(-1);
+    if (!paint) {
+      throw Error('缺少均值图例绘制位置');
+    }
+    return paint;
+  });
   await canvas.click({ position: { x: point.x + 12, y: point.y } });
 }
 
-test('every office pairs its current bar with the same frontend mean', async ({ page }, info): Promise<void> => {
+test('every office pairs its current bar with the same frontend mean', async ({
+  page,
+}, info): Promise<void> => {
   const errors: string[] = [];
   page.on('pageerror', (error): number => errors.push(error.message));
   await page.addInitScript((): void => {
@@ -141,7 +160,10 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
   await page.mouse.move(0, 0);
   await chart.screenshot({ path: info.outputPath('chart-paired-average-narrow.png') });
   await expect
-    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth))
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+    )
     .toBe(true);
   await page.goto(`/pages/${fixture.id}?section=efficiency&state=missing`);
   await expectPair(page, '合成代表处乙', 55, 87.5);
@@ -154,7 +176,7 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
   const downloaded = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await downloaded).path()));
+  await workbook.xlsx.readFile(await (await downloaded).path());
   const sheet = workbook.worksheets[0];
   expect(sheet.rowCount).toBe(4);
   expect(sheet.getCell('B2').value).toBe(120);

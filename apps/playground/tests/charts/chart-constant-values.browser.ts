@@ -4,13 +4,16 @@ import { expect, test, type Locator } from '@playwright/test';
 import sample from '../../../../packages/page/fixtures/contract-valid/chart-constant-values-page.json' with {
   type: 'json',
 };
+import { requiredBox } from '../fixture-values';
 
 async function drawnPixels(canvas: Locator): Promise<number> {
   return canvas.evaluate((node): number => {
     const canvasEl = node as HTMLCanvasElement;
-    const bytes = canvasEl
-      .getContext('2d')!
-      .getImageData(0, 0, canvasEl.width, canvasEl.height).data;
+    const drawing = canvasEl.getContext('2d');
+    if (!drawing) {
+      throw Error('缺少二维绘图上下文');
+    }
+    const bytes = drawing.getImageData(0, 0, canvasEl.width, canvasEl.height).data;
     let count = 0;
     for (let i = 0; i < bytes.length; i += 16) {
       if (bytes[i + 3] > 0 && Math.min(bytes[i], bytes[i + 1], bytes[i + 2]) < 230) {
@@ -65,7 +68,7 @@ test('constant chart series render canvases, tooltips, responsive layouts and fr
   }
 
   const lineCanvas = component('constv-line').locator('canvas').first();
-  const box = (await lineCanvas.boundingBox())!;
+  const box = requiredBox(await lineCanvas.boundingBox());
   await lineCanvas.hover({ position: { x: box.width / 2, y: box.height / 2 } });
   await expect(component('constv-line')).toContainText('基线');
   await expect(component('constv-line')).toContainText('2');
@@ -74,7 +77,10 @@ test('constant chart series render canvases, tooltips, responsive layouts and fr
     await page.setViewportSize({ width, height: 900 });
     await expect(component('gauge').locator('strong')).toHaveText('2个');
     await expect
-      .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth))
+      .poll(
+        (): Promise<boolean> =>
+          page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+      )
       .toBe(true);
   }
 

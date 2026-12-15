@@ -8,6 +8,7 @@ import { installLocalDevRuntimeConfig, installRuntimeConfig } from '../../src/li
 import { scenarioEnvironment } from '../../src/lib/scenario-environment';
 import { pageExternalInputs } from '../../fixtures/preview-inputs';
 import { createPartnerHealthUnionPreview } from '../../fixtures/organization-union/gateway';
+import { requireFixture } from '../fixture-values';
 
 const { transport } = vi.hoisted(() => ({ transport: vi.fn<typeof fetch>() }));
 vi.mock('../../src/lib/services', async () => {
@@ -28,7 +29,9 @@ const queryCases = Object.entries(parsed.page.dataSources).flatMap(([id, definit
     return [];
   }
   const query = definition.source.query;
-  const branches = query.body ? { default: { body: query.body } } : query.queryModes!.cases;
+  const branches = query.body
+    ? { default: { body: query.body } }
+    : requireFixture(query.queryModes, '查询模式').cases;
   return Object.entries(branches).map(([mode, branch]) => ({
     id: `${id}/${mode}`,
     body: branch.body,

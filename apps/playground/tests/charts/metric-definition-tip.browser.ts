@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { requiredBox } from '../fixture-values';
 // @test-governance-allow-assertion-change: Wave T3 upgraded non-retrying expect(await ...) to retrying await expect.poll(...).
 
 test('英文宿主内的标题气泡使用中文文案', async ({ page }, testInfo): Promise<void> => {
@@ -29,7 +30,7 @@ test('英文宿主内的标题气泡使用中文文案', async ({ page }, testIn
   await expect(latest).toHaveCSS('color', 'rgb(25, 25, 25)');
   await expect(latest).toHaveCSS('font-weight', '700');
   await expect(latest).toHaveCSS('text-decoration-line', 'none');
-  expect((await panel.boundingBox())!.width).toBeLessThan(400);
+  expect(requiredBox(await panel.boundingBox()).width).toBeLessThan(400);
   await expect(panel).toHaveCSS('border-radius', '8px');
   await panel.screenshot({ path: testInfo.outputPath('metric-definition-loaded.png') });
   await page.mouse.move(0, 0);
@@ -101,7 +102,9 @@ test('长指标定义的气泡在桌面和窄屏内可滚动', async ({ page }):
   await expect(more).toBeInViewport();
 });
 
-test('左右两组主次指标各自开启问号，共享结果字段仍按行控制', async ({ page }, testInfo): Promise<void> => {
+test('左右两组主次指标各自开启问号，共享结果字段仍按行控制', async ({
+  page,
+}, testInfo): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(
     '/pages/layout-cards-tabs-and-i18n?section=row-definition-metrics#row-definition-metrics',
@@ -122,12 +125,12 @@ test('左右两组主次指标各自开启问号，共享结果字段仍按行�
   const panel = page.getByRole('dialog');
   const rowTip = (name: string) =>
     page.locator('.row-label').getByRole('button', { name: `查看${name}的指标定义`, exact: true });
-  const left = await rowTip(cases[0][0]).boundingBox();
-  const right = await rowTip(cases[3][0]).boundingBox();
+  const left = requiredBox(await rowTip(cases[0][0]).boundingBox());
+  const right = requiredBox(await rowTip(cases[3][0]).boundingBox());
   expect(left).not.toBeNull();
   expect(right).not.toBeNull();
-  expect(right!.x).toBeGreaterThan(left!.x);
-  expect(Math.abs(right!.y - left!.y)).toBeLessThan(2);
+  expect(right.x).toBeGreaterThan(left.x);
+  expect(Math.abs(right.y - left.y)).toBeLessThan(2);
 
   for (const [name, code] of cases) {
     const tip = rowTip(name);

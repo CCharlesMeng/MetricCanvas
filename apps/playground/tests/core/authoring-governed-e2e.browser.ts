@@ -4,6 +4,7 @@
  * + Mock DQE HTTP route, verifying rendering and live interactions in headless Chromium.
  */
 import { expect, type Page, test } from '@playwright/test';
+import { requireFixture } from '../fixture-values';
 import { scaffoldTablePage } from '../../../../metriccanvas-authoring/core/page/table-scaffold';
 import metricCardPanoramaPage from '../../../../pages/capabilities/metric-card/metric-card-panorama.json' with {
   type: 'json',
@@ -208,7 +209,9 @@ test('renders governed L1 map+ranking, line+gauge+kv, and report overview withou
     page.locator('[data-component="map-and-ranking-section/province-ranking"]'),
   ).toContainText('北京市');
   await page.getByRole('button', { name: '云服务', exact: true }).click();
-  await expect.poll((): boolean => dqeDimsSeen.some((vals): boolean => vals.includes('cloud'))).toBe(true);
+  await expect
+    .poll((): boolean => dqeDimsSeen.some((vals): boolean => vals.includes('cloud')))
+    .toBe(true);
 
   await loadInPreview(page, lineGaugeKvPage);
   await expect(
@@ -285,14 +288,18 @@ test('verifies detail table conditional column + search and scaffolded pagedJoin
 
   await joinTable.getByRole('button', { name: '下一页', exact: true }).click();
   await expect
-    .poll((): boolean => capturedRequests.some((q): boolean => q.order?.offset === 5 && q.order?.limit === 5))
+    .poll((): boolean =>
+      capturedRequests.some((q): boolean => q.order?.offset === 5 && q.order?.limit === 5),
+    )
     .toBe(true);
   await expect(joinTable).toContainText('ITEM-07');
 
   await joinTable.locator('th[data-column-field="item-code"] button').first().click();
   await expect
     .poll((): boolean =>
-      capturedRequests.some((q): boolean => (q.order?.type ?? q.order?.sort)?.toLowerCase() === 'asc'),
+      capturedRequests.some(
+        (q): boolean => (q.order?.type ?? q.order?.sort)?.toLowerCase() === 'asc',
+      ),
     )
     .toBe(true);
 
@@ -391,7 +398,10 @@ test('IOC-04 keeps the area and server sort when undoing a lower bound', async (
     await min.fill('');
     await min.blur();
     await expectKeys('AHCEF');
-    const last = queries.filter((q): boolean => q.order?.limit === 5).at(-1)!;
+    const last = requireFixture(
+      queries.filter((q): boolean => q.order?.limit === 5).at(-1),
+      '分页请求',
+    );
     expect(last.filter?.dims).toContainEqual(
       expect.objectContaining({ dim_name: 'region_dept_name', dim_value_list: ['华东'] }),
     );
@@ -404,10 +414,12 @@ test('IOC-04 keeps the area and server sort when undoing a lower bound', async (
     await page.setViewportSize({ width: 375, height: 900 });
     await expect(table).toBeVisible();
     await expect
-      .poll((): Promise<boolean> =>
-        page.evaluate(
-          (): boolean => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-        ),
+      .poll(
+        (): Promise<boolean> =>
+          page.evaluate(
+            (): boolean =>
+              document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+          ),
       )
       .toBe(true);
     expect(errors).toEqual([]);

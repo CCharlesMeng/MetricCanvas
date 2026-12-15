@@ -1,5 +1,6 @@
 import type { ChartHost, MapOptions } from '../echart-helper';
 import { expect, type Locator, type Route, test } from '@playwright/test';
+import { requireFixture, requiredBox, deferredResponse } from '../fixture-values';
 
 const region = '欧洲地区部';
 const mapDisplayName = '欧洲';
@@ -90,18 +91,12 @@ function mapViewport(chart: Locator) {
   });
 }
 
-function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((done): void => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
-
-test('合同商务地图先显示点位，再显示折扣和同一组织的四行提示', async ({ page }, info): Promise<void> => {
+test('合同商务地图先显示点位，再显示折扣和同一组织的四行提示', async ({
+  page,
+}, info): Promise<void> => {
   test.setTimeout(45_000);
-  const discount = deferred();
-  const margin = deferred();
+  const discount = deferredResponse();
+  const margin = deferredResponse();
   const gates = { discount, margin };
   const pending = new Set<string>();
   const errors: string[] = [];
@@ -211,15 +206,18 @@ test('合同商务地图先显示点位，再显示折扣和同一组织的四�
 test('合同商务地图把图钉放进代表处标签，点击后聚焦代表处', async ({ page }): Promise<void> => {
   const department = '中国地区部';
   const office = '上海代表处';
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', (route): Promise<void> => {
-    const items: DqeItem[] = route.request().postDataJSON().dsl_list;
-    return route.fulfill({
-      json: {
-        retCode: 'CBC.0000',
-        results: items.map((item) => syntheticResult(item, department, office)),
-      },
-    });
-  });
+  await page.route(
+    '**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
+    (route): Promise<void> => {
+      const items: DqeItem[] = route.request().postDataJSON().dsl_list;
+      return route.fulfill({
+        json: {
+          retCode: 'CBC.0000',
+          results: items.map((item) => syntheticResult(item, department, office)),
+        },
+      });
+    },
+  );
   await page.setViewportSize({ width: 1600, height: 950 });
   await page.goto(
     '/pages/contract-business-overview?region-dept=' + encodeURIComponent(department),
@@ -237,7 +235,7 @@ test('合同商务地图把图钉放进代表处标签，点击后聚焦代表�
       position: 'inside',
       metricLabel: { fontWeight: 400, color: '#000' },
     });
-  const point = (await mapPoint(chart, office))!;
+  const point = requireFixture(await mapPoint(chart, office), '指定代表处坐标');
   const position = { x: point.x - 40, y: point.y };
   await chart.hover({ position });
   await expect(page.locator('[data-map-tooltip-heading]')).toHaveText(office);
@@ -263,7 +261,7 @@ async function hoverPoint(chart: Locator): Promise<void> {
   const page = chart.page();
   await expect(async (): Promise<void> => {
     await page.mouse.move(5, 5);
-    const point = (await mapPoint(chart))!;
+    const point = requireFixture(await mapPoint(chart), '代表处坐标');
     await chart.hover({ position: { x: point.x, y: point.y } });
     await expect(page.locator('[data-map-tooltip-heading]')).toHaveText(mapDisplayName, {
       timeout: 500,
@@ -304,13 +302,18 @@ for (const [mtime, mapId, comparisons] of [
   });
 }
 
-test('合同商务总览放大表格后切换页头区域，保持表格覆盖地图且不错位到下方', async ({ page }): Promise<void> => {
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', (route): Promise<void> => {
-    const items: DqeItem[] = route.request().postDataJSON().dsl_list;
-    return route.fulfill({
-      json: { retCode: 'CBC.0000', results: items.map((item) => syntheticResult(item)) },
-    });
-  });
+test('合同商务总览放大表格后切换页头区域，保持表格覆盖地图且不错位到下方', async ({
+  page,
+}): Promise<void> => {
+  await page.route(
+    '**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
+    (route): Promise<void> => {
+      const items: DqeItem[] = route.request().postDataJSON().dsl_list;
+      return route.fulfill({
+        json: { retCode: 'CBC.0000', results: items.map((item) => syntheticResult(item)) },
+      });
+    },
+  );
   await page.setViewportSize({ width: 1600, height: 950 });
   await page.goto('/pages/contract-business-overview');
 
@@ -323,12 +326,12 @@ test('合同商务总览放大表格后切换页头区域，保持表格覆盖�
 
   await expect(worldMap).toBeVisible({ timeout: 15_000 });
   await expect(globalTable).toBeVisible();
-  const gridWidth = (await grid.boundingBox())!.width;
-  const initialTableWidth = (await globalTable.boundingBox())!.width;
+  const gridWidth = requiredBox(await grid.boundingBox()).width;
+  const initialTableWidth = requiredBox(await globalTable.boundingBox()).width;
 
   await globalTable.getByRole('button', { name: '放大表格' }).click();
   await expect(worldMap).toBeHidden();
-  expect((await globalTable.boundingBox())!.width).toBeCloseTo(gridWidth, 0);
+  expect(requiredBox(await globalTable.boundingBox()).width).toBeCloseTo(gridWidth, 0);
 
   // 1) 全球 -> 中国地区部（表格切换为代表处明细表且保持展开，地图切换为中国地区部）
   await regionTrigger.click();
@@ -341,7 +344,7 @@ test('合同商务总览放大表格后切换页头区域，保持表格覆盖�
     'true',
   );
   await expect(chinaDeptMap).toBeHidden();
-  expect((await officeTable.boundingBox())!.width).toBeCloseTo(gridWidth, 0);
+  expect(requiredBox(await officeTable.boundingBox()).width).toBeCloseTo(gridWidth, 0);
 
   // 2) 中国地区部 -> 上海代表处（表格保持代表处明细表并维持展开，代表处地图按地区部事实挂载）
   await regionTrigger.click();
@@ -357,7 +360,7 @@ test('合同商务总览放大表格后切换页头区域，保持表格覆盖�
     'true',
   );
   await expect(chinaOfficeMap).toBeHidden();
-  expect((await officeTable.boundingBox())!.width).toBeCloseTo(gridWidth, 0);
+  expect(requiredBox(await officeTable.boundingBox()).width).toBeCloseTo(gridWidth, 0);
 
   // 3) 上海代表处 -> 德国代表处（表格保持不变，同行的地图由 china-map 切换为 regional-map）
   await regionTrigger.click();
@@ -373,27 +376,32 @@ test('合同商务总览放大表格后切换页头区域，保持表格覆盖�
     'true',
   );
   await expect(regionalOfficeMap).toBeHidden();
-  expect((await officeTable.boundingBox())!.width).toBeCloseTo(gridWidth, 0);
+  expect(requiredBox(await officeTable.boundingBox()).width).toBeCloseTo(gridWidth, 0);
 
   // 4) 还原表格后，当前区域地图与表格恢复并排展示
   await officeTable.getByRole('button', { name: '还原表格' }).click();
   await expect(regionalOfficeMap).toBeVisible();
-  const mapBox = (await regionalOfficeMap.boundingBox())!;
-  const restoredTableBox = (await officeTable.boundingBox())!;
+  const mapBox = requiredBox(await regionalOfficeMap.boundingBox());
+  const restoredTableBox = requiredBox(await officeTable.boundingBox());
   expect(Math.abs(mapBox.y - restoredTableBox.y)).toBeLessThanOrEqual(2);
   expect(restoredTableBox.width).toBeCloseTo(initialTableWidth, 1);
 });
 
-test('代表处冷启动等待所属地区部事实时预留左侧地图槽位，明细表稳居右侧不横跳', async ({ page }): Promise<void> => {
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', (route): Promise<void> => {
-    const items: DqeItem[] = route.request().postDataJSON().dsl_list;
-    return route.fulfill({
-      json: {
-        retCode: 'CBC.0000',
-        results: items.map((item) => syntheticResult(item, '中国地区部', '上海代表处')),
-      },
-    });
-  });
+test('代表处冷启动等待所属地区部事实时预留左侧地图槽位，明细表稳居右侧不横跳', async ({
+  page,
+}): Promise<void> => {
+  await page.route(
+    '**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
+    (route): Promise<void> => {
+      const items: DqeItem[] = route.request().postDataJSON().dsl_list;
+      return route.fulfill({
+        json: {
+          retCode: 'CBC.0000',
+          results: items.map((item) => syntheticResult(item, '中国地区部', '上海代表处')),
+        },
+      });
+    },
+  );
 
   await page.setViewportSize({ width: 1600, height: 950 });
   await page.goto(
@@ -412,8 +420,8 @@ test('代表处冷启动等待所属地区部事实时预留左侧地图槽位�
   await expect(pendingSlot).toBeVisible();
   await expect(chinaMap).toHaveCount(0);
 
-  const beforeTableBox = (await officeTable.boundingBox())!;
-  const pendingSlotBox = (await pendingSlot.boundingBox())!;
+  const beforeTableBox = requiredBox(await officeTable.boundingBox());
+  const pendingSlotBox = requiredBox(await pendingSlot.boundingBox());
   expect(pendingSlotBox.x).toBeLessThan(100);
   expect(beforeTableBox.x).toBeGreaterThan(pendingSlotBox.x + pendingSlotBox.width);
 
@@ -421,20 +429,25 @@ test('代表处冷启动等待所属地区部事实时预留左侧地图槽位�
 
   await expect(chinaMap).toBeVisible();
   await expect(pendingSlot).toHaveCount(0);
-  const afterTableBox = (await officeTable.boundingBox())!;
+  const afterTableBox = requiredBox(await officeTable.boundingBox());
   expect(Math.abs(afterTableBox.x - beforeTableBox.x)).toBeLessThanOrEqual(1);
 });
 
-test('已选中代表处后切走再回到合同商务总览，地图保持展示不消失', async ({ page }): Promise<void> => {
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', (route): Promise<void> => {
-    const items: DqeItem[] = route.request().postDataJSON().dsl_list;
-    return route.fulfill({
-      json: {
-        retCode: 'CBC.0000',
-        results: items.map((item) => syntheticResult(item, '中国地区部', '上海代表处')),
-      },
-    });
-  });
+test('已选中代表处后切走再回到合同商务总览，地图保持展示不消失', async ({
+  page,
+}): Promise<void> => {
+  await page.route(
+    '**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
+    (route): Promise<void> => {
+      const items: DqeItem[] = route.request().postDataJSON().dsl_list;
+      return route.fulfill({
+        json: {
+          retCode: 'CBC.0000',
+          results: items.map((item) => syntheticResult(item, '中国地区部', '上海代表处')),
+        },
+      });
+    },
+  );
 
   await page.setViewportSize({ width: 1600, height: 950 });
   await page.goto('/pages/contract-business-overview');

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import document from '../../../../pages/capabilities/table/table-search-and-filters.json' with {
   type: 'json',
 };
+import { requireFixture } from '../fixture-values';
 
 for (const kind of ['static', 'dynamic']) {
   for (const setting of ['true', 'false', 'omitted']) {
@@ -38,20 +39,26 @@ for (const kind of ['static', 'dynamic']) {
 // @test-governance-allow-assertion-change: retire obsolete pre-6.110 legacyCandidateSearch UI test per Wave T3 plan §4 (10 schema-version boundaries covered in packages/page/tests/normalize-acl.test.ts)
 
 for (const title of ['静态枚举：不配置全选', '动态候选：不配置全选']) {
-  test(`${title} still supports search and individual selection`, async ({ page }): Promise<void> => {
-    const searchSection = document.sections.find(
-      (section): boolean => section.id === 'thfs-search-options',
-    )!;
-    const component = searchSection.components.find(
-      (
-        component,
-      ): component is typeof component & {
-        props: { title: string; columns: Array<{ filterable?: Record<string, unknown> }> };
-      } =>
-        'title' in component.props &&
-        component.props.title === title &&
-        'columns' in component.props,
-    )!;
+  test(`${title} still supports search and individual selection`, async ({
+    page,
+  }): Promise<void> => {
+    const searchSection = requireFixture(
+      document.sections.find((section): boolean => section.id === 'thfs-search-options'),
+      '搜索分区',
+    );
+    const component = requireFixture(
+      searchSection.components.find(
+        (
+          component,
+        ): component is typeof component & {
+          props: { title: string; columns: Array<{ filterable?: Record<string, unknown> }> };
+        } =>
+          'title' in component.props &&
+          component.props.title === title &&
+          'columns' in component.props,
+      ),
+      '搜索组件',
+    );
     expect(component.props.columns[1].filterable).not.toHaveProperty('showSelectAll');
     await page.goto(`/pages/${document.id}#thfs-search-options`);
     const table = page

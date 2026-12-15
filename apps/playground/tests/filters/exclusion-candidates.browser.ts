@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { requiredBox } from '../fixture-values';
 
 for (const state of ['candidate-pending', 'candidate-error', 'empty']) {
   test(`exclusion candidates ${state} do not block the chart`, async ({ page }): Promise<void> => {
@@ -50,7 +51,9 @@ test('retains a missing exclusion in the standard selection control until the us
   expect(new URL(page.url()).searchParams.has('fexc-service')).toBe(false);
 });
 
-test('applies a conditional preset while the candidate window is pending', async ({ page }): Promise<void> => {
+test('applies a conditional preset while the candidate window is pending', async ({
+  page,
+}): Promise<void> => {
   await page.goto(
     '/pages/filters-controls-exclusions-and-visibility?state=candidate-pending#fced-filters-chart',
   );
@@ -69,7 +72,7 @@ test('applies a conditional preset while the candidate window is pending', async
   const trigger = group.getByRole('button', { name: '云服务排除项', exact: true });
   await expect(trigger).toBeVisible();
   await trigger.scrollIntoViewIfNeeded();
-  const rect = (await trigger.boundingBox())!;
+  const rect = requiredBox(await trigger.boundingBox());
   await page.mouse.click(rect.x + rect.width - 18, rect.y + rect.height / 2);
   const dialog = group.getByRole('dialog', { name: '云服务排除项候选' });
   await expect(dialog).toHaveAttribute('aria-busy', 'true');
@@ -151,7 +154,9 @@ test('a failed continuation offers icon-only retry while keeping the error offsc
   await expect(dialog.getByRole('alert')).toHaveCount(0);
 });
 
-test('shows each selected exclusion once when the candidates arrive', async ({ page }): Promise<void> => {
+test('shows each selected exclusion once when the candidates arrive', async ({
+  page,
+}): Promise<void> => {
   await page.goto('/pages/filters-controls-exclusions-and-visibility#fced-filters-chart');
   const group = page.locator('[data-filter-group="fced-service"]');
   await group.getByRole('button', { name: '打开云服务排除项：甲云服务01' }).click();

@@ -7,8 +7,14 @@ async function expectUnclippedMultiple(container: Locator): Promise<void> {
   await expect(panel.locator('.table-widget')).toHaveCount(2);
   const geometry = await panel.evaluate((el) => {
     const style = getComputedStyle(el);
-    const tabContainer = el.closest('.tab-container')!;
-    const lastTable = Array.from(el.querySelectorAll('.table-widget')).at(-1)!;
+    const tabContainer = el.closest('.tab-container');
+    if (!tabContainer) {
+      throw Error('缺少页签容器');
+    }
+    const lastTable = Array.from(el.querySelectorAll('.table-widget')).at(-1);
+    if (!lastTable) {
+      throw Error('缺少末尾表格');
+    }
     return {
       overflowX: style.overflowX,
       overflowY: style.overflowY,
@@ -28,9 +34,15 @@ async function expectUnclippedMultiple(container: Locator): Promise<void> {
 
 async function growthBoxes(container: Locator) {
   return container.evaluate((el) => {
-    const panel = el.querySelector('[data-tab-panel="multiple"]')!;
+    const panel = el.querySelector('[data-tab-panel="multiple"]');
+    if (!panel) {
+      throw Error('缺少多表面板');
+    }
     const [upper, lower] = panel.querySelectorAll('.table-widget');
-    const rect = (node: Element) => {
+    const rect = (node: Element | null) => {
+      if (!node) {
+        throw Error('缺少布局测量节点');
+      }
       const box = node.getBoundingClientRect();
       return {
         top: box.top + window.scrollY,
@@ -41,10 +53,10 @@ async function growthBoxes(container: Locator) {
     return {
       upper: rect(upper),
       lower: rect(lower),
-      upperHost: rect(upper.parentElement!),
+      upperHost: rect(upper.parentElement),
       panel: rect(panel),
       container: rect(el),
-      section: rect(el.closest('.page-section')!),
+      section: rect(el.closest('.page-section')),
     };
   });
 }
@@ -78,10 +90,14 @@ test('tab multiple tables keep unclipped heights, independent pagination and mob
     for (let index = 0; index < 4; index += 1) {
       const container = containers.nth(index);
       await expectUnclippedMultiple(container);
-      const multiHeight = await container.evaluate((el): number => el.getBoundingClientRect().height);
+      const multiHeight = await container.evaluate(
+        (el): number => el.getBoundingClientRect().height,
+      );
       await container.getByRole('tab', { name: '单个表格', exact: true }).click();
       await expect(container.locator('[data-tab-panel="single"]')).toBeVisible();
-      const singleHeight = await container.evaluate((el): number => el.getBoundingClientRect().height);
+      const singleHeight = await container.evaluate(
+        (el): number => el.getBoundingClientRect().height,
+      );
       expect(singleHeight).toBeLessThan(multiHeight);
       await container.getByRole('tab', { name: '多个表格', exact: true }).click();
       await expectUnclippedMultiple(container);

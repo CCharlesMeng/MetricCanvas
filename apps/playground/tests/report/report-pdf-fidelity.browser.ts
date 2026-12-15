@@ -8,6 +8,7 @@ import sdtInput from '../../../../pages/business/report/sdt/commercial-sdt-effic
 import reportDateFixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json' with {
   type: 'json',
 };
+import { requireFixture } from '../fixture-values';
 
 const markerFont = readFileSync(
   new URL('./fixtures/report-export-marker.woff', import.meta.url),
@@ -82,7 +83,10 @@ for (const [format, fontSource] of [
             const canvas = document.createElement('canvas');
             canvas.width = data.bitmap.width;
             canvas.height = Math.min(data.bitmap.height, 220 * scale);
-            const context = canvas.getContext('2d')!;
+            const context = canvas.getContext('2d');
+            if (!context) {
+              throw Error('缺少二维绘图上下文');
+            }
             context.drawImage(data.bitmap, 0, 0);
             const rgba = context.getImageData(0, 0, canvas.width, canvas.height).data;
             const columns = new Set<number>();
@@ -96,7 +100,7 @@ for (const [format, fontSource] of [
               glyphs: sorted.filter(
                 (column, index): boolean => index === 0 || column > sorted[index - 1] + 1,
               ).length,
-              width: sorted.length ? (sorted.at(-1)! - sorted[0] + 1) / scale : 0,
+              width: sorted.length ? (sorted[sorted.length - 1] - sorted[0] + 1) / scale : 0,
             });
           }
           return (postMessage as (data: unknown, ...args: unknown[]) => void).call(
@@ -112,7 +116,10 @@ for (const [format, fontSource] of [
     const title = page.locator('#font-fidelity h1');
     await expect(title).toHaveText('8888');
     const titleWidth = await title.evaluate((element): number => {
-      const content = element.closest<HTMLElement>('.page-content')!;
+      const content = element.closest<HTMLElement>('.page-content');
+      if (!content) {
+        throw Error('缺少页面内容区');
+      }
       content.style.fontFamily = '"Report Export Marker", sans-serif';
       content.style.setProperty('--mc-page-title-color', '#ff00d4');
       const text = document.createRange();
@@ -131,7 +138,12 @@ for (const [format, fontSource] of [
   });
 }
 
-async function mountRuntimeExportFixture(page: Page, doc: unknown, width: number, id: string): Promise<void> {
+async function mountRuntimeExportFixture(
+  page: Page,
+  doc: unknown,
+  width: number,
+  id: string,
+): Promise<void> {
   await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(
     ({ doc, width, id }): void => {
@@ -193,10 +205,15 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
         'metriccanvas:freeze-export-chart',
         (event): void => {
           const target = event.target as HTMLElement;
-          const canvas = target.querySelector('canvas')!;
-          const pixels = canvas
-            .getContext('2d')!
-            .getImageData(0, 0, canvas.width, canvas.height).data;
+          const canvas = target.querySelector('canvas');
+          if (!canvas) {
+            throw Error('缺少图表画布');
+          }
+          const drawing = canvas.getContext('2d');
+          if (!drawing) {
+            throw Error('缺少二维绘图上下文');
+          }
+          const pixels = drawing.getImageData(0, 0, canvas.width, canvas.height).data;
           let bars = 0;
           let previous = false;
           for (let x = 0; x < canvas.width; x++) {
@@ -217,8 +234,12 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
             }
             previous = colored;
           }
+          const chart = target.closest<HTMLElement>('.bar-chart');
+          if (!chart) {
+            throw Error('缺少柱状图容器');
+          }
           frozenCharts.push({
-            rows: Number(target.closest<HTMLElement>('.bar-chart')!.dataset.monthCount),
+            rows: Number(chart.dataset.monthCount),
             bars,
           });
         },
@@ -273,7 +294,11 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
           const c = document.createElement('canvas');
           c.width = data.bitmap.width;
           c.height = slice.sourceBottom - slice.sourceTop;
-          c.getContext('2d')!.drawImage(
+          const drawing = c.getContext('2d');
+          if (!drawing) {
+            throw Error('缺少二维绘图上下文');
+          }
+          drawing.drawImage(
             data.bitmap,
             0,
             slice.sourceTop,
@@ -304,9 +329,13 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
         };
       }
     ).__pdfAppear;
+    const content = document.querySelector('.page-content');
+    if (!content) {
+      throw Error('缺少页面内容区');
+    }
     return {
       ...data,
-      liveBg: getComputedStyle(document.querySelector('.page-content')!).backgroundColor,
+      liveBg: getComputedStyle(content).backgroundColor,
     };
   });
   expect(appear.exportBackgrounds[0]).toBe(appear.liveBg);
@@ -344,12 +373,19 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
     const images = (window as unknown as { __pdfAppear: { encodedImages: string[] } }).__pdfAppear
       .encodedImages;
     const image = new Image();
-    image.src = images.at(-1)!;
+    const lastImage = images.at(-1);
+    if (lastImage === undefined) {
+      throw Error('缺少最后一幅导出图像');
+    }
+    image.src = lastImage;
     await image.decode();
     const canvas = document.createElement('canvas');
     canvas.width = image.width;
     canvas.height = image.height;
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw Error('缺少二维绘图上下文');
+    }
     ctx.drawImage(image, 0, 0);
     return {
       left: Array.from(ctx.getImageData(40, 30, 1, 1).data),
@@ -426,7 +462,10 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
         rows: view.querySelectorAll('tbody tr').length,
       };
     });
-    return { ...facts!, ...pdf };
+    if (!facts) {
+      throw Error('导出未提供布局信息');
+    }
+    return { ...facts, ...pdf };
   });
   await sdtDownload;
   expect(sdtResult.sections).toBe(6);
@@ -453,7 +492,11 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
           const c = document.createElement('canvas');
           c.width = data.bitmap.width;
           c.height = slice.sourceBottom - slice.sourceTop;
-          c.getContext('2d')!.drawImage(
+          const drawing = c.getContext('2d');
+          if (!drawing) {
+            throw Error('缺少二维绘图上下文');
+          }
+          drawing.drawImage(
             data.bitmap,
             0,
             slice.sourceTop,
@@ -483,7 +526,10 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
         const raster = document.createElement('canvas');
         raster.width = 718;
         raster.height = 3500;
-        const ctx = raster.getContext('2d')!;
+        const ctx = raster.getContext('2d');
+        if (!ctx) {
+          throw Error('缺少二维绘图上下文');
+        }
         for (let y = 0; y < 3500; y++) {
           ctx.fillStyle = `rgb(${y % 251},${Math.floor(y / 251) * 17},${250 - (y % 251)})`;
           ctx.fillRect(0, y, 718, 1);
@@ -506,8 +552,12 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
     const reference = document.createElement('canvas');
     reference.width = 1436;
     reference.height = 7000;
-    reference.getContext('2d')!.drawImage(raster, 0, 0, 1436, 7000);
-    const expectedPixels = reference.getContext('2d')!.getImageData(4, 0, 1, 7000).data;
+    const drawing = reference.getContext('2d');
+    if (!drawing) {
+      throw Error('缺少参考绘图上下文');
+    }
+    drawing.drawImage(raster, 0, 0, 1436, 7000);
+    const expectedPixels = drawing.getImageData(4, 0, 1, 7000).data;
     const slices = (window as unknown as { __seamSlices: string[] }).__seamSlices;
     let row = 0;
     let mismatch = 0;
@@ -518,12 +568,17 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
       const canvas = document.createElement('canvas');
       canvas.width = image.width;
       canvas.height = image.height;
-      const ctx = canvas.getContext('2d')!;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        throw Error('缺少二维绘图上下文');
+      }
       ctx.drawImage(image, 0, 0);
       const pixels = ctx.getImageData(4, 0, 1, canvas.height).data;
       for (let y = 0; y < canvas.height; y++, row++) {
         if (
-          [0, 1, 2].some((ch): boolean => Math.abs(expectedPixels[row * 4 + ch] - pixels[y * 4 + ch]) > 2)
+          [0, 1, 2].some(
+            (ch): boolean => Math.abs(expectedPixels[row * 4 + ch] - pixels[y * 4 + ch]) > 2,
+          )
         ) {
           mismatch++;
         }
@@ -653,13 +708,13 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
             (inner): void => {
               const copy = inner.target as Element | null;
               if (copy?.tagName === 'IFRAME' && copy.hasAttribute('data-report-pdf-frame')) {
-                Object.assign(window, {
-                  __runtimeCopied: factsFn(
-                    (copy as HTMLIFrameElement).contentDocument!.querySelector<HTMLElement>(
-                      '[data-export-view]',
-                    )!,
-                  ),
-                });
+                const view = (
+                  copy as HTMLIFrameElement
+                ).contentDocument?.querySelector<HTMLElement>('[data-export-view]');
+                if (!view) {
+                  throw Error('缺少导出副本视图');
+                }
+                Object.assign(window, { __runtimeCopied: factsFn(view) });
               }
             },
             true,
@@ -673,7 +728,9 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
   const download = page.waitForEvent('download');
   const result = await page.evaluate(async () => {
     await document.fonts.ready;
-    await new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve)));
+    await new Promise((resolve): number =>
+      requestAnimationFrame((): number => requestAnimationFrame(resolve)),
+    );
     const factsFn = (
       window as unknown as {
         __runtimeFacts: (
@@ -681,7 +738,11 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
         ) => Array<{ id?: string; cells: Array<Record<string, number>> }>;
       }
     ).__runtimeFacts;
-    const screen = factsFn(document.querySelector<HTMLElement>('#runtime-fidelity')!);
+    const source = document.querySelector<HTMLElement>('#runtime-fidelity');
+    if (!source) {
+      throw Error('缺少屏幕参考视图');
+    }
+    const screen = factsFn(source);
     const handle = (
       window as unknown as {
         __activePdfFixture: {
@@ -694,9 +755,11 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
       prepared = factsFn(view);
     });
     const copied = (window as unknown as { __runtimeCopied: typeof prepared }).__runtimeCopied;
-    const toolbarHeight = document
-      .querySelector<HTMLElement>('#runtime-fidelity [data-report-toolbar]')!
-      .getBoundingClientRect().height;
+    const toolbar = document.querySelector<HTMLElement>('#runtime-fidelity [data-report-toolbar]');
+    if (!toolbar) {
+      throw Error('缺少报告工具栏');
+    }
+    const toolbarHeight = toolbar.getBoundingClientRect().height;
     return { screen, prepared, copied, toolbarHeight };
   });
   await download;
@@ -712,11 +775,19 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
       }
     }
   };
-  expect(result.copied.map((s): string | undefined => s.id)).toEqual(result.prepared.map((s): string | undefined => s.id));
+  expect(result.copied.map((s): string | undefined => s.id)).toEqual(
+    result.prepared.map((s): string | undefined => s.id),
+  );
   result.copied.forEach((sec, idx): void => expectSameBoxes(sec.cells, result.prepared[idx].cells));
   for (const id of ['cover', 'metrics', 'nested', 'charts']) {
-    const scr = result.screen.find((s): boolean => s.id === id)!;
-    const prep = result.prepared.find((s): boolean => s.id === id)!;
+    const scr = requireFixture(
+      result.screen.find((s): boolean => s.id === id),
+      '屏幕区域',
+    );
+    const prep = requireFixture(
+      result.prepared.find((s): boolean => s.id === id),
+      '导出区域',
+    );
     if (id === 'cover') {
       const adjusted = scr.cells.map((box, index) => ({
         ...box,

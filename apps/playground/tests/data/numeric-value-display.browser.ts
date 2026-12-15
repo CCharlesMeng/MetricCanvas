@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
+import { requiredBox } from '../fixture-values';
 
 const requireEngine = createRequire(
   new URL('../../../../packages/engine/package.json', import.meta.url),
@@ -40,7 +41,9 @@ test('numeric consumers omit integer fractions and share the em dash placeholder
   expect(errors).toEqual([]);
 });
 
-test('table remarks bottom-align with the title or align left when untitled', async ({ page }): Promise<void> => {
+test('table remarks bottom-align with the title or align left when untitled', async ({
+  page,
+}): Promise<void> => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(`/pages/${fixture.id}?section=values`);
 
@@ -50,8 +53,8 @@ test('table remarks bottom-align with the title or align left when untitled', as
   const remark = titled.getByText(explicitSubtitle, { exact: true });
   await expect(remark).toHaveCSS('font-size', '12px');
   await expect(remark).toHaveCSS('color', 'rgb(89, 89, 89)');
-  const titleBox = (await title.boundingBox())!;
-  const remarkBox = (await remark.boundingBox())!;
+  const titleBox = requiredBox(await title.boundingBox());
+  const remarkBox = requiredBox(await remark.boundingBox());
   expect(remarkBox.x - titleBox.x - titleBox.width).toBeCloseTo(16, 1);
   expect(remarkBox.y + remarkBox.height).toBeCloseTo(titleBox.y + titleBox.height, 1);
 
@@ -59,7 +62,9 @@ test('table remarks bottom-align with the title or align left when untitled', as
   const untitledRemark = untitled.getByText(explicitSubtitle, { exact: true });
   await expect(untitled.getByRole('heading')).toHaveCount(0);
   await expect(untitled.getByRole('searchbox', { name: '表格搜索' })).toBeVisible();
-  expect((await untitledRemark.boundingBox())!.x).toBe((await untitled.boundingBox())!.x);
+  expect(requiredBox(await untitledRemark.boundingBox()).x).toBe(
+    requiredBox(await untitled.boundingBox()).x,
+  );
 
   const custom = page.locator('[data-component$="/custom-subtitle-table"] .table-heading');
   await expect(custom.getByText('数值来自内联合成数据', { exact: true })).toBeVisible();

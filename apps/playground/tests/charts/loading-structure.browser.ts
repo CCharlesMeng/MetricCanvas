@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { sortDqeRows } from '../../../../tools/dqe-sim/src/sort';
 import { readFileSync } from 'node:fs';
+import { requireFixture } from '../fixture-values';
 
 const fixture = JSON.parse(
   readFileSync(
@@ -46,12 +47,14 @@ function simulatedReceipt(item: DemoItem) {
     if (dimension.dim_name === 'loading_demo_round') {
       continue;
     }
-    rows = rows.filter((row): boolean => dimension.dim_value_list.includes(String(row[dimension.dim_name])));
+    rows = rows.filter((row): boolean =>
+      dimension.dim_value_list.includes(String(row[dimension.dim_name])),
+    );
   }
   const offset = item.order.offset ?? 0;
   const limit = item.order.limit ?? rows.length;
   const fields = [...item.output_dims, ...item.output_metrics];
-  rows = sortDqeRows(rows, item.order, fields)!;
+  rows = requireFixture(sortDqeRows(rows, item.order, fields), '排序结果');
   return {
     code: 'SUCCESS',
     total_count: rows.length,
@@ -64,8 +67,9 @@ function simulatedReceipt(item: DemoItem) {
             typeof row[field] === 'number' && item.output_metrics.includes(field)
               ? Number(row[field]) *
                 Number(
-                  item.filter.dims.find((dimension): boolean => dimension.dim_name === 'loading_demo_round')
-                    ?.dim_value_list[0] ?? 1,
+                  item.filter.dims.find(
+                    (dimension): boolean => dimension.dim_name === 'loading_demo_round',
+                  )?.dim_value_list[0] ?? 1,
                 )
               : row[field],
           ]),
@@ -107,7 +111,10 @@ test('native components stay mounted through initial loading, filtering, paginat
   await expect(table.locator('.skeleton-row')).toHaveCount(10);
   const tableSkeleton = table.locator('.skeleton-row .skeleton').first();
   await expect
-    .poll((): Promise<string> => tableSkeleton.evaluate((node): string => getComputedStyle(node, '::after').animationName))
+    .poll(
+      (): Promise<string> =>
+        tableSkeleton.evaluate((node): string => getComputedStyle(node, '::after').animationName),
+    )
     .toMatch(/skeleton-sweep/);
   await expect(chart.locator('.echart-frame.loading')).toBeVisible();
   await expect(orders.locator('[aria-busy="true"]')).not.toHaveCount(0);
@@ -128,7 +135,10 @@ test('native components stay mounted through initial loading, filtering, paginat
   });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
-    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth))
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+    )
     .toBe(true);
   await page.screenshot({
     path: testInfo.outputPath('mc-loading-structure-initial-narrow.png'),
@@ -201,7 +211,10 @@ test('native components stay mounted through initial loading, filtering, paginat
   expect(await headingNode.evaluate((node): boolean => node.isConnected)).toBe(true);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
-    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth))
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+    )
     .toBe(true);
   await page.screenshot({
     path: testInfo.outputPath('mc-loading-structure-ready-narrow.png'),
@@ -307,7 +320,10 @@ test('all component families share a replayable loading review without replacing
   await expect(page.locator('.loading-spinner')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
-    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth))
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+    )
     .toBe(true);
   const round = dashboard.getByRole('group', { name: '测试轮次', exact: true });
   await expect(round.getByRole('button', { name: '第1轮', exact: true })).toHaveAttribute(
@@ -322,7 +338,10 @@ test('all component families share a replayable loading review without replacing
   await expect(dashboard.locator('[aria-busy="true"]')).toHaveCount(0);
   await expect(dashboard.locator('[data-component$="/gallery-table"]')).toContainText('华北团队');
   await expect
-    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth))
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+    )
     .toBe(true);
   await page.screenshot({
     path: testInfo.outputPath('mc-loading-gallery-ready-narrow.png'),
@@ -343,7 +362,9 @@ test('every metric card shows the same skeleton on refresh and commits each numb
     const overseas = request.dsl_list.some(
       (item: DemoItem): boolean =>
         isLoadingItem(item) &&
-        item.filter.dims.some((dimension): boolean => dimension.dim_value_list.includes('OVERSEAS')),
+        item.filter.dims.some((dimension): boolean =>
+          dimension.dim_value_list.includes('OVERSEAS'),
+        ),
     );
     if (overseas) {
       await refreshed;
@@ -352,7 +373,9 @@ test('every metric card shows the same skeleton on refresh and commits each numb
       const result = simulatedReceipt(item);
       if (
         isLoadingItem(item) &&
-        item.filter.dims.some((dimension): boolean => dimension.dim_value_list.includes('OVERSEAS')) &&
+        item.filter.dims.some((dimension): boolean =>
+          dimension.dim_value_list.includes('OVERSEAS'),
+        ) &&
         result.data[0]
       ) {
         // Exercise a small change in the main value, the change value and the completion rate.
@@ -405,7 +428,9 @@ test('every metric card shows the same skeleton on refresh and commits each numb
   }
 });
 
-test('independent components render before a slower query returns', async ({ page }): Promise<void> => {
+test('independent components render before a slower query returns', async ({
+  page,
+}): Promise<void> => {
   let release: () => void = (): void => {};
   const slow = new Promise<void>((resolve): void => {
     release = resolve;
@@ -417,7 +442,8 @@ test('independent components render before a slower query returns', async ({ pag
     }
     if (
       request.dsl_list.some(
-        (item: DemoItem): boolean => isLoadingItem(item) && item.output_dims.includes('preview_category'),
+        (item: DemoItem): boolean =>
+          isLoadingItem(item) && item.output_dims.includes('preview_category'),
       )
     ) {
       await slow;
@@ -475,7 +501,10 @@ for (const outcome of ['ready', 'empty', 'error'] as const) {
       const skeleton = card.locator('.row-value .skeleton').first();
       const animation = reducedMotion ? /^none$/ : /skeleton-sweep/;
       await expect
-        .poll((): Promise<string> => skeleton.evaluate((node): string => getComputedStyle(node, '::after').animationName))
+        .poll(
+          (): Promise<string> =>
+            skeleton.evaluate((node): string => getComputedStyle(node, '::after').animationName),
+        )
         .toMatch(animation);
       await expect(card.locator('.trend-arrow, .unit, .change-unit')).toHaveCount(0);
     }
@@ -483,7 +512,10 @@ for (const outcome of ['ready', 'empty', 'error'] as const) {
     await page.screenshot({ path: `/tmp/mc-metric-loading/${outcome}-wide.png`, fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     await expect
-      .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth))
+      .poll(
+        (): Promise<boolean> =>
+          page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+      )
       .toBe(true);
     await page.screenshot({ path: `/tmp/mc-metric-loading/${outcome}-narrow.png`, fullPage: true });
     release();
@@ -501,7 +533,9 @@ for (const outcome of ['ready', 'empty', 'error'] as const) {
   });
 }
 
-test('query sorting replaces only the table body with ten skeleton rows', async ({ page }): Promise<void> => {
+test('query sorting replaces only the table body with ten skeleton rows', async ({
+  page,
+}): Promise<void> => {
   let pending = Promise.resolve();
   let release: () => void = (): void => {};
   await page.route('**/dsl/execute', async (route): Promise<void> => {
@@ -544,7 +578,9 @@ test('query sorting replaces only the table body with ten skeleton rows', async 
 });
 
 for (const outcome of ['empty', 'error'] as const) {
-  test(`chart and table skeletons end when the query settles to ${outcome}`, async ({ page }): Promise<void> => {
+  test(`chart and table skeletons end when the query settles to ${outcome}`, async ({
+    page,
+  }): Promise<void> => {
     let release: () => void = (): void => {};
     const pending = new Promise<void>((resolve): void => {
       release = resolve;
