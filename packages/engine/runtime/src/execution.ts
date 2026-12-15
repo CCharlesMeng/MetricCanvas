@@ -364,14 +364,15 @@ function successfulSnapshot(
     };
   }
   const total = item.totalCount === undefined ? {} : { totalCount: Number(item.totalCount) };
-  return normalized.rows.length
-    ? {
-        status: 'ready',
-        rows: normalized.rows,
-        ...(normalized.cellFallbacks ? { cellFallbacks: normalized.cellFallbacks } : {}),
-        ...total,
-      }
-    : { status: 'empty', ...total };
+  if (!normalized.rows.length) {
+    return { status: 'empty', ...total };
+  }
+  return {
+    status: 'ready',
+    rows: normalized.rows,
+    ...(normalized.cellFallbacks ? { cellFallbacks: normalized.cellFallbacks } : {}),
+    ...total,
+  };
 }
 
 function failedSnapshot(item: Record<string, unknown>): DataSnapshot {

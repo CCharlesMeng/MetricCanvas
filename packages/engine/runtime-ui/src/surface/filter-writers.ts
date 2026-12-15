@@ -28,10 +28,16 @@ export function writeDimensionFilter(
       : declaration.dimension;
   const keepValue =
     values.length || declaration.treeSelection === 'level' || (declaration.hierarchy && level);
-  filterState?.write(
-    declaration.id,
-    keepValue ? { type: 'dimension', dimension, values, ...(level ? { level } : {}) } : null,
-  );
+  if (!keepValue) {
+    filterState?.write(declaration.id, null);
+    return;
+  }
+  filterState?.write(declaration.id, {
+    type: 'dimension',
+    dimension,
+    values,
+    ...(level ? { level } : {}),
+  });
 }
 
 export function writeTimeRangeFilter(

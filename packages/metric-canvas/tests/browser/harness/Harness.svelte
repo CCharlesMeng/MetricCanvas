@@ -52,21 +52,22 @@
         ...current,
         sections: current.sections.map((section): PendingSection => ({
           ...section,
-          components: section.components.map((component): PendingComponent =>
-            component.id === intent.locator.componentId
-              ? {
-                  ...component,
-                  props: {
-                    ...component.props,
-                    ...(intent.edit.title === undefined ? {} : { title: intent.edit.title }),
-                  },
-                  layout: {
-                    ...component.layout,
-                    ...(intent.edit.span === undefined ? {} : { span: intent.edit.span }),
-                  },
-                }
-              : component,
-          ),
+          components: section.components.map((component): PendingComponent => {
+            if (component.id !== intent.locator.componentId) {
+              return component;
+            }
+            return {
+              ...component,
+              props: {
+                ...component.props,
+                ...(intent.edit.title === undefined ? {} : { title: intent.edit.title }),
+              },
+              layout: {
+                ...component.layout,
+                ...(intent.edit.span === undefined ? {} : { span: intent.edit.span }),
+              },
+            };
+          }),
         })),
       });
     }

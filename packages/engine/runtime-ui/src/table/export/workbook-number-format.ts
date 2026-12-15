@@ -27,9 +27,12 @@ export function basicWorkbookNumberFormat(
   const scientific =
     options.digits === undefined && value !== undefined && value !== 0 && Math.abs(value) < 1e-6;
   const digits = options.digits ?? 30;
-  const base = scientific
-    ? '0.################E+00'
-    : `${options.grouped ? '#,##' : ''}0${digits ? `.${'#'.repeat(digits)}` : ''}`;
+  let base = '0.################E+00';
+  if (!scientific) {
+    const grouping = options.grouped ? '#,##' : '';
+    const fraction = digits ? `.${'#'.repeat(digits)}` : '';
+    base = `${grouping}0${fraction}`;
+  }
   if (!digits && !options.signed) {
     return base;
   }

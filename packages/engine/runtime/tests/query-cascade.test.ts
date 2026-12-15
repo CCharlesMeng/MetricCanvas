@@ -662,12 +662,13 @@ describe('query-result-where', (): void => {
         async fetchData(query, context): Promise<{ rows: DataRow[]; totalCount: number }> {
           const id = requiredFixture(context?.dataSourceIds?.[0], 'request source ID');
           received.push({ id, query });
-          return id === 'projects'
-            ? { rows: fresh, totalCount: 3 }
-            : {
-                rows: [{ 'project-id': id === 'details-high' ? 'FRESH-H' : 'FRESH-L', score: 1 }],
-                totalCount: 1,
-              };
+          if (id === 'projects') {
+            return { rows: fresh, totalCount: 3 };
+          }
+          return {
+            rows: [{ 'project-id': id === 'details-high' ? 'FRESH-H' : 'FRESH-L', score: 1 }],
+            totalCount: 1,
+          };
         },
       };
       const exported = await prepareExportSnapshots(

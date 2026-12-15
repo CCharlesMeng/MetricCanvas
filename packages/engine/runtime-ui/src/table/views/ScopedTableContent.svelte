@@ -76,15 +76,16 @@
     readRevision();
     const current = progress?.snapshot ?? snapshot;
     const raw = current?.status === 'ready' ? current.rows : [];
-    return remote
-      ? {
-          pageSize: instance.stream?.getQueryPageSize(table.data.main) ?? 20,
-          totalCount: current && 'totalCount' in current ? (current.totalCount ?? 0) : 0,
-        }
-      : {
-          pageSize: controller.view(table).pageSize,
-          totalCount: controller.present(table, raw, true).totalCount,
-        };
+    if (remote) {
+      return {
+        pageSize: instance.stream?.getQueryPageSize(table.data.main) ?? 20,
+        totalCount: current && 'totalCount' in current ? (current.totalCount ?? 0) : 0,
+      };
+    }
+    return {
+      pageSize: controller.view(table).pageSize,
+      totalCount: controller.present(table, raw, true).totalCount,
+    };
   });
   const binding = $derived.by((): ReturnType<typeof controller.binding> => {
     void localRevision;

@@ -59,6 +59,12 @@
   $effect((): () => void => (): void => browser.dispose());
   const hasRows = $derived(pages.candidates.length > 0);
   const complete = $derived(pages.total === pages.candidates.length);
+  function loadMoreHandler(): (() => void) | undefined {
+    if (pages.total === undefined || pages.loading || pages.error || complete) {
+      return undefined;
+    }
+    return browser.more;
+  }
   const paging = $derived(
     pagination
       ? {
@@ -66,10 +72,7 @@
           onsearch: browser.search,
           complete,
           waiting: pagination.waiting,
-          onmore:
-            pages.total !== undefined && !pages.loading && !pages.error && !complete
-              ? browser.more
-              : undefined,
+          onmore: loadMoreHandler(),
           loadingMore: hasRows && pages.loading,
           failed: hasRows && pages.error,
         }

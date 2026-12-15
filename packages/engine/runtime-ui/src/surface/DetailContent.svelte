@@ -191,6 +191,12 @@
     }
     return result;
   }
+  function localRowCount(component: TableComponent, source: DataSnapshot): number {
+    if (source?.status !== 'ready') {
+      return 0;
+    }
+    return searchedRows(component, source.rows).length;
+  }
   function table(component: Component): TableRenderBinding | undefined {
     if (component.type !== 'table') {
       return undefined;
@@ -215,8 +221,7 @@
         pagination?.mode === 'local'
           ? {
               pageSize: controller.view(component).pageSize,
-              totalCount:
-                source?.status === 'ready' ? searchedRows(component, source.rows).length : 0,
+              totalCount: localRowCount(component, source),
             }
           : undefined,
       oncellselect: (): void => {},

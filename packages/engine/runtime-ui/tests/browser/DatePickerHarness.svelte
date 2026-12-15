@@ -17,6 +17,16 @@
     value = null;
     events = [];
   }
+  function presetValue(): { from: string; to: string } {
+    if (range) {
+      return {
+        from: precision === 'month' ? '2026-01' : '2026-10-01',
+        to: precision === 'month' ? '2026-06' : '2026-10-06',
+      };
+    }
+    const point = precision === 'month' ? '2026-01' : '2026-01-31';
+    return { from: point, to: point };
+  }
 </script>
 <svelte:head><title>DatePicker · OS 验收</title></svelte:head>
 <div class="tools">
@@ -28,17 +38,7 @@
   </select></label>
   <label><input type="checkbox" bind:checked={required} />必填</label>
   <label><input type="checkbox" bind:checked={disabled} />禁用</label>
-  <button
-    onclick={(): { from: string; to: string } => value = range
-      ? {
-          from: precision === 'month' ? '2026-01' : '2026-10-01',
-          to: precision === 'month' ? '2026-06' : '2026-10-06',
-        }
-      : {
-          from: precision === 'month' ? '2026-01' : '2026-01-31',
-          to: precision === 'month' ? '2026-01' : '2026-01-31',
-        }}
-  >预设值</button>
+  <button onclick={(): { from: string; to: string } => value = presetValue()}>预设值</button>
   <button onclick={(): void => { value = null; events = []; }}>空值</button>
   <button onclick={(): boolean => second = !second}>挂载/销毁第二实例</button>
 </div>

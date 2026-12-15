@@ -228,21 +228,16 @@ function createForwardedNavigation(
   browser: Window,
 ): RuntimeInput['navigation'] {
   const current = configuration.navigationInput;
-  const forwarded: NonNullable<RuntimeInput['navigation']> = {
-    ...(current?.returnContext
-      ? {
-          returnContext: {
-            entryId: current.returnContext.entryId,
-            ...(current.returnContext.label !== undefined
-              ? { label: current.returnContext.label }
-              : {}),
-            ...(current.returnContext.back
-              ? { back: (): void => configuration.navigationInput?.returnContext?.back?.() }
-              : {}),
-          },
-        }
-      : {}),
-  };
+  const forwarded: NonNullable<RuntimeInput['navigation']> = {};
+  if (current?.returnContext) {
+    forwarded.returnContext = {
+      entryId: current.returnContext.entryId,
+      ...(current.returnContext.label !== undefined ? { label: current.returnContext.label } : {}),
+      ...(current.returnContext.back
+        ? { back: (): void => configuration.navigationInput?.returnContext?.back?.() }
+        : {}),
+    };
+  }
   for (const key of NAV_CALLBACK_KEYS) {
     if (!current?.[key]) {
       continue;
