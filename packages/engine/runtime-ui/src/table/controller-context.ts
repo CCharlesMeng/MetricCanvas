@@ -82,7 +82,7 @@ export function createTableControllerContext(
   const declarations = new Map(
     flattenPageComponents(page)
       .filter((node): node is DeclaredTable => node.type === 'table')
-      .map((node) => [node.id, node]),
+      .map((node): [string, DeclaredTable] => [node.id, node]),
   );
   return {
     page,
@@ -113,7 +113,7 @@ export function updateTableControllerPage(ctx: TableControllerContext, page: Pag
   ctx.declarations = new Map(
     flattenPageComponents(page)
       .filter((node): node is DeclaredTable => node.type === 'table')
-      .map((node) => [node.id, node]),
+      .map((node): [string, DeclaredTable] => [node.id, node]),
   );
 }
 
@@ -322,7 +322,7 @@ export function computedFailureBinding(
 ): Pick<TableRenderBinding, 'onretry'> {
   const source = ctx.page.dataSources[table.data.main];
   if (source?.source.type === 'pagedJoin' && source.compute?.length) {
-    return { onretry: () => ctx.stream()?.refreshQuery(table.data.main) };
+    return { onretry: (): void | undefined => ctx.stream()?.refreshQuery(table.data.main) };
   }
   if (!source?.compute?.some((op) => op.op === 'unionKeys')) {
     return {};

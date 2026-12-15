@@ -197,7 +197,7 @@ export function computeProjectionKeys(
   ctx: OrchestratorSessionContext,
 ): Map<string, string | undefined> {
   return new Map(
-    [...projectedQuerySources(ctx)].map(([id, source]) => [
+    [...projectedQuerySources(ctx)].map(([id, source]): [string, string] => [
       id,
       JSON.stringify({ fields: Object.keys(source.fields), compute: source.compute }),
     ]),
@@ -212,7 +212,7 @@ export function buildComputeContext(ctx: OrchestratorSessionContext): {
   return {
     currentYear: ctx.year,
     modes: new Map(
-      [...ctx.values].flatMap(([id, value]) =>
+      [...ctx.values].flatMap(([id, value]): [] | readonly [readonly [string, string[]]] =>
         value.type === 'dimension' ? ([[id, value.values]] as const) : [],
       ),
     ),
@@ -275,5 +275,5 @@ export function resolveQuerySortUpdate(
     !value.length
       ? source.source.ordering.default
       : value;
-  return resolved.map((rule) => ({ ...rule }));
+  return resolved.map((rule): { field: string; direction: 'asc' | 'desc' } => ({ ...rule }));
 }

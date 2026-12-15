@@ -9,6 +9,7 @@ import {
   filterURLKeys,
   isPeriodSelection,
   modeRangeIssue,
+  type PeriodRange,
   type PeriodSelection,
   readLevelURLSelection,
   resolvePeriodSelection,
@@ -39,7 +40,7 @@ export function parseFilterSearch(
   const result = new Map<string, FilterValue>();
   for (const declaration of declarations) {
     const keys = filterURLKeys(declaration, iocRegion);
-    const read: ReadURLPart = (part) => (keys[part] ? query.get(keys[part]!) : null);
+    const read: ReadURLPart = (part): string | null => (keys[part] ? query.get(keys[part]) : null);
     if (declaration.type === 'timeRange' && declaration.display === 'modes') {
       const value = readModeFilter(declaration, query, keys, read);
       if (value) {
@@ -75,7 +76,7 @@ export function requestsRollingFinalization(
     return false;
   }
   const { value, from, to } = filterURLKeys(declaration);
-  return query.get(value!) === 'last12Months' && !query.has(from!) && !query.has(to!);
+  return query.get(value) === 'last12Months' && !query.has(from) && !query.has(to);
 }
 
 export function hasExplicitDimensionClear(
@@ -97,7 +98,7 @@ export function filterSearch(
 ): string {
   const query = new URLSearchParams();
   for (const [id, value] of values) {
-    const declaration = declarations.find((d) => d.id === id);
+    const declaration = declarations.find((d): boolean => d.id === id);
     const keys = declaration
       ? filterURLKeys(declaration, iocRegion)
       : { value: id, from: `${id}.from`, to: `${id}.to`, level: `${id}.level` };
@@ -164,17 +165,17 @@ function appendFilterValueURL(
   value: FilterValue,
   declaration: FilterDeclaration | undefined,
 ): void {
-  const put = (part: string, item: string | number | boolean | undefined) => {
+  const put = (part: string, item: string | number | boolean | undefined): void => {
     if (item !== undefined && keys[part]) {
-      query.append(keys[part]!, String(item));
+      query.append(keys[part], String(item));
     }
   };
   if (value.type === 'dimension') {
     appendDimensionURL(query, keys, value, declaration);
   } else if (value.type === 'timeRange' && value.mode) {
     query.set(`${id}.mode`, value.mode);
-    query.set(keys.from!, value.from);
-    query.set(keys.to!, value.to);
+    query.set(keys.from, value.from);
+    query.set(keys.to, value.to);
   } else if (
     value.type === 'timeRange' &&
     value.selection &&
@@ -292,7 +293,7 @@ function readDimensionFilter(
   if (!valueKey) {
     return;
   }
-  const values = query.getAll(valueKey).filter((v) => v !== '');
+  const values = query.getAll(valueKey).filter((v): boolean => v !== '');
   if (
     !values.length &&
     !(declaration.hierarchy && read('level')) &&
@@ -301,7 +302,7 @@ function readDimensionFilter(
     return;
   }
   const level = read('level') ?? declaration.defaultLevel ?? declaration.hierarchy?.[0]?.id;
-  if (level && declaration.hierarchy && !declaration.hierarchy.some((l) => l.id === level)) {
+  if (level && declaration.hierarchy && !declaration.hierarchy.some((l): boolean => l.id === level)) {
     return;
   }
   return {
@@ -387,8 +388,8 @@ function readModeFilter(
     !from ||
     !to ||
     query.getAll(`${declaration.id}.mode`).length !== 1 ||
-    query.getAll(keys.from!).length !== 1 ||
-    query.getAll(keys.to!).length !== 1 ||
+    query.getAll(keys.from).length !== 1 ||
+    query.getAll(keys.to).length !== 1 ||
     modeRangeIssue(declaration, { mode: mode as TimeMode, from, to })
   ) {
     throw new Error('模式URL须为合法完整mode/from/to');
@@ -401,7 +402,7 @@ function explicitPeriodRange(
   read: ReadURLPart,
   now: Date,
   precision: 'month' | 'date',
-) {
+): PeriodRange | undefined {
   const from = read('from');
   const to = read('to');
   if (selection.mode !== 'last12Months' || (from === null && to === null)) {

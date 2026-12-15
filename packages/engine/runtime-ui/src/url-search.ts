@@ -33,7 +33,7 @@ function collectPageURLKeys(page: Page): PageURLKeySets {
       }
     }
   }
-  walkPageComponents(page, (component) => {
+  walkPageComponents(page, (component): void => {
     if (component.type !== 'tabContainer') {
       return;
     }
@@ -103,7 +103,7 @@ export function sameURLSearch(left: string, right: string): boolean {
     if (leftValues.length !== rightValues.length) {
       return false;
     }
-    if (leftValues.some((value, index) => value !== rightValues[index])) {
+    if (leftValues.some((value, index): boolean => value !== rightValues[index])) {
       return false;
     }
   }

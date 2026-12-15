@@ -92,7 +92,7 @@ export function createTableController(
   stream: () => PageSnapshotStream | null,
   changed: () => void,
   conditions: () => FilterValues = () => new Map(),
-  candidateContext: TableCandidateContextGetter = () => ({}),
+  candidateContext: TableCandidateContextGetter = (): {} => ({}),
   hierarchyContext?: TableHierarchyContextGetter,
   valueSets?: () => ValueSets | undefined,
 ): TableController {
@@ -118,7 +118,12 @@ export function createTableController(
     syncCandidates: (): void => syncAllCandidates(ctx),
     candidateBinding: (table) => buildCandidateBinding(ctx, table),
     binding: (table, presentation) => buildTableRenderBinding(ctx, table, presentation),
-    present: (table, rows, complete = false, sortOrders?: SortOrders) =>
+    present: (
+      table,
+      rows,
+      complete = false,
+      sortOrders?: SortOrders,
+    ): { rows: Row[]; totalCount: number; pageIndex: number } =>
       presentTableRows(ctx, table, rows, complete, sortOrders),
     render: (table) => renderTableViewState(ctx, table),
     headers: (table) => readTableHeaders(ctx, table),

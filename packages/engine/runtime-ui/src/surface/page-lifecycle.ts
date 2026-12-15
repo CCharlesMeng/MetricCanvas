@@ -1,9 +1,11 @@
 import {
+  type FilterValues,
   createSourceCandidateSession,
   inheritFinalizationCache,
 } from '@metriccanvas/data-execution/runtime';
 import { canonicalizeJson, type Page } from '@metriccanvas/page';
 import {
+  type Component,
   collectFilterTextValueReferences,
   type DimensionFilterDeclaration,
   derivePageCapabilities,
@@ -660,7 +662,7 @@ export class PageLifecycleController {
       this.state.selectedGroup,
     );
     const target = sections
-      .flatMap((section) => section.components)
+      .flatMap((section): Component[] => section.components)
       .find((component): boolean => component.id === componentId);
     if (target?.type === 'tabContainer' && target.props.tabs.some((tab): boolean => tab.id === tabId)) {
       this.selectTab(componentId, tabId);
@@ -899,7 +901,7 @@ export class PageLifecycleController {
       loaded,
       (): PageSnapshotStream | null => this.stream,
       (): void => this.syncTableState(this.declarationPage ?? loaded),
-      () => this.state.filterValues,
+      (): FilterValues => this.state.filterValues,
       this.candidateTimeContext,
       () => ({
         gateway: this.activeGateway,

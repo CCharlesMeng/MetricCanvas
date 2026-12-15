@@ -51,7 +51,7 @@ export function sourceFilterCandidates(
   const levels = declaration.hierarchy;
   if (levels) {
     const receipts = Object.fromEntries(
-      levels.map(({ id, dimension }) => [
+      levels.map(({ id, dimension }): [string, DimensionValuesSnapshot] => [
         id,
         dimensionCandidates.get(candidateScopeKey(declaration.id, dimension, id, context)) ?? {
           status: 'loading' as const,

@@ -203,7 +203,7 @@ export class SurfaceComponentBindings {
       void lifecycle.tableRevision;
     }
     return new Map(
-      Object.entries(component.data ?? {}).map(([slot, sourceId]) => [
+      Object.entries(component.data ?? {}).map(([slot, sourceId]): [string, DataSnapshot] => [
         slot,
         component.type === 'table' && slot === 'main'
           ? this.tableMainSnapshot(component, lifecycle, sourceId)

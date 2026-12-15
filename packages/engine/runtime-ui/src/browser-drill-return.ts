@@ -49,11 +49,19 @@ function entryContext(entry: ReturnEntry): DrillReturnContext | undefined {
   return decode(object(entry.getState())[stateKey]);
 }
 
+export type BrowserDrillReturn = {
+  current: () => DrillReturnContext | undefined;
+  navigate: (href: string, sourcePageId: string | undefined, visit: Visit) => Promise<boolean>;
+  back: (visit: Visit) => Promise<boolean>;
+  restore: (context: DrillReturnContext | undefined) => void;
+  subscribe: (listener: () => void) => () => void;
+};
+
 /** Unsupported/opaque history fails closed; hosts may supply their own validated returnContext instead. */
 export function createBrowserDrillReturn(
   pageIdentity: PageIdentity,
   browser: DrillReturnBrowser | undefined = typeof window === 'undefined' ? undefined : window,
-) {
+): BrowserDrillReturn {
   let revision = 0;
   function identity(href: string): string | undefined {
     if (!browser) {
@@ -69,7 +77,7 @@ export function createBrowserDrillReturn(
     const source = new URL(context.sourceHref);
     const entry = browser?.navigation
       ?.entries()
-      .find((value) => value.key === context.sourceEntryKey);
+      .find((value): boolean => value.key === context.sourceEntryKey);
     return (
       context.targetPageId === pageId &&
       !!entry &&
@@ -177,7 +185,7 @@ export function createBrowserDrillReturn(
   function parent(context: DrillReturnContext): DrillReturnContext | undefined {
     const entry = browser?.navigation
       ?.entries()
-      .find((value) => value.key === context.sourceEntryKey);
+      .find((value): boolean => value.key === context.sourceEntryKey);
     return entry ? entryContext(entry) : undefined;
   }
   async function back(visit: Visit): Promise<boolean> {
@@ -199,22 +207,20 @@ export function createBrowserDrillReturn(
   function subscribe(listener: () => void): () => void {
     const navigation = browser?.navigation;
     let active = true;
-    const notify = () =>
-      queueMicrotask(() => {
+    const notify = (): void =>
+      queueMicrotask((): void => {
         if (active) {
           listener();
         }
       });
     navigation?.addEventListener?.('currententrychange', notify);
-    return () => {
+    return (): void => {
       active = false;
       navigation?.removeEventListener?.('currententrychange', notify);
     };
   }
   return { current, navigate, back, restore, subscribe };
 }
-export type BrowserDrillReturn = ReturnType<typeof createBrowserDrillReturn>;
-
 /** history.replaceState replaces Navigation API state too; retain unrelated entry-owned data. */
 export function preserveNavigationEntry(
   action: () => void,

@@ -39,7 +39,7 @@ export function expandIntentChanges(
   const source = intent.type === 'reset' ? ctx.baseline : intent.values;
   const knownIds = intent.type === 'initialize' ? [] : ctx.byId.keys();
   const ids = [...new Set([...knownIds, ...ctx.current.keys(), ...source.keys()])];
-  return ids.map((id) => [id, source.get(id) ?? null] as const);
+  return ids.map((id): readonly [string, FilterValue | null] => [id, source.get(id) ?? null] as const);
 }
 
 export function applyCommitTransition(

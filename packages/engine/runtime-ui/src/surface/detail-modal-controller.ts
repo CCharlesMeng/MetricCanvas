@@ -213,7 +213,7 @@ export class DetailModalController {
       title: detailTitle(detail, row, componentTitle(component), this.deps.getLocale?.()),
       items:
         'fields' in detail
-          ? detail.fields.map((item) => ({
+          ? detail.fields.map((item): { label: string; value: string } => ({
               label: item.label,
               value: detailValue(row, item.field),
             }))

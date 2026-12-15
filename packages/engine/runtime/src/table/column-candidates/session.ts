@@ -226,7 +226,12 @@ export function createColumnCandidatesSession(
       }
     },
     snapshots(): Record<string, ColumnCandidatesSnapshot> {
-      return Object.fromEntries([...entries].map(([field, value]) => [field, value.snapshot]));
+      return Object.fromEntries(
+        [...entries].map(([field, value]): [string, ColumnCandidatesSnapshot] => [
+          field,
+          value.snapshot,
+        ]),
+      );
     },
     open(field: string): void {
       const value = entry(field);

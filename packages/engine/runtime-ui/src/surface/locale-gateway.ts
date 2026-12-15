@@ -1,3 +1,4 @@
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
 import {
   inheritFinalizationCache,
   inheritMembershipCandidates,
@@ -33,7 +34,7 @@ export function withLocaleGateway(
     fetchMetricDefinitions,
   } = base;
   const wrapped: RuntimeDataGateway = {
-    fetchData(query, diagnosticContext, signal) {
+    fetchData(query, diagnosticContext, signal): Promise<DataGatewayResult> {
       return base.fetchData(query, withLocaleDiagnostic(diagnosticContext, getLocale()), signal);
     },
     ...(fetchColumnCandidates

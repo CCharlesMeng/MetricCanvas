@@ -5,7 +5,11 @@ import {
   initialTableViews,
   remoteHeaderDefaultSources,
 } from '@metriccanvas/data-execution/runtime';
-import { affectedSourceIds, type TableQueryView } from '@metriccanvas/page/internal';
+import {
+  type DataSnapshot,
+  affectedSourceIds,
+  type TableQueryView,
+} from '@metriccanvas/page/internal';
 import { filterBlockedIds, type FilterValues } from '../filter-state';
 import { createTableSession, type TableSession } from '../table/session';
 import {
@@ -219,8 +223,8 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
     tables: ctx.tables,
     views: () => captureTableViews(ctx),
     year: ctx.year,
-    current: () => ctx.snapshots,
-    raw: () => new Map(ctx.raw),
+    current: (): Map<string, DataSnapshot> => ctx.snapshots,
+    raw: (): Map<string, DataSnapshot> => new Map(ctx.raw),
     progress: () => new Map(ctx.progress),
     screen: (id: string) => ctx.progress.get(id),
     queries: () =>

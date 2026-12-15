@@ -134,7 +134,7 @@ export function prepareExecution(
   const snapshots = executionSnapshots(page, sourceIds, response);
   const initialized = initializePageParams(page, params);
   const sourceKeys = new Map(
-    sourceIds.map((id) => [id, executionSourceKey(initialized.dataSources[id])]),
+    sourceIds.map((id): [string, string] => [id, executionSourceKey(initialized.dataSources[id])]),
   );
   return {
     document: structuredClone(response.document) as PageDocument,

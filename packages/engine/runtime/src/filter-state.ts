@@ -124,7 +124,7 @@ function createFilterStoreContext(
   dimensionOptions: ReadonlyMap<string, readonly string[]>,
   editing: FilterStateEditingOptions,
 ): FilterStoreContext {
-  const byId = new Map(declarations.map((declaration) => [declaration.id, declaration]));
+  const byId = new Map(declarations.map((declaration): [string, FilterDeclaration] => [declaration.id, declaration]));
   const current = initializeFilterValues(initial, declarations, byId, dimensionOptions, editing);
   const baseline = new Map(current);
   const operationClock = editing.now?.() ?? new Date();

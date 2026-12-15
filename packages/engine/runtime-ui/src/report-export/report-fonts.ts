@@ -1,5 +1,5 @@
 export function copyReportFonts(source: Document, target: Document): void {
-  source.fonts.forEach(face => target.fonts.add(face));
+  source.fonts.forEach((face): FontFaceSet => target.fonts.add(face));
 }
 
 export function prepareReportFonts(source: Document, target: HTMLElement): Promise<FontFaceSet> {

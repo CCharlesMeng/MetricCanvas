@@ -184,7 +184,9 @@ export function tableWorkbookSheet(
     sheet: name,
     data: rows,
     stickyRowsCount,
-    columns: widths.map((width) => ({ width: Math.min(60, Math.max(14, width / 7)) })),
+    columns: widths.map((width): { width: number } => ({
+      width: Math.min(60, Math.max(14, width / 7)),
+    })),
   };
 }
 
@@ -216,7 +218,7 @@ export function warningWorkbookSheet(
   return {
     sheet: name,
     stickyRowsCount: 2,
-    columns: [24, 30, 68, 12].map((width) => ({ width })),
+    columns: [24, 30, 68, 12].map((width): { width: number } => ({ width })),
     data: [
       [{ value: ui.exportAnomalyBanner, fontWeight: 'bold', textColor: '#8A5700' }],
       [
@@ -224,7 +226,7 @@ export function warningWorkbookSheet(
         ui.exportAnomalyColSource,
         ui.exportAnomalyColIssue,
         ui.exportAnomalyColCount,
-      ].map((value) => ({ value, fontWeight: 'bold' })),
+      ].map((value): { value: string; fontWeight: 'bold' } => ({ value, fontWeight: 'bold' })),
       ...warnings,
     ],
   };

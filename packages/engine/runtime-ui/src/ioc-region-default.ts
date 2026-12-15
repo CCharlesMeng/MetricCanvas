@@ -9,9 +9,20 @@ import {
   readLevelURLSelection,
   usesIocRegion,
 } from '@metriccanvas/page/internal';
-import type { DimensionValuesSnapshots, FilterValue, FilterValues } from '../../runtime/src';
+import type {
+  DimensionValuesSnapshot,
+  DimensionValuesSnapshots,
+  FilterValue,
+  FilterValues,
+} from '../../runtime/src';
 import { candidateScopeKey } from '../../runtime/src/internal';
 import { hierarchyTreeSnapshot } from './filters/hierarchy-tree';
+
+type IocRegionDefault = {
+  waiting: () => boolean;
+  take(snapshots: DimensionValuesSnapshots, context: string): FilterValue | undefined;
+  cancel(initialized: boolean, changed: boolean): void;
+};
 
 /** Initialize once from a complete authorized tree; later clear/refresh never reseeds it. */
 export function createIocRegionDefault(
@@ -19,7 +30,7 @@ export function createIocRegionDefault(
   search: string,
   initial: FilterValues,
   restored: boolean,
-) {
+): IocRegionDefault {
   const declaration = findIocRegionFilter(page);
   const query = new URLSearchParams(search);
   let pending =
@@ -68,7 +79,10 @@ export function createIocRegionDefault(
 }
 
 /** A value-only link has an explicit value and needs an authorized level before it can be applied. */
-export function pendingIocRegionURL(page: Page, search: string) {
+export function pendingIocRegionURL(
+  page: Page,
+  search: string,
+): { declaration: DimensionFilterDeclaration; value: string } | undefined {
   if (!hasIocRegionHeaderFilter(page)) {
     return;
   }
@@ -123,10 +137,10 @@ function regionTree(
   declaration: DimensionFilterDeclaration,
   snapshots: DimensionValuesSnapshots,
   context: string,
-) {
+): DimensionValuesSnapshot {
   const levels = declaration.hierarchy!;
   const receipts = Object.fromEntries(
-    levels.map((level) => [
+    levels.map((level): [string, DimensionValuesSnapshot] => [
       level.id,
       snapshots.get(candidateScopeKey(declaration.id, level.dimension, level.id, context)) ?? {
         status: 'loading' as const,

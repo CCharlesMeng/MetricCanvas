@@ -156,7 +156,7 @@ function candidateLoadIdentity(
     Object.fromEntries(
       Object.keys(constraints)
         .sort()
-        .map((key) => [key, [...new Set(constraints[key])].sort()]),
+        .map((key): [string, string[]] => [key, [...new Set(constraints[key])].sort()]),
     );
   const key = JSON.stringify([
     slot,
@@ -341,7 +341,12 @@ export function createDimensionValuesLoader(
           ? result.candidates
           : [
               ...new Map(
-                result.candidates.map((candidate) => [candidate.value, candidate]),
+                result.candidates.map(
+                  (candidate): [string, DimensionValueCandidate | FilterCandidate] => [
+                    candidate.value,
+                    candidate,
+                  ],
+                ),
               ).values(),
             ];
         settle(candidates.length ? { status: 'ready', candidates } : { status: 'empty' });
@@ -372,14 +377,14 @@ export function createDimensionValuesLoader(
                 booleans: Object.fromEntries(
                   Object.keys(booleans)
                     .sort()
-                    .map((id) => [id, booleans[id]]),
+                    .map((id): [string, boolean] => [id, booleans[id]]),
                 ),
               }
             : {}),
           dimensions: Object.fromEntries(
             Object.keys(request.constraints.dimensions)
               .sort()
-              .map((id) => [id, [...new Set(request.constraints.dimensions[id])].sort()]),
+              .map((id): [string, string[]] => [id, [...new Set(request.constraints.dimensions[id])].sort()]),
           ),
           times: Object.fromEntries(
             Object.keys(request.constraints.times)

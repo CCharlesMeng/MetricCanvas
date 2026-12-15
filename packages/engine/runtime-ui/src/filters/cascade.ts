@@ -67,7 +67,7 @@ export function clearDependentUpdates(
   declarations: readonly FilterDeclaration[],
   parentId: string,
 ): Array<readonly [string, null]> {
-  return dependentFilterIds(declarations, parentId).map((id) => [id, null] as const);
+  return dependentFilterIds(declarations, parentId).map((id): readonly [string, null] => [id, null] as const);
 }
 
 export function dimensionValueOf(

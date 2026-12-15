@@ -49,12 +49,12 @@ export function officeNavigationInput(
 ): OfficeNavigationInput {
   const forwardedKeys = Object.entries(target.query ?? {})
     .filter(
-      ([, binding]) =>
+      ([, binding]): boolean =>
         binding.source === 'filter' &&
         isIocRegionFilterId(binding.id) &&
         (binding.part ?? 'value') === 'value',
     )
-    .map(([key]) => key);
+    .map(([key]): string => key);
   return { value, forwardedKeys };
 }
 
@@ -69,7 +69,7 @@ function matchesOfficeInput(query: URLSearchParams, office: OfficeNavigationInpu
     return false;
   }
   const keys = query.has(IOC_REGION_FILTER_ID) ? [IOC_REGION_FILTER_ID] : office.forwardedKeys;
-  return keys.some((key) => {
+  return keys.some((key): boolean => {
     const values = query.getAll(key);
     return values.length === 1 && values[0] === office.value;
   });

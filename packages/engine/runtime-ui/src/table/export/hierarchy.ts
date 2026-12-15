@@ -1,3 +1,4 @@
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
 import { createSourceProgram, tableColumnPresentation } from '@metriccanvas/data-execution/runtime';
 import {
   engineUiMessages,
@@ -156,7 +157,7 @@ async function collectChildren(
       const program = createSourceProgram(scope.page, {
         gateway: {
           ...gateway,
-          fetchData: (query, diagnostics, signal) =>
+          fetchData: (query, diagnostics, signal): Promise<DataGatewayResult> =>
             gateway.fetchData(stableRowQuery(query, scope.table.props.rowKey), diagnostics, signal),
         },
       });

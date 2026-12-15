@@ -62,7 +62,7 @@ export function readInitialFilterURL(
   const rollingInputs = new Set<string>();
   const query = new URLSearchParams(search);
   const pendingRegion = bootstrap ? undefined : pendingIocRegionURL(page, search);
-  const filters = (page.filters ?? []).filter((filter) => {
+  const filters = (page.filters ?? []).filter((filter): boolean => {
     if (pendingRegion && isIocRegionFilterId(filter.id)) {
       return false;
     }
@@ -95,7 +95,7 @@ export function mergedSearch(
     if (
       onlyFilterIds &&
       !onlyFilterIds.has(declaration.id) &&
-      !Object.values(keys).some((key) => params.has(key))
+      !Object.values(keys).some((key): boolean => params.has(key))
     ) {
       continue;
     }
@@ -151,8 +151,8 @@ export function targetInputKeyForPage(pageState: PageState): string {
   const hrefs = [
     ...new Set(
       declaredNavigationTargets(pageState.page)
-        .filter((target) => target.validateTargetInputs)
-        .map((target) => target.href),
+        .filter((target): true | undefined => target.validateTargetInputs)
+        .map((target): string => target.href),
     ),
   ].sort();
   return JSON.stringify(hrefs);
@@ -220,7 +220,7 @@ export class UrlParamSyncController {
   private sessionPage: Page | undefined;
   private sessionNavigation: RuntimeNavigation | undefined;
   private sessionEmit: ((event: RuntimeViewEvent) => void) | undefined;
-  private tabSelectionsRef: () => Record<string, string> = () => ({});
+  private tabSelectionsRef: () => Record<string, string> = (): {} => ({});
 
   constructor(private readonly deps: UrlParamSyncDeps) {}
 
@@ -273,7 +273,7 @@ export class UrlParamSyncController {
     this.sessionSearchBound = false;
     this.sessionNavigation = undefined;
     this.sessionEmit = undefined;
-    this.tabSelectionsRef = () => ({});
+    this.tabSelectionsRef = (): {} => ({});
   }
 
   setSessionSearch(search: string): void {
@@ -364,14 +364,14 @@ export class UrlParamSyncController {
       for (const href of hrefs) {
         void Promise.resolve()
           .then(() => provider(href, { signal: controller.signal }))
-          .then((contract) => {
+          .then((contract): void => {
             if (!controller.signal.aborted && contract) {
               const next = new Map(this.state.targetInputs);
               next.set(href, structuredClone(contract));
               this.publish({ targetInputs: next });
             }
           })
-          .catch((cause) => {
+          .catch((cause): void => {
             if (!controller.signal.aborted && preservedQueryError(cause).code !== 'DQE_CANCELLED') {
               warnRuntimeFallback('NAVIGATION_TARGET_INPUTS', '读取目标页面输入契约失败', {
                 href,
@@ -381,7 +381,7 @@ export class UrlParamSyncController {
           });
       }
     }
-    return () => controller.abort();
+    return (): void => controller.abort();
   }
 
   targetResult(
@@ -394,7 +394,7 @@ export class UrlParamSyncController {
     const hasBlockedSource =
       target.validateTargetInputs &&
       Object.values(target.query ?? {}).some(
-        (binding) =>
+        (binding): boolean =>
           binding.source === 'filter' &&
           blockedFilters.includes(binding.id) &&
           !(verifiedRegion && isIocRegionFilterId(binding.id)),
@@ -496,7 +496,7 @@ export class UrlParamSyncController {
     return {
       label: link.label,
       href: this.targetHref(link),
-      onclick: (event: MouseEvent) => this.navigateTarget(link, {}, event),
+      onclick: (event: MouseEvent): void => this.navigateTarget(link, {}, event),
     };
   }
 }

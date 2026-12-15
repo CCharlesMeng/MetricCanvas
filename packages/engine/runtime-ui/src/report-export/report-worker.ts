@@ -1,11 +1,17 @@
 type Message = { id: number; kind: string };
 type Request<T> = T extends { id: number } ? Omit<T, 'id'> : never;
+
+type ReportWorker<T, R> = {
+  dispose: () => void;
+  request(message: Request<T>, transfer?: Transferable[]): Promise<R>;
+};
+
 /** One task owns one worker. Only an acknowledged bitmap may be followed by another. */
 export function createReportWorker<T extends Message, R extends Message & { message?: string }>(
   signal: AbortSignal,
   source: string,
   label: string,
-) {
+): ReportWorker<T, R> {
   if (
     typeof Worker === 'undefined' ||
     typeof OffscreenCanvas === 'undefined' ||

@@ -150,8 +150,8 @@ function explicitMappingIssue(
   supplied: URLSearchParams,
 ): string | undefined {
   for (const [key, binding] of Object.entries(target.query ?? {})) {
-    const parameter = contract.params.find((p) => p.id === key);
-    const filter = contract.filters.find((f) =>
+    const parameter = contract.params.find((p): boolean => p.id === key);
+    const filter = contract.filters.find((f): boolean =>
       Object.values(filterURLKeys(f, contract.iocRegion)).includes(key),
     );
     if (!parameter && !filter) {
@@ -200,7 +200,7 @@ function mappedLevelIssue(
     return;
   }
   const level =
-    selected?.level ?? supplied.get(keys.level!) ?? filter.defaultLevel ?? filter.hierarchy[0]?.id;
+    selected?.level ?? supplied.get(keys.level) ?? filter.defaultLevel ?? filter.hierarchy[0]?.id;
   if (level !== source.level) {
     return '来源和目标筛选层级不匹配，请显式传递合法层级';
   }
@@ -217,11 +217,11 @@ function timeMappingIssue(
     }
     const value = filters.get(binding.id);
     const point = contract.filters.some(
-      (filter) =>
+      (filter): boolean =>
         filter.type === 'timePoint' &&
         Object.values(filterURLKeys(filter, contract.iocRegion)).includes(key),
     );
-    const parameter = contract.params.some((param) => param.id === key && param.type === 'time');
+    const parameter = contract.params.some((param): boolean => param.id === key && param.type === 'time');
     if ((point || parameter) && value?.type === 'timeRange' && value.from !== value.to) {
       return '时间区间不能隐式截成详情单月或单日';
     }

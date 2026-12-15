@@ -29,7 +29,7 @@ export function buildFilterTree(
     options.some((option): boolean => typeof option !== 'string' && option.parentValue !== undefined)
   ) {
     return buildExplicitTree(
-      options.map((option) =>
+      options.map((option): DimensionValueCandidate & { disabled?: boolean } =>
         typeof option === 'string' ? { value: option, label: option } : option,
       ),
     );

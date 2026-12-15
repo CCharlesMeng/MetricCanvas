@@ -30,23 +30,23 @@ export function projectNavigationInputs(document: unknown): NavigationInputContr
   if (!result.ok) {
     throw Error('目标页面输入契约无效');
   }
-  const privateIds = new Set((result.page.detailViews ?? []).flatMap((view) => view.filters ?? []));
+  const privateIds = new Set((result.page.detailViews ?? []).flatMap((view): string[] => view.filters ?? []));
   const fixed = (result.page.params ?? []).some(
-    (p) => !p.path && (p.value !== undefined || p.type === 'timeRange'),
+    (p): boolean => !p.path && (p.value !== undefined || p.type === 'timeRange'),
   );
   return {
     pageId: result.page.id,
     ...(usesIocRegion(result.page) ? { iocRegion: true as const } : {}),
     params: structuredClone(
       (result.page.params ?? []).filter(
-        (p) => p.path || (p.value === undefined && p.type !== 'timeRange'),
+        (p): string | boolean => p.path || (p.value === undefined && p.type !== 'timeRange'),
       ),
     ),
     filters: structuredClone(
       fixed
         ? []
         : (result.page.filters ?? []).filter(
-            (filter) => filter.urlParams !== false && !privateIds.has(filter.id),
+            (filter): boolean => filter.urlParams !== false && !privateIds.has(filter.id),
           ),
     ),
   };
@@ -57,7 +57,7 @@ export function navigationInputIssue(
   now = new Date(),
 ): string | undefined {
   const query = new URL(href, 'https://metriccanvas.invalid/').searchParams;
-  const known = new Set(contract.params.map((p) => p.id));
+  const known = new Set(contract.params.map((p): string => p.id));
   for (const filter of contract.filters) {
     for (const key of Object.values(filterURLKeys(filter, contract.iocRegion))) {
       known.add(key);
@@ -96,7 +96,7 @@ export function filterInputIssue(
   iocRegion = false,
 ): string | undefined {
   const query = new URLSearchParams(search);
-  const readyFilters = filters.filter((filter) => !requestsRollingFinalization(filter, query));
+  const readyFilters = filters.filter((filter): boolean => !requestsRollingFinalization(filter, query));
   let values: FilterValues;
   try {
     values = parseFilterSearch(query.toString(), readyFilters, now, iocRegion);
@@ -107,7 +107,7 @@ export function filterInputIssue(
     const allKeys = filterURLKeys(filter, iocRegion);
     const selected = readLevelURLSelection(allKeys, query);
     const keys = selected ? { value: selected.key } : allKeys;
-    const provided = Object.values(keys).some((key) => query.has(key));
+    const provided = Object.values(keys).some((key): boolean => query.has(key));
     if (!provided) {
       continue;
     }
@@ -115,8 +115,8 @@ export function filterInputIssue(
       selected
         ? !selected.value.trim()
         : Object.values(keys).some(
-            (key) =>
-              query.getAll(key).some((value) => !value.trim()) &&
+            (key): boolean =>
+              query.getAll(key).some((value): boolean => !value.trim()) &&
               !hasExplicitDimensionClear(filter, query, key),
           )
     ) {
@@ -125,7 +125,7 @@ export function filterInputIssue(
     if (
       !selected &&
       Object.entries(keys).some(
-        ([part, key]) =>
+        ([part, key]): boolean =>
           query.getAll(key).length > 1 && !(filter.type === 'dimension' && part === 'value'),
       )
     ) {
@@ -139,7 +139,7 @@ export function filterInputIssue(
   try {
     const defaults = initialFilterValues(
       readyFilters.filter(
-        (f) =>
+        (f): boolean =>
           !values.has(f.id) &&
           !((f.type === 'timePoint' || f.type === 'timeRange') && f.availability?.initial),
       ),
@@ -150,7 +150,7 @@ export function filterInputIssue(
       values,
     );
     createFilterState(new Map([...defaults, ...values]), readyFilters, new Map(), {
-      now: () => now,
+      now: (): Date => now,
     });
   } catch {
     return '目标筛选取值不符合声明';

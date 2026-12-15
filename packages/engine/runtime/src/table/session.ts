@@ -166,8 +166,12 @@ function changedRuleField(
   before: readonly { field: string }[],
   after: readonly { field: string }[],
 ): string | undefined {
-  const previous = Object.fromEntries(before.map((rule) => [rule.field, rule]));
-  const next = Object.fromEntries(after.map((rule) => [rule.field, rule]));
+  const previous = Object.fromEntries(
+    before.map((rule): [string, { field: string }] => [rule.field, rule]),
+  );
+  const next = Object.fromEntries(
+    after.map((rule): [string, { field: string }] => [rule.field, rule]),
+  );
   const changed = [...new Set([...Object.keys(previous), ...Object.keys(next)])].filter(
     (field): boolean => JSON.stringify(previous[field]) !== JSON.stringify(next[field]),
   );

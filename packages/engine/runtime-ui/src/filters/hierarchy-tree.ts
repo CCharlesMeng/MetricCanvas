@@ -109,11 +109,14 @@ export function hierarchyTreeOptions(
   groupLevels?: readonly FilterHierarchyLevel[],
 ): UiTreeOption[] {
   const candidates = snapshot.status === 'ready' ? snapshot.candidates : [];
-  const { roots, nodes } = linkCandidateTree<UiTreeOption>(candidates, (candidate, key) => ({
-    value: key,
-    label: candidate.label,
-    disabled: candidate.disabled,
-  }));
+  const { roots, nodes } = linkCandidateTree<UiTreeOption>(
+    candidates,
+    (candidate, key): { value: string; label: string; disabled: boolean | undefined } => ({
+      value: key,
+      label: candidate.label,
+      disabled: candidate.disabled,
+    }),
+  );
   for (const value of values) {
     const key = hierarchyNodeKey(level, value);
     if (!nodes.has(key)) {

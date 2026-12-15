@@ -7,6 +7,7 @@ import {
 } from '@metriccanvas/data-execution/runtime';
 import type { Page } from '@metriccanvas/page';
 import {
+  type Component,
   conditionSourceIds,
   type DimensionFilterDeclaration,
   engineUiMessages,
@@ -345,7 +346,10 @@ export class SurfaceExportController {
       sortOrders: cloneSortOrders(this.deps.getSortOrders?.()),
       valueSets: cloneValueSets(this.deps.getValueSets?.()),
       viewports: new Map(
-        Array.from(this.deps.getLiveViewports(), ([key, read]) => [key, read()] as const),
+        Array.from(
+          this.deps.getLiveViewports(),
+          ([key, read]): readonly [string, MapViewport | undefined] => [key, read()] as const,
+        ),
       ),
       now: new Date(),
       displaySnapshot: structuredClone(this.deps.getDisplaySnapshot()),
@@ -406,7 +410,7 @@ export class SurfaceExportController {
     }
     const page = this.deps.getLocalizedPage?.() ?? current.page;
     const header = page.sections
-      .flatMap((section) => section.components)
+      .flatMap((section): Component[] => section.components)
       .find((component) => component.type === 'reportHeader');
     const title = header?.props.title || page.meta?.title || '';
     const scale: 2 | 3 | 4 = options?.scale === 3 || options?.scale === 4 ? options.scale : 2;

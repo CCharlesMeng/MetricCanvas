@@ -210,10 +210,12 @@ export function captureTablesState(
   }
   syncAllCandidates(ctx);
   return {
-    views: Object.fromEntries(tables.map((table) => [table.id, renderTableViewState(ctx, table)])),
+    views: Object.fromEntries(
+      tables.map((table): [string, TableViewState] => [table.id, renderTableViewState(ctx, table)]),
+    ),
     headers: Object.fromEntries(tables.map((table) => [table.id, readTableHeaders(ctx, table)])),
     pageSizes: Object.fromEntries(
-      tables.map((table) => [table.id, currentTableView(ctx, table).pageSize]),
+      tables.map((table): [string, number] => [table.id, currentTableView(ctx, table).pageSize]),
     ),
   };
 }
@@ -264,7 +266,7 @@ export function applyTableSearch(
   }
   ctx.searches.set(table.id, query);
   if (isRemoteTable(ctx, table)) {
-    operateRemoteTable(ctx, table, () => ctx.stream()?.setQuerySearch(table.data.main, search));
+    operateRemoteTable(ctx, table, (): void | undefined => ctx.stream()?.setQuerySearch(table.data.main, search));
   } else {
     localTableSession(ctx, table).setSearch(search);
     syncLocalPinnedView(ctx, table);
@@ -372,7 +374,7 @@ export function applyTableHeaderFilter(
     applied[field] = normalized;
   }
   if (isRemoteTable(ctx, table)) {
-    operateRemoteTable(ctx, table, () =>
+    operateRemoteTable(ctx, table, (): void | undefined =>
       ctx.stream()?.setQueryHeaderFilters(table.data.main, applied, field),
     );
   } else {

@@ -209,7 +209,7 @@ function prepareRefetchTargets(
     ctx.tables.get(id)?.invalidate();
   }
   const capturedTokens = new Map(ctx.tokens);
-  const generations = new Map([...ctx.tables].map(([id, session]) => [id, session.generation]));
+  const generations = new Map([...ctx.tables].map(([id, session]): [string, number] => [id, session.generation]));
   const seeds = new Map(ctx.raw);
   for (const id of targets) {
     ctx.unionProgress.reset(id);

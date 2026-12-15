@@ -1,3 +1,4 @@
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
 import { withAbortSignals } from '@metriccanvas/data-execution/runtime';
 import type { RuntimeDataGateway } from '../../runtime/src';
 import {
@@ -108,8 +109,8 @@ export function createAuthRequiredGateway(
     get finalizationSource() {
       return base.finalizationSource;
     },
-    fetchData: (query, context, signal) =>
-      execute((next) => base.fetchData(query, context, next), signal),
+    fetchData: (query, context, signal): Promise<DataGatewayResult> =>
+      execute((next): Promise<DataGatewayResult> => base.fetchData(query, context, next), signal),
     ...(dimensions
       ? {
           fetchDimensionValues: ((dimension, options) =>

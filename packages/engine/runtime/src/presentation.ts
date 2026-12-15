@@ -113,7 +113,7 @@ export function compilePresentation(page: Page): {
       const sections = new Map<string, PresentationGate>();
       const pendingSlots = new Map<string, readonly PendingSectionSlot[]>();
       const groups = new Map(
-        (page.sectionGroups ?? []).map((group) => [group.id, policyGate(group, context)]),
+        (page.sectionGroups ?? []).map((group): [string, PresentationGate] => [group.id, policyGate(group, context)]),
       );
       function component(node: Component, parent: PresentationGate): Component | undefined {
         const own = policyGate(node, context, parent);

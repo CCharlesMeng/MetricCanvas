@@ -252,7 +252,7 @@ export const COMPONENT_DISPATCH = {
         engineUiMessages(runtime.locale).filterLabel,
       exportMode: runtime.exportMode,
       disabled: runtime.filterGroupReadOnly || state.gate?.enabled === false,
-      onchange: (value: string) => runtime.onfiltergroup?.(component, value),
+      onchange: (value: string): void | undefined => runtime.onfiltergroup?.(component, value),
     },
   }),
 
@@ -265,7 +265,7 @@ export const COMPONENT_DISPATCH = {
       runtime.exportMode ||
       state.gate?.enabled === false ||
       runtime.presentation?.()?.gate(component.props.action).enabled === false,
-    onclick: () => entry.onchartclick?.({}),
+    onclick: (): void | undefined => entry.onchartclick?.({}),
   }),
 
   reportHeader: ({ component, runtime }: ComponentDispatchContext<'reportHeader'>) => ({
@@ -318,17 +318,19 @@ export const COMPONENT_DISPATCH = {
     containerProps: {
       title: 'title' in component.props ? component.props.title : undefined,
       variant: component.props.variant,
-      tabs: component.props.tabs.map((tab) => ({
-        id: tab.id,
-        label: tab.label,
-        contentCount: tabChildren(tab).length,
-      })),
+      tabs: component.props.tabs.map(
+        (tab): { id: string; label: string; contentCount: number } => ({
+          id: tab.id,
+          label: tab.label,
+          contentCount: tabChildren(tab).length,
+        }),
+      ),
       initialTab: runtime.initialTabs?.get(component.id),
       defaultTab: component.props.defaultTab,
       activeTab: runtime.tabSelection
         ? selectedTab(component, runtime.tabSelection.selections())
         : undefined,
-      onselect: (id: string) => runtime.tabSelection?.select(component.id, id),
+      onselect: (id: string): void | undefined => runtime.tabSelection?.select(component.id, id),
     },
   }),
 
@@ -460,7 +462,7 @@ export const COMPONENT_DISPATCH = {
       onback: ctx.runtime.exportMode ? undefined : ctx.entry.onmapback,
       onregionclick:
         ctx.entry.onchartclick && !ctx.state.mainData.main?.progress
-          ? ({ row }: { row: Row }) => ctx.entry.onchartclick?.(row)
+          ? ({ row }: { row: Row }): void | undefined => ctx.entry.onchartclick?.(row)
           : undefined,
     },
   }),

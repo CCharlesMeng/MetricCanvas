@@ -196,7 +196,7 @@ export class IocNavigationController {
         now: Date;
         page?: Page;
       },
-    ) => {
+    ): void => {
       if (!state.preparation().has(IOC_REGION_FILTER_ID) || redirectingRegion) {
         return;
       }
@@ -213,7 +213,7 @@ export class IocNavigationController {
       }
       const target = officeNavigationTarget(loaded, resolved.value);
       if (target) {
-        if ([...pendingPreparationIds].some((id) => state.preparation().has(id))) {
+        if ([...pendingPreparationIds].some((id): boolean => state.preparation().has(id))) {
           return;
         }
         redirectingRegion = true;
@@ -229,8 +229,8 @@ export class IocNavigationController {
     };
 
     return {
-      waiting: () => regionDefault.waiting(),
-      reconcileInitialization: (previous, values, state) => {
+      waiting: (): boolean => regionDefault.waiting(),
+      reconcileInitialization: (previous, values, state): void => {
         regionDefault.cancel(primed, changedFilters(previous, values).has(IOC_REGION_FILTER_ID));
         if (!state.preparation().has(IOC_REGION_FILTER_ID)) {
           this.setRegionURLIssue('');
@@ -244,12 +244,12 @@ export class IocNavigationController {
         declarations,
         candidateContext,
         reloadAllCandidates,
-      ) => {
+      ): void => {
         if (pendingRegion) {
           resolvePending(pendingRegion, next, state, filterValues, declarations, candidateContext);
           return;
         }
-        const region = declarations.find((declaration) => isIocRegionFilterId(declaration.id));
+        const region = declarations.find((declaration): boolean => isIocRegionFilterId(declaration.id));
         if (region?.type !== 'dimension') {
           return;
         }
@@ -350,7 +350,7 @@ export class IocNavigationController {
     if (!selected) {
       return;
     }
-    const declaration = this.deps.getDeclarations().find((item) => isIocRegionFilterId(item.id));
+    const declaration = this.deps.getDeclarations().find((item): boolean => isIocRegionFilterId(item.id));
     if (!isHierarchyDeclaration(declaration)) {
       return;
     }
@@ -398,7 +398,7 @@ export class IocNavigationController {
     }
     const declaration = this.deps
       .getDeclarations()
-      .find((item) => item.id === props.hierarchyFilter);
+      .find((item): boolean => item.id === props.hierarchyFilter);
     if (!isHierarchyDeclaration(declaration)) {
       return false;
     }
@@ -449,7 +449,7 @@ export class IocNavigationController {
     if (
       this.regionMapActive() &&
       component.props.actions?.some(
-        (action) => 'writeFilter' in action && isIocRegionFilterId(action.writeFilter),
+        (action): boolean => 'writeFilter' in action && isIocRegionFilterId(action.writeFilter),
       )
     ) {
       return IOC_REGION_FILTER_ID;
@@ -469,7 +469,7 @@ export class IocNavigationController {
     if (!filterId) {
       return undefined;
     }
-    const declaration = this.deps.getDeclarations().find((item) => item.id === filterId);
+    const declaration = this.deps.getDeclarations().find((item): boolean => item.id === filterId);
     if (!isHierarchyDeclaration(declaration)) {
       return undefined;
     }
@@ -480,7 +480,7 @@ export class IocNavigationController {
       if (!target) {
         return undefined;
       }
-      return () => {
+      return (): void => {
         if (!this.editableMapPage()) {
           return;
         }
@@ -491,7 +491,7 @@ export class IocNavigationController {
     if (!target) {
       return undefined;
     }
-    return () => {
+    return (): void => {
       if (!this.editableMapPage()) {
         return;
       }
@@ -505,7 +505,7 @@ export class IocNavigationController {
     }
     const declaration = this.deps
       .getDeclarations()
-      .find((item) => item.id === component.props.hierarchyFilter);
+      .find((item): boolean => item.id === component.props.hierarchyFilter);
     if (!isHierarchyDeclaration(declaration)) {
       return undefined;
     }

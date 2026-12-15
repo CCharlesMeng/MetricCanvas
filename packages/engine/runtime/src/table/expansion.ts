@@ -1,4 +1,6 @@
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
 import {
+  type DisplaySnapshot,
   expansionRowKey,
   resolvePageCompatibility,
   rowExpansionPage,
@@ -84,7 +86,7 @@ function limitedGateway(gateway: DataGateway): DataGateway {
   const queue: Array<() => void> = [];
   return {
     ...gateway,
-    fetchData(query, context, signal) {
+    fetchData(query, context, signal): Promise<DataGatewayResult> {
       return new Promise((resolve, reject): void => {
         let started = false;
         const abort = (): void => {
@@ -106,7 +108,7 @@ function limitedGateway(gateway: DataGateway): DataGateway {
           started = true;
           active++;
           void Promise.resolve()
-            .then(() => gateway.fetchData(query, context, signal))
+            .then((): Promise<DataGatewayResult> => gateway.fetchData(query, context, signal))
             .then(resolve, reject)
             .finally((): void => {
               active--;
@@ -270,7 +272,7 @@ export function createRowExpansionController(
     );
     const scopedGateway: DataGateway = {
       ...(parent.props.rowExpansion?.selection ? limited : {}),
-      fetchData(query, context, signal) {
+      fetchData(query, context, signal): Promise<DataGatewayResult> {
         return limited.fetchData(stableRowQuery(query, expansion.table.rowKey), context, signal);
       },
     };
@@ -282,7 +284,10 @@ export function createRowExpansionController(
       }),
       undefined,
       undefined,
-      { displayInputs: () => displaySnapshot, filterRevision: (): number => filterRevision ?? 0 },
+      {
+        displayInputs: (): DisplaySnapshot | undefined => displaySnapshot,
+        filterRevision: (): number => filterRevision ?? 0,
+      },
       {},
       views,
     );
@@ -292,7 +297,7 @@ export function createRowExpansionController(
         return;
       }
       instance.snapshots = new Map(
-        [...snapshots].map(([id, snapshot]) => [id, checkedRows(snapshot, instance.table)]),
+        [...snapshots].map(([id, snapshot]): [string, DataSnapshot] => [id, checkedRows(snapshot, instance.table)]),
       );
       changed();
     });

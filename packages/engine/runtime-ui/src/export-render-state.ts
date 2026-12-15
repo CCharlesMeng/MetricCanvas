@@ -59,7 +59,7 @@ export function exportComponentSlots(
   component: Component,
 ): Map<string, DataSnapshot> {
   return new Map(
-    Object.entries(component.data ?? {}).map(([slot, id]) => [
+    Object.entries(component.data ?? {}).map(([slot, id]): [string, DataSnapshot] => [
       slot,
       filterDataSourceSnapshot(
         state.page.dataSources[id],

@@ -1,5 +1,6 @@
 import { canonicalizeJson, type Page } from '@metriccanvas/page';
 import {
+  type Condition,
   type Component,
   collectFilterTextValueReferences,
   derivePageCapabilities,
@@ -79,7 +80,12 @@ function tableSearchSemanticSignature(
     visibleWhen: search.visibleWhen ?? null,
     enabledWhen: search.enabledWhen ?? null,
     defaultValue: search.defaultValue ?? null,
-    options: search.options.map((option) => ({ value: option.value, field: option.field })),
+    options: search.options.map(
+      (option): { value: string; field: string | { data: string; field: string } } => ({
+        value: option.value,
+        field: option.field,
+      }),
+    ),
   };
 }
 
@@ -183,19 +189,21 @@ function tabContainerPropsSemanticSignature(
   return {
     defaultTab: component.props.defaultTab ?? null,
     initialTabUrlParam: component.props.initialTabUrlParam ?? null,
-    tabs: component.props.tabs.map((tab) => {
-      let childIds: string[];
-      if ('component' in tab) {
-        childIds = tab.component ? [tab.component.id] : [];
-      } else {
-        childIds = tab.components.map((child): string => child.id);
-      }
-      return {
-        id: tab.id,
-        visibleWhen: tab.visibleWhen ?? null,
-        childIds: childIds.sort(),
-      };
-    }),
+    tabs: component.props.tabs.map(
+      (tab): { id: string; visibleWhen: Condition | null; childIds: string[] } => {
+        let childIds: string[];
+        if ('component' in tab) {
+          childIds = tab.component ? [tab.component.id] : [];
+        } else {
+          childIds = tab.components.map((child): string => child.id);
+        }
+        return {
+          id: tab.id,
+          visibleWhen: tab.visibleWhen ?? null,
+          childIds: childIds.sort(),
+        };
+      },
+    ),
   };
 }
 
@@ -281,13 +289,19 @@ export function computeDataSemanticSignature(
     },
     defaultSectionGroup: page.defaultSectionGroup ?? null,
     sectionGroupParam: page.sectionGroupParam ?? null,
-    sectionGroups: (page.sectionGroups ?? []).map((group) => ({
-      id: group.id,
-      visibleWhen: group.visibleWhen ?? null,
-      sectionIds: [...group.sectionIds].sort(),
-    })),
+    sectionGroups: (page.sectionGroups ?? []).map(
+      (group): { id: string; visibleWhen: Condition | null; sectionIds: string[] } => ({
+        id: group.id,
+        visibleWhen: group.visibleWhen ?? null,
+        sectionIds: [...group.sectionIds].sort(),
+      }),
+    ),
     detailViews: (page.detailViews ?? [])
-      .map((view) => ({ id: view.id, mode: view.mode, filters: view.filters ?? [] }))
+      .map((view): { id: string; mode: 'query' | 'snapshot'; filters: string[] } => ({
+        id: view.id,
+        mode: view.mode,
+        filters: view.filters ?? [],
+      }))
       .sort((a, b): number => a.id.localeCompare(b.id)),
     dashboardToolbarReadOnly:
       typeof page.dashboardToolbar === 'object' ? (page.dashboardToolbar.readOnly ?? false) : false,

@@ -59,7 +59,7 @@ export function orchestrate(
           timeContext.filterRevision?.(),
         ),
     subscribers,
-    getSelections: () => selections,
+    getSelections: (): Readonly<Record<string, string>> => selections,
   };
   let active: OrchestratorSession | undefined;
 
