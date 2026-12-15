@@ -268,12 +268,13 @@ class PreparationLeaseController {
     if (!parsed.ok) {
       throw Error(parsed.message);
     }
+    const ref = refOf(revision);
     if (this.host.sync) {
       await this.host.sync.rebase(revision, parsed.draft);
     }
     this.host.change(parsed.draft);
     this.host.patchState({
-      ref: refOf(revision),
+      ref,
       dirty: stableSerialize(parsed.draft.pageDocument) !== stableSerialize(revision.document),
     });
     this.host.emit();

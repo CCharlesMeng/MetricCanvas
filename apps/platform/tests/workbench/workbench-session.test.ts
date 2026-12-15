@@ -24,6 +24,7 @@ import {
   scrollComponentIntoView,
   type WorkbenchMountContext,
 } from '../../src/lib/workbench/session/mount-workbench';
+import { manageWorkbenchPageRecord } from '../../src/lib/workbench/workbench-actions';
 import { WorkbenchStore } from '../../src/lib/workbench/workbench-store.svelte';
 import documentFixture from './fixtures/document-edit.json';
 import { requireFixtureValue } from '../support/require-fixture-value';
@@ -340,6 +341,30 @@ function dispatchKeydown(
 afterEach((): void => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it('恢复草稿必须指定正整数版本，校验失败不得启动写入或重新加载页面', async (): Promise<void> => {
+  const { store, coordinator, ctx, revision, port } = createMountFixture();
+  await coordinator.load(revision.pageId);
+  const recordManager = {
+    restore: vi.fn().mockResolvedValue({ status: 'confirmed', value: revision }),
+    remove: vi.fn(),
+  };
+  const context = { store, services: ctx.services, recordManager };
+  const before = coordinator.snapshot();
+  for (const version of [undefined, 0, -1, 1.5, Number.NaN]) {
+    await expect(manageWorkbenchPageRecord(context, 'restore', version)).rejects.toThrow(
+      '必须选择草稿版本',
+    );
+  }
+  expect(recordManager.restore).not.toHaveBeenCalled();
+  expect(recordManager.remove).not.toHaveBeenCalled();
+  expect(port.getLatest).toHaveBeenCalledTimes(1);
+  expect(coordinator.snapshot()).toEqual(before);
+  await manageWorkbenchPageRecord(context, 'restore', 2);
+  expect(recordManager.restore).toHaveBeenCalledExactlyOnceWith(before.ref, 2);
+  expect(port.getLatest).toHaveBeenCalledTimes(2);
+  coordinator.dispose();
 });
 
 describe('workbench-session 挂载、离开保护与对称清理', (): void => {

@@ -685,6 +685,52 @@ it('reload recovery keeps one durable undo fallback step without changing format
   second.dispose();
 });
 
+it('拒绝资源标识缺失的标题回执时，不写工作副本也不清除撤销和重做历史', async (): Promise<void> => {
+  const f = setup();
+  const coordinator = createAuthoringCoordinator({
+    manualSave: true,
+    port: {
+      capabilities: confirmedPageAssetCapabilities,
+      getLatest: vi.fn(),
+      getRevision: vi.fn(),
+      saveRevision: vi.fn(),
+    },
+    identity: (): typeof scope => scope,
+  });
+  await f.storage.write(scope, 1, { ...f.stored().value, format: 3, localDirty: false });
+  coordinator.enableAutoSync({ storage: f.storage, port: f.port });
+  await coordinator.load('p');
+  coordinator.replaceDraft(draft('one'));
+  coordinator.replaceDraft(draft('two'));
+  await coordinator.undo();
+  expect(coordinator.snapshot().sync).toMatchObject({ canUndo: true, canRedo: true });
+  const parsed = normalizePageDocument(draft('remote').pageDocument);
+  if (!parsed.ok) {
+    throw Error('fixture');
+  }
+  const before = structuredClone(f.stored());
+  vi.mocked(f.storage.write).mockClear();
+  const preparation = coordinator.beginPreparation();
+  try {
+    await expect(
+      preparation.rebaseTitle(
+        { pageId: 'p', revisionId: 'r2', revisionNumber: 2, document: parsed.document },
+        '新标题',
+      ),
+    ).rejects.toThrow(/资源 ID 缺失/);
+  } finally {
+    preparation.release();
+  }
+  expect(f.storage.write).not.toHaveBeenCalled();
+  expect(f.port.save).not.toHaveBeenCalled();
+  expect(f.stored()).toEqual(before);
+  expect(coordinator.snapshot()).toMatchObject({ ref, sync: { canUndo: true, canRedo: true } });
+  expect(titleOf(coordinator.snapshot().draft)).toBe('one');
+  await coordinator.redo();
+  expect(titleOf(coordinator.snapshot().draft)).toBe('two');
+  coordinator.dispose();
+});
+
 it('coordinator.redo enforces lease/identity gates and restoreRevision clears undo/redo history', async (): Promise<void> => {
   const f = setup();
   let actorId = 'alice';

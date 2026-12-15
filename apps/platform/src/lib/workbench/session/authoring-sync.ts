@@ -1,6 +1,7 @@
 import { normalizePageDocument, type PageDocument } from '@metriccanvas/page';
 import type { PageRevision } from '../../page-assets/contract';
 import type { CanvasAuthoringDraft } from '../editing/document-edit';
+import { refOf } from './coordinator-helpers';
 import type { AuthoringStorage, StorageScope } from './authoring-storage';
 import { createMultiStepHistoryController, type HistoryController } from './history-controller';
 import {
@@ -544,13 +545,10 @@ class AuthoringSyncController {
     if (revision.pageId !== this.state.scope.pageId || draft.pageDocument.id !== revision.pageId) {
       throw Error('页面修订身份不匹配。');
     }
+    const base = refOf(revision);
     const protectedRebase = await this.transaction((): void => {
       this.history.clear(this.state);
-      this.state.base = {
-        pageId: revision.pageId,
-        resourceId: revision.resourceId!,
-        revisionId: revision.revisionId,
-      };
+      this.state.base = base;
       this.state.confirmed = structuredClone(revision);
       this.state.draft = structuredClone(draft);
       this.state.localDirty = !sameSyncValue(draft.pageDocument, revision.document);

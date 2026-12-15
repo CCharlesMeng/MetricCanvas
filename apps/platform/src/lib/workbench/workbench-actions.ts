@@ -346,6 +346,13 @@ export function moveWorkbenchComponentFromList(
   applyWorkbenchDocumentEdit(store, moveComponent(draft, intent.locator, intent.destination));
 }
 
+function requiredDraftVersion(version: number | undefined): number {
+  if (version === undefined || !Number.isInteger(version) || version < 1) {
+    throw Error('必须选择草稿版本。');
+  }
+  return version;
+}
+
 export async function manageWorkbenchPageRecord(
   ctx: WorkbenchRecordActionContext,
   action: 'remove' | 'restore',
@@ -354,7 +361,9 @@ export async function manageWorkbenchPageRecord(
   const { coordinator } = ctx.store;
   const ref = coordinator.requireSynchronizedRef();
   const result =
-    action === 'remove' ? ctx.recordManager.remove(ref) : ctx.recordManager.restore(ref, version!);
+    action === 'remove'
+      ? ctx.recordManager.remove(ref)
+      : ctx.recordManager.restore(ref, requiredDraftVersion(version));
   const preparation = coordinator.beginPreparation();
   let outcome: Awaited<typeof result>;
   try {
