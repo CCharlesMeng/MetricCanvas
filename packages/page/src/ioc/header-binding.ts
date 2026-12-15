@@ -114,11 +114,11 @@ export function mapIocHeader(
   }
   return {
     ...page,
-    sections: page.sections.map((section, index) =>
+    sections: page.sections.map((section, index): typeof section =>
       index === 0
         ? {
             ...section,
-            components: section.components.map((component) =>
+            components: section.components.map((component): typeof component =>
               component === binding.component
                 ? { ...binding.component, props: map(binding.props) }
                 : component,

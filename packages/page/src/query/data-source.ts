@@ -7,6 +7,7 @@ import {
   type FieldDefinition,
   type QueryDataSourceFieldDefinition,
   type ResolvedFieldDefinition,
+  type ScalarFieldDefinition,
 } from '../fields/field';
 import type { PageQuery } from './query-primitives';
 import type { CellFallbacks, QueryRowNormalizationWarning } from './snapshot-types';
@@ -102,38 +103,41 @@ export function resolveDataSourceFields(
 ): Record<string, ResolvedFieldDefinition> {
   if (isInlineDataSource(dataSource)) {
     return Object.fromEntries(
-      Object.entries(dataSource.fields).map(([fieldId, definition]) => [
-        fieldId,
-        { ...definition },
-      ]),
+      Object.entries(dataSource.fields).map(
+        ([fieldId, definition]): [string, ResolvedFieldDefinition] => [fieldId, { ...definition }],
+      ),
     );
   }
   return Object.fromEntries(
-    Object.entries(dataSource.fields).map(([fieldId, definition]) => {
-      // 计算阶段产出字段本就没有外部响应字段名，直接原样交付。
-      if (!hasQueryFieldMapping(definition)) {
-        return [fieldId, { ...definition }];
-      }
-      if (definition.type !== 'recordList') {
+    Object.entries(dataSource.fields).map(
+      ([fieldId, definition]): [string, ResolvedFieldDefinition] => {
+        // 计算阶段产出字段本就没有外部响应字段名，直接原样交付。
+        if (!hasQueryFieldMapping(definition)) {
+          return [fieldId, { ...definition }];
+        }
+        if (definition.type !== 'recordList') {
+          const { queryField: _queryField, ...field } = definition;
+          return [fieldId, field];
+        }
         const { queryField: _queryField, ...field } = definition;
-        return [fieldId, field];
-      }
-      const { queryField: _queryField, ...field } = definition;
-      return [
-        fieldId,
-        {
-          ...field,
-          items: {
-            fields: Object.fromEntries(
-              Object.entries(definition.items.fields).map(([itemFieldId, itemDefinition]) => {
-                const { queryField: _itemQueryField, ...itemField } = itemDefinition;
-                return [itemFieldId, itemField];
-              }),
-            ),
+        return [
+          fieldId,
+          {
+            ...field,
+            items: {
+              fields: Object.fromEntries(
+                Object.entries(definition.items.fields).map(
+                  ([itemFieldId, itemDefinition]): [string, ScalarFieldDefinition] => {
+                    const { queryField: _itemQueryField, ...itemField } = itemDefinition;
+                    return [itemFieldId, itemField];
+                  },
+                ),
+              ),
+            },
           },
-        },
-      ];
-    }),
+        ];
+      },
+    ),
   );
 }
 

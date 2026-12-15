@@ -259,7 +259,7 @@ function collectTimeCandidate(
   if (
     granularity &&
     matchesParamDeclaration(value, declaration) &&
-    !Object.values(query.filterBindings ?? {}).some((b) => b.target === 'time')
+    !Object.values(query.filterBindings ?? {}).some((b): boolean => b.target === 'time')
   ) {
     add(context.timeIdentities?.[id] ?? `time:${id}:${granularity}`, declaration, value, {
       dataSourceId: id,

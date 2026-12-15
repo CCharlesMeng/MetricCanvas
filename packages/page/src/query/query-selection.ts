@@ -72,7 +72,7 @@ export function selectQuerySource(
     return { ...source, source: { ...source.source, query } };
   }
   const fields = Object.fromEntries(
-    Object.entries(source.fields).map(([id, field]) => [
+    Object.entries(source.fields).map(([id, field]): [string, typeof field] => [
       id,
       Object.hasOwn(mappings, id) ? { ...field, queryField: mappings[id] } : field,
     ]),
@@ -102,8 +102,11 @@ export function querySelectors(page: Page): Map<string, QuerySelectorValue[]> {
     }
     selectors.set(
       selection.filterId,
-      Object.keys(selection.cases).map((key) =>
-        query.queryModes ? { type: 'dimension', values: [key] } : { type: 'timeRange', mode: key },
+      Object.keys(selection.cases).map(
+        (key): QuerySelectorValue =>
+          query.queryModes
+            ? { type: 'dimension', values: [key] }
+            : { type: 'timeRange', mode: key },
       ),
     );
   }

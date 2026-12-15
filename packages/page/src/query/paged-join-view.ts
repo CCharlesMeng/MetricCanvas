@@ -133,7 +133,7 @@ export function reconcilePagedJoinView(
     view = { ...view, sort: structuredClone(data.source.ordering.default) };
   }
   const owner = pagedJoinViewOwner(data, view);
-  if (view.predicates.some((rule) => rule.op === 'isNull')) {
+  if (view.predicates.some((rule): boolean => rule.op === 'isNull')) {
     throw pagedJoinUnavailable('该列的为空条件尚无完整后端查询能力，不能用当前页代替全局过滤');
   }
   if (!data.source.members[owner]?.canSelectPage) {

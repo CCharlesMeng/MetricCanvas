@@ -1,4 +1,4 @@
-import type { Component } from '../page-types';
+import type { Component, ReportHeaderComponent } from '../page-types';
 import type { TemporalEvaluation } from '../period/temporal-evaluation';
 import { ordinaryQuery } from '../period/time-mode';
 import { isPeriodSelection } from '../period/period-filter';
@@ -146,7 +146,7 @@ function declareCandidate(
   values: OriginalValues,
 ): Failure | undefined {
   if (!document.params || Array.isArray(document.params)) {
-    return;
+    return undefined;
   }
   document.params.query ??= {};
   const queryParams = document.params.query;
@@ -303,7 +303,7 @@ function configureDateFilter(
 function ensureReportHeader(document: PageDocument, dateFilterId: string): Header {
   const headers = document.sections
     .flatMap((section): Component[] => section.components)
-    .filter((c) => c.type === 'reportHeader');
+    .filter((c): c is ReportHeaderComponent => c.type === 'reportHeader');
   const existing =
     headers.find((c): boolean | undefined => c.type === 'reportHeader' && c.props.filterIds?.includes(dateFilterId)) ??
     headers[0];
@@ -357,7 +357,7 @@ function bindDimensionLocation(
   }
   const ds = document.dataSources[location.dataSourceId];
   if (ds.source.type !== 'query') {
-    return;
+    return undefined;
   }
   for (const [id, binding] of Object.entries(ds.source.query.filterBindings ?? {})) {
     if (!bindingQueryFields(binding).includes(location.queryField ?? '')) {
@@ -389,7 +389,7 @@ function bindDateLocation(
     return fail('来源查询已改变');
   }
   if (location.filterId) {
-    return;
+    return undefined;
   }
   if (location.datePredicate && location.queryField) {
     const filter = dqeRecord(ordinaryQuery(source.query).body.dsl_list[0].filter);
@@ -402,7 +402,7 @@ function bindDateLocation(
       queryField: location.queryField,
       valueFormat: location.valueFormat,
     };
-    return;
+    return undefined;
   }
   const time = dqeRecord(dqeRecord(ordinaryQuery(source.query).body.dsl_list[0].filter).time);
   delete time.start;

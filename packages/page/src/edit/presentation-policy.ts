@@ -343,7 +343,8 @@ function checkPolicyTable(
       (site): boolean =>
         site.path.startsWith(`${path}/props/`) &&
         [site.node.visibleWhen, site.node.enabledWhen].some(
-          (condition): boolean | undefined => condition && conditionLeaves(condition).some((leaf) => 'row' in leaf),
+          (condition): boolean | undefined =>
+            condition && conditionLeaves(condition).some((leaf): boolean => 'row' in leaf),
         ),
     );
   if (conditionalRows && interaction) {

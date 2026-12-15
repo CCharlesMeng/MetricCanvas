@@ -32,11 +32,11 @@ export function isFinalizationDefault(
 
 export function finalizationName(filter: FilterDeclaration): FinalizationName | undefined {
   if (filter.type !== 'timeRange' && filter.type !== 'timePoint') {
-    return;
+    return undefined;
   }
   const value: unknown = filter.default;
   if (!isFinalizationDefault(value)) {
-    return;
+    return undefined;
   }
   const name = value.finalizationName;
   return typeof name === 'string' ? name.trim() : name.map((item): string => item.trim());
@@ -44,20 +44,20 @@ export function finalizationName(filter: FilterDeclaration): FinalizationName | 
 
 export function rollingFinalizationName(filter: FilterDeclaration): FinalizationName | undefined {
   if (filter.type !== 'timeRange' || filter.display !== 'period') {
-    return;
+    return undefined;
   }
   if (filter.periodModes && !filter.periodModes.includes('last12Months')) {
-    return;
+    return undefined;
   }
   return finalizationName(filter);
 }
 
 export function monthFinalizationName(filter: FilterDeclaration): FinalizationName | undefined {
   if (filter.type !== 'timeRange' || filter.display !== 'period') {
-    return;
+    return undefined;
   }
   if (filter.periodModes && !filter.periodModes.includes('month')) {
-    return;
+    return undefined;
   }
   return finalizationName(filter);
 }
@@ -68,7 +68,7 @@ export function resolvedFinalizationDate(
   now = new Date(),
 ): string | undefined {
   if (!name || !dates) {
-    return;
+    return undefined;
   }
   if (typeof name === 'string') {
     return finalizationDate(dates.get(name));
@@ -104,11 +104,11 @@ export function finalizationMonthIssue(
   now?: Date,
 ): string | undefined {
   if (!filter || selection?.mode !== 'month') {
-    return;
+    return undefined;
   }
   const name = monthFinalizationName(filter);
   if (!name) {
-    return;
+    return undefined;
   }
   if (!dates) {
     return '等待定稿日期';
@@ -122,7 +122,7 @@ export function finalizationMonthIssue(
 /** Calendar dates are never interpreted as UTC instants. */
 export function finalizationDate(value: unknown): string | undefined {
   if (typeof value !== 'string' || validateTimePointValue(value, 'date')) {
-    return;
+    return undefined;
   }
   return value;
 }

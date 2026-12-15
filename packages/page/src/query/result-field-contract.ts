@@ -67,7 +67,7 @@ export function queryResultFieldContract<Field extends FieldDefinition>(field: F
       ...field,
       items: {
         fields: Object.fromEntries(
-          Object.entries(field.items.fields).map(([id, item]) => [
+          Object.entries(field.items.fields).map(([id, item]): [string, ScalarFieldDefinition] => [
             id,
             item.role === 'measure' && (item.type === 'number' || item.type === 'money')
               ? { ...item, nullable: true }
@@ -109,11 +109,13 @@ export function validateContractRows(
         continue;
       }
       issues.push(
-        ...fieldContractViolations(row[fieldId], field).map((violation) => ({
-          ...violation,
-          rowIndex,
-          fieldId,
-        })),
+        ...fieldContractViolations(row[fieldId], field).map(
+          (violation): FieldContractIssue => ({
+            ...violation,
+            rowIndex,
+            fieldId,
+          }),
+        ),
       );
     }
   });

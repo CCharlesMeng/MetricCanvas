@@ -1,4 +1,4 @@
-import type { Page } from './page';
+import type { Page, ReportHeaderComponent } from './page';
 
 export interface PageListEntry {
   id: string;
@@ -13,7 +13,9 @@ export function pageListEntry(page: Pick<Page, 'id' | 'meta' | 'sections'>): Pag
     page.meta?.title ?? (first?.type === 'iocHeader' ? first.props.identity?.title : undefined);
   if (!title) {
     for (const section of page.sections) {
-      const header = section.components.find((component) => component.type === 'reportHeader');
+      const header = section.components.find(
+        (component): component is ReportHeaderComponent => component.type === 'reportHeader',
+      );
       if (header?.type !== 'reportHeader') {
         continue;
       }

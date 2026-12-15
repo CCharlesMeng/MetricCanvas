@@ -50,7 +50,7 @@ export function isTextValueComposition(value: unknown): value is TextValueCompos
         isTextValueReference(part) ||
         (!!part &&
           typeof part === 'object' &&
-          Object.keys(part).every((key) => key === 'filter' || key === 'format') &&
+          Object.keys(part).every((key): boolean => key === 'filter' || key === 'format') &&
           typeof part.filter === 'string'),
     )
   );
@@ -348,7 +348,7 @@ function matchesTimeRangeParam(value: unknown, declaration: PageParamDeclaration
   const range = value as TimeRangeParamValue;
   const declared = value as TimeRangeParamValue & { granularity?: TimeParamGranularity };
   const validKeys = Object.keys(value).every(
-    (k) => k === 'start' || k === 'end' || k === 'granularity',
+    (k): boolean => k === 'start' || k === 'end' || k === 'granularity',
   );
   const granularityValid =
     declared.granularity === undefined || declared.granularity === declaration.granularity;

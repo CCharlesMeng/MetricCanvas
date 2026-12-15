@@ -148,7 +148,7 @@ export function hierarchySelectionErrors(
   if (
     expansion.data.type === 'query' &&
     !s &&
-    Object.values(expansion.data.bindings).some((b) => b.source === 'selection')
+    Object.values(expansion.data.bindings).some((b): boolean => b.source === 'selection')
   ) {
     errors.push(issue(path + '/data/bindings', '私有 selection 输入要求显式层级联动'));
   }
@@ -249,7 +249,7 @@ function childSelectionErrors(context: SelectionContext): TypedError[] {
     const input = expansion.data;
     const bindings = Object.values(input.bindings);
     if (
-      bindings.filter((b) => b.source === 'selection').length !== 1 ||
+      bindings.filter((b): boolean => b.source === 'selection').length !== 1 ||
       !bindings.some((b): boolean => b.source === 'row' && b.field === s.parentField)
     ) {
       errors.push(

@@ -29,7 +29,7 @@ export function normalizeTableSelectView(
 ): TableQueryView {
   const leaves = tableColumnLeaves(columns);
   const fields = resolveDataSourceFields(page.dataSources[sourceId]);
-  const predicates = view.predicates.flatMap((predicate) => {
+  const predicates = view.predicates.flatMap((predicate): TableQueryView['predicates'] => {
     const column = leaves.find(
       (column): boolean => mainColumnField(column.field) === predicate.field,
     );

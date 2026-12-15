@@ -193,7 +193,11 @@ export function moneyComputeErrors(page: Page): TypedError[] {
           ids = [op.beginning, op.ending];
           break;
       }
-      const money = ids.map((id): (typeof source.fields)[string] => source.fields[id]).filter((field) => field?.type === 'money');
+      const money = ids
+        .map((id): (typeof source.fields)[string] => source.fields[id])
+        .filter(
+          (field): field is Extract<typeof field, { type: 'money' }> => field?.type === 'money',
+        );
       const output = 'output' in op ? source.fields[op.output] : undefined;
       if (output?.type === 'money') {
         money.push(output);

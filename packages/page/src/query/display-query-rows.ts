@@ -50,7 +50,7 @@ function pageMappings(
   fields: Record<string, QueryDataSourceFieldDefinition>,
 ): Record<string, QueryDataSourceFieldDefinition> {
   return Object.fromEntries(
-    Object.entries(fields).map(([id, field]) => {
+    Object.entries(fields).map(([id, field]): [string, QueryDataSourceFieldDefinition] => {
       if (!hasQueryFieldMapping(field)) {
         return [id, field];
       }
@@ -62,7 +62,7 @@ function pageMappings(
             queryField: id,
             items: {
               fields: Object.fromEntries(
-                Object.entries(field.items.fields).map(([itemId, item]) => [
+                Object.entries(field.items.fields).map(([itemId, item]): [string, typeof item] => [
                   itemId,
                   { ...item, queryField: itemId },
                 ]),

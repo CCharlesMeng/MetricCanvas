@@ -95,7 +95,7 @@ export function isFilterTextValueReference(value: unknown): value is FilterTextV
   const node = value as Record<string, unknown>;
   return (
     typeof node.filter === 'string' &&
-    Object.keys(node).every((key) => key === 'filter' || key === 'format') &&
+    Object.keys(node).every((key): boolean => key === 'filter' || key === 'format') &&
     (node.format === undefined || isValueFormatPreset(node.format))
   );
 }

@@ -440,7 +440,11 @@ function describeUnionBranches(branches: readonly unknown[], depth: number): Sch
   let allowedValues: (string | number | boolean)[] | undefined;
   if (hasLiteral) {
     allowedValues = hasBoolean
-      ? [true, false, ...discrete.filter((item) => typeof item !== 'boolean')]
+      ? [
+          true,
+          false,
+          ...discrete.filter((item): item is string | number => typeof item !== 'boolean'),
+        ]
       : discrete;
   }
   return {

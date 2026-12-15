@@ -79,7 +79,7 @@ export function timeFilterBoundaryError(
     return modeIssue;
   }
   if (declaration.disableFuture === false) {
-    return;
+    return undefined;
   }
   return futureRangeError(declaration, value, now, evaluation);
 }

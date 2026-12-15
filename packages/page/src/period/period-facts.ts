@@ -172,7 +172,7 @@ export function timeAvailabilityIssue(
   revision?: number,
 ): string | undefined {
   if (declaration.type !== 'timePoint' && declaration.type !== 'timeRange') {
-    return;
+    return undefined;
   }
   const from = extractBoundaryEndpoint(value, 'from');
   const to = extractBoundaryEndpoint(value, 'to');
@@ -197,7 +197,7 @@ export function timeAvailabilityIssue(
   ) {
     return '所选期间包含禁选区间';
   }
-  return;
+  return undefined;
 }
 export function availabilityInitial(
   declaration: FilterDeclaration,
@@ -208,11 +208,11 @@ export function availabilityInitial(
     (declaration.type !== 'timePoint' && declaration.type !== 'timeRange') ||
     !declaration.availability?.initial
   ) {
-    return;
+    return undefined;
   }
   const fact = periodFact(snapshot, declaration.availability.fact, revision);
   if (fact.status !== 'ready') {
-    return;
+    return undefined;
   }
   return fact[declaration.availability.initial];
 }
@@ -238,7 +238,7 @@ export function formatPeriodFact(
   }
   const value = fact[part];
   if (!value) {
-    return;
+    return undefined;
   }
   if (part === 'latest' || part === 'latestComplete') {
     return value;

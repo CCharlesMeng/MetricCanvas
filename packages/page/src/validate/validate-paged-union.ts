@@ -258,15 +258,15 @@ function initialKeyMatches(page: Page, member: PagedUnionMember, key: unknown): 
 }
 function parsedIdentity(value: unknown): [string, unknown] | undefined {
   if (typeof value !== 'string') {
-    return;
+    return undefined;
   }
   try {
     const pair: unknown = JSON.parse(value);
     if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== 'string') {
-      return;
+      return undefined;
     }
     return [pair[0], pair[1]];
   } catch {
-    return;
+    return undefined;
   }
 }

@@ -111,8 +111,8 @@ function checkTimeParamRef(
   }
   timeReferenceWindowErrors(time, p, path, error);
   if (
-    Object.values(query.filterBindings ?? {}).some((b) => b.target === 'time') ||
-    Object.values(query.paramBindings ?? {}).some((b) => b.target === 'time')
+    Object.values(query.filterBindings ?? {}).some((b): boolean => b.target === 'time') ||
+    Object.values(query.paramBindings ?? {}).some((b): boolean => b.target === 'time')
   ) {
     error(path, '时间原位引用不能与筛选/旧参数绑定共同控制');
   }

@@ -190,7 +190,7 @@ function mapDetailItems(
   }
   const issues: QueryRowNormalizationIssue[] = [];
   const misses = new Set<string>();
-  const items = value.map((rawItem, itemIndex) => {
+  const items = value.map((rawItem, itemIndex): unknown => {
     if (!isRecord(rawItem)) {
       return rawItem;
     }

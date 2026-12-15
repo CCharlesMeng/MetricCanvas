@@ -34,8 +34,9 @@ function queryErrors(
     errors.push(issue(path, '期间聚合查询策略必须支持 month 粒度'));
   }
   if (
-    Object.values(query.filterBindings ?? {}).filter((binding) => binding.target === 'time')
-      .length !== 1
+    Object.values(query.filterBindings ?? {}).filter(
+      (binding): boolean => binding.target === 'time',
+    ).length !== 1
   ) {
     errors.push(issue(path, '期间聚合只能消费一个时间范围'));
   }

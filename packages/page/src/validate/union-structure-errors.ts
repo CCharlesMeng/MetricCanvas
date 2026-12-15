@@ -211,7 +211,7 @@ function scopeErrors(
   value: unknown,
   basePath: string,
 ): ErrorObject[] {
-  return (errors ?? []).map((error) => {
+  return (errors ?? []).map((error): ErrorObject => {
     const actual = pointerValue(value, error.instancePath);
     return {
       ...error,

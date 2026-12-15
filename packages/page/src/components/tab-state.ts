@@ -50,7 +50,9 @@ export function initialTabSelections(page: Page, search = ''): Record<string, st
 function restoresTab(component: TabContainerComponent): boolean {
   return (
     component.props.contentLayout === 'grid' ||
-    component.props.tabs.some((tab): boolean => tabChildren(tab).some((child) => child.type !== 'table'))
+    component.props.tabs.some((tab): boolean =>
+      tabChildren(tab).some((child): boolean => child.type !== 'table'),
+    )
   );
 }
 export function tabSearch(search: string, selections: TabSelections, page?: Page): string {

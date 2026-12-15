@@ -28,7 +28,7 @@ export interface ComponentCatalogEntry {
  * 定义放在同一文件（`./schema/components/*.ts`）维护。
  */
 export const componentCatalog: readonly ComponentCatalogEntry[] = componentSchemas.map(
-  (componentSchema) => {
+  (componentSchema): ComponentCatalogEntry => {
     const meta = componentCatalogRegistry.get(componentSchema);
     if (!meta) {
       throw new Error('组件缺少目录元数据：请在对应 schema/components/*.ts 里补 registry.add(...)');
@@ -99,7 +99,7 @@ function objectShapeOf(schema: z.ZodTypeAny): Record<string, z.ZodTypeAny> | und
   }
   if (schema instanceof z.ZodUnion) {
     const options = schema.options as z.ZodTypeAny[];
-    const firstObject = options.find((option) => option instanceof z.ZodObject);
+    const firstObject = options.find((option): boolean => option instanceof z.ZodObject);
     return firstObject instanceof z.ZodObject ? firstObject.shape : undefined;
   }
   return undefined;

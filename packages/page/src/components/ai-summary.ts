@@ -1,6 +1,6 @@
 import { activePageComponents, type TabSelections } from './tab-state';
 import { resolveDataSourceFields } from '../query/data-source';
-import type { AiSummaryProps, Page } from '../page';
+import type { AiSummaryProps, AiSummaryRelatedDataDefinition, Page } from '../page';
 import type { TypedError } from '../errors';
 import { walkPageComponents } from './component-walk';
 import { aiSummaryRegion } from './ai-summary-region';
@@ -62,7 +62,7 @@ function regionSections(page: Page, componentId: string): Page['sections'] {
 
 function relatedSources(page: Page, ids: string[]): NonNullable<AiSummaryProps['relatedData']> {
   return Object.fromEntries(
-    [...new Set(ids)].sort().flatMap((id) => {
+    [...new Set(ids)].sort().flatMap((id): Array<[string, AiSummaryRelatedDataDefinition]> => {
       const source = page.dataSources[id];
       if (!source) {
         return [];

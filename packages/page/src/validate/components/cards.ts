@@ -67,8 +67,9 @@ export function validateMetricCard(
 ): void {
   ctx.errors.push(...metricCardShapeErrors(component.props, ctx.componentPath));
   const hasValueAction =
-    component.props.actions?.some((action) => 'navigate' in action || 'openDetail' in action) ??
-    false;
+    component.props.actions?.some(
+      (action): boolean => 'navigate' in action || 'openDetail' in action,
+    ) ?? false;
   checkMetricRowLinks(component.props.rows, 'rows', ctx.componentPath, hasValueAction, ctx.errors);
   checkMetricRowLinks(
     component.props.secondaryRows,

@@ -90,7 +90,7 @@ function timeParamErrors(
   if (duplicate) {
     error(path, '同一查询的时间只能有一个参数来源');
   }
-  if (Object.values(query.filterBindings ?? {}).some((f) => f.target === 'time')) {
+  if (Object.values(query.filterBindings ?? {}).some((f): boolean => f.target === 'time')) {
     error(path, '固定时间参数不得与页内时间筛选器共同控制查询');
   }
   const item = ordinaryQuery(query).body.dsl_list[0];

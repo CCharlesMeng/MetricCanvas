@@ -86,7 +86,7 @@ export function dqeMetricNames(value: unknown): string[] {
   if (!Array.isArray(value)) {
     return [];
   }
-  return value.flatMap((item) => {
+  return value.flatMap((item): string[] => {
     if (typeof item === 'string') {
       return [item];
     }

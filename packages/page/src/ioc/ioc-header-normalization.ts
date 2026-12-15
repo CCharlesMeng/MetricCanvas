@@ -117,7 +117,7 @@ export function canonicalIocHeaderControls(page: Page): Page {
   if (iocOfficeNavigation(iocHeaderDeclaration(page))) {
     return markOfficeNavigationProjection(page);
   }
-  return mapIocHeader(page, (header) => {
+  return mapIocHeader(page, (header): typeof header => {
     if (!header.components) {
       return header;
     }
@@ -133,10 +133,10 @@ export function sourceIocRegionDocument(input: unknown): unknown {
   }
   const header = iocHeaderDeclaration(input);
   const injectedIds = new Set<string>(['region']);
-  if (header?.components?.some((control) => control.type === 'periodFilter')) {
+  if (header?.components?.some((control): boolean => control.type === 'periodFilter')) {
     injectedIds.add(IOC_PERIOD_FILTER_ID);
   }
-  if (header?.components?.some((control) => control.type === 'keyOfficeFilter')) {
+  if (header?.components?.some((control): boolean => control.type === 'keyOfficeFilter')) {
     injectedIds.add(IOC_KEY_OFFICE_CANONICAL_ID);
   }
   return { ...input, filters: input.filters?.filter((filter): boolean => !injectedIds.has(filter.id)) };

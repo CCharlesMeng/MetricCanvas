@@ -66,7 +66,9 @@ function adaptLinks(
   if (!Array.isArray(props.links)) {
     return;
   }
-  props.links = props.links.map((link) => (isRecord(link) ? adaptTarget(link, filters) : link));
+  props.links = props.links.map((link): unknown =>
+    isRecord(link) ? adaptTarget(link, filters) : link,
+  );
 }
 
 function adaptActions(
@@ -76,7 +78,7 @@ function adaptActions(
   if (!Array.isArray(props.actions)) {
     return;
   }
-  props.actions = props.actions.map((action) => {
+  props.actions = props.actions.map((action): unknown => {
     if (!isRecord(action) || !isRecord(action.navigate)) {
       return action;
     }

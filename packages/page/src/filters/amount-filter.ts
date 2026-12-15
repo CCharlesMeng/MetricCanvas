@@ -145,7 +145,7 @@ export function rangeContextIssue(
   values: ReadonlyMap<string, { type: string; values?: readonly string[] }>,
 ): string | undefined {
   if (!declaration.units) {
-    return;
+    return undefined;
   }
   try {
     selectedCase(declaration.units.cases, values.get(declaration.units.filterId)?.values);

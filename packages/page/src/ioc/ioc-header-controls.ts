@@ -31,7 +31,10 @@ type RegionProps = NonNullable<Extract<IocHeaderControl, { type: 'regionFilter' 
 export function iocOfficeNavigation(
   header: IocHeaderDeclaration | undefined,
 ): RegionProps['officeNavigate'] {
-  const region = header?.components?.find((control) => control.type === 'regionFilter');
+  const region = header?.components?.find(
+    (control): control is Extract<IocHeaderControl, { type: 'regionFilter' }> =>
+      control.type === 'regionFilter',
+  );
   return region?.props?.officeNavigate;
 }
 

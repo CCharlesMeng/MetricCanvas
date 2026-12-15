@@ -38,7 +38,7 @@ export function modeRangeIssue(
       return 'ISO周必须为同一周的周一至周日';
     }
   }
-  return;
+  return undefined;
 }
 export function isoWeekRange(value: string): TimeRangeValue {
   if (validateCalendarTimeRange({ from: value, to: value }, 'date').length) {

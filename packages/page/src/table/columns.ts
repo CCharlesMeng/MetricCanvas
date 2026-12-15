@@ -77,7 +77,7 @@ function documentValueAt(document: unknown, path: string): unknown {
     .split('/')
     .slice(1)
     .reduce<unknown>(
-      (node, key) =>
+      (node, key): unknown =>
         record(node)?.[key.replaceAll('~1', '/').replaceAll('~0', '~')] ??
         (Array.isArray(node) ? node[Number(key)] : undefined),
       document,

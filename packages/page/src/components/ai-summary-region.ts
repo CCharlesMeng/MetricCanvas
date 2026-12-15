@@ -76,11 +76,13 @@ function pageSummaryPositionErrors(page: Page): TypedError[] {
   const errors: TypedError[] = [];
   let hasContent = false;
   page.sections.forEach((section, sectionIndex): void => {
-    const content = section.components.filter((component) => component.type !== 'reportHeader');
+    const content = section.components.filter(
+      (component): boolean => component.type !== 'reportHeader',
+    );
     if (!content.length) {
       return;
     }
-    const summaryOnly = content.every((component) => component.type === 'aiSummary');
+    const summaryOnly = content.every((component): boolean => component.type === 'aiSummary');
     if (summaryOnly && hasContent) {
       section.components.forEach((component, index): void => {
         if (component.type === 'aiSummary') {

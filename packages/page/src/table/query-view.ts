@@ -54,7 +54,7 @@ export type TableSortRule = z.infer<typeof tableSortZ>;
 export type TableOrderedSortRule = z.infer<typeof tableOrderedSortZ>;
 export type TableDefaultSortRule = z.infer<typeof tableDefaultSortRuleZ>;
 export function hasOrderedDefaultSort(rules: readonly TableDefaultSortRule[] | undefined): boolean {
-  return Boolean(rules?.some((rule) => 'order' in rule));
+  return Boolean(rules?.some((rule): boolean => 'order' in rule));
 }
 export type TablePredicate = z.infer<typeof tablePredicateZ>;
 /** Slot routing is session state, never an additional page/initial-view declaration. */

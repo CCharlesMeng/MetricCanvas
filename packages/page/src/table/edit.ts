@@ -14,12 +14,12 @@ type ColumnProps = {
 export function columnEditTarget(props: ColumnProps, target: ColumnTarget): Node | undefined {
   let nodes = target.expanded ? props.rowExpansion?.table?.columns : props.columns;
   if (!target.indices.length) {
-    return;
+    return undefined;
   }
   let column: Node | undefined;
   for (const index of target.indices) {
     if (!Number.isInteger(index) || index < 0 || !Array.isArray(nodes)) {
-      return;
+      return undefined;
     }
     column = nodes[index];
     nodes = column?.children;
