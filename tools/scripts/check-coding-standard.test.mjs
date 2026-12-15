@@ -4,6 +4,7 @@ import {
   copyFileSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   renameSync,
   rmSync,
@@ -24,9 +25,14 @@ import {
 } from './check-coding-standard.mjs';
 import { registerBoundaryCases } from './coding-standard/boundary-cases.mjs';
 import { registerEffectCases } from './coding-standard/effect-cases.mjs';
-import { reviewProject } from './coding-standard/project.mjs';
-import { registerProjectCases } from './coding-standard/project-cases.mjs';
 import { verifyModuleCli } from './coding-standard/module-cases.mjs';
+import { reviewProject } from './coding-standard/project.mjs';
+import {
+  projectFixture,
+  registerProjectBasics,
+  registerProjectCases,
+  registerProjectIsolation,
+} from './coding-standard/project-cases.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('./check-coding-standard.mjs', import.meta.url));
@@ -323,7 +329,7 @@ const runtimeModules = [
 ].map((name) => `tools/scripts/coding-standard/${name}.mjs`);
 
 test('检查器自身与其测试用同版本规则复验为零硬命中', () => {
-  for (const f of [
+  const files = [
     'tools/scripts/check-coding-standard.mjs',
     'tools/scripts/check-coding-standard.test.mjs',
     ...runtimeModules,
@@ -331,7 +337,13 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
     'tools/scripts/coding-standard/module-cases.mjs',
     'tools/scripts/coding-standard/effect-cases.mjs',
     'tools/scripts/coding-standard/boundary-cases.mjs',
-  ]) {
+  ];
+  const folder = 'tools/scripts/coding-standard';
+  const modules = readdirSync(join(ROOT, folder))
+    .filter((name) => name.endsWith('.mjs'))
+    .map((name) => `${folder}/${name}`);
+  assert.deepEqual(files.filter((file) => file.startsWith(`${folder}/`)).sort(), modules.sort());
+  for (const f of files) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
   assert.equal(scan(new Map([['a.ts', 'const a = 1;']])).length, 0);
@@ -807,286 +819,7 @@ test('v5 解构剩余项不建议非法尾逗号，声明标签不要求脚本�
   assert.deepEqual(review('{const x = source}', 'explicit-semicolon', 'P.svelte'), []);
 });
 
-function projectFixture(t, sources) {
-  const scratch = join(ROOT, '.scratch');
-  mkdirSync(scratch, { recursive: true });
-  const base = mkdtempSync(join(scratch, 'r10-project-'));
-  t.after(() => rmSync(base, { recursive: true, force: true }));
-  const config = join(base, 'tsconfig.json');
-  const write = (name, text) => writeFileSync(join(base, name), text);
-  write(
-    'base.json',
-    JSON.stringify({
-      compilerOptions: {
-        target: 'ES2022',
-        module: 'ESNext',
-        moduleResolution: 'Bundler',
-        strict: true,
-        types: [],
-        skipLibCheck: true,
-        baseUrl: '.',
-        paths: { '@lib': ['./lib.ts'] },
-      },
-    }),
-  );
-  write('tsconfig.json', JSON.stringify({ extends: './base.json', include: ['*.ts', '*.svelte'] }));
-  for (const [name, text] of Object.entries(sources)) {
-    write(name, text);
-  }
-  const run = (...args) => {
-    const result = spawnSync(process.execPath, [SCRIPT, '--project', config, '--json', ...args], {
-      cwd: ROOT,
-      encoding: 'utf8',
-    });
-    assert.ok(result.stdout, result.stderr);
-    return { status: result.status, ...JSON.parse(result.stdout) };
-  };
-  return { run, write, config };
-}
-
-test('v6 真实项目按绑定判定遮蔽、重赋值和全局 undefined，修复后重新取树', (t) => {
-  const fixture = projectFixture(t, {
-    'lib.ts': 'export const value = 2;',
-    'main.ts': [
-      "import { value as input } from '@lib';",
-      'let fixed = 1;',
-      'let changed = 1;',
-      'const update = () => changed++;',
-      'let { a, b } = { a:1, b:2 };',
-      '({ b } = { b: 3 });',
-      'let object = { key: 1 }; object.key++;',
-      'let next = 0; (next as number) = 2;',
-      'function run(input: number, state: { x: number }) {',
-      '  ({ input } = { input: 2 });',
-      '  state.x++;',
-      '  return input;',
-      '}',
-      'let missing: string | undefined = undefined;',
-      'missing = String(input);',
-      'function local(undefined: string) { const ok = undefined; return ok; }',
-      'type Item = string; function shadowType(Item: string) { return Item; }',
-      'for (let i = 0; i < 2; i++) run(i, object as unknown as {x:number});',
-    ].join('\n'),
-  });
-  const result = fixture.run();
-  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
-  assert.deepEqual(result.unresolved, []);
-  const locations = (rule) =>
-    result.hints.filter((r) => r.rule === rule).map((r) => [r.line, r.col]);
-  assert.deepEqual(locations('prefer-const'), [
-    [2, 5],
-    [7, 5],
-  ]);
-  assert.deepEqual(locations('binding-shadow'), [[9, 14]]);
-  assert.deepEqual(locations('parameter-write'), [[10, 6]]);
-  assert.deepEqual(locations('undefined-initializer'), [[14, 35]]);
-  fixture.write('main.ts', "import { value as input } from '@lib';\nconst fixed = input;");
-  const clean = fixture.run();
-  assert.equal(clean.status, 0);
-  assert.deepEqual(clean.hints, []);
-});
-
-test('v6 类型别名、内置构造、约束和方法签名保留真实来源', (t) => {
-  const { run } = projectFixture(t, {
-    'lib.ts': 'export type Box = String;\nexport type Callable = Function;',
-    'main.ts': [
-      "import type { Box as Text, Callable } from '@lib';",
-      'const label: Text = "valid";',
-      'const call: Callable = () => label;',
-      'type Empty = {};',
-      'type Valid<T extends {}> = T & {};',
-      'const wrap = Number; const box = new wrap(123);',
-      'const slots = new Array(5);',
-      'const entries = new Array<string>();',
-      'class Boolean {} const local: Boolean = new Boolean();',
-      'interface Options { method(): void; handler: () => void }',
-      'class Chain { next(): Chain { return this; } ok(): this { return this; } }',
-      'const typed: () => string = () => "ok";',
-      'const inferred = () => 123;',
-      'function over(x: number): number;',
-      'function over(x: number) { return x; }',
-    ].join('\n'),
-  });
-  const result = run();
-  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
-  const lines = (rule) =>
-    result.hints.filter((r) => r.rule === rule && r.file.endsWith('main.ts')).map((r) => r.line);
-  assert.deepEqual(lines('wrapper-type'), [2]);
-  assert.deepEqual(lines('broad-type'), [3, 4]);
-  assert.deepEqual(lines('builtin-construction'), [6, 8]);
-  assert.deepEqual(lines('method-signature'), [10]);
-  assert.deepEqual(lines('return-this'), [11]);
-  const missing = result.hints.filter((r) => r.rule === 'implementation-return-type');
-  assert.deepEqual(
-    missing.map((r) => [r.line, r.detail]),
-    [
-      [3, 'inferred'],
-      [12, 'contextual'],
-      [13, 'inferred'],
-      [15, 'overload'],
-    ],
-  );
-  assert.equal(result.returns.explicit, 2);
-});
-
-test('v6 缺项目、解析错误、缺模块、禁用检查、空项目都返回未决', (t) => {
-  const { run, write } = projectFixture(t, {
-    'main.ts': 'import { missing } from "./none"; export const item = missing;',
-  });
-  const result = run();
-  assert.equal(result.status, 2);
-  assert.equal(result.state, 'unresolved');
-  assert.ok(result.unresolved.some((r) => r.code === 2307));
-  assert.deepEqual(result.hints, []);
-  write('main.ts', 'const = ;');
-  assert.equal(run().status, 2);
-  write('main.ts', 'export const ok = true;');
-  write('tsconfig.json', '{"compilerOptions":{"noCheck":true}}');
-  assert.equal(run().status, 2);
-  write('tsconfig.json', '{"include":["empty/*.ts"]}');
-  assert.equal(run().status, 2);
-  write('tsconfig.json', '{"extends":"./unknown.json"}');
-  assert.equal(run().status, 2);
-  assert.throws(() => parseArgs(['--project', 'probe.json', '--head', 'HEAD']));
-  assert.throws(() => parseArgs(['--project', 'probe.json', '--base', 'HEAD']));
-});
-
-test('v6 配置列入组件时留下未决，并保留可验证的 TS 根与声明上下文', (t) => {
-  const { run, write } = projectFixture(t, {
-    'main.ts': 'export let item = 1;',
-    'contracts.d.ts': 'declare const extra: string;',
-    'view.svelte': '<p>hello</p>',
-  });
-  const partial = run();
-  assert.equal(partial.status, 2);
-  assert.equal(partial.state, 'partial-ts');
-  assert.equal(partial.files, 1);
-  assert.ok(partial.roots[0].endsWith('/main.ts'));
-  assert.ok(partial.context[0].endsWith('/contracts.d.ts'));
-  assert.ok(
-    partial.unresolved.some(
-      (item) => item.file?.endsWith('/view.svelte') && item.code === 'svelte',
-    ),
-  );
-  assert.deepEqual(
-    partial.hints.map((r) => r.rule),
-    ['mutable-export', 'prefer-const'],
-  );
-  write('main.ts', '// @ts-' + 'nocheck\nexport let item = 1;');
-  const disabled = run();
-  assert.equal(disabled.state, 'unresolved');
-  assert.ok(disabled.unresolved.some((item) => item.code === 'disabled-file'));
-  assert.deepEqual(disabled.hints, []);
-});
-
-test('v6 可选成员严格区分缺省与显式 undefined，识别别名及对象类型', (t) => {
-  const { run, write } = projectFixture(t, {
-    'main.ts': [
-      'type Maybe = string | undefined;',
-      'type Data = { name?: Maybe; required: Maybe };',
-      'type Flags = { [P in "a" | "b"]: boolean };',
-      'type Variant = { value: 1 } | { value: 2 };',
-      'function f(required: Maybe, item?: string | undefined): void {}',
-      'interface Other { name?: string; value?: undefined }',
-      'export {};',
-    ].join('\n'),
-  });
-  const result = run();
-  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
-  assert.deepEqual(
-    result.hints.map((r) => [r.rule, r.line, r.detail]),
-    [
-      ['interface-candidate', 2, ''],
-      ['optional-undefined', 2, 'alias'],
-      ['optional-undefined', 5, 'direct'],
-    ],
-  );
-  write(
-    'tsconfig.json',
-    JSON.stringify({
-      extends: './base.json',
-      compilerOptions: { exactOptionalPropertyTypes: true },
-      include: ['*.ts'],
-    }),
-  );
-  const exact = run();
-  assert.equal(exact.status, 0);
-  assert.deepEqual(
-    exact.hints.filter((r) => r.rule === 'optional-undefined').map((r) => r.line),
-    [5],
-  );
-});
-
-test('v6 跨文件脚本写入和参数遮蔽按同一符号集合核对', (t) => {
-  const { run } = projectFixture(t, {
-    'a.ts': 'let shared = 1;\nlet stable = 2;',
-    'b.ts': 'shared++;\nfunction inc(stable: number): number { return ++stable; }',
-  });
-  const result = run();
-  assert.equal(result.status, 0);
-  assert.deepEqual(
-    result.hints.filter((r) => r.rule === 'prefer-const').map((r) => r.line),
-    [2],
-  );
-  assert.deepEqual(
-    result.hints.filter((r) => r.rule === 'binding-shadow').map((r) => r.line),
-    [2],
-  );
-});
-
-test('v6 仅副作用的缺失导入与依赖文件禁用检查都不得报已扫描', (t) => {
-  const { run, write } = projectFixture(t, {
-    'main.ts': "import './absent'; export const ok = true;",
-  });
-  const missing = run();
-  assert.equal(missing.status, 2);
-  assert.ok(missing.unresolved.some((r) => r.code === 2307));
-  write('tsconfig.json', JSON.stringify({ extends: './base.json', files: ['main.ts'] }));
-  write('dep.ts', '// @ts-' + 'nocheck\nexport const dep=1;');
-  write('main.ts', "export { dep } from './dep';");
-  const disabled = run();
-  assert.equal(disabled.status, 2);
-  assert.ok(
-    disabled.unresolved.some((r) => r.file?.endsWith('dep.ts') && r.code === 'disabled-file'),
-  );
-});
-
-test('v6 对象方法的上下文签名与箭头自身的显式注解分列，JS 不得套用 TS 改法', (t) => {
-  const { run, write } = projectFixture(t, {
-    'main.ts': [
-      'type Api = { read: () => number };',
-      'const api: Api = { read(){ return 1; } };',
-      'const fn: () => number = (): number => 1;',
-      'const items = [1].map(x => x + 1);',
-      'async function value() { return 1; }',
-      'function* generate() { yield 1; }',
-    ].join('\n'),
-    'source.js': 'export function valid() { return 1; }',
-  });
-  write(
-    'tsconfig.json',
-    JSON.stringify({
-      extends: './base.json',
-      compilerOptions: { noEmit: true, allowJs: true, checkJs: true },
-      include: ['*.ts', '*.js'],
-    }),
-  );
-  const result = run();
-  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
-  assert.equal(result.files, 2);
-  assert.deepEqual(result.returns, { explicit: 1, contextual: 2, overload: 0, inferred: 2 });
-  assert.ok(result.hints.every((r) => r.file.endsWith('/main.ts')));
-  assert.throws(() => parseArgs(['--project', 'a.json', '--project', 'b.json']));
-  write(
-    'tsconfig.json',
-    JSON.stringify({
-      extends: './base.json',
-      compilerOptions: { noEmit: true, allowJs: true },
-      include: ['*.js'],
-    }),
-  );
-  assert.ok(run().unresolved.some((row) => row.code === 'unchecked-js'));
-});
+registerProjectBasics();
 
 test('v7 按绑定检查命名，保留解构契约、组件和普通常量', () => {
   const source = [
@@ -1493,87 +1226,7 @@ test('v8 同名局部、解构键和注释不能引发全局 NaN 判断', () => 
   );
 });
 
-test('v9 仅在真实组件存在且 TS 依赖闭包可隔离时恢复独立根，保留未决和退出 2', (t) => {
-  const { run } = projectFixture(t, {
-    'view.svelte': '<p>ok</p>',
-    'adapter.ts': "export { default as View } from './view.svelte';",
-    'consumer.ts': "export { View } from './adapter';",
-    'dynamic.ts': "export const load = () => import('./consumer');",
-    'types.ts': "export type View = typeof import('./consumer').View;",
-    'safe.ts': 'export function stable() {return 1;}',
-  });
-  const result = run();
-  assert.equal(result.status, 2);
-  assert.equal(result.state, 'partial-ts');
-  assert.deepEqual(
-    result.roots.map((f) => f.split('/').at(-1)),
-    ['safe.ts'],
-  );
-  assert.deepEqual(result.excludedRoots.map((f) => f.split('/').at(-1)).sort(), [
-    'adapter.ts',
-    'consumer.ts',
-    'dynamic.ts',
-    'types.ts',
-  ]);
-  assert.deepEqual(
-    result.unresolved.map((item) => item.code),
-    ['svelte', 2307],
-  );
-  assert.deepEqual(
-    result.hints.map((row) => row.rule),
-    ['exported-return-type'],
-  );
-});
-
-test('v9 缺组件、普通错误、全局增强和未登记禁用源均不得局部放行', (t) => {
-  const { run, write } = projectFixture(t, {
-    'view.svelte': '<p>ok</p>',
-    'safe.ts': 'export function stable() {return 1;}',
-    'adapter.ts': "export { default as Missing } from './missing.svelte';",
-  });
-  const unresolved = () => {
-    const result = run();
-    assert.equal(result.status, 2);
-    assert.equal(result.state, 'unresolved');
-    assert.deepEqual(result.hints, []);
-  };
-  unresolved();
-  write(
-    'adapter.ts',
-    "export {default as View} from './view.svelte'; export const bad: number = 'wrong';",
-  );
-  unresolved();
-  write(
-    'adapter.ts',
-    "export {default as View} from './view.svelte'; declare global { interface Window { extra: string; } }",
-  );
-  unresolved();
-  write('adapter.ts', '// @ts-' + 'nocheck\nexport const wrapped = 2;');
-  unresolved();
-});
-
-test('v9 类型指令绕过模块图时二次 Program 复核拒绝恢复，循环依赖完整排除', (t) => {
-  const { run, write } = projectFixture(t, {
-    'view.svelte': '<p>ok</p>',
-    'adapter.ts': "export { default as View } from './view.svelte';",
-    'a.ts': "import './b'; import './adapter'; export function a() { return 1; }",
-    'b.ts': "import './a'; export function b() {return 2;}",
-    'safe.ts': 'export function safe() {return 3;}',
-  });
-  const partial = run();
-  assert.equal(partial.status, 2);
-  assert.deepEqual(partial.excludedRoots.map((f) => f.split('/').at(-1)).sort(), [
-    'a.ts',
-    'adapter.ts',
-    'b.ts',
-  ]);
-  write('safe.ts', '/// <reference path="./adapter.ts" />\nexport function safe() {return 3;}');
-  const failed = run();
-  assert.equal(failed.state, 'unresolved');
-  assert.equal(failed.status, 2);
-  assert.deepEqual(failed.roots, []);
-  assert.deepEqual(failed.hints, []);
-});
+registerProjectIsolation();
 
 test('v10 finally 异常退出保留内层循环、局部跳转、嵌套函数与可捕获异常', () => {
   const source = [
@@ -1984,6 +1637,6 @@ test('v13 类型查询不算实际读取，简写属性引用按值绑定追踪�
   );
 });
 
-registerProjectCases(projectFixture);
+registerProjectCases();
 registerEffectCases(projectFixture);
 registerBoundaryCases(projectFixture);
