@@ -69,7 +69,7 @@ function coversNames(
   dates: ReadonlyMap<string, string> | undefined,
   names: ReadonlySet<string>,
 ): dates is ReadonlyMap<string, string> {
-  return !!dates && [...names].every((name) => dates.has(name));
+  return !!dates && [...names].every((name): boolean => dates.has(name));
 }
 
 /** Completed values only. Simultaneous misses execute and cancel independently. */

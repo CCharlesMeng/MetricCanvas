@@ -18,7 +18,7 @@ export function sortTableRows(
   if (!rules.length) {
     return [...rows];
   }
-  return [...rows].sort((left, right) => {
+  return [...rows].sort((left, right): number => {
     for (const rule of rules) {
       const compared = compareTableCells(left, right, rule, sortOrders);
       if (compared) {
@@ -101,14 +101,14 @@ export function filterTableRows(
   rows: readonly Row[],
   predicates: readonly TablePredicate[],
 ): Row[] {
-  return rows.filter((row) =>
-    predicates.every((p) => {
+  return rows.filter((row): boolean =>
+    predicates.every((p): boolean => {
       const value = row[p.field];
       if (p.op === 'isNull') {
         return value == null;
       }
       if (p.op === 'in') {
-        return p.values.some((v) => v === value);
+        return p.values.some((v): boolean => v === value);
       }
       if (value == null) {
         return false;
@@ -137,9 +137,9 @@ export function searchTableRows(
   if (!term) {
     return [...rows];
   }
-  return rows.filter((row) =>
+  return rows.filter((row): boolean =>
     fields.some(
-      (field) =>
+      (field): boolean =>
         typeof row[field] === 'string' &&
         (match === 'equals'
           ? row[field] === term

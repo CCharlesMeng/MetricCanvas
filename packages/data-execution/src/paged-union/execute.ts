@@ -112,7 +112,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
     while (progress.position < end) {
       signal.throwIfAborted();
       await Promise.all(
-        progress.cursors.map((cursor) => refill(plan, cursor, runner, scope, signal)),
+        progress.cursors.map((cursor): Promise<void> => refill(plan, cursor, runner, scope, signal)),
       );
       const cursor = first(progress.cursors, plan);
       if (!cursor) {
@@ -136,7 +136,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
   }
   return {
     read,
-    clear() {
+    clear(): void {
       checkpoints.clear();
     },
   };
@@ -155,7 +155,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
         return cursor;
       }),
     );
-    const total = cursors.reduce((sum, cursor) => sum + cursor.total, 0);
+    const total = cursors.reduce((sum, cursor): number => sum + cursor.total, 0);
     if (!Number.isSafeInteger(total)) {
       throw unionError('合并总数不是安全整数');
     }

@@ -39,14 +39,14 @@ export interface UnionPlan {
 export function unionKeyLabel(member: UnionMemberPlan): string {
   return (
     unionMemberKeyFields(member.member)
-      .map((id) => member.input.fields[id].label ?? '记录标识')
+      .map((id): string => member.input.fields[id].label ?? '记录标识')
       .join(' × ') || '临时行标识'
   );
 }
 export function unionSortLabel(plan: UnionPlan): string {
   return plan.view.sort
     .map(
-      (rule) =>
+      (rule): string =>
         `“${plan.data.fields[rule.field].label ?? '排序字段'}”${rule.direction === 'desc' ? '从大到小' : '从小到大'}`,
     )
     .join('、');
@@ -60,7 +60,7 @@ export function unionMemberError(
 ): Error {
   const keyFields = unionMemberKeyFields(member.member);
   const queryField = keyFields
-    .map((id) => {
+    .map((id): string => {
       const field = member.input.fields[id];
       return 'queryField' in field ? field.queryField : id;
     })
@@ -75,7 +75,7 @@ export function unionMemberError(
     ? `行键 ${keyFields.join(',')}（queryField=${queryField}）`
     : '行键由前端生成UUID';
   const pointer = [plan.id, 'source', 'members', member.id, keyProperty]
-    .map((part) => part.replaceAll('~', '~0').replaceAll('/', '~1'))
+    .map((part): string => part.replaceAll('~', '~0').replaceAll('/', '~1'))
     .join('/');
   const title =
     describeExportSource(plan.page, plan.id).components.find(
@@ -113,7 +113,7 @@ export function compileUnion(
     if (
       ![
         ...data.source.ordering.sortableFields,
-        ...data.source.ordering.default.map((rule) => rule.field),
+        ...data.source.ordering.default.map((rule): string => rule.field),
       ].includes(sort.field)
     ) {
       throw unionError('未声明的合并排序字段', 'DQE_QUERY_REJECTED');
@@ -126,7 +126,7 @@ export function compileUnion(
   }
   if (
     view.search?.fields.some(
-      (field) => data.fields[field]?.type !== 'string' || field === data.source.rowKey,
+      (field): boolean => data.fields[field]?.type !== 'string' || field === data.source.rowKey,
     )
   ) {
     throw unionError('合并搜索必须引用文本投影字段', 'DQE_QUERY_REJECTED');
@@ -173,15 +173,15 @@ function compileMember(
 ): UnionMemberPlan | undefined {
   const input = selectQuerySource(page.dataSources[member.source] as QueryDataSource, conditions);
   const literals = constants(data, id, member);
-  const literalPredicates = view.predicates.filter((p) => Object.hasOwn(literals, p.field));
+  const literalPredicates = view.predicates.filter((p): boolean => Object.hasOwn(literals, p.field));
   if (!filterTableRows([literals], literalPredicates).length) {
     return;
   }
   const predicates = view.predicates
-    .filter((p) => !Object.hasOwn(literals, p.field))
+    .filter((p): boolean => !Object.hasOwn(literals, p.field))
     .map((p) => ({ ...p, field: mappedField(member, p.field) }));
   const sort = view.sort
-    .filter((rule) => !Object.hasOwn(literals, rule.field))
+    .filter((rule): boolean => !Object.hasOwn(literals, rule.field))
     .map((rule) => ({ ...rule, field: mappedField(member, rule.field) }));
   const search = memberSearch(view, member, literals);
   if (search === false) {
@@ -223,8 +223,8 @@ function memberSearch(
     return undefined;
   }
   const fields = search.fields
-    .filter((field) => !Object.hasOwn(literals, field))
-    .map((field) => mappedField(member, field));
+    .filter((field): boolean => !Object.hasOwn(literals, field))
+    .map((field): string => mappedField(member, field));
   return fields.length ? { ...search, fields } : false;
 }
 export function unionRow(

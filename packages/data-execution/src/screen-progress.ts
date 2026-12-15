@@ -38,8 +38,8 @@ export function operationFields(
       return { inputs: [op.numerator, op.denominator], outputs: [op.output] };
     case 'joinAggregate':
       return {
-        inputs: op.keys.map((key) => key.local),
-        outputs: op.values.map((value) => value.output),
+        inputs: op.keys.map((key): string => key.local),
+        outputs: op.values.map((value): string => value.output),
       };
     default:
       return undefined;
@@ -60,7 +60,7 @@ export function progressComputation(
       continue;
     }
     const usable =
-      fields.inputs.every((field) => available.has(field)) &&
+      fields.inputs.every((field): boolean => available.has(field)) &&
       (op.op !== 'joinAggregate' || dependencies.has(op.source));
     if (usable) {
       ready.push(op);

@@ -139,7 +139,7 @@ function acquireBatch(ctx: DqeTransportContext): Promise<void> {
     ctx.activeBatches += 1;
     return Promise.resolve();
   }
-  return new Promise((resolve) => ctx.batchWaiters.push(resolve));
+  return new Promise((resolve): number => ctx.batchWaiters.push(resolve));
 }
 
 function releaseBatch(ctx: DqeTransportContext): void {
@@ -204,7 +204,7 @@ function batchAbortInterruption(
   if (!calls.every((call) => call.signal?.aborted)) {
     return undefined;
   }
-  return calls.some((call) => signalInterruption(call.signal) === 'DQE_TIMEOUT')
+  return calls.some((call): boolean => signalInterruption(call.signal) === 'DQE_TIMEOUT')
     ? 'DQE_TIMEOUT'
     : 'DQE_CANCELLED';
 }
@@ -280,7 +280,7 @@ function settleBatchResults(
   batchId: string,
   requestId: string | undefined,
 ): void {
-  results.forEach((rawResult, index) => {
+  results.forEach((rawResult, index): void => {
     const call = calls[index];
     try {
       settleSuccess(ctx, call, unpackBatchResult(rawResult, call.query), batchId, requestId);
@@ -293,7 +293,7 @@ function settleBatchResults(
 async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): Promise<void> {
   await acquireBatch(ctx);
   // 等待批次并发额度期间可能已有查询被取消:只把未结算的查询发往上游。
-  const calls = queued.filter((call) => !call.settled);
+  const calls = queued.filter((call): boolean => !call.settled);
   if (calls.length === 0) {
     releaseBatch(ctx);
     return;
@@ -304,15 +304,15 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
   const controller = new AbortController();
   // Each transport now owns one logical query; cancellation aborts its HTTP request.
   // Keep settlement idempotent so a late transport response cannot publish success.
-  const abortIfAllSettled = () => {
-    if (calls.every((call) => call.settled)) {
+  const abortIfAllSettled = (): void => {
+    if (calls.every((call): boolean => call.settled)) {
       controller.abort();
     }
   };
   for (const call of calls) {
     call.batch = { batchId, abortIfAllSettled };
   }
-  const timer = setTimeout(() => {
+  const timer = setTimeout((): void => {
     timedOut = true;
     controller.abort();
   }, ctx.timeoutMs);
@@ -351,7 +351,7 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
 function flushPending(ctx: DqeTransportContext): void {
   ctx.scheduled = false;
   // 进入批次前已被取消的查询不再发往上游(它们已按 DQE_CANCELLED 结算)。
-  const calls = ctx.pending.filter((call) => !call.settled);
+  const calls = ctx.pending.filter((call): boolean => !call.settled);
   ctx.pending = [];
   // Independent queries must not wait for the slowest item in one HTTP envelope.
   // The existing semaphore still bounds transport concurrency, including candidates.
@@ -380,13 +380,13 @@ function attachAbortSignal(
   if (!signal) {
     return;
   }
-  const onAbort = () => {
+  const onAbort = (): void => {
     const batch = call.batch;
     settleFailure(ctx, call, cancelledError(), batch?.batchId);
     batch?.abortIfAllSettled();
   };
   signal.addEventListener('abort', onAbort, { once: true });
-  call.releaseSignal = () => signal.removeEventListener('abort', onAbort);
+  call.releaseSignal = (): void => signal.removeEventListener('abort', onAbort);
 }
 
 export function enqueueFetchData(
@@ -436,7 +436,7 @@ export function enqueueFetchData(
     return failEarly(ctx, execution, cause);
   }
   ctx.devDetail?.record(execution.executionId, item);
-  return new Promise<DataGatewayResult>((resolve, reject) => {
+  return new Promise<DataGatewayResult>((resolve, reject): void => {
     const call: PendingQuery = {
       signal,
       ...execution,
@@ -450,7 +450,7 @@ export function enqueueFetchData(
     ctx.pending.push(call);
     if (!ctx.scheduled) {
       ctx.scheduled = true;
-      queueMicrotask(() => flushPending(ctx));
+      queueMicrotask((): void => flushPending(ctx));
     }
   });
 }
@@ -478,11 +478,11 @@ export async function fetchDimensionValuesOnce(
   }
   const controller = new AbortController();
   let timedOut = false;
-  const timer = setTimeout(() => {
+  const timer = setTimeout((): void => {
     timedOut = true;
     controller.abort();
   }, ctx.timeoutMs);
-  const abortByCaller = () => controller.abort();
+  const abortByCaller = (): void => controller.abort();
   if (signal?.aborted) {
     controller.abort();
   } else {

@@ -19,7 +19,7 @@ export function dimensionFilterCandidates(
       return { kind: 'unavailable' };
     }
     signal.throwIfAborted();
-    if (Object.values(request.constraints.dimensions).some((values) => !values.length)) {
+    if (Object.values(request.constraints.dimensions).some((values): boolean => !values.length)) {
       return { kind: 'values', candidates: [] };
     }
     const result = await fetch(request.dimension, {

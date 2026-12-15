@@ -45,7 +45,7 @@ export async function withTableRecovery<T>(
     if (!recoverable(cause)) {
       throw cause;
     }
-    return recover().catch((failure: unknown) => {
+    return recover().catch((failure: unknown): never => {
       signal?.throwIfAborted();
       if (failure instanceof Error && failure.name === 'TimeoutError') {
         throw Object.assign(new Error('异常数据整理已超时'), { code: 'DQE_TIMEOUT' });

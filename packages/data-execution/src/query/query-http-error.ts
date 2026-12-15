@@ -6,7 +6,7 @@ export function observeQueryHttpError(
   observe: (status: number) => void,
 ): () => void {
   observers.set(signal, observe);
-  return () => {
+  return (): void => {
     observers.delete(signal);
   };
 }

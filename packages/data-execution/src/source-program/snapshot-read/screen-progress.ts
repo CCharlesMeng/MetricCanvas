@@ -43,7 +43,7 @@ export function ordinaryScreenProgress(
       continue;
     }
     const scalar = source.compute.some(
-      (op) => op.op === 'joinAggregate' && op.source === id && !op.keys.length,
+      (op): boolean => op.op === 'joinAggregate' && op.source === id && !op.keys.length,
     );
     if (
       scalar &&
@@ -55,7 +55,7 @@ export function ordinaryScreenProgress(
     }
     dependencies.set(id, rows);
   }
-  const available = new Set(Object.keys(source.fields).filter((field) => !outputs.has(field)));
+  const available = new Set(Object.keys(source.fields).filter((field): boolean => !outputs.has(field)));
   const rows = progressComputation(
     raw.rows.map((input) => copyRowFallbacks(input, { ...input })),
     source.compute,
@@ -65,7 +65,7 @@ export function ordinaryScreenProgress(
   return progressSnapshot(
     rows,
     raw.totalCount,
-    [...outputs].filter((field) => !available.has(field)),
+    [...outputs].filter((field): boolean => !available.has(field)),
   );
 }
 
@@ -94,13 +94,13 @@ function stableRowDomain(
       if (op.op !== 'joinAggregate') {
         continue;
       }
-      if (op.keys.some((key) => outputs.has(key.local))) {
+      if (op.keys.some((key): boolean => outputs.has(key.local))) {
         return false;
       }
       if (
         keyRows(
           rows,
-          op.keys.map((key) => key.local),
+          op.keys.map((key): string => key.local),
           'screen',
         ).length !== rows.length
       ) {

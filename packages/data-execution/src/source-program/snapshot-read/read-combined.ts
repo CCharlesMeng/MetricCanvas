@@ -147,7 +147,7 @@ async function executeJoin(
   const onProgressCallback = ctx.request.onProgress;
   const onProgress =
     ctx.request.purpose !== 'complete' && onProgressCallback
-      ? (update: Parameters<NonNullable<SourceRead['onProgress']>>[1]) =>
+      ? (update: Parameters<NonNullable<SourceRead['onProgress']>>[1]): void =>
           onProgressCallback(plan.sourceId, update)
       : undefined;
   const result = await readRecoverableJoin(

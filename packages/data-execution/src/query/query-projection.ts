@@ -66,7 +66,7 @@ function hasConditionalFields(component: Component): boolean {
   }
   return (
     (component.type === 'barChart' || component.type === 'lineChart') &&
-    component.props.series.some((series) => series.visibleWhen !== undefined)
+    component.props.series.some((series): boolean => series.visibleWhen !== undefined)
   );
 }
 
@@ -90,7 +90,7 @@ function protectedQueryNames(
 }
 
 function complexDimensions(value: unknown): boolean {
-  return Array.isArray(value) && value.some((dimension: unknown) => typeof dimension !== 'string');
+  return Array.isArray(value) && value.some((dimension: unknown): boolean => typeof dimension !== 'string');
 }
 
 function requiresWholeQuery(query: DqeQueryDefinition): boolean {
@@ -133,13 +133,13 @@ function projectQuery(source: DataSource, required: ReadonlySet<string>): DataSo
     return source;
   }
   // Unknown/formula output shapes remain intact. Never leave an invalid empty projection.
-  const outputs = metrics.filter((metric) => typeof metric !== 'string' || !removed.has(metric));
+  const outputs = metrics.filter((metric): boolean => typeof metric !== 'string' || !removed.has(metric));
   if (!outputs.length && (!Array.isArray(item.output_dims) || item.output_dims.length === 0)) {
     return source;
   }
   const fields = Object.fromEntries(
     Object.entries(source.fields).filter(
-      ([, field]) => !hasQueryFieldMapping(field) || !removed.has(field.queryField),
+      ([, field]): boolean => !hasQueryFieldMapping(field) || !removed.has(field.queryField),
     ),
   );
   return {
@@ -170,7 +170,7 @@ export function presentationQuerySources(
   const { required, full, metrics } = consumerDemand(page, context, options);
   const sources = new Map(Object.entries(page.dataSources));
   let projected = projectComputeDemand(sources, required, full, options.views);
-  const explicit = (options.roots ?? []).filter((root) => !projected.required.has(root));
+  const explicit = (options.roots ?? []).filter((root): boolean => !projected.required.has(root));
   if (explicit.length) {
     explicit.forEach((root) => full.add(root));
     projected = projectComputeDemand(sources, required, full, options.views);
@@ -206,7 +206,7 @@ function consumerDemand(page: Page, context: ConditionContext, options: QueryDem
     ? activePageComponents(consumerPage, options.selections)
     : flattenPageComponents({
         sections: consumerPage.sections,
-        detailViews: consumerPage.detailViews?.filter((view) => view.mode === 'snapshot'),
+        detailViews: consumerPage.detailViews?.filter((view): boolean => view.mode === 'snapshot'),
       });
   for (const component of components) {
     const projected = conditionalProjection(page, component, context);
@@ -250,7 +250,7 @@ export function projectCapturedQuery(
   if (
     !query ||
     (Object.keys(query.fieldMappings).length === Object.keys(source.fields).length &&
-      Object.keys(source.fields).every((id) => id in query.fieldMappings))
+      Object.keys(source.fields).every((id): boolean => id in query.fieldMappings))
   ) {
     return query;
   }
@@ -263,7 +263,7 @@ export function projectCapturedQuery(
   for (const item of body.dsl_list) {
     if (Array.isArray(item.output_metrics)) {
       item.output_metrics = item.output_metrics.filter(
-        (metric) => typeof metric !== 'string' || allowed.has(metric),
+        (metric): boolean => typeof metric !== 'string' || allowed.has(metric),
       );
     }
   }

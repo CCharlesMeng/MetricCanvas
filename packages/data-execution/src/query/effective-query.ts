@@ -77,7 +77,7 @@ function activeFilterBindings(
   values: FilterValues,
 ): Record<string, FilterBinding> {
   return Object.fromEntries(
-    Object.entries(bindings).filter(([, binding]) => {
+    Object.entries(bindings).filter(([, binding]): boolean => {
       if (binding.target !== 'dimension' || !binding.when) {
         return true;
       }
@@ -111,7 +111,7 @@ export function composeEffectiveQuery(
       continue;
     }
     const value = values.get(filterId);
-    const declaration = binding.filters?.find((filter) => filter.id === filterId);
+    const declaration = binding.filters?.find((filter): boolean => filter.id === filterId);
     validateBindingValue(declaration, value, values, binding.now);
     if (
       unrestrictedDimension(value, declaration) ||
@@ -165,7 +165,7 @@ export function emptyBooleanMembership(
   bindings: Record<string, FilterBinding>,
   values: FilterValues,
 ): boolean {
-  return Object.entries(bindings).some(([id, binding]) => {
+  return Object.entries(bindings).some(([id, binding]): boolean => {
     const value = values.get(id);
     return (
       binding.target === 'boolean' &&
@@ -423,10 +423,10 @@ export function bindQueryResultValues(
   values: EffectiveQuery['filterValues'],
 ): void {
   const targets = new Set(
-    values.flatMap((value) => (value.target === 'dimension' ? [value.queryField] : [])),
+    values.flatMap((value): string[] => (value.target === 'dimension' ? [value.queryField] : [])),
   );
   const bind = (current: EffectiveQuery['filterValues']) => [
-    ...current.filter((value) => value.target !== 'dimension' || !targets.has(value.queryField)),
+    ...current.filter((value): boolean => value.target !== 'dimension' || !targets.has(value.queryField)),
     ...values,
   ];
   query.filterValues = bind(query.filterValues);
@@ -494,11 +494,11 @@ function unrestrictedDimension(
   ) {
     return false;
   }
-  const enabled = declaration.options.filter((option) => !option.disabled);
+  const enabled = declaration.options.filter((option): boolean => !option.disabled);
   return (
     !!enabled.length &&
     enabled.length === value.values.length &&
-    enabled.every((option) => value.values.includes(option.value))
+    enabled.every((option): boolean => value.values.includes(option.value))
   );
 }
 function selectedMetric(

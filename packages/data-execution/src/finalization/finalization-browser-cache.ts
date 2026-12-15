@@ -10,7 +10,7 @@ export async function finalizationStorageKey(scope: string): Promise<string | un
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(scope));
     return (
       prefix +
-      Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
+      Array.from(new Uint8Array(digest), (byte): string => byte.toString(16).padStart(2, '0')).join('')
     );
   } catch {
     /* Browser storage and crypto are optional. */

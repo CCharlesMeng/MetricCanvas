@@ -127,7 +127,7 @@ export function dedupedDimensionValues(
     });
   }
   const values = new Map<string, DimensionValueCandidate>();
-  data.forEach((row: unknown, rowIndex) => {
+  data.forEach((row: unknown, rowIndex): void => {
     const candidate = parseDimensionValueRow(row, rowIndex, dimension);
     if (candidate && !values.has(candidate.value)) {
       values.set(candidate.value, candidate);

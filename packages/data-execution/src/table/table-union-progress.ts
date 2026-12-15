@@ -34,11 +34,11 @@ function collectReadyDependencies(
   snapshots: ReadonlyMap<string, DataSnapshot>,
 ): Map<string, readonly Row[]> {
   const scalar = new Set(
-    operators.flatMap((op) => (op.op === 'joinAggregate' && !op.keys.length ? [op.source] : [])),
+    operators.flatMap((op): string[] => (op.op === 'joinAggregate' && !op.keys.length ? [op.source] : [])),
   );
   const dependencyIds = new Set<string>([
     ...unionSources,
-    ...operators.flatMap((op) => (op.op === 'joinAggregate' ? [op.source] : [])),
+    ...operators.flatMap((op): string[] => (op.op === 'joinAggregate' ? [op.source] : [])),
   ]);
   const dependencies = new Map<string, readonly Row[]>();
   for (const id of dependencyIds) {
@@ -59,16 +59,16 @@ function partialUnion(
     return;
   }
   const dependencies = collectReadyDependencies(union.sources, operators, snapshots);
-  const sources = union.sources.filter((id) => dependencies.has(id));
+  const sources = union.sources.filter((id): boolean => dependencies.has(id));
   if (!sources.length) {
     return;
   }
   const pending: string[] = [];
-  const ready = operators.filter((op) => {
+  const ready = operators.filter((op): boolean => {
     if (op.op !== 'joinAggregate' || dependencies.has(op.source)) {
       return true;
     }
-    pending.push(...op.values.map((value) => value.output));
+    pending.push(...op.values.map((value): string => value.output));
     return false;
   });
   try {
@@ -88,7 +88,7 @@ function appendRows(rows: Row[], key: string, order: Map<unknown, number>): Row[
     }
   }
   const position = (row: Row): number => order.get(row[key]) ?? order.size;
-  return rows.slice().sort((a, b) => position(a) - position(b));
+  return rows.slice().sort((a, b): number => position(a) - position(b));
 }
 
 type TableUnionProgress = {
@@ -108,7 +108,7 @@ export function createTableUnionProgress(page: Page): TableUnionProgress {
     sources: ReadonlyMap<string, DataSource>,
     next: Map<string, DataSnapshot>,
     progress: Map<string, ScreenProgress>,
-  ) {
+  ): void {
     for (const [id, { key }] of plans) {
       const source = sources.get(id);
       if (!source) {
@@ -137,5 +137,5 @@ export function createTableUnionProgress(page: Page): TableUnionProgress {
       progress.set(id, partial);
     }
   }
-  return { update, reset: (id: string) => orders.delete(id) };
+  return { update, reset: (id: string): boolean => orders.delete(id) };
 }

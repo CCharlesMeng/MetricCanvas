@@ -38,17 +38,17 @@ function visibleSearch(search: Search, fields: ReadonlySet<string>): Search {
     return undefined;
   }
   if ('fields' in search) {
-    const visible = search.fields.filter((field) => fields.has(columnBindingKey(field)));
+    const visible = search.fields.filter((field): boolean => fields.has(columnBindingKey(field)));
     return visible.length ? { ...search, fields: visible } : undefined;
   }
-  const options = search.options.filter((option) => fields.has(columnBindingKey(option.field)));
+  const options = search.options.filter((option): boolean => fields.has(columnBindingKey(option.field)));
   if (!options.length) {
     return undefined;
   }
   return {
     ...search,
     options,
-    defaultValue: options.some((option) => option.value === search.defaultValue)
+    defaultValue: options.some((option): boolean => option.value === search.defaultValue)
       ? search.defaultValue
       : options[0].value,
   };

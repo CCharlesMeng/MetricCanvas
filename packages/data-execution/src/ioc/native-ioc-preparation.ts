@@ -120,9 +120,9 @@ export function createNativeIocPreparation(
   }
   function selected(sourceId: string, values: FilterValues): string[] {
     const ids = new Set(
-      [...conditionSourceIds(input, sourceId)].flatMap((id) => activeTargets(id, values)),
+      [...conditionSourceIds(input, sourceId)].flatMap((id): string[] => activeTargets(id, values)),
     );
-    return [...ids].filter((id) => {
+    return [...ids].filter((id): boolean => {
       const value = values.get(id);
       return value?.type === 'boolean' && value.value;
     });
@@ -165,17 +165,17 @@ export function createNativeIocPreparation(
     await membershipReads.read(request, '', signal, (shared) => fetchMembership(request, shared));
   }
   async function ensureSelected(ids: string[], signal: AbortSignal): Promise<void> {
-    await Promise.all(ids.map((id) => load(id, signal)));
+    await Promise.all(ids.map((id): Promise<void> => load(id, signal)));
     signal.throwIfAborted();
   }
   return {
     page: copy.page,
-    active: (sourceId: string, values: FilterValues) => selected(sourceId, values).length > 0,
-    waiting: (sourceId: string, values: FilterValues) =>
-      selected(sourceId, values).some((id) => !ready.has(id)),
+    active: (sourceId: string, values: FilterValues): boolean => selected(sourceId, values).length > 0,
+    waiting: (sourceId: string, values: FilterValues): boolean =>
+      selected(sourceId, values).some((id): boolean => !ready.has(id)),
     captured: (sourceId: string, values: FilterValues, query: EffectiveQuery | undefined) =>
       selected(sourceId, values).length ? undefined : query,
-    retry(sourceId: string, values: FilterValues) {
+    retry(sourceId: string, values: FilterValues): void {
       for (const id of selected(sourceId, values)) {
         failures.delete(id);
       }
@@ -186,7 +186,7 @@ export function createNativeIocPreparation(
         return ensureSelected(ids, signal);
       }
     },
-    reset() {
+    reset(): void {
       membershipReads.dispose();
       membershipReads = createCandidateRequestPool();
       ready.clear();
@@ -197,7 +197,7 @@ export function createNativeIocPreparation(
         }
       }
     },
-    dispose() {
+    dispose(): void {
       membershipReads.dispose();
     },
   };

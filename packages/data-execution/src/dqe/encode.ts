@@ -34,7 +34,7 @@ export function dimensionValuesDqeItem(
   // 级联约束按上游维度 code 编成谓词:上游选了什么，下游候选值就只在
   // 那个范围里枚举。空选集合等同不约束，不发一条空的 dim_value_list。
   const dims = Object.entries(constraints ?? {})
-    .filter(([name, values]) => name !== dimension && values.length > 0)
+    .filter(([name, values]): boolean => name !== dimension && values.length > 0)
     .map(([name, values]) => ({ dim_name: name, dim_value_list: [...values] }));
   return {
     output_dims: [dimension],
@@ -217,7 +217,7 @@ function setDimensionFilter(
   const existing = Array.isArray(filter.dims)
     ? filter.dims.filter(isRecord).map((entry) => ({ ...entry }))
     : [];
-  const index = existing.findIndex((entry) => entry.dim_name === queryField);
+  const index = existing.findIndex((entry): boolean => entry.dim_name === queryField);
   if (values.length === 0) {
     if (index >= 0) {
       existing.splice(index, 1);
@@ -255,7 +255,7 @@ function setDimensionRangeFilter(
 ): void {
   const filter = ensureRecord(item, 'filter');
   const existing = Array.isArray(filter.dims)
-    ? filter.dims.filter(isRecord).filter((entry) => entry.dim_name !== queryField)
+    ? filter.dims.filter(isRecord).filter((entry): boolean => entry.dim_name !== queryField)
     : [];
   if (from !== undefined) {
     existing.push({ dim_name: queryField, dim_value_list: [from], operator: '>=' });
@@ -279,7 +279,7 @@ function setMetricRangeFilter(
 ): void {
   const filter = ensureRecord(item, 'filter');
   const existing = Array.isArray(filter.metrics)
-    ? filter.metrics.filter(isRecord).filter((entry) => entry.metric_name !== metric)
+    ? filter.metrics.filter(isRecord).filter((entry): boolean => entry.metric_name !== metric)
     : [];
   if (from !== undefined) {
     existing.push({ metric_name: metric, metric_value_list: [from], operator: '>=' });

@@ -61,7 +61,7 @@ function publishProgress(request: Request, candidates: readonly ColumnCandidate[
   if (
     values.length < previous.length ||
     previous.some(
-      (item, index) =>
+      (item, index): boolean =>
         candidateKey(item.value) !== candidateKey(values[index].value) ||
         item.label !== values[index].label,
     )
@@ -87,7 +87,7 @@ function validateFinalProgress(
   if (
     page.kind !== 'values' ||
     page.totalCount !== values.size ||
-    page.candidates.some((item) => values.get(candidateKey(item.value)) !== item.label)
+    page.candidates.some((item): boolean => values.get(candidateKey(item.value)) !== item.label)
   ) {
     throw Object.assign(new Error('候选读取进度与完整结果不一致'), {
       code: 'DQE_ROW_CONTRACT_ERROR',
@@ -198,7 +198,7 @@ export function createQueryRunner({
     const progressive =
       candidates.offset === 0 && [...request.consumers].some((consumer) => consumer.onProgress);
     const onProgress = progressive
-      ? (values: readonly ColumnCandidate[]) => publishProgress(request, values)
+      ? (values: readonly ColumnCandidate[]): void => publishProgress(request, values)
       : undefined;
     const page = (await gateway.fetchColumnCandidates?.(
       candidates,
@@ -212,7 +212,7 @@ export function createQueryRunner({
   }
   function pump(): void {
     while (!disposed && running.size < maxConcurrent && queue.length) {
-      const foreground = queue.findIndex((request) => !request.background);
+      const foreground = queue.findIndex((request): boolean => !request.background);
       // Preloads run serially, only after interactive data/candidate reads have settled.
       if (foreground < 0 && running.size) {
         break;
@@ -224,7 +224,7 @@ export function createQueryRunner({
       running.add(request);
       void execute(request)
         .then(
-          (result) => {
+          (result): void => {
             if (
               !request.controller.signal.aborted &&
               ('kind' in result || result.status === 'ready' || result.status === 'empty')
@@ -236,14 +236,14 @@ export function createQueryRunner({
               consumer.resolve(result);
             }
           },
-          (cause: unknown) => {
+          (cause: unknown): void => {
             for (const consumer of [...request.consumers]) {
               consumer.detach();
               consumer.reject(cause);
             }
           },
         )
-        .finally(() => {
+        .finally((): void => {
           if (pending.get(request.key) === request) {
             pending.delete(request.key);
           }
@@ -255,7 +255,7 @@ export function createQueryRunner({
   function prioritizeForeground(
     except: Request | undefined,
     includeInteractiveCandidates: boolean,
-  ) {
+  ): void {
     for (const request of running) {
       if (request === except) {
         continue;
@@ -320,17 +320,17 @@ export function createQueryRunner({
       ]),
     ];
     const current = request;
-    return new Promise((resolve, reject) => {
+    return new Promise((resolve, reject): void => {
       const consumer: Consumer = {
         resolve,
         reject,
         onProgress,
-        detach() {
+        detach(): void {
           signal?.removeEventListener('abort', abort);
           current.consumers.delete(consumer);
         },
       };
-      const abort = () => {
+      const abort = (): void => {
         consumer.detach();
         resolve(cancelled());
         if (!current.consumers.size) {
@@ -376,14 +376,14 @@ export function createQueryRunner({
       }
       throw Object.assign(new Error('候选读取已取消'), { code: 'DQE_CANCELLED' });
     },
-    forgetScope(scope: string) {
+    forgetScope(scope: string): void {
       for (const key of cache.keys()) {
         if (key.startsWith(scope + ':')) {
           cache.delete(key);
         }
       }
     },
-    dispose() {
+    dispose(): void {
       disposed = true;
       for (const request of pending.values()) {
         request.controller.abort();

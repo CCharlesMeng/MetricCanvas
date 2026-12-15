@@ -96,7 +96,7 @@ function matchPinnedField(
   }
   if (ref.queryField) {
     const matched = Object.entries(pinnedFields).find(
-      ([, def]) => fieldQueryName(def) === ref.queryField,
+      ([, def]): boolean => fieldQueryName(def) === ref.queryField,
     );
     if (matched) {
       return matched[0];
@@ -336,7 +336,7 @@ function resolveUnionMemberPinnedPlan(
     return { kind: 'active', view: buildPinnedView(pinnedInput, [], undefined) };
   }
   const literals = unionMemberLiterals(mainSource, memberId, member);
-  const literalPredicates = mainView.predicates.filter((p) => Object.hasOwn(literals, p.field));
+  const literalPredicates = mainView.predicates.filter((p): boolean => Object.hasOwn(literals, p.field));
   if (!filterTableRows([literals], literalPredicates).length) {
     return { kind: 'pruned' };
   }
@@ -344,7 +344,7 @@ function resolveUnionMemberPinnedPlan(
   const term = search?.query.trim();
   let searchFields: string[] | undefined;
   if (search && term && !searchTableRows([literals], search.fields, term, search.match).length) {
-    const remaining = search.fields.filter((field) => !Object.hasOwn(literals, field));
+    const remaining = search.fields.filter((field): boolean => !Object.hasOwn(literals, field));
     if (!remaining.length) {
       return { kind: 'pruned' };
     }
@@ -353,7 +353,7 @@ function resolveUnionMemberPinnedPlan(
   const rawMember = page.dataSources[member.source] as QueryDataSource;
   const memberInput = selectQuerySource(rawMember, conditions);
   const resolveRef = (field: string) => resolveUnionMemberField(member, memberInput, field);
-  const nonLiteralPredicates = mainView.predicates.filter((p) => !Object.hasOwn(literals, p.field));
+  const nonLiteralPredicates = mainView.predicates.filter((p): boolean => !Object.hasOwn(literals, p.field));
   const { viewPredicates, extraTableFilters } = mapPredicatesToPinned(
     nonLiteralPredicates,
     pinnedInput.fields,

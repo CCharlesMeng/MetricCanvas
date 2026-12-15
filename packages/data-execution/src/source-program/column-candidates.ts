@@ -118,14 +118,14 @@ function pageSearchRows(
 ) {
   const terms = [...conditions.values()]
     .filter((value) => value.type === 'search')
-    .map((value) => value.query.trim().toLowerCase())
+    .map((value): string => value.query.trim().toLowerCase())
     .filter(Boolean);
   const textFields = Object.entries(fields)
-    .filter(([, field]) => field.type === 'string')
-    .map(([id]) => id);
-  return rows.filter((row) =>
-    terms.every((term) =>
-      textFields.some((id) =>
+    .filter(([, field]): boolean => field.type === 'string')
+    .map(([id]): string => id);
+  return rows.filter((row): boolean =>
+    terms.every((term): boolean =>
+      textFields.some((id): boolean =>
         String(row[id] ?? '')
           .toLowerCase()
           .includes(term),
@@ -154,7 +154,7 @@ export function createColumnCandidatesReader(
     const validation = createCandidateValidator(page, context.gateway, {
       now: request.now,
       displayInputs: () => request.displayInputs,
-      filterRevision: () => request.filterRevision ?? 0,
+      filterRevision: (): number => request.filterRevision ?? 0,
     });
     if (validation.requires(request.sourceId)) {
       await validation.verify(

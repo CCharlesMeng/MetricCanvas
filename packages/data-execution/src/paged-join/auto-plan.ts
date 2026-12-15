@@ -18,7 +18,7 @@ export function autoPageEligible(plan: PagedJoinPlan): boolean {
   if (domainField(plan, plan.view.sort[0].field)?.nullable !== false) {
     return false;
   }
-  if (plan.view.predicates.some((rule) => rule.op === 'isNull' || !domainField(plan, rule.field))) {
+  if (plan.view.predicates.some((rule): boolean => rule.op === 'isNull' || !domainField(plan, rule.field))) {
     return false;
   }
   const search = plan.view.search;

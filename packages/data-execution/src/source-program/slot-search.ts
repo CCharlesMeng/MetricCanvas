@@ -33,7 +33,7 @@ function defaultSort(input: SlotSearchRead) {
   const rules = dqeDefaultSort(input.query.body.dsl_list[0]);
   return rules.map((rule) => {
     const field = Object.entries(input.query.fieldMappings).find(
-      ([, field]) => hasQueryFieldMapping(field) && field.queryField === rule.queryField,
+      ([, field]): boolean => hasQueryFieldMapping(field) && field.queryField === rule.queryField,
     )?.[0];
     if (!field) {
       return searchFailure('跨槽搜索默认排序缺少字段映射');
@@ -59,13 +59,13 @@ export function createTableSlotSearchReader(): TableSlotSearchReader {
   let generation = 0;
   let serial = 0;
   return {
-    clear() {
+    clear(): void {
       generation++;
       cache.clear();
     },
     owns(input, id, views): boolean {
       return flattenPageComponents(input.page).some(
-        (node) =>
+        (node): boolean =>
           node.type === 'table' &&
           Object.values(node.data).includes(id) &&
           !!views?.get(node.data.main)?.search?.data &&
@@ -147,7 +147,7 @@ export function selectSearchRows(
     [input.sourceId, rawSnapshot(result.rows, result.totalCount)],
   ]);
   for (const [id, rows] of data.slots) {
-    const selected = rows.filter((row) => keys.has(searchKey(row[data.plan.binding.key])));
+    const selected = rows.filter((row): boolean => keys.has(searchKey(row[data.plan.binding.key])));
     snapshots.set(id, rawSnapshot(selected, selected.length));
   }
   return { snapshots, pageIndex: result.pageIndex };

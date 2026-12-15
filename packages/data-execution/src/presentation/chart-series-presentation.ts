@@ -17,7 +17,7 @@ export function projectChartSeries<T extends CartesianChartProps>(
   if (!declaration.series.some((series) => series.visibleWhen)) {
     return props;
   }
-  const indices = declaration.series.flatMap((series, index) => (eligible(series) ? [index] : []));
+  const indices = declaration.series.flatMap((series, index): number[] => (eligible(series) ? [index] : []));
   return {
     ...declaration,
     series: indices.map((index) => declaration.series[index]),
@@ -53,8 +53,8 @@ export function chartAxisFormats<T>(props: CartesianChartProps, formats: T[]): T
   if (chartDeclaration(props) === props || !props.dualAxis) {
     return formats;
   }
-  const primary = formats.filter((_, index) => chartSeriesAxis(props, index) === 0);
-  const secondary = formats.filter((_, index) => chartSeriesAxis(props, index) === 1);
+  const primary = formats.filter((_, index): boolean => chartSeriesAxis(props, index) === 0);
+  const secondary = formats.filter((_, index): boolean => chartSeriesAxis(props, index) === 1);
   return [primary[0], ...secondary];
 }
 
@@ -65,5 +65,5 @@ export function chartRoleIndex(props: BarChartProps, index: number): number | un
   }
   return chartDeclaration(props)
     .series.slice(0, chartSeriesIndex(props, index))
-    .filter((series) => series.role === role).length;
+    .filter((series): boolean => series.role === role).length;
 }

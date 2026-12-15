@@ -71,7 +71,7 @@ export function filterRecordTimes(plan: PagedJoinPlan, rows: Row[], domain = fal
       continue;
     }
     const { from, to } = range;
-    result = result.filter((row) => {
+    result = result.filter((row): boolean => {
       const field = domain ? plan.source.source.projection[binding.field].field : binding.field;
       const date = row[field];
       if (date == null) {
@@ -98,7 +98,7 @@ function recordDateBoundary(
 
 function recordTimeRange(plan: PagedJoinPlan, id: string, format: 'iso' | 'compact' | 'datetime') {
   const value = plan.conditions.get(id);
-  const declaration = plan.page.filters?.find((filter) => filter.id === id);
+  const declaration = plan.page.filters?.find((filter): boolean => filter.id === id);
   if (!value) {
     if (declaration?.type === 'timeRange' && declaration.required) {
       throw rowFailure('必需的审批期间尚未就绪');

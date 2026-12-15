@@ -137,7 +137,7 @@ function removeField(item: JsonObject, name: string): void {
   const filter = dqeRecord(item.filter);
   item.filter = {
     ...filter,
-    fields: fields(item).filter((field) => dqeRecord(field).field_name !== name),
+    fields: fields(item).filter((field): boolean => dqeRecord(field).field_name !== name),
   };
 }
 function fields(item: JsonObject) {

@@ -74,7 +74,7 @@ export function timeFill(
     if (!range) {
       throw new ComputationError('时间补齐缺少有效筛选范围');
     }
-    const adapt = (value: string) =>
+    const adapt = (value: string): string =>
       (month ? value.slice(0, 7) : value).replaceAll('-', operator.format === 'iso' ? '-' : '');
     from = parse(adapt(range.from));
     to = parse(adapt(range.to));
@@ -118,7 +118,7 @@ export function timeFill(
     throw new ComputationError('补齐结果超过100000行');
   }
   const blank = Object.fromEntries(
-    [...new Set([...operator.measures, ...rows.flatMap((row) => Object.keys(row))])].map(
+    [...new Set([...operator.measures, ...rows.flatMap((row): string[] => Object.keys(row))])].map(
       (field) => [field, null],
     ),
   );

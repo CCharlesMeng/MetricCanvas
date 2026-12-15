@@ -29,7 +29,7 @@ export function memberQuery(plan: PagedJoinPlan, id: string, pageIndex?: number)
       : {
           ...plan.view.search,
           fields: plan.view.search.fields.map(
-            (field) => plan.source.source.projection[field].field,
+            (field): string => plan.source.source.projection[field].field,
           ),
         };
   return composeEffectiveQuery(
@@ -61,13 +61,13 @@ export function restrictKeys(
       assertKeyCondition(entry, isObjectDqeItem(item));
       const values = entry.dim_value_list as unknown[];
       if (values.length) {
-        allowed = allowed.filter((key) => values.includes(key));
+        allowed = allowed.filter((key): boolean => values.includes(key));
       }
     }
   }
   for (const value of query.filterValues) {
     if (value.target === 'dimension' && value.queryField === queryField && value.values.length) {
-      allowed = allowed.filter((key) =>
+      allowed = allowed.filter((key): boolean =>
         value.operator === '!=' ? !value.values.includes(key) : value.values.includes(key),
       );
     }

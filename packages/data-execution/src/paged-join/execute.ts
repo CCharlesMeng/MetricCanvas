@@ -70,7 +70,7 @@ async function executeSelectedJoin(
       pageIndex,
     },
     progress &&
-      ((value) => {
+      ((value): void => {
         signal?.throwIfAborted();
         progress(value);
       }),
@@ -80,8 +80,8 @@ async function executeSelectedJoin(
   if (keys.length) {
     await Promise.all(
       [...plan.members.keys()]
-        .filter((id) => id !== plan.selection)
-        .map(async (id) => {
+        .filter((id): boolean => id !== plan.selection)
+        .map(async (id): Promise<void> => {
           const query = memberQuery(plan, id);
           const member = plan.source.source.members[id];
           const allowed = restrictKeys(query, member.key.queryField, keys);
@@ -153,8 +153,8 @@ async function executeCompleteJoin(
   if (keys.length) {
     await Promise.all(
       [...plan.members.keys()]
-        .filter((id) => id !== domainId)
-        .map(async (id) => {
+        .filter((id): boolean => id !== domainId)
+        .map(async (id): Promise<void> => {
           const query = memberQuery(plan, id);
           const member = plan.source.source.members[id];
           const allowed = restrictKeys(query, member.key.queryField, keys);
@@ -173,7 +173,7 @@ async function executeCompleteJoin(
   signal?.throwIfAborted();
   const rows = projectRows(plan, keys, members);
   const sort = [...plan.view.sort];
-  if (!sort.some((rule) => rule.field === plan.source.source.rowKey)) {
+  if (!sort.some((rule): boolean => rule.field === plan.source.source.rowKey)) {
     sort.push({ field: plan.source.source.rowKey, direction: 'asc' });
   }
   const result = evaluateTableView(rows, { ...plan.view, sort }, complete);

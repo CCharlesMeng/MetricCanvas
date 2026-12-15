@@ -28,7 +28,7 @@ type SourceCandidateWindowReader = (
 export function createSourceCandidateWindowReader(page: Page): SourceCandidateWindowReader {
   const verified = new Map<string, { key: string | undefined; passed: boolean }>();
 
-  async function verifyDependencies(sourceId: string, input: WindowContext) {
+  async function verifyDependencies(sourceId: string, input: WindowContext): Promise<void> {
     const { context, conditions, filterId, gateway, signal } = input;
     signal.throwIfAborted();
     const key = verificationKey(context, conditions);
@@ -41,7 +41,7 @@ export function createSourceCandidateWindowReader(page: Page): SourceCandidateWi
     const validator = createCandidateValidator(page, gateway, {
       ...context,
       displayInputs: () => context.displayInputs,
-      filterRevision: () => context.filterRevision ?? 0,
+      filterRevision: (): number => context.filterRevision ?? 0,
     });
     await validator.verify(sourceId, conditions, signal);
     signal.throwIfAborted();
@@ -112,7 +112,7 @@ async function verifySelection(
     const result = await readWindow(definition, context, 0, batch.length, '', batch);
     const allowed = new Set(batch);
     if (
-      result.candidates.some((candidate) => !allowed.has(candidate.value)) ||
+      result.candidates.some((candidate): boolean => !allowed.has(candidate.value)) ||
       result.totalCount > batch.length
     ) {
       failWindow();

@@ -172,7 +172,7 @@ export function selectedKeys(plan: PagedJoinPlan, rows: Row[]): (string | number
   const keys = rows.map((row) => row[member.key.field]);
   if (
     keys.some(
-      (key) =>
+      (key): boolean =>
         !(
           (typeof key === 'number' && Number.isFinite(key)) ||
           (typeof key === 'string' && key.trim())
@@ -207,7 +207,7 @@ export async function executeQueryPagedJoin(
     plan,
     { ...selected, keys: rowKeys },
     progress &&
-      ((update) => {
+      ((update): void => {
         signal?.throwIfAborted();
         enforcePageBudget(plan, update.snapshot.rows);
         progress(update);
@@ -220,10 +220,10 @@ export async function executeQueryPagedJoin(
   );
   await Promise.all(
     [...plan.members.keys()]
-      .filter((id) => id !== plan.selection)
-      .map(async (id) => {
+      .filter((id): boolean => id !== plan.selection)
+      .map(async (id): Promise<void> => {
         try {
-          await fillMember(plan, id, keys, warnings, runner, scope, signal, (rows, done) =>
+          await fillMember(plan, id, keys, warnings, runner, scope, signal, (rows, done): void =>
             state.accept(id, rows, done),
           );
         } catch (cause) {

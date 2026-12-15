@@ -11,17 +11,17 @@ export function joinAggregate(
   dependency: readonly DataRow[],
   diagnostics?: ComputationDiagnostics,
 ): DataRow[] {
-  const key = (row: DataRow, fields: string[]) => JSON.stringify(fields.map((field) => row[field]));
+  const key = (row: DataRow, fields: string[]): string => JSON.stringify(fields.map((field) => row[field]));
   const groups = new Map<string, DataRow[]>();
   for (const row of keyRows(
     dependency,
-    operator.keys.map((k) => k.foreign),
+    operator.keys.map((k): string => k.foreign),
     operator.source,
     diagnostics,
   )) {
     const id = key(
       row,
-      operator.keys.map((k) => k.foreign),
+      operator.keys.map((k): string => k.foreign),
     );
     const group = groups.get(id) ?? [];
     group.push(row);
@@ -43,7 +43,7 @@ export function joinAggregate(
   }
   const usable = keyRows(
     rows,
-    operator.keys.map((k) => k.local),
+    operator.keys.map((k): string => k.local),
     diagnostics?.sourceId ?? 'local',
     diagnostics,
   );
@@ -54,7 +54,7 @@ export function joinAggregate(
     const joined = values.get(
       key(
         row,
-        operator.keys.map((k) => k.local),
+        operator.keys.map((k): string => k.local),
       ),
     );
     const output = copyRowFallbacks(row, {

@@ -32,8 +32,8 @@ export async function unionCandidates(
       }
       const term = (request.candidateSearch ?? '').toLowerCase();
       const candidates = [...values.values()]
-        .filter((value) => value.label.toLowerCase().includes(term))
-        .sort((a, b) => candidateKey(a.value).localeCompare(candidateKey(b.value), 'en'));
+        .filter((value): boolean => value.label.toLowerCase().includes(term))
+        .sort((a, b): number => candidateKey(a.value).localeCompare(candidateKey(b.value), 'en'));
       const offset = request.offset ?? 0;
       const limit = request.pageSize ?? 50;
       return {

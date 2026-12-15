@@ -74,7 +74,7 @@ function collectFilterIds(
     }
   }
   const overridden = overriddenFilterIds(model.declarations, values ?? new Map());
-  return [...ids].filter((id) => !overridden.has(id));
+  return [...ids].filter((id): boolean => !overridden.has(id));
 }
 
 function isDynamicDimension(
@@ -195,7 +195,7 @@ function areSelectedValuesAllowed(
       ? selected.level
       : (filter.defaultLevel ?? filter.hierarchy?.[0]?.id);
   const effective = candidates.filter(
-    (item) => !item.disabled && (filter.treeSelection !== 'level' || item.level === targetLevel),
+    (item): boolean => !item.disabled && (filter.treeSelection !== 'level' || item.level === targetLevel),
   );
   if (effective.length === 0) {
     return false;
@@ -203,7 +203,7 @@ function areSelectedValuesAllowed(
   if (selected?.type !== 'dimension') {
     return true;
   }
-  return selected.values.every((value) => effective.some((item) => item.value === value));
+  return selected.values.every((value): boolean => effective.some((item): boolean => item.value === value));
 }
 
 function requiresDimensionValidation(filter: DimensionFilter): boolean {
@@ -237,7 +237,7 @@ function filterRequiresValidation(
 }
 
 function requiresSourceValidation(model: ValidatorModel, sourceId: string): boolean {
-  return collectFilterIds(model, sourceId).some((id) =>
+  return collectFilterIds(model, sourceId).some((id): boolean =>
     filterRequiresValidation(model.byId.get(id), model.localOptions),
   );
 }
@@ -263,7 +263,7 @@ async function fetchStructuredCandidates(
   const result = await gateway.fetchFilterCandidates(request, { signal });
   signal.throwIfAborted();
   const levels =
-    dimension.treeSelection === 'level' ? dimension.hierarchy?.map((item) => item.id) : undefined;
+    dimension.treeSelection === 'level' ? dimension.hierarchy?.map((item): string => item.id) : undefined;
   if (
     result.kind !== 'values' ||
     !Array.isArray(result.candidates) ||
@@ -391,9 +391,9 @@ export function createCandidateValidator(
     exclusions: independentExclusionFilterIds(page),
     context,
   };
-  const requires = (sourceId: string) => requiresSourceValidation(model, sourceId);
+  const requires = (sourceId: string): boolean => requiresSourceValidation(model, sourceId);
   function trusted(sourceId: string, values: FilterValues): boolean {
-    return collectFilterIds(model, sourceId, values).every((id) => {
+    return collectFilterIds(model, sourceId, values).every((id): boolean => {
       const filter = model.byId.get(id);
       if (!filter || !isSelectionValid(model, filter, values)) {
         return false;
@@ -410,7 +410,7 @@ export function createCandidateValidator(
     values: FilterValues,
     signal: AbortSignal,
     extraIds: readonly string[] = [],
-  ) {
+  ): Promise<void> {
     const overridden = overriddenFilterIds(model.declarations, values);
     const done = new Set<string>();
     const cache = new Map<string, readonly FilterCandidate[]>();
@@ -452,7 +452,7 @@ function validateGlobalRegionNames(
   }
   if (
     candidates.some(
-      (candidate) =>
+      (candidate): boolean =>
         isIocGlobalRegionValue(candidate.label) && !isIocGlobalRegionValue(candidate.value),
     )
   ) {

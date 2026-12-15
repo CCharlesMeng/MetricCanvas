@@ -14,7 +14,7 @@ import {
 export function automaticQueryTableSources(page: Page): Set<string> {
   const components = flattenPageComponents({
     sections: page.sections,
-    detailViews: page.detailViews?.filter((view) => view.mode === 'snapshot'),
+    detailViews: page.detailViews?.filter((view): boolean => view.mode === 'snapshot'),
   });
   const liveComponents = flattenPageComponents({ sections: page.sections });
   const references = new Map<string, number>();
@@ -33,7 +33,7 @@ export function automaticQueryTableSources(page: Page): Set<string> {
     );
   }
   return new Set(
-    liveComponents.flatMap((component) => {
+    liveComponents.flatMap((component): string[] => {
       if (component.type !== 'table' || component.props.pagination !== undefined) {
         return [];
       }

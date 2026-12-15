@@ -54,13 +54,13 @@ export function createFinalizationPreparation(
     : new Map<string, TimeRangeFilterValue>();
   const filters = declarations
     .filter(
-      (filter) =>
+      (filter): boolean =>
         !!finalizationName(filter) &&
         !immediate.has(filter.id) &&
         !availabilityInitial(filter, displayInputs, 0),
     )
     .map((filter) => (rollingInputs.has(filter.id) ? rollingDefault(filter) : filter));
-  const unresolved = new Set(filters.map((filter) => filter.id));
+  const unresolved = new Set(filters.map((filter): string => filter.id));
   const pending = new Set(asynchronous ? unresolved : []);
   const periodModes = pendingPeriodModes(filters, pending, deferred);
   const lookupFilters = native
@@ -80,7 +80,7 @@ export function createFinalizationPreparation(
     dates: ReadonlyMap<string, string>,
     pendingIds: ReadonlySet<string> = unresolved,
   ): Map<string, FilterValue> {
-    const pendingFilters = filters.filter((filter) => pendingIds.has(filter.id));
+    const pendingFilters = filters.filter((filter): boolean => pendingIds.has(filter.id));
     const restored = new Map<string, FilterValue>();
     for (const filter of pendingFilters) {
       const input = deferred.get(filter.id);
@@ -89,7 +89,7 @@ export function createFinalizationPreparation(
       }
     }
     const defaults = initialFilterValues(
-      pendingFilters.filter((filter) => !restored.has(filter.id)),
+      pendingFilters.filter((filter): boolean => !restored.has(filter.id)),
       now,
       displayInputs,
       0,

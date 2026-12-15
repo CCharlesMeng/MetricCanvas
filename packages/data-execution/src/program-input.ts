@@ -11,7 +11,7 @@ export function gatewayConfig(
     !raw ||
     typeof raw !== 'object' ||
     Array.isArray(raw) ||
-    Object.values(raw).some((value: unknown) => typeof value !== 'string')
+    Object.values(raw).some((value: unknown): boolean => typeof value !== 'string')
   ) {
     throw new Error('Invalid headers configuration');
   }

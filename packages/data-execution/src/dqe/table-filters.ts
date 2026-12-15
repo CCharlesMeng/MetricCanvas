@@ -78,13 +78,13 @@ function applyDimensionPredicate(
   predicate: Extract<TableFilterPredicate, { target: 'dimension' }>,
 ): boolean {
   const dims = entries(filter.dims);
-  const existing = dims.filter((d) => d.dim_name === predicate.queryField);
-  const values = predicate.values.filter((v) => existing.every((d) => accepts(d, v)));
+  const existing = dims.filter((d): boolean => d.dim_name === predicate.queryField);
+  const values = predicate.values.filter((v): boolean => existing.every((d): boolean => accepts(d, v)));
   if (!values.length) {
     return false;
   }
   filter.dims = [
-    ...dims.filter((d) => d.dim_name !== predicate.queryField),
+    ...dims.filter((d): boolean => d.dim_name !== predicate.queryField),
     { dim_name: predicate.queryField, dim_value_list: values },
   ];
   return true;
@@ -229,7 +229,7 @@ function impossibleIntervals(values: JsonObject[], name: string, list: string): 
   for (const field of new Set(values.map((value) => value[name]))) {
     if (
       isFieldIntervalImpossible(
-        values.filter((value) => value[name] === field),
+        values.filter((value): boolean => value[name] === field),
         list,
       )
     ) {

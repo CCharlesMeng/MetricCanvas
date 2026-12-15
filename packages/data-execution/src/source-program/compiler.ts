@@ -32,7 +32,7 @@ export function compileSources(page: Page): CompiledSources {
   const limits = new Map<string, number>();
   for (const component of flattenPageComponents({
     sections: page.sections,
-    detailViews: page.detailViews?.filter((v) => v.mode === 'snapshot'),
+    detailViews: page.detailViews?.filter((v): boolean => v.mode === 'snapshot'),
   })) {
     if (component.type !== 'table' || component.props.pagination?.mode !== 'query') {
       continue;
@@ -71,7 +71,7 @@ export function visibleSourceIds(
   const ids = new Set<string>();
   for (const component of flattenPageComponents({
     sections: page.sections,
-    detailViews: page.detailViews?.filter((v) => v.mode === 'snapshot'),
+    detailViews: page.detailViews?.filter((v): boolean => v.mode === 'snapshot'),
   })) {
     componentSources(page, component, context).forEach((id) => ids.add(id));
     if (component.type === 'aiSummary') {

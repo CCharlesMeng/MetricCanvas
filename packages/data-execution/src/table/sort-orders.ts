@@ -17,7 +17,7 @@ function arrayRankMap(list: readonly (string | number)[]): ReadonlyMap<string | 
     return cached;
   }
   const map = new Map<string | number, number>();
-  list.forEach((item, index) => {
+  list.forEach((item, index): void => {
     if (!map.has(item)) {
       map.set(item, index);
     }
@@ -96,7 +96,7 @@ export function freezeSortOrders(
   if (!entries.length) {
     return undefined;
   }
-  const hasFunctions = entries.some(([, entry]) => typeof entry === 'function');
+  const hasFunctions = entries.some(([, entry]): boolean => typeof entry === 'function');
   const values = hasFunctions ? collectSnapshotValues(snapshots) : [];
   const frozen: Record<string, SortOrder> = {};
   for (const [id, entry] of entries) {

@@ -2,7 +2,7 @@ import type { EffectiveQuery } from '@metriccanvas/page/internal';
 
 type Predicate = EffectiveQuery['filterValues'][number];
 type Bounds<T> = { from?: T; to?: T };
-const key = (value: Predicate) => {
+const key = (value: Predicate): string => {
   if (value.target === 'dimension' || value.target === 'dimensionRange') {
     return `${value.target}:${value.queryField}`;
   }
@@ -72,11 +72,11 @@ function mergeDimensions(left: Dimension, right: Dimension): Dimension | undefin
   if (left.operator === '!=') {
     return subtractDimension(right, left);
   }
-  const values = right.values.filter((item) => left.values.includes(item));
+  const values = right.values.filter((item): boolean => left.values.includes(item));
   return values.length ? { ...right, values } : undefined;
 }
 function subtractDimension(included: Dimension, excluded: Dimension): Dimension | undefined {
-  const values = included.values.filter((item) => !excluded.values.includes(item));
+  const values = included.values.filter((item): boolean => !excluded.values.includes(item));
   return values.length ? { ...included, values } : undefined;
 }
 function inside(value: string | number, range: Bounds<string>): boolean {
@@ -94,7 +94,7 @@ function intersectEqualityRanges(merged: Map<string, Predicate>): boolean {
     if (range?.target !== 'dimensionRange') {
       continue;
     }
-    value.values = value.values.filter((item) => inside(item, range));
+    value.values = value.values.filter((item): boolean => inside(item, range));
     if (!value.values.length) {
       return false;
     }

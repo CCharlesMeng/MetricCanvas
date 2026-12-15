@@ -13,7 +13,7 @@ export function withoutEmptySupplementKeys(
     return rows;
   }
   const field = plan.source.source.members[id].key.field;
-  const usable = rows.filter((row) => {
+  const usable = rows.filter((row): boolean => {
     const key = row[field];
     return (
       Boolean(rowCellFallback(row, field)) ||

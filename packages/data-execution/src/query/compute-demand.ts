@@ -75,18 +75,18 @@ function requiredOperators(
     if (operator.op !== 'joinAggregate') {
       retained.unshift(operator);
       if (operator.op === 'unionKeys') {
-        operator.sources.forEach((id) => requireSource(demand, id));
+        operator.sources.forEach((id): void => requireSource(demand, id));
       }
       continue;
     }
-    const values = operator.values.filter((value) => needed.has(value.output));
+    const values = operator.values.filter((value): boolean => needed.has(value.output));
     if (!values.length) {
       continue;
     }
     operator.keys.forEach((key) => needed.add(key.local));
     requireSource(demand, operator.source, [
-      ...operator.keys.map((key) => key.foreign),
-      ...values.map((value) => value.field),
+      ...operator.keys.map((key): string => key.foreign),
+      ...values.map((value): string => value.field),
     ]);
     retained.unshift(values.length === operator.values.length ? operator : { ...operator, values });
   }
@@ -101,24 +101,24 @@ function projectSource(source: DataSource, needed: Set<string>, demand: Demand):
   }
   if (
     compute.length === original.length &&
-    compute.every((operator, index) => operator === original[index])
+    compute.every((operator, index): boolean => operator === original[index])
   ) {
     return source;
   }
   const outputs = new Set(
-    compute.flatMap((operator) =>
-      operator.op === 'joinAggregate' ? operator.values.map((value) => value.output) : [],
+    compute.flatMap((operator): string[] =>
+      operator.op === 'joinAggregate' ? operator.values.map((value): string => value.output) : [],
     ),
   );
   const removed = new Set(
-    original.flatMap((operator) =>
+    original.flatMap((operator): string[] =>
       operator.op === 'joinAggregate'
-        ? operator.values.map((value) => value.output).filter((output) => !outputs.has(output))
+        ? operator.values.map((value): string => value.output).filter((output): boolean => !outputs.has(output))
         : [],
     ),
   );
   const fields = Object.fromEntries(
-    Object.entries(source.fields).filter(([id]) => !removed.has(id)),
+    Object.entries(source.fields).filter(([id]): boolean => !removed.has(id)),
   );
   return { ...source, fields, compute } as DataSource;
 }
@@ -127,7 +127,7 @@ function demandSize(demand: Demand): number {
   return (
     demand.full.size +
     demand.fields.size +
-    [...demand.fields.values()].reduce((size, fields) => size + fields.size, 0)
+    [...demand.fields.values()].reduce((size, fields): number => size + fields.size, 0)
   );
 }
 

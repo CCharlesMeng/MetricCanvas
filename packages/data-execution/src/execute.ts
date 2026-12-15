@@ -56,7 +56,7 @@ export function createPageDataExecutor(config: {
         ...config,
         now,
         displayInputs: () => displayInputs,
-        filterRevision: () => filterRevision ?? 0,
+        filterRevision: (): number => filterRevision ?? 0,
       });
       try {
         for await (const update of program.read({

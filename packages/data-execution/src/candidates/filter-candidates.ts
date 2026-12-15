@@ -21,7 +21,7 @@ function candidateValues(
   const overridden = overriddenFilterIds(declarations, values);
   return new Map(
     [...values].filter(
-      ([id, value]) => !overridden.has(id) && !isUnrestrictedIocRegion(page, id, value),
+      ([id, value]): boolean => !overridden.has(id) && !isUnrestrictedIocRegion(page, id, value),
     ),
   );
 }
@@ -44,7 +44,7 @@ export function candidateContextKey(
   for (const id of queue) {
     if (!ids.has(id)) {
       ids.add(id);
-      const parent = declarations.find((item) => item.id === id);
+      const parent = declarations.find((item): boolean => item.id === id);
       if (parent) {
         queue.push(...filterDependencies(parent));
       }
@@ -92,7 +92,7 @@ export function candidateDependencyIds(
   for (const id of queue) {
     if (!ids.has(id)) {
       ids.add(id);
-      const parent = declarations.find((item) => item.id === id);
+      const parent = declarations.find((item): boolean => item.id === id);
       if (parent) {
         queue.push(...candidateDependencies(parent));
       }
@@ -114,7 +114,7 @@ function candidateConstraints(
       dimensions.set(
         value.dimension,
         previous
-          ? previous.filter((item) => value.values.includes(item))
+          ? previous.filter((item): boolean => value.values.includes(item))
           : [...new Set(value.values)].sort(),
       );
     }
@@ -163,7 +163,7 @@ function calendarWindow(
   if (start < 12 || end > 119999) {
     throw Object.assign(new Error('月份窗口超出四位公历年份范围'), { code: 'DQE_QUERY_REJECTED' });
   }
-  const format = (index: number) =>
+  const format = (index: number): string =>
     `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`;
   return { granularity: 'month', from: format(start), to: format(end) };
 }
@@ -197,7 +197,7 @@ export function filterCandidatesRequest(
       : {}),
     filterId: declaration.id,
     dimension:
-      declaration.hierarchy?.find((item) => item.id === level)?.dimension ?? declaration.dimension,
+      declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ?? declaration.dimension,
     ...(level ? { level } : {}),
     constraints: candidateConstraints(
       candidateDependencyIds(declaration, declarations),
@@ -262,7 +262,7 @@ export function validFilterCandidates(
     }
     nodes.set(id, node);
   }
-  return candidates.every((node) => hasValidParentChain(node, nodes, levels));
+  return candidates.every((node): boolean => hasValidParentChain(node, nodes, levels));
 }
 
 function sourceCandidateValues(
@@ -272,6 +272,6 @@ function sourceCandidateValues(
 ): Record<string, import('../query/filter-values').FilterValue> {
   const ids = candidateDependencyIds(declaration, declarations);
   return Object.fromEntries(
-    [...values].filter(([id]) => ids.has(id)).map(([id, value]) => [id, structuredClone(value)]),
+    [...values].filter(([id]): boolean => ids.has(id)).map(([id, value]) => [id, structuredClone(value)]),
   );
 }

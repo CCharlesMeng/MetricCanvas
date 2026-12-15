@@ -42,7 +42,7 @@ export async function queryJoinCandidates(
     field: data.source.projection[rule.field].field,
   }));
   const search = view.search?.query.trim()
-    ? { ...view.search, fields: view.search.fields.map((id) => data.source.projection[id].field) }
+    ? { ...view.search, fields: view.search.fields.map((id): string => data.source.projection[id].field) }
     : undefined;
   const query = composeEffectiveQuery(
     {

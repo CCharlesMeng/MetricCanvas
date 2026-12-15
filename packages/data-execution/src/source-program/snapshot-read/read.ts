@@ -153,14 +153,14 @@ function reportSourceState(
 ): void {
   reportError(ctx, id, requiredSnapshot(ctx.raw, id));
   const deps = [...executionSourceIds(ctx.state.page, [id], ctx.sources)];
-  if (deps.every((dependency) => ctx.raw.has(dependency))) {
+  if (deps.every((dependency): boolean => ctx.raw.has(dependency))) {
     reportError(ctx, id, snapshots.get(id) ?? requiredSnapshot(ctx.raw, id));
   }
 }
 
 function hasCandidateWindowFilter(page: Page, query: QueryDataSource['source']['query']): boolean {
-  return queryFilterIds(query).some((filterId) => {
-    const filter = page.filters?.find((item) => item.id === filterId);
+  return queryFilterIds(query).some((filterId): boolean => {
+    const filter = page.filters?.find((item): boolean => item.id === filterId);
     return filter?.type === 'dimension' && !!filter.candidateWindow;
   });
 }
@@ -170,7 +170,7 @@ function untrustedSeed(ctx: ReadContext, id: string): boolean {
   if (ctx.pinnedPlans.has(id) || slotSearch.owns({ page }, id, ctx.request.views)) {
     return true;
   }
-  return [...conditionSourceIds(page, id)].some((key) => {
+  return [...conditionSourceIds(page, id)].some((key): boolean => {
     const source = page.dataSources[key];
     if (source?.source.type !== 'query') {
       return false;
@@ -334,9 +334,9 @@ async function executeSource(ctx: ReadContext, id: string): Promise<void> {
     ctx.raw.set(id, initial);
     return;
   }
-  const missing = queryResultDependencies(source).filter((depId) => !ctx.raw.has(depId));
+  const missing = queryResultDependencies(source).filter((depId): boolean => !ctx.raw.has(depId));
   if (missing.length) {
-    await Promise.all(missing.map((depId) => runSourceTask(ctx, depId)));
+    await Promise.all(missing.map((depId): Promise<void> => runSourceTask(ctx, depId)));
   }
   if (ctx.raw.has(id)) {
     return;
@@ -370,7 +370,7 @@ function sourceProjection(
   snapshots: ReadonlyMap<string, DataSnapshot>,
 ): DataSnapshot {
   const deps = [...executionSourceIds(ctx.state.page, [id], ctx.sources)];
-  return deps.every((dependency) => ctx.raw.has(dependency))
+  return deps.every((dependency): boolean => ctx.raw.has(dependency))
     ? (snapshots.get(id) ?? requiredSnapshot(ctx.raw, id))
     : { status: 'loading' };
 }
@@ -479,7 +479,7 @@ export async function* readSourceProgram(
   const currentUnion = candidateUnionReader(state.union, execution, frozen.background);
   const candidates = createCandidateValidator(state.page, candidateScope.gateway, {
     displayInputs: () => frozenInputs,
-    filterRevision: () => frozenRevision ?? 0,
+    filterRevision: (): number => frozenRevision ?? 0,
     now: frozen.now,
   });
   const scope = state.sourceReadScope(frozen.freshness, frozenInputs);
@@ -502,7 +502,7 @@ export async function* readSourceProgram(
     );
     const context = computeContext(request);
     // Dependency graph execution is shared by all consumers. Stream complete source terminals.
-    const pending = new Map([...ctx.ids].map((id) => [id, runSourceTask(ctx, id).then(() => id)]));
+    const pending = new Map([...ctx.ids].map((id) => [id, runSourceTask(ctx, id).then((): string => id)]));
     void Promise.allSettled(pending.values());
     while (pending.size) {
       // On resume, check cancellation before waiting for another task.
@@ -536,7 +536,7 @@ export async function* readSourceProgram(
     request.signal.throwIfAborted();
     // Raw success can precede compute dependencies. Publish final projections after all settle.
     const finalSources = new Map(
-      [...ctx.sources].filter(([id]) => ctx.ids.has(id) || ctx.raw.has(id)),
+      [...ctx.sources].filter(([id]): boolean => ctx.ids.has(id) || ctx.raw.has(id)),
     );
     const final = computedSnapshots(finalSources, ctx.raw, context, {
       allowZeroTotal: request.purpose !== 'complete',

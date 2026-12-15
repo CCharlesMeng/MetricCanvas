@@ -26,7 +26,7 @@ function createRecordReader(runner: QueryRunner) {
   let revision = 0;
   let serial = 0;
   return {
-    clear() {
+    clear(): void {
       revision++;
       cache.clear();
     },
@@ -44,7 +44,7 @@ function createRecordReader(runner: QueryRunner) {
         plan.page.id,
         plan.sourceId,
         plan.source,
-        [...plan.conditions].sort(([a], [b]) => a.localeCompare(b)),
+        [...plan.conditions].sort(([a], [b]): number => a.localeCompare(b)),
         [...plan.members.keys()].map((id) => memberQuery(plan, id)),
       ]);
       let rows = cache.get(key);
@@ -173,7 +173,7 @@ function recordView(
   maxRows?: number,
 ): { snapshot: ReturnType<typeof rawSnapshot>; viewCorrection?: TableQueryView } {
   const sort = [...plan.view.sort];
-  if (!sort.some((rule) => rule.field === plan.source.source.rowKey)) {
+  if (!sort.some((rule): boolean => rule.field === plan.source.source.rowKey)) {
     sort.push({ field: plan.source.source.rowKey, direction: 'asc' });
   }
   const result = evaluateTableView(rows, { ...plan.view, sort }, complete);

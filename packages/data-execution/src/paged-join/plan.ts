@@ -84,20 +84,20 @@ export function compilePagedJoin(
   }
   if (
     view.sort.some(
-      (rule) =>
+      (rule): boolean =>
         ![
           ...source.source.ordering.sortableFields,
-          ...source.source.ordering.default.map((rule) => rule.field),
+          ...source.source.ordering.default.map((rule): string => rule.field),
         ].includes(rule.field),
     )
   ) {
     throw Object.assign(new Error('未声明的全局排序字段'), { code: 'DQE_QUERY_REJECTED' });
   }
-  if (view.predicates.some((p) => !source.source.projection[p.field])) {
+  if (view.predicates.some((p): boolean => !source.source.projection[p.field])) {
     throw Object.assign(new Error('未声明的组合筛选字段'), { code: 'DQE_QUERY_REJECTED' });
   }
   if (
-    view.predicates.some((predicate) => {
+    view.predicates.some((predicate): boolean => {
       const field = source.fields[predicate.field];
       return predicate.op === 'gte' || predicate.op === 'lte'
         ? field.role !== 'measure' || !['number', 'money'].includes(field.type)
@@ -108,7 +108,7 @@ export function compilePagedJoin(
   }
   if (
     view.search?.fields.some(
-      (field) => !source.source.projection[field] || source.fields[field]?.type !== 'string',
+      (field): boolean => !source.source.projection[field] || source.fields[field]?.type !== 'string',
     )
   ) {
     throw Object.assign(new Error('组合搜索字段必须为已投影文本'), { code: 'DQE_QUERY_REJECTED' });
@@ -214,7 +214,7 @@ function validateQueryPageSort(
 ): void {
   for (const rule of sort) {
     const field = Object.values(definition.fields).find(
-      (field) => hasQueryFieldMapping(field) && field.queryField === rule.queryField,
+      (field): boolean => hasQueryFieldMapping(field) && field.queryField === rule.queryField,
     );
     if (!field) {
       throw pagedJoinUnavailable('排序字段缺少结果字段映射，暂不支持查询分页');
@@ -230,24 +230,24 @@ function selectPageMember(
   view: TableQueryView,
   now?: Date,
 ): Pick<PagedJoinPlan, 'selection' | 'reason'> {
-  const owners = new Set(view.sort.map((rule) => source.source.projection[rule.field]?.member));
+  const owners = new Set(view.sort.map((rule): string => source.source.projection[rule.field]?.member));
   let selection = owners.size === 1 ? [...owners][0] : undefined;
   let reason: PagedJoinPlan['reason'] = selection ? 'single-owner' : 'multiple-owners';
   if (selection) {
     const member = source.source.members[selection];
     const definition = joinMember(members, selection);
-    const fields = [...view.sort.map((r) => r.field), ...view.predicates.map((p) => p.field)];
+    const fields = [...view.sort.map((r): string => r.field), ...view.predicates.map((p): string => p.field)];
     if (
       !member.canSelectPage ||
       view.search?.query.trim() ||
-      fields.some((field) => {
+      fields.some((field): boolean => {
         const projection = source.source.projection[field];
         const raw = projection && definition.fields[projection.field];
         return (
           projection?.member !== selection ||
           !raw ||
           !hasQueryFieldMapping(raw) ||
-          (view.sort.some((r) => r.field === field) && raw.nullable !== false)
+          (view.sort.some((r): boolean => r.field === field) && raw.nullable !== false)
         );
       })
     ) {
@@ -267,13 +267,13 @@ function selectPageMember(
         | { dims?: Array<{ dim_name?: string }>; metrics?: Array<{ metric_name?: string }> }
         | undefined;
       const controlled = new Set(
-        view.predicates.map((p) => {
+        view.predicates.map((p): string => {
           const field = definition.fields[source.source.projection[p.field].field];
           return hasQueryFieldMapping(field) ? field.queryField : '';
         }),
       );
       const hasControlledFilter = [...query.filterValues, ...(query.tableFilters ?? [])].some(
-        (v) => {
+        (v): boolean => {
           if (v.target === 'dimension') {
             return controlled.has(v.queryField);
           }
@@ -282,8 +282,8 @@ function selectPageMember(
       );
       if (
         hasControlledFilter ||
-        filter?.dims?.some((v) => controlled.has(v.dim_name ?? '')) ||
-        filter?.metrics?.some((v) => controlled.has(v.metric_name ?? ''))
+        filter?.dims?.some((v): boolean => controlled.has(v.dim_name ?? '')) ||
+        filter?.metrics?.some((v): boolean => controlled.has(v.metric_name ?? ''))
       ) {
         selection = undefined;
         reason = 'predicate-target-conflict';

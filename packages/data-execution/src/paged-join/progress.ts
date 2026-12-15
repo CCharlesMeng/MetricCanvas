@@ -56,7 +56,7 @@ export function createJoinProgress(
     }
     return output;
   }
-  function publish() {
+  function publish(): void {
     if (!notify) {
       return;
     }
@@ -85,7 +85,7 @@ export function createJoinProgress(
   }
   return {
     members,
-    accept(id: string, rows: Map<Key, Row>, keys: readonly Key[]) {
+    accept(id: string, rows: Map<Key, Row>, keys: readonly Key[]): void {
       members.set(id, new Map(rows));
       const known = resolved.get(id) ?? new Set<Key>();
       for (const key of keys) {
@@ -94,7 +94,7 @@ export function createJoinProgress(
       resolved.set(id, known);
       publish();
     },
-    fail(id: string, cause: unknown) {
+    fail(id: string, cause: unknown): void {
       if (!notify) {
         throw cause;
       }
@@ -103,7 +103,7 @@ export function createJoinProgress(
       resolved.delete(id);
       publish();
     },
-    finish() {
+    finish(): void {
       if (failures.length) {
         throw failures[0];
       }

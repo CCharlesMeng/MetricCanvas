@@ -17,7 +17,7 @@ export function mergeJoinWarnings(
 ): void {
   for (const warning of incoming ?? []) {
     const previous = target.find(
-      (value) =>
+      (value): boolean =>
         value.code === warning.code &&
         value.sourceId === warning.sourceId &&
         value.message === warning.message,

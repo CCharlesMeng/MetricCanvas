@@ -12,7 +12,7 @@ import { projectPresentationData } from './presentation-data';
 
 export function hasConditionalChanges(card: MetricCardComponent): boolean {
   const rows = [...card.props.rows, ...(card.props.secondaryRows ?? [])];
-  return rows.some((row) => row.changes?.some((change) => change.visibleWhen !== undefined));
+  return rows.some((row) => row.changes?.some((change): boolean => change.visibleWhen !== undefined));
 }
 
 function visibleChanges(rows: MetricCardRow[], context: ConditionContext): MetricCardRow[] {
@@ -21,7 +21,7 @@ function visibleChanges(rows: MetricCardRow[], context: ConditionContext): Metri
       ? {
           ...row,
           changes: row.changes.filter(
-            (change) => evaluateCondition(change.visibleWhen, context).status === 'allow',
+            (change): boolean => evaluateCondition(change.visibleWhen, context).status === 'allow',
           ),
         }
       : row,

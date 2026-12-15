@@ -20,9 +20,9 @@ export interface OperationMapRegionAdapter {
 }
 
 function canonicalRegionCandidates(candidates: FilterCandidate[]): FilterCandidate[] {
-  const globals = candidates.filter((candidate) => isIocGlobalRegionValue(candidate.label));
-  const canonical = (level: string | undefined, value: string) =>
-    globals.some((candidate) => candidate.level === level && candidate.value === value)
+  const globals = candidates.filter((candidate): boolean => isIocGlobalRegionValue(candidate.label));
+  const canonical = (level: string | undefined, value: string): string =>
+    globals.some((candidate): boolean => candidate.level === level && candidate.value === value)
       ? IOC_GLOBAL_REGION_VALUE
       : value;
   return candidates.map((candidate) => ({

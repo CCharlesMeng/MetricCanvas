@@ -110,8 +110,8 @@ export async function exportPagedJoin(
 }
 
 function hasObjectMember(plan: PagedJoinPlan): boolean {
-  return [...plan.members.values()].some((member) =>
-    queryLeaves(member.source.query).some((query) => isObjectDqeItem(query.body.dsl_list[0])),
+  return [...plan.members.values()].some((member): boolean =>
+    queryLeaves(member.source.query).some((query): boolean => isObjectDqeItem(query.body.dsl_list[0])),
   );
 }
 

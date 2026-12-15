@@ -36,7 +36,7 @@ export async function executeAutoPage(
     plan,
     { ...selected, keys: rowKeys },
     progress &&
-      ((value) => {
+      ((value): void => {
         chargeRows({ ...budget }, value.snapshot.rows, false);
         progress(value);
       }),
@@ -45,12 +45,12 @@ export async function executeAutoPage(
   const members = new Map<string, Map<string | number, Row>>();
   await Promise.all(
     [...plan.members.keys()]
-      .filter((id) => id !== plan.selection)
-      .map(async (id) => {
+      .filter((id): boolean => id !== plan.selection)
+      .map(async (id): Promise<void> => {
         try {
           members.set(
             id,
-            await supplementRows(plan, id, keys, runner, scope, budget, (rows, done) => {
+            await supplementRows(plan, id, keys, runner, scope, budget, (rows, done): void => {
               signal.throwIfAborted();
               state.accept(id, rows, done);
             }),

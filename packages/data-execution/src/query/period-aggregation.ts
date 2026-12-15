@@ -37,7 +37,7 @@ function monthWindows(query: EffectiveQuery): string[] {
   if (time?.target !== 'time' || time.queryField || time.period !== 'month') {
     return invalid('期间聚合需要月粒度的已应用时间范围');
   }
-  const serial = (month: string) => {
+  const serial = (month: string): number => {
     if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(month)) {
       return invalid('期间聚合的月份编码无效');
     }
@@ -48,7 +48,7 @@ function monthWindows(query: EffectiveQuery): string[] {
   if (last - first !== 11) {
     return invalid('近一年聚合必须覆盖十二个完整月份');
   }
-  return Array.from({ length: 12 }, (_, index) => {
+  return Array.from({ length: 12 }, (_, index): string => {
     const value = first + index;
     return `${Math.floor(value / 12)
       .toString()
@@ -121,7 +121,7 @@ function addMonth(
       row: Object.fromEntries(config.groupBy.map((field) => [field, row[field]])),
       values: config.aggregations.map(() => ({ value: 0, count: 0 })),
     };
-    config.aggregations.forEach((entry, index) => addValue(group.values[index], row[entry.field]));
+    config.aggregations.forEach((entry, index): void => addValue(group.values[index], row[entry.field]));
     groups.set(key, group);
   }
 }

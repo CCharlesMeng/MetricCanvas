@@ -42,7 +42,7 @@ export function initialQuerySourceIds(
     page,
     referencedSources({
       sections: page.sections,
-      detailViews: page.detailViews?.filter((view) => view.mode === 'snapshot'),
+      detailViews: page.detailViews?.filter((view): boolean => view.mode === 'snapshot'),
     }),
   );
   const allLive = new Set(live);
@@ -51,10 +51,10 @@ export function initialQuerySourceIds(
     : dependencies(
         page,
         new Set(
-          activePageComponents(page).flatMap((component) => [
+          activePageComponents(page).flatMap((component): string[] => [
             ...Object.values(component.data ?? {}),
             ...(component.type === 'aiSummary'
-              ? Object.values(component.props.relatedData ?? {}).map((data) => data.source)
+              ? Object.values(component.props.relatedData ?? {}).map((data): string => data.source)
               : []),
           ]),
         ),
@@ -63,14 +63,14 @@ export function initialQuerySourceIds(
     page,
     referencedSources({
       sections: [],
-      detailViews: page.detailViews?.filter((view) => view.mode === 'query'),
+      detailViews: page.detailViews?.filter((view): boolean => view.mode === 'query'),
     }),
   );
   for (const id of rowExpansionQuerySources(page)) {
     delayed.add(id);
   }
   const members = new Set(Object.values(page.dataSources).flatMap(definitionSourceIds));
-  return Object.entries(page.dataSources).flatMap(([id, source]) =>
+  return Object.entries(page.dataSources).flatMap(([id, source]): string[] =>
     source.source.type !== 'inline' &&
     (!allLive.has(id) || active.has(id)) &&
     (!delayed.has(id) || live.has(id)) &&

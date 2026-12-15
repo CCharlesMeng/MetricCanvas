@@ -29,7 +29,7 @@ type CandidateRequestPool = {
 };
 
 export function createCandidateRequestPool(): CandidateRequestPool {
-  const receipts = createCandidateCache<Receipt>((result) => result.candidates.length);
+  const receipts = createCandidateCache<Receipt>((result): number => result.candidates.length);
   const pending = new Map<string, Flight>();
   const active = new Set<Flight>();
   let disposed = false;
@@ -80,7 +80,7 @@ export function createCandidateRequestPool(): CandidateRequestPool {
       return Promise.resolve(structuredClone(cached));
     }
     const flight = pending.get(key) ?? start(key, load);
-    return consumeFlight(flight, signal, () => {
+    return consumeFlight(flight, signal, (): void => {
       if (pending.get(key) === flight) {
         pending.delete(key);
       }
@@ -90,7 +90,7 @@ export function createCandidateRequestPool(): CandidateRequestPool {
 
   return {
     read,
-    invalidate(request: FilterCandidatesRequest) {
+    invalidate(request: FilterCandidatesRequest): void {
       const prefix = candidateRequestPrefix(request);
       for (const key of receipts.keys()) {
         if (key.startsWith(prefix)) {
@@ -103,7 +103,7 @@ export function createCandidateRequestPool(): CandidateRequestPool {
         }
       }
     },
-    dispose() {
+    dispose(): void {
       disposed = true;
       receipts.clear();
       pending.clear();
@@ -122,13 +122,13 @@ function consumeFlight(
 ): Promise<FilterCandidatesResult> {
   const { signal: combined, dispose } = linkAbortSignals([signal, flight.controller.signal]);
   flight.consumers++;
-  return new Promise((resolve, reject) => {
-    function release() {
+  return new Promise((resolve, reject): void => {
+    function release(): void {
       combined.removeEventListener('abort', abort);
       dispose();
       flight.consumers--;
     }
-    function abort() {
+    function abort(): void {
       release();
       if (!flight.consumers) {
         abandon();
@@ -137,7 +137,7 @@ function consumeFlight(
     }
     combined.addEventListener('abort', abort, { once: true });
     void flight.promise.then(
-      (result) => {
+      (result): void => {
         if (combined.aborted) {
           return;
         }
@@ -148,7 +148,7 @@ function consumeFlight(
           reject(cause);
         }
       },
-      (cause: unknown) => {
+      (cause: unknown): void => {
         if (combined.aborted) {
           return;
         }
@@ -170,7 +170,7 @@ function cacheable(result: FilterCandidatesResult): result is Receipt {
   if (result.kind !== 'values' || !Array.isArray(result.candidates)) {
     return false;
   }
-  const levels = result.candidates.flatMap((item) =>
+  const levels = result.candidates.flatMap((item): string[] =>
     item?.level === undefined ? [] : [item.level],
   );
   return validFilterCandidates(result.candidates, levels.length ? levels : undefined);

@@ -64,7 +64,7 @@ export async function lookupFinalizationDates(
         ? await cachedFinalizations(gateway, names, load, signal)
         : (await load()).dates;
     signal?.throwIfAborted();
-    return new Map([...dates].filter(([name]) => names.has(name)));
+    return new Map([...dates].filter(([name]): boolean => names.has(name)));
   } catch (cause) {
     signal?.throwIfAborted();
     if (preservedQueryError(cause).code === 'DQE_CANCELLED') {
@@ -86,19 +86,19 @@ async function queryFinalizations(
     throw new Error('定稿查询未配置');
   }
   const controller = new AbortController();
-  const abort = () => controller.abort(signal?.reason);
+  const abort = (): void => controller.abort(signal?.reason);
   signal?.addEventListener('abort', abort, { once: true });
   const timeout = dqeTimeoutMs(source.timeoutMs);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const expired = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => {
+    const expired = new Promise<never>((_, reject): void => {
+      timer = setTimeout((): void => {
         controller.abort();
         reject(new Error('定稿查询超时'));
       }, timeout);
     });
-    const cancelled = new Promise<never>((_, reject) => {
-      controller.signal.addEventListener('abort', () => reject(new Error('定稿查询取消')), {
+    const cancelled = new Promise<never>((_, reject): void => {
+      controller.signal.addEventListener('abort', (): void => reject(new Error('定稿查询取消')), {
         once: true,
       });
     });

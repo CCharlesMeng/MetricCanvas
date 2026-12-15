@@ -85,10 +85,10 @@ function collectDependencies(
 ): Dependencies {
   const result: Dependencies = { rows: new Map(), warnings: [] };
   const unionSources = new Set(
-    (source.compute ?? []).flatMap((op) => (op.op === 'unionKeys' ? op.sources : [])),
+    (source.compute ?? []).flatMap((op): string[] => (op.op === 'unionKeys' ? op.sources : [])),
   );
   const scalarSources = new Set(
-    (source.compute ?? []).flatMap((op) =>
+    (source.compute ?? []).flatMap((op): string[] =>
       op.op === 'joinAggregate' && op.keys.length === 0 ? [op.source] : [],
     ),
   );
@@ -109,7 +109,7 @@ function collectDependencies(
     if ('warnings' in snapshot) {
       result.warnings.push(
         ...(snapshot.warnings ?? []).filter(
-          (warning) => warning.code === 'COMPUTE_MISSING_KEY_ROWS',
+          (warning): boolean => warning.code === 'COMPUTE_MISSING_KEY_ROWS',
         ),
       );
     }

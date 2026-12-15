@@ -105,14 +105,14 @@ export function recordDqeDiagnostic(
 export function createInMemoryDqeDiagnostics(limit = 100): InMemoryDqeDiagnostics {
   const entries: DqeDiagnosticRecord[] = [];
   const subscribers = new Set<(records: readonly DqeDiagnosticRecord[]) => void>();
-  const publish = () => {
+  const publish = (): void => {
     const snapshot = entries.slice();
     for (const subscriber of subscribers) {
       subscriber(snapshot);
     }
   };
   return {
-    record(event) {
+    record(event): void {
       entries.push(event);
       if (entries.length > limit) {
         entries.splice(0, entries.length - limit);
@@ -120,14 +120,14 @@ export function createInMemoryDqeDiagnostics(limit = 100): InMemoryDqeDiagnostic
       publish();
     },
     records: () => entries.slice(),
-    clear() {
+    clear(): void {
       entries.length = 0;
       publish();
     },
     subscribe(run) {
       subscribers.add(run);
       run(entries.slice());
-      return () => subscribers.delete(run);
+      return (): boolean => subscribers.delete(run);
     },
   };
 }

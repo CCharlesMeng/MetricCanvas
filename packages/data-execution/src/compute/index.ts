@@ -228,7 +228,7 @@ function grandTotal(operator: GrandTotalOperator, rows: DataRow[]): DataRow[] {
   if (rows.length === 0) {
     return rows;
   }
-  const details = rows.filter((row) => row[operator.rowKind.field] == null);
+  const details = rows.filter((row): boolean => row[operator.rowKind.field] == null);
   return [
     ...rows.map((row) => withRowKind(row, operator.rowKind.field)),
     {
@@ -250,7 +250,7 @@ function pivot(operator: PivotOperator, rows: DataRow[]): DataRow[] {
     return rows;
   }
   const keyFields = operator.keyFields ?? [];
-  if (operator.columns.some((column) => column.valueField !== undefined)) {
+  if (operator.columns.some((column): boolean => column.valueField !== undefined)) {
     const seen = new Set<string>();
     for (const row of rows) {
       const key = JSON.stringify([
@@ -293,7 +293,7 @@ function firstCategoryRow(
   group: DataRow[],
 ): DataRow | undefined {
   for (const category of categories) {
-    const match = group.find((row) => row[operator.categoryField] === category);
+    const match = group.find((row): boolean => row[operator.categoryField] === category);
     if (match) {
       return match;
     }

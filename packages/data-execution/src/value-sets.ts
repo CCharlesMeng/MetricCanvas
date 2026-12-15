@@ -66,7 +66,7 @@ function isFoldingSummaryRow(
   row: Row,
   markers: readonly { field: string; value: string }[],
 ): boolean {
-  return markers.some((marker) => row[marker.field] === marker.value);
+  return markers.some((marker): boolean => row[marker.field] === marker.value);
 }
 
 /** Filter rows against active dataSource.rowFilter rules; missing sets fall back to keeping original rows. */
@@ -79,17 +79,17 @@ export function filterDataSourceRows(
   if (!source || !rules || !sets) {
     return [...rows];
   }
-  const activeRules = rules.filter((rule) => Object.hasOwn(sets, rule.in));
+  const activeRules = rules.filter((rule): boolean => Object.hasOwn(sets, rule.in));
   if (!activeRules.length) {
     return [...rows];
   }
   const markers = foldingRowMarkers(source);
-  return rows.filter((row) => {
+  return rows.filter((row): boolean => {
     if (markers.length && isFoldingSummaryRow(row, markers)) {
       return true;
     }
     return activeRules.every(
-      (rule) => lookupValueSetMembership(sets, rule.in, row[rule.field]) !== false,
+      (rule): boolean => lookupValueSetMembership(sets, rule.in, row[rule.field]) !== false,
     );
   });
 }
@@ -104,7 +104,7 @@ export function filterDataSourceSnapshot(
     return snapshot;
   }
   const rules = dataSourceRowFilter(source);
-  if (!rules || !sets || !rules.some((rule) => Object.hasOwn(sets, rule.in))) {
+  if (!rules || !sets || !rules.some((rule): boolean => Object.hasOwn(sets, rule.in))) {
     return snapshot;
   }
   restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);
@@ -163,7 +163,7 @@ export function freezeValueSets(
   if (!entries.length) {
     return undefined;
   }
-  const hasFunctions = entries.some(([, entry]) => typeof entry === 'function');
+  const hasFunctions = entries.some(([, entry]): boolean => typeof entry === 'function');
   const values = hasFunctions ? collectSnapshotScalarValues(snapshots) : [];
   const frozen: Record<string, ValueSet> = {};
   for (const [id, entry] of entries) {
@@ -178,7 +178,7 @@ export function freezeValueSets(
         evaluated.set(value, matched);
       }
     }
-    frozen[id] = (value) => evaluated.get(value) ?? true;
+    frozen[id] = (value): boolean => evaluated.get(value) ?? true;
   }
   return frozen;
 }

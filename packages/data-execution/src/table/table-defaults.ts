@@ -24,7 +24,7 @@ export function tableDefaultInputsPending(
   columns: readonly TableColumnNode[],
   context: ConditionContext,
 ): boolean {
-  return columns.some((column) => {
+  return columns.some((column): boolean => {
     if (!hasHeaderDefaults([column])) {
       return false;
     }
@@ -104,7 +104,7 @@ export function initialTableViews(
 }
 export function remoteHeaderDefaultSources(page: Page): Set<string> {
   return new Set(
-    flattenPageComponents(page).flatMap((table) =>
+    flattenPageComponents(page).flatMap((table): string[] =>
       table.type === 'table' &&
       tableDefaultsRemote(page, table) &&
       hasHeaderDefaults(table.props.columns)

@@ -98,7 +98,7 @@ export async function recoverJoin(
     }
     const rows = recoverProjection(plan, context, domain, members);
     const sort = [...plan.view.sort];
-    if (!sort.some((rule) => rule.field === plan.source.source.rowKey)) {
+    if (!sort.some((rule): boolean => rule.field === plan.source.source.rowKey)) {
       sort.push({ field: plan.source.source.rowKey, direction: 'asc' });
     }
     const result = recoveryView(context, rows, { ...plan.view, sort }, complete, maxResultRows);
@@ -128,7 +128,7 @@ function recoverDomain(plan: PagedJoinPlan, context: RecoveryContext, rows: Row[
   if (plan.source.source.records) {
     filterRecordTimes(plan, [], true);
   }
-  return rows.filter((row, index) => {
+  return rows.filter((row, index): boolean => {
     try {
       const key = memberKey(plan, id, row, index);
       if (!plan.source.source.records && seen.has(key)) {

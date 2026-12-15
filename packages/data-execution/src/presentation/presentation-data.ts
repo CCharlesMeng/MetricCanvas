@@ -6,14 +6,14 @@ function referencedSlots(value: unknown, slots: Set<string>): void {
     return;
   }
   if (Array.isArray(value)) {
-    value.forEach((item: unknown) => referencedSlots(item, slots));
+    value.forEach((item: unknown): void => referencedSlots(item, slots));
     return;
   }
   const record = value as Record<string, unknown>;
   if (typeof record.data === 'string' && typeof record.field === 'string') {
     slots.add(record.data);
   }
-  Object.values(record).forEach((item: unknown) => referencedSlots(item, slots));
+  Object.values(record).forEach((item: unknown): void => referencedSlots(item, slots));
 }
 
 /** Prune only component slots, never the declared query or its result contract. */
@@ -33,6 +33,6 @@ export function projectPresentationData<T extends Component>(component: T, enabl
   }
   return {
     ...component,
-    data: Object.fromEntries(Object.entries(component.data).filter(([slot]) => slots.has(slot))),
+    data: Object.fromEntries(Object.entries(component.data).filter(([slot]): boolean => slots.has(slot))),
   };
 }

@@ -31,7 +31,7 @@ function keyScopedJoins(source: DataSource, key: string): JoinAggregateOperator[
     return;
   }
   const valid = joins.every(
-    (join) => join.keys.length === 0 || (join.keys.length === 1 && join.keys[0].local === key),
+    (join): boolean => join.keys.length === 0 || (join.keys.length === 1 && join.keys[0].local === key),
   );
   return valid ? joins : undefined;
 }
@@ -41,7 +41,7 @@ function isUniqueKeyJoin(join: JoinAggregateOperator, key: string): boolean {
     join.keys.length === 1 &&
     join.keys[0].local === key &&
     join.keys[0].foreign === key &&
-    join.values.every((value) => value.aggregate === 'unique')
+    join.values.every((value): boolean => value.aggregate === 'unique')
   );
 }
 
@@ -74,20 +74,20 @@ function guardedArms(
   const columns = tableColumnLeaves(table.props.columns);
   const arms = new Map<string, Condition>();
   for (const member of union.sources) {
-    const memberJoins = joins.filter((join) => join.source === member);
-    if (!memberJoins.length || !memberJoins.every((join) => isUniqueKeyJoin(join, key))) {
+    const memberJoins = joins.filter((join): boolean => join.source === member);
+    if (!memberJoins.length || !memberJoins.every((join): boolean => isUniqueKeyJoin(join, key))) {
       continue;
     }
     const guards = memberJoins.flatMap((join) =>
       join.values.map(
         (value) =>
-          columns.find((column) => mainColumnField(column.field) === value.output)?.visibleWhen,
+          columns.find((column): boolean => mainColumnField(column.field) === value.output)?.visibleWhen,
       ),
     );
     const first = guards[0];
     if (
       periodGuard(page.dataSources[member], first) &&
-      guards.every((guard) => JSON.stringify(guard) === JSON.stringify(first))
+      guards.every((guard): boolean => JSON.stringify(guard) === JSON.stringify(first))
     ) {
       arms.set(member, first);
     }
@@ -117,7 +117,7 @@ export function tableKeyUnions(page: Page): ReadonlyMap<string, TableKeyUnion> {
       continue;
     }
     if (
-      components.some((other) => other !== table && Object.values(other.data ?? {}).includes(id))
+      components.some((other): boolean => other !== table && Object.values(other.data ?? {}).includes(id))
     ) {
       continue;
     }
@@ -150,8 +150,8 @@ export function projectPeriodKeyUnions(
     if (union.op !== 'unionKeys' || source.source.type !== 'inline') {
       continue;
     }
-    const joined = new Set(joins.flatMap((op) => (op.op === 'joinAggregate' ? [op.source] : [])));
-    const members = union.sources.filter((member) => {
+    const joined = new Set(joins.flatMap((op): string[] => (op.op === 'joinAggregate' ? [op.source] : [])));
+    const members = union.sources.filter((member): boolean => {
       const guard = plan.periodArms.get(member);
       return !guard || joined.has(member) || evaluateCondition(guard, context).status !== 'deny';
     });

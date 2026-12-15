@@ -1,6 +1,6 @@
 type SignalInput = AbortSignal | null | undefined;
 
-const noop = () => {};
+const noop = (): void => {};
 
 /** Owns the listeners for one operation when the browser lacks AbortSignal.any. */
 export function linkAbortSignals(inputs: readonly SignalInput[]): {
@@ -14,13 +14,13 @@ export function linkAbortSignals(inputs: readonly SignalInput[]): {
 
   const controller = new AbortController();
   const sources = new Set(signals);
-  function dispose() {
+  function dispose(): void {
     for (const source of sources) {
       source.removeEventListener('abort', forward);
     }
     sources.clear();
   }
-  function forward(this: AbortSignal) {
+  function forward(this: AbortSignal): void {
     if (!this.aborted) {
       return;
     }

@@ -35,7 +35,7 @@ export function keyRows(
   sourceId: string,
   diagnostics?: ComputationDiagnostics,
 ): readonly DataRow[] {
-  const usable = rows.filter((row) => !missingKey(row, fields));
+  const usable = rows.filter((row): boolean => !missingKey(row, fields));
   const count = rows.length - usable.length;
   if (count && diagnostics) {
     recordSkipped(diagnostics.warnings, sourceId, fields, count);
@@ -51,7 +51,7 @@ function recordSkipped(
 ): void {
   const identity = JSON.stringify([...fields].sort());
   const previous = warnings.find(
-    (warning) =>
+    (warning): boolean =>
       warning.code === 'COMPUTE_MISSING_KEY_ROWS' &&
       warning.sourceId === sourceId &&
       JSON.stringify(warning.fields) === identity,

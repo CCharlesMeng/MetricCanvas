@@ -138,7 +138,7 @@ export function isBusinessSelection(source: DataSource, mutableWindow: boolean):
   ) {
     return false;
   }
-  return queryLeaves(source.source.query).every((query) => {
+  return queryLeaves(source.source.query).every((query): boolean => {
     const order = query.body.dsl_list[0].order;
     return (
       typeof order === 'object' && order !== null && !Array.isArray(order) && !('offset' in order)
@@ -255,7 +255,7 @@ export async function fetchComplete(
     }
     const sourceDetails = describeSource?.();
     const location = sourceDetails
-      ? ` [数据源 ${sourceDetails.dataSourceId}；组件 ${sourceDetails.components.map((component) => `${component.componentTitle ?? component.componentType} (${component.componentId})`).join('、') || '无组件引用'}]`
+      ? ` [数据源 ${sourceDetails.dataSourceId}；组件 ${sourceDetails.components.map((component): string => `${component.componentTitle ?? component.componentType} (${component.componentId})`).join('、') || '无组件引用'}]`
       : '';
     debugWarn(
       `[MetricCanvas][EXPORT_TOTAL_COUNT_MISMATCH]${location} 导出行数超出结果总数；继续导出已取得的数据，完整性未确认`,
@@ -374,7 +374,7 @@ function incompleteObjectSource(
     source.source.resultScope === 'complete' &&
     total !== undefined &&
     count !== total &&
-    queryLeaves(source.source.query).some((query) => isObjectDqeItem(query.body.dsl_list[0]))
+    queryLeaves(source.source.query).some((query): boolean => isObjectDqeItem(query.body.dsl_list[0]))
   );
 }
 

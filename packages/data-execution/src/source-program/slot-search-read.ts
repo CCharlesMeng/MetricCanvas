@@ -72,7 +72,7 @@ export function searchPlan(input: SlotSearchRead): SearchPlan | undefined {
     !declared ||
     !('options' in declared) ||
     !declared.options.some(
-      (option) =>
+      (option): boolean =>
         typeof option.field !== 'string' &&
         option.field.data === search.data &&
         option.field.field === search.fields[0],
@@ -122,7 +122,7 @@ async function rowsForKeys(
       input.sourceId,
     ]);
     const scope = new Set(allowed);
-    if (found.some((row) => !scope.has(searchKey(row[key])))) {
+    if (found.some((row): boolean => !scope.has(searchKey(row[key])))) {
       return searchFailure('跨槽搜索关联编号超出本批查询范围', 'DQE_ROW_CONTRACT_ERROR');
     }
     for (const row of found) {
@@ -223,7 +223,7 @@ function exportBinding(input: BoundSearchRead, sourceId: string) {
     return undefined;
   }
   const option = search.options.find(
-    (option) => typeof option.field !== 'string' && option.field.data !== 'main',
+    (option): boolean => typeof option.field !== 'string' && option.field.data !== 'main',
   );
   if (!option || typeof option.field === 'string') {
     return undefined;

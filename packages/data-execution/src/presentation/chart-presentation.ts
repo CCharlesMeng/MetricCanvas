@@ -14,14 +14,14 @@ export function chartPresentation(
   chart: CartesianChart,
   context: ConditionContext,
 ): CartesianChart {
-  const enabled = chart.props.series.some((series) => series.visibleWhen !== undefined);
+  const enabled = chart.props.series.some((series): boolean => series.visibleWhen !== undefined);
   if (!enabled) {
     return chart;
   }
   const bound = projectComponentFields(page, chart, context.filters) as CartesianChart;
   const props = projectChartSeries(
     bound.props,
-    (series) => evaluateCondition(series.visibleWhen, context).status === 'allow',
+    (series): boolean => evaluateCondition(series.visibleWhen, context).status === 'allow',
   );
   return projectPresentationData({ ...bound, props } as CartesianChart, true);
 }

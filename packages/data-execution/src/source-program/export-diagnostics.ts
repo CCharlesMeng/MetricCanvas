@@ -1,6 +1,6 @@
 import { conditionSourceIds, walkPageComponents, type Page } from '@metriccanvas/page/internal';
 
-const pointer = (value: string) => value.replace(/~/g, '~0').replace(/\//g, '~1');
+const pointer = (value: string): string => value.replace(/~/g, '~0').replace(/\//g, '~1');
 
 interface ExportSourceConsumer {
   componentId: string;
@@ -22,7 +22,7 @@ export interface ExportSourceDetails {
 /** Resolve declaration locations only; never include query bodies or result rows. */
 export function describeExportSource(page: Page, sourceId: string): ExportSourceDetails {
   const components: ExportSourceConsumer[] = [];
-  walkPageComponents(page, (component, path) => {
+  walkPageComponents(page, (component, path): void => {
     const parts = path.split('/');
     if (parts[1] === 'detailViews' && page.detailViews?.[Number(parts[2])]?.mode !== 'snapshot') {
       return;

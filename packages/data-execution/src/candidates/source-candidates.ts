@@ -64,14 +64,14 @@ export function createSourceCandidateSession(
       const scope = scopeFor(frozen);
       return { gateway: gatewayWithContext(() => frozen, scope), signal: scope.controller.signal };
     },
-    invalidate(request) {
+    invalidate(request): void {
       active.pool.invalidate(request);
       const sourceId = filters.get(request.filterId)?.candidates?.dataSource;
       if (sourceId) {
         native.retry(sourceId, candidateConditions(page, request));
       }
     },
-    dispose() {
+    dispose(): void {
       disposed = true;
       endPermissionScope(active);
       native.dispose();
@@ -157,7 +157,7 @@ function permissionScope(page: Page, revision: string | undefined) {
   };
 }
 
-function endPermissionScope(scope: ReturnType<typeof permissionScope>) {
+function endPermissionScope(scope: ReturnType<typeof permissionScope>): void {
   scope.controller.abort();
   scope.pool.dispose();
 }
@@ -244,7 +244,7 @@ function sourceReceiptScope(
   const { now, displayInputs, filterRevision } = context;
   const factIds = new Set<string>();
   for (const id of conditions.keys()) {
-    const filter = page.filters?.find((item) => item.id === id);
+    const filter = page.filters?.find((item): boolean => item.id === id);
     if ((filter?.type === 'timePoint' || filter?.type === 'timeRange') && filter.availability) {
       factIds.add(filter.availability.fact);
     }
@@ -278,7 +278,7 @@ function sourceReceiptScope(
 }
 function usesLegacyCandidateDependency(page: Page, conditions: FilterValues): boolean {
   return (
-    page.filters?.some((filter) => {
+    page.filters?.some((filter): boolean => {
       if (
         filter.type !== 'dimension' ||
         filter.options ||
@@ -310,7 +310,7 @@ function completeRows(snapshot: DataSnapshot | undefined, inline: boolean): Row[
 function candidateConditions(page: Page, request: FilterCandidatesRequest): FilterValues {
   const values = new Map<string, FilterValue>();
   const declarations = page.filters ?? [];
-  const target = declarations.find((filter) => filter.id === request.filterId);
+  const target = declarations.find((filter): boolean => filter.id === request.filterId);
   if (target?.type !== 'dimension') {
     return values;
   }
@@ -376,7 +376,7 @@ export function projectSourceCandidates(
     }
     return projectHierarchyCandidates(
       { ...spec, levelField: spec.levelField, parentField: spec.parentField },
-      filter.hierarchy.map((level) => level.id),
+      filter.hierarchy.map((level): string => level.id),
       rows,
     );
   }

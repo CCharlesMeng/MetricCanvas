@@ -5,7 +5,7 @@ import type { ColumnCandidate, ColumnCandidatesPage } from '../ports';
 export function candidateView(view: TableQueryView, field: string): TableQueryView {
   return {
     ...structuredClone(view),
-    predicates: view.predicates.filter((p) => p.field !== field),
+    predicates: view.predicates.filter((p): boolean => p.field !== field),
     sort: [],
     pageIndex: 0,
   };
@@ -24,7 +24,7 @@ export function validateCandidatePage(
   if (
     !Array.isArray(page.candidates) ||
     page.candidates.some(
-      (c) =>
+      (c): boolean =>
         !c ||
         !['string', 'number'].includes(typeof c.value) ||
         (typeof c.value === 'number' && !Number.isFinite(c.value)) ||
@@ -33,7 +33,7 @@ export function validateCandidatePage(
   ) {
     throw Object.assign(new Error('候选值字段契约不匹配'), { code: 'DQE_ROW_CONTRACT_ERROR' });
   }
-  const keys = new Set(page.candidates.map((c) => candidateKey(c.value)));
+  const keys = new Set(page.candidates.map((c): string => candidateKey(c.value)));
   if (
     !Number.isSafeInteger(page.totalCount) ||
     page.totalCount < 0 ||
@@ -42,7 +42,7 @@ export function validateCandidatePage(
     keys.size !== page.candidates.length ||
     page.candidates.length !== Math.min(limit, Math.max(0, page.totalCount - offset)) ||
     page.candidates.some(
-      (c) =>
+      (c): boolean =>
         !['string', 'number'].includes(typeof c.value) ||
         (typeof c.value === 'number' && !Number.isFinite(c.value)) ||
         typeof c.label !== 'string',
@@ -53,7 +53,7 @@ export function validateCandidatePage(
   return page;
 }
 export function sortColumnCandidates(candidates: ColumnCandidate[]): ColumnCandidate[] {
-  return candidates.sort((a, b) =>
+  return candidates.sort((a, b): number =>
     canonicalizeJson(a.value).localeCompare(canonicalizeJson(b.value), 'en'),
   );
 }
@@ -79,7 +79,7 @@ export function localColumnCandidates(
   }
   const term = search.toLowerCase();
   const candidates = sortColumnCandidates(
-    [...values.values()].filter((c) => c.label.toLowerCase().includes(term)),
+    [...values.values()].filter((c): boolean => c.label.toLowerCase().includes(term)),
   );
   return {
     kind: 'values',

@@ -14,7 +14,7 @@ export function createCandidateCache<T>(count: (result: T) => number): Candidate
   const entries = new Map<string, { value: T; count: number }>();
   let candidates = 0;
 
-  function discard(key: string) {
+  function discard(key: string): void {
     const entry = entries.get(key);
     if (!entry) {
       return;
@@ -33,7 +33,7 @@ export function createCandidateCache<T>(count: (result: T) => number): Candidate
       entries.set(key, entry);
       return entry.value;
     },
-    set(key: string, value: T) {
+    set(key: string, value: T): void {
       const size = count(value);
       discard(key);
       if (size > MAX_CACHED_CANDIDATES) {
@@ -51,7 +51,7 @@ export function createCandidateCache<T>(count: (result: T) => number): Candidate
     },
     delete: discard,
     keys: () => entries.keys(),
-    clear() {
+    clear(): void {
       entries.clear();
       candidates = 0;
     },
