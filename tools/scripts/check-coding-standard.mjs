@@ -2,6 +2,7 @@
  * R10 编码规范增量检查器。规则、正反例与手检清单见 docs/agents/coding-standard-r10.md。
  *
  *   node tools/scripts/check-coding-standard.mjs --base <ref> [--head <ref>] [--merge-base] [--json]
+ *   node tools/scripts/check-coding-standard.mjs --project <tsconfig.json> [--list] [--json]
  *   node tools/scripts/check-coding-standard.mjs [--head <ref>] [--list]      # 存量报告，退出码 0
  *
  * 退出码：0 无新增硬规则命中；1 有新增命中；2 输入或解析失败（含无效提交）。
@@ -14,10 +15,11 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
-import * as layout from './coding-standard-layout.mjs';
-import { SYNTAX_RULES } from './coding-standard-syntax.mjs';
+import * as layout from './coding-standard/layout.mjs';
+import { runProject } from './coding-standard/project.mjs';
+import { SYNTAX_RULES } from './coding-standard/syntax.mjs';
 
-export const RULESET_VERSION = 'r10-v5';
+export const RULESET_VERSION = 'r10-v6';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -431,13 +433,21 @@ function verifiedMoves({ base, head, basePaths = base, headPaths = head }) {
 export function newFindings(before, after, trees) {
   const moves = trees ? verifiedMoves(trees) : new Map();
   const pools = new Map();
+  const directories = new Map();
   for (const row of before) {
+    if (row.rule === 'directory-size') {
+      directories.set(row.file, Number(row.detail));
+      continue;
+    }
     const pool = pools.get(row.file) ?? new Map();
     const key = keyOf(row);
     pool.set(key, (pool.get(key) ?? 0) + 1);
     pools.set(row.file, pool);
   }
   return after.filter((row) => {
+    if (row.rule === 'directory-size') {
+      return !directories.has(row.file) || Number(row.detail) > directories.get(row.file);
+    }
     const pool = pools.get(moves.get(row.file) ?? row.file);
     return !pool || !consume(pool, row);
   });
@@ -512,14 +522,26 @@ export function parseArgs(argv) {
   const opts = { base: null, head: null, mergeBase: false, json: false, list: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--base' || a === '--head') {
+    if (a === '--base' || a === '--head' || a === '--project') {
+      if (a === '--project' && opts.project) {
+        throw new Error('--project 仅接收一个配置');
+      }
       const value = argv[++i];
-      if (!value || value.startsWith('--')) throw new Error(`${a} 需要提交参数`);
+      if (!value || value.startsWith('--')) {
+        throw new Error(`${a} 需要参数`);
+      }
       opts[a.slice(2)] = value;
     } else if (a === '--merge-base') opts.mergeBase = true;
     else if (a === '--json') opts.json = true;
     else if (a === '--list') opts.list = true;
     else throw new Error(`未知参数 ${a}\n用法：${RERUN} [--merge-base] [--json] [--list]`);
+  }
+  return validateModes(opts);
+}
+
+function validateModes(opts) {
+  if (opts.project && (opts.base || opts.head || opts.mergeBase)) {
+    throw new Error('--project 仅检查当前工作树，不能与 Git 参数组合');
   }
   if (opts.mergeBase && !opts.base) throw new Error('--merge-base 需要 --base');
   return opts;
@@ -554,6 +576,9 @@ function printGate(result, opts) {
 
 export function run(argv) {
   const opts = parseArgs(argv);
+  if (opts.project) {
+    return runProject(ROOT, opts, RULESET_VERSION);
+  }
   const headPaths = new Set();
   const head = loadTree(opts.head, headPaths);
   if (!head.size) throw new Error('空扫描范围');

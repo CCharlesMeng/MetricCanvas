@@ -1,6 +1,6 @@
 # R10 编码规范（增量检查）
 
-规则集 `r10-v5` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
+规则集 `r10-v6` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
 
 ## 命令
 
@@ -11,6 +11,8 @@ pnpm coding-standard:check
 node tools/scripts/check-coding-standard.mjs --base <基线> --head <候选>
 # 存量报告（只统计，退出码 0）；--list 逐条列出
 node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
+# 当前工作树的独立项目检视，一次一个配置，含未决时退出 2
+node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.json --json
 ```
 
 无效提交、非法 UTF-8（G.PRJ.01）、无法解析的文件、空扫描范围一律退出码 `2`（失败即关闭，不会静默放行）。`--json` 输出机器可读结果。
@@ -59,7 +61,7 @@ node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
 
 | 条款 | 检视内容与边界 |
 |---|---|
-| G.PRJ.02–03 | `directory-size` 按 Git 路径统计直属文件和不同子目录，超过 50 项提示，含未扫描后缀，工作树还含未忽略的新文件。目录使用尾随斜线及 1 行 1 列作定位。核实生成归属再决定是否拆分。`max-file-lines` 保留 2000 行边界，末尾换行不额外计一行。 |
+| G.PRJ.02–03 | `directory-size` 按 Git 路径统计直属文件和不同子目录，超过 50 项提示，含未扫描后缀，工作树还含未忽略的新文件。目录使用尾随斜线及 1 行 1 列作定位。相同目录只有超限后继续增加才会重复提示，减少时仍保留存量计数。核实生成归属再决定是否拆分。`max-file-lines` 保留 2000 行边界，末尾换行不额外计一行。 |
 | G.MET.01、06 | `function-lines` 从函数头到末尾，扣除内层实现单独占用的行，超过 100 行提示。`function-code-lines` 统计函数体中不同的执行语句起始行，排除空语句、块、接口、类型别名和内层实现，超过 50 行提示。这是业务有效行的估计，需人工复核多行表达式和框架代码。`default-parameter-order` 提示默认值之后仍有必传形参，不将剩余参数当必传。 |
 | G.CMT.02–03、G.CMT.01–02-TS、G.OTH.03 | `comment-space`、`review-todo` 和 `review-code-comment` 检查普通注释正文间隔、待办标记、疑似声明与返回语句。示例、文档和交付范围另审。`directive-reason` 提示四类 TS 指令同一行无理由文本，`review-ts-ignore` 补 Biome 未覆盖文件。已有消音禁令继续生效。 |
 | G.FMT.01–03、06–07 | `indentation` 提示代码行首制表符或奇数空格，不计算完整缩进层级。`line-width` 按原文件物理行的 Unicode 码点计数，超过 160 才提示，排版目标仍为 100。`operator-break` 只查二元操作符前换行。`joined-clause` 检查 else、catch 与前块同行，保留中间注释。`blank-lines` 及 `block-padding` 检查超过两行的连续留白、语句块和类型体首尾纯空白。 |
@@ -70,7 +72,27 @@ node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
 
 `scan(tree, paths)` 和 CLI 默认含上表提示。直接调用 `analyze(file, text)` 保留既有单文件语法结果，传 `{ review: true }` 同时返回本表单文件提示。传入完整 Git 路径清单才能计算未扫描文件及子目录。新增检视项按所在行去首尾空白的摘要和细节逐次抵扣，移动行号不影响结果，改写同行内容可能触发复核。既有硬规则及提示继续用下列语法指纹。
 
-## 比较口径
+## v6 项目检视
+
+`--project` 使用当前工作树的 TypeScript、配置继承、路径映射、模块解析和依赖声明。为发现只执行副作用的缺失导入，额外开启 `noUncheckedSideEffectImports`。只读预检，不写构建结果。该模式与 Git 参数互斥，独立于默认增量门禁。要跨提交比对，需在各版本对应的工作树准备依赖及生成声明，用同版规则逐个项目执行。不能用候选依赖替代基线。保留项目名和版本，按路径、行列、规则、细节和片段摘要核实前后集合，移动位置须另行复核。
+
+| 状态 | 输出与处理 |
+|---|---|
+| `checked-ts`，退出 0 | 已对该配置的 TS 和已启用类型检查的 JS 根文件执行下表检视。只计入 `roots`，声明文件和 JSON 根仅列入 `context`。间接依赖参与解析，不单独列出提示。 |
+| `partial-ts`，退出 2 | 保留可解析根文件的检视，配置中的 Svelte 文件逐个记为 `unresolved`。它们仍需组件专用类型检查。 |
+| `unresolved`，退出 2 | 配置、依赖、编译诊断、关闭检查的源文件、项目引用或空项目等阻断本次分析。保留原因代码和可用位置，空结果无合规含义。 |
+
+`--list` 逐条输出位置与检视说明，`--json` 提供完整结果。以下只报告观察到的绑定、类型和语法事实，均为 `hint`。既有语法检视仍执行，返回类型提示与项目分类有重叠，不能相加。项目继承的 `skipLibCheck`、环境声明、局部诊断抑制与动态调用仍可能隐藏问题。
+
+| 条款 | 可验证事实与复核边界 |
+|---|---|
+| G.DCL.01、07、G.MET.09 | `prefer-const` 仅检查语句中单项且有初值的 let，按符号汇总各根文件中的静态写入，计入闭包、解构赋值及自增减，排除循环头。属性写入不算重绑。解构任一项有写入时保留整组。动态写入、导出语义和类型收窄另审。`binding-shadow` 查变量和形参遮蔽外层源码值，排除纯类型与声明文件。`parameter-write` 定位形参绑定的写入。 |
+| G.DCL.05–06 | `undefined-initializer` 定位直接以全局 undefined 初始化的声明，注明显式类型或推断。局部同名值排除。`builtin-construction` 依据标准库构造器类型查包装构造和空数组、空对象，保留指定长度的数组。装箱、构造器替换与必要初值仍需检视。 |
+| G.TYP.01、04、06-TS | `wrapper-type`、`broad-type` 解析标准库包装类型、Function、Object 和空对象类型及其别名。排除直接交叉和泛型约束中的空对象。`interface-candidate` 标出非空对象字面量类型别名，需核实索引和声明合并。`optional-undefined` 在严格空值检查下识别含 undefined 联合的可选声明，区分直接写法、类型引用和派生结果。开启 `exactOptionalPropertyTypes` 时保留成员的显式 undefined。 |
+| G.FUN.01–02-TS | `returns` 只对 TS 实现统计，排除构造器、setter 和无实现签名。`explicit` 指实现自身带返回注解。`overload` 是无注解的重载实现。`contextual` 表示箭头、函数表达式或对象方法有可调用的上下文类型，未必约束实际返回值。其余归 `inferred`。后三类沿用两种返回类型提示，并保留分类。异步、生成器、继承、上下文约束是否足够需单独复核。`method-signature` 仅定位方法签名，改为函数属性前核对变型和重载。 |
+| G.CLS.01-TS | `return-this` 只标出类实例方法体内唯一语句直接返回自身，且未显式标注 this 的位置。继承、混合返回路径、别名与异步包装仍需复核。 |
+
+## Git 比较口径
 
 - 命中按（规则、语法片段指纹、细节）计数，**同一文件内**与基线抵消：行号偏移、重排、空白/换行/注释变化、格式化器改写（数字与字符串按值归一，decimal-zero 单独保留原始字面量）都不算新增。
 - 同数量的**替换**（指纹不同）、**复制出的重复片段**、新增文件中的命中都算新增；修复（命中消失）自动放行。
@@ -98,5 +120,5 @@ node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
 
 ## 维护
 
-- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard-syntax.mjs`（含正反例）、`coding-standard-layout.mjs`与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
+- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/project.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
 - 撤回单条规则：在 `RULES` 中移除或把 `level` 改为 `hint`，无需改动其余门禁。
