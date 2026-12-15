@@ -135,7 +135,7 @@ describe('设计稿自定义名称与对象内置属性重名', (): void => {
     const saved = JSON.parse(serialize(artifact));
     expect(saved.stats.computedByToken).toEqual({ ['__proto__']: 1, constructor: 2, toString: 1 });
     expect(saved.stats.unlistedUtilities).toBe(4);
-    expect(saved.themeResolution.unresolved.__proto__).toMatchObject({
+    expect(Object.getOwnPropertyDescriptor(saved.themeResolution.unresolved, '__proto__')?.value).toMatchObject({
       family: 'unlisted',
       occurrences: 1,
     });
