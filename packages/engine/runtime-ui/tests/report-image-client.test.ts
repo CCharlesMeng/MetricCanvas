@@ -242,3 +242,84 @@ it('propagates the original cancellation while the next block is being converted
   expect(dispose).toHaveBeenCalledOnce();
   expect(encoder.terminate).toHaveBeenCalledOnce();
 });
+
+it.each(['cancel', 'failure'] as const)(
+  'stops before capturing the next block on %s during a scheduled yield',
+  async (outcome): Promise<void> => {
+    vi.useFakeTimers();
+    const controller = new AbortController();
+    const cause = new Error('cancelled while yielding');
+    const bitmap = { close: vi.fn() };
+    vi.stubGlobal('createImageBitmap', vi.fn().mockResolvedValue(bitmap));
+    const progress = vi.fn<(completed: number, total: number) => void>();
+    const firstBlock = new Promise<void>((resolve): void => {
+      progress.mockImplementation((completed): void => {
+        if (completed === 8192) {
+          // Cross the scheduler budget without running the pending yield task.
+          vi.advanceTimersByTime(7);
+          resolve();
+        }
+      });
+    });
+
+    const image = generateReportPng(report(4100), controller.signal, 2, progress);
+    await firstBlock;
+    const block = encoder.sent.at(-1);
+    if (block?.kind !== 'bitmap') {
+      throw Error('missing first bitmap');
+    }
+    if (outcome === 'cancel') {
+      controller.abort(cause);
+    } else {
+      encoder.onmessage?.({ data: { id: block.id, kind: 'error', message: 'first block failed' } });
+    }
+    const rejected =
+      outcome === 'cancel'
+        ? expect(image).rejects.toBe(cause)
+        : expect(image).rejects.toThrow('first block failed');
+    await vi.advanceTimersByTimeAsync(0);
+    await rejected;
+    expect(render).toHaveBeenCalledOnce();
+    expect(encoder.sent.map((entry): string => entry.kind)).toEqual(['start', 'bitmap']);
+    expect(progress.mock.calls).toEqual([
+      [0, 8200],
+      [8192, 8200],
+    ]);
+    expect(bitmap.close).not.toHaveBeenCalled();
+    expect(encoder.terminate).toHaveBeenCalledOnce();
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(vi.getTimerCount()).toBe(0);
+  },
+);
+
+it('rejects a non-PNG final reply without closing transferred blocks again', async (): Promise<void> => {
+  vi.useFakeTimers();
+  const close = vi.fn();
+  vi.stubGlobal(
+    'createImageBitmap',
+    vi.fn().mockResolvedValueOnce({ close }).mockResolvedValueOnce({ close }),
+  );
+  vi.spyOn(encoder, 'postMessage').mockImplementation((request): void => {
+    encoder.sent.push(request);
+    if (request.kind === 'finish') {
+      const blob = new Blob(['jpeg'], { type: 'image/jpeg' });
+      encoder.onmessage?.({ data: { id: request.id, kind: 'file', blob } });
+    } else {
+      encoder.ready(request.id);
+    }
+  });
+
+  await expect(
+    generateReportPng(report(4100), new AbortController().signal, 2, vi.fn()),
+  ).rejects.toThrow('后台图片任务未返回完整PNG');
+  expect(encoder.sent.map((entry): string => entry.kind)).toEqual([
+    'start',
+    'bitmap',
+    'bitmap',
+    'finish',
+  ]);
+  expect(close).not.toHaveBeenCalled();
+  expect(encoder.terminate).toHaveBeenCalledOnce();
+  expect(dispose).toHaveBeenCalledOnce();
+  expect(vi.getTimerCount()).toBe(0);
+});
