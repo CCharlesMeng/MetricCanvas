@@ -16,7 +16,7 @@ const scope: StorageScope = {
 function storage(): AuthoringStorage<WorkSessionState> {
   const records = new Map<string, { version: number; value: WorkSessionState }>();
   const port: AuthoringStorage<WorkSessionState> = {
-    async read(key) {
+    async read(key): Promise<{ version: number; value: WorkSessionState } | null> {
       return structuredClone(records.get(JSON.stringify(key)) ?? null);
     },
     async write(key, version, value): Promise<number> {

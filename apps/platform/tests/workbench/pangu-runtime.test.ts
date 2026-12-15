@@ -1,7 +1,27 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { type Mock, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+type PanguFixture = {
+  scripts: Array<{
+    src: string;
+    async: boolean;
+    onload: (() => void) | null;
+    onerror: (() => void) | null;
+    remove: ReturnType<typeof vi.fn>;
+  }>;
+  append: Mock;
+  window: {
+    __METRICCANVAS_PANGU__: { resourceUrl: string; version: string };
+    location: { href: string };
+    setTimeout: typeof setTimeout;
+    pangu: { instance: Mock<() => { renderChat: Mock; destroy: Mock }> } | undefined;
+  };
+  instance: Mock<() => { renderChat: Mock; destroy: Mock }>;
+  host: (id?: string) => HTMLElement;
+  complete: (index: number) => void;
+};
 
 // Exercise the production adapter at the browser/SDK boundary, without claiming a real SDK.
-function environment() {
+function environment(): PanguFixture {
   const scripts: Array<{
     src: string;
     async: boolean;
@@ -11,7 +31,13 @@ function environment() {
   }> = [];
   const append = vi.fn();
   const document = {
-    createElement: () => {
+    createElement: (): {
+      src: string;
+      async: boolean;
+      onload: null;
+      onerror: null;
+      remove: Mock;
+    } => {
       const script = {
         src: '',
         async: false,
@@ -25,7 +51,10 @@ function environment() {
     head: { append },
     scripts,
   };
-  const instance = vi.fn(() => ({ renderChat: vi.fn(), destroy: vi.fn() }));
+  const instance = vi.fn((): { renderChat: Mock; destroy: Mock } => ({
+    renderChat: vi.fn(),
+    destroy: vi.fn(),
+  }));
   const window = {
     __METRICCANVAS_PANGU__: { resourceUrl: '/sdk.js', version: '1' },
     location: { href: 'https://platform.test/' },
@@ -66,7 +95,10 @@ describe('Pangu resource and instance boundary', (): void => {
   it('reads deployment configuration lazily at every mount without using the legacy global', async (): Promise<void> => {
     const env = environment();
     env.window.__METRICCANVAS_PANGU__ = { resourceUrl: '/wrong.js', version: 'legacy' };
-    const read = vi.fn(() => ({ resourceUrl: '/sdk.js', version: '1' }));
+    const read = vi.fn((): { resourceUrl: string; version: string } => ({
+      resourceUrl: '/sdk.js',
+      version: '1',
+    }));
     const { createPanguDialogueAdapter } = await import('../../src/lib/dialogue/runtime');
     const adapter = createPanguDialogueAdapter(read);
     expect(read).not.toHaveBeenCalled();
@@ -85,9 +117,9 @@ describe('Pangu resource and instance boundary', (): void => {
     async (config): Promise<void> => {
       const env = environment();
       const { createPanguDialogueAdapter } = await import('../../src/lib/dialogue/runtime');
-      await expect(createPanguDialogueAdapter((): null | undefined => config).mount(env.host())).rejects.toThrow(
-        '未配置盘古静态资源地址和版本号',
-      );
+      await expect(
+        createPanguDialogueAdapter((): null | undefined => config).mount(env.host()),
+      ).rejects.toThrow('未配置盘古静态资源地址和版本号');
       expect(env.append).not.toHaveBeenCalled();
       expect(env.instance).not.toHaveBeenCalled();
     },
@@ -118,14 +150,20 @@ describe('Pangu resource and instance boundary', (): void => {
     const { createPanguDialogueAdapter, panguDialogueAdapter } = await import(
       '../../src/lib/dialogue/runtime'
     );
-    const first = createPanguDialogueAdapter(() => ({ resourceUrl: '/sdk.js', version: '1' }));
+    const first = createPanguDialogueAdapter((): { resourceUrl: string; version: string } => ({
+      resourceUrl: '/sdk.js',
+      version: '1',
+    }));
     const pending = first.mount(env.host());
     await tick();
     env.complete(0);
     (await pending)();
     env.window.__METRICCANVAS_PANGU__.version = '2';
     await expect(panguDialogueAdapter.mount(env.host())).rejects.toThrow('重新加载页面');
-    const second = createPanguDialogueAdapter(() => ({ resourceUrl: '/other.js', version: '1' }));
+    const second = createPanguDialogueAdapter((): { resourceUrl: string; version: string } => ({
+      resourceUrl: '/other.js',
+      version: '1',
+    }));
     await expect(second.mount(env.host())).rejects.toThrow('重新加载页面');
     expect(env.scripts).toHaveLength(1);
   });
@@ -133,7 +171,10 @@ describe('Pangu resource and instance boundary', (): void => {
   it('rejects incomplete explicit configuration instead of borrowing legacy fields', async (): Promise<void> => {
     const env = environment();
     const { createPanguDialogueAdapter } = await import('../../src/lib/dialogue/runtime');
-    const adapter = createPanguDialogueAdapter(() => ({ resourceUrl: '/sdk.js', version: '' }));
+    const adapter = createPanguDialogueAdapter((): { resourceUrl: string; version: string } => ({
+      resourceUrl: '/sdk.js',
+      version: '',
+    }));
     await expect(adapter.mount(env.host())).rejects.toThrow('静态资源地址或版本号未配置');
     expect(env.append).not.toHaveBeenCalled();
   });

@@ -1,3 +1,4 @@
+import type { AssetReceipt } from '../fixtures/asset-receipt';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -181,7 +182,7 @@ function createInitialAssetState(): AssetMockState {
   };
 }
 
-function formatReceipt(state: AssetMockState) {
+function formatReceipt(state: AssetMockState): AssetReceipt {
   return {
     retCode: 'CBC.0000',
     page_id: state.doc.id,
@@ -281,9 +282,13 @@ async function verifyHistoryApplyPageModalAndTokenRotation(
   await page.getByText('开发者选项', { exact: true }).click();
   await page.getByRole('button', { name: '查看元数据', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  expect(await page.locator('body').evaluate((el): string => el.style.overflow)).toBe(portalOverflow);
+  expect(await page.locator('body').evaluate((el): string => el.style.overflow)).toBe(
+    portalOverflow,
+  );
   expect(
-    await page.locator('#portal').evaluate((el): boolean => (el as HTMLElement & { inert: boolean }).inert),
+    await page
+      .locator('#portal')
+      .evaluate((el): boolean => (el as HTMLElement & { inert: boolean }).inert),
   ).toBe(false);
   await page.getByRole('button', { name: '关闭抽屉', exact: true }).click();
 
@@ -298,7 +303,8 @@ async function verifyHistoryApplyPageModalAndTokenRotation(
 
   expect(
     await page.evaluate(
-      (): number => (window as unknown as HostApi).events.filter((e): boolean => e.code === 'ready').length,
+      (): number =>
+        (window as unknown as HostApi).events.filter((e): boolean => e.code === 'ready').length,
     ),
   ).toBe(1);
   await page.evaluate((): void => {
@@ -331,7 +337,9 @@ async function verifyLeaveGuardAndIdentityInvalidation(
   page.on('dialog', (dialog): Promise<void> => dialog.dismiss());
   await page.getByRole('link', { name: '页面管理', exact: true }).click();
   await expect(page).toHaveURL(/\/metrics\/manage$/);
-  expect(await page.evaluate((): Promise<boolean> => (window as unknown as HostApi).go('/outside'))).toBe(false);
+  expect(
+    await page.evaluate((): Promise<boolean> => (window as unknown as HostApi).go('/outside')),
+  ).toBe(false);
   flushDelayedWrite(state);
 
   await page.getByRole('link', { name: '创作', exact: true }).click();
@@ -345,7 +353,9 @@ async function verifyLeaveGuardAndIdentityInvalidation(
 
   await page.evaluate((): Promise<boolean> => (window as unknown as HostApi).go('/outside'));
   await expect(page.locator('[data-testid="platform-app"]')).toHaveCount(0);
-  expect(await page.evaluate((): number => (window as unknown as HostApi).subscribers.size)).toBe(0);
+  expect(await page.evaluate((): number => (window as unknown as HostApi).subscribers.size)).toBe(
+    0,
+  );
   expect(await page.locator('#portal').innerText()).toBe('Test portal');
 
   await page.evaluate((): Promise<boolean> => (window as unknown as HostApi).go('/metrics/manage'));
@@ -361,8 +371,9 @@ async function verifyLeaveGuardAndIdentityInvalidation(
   expect(
     await page.evaluate(
       (): number =>
-        (window as unknown as HostApi).events.filter((e): boolean => e.code === 'session-invalidated')
-          .length,
+        (window as unknown as HostApi).events.filter(
+          (e): boolean => e.code === 'session-invalidated',
+        ).length,
     ),
   ).toBe(1);
 
@@ -386,8 +397,9 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
 ): Promise<void> {
   const inspector = page.getByRole('complementary', { name: '检查器' });
   await page.goto(`${origin}/outside`);
-  await page.evaluate((): Promise<boolean> =>
-    (window as unknown as HostApi).go('/metrics/?page=asset-test&resource=metadata-1'),
+  await page.evaluate(
+    (): Promise<boolean> =>
+      (window as unknown as HostApi).go('/metrics/?page=asset-test&resource=metadata-1'),
   );
   const titleInput = await selectFirstComponentTitle(inspector);
 
@@ -436,54 +448,56 @@ async function verifyCrossPrefixBackAndDurableLogoutRecovery(
   await page.evaluate((): Promise<boolean> => (window as unknown as HostApi).go('/outside'));
   await expect(page.locator('[data-testid="platform-app"]')).toHaveCount(0);
 
-  const failureCleanup = await page.evaluate(async () => {
-    let count = 0;
-    const element = document.createElement('div');
-    element.style.height = '700px';
-    document.body.append(element);
-    const q = (
-      window as unknown as {
-        qiankun: {
-          loadMicroApp(
-            app: Record<string, unknown>,
-            opts: Record<string, unknown>,
-          ): { mountPromise: Promise<unknown> };
-        };
-      }
-    ).qiankun;
-    const bad = q.loadMicroApp(
-      {
-        name: 'failure-probe',
-        entry: '/release/index.html',
-        container: element,
-        props: {
-          routeBase: '/metrics',
-          readConfig: (): null => null,
-          subscribeConfig: (): () => number => {
-            count++;
-            return (): number => count--;
-          },
-          onEvent: (): never => {
-            throw Error('expected ready failure');
+  const failureCleanup = await page.evaluate(
+    async (): Promise<{ failed: boolean; count: number; roots: number }> => {
+      let count = 0;
+      const element = document.createElement('div');
+      element.style.height = '700px';
+      document.body.append(element);
+      const q = (
+        window as unknown as {
+          qiankun: {
+            loadMicroApp(
+              app: Record<string, unknown>,
+              opts: Record<string, unknown>,
+            ): { mountPromise: Promise<unknown> };
+          };
+        }
+      ).qiankun;
+      const bad = q.loadMicroApp(
+        {
+          name: 'failure-probe',
+          entry: '/release/index.html',
+          container: element,
+          props: {
+            routeBase: '/metrics',
+            readConfig: (): null => null,
+            subscribeConfig: (): (() => number) => {
+              count++;
+              return (): number => count--;
+            },
+            onEvent: (): never => {
+              throw Error('expected ready failure');
+            },
           },
         },
-      },
-      { sandbox: true },
-    );
-    let failed = false;
-    try {
-      await bad.mountPromise;
-    } catch {
-      failed = true;
-    }
-    const result = {
-      failed,
-      count,
-      roots: element.querySelectorAll('[data-testid="platform-app"]').length,
-    };
-    element.remove();
-    return result;
-  });
+        { sandbox: true },
+      );
+      let failed = false;
+      try {
+        await bad.mountPromise;
+      } catch {
+        failed = true;
+      }
+      const result = {
+        failed,
+        count,
+        roots: element.querySelectorAll('[data-testid="platform-app"]').length,
+      };
+      element.remove();
+      return result;
+    },
+  );
   expect(failureCleanup).toEqual({ failed: true, count: 0, roots: 0 });
   if (adapterMode) {
     expect(

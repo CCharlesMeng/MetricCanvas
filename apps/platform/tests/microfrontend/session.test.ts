@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { type Mock, describe, it, expect, vi } from 'vitest';
 import { createPlatformSession } from '../../src/lib/integration/session';
 import { createPageAssetServices } from '../../src/lib/page-assets';
 import {
@@ -17,13 +17,30 @@ describe('platform instance boundary', (): void => {
   it('refreshes credentials per request and isolates separate readers without requiring DQE', async (): Promise<void> => {
     let first = { ...config };
     const headers: string[] = [];
-    const fetchImpl = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-      headers.push(new Headers(init?.headers).get('X-Auth-Token')!);
-      return Response.json({ retCode: 'CBC.0000', total: 0, page_metadata_list: [] });
+    const fetchImpl = vi.fn(
+      async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+        headers.push(new Headers(init?.headers).get('X-Auth-Token')!);
+        return Response.json({ retCode: 'CBC.0000', total: 0, page_metadata_list: [] });
+      },
+    );
+    const a = createPlatformSession({
+      readConfig: (): {
+        pageMetadataBaseUrl: string;
+        dqeEndpoint: string;
+        authToken: string;
+        operatorId: string;
+        workspaceId: string;
+      } => first,
+      fetchImpl,
     });
-    const a = createPlatformSession({ readConfig: () => first, fetchImpl });
     const b = createPlatformSession({
-      readConfig: () => ({ ...config, authToken: 'token-b' }),
+      readConfig: (): {
+        authToken: string;
+        pageMetadataBaseUrl: string;
+        dqeEndpoint: string;
+        operatorId: string;
+        workspaceId: string;
+      } => ({ ...config, authToken: 'token-b' }),
       fetchImpl,
     });
     const aa = createPageAssetServices({ readConfig: a.readConfig, fetchImpl: a.fetchImpl });
@@ -46,10 +63,16 @@ describe('platform instance boundary', (): void => {
       const event = vi.fn();
       const fetchImpl = vi.fn();
       const session = createPlatformSession({
-        readConfig: () => current,
+        readConfig: (): {
+          pageMetadataBaseUrl: string;
+          dqeEndpoint: string;
+          authToken: string;
+          operatorId: string;
+          workspaceId: string;
+        } => current,
         fetchImpl,
         onEvent: event,
-        subscribeConfig: (fn) => {
+        subscribeConfig: (fn): Mock => {
           changed = fn;
           return off;
         },
@@ -69,7 +92,13 @@ describe('platform instance boundary', (): void => {
     let finish!: (response: Response) => void;
     let signal: AbortSignal | undefined | null;
     const session = createPlatformSession({
-      readConfig: () => current,
+      readConfig: (): {
+        pageMetadataBaseUrl: string;
+        dqeEndpoint: string;
+        authToken: string;
+        operatorId: string;
+        workspaceId: string;
+      } | null => current,
       fetchImpl: async (_input, init): Promise<Response> => {
         signal = init?.signal;
         return new Promise((resolve): void => {
@@ -87,7 +116,17 @@ describe('platform instance boundary', (): void => {
   it('does not interpret token refresh as an identity change and reports 401 without retry', async (): Promise<void> => {
     const events = vi.fn();
     const fetchImpl = vi.fn(async (): Promise<Response> => new Response(null, { status: 401 }));
-    const session = createPlatformSession({ readConfig: () => config, fetchImpl, onEvent: events });
+    const session = createPlatformSession({
+      readConfig: (): {
+        pageMetadataBaseUrl: string;
+        dqeEndpoint: string;
+        authToken: string;
+        operatorId: string;
+        workspaceId: string;
+      } => config,
+      fetchImpl,
+      onEvent: events,
+    });
     expect((await session.fetchImpl('/java')).status).toBe(401);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(events).toHaveBeenCalledWith(expect.objectContaining({ code: 'login-required' }));

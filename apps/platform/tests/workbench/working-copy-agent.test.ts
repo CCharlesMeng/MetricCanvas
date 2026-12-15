@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { type Mock, expect, it, vi } from 'vitest';
 import type { PageDocument } from '@metriccanvas/page';
 import type { DialogueAgentPort, DialoguePageRequest } from '../../src/lib/integration/contract';
 import { createWorkingCopyAgent } from '../../src/lib/workbench/ai-bridge/working-copy-agent';
@@ -6,7 +6,10 @@ import {
   createAuthoringCoordinator,
   confirmedPageAssetCapabilities,
 } from '../../src/lib/workbench/session/authoring-coordinator';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
+import {
+  type CanvasAuthoringDraft,
+  createCanvasAuthoringDraft,
+} from '../../src/lib/workbench/editing/document-edit';
 import type { PageRevision } from '../../src/lib/page-assets/contract';
 
 const document: PageDocument = {
@@ -28,7 +31,15 @@ const document: PageDocument = {
     },
   ],
 };
-function fixture() {
+type AgentFixture = {
+  revision: PageRevision;
+  coordinator: ReturnType<typeof createAuthoringCoordinator>;
+  getLatest: Mock<() => Promise<PageRevision>>;
+  saveRevision: Mock<() => Promise<PageRevision>>;
+  identity: { actorId: string; workspaceId: string };
+};
+
+function fixture(): AgentFixture {
   const revision: PageRevision = {
     pageId: 'p',
     resourceId: 'r',
@@ -42,7 +53,7 @@ function fixture() {
   const identity = { actorId: 'a', workspaceId: 'w' };
   const coordinator = createAuthoringCoordinator({
     manualSave: true,
-    identity: () => identity,
+    identity: (): { actorId: string; workspaceId: string } => identity,
     port: {
       capabilities: confirmedPageAssetCapabilities,
       getLatest,
@@ -58,7 +69,7 @@ function fixture() {
     identity,
   };
 }
-function edited(title: string) {
+function edited(title: string): CanvasAuthoringDraft {
   const next = structuredClone(document);
   next.sections[0].components[0].props.title = title;
   const parsed = createCanvasAuthoringDraft({ ...next });
@@ -73,10 +84,20 @@ it('sends the flushed unsaved frontend document without saving or reading a remo
   await f.coordinator.load('p');
   let finish!: (value: { requestId: string; status: 'completed' }) => void;
   let captured: DialoguePageRequest | undefined;
-  const send = vi.fn((request: DialoguePageRequest) => {
-    captured = request;
-    return new Promise<{ requestId: string; status: 'completed' }>((resolve) => (finish = resolve));
-  });
+  const send = vi.fn(
+    (request: DialoguePageRequest): Promise<{ requestId: string; status: 'completed' }> => {
+      captured = request;
+      return new Promise<{ requestId: string; status: 'completed' }>(
+        (
+          resolve,
+        ): ((
+          value:
+            | { requestId: string; status: 'completed' }
+            | PromiseLike<{ requestId: string; status: 'completed' }>,
+        ) => void) => (finish = resolve),
+      );
+    },
+  );
   const port: DialogueAgentPort = { openSession: vi.fn(), send };
   const agent = createWorkingCopyAgent({
     coordinator: f.coordinator,
@@ -113,7 +134,10 @@ it('keeps the manual working copy after a failed Agent turn and rejects late com
   f.coordinator.replaceDraft(edited('未保存的本地内容'));
   const port: DialogueAgentPort = {
     openSession: vi.fn(),
-    send: async (request) => ({ requestId: request.requestId, status: 'failed' }),
+    send: async (request): Promise<{ requestId: string; status: 'failed' }> => ({
+      requestId: request.requestId,
+      status: 'failed',
+    }),
   };
   const agent = createWorkingCopyAgent({
     coordinator: f.coordinator,
@@ -136,7 +160,7 @@ it('allows an empty new session to receive its first page through the existing p
   let agent: ReturnType<typeof createWorkingCopyAgent>;
   const port: DialogueAgentPort = {
     openSession: vi.fn(),
-    send: async (request) => {
+    send: async (request): Promise<{ requestId: string; status: 'completed' }> => {
       expect(request.input.documentJson).toBeNull();
       await agent.applyPage('p');
       return { requestId: request.requestId, status: 'completed' };
@@ -162,15 +186,19 @@ it.each(['unknown', 'mismatch', 'network'] as const)(
     const f = fixture();
     await f.coordinator.load('p');
     f.coordinator.replaceDraft(edited('需要保护的内容'));
-    const send = vi.fn(async (request: DialoguePageRequest) => {
-      if (kind === 'network') {
-        throw Error('网络断开');
-      }
-      return {
-        requestId: kind === 'mismatch' ? 'other' : request.requestId,
-        status: kind === 'unknown' ? ('unknown' as const) : ('completed' as const),
-      };
-    });
+    const send = vi.fn(
+      async (
+        request: DialoguePageRequest,
+      ): Promise<{ requestId: string; status: 'unknown' | 'completed' }> => {
+        if (kind === 'network') {
+          throw Error('网络断开');
+        }
+        return {
+          requestId: kind === 'mismatch' ? 'other' : request.requestId,
+          status: kind === 'unknown' ? ('unknown' as const) : ('completed' as const),
+        };
+      },
+    );
     const agent = createWorkingCopyAgent({
       coordinator: f.coordinator,
       port: { openSession: vi.fn(), send },
@@ -196,11 +224,24 @@ it('aborts on disposal and rejects the stale component and send receipts', async
   let finish!: (value: { requestId: string; status: 'completed' }) => void;
   let captured: DialoguePageRequest | undefined;
   let cancel: AbortSignal | undefined;
-  const send = vi.fn((request: DialoguePageRequest, signal: AbortSignal) => {
-    captured = request;
-    cancel = signal;
-    return new Promise<{ requestId: string; status: 'completed' }>((resolve) => (finish = resolve));
-  });
+  const send = vi.fn(
+    (
+      request: DialoguePageRequest,
+      signal: AbortSignal,
+    ): Promise<{ requestId: string; status: 'completed' }> => {
+      captured = request;
+      cancel = signal;
+      return new Promise<{ requestId: string; status: 'completed' }>(
+        (
+          resolve,
+        ): ((
+          value:
+            | { requestId: string; status: 'completed' }
+            | PromiseLike<{ requestId: string; status: 'completed' }>,
+        ) => void) => (finish = resolve),
+      );
+    },
+  );
   const agent = createWorkingCopyAgent({
     coordinator: f.coordinator,
     port: { openSession: vi.fn(), send },
@@ -247,7 +288,7 @@ it('rejects a receipt after identity changes and preserves the original page', a
   await f.coordinator.load('p');
   const port: DialogueAgentPort = {
     openSession: vi.fn(),
-    send: async (request) => {
+    send: async (request): Promise<{ requestId: string; status: 'completed' }> => {
       f.identity.actorId = 'another-user';
       return { requestId: request.requestId, status: 'completed' };
     },

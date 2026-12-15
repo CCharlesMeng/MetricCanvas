@@ -1,20 +1,26 @@
+import type { Confirmation } from '../../../../metriccanvas-authoring/contracts/authored/publication-contract';
 import { validate } from '@metriccanvas/page';
 import { afterEach, expect, it } from 'vitest';
 import { createAuthoringPublication } from '../../src/lib/workbench/publishing/authoring-publication';
 import { createPublicationFixture } from '../fixtures/publication-fixture';
 
-const cleanups: (() => void)[] = [];
+const cleanups: Array<() => void> = [];
 afterEach((): void => cleanups.splice(0).forEach((f): void => f()));
-function setup() {
+function setup(): ReturnType<typeof createPublicationFixture> & {
+  api: ReturnType<typeof createAuthoringPublication>;
+  edit(): void;
+  switchIdentity(): void;
+} {
   const fixture = createPublicationFixture();
   let scope = '1';
   let identity = { ...fixture.identity };
   const api = createAuthoringPublication({
     port: fixture.port,
     human: fixture.human,
-    identity: () => identity,
+    identity: (): { actorId: string; workspaceId: string } => identity,
     scope: (): string => scope,
-    synchronizedRef: () => fixture.ref,
+    synchronizedRef: (): typeof fixture.ref =>
+      fixture.ref,
   });
   cleanups.push((): void => api.dispose());
   return {
@@ -100,14 +106,14 @@ it('identity changes while proof is pending never submit publish', async (): Pro
   const f = setup();
   const confirm = f.human.confirm;
   let resolve!: (v: Awaited<ReturnType<typeof confirm>>) => void;
-  f.human.confirm = async (...args) => {
+  f.human.confirm = async (...args): Promise<{ token: string; confirmation: Confirmation }> => {
     const value = await confirm(...args);
-    return new Promise((done): () => void => (resolve = (): void => done(value)));
+    return new Promise((done): (() => void) => (resolve = (): void => done(value)));
   };
   await f.api.prepare(true);
   await f.api.preview();
   const work = f.api.confirmAndPublish();
-  await new Promise((r) => setTimeout(r, 5));
+  await new Promise((r): NodeJS.Timeout => setTimeout(r, 5));
   f.switchIdentity();
   resolve(undefined as never);
   await work;
@@ -130,13 +136,15 @@ it('cancelled late prepare cannot reopen the review and lease release is explici
   const f = setup();
   const mutate = f.port.mutate;
   let done!: () => void;
-  f.port.mutate = async (request) => {
+  f.port.mutate = async (request): ReturnType<typeof f.port.mutate> => {
     const result = await mutate(request, new AbortController().signal);
-    await new Promise<void>((resolve) => (done = resolve));
+    await new Promise<void>(
+      (resolve): ((value: void | PromiseLike<void>) => void) => (done = resolve),
+    );
     return result;
   };
   const work = f.api.prepare(true);
-  await new Promise((r) => setTimeout(r, 5));
+  await new Promise((r): NodeJS.Timeout => setTimeout(r, 5));
   await f.api.cancel();
   done();
   await work;
@@ -154,7 +162,7 @@ for (const field of [
   it(`shared confirmation mismatch ${field} blocks mutation`, async (): Promise<void> => {
     const f = setup();
     const confirm = f.human.confirm;
-    f.human.confirm = async (...args) => {
+    f.human.confirm = async (...args): Promise<{ token: string; confirmation: Confirmation }> => {
       const result = await confirm(...args);
       result.confirmation[field] = 'wrong';
       return result;
@@ -169,7 +177,7 @@ it('rejects both frozen eq/in cardinality mismatch directions at the UI consumer
   for (const kind of ['dimension-eq', 'dimension-in'] as const) {
     const f = setup();
     const mutate = f.port.mutate;
-    f.port.mutate = async (...args) => {
+    f.port.mutate = async (...args): ReturnType<typeof mutate> => {
       const result = await mutate(...args);
       if (result.status === 'completed' && 'candidate' in result) {
         result.candidate.parameterSummary[kind === 'dimension-eq' ? 0 : 1].extractionKind = kind;
@@ -185,7 +193,7 @@ it('mismatched execute document and untrusted result never become a preview or p
   const f = setup();
   await f.api.prepare(true);
   const execute = f.port.execution.execute;
-  f.port.execution.execute = async (...args) => {
+  f.port.execution.execute = async (...args): Promise<{ document: { meta?: unknown } }> => {
     const result = (await execute(...args)) as { document: { meta?: unknown } };
     result.document.meta = { description: 'tampered' };
     return result;
@@ -203,15 +211,15 @@ for (const mutation of ['change', 'delete', 'add'] as const) {
   it(`all-eq/in candidate cannot ${mutation} non-dimension parameters`, async (): Promise<void> => {
     const f = setup();
     const mutate = f.port.mutate;
-    f.port.mutate = async (...args) => {
+    f.port.mutate = async (...args): ReturnType<typeof mutate> => {
       const result = await mutate(...args);
       if (result.status === 'completed' && 'candidate' in result) {
-        const params = result.candidate.document.params as {
+        const params = result.candidate.document.params as Array<{
           id: string;
           type: string;
           required: boolean;
           default?: unknown;
-        }[];
+        }>;
         if (mutation === 'change') {
           params.find((p): boolean => p.id === 'heading')!.default = 'changed';
         } else if (mutation === 'delete') {
@@ -231,7 +239,9 @@ for (const mutation of ['change', 'delete', 'add'] as const) {
                 }
                 return { param: 'extra' };
               }
-              return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, replace(v)]));
+              return Object.fromEntries(
+                Object.entries(value).map(([k, v]): [string, unknown] => [k, replace(v)]),
+              );
             }
             return value;
           };
@@ -255,7 +265,14 @@ it('unknown with unsafe not-applied remains unresolved and cannot reprepare', as
   const f = setup();
   f.setMode('lost-ack');
   await f.api.prepare(true);
-  f.port.lookup = async (request) => ({
+  f.port.lookup = async (
+    request,
+  ): Promise<{
+    status: 'not-applied';
+    operationKind: 'publish' | 'prepare' | 'revise';
+    operationId: string;
+    retrySafe: false;
+  }> => ({
     status: 'not-applied',
     operationKind: request.kind,
     operationId: request.context.operationId,
@@ -281,7 +298,8 @@ it('reselecting an offered parameter is a provider correction and requires fresh
   await f.api.revise({ parameterSelections: [{ parameterId: 'segment', selected: false }] });
   await f.api.revise({ parameterSelections: [{ parameterId: 'segment', selected: true }] });
   expect(
-    f.api.snapshot().candidate!.parameterSummary.find((p): boolean => p.parameterId === 'segment')?.selected,
+    f.api.snapshot().candidate!.parameterSummary.find((p): boolean => p.parameterId === 'segment')
+      ?.selected,
   ).toBe(true);
   expect(f.api.snapshot().preview).toBeNull();
 });
@@ -308,13 +326,15 @@ it('cancel releases local transport ownership so an ignored abort cannot block o
   const f = setup();
   const mutate = f.port.mutate;
   let complete!: () => void;
-  f.port.mutate = async (...args) => {
+  f.port.mutate = async (...args): ReturnType<typeof mutate> => {
     const result = await mutate(...args);
-    await new Promise<void>((resolve) => (complete = resolve));
+    await new Promise<void>(
+      (resolve): ((value: void | PromiseLike<void>) => void) => (complete = resolve),
+    );
     return result;
   };
   const work = f.api.prepare(true);
-  await new Promise((resolve) => setTimeout(resolve, 5));
+  await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 5));
   await f.api.cancel();
   await f.api.lookup();
   expect(f.counts().lookup).toBe(1);
@@ -333,10 +353,12 @@ for (const operation of ['confirm', 'cancel'] as const) {
     await f.api.preview();
     let rejectRelease!: (reason: Error) => void;
     let started!: () => void;
-    const releasing = new Promise<void>((resolve) => (started = resolve));
+    const releasing = new Promise<void>(
+      (resolve): ((value: void | PromiseLike<void>) => void) => (started = resolve),
+    );
     f.port.release = async (): Promise<void> => {
       started();
-      await new Promise<void>((_, reject) => (rejectRelease = reject));
+      await new Promise<void>((_, reject): typeof rejectRelease => (rejectRelease = reject));
     };
     if (operation === 'confirm') {
       f.setMode('bad-proof');

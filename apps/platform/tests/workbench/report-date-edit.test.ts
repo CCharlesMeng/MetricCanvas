@@ -11,12 +11,15 @@ import {
 } from '../../src/lib/workbench/editing/report-date-bindings';
 import fixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json';
 import dashboardFixture from '../../../../packages/page/fixtures/compat/dashboard-period-filter.json';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
+import {
+  type CanvasAuthoringDraft,
+  createCanvasAuthoringDraft,
+} from '../../src/lib/workbench/editing/document-edit';
 import {
   dateBindingChoices,
   editReportDate,
 } from '../../src/lib/workbench/editing/report-date-edit';
-function draft() {
+function draft(): CanvasAuthoringDraft {
   const result = createCanvasAuthoringDraft(fixture);
   if (!result.ok) {
     throw Error(result.message);
@@ -113,9 +116,13 @@ it('Dashboard page-level period editing does not need a report header and preser
     time: { period: 'day', is_aggregate: false },
   });
   expect(page.iocHeader?.filterIds).toEqual(['period-filter']);
-  expect(page.sections.some((s): boolean => s.components.some((c) => c.type === 'reportHeader'))).toBe(
-    false,
-  );
+  expect(
+    page.sections.some((s): boolean =>
+      s.components.some(
+        (c): c is Extract<typeof c, { type: 'reportHeader' }> => c.type === 'reportHeader',
+      ),
+    ),
+  ).toBe(false);
   const removed = editReportDate(edit.draft, null, { filterId: 'period-filter', remove: true });
   expect(removed.ok).toBe(true);
   if (removed.ok) {
@@ -128,7 +135,7 @@ it('component IOC date ownership is edited and removed at props without adding a
     schemaVersion: string;
     iocHeader?: typeof dashboardFixture.iocHeader;
     dashboardToolbar?: unknown;
-    sections: { components: unknown[] }[];
+    sections: Array<{ components: unknown[] }>;
   } = structuredClone(dashboardFixture);
   const props = document.iocHeader;
   delete document.iocHeader;

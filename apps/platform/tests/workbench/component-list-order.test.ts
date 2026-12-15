@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import scenario from './fixtures/platform-canvas-experience.json';
 import { componentListMove } from '../../src/lib/workbench/editing/component-list-order';
 import {
+  type CanvasAuthoringDraft,
   createCanvasAuthoringDraft,
   moveComponent,
 } from '../../src/lib/workbench/editing/document-edit';
 
-function draft() {
+function draft(): CanvasAuthoringDraft {
   const result = createCanvasAuthoringDraft(structuredClone(scenario));
   if (!result.ok) {
     throw Error(result.message);
@@ -33,7 +34,9 @@ describe('检查器列表复用画布移动语义', (): void => {
     if (!moved.ok) {
       return;
     }
-    expect(moved.draft.authoringSections.map((section) => section.componentIds)).toEqual(expected);
+    expect(
+      moved.draft.authoringSections.map((section): readonly string[] => section.componentIds),
+    ).toEqual(expected);
     expect(current).toEqual(before);
   });
 

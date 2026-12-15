@@ -115,9 +115,9 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
     if (!edited.ok) {
       return;
     }
-    const sections = edited.draft.pageDocument.sections as {
-      components: { id: string; props: Record<string, unknown> }[];
-    }[];
+    const sections = edited.draft.pageDocument.sections as Array<{
+      components: Array<{ id: string; props: Record<string, unknown> }>;
+    }>;
     const bar = sections[0].components.find((c): boolean => c.id === 'bar')!;
     expect(bar.props.rounded).toBe(true);
     expect(bar.props.actions).toEqual(propertyFixture().sections[0].components[2].props.actions);
@@ -139,7 +139,7 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
     const locator = { sectionId: 'overview-content', componentId: 'global-overview-table' };
     const beforeCols = overview.sections[1].components.find(
       (c: { id: string }): boolean => c.id === 'global-overview-table',
-    ).props.columns as { title?: string }[];
+    ).props.columns as Array<{ title?: string }>;
 
     const moved = moveTableColumn(created.draft, locator, 0, 1);
     expect(moved.ok).toBe(true);
@@ -147,12 +147,14 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
       return;
     }
     const afterTable = (
-      moved.draft.pageDocument.sections as {
-        components: {
+      moved.draft.pageDocument.sections as Array<{
+        components: Array<{
           id: string;
-          props: { columns: { title?: string; sortable?: boolean; navigate?: { page: string } }[] };
-        }[];
-      }[]
+          props: {
+            columns: Array<{ title?: string; sortable?: boolean; navigate?: { page: string } }>;
+          };
+        }>;
+      }>
     )[1].components.find((c): boolean => c.id === 'global-overview-table')!;
     expect(afterTable.props.columns[0].title).toBe(beforeCols[1].title);
     expect(afterTable.props.columns[1].title).toBe(beforeCols[0].title);
@@ -167,12 +169,14 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
       return;
     }
     const col0 = (
-      updated.draft.pageDocument.sections as {
-        components: {
+      updated.draft.pageDocument.sections as Array<{
+        components: Array<{
           id: string;
-          props: { columns: { sortable?: boolean; link?: boolean; navigate?: { href: string } }[] };
-        }[];
-      }[]
+          props: {
+            columns: Array<{ sortable?: boolean; link?: boolean; navigate?: { href: string } }>;
+          };
+        }>;
+      }>
     )[1].components.find((c): boolean => c.id === 'global-overview-table')!.props.columns[0];
     expect(col0.sortable).toBe(false);
     expect(col0.link).toBe(true);
@@ -196,12 +200,12 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
       return;
     }
     const header = (
-      edited.draft.pageDocument.sections as {
-        components: {
+      edited.draft.pageDocument.sections as Array<{
+        components: Array<{
           id: string;
-          props: { identity: { title: string }; components: { type: string }[] };
-        }[];
-      }[]
+          props: { identity: { title: string }; components: Array<{ type: string }> };
+        }>;
+      }>
     )[0].components[0];
     expect(header.props.identity.title).toBe('合同商务驾驶舱');
     expect(header.props.components.some((c): boolean => c.type === 'filterControl')).toBe(true);

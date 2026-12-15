@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
 import { resolvePageParams } from '@metriccanvas/page';
 import {
+  type ParameterInstanceRecord,
   createParameterInstanceSession,
   type ParameterInstancePort,
   type ParameterInstanceScope,
@@ -23,7 +24,21 @@ afterEach((): void => {
   disposals.splice(0).forEach((fn): void => fn());
   vi.useRealTimers();
 });
-function fixture() {
+type InstanceFixture = {
+  api: ReturnType<typeof createParameterInstanceSession>;
+  record: {
+    ref: string;
+    kind: 'instance';
+    expiresAt: number;
+    binding: ParameterInstanceScope;
+    payload: { document: typeof document };
+  };
+  port: ParameterInstancePort;
+  state: () => { document: unknown; error: string; loading: boolean };
+  change: () => void;
+};
+
+function fixture(): InstanceFixture {
   let scope: ParameterInstanceScope = {
     contextRef: 'turn',
     actorId: 'alice',
@@ -38,8 +53,14 @@ function fixture() {
     binding: { ...scope },
     payload: { document },
   };
-  const port: ParameterInstancePort = { read: vi.fn(async () => structuredClone(record)) };
-  const api = createParameterInstanceSession({ port, scope: (): ParameterInstanceScope => scope, clock: (): number => 1000 });
+  const port: ParameterInstancePort = {
+    read: vi.fn(async (): Promise<typeof record> => structuredClone(record)),
+  };
+  const api = createParameterInstanceSession({
+    port,
+    scope: (): ParameterInstanceScope => scope,
+    clock: (): number => 1000,
+  });
   disposals.push((): void => api.dispose());
   let state: { document: unknown; error: string; loading: boolean } = {
     document: null,
@@ -53,7 +74,7 @@ function fixture() {
     api,
     record,
     port,
-    state: () => state,
+    state: (): { document: unknown; error: string; loading: boolean } => state,
     change: (): void => {
       scope = { ...scope, sourceKey: 'r2' };
     },
@@ -94,7 +115,7 @@ it('rejects wrong identity, ref, expired records and incomplete input before ren
 it('invalidates on source change and drops a late ignored-abort read', async (): Promise<void> => {
   const f = fixture();
   let finish!: (r: typeof f.record) => void;
-  f.port.read = () =>
+  f.port.read = (): Promise<ParameterInstanceRecord> =>
     new Promise((resolve): void => {
       finish = resolve;
     });

@@ -15,7 +15,10 @@ function createMockElement(opts: {
   classes?: string[];
   parent?: HTMLElement | null;
   rect?: { left: number; top: number; right: number; bottom: number };
-}) {
+}): {
+  el: HTMLElement & { dispatch: (type: string, event: Record<string, unknown>) => void };
+  setChild: (c: unknown) => void;
+} {
   const listeners = new Map<string, Array<{ fn: EventListener; capture: boolean }>>();
   const classSet = new Set(opts.classes ?? []);
   const el = {
@@ -29,10 +32,10 @@ function createMockElement(opts: {
     classList: { contains: (cls: string): boolean => classSet.has(cls) },
     ownerDocument: {
       defaultView: {
-        getComputedStyle: () => ({ overflowX: opts.overflowX ?? 'auto' }),
+        getComputedStyle: (): { overflowX: string } => ({ overflowX: opts.overflowX ?? 'auto' }),
       },
     },
-    getBoundingClientRect: () =>
+    getBoundingClientRect: (): { left: number; top: number; right: number; bottom: number } =>
       opts.rect ?? {
         left: 0,
         top: 0,
@@ -40,7 +43,7 @@ function createMockElement(opts: {
         bottom: opts.offsetHeight ?? 200,
       },
     contains: (node: unknown): boolean => node === el || node === childRef.current,
-    querySelector: () => childRef.current,
+    querySelector: (): unknown => childRef.current,
     addEventListener: (
       type: string,
       fn: EventListener,

@@ -6,7 +6,11 @@ import type { DialogueAgentPort } from '../src/lib/integration/contract';
 it('creates once during repeated mounting and creates a new session after the URL ID is deleted', async (): Promise<void> => {
   let complete!: (value: { sessionId: string }) => void;
   const openSession = vi.fn(
-    () => new Promise<{ sessionId: string }>((resolve) => (complete = resolve)),
+    (): Promise<{ sessionId: string }> =>
+      new Promise<{ sessionId: string }>(
+        (resolve): ((value: { sessionId: string } | PromiseLike<{ sessionId: string }>) => void) =>
+          (complete = resolve),
+      ),
   );
   const port: DialogueAgentPort = { openSession, send: vi.fn() };
   const sessions = createDialogueSessions(port);
@@ -25,7 +29,9 @@ it('creates once during repeated mounting and creates a new session after the UR
 });
 
 it('does not substitute a different session when restoring a supplied ID', async (): Promise<void> => {
-  const openSession = vi.fn<DialogueAgentPort['openSession']>(async () => ({ sessionId: 'wrong' }));
+  const openSession = vi.fn<DialogueAgentPort['openSession']>(
+    async (): Promise<{ sessionId: string }> => ({ sessionId: 'wrong' }),
+  );
   const sessions = createDialogueSessions({ openSession, send: vi.fn() });
   await expect(sessions.open('requested', 'url')).rejects.toThrow('不一致');
   expect(openSession.mock.calls[0][0]).toEqual({ sessionId: 'requested' });
@@ -52,7 +58,7 @@ it('normalizes pageId aliases and gives different sessions independent task iden
 it('reuses each pending opening when route preparation switches away and back', async (): Promise<void> => {
   const complete: Array<(value: { sessionId: string }) => void> = [];
   const openSession = vi.fn<DialogueAgentPort['openSession']>(
-    () => new Promise((resolve): number => complete.push(resolve)),
+    (): Promise<{ sessionId: string }> => new Promise((resolve): number => complete.push(resolve)),
   );
   const sessions = createDialogueSessions({ openSession, send: vi.fn() });
   const first = sessions.open(null, 'page=a');
@@ -72,7 +78,11 @@ it('reuses each pending opening when route preparation switches away and back', 
 it('rejects a late opening and every new opening after identity disposal', async (): Promise<void> => {
   let complete!: (value: { sessionId: string }) => void;
   const openSession = vi.fn<DialogueAgentPort['openSession']>(
-    () => new Promise((resolve) => (complete = resolve)),
+    (): Promise<{ sessionId: string }> =>
+      new Promise(
+        (resolve): ((value: { sessionId: string } | PromiseLike<{ sessionId: string }>) => void) =>
+          (complete = resolve),
+      ),
   );
   const sessions = createDialogueSessions({ openSession, send: vi.fn() });
   const pending = sessions.open(null, 'page=a');

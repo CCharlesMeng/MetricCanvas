@@ -41,6 +41,17 @@ import {
   type DocumentEditResult,
 } from '../../src/lib/workbench/editing/document-edit';
 
+type StudioQuerySources = Record<
+  string,
+  {
+    source: {
+      query: {
+        body: { dsl_list: Array<{ filter: { dims?: unknown; time?: unknown; fields?: unknown } }> };
+      };
+    };
+  }
+>;
+
 const COMMERCIAL_OVERVIEW_PATH = resolve(
   process.cwd(),
   'pages/business/dashboard/ioc/commercial/contract-business-overview.json',
@@ -109,10 +120,9 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     if (!multiCreated.ok) {
       return;
     }
-    expect(componentDataSlots(multiCreated.draft, tableLocator).map((s): string => s.slot)).toEqual([
-      'main',
-      'pinned',
-    ]);
+    expect(componentDataSlots(multiCreated.draft, tableLocator).map((s): string => s.slot)).toEqual(
+      ['main', 'pinned'],
+    );
 
     const detached = detachDataSourceForComponent(created.draft, tableLocator, 'main');
     expect(detached.result.ok).toBe(true);
@@ -149,7 +159,9 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       renamed.draft.pageDocument as Record<string, unknown>,
       'regions',
     );
-    expect(renamedInfo?.fields.find((f): boolean => f.fieldId === 'discount')?.label).toBe('净商务折扣率');
+    expect(renamedInfo?.fields.find((f): boolean => f.fieldId === 'discount')?.label).toBe(
+      '净商务折扣率',
+    );
   });
 
   it('edits metric table metrics, dimensions, fixed filters, and sort cleanly while keeping time page-scoped', (): void => {
@@ -160,8 +172,8 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       return;
     }
 
-    const beforeTime = (created.draft.pageDocument.dataSources as Record<string, any>).regions
-      .source.query.body.dsl_list[0].filter.time;
+    const beforeTime = (created.draft.pageDocument.dataSources as StudioQuerySources).regions.source
+      .query.body.dsl_list[0].filter.time;
 
     // Add & remove a metric
     const addedMetric = addMetricToDataSource(created.draft, 'regions', {
@@ -260,7 +272,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     ).toEqual([]);
 
     // Time granularity untouched (follows page)
-    const afterTime = (removedFilter.draft.pageDocument.dataSources as Record<string, any>).regions
+    const afterTime = (removedFilter.draft.pageDocument.dataSources as StudioQuerySources).regions
       .source.query.body.dsl_list[0].filter.time;
     expect(afterTime).toEqual(beforeTime);
   });
@@ -294,7 +306,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     if (!filtered.ok) {
       return;
     }
-    const dsl = (filtered.draft.pageDocument.dataSources as Record<string, any>)['decision-details']
+    const dsl = (filtered.draft.pageDocument.dataSources as StudioQuerySources)['decision-details']
       .source.query.body.dsl_list[0];
     expect(dsl.filter.dims).toBeUndefined();
     expect(dsl.filter.time).toBeUndefined();
@@ -379,8 +391,12 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       removed.draft.pageDocument as Record<string, unknown>,
       'regions',
     )!;
-    expect(afterRemove.formulaItems.some((item): boolean => item.outputLabel === '任务总计')).toBe(false);
-    expect(afterRemove.fields.some((f): boolean => f.fieldId === addedSum!.outputFieldId)).toBe(false);
+    expect(afterRemove.formulaItems.some((item): boolean => item.outputLabel === '任务总计')).toBe(
+      false,
+    );
+    expect(afterRemove.fields.some((f): boolean => f.fieldId === addedSum!.outputFieldId)).toBe(
+      false,
+    );
   });
 
   it('resolves read-only dataContext port with local fallback and verifies manual entries via real dataGateway', async (): Promise<void> => {
@@ -397,7 +413,15 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       document: created.draft.pageDocument as Record<string, unknown>,
       kind: 'metric',
       dataContextPort: {
-        read: async () => ({
+        read: async (): Promise<{
+          metrics: Array<{ queryField: string; label: string; type: 'number'; role: 'measure' }>;
+          dimensions: Array<{
+            queryField: string;
+            label: string;
+            type: 'string';
+            role: 'dimension';
+          }>;
+        }> => ({
           metrics: [
             { queryField: '签约毛利额', label: '签约毛利额', type: 'number', role: 'measure' },
           ],
@@ -433,11 +457,13 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     }
 
     const okGateway: DataGateway = {
-      fetchData: async (query) => {
-        const entries = Object.entries(query.fieldMappings).map(([fieldId, def]) => [
-          fieldId,
-          def.role === 'measure' ? 12.5 : '中国区',
-        ]);
+      fetchData: async (query): ReturnType<DataGateway['fetchData']> => {
+        const entries = Object.entries(query.fieldMappings).map(
+          ([fieldId, def]): Array<string | number> => [
+            fieldId,
+            def.role === 'measure' ? 12.5 : '中国区',
+          ],
+        );
         return { rows: [Object.fromEntries(entries)], totalCount: 1 };
       },
     };

@@ -41,7 +41,10 @@ test('workbench selects components, edits properties, previews working vs saved 
 
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
-  await installAssetRoutes(page, { records: [record], onWrite: (event): number => writes.push(event) });
+  await installAssetRoutes(page, {
+    records: [record],
+    onWrite: (event): number => writes.push(event),
+  });
 
   await page.goto(
     `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
@@ -87,10 +90,14 @@ test('workbench selects components, edits properties, previews working vs saved 
   await titleInput.fill('正式提交标题');
   await titleInput.press('Enter');
   await page.getByRole('button', { name: '保存草稿', exact: true }).click();
-  await expect.poll((): boolean => writes.some((entry): boolean => entry.method === 'PUT')).toBe(true);
+  await expect
+    .poll((): boolean => writes.some((entry): boolean => entry.method === 'PUT'))
+    .toBe(true);
 });
 
-test('workbench supports multi-step undo and redo with button states', async ({ page }): Promise<void> => {
+test('workbench supports multi-step undo and redo with button states', async ({
+  page,
+}): Promise<void> => {
   const identity = createTestIdentity('multistep-undo-redo');
   const record = buildAssetRecord(canvasFixture, {
     resourceId: 'res-multistep-1',
@@ -162,7 +169,10 @@ test('chart inspector edits emptyBehavior switch and adds constant series into s
 
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
-  await installAssetRoutes(page, { records: [record], onWrite: (event): number => writes.push(event) });
+  await installAssetRoutes(page, {
+    records: [record],
+    onWrite: (event): number => writes.push(event),
+  });
 
   await page.goto(
     `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
@@ -203,7 +213,10 @@ test('table column editor updates header label, width, alignment, fixed side and
 
   await injectRuntimeConfig(page, identity);
   await installEmptyDqe(page);
-  await installAssetRoutes(page, { records: [record], onWrite: (event): number => writes.push(event) });
+  await installAssetRoutes(page, {
+    records: [record],
+    onWrite: (event): number => writes.push(event),
+  });
 
   await page.goto(
     `/create?page=${encodeURIComponent(record.page_id)}&resource=${record.page_metadata_id}`,
@@ -264,29 +277,44 @@ test('table column editor updates header label, width, alignment, fixed side and
 test('revision preview aborts stale reads/executions and supports plain mode without executeRevision', async ({
   page,
 }): Promise<void> => {
-  const preview = () =>
-    page.evaluate(() => {
-      const api = (
-        window as unknown as {
-          __mcRevisionPreview: {
-            calls: string[];
-            signals: Record<string, AbortSignal | undefined>;
-          };
-        }
-      ).__mcRevisionPreview;
-      return {
-        calls: [...api.calls],
-        readCalls: api.calls
-          .filter((entry): boolean => entry.startsWith('read:'))
-          .map((entry): string => entry.slice('read:'.length)),
-        executeCalls: api.calls
-          .filter((entry): boolean => entry.startsWith('execute:'))
-          .map((entry): string => entry.slice('execute:'.length)),
-        signals: Object.fromEntries(
-          Object.entries(api.signals).map(([key, signal]) => [key, Boolean(signal?.aborted)]),
-        ),
-      };
-    });
+  const preview = (): Promise<{
+    calls: string[];
+    readCalls: string[];
+    executeCalls: string[];
+    signals: { [k: string]: boolean };
+  }> =>
+    page.evaluate(
+      (): {
+        calls: string[];
+        readCalls: string[];
+        executeCalls: string[];
+        signals: { [k: string]: boolean };
+      } => {
+        const api = (
+          window as unknown as {
+            __mcRevisionPreview: {
+              calls: string[];
+              signals: Record<string, AbortSignal | undefined>;
+            };
+          }
+        ).__mcRevisionPreview;
+        return {
+          calls: [...api.calls],
+          readCalls: api.calls
+            .filter((entry): boolean => entry.startsWith('read:'))
+            .map((entry): string => entry.slice('read:'.length)),
+          executeCalls: api.calls
+            .filter((entry): boolean => entry.startsWith('execute:'))
+            .map((entry): string => entry.slice('execute:'.length)),
+          signals: Object.fromEntries(
+            Object.entries(api.signals).map(([key, signal]): [string, boolean] => [
+              key,
+              Boolean(signal?.aborted),
+            ]),
+          ),
+        };
+      },
+    );
 
   await page.goto('/tests/browser/revision-preview.html');
   await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcRevisionPreview')));
@@ -302,15 +330,21 @@ test('revision preview aborts stale reads/executions and supports plain mode wit
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.controls.change('r2');
   });
-  await expect.poll(async (): Promise<boolean> => (await preview()).signals['execute:r1']).toBe(true);
-  await expect.poll(async (): Promise<string[]> => (await preview()).readCalls).toEqual(['r1', 'r2']);
+  await expect
+    .poll(async (): Promise<boolean> => (await preview()).signals['execute:r1'])
+    .toBe(true);
+  await expect
+    .poll(async (): Promise<string[]> => (await preview()).readCalls)
+    .toEqual(['r1', 'r2']);
 
   await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
     api.resolveExecution('r1', false, true);
     api.resolveRead('r2');
   });
-  await expect.poll(async (): Promise<string[]> => (await preview()).executeCalls).toEqual(['r1', 'r2']);
+  await expect
+    .poll(async (): Promise<string[]> => (await preview()).executeCalls)
+    .toEqual(['r1', 'r2']);
 
   await page.evaluate((): void => {
     const api = (window as unknown as { __mcRevisionPreview: PreviewHandle }).__mcRevisionPreview;
@@ -403,7 +437,8 @@ test('字段验真期间修改筛选后，迟到候选不能覆盖更新的工�
   }
   await manual.fill('late_metric');
   const request = page.waitForRequest(
-    (r): boolean => r.url().includes('fixture-dqe') && r.postData()?.includes('late_metric') === true,
+    (r): boolean =>
+      r.url().includes('fixture-dqe') && r.postData()?.includes('late_metric') === true,
   );
   await metrics.getByRole('button', { name: '试跑验真并添加' }).click();
   await request;

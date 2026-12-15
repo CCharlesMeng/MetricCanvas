@@ -1,3 +1,5 @@
+import type { ActionRecord } from '../src/lib/page-assets/management';
+import type { PageRevision } from '../src/lib/page-assets/contract';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPageAssetsClient } from '../src/lib/page-assets/java-adapter';
@@ -75,19 +77,24 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
     port: {
       capabilities: confirmedPageAssetCapabilities,
       assets: api,
-      getLatest: async () => api.read({ ...asset, pageId: tokensSource.id }),
-      getRevision: async () => api.read({ ...asset, pageId: tokensSource.id }),
+      getLatest: async (): Promise<PageRevision> => api.read({ ...asset, pageId: tokensSource.id }),
+      getRevision: async (): Promise<PageRevision> =>
+        api.read({ ...asset, pageId: tokensSource.id }),
       saveRevision: async (): Promise<never> => {
         throw Error('legacy save must not be called');
       },
     },
-    identity: () => ({ actorId: 'user', workspaceId: 'ws' }),
+    identity: (): { actorId: string; workspaceId: string } => ({
+      actorId: 'user',
+      workspaceId: 'ws',
+    }),
   });
   let stored: DurableAuthoringState | undefined;
   let version = 0;
   coordinator.enableAutoSync({
     storage: {
-      read: async () => (stored ? { version, value: structuredClone(stored) } : null),
+      read: async (): Promise<{ version: number; value: DurableAuthoringState } | null> =>
+        stored ? { version, value: structuredClone(stored) } : null,
       write: async (_scope, _version, value): Promise<number> => {
         stored = structuredClone(value);
         return ++version;
@@ -105,7 +112,10 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
   const e = extractPageParams(tokensSource, {
     baseline,
     dimensionIdentities: Object.fromEntries(
-      Object.keys(tokensSource.dataSources).map((id) => [id, { '区域': 'region' }]),
+      Object.keys(tokensSource.dataSources).map((id): [string, { 区域: string }] => [
+        id,
+        { '区域': 'region' },
+      ]),
     ),
   });
   if (!e.ok) {
@@ -137,30 +147,38 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
 describe('Java YAML assets boundary', (): void => {
   it('projects YAML directory metadata without requesting definitions and tolerates missing or malformed field summaries', async (): Promise<void> => {
     installRuntimeConfig(config);
-    const fetchImpl = vi.fn(async (_input: RequestInfo | URL): Promise<Response> =>
-      Response.json({
-        retCode: 'CBC.0000',
-        total: 3,
-        page_metadata_list: [
-          {
-            ...receipt,
-            created_at: '2026-10-01T00:00:00Z',
-            supported_fields: JSON.stringify({
-              metrics: ['营业额', '营业额', { label: '订单数' }],
-              dimensions: [{ name: '地区' }],
-            }),
-          },
-          { ...receipt, page_metadata_id: 'no-summary' },
-          { ...receipt, page_metadata_id: 'bad-summary', supported_fields: '{broken' },
-        ],
-      }),
+    const fetchImpl = vi.fn(
+      async (_input: RequestInfo | URL): Promise<Response> =>
+        Response.json({
+          retCode: 'CBC.0000',
+          total: 3,
+          page_metadata_list: [
+            {
+              ...receipt,
+              created_at: '2026-10-01T00:00:00Z',
+              supported_fields: JSON.stringify({
+                metrics: ['营业额', '营业额', { label: '订单数' }],
+                dimensions: [{ name: '地区' }],
+              }),
+            },
+            { ...receipt, page_metadata_id: 'no-summary' },
+            { ...receipt, page_metadata_id: 'bad-summary', supported_fields: '{broken' },
+          ],
+        }),
     );
     const result = await createPageAssetsClient({ fetchImpl }).list({ page: 1, pageSize: 20 });
     expect(result.items[0]).toMatchObject({
       createdAt: '2026-10-01T00:00:00Z',
       supportedFields: { metrics: ['营业额', '订单数'], dimensions: ['地区'] },
     });
-    expect(result.items.slice(1).map((item) => item.supportedFields)).toEqual([null, null]);
+    expect(
+      result.items
+        .slice(1)
+        .map(
+          (item): { metrics: string[]; dimensions: string[] } | null | undefined =>
+            item.supportedFields,
+        ),
+    ).toEqual([null, null]);
     expect(result.items).toHaveLength(3);
     expect(String(fetchImpl.mock.calls[0][0])).toContain('needDefinition=false');
   });
@@ -184,7 +202,9 @@ describe('Java YAML assets boundary', (): void => {
       },
     });
     expect(
-      (await api.list({ page: 1, pageSize: 20, state: 'draft' })).items.map((x): string => x.resourceId),
+      (await api.list({ page: 1, pageSize: 20, state: 'draft' })).items.map(
+        (x): string => x.resourceId,
+      ),
     ).toEqual(['resource/1', 'resource/2']);
     expect(calls[0]).toContain('isDraft=true');
     expect((await api.read(asset)).resourceId).toBe(asset.resourceId);
@@ -262,7 +282,8 @@ describe('Java YAML assets boundary', (): void => {
   it('rejects conflicts and treats state mismatch as uncertain', async (): Promise<void> => {
     installRuntimeConfig(config);
     const api = createPageAssetsClient({
-      fetchImpl: async (): Promise<Response> => Response.json({ code: 'conflict' }, { status: 409 }),
+      fetchImpl: async (): Promise<Response> =>
+        Response.json({ code: 'conflict' }, { status: 409 }),
     });
     expect(
       await api.save({
@@ -299,7 +320,8 @@ it('persists a single-attempt write and does not resend after reconnect, retry o
   let stored: DurableAuthoringState | undefined;
   let version = 0;
   const storage = {
-    read: async () => (stored ? { version, value: structuredClone(stored) } : null),
+    read: async (): Promise<{ version: number; value: DurableAuthoringState } | null> =>
+      stored ? { version, value: structuredClone(stored) } : null,
     write: async (_scope: unknown, _v: number, value: DurableAuthoringState): Promise<number> => {
       stored = structuredClone(value);
       return ++version;
@@ -321,7 +343,10 @@ it('persists a single-attempt write and does not resend after reconnect, retry o
     initial,
     storage,
     port,
-    identity: () => ({ actorId: 'user', workspaceId: 'ws' }),
+    identity: (): { actorId: string; workspaceId: string } => ({
+      actorId: 'user',
+      workspaceId: 'ws',
+    }),
   });
   sync.start();
   await vi.waitFor((): void => expect(sync.snapshot().protection).toBe('protected'));
@@ -336,7 +361,10 @@ it('persists a single-attempt write and does not resend after reconnect, retry o
     restoredVersion: version,
     storage,
     port,
-    identity: () => ({ actorId: 'user', workspaceId: 'ws' }),
+    identity: (): { actorId: string; workspaceId: string } => ({
+      actorId: 'user',
+      workspaceId: 'ws',
+    }),
   });
   reopened.start();
   await reopened.retry();
@@ -352,34 +380,42 @@ const wireVectors: {
 } = JSON.parse(
   readFileSync('metriccanvas-authoring/test-harness/fixtures/java-page-assets.json', 'utf8'),
 );
-it.each(wireVectors.successCodes)('accepts shared Java success vector %s', async (retCode): Promise<void> => {
-  installRuntimeConfig(config);
-  const api = createPageAssetsClient({
-    fetchImpl: async (): Promise<Response> => Response.json({ ...receipt, retCode }),
-  });
-  expect(
-    (
-      await api.save({
-        target: { kind: 'new', pageId: document.id },
-        document,
-        intent: 'saveDraft',
-      })
-    ).status,
-  ).toBe('confirmed');
-});
-it.each(wireVectors.unknownHttp)('classifies shared Java status %s as unknown', async (status): Promise<void> => {
-  installRuntimeConfig(config);
-  const api = createPageAssetsClient({ fetchImpl: async (): Promise<Response> => Response.json({}, { status }) });
-  expect(
-    (
-      await api.save({
-        target: { kind: 'new', pageId: document.id },
-        document,
-        intent: 'saveDraft',
-      })
-    ).status,
-  ).toBe('unknown');
-});
+it.each(wireVectors.successCodes)(
+  'accepts shared Java success vector %s',
+  async (retCode): Promise<void> => {
+    installRuntimeConfig(config);
+    const api = createPageAssetsClient({
+      fetchImpl: async (): Promise<Response> => Response.json({ ...receipt, retCode }),
+    });
+    expect(
+      (
+        await api.save({
+          target: { kind: 'new', pageId: document.id },
+          document,
+          intent: 'saveDraft',
+        })
+      ).status,
+    ).toBe('confirmed');
+  },
+);
+it.each(wireVectors.unknownHttp)(
+  'classifies shared Java status %s as unknown',
+  async (status): Promise<void> => {
+    installRuntimeConfig(config);
+    const api = createPageAssetsClient({
+      fetchImpl: async (): Promise<Response> => Response.json({}, { status }),
+    });
+    expect(
+      (
+        await api.save({
+          target: { kind: 'new', pageId: document.id },
+          document,
+          intent: 'saveDraft',
+        })
+      ).status,
+    ).toBe('unknown');
+  },
+);
 
 it('never replaces injected asset-only configuration with local development defaults', async (): Promise<void> => {
   const { installLocalDevRuntimeConfig, readPageAssetsRuntimeConfig } = await import(
@@ -397,7 +433,8 @@ it('keeps uncertain management operations stopped across a new controller', asyn
   let saved: Action | undefined;
   let version = 0;
   const records = {
-    read: async () => (saved ? { version, value: saved } : null),
+    read: async (): Promise<{ version: number; value: ActionRecord } | null> =>
+      saved ? { version, value: saved } : null,
     write: async (_scope: unknown, _v: number, value: Action): Promise<number> => {
       saved = value;
       return ++version;
@@ -484,24 +521,35 @@ it('preserves the AI receipt across repeated reopenings with an eventually consi
   );
   installRuntimeConfig(config);
   const api = createPageAssetsClient({
-    fetchImpl: async (): Promise<Response> => Response.json({ ...receipt, revision_id: 'r1', revision_number: 1 }),
+    fetchImpl: async (): Promise<Response> =>
+      Response.json({ ...receipt, revision_id: 'r1', revision_number: 1 }),
   });
   const records = new Map<string, { version: number; value: DurableAuthoringState }>();
   const storage = {
-    read: async (scope: unknown) => structuredClone(records.get(JSON.stringify(scope)) ?? null),
-    write: async (scope: unknown, version: number, value: DurableAuthoringState): Promise<number> => {
+    read: async (
+      scope: unknown,
+    ): Promise<{ version: number; value: DurableAuthoringState } | null> =>
+      structuredClone(records.get(JSON.stringify(scope)) ?? null),
+    write: async (
+      scope: unknown,
+      version: number,
+      value: DurableAuthoringState,
+    ): Promise<number> => {
       records.set(JSON.stringify(scope), { version: version + 1, value: structuredClone(value) });
       return version + 1;
     },
   };
-  const create = () => {
+  const create = (): ReturnType<typeof createAuthoringCoordinator> => {
     const coordinator = createAuthoringCoordinator({
-      identity: () => ({ actorId: 'user', workspaceId: 'ws' }),
+      identity: (): { actorId: string; workspaceId: string } => ({
+        actorId: 'user',
+        workspaceId: 'ws',
+      }),
       port: {
         assets: api,
         capabilities: { ...confirmedPageAssetCapabilities, currentRead: true },
-        getLatest: async () => api.read(asset),
-        getRevision: async () => api.read(asset),
+        getLatest: async (): Promise<PageRevision> => api.read(asset),
+        getRevision: async (): Promise<PageRevision> => api.read(asset),
         saveRevision: async (): Promise<never> => {
           throw Error('must not save AI output');
         },

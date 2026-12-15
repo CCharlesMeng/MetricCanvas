@@ -3,13 +3,14 @@ import { validate } from '@metriccanvas/page';
 import scenario from './fixtures/platform-canvas-experience.json';
 import queryPage from './fixtures/document-edit.json';
 import {
+  type CanvasAuthoringDraft,
   createCanvasAuthoringDraft,
   deleteComponent,
   moveComponent,
   restoreCanvasAuthoringDraft,
 } from '../../src/lib/workbench/editing/document-edit';
 
-function draftOf(document: Record<string, unknown> = scenario) {
+function draftOf(document: Record<string, unknown> = scenario): CanvasAuthoringDraft {
   const result = createCanvasAuthoringDraft(document);
   if (!result.ok) {
     throw Error(result.message);

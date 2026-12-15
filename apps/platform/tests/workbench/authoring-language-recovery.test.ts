@@ -1,4 +1,7 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import type { SavedDraft } from '../../src/lib/dialogue/port';
+import type { PreparationLease } from '../../src/lib/workbench/session/coordinator-leases';
+import type { PageDocument } from '@metriccanvas/page';
+import { type Mock, afterEach, expect, it, vi } from 'vitest';
 import {
   createAuthoringCoordinator,
   confirmedPageAssetCapabilities,
@@ -50,38 +53,62 @@ const pending: RecoverySummary = {
   previewState: 'not-requested',
 };
 const saved: RecoverySummary = { ...pending, status: 'saved', ref };
-const cleanups: (() => void)[] = [];
+const cleanups: Array<() => void> = [];
 afterEach((): void => cleanups.splice(0).forEach((cleanup): void => cleanup()));
-function setup(initial: RecoverySummary | null = pending, pageId: string | null = 'p') {
+type RecoveryFixture = {
+  coordinator: ReturnType<typeof createAuthoringCoordinator>;
+  authoringPort: AuthoringPort;
+  port: TrustedLanguageRecoveryPort;
+  resume: Mock<(target: string | null) => Promise<void>>;
+  recovery: ReturnType<typeof createAuthoringLanguageRecovery>;
+  setIdentity: () => void;
+  setPage: (value: string) => void;
+};
+
+function setup(
+  initial: RecoverySummary | null = pending,
+  pageId: string | null = 'p',
+): RecoveryFixture {
   let identity = { actorId: 'actor', workspaceId: 'workspace' };
   let currentPage = pageId;
   let serial = 0;
   const authoringPort: AuthoringPort = {
     capabilities: confirmedPageAssetCapabilities,
-    getLatest: vi.fn(async () => ({
-      ...ref,
-      document,
-      revisionNumber: 2,
-      baseRevisionId: null,
-      contentHash: '',
-      dataContextVersion: null,
-      createdAt: '',
-      createdBy: '',
-    })),
+    getLatest: vi.fn(
+      async (): ReturnType<AuthoringPort['getLatest']> => ({
+        ...ref,
+        document,
+        revisionNumber: 2,
+        baseRevisionId: null,
+        contentHash: '',
+        dataContextVersion: null,
+        createdAt: '',
+        createdBy: '',
+      }),
+    ),
     getRevision: vi.fn(),
     saveRevision: vi.fn(),
   };
-  const coordinator = createAuthoringCoordinator({ port: authoringPort, identity: () => identity });
+  const coordinator = createAuthoringCoordinator({
+    port: authoringPort,
+    identity: (): { actorId: string; workspaceId: string } => identity,
+  });
   const port: TrustedLanguageRecoveryPort = {
-    loadPending: vi.fn(async () => structuredClone(initial)),
+    loadPending: vi.fn(async (): Promise<RecoverySummary | null> => structuredClone(initial)),
     recover: vi.fn(async (): Promise<RecoverySummary> => structuredClone(saved)),
-    cancel: vi.fn(async () => ({ ...pending, cancelRequested: true })),
+    cancel: vi.fn(async (): Promise<RecoverySummary> => ({ ...pending, cancelRequested: true })),
     retryOriginal: vi.fn(async (): Promise<RecoverySummary> => structuredClone(saved)),
-    readVerified: vi.fn(async () => ({
-      draftId: 'draft',
-      ref: structuredClone(ref),
-      document: structuredClone(document),
-    })),
+    readVerified: vi.fn(
+      async (): Promise<{
+        draftId: string;
+        ref: { pageId: string; resourceId: string; revisionId: string };
+        document: PageDocument;
+      }> => ({
+        draftId: 'draft',
+        ref: structuredClone(ref),
+        document: structuredClone(document),
+      }),
+    ),
   };
   const resume = vi.fn(async (target: string | null): Promise<void> => {
     if (target) {
@@ -91,7 +118,7 @@ function setup(initial: RecoverySummary | null = pending, pageId: string | null 
   const recovery = createAuthoringLanguageRecovery({
     coordinator,
     port,
-    identity: () => identity,
+    identity: (): { actorId: string; workspaceId: string } => identity,
     currentPageId: (): string | null => currentPage,
     resume,
     id: (): string => `attempt-${++serial}`,
@@ -118,13 +145,15 @@ it('locks synchronously before discovery; only trusted null allows ordinary load
   const f = setup(null);
   let complete!: () => void;
   f.port.loadPending = vi.fn(async (): Promise<null> => {
-    await new Promise<void>((resolve) => (complete = resolve));
+    await new Promise<void>(
+      (resolve): ((value: void | PromiseLike<void>) => void) => (complete = resolve),
+    );
     return null;
   });
   const checking = f.recovery.check('p');
   expect(f.coordinator.snapshot().languageLocked).toBe(true);
   expect(f.resume).not.toHaveBeenCalled();
-  expect(() => f.coordinator.beginPreparation()).toThrow();
+  expect((): PreparationLease => f.coordinator.beginPreparation()).toThrow();
   await f.coordinator.load('p');
   expect(f.authoringPort.getLatest).not.toHaveBeenCalled();
   complete();
@@ -165,10 +194,12 @@ it('discovery error keeps lock and permits a second check', async (): Promise<vo
 it('unknown and unverified save retain the lock; verified open alone adopts exact document', async (): Promise<void> => {
   const f = setup();
   await f.recovery.check('p');
-  f.port.recover = vi.fn<TrustedLanguageRecoveryPort['recover']>(async () => ({
-    ...saved,
-    status: 'saved-unverified',
-  }));
+  f.port.recover = vi.fn<TrustedLanguageRecoveryPort['recover']>(
+    async (): Promise<RecoverySummary> => ({
+      ...saved,
+      status: 'saved-unverified',
+    }),
+  );
   await f.recovery.recover();
   await f.recovery.openSaved();
   expect(f.port.readVerified).not.toHaveBeenCalled();
@@ -195,7 +226,9 @@ it('cancel keeps unresolved state and queries use fresh program attempt IDs', as
   await f.recovery.check('p');
   await f.recovery.cancel();
   expect(f.coordinator.snapshot().languageLocked).toBe(true);
-  f.port.recover = vi.fn(async () => ({ ...pending, cancelRequested: true }));
+  f.port.recover = vi.fn(
+    async (): Promise<RecoverySummary> => ({ ...pending, cancelRequested: true }),
+  );
   await f.recovery.recover();
   await f.recovery.recover();
   expect(vi.mocked(f.port.recover).mock.calls.map((call): string => call[1])).toEqual([
@@ -207,7 +240,7 @@ for (const status of ['not-applied', 'rejected', 'unchanged'] as const) {
   it(`authoritative ${status} releases and normally loads`, async (): Promise<void> => {
     const f = setup();
     await f.recovery.check('p');
-    f.port.recover = vi.fn(async () => ({ ...pending, status }));
+    f.port.recover = vi.fn(async (): Promise<RecoverySummary> => ({ ...pending, status }));
     await f.recovery.recover();
     expect(f.resume).toHaveBeenCalledTimes(1);
     expect(f.coordinator.snapshot().languageLocked).toBe(false);
@@ -224,7 +257,9 @@ for (const key of [
   it(`rejects changed ${key} without release`, async (): Promise<void> => {
     const f = setup();
     await f.recovery.check('p');
-    f.port.recover = vi.fn(async (): Promise<RecoverySummary> => ({ ...saved, [key]: 'wrong' }) as RecoverySummary);
+    f.port.recover = vi.fn(
+      async (): Promise<RecoverySummary> => ({ ...saved, [key]: 'wrong' }) as RecoverySummary,
+    );
     await f.recovery.recover();
     expect(f.recovery.snapshot().phase).toBe('error');
     expect(f.coordinator.snapshot().languageLocked).toBe(true);
@@ -234,14 +269,18 @@ for (const key of [
 it('rejects a changed established exact ref and bad readVerified document', async (): Promise<void> => {
   const f = setup(saved);
   await f.recovery.check('p');
-  f.port.recover = vi.fn(async () => ({ ...saved, ref: { ...ref, revisionId: 'wrong' } }));
+  f.port.recover = vi.fn(
+    async (): Promise<RecoverySummary> => ({ ...saved, ref: { ...ref, revisionId: 'wrong' } }),
+  );
   await f.recovery.recover();
   expect(f.recovery.snapshot().summary?.ref).toEqual(ref);
-  f.port.readVerified = vi.fn(async () => ({
-    draftId: 'bad',
-    ref,
-    document: { ...document, id: 'other' },
-  }));
+  f.port.readVerified = vi.fn(
+    async (): Promise<SavedDraft> => ({
+      draftId: 'bad',
+      ref,
+      document: { ...document, id: 'other' },
+    }),
+  );
   await f.recovery.openSaved();
   expect(f.coordinator.snapshot().draft).toBeNull();
   expect(f.coordinator.snapshot().languageLocked).toBe(true);
@@ -251,7 +290,9 @@ for (const change of ['identity', 'page', 'dispose'] as const) {
     const f = setup();
     let complete!: () => void;
     f.port.loadPending = vi.fn(async (): Promise<RecoverySummary> => {
-      await new Promise<void>((resolve) => (complete = resolve));
+      await new Promise<void>(
+        (resolve): ((value: void | PromiseLike<void>) => void) => (complete = resolve),
+      );
       return saved;
     });
     const checking = f.recovery.check('p');
@@ -273,10 +314,14 @@ it('late exact read after disposal never adopts the saved page', async (): Promi
   await f.recovery.check('p');
   let complete!: () => void;
   const read = f.port.readVerified;
-  f.port.readVerified = vi.fn<TrustedLanguageRecoveryPort['readVerified']>(async (...args) => {
-    await new Promise<void>((resolve) => (complete = resolve));
-    return read(...args);
-  });
+  f.port.readVerified = vi.fn<TrustedLanguageRecoveryPort['readVerified']>(
+    async (...args): Promise<SavedDraft> => {
+      await new Promise<void>(
+        (resolve): ((value: void | PromiseLike<void>) => void) => (complete = resolve),
+      );
+      return read(...args);
+    },
+  );
   const opening = f.recovery.openSaved();
   f.recovery.dispose();
   complete();
@@ -324,25 +369,38 @@ it('does not read or send an existing manual queue until explicit open and prese
     ],
   };
   const storage: AuthoringStorage<DurableAuthoringState> = {
-    read: vi.fn(async () => ({ version: 1, value: structuredClone(value) })),
-    write: vi.fn(async (_scope, version) => version + 1),
+    read: vi.fn(
+      async (): Promise<{ version: number; value: DurableAuthoringState }> => ({
+        version: 1,
+        value: structuredClone(value),
+      }),
+    ),
+    write: vi.fn(async (_scope, version): Promise<number> => version + 1),
   };
   const syncPort: StableSavePort = {
     stableSave: true,
     save: vi.fn(),
     verifySaved: vi.fn(async (): Promise<boolean> => false),
-    lookup: vi.fn(async () => ({
-      status: 'rejected' as const,
-      operationId: 'manual-original',
-      code: 'REVISION_CONFLICT',
-      message: 'conflict',
-      retryable: false,
-    })),
+    lookup: vi.fn(
+      async (): Promise<{
+        status: 'rejected';
+        operationId: string;
+        code: string;
+        message: string;
+        retryable: boolean;
+      }> => ({
+        status: 'rejected' as const,
+        operationId: 'manual-original',
+        code: 'REVISION_CONFLICT',
+        message: 'conflict',
+        retryable: false,
+      }),
+    ),
   };
   const recovery = createAuthoringLanguageRecovery({
     coordinator: f.coordinator,
     port: f.port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
     resume: f.resume,
     protectSaved: (): void => f.coordinator.enableAutoSync({ storage, port: syncPort }),
   });

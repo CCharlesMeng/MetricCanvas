@@ -26,7 +26,8 @@ function draft(id: string): SavedDraft {
     },
   };
 }
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = (): Promise<unknown> =>
+  new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 function emit(target: EventTarget, id: unknown): void {
   target.dispatchEvent(new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: id } }));
 }

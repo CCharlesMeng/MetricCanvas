@@ -20,7 +20,7 @@ function page(id: string): PageDocument {
   };
 }
 
-function withPreviousPage() {
+function withPreviousPage(): ReturnType<typeof createAnalysisPageState> {
   const state = createAnalysisPageState();
   expect(state.acceptVerifiedPage(state.begin(), page('previous'))).toBe('accepted');
   return state;

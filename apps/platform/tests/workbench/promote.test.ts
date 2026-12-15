@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validate, versionPolicy } from '@metriccanvas/page';
 import {
+  type PromoteResult,
   adHocDefinitionsOf,
   DATA_APP_ROLLING_TIME_LIMITATION,
   isPlaceholderPageId,
@@ -243,7 +244,7 @@ describe('沉淀为报告:保留查询定义与内嵌初始行,去掉筛选绑�
 
 describe('正式页面 id 的确认与校验(复用 confirm_page_id 机制的判定)', (): void => {
   const document = structuredClone(fixtures[4]);
-  const promoteBoth = (pageId: string) => [
+  const promoteBoth = (pageId: string): PromoteResult[] => [
     promoteToDataApp({ document, pageId }),
     promoteToReport({ document, pageId }),
   ];

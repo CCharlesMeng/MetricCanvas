@@ -8,8 +8,11 @@ import {
   type StableSavePort,
 } from '../../src/lib/workbench/session/authoring-sync';
 import type { AuthoringStorage } from '../../src/lib/workbench/session/authoring-storage';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
-function draft(title: string) {
+import {
+  type CanvasAuthoringDraft,
+  createCanvasAuthoringDraft,
+} from '../../src/lib/workbench/editing/document-edit';
+function draft(title: string): CanvasAuthoringDraft {
   const result = createCanvasAuthoringDraft({
     schemaVersion: '6.5',
     layout: 'report',
@@ -44,7 +47,15 @@ function saved(command: DurableSaveCommand, index: number): StrongSaved {
     revisionNumber: index,
   };
 }
-function setup(manualSave = false) {
+type SyncFixture = {
+  sync: ReturnType<typeof createAuthoringSync>;
+  port: StableSavePort;
+  writes: DurableAuthoringState[];
+  failStorage: (value: boolean) => void;
+  changeIdentity: () => void;
+};
+
+function setup(manualSave = false): SyncFixture {
   const writes: DurableAuthoringState[] = [];
   let failStorage = false;
   let identity = 'alice';
@@ -65,10 +76,12 @@ function setup(manualSave = false) {
   const port: StableSavePort = {
     stableSave: true,
     save: vi.fn(async (command): Promise<StrongSaved> => saved(command, ++count)),
-    lookup: vi.fn<StableSavePort['lookup']>(async (context) => ({
-      status: 'unknown',
-      operationId: context.operationId,
-    })),
+    lookup: vi.fn<StableSavePort['lookup']>(
+      async (context): Promise<{ status: 'unknown'; operationId: string }> => ({
+        status: 'unknown',
+        operationId: context.operationId,
+      }),
+    ),
     async verifySaved(command, receipt): Promise<boolean> {
       return receipt.contentHash === hash(command);
     },
@@ -84,7 +97,10 @@ function setup(manualSave = false) {
     },
     storage,
     port,
-    identity: () => ({ actorId: identity, workspaceId: 'w' }),
+    identity: (): { actorId: string; workspaceId: string } => ({
+      actorId: identity,
+      workspaceId: 'w',
+    }),
     operationId: (): string => `op-${++operation}`,
   });
   return {
@@ -99,7 +115,8 @@ function setup(manualSave = false) {
     },
   };
 }
-const settle = () => new Promise((resolve) => setTimeout(resolve, 10));
+const settle = (): Promise<unknown> =>
+  new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
 describe('durable serial authoring operations', (): void => {
   it('protects each operation before serial save, uses confirmed bases and ignores no-change', async (): Promise<void> => {
     const { sync, port, writes } = setup();
@@ -192,14 +209,18 @@ describe('durable serial authoring operations', (): void => {
     next.pageDocument.schemaVersion = '6.5';
     await sync.enqueue(next, 'newer schema operation', false);
     expect(commands[0].document.schemaVersion).toBe('6.5');
-    port.lookup = async (context) => ({
+    port.lookup = async (
+      context,
+    ): Promise<{ status: 'not-applied'; operationId: string; retrySafe: false }> => ({
       status: 'not-applied',
       operationId: context.operationId,
       retrySafe: false,
     });
     await sync.retry();
     expect(commands).toHaveLength(1);
-    port.lookup = async (context) => ({
+    port.lookup = async (
+      context,
+    ): Promise<{ status: 'not-applied'; operationId: string; retrySafe: true }> => ({
       status: 'not-applied',
       operationId: context.operationId,
       retrySafe: true,
@@ -215,16 +236,17 @@ describe('durable serial authoring operations', (): void => {
   it('conflict or bad integrity preserves queue and never advances base', async (): Promise<void> => {
     for (const kind of ['conflict', 'hash'] as const) {
       const { sync, port } = setup();
-      port.save = vi.fn<StableSavePort['save']>(async (command) =>
-        kind === 'conflict'
-          ? {
-              status: 'rejected',
-              operationId: command.context.operationId,
-              code: 'REVISION_CONFLICT',
-              message: 'conflict',
-              retryable: false,
-            }
-          : { ...saved(command, 2), contentHash: 'wrong' },
+      port.save = vi.fn<StableSavePort['save']>(
+        async (command): ReturnType<StableSavePort['save']> =>
+          kind === 'conflict'
+            ? {
+                status: 'rejected',
+                operationId: command.context.operationId,
+                code: 'REVISION_CONFLICT',
+                message: 'conflict',
+                retryable: false,
+              }
+            : { ...saved(command, 2), contentHash: 'wrong' },
       );
       await sync.enqueue(draft('one'), 'one', true);
       await settle();
@@ -251,7 +273,7 @@ describe('durable serial authoring operations', (): void => {
 
 it('malformed transport results become unknown without a retry loop', async (): Promise<void> => {
   const { sync, port } = setup();
-  port.save = vi.fn(async () => JSON.parse('null'));
+  port.save = vi.fn(async (): ReturnType<StableSavePort['save']> => JSON.parse('null'));
   await sync.enqueue(draft('one'), 'one', true);
   await settle();
   expect(sync.snapshot()).toMatchObject({ phase: 'unknown', pending: 1 });
@@ -342,7 +364,8 @@ describe('explicit manual save', (): void => {
     const local = structuredClone(writes.at(-1)!);
     sync.dispose();
     const write = vi.fn(
-      async (_scope, version: number, _value: DurableAuthoringState): Promise<number> => version + 1,
+      async (_scope, version: number, _value: DurableAuthoringState): Promise<number> =>
+        version + 1,
     );
     const restored = createAuthoringSync({
       manualSave: true,
@@ -355,16 +378,21 @@ describe('explicit manual save', (): void => {
         write,
       },
       port,
-      identity: () => ({ actorId: 'alice', workspaceId: 'w' }),
+      identity: (): { actorId: string; workspaceId: string } => ({
+        actorId: 'alice',
+        workspaceId: 'w',
+      }),
     });
     restored.start();
     await settle();
     expect(port.save).not.toHaveBeenCalled();
     expect(restored.snapshot().dirty).toBe(true);
-    port.save = vi.fn<StableSavePort['save']>(async (command) => ({
-      status: 'unknown',
-      operationId: command.context.operationId,
-    }));
+    port.save = vi.fn<StableSavePort['save']>(
+      async (command): Promise<{ status: 'unknown'; operationId: string }> => ({
+        status: 'unknown',
+        operationId: command.context.operationId,
+      }),
+    );
     await restored.commit();
     const calls = vi.mocked(port.save).mock.calls;
     expect(calls).toHaveLength(1);

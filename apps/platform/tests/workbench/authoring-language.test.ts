@@ -1,3 +1,6 @@
+import type { LanguageLease } from '../../src/lib/workbench/session/coordinator-leases';
+import type { AuthoringTurnBinding } from '../../../../metriccanvas-authoring/contracts/authored/authoring-turn-contract';
+import type { DraftRef } from '../../src/lib/workbench/session/coordinator-helpers';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   createAuthoringLanguage,
@@ -33,10 +36,31 @@ const document: PageRevision['document'] = {
   ],
 };
 const base = { pageId: 'p', revisionId: 'opaque-old', resourceId: 'resource' };
-const flush = () => new Promise((resolve) => setTimeout(resolve, 10));
-const cleanups: (() => void)[] = [];
+const flush = (): Promise<unknown> =>
+  new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
+const cleanups: Array<() => void> = [];
 afterEach((): void => cleanups.splice(0).forEach((f): void => f()));
-async function setup(empty = false, manualSave = false) {
+type LanguageFixture = {
+  coordinator: ReturnType<typeof createAuthoringCoordinator>;
+  language: ReturnType<typeof createAuthoringLanguage>;
+  port: LanguagePort;
+  authoringPort: AuthoringPort;
+  target: EventTarget;
+  deliveries: Map<string, { binding: LanguageContext; draft: SavedDraft }>;
+  context: () => LanguageContext;
+  deliver: (
+    id?: string,
+    suppliedBinding?: LanguageContext,
+  ) => Promise<{
+    status: 'saved';
+    draftId: string;
+    operations: Array<{ id: string; status: string }>;
+  }>;
+  resolve: (value: LanguageResult) => Promise<void>;
+  identity: () => void;
+};
+
+async function setup(empty = false, manualSave = false): Promise<LanguageFixture> {
   let identity = { actorId: 'alice', workspaceId: 'work' };
   let serial = 0;
   const revision: PageRevision = {
@@ -53,14 +77,14 @@ async function setup(empty = false, manualSave = false) {
     capabilities: { ...confirmedPageAssetCapabilities, latestRead: true },
     getLatest: async (): Promise<PageRevision> => revision,
     getRevision: async (): Promise<PageRevision> => revision,
-    saveRevision: async (_pageId, command) => ({
+    saveRevision: async (_pageId, command): Promise<PageRevision> => ({
       ...revision,
       document: command.document as PageRevision['document'],
     }),
   };
   const coordinator = createAuthoringCoordinator({
     port: authoringPort,
-    identity: () => identity,
+    identity: (): { actorId: string; workspaceId: string } => identity,
     manualSave,
   });
   if (!empty) {
@@ -71,37 +95,46 @@ async function setup(empty = false, manualSave = false) {
   let context!: LanguageContext;
   let resolve!: (value: LanguageResult) => void;
   const port: LanguagePort = {
-    prepare: vi.fn<NonNullable<LanguagePort['prepare']>>(async (request) => ({
-      version: '1.0',
-      contextRef: request.turnId,
-      actorId: request.actorId,
-      workspaceId: request.workspaceId,
-      requestId: request.requestId,
-      runId: request.runId,
-      turnId: request.turnId,
-      pageId: request.pageId ?? 'p',
-      capabilityVersion: '1.0',
-      status: 'active',
-      mode: request.mode,
-      access: request.access,
-      baseRef: request.latest
-        ? {
-            pageId: request.latest.pageId,
-            revisionId: request.latest.revisionId,
-            resourceId: request.latest.resourceId!,
-          }
-        : null,
-      documentSha256: request.latest ? await authoringDocumentHash(request.latest.document) : null,
-      selectedComponentId: request.selectedComponentId,
-    })),
+    prepare: vi.fn<NonNullable<LanguagePort['prepare']>>(
+      async (request): Promise<AuthoringTurnBinding> => ({
+        version: '1.0',
+        contextRef: request.turnId,
+        actorId: request.actorId,
+        workspaceId: request.workspaceId,
+        requestId: request.requestId,
+        runId: request.runId,
+        turnId: request.turnId,
+        pageId: request.pageId ?? 'p',
+        capabilityVersion: '1.0',
+        status: 'active',
+        mode: request.mode,
+        access: request.access,
+        baseRef: request.latest
+          ? {
+              pageId: request.latest.pageId,
+              revisionId: request.latest.revisionId,
+              resourceId: request.latest.resourceId!,
+            }
+          : null,
+        documentSha256: request.latest
+          ? await authoringDocumentHash(request.latest.document)
+          : null,
+        selectedComponentId: request.selectedComponentId,
+      }),
+    ),
     run: vi.fn(async (value): Promise<LanguageResult> => {
       context = value;
       return new Promise<LanguageResult>((done): void => {
         resolve = done;
       });
     }),
-    lookup: vi.fn(async () => ({ status: 'not-applied' as const, operations: [] })),
-    read: vi.fn(async (id) => {
+    lookup: vi.fn(
+      async (): Promise<{ status: 'not-applied'; operations: never[] }> => ({
+        status: 'not-applied' as const,
+        operations: [],
+      }),
+    ),
+    read: vi.fn(async (id): Promise<{ binding: LanguageContext; draft: SavedDraft }> => {
       const result = deliveries.get(id);
       if (!result) {
         throw Error('FORBIDDEN');
@@ -113,14 +146,21 @@ async function setup(empty = false, manualSave = false) {
     coordinator,
     port,
     target,
-    identity: () => identity,
+    identity: (): { actorId: string; workspaceId: string } => identity,
     id: (): string => `id-${++serial}`,
   });
   cleanups.push((): void => {
     language.dispose();
     coordinator.dispose();
   });
-  const deliver = async (id = 'notification', suppliedBinding?: LanguageContext) => {
+  const deliver = async (
+    id = 'notification',
+    suppliedBinding?: LanguageContext,
+  ): Promise<{
+    status: 'saved';
+    draftId: string;
+    operations: Array<{ id: string; status: string }>;
+  }> => {
     await vi.waitFor((): void => expect(suppliedBinding ?? context).toBeDefined());
     const binding = suppliedBinding ?? context;
     const updated = structuredClone(document);
@@ -197,7 +237,9 @@ it('waits for synchronization, locks all manual writes, then accepts only exact 
   let completeSave!: () => void;
   const save = f.authoringPort.saveRevision;
   f.authoringPort.saveRevision = async (...args): Promise<PageRevision> => {
-    await new Promise<void>((resolve) => (completeSave = resolve));
+    await new Promise<void>(
+      (resolve): ((value: void | PromiseLike<void>) => void) => (completeSave = resolve),
+    );
     return save(...args);
   };
   const running = f.language.start('change title');
@@ -211,7 +253,7 @@ it('waits for synchronization, locks all manual writes, then accepts only exact 
   expect(await f.coordinator.save()).toBeNull();
   await f.coordinator.load('different');
   expect(f.coordinator.snapshot().ref).toEqual(base);
-  expect(() => f.coordinator.requireSynchronizedRef()).toThrow();
+  expect((): DraftRef => f.coordinator.requireSynchronizedRef()).toThrow();
   await f.resolve(await f.deliver());
   await running;
   await flush();
@@ -254,7 +296,13 @@ it('unknown queries the exact original operation without another run or manufact
   await run;
   expect(f.coordinator.snapshot().ref).toEqual(base);
   expect(f.coordinator.snapshot().languageLocked).toBe(true);
-  f.port.lookup = vi.fn(async () => await f.deliver());
+  f.port.lookup = vi.fn(
+    async (): Promise<{
+      status: 'saved';
+      draftId: string;
+      operations: Array<{ id: string; status: string }>;
+    }> => await f.deliver(),
+  );
   await f.language.lookup();
   await flush();
   expect(f.port.lookup).toHaveBeenCalledWith(original, expect.any(AbortSignal));
@@ -271,7 +319,13 @@ it('cancelled saved operation is recovered for explicit viewing without replacin
   await run;
   await flush();
   expect(f.coordinator.snapshot().ref).toEqual(base);
-  f.port.lookup = vi.fn(async () => saved);
+  f.port.lookup = vi.fn(
+    async (): Promise<{
+      status: 'saved';
+      draftId: string;
+      operations: Array<{ id: string; status: string }>;
+    }> => saved,
+  );
   await f.language.lookup();
   expect(f.language.snapshot()).toMatchObject({
     phase: 'recovered',
@@ -290,14 +344,16 @@ it('rejects old first notification after cancel â†’ authoritative not-applied â†
   await oldRun;
   await f.language.lookup();
   const originalPrepare = f.port.prepare!;
-  f.port.prepare = vi.fn(async (request, signal) => {
-    await new Promise((resolve) => setTimeout(resolve, 15));
+  f.port.prepare = vi.fn(async (request, signal): Promise<AuthoringTurnBinding> => {
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 15));
     return originalPrepare(request, signal);
   });
   const newRun = f.language.start('new');
   await vi.waitFor((): void => expect(f.port.run).toHaveBeenCalledTimes(2));
   f.target.dispatchEvent(new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: old.draftId } }));
-  await vi.waitFor((): void => expect(f.language.snapshot().message).toContain('RESPONSE_MISMATCH'));
+  await vi.waitFor((): void =>
+    expect(f.language.snapshot().message).toContain('RESPONSE_MISMATCH'),
+  );
   expect(f.coordinator.snapshot().ref).toEqual(base);
   await f.resolve(await f.deliver('aaaa'));
   await newRun;
@@ -311,10 +367,14 @@ it('isolates changed identity before and after an in-flight exact read', async (
   const saved = await f.deliver();
   let complete!: () => void;
   const originalRead = f.port.read;
-  f.port.read = vi.fn(async (id, signal) => {
-    await new Promise<void>((resolve) => (complete = resolve));
-    return originalRead(id, signal);
-  });
+  f.port.read = vi.fn(
+    async (id, signal): Promise<{ binding: LanguageContext; draft: SavedDraft }> => {
+      await new Promise<void>(
+        (resolve): ((value: void | PromiseLike<void>) => void) => (complete = resolve),
+      );
+      return originalRead(id, signal);
+    },
+  );
   await f.resolve(saved);
   await run;
   await flush();
@@ -372,9 +432,18 @@ it('read failure keeps a partial-success summary truthful and retries only the r
   });
   await run;
   await flush();
-  expect(f.language.snapshot().operations.map((o): string => o.status)).toEqual(['applied', 'failed']);
+  expect(f.language.snapshot().operations.map((o): string => o.status)).toEqual([
+    'applied',
+    'failed',
+  ]);
   expect(f.coordinator.snapshot().ref).toEqual(base);
-  f.port.lookup = vi.fn(async () => await f.deliver('later'));
+  f.port.lookup = vi.fn(
+    async (): Promise<{
+      status: 'saved';
+      draftId: string;
+      operations: Array<{ id: string; status: string }>;
+    }> => await f.deliver('later'),
+  );
   await f.language.lookup();
   await flush();
   expect(f.language.snapshot().phase).toBe('saved');
@@ -403,7 +472,7 @@ it('an accepted program notification wins over a later run failure and permits a
   let binding!: LanguageContext;
   f.port.run = vi.fn(async (context): Promise<LanguageResult> => {
     binding = context;
-    return new Promise<LanguageResult>((_resolve, fail) => (reject = fail));
+    return new Promise<LanguageResult>((_resolve, fail): typeof reject => (reject = fail));
   });
   const run = f.language.start('async');
   await flush();
@@ -417,7 +486,12 @@ it('an accepted program notification wins over a later run failure and permits a
   reject(Error('late transport failure'));
   await run;
   expect(f.language.snapshot().phase).toBe('saved');
-  f.port.run = vi.fn(async () => ({ status: 'text' as const, operations: [] }));
+  f.port.run = vi.fn(
+    async (): Promise<{ status: 'text'; operations: never[] }> => ({
+      status: 'text' as const,
+      operations: [],
+    }),
+  );
   await f.language.start('next');
   expect(f.port.run).toHaveBeenCalledTimes(1);
 });
@@ -428,8 +502,10 @@ it('unmount aborts an unsettled exact read and keeps the old page', async (): Pr
   const saved = await f.deliver();
   let complete!: () => void;
   const read = f.port.read;
-  f.port.read = async (id, signal) => {
-    await new Promise<void>((resolve) => (complete = resolve));
+  f.port.read = async (id, signal): Promise<{ binding: LanguageContext; draft: SavedDraft }> => {
+    await new Promise<void>(
+      (resolve): ((value: void | PromiseLike<void>) => void) => (complete = resolve),
+    );
     return read(id, signal);
   };
   await f.resolve(saved);
@@ -448,7 +524,9 @@ it('waits for durable browser protection before acquiring a language lease', asy
     storage: {
       read: async (): Promise<null> => null,
       write: async (): Promise<number> => {
-        await new Promise<void>((resolve) => (protect = resolve));
+        await new Promise<void>(
+          (resolve): ((value: void | PromiseLike<void>) => void) => (protect = resolve),
+        );
         return 1;
       },
     },
@@ -511,7 +589,13 @@ for (const field of ['pageId', 'revisionId', 'resourceId'] as const) {
     f.language.cancel();
     await f.resolve(saved);
     await run;
-    f.port.lookup = vi.fn(async () => saved);
+    f.port.lookup = vi.fn(
+      async (): Promise<{
+        status: 'saved';
+        draftId: string;
+        operations: Array<{ id: string; status: string }>;
+      }> => saved,
+    );
     await f.language.lookup();
     expect(f.language.snapshot()).toMatchObject({ phase: 'unknown', recovery: null });
     expect(f.language.snapshot().message).toContain('RESPONSE_MISMATCH');
@@ -548,12 +632,19 @@ it('re-reads latest for clarification and read-only turns and updates the unlock
   const f = await setup();
   let number = 1;
   const initial = await f.authoringPort.getLatest('p');
-  f.authoringPort.getLatest = vi.fn(async () => ({
-    ...initial,
-    revisionId: `revision-${++number}`,
-    document: { ...document, meta: { description: `latest-${number}` } },
-  }));
-  f.port.run = vi.fn<LanguagePort['run']>(async () => ({ status: 'waiting', operations: [] }));
+  f.authoringPort.getLatest = vi.fn(
+    async (): Promise<PageRevision> => ({
+      ...initial,
+      revisionId: `revision-${++number}`,
+      document: { ...document, meta: { description: `latest-${number}` } },
+    }),
+  );
+  f.port.run = vi.fn<LanguagePort['run']>(
+    async (): Promise<{ status: 'waiting'; operations: never[] }> => ({
+      status: 'waiting',
+      operations: [],
+    }),
+  );
   await f.language.start('clarify');
   const first = vi.mocked(f.port.prepare!).mock.calls[0][0];
   await f.language.start('configuration question', { access: 'read' });
@@ -592,7 +683,10 @@ for (const field of [
   it(`rejects prepare ${field} mismatch before content execution`, async (): Promise<void> => {
     const f = await setup();
     const prepare = f.port.prepare!;
-    f.port.prepare = async (...args) => ({ ...(await prepare(...args)), [field]: 'wrong' });
+    f.port.prepare = async (...args): ReturnType<typeof prepare> => ({
+      ...(await prepare(...args)),
+      [field]: 'wrong',
+    });
     await f.language.start('edit');
     expect(f.port.run).not.toHaveBeenCalled();
     expect(f.language.snapshot().message).toContain('RESPONSE_MISMATCH');
@@ -602,8 +696,10 @@ it('cancellation releases preparation lock and late prepare never runs content',
   const f = await setup();
   let complete!: () => void;
   const prepare = f.port.prepare!;
-  f.port.prepare = async (...args) => {
-    await new Promise<void>((resolve) => (complete = resolve));
+  f.port.prepare = async (...args): Promise<AuthoringTurnBinding> => {
+    await new Promise<void>(
+      (resolve): ((value: void | PromiseLike<void>) => void) => (complete = resolve),
+    );
     return prepare(...args);
   };
   const run = f.language.start('edit');
@@ -622,20 +718,28 @@ it('flush admits preexisting input under the lock and synchronizes it before rea
   draft.pageDocument.meta = { description: 'pending input' };
   const order: string[] = [];
   const revision = await f.authoringPort.getLatest('p');
-  f.authoringPort.saveRevision = async (_id, command) => {
+  f.authoringPort.saveRevision = async (_id, command): Promise<PageRevision> => {
     order.push('save');
     return { ...revision, document: command.document as PageRevision['document'] };
   };
-  f.authoringPort.getLatest = async () => {
+  f.authoringPort.getLatest = async (): Promise<PageRevision> => {
     order.push('latest');
     return { ...revision, document: { ...document, meta: { description: 'pending input' } } };
   };
-  f.port.run = vi.fn<LanguagePort['run']>(async () => ({ status: 'text', operations: [] }));
+  f.port.run = vi.fn<LanguagePort['run']>(
+    async (): Promise<{ status: 'text'; operations: never[] }> => ({
+      status: 'text',
+      operations: [],
+    }),
+  );
   const language = createAuthoringLanguage({
     coordinator: f.coordinator,
     port: f.port,
     target: f.target,
-    identity: () => ({ actorId: 'alice', workspaceId: 'work' }),
+    identity: (): { actorId: string; workspaceId: string } => ({
+      actorId: 'alice',
+      workspaceId: 'work',
+    }),
     flushPendingInput: (): void => {
       expect(f.coordinator.snapshot().languageLocked).toBe(true);
       order.push('flush');
@@ -669,13 +773,21 @@ for (const selection of [
 ]) {
   it(`binds only a live top-level selection ${JSON.stringify(selection)}`, async (): Promise<void> => {
     const f = await setup();
-    f.port.run = vi.fn<LanguagePort['run']>(async () => ({ status: 'text', operations: [] }));
+    f.port.run = vi.fn<LanguagePort['run']>(
+      async (): Promise<{ status: 'text'; operations: never[] }> => ({
+        status: 'text',
+        operations: [],
+      }),
+    );
     const language = createAuthoringLanguage({
       coordinator: f.coordinator,
       port: f.port,
       target: f.target,
-      identity: () => ({ actorId: 'alice', workspaceId: 'work' }),
-      selection: () => selection,
+      identity: (): { actorId: string; workspaceId: string } => ({
+        actorId: 'alice',
+        workspaceId: 'work',
+      }),
+      selection: (): { pageId: string; componentId: string } => selection,
     });
     await language.start('this component');
     language.dispose();
@@ -706,7 +818,10 @@ it('unknown synchronization preserves the draft and recovery lock without reques
 it('first creation rejects a returned page different from the allocated identity', async (): Promise<void> => {
   const f = await setup(true);
   const prepare = f.port.prepare!;
-  f.port.prepare = async (...args) => ({ ...(await prepare(...args)), pageId: 'allocated-other' });
+  f.port.prepare = async (...args): ReturnType<typeof prepare> => ({
+    ...(await prepare(...args)),
+    pageId: 'allocated-other',
+  });
   const run = f.language.start('create', { mode: 'new' });
   await flush();
   await f.resolve(await f.deliver());
@@ -721,7 +836,7 @@ it('a failed preparation-to-language transition can release its temporary lock',
   const draft = f.coordinator.snapshot().draft!;
   draft.pageDocument.meta = { description: 'unsynchronized' };
   preparation.flush((): boolean => f.coordinator.replaceDraft(draft));
-  expect(() => preparation.acquire()).toThrow();
+  expect((): LanguageLease => preparation.acquire()).toThrow();
   preparation.release();
   expect(f.coordinator.snapshot().languageLocked).toBe(false);
   expect(f.coordinator.replaceDraft(draft)).toBe(true);
@@ -729,7 +844,10 @@ it('a failed preparation-to-language transition can release its temporary lock',
 it('latest refuses a resource replacement for the current page', async (): Promise<void> => {
   const f = await setup();
   const revision = await f.authoringPort.getLatest('p');
-  f.authoringPort.getLatest = async () => ({ ...revision, resourceId: 'another-resource' });
+  f.authoringPort.getLatest = async (): Promise<PageRevision> => ({
+    ...revision,
+    resourceId: 'another-resource',
+  });
   await f.language.start('edit');
   expect(f.port.prepare).not.toHaveBeenCalled();
   expect(f.language.snapshot().message).toContain('RESPONSE_MISMATCH');
@@ -740,10 +858,14 @@ for (const interruption of ['identity', 'cancel'] as const) {
     const f = await setup();
     const digest = crypto.subtle.digest.bind(crypto.subtle);
     let complete!: () => void;
-    const spy = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (...args): Promise<ArrayBuffer> => {
-      await new Promise<void>((resolve) => (complete = resolve));
-      return digest(...args);
-    });
+    const spy = vi
+      .spyOn(crypto.subtle, 'digest')
+      .mockImplementation(async (...args): Promise<ArrayBuffer> => {
+        await new Promise<void>(
+          (resolve): ((value: void | PromiseLike<void>) => void) => (complete = resolve),
+        );
+        return digest(...args);
+      });
     try {
       const run = f.language.start('edit');
       await flush();

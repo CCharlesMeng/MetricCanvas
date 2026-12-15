@@ -83,9 +83,9 @@ it('preserves a constant through the real whole-document type-change operation',
   if (!changed.ok) {
     throw Error(changed.message);
   }
-  const sections = changed.draft.pageDocument.sections as {
-    components: { props: { series: unknown[] } }[];
-  }[];
+  const sections = changed.draft.pageDocument.sections as Array<{
+    components: Array<{ props: { series: unknown[] } }>;
+  }>;
   expect(sections[0].components[1].props.series).toEqual([
     { field: 'tokens' },
     { value: 2, label: '基线' },

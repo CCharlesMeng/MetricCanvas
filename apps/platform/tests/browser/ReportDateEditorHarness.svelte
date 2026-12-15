@@ -32,12 +32,13 @@
     draft = result.draft;
     error = '';
   }
+  type DemoRow = { entry: string; amount: number };
   const gateway: RuntimeDataGateway = {
-    async fetchData(query) {
+    async fetchData(query): Promise<{ rows: DemoRow[]; totalCount: number }> {
       const offset = query.pagination?.offset ?? 0;
       const limit = query.pagination?.limit ?? 53;
       return {
-        rows: Array.from({ length: Math.min(limit, 53 - offset) }, (_, i) => ({
+        rows: Array.from({ length: Math.min(limit, 53 - offset) }, (_, i): DemoRow => ({
           entry: `项目 ${i + offset + 1}`,
           amount: i + offset + 1,
         })),

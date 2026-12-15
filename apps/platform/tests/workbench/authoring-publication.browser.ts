@@ -47,16 +47,18 @@ test('inline parameter template workflow extracts, validates overrides, previews
     const payload = route.request().postDataJSON() as {
       dsl_list?: Array<{ output_dims?: string[]; output_metrics?: string[] }>;
     };
-    const results = (payload.dsl_list ?? []).map((item) => {
-      const row: Record<string, unknown> = {};
-      for (const dim of item.output_dims ?? []) {
-        row[dim] = dim === '月份' ? '2026-07' : `${dim}-样本`;
-      }
-      for (const metric of item.output_metrics ?? []) {
-        row[metric] = 120;
-      }
-      return { code: 'SUCCESS', data: [row], total_count: 1 };
-    });
+    const results = (payload.dsl_list ?? []).map(
+      (item): { code: string; data: Record<string, unknown>[]; total_count: number } => {
+        const row: Record<string, unknown> = {};
+        for (const dim of item.output_dims ?? []) {
+          row[dim] = dim === '月份' ? '2026-07' : `${dim}-样本`;
+        }
+        for (const metric of item.output_metrics ?? []) {
+          row[metric] = 120;
+        }
+        return { code: 'SUCCESS', data: [row], total_count: 1 };
+      },
+    );
     await route.fulfill({ json: { retCode: 'CBC.0000', retDesc: null, results } });
   });
   await page.route('**/inline-publication-save', async (route): Promise<void> => {

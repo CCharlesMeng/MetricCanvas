@@ -1,20 +1,30 @@
 import { versionPolicy } from '@metriccanvas/page';
 import { expect, it } from 'vitest';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
+import {
+  type CanvasAuthoringDraft,
+  createCanvasAuthoringDraft,
+} from '../../src/lib/workbench/editing/document-edit';
 import {
   editProperty,
   propertyControls,
   type PropertyEdit,
 } from '../../src/lib/workbench/editing/property-edit';
 import { propertyFixture } from './property-fixture';
-function setup() {
+function setup(): CanvasAuthoringDraft {
   const result = createCanvasAuthoringDraft(propertyFixture());
   if (!result.ok) {
     throw Error(result.message);
   }
   return result.draft;
 }
-function apply(id: string, edit: PropertyEdit) {
+function apply(
+  id: string,
+  edit: PropertyEdit,
+): {
+  original: CanvasAuthoringDraft;
+  result: CanvasAuthoringDraft;
+  props: Record<string, unknown>;
+} {
   const original = setup();
   const before = structuredClone(original);
   const result = editProperty(original, { sectionId: 's', componentId: id }, edit);
@@ -23,9 +33,9 @@ function apply(id: string, edit: PropertyEdit) {
   if (!result.ok) {
     throw Error(result.message);
   }
-  const components = result.draft.pageDocument.sections as {
-    components: { id: string; props: Record<string, unknown> }[];
-  }[];
+  const components = result.draft.pageDocument.sections as Array<{
+    components: Array<{ id: string; props: Record<string, unknown> }>;
+  }>;
   return {
     original,
     result: result.draft,
@@ -45,11 +55,14 @@ it.each([
   (id, edit): void => {
     const { original, result } = apply(id, edit);
     expect(result.pageDocument.dataSources).toEqual(original.pageDocument.dataSources);
-    const before = (original.pageDocument.sections as { components: { id: string }[] }[])[0]
+    const before = (
+      original.pageDocument.sections as Array<{ components: Array<{ id: string }> }>
+    )[0].components;
+    const after = (result.pageDocument.sections as Array<{ components: Array<{ id: string }> }>)[0]
       .components;
-    const after = (result.pageDocument.sections as { components: { id: string }[] }[])[0]
-      .components;
-    expect(after.filter((c): boolean => c.id !== id)).toEqual(before.filter((c): boolean => c.id !== id));
+    expect(after.filter((c): boolean => c.id !== id)).toEqual(
+      before.filter((c): boolean => c.id !== id),
+    );
   },
 );
 it('series and metric row edits preserve roles, field formats, changes and actions', (): void => {
@@ -127,7 +140,9 @@ it('clearing an optional choice restores absence and a same-value operation chan
   const unchanged = apply('header', { kind: 'property', name: 'subtitle', value: '原副标题' });
   expect(unchanged.result).toEqual(unchanged.original);
   expect(
-    propertyControls(setup(), { sectionId: 's', componentId: 'line' }).map((item): string => item.id),
+    propertyControls(setup(), { sectionId: 's', componentId: 'line' }).map(
+      (item): string => item.id,
+    ),
   ).not.toContain('stacked');
 });
 it('property edits preserve empty authoring sections outside the formal projection', (): void => {
@@ -190,10 +205,12 @@ it('报告图片导出启用、倍率和文件名保存重开，保持已有PDF�
     return;
   }
   expect(
-    propertyControls(reopened.draft, locator).find((c): boolean => c.id === 'export-png-scale')?.value,
+    propertyControls(reopened.draft, locator).find((c): boolean => c.id === 'export-png-scale')
+      ?.value,
   ).toBe(4);
   expect(
-    propertyControls(reopened.draft, locator).find((c): boolean => c.id === 'export-png-filename')?.value,
+    propertyControls(reopened.draft, locator).find((c): boolean => c.id === 'export-png-filename')
+      ?.value,
   ).toBe('经营报告.png');
   const disabled = editProperty(reopened.draft, locator, {
     kind: 'report-export',
@@ -206,7 +223,8 @@ it('报告图片导出启用、倍率和文件名保存重开，保持已有PDF�
     return;
   }
   expect(
-    propertyControls(disabled.draft, locator).find((c): boolean => c.id === 'export-png-enabled')?.value,
+    propertyControls(disabled.draft, locator).find((c): boolean => c.id === 'export-png-enabled')
+      ?.value,
   ).toBe(false);
   expect(disabled.draft.pageDocument.dataSources).toEqual(draft.pageDocument.dataSources);
   const fallback = editProperty(enabled.draft, locator, {
@@ -218,7 +236,8 @@ it('报告图片导出启用、倍率和文件名保存重开，保持已有PDF�
   expect(fallback.ok).toBe(true);
   if (fallback.ok) {
     expect(
-      propertyControls(fallback.draft, locator).find((c): boolean => c.id === 'export-png-scale')?.value,
+      propertyControls(fallback.draft, locator).find((c): boolean => c.id === 'export-png-scale')
+        ?.value,
     ).toBe(3);
   }
   expect(
@@ -234,7 +253,9 @@ it('同一种导出按钮配置支持 PDF 和 PNG 不同名称和倍率，编辑
   const draft = setup();
   const locator = { sectionId: 's', componentId: 'header' };
   const props = (
-    draft.canvasDocument.sections as { components: { props: Record<string, unknown> }[] }[]
+    draft.canvasDocument.sections as Array<{
+      components: Array<{ props: Record<string, unknown> }>;
+    }>
   )[0].components[0].props;
   props.pdfExport = { label: '旧 PDF', filename: '旧文件' };
   const result = editProperty(draft, locator, {
@@ -260,7 +281,9 @@ it('同一种导出按钮配置支持 PDF 和 PNG 不同名称和倍率，编辑
     return;
   }
   const header = (
-    updated.draft.pageDocument.sections as { components: { props: Record<string, unknown> }[] }[]
+    updated.draft.pageDocument.sections as Array<{
+      components: Array<{ props: Record<string, unknown> }>;
+    }>
   )[0].components[0];
   expect(header.props.exportButtons).toEqual([
     { format: 'pdf', label: '旧 PDF', filename: '旧文件', scale: 4 },

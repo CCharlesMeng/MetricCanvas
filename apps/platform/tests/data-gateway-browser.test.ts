@@ -183,18 +183,25 @@ describe('平台浏览器直连 DQE', (): void => {
     },
   );
 
-  it.each([401, 403])('HTTP %s 沿用引擎身份错误，401 提示需要登录', async (status): Promise<void> => {
-    const gateway = createInjectedDqeGateway(async (): Promise<Response> => new Response('upstream', { status }));
-    for (const pending of [gateway.fetchData(query), gateway.fetchDimensionValues('客户级别')]) {
-      const error = await pending.catch((cause: unknown) => cause);
-      expect(error).toBeInstanceOf(DqeGatewayError);
-      expect(error).toMatchObject({ code: status === 401 ? 'DQE_AUTH_REQUIRED' : 'DQE_FORBIDDEN' });
-      if (status === 401) {
-        expect(String(error)).toContain('需要登录');
+  it.each([401, 403])(
+    'HTTP %s 沿用引擎身份错误，401 提示需要登录',
+    async (status): Promise<void> => {
+      const gateway = createInjectedDqeGateway(
+        async (): Promise<Response> => new Response('upstream', { status }),
+      );
+      for (const pending of [gateway.fetchData(query), gateway.fetchDimensionValues('客户级别')]) {
+        const error = await pending.catch((cause: unknown): unknown => cause);
+        expect(error).toBeInstanceOf(DqeGatewayError);
+        expect(error).toMatchObject({
+          code: status === 401 ? 'DQE_AUTH_REQUIRED' : 'DQE_FORBIDDEN',
+        });
+        if (status === 401) {
+          expect(String(error)).toContain('需要登录');
+        }
+        expect(String(error)).not.toContain('upstream');
       }
-      expect(String(error)).not.toContain('upstream');
-    }
-  });
+    },
+  );
 
   it('网络失败保留传输分类，与配置缺失可区分', async (): Promise<void> => {
     const gateway = createInjectedDqeGateway(async (): Promise<never> => {
@@ -203,32 +210,35 @@ describe('平台浏览器直连 DQE', (): void => {
     await expect(gateway.fetchData(query)).rejects.toMatchObject({ code: 'DQE_TRANSPORT_ERROR' });
   });
 
-  it.each(['query', 'dimension'] as const)('%s 的取消信号到达实际 DQE 请求', async (kind): Promise<void> => {
-    let started!: () => void;
-    const sent = new Promise<void>((resolve): void => {
-      started = resolve;
-    });
-    let upstreamSignal: AbortSignal | null | undefined;
-    const gateway = createInjectedDqeGateway(
-      (_input, init): Promise<Response> =>
-        new Promise<Response>((_resolve, reject): void => {
-          upstreamSignal = init?.signal;
-          upstreamSignal?.addEventListener(
-            'abort',
-            (): void => reject(new DOMException('aborted', 'AbortError')),
-            { once: true },
-          );
-          started();
-        }),
-    );
-    const controller = new AbortController();
-    const pending =
-      kind === 'query'
-        ? gateway.fetchData(query, undefined, controller.signal)
-        : gateway.fetchDimensionValues('客户级别', { signal: controller.signal });
-    await sent;
-    controller.abort();
-    await expect(pending).rejects.toMatchObject({ code: 'DQE_CANCELLED' });
-    expect(upstreamSignal?.aborted).toBe(true);
-  });
+  it.each(['query', 'dimension'] as const)(
+    '%s 的取消信号到达实际 DQE 请求',
+    async (kind): Promise<void> => {
+      let started!: () => void;
+      const sent = new Promise<void>((resolve): void => {
+        started = resolve;
+      });
+      let upstreamSignal: AbortSignal | null | undefined;
+      const gateway = createInjectedDqeGateway(
+        (_input, init): Promise<Response> =>
+          new Promise<Response>((_resolve, reject): void => {
+            upstreamSignal = init?.signal;
+            upstreamSignal?.addEventListener(
+              'abort',
+              (): void => reject(new DOMException('aborted', 'AbortError')),
+              { once: true },
+            );
+            started();
+          }),
+      );
+      const controller = new AbortController();
+      const pending =
+        kind === 'query'
+          ? gateway.fetchData(query, undefined, controller.signal)
+          : gateway.fetchDimensionValues('客户级别', { signal: controller.signal });
+      await sent;
+      controller.abort();
+      await expect(pending).rejects.toMatchObject({ code: 'DQE_CANCELLED' });
+      expect(upstreamSignal?.aborted).toBe(true);
+    },
+  );
 });

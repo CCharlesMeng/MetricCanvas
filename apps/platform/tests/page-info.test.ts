@@ -1,3 +1,4 @@
+import type { PageRevision } from '../src/lib/page-assets/contract';
 import { expect, it, vi } from 'vitest';
 import type { PageDocument } from '@metriccanvas/page';
 import { createPageAssetsClient } from '../src/lib/page-assets/java-adapter';
@@ -28,7 +29,13 @@ it('direct title updates preserve published state and do not submit unsaved canv
   let number = 1;
   const writes: unknown[] = [];
   const assets = createPageAssetsClient({
-    readConfig: () => ({
+    readConfig: (): {
+      dqeEndpoint: string;
+      pageMetadataBaseUrl: string;
+      authToken: string;
+      operatorId: string;
+      workspaceId: string;
+    } => ({
       dqeEndpoint: '',
       pageMetadataBaseUrl: 'https://assets',
       authToken: 'fixture',
@@ -56,10 +63,10 @@ it('direct title updates preserve published state and do not submit unsaved canv
   });
   const coordinator = createAuthoringCoordinator({
     manualSave: true,
-    identity: () => ({ actorId: 'a', workspaceId: 'w' }),
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'a', workspaceId: 'w' }),
     port: {
       capabilities: confirmedPageAssetCapabilities,
-      getLatest: async () => assets.read({ pageId: 'p', resourceId: 'r' }),
+      getLatest: async (): Promise<PageRevision> => assets.read({ pageId: 'p', resourceId: 'r' }),
       getRevision: vi.fn(),
       saveRevision: vi.fn(),
     },

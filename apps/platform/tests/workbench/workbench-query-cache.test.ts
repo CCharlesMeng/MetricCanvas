@@ -289,15 +289,22 @@ describe('workbench/workbench-query-cache', (): void => {
       workspaceId: 'ws-1',
     };
     installRuntimeConfig(config);
-    const fetchMock = vi.fn(async (): Promise<Response> =>
-      Response.json({
-        retCode: 'CBC.0000',
-        results: [{ code: 'SUCCESS', data: [{ region: '华东', revenue: 88 }], total_count: 1 }],
-      }),
+    const fetchMock = vi.fn(
+      async (): Promise<Response> =>
+        Response.json({
+          retCode: 'CBC.0000',
+          results: [{ code: 'SUCCESS', data: [{ region: '华东', revenue: 88 }], total_count: 1 }],
+        }),
     );
     const session = createPlatformSession({
       fetchImpl: fetchMock as unknown as typeof fetch,
-      readConfig: () => config,
+      readConfig: (): {
+        dqeEndpoint: string;
+        pageMetadataBaseUrl: string;
+        authToken: string;
+        operatorId: string;
+        workspaceId: string;
+      } => config,
     });
     const services = createPlatformServices(
       session,
@@ -308,9 +315,12 @@ describe('workbench/workbench-query-cache', (): void => {
         canLeave: async (): Promise<boolean> => true,
         replaceSearch: (): void => {},
         current: (): URL => new URL('http://localhost/'),
-        checkpoint: () => ({ href: 'http://localhost/', revision: 0 }),
-        subscribe: (): () => void => (): void => {},
-        registerGuard: (): () => void => (): void => {},
+        checkpoint: (): { href: string; revision: number } => ({
+          href: 'http://localhost/',
+          revision: 0,
+        }),
+        subscribe: (): (() => void) => (): void => {},
+        registerGuard: (): (() => void) => (): void => {},
         destroy: (): void => {},
       },
       { embedded: false },

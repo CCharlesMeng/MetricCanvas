@@ -5,7 +5,11 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { repoRoot } from '../workbench/workbench-test-harness';
-import { composeTestDeployment, startStaticTestServer } from './microfrontend-test-server';
+import {
+  type StaticTestServer,
+  composeTestDeployment,
+  startStaticTestServer,
+} from './microfrontend-test-server';
 
 type PanguMode = 'injected' | 'legacy' | 'custom' | 'empty' | 'undefined' | 'throw';
 
@@ -57,7 +61,7 @@ function readReleaseFile(outputDir: string, pathname: string): Buffer | null {
   return readFileSync(candidate);
 }
 
-async function createPanguTestServer(outputDir: string) {
+async function createPanguTestServer(outputDir: string): Promise<StaticTestServer> {
   const qiankunPath = process.env.QIANKUN_DIST || require.resolve('qiankun/dist/index.umd.js');
   const qiankun = readFileSync(qiankunPath);
   return startStaticTestServer(outputDir, (req, res): true => {
@@ -136,15 +140,18 @@ async function verifyScenario(browser: Browser, origin: string, mode: PanguMode)
     await page.evaluate((): void => (window as unknown as { leave(): void }).leave());
     await expect(page.getByTestId('workbench')).toHaveCount(0);
     await expect
-      .poll((): Promise<number> =>
-        page.evaluate(
-          (): number => (window as unknown as { receipts: { disconnected: number } }).receipts.disconnected,
-        ),
+      .poll(
+        (): Promise<number> =>
+          page.evaluate(
+            (): number =>
+              (window as unknown as { receipts: { disconnected: number } }).receipts.disconnected,
+          ),
       )
       .toBe(1);
 
     const receipts = await page.evaluate(
-      (): Record<string, number> => (window as unknown as { receipts: Record<string, number> }).receipts,
+      (): Record<string, number> =>
+        (window as unknown as { receipts: Record<string, number> }).receipts,
     );
     const mounted = mode === 'injected' || mode === 'legacy' || mode === 'custom' ? 1 : 0;
     expect(receipts).toEqual({

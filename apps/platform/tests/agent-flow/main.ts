@@ -1,5 +1,6 @@
+import type { AssetReceipt } from '../fixtures/asset-receipt';
 import { mount, unmount } from 'svelte';
-import { writable } from 'svelte/store';
+import { type Writable, writable } from 'svelte/store';
 import {
   canonicalizeJson,
   normalizePageDocument,
@@ -40,7 +41,7 @@ records.set(interaction.document.id, {
   path: '/reports/audit?pageId=' + interaction.document.id,
 });
 const conversations = new Map<string, ReturnType<typeof writable<string[]>>>();
-function messagesFor(sessionId: string) {
+function messagesFor(sessionId: string): Writable<string[]> {
   let messages = conversations.get(sessionId);
   if (!messages) {
     messages = writable<string[]>([]);
@@ -122,7 +123,7 @@ const pageInfo: PageInfoPort = {
 };
 
 const dialogueAdapter: PlatformDialogueAdapter = {
-  async mount(element, context) {
+  async mount(element, context): Promise<() => void> {
     const component = mount(FixtureChat, {
       target: element,
       props: { context, messages: messagesFor(context?.sessionId ?? 'legacy') },
@@ -132,9 +133,11 @@ const dialogueAdapter: PlatformDialogueAdapter = {
     };
   },
   agent: {
-    async openSession(input, signal) {
+    async openSession(input, signal): Promise<{ sessionId: string }> {
       if (new URL(location.href).searchParams.has('delaySession')) {
-        await new Promise<void>((resolve) => (finishSession = resolve));
+        await new Promise<void>(
+          (resolve): ((value: void | PromiseLike<void>) => void) => (finishSession = resolve),
+        );
       }
       signal.throwIfAborted();
       if (input.sessionId === 'broken') {
@@ -146,7 +149,7 @@ const dialogueAdapter: PlatformDialogueAdapter = {
       log();
       return { sessionId };
     },
-    async send(request) {
+    async send(request): Promise<{ requestId: string; status: 'completed' }> {
       const messages = messagesFor(request.sessionId);
       sendCount++;
       lastInput = request.input.documentJson;
@@ -154,7 +157,9 @@ const dialogueAdapter: PlatformDialogueAdapter = {
       messages.update((items): string[] => [...items, '你：' + request.question]);
       log();
       if (new URL(location.href).searchParams.has('delayTurn')) {
-        await new Promise<void>((resolve) => (finishTurn = resolve));
+        await new Promise<void>(
+          (resolve): ((value: void | PromiseLike<void>) => void) => (finishTurn = resolve),
+        );
       }
       const document: PageDocument = request.input.documentJson
         ? JSON.parse(request.input.documentJson)
@@ -176,14 +181,17 @@ const dialogueAdapter: PlatformDialogueAdapter = {
       window.dispatchEvent(
         new CustomEvent('metriccanvas:apply-page', { detail: { pageId: document.id } }),
       );
-      messages.update((items): string[] => [...items, '云宝：本轮已完成，现有组件已通知页面更新。']);
+      messages.update((items): string[] => [
+        ...items,
+        '云宝：本轮已完成，现有组件已通知页面更新。',
+      ]);
       return { requestId: request.requestId, status: 'completed' };
     },
   },
 };
 
 const originalFetch = window.fetch.bind(window);
-function receipt(pageId: string) {
+function receipt(pageId: string): AssetReceipt {
   const record = stored(pageId);
   return {
     retCode: 'CBC.0000',
@@ -228,7 +236,13 @@ const platform = await mountPlatform(
   document.getElementById('app')!,
   {
     routeBase: '/flow',
-    readConfig: () => ({
+    readConfig: (): {
+      dqeEndpoint: string;
+      pageMetadataBaseUrl: string;
+      authToken: string;
+      operatorId: string;
+      workspaceId: string;
+    } => ({
       dqeEndpoint: '',
       pageMetadataBaseUrl: '/fixture-assets',
       authToken: 'fixture',

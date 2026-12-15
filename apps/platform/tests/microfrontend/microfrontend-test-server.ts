@@ -46,12 +46,14 @@ export async function startStaticTestServer(
       res.writeHead(404).end();
     }
   });
-  await new Promise<void>((resolveReady) => server.listen(0, '127.0.0.1', resolveReady));
+  await new Promise<void>((resolveReady): typeof server =>
+    server.listen(0, '127.0.0.1', resolveReady),
+  );
   const address = server.address() as AddressInfo;
   return {
     origin: `http://127.0.0.1:${address.port}`,
     close: (): Promise<void> =>
-      new Promise<void>((resolveClose, rejectClose) =>
+      new Promise<void>((resolveClose, rejectClose): typeof server =>
         server.close((err): void => (err ? rejectClose(err) : resolveClose())),
       ),
   };

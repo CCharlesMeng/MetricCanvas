@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { repoRoot } from '../workbench/workbench-test-harness';
-import { startStaticTestServer } from './microfrontend-test-server';
+import { type StaticTestServer, startStaticTestServer } from './microfrontend-test-server';
 
 interface SourceMapPayload {
   version: number;
@@ -111,26 +111,31 @@ function resolveBreakpointTargets(
     { suffix: '/src/microfrontend/entry.ts', statement: 'const connection=await connectPortal' },
     { suffix: '/PlatformRoot.svelte', statement: 'untrack(()=>setContext' },
   ];
-  return specs.map(({ suffix, statement }) => {
-    const index = map.sources.findIndex((source): boolean => source.endsWith(suffix));
-    expect(index).toBeGreaterThanOrEqual(0);
-    const content = map.sourcesContent?.[index] ?? '';
-    const line = content.split('\n').findIndex((text): boolean => text.includes(statement)) + 1;
-    expect(line).toBeGreaterThan(0);
-    const generated = consumer.generatedPositionFor({
-      source: map.sources[index],
-      line,
-      column: 0,
-      bias: SourceMapConsumer.LEAST_UPPER_BOUND,
-    });
-    expect(generated.line).not.toBeNull();
-    expect(generated.column).not.toBeNull();
-    return {
-      source: map.sources[index],
-      line,
-      generated: { line: generated.line!, column: generated.column! },
-    };
-  });
+  return specs.map(
+    ({
+      suffix,
+      statement,
+    }): { source: string; line: number; generated: { line: number; column: number } } => {
+      const index = map.sources.findIndex((source): boolean => source.endsWith(suffix));
+      expect(index).toBeGreaterThanOrEqual(0);
+      const content = map.sourcesContent?.[index] ?? '';
+      const line = content.split('\n').findIndex((text): boolean => text.includes(statement)) + 1;
+      expect(line).toBeGreaterThan(0);
+      const generated = consumer.generatedPositionFor({
+        source: map.sources[index],
+        line,
+        column: 0,
+        bias: SourceMapConsumer.LEAST_UPPER_BOUND,
+      });
+      expect(generated.line).not.toBeNull();
+      expect(generated.column).not.toBeNull();
+      return {
+        source: map.sources[index],
+        line,
+        generated: { line: generated.line!, column: generated.column! },
+      };
+    },
+  );
 }
 
 function prepareDebugReleaseFixture(): DebugReleaseFixture {
@@ -213,7 +218,9 @@ function readQiankunUmdBuffer(): Buffer {
   return readFileSync(path);
 }
 
-async function createDebugHostServer(composedDir: string) {
+async function createDebugHostServer(
+  composedDir: string,
+): Promise<{ server: StaticTestServer; requests: string[] }> {
   const qiankun = readQiankunUmdBuffer();
   const requests: string[] = [];
   const server = await startStaticTestServer(composedDir, (req, res): true => {
@@ -297,7 +304,8 @@ async function verifyPrefixMountAndMap(
 ): Promise<void> {
   const before = hits.length;
   await page.evaluate(
-    (entry): Promise<void> => (window as unknown as { run(entry: string): Promise<void> }).run(entry),
+    (entry): Promise<void> =>
+      (window as unknown as { run(entry: string): Promise<void> }).run(entry),
     `${prefix}index.html`,
   );
   const err = getProbeError();
@@ -378,16 +386,18 @@ test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixe
         fixture.map.sources,
         parsed,
         hits,
-        () => probeError,
+        (): unknown => probeError,
       );
     }
 
-    const counters = await page.evaluate(() => ({
-      ready: (window as unknown as { ready: number }).ready,
-      connectionCounts: (
-        window as unknown as { connectionCounts: { open: number; closed: number } }
-      ).connectionCounts,
-    }));
+    const counters = await page.evaluate(
+      (): { ready: number; connectionCounts: { open: number; closed: number } } => ({
+        ready: (window as unknown as { ready: number }).ready,
+        connectionCounts: (
+          window as unknown as { connectionCounts: { open: number; closed: number } }
+        ).connectionCounts,
+      }),
+    );
     expect(counters).toEqual({ ready: 2, connectionCounts: { open: 2, closed: 2 } });
 
     const stack = await page.evaluate(async (entry): Promise<string> => {

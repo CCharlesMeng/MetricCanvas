@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { compile } from 'svelte/compiler';
-import { describe, expect, it, vi } from 'vitest';
+import { type CompileResult, compile } from 'svelte/compiler';
+import { type Mock, describe, expect, it, vi } from 'vitest';
 import {
   DRAFT_SAVED_EVENT,
   readDraftSavedDetail,
@@ -10,7 +10,11 @@ import { stubDialogueAdapter } from '../src/lib/dialogue/stub-adapter';
 import { attachDialogue } from '../src/lib/dialogue/lifecycle';
 
 // 仅实现 stub 使用的 DOM 接缝；不需要浏览器或真实 SDK。
-function createHost() {
+function createHost(): {
+  element: HTMLElement;
+  children: Set<unknown>;
+  placeholder: { textContent: string; setAttribute: Mock; remove: () => void };
+} {
   const children = new Set<unknown>();
   const placeholder = {
     textContent: '',
@@ -20,7 +24,11 @@ function createHost() {
     },
   };
   const element = {
-    ownerDocument: { createElement: vi.fn(() => placeholder) },
+    ownerDocument: {
+      createElement: vi.fn(
+        (): { textContent: string; setAttribute: Mock; remove: () => void } => placeholder,
+      ),
+    },
     appendChild: (child: unknown): void => {
       children.add(child);
     },
@@ -48,7 +56,7 @@ describe('dialogue seam', (): void => {
 
   it('releases an injected adapter exactly once', async (): Promise<void> => {
     const destroy = vi.fn();
-    const adapter: DialogueAdapter = { mount: vi.fn(async () => destroy) };
+    const adapter: DialogueAdapter = { mount: vi.fn(async (): Promise<Mock> => destroy) };
     const { element } = createHost();
     const stop = attachDialogue(adapter, element, vi.fn());
     await Promise.resolve();
@@ -64,7 +72,11 @@ describe('dialogue seam', (): void => {
       resolveMount = resolve;
     });
     const destroy = vi.fn();
-    const stop = attachDialogue({ mount: () => pending }, createHost().element, vi.fn());
+    const stop = attachDialogue(
+      { mount: (): Promise<() => void> => pending },
+      createHost().element,
+      vi.fn(),
+    );
     stop();
     resolveMount(destroy);
     await Promise.resolve();
@@ -92,7 +104,8 @@ describe('dialogue seam', (): void => {
     const target = new EventTarget();
     const detail = { draftId: 'draft/revision-17' };
     const received = vi.fn();
-    const listener = (event: Event) => received(readDraftSavedDetail(event));
+    const listener = (event: Event): ReturnType<typeof received> =>
+      received(readDraftSavedDetail(event));
     target.addEventListener(DRAFT_SAVED_EVENT, listener);
     target.dispatchEvent(new CustomEvent(DRAFT_SAVED_EVENT, { detail }));
     detail.draftId = 'draft/revision-18';
@@ -130,7 +143,9 @@ describe('dialogue seam', (): void => {
     const file = new URL('../src/lib/dialogue/PanguDialogue.svelte', import.meta.url);
     const source = readFileSync(file, 'utf8');
     for (const generate of ['client', 'server'] as const) {
-      expect(() => compile(source, { filename: file.pathname, generate })).not.toThrow();
+      expect(
+        (): CompileResult => compile(source, { filename: file.pathname, generate }),
+      ).not.toThrow();
     }
   });
 });

@@ -1,5 +1,6 @@
+import type { PageRevision } from '../../src/lib/page-assets/contract';
 import { expect, it, vi } from 'vitest';
-import { normalizePageDocument } from '@metriccanvas/page';
+import { normalizePageDocument, type PageDocument } from '@metriccanvas/page';
 import {
   createAuthoringCoordinator,
   confirmedPageAssetCapabilities,
@@ -12,11 +13,15 @@ import {
 } from '../../src/lib/workbench/session/authoring-sync';
 import typeFixture from './fixtures/document-edit.json';
 import {
+  type CanvasAuthoringDraft,
   createCanvasAuthoringDraft,
   changeComponentType,
 } from '../../src/lib/workbench/editing/document-edit';
 import { validateAuthoringRecord } from '../../src/lib/workbench/session/authoring-recovery';
-import { validateHistoryPage } from '../../src/lib/workbench/session/authoring-history';
+import {
+  type RevisionHistoryPage,
+  validateHistoryPage,
+} from '../../src/lib/workbench/session/authoring-history';
 import {
   createMultiStepHistoryController,
   createSingleStepHistoryController,
@@ -29,9 +34,22 @@ import {
   resolveWorkbenchShortcut,
 } from '../../src/lib/workbench/workbench-actions';
 import type { AuthoringStorage } from '../../src/lib/workbench/session/authoring-storage';
+type HistoryRevision = {
+  document: PageDocument;
+  revisionNumber: number;
+  baseRevisionId: null;
+  contentHash: string;
+  dataContextVersion: null;
+  createdBy: string;
+  createdAt: string;
+  revisionId: string;
+  pageId: string;
+  resourceId: string;
+};
+
 const scope = { actorId: 'alice', workspaceId: 'w', pageId: 'p' };
 const ref = { pageId: 'p', revisionId: 'r1', resourceId: 'resource' };
-function draft(title: string) {
+function draft(title: string): CanvasAuthoringDraft {
   const parsed = createCanvasAuthoringDraft({
     schemaVersion: '6.5',
     id: 'p',
@@ -51,7 +69,11 @@ function draft(title: string) {
   }
   return parsed.draft;
 }
-function setup() {
+function setup(): {
+  storage: AuthoringStorage<DurableAuthoringState>;
+  port: StableSavePort;
+  stored: () => { value: DurableAuthoringState; version: number };
+} {
   let value: DurableAuthoringState = {
     format: 1,
     scope,
@@ -62,7 +84,10 @@ function setup() {
   let version = 1;
   let count = 1;
   const storage: AuthoringStorage<DurableAuthoringState> = {
-    read: async () => ({ value: structuredClone(value), version }),
+    read: async (): Promise<{ value: DurableAuthoringState; version: number }> => ({
+      value: structuredClone(value),
+      version,
+    }),
     write: vi.fn(async (_scope, _version, next): Promise<number> => {
       value = structuredClone(next);
       return ++version;
@@ -70,24 +95,33 @@ function setup() {
   };
   const port: StableSavePort = {
     stableSave: true,
-    save: vi.fn<StableSavePort['save']>(async (command) => ({
-      status: 'saved',
-      operationId: command.context.operationId,
-      base: command.base,
-      ref: { ...ref, revisionId: `r${++count}` },
-      revisionNumber: count,
-      contentHash: 'hash',
-      canonicalization: 'test',
-    })),
-    lookup: vi.fn<StableSavePort['lookup']>(async (context) => ({
-      status: 'unknown',
-      operationId: context.operationId,
-    })),
+    save: vi.fn<StableSavePort['save']>(
+      async (command): ReturnType<StableSavePort['save']> => ({
+        status: 'saved',
+        operationId: command.context.operationId,
+        base: command.base,
+        ref: { ...ref, revisionId: `r${++count}` },
+        revisionNumber: count,
+        contentHash: 'hash',
+        canonicalization: 'test',
+      }),
+    ),
+    lookup: vi.fn<StableSavePort['lookup']>(
+      async (context): Promise<{ status: 'unknown'; operationId: string }> => ({
+        status: 'unknown',
+        operationId: context.operationId,
+      }),
+    ),
     verifySaved: async (): Promise<true> => true,
   };
-  return { storage, port, stored: () => ({ value, version }) };
+  return {
+    storage,
+    port,
+    stored: (): { value: DurableAuthoringState; version: number } => ({ value, version }),
+  };
 }
-const settle = () => new Promise((resolve) => setTimeout(resolve, 15));
+const settle = (): Promise<unknown> =>
+  new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 15));
 it('undo is a new compensating operation, preserves the unsent original and survives reopening', async (): Promise<void> => {
   const f = setup();
   const first = createAuthoringSync({
@@ -95,7 +129,7 @@ it('undo is a new compensating operation, preserves the unsent original and surv
     restoredVersion: 1,
     storage: f.storage,
     port: f.port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
     online: false,
   });
   await first.enqueue(draft('changed'), 'change', false);
@@ -106,7 +140,7 @@ it('undo is a new compensating operation, preserves the unsent original and surv
     restoredVersion: restored.version,
     storage: f.storage,
     port: f.port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
     online: false,
   });
   const originalOperation = f.stored().value.queue[0].operationId;
@@ -126,16 +160,18 @@ it('undo is a new compensating operation, preserves the unsent original and surv
 });
 it('undo queries an unknown issued operation and never deletes or overwrites a conflict', async (): Promise<void> => {
   const f = setup();
-  f.port.save = vi.fn<StableSavePort['save']>(async (command) => ({
-    status: 'unknown',
-    operationId: command.context.operationId,
-  }));
+  f.port.save = vi.fn<StableSavePort['save']>(
+    async (command): Promise<{ status: 'unknown'; operationId: string }> => ({
+      status: 'unknown',
+      operationId: command.context.operationId,
+    }),
+  );
   const sync = createAuthoringSync({
     initial: f.stored().value,
     restoredVersion: 1,
     storage: f.storage,
     port: f.port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
     retryDelays: [],
   });
   await sync.enqueue(draft('changed'), 'change', true);
@@ -144,7 +180,15 @@ it('undo queries an unknown issued operation and never deletes or overwrites a c
   await expect(sync.undo()).rejects.toThrow(/先核实/);
   expect(f.port.lookup).toHaveBeenCalledTimes(1);
   expect(f.stored().value.queue).toHaveLength(1);
-  f.port.lookup = async (context) => ({
+  f.port.lookup = async (
+    context,
+  ): Promise<{
+    status: 'rejected';
+    operationId: string;
+    code: string;
+    message: string;
+    retryable: false;
+  }> => ({
     status: 'rejected',
     operationId: context.operationId,
     code: 'REVISION_CONFLICT',
@@ -167,26 +211,34 @@ it('restoring an exact old revision saves a new operation against current base a
   const history: AuthoringPort = {
     capabilities: { ...confirmedPageAssetCapabilities, exactRead: true, history: true },
     getLatest: vi.fn(),
-    getRevision: vi.fn(async () => ({
-      ...oldRef,
-      document: old.document,
-      revisionNumber: 1,
-      baseRevisionId: null,
-      contentHash: 'fixture',
-      dataContextVersion: null,
-      createdBy: '',
-      createdAt: '',
-    })),
+    getRevision: vi.fn(
+      async (): Promise<HistoryRevision> => ({
+        ...oldRef,
+        document: old.document,
+        revisionNumber: 1,
+        baseRevisionId: null,
+        contentHash: 'fixture',
+        dataContextVersion: null,
+        createdBy: '',
+        createdAt: '',
+      }),
+    ),
     saveRevision: vi.fn(),
-    listRevisions: vi.fn(async () => ({
-      snapshot: ref,
-      revisions: [{ ref: oldRef }],
-      nextCursor: null,
-    })),
+    listRevisions: vi.fn(
+      async (): Promise<{
+        snapshot: { pageId: string; revisionId: string; resourceId: string };
+        revisions: Array<{ ref: { revisionId: string; pageId: string; resourceId: string } }>;
+        nextCursor: null;
+      }> => ({
+        snapshot: ref,
+        revisions: [{ ref: oldRef }],
+        nextCursor: null,
+      }),
+    ),
   };
   const coordinator = createAuthoringCoordinator({
     port: history,
-    identity: () => ({ actorId, workspaceId: 'w' }),
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId, workspaceId: 'w' }),
   });
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   await coordinator.load('p');
@@ -216,27 +268,33 @@ it('history rejects unavailable capabilities, wrong resources, changed snapshots
     getRevision: vi.fn(),
     saveRevision: vi.fn(),
   };
-  const coordinator = createAuthoringCoordinator({ port, identity: () => scope });
+  const coordinator = createAuthoringCoordinator({
+    port,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
+  });
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   await coordinator.load('p');
   await expect(coordinator.listHistory()).rejects.toThrow(/尚未开放页面历史/);
   await expect(coordinator.restoreRevision(ref)).rejects.toThrow(/尚未开放历史精确读取/);
   expect(port.getRevision).not.toHaveBeenCalled();
   coordinator.dispose();
-  expect(() =>
-    validateHistoryPage({ snapshot: ref, revisions: [{ ref }, { ref }], nextCursor: null }, 'p'),
+  expect(
+    (): RevisionHistoryPage =>
+      validateHistoryPage({ snapshot: ref, revisions: [{ ref }, { ref }], nextCursor: null }, 'p'),
   ).toThrow();
-  expect(() =>
-    validateHistoryPage({ snapshot: ref, revisions: [], nextCursor: 'next' }, 'p', {
-      ...ref,
-      revisionId: 'different',
-    }),
+  expect(
+    (): RevisionHistoryPage =>
+      validateHistoryPage({ snapshot: ref, revisions: [], nextCursor: 'next' }, 'p', {
+        ...ref,
+        revisionId: 'different',
+      }),
   ).toThrow();
-  expect(() =>
-    validateHistoryPage(
-      { snapshot: ref, revisions: [{ ref: { ...ref, resourceId: 'wrong' } }], nextCursor: null },
-      'p',
-    ),
+  expect(
+    (): RevisionHistoryPage =>
+      validateHistoryPage(
+        { snapshot: ref, revisions: [{ ref: { ...ref, resourceId: 'wrong' } }], nextCursor: null },
+        'p',
+      ),
   ).toThrow();
 });
 it('late historical reads cannot overwrite a new manual operation or a switched identity', async (): Promise<void> => {
@@ -246,14 +304,17 @@ it('late historical reads cannot overwrite a new manual operation or a switched 
     capabilities: { ...confirmedPageAssetCapabilities, exactRead: true },
     getLatest: vi.fn(),
     getRevision: vi.fn<AuthoringPort['getRevision']>(
-      () =>
+      (): Promise<PageRevision> =>
         new Promise((done): void => {
           resolve = done;
         }),
     ),
     saveRevision: vi.fn(),
   };
-  const coordinator = createAuthoringCoordinator({ port, identity: () => scope });
+  const coordinator = createAuthoringCoordinator({
+    port,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
+  });
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   await coordinator.load('p');
   const restoring = coordinator.restoreRevision(ref);
@@ -286,28 +347,35 @@ it('restore waits for unknown save resolution and rejects a mismatched exact rev
   const port: AuthoringPort = {
     capabilities: { ...confirmedPageAssetCapabilities, exactRead: true },
     getLatest: vi.fn(),
-    getRevision: vi.fn(async () => ({
-      ...ref,
-      revisionId: 'wrong',
-      document: parsed.document,
-      revisionNumber: 1,
-      baseRevisionId: null,
-      contentHash: '',
-      dataContextVersion: null,
-      createdBy: '',
-      createdAt: '',
-    })),
+    getRevision: vi.fn(
+      async (): Promise<HistoryRevision> => ({
+        ...ref,
+        revisionId: 'wrong',
+        document: parsed.document,
+        revisionNumber: 1,
+        baseRevisionId: null,
+        contentHash: '',
+        dataContextVersion: null,
+        createdBy: '',
+        createdAt: '',
+      }),
+    ),
     saveRevision: vi.fn(),
   };
-  const coordinator = createAuthoringCoordinator({ port, identity: () => scope });
+  const coordinator = createAuthoringCoordinator({
+    port,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
+  });
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   await coordinator.load('p');
   await expect(coordinator.restoreRevision(ref)).rejects.toThrow(/预览引用不匹配/);
   expect(JSON.stringify(coordinator.snapshot().draft)).toContain('original');
-  f.port.save = vi.fn<StableSavePort['save']>(async (command) => ({
-    status: 'unknown',
-    operationId: command.context.operationId,
-  }));
+  f.port.save = vi.fn<StableSavePort['save']>(
+    async (command): Promise<{ status: 'unknown'; operationId: string }> => ({
+      status: 'unknown',
+      operationId: command.context.operationId,
+    }),
+  );
   coordinator.replaceDraft(draft('unconfirmed'));
   await settle();
   vi.mocked(port.getRevision).mockClear();
@@ -326,7 +394,7 @@ it('identity changes during a paginated history read discard the returned page',
     getRevision: vi.fn(),
     saveRevision: vi.fn(),
     listRevisions: vi.fn<NonNullable<AuthoringPort['listRevisions']>>(
-      () =>
+      (): Promise<RevisionHistoryPage> =>
         new Promise((done): void => {
           resolve = done;
         }),
@@ -334,7 +402,7 @@ it('identity changes during a paginated history read discard the returned page',
   };
   const coordinator = createAuthoringCoordinator({
     port,
-    identity: () => ({ actorId, workspaceId: 'w' }),
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId, workspaceId: 'w' }),
   });
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
   await coordinator.load('p');
@@ -363,7 +431,7 @@ it('undo of a chart type switch restores the exact hidden option tree', async ()
     restoredVersion: 1,
     storage: f.storage,
     port: f.port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
     online: false,
   });
   const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
@@ -393,7 +461,7 @@ it('authoring-sync delegates local undo history through the injectable HistoryCo
       calls.push('record');
       baseController.record(state, previousDraft);
     },
-    peekUndo: (state) => {
+    peekUndo: (state): CanvasAuthoringDraft | null => {
       calls.push('peekUndo');
       return baseController.peekUndo(state);
     },
@@ -401,7 +469,7 @@ it('authoring-sync delegates local undo history through the injectable HistoryCo
       calls.push('applyUndo');
       baseController.applyUndo(state, targetDraft);
     },
-    peekRedo: (state) => baseController.peekRedo(state),
+    peekRedo: (state): CanvasAuthoringDraft | null => baseController.peekRedo(state),
     applyRedo: (state, targetDraft): void => baseController.applyRedo(state, targetDraft),
     clear: (state): void => baseController.clear(state),
   };
@@ -410,7 +478,7 @@ it('authoring-sync delegates local undo history through the injectable HistoryCo
     restoredVersion: 1,
     storage: f.storage,
     port: f.port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
     online: false,
     history: spyHistory,
   });
@@ -439,7 +507,7 @@ it('supports multi-step undo/redo and clears redo stack on a new edit after undo
     restoredVersion: 1,
     storage: f.storage,
     port: f.port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
   });
   expect(sync.snapshot()).toMatchObject({ canUndo: false, canRedo: false });
 
@@ -487,7 +555,7 @@ it('caps in-memory undo history at the default 30-step bound by dropping the old
     restoredVersion: 1,
     storage: f.storage,
     port: f.port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
     history: createMultiStepHistoryController(DEFAULT_HISTORY_MAX_STEPS),
   });
   for (let i = 1; i <= DEFAULT_HISTORY_MAX_STEPS + 5; i++) {
@@ -516,7 +584,7 @@ it('preserves multi-step undo/redo across manual save and marks localDirty again
     restoredVersion: 1,
     storage: f.storage,
     port: f.port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
   });
   await sync.enqueue(draft('one'), 'one', true);
   await sync.enqueue(draft('two'), 'two', true);
@@ -546,7 +614,7 @@ it('external rebase clears in-memory undo/redo stacks and persisted undoDraft', 
     restoredVersion: 1,
     storage: f.storage,
     port: f.port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
   });
   await sync.enqueue(draft('one'), 'one', true);
   await sync.enqueue(draft('two'), 'two', true);
@@ -587,7 +655,7 @@ it('reload recovery keeps one durable undo fallback step without changing format
     restoredVersion: 1,
     storage: f.storage,
     port: f.port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
   });
   await first.enqueue(draft('step-1'), 'step 1', true);
   await first.enqueue(draft('step-2'), 'step 2', true);
@@ -603,7 +671,7 @@ it('reload recovery keeps one durable undo fallback step without changing format
     restoredVersion: restored.version,
     storage: f.storage,
     port: f.port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
   });
   expect(second.snapshot()).toMatchObject({ canUndo: true, canRedo: false });
   expect(titleOf(await second.undo())).toBe('step-1');
@@ -627,22 +695,24 @@ it('coordinator.redo enforces lease/identity gates and restoreRevision clears un
   const port: AuthoringPort = {
     capabilities: { ...confirmedPageAssetCapabilities, exactRead: true, history: true },
     getLatest: vi.fn(),
-    getRevision: vi.fn(async () => ({
-      ...oldRef,
-      document: old.document,
-      revisionNumber: 1,
-      baseRevisionId: null,
-      contentHash: 'fixture',
-      dataContextVersion: null,
-      createdBy: '',
-      createdAt: '',
-    })),
+    getRevision: vi.fn(
+      async (): Promise<HistoryRevision> => ({
+        ...oldRef,
+        document: old.document,
+        revisionNumber: 1,
+        baseRevisionId: null,
+        contentHash: 'fixture',
+        dataContextVersion: null,
+        createdBy: '',
+        createdAt: '',
+      }),
+    ),
     saveRevision: vi.fn(),
   };
   const coordinator = createAuthoringCoordinator({
     manualSave: true,
     port,
-    identity: () => ({ actorId, workspaceId: 'w' }),
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId, workspaceId: 'w' }),
   });
   const initialRecord: DurableAuthoringState = {
     ...f.stored().value,
@@ -697,7 +767,7 @@ it('same-page acceptSavedDraft clears stale redo and preserves previous draft as
   const coordinator = createAuthoringCoordinator({
     manualSave: true,
     port,
-    identity: () => scope,
+    identity: (): { actorId: string; workspaceId: string; pageId: string } => scope,
   });
   await f.storage.write(scope, 1, { ...f.stored().value, format: 3, localDirty: false });
   coordinator.enableAutoSync({ storage: f.storage, port: f.port });
@@ -744,7 +814,7 @@ it('resolveWorkbenchHistoryShortcut matches platform keys and never hijacks edit
   const contentEditableChild = {
     tagName: 'SPAN',
     isContentEditable: false,
-    closest: (selector: string) => (selector.includes('contenteditable') ? {} : null),
+    closest: (selector: string): {} | null => (selector.includes('contenteditable') ? {} : null),
   };
 
   expect(

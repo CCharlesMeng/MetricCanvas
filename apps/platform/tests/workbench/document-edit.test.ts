@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { validate } from '@metriccanvas/page';
 import documentFixture from './fixtures/document-edit.json';
 import {
+  type CanvasAuthoringDraft,
   changeComponentType,
   componentCandidatesFor,
   createCanvasAuthoringDraft,
@@ -17,7 +18,7 @@ function assembled(): Record<string, unknown> {
   return structuredClone(documentFixture);
 }
 
-function authoringDraftOf(document: Record<string, unknown>) {
+function authoringDraftOf(document: Record<string, unknown>): CanvasAuthoringDraft {
   const result = createCanvasAuthoringDraft(document);
   if (!result.ok) {
     throw new Error(`测试草稿创建失败：${result.message}`);
@@ -25,7 +26,7 @@ function authoringDraftOf(document: Record<string, unknown>) {
   return result.draft;
 }
 
-function componentAt(document: Record<string, unknown>, index: number) {
+function componentAt(document: Record<string, unknown>, index: number): Record<string, unknown> {
   const sections = document.sections as Array<{
     id: string;
     components: Array<Record<string, unknown>>;
@@ -84,7 +85,9 @@ describe('画布与配置面板的本地文档改写', (): void => {
       componentIds: [],
     });
     expect(
-      (moved.draft.pageDocument.sections as Array<{ id: string }>).map((section): string => section.id),
+      (moved.draft.pageDocument.sections as Array<{ id: string }>).map(
+        (section): string => section.id,
+      ),
     ).toEqual(['secondary']);
     expect(validate(moved.draft.pageDocument)).toEqual([]);
     expect(document).toEqual(original);
@@ -104,7 +107,7 @@ describe('画布与配置面板的本地文档改写', (): void => {
           id: string;
           components: Array<{ id: string }>;
         }>
-      ).map((section) => ({
+      ).map((section): { id: string; componentIds: string[] } => ({
         id: section.id,
         componentIds: section.components.map((component): string => component.id),
       })),

@@ -23,7 +23,7 @@ afterEach((): void => {
   }
 });
 const hash = (text: string): string => createHash('sha256').update(text).digest('hex');
-function fixture() {
+function fixture(): { platform: string; adapter: string; output: string } {
   const dir = mkdtempSync(join(tmpdir(), 'platform-deployment-'));
   paths.push(dir);
   const platform = join(dir, 'platform');
@@ -74,14 +74,19 @@ describe('static deployment composition', (): void => {
     expect(manifest.deployment.adapterSha256).toBe(hash(readFileSync(input.adapter, 'utf8')));
     expect(manifest.deployment.targetPortal).toBe('NOT_RUN');
   });
-  it.each(['.tar.gz', '.tar.gz.sha256'])('rejects an existing %s before composing', (suffix): void => {
-    const input = fixture();
-    const existing = input.output + suffix;
-    writeFileSync(existing, 'preserve');
-    expect(() => packDeployment(input)).toThrow('must not already exist');
-    expect(readFileSync(existing, 'utf8')).toBe('preserve');
-    expect(existsSync(input.output)).toBe(false);
-  });
+  it.each(['.tar.gz', '.tar.gz.sha256'])(
+    'rejects an existing %s before composing',
+    (suffix): void => {
+      const input = fixture();
+      const existing = input.output + suffix;
+      writeFileSync(existing, 'preserve');
+      expect((): ReturnType<typeof packDeployment> => packDeployment(input)).toThrow(
+        'must not already exist',
+      );
+      expect(readFileSync(existing, 'utf8')).toBe('preserve');
+      expect(existsSync(input.output)).toBe(false);
+    },
+  );
   it('preserves upstream files and records separate adapter provenance', (): void => {
     const input = fixture();
     const before = readFileSync(join(input.platform, 'index.html'), 'utf8');
@@ -94,22 +99,29 @@ describe('static deployment composition', (): void => {
     expect(result.files['index.html']).toBe(hash(html));
     expect(result.deployment.baseFiles['index.html']).toBe(hash(before));
     expect(result.deployment.adapterSha256).toBe(hash(readFileSync(input.adapter, 'utf8')));
-    expect(() => composeDeployment(input)).toThrow('already exist');
+    expect((): ReturnType<typeof composeDeployment> => composeDeployment(input)).toThrow(
+      'already exist',
+    );
   });
   it('rejects a changed upstream release', (): void => {
     const input = fixture();
     writeFileSync(join(input.platform, 'index.html'), 'tampered');
-    expect(() => composeDeployment(input)).toThrow('integrity');
+    expect((): ReturnType<typeof composeDeployment> => composeDeployment(input)).toThrow(
+      'integrity',
+    );
   });
   it('rejects incompatible deployment versions and overlapping output', (): void => {
     const input = fixture();
-    expect(() =>
-      composeDeployment({ ...input, output: join(input.platform, 'deployment') }),
+    expect(
+      (): ReturnType<typeof composeDeployment> =>
+        composeDeployment({ ...input, output: join(input.platform, 'deployment') }),
     ).toThrow('separate');
     writeFileSync(
       join(input.platform, 'release.json'),
       JSON.stringify({ deploymentContractVersion: '2' }),
     );
-    expect(() => composeDeployment(input)).toThrow('Unsupported');
+    expect((): ReturnType<typeof composeDeployment> => composeDeployment(input)).toThrow(
+      'Unsupported',
+    );
   });
 });

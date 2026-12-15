@@ -253,7 +253,7 @@ describe('workbench-notices product rules', (): void => {
     const coordinator = createAuthoringCoordinator({
       port,
       manualSave: true,
-      identity: () => ({ actorId: '', workspaceId: '' }),
+      identity: (): { actorId: string; workspaceId: string } => ({ actorId: '', workspaceId: '' }),
     });
     coordinator.enableAutoSync({
       storage: {
@@ -278,7 +278,7 @@ describe('workbench-notices product rules', (): void => {
       },
     });
     coordinator.applyPreview(doc);
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
 
     // Before clicking save: no noisy banner is projected.
     expect(
@@ -324,7 +324,10 @@ describe('workbench-notices product rules', (): void => {
     const coordinator = createAuthoringCoordinator({
       port,
       manualSave: true,
-      identity: () => ({ actorId: 'op-1', workspaceId: 'ws-1' }),
+      identity: (): { actorId: string; workspaceId: string } => ({
+        actorId: 'op-1',
+        workspaceId: 'ws-1',
+      }),
     });
     await coordinator.load('p1', { resourceId: 'r1' });
 
@@ -365,7 +368,7 @@ describe('workbench-notices product rules', (): void => {
     const missingConfigCoordinator = createAuthoringCoordinator({
       port: configMissingPort,
       manualSave: true,
-      identity: () => ({ actorId: '', workspaceId: '' }),
+      identity: (): { actorId: string; workspaceId: string } => ({ actorId: '', workspaceId: '' }),
     });
     missingConfigCoordinator.enableAutoSync({
       storage: {

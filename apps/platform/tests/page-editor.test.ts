@@ -1,3 +1,4 @@
+import type { AuthoringComponentLocator } from '@metriccanvas/metric-canvas/types';
 import { describe, expect, it } from 'vitest';
 import type { Page } from '@metriccanvas/page';
 import {
@@ -152,9 +153,11 @@ describe('页面修订编辑工作副本', (): void => {
       ).props.components,
     );
 
-    expect(listEditableComponents(compositeDocument).map((item) => item.locator)).toEqual([
-      { sectionId: 'overview', componentId: 'summary-card' },
-    ]);
+    expect(
+      listEditableComponents(compositeDocument).map(
+        (item): AuthoringComponentLocator => item.locator,
+      ),
+    ).toEqual([{ sectionId: 'overview', componentId: 'summary-card' }]);
     const edited = editComponent(
       compositeDocument,
       { sectionId: 'overview', componentId: 'summary-card' },

@@ -144,7 +144,9 @@ export async function loadPlaygroundPageRecord(
     resolve(repoRoot, 'tools/authoring-governance/dashboard/examples', `${pageId}.json`),
     resolve(repoRoot, 'tools/authoring-governance/report/examples', `${pageId}.json`),
   ];
-  const filePath = candidates.find((candidate) => candidate && existsSync(candidate));
+  const filePath = candidates.find(
+    (candidate): boolean | '' | undefined => candidate && existsSync(candidate),
+  );
   if (!filePath) {
     throw new Error(`Missing playground page: ${pageId}`);
   }
@@ -252,7 +254,13 @@ export function collectDqeErrors(page: Page): string[] {
 export async function installEmptyDqe(page: Page): Promise<void> {
   await page.route('**/fixture-dqe**', async (route): Promise<void> => {
     const payload: { dsl_list: unknown[] } = route.request().postDataJSON();
-    const results = payload.dsl_list.map(() => ({ code: 'SUCCESS', data: [], total_count: 0 }));
+    const results = payload.dsl_list.map(
+      (): { code: string; data: never[]; total_count: number } => ({
+        code: 'SUCCESS',
+        data: [],
+        total_count: 0,
+      }),
+    );
     await route.fulfill({ json: { retCode: 'CBC.0000', retDesc: null, results } });
   });
 }

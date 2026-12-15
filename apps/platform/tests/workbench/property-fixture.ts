@@ -1,4 +1,32 @@
-export function propertyFixture() {
+type PropertyPage = {
+  schemaVersion: string;
+  id: string;
+  layout: string;
+  dataSources: {
+    data: {
+      fields: Record<
+        'category' | 'value' | 'delta',
+        { type: string; role: string; nullable: boolean }
+      >;
+      source: { type: string; rows: Array<{ category: string; value: number; delta: number }> };
+    };
+  };
+  sections: Array<{
+    id: string;
+    components: Array<{
+      id: string;
+      type: string;
+      layout: { span: number };
+      data?: { main: string };
+      props: Record<string, unknown> & {
+        title: string;
+        actions?: Array<{ on: string; navigate: { href: string } }>;
+      };
+    }>;
+  }>;
+};
+
+export function propertyFixture(): PropertyPage {
   const data = { main: 'data' };
   const layout = { span: 12 };
   const actions = [{ on: 'click', navigate: { href: 'https://example.com/details' } }];

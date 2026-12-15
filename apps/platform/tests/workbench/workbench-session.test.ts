@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { type Mock, afterEach, describe, expect, it, vi } from 'vitest';
 import { tick } from 'svelte';
 import {
   createPlatformNavigation,
@@ -44,19 +44,25 @@ function fixtureRevision(id = 'r1', revisionNumber = 1, isDraft = true): PageRev
   };
 }
 
-function stubMemoryIndexedDB() {
+function stubMemoryIndexedDB(): Map<string, unknown> {
   const store = new Map<string, unknown>();
   const factory = {
-    open: () => {
+    open: (): Record<string, unknown> => {
       const req: Record<string, unknown> = {};
       queueMicrotask((): void => {
         const db = {
           close: (): void => {},
-          createObjectStore: () => ({}),
-          transaction: () => {
+          createObjectStore: (): Record<string, never> => ({}),
+          transaction: (): Record<string, unknown> & {
+            objectStore: () => {
+              get: (key: string) => Record<string, unknown>;
+              put: (val: unknown, key: string) => void;
+            };
+            abort: () => void | undefined;
+          } => {
             const tx: Record<string, unknown> = {};
             const objectStore = {
-              get: (key: string) => {
+              get: (key: string): Record<string, unknown> => {
                 const getReq: Record<string, unknown> = { result: store.get(key) };
                 queueMicrotask((): void => {
                   (getReq.onsuccess as (() => void) | undefined)?.();
@@ -69,8 +75,11 @@ function stubMemoryIndexedDB() {
               },
             };
             return Object.assign(tx, {
-              objectStore: () => objectStore,
-              abort: () => (tx.onabort as (() => void) | undefined)?.(),
+              objectStore: (): {
+                get: (key: string) => Record<string, unknown>;
+                put: (val: unknown, key: string) => void;
+              } => objectStore,
+              abort: (): void | undefined => (tx.onabort as (() => void) | undefined)?.(),
             });
           },
         };
@@ -84,7 +93,10 @@ function stubMemoryIndexedDB() {
   return store;
 }
 
-function createWindowStub() {
+function createWindowStub(): {
+  windowStub: EventTarget & { confirm: Mock<() => boolean> };
+  confirm: Mock<() => boolean>;
+} {
   stubMemoryIndexedDB();
   const target = new EventTarget();
   const confirm = vi.fn((): boolean => true);
@@ -95,7 +107,12 @@ function createWindowStub() {
   return { windowStub: stub, confirm };
 }
 
-function createBrowserEnv(mode: 'browser' | 'memory', path = '/create?task=t-1') {
+function createBrowserEnv(
+  mode: 'browser' | 'memory',
+  path = '/create?task=t-1',
+): ReturnType<typeof createWindowStub> & {
+  navigation: ReturnType<typeof createPlatformNavigation>;
+} {
   stubMemoryIndexedDB();
   const origin = 'https://portal.test';
   const location = { href: new URL(path, origin).href, origin };
@@ -106,7 +123,7 @@ function createBrowserEnv(mode: 'browser' | 'memory', path = '/create?task=t-1')
   const entries: Array<{ url: string; state: unknown }> = [{ url: location.href, state: null }];
   let position = 0;
   const history = {
-    get state() {
+    get state(): {} | null {
       return entries[position]?.state ?? null;
     },
     replaceState(state: unknown, _unused: string, target: string | URL): void {
@@ -133,12 +150,27 @@ function createBrowserEnv(mode: 'browser' | 'memory', path = '/create?task=t-1')
   return { navigation, windowStub, confirm };
 }
 
+type MountFixture = {
+  ctx: WorkbenchMountContext;
+  store: WorkbenchStore;
+  coordinator: ReturnType<typeof createAuthoringCoordinator>;
+  port: AuthoringPort;
+  revision: PageRevision;
+  guards: Array<{
+    guard: (destination?: URL) => boolean | Promise<boolean>;
+    urgent?: () => boolean;
+  }>;
+  workSessionUnregister: Mock;
+  setActive: (next: boolean) => void;
+  triggerInvalidate: () => void;
+};
+
 function createMountFixture(options?: {
   navigation?: PlatformNavigation;
   taskUrl?: URL;
   active?: boolean;
   saveRevision?: AuthoringPort['saveRevision'];
-}) {
+}): MountFixture {
   const revision = fixtureRevision();
   let saveCount = 0;
   const port: AuthoringPort = {
@@ -155,7 +187,10 @@ function createMountFixture(options?: {
   const coordinator = createAuthoringCoordinator({
     manualSave: true,
     port,
-    identity: () => ({ actorId: 'tester', workspaceId: 'ws-1' }),
+    identity: (): { actorId: string; workspaceId: string } => ({
+      actorId: 'tester',
+      workspaceId: 'ws-1',
+    }),
     operationId: (): string => `op-${saveCount + 1}`,
   });
   const store = new WorkbenchStore(coordinator);
@@ -173,9 +208,12 @@ function createMountFixture(options?: {
     navigate: async (): Promise<true> => true,
     canLeave: (): true => true,
     current: (): URL => options?.taskUrl ?? new URL('https://portal.test/create?task=t-1'),
-    checkpoint: () => ({ href: 'https://portal.test/create?task=t-1', revision: 0 }),
-    subscribe: (): () => void => (): void => {},
-    registerGuard: (guard, urgent): () => void => {
+    checkpoint: (): { href: string; revision: number } => ({
+      href: 'https://portal.test/create?task=t-1',
+      revision: 0,
+    }),
+    subscribe: (): (() => void) => (): void => {},
+    registerGuard: (guard, urgent): (() => void) => {
       const entry = { guard, urgent };
       guards.push(entry);
       return (): void => {
@@ -192,20 +230,26 @@ function createMountFixture(options?: {
     embedded: false,
     navigation,
     session: {
-      readConfig: () => ({
+      readConfig: (): {
+        pageMetadataBaseUrl: string;
+        dqeEndpoint: string;
+        authToken: string;
+        operatorId: string;
+        workspaceId: string;
+      } => ({
         pageMetadataBaseUrl: 'https://portal.test/pages',
         dqeEndpoint: 'https://portal.test/dqe',
         authToken: 'token',
         operatorId: 'tester',
         workspaceId: 'ws-1',
       }),
-      onInvalidate: (listener: () => void): () => boolean => {
+      onInvalidate: (listener: () => void): (() => boolean) => {
         invalidationListeners.add(listener);
         return (): boolean => invalidationListeners.delete(listener);
       },
     },
     workSession: {
-      register: vi.fn(() => workSessionUnregister),
+      register: vi.fn((): Mock => workSessionUnregister),
     },
     workbenchGateway: undefined,
   } as unknown as PlatformServices;
@@ -218,7 +262,7 @@ function createMountFixture(options?: {
     authoringPort: port,
     stableSavePort: unavailableStableSave,
     dialogueAdapter: {
-      mount: (): () => void => (): void => {},
+      mount: (): (() => void) => (): void => {},
     } as unknown as WorkbenchMountContext['dialogueAdapter'],
     publicationPort: unavailablePublicationPort,
     humanConfirmation: unavailableHumanConfirmation,
@@ -262,7 +306,14 @@ function makeDirtyDraft(store: WorkbenchStore): void {
 function dispatchKeydown(
   target: EventTarget,
   init: { key: string; metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean },
-) {
+): KeyboardEvent & {
+  key: string;
+  metaKey: boolean;
+  ctrlKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+  isComposing: boolean;
+} {
   const event = new Event('keydown', { cancelable: true }) as KeyboardEvent & {
     key: string;
     metaKey: boolean;
@@ -366,7 +417,7 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       start: vi.fn(),
       applyPreview: vi.fn(),
       applyPage: vi.fn(),
-      subscribe: (): () => void => (): void => {},
+      subscribe: (): (() => void) => (): void => {},
       dispose: vi.fn(),
     } as unknown as WorkbenchStore['cloudAgent'];
     const snapshot = fixture.coordinator.snapshot();
@@ -398,7 +449,7 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     vi.spyOn(fixture.ctx.services.navigation, 'registerGuard').mockImplementation((): never => {
       throw failure;
     });
-    expect((): () => void => mountWorkbenchSession(fixture.ctx)).toThrow(failure);
+    expect((): (() => void) => mountWorkbenchSession(fixture.ctx)).toThrow(failure);
     expect(fixture.workSessionUnregister).toHaveBeenCalledTimes(1);
     expect(dispose).toHaveBeenCalledTimes(1);
     fixture.triggerInvalidate();
@@ -427,7 +478,7 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
       });
       throw failure;
     };
-    expect((): () => void => mountWorkbenchSession(fixture.ctx)).toThrow(failure);
+    expect((): (() => void) => mountWorkbenchSession(fixture.ctx)).toThrow(failure);
     expect(order).toEqual(['instance', 'work', 'coordinator']);
     expect(fixture.guards).toHaveLength(0);
     expect(fixture.store.activateTask).toBeNull();
@@ -578,12 +629,16 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
 
     const scrollIntoView = vi.fn();
     const cell = {
-      getAttribute: (name: string) => (name === 'data-component' ? 'main/c1' : null),
+      getAttribute: (name: string): 'main/c1' | null =>
+        name === 'data-component' ? 'main/c1' : null,
       scrollIntoView,
     };
     const workbenchElement = {
       contains: (node: unknown): boolean => node === insideInput,
-      querySelectorAll: () => [cell],
+      querySelectorAll: (): Array<{
+        getAttribute: (name: string) => 'main/c1' | null;
+        scrollIntoView: Mock;
+      }> => [cell],
     } as unknown as HTMLDivElement;
 
     vi.stubGlobal('document', { activeElement: insideInput });

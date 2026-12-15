@@ -44,7 +44,15 @@ function fixtureRevision(id = 'r1', revisionNumber = 1, isDraft = true): PageRev
   };
 }
 
-function setupStore(options?: { settingsOpen?: boolean }) {
+type StoreFixture = {
+  store: WorkbenchStore;
+  coordinator: ReturnType<typeof createAuthoringCoordinator>;
+  port: AuthoringPort;
+  revision: PageRevision;
+  unsubscribe: () => void;
+};
+
+function setupStore(options?: { settingsOpen?: boolean }): StoreFixture {
   const revision = fixtureRevision();
   const port: AuthoringPort = {
     capabilities: confirmedPageAssetCapabilities,
@@ -54,7 +62,10 @@ function setupStore(options?: { settingsOpen?: boolean }) {
   };
   const coordinator = createAuthoringCoordinator({
     port,
-    identity: () => ({ actorId: 'tester', workspaceId: 'ws-1' }),
+    identity: (): { actorId: string; workspaceId: string } => ({
+      actorId: 'tester',
+      workspaceId: 'ws-1',
+    }),
     operationId: (): string => 'op-store-1',
   });
   const store = new WorkbenchStore(coordinator, options);

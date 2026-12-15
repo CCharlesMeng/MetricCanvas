@@ -1,6 +1,6 @@
 import { classifyPlatformError } from '../../src/lib/page-assets/error-guidance';
 import { setImmediate as flush } from 'node:timers/promises';
-import { describe, expect, it, vi } from 'vitest';
+import { type Mock, describe, expect, it, vi } from 'vitest';
 import { unavailableStableSave } from '../../src/lib/workbench/session/authoring-sync';
 import { listenForSavedDrafts, DRAFT_SAVED_EVENT } from '../../src/lib/dialogue/port';
 import {
@@ -40,7 +40,16 @@ function revision(id = 'r1'): PageRevision {
     createdAt: '',
   };
 }
-function setup(save = vi.fn(async (): Promise<PageRevision> => revision('r2'))) {
+type CoordinatorFixture = {
+  port: AuthoringPort;
+  coordinator: ReturnType<typeof createAuthoringCoordinator>;
+  save: Mock<() => Promise<PageRevision>>;
+  identity: () => void;
+};
+
+function setup(
+  save = vi.fn(async (): Promise<PageRevision> => revision('r2')),
+): CoordinatorFixture {
   let identity = { actorId: 'alice', workspaceId: 'work' };
   const port: AuthoringPort = {
     capabilities: confirmedPageAssetCapabilities,
@@ -50,7 +59,7 @@ function setup(save = vi.fn(async (): Promise<PageRevision> => revision('r2'))) 
   };
   const coordinator = createAuthoringCoordinator({
     port,
-    identity: () => identity,
+    identity: (): { actorId: string; workspaceId: string } => identity,
     operationId: (): string => 'op-1',
   });
   return {
@@ -143,7 +152,9 @@ describe('authoring coordination public boundary', (): void => {
     expect(coordinator.snapshot().draft?.pageDocument).toEqual(document);
   });
   it('mismatched save receipt is unknown, preview refuses a different revision', async (): Promise<void> => {
-    const { coordinator } = setup(vi.fn(async () => ({ ...revision('r2'), pageId: 'other' })));
+    const { coordinator } = setup(
+      vi.fn(async (): Promise<PageRevision> => ({ ...revision('r2'), pageId: 'other' })),
+    );
     await coordinator.load('p');
     expect(await coordinator.save()).toMatchObject({ status: 'unknown' });
     await expect(
@@ -171,7 +182,7 @@ describe('authoring coordination public boundary', (): void => {
     resolve(revision());
     await loading;
     expect(JSON.stringify(coordinator.snapshot().draft)).toContain('手工标题');
-    port.getLatest = async () => ({
+    port.getLatest = async (): Promise<PageRevision> => ({
       ...revision(),
       document: { ...revision().document, sections: [] },
     });
@@ -216,7 +227,7 @@ it('preserves unsaved work and rejects a notification for a different page', asy
 it('refuses valid documents whose page ID differs from the requested asset', async (): Promise<void> => {
   const { coordinator, port } = setup();
   await coordinator.load('p');
-  port.getLatest = async () => ({
+  port.getLatest = async (): Promise<PageRevision> => ({
     ...revision(),
     document: { ...revision().document, id: 'foreign' },
   });
@@ -231,7 +242,9 @@ it('refuses valid documents whose page ID differs from the requested asset', asy
 
 it('does not advance the base when a PUT receipt changes the opened resource', async (): Promise<void> => {
   const { coordinator } = setup(
-    vi.fn(async () => ({ ...revision('r2'), resourceId: 'different-resource' })),
+    vi.fn(
+      async (): Promise<PageRevision> => ({ ...revision('r2'), resourceId: 'different-resource' }),
+    ),
   );
   await coordinator.load('p');
   expect(await coordinator.save()).toMatchObject({ status: 'unknown' });
@@ -246,11 +259,17 @@ it('retries an ID after workbench rejection, then deduplicates successful delive
   const { coordinator, port } = setup();
   await coordinator.load('p');
   const target = new EventTarget();
-  const read = vi.fn(async () => ({
-    draftId: 'draft-other',
-    ref: { pageId: 'other', revisionId: 'r2', resourceId: 'other-resource' },
-    document: { ...revision().document, id: 'other' },
-  }));
+  const read = vi.fn(
+    async (): Promise<{
+      draftId: string;
+      ref: { pageId: string; revisionId: string; resourceId: string };
+      document: PageRevision['document'];
+    }> => ({
+      draftId: 'draft-other',
+      ref: { pageId: 'other', revisionId: 'r2', resourceId: 'other-resource' },
+      document: { ...revision().document, id: 'other' },
+    }),
+  );
   const stop = listenForSavedDrafts({
     target,
     read,
@@ -261,11 +280,12 @@ it('retries an ID after workbench rejection, then deduplicates successful delive
     target.dispatchEvent(
       new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: 'draft-other' } }),
     );
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const settle = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   notify();
   await settle();
   expect(coordinator.snapshot().ref?.pageId).toBe('p');
-  port.getLatest = async () => ({
+  port.getLatest = async (): Promise<PageRevision> => ({
     ...revision(),
     pageId: 'other',
     resourceId: 'other-resource',

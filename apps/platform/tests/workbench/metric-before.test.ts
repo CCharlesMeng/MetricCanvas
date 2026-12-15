@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import {
+  type CanvasAuthoringDraft,
   createCanvasAuthoringDraft,
   moveComponent,
   deleteComponent,
@@ -9,7 +10,7 @@ import {
 import { editProperty, propertyControls } from '../../src/lib/workbench/editing/property-edit';
 
 const locator = { sectionId: 'equation', componentId: 'product-card' };
-function setup() {
+function setup(): CanvasAuthoringDraft {
   const result = createCanvasAuthoringDraft(
     JSON.parse(readFileSync('packages/page/tests/fixtures/metric-before-legacy.json', 'utf8')),
   );
@@ -18,20 +19,24 @@ function setup() {
   }
   return result.draft;
 }
-function components(document: Record<string, unknown>) {
+function components(
+  document: Record<string, unknown>,
+): Array<{ id: string; layout: { span: number; before?: { text: string; gap?: number } } }> {
   return (
-    document.sections as {
+    document.sections as Array<{
       id: string;
-      components: {
+      components: Array<{
         id: string;
         layout: { span: number; before?: { text: string; gap?: number } };
-      }[];
-    }[]
+      }>;
+    }>
   ).find((s): boolean => s.id === 'equation')!.components;
 }
 it('布局入口修改前置文字和间距，保存重开保留，数据源不变', (): void => {
   const draft = setup();
-  expect(propertyControls(draft, locator).find((c): boolean => c.id === 'metric-before-gap')?.value).toBe(8);
+  expect(
+    propertyControls(draft, locator).find((c): boolean => c.id === 'metric-before-gap')?.value,
+  ).toBe(8);
   const edit = editProperty(draft, locator, { kind: 'metric-before', field: 'gap', value: '12' });
   expect(edit.ok).toBe(true);
   if (!edit.ok) {
@@ -45,7 +50,8 @@ it('布局入口修改前置文字和间距，保存重开保留，数据源不�
     return;
   }
   expect(
-    propertyControls(reopened.draft, locator).find((c): boolean => c.id === 'metric-before-gap')?.value,
+    propertyControls(reopened.draft, locator).find((c): boolean => c.id === 'metric-before-gap')
+      ?.value,
   ).toBe(12);
   expect(editProperty(draft, locator, { kind: 'metric-before', field: 'gap', value: 7 }).ok).toBe(
     false,
@@ -84,10 +90,8 @@ it('删除只清理后一项断开的前缀，其他连接保留，非法跨度�
   if (!result.ok) {
     return;
   }
-  expect(components(result.draft.pageDocument).map((c): string | undefined => c.layout.before?.text)).toEqual([
-    undefined,
-    undefined,
-    '+',
-  ]);
+  expect(
+    components(result.draft.pageDocument).map((c): string | undefined => c.layout.before?.text),
+  ).toEqual([undefined, undefined, '+']);
   expect(editComponent(draft, locator, { span: 4 }).ok).toBe(false);
 });

@@ -1,9 +1,12 @@
 import { expect, it } from 'vitest';
 import sample from '../../../../packages/page/fixtures/contract-valid/chart-constant-values-page.json';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
+import {
+  type CanvasAuthoringDraft,
+  createCanvasAuthoringDraft,
+} from '../../src/lib/workbench/editing/document-edit';
 import { editProperty, propertyControls } from '../../src/lib/workbench/editing/property-edit';
 
-function draft() {
+function draft(): CanvasAuthoringDraft {
   const result = createCanvasAuthoringDraft(sample);
   if (!result.ok) {
     throw Error(result.message);
@@ -11,9 +14,9 @@ function draft() {
   return result.draft;
 }
 function componentProps(document: Record<string, unknown>, id: string): Record<string, unknown> {
-  const sections = document.sections as {
-    components: { id: string; props: Record<string, unknown> }[];
-  }[];
+  const sections = document.sections as Array<{
+    components: Array<{ id: string; props: Record<string, unknown> }>;
+  }>;
   return sections[0].components.find((c): boolean => c.id === id)!.props;
 }
 it('switches field and constant sources atomically while keeping data sources unchanged', (): void => {
@@ -59,7 +62,9 @@ it('switches field and constant sources atomically while keeping data sources un
 it('adds an ordinary constant series and exposes shared source controls', (): void => {
   const original = draft();
   const locator = { sectionId: 'charts', componentId: 'line' };
-  expect(propertyControls(original, locator).map((c): string => c.id)).toContain('chart-series-1-source');
+  expect(propertyControls(original, locator).map((c): string => c.id)).toContain(
+    'chart-series-1-source',
+  );
   const result = editProperty(original, locator, { kind: 'chart-series-add', value: 'constant' });
   expect(result.ok).toBe(true);
   if (result.ok) {

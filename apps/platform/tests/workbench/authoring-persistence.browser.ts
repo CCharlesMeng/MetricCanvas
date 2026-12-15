@@ -11,7 +11,26 @@ import {
 async function installAuthoringFixtureRoutes(page: Page): Promise<void> {
   let rev = 1;
   const savedByOp = new Map<string, Record<string, unknown>>();
-  const docFor = (revisionId: string, body: string) => ({
+  const docFor = (
+    revisionId: string,
+    body: string,
+  ): {
+    schemaVersion: string;
+    layout: string;
+    id: string;
+    dataSources: Record<string, never>;
+    sections: Array<{
+      id: string;
+      title: string;
+      container: string;
+      components: Array<{
+        id: string;
+        type: string;
+        layout: { span: number };
+        props: { title: string; body: string };
+      }>;
+    }>;
+  } => ({
     schemaVersion: '6.5',
     layout: 'report',
     id: 'fixture-page',

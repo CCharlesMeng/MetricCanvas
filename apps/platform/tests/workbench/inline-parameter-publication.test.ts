@@ -1,13 +1,20 @@
-import { describe, expect, it, vi } from 'vitest';
+import { type Mock, describe, expect, it, vi } from 'vitest';
 import fixture from '../../../../packages/page/fixtures/contract-valid/inline-params-values-page.json';
-import { resolvePageParams, type PageDocument } from '@metriccanvas/page';
+import { type Page, resolvePageParams, type PageDocument } from '@metriccanvas/page';
 import {
   createInlineParameterPublication,
   type InlineParameterPublicationOptions,
   type InlineSaveReceipt,
   type VerifiedParameterSource,
 } from '../../src/lib/workbench/publishing/inline-parameter-publication';
-function setup(status: 'queued' | 'unknown' | 'confirmed' = 'queued') {
+type PublicationFixture = {
+  api: ReturnType<typeof createInlineParameterPublication>;
+  save: Mock<(_document: PageDocument, _key: string) => Promise<InlineSaveReceipt>>;
+  preview: Mock<(p: unknown) => Promise<unknown>>;
+  edit: () => void;
+};
+
+function setup(status: 'queued' | 'unknown' | 'confirmed' = 'queued'): PublicationFixture {
   const r = resolvePageParams(fixture);
   if (!r.ok) {
     throw Error('fixture');
@@ -21,10 +28,13 @@ function setup(status: 'queued' | 'unknown' | 'confirmed' = 'queued') {
   const save = vi.fn(
     async (_document: PageDocument, _key: string): Promise<InlineSaveReceipt> => ({ status }),
   );
-  const preview = vi.fn(async (p: unknown) => p);
+  const preview = vi.fn(async (p: unknown): Promise<unknown> => p);
   const api = createInlineParameterPublication({
     sourceKey: (): string => key,
-    readVerifiedSource: async () => ({ document: source, baseline: key }),
+    readVerifiedSource: async (): Promise<{ document: Page; baseline: string }> => ({
+      document: source,
+      baseline: key,
+    }),
     preview,
     save,
   });
@@ -91,7 +101,7 @@ it('cancellation discards an in-flight preview and never authorizes saving', asy
   await f.api.prepare();
   let finish!: (p: unknown) => void;
   f.preview.mockImplementation(
-    () =>
+    (): Promise<unknown> =>
       new Promise((resolve): void => {
         finish = resolve;
       }),

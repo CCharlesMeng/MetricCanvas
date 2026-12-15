@@ -1,8 +1,16 @@
-import { describe, expect, it, vi } from 'vitest';
-import { connectPortal, portalConfig } from '../../src/microfrontend/portal-config';
+import { type Mock, describe, expect, it, vi } from 'vitest';
+import {
+  type PlatformProps,
+  connectPortal,
+  portalConfig,
+} from '../../src/microfrontend/portal-config';
 import type { PlatformDeploymentAdapter } from '../../src/lib/integration/contract';
 
-const props = { routeBase: '/metrics', readConfig: (): null => null, configChanges: 'reload' as const };
+const props = {
+  routeBase: '/metrics',
+  readConfig: (): null => null,
+  configChanges: 'reload' as const,
+};
 describe('independent deployment adapter', (): void => {
   it('rejects an invalid optional Pangu reader and cleans the deployment connection', async (): Promise<void> => {
     const disconnect = vi.fn();
@@ -12,7 +20,10 @@ describe('independent deployment adapter', (): void => {
         {},
         {
           contractVersion: '1',
-          connect: () => ({ props: invalid as unknown as typeof props, disconnect }),
+          connect: (): { props: typeof props; disconnect: Mock } => ({
+            props: invalid as unknown as typeof props,
+            disconnect,
+          }),
         },
       ),
     ).rejects.toThrow('盘古配置读取入口必须是函数');
@@ -25,10 +36,20 @@ describe('independent deployment adapter', (): void => {
     app.props = { appList, roleList };
     await expect(connectPortal(app.props)).rejects.toThrow('readConfig');
     let config = { authToken: 'initial-token' };
-    const connect = vi.fn((input) => {
-      expect(input).toEqual({ appList, roleList });
-      return { props: { ...props, readConfig: () => config } };
-    });
+    const connect = vi.fn(
+      (
+        input,
+      ): {
+        props: {
+          readConfig: () => { authToken: string };
+          routeBase: string;
+          configChanges: 'reload';
+        };
+      } => {
+        expect(input).toEqual({ appList, roleList });
+        return { props: { ...props, readConfig: (): { authToken: string } => config } };
+      },
+    );
     const connection = await connectPortal(app.props, { contractVersion: '1', connect });
     expect(connection.props.routeBase).toBe('/metrics');
     expect(connection.props.readConfig()?.authToken).toBe('initial-token');
@@ -39,10 +60,12 @@ describe('independent deployment adapter', (): void => {
   });
   it('accepts an explicit reload deployment without inventing a subscription', (): void => {
     expect(portalConfig(props).subscribeConfig).toBeUndefined();
-    expect(() => portalConfig({ ...props, configChanges: undefined })).toThrow('配置订阅');
+    expect((): PlatformProps => portalConfig({ ...props, configChanges: undefined })).toThrow(
+      '配置订阅',
+    );
   });
   it('keeps direct props integration and live subscriptions compatible', async (): Promise<void> => {
-    const subscribeConfig = vi.fn(() => vi.fn());
+    const subscribeConfig = vi.fn((): Mock => vi.fn());
     const result = await connectPortal({ ...props, configChanges: undefined, subscribeConfig });
     expect(result.props.subscribeConfig).toBe(subscribeConfig);
     expect(subscribeConfig).not.toHaveBeenCalled();
@@ -50,10 +73,17 @@ describe('independent deployment adapter', (): void => {
   });
   it('maps unknown host props outside platform code and disconnects only once', async (): Promise<void> => {
     const disconnect = vi.fn();
-    const connect = vi.fn((input) => {
-      expect(Object.isFrozen(input)).toBe(true);
-      return { props, disconnect };
-    });
+    const connect = vi.fn(
+      (
+        input,
+      ): {
+        props: { routeBase: string; readConfig: () => null; configChanges: 'reload' };
+        disconnect: Mock;
+      } => {
+        expect(Object.isFrozen(input)).toBe(true);
+        return { props, disconnect };
+      },
+    );
     const adapter: PlatformDeploymentAdapter = { contractVersion: '1', connect };
     const result = await connectPortal(
       { permissions: [], hostSpecific: { opaque: true } },
@@ -69,7 +99,10 @@ describe('independent deployment adapter', (): void => {
     await expect(
       connectPortal(props, {
         contractVersion: '1',
-        connect: () => ({ props: { ...props, routeBase: 'bad' }, disconnect }),
+        connect: (): {
+          props: { routeBase: string; readConfig: () => null; configChanges: 'reload' };
+          disconnect: Mock;
+        } => ({ props: { ...props, routeBase: 'bad' }, disconnect }),
       }),
     ).rejects.toThrow('routeBase');
     expect(disconnect).toHaveBeenCalledTimes(1);
