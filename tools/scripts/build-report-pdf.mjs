@@ -60,8 +60,22 @@ let asyncParse = parse.replaceAll('parseNodeTree','parseNodeTreeAsync').replace(
 asyncParse = asyncParse.replace('nextNode = childNode.nextSibling;','nextNode = childNode.nextSibling;\n        const pause = context.pdfPause(); if (pause) await pause;');
 asyncParse = asyncParse.replace('childNode.assignedNodes().forEach(function (childNode) { return parseNodeTreeAsync(context, childNode, parent, root); });','for (const assigned of childNode.assignedNodes()) await parseNodeTreeAsync(context, assigned, parent, root);');
 asyncParse = asyncParse.replace('parseNodeTreeAsync(context, childNode.shadowRoot, container, root);','await parseNodeTreeAsync(context, childNode.shadowRoot, container, root);').replace('parseNodeTreeAsync(context, childNode, container, root);','await parseNodeTreeAsync(context, childNode, container, root);');
+const stackParse = source.slice(source.indexOf('var parseStackTree ='), source.indexOf('var processListItems ='));
+let asyncStackParse = stackParse
+  .replace('var parseStackTree = function (parent, stackingContext, realStackingContext, listItems) {', 'var parseStackTreeAsync = async function (context, parent, stackingContext, realStackingContext, listItems) {')
+  .replace('parent.container.elements.forEach(function (child) {', 'for (const child of parent.container.elements) {\n        const pause = context.pdfPause(); if (pause) await pause;')
+  .replaceAll('parseStackTree(', 'await parseStackTreeAsync(context, ')
+  .replace(/\n    \}\);\n\};\n$/, '\n    }\n};\n');
 source = source.replace(/export \{ html2canvas as default \};/, '');
-source += '\n'+asyncParse+`
+source += '\n'+asyncParse+'\n'+asyncStackParse+`
+async function parseStackingContextsAsync(context, container) {
+  const paintContainer = new ElementPaint(container, null);
+  const root = new StackingContext(paintContainer);
+  const listItems = [];
+  await parseStackTreeAsync(context, paintContainer, root, root, listItems);
+  processListItems(paintContainer.container, listItems);
+  return root;
+}
 import { prepareReportFonts } from './report-fonts';
 
 for (const method of ['renderNode','renderStackContent','renderNodeBackgroundAndBorders','renderNodeContent']) {
@@ -76,29 +90,65 @@ export async function prepareReportCapture(element, options, pause) {
   const bounds = new Bounds(0,0,options.width,options.windowHeight);
   const context = new Context({logging:false,allowTaint:false,imageTimeout:15000,useCORS:false},bounds);
   context.pdfPause = pause;
+  const buildCapture = async (targetEl, disposeFn) => {
+    const origin = parseBounds(context, targetEl);
+    const root = createContainer(context, targetEl);
+    root.flags |= 4;
+    await parseNodeTreeAsync(context, targetEl, root, root);
+    const stack = await parseStackingContextsAsync(context, root);
+    return {
+      async render(top, height) {
+        const renderer = new CanvasRenderer(context, {
+          ownerDocument: targetEl.ownerDocument,
+          scale: options.scale,
+          backgroundColor: 0xffffffff,
+          x: origin.left,
+          y: origin.top + top,
+          width: options.width,
+          height,
+        });
+        if (renderer.options.backgroundColor) {
+          renderer.ctx.fillStyle = asString(renderer.options.backgroundColor);
+          renderer.ctx.fillRect(renderer.options.x, renderer.options.y, renderer.options.width, renderer.options.height);
+        }
+        await renderer.renderStack(stack);
+        renderer.applyEffects([]);
+        return renderer.canvas;
+      },
+      dispose: disposeFn,
+    };
+  };
+  if (options.inPlace) {
+    const win = owner.defaultView;
+    const cloner = new DocumentCloner(context, element, { allowTaint: false, inlineImages: false, copyStyles: false });
+    const pseudoHosts = element.querySelectorAll('[data-pdf-element]');
+    if (pseudoHosts.length && win) {
+      for (const host of pseudoHosts) {
+        const pending = pause(); if (pending) await pending;
+        const before = cloner.resolvePseudoContent(host, host, win.getComputedStyle(host, ':before'), PseudoElementType.BEFORE);
+        const after = cloner.resolvePseudoContent(host, host, win.getComputedStyle(host, ':after'), PseudoElementType.AFTER);
+        if (before) host.insertBefore(before, host.firstChild);
+        if (after) host.appendChild(after);
+      }
+      if (owner.body) createPseudoHideStyles(owner.body);
+    }
+    const afterPseudo = pause(); if (afterPseudo) await afterPseudo;
+    return buildCapture(element, () => {});
+  }
   const cloner = new DocumentCloner(context,element,{allowTaint:false,inlineImages:false,copyStyles:false});
   cloner.documentElement = await cloner.cloneNode(owner.documentElement,false);
   let frame;
   try {
     frame = await cloner.toIFrame(owner,bounds);
+    const afterFrame = pause(); if (afterFrame) await afterFrame;
     const clone = cloner.clonedReferenceElement;
     await prepareReportFonts(owner,clone);
-    const origin = parseBounds(context,clone);
-    const root = createContainer(context,clone);
-    root.flags |= 4;
-    await parseNodeTreeAsync(context,clone,root,root);
-    return {
-      async render(top,height) {
-        const renderer = new CanvasRenderer(context,{ownerDocument:clone.ownerDocument,scale:options.scale,backgroundColor:0xffffffff,x:origin.left,y:origin.top+top,width:options.width,height});
-        return renderer.render(root);
-      },
-      dispose() { frame.remove(); }
-    };
+    return await buildCapture(clone, () => frame.remove());
   } catch(cause) { if(frame)frame.remove(); throw cause; }
 }
 `;
 const capture = await build({stdin:{contents:source,resolveDir:ui,sourcefile:'html2canvas-report-adapter.js',loader:'js'},bundle:true,write:false,format:'iife',globalName:'metricCanvasCapture',platform:'browser',target:'es2020',minify:true,legalComments:'eof',logOverride:{'duplicate-case':'silent'}});
-const captureType = `(element: HTMLElement, options: {width:number;windowHeight:number;scale:number}, pause:()=>Promise<void>|undefined) => Promise<{render(top:number,height:number):Promise<HTMLCanvasElement>;dispose():void}>`;
+const captureType = `(element: HTMLElement, options: {width:number;windowHeight:number;scale:number;inPlace?:boolean}, pause:()=>Promise<void>|undefined) => Promise<{render(top:number,height:number):Promise<HTMLCanvasElement>;dispose():void}>`;
 const license = await readFile(join(dirname(require.resolve('html2canvas')),'../LICENSE'),'utf8');
 await output('report-pdf-capture.ts',`// @ts-nocheck\n// Generated by tools/scripts/build-report-pdf.mjs from html2canvas 1.4.1 (MIT).\n/*\n${license}\n*/\n${capture.outputFiles[0].text}\nexport const prepareReportCapture: ${captureType} = metricCanvasCapture.prepareReportCapture;\n`);
 console.log(check?'Report PDF generated sources match':'Report PDF generated sources updated');
