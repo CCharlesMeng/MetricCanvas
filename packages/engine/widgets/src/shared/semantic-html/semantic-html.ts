@@ -243,7 +243,7 @@ export function parseSemanticHtml(source: string): SemanticHtmlParseResult {
 
 function decodeEntities(value: string): string {
   return value.replace(
-    /&(amp|lt|gt|quot|#39);/gu,
+    /&(?:amp|lt|gt|quot|#39);/gu,
     (entity): string =>
       ({
         '&amp;': '&',
