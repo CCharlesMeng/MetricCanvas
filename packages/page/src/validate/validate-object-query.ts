@@ -1,3 +1,4 @@
+import { ordinaryQuery } from '../query/query-selection';
 import {
   dqeRecord,
   isObjectDqeItem,
@@ -15,7 +16,7 @@ const issue = (path: string, message: string): TypedError => ({
   message,
 });
 export function objectQueryErrors(query: DqeQueryDefinition, path: string): TypedError[] {
-  const item = query.body!.dsl_list[0];
+  const item = ordinaryQuery(query).body.dsl_list[0];
   if (!isObjectDqeItem(item)) {
     return metricShapeErrors(query, item, path);
   }

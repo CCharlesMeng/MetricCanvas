@@ -118,7 +118,7 @@ function recordTimeFilterErrors(
   path: string,
   error: ErrorReporter,
 ): void {
-  for (const [id, binding] of Object.entries(source.records!.timeFilters ?? {})) {
+  for (const [id, binding] of Object.entries(source.records?.timeFilters ?? {})) {
     const location = `${path}/source/records/timeFilters/${id}`;
     const filter = page.filters?.find((filter) => filter.id === id);
     const projection = source.projection[binding.field];

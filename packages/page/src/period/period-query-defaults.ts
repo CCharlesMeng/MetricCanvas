@@ -4,7 +4,7 @@ import {
   isObjectPeriodBinding,
   isObjectPeriodRangeBinding,
 } from '../query/dqe-object';
-import { queryLeaves } from '../query/query-selection';
+import { ordinaryQuery, queryLeaves } from '../query/query-selection';
 import type { FilterDeclaration } from '../filters/filter';
 import type { DqeFilterBinding, DqeQueryDefinition } from '../query';
 
@@ -50,7 +50,7 @@ export function withPeriodQueryDefaults(
       periodPolicy: { kind: 'selection', supportedPeriods: ['year', 'quarter', 'month'] },
     };
   }
-  const body = structuredClone(query.body!);
+  const body = structuredClone(ordinaryQuery(query).body);
   // Legacy precision is superseded; fixed ranges and parameter conflicts remain visible to validation.
   delete dqeRecord(dqeRecord(body.dsl_list[0].filter).time).period;
   return { ...query, body, filterBindings };

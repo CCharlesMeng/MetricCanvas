@@ -13,23 +13,24 @@ function uniqueId(base: string, ids: Set<string>): string {
   return id;
 }
 
-function chartControl(component: JsonObject, ids: Set<string>): JsonObject {
+type LegacyChart = { component: JsonObject; props: JsonObject; path: string };
+
+function chartControl({ component, props }: LegacyChart, ids: Set<string>): JsonObject {
   return {
     id: uniqueId(`${component.id}-filter`, ids),
     type: 'filterGroup',
     layout: { span: 12 },
-    props: object(component.props)!.filter,
+    props: props.filter,
   };
 }
 
 function convertChart(
-  component: JsonObject,
-  path: string,
+  legacy: LegacyChart,
   ids: Set<string>,
   changes: MigrationChange[],
 ): TypedError[] {
-  const props = object(component.props)!;
-  const control = chartControl(component, ids);
+  const { component, props, path } = legacy;
+  const control = chartControl(legacy, ids);
   if (!object(control.props)?.options || !filterGroupComponentZ.safeParse(control).success) {
     return [
       migrationError(
@@ -81,18 +82,19 @@ export function upgradeChartFilters(
   changes: MigrationChange[],
 ): TypedError[] {
   const ids = new Set<string>();
-  const charts: Array<{ component: JsonObject; path: string }> = [];
+  const charts: LegacyChart[] = [];
   walkDocumentComponents(document, (component, path) => {
     if (typeof component.id === 'string') {
       ids.add(component.id);
     }
+    const props = object(component.props);
     if (
       ['barChart', 'lineChart', 'pieChart', 'mapChart'].includes(String(component.type)) &&
-      object(component.props) &&
-      'filter' in object(component.props)!
+      props &&
+      'filter' in props
     ) {
-      charts.push({ component, path });
+      charts.push({ component, props, path });
     }
   });
-  return charts.flatMap(({ component, path }) => convertChart(component, path, ids, changes));
+  return charts.flatMap((chart) => convertChart(chart, ids, changes));
 }

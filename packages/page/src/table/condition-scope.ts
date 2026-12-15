@@ -81,7 +81,8 @@ export function columnScopeErrors(page: Page): TypedError[] {
       return;
     }
     const detail = /^\/detailViews\/(\d+)\//.exec(path);
-    const scope = detail ? `detail:${page.detailViews![Number(detail[1])].id}` : undefined;
+    const view = detail && page.detailViews?.[Number(detail[1])];
+    const scope = view ? `detail:${view.id}` : undefined;
     check(table.props.columns, `${path}/props/columns`, scope);
     if (table.props.rowExpansion) {
       check(

@@ -1,6 +1,6 @@
 import type { Page } from '../page';
 import type { TypedError } from '../errors';
-import { queryVariants } from '../query/query-selection';
+import { ordinaryQuery, queryVariants } from '../query/query-selection';
 import { hasPeriodComparison } from '../period/period-comparison';
 import { flattenPageComponents } from '../components/component-walk';
 import { isObjectDqeItem } from '../query/dqe-object';
@@ -66,7 +66,7 @@ function validateBinding(
   if (binding.window || binding.periodPolicy) {
     error(path, '期间比较不能与 window 或 periodPolicy 同时声明');
   }
-  const item = query.body!.dsl_list[0];
+  const item = ordinaryQuery(query).body.dsl_list[0];
   const config = item.filter as { time?: Record<string, unknown> } | undefined;
   if (
     !binding.queryField &&
@@ -75,7 +75,8 @@ function validateBinding(
   ) {
     error(path, `期间比较需要显式 ${comparisonPeriod(binding)} 粒度 filter.time.period`);
   }
-  if (config?.time && ['start', 'end', 'param', 'window'].some((key) => key in config.time!)) {
+  const time = config?.time;
+  if (time && ['start', 'end', 'param', 'window'].some((key) => key in time)) {
     error(path, '期间比较不能同时声明固定时间或时间参数');
   }
   if (

@@ -83,11 +83,9 @@ export function upgradePageDocument(
   target = versionPolicy.current,
   evaluation?: TemporalEvaluation,
 ): PageUpgrade {
+  const version = object(input)?.schemaVersion;
   const report: MigrationReport = {
-    fromVersion:
-      typeof object(input)?.schemaVersion === 'string'
-        ? String(object(input)!.schemaVersion)
-        : undefined,
+    fromVersion: typeof version === 'string' ? version : undefined,
     toVersion: target,
     changes: [],
     warnings: [],

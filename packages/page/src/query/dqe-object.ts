@@ -1,3 +1,4 @@
+import { ordinaryQuery } from './query-selection';
 import type {
   DqeFilterBinding,
   DqeQueryDefinition,
@@ -187,7 +188,7 @@ export function dqeDefaultSort(
 
 /** An explicitly bound field belongs to page state even when the control is cleared. */
 export function bindingOwnedDqeBody(query: DqeQueryDefinition): DqeRequestBody {
-  const body = query.body!;
+  const body = ordinaryQuery(query).body;
   const item = body.dsl_list[0];
   if (!isObjectDqeItem(item)) {
     return explicitDimensionBody(query);
@@ -212,7 +213,7 @@ export function bindingOwnedDqeBody(query: DqeQueryDefinition): DqeRequestBody {
 }
 /** Explicit dimension comparison owns all levels, including cleared or suspended choices. */
 function explicitDimensionBody(query: DqeQueryDefinition): DqeRequestBody {
-  const body = query.body!;
+  const body = ordinaryQuery(query).body;
   const item = body.dsl_list[0];
   const owned = new Set(
     Object.values(query.filterBindings ?? {})

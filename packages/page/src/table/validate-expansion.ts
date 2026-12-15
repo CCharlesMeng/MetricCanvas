@@ -30,7 +30,7 @@ export function rowExpansionErrors(
       return;
     }
     const table: TableComponent = component;
-    const expansion = table.props.rowExpansion!;
+    const expansion = component.props.rowExpansion;
     const path = `${componentPath}/props/rowExpansion`;
     errors.push(...hierarchySelectionErrors(page, component, path, owners, inputs));
     const fields = page.dataSources[table.data.main]
@@ -41,7 +41,8 @@ export function rowExpansionErrors(
     checkChildData();
     checkProjectedScope();
     function checkParent(): void {
-      const key = table.props.rowKey && fields[table.props.rowKey];
+      const { rowKey } = table.props;
+      const key = rowKey && fields[rowKey];
       if (!key || key.role !== 'dimension' || !['string', 'number'].includes(key.type)) {
         errors.push(
           error(`${componentPath}/props/rowKey`, '子表格父表要求稳定的 string/number 维度行键'),
@@ -63,8 +64,8 @@ export function rowExpansionErrors(
       } else if (source?.source.type === 'query') {
         rows = source.source.initial?.rows;
       }
-      if (rows && table.props.rowKey) {
-        const keys = rows.map((row) => expansionRowKey(row[table.props.rowKey!]));
+      if (rows && rowKey) {
+        const keys = rows.map((row) => expansionRowKey(row[rowKey]));
         if (keys.some((key) => key === undefined) || new Set(keys).size !== keys.length) {
           errors.push(
             error(`${componentPath}/props/rowKey`, '父表行键缺失或重复，不能用行序号展开'),

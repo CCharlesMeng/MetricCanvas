@@ -82,7 +82,10 @@ function pinnedSumErrors(
   if (!byMember) {
     return [error(`${path}/sum`, 'sum 置顶聚合需要表级 pinnedTop.byMember')];
   }
-  const targetField = tablePinnedSumField(column)!;
+  const targetField = tablePinnedSumField(column);
+  if (targetField === undefined) {
+    return [];
+  }
   const bodySemantics = fieldBindingLeaves(column.field)
     .map((leaf) => bindingDefinition(page, table, leaf))
     .filter((f): f is FieldDefinition => f !== undefined)

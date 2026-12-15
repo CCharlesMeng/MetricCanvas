@@ -48,14 +48,23 @@ function completeQuery(page: Page, id: string, allowDistinct = false): boolean {
     );
   });
 }
+type Expansion = NonNullable<TableComponent['props']['rowExpansion']>;
+type Selection = NonNullable<Expansion['selection']>;
+type SelectionContext = {
+  page: Page;
+  table: TableComponent;
+  path: string;
+  expansion: Expansion;
+  selection: Selection;
+};
+
 function lookupInputs(
   page: Page,
-  table: TableComponent,
+  selection: Selection,
   path: string,
   owners: Map<string, string>,
   inputs: Map<string, string>,
 ): TypedError[] {
-  const selection = table.props.rowExpansion!.selection!;
   const lookup = selection.parentLookup;
   const errors: TypedError[] = [];
   const source = page.dataSources[lookup.source];
@@ -90,9 +99,7 @@ function lookupInputs(
 }
 function lookupInputErrors(
   page: Page,
-  lookup: NonNullable<
-    NonNullable<TableComponent['props']['rowExpansion']>['selection']
-  >['parentLookup'],
+  lookup: Selection['parentLookup'],
   id: string,
   path: string,
   inputs: Map<string, string>,
@@ -133,7 +140,10 @@ export function hierarchySelectionErrors(
   owners: Map<string, string>,
   inputs: Map<string, string>,
 ): TypedError[] {
-  const expansion = table.props.rowExpansion!;
+  const expansion = table.props.rowExpansion;
+  if (!expansion) {
+    return [];
+  }
   const s = expansion.selection;
   const errors: TypedError[] = [];
   if (
@@ -146,11 +156,15 @@ export function hierarchySelectionErrors(
   if (!s) {
     return errors;
   }
-  errors.push(
-    ...selectionDeclarationErrors(page, table, path),
-    ...childSelectionErrors(page, table, path),
-  );
-  errors.push(...lookupInputs(page, table, path + '/selection/parentLookup', owners, inputs));
+  const context = {
+    page,
+    table,
+    path,
+    expansion,
+    selection: s,
+  };
+  errors.push(...selectionDeclarationErrors(context), ...childSelectionErrors(context));
+  errors.push(...lookupInputs(page, s, path + '/selection/parentLookup', owners, inputs));
   return errors;
 }
 function standardRegionHierarchy(
@@ -161,7 +175,7 @@ function standardRegionHierarchy(
     return false;
   }
   const levels = filter.hierarchy ?? [];
-  const standard = standardIocRegionFilter().hierarchy!;
+  const standard = standardIocRegionFilter().hierarchy ?? [];
   return (
     levels.length === standard.length &&
     standard.every(
@@ -180,7 +194,7 @@ function validHierarchyLevels(
     return false;
   }
   const levels = standardRegionHierarchy(page, filter)
-    ? filter.hierarchy!.slice(1)
+    ? filter.hierarchy?.slice(1)
     : filter.hierarchy;
   return (
     filter.selection?.mode === 'single' &&
@@ -190,9 +204,8 @@ function validHierarchyLevels(
     levels[1].id === child
   );
 }
-function selectionDeclarationErrors(page: Page, table: TableComponent, path: string): TypedError[] {
-  const expansion = table.props.rowExpansion!;
-  const s = expansion.selection!;
+function selectionDeclarationErrors(context: SelectionContext): TypedError[] {
+  const { page, table, path, expansion, selection: s } = context;
   const errors: TypedError[] = [];
   const f = page.filters?.find((f) => f.id === s.filter);
   if (!validHierarchyLevels(page, f, s.parentLevel, s.childLevel)) {
@@ -228,9 +241,8 @@ function selectionDeclarationErrors(page: Page, table: TableComponent, path: str
   }
   return errors;
 }
-function childSelectionErrors(page: Page, table: TableComponent, path: string): TypedError[] {
-  const expansion = table.props.rowExpansion!;
-  const s = expansion.selection!;
+function childSelectionErrors(context: SelectionContext): TypedError[] {
+  const { page, path, expansion, selection: s } = context;
   const errors: TypedError[] = [];
   if (expansion.data.type === 'query') {
     const input = expansion.data;

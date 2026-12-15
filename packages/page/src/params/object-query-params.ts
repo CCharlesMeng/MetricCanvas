@@ -1,3 +1,4 @@
+import { ordinaryQuery } from '../query/query-selection';
 import { dqeRecord, type ObjectTimeFormat, objectDateBoundary } from '../query/dqe-object';
 import type { TypedError } from '../errors';
 import type { PageParamDeclaration, PageParamValue } from './page-param-types';
@@ -20,7 +21,7 @@ export function objectParamReferenceErrors(
 ): TypedError[] {
   const errors: TypedError[] = [];
   const allowed = new Set<string>();
-  const fields = objectConditions(query.body!.dsl_list[0]);
+  const fields = objectConditions(ordinaryQuery(query).body.dsl_list[0]);
   fields.forEach((field, index) => {
     const ref = dqeRecord(field.value_list);
     if (!Object.hasOwn(ref, 'param')) {
@@ -157,7 +158,7 @@ export function resolveObjectParamReferences(
   query: PageQuery,
   values: ReadonlyMap<string, PageParamValue>,
 ): void {
-  for (const field of objectConditions(query.body!.dsl_list[0])) {
+  for (const field of objectConditions(ordinaryQuery(query).body.dsl_list[0])) {
     const ref = dqeRecord(field.value_list);
     if (typeof ref.param !== 'string') {
       continue;

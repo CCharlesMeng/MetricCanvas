@@ -1,3 +1,4 @@
+import type { QueryResultBinding } from '../query/query-primitives';
 import type { Page, TableComponent } from '../page';
 import type { QueryDataSource } from '../query/data-source';
 import type { FieldReference } from '../fields/field';
@@ -50,27 +51,37 @@ export function tableSlotSearchPlan(
   }
   const bindings = queryLeaves(source.source.query).map((query) => query.resultBindings);
   validateLookupWindow(source as QueryDataSource);
-  if (
-    bindings.some(
-      (items) =>
-        items?.length !== 1 ||
-        items[0].source !== mainId ||
-        items[0].field !== key ||
-        items[0].target !== 'dimension' ||
-        items[0].queryField !== mapped.source ||
-        items[0].where !== undefined,
-    )
-  ) {
-    return unavailable('跨槽搜索要求补充查询仅通过主表行键声明一条无附加行条件的 resultBinding');
-  }
   return {
     mainId,
     sourceId,
     source: source as QueryDataSource,
     field: reference.field,
     key,
-    maxValues: Math.min(...bindings.map((items) => items![0].maxValues), MAX_QUERY_RESULT_VALUES),
+    maxValues: lookupValueLimit(bindings, mainId, key, mapped.source),
   };
+}
+
+function lookupValueLimit(
+  bindings: (QueryResultBinding[] | undefined)[],
+  mainId: string,
+  key: string,
+  queryField: string,
+): number {
+  let maxValues = MAX_QUERY_RESULT_VALUES;
+  for (const items of bindings) {
+    if (
+      items?.length !== 1 ||
+      items[0].source !== mainId ||
+      items[0].field !== key ||
+      items[0].target !== 'dimension' ||
+      items[0].queryField !== queryField ||
+      items[0].where !== undefined
+    ) {
+      return unavailable('跨槽搜索要求补充查询仅通过主表行键声明一条无附加行条件的 resultBinding');
+    }
+    maxValues = Math.min(maxValues, items[0].maxValues);
+  }
+  return maxValues;
 }
 
 function validateLookupWindow(source: QueryDataSource): void {

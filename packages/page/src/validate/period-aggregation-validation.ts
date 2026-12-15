@@ -9,9 +9,14 @@ import { isObjectDqeItem } from '../query/dqe-object';
 function issue(path: string, message: string): TypedError {
   return { type: 'SCHEMA_ERROR', path, message };
 }
-function queryErrors(page: Page, query: DqeQueryDefinition, path: string): TypedError[] {
+type Aggregation = NonNullable<DqeQueryDefinition['periodAggregation']>;
+function queryErrors(
+  page: Page,
+  query: DqeQueryDefinition,
+  id: string,
+  path: string,
+): TypedError[] {
   const errors: TypedError[] = [];
-  const id = query.periodAggregation!.filterId;
   const filter = page.filters?.find((filter) => filter.id === id);
   if (filter?.type !== 'timeRange' || filter.display !== 'period' || !filter.required) {
     errors.push(issue(path + '/filterId', '期间聚合必须引用 required 的 display=period 时间筛选'));
@@ -46,9 +51,13 @@ function supportsMonth(
     ? policy.period === 'month'
     : policy.supportedPeriods.includes('month');
 }
-function fieldErrors(source: QueryDataSource, path: string): TypedError[] {
+function fieldErrors(
+  source: QueryDataSource,
+  aggregation: Aggregation,
+  path: string,
+): TypedError[] {
   const errors: TypedError[] = [];
-  const config = source.source.query.periodAggregation!.cases.last12Months;
+  const config = aggregation.cases.last12Months;
   const fields = new Set(config.groupBy);
   for (const [index, id] of config.groupBy.entries()) {
     const field = source.fields[id];
@@ -79,15 +88,20 @@ function fieldErrors(source: QueryDataSource, path: string): TypedError[] {
   }
   return errors;
 }
-function sourceErrors(page: Page, id: string, source: QueryDataSource): TypedError[] {
+function sourceErrors(
+  page: Page,
+  id: string,
+  source: QueryDataSource,
+  aggregation: Aggregation,
+): TypedError[] {
   const query = source.source.query;
   const path = `/dataSources/${id.replaceAll('~', '~0').replaceAll('/', '~1')}/source/query/periodAggregation`;
   if (!query.body || query.timeModes || query.queryModes) {
     return [issue(path, '期间聚合首版只支持普通指标查询，不与模式查询叠加')];
   }
   const errors = [
-    ...queryErrors(page, query, path),
-    ...fieldErrors(source, path + '/cases/last12Months'),
+    ...queryErrors(page, query, aggregation.filterId, path),
+    ...fieldErrors(source, aggregation, path + '/cases/last12Months'),
   ];
   if (source.source.resultScope !== 'complete') {
     errors.push(issue(path, '期间聚合需要 resultScope: complete 的完整月度结果'));
@@ -145,7 +159,9 @@ export function periodAggregationErrors(page: Page): TypedError[] {
       continue;
     }
     ids.add(id);
-    errors.push(...sourceErrors(page, id, data as QueryDataSource));
+    errors.push(
+      ...sourceErrors(page, id, data as QueryDataSource, data.source.query.periodAggregation),
+    );
   }
   return [...errors, ...consumerErrors(page, ids)];
 }

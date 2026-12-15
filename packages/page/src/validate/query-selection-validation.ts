@@ -39,12 +39,13 @@ function captions(value: unknown): unknown[] {
 function alias(value: unknown): unknown {
   return value && typeof value === 'object' && 'alias' in value ? value.alias : null;
 }
-function caseErrors(query: DqeQueryDefinition, path: string): TypedError[] {
-  const selection = querySelection(query)!;
+type QueryModes = NonNullable<DqeQueryDefinition['queryModes']>;
+type TimeModes = NonNullable<DqeQueryDefinition['timeModes']>;
+function caseErrors(selection: QueryModes, path: string): TypedError[] {
   const errors: TypedError[] = [];
-  if (!Object.values(query.queryModes!.cases).some((leaf) => leaf.fieldMappings)) {
+  if (!Object.values(selection.cases).some((leaf) => leaf.fieldMappings)) {
     const outputs = Object.values(selection.cases).map((leaf) =>
-      projection(leaf, hasObjectCase(query)),
+      projection(leaf, hasObjectCase(selection)),
     );
     if (new Set(outputs).size > 1) {
       errors.push(
@@ -57,14 +58,13 @@ function caseErrors(query: DqeQueryDefinition, path: string): TypedError[] {
   }
   for (const [key, leaf] of Object.entries(selection.cases)) {
     const location = `${path}/cases/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`;
-    if (query.queryModes && Object.hasOwn(leaf.filterBindings, selection.filterId)) {
+    if (Object.hasOwn(leaf.filterBindings, selection.filterId)) {
       errors.push(issue(location, '查询模式选择器不能同时作为该case的DQE谓词'));
     }
   }
   return errors;
 }
-function modeErrors(page: Page, query: DqeQueryDefinition, path: string): TypedError[] {
-  const selection = querySelection(query)!;
+function modeErrors(page: Page, selection: QueryModes, path: string): TypedError[] {
   const errors: TypedError[] = [];
   const options = selectorOptions(page, selection.filterId);
   if (!options) {
@@ -77,10 +77,10 @@ function modeErrors(page: Page, query: DqeQueryDefinition, path: string): TypedE
   ) {
     errors.push(issue(path, '查询case必须穷尽声明模式'));
   }
-  return [...errors, ...caseErrors(query, path)];
+  return [...errors, ...caseErrors(selection, path)];
 }
-function mappingErrors(source: QueryDataSource, path: string): TypedError[] {
-  if (!Object.values(source.source.query.queryModes!.cases).some((leaf) => leaf.fieldMappings)) {
+function mappingErrors(source: QueryDataSource, selection: QueryModes, path: string): TypedError[] {
+  if (!Object.values(selection.cases).some((leaf) => leaf.fieldMappings)) {
     return [];
   }
   const errors: TypedError[] = [];
@@ -96,7 +96,7 @@ function mappingErrors(source: QueryDataSource, path: string): TypedError[] {
   if (source.source.initial) {
     errors.push(issue(path, 'queryModes不接受缺少分支证明的initial'));
   }
-  for (const [key, leaf] of Object.entries(source.source.query.queryModes!.cases)) {
+  for (const [key, leaf] of Object.entries(selection.cases)) {
     const location = `${path}/queryModes/cases/${key}/fieldMappings`;
     if (!leaf.fieldMappings) {
       errors.push(issue(location, '每个case须显式声明完整fieldMappings'));
@@ -164,12 +164,9 @@ export function querySelectionErrors(page: Page): TypedError[] {
     const query = source.source.query;
     const path = `/dataSources/${id}/source/query`;
     errors.push(...shapeErrors(page, query, path));
-    errors.push(...mappingErrors(source as QueryDataSource, path));
-    if (querySelection(query)) {
-      errors.push(
-        ...modeErrors(page, query, path + (query.queryModes ? '/queryModes' : '/timeModes')),
-      );
-    }
+    const selection = source.source.query.queryModes;
+    errors.push(...mappingErrors(source as QueryDataSource, selection, path));
+    errors.push(...modeErrors(page, selection, `${path}/queryModes`));
   }
   return errors;
 }
@@ -190,14 +187,18 @@ export function timeQueryErrors(page: Page): TypedError[] {
       errors.push(issue(path, '模式筛选必须使用显式timeModes完整查询'));
     }
     if (query.timeModes) {
-      errors.push(...timeModeErrors(page, query, path));
+      errors.push(...timeModeErrors(page, query, query.timeModes, path));
     }
   }
   return errors;
 }
-function timeModeErrors(page: Page, query: DqeQueryDefinition, path: string): TypedError[] {
+function timeModeErrors(
+  page: Page,
+  query: DqeQueryDefinition,
+  selection: TimeModes,
+  path: string,
+): TypedError[] {
   const errors: TypedError[] = [];
-  const selection = query.timeModes!;
   if (query.body || query.filterBindings || query.paramBindings) {
     errors.push(issue(path, '模式查询与普通body/filterBindings/paramBindings互斥'));
   }
@@ -217,7 +218,7 @@ function timeModeErrors(page: Page, query: DqeQueryDefinition, path: string): Ty
     if (leaf.filterBindings[filter.id]?.target !== 'time') {
       errors.push(issue(path, '每个case须显式绑定模式时间范围'));
     }
-    const outputs = projection(leaf, hasObjectCase(query));
+    const outputs = projection(leaf, hasObjectCase(selection));
     if (previous !== undefined && outputs !== previous) {
       errors.push(issue(path, '模式case必须输出相同字段/类型/货币映射'));
     }
@@ -257,8 +258,6 @@ function timePeriodMatches(mode: string, leaf: DqeQueryCase): boolean {
   return time.period === expected;
 }
 
-function hasObjectCase(query: DqeQueryDefinition): boolean {
-  return Object.values(querySelection(query)!.cases).some((leaf) =>
-    isObjectDqeItem(leaf.body.dsl_list[0]),
-  );
+function hasObjectCase(selection: QueryModes | TimeModes): boolean {
+  return Object.values(selection.cases).some((leaf) => isObjectDqeItem(leaf.body.dsl_list[0]));
 }
