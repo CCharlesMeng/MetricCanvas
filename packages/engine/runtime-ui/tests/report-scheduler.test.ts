@@ -21,3 +21,15 @@ it('stops resumed work after instance disposal',async()=>{
   now=7;const continuation=pause();controller.abort(Error('disposed'));
   const rejected=expect(continuation).rejects.toThrow('disposed');await vi.runAllTimersAsync();await rejected;
 });
+
+it('falls back to an ordinary task immediately when wall-clock time exceeds ordinary budget',async()=>{
+  vi.useFakeTimers();let now=0;
+  vi.spyOn(performance,'now').mockImplementation(()=>now);
+  const boosted=vi.fn(async()=>{});vi.stubGlobal('scheduler',{yield:boosted});
+  const pause=reportScheduler(new AbortController().signal,6);
+  now=30;
+  const ordinary=pause();
+  expect(boosted).not.toHaveBeenCalled();
+  expect(vi.getTimerCount()).toBe(1);
+  await vi.runAllTimersAsync();await ordinary;
+});

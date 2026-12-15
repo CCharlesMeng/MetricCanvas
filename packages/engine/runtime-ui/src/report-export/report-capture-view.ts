@@ -1,5 +1,163 @@
-function computedDeclarations(style: CSSStyleDeclaration): string {
-  return Array.from(style).map(name => `${name}:${style.getPropertyValue(name)}`).join(';');
+// Non-inherited layout/paint properties always emitted to override UA stylesheet defaults.
+const ALWAYS_EMIT_NON_INHERITED = [
+  'display', 'box-sizing', 'width', 'height',
+  'background-color', 'vertical-align', 'table-layout',
+] as const;
+
+// Inherited properties that can be omitted when identical to the parent's computed value on neutral tags.
+const INHERITED_PROPERTIES = [
+  'color',
+  'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant',
+  'line-height', 'text-align',
+  'white-space', 'word-break', 'overflow-wrap', 'line-break',
+  'direction', 'visibility',
+  'list-style-type', 'list-style-position', 'list-style-image',
+  'border-collapse', 'border-spacing', 'caption-side', 'empty-cells',
+] as const;
+
+// Tags whose UA stylesheet does not override the inherited properties above.
+const INHERIT_SAFE_TAGS = new Set([
+  'DIV', 'SPAN', 'TR', 'TD', 'TBODY', 'THEAD', 'TFOOT', 'SECTION', 'ARTICLE', 'P', 'LI', 'LABEL',
+]);
+
+// Non-UA-default properties emitted only when they differ from their universal CSS initial value.
+const OPTIONAL_PROPERTY_DEFAULTS: ReadonlyArray<readonly [string, string]> = [
+  ['position', 'static'],
+  ['top', 'auto'], ['right', 'auto'], ['bottom', 'auto'], ['left', 'auto'],
+  ['z-index', 'auto'], ['float', 'none'], ['clear', 'none'],
+  ['min-width', '0px'], ['min-height', '0px'], ['max-width', 'none'], ['max-height', 'none'],
+  ['aspect-ratio', 'auto'],
+  ['overflow-x', 'visible'], ['overflow-y', 'visible'], ['text-overflow', 'clip'],
+  ['opacity', '1'], ['isolation', 'auto'], ['mix-blend-mode', 'normal'],
+  ['box-shadow', 'none'], ['text-shadow', 'none'],
+  ['transform', 'none'], ['transform-origin', ''], ['transform-style', 'flat'],
+  ['filter', 'none'], ['backdrop-filter', 'none'], ['clip-path', 'none'], ['clip', 'auto'],
+  ['outline-style', 'none'], ['outline-width', '0px'], ['outline-offset', '0px'],
+  ['border-top-left-radius', '0px'], ['border-top-right-radius', '0px'],
+  ['border-bottom-right-radius', '0px'], ['border-bottom-left-radius', '0px'],
+  ['flex-direction', 'row'], ['flex-wrap', 'nowrap'],
+  ['flex-grow', '0'], ['flex-shrink', '1'], ['flex-basis', 'auto'], ['order', '0'],
+  ['grid-template-columns', 'none'], ['grid-template-rows', 'none'], ['grid-template-areas', 'none'],
+  ['grid-auto-columns', 'auto'], ['grid-auto-rows', 'auto'], ['grid-auto-flow', 'row'],
+  ['grid-column-start', 'auto'], ['grid-column-end', 'auto'],
+  ['grid-row-start', 'auto'], ['grid-row-end', 'auto'],
+  ['row-gap', 'normal'], ['column-gap', 'normal'],
+  ['align-content', 'normal'], ['align-items', 'normal'], ['align-self', 'auto'],
+  ['justify-content', 'normal'], ['justify-items', 'normal'], ['justify-self', 'auto'],
+  ['letter-spacing', 'normal'], ['word-spacing', 'normal'],
+  ['text-indent', '0px'], ['text-transform', 'none'],
+  ['text-decoration-line', 'none'], ['text-decoration-style', 'solid'],
+  ['text-decoration-thickness', 'auto'], ['text-underline-offset', 'auto'],
+  ['font-feature-settings', 'normal'], ['font-variant-numeric', 'normal'],
+  ['writing-mode', 'horizontal-tb'], ['object-fit', 'fill'], ['object-position', '50% 50%'],
+  ['paint-order', 'normal'],
+  ['-webkit-text-stroke-width', '0px'],
+  ['-webkit-line-clamp', 'none'], ['-webkit-box-orient', 'horizontal'],
+];
+
+const BACKGROUND_DETAIL_PROPERTIES = [
+  'background-image', 'background-position', 'background-size',
+  'background-repeat', 'background-origin', 'background-clip',
+  'background-attachment', 'background-blend-mode',
+  '-webkit-background-clip', '-webkit-text-fill-color',
+] as const;
+
+const SVG_PROPERTIES = [
+  'fill', 'fill-opacity', 'fill-rule',
+  'stroke', 'stroke-width', 'stroke-opacity',
+  'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'stroke-dashoffset',
+  'vector-effect', 'stop-color', 'stop-opacity', 'dominant-baseline', 'text-anchor', 'clip-rule',
+] as const;
+
+const BOX_SIDES = ['top', 'right', 'bottom', 'left'] as const;
+
+function appendBoxEdges(style: CSSStyleDeclaration, prefix: 'margin' | 'padding', out: string[]): void {
+  const top = style.getPropertyValue(`${prefix}-top`);
+  const right = style.getPropertyValue(`${prefix}-right`);
+  const bottom = style.getPropertyValue(`${prefix}-bottom`);
+  const left = style.getPropertyValue(`${prefix}-left`);
+  if (top === right && right === bottom && bottom === left) {
+    out.push(`${prefix}:${top}`);
+    return;
+  }
+  out.push(`${prefix}:${top} ${right} ${bottom} ${left}`);
+}
+
+function appendBorders(style: CSSStyleDeclaration, out: string[]): void {
+  let anyBorder = false;
+  for (const side of BOX_SIDES) {
+    const borderStyle = style.getPropertyValue(`border-${side}-style`);
+    const borderWidth = style.getPropertyValue(`border-${side}-width`);
+    if (borderStyle === 'none' || borderWidth === '0px') continue;
+    anyBorder = true;
+    out.push(`border-${side}:${borderWidth} ${borderStyle} ${style.getPropertyValue(`border-${side}-color`)}`);
+  }
+  if (!anyBorder) {
+    out.push('border:0');
+  } else {
+    for (const side of BOX_SIDES) {
+      const borderStyle = style.getPropertyValue(`border-${side}-style`);
+      if (borderStyle === 'none') out.push(`border-${side}:0`);
+    }
+  }
+}
+
+function appendBackgroundDetails(style: CSSStyleDeclaration, out: string[]): void {
+  const bgImage = style.getPropertyValue('background-image');
+  const bgClip = style.getPropertyValue('background-clip');
+  const webkitClip = style.getPropertyValue('-webkit-background-clip');
+  if (bgImage === 'none' && bgClip === 'border-box' && webkitClip === 'border-box') return;
+  for (const name of BACKGROUND_DETAIL_PROPERTIES) {
+    const value = style.getPropertyValue(name);
+    if (value) out.push(`${name}:${value}`);
+  }
+}
+
+function appendOptionalDeclarations(style: CSSStyleDeclaration, out: string[]): void {
+  for (const [name, initial] of OPTIONAL_PROPERTY_DEFAULTS) {
+    const value = style.getPropertyValue(name);
+    if (!value || value === initial) continue;
+    if (name === 'transform-origin' && style.getPropertyValue('transform') === 'none') continue;
+    out.push(`${name}:${value}`);
+  }
+  if (style.getPropertyValue('text-decoration-line') !== 'none') {
+    out.push(`text-decoration-color:${style.getPropertyValue('text-decoration-color')}`);
+  }
+  if (style.getPropertyValue('-webkit-text-stroke-width') !== '0px') {
+    out.push(`-webkit-text-stroke-color:${style.getPropertyValue('-webkit-text-stroke-color')}`);
+  }
+}
+
+function appendSvgDeclarations(style: CSSStyleDeclaration, out: string[]): void {
+  for (const name of SVG_PROPERTIES) {
+    const value = style.getPropertyValue(name);
+    if (value) out.push(`${name}:${value}`);
+  }
+}
+
+function computedDeclarations(
+  style: CSSStyleDeclaration,
+  isSvg = false,
+  isPseudo = false,
+  parentStyle?: CSSStyleDeclaration,
+): string {
+  const out: string[] = [];
+  if (isPseudo) out.push(`content:${style.getPropertyValue('content')}`);
+  for (const name of ALWAYS_EMIT_NON_INHERITED) {
+    out.push(`${name}:${style.getPropertyValue(name)}`);
+  }
+  for (const name of INHERITED_PROPERTIES) {
+    const value = style.getPropertyValue(name);
+    if (parentStyle && value === parentStyle.getPropertyValue(name)) continue;
+    out.push(`${name}:${value}`);
+  }
+  appendBoxEdges(style, 'margin', out);
+  appendBoxEdges(style, 'padding', out);
+  appendBorders(style, out);
+  appendBackgroundDetails(style, out);
+  appendOptionalDeclarations(style, out);
+  if (isSvg) appendSvgDeclarations(style, out);
+  return out.join(';');
 }
 
 function recordPseudoRules(element: HTMLElement, clone: HTMLElement, index: number, pseudoRules: string[]): void {
@@ -7,16 +165,16 @@ function recordPseudoRules(element: HTMLElement, clone: HTMLElement, index: numb
     const decoration = getComputedStyle(element, pseudo);
     if (decoration.content === 'none' || decoration.content === 'normal' || decoration.display === 'none') continue;
     clone.dataset.pdfElement = String(index);
-    pseudoRules.push(`[data-pdf-element="${index}"]${pseudo}{${computedDeclarations(decoration)}}`);
+    pseudoRules.push(`[data-pdf-element="${index}"]${pseudo}{${computedDeclarations(decoration, false, true)}}`);
   }
 }
 
 function freezeElementAppearance(element: HTMLElement, clone: HTMLElement, computed: CSSStyleDeclaration): void {
   // html2canvas does not model CSS isolation; make existing positioned isolated layers explicit.
   if (computed.isolation === 'isolate' && computed.position !== 'static' && computed.zIndex === 'auto') clone.style.zIndex = '0';
-  if (element.matches('.report-header, .report-cover')) clone.style.minHeight = computed.minHeight;
+  if (element.classList.contains('report-header') || element.classList.contains('report-cover')) clone.style.minHeight = computed.minHeight;
   // Frozen ECharts images remain absolutely positioned; their containing block must keep its height.
-  if (element.matches('[data-export-chart]')) {
+  if (element.hasAttribute('data-export-chart')) {
     const rect = element.getBoundingClientRect();
     const height = Math.max(rect.height, ...Array.from(element.querySelectorAll('img')).map(image => image.getBoundingClientRect().bottom - rect.top));
     clone.style.height = `${height}px`;
@@ -44,17 +202,22 @@ export async function copyPdfView(target: HTMLElement, pause: () => Promise<void
   const copies = [copy, ...copy.querySelectorAll<HTMLElement>('*')];
   const pseudoRules: string[] = [];
   const styles = new Map<string,number>();
+  const computedByElement = new WeakMap<Element, CSSStyleDeclaration>();
   for (let index = 0; index < originals.length; index++) {
     const pending = pause(); if (pending) await pending;
     const element = originals[index];
     const computed = getComputedStyle(element);
+    computedByElement.set(element, computed);
+    const parentStyle = index > 0 && INHERIT_SAFE_TAGS.has(element.tagName) && element.parentElement
+      ? computedByElement.get(element.parentElement)
+      : undefined;
     const clone = copies[index];
     clone.removeAttribute('style');
     // Freeze the complete laid-out style, including heights, alignment tracks and nested grids.
-    const declarations=computedDeclarations(computed);
+    const declarations=computedDeclarations(computed, element instanceof SVGElement, false, parentStyle);
     let styleId=styles.get(declarations);
     if(styleId===undefined){styleId=styles.size;styles.set(declarations,styleId);}
-    clone.dataset.pdfStyle=String(styleId);
+    clone.classList.add(`mc-pdf-s${styleId}`);
     // Scoped widget styles do not exist in the encoder document. Preserve decorative backgrounds
     // and text generated by pseudo-elements as computed rules scoped to this copied element.
     recordPseudoRules(element, clone, index, pseudoRules);
@@ -62,7 +225,7 @@ export async function copyPdfView(target: HTMLElement, pause: () => Promise<void
   }
   const frozenStyles = target.ownerDocument.createElement('style');
   frozenStyles.dataset.pdfComputed = '';
-  frozenStyles.textContent = [...styles].map(([declarations,id])=>`[data-pdf-style="${id}"]{${declarations}}`).join('\n');
+  frozenStyles.textContent = [...styles].map(([declarations,id])=>`.mc-pdf-s${id}{${declarations}}`).join('\n');
   copy.append(frozenStyles);
   if (pseudoRules.length) {
     const style = target.ownerDocument.createElement('style');
