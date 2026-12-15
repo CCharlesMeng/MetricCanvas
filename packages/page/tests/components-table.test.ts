@@ -1211,3 +1211,49 @@ it('validates limits and version boundaries in expanded child tables', () => {
   if (!result.ok) expect(result.errors.some(error => error.path.endsWith('/absoluteDisplayLimit'))).toBe(true);
 });
 });
+
+describe('nested table diagnostics on raw document input', () => {
+  const table = {
+    type: 'table',
+    data: { main: 'joined' },
+    props: { defaultSort: [{ field: 'id', direction: 'desc' }] },
+  };
+  const dataSources = { joined: { source: { type: 'pagedJoin' } } };
+  const tabs = {
+    type: 'tabContainer',
+    props: { tabs: [{ components: [table] }, { component: table }] },
+  };
+  const card = { type: 'compositeCard', props: { components: [table] } };
+  it('preserves order, paths and remediation in tabs, composite cards and details', () => {
+    const report = lintPageTables({
+      dataSources,
+      sections: [{ components: [table, tabs, card] }],
+      detailViews: [{ components: [table] }],
+    });
+    const paths = [
+      '/sections/0/components/0',
+      '/sections/0/components/1/props/tabs/0/components/0',
+      '/sections/0/components/1/props/tabs/1/component',
+      '/sections/0/components/2/props/components/0',
+      '/detailViews/0/components/0',
+    ];
+    expect(report.ok).toBe(false);
+    expect(report.warnings.map(item => [item.code, item.path])).toEqual(paths.map(path =>
+      ['TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION', `${path}/props/defaultSort`]));
+    expect(report.runtimePreconditions.map(item => [item.code, item.path])).toEqual(paths.map(path =>
+      ['DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED', `${path}/props/pagination`]));
+    for (const finding of [...report.warnings, ...report.runtimePreconditions]) {
+      expect(finding.relatedPaths?.[0]).toMatch(/^\/dataSources\/joined\/source/);
+      expect(finding.fixOptions?.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('retains capability checks for partial tables without props or layout and ignores inline row lookalikes', () => {
+    const report = lintPageTables({
+      dataSources,
+      sections: [{ components: [{ type: 'table', data: table.data }, {type:'text', props:{components:[table]}}] }],
+    });
+    expect(report.runtimePreconditions.map(item => item.path)).toEqual(['/sections/0/components/0/props/pagination']);
+    expect(report.warnings).toEqual([]);
+  });
+});

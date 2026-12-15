@@ -275,6 +275,51 @@ def run_report_chain(report_pack: Path, *, verify_raw_dqe: bool = True) -> dict:
     }
 
 
+def verify_page_lint_controls(pack: Path) -> dict:
+    """Replay the same raw document boundary as the installed dashboard CLI."""
+    controls = json.loads((HERE / "ab_cases.json").read_text(encoding="utf8"))["pageLintControls"]
+    table = {
+        "type": "table",
+        "data": {"main": "joined"},
+        "props": {"defaultSort": [{"field": "id", "direction": "desc"}]},
+    }
+    tabs = {"type": "tabContainer", "props": {"tabs": [{"component": table}, {"components": [table]}]}}
+    card = {"type": "compositeCard", "props": {"components": [table]}}
+    binding = {"data": {"main": "rows"}, "props": {"swatches": True, "categoryField": "city"}}
+    breakdown = {**binding, "type": "categoryBreakdown"}
+    unknown = [{"type": name, "props": {}} for name in ("unknown", "__proto__", "constructor")]
+    documents = {
+        "dispatch": {"sections": [{"components": [
+            *unknown, {"type": "filterGroup", "props": {"filterId": "absent"}},
+        ]}]},
+        "pagination": {
+            "dataSources": {"joined": {"source": {"type": "pagedJoin"}}},
+            "sections": [{"components": [table, tabs, card]}],
+            "detailViews": [{"components": [table]}],
+        },
+        "visibility": {
+            "sections": [{"components": [breakdown]}],
+            "detailViews": [{"components": [{**binding, "type": "pieChart"}]}, {"components": [breakdown]}],
+        },
+    }
+    expected = {
+        "dispatch": (["FILTER_GROUP_UNDECLARED_FILTER"], []),
+        "pagination": (["TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION"] * 5,
+                       ["DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED"] * 5),
+        "visibility": (["CATEGORY_BREAKDOWN_SWATCHES_WITHOUT_PIE"] * 2, []),
+    }
+    results = {}
+    for name, *_ in controls["cases"]:
+        _, result = invoke_op(pack, controls["operation"], {"document": documents[name]}, name)
+        data = result["data"]
+        warnings = [item["code"] for item in data.get("warnings", [])]
+        prerequisites = [item["code"] for item in data.get("runtimePreconditions", [])]
+        results[name] = result["status"] == "partial" and (warnings, prerequisites) == expected[name]
+    if results.keys() != expected.keys():
+        raise ValueError("Incomplete page.lint case list")
+    return results
+
+
 def run_dashboard_chain(dashboard_pack: Path) -> dict:
     started = time.perf_counter()
     steps = []
@@ -376,9 +421,11 @@ def run_dashboard_chain(dashboard_pack: Path) -> dict:
             "negativeLintCaught": "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION" in codes,
         }
     )
+    controls = verify_page_lint_controls(dashboard_pack)
     return {
         "chain": "dashboard",
-        "ok": "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION" in codes
+        "pageLintControls": controls,
+        "ok": all(controls.values()) and "TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION" in codes
         and all(item.get("lintWarnings", 0) == 0 for item in steps if "lintWarnings" in item),
         "elapsedMs": round((time.perf_counter() - started) * 1000, 1),
         "steps": steps,

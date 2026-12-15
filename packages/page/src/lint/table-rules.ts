@@ -465,7 +465,7 @@ function lintReportTimeSeriesTableWithoutChart(
 ): void {
   if (snapshot.rowCount < 4 || snapshot.leafCols > 5) return;
   if (asString(entry.props.variant) === 'forecastMatrix') return;
-  if (hasCompanionVisualOnSameSource(snapshot.sourceId, index.components, TREND_COMPANION_CHART_TYPES)) return;
+  if (hasCompanionVisualOnSameSource(snapshot.sourceId, index.mainComponents, TREND_COMPANION_CHART_TYPES)) return;
   const fields = Object.entries(expandQueryFieldsForLint(snapshot.ds.fields));
   const dims = fields.filter(([, def]) => isRecord(def) && def.role === 'dimension');
   const measures = fields.filter(([, def]) => isRecord(def) && def.role === 'measure');
@@ -516,7 +516,7 @@ function lintReportTableRestraint(
     shape.rowCount <= 3 &&
     shape.leafCols <= 4 &&
     !hasSpecialTableStructure(entry) &&
-    !hasCompanionVisualOnSameSource(sourceId, index.components, TABLE_COMPANION_VISUAL_TYPES);
+    !hasCompanionVisualOnSameSource(sourceId, index.mainComponents, TABLE_COMPANION_VISUAL_TYPES);
   if (isTinyWithoutCompanion) {
     pushTinyNarrowTableWarning(entry, sourceId, shape, warnings);
     return;
@@ -555,6 +555,6 @@ export function lintTableComponentRules(
 ): void {
   lintTableRowExpansion(entry, index.dataSources, warnings);
   lintTableConditionalColumns(entry, index.filterMap, warnings);
-  lintReportTableRestraint(entry, index, warnings);
+  if (!entry.detailViewPath) lintReportTableRestraint(entry, index, warnings);
   lintTableDefaultSortOrders(entry, warnings);
 }

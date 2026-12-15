@@ -1,6 +1,7 @@
 /**
  * Shared types, JSON helpers, and single-pass cross-node index for page linting.
  */
+import { walkDocumentComponents } from '../components/component-walk';
 import type { QueryDataSourceFieldDefinition } from '../fields/field';
 
 export type TableLintSeverity = 'warning' | 'precondition';
@@ -23,6 +24,7 @@ export interface TableLintReport {
 export type JsonObject = Record<string, unknown>;
 
 export interface IndexedComponent {
+  detailViewPath?: string;
   path: string;
   component: JsonObject;
   type: string;
@@ -42,6 +44,7 @@ export interface PageLintIndex {
   sectionPaths: Map<string, string>;
   sectionIds: Set<string>;
   components: IndexedComponent[];
+  mainComponents: IndexedComponent[];
   componentPaths: Map<string, string>;
   tables: IndexedTable[];
   queryConsumedFilters: ReadonlySet<string>;
@@ -128,40 +131,25 @@ export function expandQueryFieldsForLint(rawFields: unknown): Record<string, Que
   return isGrouped ? expandGroupedFields(rawFields) : expandFlatFields(rawFields);
 }
 
-function collectTables(node: unknown, path: string, out: IndexedTable[]): void {
-  if (!node || typeof node !== 'object') return;
-  if (Array.isArray(node)) {
-    for (let i = 0; i < node.length; i++) collectTables(node[i], `${path}/${i}`, out);
-    return;
-  }
-  const obj = node as JsonObject;
-  if (obj.type === 'table') {
-    out.push({ path, component: obj });
-    return;
-  }
-  for (const [key, value] of Object.entries(obj)) {
-    if (key === 'sections' || key === 'components' || key === 'tabs') {
-      collectTables(value, `${path}/${key}`, out);
-    }
-  }
-}
-
-function collectComponents(node: unknown, path: string, out: IndexedComponent[]): void {
-  if (!node || typeof node !== 'object') return;
-  if (Array.isArray(node)) {
-    for (let i = 0; i < node.length; i++) collectComponents(node[i], `${path}/${i}`, out);
-    return;
-  }
-  const obj = node as JsonObject;
-  const type = asString(obj.type);
-  const props = isRecord(obj.props) ? obj.props : {};
-  const data = isRecord(obj.data) ? obj.data : {};
-  if (type && ('props' in obj || 'layout' in obj)) {
-    out.push({ path, component: obj, type, props, data });
-  }
-  if (Array.isArray(obj.components)) collectComponents(obj.components, `${path}/components`, out);
-  if (Array.isArray(props.components)) collectComponents(props.components, `${path}/props/components`, out);
-  if (Array.isArray(props.tabs)) collectComponents(props.tabs, `${path}/props/tabs`, out);
+function indexComponents(document: JsonObject): Pick<PageLintIndex, 'components' | 'mainComponents' | 'tables'> {
+  const components: IndexedComponent[] = [];
+  const tables: IndexedTable[] = [];
+  walkDocumentComponents(document, (component, path): void => {
+    const type = asString(component.type);
+    if (!type) return;
+    const entry: IndexedComponent = {
+      component,
+      path,
+      type,
+      props: isRecord(component.props) ? component.props : {},
+      data: isRecord(component.data) ? component.data : {},
+      detailViewPath: /^\/detailViews\/\d+/.exec(path)?.[0],
+    };
+    // Capability checks also accept incomplete tables, before structural validation.
+    if (type === 'table') tables.push(entry);
+    if (Object.hasOwn(component, 'props') || Object.hasOwn(component, 'layout')) components.push(entry);
+  });
+  return { components, tables, mainComponents: components.filter(entry => !entry.detailViewPath) };
 }
 
 function indexFilters(document: JsonObject): Map<string, JsonObject> {
@@ -280,14 +268,11 @@ export function createPageLintIndex(document: JsonObject): PageLintIndex {
   const filterMap = indexFilters(document);
   const sectionPaths = indexSectionPaths(document);
   const sectionIds = new Set(sectionPaths.keys());
-  const components: IndexedComponent[] = [];
-  collectComponents(document.sections, '/sections', components);
-  const tables: IndexedTable[] = [];
-  collectTables(document.sections, '/sections', tables);
-  const componentPaths = indexComponentPaths(components);
+  const { components, mainComponents, tables } = indexComponents(document);
+  const componentPaths = indexComponentPaths(mainComponents);
   const queryConsumedFilters = collectQueryConsumedFilterIds(dataSources);
   const consumedFilters = collectConsumedFilterIds(document, queryConsumedFilters);
-  const hasIocRegion = hasIocRegionHeaderControl(filterMap, components);
+  const hasIocRegion = hasIocRegionHeaderControl(filterMap, mainComponents);
 
   return {
     document,
@@ -296,6 +281,7 @@ export function createPageLintIndex(document: JsonObject): PageLintIndex {
     sectionPaths,
     sectionIds,
     components,
+    mainComponents,
     componentPaths,
     tables,
     queryConsumedFilters,

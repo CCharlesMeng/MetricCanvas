@@ -1,4 +1,13 @@
 {
+  "pageLintControls": {
+    "driver": "offline",
+    "operation": "page.lint",
+    "cases": [
+      ["dispatch", "unknown type and inherited names before a valid component", "continue with ordered diagnostics"],
+      ["pagination", "pagedJoin defaultSort at top level, in either tab form, composite card and detail", "one sorting warning and one gateway prerequisite per table"],
+      ["visibility", "independent main and detail chart companions", "a detail cannot mask a missing main companion"]
+    ]
+  },
   "dashboardControls": {
     "suite": "ioc-real-v2",
     "driver": "relay-eval/offline",

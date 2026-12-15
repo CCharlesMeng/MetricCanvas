@@ -1066,3 +1066,40 @@ describe('page lint behavior freeze', () => {
     ]);
   });
 });
+
+describe('unvalidated page diagnostics', () => {
+  it('runs common checks and continues registered rules in order after unknown and inherited names', () => {
+    const components = [
+      { type: 'unknown', props: {}, visibleWhen: { filter: 'missing' } },
+      { type: '__proto__', props: {} },
+      { type: 'constructor', props: {} },
+      { type: 'hasOwnProperty', props: {} },
+      { type: 'filterGroup', props: { filterId: 'absent' } },
+      { type: 'tabContainer', props: { defaultTab: 'missing', tabs: [] } },
+    ];
+    const document = { sections: [{ components }] };
+    expect(parsePage(document).ok).toBe(false);
+    const report = lintPageTables(document);
+    expect(report.warnings.map(({ code, path }) => [code, path])).toEqual([
+      ['CONDITION_MISSING_FILTER_REF', '/sections/0/components/0/visibleWhen/filter'],
+      ['FILTER_GROUP_UNDECLARED_FILTER', '/sections/0/components/4/props/filterId'],
+      ['TAB_DEFAULT_NOT_FOUND', '/sections/0/components/5/props/defaultTab'],
+    ]);
+    expect(report.ok).toBe(false);
+  });
+
+  it('keeps main and detail companion visuals independent', () => {
+    const binding = { data: { main: 'rows' }, props: { swatches: true, categoryField: 'city' } };
+    const breakdown = { ...binding, type: 'categoryBreakdown' };
+    const pie = { ...binding, type: 'pieChart' };
+    const report = lintPageTables({
+      sections: [{ components: [breakdown] }],
+      detailViews: [{ components: [pie] }, { components: [breakdown] }],
+    });
+    expect(report.warnings.filter(item => item.code === 'CATEGORY_BREAKDOWN_SWATCHES_WITHOUT_PIE')
+      .map(item => item.path)).toEqual([
+      '/sections/0/components/0/props/swatches',
+      '/detailViews/1/components/0/props/swatches',
+    ]);
+  });
+});

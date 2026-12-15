@@ -4,6 +4,7 @@
 
 ## 公开与内部入口
 
+- `page-diagnostics.ts`：`lintPage(document)` 在原始文档上复用 `walkDocumentComponents`，按分区、页签、组合卡、详情顺序访问。表格能力检查接受缺少 props 或 layout 的输入。组件通用规则先行，专属规则仅接受已登记的自有键。详情的配套图表按视图隔离，报告正文与滚动目标仅使用主页面。
 - `table-linter.ts`：保留历史入口 `lintPageTables(document)` 与 `TableLintFinding` / `TableLintReport` / `TableLintSeverity` 类型导出（`packages/page/src/internal.ts`、创作治理与工具链直接消费）。单次建立索引后依次执行表格能力前置检查与跨节点规则。
 - `cross-node-rules.ts`：跨节点诊断组织者，导出 `lintCrossNodeRules(document, warnings)`（供定向单测复用）与 `lintCrossNodeRulesWithIndex(index, warnings)`，按确定顺序派发数据源、画布与各组件规则。
 

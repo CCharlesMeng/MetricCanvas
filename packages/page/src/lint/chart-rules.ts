@@ -180,6 +180,7 @@ export function lintCategoryBreakdown(
   if (!sourceId || !catField) return;
   const hasPairedPie = index.components.some(
     (other) =>
+      other.detailViewPath === entry.detailViewPath &&
       other.type === 'pieChart' &&
       asString(other.data.main) === sourceId &&
       bindingFieldName(other.props.categoryField) === catField,
