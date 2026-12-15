@@ -22,7 +22,7 @@ import * as layout from './coding-standard/layout.mjs';
 import { runProject } from './coding-standard/project.mjs';
 import { SYNTAX_RULES } from './coding-standard/syntax.mjs';
 
-export const RULESET_VERSION = 'r10-v30';
+export const RULESET_VERSION = 'r10-v31';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -59,6 +59,7 @@ function prototypeCall(node, covered) {
 /**
  * 规则表。match(node, ctx) 返回 { at, scope?, detail? } 或 undefined：
  * at = 报告位置；scope = 指纹所覆盖的语法片段（默认 at）。
+ * owner = 'shared' 在匹配时区分文件与 TS 包装写法，避免同一处与 Biome 重复报告。
  * owner = 'biome' 表示 Biome 已覆盖的文件交给 Biome，检查器只补 Biome 管不到的文件（Svelte 等）。
  */
 export const RULES = [
