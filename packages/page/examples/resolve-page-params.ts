@@ -8,8 +8,8 @@ const template: unknown = JSON.parse(
   ),
 );
 const suppliedValues = {
-  region: '中国区',
-  'report-period': { start: '2026-01', end: '2026-06', granularity: 'month' },
+  region: ['中国区'],
+  'report-period': { start: '2026-01', end: '2026-06' },
 };
 const supplied = resolvePageParams(template, suppliedValues);
 if (!supplied.ok) {

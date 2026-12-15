@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import type { RawPageFixture, RawSourceFixture } from './fixtures/raw-page';
 import type { TimeRangeFilterDeclaration } from '../src/filters/filter-types';
@@ -653,6 +654,39 @@ describe('resolve-page-params', (): void => {
       ).filter;
       expect(query.dims[0].dim_value_list).toEqual(['中国区']);
       expect(query.time).toMatchObject({ start: '2026-01', end: '2026-06' });
+    });
+
+    it('runs the example and resolves its saved inputs identically to supplied values', (): void => {
+      const stdout = execFileSync(
+        process.execPath,
+        ['--import', 'tsx', 'packages/page/examples/resolve-page-params.ts'],
+        { encoding: 'utf8' },
+      );
+      const output: { document: unknown; dqe: unknown } = JSON.parse(stdout);
+      const supplied = resolvePageParams(template(), {
+        region: ['中国区'],
+        'report-period': { start: '2026-01', end: '2026-06' },
+      });
+      if (!supplied.ok) {
+        throw new Error(JSON.stringify(supplied.issues));
+      }
+      const source = supplied.resolvedPage.dataSources.tokens.source;
+      if (source.type !== 'query') {
+        throw new Error('expected query source');
+      }
+      expect(output).toEqual({ document: supplied.document, dqe: source.query.body });
+      expect(resolvePageParams(output.document)).toEqual(supplied);
+    });
+
+    it('rejects a scalar even when only one grouped dimension value is supplied', (): void => {
+      const result = resolvePageParams(template(), {
+        region: '中国区',
+        'report-period': { start: '2026-01', end: '2026-06' },
+      });
+      expect(result).toMatchObject({
+        ok: false,
+        issues: [{ code: 'INVALID_VALUE', path: '/params/query/dimensions/0', param: 'region' }],
+      });
     });
 
     it('fails closed for missing, unknown, and wrong-spelled supplied values', (): void => {
