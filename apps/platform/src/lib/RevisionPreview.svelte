@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { canonicalizeJson, normalizePageDocument } from '@metriccanvas/page';
+  import { canonicalizeJson, normalizePageDocument, type PageDocument } from '@metriccanvas/page';
   import { parseRuntimePage } from './page-bridge';
   import type { ExecutionBootstrap } from '@metriccanvas/engine';
   import { RuntimeView, type RuntimeNavigation } from '@metriccanvas/engine/ui';
@@ -27,12 +27,16 @@
     executeRevision?: (revision: PageRevision, signal: AbortSignal) => Promise<ExecutionBootstrap>;
   } = $props();
   let revision = $state<PageRevision | null>(null);
-  let renderedDocument = $state<unknown>(null);
+  let renderedDocument = $state<PageDocument | null>(null);
   let execution = $state<ExecutionBootstrap | undefined>();
   let error = $state('');
   let retry = $state(0);
 
-  function comparableRevisionDocument(document: unknown) {
+  type ComparableRevision =
+    | ReturnType<typeof normalizePageDocument>
+    | { ok: true; document: PageDocument };
+
+  function comparableRevisionDocument(document: PageDocument): ComparableRevision {
     const normalized = normalizePageDocument(document);
     if (normalized.ok) {
       return normalized;
@@ -47,7 +51,31 @@
     return hasCapabilityDiagnostics ? { ok: true as const, document } : normalized;
   }
 
-  $effect(() => {
+  function checkedPreviewDocument(
+    loaded: PageRevision,
+    baseline: PageDocument,
+    result: ExecutionBootstrap | undefined,
+  ): PageDocument {
+    if (!result) {
+      return baseline;
+    }
+    if (
+      result.target.kind !== 'draft' ||
+      result.target.ref.pageId !== loaded.pageId ||
+      result.target.ref.revisionId !== loaded.revisionId ||
+      !loaded.resourceId ||
+      result.target.ref.resourceId !== loaded.resourceId
+    ) {
+      throw new Error('执行预览与已读精确修订不匹配');
+    }
+    const returned = comparableRevisionDocument(result.document);
+    if (!returned.ok || canonicalizeJson(returned.document) !== canonicalizeJson(baseline)) {
+      throw new Error('执行预览文档与已读精确修订不匹配');
+    }
+    return result.document;
+  }
+
+  $effect((): (() => void) => {
     void retry;
     const controller = new AbortController();
     revision = null;
@@ -79,28 +107,7 @@
         if (controller.signal.aborted) {
           return;
         }
-        if (
-          result &&
-          (result.target.kind !== 'draft' ||
-            result.target.ref.pageId !== loaded.pageId ||
-            result.target.ref.revisionId !== loaded.revisionId ||
-            !loaded.resourceId ||
-            result.target.ref.resourceId !== loaded.resourceId)
-        ) {
-          throw new Error('执行预览与已读精确修订不匹配');
-        }
-        if (result) {
-          const returned = comparableRevisionDocument(result.document);
-          if (
-            !returned.ok ||
-            canonicalizeJson(returned.document) !== canonicalizeJson(baseline.document)
-          ) {
-            throw new Error('执行预览文档与已读精确修订不匹配');
-          }
-          renderedDocument = result.document;
-        } else {
-          renderedDocument = baseline.document;
-        }
+        renderedDocument = checkedPreviewDocument(loaded, baseline.document, result);
         execution = result;
         revision = loaded;
       } catch (cause) {
@@ -115,7 +122,10 @@
 
 <div class="revision-preview" aria-label={`精确修订预览 ${revisionId}`}>
   {#if error}
-    <div role="alert"><p>{error}</p><button onclick={() => retry += 1}>重试</button></div>
+    <div role="alert">
+      <p>{error}</p>
+      <button onclick={(): number => retry += 1}>重试</button>
+    </div>
   {:else if revision}
     <RuntimeView
       aiSummary={runtime.aiSummary}
