@@ -3,6 +3,9 @@ import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { describe, expect, it, afterAll, beforeAll } from 'vitest';
+import { parsePage } from '../../packages/page/src/validate';
+import joinedTable from '../../packages/page/fixtures/contract-valid/table-paged-fallback-page.json';
+import unionTable from '../../packages/page/fixtures/contract-valid/paged-union-branches.json';
 import { requiredFixture } from '../fixtures/required-fixture';
 import {
   readLocalPage,
@@ -49,7 +52,12 @@ describe('local-authoring-data-read', (): void => {
   const tableAt = '/sections/0/components/0';
   interface SourceFixture {
     fields: Record<string, Record<string, unknown>>;
-    source?: { type: string; rows?: Json[]; query?: Json; initial?: Json[] };
+    source?: {
+      type: string;
+      rows?: Json[];
+      query?: Json;
+      initial?: Json[] | { capturedAt: string; rows: Json[] };
+    };
   }
   interface PageFixture extends Json {
     dataSources: Record<string, SourceFixture>;
@@ -337,6 +345,127 @@ describe('local-authoring-data-read', (): void => {
           '--limit': ['1'],
         }),
       ).toMatchObject({ origin: 'source-initial', execution: 'not-run' });
+    });
+    it.each([false, true])(
+      '显式读取查询初始行时按真实字段映射投影零值和空值，分组字段为 %s',
+      (grouped): void => {
+        const region = { type: 'string', queryField: 'area_name' };
+        const amount = { type: 'number', queryField: 'metric_value', nullable: true };
+        const initial = {
+          capturedAt: '2026-12-15T00:00:00Z',
+          totalCount: 2,
+          rows: [
+            { area_name: 'PRIVATE_NORTH', metric_value: 0 },
+            { area_name: 'PRIVATE_SOUTH', metric_value: null },
+          ],
+        };
+        const document = {
+          schemaVersion: '6.5',
+          id: 'sample-query',
+          layout: 'report',
+          dataSources: {
+            main: {
+              fields: grouped
+                ? { dimensions: { region }, measures: { amount } }
+                : {
+                    region: { ...region, role: 'dimension' },
+                    amount: { ...amount, role: 'measure' },
+                  },
+              source: {
+                type: 'query',
+                query: {
+                  language: 'dqe',
+                  body: {
+                    dsl_list: [
+                      {
+                        output_dims: ['area_name'],
+                        output_metrics: ['metric_value'],
+                        order: { offset: 0, limit: 20 },
+                      },
+                    ],
+                  },
+                },
+                initial,
+              },
+            },
+          },
+          sections: [
+            {
+              id: 'main',
+              components: [
+                {
+                  id: 'sample-table',
+                  type: 'table',
+                  layout: { span: 12 },
+                  data: { main: 'main' },
+                  props: {
+                    columns: [{ field: 'region' }, { field: 'amount' }],
+                    pagination: { mode: 'query' },
+                  },
+                },
+              ],
+            },
+          ],
+        };
+        const before = JSON.stringify(document);
+        expect(parsePage(document).ok).toBe(true);
+        const options = { '--source': ['main'], '--field': ['amount'], '--limit': ['2'] };
+        const result = facet(document, 'samples', options);
+        expect(result).toMatchObject({ origin: 'source-initial', execution: 'not-run', complete: true });
+        expect(result.items).toEqual([
+          { index: 0, values: { amount: 0 } },
+          { index: 1, values: { amount: null } },
+        ]);
+        expect(JSON.stringify(result)).not.toMatch(/PRIVATE_|metric_value|area_name|dsl_list/);
+        expect(facet(document, 'samples', { ...options, '--limit': ['1'] }).items).toEqual([
+          { index: 0, values: { amount: 0 } },
+        ]);
+        expect(JSON.stringify(document)).toBe(before);
+        initial.rows = [];
+        initial.totalCount = 0;
+        expect(facet(document, 'samples', options)).toMatchObject({
+          items: [],
+          origin: 'source-initial',
+          execution: 'not-run',
+        });
+      },
+    );
+    it('组合初始行仅按已投影字段读取，空的组合初始页仍有明确来源', (): void => {
+      const result = facet(joinedTable, 'samples', {
+        '--at': ['/sections/0/components/1'],
+        '--source': ['office-overview'],
+        '--field': ['rank', 'rep-office-name'],
+        '--limit': ['1'],
+      });
+      expect(result.items).toEqual([{ index: 0, values: { rank: 1, 'rep-office-name': null } }]);
+      expect(
+        facet(unionTable, 'samples', {
+          '--source': ['opinions'],
+          '--field': ['approver'],
+          '--limit': ['1'],
+        }),
+      ).toMatchObject({ origin: 'source-initial', execution: 'not-run', items: [] });
+    });
+    it('初始行映射失败不回退到同名原始列', (): void => {
+      const document = page(1);
+      const main = document.dataSources.main;
+      main.fields.id.queryField = 'missing_dimension';
+      main.fields.amount.queryField = 'metric_value';
+      main.source = {
+        type: 'query',
+        query: { body: 'PRIVATE_QUERY' },
+        initial: {
+          capturedAt: '2026-12-15T00:00:00Z',
+          rows: [{ id: 'PRIVATE_UNMAPPED', amount: 999, metric_value: 1 }],
+        },
+      };
+      const result = facet(document, 'samples', {
+        '--source': ['main'],
+        '--field': ['id'],
+        '--limit': ['1'],
+      });
+      expect(result).toMatchObject({ status: 'not-available', complete: false, execution: 'not-run' });
+      expect(JSON.stringify(result)).not.toContain('PRIVATE_');
     });
     it('长样本只回可见元信息，不打印嵌套记录或长字符串', (): void => {
       const document = page();

@@ -1,4 +1,5 @@
 /** Value projection is deliberately separate from discovery and binding resolution. */
+import { materializePageDocument } from '../../../packages/page/src/normalize/materialize';
 import type { DataReadOptions } from './data-read';
 import { encode, pointerValue } from './data-read-location';
 type Json = Record<string, any>;
@@ -175,12 +176,54 @@ function boundedSample(value: unknown): unknown {
     bytes: bytes(value),
   };
 }
-function existingRows(definition: Json): { rows: Json[]; origin: string } | undefined {
+interface DeclaredRows {
+  rows: Record<string, unknown>[];
+  origin: string;
+}
+
+function isSampleRow(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function initialRows(definition: Json, limit: number | undefined): DeclaredRows | undefined {
+  const source = own(definition.source);
+  const rows: unknown = own(source.initial).rows;
+  if (!Array.isArray(rows)) {
+    return undefined;
+  }
+  const selected: unknown[] = rows.slice(0, limit);
+  if (source.type === 'pagedJoin' || source.type === 'pagedUnion') {
+    // Combined sources already store their final page fields, never the member rows.
+    return selected.every(isSampleRow) ? { rows: selected, origin: 'source-initial' } : undefined;
+  }
+  if (source.type !== 'query' || !isSampleRow(definition.fields)) {
+    return undefined;
+  }
+  // Only the requested window and field mappings enter normalization, never the query body.
+  const projection = materializePageDocument({
+    dataSources: {
+      sample: { fields: definition.fields, source: { type: 'query', initial: { rows: selected } } },
+    },
+  });
+  if (projection.errors.length) {
+    return undefined;
+  }
+  const mapped: unknown = own(projection.document).dataSources?.sample?.source?.initial?.rows;
+  if (!Array.isArray(mapped) || !mapped.every(isSampleRow)) {
+    return undefined;
+  }
+  return { rows: mapped, origin: 'source-initial' };
+}
+
+function existingRows(definition: Json, limit: number | undefined): DeclaredRows | undefined {
   if (definition.source?.type === 'inline' && Array.isArray(definition.source.rows)) {
     return { rows: definition.source.rows, origin: 'declared-inline' };
   }
   if (Array.isArray(definition.source?.initial)) {
     return { rows: definition.source.initial, origin: 'source-initial' };
+  }
+  if (isSampleRow(definition.source?.initial)) {
+    return initialRows(definition, limit);
   }
   if (Array.isArray(definition.initial)) {
     return { rows: definition.initial, origin: 'data-source-initial' };
@@ -194,7 +237,7 @@ export function sampleReading(page: Json, options: DataReadOptions): Json {
   if (source === undefined || fields === undefined) {
     throw new TypeError('Reading samples requires --source and --fields');
   }
-  const declared = existingRows(page.dataSources?.[source] ?? {});
+  const declared = existingRows(page.dataSources?.[source] ?? {}, options.limit);
   if (!declared) {
     return {
       status: 'not-available',
@@ -203,9 +246,14 @@ export function sampleReading(page: Json, options: DataReadOptions): Json {
       reason: 'No declared inline/initial rows; query bodies are never sampled or executed',
     };
   }
-  const items = declared.rows.slice(0, options.limit).map((row: Json, index: number): SampleRow => ({
+  const items = declared.rows.slice(0, options.limit).map((row, index): SampleRow => ({
     index,
-    values: Object.fromEntries(fields.map((field): [string, unknown] => [field, boundedSample(row[field])])),
+    values: Object.fromEntries(
+      fields.map((field): [string, unknown] => [
+        field,
+        boundedSample(Object.hasOwn(row, field) ? row[field] : undefined),
+      ]),
+    ),
   }));
   const complete = items.every((item): boolean =>
     Object.values(item.values).every((value): boolean => own(value).status !== 'omitted'),
