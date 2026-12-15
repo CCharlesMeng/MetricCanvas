@@ -6,7 +6,7 @@ import {
   localColumnCandidates,
   searchTableRows,
   sortTableRows,
-} from '../../../packages/data-execution/src/runtime';
+} from '@metriccanvas/data-execution/runtime';
 
 const OWNERS = ['张三', '李四', '王五', '赵六'];
 const OFFICES = ['北京代表处', '上海代表处', '深圳代表处', '成都代表处'];

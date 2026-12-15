@@ -5,7 +5,7 @@ import {
   sortTableRows,
   filterTableRows,
   localColumnCandidates,
-} from '../../../packages/data-execution/src/runtime';
+} from '@metriccanvas/data-execution/runtime';
 
 /** All data is synthetic. The request log demonstrates source windows, not real DQE support. */
 export function createPagedJoinPreview(

@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@metriccanvas/application-runtime": "workspace:*",
+    "@metriccanvas/data-execution": "workspace:*",
     "@metriccanvas/engine": "workspace:*",
     "@metriccanvas/page": "workspace:*",
     "html2canvas": "1.4.1",

@@ -1,6 +1,6 @@
 import type { Row } from '@metriccanvas/page/internal';
 import { createDqeGateway } from '@metriccanvas/engine/dqe';
-import { sortTableRows } from '../../../packages/data-execution/src/runtime';
+import { sortTableRows } from '@metriccanvas/data-execution/runtime';
 
 const categories = ['卓越NA', '战略NA', '核心NA', '商业客户'];
 

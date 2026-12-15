@@ -2,7 +2,7 @@
 import type { DataGateway, DataGatewayResult } from '@metriccanvas/engine';
 import type { ColumnCandidatesResponse } from './gateway-types';
 import { dqeDefaultSort, type EffectiveQuery, type Row } from '@metriccanvas/page/internal';
-import { sortTableRows, localColumnCandidates } from '../../../packages/data-execution/src/runtime';
+import { sortTableRows, localColumnCandidates } from '@metriccanvas/data-execution/runtime';
 
 type RawRow = Record<string, string | number>;
 type Predicate = EffectiveQuery['filterValues'][number];

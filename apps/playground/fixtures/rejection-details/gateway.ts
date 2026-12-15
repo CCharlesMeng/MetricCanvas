@@ -5,7 +5,7 @@ import {
   type EffectiveQuery,
   type Row,
 } from '@metriccanvas/page/internal';
-import { sortTableRows } from '../../../../packages/data-execution/src/table/table-view';
+import { sortTableRows } from '@metriccanvas/data-execution/runtime';
 export interface RejectionPreviewOptions {
   rows?: number;
   duplicateBasic?: boolean;

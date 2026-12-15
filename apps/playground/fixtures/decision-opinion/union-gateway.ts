@@ -7,7 +7,7 @@ import {
   filterTableRows,
   searchTableRows,
   sortTableRows,
-} from '../../../../packages/data-execution/src/table/table-view';
+} from '@metriccanvas/data-execution/runtime';
 import { createMemberRows, type MemberId } from './model';
 
 /** Ordinary independent pageable query endpoints; the product SourceProgram owns merging. */

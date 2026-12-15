@@ -10,7 +10,7 @@ import {
   filterTableRows,
   sortTableRows,
   localColumnCandidates,
-} from '../../../packages/data-execution/src/runtime';
+} from '@metriccanvas/data-execution/runtime';
 import { comparisonInputs } from './period-comparison';
 
 const monthDates = Array.from({ length: 37 }, (_, index): string => {
