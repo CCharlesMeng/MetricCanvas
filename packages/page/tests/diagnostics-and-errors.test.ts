@@ -1399,6 +1399,25 @@ describe('page lint rule applicability', (): void => {
     ]);
   });
 
+  it('checks map hierarchy against the projected header without replacing explicit filters', (): void => {
+    const header = { type: 'iocHeader', props: { components: [{ type: 'regionFilter', props: {} }] } };
+    const map = { type: 'mapChart', props: { hierarchyFilter: 'region' } };
+    const missing = { type: 'mapChart', props: { hierarchyFilter: 'city' } };
+    const document = { sections: [{ components: [header, map, missing] }] };
+    const warning = (index: number): Partial<TableLintFinding> => ({
+      code: 'MAP_HIERARCHY_FILTER_MISMATCH',
+      path: `/sections/0/components/${index}/props/hierarchyFilter`,
+      relatedPaths: ['/filters'],
+    });
+    expect(lintPageTables(document).warnings).toMatchObject([warning(2)]);
+    expect(lintPageTables({ sections: [{ components: [map] }] }).warnings).toMatchObject([warning(0)]);
+
+    const filters = [{ id: 'region', type: 'dimension', hierarchy: [{ id: 'only' }] }];
+    expect(lintPageTables({ ...document, filters }).warnings).toMatchObject([warning(1), warning(2)]);
+    const other = [{ id: 'region', type: 'boolean', hierarchy: [{ id: 'a' }, { id: 'b' }] }];
+    expect(lintPageTables({ ...document, filters: other }).warnings).toMatchObject([warning(1), warning(2)]);
+  });
+
   it('keeps distinct missing condition paths in source order across tabs and detail views', (): void => {
     const visibleWhen = { any: [nested, null, { filter: 'known' }, leaf] };
     const text = { type: 'text', props: { body: '内容' }, visibleWhen };

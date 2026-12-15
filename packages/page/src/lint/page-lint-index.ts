@@ -284,7 +284,7 @@ function hasIocRegionHeaderControl(
 export function createPageLintIndex(document: JsonObject): PageLintIndex {
   const dataSources = isRecord(document.dataSources) ? document.dataSources : {};
   const filterMap = indexFilters(document);
-  // Conditions see injected header controls. Declaration and ordering rules still read the authored filters.
+  // Visibility and map hierarchy use the displayed controls. Declaration and ordering rules use authored filters.
   const projected = expandIocHeaderRegion(document);
   const visibilityFilters = projected !== document && isRecord(projected) ? indexFilters(projected) : filterMap;
   const sectionPaths = indexSectionPaths(document);

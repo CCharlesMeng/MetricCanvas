@@ -207,7 +207,7 @@ export function lintMapChart(
 ): void {
   const hfId = asString(entry.props.hierarchyFilter);
   if (!hfId) return;
-  const filterDef = index.filterMap.get(hfId);
+  const filterDef = index.visibilityFilters.get(hfId);
   const isHierarchy =
     asString(filterDef?.type) === 'dimension' &&
     Array.isArray(filterDef?.hierarchy) &&
