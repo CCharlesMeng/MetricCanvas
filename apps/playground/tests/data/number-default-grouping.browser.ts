@@ -9,7 +9,7 @@ test('defaults to grouping and explicitly opts out across table, metric, chart, 
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
-  await page.goto('/pages/data-formats-and-compute#numg-comparison');
+  await page.goto('/pages/data-formats-and-compute?section=numg-comparison#numg-comparison');
   const section = page.locator('[data-section-id="numg-comparison"]');
   await expect(page.getByText('默认千分位（合成数据）年份 2026', { exact: true })).toBeVisible();
   const rows = section.locator('table').first().locator('tbody tr');

@@ -27,7 +27,7 @@ test('table and chart visibility control real request outputs and recover curren
       name:'合成对象',...Object.fromEntries((item.output_metrics ?? []).map(field => [field,10]))
     }]}))}});
   });
-  await page.goto('/pages/data-formats-and-compute#condq-body');
+  await page.goto('/pages/data-formats-and-compute?section=condq-body#condq-body');
   const section = page.locator('[data-section-id="condq-body"]');
   const table = section.getByRole('article').filter({has:page.getByRole('heading',{name:'列独占补充查询',exact:true})});
   const chart = section.getByRole('article').filter({has:page.getByRole('heading',{name:'系列共用查询',exact:true})}).locator('.echart');

@@ -4,7 +4,7 @@ import document from '../../../../pages/capabilities/table/table-presentation-an
 
 for (const variant of ['ordinary', 'compact']) {
   test(`${variant} select, date and number filters are black while applied and restore their initial gray`, async ({ page }) => {
-    await page.goto(`/pages/${document.id}#tto-${variant}`);
+    await page.goto(`/pages/${document.id}?section=tto-${variant}#tto-${variant}`);
     const table = page.locator(`[data-component="tto-${variant}/tto-${variant}-table"] .table-widget`);
     const facts: Array<{field:string;initial:string;active:string;cleared:string}> = [];
     for (const field of ['status', 'created', 'value']) {

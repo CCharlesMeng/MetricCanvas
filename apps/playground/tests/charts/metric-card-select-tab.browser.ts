@@ -151,7 +151,7 @@ test('the IOC page routes the configured metric values and keeps the applied hea
 });
 
 test('initialTabUrlParam restores URL selection on reload while manual tab switches keep URL intact', async ({ page }) => {
-  await page.goto('/pages/report-filters-and-queries?sales-tab=detail&support-tab=closed#tabs');
+  await page.goto('/pages/report-filters-and-queries?section=tabs&sales-tab=detail&support-tab=closed#tabs');
   const containers = page.locator('[data-section-id="tabs"] .tab-container');
   await expect(containers).toHaveCount(2);
   await expect(containers.nth(0).getByRole('tab', { name: '销售明细', exact: true })).toHaveAttribute('aria-selected', 'true');

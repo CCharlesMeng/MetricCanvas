@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('colors only configured primary values and stacks primary-detail changes by default', async ({ page }) => {
-  await page.goto('/pages/layout-cards-tabs-and-i18n#mcvc-metrics');
+  await page.goto('/pages/layout-cards-tabs-and-i18n?section=mcvc-metrics#mcvc-metrics');
   const card = (id: string) => page.locator(`[data-component="mcvc-metrics/${id}"]`);
   await expect(card('gain').locator('.row-value')).toHaveCSS('color', 'rgb(82, 196, 26)');
   await expect(card('loss').locator('.row-value')).toHaveCSS('color', 'rgb(245, 34, 45)');

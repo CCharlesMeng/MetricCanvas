@@ -51,7 +51,7 @@ async function expectNoGrowthOverlap(container: Locator) {
 }
 
 test('tab multiple tables keep unclipped heights, independent pagination and mobile horizontal scroll', async ({ page }) => {
-  await page.goto('/pages/layout-cards-tabs-and-i18n#tmt-default');
+  await page.goto('/pages/layout-cards-tabs-and-i18n?section=tmt-default,tmt-compact,tmt-analysis-stack,tmt-grid#tmt-default');
   const containers = page.locator('[data-section-id^="tmt-"] .tab-container');
   await expect(containers).toHaveCount(4);
 
@@ -88,7 +88,7 @@ test('tab multiple tables keep unclipped heights, independent pagination and mob
 });
 
 test('tab container dynamically grows and shrinks on table search without overlapping siblings', async ({ page }) => {
-  await page.goto('/pages/layout-cards-tabs-and-i18n#ttfg-default');
+  await page.goto('/pages/layout-cards-tabs-and-i18n?section=ttfg-default,ttfg-compact,ttfg-analysis-stack,ttfg-grid,report-compact#ttfg-default');
   const containers = page.locator('[data-section-id^="ttfg-"] .tab-container, [data-section-id="report-compact"] .tab-container');
   await expect(containers).toHaveCount(5);
 

@@ -7,7 +7,7 @@ const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/
 
 test('semantic values react to the device while explicit SLO and headcount formats remain exact', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`/pages/${fixture.id}#rules`);
+  await page.goto(`/pages/${fixture.id}?section=rules#rules`);
   const component = (id: string) => page.locator(`[data-component="rules/${id}"]`);
   for (const [id, expected] of [
     ['cny-card', '1.23万'], ['usd-card', '12.3K'], ['semnum-rate-card', '12.3%'],
@@ -33,7 +33,7 @@ test('semantic values react to the device while explicit SLO and headcount forma
 });
 
 test('growth uses original baselines, preserves the table and exposes the declared export', async ({ page }) => {
-  await page.goto(`/pages/${fixture.id}`);
+  await page.goto(`/pages/${fixture.id}?section=rules`);
   const table = page.locator('[data-component="rules/growth-table"]');
   await expect(table.locator('tbody td[data-column-field="growth"]')).toHaveText([
     '+12.3%', '—', '—', '—', '+500%', '-50%', '>500%', '<-500%'
@@ -59,7 +59,7 @@ test('chart canvas and hover keep physical units and use the em dash placeholder
     const fill = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (...args) { samples.push(args[0]); return fill.apply(this, args); };
   });
-  await page.goto(`/pages/${fixture.id}`);
+  await page.goto(`/pages/${fixture.id}?section=rules`);
   const labels = () => page.evaluate(() => (window as unknown as { numericLabels: string[] }).numericLabels);
   for (const text of ['1 TB', '2 TB', '甲: —', '乙: —']) await expect.poll(labels).toContain(text);
   const chart = page.locator('[data-component="rules/storage-chart"] [_echarts_instance_]');
@@ -68,7 +68,7 @@ test('chart canvas and hover keep physical units and use the em dash placeholder
 });
 
 test('map tooltip applies the default limit to an explicit raw percent format', async ({ page }) => {
-  await page.goto(`/pages/${fixture.id}`);
+  await page.goto(`/pages/${fixture.id}?section=rules`);
   const chart = page.locator('[data-component="rules/rate-map"] [_echarts_instance_]');
   await chart.scrollIntoViewIfNeeded();
   const [x, y] = await chart.evaluate(element => {
@@ -81,14 +81,14 @@ test('map tooltip applies the default limit to an explicit raw percent format', 
 });
 
 test('percentage formatting and adaptive money currency switch render, sort and export cleanly', async ({ page }) => {
-  await page.goto(`/pages/${fixture.id}#percentage`);
+  await page.goto(`/pages/${fixture.id}?section=percentage#percentage`);
   const rateTable = page.locator('[data-component="percentage/rate-table"]');
   await expect(rateTable.locator('tbody tr')).toHaveCount(5);
   await expect(page.locator('[data-component="percentage/pct-rate-card"]')).toContainText('12.5%');
   await rateTable.getByRole('button', { name: '继承百分比', exact: true }).click();
   await expect(rateTable.locator('tbody tr').first()).toContainText('微小负值');
 
-  await page.goto(`/pages/${fixture.id}#money-body`);
+  await page.goto(`/pages/${fixture.id}?section=money-body#money-body`);
   const moneyCard = page.locator('[data-component="money-body/selected-card"]');
   const moneyTable = page.locator('[data-component="money-body/selected-table"]');
   await expect(moneyCard).toContainText('2.5亿');

@@ -42,7 +42,7 @@ test('numeric axes share unit placement, scale, visibility and explicit override
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
-  await page.goto('/pages/charts-presentation-and-series#axis-charts');
+  await page.goto('/pages/charts-presentation-and-series?section=axis-charts#axis-charts');
   for (const [id, names, tick] of [
     ['duration', ['天'], '5,000'], ['count', ['万人'], '0.5'],
     ['axis-mixed', ['万元', undefined], '0.5'], ['bytes', ['GB/s'], '4.88'],

@@ -8,7 +8,7 @@ test('chart labels and real hover tooltips share the declared numeric format', a
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`/pages/${fixture.id}#numf-charts`);
+  await page.goto(`/pages/${fixture.id}?section=numf-charts#numf-charts`);
   const section = page.locator('[data-section-id="numf-charts"]');
   const charts = section.locator('[_echarts_instance_]');
   await expect(charts).toHaveCount(numfCount);
@@ -63,7 +63,7 @@ test('pie outer percentages use the common formatter on the actual canvas', asyn
     };
   });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto(`/pages/${fixture.id}#numf-charts`);
+  await page.goto(`/pages/${fixture.id}?section=numf-charts#numf-charts`);
   const section = page.locator('[data-section-id="numf-charts"]');
   await expect(section.locator('[_echarts_instance_]')).toHaveCount(numfCount);
   // @test-governance-allow-assertion-change: aligned with unified DEFAULT_NULL_TEXT '—' per pie-chart-options.test.ts:169

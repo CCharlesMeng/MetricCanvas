@@ -7,7 +7,7 @@ const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/
 test('absolute display limits use raw values and share arrows, colors, compact tables and Excel', async ({ page }, info) => {
   const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1100 });
-  await page.goto(`/pages/${fixture.id}#table-absolute-display-limit`);
+  await page.goto(`/pages/${fixture.id}?section=table-absolute-display-limit,tadl-variants#table-absolute-display-limit`);
   const table = page.locator('[data-component="table-absolute-display-limit/limit-table"]');
   const cells = table.locator('tbody td[data-column-field="change"]');
   await expect(cells).toHaveText(['↑ > 500', '↓ > 500', '↑ +500', '↓ -500', '↑ > 500', '↓ > 500', '↑ +500', '↓ -500', '0', '—']);

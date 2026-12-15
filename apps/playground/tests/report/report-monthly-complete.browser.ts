@@ -73,7 +73,7 @@ test('完整月报的月份联动、响应布局与当前月份 PDF',async({page
 
 test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/pages/report-filters-and-queries#cover');
+  await page.goto('/pages/report-filters-and-queries?section=cover#cover');
   await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(full => {
     const mountPdf = Reflect.get(window, '__mcMountPdfFixture') as (target: HTMLElement, doc: unknown, gw?: unknown) => { dispose(): void };
@@ -137,7 +137,7 @@ test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async (
 });
 
 test('局部数据源失败且含 aiSummary 时报告仍可导出可用内容 PDF 且无残留错误控件', async ({ page }) => {
-  await page.goto('/pages/report-filters-and-queries#cover');
+  await page.goto('/pages/report-filters-and-queries?section=cover#cover');
   await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(fixture => {
     const mountPdf = Reflect.get(window, '__mcMountPdfFixture') as (target: HTMLElement, doc: unknown, gw: unknown) => { dispose(): void; export(consume: (v: HTMLElement) => void): Promise<{ pageCount: number }> };

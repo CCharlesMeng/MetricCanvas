@@ -15,7 +15,7 @@ test('object bindings use main across single and multi-source tables, cards and 
       return fillText.apply(this, args);
     };
   });
-  await page.goto(`/pages/${fixture.id}#default-main`);
+  await page.goto(`/pages/${fixture.id}?section=default-main#default-main`);
   const section = page.locator('[data-section-id="default-main"]');
   const tables = section.locator('table').filter({ hasText: '省略槽名' });
   await expect(tables).toHaveCount(2);

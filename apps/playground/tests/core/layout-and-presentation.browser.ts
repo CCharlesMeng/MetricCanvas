@@ -7,7 +7,7 @@ const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('excel
 
 test('指标卡方程式白底无边框联动、连接文字 8px 间距与窄屏单列塌缩', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/pages/layout-cards-tabs-and-i18n#equation');
+  await page.goto('/pages/layout-cards-tabs-and-i18n?section=equation#equation');
   const section = page.locator('[data-section-id="equation"]');
   await expect(section).toBeVisible({ timeout: 15_000 });
   await expect(section).toHaveCSS('background-color', 'rgb(255, 255, 255)');
@@ -34,7 +34,7 @@ test('指标卡方程式白底无边框联动、连接文字 8px 间距与窄屏
 
 test('标题层级在 Dashboard 与 Report 间保持隔离，混合 Tab 与详细排行卡布局正确', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto('/pages/layout-cards-tabs-and-i18n#dts-default');
+  await page.goto('/pages/layout-cards-tabs-and-i18n?section=dts-default,plain,panel,card,tmc-body,ranking-detail-card#dts-default');
   for (const container of ['dts-default', 'plain', 'panel', 'card']) {
     const section = page.locator(`[data-section-id="${container}"]`);
     await expect(section).toBeVisible({ timeout: 15_000 });
@@ -51,7 +51,7 @@ test('标题层级在 Dashboard 与 Report 间保持隔离，混合 Tab 与详�
   await ranking.scrollIntoViewIfNeeded();
   await expect(ranking).toBeVisible();
 
-  await page.goto('/pages/report-filters-and-queries#rts-default');
+  await page.goto('/pages/report-filters-and-queries?section=panel,rts-default#rts-default');
   const reportHost = page.locator('[data-page-layout-form="report"]');
   await expect(reportHost.locator('[data-section-id="panel"] > .section-title')).toHaveCSS('font-size', '32px', { timeout: 15_000 });
   await expect(reportHost.locator('[data-section-id="rts-default"] > .section-title')).toHaveCSS('font-size', '20px');

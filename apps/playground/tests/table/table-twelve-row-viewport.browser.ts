@@ -19,7 +19,7 @@ async function viewportFacts(widget: Locator) {
 for (const section of viewportSections) {
   test(`${section.id}: twelve-row viewport keeps all rows reachable and the header fixed`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 1000 });
-    await page.goto(`/pages/${fixture.id}#${section.id}`);
+    await page.goto(`/pages/${fixture.id}?section=${section.id}#${section.id}`);
     const widget = page.locator(`[data-component="${section.id}/${section.components[0].id}"] .table-widget`);
     const count = section.id === 'short' ? 10 : section.id === 't12v-multi' ? 25 : 20;
     await expect(widget.locator('tbody tr')).toHaveCount(count);
@@ -47,7 +47,7 @@ for (const section of viewportSections) {
 }
 
 test('page size, final page and search resize the viewport without truncating data', async ({ page }) => {
-  await page.goto(`/pages/${fixture.id}#t12v-ordinary`);
+  await page.goto(`/pages/${fixture.id}?section=t12v-ordinary#t12v-ordinary`);
   const widget = page.locator('[data-component="t12v-ordinary/t12v-ordinary-table"] .table-widget');
   for (const size of [10, 20, 50]) {
     await widget.locator('.page-size-select summary').click();
@@ -67,7 +67,7 @@ test('page size, final page and search resize the viewport without truncating da
 });
 
 test('固定表格外框能滚到最后一行，放大还原时保持高度，同行默认表仍按十二行计高', async ({ page }) => {
-  await page.goto('/pages/table-presentation-and-columns#tfh-comparison');
+  await page.goto('/pages/table-presentation-and-columns?section=tfh-comparison#tfh-comparison');
   const fixed = page.locator('[data-component="tfh-comparison/fixed"] .table-widget');
   const standard = page.locator('[data-component="tfh-comparison/tfh-default"] .table-widget');
 

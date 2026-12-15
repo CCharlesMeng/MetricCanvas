@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 
-const route = '/pages/charts-presentation-and-series#tipc-charts';
+const route = '/pages/charts-presentation-and-series?section=tipc-charts#tipc-charts';
 const green = 'rgb(82, 196, 26)';
 const red = 'rgb(245, 34, 45)';
 

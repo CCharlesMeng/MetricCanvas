@@ -10,7 +10,7 @@ test('custom units appear on the real canvas, hover tooltips and table cells',as
     CanvasRenderingContext2D.prototype.fillText=function(...args){window.__unitTexts.push(args[0]);return fillText.apply(this,args);};
   });
   await page.setViewportSize({width:1440,height:1100});
-  await page.goto(`/pages/${fixture.id}#demo`);
+  await page.goto(`/pages/${fixture.id}?section=demo#demo`);
   const section=page.locator('[data-section-id="demo"]');
   const charts=section.locator('[_echarts_instance_]');await expect(charts).toHaveCount(4);
   for(const text of ['审批时长（天）','平均用时（天）','金额（万元）','12.5 天','0 天','-2 天','2.5 万元']){

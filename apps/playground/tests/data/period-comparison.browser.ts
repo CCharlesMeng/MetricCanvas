@@ -15,7 +15,7 @@ test('inline period comparison supports global sort, numeric range filter, all p
 
   const table = page.locator('[data-component="pcmp-comparison/pcmp-comparison-table"]');
   const period = page.locator('[data-filter-id="pcmp-period"]');
-  await page.goto('/pages/data-formats-and-compute#pcmp-comparison');
+  await page.goto('/pages/data-formats-and-compute?section=pcmp-comparison#pcmp-comparison');
   await expect(table.locator('tbody tr').filter({ hasText: '甲' })).toContainText('+10P');
   await expect(table.locator('tbody tr')).toHaveCount(5);
 
@@ -66,7 +66,7 @@ test('query-page period comparison paginates bounded keys, pushes current metric
 
   const table = page.locator('[data-component="pcmpq-comparison/pcmpq-comparison-table"]');
   const period = page.locator('[data-filter-id="pcmpq-period"]');
-  await page.goto('/pages/data-formats-and-compute#pcmpq-comparison');
+  await page.goto('/pages/data-formats-and-compute?section=pcmpq-comparison#pcmpq-comparison');
   await expect(table.locator('tbody tr')).toHaveCount(10);
   await expect.poll(() => firstCell(table)).toBe('C000023');
   await expect(table.locator('tbody tr').first()).toContainText('+75%');
@@ -93,7 +93,7 @@ test('query-page period comparison paginates bounded keys, pushes current metric
   expect(sheet.getCell('G2').value).toBe(10);
   expect(sheet.getCell('G2').numFmt).toBe('+0.#"P";-0.#"P";0"P"');
 
-  await page.goto('/pages/data-formats-and-compute#pcmpq-comparison');
+  await page.goto('/pages/data-formats-and-compute?section=pcmpq-comparison#pcmpq-comparison');
   const header = table.locator('th[data-column-field="current-sales"]');
   await header.locator('summary').click();
   await header.getByRole('textbox', { name: '数值下限' }).fill('300');
@@ -104,7 +104,7 @@ test('query-page period comparison paginates bounded keys, pushes current metric
 
   await period.getByRole('button', { name: '年', exact: true }).click();
   await expect(table.locator('tbody tr')).toHaveCount(10);
-  await page.goto('/pages/data-formats-and-compute?state=large#pcmpq-comparison');
+  await page.goto('/pages/data-formats-and-compute?section=pcmpq-comparison&state=large#pcmpq-comparison');
   await expect.poll(() => firstCell(table)).toBe('C100000');
   expect(await calls()).toHaveLength(3);
 });
