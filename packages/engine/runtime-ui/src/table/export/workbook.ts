@@ -8,7 +8,12 @@ import { applyWorkbookPrecision, limitWorkbookFormats } from './workbook-number-
 export function tableExportFilename(component: TableComponent, locale?: string): string {
   const fallback = engineUiMessages(locale).defaultTableFilename;
   const name = component.props.toolbar?.export?.filename || component.props.title || fallback;
-  return `${name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').replace(/\.xlsx$/i, '').slice(0, 120) || fallback}.xlsx`;
+  return `${
+    name
+      .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+      .replace(/\.xlsx$/i, '')
+      .slice(0, 120) || fallback
+  }.xlsx`;
 }
 
 export async function encodeTableWorkbook(
@@ -33,13 +38,17 @@ function worksheetName(name: string): string {
 
 function workbookSheets(tables: readonly WorkbookTable[], signal: AbortSignal, locale?: string) {
   const names = new Set<string>();
-  return tables.map(table => {
+  return tables.map((table) => {
     const name = worksheetName(table.name);
     const key = name.toLowerCase();
-    if (names.has(key)) throw new Error(`Worksheet name already exists: ${name}`);
+    if (names.has(key)) {
+      throw new Error(`Worksheet name already exists: ${name}`);
+    }
     names.add(key);
     const input = { ...table, name };
-    return table.children ? hierarchyWorkbookSheet(input, signal, locale) : tableWorkbookSheet(input, signal, locale);
+    return table.children
+      ? hierarchyWorkbookSheet(input, signal, locale)
+      : tableWorkbookSheet(input, signal, locale);
   });
 }
 
@@ -52,7 +61,9 @@ export async function encodeWorkbookTables(
   const { default: writeExcelFile } = await import('write-excel-file/universal');
   const dataSheets = workbookSheets(tables, signal, locale);
   const warnings = warningWorkbookSheet(tables, dataSheets, locale);
-  if (warnings) dataSheets.push(warnings);
+  if (warnings) {
+    dataSheets.push(warnings);
+  }
   const sheets = paginateWorkbookSheets(dataSheets);
   const remainingFormats = limitWorkbookFormats(sheets, signal);
   const blob = await writeExcelFile(sheets, { fontFamily: 'Calibri', fontSize: 11 }).toBlob();
@@ -77,10 +88,21 @@ export async function downloadWorkbookBytes(
   locale?: string,
 ): Promise<void> {
   signal.throwIfAborted();
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const url = URL.createObjectURL(
+    new Blob([bytes], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    }),
+  );
   const link = document.createElement('a');
-  link.href = url; link.download = tableExportFilename(component, locale); link.hidden = true;
+  link.href = url;
+  link.download = tableExportFilename(component, locale);
+  link.hidden = true;
   document.body.appendChild(link);
-  try { signal.throwIfAborted(); link.click(); }
-  finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000); }
+  try {
+    signal.throwIfAborted();
+    link.click();
+  } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 }

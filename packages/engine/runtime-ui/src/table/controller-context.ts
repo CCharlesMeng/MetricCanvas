@@ -120,9 +120,15 @@ export function updateTableControllerPage(ctx: TableControllerContext, page: Pag
 export function normalizeHeaderDraft(
   value: TableHeaderFilterValue,
 ): TableHeaderFilters[string] | undefined {
-  if (!shouldApplyTableHeaderFilter(value)) return undefined;
-  if (value.mode === 'select' && value.all) return undefined;
-  if (value.mode !== 'numberRange') return value;
+  if (!shouldApplyTableHeaderFilter(value)) {
+    return undefined;
+  }
+  if (value.mode === 'select' && value.all) {
+    return undefined;
+  }
+  if (value.mode !== 'numberRange') {
+    return value;
+  }
   const from = value.from.trim() ? Number(value.from) : undefined;
   const to = value.to.trim() ? Number(value.to) : undefined;
   return {
@@ -177,7 +183,9 @@ export function tableColumns(ctx: TableControllerContext, table: TableComponent)
 
 export function isRemoteTable(ctx: TableControllerContext, table: TableComponent): boolean {
   const currentStream = ctx.stream();
-  if (currentStream?.getQueryView(table.data.main) === undefined) return false;
+  if (currentStream?.getQueryView(table.data.main) === undefined) {
+    return false;
+  }
   if (hasHeaderDefaults(table.props.columns)) {
     return tableDefaultsRemote(ctx.page, table);
   }
@@ -188,7 +196,10 @@ export function isRemoteTable(ctx: TableControllerContext, table: TableComponent
   );
 }
 
-export function localTableSession(ctx: TableControllerContext, table: TableComponent): TableSession {
+export function localTableSession(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): TableSession {
   const declaration = ctx.declarations.get(table.id) ?? table;
   const conditionContext = tableConditionContext(ctx);
   let session = ctx.sessions.get(table.id);
@@ -204,7 +215,8 @@ export function localTableSession(ctx: TableControllerContext, table: TableCompo
     session = createTableSession(
       defaultTableView(ctx.page, declaration, conditionContext, base),
       ctx.changed,
-      (view) => normalizeTableSelectView(ctx.page, table.data.main, declaration.props.columns, view),
+      (view) =>
+        normalizeTableSelectView(ctx.page, table.data.main, declaration.props.columns, view),
     );
     ctx.sessions.set(table.id, session);
   }
@@ -225,9 +237,14 @@ export function localTableSession(ctx: TableControllerContext, table: TableCompo
   return session;
 }
 
-export function currentTableView(ctx: TableControllerContext, table: TableComponent): TableQueryView {
+export function currentTableView(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): TableQueryView {
   if (isRemoteTable(ctx, table)) {
-    return ctx.stream()?.getQueryView(table.data.main) ?? defaultSourceView(ctx.page, table.data.main);
+    return (
+      ctx.stream()?.getQueryView(table.data.main) ?? defaultSourceView(ctx.page, table.data.main)
+    );
   }
   return localTableSession(ctx, table).snapshot();
 }
@@ -243,7 +260,9 @@ export function operateRemoteTable(
     ctx.headers.set(
       table.id,
       Object.fromEntries(
-        Object.entries(ctx.headers.get(table.id) ?? {}).filter(([, value]) => isAllSelection(value)),
+        Object.entries(ctx.headers.get(table.id) ?? {}).filter(([, value]) =>
+          isAllSelection(value),
+        ),
       ),
     );
   } catch (cause) {
@@ -266,7 +285,9 @@ export function candidateViewForTable(
   field: string,
 ): TableQueryView {
   const view = currentTableView(ctx, table);
-  if (pausedTableFields(ctx, table).includes(field)) return view;
+  if (pausedTableFields(ctx, table).includes(field)) {
+    return view;
+  }
   const source = ctx.page.dataSources[table.data.main];
   return source.source.type === 'pagedJoin' && isPagedJoinQuery(source.source)
     ? pagedJoinCandidateView(source as PagedJoinDataSource, view, field)
@@ -275,7 +296,11 @@ export function candidateViewForTable(
 
 export function preloadTableFields(ctx: TableControllerContext, table: TableComponent): string[] {
   const source = ctx.page.dataSources[table.data.main]?.source;
-  if (source?.type === 'pagedJoin' && 'mode' in source.pagination && source.pagination.mode === 'auto') {
+  if (
+    source?.type === 'pagedJoin' &&
+    'mode' in source.pagination &&
+    source.pagination.mode === 'auto'
+  ) {
     return [];
   }
   const paused = new Set(pausedTableFields(ctx, table));
@@ -296,11 +321,15 @@ export function computedFailureBinding(
   if (source?.source.type === 'pagedJoin' && source.compute?.length) {
     return { onretry: () => ctx.stream()?.refreshQuery(table.data.main) };
   }
-  if (!source?.compute?.some((op) => op.op === 'unionKeys')) return {};
+  if (!source?.compute?.some((op) => op.op === 'unionKeys')) {
+    return {};
+  }
   return {
     onretry: () => {
       for (const id of conditionSourceIds(ctx.page, table.data.main)) {
-        if (ctx.page.dataSources[id]?.source.type === 'query') ctx.stream()?.refreshQuery(id);
+        if (ctx.page.dataSources[id]?.source.type === 'query') {
+          ctx.stream()?.refreshQuery(id);
+        }
       }
     },
   };

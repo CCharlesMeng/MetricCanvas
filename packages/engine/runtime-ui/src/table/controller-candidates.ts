@@ -32,12 +32,18 @@ import {
 
 function valueSetsCacheKey(ctx: TableControllerContext, sourceId: string): unknown {
   const rules = dataSourceRowFilter(ctx.page.dataSources[sourceId]);
-  if (!rules) return null;
+  if (!rules) {
+    return null;
+  }
   const sets = ctx.valueSets?.();
-  if (!sets) return null;
+  if (!sets) {
+    return null;
+  }
   return rules.map((rule) => {
     const entry = Object.hasOwn(sets, rule.in) ? sets[rule.in] : undefined;
-    if (entry === undefined) return [rule.in, null];
+    if (entry === undefined) {
+      return [rule.in, null];
+    }
     return [rule.in, typeof entry === 'function' ? 'fn' : entry];
   });
 }
@@ -54,8 +60,12 @@ export function buildColumnCandidateKey(
     [...ids].flatMap((id) => {
       const source = ctx.page.dataSources[id];
       const computeFilters = (source?.compute ?? []).flatMap((op) => {
-        if (op.op === 'selectField') return [op.filter];
-        if (op.op === 'timeFill' && 'filter' in op.range) return [op.range.filter];
+        if (op.op === 'selectField') {
+          return [op.filter];
+        }
+        if (op.op === 'timeFill' && 'filter' in op.range) {
+          return [op.range.filter];
+        }
         return [];
       });
       return [...sourceFilterIds(source), ...computeFilters];
@@ -89,10 +99,14 @@ async function readColumnCandidates(
   preload: boolean | undefined,
   onProgress: ColumnCandidatesRead['onProgress'],
 ) {
-  if (pausedTableFields(ctx, table).includes(field)) return { kind: 'unavailable' as const };
+  if (pausedTableFields(ctx, table).includes(field)) {
+    return { kind: 'unavailable' as const };
+  }
   const current = ctx.stream();
   const program = current?.getSourceProgram();
-  if (!current || !program) return { kind: 'unavailable' as const };
+  if (!current || !program) {
+    return { kind: 'unavailable' as const };
+  }
   return program.readColumnCandidates({
     ...ctx.candidateContext(),
     valueSets: ctx.valueSets?.(),
@@ -146,23 +160,33 @@ export function buildCandidateBinding(ctx: TableControllerContext, table: TableC
         ? session.open(field)
         : session.close(field),
     oncandidatesearch: (field: string, query: string) => {
-      if (isCandidateFieldAllowed(ctx, table, field)) session.search(field, query);
+      if (isCandidateFieldAllowed(ctx, table, field)) {
+        session.search(field, query);
+      }
     },
     oncandidatemore: (field: string) => {
-      if (isCandidateFieldAllowed(ctx, table, field)) session.more(field);
+      if (isCandidateFieldAllowed(ctx, table, field)) {
+        session.more(field);
+      }
     },
     oncandidateretry: (field: string) => {
-      if (isCandidateFieldAllowed(ctx, table, field)) session.retry(field);
+      if (isCandidateFieldAllowed(ctx, table, field)) {
+        session.retry(field);
+      }
     },
   };
 }
 
 export function syncAllCandidates(ctx: TableControllerContext): void {
-  for (const session of ctx.candidates.values()) session.sync();
+  for (const session of ctx.candidates.values()) {
+    session.sync();
+  }
 }
 
 export function syncTableHierarchy(ctx: TableControllerContext, table: TableComponent): void {
-  if (!table.props.rowExpansion?.selection || !ctx.hierarchyContext) return;
+  if (!table.props.rowExpansion?.selection || !ctx.hierarchyContext) {
+    return;
+  }
   let session = ctx.hierarchies.get(table.id);
   if (!session) {
     session = createHierarchySelectionSession(
@@ -189,8 +213,12 @@ export function resolveHierarchySnapshot(
   snapshot: DataSnapshot,
 ): DataSnapshot {
   const selection = readTableHierarchy(ctx, table);
-  if (!selection) return snapshot;
-  if (selection.status === 'pending') return { status: 'loading' as const };
+  if (!selection) {
+    return snapshot;
+  }
+  if (selection.status === 'pending') {
+    return { status: 'loading' as const };
+  }
   if (selection.status === 'ambiguous' || selection.status === 'error') {
     return {
       status: 'error' as const,

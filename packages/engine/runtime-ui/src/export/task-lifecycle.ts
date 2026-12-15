@@ -13,9 +13,15 @@ interface ExportController {
 
 function isCancelledExport(controller: AbortController, cause: unknown): boolean {
   const reason = controller.signal.aborted ? controller.signal.reason : undefined;
-  if (reason instanceof ExportViewError) return reason.code === 'EXPORT_CANCELLED';
-  if (cause instanceof ExportViewError && cause.code === 'EXPORT_CANCELLED') return true;
-  if (controller.signal.aborted && reason === undefined) return true;
+  if (reason instanceof ExportViewError) {
+    return reason.code === 'EXPORT_CANCELLED';
+  }
+  if (cause instanceof ExportViewError && cause.code === 'EXPORT_CANCELLED') {
+    return true;
+  }
+  if (controller.signal.aborted && reason === undefined) {
+    return true;
+  }
   return (
     preservedQueryError(reason).code === 'DQE_CANCELLED' ||
     preservedQueryError(cause).code === 'DQE_CANCELLED'
@@ -38,7 +44,9 @@ export function createExportController(
   let generation = 0;
   return {
     async run<T>(id: string, task: (controller: AbortController) => Promise<T>): Promise<T> {
-      if (tasks.has(id)) throw new ExportViewError('EXPORT_BUSY', '该导出任务正在执行');
+      if (tasks.has(id)) {
+        throw new ExportViewError('EXPORT_BUSY', '该导出任务正在执行');
+      }
       const controller = new AbortController();
       const token = generation;
       tasks.set(id, controller);
@@ -63,7 +71,9 @@ export function createExportController(
         }
         throw cause;
       } finally {
-        if (tasks.get(id) === controller) tasks.delete(id);
+        if (tasks.get(id) === controller) {
+          tasks.delete(id);
+        }
       }
     },
     cancel(id: string): void {
@@ -71,8 +81,9 @@ export function createExportController(
     },
     reset(): void {
       generation++;
-      for (const controller of tasks.values())
+      for (const controller of tasks.values()) {
         controller.abort(new ExportViewError('EXPORT_CANCELLED', '页面实例已更新'));
+      }
       tasks.clear();
       states = {};
       changed(states);

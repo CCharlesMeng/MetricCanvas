@@ -25,7 +25,10 @@ import { abortable, prepareTableExport } from './prepare';
 import type { WorkbookTable } from './workbook-sheet';
 /** One frozen job owns timeout and cancellation across all parents. */
 export async function prepareHierarchyExport(
-  input: Parameters<typeof prepareTableExport>[0] & { params: HierarchyContext['params']; locale?: string },
+  input: Parameters<typeof prepareTableExport>[0] & {
+    params: HierarchyContext['params'];
+    locale?: string;
+  },
 ): Promise<WorkbookTable[]> {
   const page = JSON.parse(JSON.stringify(input.page)) as Page;
   const table = JSON.parse(JSON.stringify(input.component)) as TableComponent;
@@ -61,8 +64,9 @@ export async function prepareHierarchyExport(
       resolveHierarchySelection(page, table, input.gateway, context, signal),
       signal,
     );
-    if (!['selected', 'unrestricted'].includes(selection.status))
+    if (!['selected', 'unrestricted'].includes(selection.status)) {
       throw new ExportViewError('EXPORT_NOT_READY', selection.message ?? '父级定位未就绪');
+    }
     const parent = await prepareTableExport({
       ...input,
       page,
@@ -87,21 +91,24 @@ export async function prepareHierarchyExport(
       input.locale,
     );
     signal.throwIfAborted();
-    return [{
-      component: table,
-      data: parent,
-      name: engineUiMessages(input.locale).defaultHierarchySheetName,
-      children,
-      locale: input.locale,
-    }];
+    return [
+      {
+        component: table,
+        data: parent,
+        name: engineUiMessages(input.locale).defaultHierarchySheetName,
+        children,
+        locale: input.locale,
+      },
+    ];
   } finally {
     clearTimeout(timer);
   }
 }
 function assertKeys(rows: Row[], field: string) {
   const keys = rows.map((row) => expansionRowKey(row[field]));
-  if (keys.some((k) => k === undefined) || new Set(keys).size !== keys.length)
+  if (keys.some((k) => k === undefined) || new Set(keys).size !== keys.length) {
     throw new ExportViewError('EXPORT_INCOMPLETE_DATA', '行键缺失或重复，不能完整导出');
+  }
 }
 async function collectChildren(
   page: Page,
@@ -115,7 +122,9 @@ async function collectChildren(
   locale?: string,
 ): Promise<WorkbookTable[]> {
   assertParentFieldsVisible(page, parent, context);
-  if (!rows.length) return [];
+  if (!rows.length) {
+    return [];
+  }
   const scope = rowExpansionPage(page, parent);
   const firstFilters = rows.length
     ? rowExpansionFilters(page, parent, rows[0]!, context, selection)
@@ -126,8 +135,9 @@ async function collectChildren(
     displaySnapshot: context.displaySnapshot,
     filterRevision: context.filterRevision,
   });
-  if (!model.component.props.columns.length)
+  if (!model.component.props.columns.length) {
     throw new ExportViewError('EXPORT_NOT_READY', '子表当前没有可见列');
+  }
   return mapParents(
     rows,
     async (row) => {
@@ -141,8 +151,9 @@ async function collectChildren(
       if (
         JSON.stringify(next.component.props.columns) !==
         JSON.stringify(model.component.props.columns)
-      )
+      ) {
         throw new ExportViewError('EXPORT_NOT_READY', '父实例的子表有效列不一致');
+      }
       const program = createSourceProgram(scope.page, {
         gateway: {
           ...gateway,
@@ -167,8 +178,9 @@ async function collectChildren(
           },
           controller,
         });
-        if (scope.table.props.rowKey !== undefined)
+        if (scope.table.props.rowKey !== undefined) {
           assertKeys(data.main?.snapshot.rows ?? [], scope.table.props.rowKey);
+        }
         return {
           component: next.component,
           data,
@@ -196,8 +208,11 @@ function assertParentFieldsVisible(
   const fields = new Set(
     tableColumnLeaves(visible.props.columns).map((column) => mainColumnField(column.field)),
   );
-  if (parent.props.toolbar!.export!.rowExpansion!.parentFields.some((field) => !fields.has(field)))
+  if (
+    parent.props.toolbar!.export!.rowExpansion!.parentFields.some((field) => !fields.has(field))
+  ) {
     throw new ExportViewError('EXPORT_NOT_READY', '父关联字段当前不可见，不能导出');
+  }
 }
 async function mapParents<T>(
   rows: Row[],

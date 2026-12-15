@@ -1,4 +1,10 @@
-import { basicNumberFormat, isEnglishLocale, localizeDisplayUnit, type ResolvedField, type ValueFormat } from '@metriccanvas/page/internal';
+import {
+  basicNumberFormat,
+  isEnglishLocale,
+  localizeDisplayUnit,
+  type ResolvedField,
+  type ValueFormat,
+} from '@metriccanvas/page/internal';
 import type { CellObject } from 'write-excel-file/universal';
 import {
   appendDisplayUnit,
@@ -8,7 +14,11 @@ import {
   resolvedUnit,
   type NumericScale,
 } from '../../../../widgets/src/internal';
-import { basicWorkbookNumberFormat, registerWorkbookFallback, registerWorkbookPrecision } from './workbook-number-format';
+import {
+  basicWorkbookNumberFormat,
+  registerWorkbookFallback,
+  registerWorkbookPrecision,
+} from './workbook-number-format';
 
 interface NumberStyle {
   code: string;
@@ -27,13 +37,19 @@ export function literalWorkbookFormat(text: string): string {
 }
 
 function localizedUnit(unit: string | undefined, locale?: string): string | undefined {
-  if (!unit) return undefined;
-  if (!isEnglishLocale(locale)) return unit;
+  if (!unit) {
+    return undefined;
+  }
+  if (!isEnglishLocale(locale)) {
+    return unit;
+  }
   return localizeDisplayUnit(unit, locale) || undefined;
 }
 
 function presentationSuffix(preset: string, displayUnit?: string, space = false): string {
-  if (!displayUnit || preset === displayUnit) return `${space && preset ? ' ' : ''}${preset}`;
+  if (!displayUnit || preset === displayUnit) {
+    return `${space && preset ? ' ' : ''}${preset}`;
+  }
   const unit = preset && !displayUnit.startsWith(preset) ? `${preset} ${displayUnit}` : displayUnit;
   return ` ${unit}`;
 }
@@ -41,9 +57,13 @@ function presentationSuffix(preset: string, displayUnit?: string, space = false)
 function basicStyle(format: ValueFormat | undefined, value: number): NumberStyle | undefined {
   const preset = format ?? 'number';
   const code = basicWorkbookNumberFormat(preset, value);
-  if (code === undefined) return undefined;
+  if (code === undefined) {
+    return undefined;
+  }
   const options = basicNumberFormat(preset)!;
-  const digits = code.includes('E+') ? undefined : (options.digits ?? (options.grouped ? 30 : 0)) || undefined;
+  const digits = code.includes('E+')
+    ? undefined
+    : (options.digits ?? (options.grouped ? 30 : 0)) || undefined;
   return { code, digits };
 }
 
@@ -53,19 +73,32 @@ const RAW_FORMAT_UNITS: Readonly<Record<string, readonly [zh: string, en: string
   'messages-adaptive': ['条', undefined],
 };
 
-function rawScaleUnit(field: ResolvedField, scale: NumericScale, displayUnit?: string, locale?: string): string | undefined {
+function rawScaleUnit(
+  field: ResolvedField,
+  scale: NumericScale,
+  displayUnit?: string,
+  locale?: string,
+): string | undefined {
   const english = isEnglishLocale(locale);
   if (field.definition?.type === 'money') {
     const usd = field.definition.currency === 'USD';
-    if (english) return usd ? 'USD' : 'CNY';
+    if (english) {
+      return usd ? 'USD' : 'CNY';
+    }
     return usd ? '美元' : '元';
   }
   const sourceUnit = localizedUnit(resolvedUnit(field), locale);
-  if (sourceUnit) return sourceUnit;
+  if (sourceUnit) {
+    return sourceUnit;
+  }
   if (typeof field.format === 'string') {
-    if (field.format.startsWith('cny-')) return english ? 'CNY' : '元';
+    if (field.format.startsWith('cny-')) {
+      return english ? 'CNY' : '元';
+    }
     const mapped = RAW_FORMAT_UNITS[field.format];
-    if (mapped) return english ? mapped[1] : mapped[0];
+    if (mapped) {
+      return english ? mapped[1] : mapped[0];
+    }
   }
   if (scale.unit && displayUnit?.startsWith(scale.unit)) {
     return localizedUnit(displayUnit.slice(scale.unit.length).trim() || undefined, locale);
@@ -73,16 +106,28 @@ function rawScaleUnit(field: ResolvedField, scale: NumericScale, displayUnit?: s
   return undefined;
 }
 
-export function workbookColumnUnit(field: ResolvedField, displayUnit?: string, locale?: string): { raw: boolean; unit?: string } {
+export function workbookColumnUnit(
+  field: ResolvedField,
+  displayUnit?: string,
+  locale?: string,
+): { raw: boolean; unit?: string } {
   const unit = resolvedUnit(field);
   const low = numericScale(field.format, 0, unit, false, locale);
   const high = numericScale(field.format, Number.MAX_VALUE, unit, false, locale);
-  const unsupported = [low, high].find(scale => scale && !scalableDivisors.has(scale.divisor));
-  if (unsupported) return { raw: true, unit: rawScaleUnit(field, unsupported, displayUnit, locale) };
+  const unsupported = [low, high].find((scale) => scale && !scalableDivisors.has(scale.divisor));
+  if (unsupported) {
+    return { raw: true, unit: rawScaleUnit(field, unsupported, displayUnit, locale) };
+  }
   return { raw: false, unit: localizedUnit(displayUnit ?? unit, locale) };
 }
 
-function scaledStyle(scale: NumericScale, field: ResolvedField, value: number, displayUnit?: string, locale?: string): NumberStyle {
+function scaledStyle(
+  scale: NumericScale,
+  field: ResolvedField,
+  value: number,
+  displayUnit?: string,
+  locale?: string,
+): NumberStyle {
   if (!scalableDivisors.has(scale.divisor)) {
     const unit = rawScaleUnit(field, scale, displayUnit, locale);
     return { ...basicStyle('number', value)!, suffix: unit ? ` ${unit}` : undefined };
@@ -101,18 +146,38 @@ function scaledStyle(scale: NumericScale, field: ResolvedField, value: number, d
   };
 }
 
-function ratioStyle(format: ValueFormat | undefined, value: number, locale?: string): NumberStyle | undefined {
-  if (typeof format !== 'string') return undefined;
+function ratioStyle(
+  format: ValueFormat | undefined,
+  value: number,
+  locale?: string,
+): NumberStyle | undefined {
+  if (typeof format !== 'string') {
+    return undefined;
+  }
   if (format === 'points-1-signed') {
     const unit = isEnglishLocale(locale) ? 'p' : 'P';
     return { code: '+0.#;-0.#;0', digits: 1, suffix: unit, fallback: `0.0"${unit}"` };
   }
-  if (format === 'yoy-p-signed') return { code: '+0;-0;0', digits: 0, factor: 100, percent: true, fallback: '0%' };
+  if (format === 'yoy-p-signed') {
+    return {
+      code: '+0;-0;0',
+      digits: 0,
+      factor: 100,
+      percent: true,
+      fallback: '0%',
+    };
+  }
   const fixed = /^percent-([012])(-signed)?$/.exec(format);
-  if (fixed) return ratioDecimals(Number(fixed[1]), !!fixed[2], '0');
-  if (format === 'percent-raw') return { code: 'General', suffix: '%', fallback: '0.00"%"' };
+  if (fixed) {
+    return ratioDecimals(Number(fixed[1]), !!fixed[2], '0');
+  }
+  if (format === 'percent-raw') {
+    return { code: 'General', suffix: '%', fallback: '0.00"%"' };
+  }
   if (format === 'percent-adaptive' || format === 'percent-adaptive-signed') {
-    if (value !== 0 && Math.abs(value) < 1e-20) return { code: '0.################E+00', suffix: '%', fallback: '0.00"%"' };
+    if (value !== 0 && Math.abs(value) < 1e-20) {
+      return { code: '0.################E+00', suffix: '%', fallback: '0.00"%"' };
+    }
     return ratioDecimals(percentDigits(Math.abs(value)), format.endsWith('-signed'), '#');
   }
   return undefined;
@@ -123,13 +188,25 @@ function ratioDecimals(digits: number, signed: boolean, placeholder: string): Nu
   return { code: signed ? `+${base};-${base};0` : base, digits, suffix: '%', fallback: '0.00"%"' };
 }
 
-function numberStyle(field: ResolvedField, value: number, displayUnit?: string, locale?: string): NumberStyle {
+function numberStyle(
+  field: ResolvedField,
+  value: number,
+  displayUnit?: string,
+  locale?: string,
+): NumberStyle {
   const { format } = field;
   const unit = localizedUnit(displayUnit, locale);
   const ratio = ratioStyle(format, value, locale);
-  if (ratio) return { ...ratio, suffix: ratio.percent ? undefined : presentationSuffix(ratio.suffix ?? '', unit) };
+  if (ratio) {
+    return {
+      ...ratio,
+      suffix: ratio.percent ? undefined : presentationSuffix(ratio.suffix ?? '', unit),
+    };
+  }
   const scale = numericScale(format, Math.abs(value), resolvedUnit(field), false, locale);
-  if (scale) return scaledStyle(scale, field, value, displayUnit, locale);
+  if (scale) {
+    return scaledStyle(scale, field, value, displayUnit, locale);
+  }
   const style = basicStyle(format, value) ?? { code: 'General' };
   return { ...style, suffix: presentationSuffix('', unit) };
 }
@@ -138,7 +215,10 @@ function decorateNumber(code: string, style: NumberStyle, arrow: string, after: 
   const prefix = literalWorkbookFormat(arrow && !after ? `${arrow} ` : '');
   const suffix = literalWorkbookFormat(`${style.suffix ?? ''}${arrow && after ? ` ${arrow}` : ''}`);
   const percent = style.percent ? '%' : '';
-  return code.split(';').map(section => `${prefix}${section}${percent}${suffix}`).join(';');
+  return code
+    .split(';')
+    .map((section) => `${prefix}${section}${percent}${suffix}`)
+    .join(';');
 }
 
 export function numericWorkbookCell(
@@ -151,14 +231,25 @@ export function numericWorkbookCell(
   locale?: string,
 ): CellObject {
   const style = numberStyle(field, value, displayUnit, locale);
-  const limit = absoluteDisplayLimit === undefined ? ratioLimitText(value, field.format, displayUnit, locale) : undefined;
+  const limit =
+    absoluteDisplayLimit === undefined
+      ? ratioLimitText(value, field.format, displayUnit, locale)
+      : undefined;
   if (limit) {
     const label = appendDisplayUnit(limit, value, displayUnit, field.format, locale);
     let text = label;
-    if (arrow) text = after ? `${label} ${arrow}` : `${arrow} ${label}`;
-    return registerWorkbookFallback({ value, type: Number, format: literalWorkbookFormat(text) }, style.fallback);
+    if (arrow) {
+      text = after ? `${label} ${arrow}` : `${arrow} ${label}`;
+    }
+    return registerWorkbookFallback(
+      { value, type: Number, format: literalWorkbookFormat(text) },
+      style.fallback,
+    );
   }
   const decorate = (code: string) => decorateNumber(code, style, arrow, after);
-  const cell = registerWorkbookFallback({ value, type: Number, format: decorate(style.code) }, style.fallback);
+  const cell = registerWorkbookFallback(
+    { value, type: Number, format: decorate(style.code) },
+    style.fallback,
+  );
   return registerWorkbookPrecision(cell, style.code, style.digits, style.factor ?? 1, decorate);
 }

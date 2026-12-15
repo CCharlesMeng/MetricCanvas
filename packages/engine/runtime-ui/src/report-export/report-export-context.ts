@@ -11,19 +11,32 @@ export interface ReportExportContext {
 }
 
 /** Compatibility ends here: every declared export renders the same direct-download button. */
-export function reportExportButtons(props: ReportHeaderProps, locale?: string): ReportExportButton[] {
+export function reportExportButtons(
+  props: ReportHeaderProps,
+  locale?: string,
+): ReportExportButton[] {
   const ui = engineUiMessages(locale);
-  return props.exportButtons ?? [
-    ...(props.pdfExport ? [{ format: 'pdf' as const, label: ui.downloadPdf, ...props.pdfExport }] : []),
-    ...(props.pngExport ? [{ format: 'png' as const, ...props.pngExport }] : [])
-  ];
+  return (
+    props.exportButtons ?? [
+      ...(props.pdfExport
+        ? [{ format: 'pdf' as const, label: ui.downloadPdf, ...props.pdfExport }]
+        : []),
+      ...(props.pngExport ? [{ format: 'png' as const, ...props.pngExport }] : []),
+    ]
+  );
 }
 
-export function reportExportFilename(props: ReportHeaderProps, button: ReportExportButton, locale?: string): string {
+export function reportExportFilename(
+  props: ReportHeaderProps,
+  button: ReportExportButton,
+  locale?: string,
+): string {
   const fallback = engineUiMessages(locale).defaultReportFilename;
   const name = (button.filename || props.title || fallback)
-    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').trim()
-    .replace(/(?:\.(?:png|jpe?g|webp|gif|zip|pdf))+$/i, '').slice(0, 120);
+    .replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_')
+    .trim()
+    .replace(/(?:\.(?:png|jpe?g|webp|gif|zip|pdf))+$/i, '')
+    .slice(0, 120);
   return `${name || fallback}.${button.format}`;
 }
 
@@ -34,6 +47,10 @@ export function downloadReportBlob(owner: Document, blob: Blob, filename: string
   link.download = filename;
   link.style.display = 'none';
   owner.body.append(link);
-  try { link.click(); }
-  finally { link.remove(); setTimeout(() => URL.revokeObjectURL(url), 30_000); }
+  try {
+    link.click();
+  } finally {
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+  }
 }

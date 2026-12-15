@@ -1,15 +1,20 @@
 /** Yield one ordinary macrotask so timers, paint and user input are never starved. */
 export function yieldMainTask(): Promise<void> {
-  return new Promise<void>(resolve => setTimeout(resolve, 0));
+  return new Promise<void>((resolve) => setTimeout(resolve, 0));
 }
 
 /** Time-budgeted main-thread work; yielding always schedules an ordinary task so timers/paint never starve. */
-export function reportScheduler(signal: AbortSignal, budgetMs = 6): () => Promise<void> | undefined {
+export function reportScheduler(
+  signal: AbortSignal,
+  budgetMs = 6,
+): () => Promise<void> | undefined {
   let deadline = performance.now() + budgetMs;
   return () => {
     signal.throwIfAborted();
     const now = performance.now();
-    if (now < deadline) return;
+    if (now < deadline) {
+      return;
+    }
     return yieldMainTask().then(() => {
       signal.throwIfAborted();
       deadline = performance.now() + budgetMs;
