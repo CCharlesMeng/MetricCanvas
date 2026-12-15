@@ -9,7 +9,13 @@ import { requiredFixture } from '../../runtime/tests/required-fixture';
 import type { FilterValue } from '@metriccanvas/data-execution/runtime';
 import type { FilterCandidatesResult, DataGatewayResult } from '@metriccanvas/data-execution';
 import type { WorkbookTable } from '../src/table/export/workbook-sheet';
-function state(filters: ReturnType<typeof choose>) {
+
+function state(filters: ReturnType<typeof choose>): {
+  filters: ReturnType<typeof choose>;
+  currentYear: number;
+  tables: { 'region-office-table': TableViewState };
+  headerFilters: {};
+} {
   const table: TableViewState = {
     pageIndex: 1,
     sort: [],

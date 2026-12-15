@@ -64,7 +64,7 @@
 
   const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
-  setContext<PendingSectionSlotsReader>(PENDING_SECTION_SLOTS, (sectionId) =>
+  setContext<PendingSectionSlotsReader>(PENDING_SECTION_SLOTS, (sectionId): ReturnType<PendingSectionSlotsReader> =>
     presentation?.pendingSlots.get(sectionId),
   );
   const locale = $derived(readLocale());
@@ -137,13 +137,15 @@
     }
   }
 
-  function componentTextLinks(component: Component) {
+  type ComponentTextLink = ReturnType<typeof urlSync.textLink> & { disabled: boolean };
+
+  function componentTextLinks(component: Component): ComponentTextLink[] {
     if (component.type !== 'text') {
       return [];
     }
     return (component.props.links ?? [])
       .filter((link): boolean => presentation?.gate(link).eligible !== false)
-      .map((link) => ({
+      .map((link): ComponentTextLink => ({
         ...urlSync.textLink(link),
         disabled: presentation?.gate(link).enabled === false,
       }));

@@ -21,7 +21,7 @@ import {
 } from '@metriccanvas/page/internal';
 import { applyComputation } from '@metriccanvas/data-execution/runtime';
 import fixture from './fixtures/ioc-customer-finance.json';
-import type { FixtureBatch } from './required-fixture';
+import type { FixtureBatch, FixtureLevelValues } from './required-fixture';
 
 describe('ioc-opportunity-list', (): void => {
   const document = JSON.parse(
@@ -245,7 +245,7 @@ describe('ioc-opportunity-analysis', (): void => {
   async function snapshotsOf(page: Page): Promise<PageDataSnapshots> {
     let snapshots: PageDataSnapshots = new Map();
     const gateway: import('../src').RuntimeDataGateway = {
-      async fetchFilterCandidates() {
+      async fetchFilterCandidates(): Promise<FixtureLevelValues> {
         return {
           kind: 'values',
           candidates: [{ value: 'R', label: '合成地区部', level: 'region-dept' }],

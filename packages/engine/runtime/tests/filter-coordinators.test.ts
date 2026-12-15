@@ -53,7 +53,7 @@ import {
 } from '../../../page/src/filters/filter';
 import document from '../../../../pages/capabilities/filters/filters-region-url-and-back-hidden.json';
 import { resolveNavigationTarget } from '../src/navigate';
-import { type FixtureBatch, requiredFixture } from './required-fixture';
+import { type FixtureBatch, type FixtureLevelValues, requiredFixture } from './required-fixture';
 
 describe('filter-coordinator', (): void => {
   const declarations: FilterDeclaration[] = [
@@ -226,7 +226,7 @@ describe('filter-execution-gate', (): void => {
     const state = createFilterState(values, page.filters, new Map(), { candidates: true });
     const calls: EffectiveQuery[] = [];
     const gateway: RuntimeDataGateway = {
-      async fetchFilterCandidates() {
+      async fetchFilterCandidates(): Promise<FixtureLevelValues> {
         return { kind: 'values', candidates: [{ level: 'geo', value: 'R99', label: '合成中国' }] };
       },
       async fetchData(query): Promise<FixtureBatch<never>> {

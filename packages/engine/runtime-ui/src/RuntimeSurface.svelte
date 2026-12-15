@@ -104,7 +104,7 @@
     getFilterValues: (): SurfaceLifecycleSnapshot['filterValues'] => lifecycleState.filterValues,
     getPageParams: (): SurfaceLifecycleSnapshot['pageParams'] => lifecycleState.pageParams,
     getCandidateClock: (): Date => lifecycleState.candidateClock,
-    getFilterState: () => lifecycle.currentFilterState,
+    getFilterState: (): typeof lifecycle.currentFilterState => lifecycle.currentFilterState,
     getInitialSearch: (): string => lifecycle.currentAppliedInput?.initialSearch ?? '',
     getNavigation: (): RuntimeSurfaceProps['navigation'] => navigation,
     getEmit: (): RuntimeSurfaceProps['onevent'] => onevent,
@@ -127,10 +127,10 @@
     sourceFilterCandidates: (declaration): DimensionValuesSnapshot => lifecycle.sourceFilterCandidatesFor(declaration),
     writeDimension: (declaration, values, level): void =>
       lifecycle.writeDimension(declaration, values, level),
-    targetResult: (target, row, filters, verifiedRegion) =>
+    targetResult: (target, row, filters, verifiedRegion): ReturnType<typeof urlSync.targetResult> =>
       urlSync.targetResult(target, row, filters, verifiedRegion),
     navigate: (href, event, entry, office): void => urlSync.navigate(href, event, entry, office),
-    textLink: (link) => urlSync.textLink(link),
+    textLink: (link): ReturnType<typeof urlSync.textLink> => urlSync.textLink(link),
     setNavigationMessage: (message): void => urlSync.setNavigationMessage(message),
     onChange: (next): void => {
       iocState = next;
@@ -149,7 +149,8 @@
     getSurfaceRoot: (): HTMLDivElement | undefined => surfaceRoot,
     getLocale: (): string => activeLocale,
     actionAllowed: (component, action, row): boolean => bindings.actionAllowed(component, action, row),
-    visibleTableRows: (component) => bindings.visibleTableRows(component),
+    visibleTableRows: (component): ReturnType<typeof bindings.visibleTableRows> =>
+      bindings.visibleTableRows(component),
     onChange: (next): void => {
       detailState = next;
     },
@@ -173,7 +174,8 @@
     getBlockedFilters: (): string[] => lifecycleState.blockedFilters,
     getTableViews: (): SurfaceLifecycleSnapshot['tableViews'] => lifecycleState.tableViews,
     getAppliedTableHeaderFilters: (): SurfaceLifecycleSnapshot['appliedTableHeaderFilters'] => lifecycleState.appliedTableHeaderFilters,
-    getTableController: () => lifecycle.currentTableController,
+    getTableController: (): typeof lifecycle.currentTableController =>
+      lifecycle.currentTableController,
     getRegionMap: (): RuntimeSurfaceProps['regionMap'] => regionMap,
     getDisplayDictionaries: (): RuntimeSurfaceProps['displayDictionaries'] => displayDictionaries,
     getSortOrders: (): ReturnType<typeof readResolvedSortOrders> => readResolvedSortOrders(),
@@ -183,7 +185,8 @@
     getLocale: (): string => activeLocale,
     getLocalizedPage: (): Page | null => localizedReadyPage,
     sourceFilterCandidates: (declaration): DimensionValuesSnapshot => lifecycle.sourceFilterCandidatesFor(declaration),
-    currentRegionMapSelection: () => iocNav.currentRegionMapSelection(),
+    currentRegionMapSelection: (): ReturnType<typeof iocNav.currentRegionMapSelection> =>
+      iocNav.currentRegionMapSelection(),
     actionAllowed: (component, action, row): boolean => bindings.actionAllowed(component, action, row),
     adapters: { withReportView },
     onChange: (next): void => {
@@ -203,10 +206,14 @@
     getDisplaySnapshot: (): DisplaySnapshot | undefined => displaySnapshot,
     getValueSets: (): ReturnType<typeof readResolvedValueSets> => readResolvedValueSets(),
     getFilterEditingReadOnly: (): boolean | undefined => filterEditing?.readOnly,
-    getAiSummary: () => untrack((): RuntimeSurfaceProps['aiSummary'] => aiSummary),
-    getHeaderSharedState: () => untrack((): RuntimeSurfaceProps['headerSharedState'] => headerSharedState),
-    getOnAuthRequired: () => untrack((): RuntimeSurfaceProps['onAuthRequired'] => onAuthRequired),
-    getOnEvent: () => untrack((): RuntimeSurfaceProps['onevent'] => onevent),
+    getAiSummary: (): RuntimeSurfaceProps['aiSummary'] =>
+      untrack((): RuntimeSurfaceProps['aiSummary'] => aiSummary),
+    getHeaderSharedState: (): RuntimeSurfaceProps['headerSharedState'] =>
+      untrack((): RuntimeSurfaceProps['headerSharedState'] => headerSharedState),
+    getOnAuthRequired: (): RuntimeSurfaceProps['onAuthRequired'] =>
+      untrack((): RuntimeSurfaceProps['onAuthRequired'] => onAuthRequired),
+    getOnEvent: (): RuntimeSurfaceProps['onevent'] =>
+      untrack((): RuntimeSurfaceProps['onevent'] => onevent),
     getPresentation: (): Presentation | null => presentation,
     getLocale: (): string => activeLocale,
     urlSync,
@@ -248,11 +255,12 @@
     getPresentation: (): Presentation | null => presentation,
     getStream: (): PageSnapshotStream | null => lifecycle.currentStream,
     getActiveGateway: (): RuntimeDataGateway => lifecycle.currentGateway,
-    getTableController: () => lifecycle.currentTableController,
+    getTableController: (): typeof lifecycle.currentTableController =>
+      lifecycle.currentTableController,
     getDisplayDictionaries: (): RuntimeSurfaceProps['displayDictionaries'] => displayDictionaries,
     getSortOrders: (): RuntimeSurfaceProps['sortOrders'] => sortOrders,
     getValueSets: (): RuntimeSurfaceProps['valueSets'] => valueSets,
-    getRegionCandidates: () => readRegionCandidates(),
+    getRegionCandidates: (): DimensionValuesSnapshot | undefined => readRegionCandidates(),
     writeFilter: (filterId, value): void => lifecycle.currentFilterState?.write(filterId, value),
     writeManyFilters: (updates): void => lifecycle.currentFilterState?.writeMany(updates),
     urlSync,
@@ -358,7 +366,7 @@
     getValueSets: (): ReturnType<typeof readResolvedValueSets> => readResolvedValueSets(),
     getExportHandler: (): RuntimeSurfaceProps['exportHandler'] => exportHandler,
     getHostCanExport: (): boolean | undefined => hostCanExport,
-    getDocument: () => document,
+    getDocument: (): RuntimeSurfaceProps['document'] => document,
     getPageRevisionId: (): string | undefined => pageRevisionId,
     getLocale: (): string => activeLocale,
     currentRegionMapSelection: iocNav.currentRegionMapSelection,

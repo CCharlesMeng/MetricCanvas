@@ -3,7 +3,10 @@ import type { FieldValue, EffectiveQuery, TableComponent } from '@metriccanvas/p
 import { describe, expect, it, vi } from 'vitest';
 import { resolveMetricScrollTarget } from '../../src/component-dispatch/metric-row-action';
 import { createLifecycleHarness } from './harness';
-import { requiredFixture } from '../../../runtime/tests/required-fixture';
+import { type FixtureBatch, requiredFixture } from '../../../runtime/tests/required-fixture';
+
+type BusinessRows = FixtureBatch<{ id: string; bizType: string; total: number }>;
+type ApproverRows = FixtureBatch<{ approver: string; total: number }>;
 
 describe('surface/page-lifecycle', (): void => {
   it('applies local filterTable from metricCard idempotently without navigating or mutating URL', async (): Promise<void> => {
@@ -419,7 +422,7 @@ describe('surface/page-lifecycle', (): void => {
 
     const queries: Array<{ id: string; query: EffectiveQuery }> = [];
     const gateway = {
-      async fetchData(query: EffectiveQuery) {
+      async fetchData(query: EffectiveQuery): Promise<BusinessRows | ApproverRows> {
         const rawMetrics = query.body?.dsl_list[0]?.output_metrics;
         const metrics = Array.isArray(rawMetrics) ? rawMetrics : [];
         let id: 'orders' | 'biz-part' | 'contract-part';

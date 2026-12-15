@@ -59,7 +59,7 @@ it('freezes the selected columns, metadata and query filters before async export
   const frozen = projectFieldSelections(page, filters);
   const component = frozen.sections[0].components[2] as TableComponent;
   let finish!: () => void;
-  const pending = new Promise<void>((resolve) => (finish = resolve));
+  const pending = new Promise<void>((resolve): typeof resolve => (finish = resolve));
   const result = prepareTableExport({
     page: frozen,
     component,

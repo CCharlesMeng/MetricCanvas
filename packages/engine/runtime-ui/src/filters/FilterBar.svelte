@@ -366,7 +366,7 @@
         label={declaration.label}
         emptyLabel={declaration.emptyLabel}
         candidateLevels={Object.fromEntries(
-          declaration.hierarchy.map((item) => [
+          declaration.hierarchy.map((item): [string, DimensionValuesSnapshot] => [
             item.id,
             dimensionValuesSnapshot(candidates, candidateScopeKey(declaration.id, item.dimension, item.id)),
           ]),

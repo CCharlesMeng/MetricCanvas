@@ -1,7 +1,7 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import { getContext, onDestroy, tick, untrack } from 'svelte';
-  import { resolveDataSourceFields, type Row } from '@metriccanvas/page/internal';
+  import { type DataSnapshot, resolveDataSourceFields, type Row } from '@metriccanvas/page/internal';
   import type { RowTableInstance } from '../../../../runtime/src/internal';
   import {
     DISPLAY_DICTIONARIES_CONTEXT,
@@ -25,22 +25,25 @@
     onretry,
   }: { instance: RowTableInstance; readRevision(): number; onretry(): void } = $props();
   let localRevision = $state(0);
-  const controller = untrack(() =>
+  const controller = untrack((): ReturnType<typeof createTableController> =>
     createTableController(
       instance.page,
-      () => instance.stream ?? null,
+      (): NonNullable<RowTableInstance['stream']> | null => instance.stream ?? null,
       (): number => localRevision++,
-      () => instance.filters,
-      () => ({ displayInputs: instance.displaySnapshot, filterRevision: instance.filterRevision }),
+      (): RowTableInstance['filters'] => instance.filters,
+      (): {
+        displayInputs: RowTableInstance['displaySnapshot'];
+        filterRevision: RowTableInstance['filterRevision'];
+      } => ({ displayInputs: instance.displaySnapshot, filterRevision: instance.filterRevision }),
     ),
   );
   onDestroy((): void => controller.dispose());
   // An explicit call retains dependency tracking when consumers compress with pure_getters.
-  const snapshot = $derived.by(() => {
+  const snapshot = $derived.by((): DataSnapshot | undefined => {
     readRevision();
     return instance.snapshots.get(instance.table.data.main);
   });
-  const table = $derived.by(() => {
+  const table = $derived.by((): ReturnType<typeof controller.project> => {
     readRevision();
     return controller.project(instance.table);
   });
@@ -52,12 +55,12 @@
     });
   });
   const remote = $derived(table.props.pagination?.mode === 'query');
-  const view = $derived.by(() => {
+  const view = $derived.by((): ReturnType<typeof controller.render> => {
     readRevision();
     void localRevision;
     return controller.render(table);
   });
-  const progress = $derived.by(() => {
+  const progress = $derived.by((): ReturnType<typeof usableTableProgress> => {
     readRevision();
     return usableTableProgress(table, instance.stream?.getScreenProgress?.(table.data.main), view);
   });
@@ -68,7 +71,7 @@
       ? raw
       : controller.present(table, raw, table.props.pagination?.mode !== 'local').rows;
   });
-  const pagination = $derived.by(() => {
+  const pagination = $derived.by((): { pageSize: number; totalCount: number } => {
     void localRevision;
     readRevision();
     const current = progress?.snapshot ?? snapshot;
@@ -83,7 +86,7 @@
           totalCount: controller.present(table, raw, true).totalCount,
         };
   });
-  const binding = $derived.by(() => {
+  const binding = $derived.by((): ReturnType<typeof controller.binding> => {
     void localRevision;
     readRevision();
     return controller.binding(table, {

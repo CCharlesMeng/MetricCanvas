@@ -30,6 +30,8 @@ import {
 import { type FixtureBatch, requiredFixture } from './required-fixture';
 import type { PageDataSnapshots } from '../src/orchestrator';
 
+type EmptyExecutionEntry = [string, FixtureBatch<never> & { status: string; conditionKey: string }];
+
 describe('page-params', (): void => {
   const declarations = [
     { id: 'code', type: 'string', required: true },
@@ -357,7 +359,7 @@ describe('grouped-params', (): void => {
       appliedInputs: actual,
       filterValues: {},
       dataSources: Object.fromEntries(
-        Object.keys(raw.dataSources).map((id) => [
+        Object.keys(raw.dataSources).map((id): EmptyExecutionEntry => [
           id,
           { status: 'success', rows: [], totalCount: 0, conditionKey: 'c1' },
         ]),

@@ -75,7 +75,7 @@
         }
       : undefined,
   );
-  const options = $derived.by(() => {
+  const options = $derived.by((): CandidatePages['candidates'] => {
     if (pagination) {
       return pages.candidates;
     }
@@ -105,7 +105,9 @@
     }
     onchange(next);
   }
-  const treeResult = $derived.by(() => {
+  const treeResult = $derived.by(():
+    | { options: typeof options; error: boolean }
+    | { options: UiTreeOption[]; error: boolean } => {
     if (display !== 'tree') {
       return { options, error: false };
     }

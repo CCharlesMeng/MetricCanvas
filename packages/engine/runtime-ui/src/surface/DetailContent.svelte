@@ -64,13 +64,16 @@
   let revision = $state(0);
   let exports = $state<Record<string, { busy: boolean; error?: string }>>({});
   // Detail scope is complete/local; it shares the same state owner and pure rules.
-  const controller = untrack(() =>
+  const controller = untrack((): ReturnType<typeof createTableController> =>
     createTableController(
       page,
       (): null => null,
       (): number => (revision += 1),
       (): FilterValues => filters,
-      () => ({ displayInputs: displaySnapshot, filterRevision }),
+      (): { displayInputs: typeof displaySnapshot; filterRevision: typeof filterRevision } => ({
+        displayInputs: displaySnapshot,
+        filterRevision,
+      }),
     ),
   );
   $effect((): void => {
@@ -96,7 +99,7 @@
   const readValueSets = getContext<ValueSetsReader | undefined>(VALUE_SETS_CONTEXT);
   const hostAllowsExport = getContext<(() => boolean) | undefined>(TABLE_EXPORT_ALLOWED);
   const readLocale = useRuntimeLocale();
-  const exportController = createExportController((next) => (exports = next));
+  const exportController = createExportController((next): typeof next => (exports = next));
   onDestroy((): void => {
     controller.dispose();
     exportController.reset();
@@ -159,7 +162,7 @@
   }
   function slots(component: Component): Map<string, DataSnapshot> {
     return new Map(
-      Object.entries(component.data ?? {}).map(([slot, id]) => [slot, resolvedSnapshot(id)]),
+      Object.entries(component.data ?? {}).map(([slot, id]): [string, DataSnapshot] => [slot, resolvedSnapshot(id)]),
     );
   }
   function data(component: Component): NamedDataSlots {

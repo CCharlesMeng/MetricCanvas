@@ -480,7 +480,7 @@ describe('dispatch parity per component family', (): void => {
 
     const nested: NestedComponentRender = {
       data: (): NamedDataSlots => MAIN_SLOTS,
-      snapshot: () => READY_SNAPSHOT,
+      snapshot: (): typeof READY_SNAPSHOT => READY_SNAPSHOT,
       table: (): undefined => undefined,
       onchartclick: (): undefined => undefined,
       onmetriclink: (): undefined => undefined,

@@ -55,7 +55,7 @@
   const pendingSlots = $derived(
     contentOnly || staticExport || cellAttachment ? undefined : readPendingSlots?.(section.id),
   );
-  const pendingByBeforeId = $derived.by(() => {
+  const pendingByBeforeId = $derived.by((): Map<string, NonNullable<typeof pendingSlots>[number][]> => {
     const grouped = new Map<string, NonNullable<typeof pendingSlots>[number][]>();
     for (const slot of pendingSlots ?? []) {
       const key = slot.beforeComponentId ?? '';
@@ -68,7 +68,7 @@
     }
     return grouped;
   });
-  const expandableTableCells = $derived.by(() => {
+  const expandableTableCells = $derived.by((): Set<string> => {
     const columns = sectionGridColumnCount(section.columnTracks);
     return new Set(
       section.components
@@ -192,7 +192,7 @@
     const frame = backdrop.getBoundingClientRect();
     const overlays = Array.from(
       grid.querySelectorAll<HTMLElement>(':scope > .cell:not(.backdrop-cell)'),
-    ).map((cell) => {
+    ).map((cell): SafeAreaRect => {
       const rect = cell.getBoundingClientRect();
       // 归一到 backdrop 单元格自身盒的坐标系(IFC 语义)
       return {

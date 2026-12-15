@@ -32,7 +32,7 @@ import { resolvePageParams as __m_resolvePageParams_2 } from '../src/page-params
 import { applyComputation } from '@metriccanvas/data-execution/runtime';
 import { formatValue } from '../../widgets/src/shared/formatting/value-format';
 import { pageFilesById } from '../../../../tools/scripts/page-files.mjs';
-import { type FixtureBatch, requiredFixture } from './required-fixture';
+import { type FixtureBatch, type FixtureLevelValues, requiredFixture } from './required-fixture';
 
 describe('ioc-project-overview', (): void => {
   const document = JSON.parse(
@@ -225,7 +225,7 @@ describe('ioc-project-overview', (): void => {
     function requireNavigateAction(
       actions: readonly Record<string, unknown>[] | undefined,
       label: string,
-    ) {
+    ): Parameters<typeof navigationHref>[0] {
       const action = actions?.[0];
       if (!action || !('navigate' in action) || !action.navigate) {
         throw new Error(label);
@@ -419,7 +419,7 @@ describe('ioc-project-overview', (): void => {
       const page = loadPage();
       let snapshots: PageDataSnapshots = new Map();
       const gateway: RuntimeDataGateway = {
-        async fetchFilterCandidates() {
+        async fetchFilterCandidates(): Promise<FixtureLevelValues> {
           return {
             kind: 'values',
             candidates: [{ value: 'R99', label: '合成中国', level: 'geo' }],

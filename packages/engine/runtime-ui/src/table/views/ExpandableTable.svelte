@@ -27,7 +27,7 @@
   let revision = $state(0);
   const readRevision = (): number => revision;
   let controller = $state.raw<ReturnType<typeof createRowExpansionController>>();
-  const expansionContext = $derived.by(() => {
+  const expansionContext = $derived.by((): NonNullable<TableRenderBinding['expansion']> => {
     if (!binding.expansion) {
       throw new Error('ExpandableTable requires an expansion binding');
     }
@@ -71,7 +71,7 @@
   let previousDefault: NonNullable<TableRenderBinding['expansion']>['defaultExpansion'];
   $effect((): () => void => {
     void scopeKey;
-    const next = untrack(() =>
+    const next = untrack((): ReturnType<typeof createRowExpansionController> =>
       createRowExpansionController(
         contextPage,
         component,
@@ -129,7 +129,12 @@
     untrack((): void => current?.updatePresentation(snapshot, revision));
   });
   onDestroy((): void => controller?.dispose());
-  const expansion = $derived.by(() => {
+  const expansion = $derived.by((): {
+    id: string;
+    key: (row: Row) => string | undefined;
+    expanded: (row: Row) => boolean;
+    toggle: (row: Row) => void;
+  } => {
     void revision;
     return {
       id: `${expansionContext.instanceId}-${component.id}-row`,

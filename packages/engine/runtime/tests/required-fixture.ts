@@ -5,6 +5,18 @@ export interface FixtureBatch<T> {
   totalCount: number;
 }
 
+export interface FixtureCandidate {
+  value: string;
+  label: string;
+}
+
+export interface FixtureValues<T extends FixtureCandidate = FixtureCandidate> {
+  kind: 'values';
+  candidates: T[];
+}
+
+export type FixtureLevelValues = FixtureValues<FixtureCandidate & { level: string }>;
+
 export interface FixtureGateway<T> {
   fetchData(query: EffectiveQuery): Promise<FixtureBatch<T>>;
 }

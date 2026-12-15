@@ -102,7 +102,12 @@ it('limits independent HTTP requests and skips a cancelled queued request', asyn
   const second = gateway.fetchData(query('b'));
   const third = gateway
     .fetchData(query('c'), undefined, cancelled.signal)
-    .catch((cause) => cause.code);
+    .catch((cause: unknown): string => {
+      if (typeof cause !== 'object' || !cause || !('code' in cause) || typeof cause.code !== 'string') {
+        throw cause;
+      }
+      return cause.code;
+    });
   const fourth = gateway.fetchData(query('d'));
   await turn();
   expect(pending.map((call): string => call.field)).toEqual(['a', 'b']);

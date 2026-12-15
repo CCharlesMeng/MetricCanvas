@@ -460,7 +460,7 @@ describe('tab-activation', (): void => {
     const gateway: DataGateway = {
       fetchData(query): Promise<DataGatewayResult> {
         if (JSON.stringify(query.body.dsl_list[0].output_metrics).includes('chart_demo_revenue')) {
-          return new Promise((resolve) => (release = resolve));
+          return new Promise<DataGatewayResult>((resolve): typeof resolve => (release = resolve));
         }
         return Promise.resolve({ rows: [{ category: '类别', value: 7 }], totalCount: 1 });
       },

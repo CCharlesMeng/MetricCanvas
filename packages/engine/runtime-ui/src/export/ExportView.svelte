@@ -1,6 +1,6 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { REGION_MAP_CONTEXT, type RegionMapContext } from '../region-map';
+  import { REGION_MAP_CONTEXT, type MapViewport, type RegionMapContext } from '../region-map';
   import { compilePresentation } from '../../../runtime/src/internal';
   import { PRESENTATION_CONTEXT } from '../surface/context-keys';
   import { chartOptionPaths, engineUiMessages, normalizeLocale } from '@metriccanvas/page/internal';
@@ -65,10 +65,10 @@
     displayNames: exportState.displayNames,
   });
   setContext<RegionMapContext>(REGION_MAP_CONTEXT, {
-    adapter: () => frozenMap,
-    overrides: () => exportState.page.mapOverrides,
-    selection: () => exportState.regionSelection,
-    frozenViewport: (key) => exportState.viewports?.get(key),
+    adapter: (): typeof frozenMap => frozenMap,
+    overrides: (): typeof exportState.page.mapOverrides => exportState.page.mapOverrides,
+    selection: (): ExportRenderState['regionSelection'] => exportState.regionSelection,
+    frozenViewport: (key): MapViewport | undefined => exportState.viewports?.get(key),
   });
   setContext(PRESENTATION_CONTEXT, (): typeof presentation => presentation);
   setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {
@@ -84,7 +84,7 @@
       onretry: (): void => {},
     };
   });
-  setContext(CHART_OPTION_PATHS, () => chartOptionPaths(exportState.page));
+  setContext(CHART_OPTION_PATHS, (): ReturnType<typeof chartOptionPaths> => chartOptionPaths(exportState.page));
   setContext(RUNTIME_LOCALE_CONTEXT, (): string => normalizeLocale(exportState.locale));
   setContext(STATIC_EXPORT_CONTEXT, true);
   setContext(
@@ -118,14 +118,14 @@
       : undefined,
   );
   const nested: NestedComponentRender = {
-    summarySnapshot: (c) => exportState.summaries[c.id],
-    map: (c) => exportComponentMap(exportState, c),
-    data: (c) => exportComponentData(exportState, c),
-    snapshot: (c) => exportComponentSnapshot(exportState, c),
+    summarySnapshot: (c): ExportRenderState['summaries'][string] => exportState.summaries[c.id],
+    map: (c): ReturnType<typeof exportComponentMap> => exportComponentMap(exportState, c),
+    data: (c): ReturnType<typeof exportComponentData> => exportComponentData(exportState, c),
+    snapshot: (c): ReturnType<typeof exportComponentSnapshot> => exportComponentSnapshot(exportState, c),
     table,
     onchartclick: (): undefined => undefined,
     onmetriclink: (): undefined => undefined,
-    metricHref: () => (): undefined => undefined,
+    metricHref: (): () => undefined => (): undefined => undefined,
   };
   const mountPlan = $derived(buildExportMountPlan(presentation.sections));
   let mountedSteps = $state(untrack((): number | undefined => initialMountStep));

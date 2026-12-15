@@ -80,7 +80,7 @@
   } satisfies Record<PeriodMode, string>);
   const allModes: PeriodMode[] = ['year', 'quarter', 'month', 'last12Months'];
   const modes = $derived(
-    (periodModes ?? allModes).map((id) => ({ id, label: modeLabels[id] })),
+    (periodModes ?? allModes).map((id): { id: PeriodMode; label: string } => ({ id, label: modeLabels[id] })),
   );
   const mode = $derived(
     pendingMode ?? value?.selection?.mode ?? initialMode ?? periodModes?.[0] ?? 'month',

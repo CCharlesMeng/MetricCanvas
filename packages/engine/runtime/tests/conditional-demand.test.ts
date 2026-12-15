@@ -239,7 +239,7 @@ describe('conditional-query-demand', (): void => {
         if ('score' in query.fieldMappings && !finish) {
           oldSignal = signal;
           return new Promise<{ rows: Array<{ name: string; score: number }>; totalCount: number }>(
-            (resolve) => (finish = resolve),
+            (resolve): typeof resolve => (finish = resolve),
           );
         }
         return { rows: rows(query), totalCount: 1 };
@@ -472,7 +472,7 @@ describe('conditional-query-demand', (): void => {
           calls++;
           signal = nextSignal;
           return new Promise<{ rows: Array<{ name: string; amount: number }>; totalCount: number }>(
-            (resolve) => (finish = resolve),
+            (resolve): typeof resolve => (finish = resolve),
           );
         },
       },
@@ -801,7 +801,7 @@ describe('conditional-compute-demand', (): void => {
             return new Promise<{
               rows: Array<{ name: string; value: number }>;
               totalCount: number;
-            }>((resolve) => (finish = resolve));
+            }>((resolve): typeof resolve => (finish = resolve));
           }
           return port.fetchData(query);
         },

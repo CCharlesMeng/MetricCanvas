@@ -20,6 +20,7 @@ import {
   type RuntimeDataGateway,
 } from '../../runtime/src';
 import business from '../../../../pages/business/dashboard/ioc/commercial/business-result-metrics.json';
+import type { FixtureLevelValues, FixtureValues } from '../../runtime/tests/required-fixture';
 
 const now = new Date('2026-11-13T04:00:00Z');
 function conditionsFor(page: Page): Map<string, FilterValue> {
@@ -74,10 +75,10 @@ function syntheticGateway(requests: EffectiveQuery[]): RuntimeDataGateway {
       );
       return { rows: [row], totalCount: 1 };
     },
-    async fetchFilterCandidates() {
+    async fetchFilterCandidates(): Promise<FixtureLevelValues> {
       return { kind: 'values', candidates: [{ value: '全球', label: '全球', level: 'geo' }] };
     },
-    async fetchDimensionValues() {
+    async fetchDimensionValues(): Promise<FixtureValues> {
       return { kind: 'values', candidates: [{ value: '全球', label: '全球' }] };
     },
   };
@@ -503,10 +504,10 @@ it('reveals ready region-dept union rows progressively while net-discount curren
       }
       return { rows: [], totalCount: 0 };
     },
-    async fetchFilterCandidates() {
+    async fetchFilterCandidates(): Promise<FixtureLevelValues> {
       return { kind: 'values', candidates: [{ value: '全球', label: '全球', level: 'geo' }] };
     },
-    async fetchDimensionValues() {
+    async fetchDimensionValues(): Promise<FixtureValues> {
       return { kind: 'values', candidates: [{ value: '全球', label: '全球' }] };
     },
   };

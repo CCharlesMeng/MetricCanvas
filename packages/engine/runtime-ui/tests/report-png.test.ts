@@ -62,7 +62,7 @@ describe('单张流式PNG', (): void => {
     encoder.push(new Uint8Array([255, 255, 255, 255]), 1);
     encoder.finish();
     expect((): Blob => encoder.finish()).toThrow();
-    expect(() => createPngEncoder(1, 1, 32)).toThrow(/128 MiB/);
+    expect((): ReturnType<typeof createPngEncoder> => createPngEncoder(1, 1, 32)).toThrow(/128 MiB/);
     for (const [width, height] of [
       [0, 10],
       [8193, 1],

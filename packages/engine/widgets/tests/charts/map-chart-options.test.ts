@@ -180,11 +180,14 @@ const REGION_DEPTS = [
   ['俄罗斯', 'Russia'],
 ] as const;
 
+type DepartmentName = (typeof REGION_DEPTS)[number][0];
+type DepartmentRow = { 'region-name': DepartmentName; 'support-rate': number };
+
 const regionDeptData: MainDataSlots = {
   main: {
     snapshot: {
       status: 'ready',
-      rows: REGION_DEPTS.map(([dept], index) => ({
+      rows: REGION_DEPTS.map(([dept], index): DepartmentRow => ({
         'region-name': dept,
         'support-rate': 40 + index,
       })),
@@ -243,7 +246,7 @@ describe('mapOption · 地区部散点(AT-IOC-S1-004)', (): void => {
     const scatter = scatterSeries(mapOption(regionDeptData, regionDeptProps, worldCenters));
 
     expect(scatter.data).toHaveLength(8);
-    expect(scatter.data.map((point): string => point.name)).toEqual(REGION_DEPTS.map(([dept]) => dept));
+    expect(scatter.data.map((point): string => point.name)).toEqual(REGION_DEPTS.map(([dept]): DepartmentName => dept));
     // 坐标仍取映射后底图区域的中心点
     expect(scatter.data[0]?.value.slice(0, 2)).toEqual([9.68, 50.96]);
   });

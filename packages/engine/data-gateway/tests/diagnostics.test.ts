@@ -1,12 +1,15 @@
-import { assert, afterEach, describe, expect, it, vi } from 'vitest';
+import { assert, afterEach, describe, expect, it, type Mock, vi } from 'vitest';
 import type { EffectiveQuery, JsonObject, JsonValue } from '@metriccanvas/page/internal';
 import { createDqeGateway, createInMemoryDqeDiagnostics } from '../src/index';
 
 /** 敏感哨兵值:任何诊断、日志或错误序列化里检索到它即视为泄漏。 */
 const SENTINEL = '哨兵客户机密9F3E';
 
-const consoleSpies = () =>
-  (['debug', 'info', 'log', 'warn', 'error'] as const).map((level) =>
+const levels = ['debug', 'info', 'log', 'warn', 'error'] as const;
+type ConsoleSpy = Mock<(typeof console)[(typeof levels)[number]]>;
+
+const consoleSpies = (): ConsoleSpy[] =>
+  levels.map((level): ConsoleSpy =>
     vi.spyOn(console, level).mockImplementation((): void => {}),
   );
 

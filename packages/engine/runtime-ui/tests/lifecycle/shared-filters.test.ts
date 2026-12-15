@@ -9,6 +9,10 @@ import { createLifecycleHarness, validInlineDocument } from './harness';
 import type { FilterValue } from '@metriccanvas/data-execution/runtime';
 import { type FixtureBatch, requiredFixture } from '../../../runtime/tests/required-fixture';
 
+type PeriodRows = FixtureBatch<{ name: string; date: string }>;
+type MetricRows = FixtureBatch<{ amount: number }>;
+type OrganizationRows = FixtureBatch<{ org: string; amount: number }>;
+
 describe('surface/page-lifecycle', (): void => {
   it('skips redundant replaceSearch and user-edit side effects when finalization completes an existing URL period, and resets filter gates on cross-page switch', async (): Promise<void> => {
     const replaceSearch = vi.fn();
@@ -92,7 +96,7 @@ describe('surface/page-lifecycle', (): void => {
           ],
         },
       },
-      async fetchData(query: EffectiveQuery) {
+      async fetchData(query: EffectiveQuery): Promise<PeriodRows | MetricRows> {
         const dims = query.body.dsl_list[0]?.output_dims;
         if (Array.isArray(dims) && dims.includes('名称')) {
           return { rows: [{ name: '行权规范', date: '2026-11-15' }], totalCount: 1 };
@@ -252,7 +256,7 @@ describe('surface/page-lifecycle', (): void => {
           ],
         },
       },
-      async fetchData(query: EffectiveQuery) {
+      async fetchData(query: EffectiveQuery): Promise<PeriodRows | MetricRows> {
         const dims = query.body.dsl_list[0]?.output_dims;
         if (Array.isArray(dims) && dims.includes('名称')) {
           return { rows: [{ name: '行权规范', date: '2026-11-15' }], totalCount: 1 };
@@ -954,7 +958,7 @@ describe('surface/page-lifecycle', (): void => {
               ],
             },
           },
-          async fetchData(query: EffectiveQuery) {
+          async fetchData(query: EffectiveQuery): Promise<PeriodRows | OrganizationRows> {
             const dims = query.body.dsl_list[0]?.output_dims;
             if (Array.isArray(dims) && dims.includes('名称')) {
               if (delayFinalization) {

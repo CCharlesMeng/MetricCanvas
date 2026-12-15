@@ -110,7 +110,7 @@ describe('paged-join-session', (): void => {
         if (query.pagination && 'bidding-amount' in query.fieldMappings) {
           oldSignal = signal;
           return new Promise<{ rows: Row[]; totalCount: number }>(
-            (resolve) => (resolveOld = resolve),
+            (resolve): typeof resolve => (resolveOld = resolve),
           );
         }
         return gateway.fetchData(query);

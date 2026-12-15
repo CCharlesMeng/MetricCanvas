@@ -29,6 +29,11 @@ import queryDashboardDocument from '../../../page/fixtures/contract-valid/query-
 import tokensReportDocument from '../../../../pages/business/report/tokens/tokens-report.json';
 import { type FixtureBatch, requiredFixture } from './required-fixture';
 
+type ExecutionEntry = [
+  string,
+  FixtureBatch<{ region: string; gmv: number }> & { status: string; conditionKey: string },
+];
+
 describe('execution', (): void => {
   const fixtures = JSON.parse(
     readFileSync('docs/archive/authoring-tickets-126/t04-contract-examples.json', 'utf8'),
@@ -221,7 +226,7 @@ describe('execution', (): void => {
           'region-filter': { type: 'dimension', dimension: 'region', values: actual },
         },
         dataSources: Object.fromEntries(
-          Object.keys(document.dataSources).map((id) => [
+          Object.keys(document.dataSources).map((id): ExecutionEntry => [
             id,
             {
               status: 'success',
@@ -385,7 +390,7 @@ describe('execution', (): void => {
           'region-filter': { type: 'dimension', dimension: 'region', values: ['NA'] },
         },
         dataSources: Object.fromEntries(
-          Object.keys(document.dataSources).map((id) => [
+          Object.keys(document.dataSources).map((id): ExecutionEntry => [
             id,
             {
               status: 'success',
@@ -481,7 +486,7 @@ describe('execution', (): void => {
           'region-filter': { type: 'dimension', dimension: 'region', values: ['NA'] },
         },
         dataSources: Object.fromEntries(
-          Object.keys(document.dataSources).map((id) => [
+          Object.keys(document.dataSources).map((id): ExecutionEntry => [
             id,
             {
               status: 'success',
