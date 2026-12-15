@@ -501,12 +501,12 @@ describe('union-keys', (): void => {
         '重复源',
         (p: ReturnType<typeof fixture>) => p.dataSources.combined.compute[0].sources.push('a'),
       ],
-      ['空源', (p: ReturnType<typeof fixture>) => (p.dataSources.combined.compute[0].sources = [])],
+      ['空源', (p: ReturnType<typeof fixture>): never[] => (p.dataSources.combined.compute[0].sources = [])],
       [
         '重复键',
         (p: ReturnType<typeof fixture>) => p.dataSources.combined.compute[0].keys.push('org'),
       ],
-      ['无键', (p: ReturnType<typeof fixture>) => (p.dataSources.combined.compute[0].keys = [])],
+      ['无键', (p: ReturnType<typeof fixture>): never[] => (p.dataSources.combined.compute[0].keys = [])],
       [
         '错误属性名',
         (p: ReturnType<typeof fixture>): string => (p.dataSources.combined.compute[0].source = 'a'),

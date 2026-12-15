@@ -433,7 +433,7 @@ test('an unrestricted Region preloads the first 20 cloud services and waits for 
     await page.goto('/pages/business-result-metrics?region=&mtime=month:2026-10');
     const trigger = page.getByRole('button', { name: '云服务排除项', exact: true });
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    await expect.poll(() => pages.map((item) => item.order.offset)).toEqual([0]);
+    await expect.poll((): unknown[] => pages.map((item): unknown => item.order.offset)).toEqual([0]);
     expect(pages[0].order.limit).toBe(20);
     expect(pages[0].filter).toMatchObject({
       dims: [],
@@ -447,11 +447,11 @@ test('an unrestricted Region preloads the first 20 cloud services and waits for 
       list.getByRole('option', { name: 'ModelArts', exact: true, selected: true }),
     ).toBeVisible();
     await expect(menu.getByRole('status')).toHaveCount(0);
-    expect(pages.map((item) => item.order.offset)).toEqual([0]);
+    expect(pages.map((item): unknown => item.order.offset)).toEqual([0]);
     await list.evaluate((element): void => {
       element.scrollTop = element.scrollHeight;
     });
-    await expect.poll(() => pages.map((item) => item.order.offset)).toEqual([0, 20]);
+    await expect.poll((): unknown[] => pages.map((item): unknown => item.order.offset)).toEqual([0, 20]);
     await expect(list.getByRole('status')).toHaveText('正在加载更多');
     await expect(list.getByRole('status')).toHaveCSS('clip-path', 'inset(50%)');
     release();

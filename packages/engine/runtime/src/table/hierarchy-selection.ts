@@ -166,7 +166,7 @@ export function hierarchyRows(
   }
   const { rowKey } = table.props;
   const keys = rows.map((row): string | undefined => (rowKey === undefined ? undefined : expansionRowKey(row[rowKey])));
-  if (keys.some((k) => k === undefined) || new Set(keys).size !== keys.length) {
+  if (keys.some((k): k is undefined => k === undefined) || new Set(keys).size !== keys.length) {
     throw new Error('父表行键缺失或重复');
   }
   if (selection.status === 'unrestricted') {

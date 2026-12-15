@@ -74,7 +74,7 @@ function checkedRows(snapshot: DataSnapshot, table: TableComponent): DataSnapsho
     return snapshot;
   }
   const keys = snapshot.rows.map((row): string | undefined => expansionRowKey(row[rowKey]));
-  return keys.some((key) => key === undefined) || new Set(keys).size !== keys.length
+  return keys.some((key): key is undefined => key === undefined) || new Set(keys).size !== keys.length
     ? unavailable()
     : snapshot;
 }

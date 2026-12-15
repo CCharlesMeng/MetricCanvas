@@ -81,7 +81,7 @@ function stripExcludedRefs(node: unknown, excludedDefs: ReadonlySet<string>): un
         const target = refTarget(item);
         return target === undefined || !excludedDefs.has(target);
       })
-      .map((item) => stripExcludedRefs(item, excludedDefs));
+      .map((item): unknown => stripExcludedRefs(item, excludedDefs));
   }
   if (!isRecord(node)) {
     return node;

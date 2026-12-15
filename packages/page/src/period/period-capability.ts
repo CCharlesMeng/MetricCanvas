@@ -66,7 +66,7 @@ export function quarterQueryCapabilityPaths(document: unknown): string[] {
       path
         .split('/')
         .slice(1)
-        .reduce<unknown>((value, key) => record(value)?.[key], document),
+        .reduce<unknown>((value, key): unknown => record(value)?.[key], document),
     );
     return (
       policy?.period === 'quarter' ||

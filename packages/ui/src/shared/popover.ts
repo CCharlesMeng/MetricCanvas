@@ -29,7 +29,7 @@ export function popoverPosition(anchor: HTMLElement, panel: HTMLElement) {
       rect.bottom >= y && rect.top <= y + height && rect.right >= x && rect.left <= x + width,
   };
 }
-export function observePopover(anchor: HTMLElement, place: () => void, panel?: HTMLElement) {
+export function observePopover(anchor: HTMLElement, place: () => void, panel?: HTMLElement): () => void {
   const doc = anchor.ownerDocument;
   const win = doc.defaultView!;
   const onscroll = (event: Event): void => {

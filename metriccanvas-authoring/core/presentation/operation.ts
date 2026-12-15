@@ -61,7 +61,7 @@ function validIntent(value: unknown): boolean {
   return (
     intent.rawValuePaths === undefined ||
     (Array.isArray(intent.rawValuePaths) &&
-      intent.rawValuePaths.every((path) => typeof path === 'string') &&
+      intent.rawValuePaths.every((path): path is string => typeof path === 'string') &&
       new Set(intent.rawValuePaths).size === intent.rawValuePaths.length)
   );
 }

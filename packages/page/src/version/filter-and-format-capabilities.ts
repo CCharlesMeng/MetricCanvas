@@ -46,7 +46,7 @@ function booleanCandidatePaths(document: unknown): string[] {
     return [];
   }
   const ids = new Set(
-    filters.filter((f): boolean => record(f)?.type === 'boolean').map((f) => record(f)?.id),
+    filters.filter((f): boolean => record(f)?.type === 'boolean').map((f): unknown => record(f)?.id),
   );
   return filterPaths(
     document,
@@ -205,7 +205,7 @@ export const filterAndFormatCapabilities = {
   'independent-exclusion-candidates': {
     minor: INDEPENDENT_EXCLUSION_CANDIDATES_MINOR,
     description: '可选动态排除条件保留选值，候选加载不阻断指标查询',
-    usedAt: () => [],
+    usedAt: (): never[] => [],
   },
   'dimension-filter-url-opt-out': {
     minor: 131,
@@ -230,7 +230,7 @@ export const filterAndFormatCapabilities = {
     minor: UNRESTRICTED_FILTER_CLEAR_MINOR,
     description: '可选平面维度与金额范围原本不限时，联动清空免确认',
     // The version selects the behavior. The existing declarations are valid at their original floors.
-    usedAt: () => [],
+    usedAt: (): never[] => [],
   },
   'filter-source-candidate-levels': {
     minor: 122,

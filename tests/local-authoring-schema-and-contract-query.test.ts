@@ -470,7 +470,7 @@ describe('local-authoring-contract-query', (): void => {
   function semanticText(result: ReturnType<typeof resolve>, id: string): string {
     return (result.items as Array<Record<string, unknown>>)
       .filter((item): boolean => item.kind === 'semantic' && item.source === id)
-      .map((item) => item.text)
+      .map((item): unknown => item.text)
       .join('');
   }
 
@@ -562,7 +562,7 @@ describe('local-authoring-contract-query', (): void => {
         value?: unknown;
       }>;
       expect(structure.enum).toEqual(
-        original.filter((item): boolean => item.kind === 'enum').map((item) => item.value),
+        original.filter((item): boolean => item.kind === 'enum').map((item): unknown => item.value),
       );
       expect(structure.items).toEqual(original.filter((item): boolean => item.kind !== 'enum'));
     });

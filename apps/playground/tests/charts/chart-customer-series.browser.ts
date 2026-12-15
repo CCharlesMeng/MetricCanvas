@@ -77,7 +77,7 @@ test('header selections requery and update all four groups without changing seri
     detail.getByRole('row').filter({ has: page.getByRole('cell', { name: '西部', exact: true }) }),
   ).toContainText('0');
   await expect
-    .poll(() => requests)
+    .poll((): unknown[] => requests)
     .toContainEqual(
       expect.objectContaining({
         filter: { dims: [{ dim_name: '客户级别', dim_value_list: ['战略'] }], metrics: [] },
@@ -140,7 +140,7 @@ test('URL restoration and query failures keep their real runtime states', async 
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
   await expectValues(chart, [40, 30, 20, 0], [null, null, null, null]);
   await page.goto('/pages/ioc-header-controls-and-map?state=error#chart-customer-series');
-  await expect.poll(() => events).toContainEqual(expect.objectContaining({ type: 'data-error' }));
+  await expect.poll((): unknown[] => events).toContainEqual(expect.objectContaining({ type: 'data-error' }));
   await expect(
     page.locator('[data-component="chart-customer-series/sales-detail"]'),
   ).not.toContainText('华东');

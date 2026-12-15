@@ -60,7 +60,7 @@ describe('Track B1: results.normalize.v2 native DQE shape & failure guardrails',
       const receipt = runDataOperation(vector.operation, vector.input);
       expect(receipt.status).toBe(vector.expectedStatus);
       if (vector.expectedDiagnostic) {
-        expect(receipt.diagnostics.map((item) => item.code)).toContain(vector.expectedDiagnostic);
+        expect(receipt.diagnostics.map((item): unknown => item.code)).toContain(vector.expectedDiagnostic);
       }
       expect(vector).toEqual(before);
     }

@@ -668,7 +668,7 @@ export function buildQuerySource(
   if (execution.capturedAt !== null && execution.capturedAt !== undefined) {
     source.initial = {
       capturedAt: execution.capturedAt,
-      rows: execution.rows.map((row) => structuredClone(row)),
+      rows: execution.rows.map((row): Record<string, unknown> => structuredClone(row)),
       ...(execution.totalCount !== null && execution.totalCount !== undefined
         ? { totalCount: execution.totalCount }
         : {}),

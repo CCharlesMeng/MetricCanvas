@@ -4,7 +4,7 @@ import { resolveComponentValue } from '../../shared/component-value';
 import { finiteNumber } from '../../shared/formatting/value-format';
 
 function arithmeticMean(values: Array<number | undefined>): number | null {
-  const valid = values.filter((value) => value !== undefined);
+  const valid = values.filter((value): value is number => value !== undefined);
   if (!valid.length) {
     return null;
   }

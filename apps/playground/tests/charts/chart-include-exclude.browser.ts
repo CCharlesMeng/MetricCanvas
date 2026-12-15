@@ -110,6 +110,6 @@ test('narrow toolbar and synthetic empty/error states retain both dropdowns', as
   await expect(group(page, 'include')).toBeVisible();
   await expect(group(page, 'exclude')).toBeVisible();
   await expect
-    .poll(() => runtimeEvents)
+    .poll((): unknown[] => runtimeEvents)
     .toContainEqual(expect.objectContaining({ type: 'data-error' }));
 });

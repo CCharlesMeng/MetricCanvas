@@ -190,7 +190,7 @@ describe('core data operations: descriptors & self-tests', (): void => {
       const receipt = runDataOperation(vector.operation, vector.input);
       expect(receipt.status).toBe(vector.expectedStatus);
       if (vector.expectedDiagnostic) {
-        const codes = receipt.diagnostics.map((item) => item.code);
+        const codes = receipt.diagnostics.map((item): unknown => item.code);
         expect(codes).toContain(vector.expectedDiagnostic);
       }
       expect(vector).toEqual(snapshotBefore);
@@ -295,7 +295,7 @@ describe('core data operations: semantic resolution, formulas, aliases & filters
 
     const relaxed = runDataOperation('query.prepare', { ...input, strict: false });
     expect(relaxed.status).toBe('ok');
-    const warningCodes = relaxed.diagnostics.map((d) => d.code);
+    const warningCodes = relaxed.diagnostics.map((d): unknown => d.code);
     expect(warningCodes).toContain('METRIC_CATALOG_ENTRY_MISSING');
     expect(warningCodes).toContain('METRIC_DIMENSION_COMPATIBILITY_UNKNOWN');
     expect(warningCodes).toContain('DIMENSION_VALUE_NOT_IN_DATA_CONTEXT');

@@ -63,7 +63,7 @@ export function mergeChartOption(
       entries = Array.isArray(value) ? value : [value];
     }
     const patches = Array.isArray(patch[key]) ? patch[key] : [patch[key]];
-    const merged = entries.map((entry, index) => {
+    const merged = entries.map((entry, index): unknown => {
       const candidate = patches[key === 'series' ? (seriesOrder?.[index] ?? index) : index];
       return record(candidate) ? mergeObject(entry, candidate) : copyChartOption(entry);
     });

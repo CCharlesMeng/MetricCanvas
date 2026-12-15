@@ -351,7 +351,7 @@ function scaffoldPagedJoin(
               fit: 'content',
               pagination: { mode: 'query' },
               rowNumber: { title: '序号', width: 60, fixed: 'left' },
-              columns: cols.map((col) => buildTableColumn(col, acc.sortableAllowed)),
+              columns: cols.map((col): Record<string, unknown> => buildTableColumn(col, acc.sortableAllowed)),
               toolbar: {
                 search: { fields: [searchField], placeholder: '输入关键词搜索' },
                 export: { format: 'xlsx' },

@@ -35,7 +35,7 @@ function captions(value: unknown): unknown[] {
   if (!Array.isArray(value)) {
     return [];
   }
-  return value.map((item) => (typeof item === 'string' ? item : alias(item))).sort();
+  return value.map((item): unknown => (typeof item === 'string' ? item : alias(item))).sort();
 }
 function alias(value: unknown): unknown {
   return value && typeof value === 'object' && 'alias' in value ? value.alias : null;

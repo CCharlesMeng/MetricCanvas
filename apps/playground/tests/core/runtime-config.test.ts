@@ -236,7 +236,7 @@ describe('运行配置注入面', (): void => {
       (): never => {
         throw new Error('expected failure');
       },
-      (error: unknown) => error,
+      (error: unknown): unknown => error,
     );
 
     expect(caught).toBeInstanceOf(DqeGatewayError);

@@ -20,7 +20,7 @@ export function staticImages(): Plugin {
     name: 'metriccanvas-static-images',
     enforce: 'pre',
     apply: 'build',
-    load(id) {
+    load(id): string | null {
       if (!/\.(?:svg|png|jpe?g|gif|webp|avif|ico)(?:\?(?:inline|url))?$/i.test(id)) return null;
       const file = id.split('?')[0];
       // Canonical imports share one payload even when components use different suffixes.
@@ -29,7 +29,7 @@ export function staticImages(): Plugin {
       const mime = imageMimeTypes[extname(file).toLowerCase()];
       return `export default ${JSON.stringify(`data:${mime};base64,${source.toString('base64')}`)};`;
     },
-    generateBundle(_options, bundle) {
+    generateBundle(_options, bundle): void {
       for (const output of Object.values(bundle)) {
         if (output.type === 'asset') {
           if (imageMimeTypes[extname(output.fileName).toLowerCase()]) {

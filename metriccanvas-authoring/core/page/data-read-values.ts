@@ -34,7 +34,7 @@ function configValue(
   context: ConfigContext,
 ): unknown {
   if (Array.isArray(value)) {
-    return value.map((item, index) => configValue(item, excluded, `${at}/${index}`, 'config'));
+    return value.map((item, index): unknown => configValue(item, excluded, `${at}/${index}`, 'config'));
   }
   if (!value || typeof value !== 'object') {
     return value;

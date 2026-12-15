@@ -222,7 +222,7 @@ export function shouldUseHorizontalBar(
   }
   const [fieldId, field] = dimensions[0]!;
   const labels = rows
-    .map((row) => rowFieldValue(row, fieldId, field))
+    .map((row): unknown => rowFieldValue(row, fieldId, field))
     .filter((v) => v !== null && v !== undefined)
     .map((v): string => String(v));
   if (new Set(labels).size > BAR_HORIZONTAL_MAX_CATEGORIES) {

@@ -258,7 +258,7 @@ export function projectCapturedQuery(
   if (!Array.isArray(metrics)) {
     return query;
   }
-  const allowed = new Set(metrics.filter((metric) => typeof metric === 'string'));
+  const allowed = new Set(metrics.filter((metric): metric is string => typeof metric === 'string'));
   const body = structuredClone(query.body);
   for (const item of body.dsl_list) {
     if (Array.isArray(item.output_metrics)) {

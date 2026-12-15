@@ -67,7 +67,7 @@ export function rowExpansionErrors(
       }
       if (rows && rowKey) {
         const keys = rows.map((row): string | undefined => expansionRowKey(row[rowKey]));
-        if (keys.some((key) => key === undefined) || new Set(keys).size !== keys.length) {
+        if (keys.some((key): key is undefined => key === undefined) || new Set(keys).size !== keys.length) {
           errors.push(
             error(`${componentPath}/props/rowKey`, '父表行键缺失或重复，不能用行序号展开'),
           );

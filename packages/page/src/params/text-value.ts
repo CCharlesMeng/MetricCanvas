@@ -220,7 +220,7 @@ function resolveTexts(
   }
 
   function composition(input: readonly unknown[]): unknown | typeof ABSENT {
-    const parts = input.map((part) => visit(part, ''));
+    const parts = input.map((part): unknown => visit(part, ''));
     // 可选参数继续使整个属性缺席；缺失必需输入只在呈现投影中使用占位。
     if (parts.includes(ABSENT)) {
       return ABSENT;
@@ -345,7 +345,7 @@ function normalizeIdentityItems(identity: Record<string, unknown>, key: string):
   if (!items) {
     return;
   }
-  const filtered = items.filter((item) => (key === 'tags' ? item.text : item.value && item.label));
+  const filtered = items.filter((item): unknown => (key === 'tags' ? item.text : item.value && item.label));
   if (filtered.length) {
     identity[key] = filtered;
   } else {

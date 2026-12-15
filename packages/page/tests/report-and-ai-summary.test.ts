@@ -1360,7 +1360,7 @@ describe('text-composition', (): void => {
   function document(): MutableTextDoc {
     return structuredClone(fixture) as unknown as MutableTextDoc;
   }
-  const title = (raw: { sections: Array<{ components: Array<{ props: { title?: unknown } }> }> }) =>
+  const title = (raw: { sections: Array<{ components: Array<{ props: { title?: unknown } }> }> }): unknown =>
     raw.sections[0].components[0].props.title;
 
   describe('text composition protocol', (): void => {

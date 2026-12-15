@@ -107,7 +107,7 @@ for (const mode of ['esm', 'global']) {
         window.runtime.update({ ...window.authInput, initialSearch: 'changed=1' });
       });
       await page.evaluate(
-        () => new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve))),
+        (): Promise<unknown> => new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve))),
       );
       expect(await page.evaluate((): number => window.authState.requests)).toBe(1);
       await page.evaluate((): void => {
@@ -133,7 +133,7 @@ test('removing the handler uses existing errors; callback replacement does not r
     }),
   );
   await page.evaluate(
-    () => new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve))),
+    (): Promise<unknown> => new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve))),
   );
   expect(await page.evaluate((): number => window.authState.requests)).toBe(1);
   await page.evaluate((): void => {
@@ -197,7 +197,7 @@ test('queued queries stop and application exceptions do not interrupt terminatio
   });
   await expect.poll((): Promise<number> => page.evaluate((): number => window.authState.handled)).toBe(1);
   await page.evaluate(
-    () => new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve))),
+    (): Promise<unknown> => new Promise((resolve): number => requestAnimationFrame((): number => requestAnimationFrame(resolve))),
   );
   expect(await page.evaluate((): number => window.authState.requests)).toBe(2);
   await expect(page.getByRole('table')).toHaveCount(0);

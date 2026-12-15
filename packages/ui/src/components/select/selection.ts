@@ -22,14 +22,14 @@ export function selectionNodes(
   });
 }
 export function flattenNodes(nodes: readonly SelectionNode[]): SelectionNode[] {
-  return nodes.flatMap((node) => [node, ...flattenNodes(node.children ?? [])]);
+  return nodes.flatMap((node): SelectionNode[] => [node, ...flattenNodes(node.children ?? [])]);
 }
 export function matchesNode(node: SelectionNode, keyword: string): boolean {
   const needle = keyword.trim().toLocaleLowerCase();
   return !needle || `${node.path} ${node.value}`.toLocaleLowerCase().includes(needle);
 }
 export function filterNodes(nodes: readonly SelectionNode[], keyword: string): SelectionNode[] {
-  return nodes.flatMap((node) => {
+  return nodes.flatMap((node): SelectionNode[] => {
     if (matchesNode(node, keyword)) {
       return [node];
     }

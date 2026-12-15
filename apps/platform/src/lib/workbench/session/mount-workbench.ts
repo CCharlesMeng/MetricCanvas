@@ -275,7 +275,7 @@ function setupInstanceAndPublication(
           ref: coordinator.requireSynchronizedRef(),
           scope: coordinator.scope(),
         }),
-      preview: (document, signal) => {
+      preview: (document, signal): Promise<unknown> => {
         if (!dataGateway) {
           throw Error('查询网关尚未接入');
         }

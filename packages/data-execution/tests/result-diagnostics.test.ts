@@ -167,7 +167,7 @@ describe('结果总数不一致仅告警', (): void => {
         components: TableComponent[];
       } => ({
         ...section,
-        components: section.components.filter((component) => component.type === 'table'),
+        components: section.components.filter((component): component is TableComponent => component.type === 'table'),
       }),
     );
     const table = loaded.sections[0].components[0];

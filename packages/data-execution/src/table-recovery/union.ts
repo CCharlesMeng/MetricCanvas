@@ -55,7 +55,7 @@ function appendRecoveredRows(
   for (const [index, raw] of input.entries()) {
     let row: Row;
     try {
-      if (Object.values(raw).every((value) => value === null)) {
+      if (Object.values(raw).every((value): value is null => value === null)) {
         throw new Error('空行');
       }
       row = unionRow(plan, member, raw, index + 1);

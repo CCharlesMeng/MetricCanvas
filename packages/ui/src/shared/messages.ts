@@ -282,7 +282,7 @@ export function uiMessages(locale?: string): UiMessages {
 
 export function useUiMessages(explicitLocale?: () => string | undefined): () => UiMessages {
   const readContextLocale = useUiLocale();
-  return () => uiMessages(explicitLocale?.() ?? readContextLocale());
+  return (): UiMessages => uiMessages(explicitLocale?.() ?? readContextLocale());
 }
 
 export function formatUiTemplate(template: string, ...args: Array<string | number>): string {

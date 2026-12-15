@@ -82,7 +82,7 @@ export function expandIocHeaderRegion(document: unknown): unknown {
     return document;
   }
   const existing = (page.filters ?? []) as unknown[];
-  const existingIds = new Set(existing.map((filter) => record(filter)?.id));
+  const existingIds = new Set(existing.map((filter): unknown => record(filter)?.id));
   const injected: unknown[] = [];
   if (findHeaderControl(header, 'regionFilter') && !existingIds.has('region')) {
     injected.push(standardIocRegionFilter());

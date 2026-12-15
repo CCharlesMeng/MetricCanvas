@@ -700,7 +700,7 @@ describe('map-regions', (): void => {
     const regions = [
       ...new Set(
         features
-          .map((f) => f.properties.name)
+          .map((f): unknown => f.properties.name)
           .filter((n): n is string => typeof n === 'string' && n.length > 0),
       ),
     ].sort();

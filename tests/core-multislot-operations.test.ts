@@ -260,7 +260,7 @@ describe('MULTISLOT_OPERATIONS descriptors and self-tests', (): void => {
       const res = runMultislotOperation(vector.operation, vector.input);
       expect(res.status).toBe(vector.expectedStatus);
       if (vector.expectedDiagnostic) {
-        const codes = res.diagnostics.map((d) => d.code ?? d.type);
+        const codes = res.diagnostics.map((d): unknown => d.code ?? d.type);
         expect(codes.includes(vector.expectedDiagnostic)).toBe(true);
       }
       expect(vector).toEqual(snapshot);
@@ -291,7 +291,7 @@ describe('MULTISLOT_OPERATIONS descriptors and self-tests', (): void => {
     const audited = runMultislotOperation('page.compose.v2', payload);
     expect(audited.status).toBe('partial');
     expect((audited.data.document as SampleDocument).id).toBe('multislot-test');
-    expect(audited.diagnostics.map((d) => d.code)).toContain('PRESENTATION_TOKENS_SCALE_CONFLICT');
+    expect(audited.diagnostics.map((d): unknown => d.code)).toContain('PRESENTATION_TOKENS_SCALE_CONFLICT');
   });
 });
 
@@ -876,7 +876,7 @@ describe('component families, presentations, filters, and controlled edits', ():
     const opAdjustments = (edited.data.operations as QueryOperation[])[0]
       .adjustments as RecordMap[];
     expect(opAdjustments[0].code).toBe('SOURCE_ISOLATED_FOR_QUERY_PAGINATION');
-    const pageAdjustments = (edited.data.adjustments as RecordMap[]).map((a) => a.code);
+    const pageAdjustments = (edited.data.adjustments as RecordMap[]).map((a): unknown => a.code);
     expect(pageAdjustments).toContain('SCOPE_NOTE_REVIEW_REQUIRED');
     expect((edited.data.document as SampleDocument).layout).toBe('dashboard');
   });
@@ -930,7 +930,7 @@ describe('component families, presentations, filters, and controlled edits', ():
       resultRecords: { 'main-src': record },
     });
     expect(tolerantCompose.status).toBe('ok');
-    const adjustments = (tolerantCompose.data.adjustments as RecordMap[]).map((a) => a.code);
+    const adjustments = (tolerantCompose.data.adjustments as RecordMap[]).map((a): unknown => a.code);
     expect(adjustments).toContain('COMPONENT_FALLBACK_TABLE');
     expect(adjustments).toContain('PRESENTATION_DEFAULTED');
     expect(adjustments).toContain('OPTIONAL_NULL_OMITTED');
@@ -975,7 +975,7 @@ describe('component families, presentations, filters, and controlled edits', ():
       },
     });
     expect(partialEdit.status).toBe('partial');
-    const statuses = (partialEdit.data.operations as QueryOperation[]).map((o) => o.status);
+    const statuses = (partialEdit.data.operations as QueryOperation[]).map((o): unknown => o.status);
     expect(statuses).toEqual(['applied', 'failed', 'skipped', 'applied']);
 
     const badEval = runMultislotOperation('page.compose.v2', {

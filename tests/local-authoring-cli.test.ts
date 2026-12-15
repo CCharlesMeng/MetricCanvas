@@ -543,7 +543,7 @@ describe('local-authoring-contract-cli', (): void => {
     expect(result.stdout).not.toContain('PRIVATE_UNRELATED_');
     return JSON.parse(result.stdout);
   }
-  function allItems(limit: string) {
+  function allItems(limit: string): unknown[] {
     const items: unknown[] = [];
     let next: string | undefined;
     do {

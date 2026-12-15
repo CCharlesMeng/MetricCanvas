@@ -21,7 +21,7 @@ describe('客户活动风险简报页面文档', (): void => {
     const components = page.sections.flatMap((section) => section.components);
     expect(page.id).toBe('customer-activity-risk-briefing');
     expect(page.sections.some((section): boolean => section.id === 'report-footer')).toBe(false);
-    expect(components.filter((component) => component.type === 'table')).toHaveLength(16);
+    expect(components.filter((component): component is TableComponent => component.type === 'table')).toHaveLength(16);
     expect(Object.values(page.dataSources).every((source): boolean => source.source.type === 'query')).toBe(
       true,
     );

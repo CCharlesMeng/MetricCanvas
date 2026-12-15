@@ -31,7 +31,7 @@ export default defineConfig({
     }),
     {
       name: 'metriccanvas-global-entry',
-      generateBundle() {
+      generateBundle(): void {
         // Preserve ESM interpretation when dist is copied out of this package.
         this.emitFile({ type: 'asset', fileName: 'package.json', source: '{"type":"module"}\n' });
         const bridge = readFileSync(new URL('./build-tools/global-bridge.js', import.meta.url), 'utf8');
@@ -57,7 +57,7 @@ export default defineConfig({
       entry: fileURLToPath(new URL('./src/index.ts', import.meta.url)),
       name: 'MetricCanvas',
       formats: ['es'],
-      fileName: () => 'metriccanvas-runtime.es.js'
+      fileName: (): string => 'metriccanvas-runtime.es.js'
     },
     rolldownOptions: {
       output: {
@@ -68,7 +68,7 @@ export default defineConfig({
           groups: chunkGroups.map((group, index) => ({
             ...group,
             // Rolldown can pass native Windows IDs alongside Vite-normalized IDs.
-            test: (moduleId: string) => group.test.test(moduleId.replaceAll('\\', '/')),
+            test: (moduleId: string): boolean => group.test.test(moduleId.replaceAll('\\', '/')),
             priority: chunkGroups.length - index,
             // Workbook writing and conditional precision share one optional codec group.
             entriesAware: group.name !== 'excel'

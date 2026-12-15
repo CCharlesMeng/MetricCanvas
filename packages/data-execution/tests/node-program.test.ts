@@ -10,12 +10,12 @@ import { executePageDataProgram } from '../src/node';
 import { queryRowsFromPageRows } from '../src/query/query-rows';
 
 const servers: ReturnType<typeof createServer>[] = [];
-afterEach(async () => {
+afterEach(async (): Promise<void> => {
   await Promise.all(
     servers.splice(0).map(
-      (server) =>
-        new Promise<void>((resolve) => {
-          server.close(() => resolve());
+      (server): Promise<void> =>
+        new Promise<void>((resolve): void => {
+          server.close((): void => resolve());
           server.closeAllConnections();
         }),
     ),
@@ -48,7 +48,7 @@ describe('Node metadata program', (): void => {
       headers: string | undefined;
       item: { filter: { dims: unknown[] } };
     }> = [];
-    const server = createServer(async (req, res) => {
+    const server = createServer(async (req, res): Promise<void> => {
       let body = '';
       for await (const chunk of req) {
         body += chunk;
@@ -90,8 +90,8 @@ describe('Node metadata program', (): void => {
     );
     let stdout = '';
     let stderr = '';
-    child.stdout.on('data', (chunk) => (stdout += chunk));
-    child.stderr.on('data', (chunk) => (stderr += chunk));
+    child.stdout.on('data', (chunk): string => (stdout += chunk));
+    child.stderr.on('data', (chunk): string => (stderr += chunk));
     child.stdin.end(JSON.stringify(page));
     const [code] = await once(child, 'exit');
     expect(code).toBe(0);
@@ -100,7 +100,7 @@ describe('Node metadata program', (): void => {
     expect(parsePage(result).ok).toBe(true);
     expect(Object.keys(result).sort()).toEqual(Object.keys(page).sort());
     expect(calls).toHaveLength(2);
-    expect(calls.every((call) => call.headers === 'fixture-identity')).toBe(true);
+    expect(calls.every((call): boolean => call.headers === 'fixture-identity')).toBe(true);
     expect(calls[1].item.filter.dims).toEqual([{ dim_name: '商务编号', dim_value_list: ['A'] }]);
     expect(
       result.dataSources['project-efficiency-bottom5'].source.initial.rows[0]['商务编号'],

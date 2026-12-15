@@ -128,7 +128,7 @@ function classifyScalarSchema(
   if (!node) {
     return null;
   }
-  if (Array.isArray(node.enum) && node.enum.every((v) => typeof v === 'string')) {
+  if (Array.isArray(node.enum) && node.enum.every((v): v is string => typeof v === 'string')) {
     return {
       key,
       label: businessPropLabel(key),

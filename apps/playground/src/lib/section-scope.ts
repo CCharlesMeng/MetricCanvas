@@ -179,7 +179,7 @@ function filterDetailViews(detailViews: unknown, sections: unknown[]): PlainReco
   }
   const all = detailViews.filter(isRecord);
   const knownIds = new Set(
-    all.map((view) => view.id).filter((id): id is string => typeof id === 'string'),
+    all.map((view): unknown => view.id).filter((id): id is string => typeof id === 'string'),
   );
   const referenced = new Set<string>();
   collectStrings(sections, knownIds, referenced);

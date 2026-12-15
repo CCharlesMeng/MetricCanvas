@@ -987,7 +987,7 @@ describe('local-authoring-row-expansion', (): void => {
           .slice(1)
           .split('/')
           .reduce(
-            (node: unknown, key: string) =>
+            (node: unknown, key: string): unknown =>
               (node as Record<string, unknown>)[key.replaceAll('~1', '/').replaceAll('~0', '~')],
             page as unknown,
           );

@@ -279,7 +279,7 @@ export function inlineLocalRefs(
   visiting: ReadonlySet<string> = new Set(),
 ): unknown {
   if (Array.isArray(value)) {
-    return value.map((item) => inlineLocalRefs(item, root, visiting));
+    return value.map((item): unknown => inlineLocalRefs(item, root, visiting));
   }
   if (!isPlainObject(value)) {
     return value;

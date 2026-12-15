@@ -63,7 +63,7 @@ function isOutsideDialogBounds(dialog: HTMLDialogElement, event: MouseEvent): bo
 }
 
 export function detailHasTable(openDetail: OpenDetailState | undefined): boolean {
-  return openDetail?.view?.components.some((component) => component.type === 'table') ?? false;
+  return openDetail?.view?.components.some((component): component is TableComponent => component.type === 'table') ?? false;
 }
 
 export class DetailModalController {

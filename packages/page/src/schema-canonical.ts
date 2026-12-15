@@ -115,7 +115,7 @@ function stripUnionKey(
   }
   const kept = branches
     .filter((branch): boolean => !isDeprecatedNode(branch, definitions))
-    .map((branch) => stripDeprecatedNode(branch, definitions));
+    .map((branch): unknown => stripDeprecatedNode(branch, definitions));
   if (kept.length === 1 && isRecord(kept[0]) && canUnwrapSingleBranch(node, unionKey)) {
     return mergeMetadataWithBranch(node, kept[0]);
   }
@@ -182,7 +182,7 @@ function stripDeprecatedNode(
   definitions: Readonly<Record<string, unknown>>,
 ): unknown {
   if (Array.isArray(node)) {
-    return node.map((item) => stripDeprecatedNode(item, definitions));
+    return node.map((item): unknown => stripDeprecatedNode(item, definitions));
   }
   if (!isRecord(node)) {
     return node;

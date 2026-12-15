@@ -68,7 +68,7 @@ try {
   store = { format: 1, records };
   await persist(store);
 }
-async function persist(value: Store) {
+async function persist(value: Store): Promise<void> {
   await mkdir(dirname(file), { recursive: true });
   const temporary = file + '.tmp';
   await writeFile(temporary, JSON.stringify(value, null, 2) + '\n');
@@ -110,7 +110,7 @@ function summary(record: RecordValue) {
   };
 }
 let writes: Promise<void> = Promise.resolve();
-const server = createServer((request, response) => {
+const server = createServer((request, response): void => {
   const origin = request.headers.origin;
   if (origin && !/^https?:\/\/(127\.0\.0\.1|localhost):(5174|5175|4174)$/.test(origin)) {
     response.writeHead(403);
@@ -135,13 +135,13 @@ const server = createServer((request, response) => {
     response.end();
     return;
   }
-  const send = (status: number, value: unknown) => {
+  const send = (status: number, value: unknown): void => {
     response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
     response.end(JSON.stringify(value));
   };
-  const fail = (status: number, code: string, message: string) =>
+  const fail = (status: number, code: string, message: string): void =>
     send(status, { retCode: code, code, message });
-  const handle = async () => {
+  const handle = async (): Promise<void> => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1:8080');
     if (url.pathname === '/__health') {
       return send(200, { status: 'ok', service: 'local-page-assets', pages: store.records.length });
@@ -155,7 +155,7 @@ const server = createServer((request, response) => {
     if (url.pathname === collection && request.method === 'GET') {
       const filter = url.searchParams.get('isDraft');
       const records = store.records.filter(
-        (record) => filter === null || record.is_draft === (filter === 'true'),
+        (record): boolean => filter === null || record.is_draft === (filter === 'true'),
       );
       const page = Math.max(1, Number(url.searchParams.get('pageNo')) || 1);
       const size = Math.max(1, Math.min(1000, Number(url.searchParams.get('pageSize')) || 20));
@@ -173,7 +173,7 @@ const server = createServer((request, response) => {
       ? url.pathname.slice(collection.length + 1).split('/')
       : [];
     const index = store.records.findIndex(
-      (record) => record.page_metadata_id === decodeURIComponent(parts[0] ?? ''),
+      (record): boolean => record.page_metadata_id === decodeURIComponent(parts[0] ?? ''),
     );
     const record = store.records[index];
     if (parts.length && !record) {
@@ -204,7 +204,7 @@ const server = createServer((request, response) => {
       if (document.id !== (creating ? input.page_id : record.page_id)) {
         return fail(400, 'INVALID_INPUT', '页面标识不匹配。');
       }
-      if (creating && store.records.some((value) => value.page_id === input.page_id)) {
+      if (creating && store.records.some((value): boolean => value.page_id === input.page_id)) {
         return fail(409, 'REVISION_CONFLICT', '本地页面已存在。');
       }
       if (!creating && input.base_revision_id !== record.revision_id) {
@@ -239,11 +239,11 @@ const server = createServer((request, response) => {
     );
   };
   // Serialize mutations with reads so a stale base cannot race a successful write.
-  writes = writes.then(handle).catch((error) => {
+  writes = writes.then(handle).catch((error): void => {
     fail(500, 'LOCAL_STORE_ERROR', error instanceof Error ? error.message : String(error));
   });
 });
-server.listen(8080, '127.0.0.1', () => {
+server.listen(8080, '127.0.0.1', (): void => {
   console.log(
     `本机页面资产已就绪：${store.records.length} 个页面，http://127.0.0.1:8080${collection}`,
   );

@@ -222,7 +222,7 @@ describe('local-authoring-data-read', (): void => {
         parts.push(...result.items);
         cursor = result.next;
       } while (cursor);
-      expect(parts.map((part) => part.text).join('')).toBe(
+      expect(parts.map((part): unknown => part.text).join('')).toBe(
         document.sections[0].components[0].props.caption,
       );
       document.dataSources.main.fields.amount.label = '字段长标签'.repeat(300);
@@ -237,7 +237,7 @@ describe('local-authoring-data-read', (): void => {
         contracts.push(...result.items);
         cursor = result.next;
       } while (cursor);
-      expect(JSON.parse(contracts.map((part) => part.text).join(''))).toEqual(
+      expect(JSON.parse(contracts.map((part): unknown => part.text).join(''))).toEqual(
         document.dataSources.main.fields.amount,
       );
     });
@@ -493,7 +493,7 @@ describe('local-authoring-data-read', (): void => {
         '--select': ['bindings'],
       });
       expect(
-        result.items.filter((item: Json): boolean => item.kind === 'source').map((item: Json) => item.id),
+        result.items.filter((item: Json): boolean => item.kind === 'source').map((item: Json): unknown => item.id),
       ).toEqual(['stages', 'basic', 'headcount']);
       expect(result.status).not.toBe('unresolved');
     });
@@ -563,7 +563,7 @@ describe('local-authoring-data-read', (): void => {
         '--select': ['bindings'],
       });
       expect(
-        bindings.items.filter((item: Json): boolean => item.kind === 'source').map((item: Json) => item.id),
+        bindings.items.filter((item: Json): boolean => item.kind === 'source').map((item: Json): unknown => item.id),
       ).toContain('row');
     });
     it('旧scan与完整报告命令保持原范围，新选项仅scan可用', (): void => {
@@ -947,7 +947,7 @@ describe('local-authoring-data-read-cli', (): void => {
         execution: 'not-run',
         rowLimit: 2,
       });
-      expect(result.items.map((item: Json) => item.values)).toEqual([
+      expect(result.items.map((item: Json): unknown => item.values)).toEqual([
         { amount: 12.56, rate: 50 },
         { amount: null, rate: 0 },
       ]);

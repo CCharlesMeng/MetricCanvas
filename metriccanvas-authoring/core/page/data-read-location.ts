@@ -9,7 +9,7 @@ export function pointerValue(document: unknown, pointer: string): unknown {
   return pointer
     .slice(1)
     .split('/')
-    .reduce<unknown>((value, token) => {
+    .reduce<unknown>((value, token): unknown => {
       const key = token.replaceAll('~1', '/').replaceAll('~0', '~');
       if (Array.isArray(value) && !/^(0|[1-9]\d*)$/u.test(key)) {
         throw new TypeError('Invalid array position');

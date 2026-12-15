@@ -67,7 +67,7 @@ function declaredScope(record: Json, fieldMap: Record<string, string>): Json | u
   }
   const inverse = new Map(Object.entries(fieldMap).map(([before, after]) => [after, before]));
   const groupBy = output.map((id): string | undefined => inverse.get(id));
-  if (groupBy.some((id) => id === undefined)) {
+  if (groupBy.some((id): id is undefined => id === undefined)) {
     return undefined;
   }
   return { groupBy: groupBy.sort(), time: normalizedTime(scope.time) };

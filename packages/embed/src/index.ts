@@ -248,7 +248,7 @@ function createForwardedNavigation(
     (forwarded as Record<string, unknown>)[key] =
       key === 'resolveHref'
         ? (href: string): string => configuration.navigationInput?.resolveHref?.(href) ?? href
-        : (...args: unknown[]) =>
+        : (...args: unknown[]): unknown =>
             (configuration.navigationInput?.[key] as ((...a: unknown[]) => unknown) | undefined)?.(
               ...args,
             );

@@ -295,7 +295,7 @@ describe('grouped-params', (): void => {
     if (!parsed.ok) {
       throw new Error('invalid');
     }
-    const time = (id: string) => {
+    const time = (id: string): unknown => {
       const source = parsed.page.dataSources[id].source;
       if (source.type !== 'query') {
         throw new Error('not a query');

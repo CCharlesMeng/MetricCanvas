@@ -64,7 +64,7 @@ export function createLastFilterRecorder(
       const controller = new AbortController();
       pending.add(controller);
       Promise.resolve()
-        .then(() => {
+        .then((): Promise<unknown> => {
           controller.signal.throwIfAborted();
           return port.recordLastFilters(request, controller.signal);
         })

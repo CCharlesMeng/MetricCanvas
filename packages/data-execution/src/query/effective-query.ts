@@ -364,7 +364,7 @@ function composeSearch(
 ): EffectiveQuery['search'] {
   const term = search?.query.trim();
   const queryFields = search?.fields.map((field): string | undefined => mappedQueryField(dataSource, field));
-  if (term && (!queryFields?.length || queryFields.some((field) => field === undefined))) {
+  if (term && (!queryFields?.length || queryFields.some((field): field is undefined => field === undefined))) {
     throw new Error('表格搜索字段缺少查询字段映射');
   }
   return term && queryFields

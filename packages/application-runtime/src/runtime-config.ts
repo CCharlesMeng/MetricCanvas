@@ -46,7 +46,7 @@ function trimmedField(
  * 只有本模块读写注入源（ADR-0073）。
  */
 export type RuntimeConfigSource = () => Partial<InjectedRuntimeConfig> | null | undefined;
-const globalConfigSource: RuntimeConfigSource = () => holder()[RUNTIME_CONFIG_SOURCE_KEY];
+const globalConfigSource: RuntimeConfigSource = (): InjectedRuntimeConfig | null | undefined => holder()[RUNTIME_CONFIG_SOURCE_KEY];
 
 export function readRuntimeConfig(
   source: RuntimeConfigSource = globalConfigSource,
@@ -170,7 +170,7 @@ export function createInjectedDqeGateway(
     get finalizationSource() {
       return source()?.finalizationSource;
     },
-    get finalizationCacheIdentity() {
+    get finalizationCacheIdentity(): string[] | undefined {
       const config = readRuntimeConfig(source);
       if (config) {
         return [
@@ -186,7 +186,7 @@ export function createInjectedDqeGateway(
       return { mode: 'fullQuery' as const, maxRows: source()?.columnCandidatesMaxRows };
     },
     devDetail,
-    fetchImpl: (async (_input, init) => {
+    fetchImpl: (async (_input, init): Promise<Response> => {
       const config = requireDqeRuntimeConfig(source);
       const headers = new Headers(init?.headers);
       headers.set('X-Auth-Token', config.authToken);

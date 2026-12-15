@@ -494,7 +494,7 @@ function restoreOriginalBody(
   const restored = selected
     .flatMap((candidate): RestoredDimension[] =>
       candidate.locations
-        .filter((location) => needsDimensionRestore(location, id, query))
+        .filter((location): location is RestorableLocation => needsDimensionRestore(location, id, query))
         .map((location): RestoredDimension => ({
           candidate,
           location,

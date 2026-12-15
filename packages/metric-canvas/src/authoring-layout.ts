@@ -5,7 +5,7 @@ export { normalizeAuthoringDropTarget } from './types';
 /** 内容分区按组件顺序产生 n + 1 个插槽；空内容分区仍有首个插槽。 */
 export function authoringDropSlots(componentCount: number): number[] {
   const count = Number.isInteger(componentCount) && componentCount > 0 ? componentCount : 0;
-  return Array.from({ length: count + 1 }, (_value, index) => index);
+  return Array.from({ length: count + 1 }, (_value, index): number => index);
 }
 
 /**
@@ -48,17 +48,17 @@ export function resolveAuthoringSections(
     }
     seenSections.add(draftSection.id);
     const components = [];
-    const sourceSection = pageSections.find((section) => section.id === draftSection.id);
+    const sourceSection = pageSections.find((section): boolean => section.id === draftSection.id);
     for (const componentId of draftSection.componentIds) {
       const component = componentsById.get(componentId);
       if (!component || seenComponents.has(componentId)) {
         return pageSections;
       }
       seenComponents.add(componentId);
-      const oldSection = pageSections.find((section) =>
-        section.components.some((item) => item.id === componentId),
+      const oldSection = pageSections.find((section): boolean =>
+        section.components.some((item): boolean => item.id === componentId),
       );
-      const oldIndex = oldSection?.components.findIndex((item) => item.id === componentId) ?? -1;
+      const oldIndex = oldSection?.components.findIndex((item): boolean => item.id === componentId) ?? -1;
       if (
         component.type === 'metricCard' &&
         component.layout.before &&

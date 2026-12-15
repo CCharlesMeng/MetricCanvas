@@ -76,7 +76,7 @@ export function reuseNativePng(pdf: jsPDF): void {
     __addimage__:{arrayBufferToBinaryString(bytes:Uint8Array):string};
   };
   const original=encoder.processPNG;
-  encoder.processPNG=function(bytes,index,alias,compression) {
+  encoder.processPNG=function(bytes,index,alias,compression): unknown {
     const png=optimizedStreams.get(bytes)??opaquePngStream(bytes);
     if(!png)return original.call(this,bytes,index,alias,compression);
     return {

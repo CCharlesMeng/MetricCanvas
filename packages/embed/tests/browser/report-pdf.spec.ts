@@ -166,7 +166,7 @@ test('页面配置驱动ShadowRoot里的PDF按钮和实际下载，无新窗口'
     document.addEventListener(
       'click',
       (event): void => {
-        const link = event.composedPath().find((node) => node instanceof HTMLAnchorElement);
+        const link = event.composedPath().find((node): node is HTMLAnchorElement => node instanceof HTMLAnchorElement);
         if (link instanceof HTMLAnchorElement) {
           void window.__observePdfNavigation({
             kind: 'link',

@@ -258,7 +258,7 @@ describe('页面参考手册生成与分发', (): void => {
     expect(index.semanticGaps.examples).toEqual([]);
     expect(index.semanticGaps.branches).toEqual([]);
     expect(
-      index.branchCoverage.filter((b: { negativeWitness?: unknown }) => b.negativeWitness),
+      index.branchCoverage.filter((b: { negativeWitness?: unknown }): unknown => b.negativeWitness),
     ).toHaveLength(Object.keys(authorMap.branchExceptions ?? {}).length);
     for (const example of index.exampleCoverage) {
       const document = JSON.parse(requiredFixture(reference.get(example.file), 'reference entry'));
@@ -312,7 +312,7 @@ describe('页面参考手册生成与分发', (): void => {
     expect((): void =>
       validateReferenceLinks(new Map([['README.md', '[missing](README.md#no-anchor)']])),
     ).toThrow('Missing reference anchor');
-    expect(() => atPointer({ a: 1 }, '#/missing')).toThrow('Missing JSON Pointer');
+    expect((): unknown => atPointer({ a: 1 }, '#/missing')).toThrow('Missing JSON Pointer');
     expect(atPointer({ 'a/b': { '~key': 1 } }, '#/a~1b/~0key')).toBe(1);
     expect(() =>
       referenceNodes(
@@ -438,7 +438,7 @@ it('standalone component examples retain the fixed controls required by their qu
   const controls = map.sections
     .flatMap((section) => section.components)
     .filter((component): boolean => component.type === 'filterGroup');
-  expect(controls.map((component) => component.props.filterId)).toEqual(['map-region']);
+  expect(controls.map((component): unknown => component.props.filterId)).toEqual(['map-region']);
   expect(validate(map)).toEqual([]);
 });
 

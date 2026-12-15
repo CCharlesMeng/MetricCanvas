@@ -818,7 +818,7 @@ describe('authoring-schema', (): void => {
       const timeWindowDefs = (pageAuthoringSchema.definitions as Record<string, SchemaNode>)
         .timeWindow;
       const timeWindowBranches = (timeWindowDefs.oneOf as SchemaNode[]).map(
-        (branch) => (branch.properties as Record<string, SchemaNode>).kind.const,
+        (branch): unknown => (branch.properties as Record<string, SchemaNode>).kind.const,
       );
       expect(timeWindowBranches).toEqual(['period', 'lastN', 'yearToDate', 'monthToDate']);
     });

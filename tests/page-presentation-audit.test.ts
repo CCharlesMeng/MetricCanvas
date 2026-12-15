@@ -56,7 +56,7 @@ describe('offline page presentation audit', (): void => {
     expect(extractPreview({ previewJson: JSON.stringify(document) })).toEqual(document);
   });
   it('rejects ambiguous envelopes and invalid page contracts', (): void => {
-    expect(() =>
+    expect((): unknown =>
       extractPreview({ a: { previewJson: page() }, b: { previewJson: page() } }),
     ).toThrow('exactly one');
     expect(auditPresentation({ schemaVersion: '6.11' }).valid).toBe(false);

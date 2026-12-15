@@ -39,7 +39,7 @@ export function chartSeriesColor(props: CartesianChartProps, index: number, pale
   }
   const colors = props.echartsOption?.color;
   const list =
-    Array.isArray(colors) && colors.every((color) => typeof color === 'string')
+    Array.isArray(colors) && colors.every((color): color is string => typeof color === 'string')
       ? colors
       : (palette ?? CHART_PALETTE);
   return list[chartSeriesIndex(props, index) % list.length];
