@@ -54,17 +54,22 @@ const PLAYGROUND_CONFIG_FILES = new Set([
   'apps/playground/svelte.config.js',
 ]);
 
+const INITIAL_STATE = 'packages/engine/runtime-ui/src/surface/initial-state/';
+const PREPARE_FILTERS = `${INITIAL_STATE}prepare-filters.ts`;
 const URL_NAVIGATION_FILES = new Set([
   'packages/engine/runtime/src/filter-state/url.ts',
   'packages/engine/runtime-ui/src/url-search.ts',
   'packages/engine/runtime-ui/src/initial-filter-input.ts',
   'packages/engine/runtime-ui/src/filters/initial-filter-input.ts',
+  `${INITIAL_STATE}filter-input.ts`,
+  PREPARE_FILTERS,
   'packages/engine/runtime-ui/src/surface/url-param-sync.ts',
   'packages/engine/runtime-ui/src/surface/filter-search-policy.ts',
   'packages/embed/src/browser-navigation.ts',
   'packages/embed/src/initial-search.ts',
 ]);
 const SHARED_FILTER_FILES = new Set([
+  PREPARE_FILTERS,
   'packages/engine/runtime-ui/src/surface/session-runtime-binding.ts',
   'packages/engine/runtime-ui/src/header-shared-adapt.ts',
   'packages/engine/runtime-ui/src/header-shared-state.ts',
@@ -119,10 +124,17 @@ const BEHAVIOR_CHAIN_IMPACTS = [
   {
     matches: (filePath) =>
       filePath === 'packages/engine/runtime-ui/src/initial-tabs.ts' ||
-      filePath === 'packages/engine/runtime-ui/src/surface/initial-tabs.ts',
+      filePath === 'packages/engine/runtime-ui/src/surface/initial-tabs.ts' ||
+      filePath === `${INITIAL_STATE}initial-tabs.ts` ||
+      filePath === 'packages/page/src/components/tab-state.ts',
     embed: true,
     embedSpecs: ['url-cleanup.spec.ts'],
     playgroundSpecs: ['tests/charts/metric-card-select-tab.browser.ts'],
+  },
+  {
+    matches: (filePath) =>
+      filePath === PREPARE_FILTERS || filePath === `${INITIAL_STATE}period-defaults.ts`,
+    playgroundSpecs: ['tests/filters/business-result-slow-period.browser.ts'],
   },
   {
     matches: (filePath) => PLATFORM_SDK_RE.test(filePath),

@@ -167,6 +167,7 @@ test('URL and shared-filter changes retain smoke coverage and run the affected i
     'packages/engine/runtime-ui/src/url-search.ts',
     'packages/engine/runtime-ui/src/initial-filter-input.ts',
     'packages/engine/runtime-ui/src/filters/initial-filter-input.ts',
+    'packages/engine/runtime-ui/src/surface/initial-state/filter-input.ts',
     'packages/engine/runtime-ui/src/surface/url-param-sync.ts',
     'packages/engine/runtime-ui/src/surface/filter-search-policy.ts',
     'packages/embed/src/browser-navigation.ts',
@@ -221,6 +222,33 @@ test('URL and shared-filter changes retain smoke coverage and run the affected i
       ],
       filterFile,
     );
+  }
+});
+
+test('initial filter preparation preserves URL, shared header and late period checks', () => {
+  const root = 'packages/engine/runtime-ui/src/surface/initial-state/';
+  const period = 'tests/filters/business-result-slow-period.browser.ts';
+  const filters = [
+    'tests/filters/url-input-cleanup.browser.ts',
+    'tests/filters/region-url.browser.ts',
+    'tests/ioc-header/ioc-office-drill.browser.ts',
+    'tests/ioc-header/contract-overview-map.browser.ts',
+    period,
+  ];
+  for (const name of ['prepare-filters.ts', 'period-defaults.ts']) {
+    const changedFiles = [root + name];
+    const targets = selectPrBrowserTargets({ changedFiles });
+    const required = name === 'prepare-filters.ts' ? filters : [period];
+    assert.deepEqual(targets.playgroundSpecs, required);
+    if (name === 'prepare-filters.ts') {
+      assert.deepEqual(targets.embedSpecs, [...DEFAULT_EMBED_SMOKE_SPECS, 'url-cleanup.spec.ts']);
+    }
+    for (const spec of required) {
+      assert.throws(
+        () => selectPrBrowserTargets({ changedFiles, fileExists: (file) => !file.endsWith(spec) }),
+        (error) => error.message.includes(name) && error.message.includes(spec),
+      );
+    }
   }
 });
 
@@ -294,8 +322,10 @@ test('initial tab resolution runs reload and manual switching checks across dire
   const files = [
     'packages/engine/runtime-ui/src/initial-tabs.ts',
     'packages/engine/runtime-ui/src/surface/initial-tabs.ts',
+    'packages/engine/runtime-ui/src/surface/initial-state/initial-tabs.ts',
+    'packages/page/src/components/tab-state.ts',
   ];
-  for (const changedFiles of [[files[0]], [files[1]], files]) {
+  for (const changedFiles of [...files.map((file) => [file]), files.slice(0, 2), files]) {
     const targets = selectPrBrowserTargets({ changedFiles });
     assert.deepEqual(targets.playgroundSpecs, [scenario]);
     assert.deepEqual(targets.embedSpecs, [...DEFAULT_EMBED_SMOKE_SPECS, 'url-cleanup.spec.ts']);
@@ -622,6 +652,7 @@ test('unavailable PR diff preserves every required chain, distinct from an empty
       'tests/ioc-header/contract-overview-map.browser.ts',
       'tests/report/report-pdf-fidelity.browser.ts',
       'tests/charts/metric-card-select-tab.browser.ts',
+      'tests/filters/business-result-slow-period.browser.ts',
     ]),
   );
   assert.deepEqual(targets.embedSpecs, [
