@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "57d0fa6d8fdab8884ab7f6a088fbb6da7f967686",
+  "sourceCommit": "2a1fb844e42aa1aaca919f51e6f21b4c24f4dc42",
   "snapshot": "HEAD",
-  "inventorySha256": "c9f1352439263cfc733cf4d1c97226fcd50db8b58018010c9367146cd9b8a67a",
+  "inventorySha256": "579d3fabaf97eba59e15fd68ece33c379cb9de30194115e20dd421b79b7e3844",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -723,15 +723,6 @@
       "selfCC": 47,
       "subtreeCC": 50,
       "nestedFunctions": 12
-    },
-    {
-      "file": "tools/scripts/page-reference.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "buildPageReference",
-      "line": 281,
-      "selfCC": 9,
-      "subtreeCC": 80,
-      "nestedFunctions": 46
     },
     {
       "file": "tools/scripts/verify-paged-join-real.ts",

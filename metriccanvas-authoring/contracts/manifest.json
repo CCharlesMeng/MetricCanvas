@@ -7,7 +7,7 @@
     },
     {
       "file": "authored/publication-contract.ts",
-      "sha256": "86fe1f6d89c2089409758ba750e63b7ac5cdfe9904defb900163766136f032fc"
+      "sha256": "f04fc75ccfaab8faf5162eea39b38055170ff2d6f32b8173c50a547eae3eef92"
     },
     {
       "file": "authored/publication-conformance.json",
@@ -23,7 +23,7 @@
     },
     {
       "file": "authored/authoring-turn-contract.ts",
-      "sha256": "46968c58ce8388f402e74bc17994b85c2228c97196781ddfc9adfd1ff560c2c4"
+      "sha256": "d322fd5ae22cdc33620c46e93ecf6c1a6d6cca8d4d75b9d0ff4deb170714f3b9"
     },
     {
       "file": "authored/authoring-turn-protocol.md",
