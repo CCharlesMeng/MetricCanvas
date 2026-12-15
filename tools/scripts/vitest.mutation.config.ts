@@ -1,5 +1,5 @@
 import { resolve } from 'node:path';
-import { defineConfig, type UserConfig } from 'vitest/config';
+import { defineConfig, type ConfigEnv, type ViteUserConfig, type ViteUserConfigExport } from 'vitest/config';
 import baseConfig from '../../vitest.config';
 
 export const PURE_LOGIC_MUTATION_TEST_INCLUDES = [
@@ -76,27 +76,24 @@ const WORKSPACE_SANDBOX_ALIASES = [
   },
 ];
 
-function mergeResolveAliases(existingAlias: unknown) {
+type ResolveAlias = NonNullable<NonNullable<ViteUserConfig['resolve']>['alias']>;
+
+function mergeResolveAliases(existingAlias?: ResolveAlias): ResolveAlias {
   if (Array.isArray(existingAlias)) {
     return [...WORKSPACE_SANDBOX_ALIASES, ...existingAlias];
   }
-  if (existingAlias && typeof existingAlias === 'object') {
-    const pairs = Object.entries(existingAlias).map(([find, replacement]) => ({
-      find,
-      replacement,
-    }));
-    return [...WORKSPACE_SANDBOX_ALIASES, ...pairs];
-  }
-  return WORKSPACE_SANDBOX_ALIASES;
+  const pairs = Object.entries(existingAlias ?? {}).map(
+    ([find, replacement]): { find: string; replacement: string } => ({ find, replacement }),
+  );
+  return [...WORKSPACE_SANDBOX_ALIASES, ...pairs];
 }
 
-export default defineConfig(async (env) => {
-  const resolved = (
-    typeof baseConfig === 'function' ? await baseConfig(env) : await baseConfig
-  ) as UserConfig & {
-    test?: Record<string, unknown>;
-    resolve?: { alias?: unknown };
-  };
+async function resolveBase(config: ViteUserConfigExport, env: ConfigEnv): Promise<ViteUserConfig> {
+  return typeof config === 'function' ? config(env) : config;
+}
+
+export default defineConfig(async (env): Promise<ViteUserConfig> => {
+  const resolved = await resolveBase(baseConfig, env);
   return {
     ...resolved,
     root: sandboxRoot,

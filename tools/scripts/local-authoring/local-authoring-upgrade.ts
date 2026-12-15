@@ -6,16 +6,20 @@ import { fileURLToPath } from 'node:url';
 import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
 import { versionPolicy } from '../../../packages/page/src/version';
 
-type Options = { input: string; output?: string; target: string };
+interface Options {
+  input: string;
+  output?: string;
+  target: string;
+}
 const usage =
   'Usage: node upgrade-page.mjs <page.json> [--out-dir <new-directory>] [--target <current-version>] | --version | --help';
-const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
-const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
+const sha256 = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
 function options(args: string[]): Options {
   const result: Options = { input: '', target: versionPolicy.current };
   for (let index = 0; index < args.length; index++) {
-    const arg = args[index]!;
+    const arg = args[index];
     if (arg === '--out-dir' || arg === '--target') {
       const value = args[++index];
       if (!value || value.startsWith('--')) {
@@ -43,21 +47,21 @@ async function runUpgrade(config: Options): Promise<number> {
   const input = resolve(config.input);
   const bytes = await readFile(input);
   const result = upgradePageDocument(JSON.parse(bytes.toString('utf8')), config.target);
-  const { document, ...report } = result.ok ? result : { ...result, document: undefined };
-  const successStatus = result.changed ? 'ready' : 'unchanged';
+  const inputSha256 = sha256(bytes);
+  if (!result.ok) {
+    console.log(json({ ...result, input, inputSha256, status: 'blocked' }));
+    return 1;
+  }
+  const { document, ...report } = result;
   const receipt = {
     ...report,
     input,
-    inputSha256: sha256(bytes),
-    status: result.ok ? successStatus : 'blocked',
-    ...(config.output && result.ok
-      ? { output: join(resolve(config.output), 'page', `${document!.id}.json`) }
+    inputSha256,
+    status: result.changed ? 'ready' : 'unchanged',
+    ...(config.output
+      ? { output: join(resolve(config.output), 'page', `${document.id}.json`) }
       : {}),
   };
-  if (!result.ok) {
-    console.log(json(receipt));
-    return 1;
-  }
   if (config.output) {
     const destination = resolve(config.output);
     // Exclusive creation protects previous attempts and the input, including symlink aliases.
@@ -65,7 +69,7 @@ async function runUpgrade(config: Options): Promise<number> {
     await mkdir(join(destination, 'original'));
     await mkdir(join(destination, 'page'));
     await writeFile(join(destination, 'original', basename(input)), bytes, { flag: 'wx' });
-    await writeFile(join(destination, 'page', `${document!.id}.json`), json(document), {
+    await writeFile(join(destination, 'page', `${document.id}.json`), json(document), {
       flag: 'wx',
     });
     await writeFile(join(destination, 'migration.json'), json(receipt), { flag: 'wx' });

@@ -8,7 +8,8 @@
 
 type JsonObj = Record<string, unknown>;
 
-export interface DqeGuardError {
+// Both profile CLIs forward these closed error objects as JSON records.
+export type DqeGuardError = {
   type: 'SEMANTIC_ERROR';
   code:
     | 'FILTER_DIMS_INVALID'
@@ -18,7 +19,7 @@ export interface DqeGuardError {
   path: string;
   message: string;
   fixOptions: string[];
-}
+};
 
 const FORBIDDEN_DIM_KEYS = new Set([
   'name',

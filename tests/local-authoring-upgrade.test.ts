@@ -388,7 +388,18 @@ describe('仓外安装升级工具', (): void => {
     const output = path.join(folder, 'must-not-exist');
     const bytes = JSON.stringify({ ...base(), schemaVersion: '7.0' });
     await writeFile(source, bytes);
-    expect(run([source, '--out-dir', output]).status).toBe(1);
+    const result = run([source, '--out-dir', output]);
+    expect(result.status).toBe(1);
+    const report = JSON.parse(result.stdout);
+    expect(report).toMatchObject({
+      ok: false,
+      status: 'blocked',
+      input: source,
+      inputSha256: createHash('sha256').update(bytes).digest('hex'),
+    });
+    for (const key of ['document', 'changed', 'output']) {
+      expect(report).not.toHaveProperty(key);
+    }
     expect(await readdir(folder)).not.toContain('must-not-exist');
     expect(await readFile(source, 'utf8')).toBe(bytes);
   });

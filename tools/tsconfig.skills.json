@@ -7,6 +7,9 @@
   },
   "include": [
     "../.agents/skills/repair-page-metadata/scripts/*.ts",
-    "scripts/local-authoring/local-authoring-validator.ts"
+    "scripts/**/*.ts",
+    "authoring-governance/**/*.ts",
+    "../metriccanvas-authoring/core/**/*.ts",
+    "../metriccanvas-authoring/contracts/authored/**/*.ts"
   ]
 }
