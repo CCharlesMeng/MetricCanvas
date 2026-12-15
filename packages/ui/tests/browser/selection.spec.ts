@@ -187,7 +187,7 @@ test('official geometry, neutral tag colors, icons and panel rows', async ({ pag
   const boxes = await control.evaluate((el) => {
     const a = el.querySelector('.selection-arrow svg')!.getBoundingClientRect();
     const r = el.getBoundingClientRect();
-    return { icon: a.y + a.height / 2, input: r.y + r.height / 2 };
+    return { icon: a.y + (a.height / 2), input: r.y + (r.height / 2) };
   });
   expect(boxes.icon).toBe(boxes.input);
   await expect(trigger).toHaveCSS('border-radius', '6px');

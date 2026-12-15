@@ -17,7 +17,7 @@ export { default as CompositeCard } from './components/composite-card/CompositeC
 export {
   compositeCardFlow,
   COMPOSITE_CARD_COLUMNS,
-  type CompositeCardSlot
+  type CompositeCardSlot,
 } from './components/composite-card/flow';
 export { default as CategoryBreakdown } from './components/category-breakdown/CategoryBreakdown.svelte';
 export { default as RankingCard } from './components/ranking-card/RankingCard.svelte';
@@ -42,13 +42,13 @@ export {
   type TablePaginationState,
   type TableSelectedCell,
   type TableSortRule,
-  type TableViewState
+  type TableViewState,
 } from './components/table/model/view-state';
 export { buildTableColumnLayout } from './components/table/header/columns';
 export {
   mergeSpans,
   tableRowTier,
-  type TableRowTier
+  type TableRowTier,
 } from './components/table/model/presentation';
 /*
  * 展示格式化预设的呈现实现。统一运行时把页面参数替换进文本取值时要用同一
@@ -59,12 +59,12 @@ export { formatValue } from './shared/formatting/value-format';
 export type {
   MainDataSlots,
   MetricDataSlots,
-  NamedDataSlots
+  NamedDataSlots,
 } from './shared/component-data';
 export {
   publishRowAlignment,
   rowAlignmentParticipants,
   subscribeRowAlignment,
   type RowAlignmentHandle,
-  type RowAlignmentTracks
+  type RowAlignmentTracks,
 } from './shared/contexts/row-alignment';

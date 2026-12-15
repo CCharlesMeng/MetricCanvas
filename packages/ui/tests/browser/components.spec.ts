@@ -18,7 +18,7 @@ for (const shadow of [false, true]) {
             .getBoundingClientRect();
           return {
             right: outer.right - arrow.right,
-            vertical: Math.abs(outer.y + outer.height / 2 - arrow.y - arrow.height / 2),
+            vertical: Math.abs(outer.y + (outer.height / 2) - arrow.y - (arrow.height / 2)),
           };
         });
         expect(alignment.right).toBeGreaterThanOrEqual(10);

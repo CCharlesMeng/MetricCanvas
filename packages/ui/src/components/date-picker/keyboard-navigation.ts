@@ -113,7 +113,7 @@ function withinFloorView(
 ): boolean {
   const floorYear = yearOfBound(floor);
   if (level === 'year') {
-    return Math.floor(next.year / 10) * 10 + 9 >= floorYear;
+    return (Math.floor(next.year / 10) * 10) + 9 >= floorYear;
   }
   if (level === 'month' || level === 'quarter') {
     return next.year + (range ? 1 : 0) >= floorYear;

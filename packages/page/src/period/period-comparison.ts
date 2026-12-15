@@ -13,7 +13,7 @@ function rejected(message: string): never {
 }
 function shiftMonth(value: string, offset: number, endOfMonth = false): string {
   const [year, month, day] = value.split('-').map(Number);
-  const index = year * 12 + month - 1 + offset;
+  const index = (year * 12) + month - 1 + offset;
   const targetYear = Math.floor(index / 12);
   const targetMonth = (index % 12) + 1;
   if (targetYear < 1 || targetYear > 9999) {

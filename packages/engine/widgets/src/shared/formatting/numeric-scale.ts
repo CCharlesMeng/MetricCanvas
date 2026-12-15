@@ -133,7 +133,7 @@ function byteScale(magnitude: number, unit: string): NumericScale {
   }
   const prefixes = ['', 'K', 'M', 'G', 'T', 'P', 'E', 'Z', 'Y'];
   const input = prefixes.indexOf(match[1]);
-  const exponent = magnitude === 0 ? 0 : Math.floor(Math.log2(magnitude) / 10 + input);
+  const exponent = magnitude === 0 ? 0 : Math.floor((Math.log2(magnitude) / 10) + input);
   const output = Math.max(0, Math.min(8, exponent));
   const bit = ['bit', 'bits', 'b'].includes(match[2]);
   let suffix: string;

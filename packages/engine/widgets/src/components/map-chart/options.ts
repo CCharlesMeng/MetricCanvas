@@ -62,8 +62,8 @@ export function projectionRect(safeArea: MapSafeArea | undefined): MapProjection
   }
   const size = Math.min(safeArea.width, safeArea.height);
   return {
-    x: safeArea.x + (safeArea.width - size) / 2,
-    y: safeArea.y + (safeArea.height - size) / 2,
+    x: safeArea.x + ((safeArea.width - size) / 2),
+    y: safeArea.y + ((safeArea.height - size) / 2),
     width: size,
     height: size,
   };
@@ -82,8 +82,8 @@ function geoLayout(
   }
   return {
     layoutCenter: [
-      `${projection.x + projection.width / 2}px`,
-      `${projection.y + projection.height / 2}px`,
+      `${projection.x + (projection.width / 2)}px`,
+      `${projection.y + (projection.height / 2)}px`,
     ],
     layoutSize: projection.width,
   };

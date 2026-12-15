@@ -158,7 +158,7 @@ function calendarWindow(
     anchor = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   }
   const [year, month] = anchor.split('-').map(Number);
-  const end = year * 12 + month - 1 - (window.includeCurrent ? 0 : 1);
+  const end = (year * 12) + month - 1 - (window.includeCurrent ? 0 : 1);
   const start = end - window.n + 1;
   if (start < 12 || end > 119999) {
     throw Object.assign(new Error('月份窗口超出四位公历年份范围'), { code: 'DQE_QUERY_REJECTED' });

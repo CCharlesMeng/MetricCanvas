@@ -113,7 +113,7 @@ export async function selectPage(
     !Number.isSafeInteger(total) ||
     total < 0 ||
     rows.length !==
-      Math.min(plan.view.pageSize, Math.max(0, total - pageIndex * plan.view.pageSize))
+      Math.min(plan.view.pageSize, Math.max(0, total - (pageIndex * plan.view.pageSize)))
   ) {
     throw rowFailure('当前页没有完整窗口或准确总数');
   }

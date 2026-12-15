@@ -48,7 +48,7 @@ function periodIndex(operator: TimeFillOperator, value: unknown): number {
   ) {
     throw new ComputationError('补齐时间字段包含非法日历日期');
   }
-  return month ? year * 12 + monthNumber - 1 : date.getTime() / 86400000;
+  return month ? (year * 12) + monthNumber - 1 : date.getTime() / 86400000;
 }
 
 function formatPeriod(index: number, operator: TimeFillOperator): string {

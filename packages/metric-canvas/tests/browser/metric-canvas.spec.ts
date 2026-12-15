@@ -216,8 +216,8 @@ test('带内边距的分区按实际内容宽度识别整行，落点横线与�
   const bounds = await target.boundingBox();
   await target.dispatchEvent('dragover', {
     dataTransfer: transfer,
-    clientX: bounds!.x + bounds!.width * 0.8,
-    clientY: bounds!.y + bounds!.height * 0.25,
+    clientX: bounds!.x + (bounds!.width * 0.8),
+    clientY: bounds!.y + (bounds!.height * 0.25),
   });
   const before = target.locator('[data-drop-index="0"]');
   await expect(before).toHaveAttribute('data-drop-active', 'true');

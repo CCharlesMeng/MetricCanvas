@@ -65,7 +65,7 @@ export function createJoinProgress(
       const row = project(input, selected.keys[index], pending);
       if (plan.source.source.records && !plan.source.source.projection[plan.source.source.rowKey]) {
         row[plan.source.source.rowKey] = String(
-          selected.pageIndex * plan.view.pageSize + index,
+          (selected.pageIndex * plan.view.pageSize) + index,
         ).padStart(12, '0');
       }
       return row;

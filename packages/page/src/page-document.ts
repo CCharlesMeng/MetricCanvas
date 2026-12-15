@@ -1,15 +1,11 @@
 import type { PagedUnionDataSource } from './query/paged-union';
 import type { PagedJoinDataSource } from './query/paged-join';
 import type { GroupedPageParams, PageParamDeclaration } from './params/page-param-types';
-import type {
-  InlineDataSource,
-  QueryDataSource,
-  QuerySource
-} from './query/data-source';
+import type { InlineDataSource, QueryDataSource, QuerySource } from './query/data-source';
 import type {
   DataRow,
   QueryScalarFieldDefinition,
-  QueryStandardScalarFieldDefinition
+  QueryStandardScalarFieldDefinition,
 } from './fields/field';
 import type { Page, PageLayoutForm } from './page-types';
 
@@ -38,10 +34,11 @@ type WithoutRole<Field> = Field extends QueryScalarFieldDefinition
     : never
   : never;
 
-export type GroupedDimensionQueryFieldDefinition =
-  Omit<WithoutRole<QueryStandardScalarFieldDefinition>, 'metricCode'>;
-export type GroupedMeasureQueryFieldDefinition =
-  WithoutRole<QueryScalarFieldDefinition>;
+export type GroupedDimensionQueryFieldDefinition = Omit<
+  WithoutRole<QueryStandardScalarFieldDefinition>,
+  'metricCode'
+>;
+export type GroupedMeasureQueryFieldDefinition = WithoutRole<QueryScalarFieldDefinition>;
 
 export interface GroupedQueryFields {
   dimensions?: Record<string, GroupedDimensionQueryFieldDefinition>;
@@ -53,7 +50,8 @@ export interface GroupedQueryDataSource extends Omit<QueryDataSourceDocument, 'f
 }
 
 export type PageDataSourceDocument =
-  | PagedJoinDataSource | PagedUnionDataSource
+  | PagedJoinDataSource
+  | PagedUnionDataSource
   | InlineDataSource
   | QueryDataSourceDocument
   | GroupedQueryDataSource;

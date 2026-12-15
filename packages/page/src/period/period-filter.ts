@@ -58,7 +58,7 @@ function resolveLast12Months(
 
 function anchoredLast12Months(anchor: string, precision: 'month' | 'date'): PeriodRange {
   const [year, month] = anchor.split('-').map(Number);
-  const start = year * 12 + month - 12;
+  const start = (year * 12) + month - 12;
   const first = resolveNaturalPeriod(
     'month',
     `${yearText(Math.floor(start / 12))}-${pad((start % 12) + 1)}`,
@@ -99,7 +99,7 @@ function resolveNaturalPeriod(
     start = 1;
     end = 12;
   } else if (mode === 'quarter') {
-    start = (Number(match[2]) - 1) * 3 + 1;
+    start = ((Number(match[2]) - 1) * 3) + 1;
     end = start + 2;
   } else {
     start = Number(match[2]);

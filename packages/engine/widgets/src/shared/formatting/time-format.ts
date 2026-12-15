@@ -85,7 +85,7 @@ function calendarParts(
   if (offset === undefined) {
     return undefined;
   }
-  const instant = calendar.getTime() - offset * 60000;
+  const instant = calendar.getTime() - (offset * 60000);
   return validInstant(instant) ? instant : undefined;
 }
 
@@ -111,7 +111,7 @@ function offsetMinutes(zone: string | undefined): number | undefined {
   if (hour > 14 || minute > 59 || (hour === 14 && minute !== 0)) {
     return undefined;
   }
-  return (hour * 60 + minute) * (compact[0] === '-' ? -1 : 1);
+  return ((hour * 60) + minute) * (compact[0] === '-' ? -1 : 1);
 }
 
 function localizeTimePattern(pattern: string, locale?: string): string {

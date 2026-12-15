@@ -1,5 +1,9 @@
 import type { Snippet } from 'svelte';
-import type { Row, TableColumn, TableProps as TableComponentProps } from '@metriccanvas/page/internal';
+import type {
+  Row,
+  TableColumn,
+  TableProps as TableComponentProps,
+} from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../../shared/component-data';
 import type {
   TableColumnCandidates,
@@ -7,7 +11,7 @@ import type {
   TablePaginationState,
   TableSelectedCell,
   TableSortRule,
-  TableViewState
+  TableViewState,
 } from './view-state';
 
 export type TableFilterOptionStatus =
@@ -29,7 +33,10 @@ export interface TableExpansionControl {
 
 export interface TableInteractionCallbacks {
   oncellselect?: (context: { rowIndex: number; column: TableColumn; row?: Row }) => void;
-  onlink?: (context: { rowIndex: number; column: TableColumn; row: Row }, event: MouseEvent) => void;
+  onlink?: (
+    context: { rowIndex: number; column: TableColumn; row: Row },
+    event: MouseEvent,
+  ) => void;
   interactionGate?: (row: Row, column: TableColumn) => { eligible: boolean; enabled: boolean };
   linkHref?: (row: Row, column?: TableColumn) => string | undefined;
 }

@@ -291,10 +291,9 @@ describe('i18n', (): void => {
           components: [{ props: { filterRows: Array<{ title: string }> } }, { props: OfficeTable }];
         }>;
       };
-      expect(localized.filters[0].hierarchy.map((h: { label: string }): string => h.label)).toEqual([
-        'Region Dept',
-        'Rep Office',
-      ]);
+      expect(localized.filters[0].hierarchy.map((h: { label: string }): string => h.label)).toEqual(
+        ['Region Dept', 'Rep Office'],
+      );
       expect(localized.sections[0].components[0].props.filterRows[0].title).toBe(
         'Filter Row Title',
       );
@@ -858,7 +857,9 @@ describe('i18n', (): void => {
         });
       }
 
-      const uncovered = [...schemaDisplayPaths].filter((p): boolean => !visitedSchemaPaths.has(p)).sort();
+      const uncovered = [...schemaDisplayPaths]
+        .filter((p): boolean => !visitedSchemaPaths.has(p))
+        .sort();
       expect(uncovered).toEqual([]);
     });
 
@@ -1230,7 +1231,9 @@ describe('i18n', (): void => {
       };
       const extracted = extractPageI18n(raw, { locale: 'en-US', glossary });
       expect(extracted.coveredByGlossary).toBeGreaterThanOrEqual(5);
-      expect(extracted.pending.some((item): boolean => item.source === '行权效率-代表处')).toBe(true);
+      expect(extracted.pending.some((item): boolean => item.source === '行权效率-代表处')).toBe(
+        true,
+      );
       expect(extracted.pending.some((item): boolean => item.source === '{0} 效率概览')).toBe(true);
 
       const translations: Record<string, string> = {
@@ -1357,7 +1360,10 @@ describe('i18n', (): void => {
       expect(localized.meta.description).toBe('Note: Excludes Hybrid Cloud (HCS) data');
       expect(localized.filters[0].label).toBe('Key Rep Offices Only');
       expect(localized.filters[1].label).toBe('Domestic Only');
-      expect(localized.filters[2].options?.map((o): string => o.label)).toEqual(['China', 'Overseas']);
+      expect(localized.filters[2].options?.map((o): string => o.label)).toEqual([
+        'China',
+        'Overseas',
+      ]);
       expect(localized.filters[2].hierarchy?.map((h): string => h.label)).toEqual([
         'Global',
         'Regional Office',
@@ -1567,51 +1573,54 @@ describe('signed-number-formats', (): void => {
     ['number-2-signed', 18],
     ['number-grouped-signed', 18],
     ['yoy-p-signed', 87],
-  ] as const)('%s requires 6.%s at bindings, defaults and text references', (format, minor): void => {
-    for (const location of ['binding', 'default', 'param', 'filter', 'detail']) {
-      const raw = document();
-      raw.schemaVersion = `6.${minor}`;
-      if (location === 'binding') {
-        raw.sections[0].components[1].props.rows[0].valueField.format = format;
+  ] as const)(
+    '%s requires 6.%s at bindings, defaults and text references',
+    (format, minor): void => {
+      for (const location of ['binding', 'default', 'param', 'filter', 'detail']) {
+        const raw = document();
+        raw.schemaVersion = `6.${minor}`;
+        if (location === 'binding') {
+          raw.sections[0].components[1].props.rows[0].valueField.format = format;
+        }
+        if (location === 'default') {
+          raw.dataSources.overview.fields.gmv.defaultFormat = format;
+        }
+        if (location === 'param') {
+          raw.params = [{ id: 'target', type: 'number', required: true, default: 3 }];
+          raw.meta = { title: { param: 'target', format } };
+        }
+        if (location === 'filter') {
+          raw.filters = [{ id: 'range', type: 'numberRange', default: { from: 0, to: 3 } }];
+          raw.meta = { title: { filter: 'range', format } };
+        }
+        if (location === 'detail') {
+          raw.detailViews = [
+            {
+              id: 'detail',
+              mode: 'snapshot',
+              components: [
+                {
+                  id: 'detail-table',
+                  type: 'table',
+                  layout: { span: 12 },
+                  data: { main: 'overview' },
+                  props: { columns: [{ field: { data: 'main', field: 'gmv', format } }] },
+                },
+              ],
+            },
+          ];
+        }
+        expect(validate(raw), location).toEqual([]);
+        expect(requiredMinorVersion(raw)).toBe(minor);
+        raw.schemaVersion = `6.${minor - 1}`;
+        expect(validate(raw), location).toContainEqual(
+          expect.objectContaining({ message: expect.stringContaining(`由 6.${minor} 引入`) }),
+        );
       }
-      if (location === 'default') {
-        raw.dataSources.overview.fields.gmv.defaultFormat = format;
-      }
-      if (location === 'param') {
-        raw.params = [{ id: 'target', type: 'number', required: true, default: 3 }];
-        raw.meta = { title: { param: 'target', format } };
-      }
-      if (location === 'filter') {
-        raw.filters = [{ id: 'range', type: 'numberRange', default: { from: 0, to: 3 } }];
-        raw.meta = { title: { filter: 'range', format } };
-      }
-      if (location === 'detail') {
-        raw.detailViews = [
-          {
-            id: 'detail',
-            mode: 'snapshot',
-            components: [
-              {
-                id: 'detail-table',
-                type: 'table',
-                layout: { span: 12 },
-                data: { main: 'overview' },
-                props: { columns: [{ field: { data: 'main', field: 'gmv', format } }] },
-              },
-            ],
-          },
-        ];
-      }
-      expect(validate(raw), location).toEqual([]);
-      expect(requiredMinorVersion(raw)).toBe(minor);
-      raw.schemaVersion = `6.${minor - 1}`;
-      expect(validate(raw), location).toContainEqual(
-        expect.objectContaining({ message: expect.stringContaining(`由 6.${minor} 引入`) }),
-      );
-    }
-    expect(formatSuitsParamType(format, 'number')).toBe(true);
-    expect(formatSuitsParamType(format, 'string')).toBe(false);
-  });
+      expect(formatSuitsParamType(format, 'number')).toBe(true);
+      expect(formatSuitsParamType(format, 'string')).toBe(false);
+    },
+  );
 
   it('does not inspect raw data or query bodies for presentation formats', (): void => {
     const raw = document();
@@ -1762,9 +1771,7 @@ describe('display-unit', (): void => {
   });
 
   it('preserves chart and table units when applied currency selects another money field', async (): Promise<void> => {
-    const { default: currency } = await import(
-      '../fixtures/compat/ioc-header-scenarios/ioc-header-currency-demo.json'
-    );
+    const { default: currency } = await import('../fixtures/compat/ioc-header-scenarios/ioc-header-currency-demo.json');
     const { projectFieldSelections } = await import('../src/fields/field-selection');
     const parsed = parsePage(currency);
     if (!parsed.ok) {
@@ -1820,9 +1827,9 @@ describe('time-format', (): void => {
     const rejected = parsePage(old);
     expect(rejected).toMatchObject({ ok: false });
     if (!rejected.ok) {
-      expect(rejected.errors.some((error): boolean => error.path.includes('/columns/1/field/format'))).toBe(
-        true,
-      );
+      expect(
+        rejected.errors.some((error): boolean => error.path.includes('/columns/1/field/format')),
+      ).toBe(true);
     }
     Object.assign(old.sections[0].components[0].props, {
       columns: [{ title: 'legacy', field: { data: 'main', field: 'createdAt', format: 'date' } }],
@@ -1924,7 +1931,9 @@ describe('presentation-operation', (): void => {
     expect(page).toEqual(before);
     expect(result.document?.dataSources).toEqual(before.dataSources);
     expect(
-      presentationTargets(result.document).some((item): boolean => item.target.id === 'conditional-child'),
+      presentationTargets(result.document).some(
+        (item): boolean => item.target.id === 'conditional-child',
+      ),
     ).toBe(true);
   });
   it('rejects invalid context and ambiguous targets without returning a changed document', (): void => {

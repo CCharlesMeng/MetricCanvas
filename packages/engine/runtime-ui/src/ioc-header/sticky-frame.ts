@@ -27,7 +27,7 @@ function scrollportTop(boundary: HTMLElement | undefined): number {
   }
   const rect = boundary.getBoundingClientRect();
   const scaleY = boundary.offsetHeight ? rect.height / boundary.offsetHeight : 1;
-  return rect.top + boundary.clientTop * scaleY;
+  return rect.top + (boundary.clientTop * scaleY);
 }
 
 function nativeStickySection(

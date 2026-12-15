@@ -357,7 +357,7 @@ describe('pagedUnion through the shared SourceProgram', (): void => {
             const result = await read(program, p, { sort, pageSize: 20, pageIndex });
             expect(rows(result).map((row): FieldValue[] => [row.memberId, row.localRowId])).toEqual(
               expected
-                .slice(pageIndex * 20, pageIndex * 20 + 20)
+                .slice(pageIndex * 20, (pageIndex * 20) + 20)
                 .map((row): FieldValue[] => [row.memberId, row.localRowId]),
             );
           }

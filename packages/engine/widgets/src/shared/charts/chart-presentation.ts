@@ -65,7 +65,7 @@ export function valueLabelLayout(
       hideOverlap: false,
       verticalAlign: 'middle' as const,
       align: 'center' as const,
-      x: params.rect.x + params.rect.width / 2,
+      x: params.rect.x + (params.rect.width / 2),
       y: below ? params.rect.y + params.rect.height + 10 : params.rect.y - 10,
     };
   };
@@ -186,7 +186,7 @@ function categoryLabelSpace(option: EChartsOption): number {
     labelSpace = Math.max(
       labelSpace,
       Math.ceil(
-        longest * Math.sin(rotate) + 12 * Math.cos(rotate) + (axis.axisLabel?.margin ?? 8) + 12,
+        (longest * Math.sin(rotate)) + (12 * Math.cos(rotate)) + (axis.axisLabel?.margin ?? 8) + 12,
       ),
     );
   }

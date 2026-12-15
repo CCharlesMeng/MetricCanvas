@@ -18,7 +18,7 @@ export function authoringComponentDropIndex(
   start: number,
   size: number,
 ): number {
-  return pointer < start + size / 2 ? componentIndex : componentIndex + 1;
+  return pointer < start + (size / 2) ? componentIndex : componentIndex + 1;
 }
 
 interface OriginalPlacement {

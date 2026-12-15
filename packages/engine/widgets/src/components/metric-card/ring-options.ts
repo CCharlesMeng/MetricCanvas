@@ -14,7 +14,7 @@ function progressEndAngle(value: number): number | 'auto' {
   if (value >= 100) {
     return 'auto';
   }
-  return PROGRESS_START_ANGLE + 360 * (1 - value / 100);
+  return PROGRESS_START_ANGLE + (360 * (1 - (value / 100)));
 }
 
 /**

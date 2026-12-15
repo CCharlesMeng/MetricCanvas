@@ -117,7 +117,7 @@ function fixture(count = 1205, maxValues = 1000): SearchBatchFixture {
   const main = basic.flatMap(
     (row, i): Array<{ code: string; amount: number }> => [
       { code: row.code, amount: i * 2 },
-      { code: row.code, amount: i * 2 + 1 },
+      { code: row.code, amount: (i * 2) + 1 },
     ],
   );
   return { page: parsed.page, basic, main };

@@ -32,12 +32,12 @@ export function calendarView(value: string, today = new Date()): CalendarView {
   return {
     year: Number(value.slice(0, 4)) || today.getFullYear(),
     month:
-      (value.includes('-Q') ? (Number(value.slice(6)) - 1) * 3 + 1 : Number(value.slice(5, 7))) ||
+      (value.includes('-Q') ? ((Number(value.slice(6)) - 1) * 3) + 1 : Number(value.slice(5, 7))) ||
       today.getMonth() + 1,
   };
 }
 export function shiftCalendar(view: CalendarView, months: number): CalendarView {
-  const index = view.year * 12 + view.month - 1 + months;
+  const index = (view.year * 12) + view.month - 1 + months;
   return { year: Math.floor(index / 12), month: (((index % 12) + 12) % 12) + 1 };
 }
 function localDate(year: number, month: number, day: number): Date {
@@ -78,7 +78,7 @@ export function calendarDays(view: CalendarView): CalendarCell[][] {
   const viewMonth = `${view.year}-${pad(view.month)}`;
   return Array.from({ length: 6 }, (_, row): CalendarCell[] =>
     Array.from({ length: 7 }, (_, col): CalendarCell => {
-      const date = localDate(view.year, view.month, row * 7 + col + 1 - offset);
+      const date = localDate(view.year, view.month, (row * 7) + col + 1 - offset);
       const value = calendarValue(date, 'date');
       return {
         value,
@@ -91,7 +91,7 @@ export function calendarDays(view: CalendarView): CalendarCell[][] {
 export function calendarMonths(year: number): CalendarCell[][] {
   return Array.from({ length: 3 }, (_, row): CalendarCell[] =>
     Array.from({ length: 4 }, (_, col): CalendarCell => {
-      const month = row * 4 + col + 1;
+      const month = (row * 4) + col + 1;
       return {
         value: `${String(year).padStart(4, '0')}-${pad(month)}`,
         label: month,
@@ -258,7 +258,7 @@ export function calendarSpan(
     first = 1;
     last = 12;
   } else if (precision === 'quarter') {
-    first = (Number(value.slice(-1)) - 1) * 3 + 1;
+    first = ((Number(value.slice(-1)) - 1) * 3) + 1;
     last = first + 2;
   }
   const days = daysInMonth(year, last);

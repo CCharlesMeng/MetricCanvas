@@ -101,7 +101,7 @@ describe('pagedUnion composite keys through SourceProgram', (): void => {
       expect(all).toHaveLength(468);
       for (const pageIndex of [0, 1, 20, 3]) {
         expect(ready(await read(program, p, { pageIndex })).rows).toEqual(
-          all.slice(pageIndex * 20, pageIndex * 20 + 20),
+          all.slice(pageIndex * 20, (pageIndex * 20) + 20),
         );
       }
       expect(

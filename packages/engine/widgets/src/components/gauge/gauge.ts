@@ -10,7 +10,7 @@ export function gaugeArc(progress: number, radius: number): string {
   const clamped = Math.min(1, Math.max(0, progress));
   const start = (-Math.PI * 5) / 4;
   const sweep = (Math.PI * 3) / 2;
-  const end = start + sweep * clamped;
+  const end = start + (sweep * clamped);
   const startPoint = polar(radius, start);
   const endPoint = polar(radius, end);
   const large = sweep * clamped > Math.PI ? 1 : 0;

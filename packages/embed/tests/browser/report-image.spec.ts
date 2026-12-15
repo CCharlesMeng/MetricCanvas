@@ -87,7 +87,7 @@ test('导出图片使用独立文档和真实3倍图表，只下载一张可解�
   const facts = await page.evaluate(() => window.imageFacts);
   expect(facts.parentStage).toBe(false);
   expect(facts.bg).toBe('none');
-  expect(facts.chartPixels).toBeGreaterThanOrEqual(facts.chartWidth * 3 - 1);
+  expect(facts.chartPixels).toBeGreaterThanOrEqual((facts.chartWidth * 3) - 1);
   await download.saveAs(testInfo.outputPath('report-image.png'));
   const bytes = await readFile((await download.path()));
   expect([...bytes.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -144,7 +144,7 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({ pa
         const height = view.getBoundingClientRect().height;
         for (let index = 0; index * 64 < height; index++) {
           const marker = view.ownerDocument.createElement('div');
-          marker.style.cssText = `position:absolute;left:0;top:${index * 64}px;width:8px;height:64px;background:rgb(${(index * 43 + 17) % 256},${(index * 61 + 29) % 256},${(index * 79 + 41) % 256});z-index:999;`;
+          marker.style.cssText = `position:absolute;left:0;top:${index * 64}px;width:8px;height:64px;background:rgb(${((index * 43) + 17) % 256},${((index * 61) + 29) % 256},${((index * 79) + 41) % 256});z-index:999;`;
           view.append(marker);
         }
       }
@@ -177,9 +177,9 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({ pa
         const pixel = context.getImageData(0, 0, 1, 1).data;
         const index = Math.floor(y / (64 * scale));
         if (
-          pixel[0] !== (index * 43 + 17) % 256 ||
-          pixel[1] !== (index * 61 + 29) % 256 ||
-          pixel[2] !== (index * 79 + 41) % 256
+          pixel[0] !== ((index * 43) + 17) % 256 ||
+          pixel[1] !== ((index * 61) + 29) % 256 ||
+          pixel[2] !== ((index * 79) + 41) % 256
         ) {
           mismatches++;
         }
@@ -367,7 +367,7 @@ test('无效scale不会阻止打开，新旧配置均直接下载默认倍率', 
     const facts = await page.evaluate((): CapturedView => window.fallbackView);
     expect(bytes.readUInt32BE(16)).toBe(Math.ceil(facts.width * 3));
     expect(bytes.readUInt32BE(20)).toBe(Math.ceil(facts.height * 3));
-    expect(facts.chartPixels).toBeGreaterThanOrEqual(facts.chartWidth * 3 - 1);
+    expect(facts.chartPixels).toBeGreaterThanOrEqual((facts.chartWidth * 3) - 1);
   }
   const pending = page.waitForEvent('download', { timeout: 60_000 });
   await page.locator('[data-report-pdf-download]').click();

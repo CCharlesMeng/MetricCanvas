@@ -14,7 +14,7 @@ function arithmeticMean(values: Array<number | undefined>): number | null {
   }
   // Avoid overflowing a sum of otherwise finite inputs.
   return valid.reduce(
-    (mean, value, index): number => mean * (index / (index + 1)) + value / (index + 1),
+    (mean, value, index): number => (mean * (index / (index + 1))) + (value / (index + 1)),
     0,
   );
 }

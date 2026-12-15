@@ -155,9 +155,7 @@ describe('chart-option', (): void => {
   });
 
   it('opaque ECharts byFilter keys neither enable IOC currency capabilities nor get projected', async (): Promise<void> => {
-    const { fieldSelectionIds, projectComponentFields } = await import(
-      '../src/fields/field-selection'
-    );
+    const { fieldSelectionIds, projectComponentFields } = await import('../src/fields/field-selection');
     const document = withOption({
       textStyle: { byFilter: { filterId: 'opaque-name', cases: { RMB: 'red', USD: 'blue' } } },
     });

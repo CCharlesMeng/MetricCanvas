@@ -232,13 +232,13 @@ function addUnits(date: Date, unit: RelativeTimeUnit, count: number): Date {
     return new Date(year, month, day + count);
   }
   if (unit === 'week') {
-    return new Date(year, month, day + count * 7);
+    return new Date(year, month, day + (count * 7));
   }
   if (unit === 'month') {
     return new Date(year, month + count, 1);
   }
   if (unit === 'quarter') {
-    return new Date(year, month + count * 3, 1);
+    return new Date(year, month + (count * 3), 1);
   }
   return new Date(year + count, 0, 1);
 }
