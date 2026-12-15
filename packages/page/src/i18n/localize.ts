@@ -1,3 +1,4 @@
+import { ownEntry, setOwnEntry } from '../own-entry';
 import type { FilterTextValueUsage } from '../filters/filter-text-value';
 import type { TextValueComposition } from '../params/page-param';
 import type { Page } from '../page-types';
@@ -33,15 +34,15 @@ function lookupTranslation(
   bundle: PageLocaleBundle | undefined,
   builtin: Readonly<Record<string, string>> | undefined,
 ): string | undefined {
-  const override = bundle?.overrides?.[entry.overridePath];
+  const override = ownEntry(bundle?.overrides, entry.overridePath);
   if (override !== undefined) {
     return override;
   }
-  const pageMessage = bundle?.messages?.[entry.source];
+  const pageMessage = ownEntry(bundle?.messages, entry.source);
   if (pageMessage !== undefined) {
     return pageMessage;
   }
-  return builtin?.[entry.source];
+  return ownEntry(builtin, entry.source);
 }
 
 /**
@@ -77,7 +78,7 @@ export function localizePageDocument<T>(page: T, locale?: string): T {
       }
     },
     onUnit(unitEntry) {
-      const override = bundle?.overrides?.[unitEntry.overridePath];
+      const override = ownEntry(bundle?.overrides, unitEntry.overridePath);
       if (override !== undefined) {
         unitEntry.replace(override);
         return;
@@ -117,9 +118,9 @@ export function localizeFilterTextUsages(
       return usage;
     }
     const translated =
-      bundle?.overrides?.[usage.composition.path] ??
-      bundle?.messages?.[info.template] ??
-      builtin?.[info.template];
+      ownEntry(bundle?.overrides, usage.composition.path) ??
+      ownEntry(bundle?.messages, info.template) ??
+      ownEntry(builtin, info.template);
     if (translated === undefined) {
       return usage;
     }
@@ -295,13 +296,14 @@ function resolveNextMessage(
   existingMessages: Readonly<Record<string, string>>,
   mergedGlossary: Readonly<Record<string, string>>,
   options: FormatPageI18nOptions,
-): { value?: string; status: 'added' | 'updated' | 'kept' | 'missing' } {
+): { value: string; status: 'added' | 'updated' | 'kept' } | { status: 'missing' } {
   const hasExisting = Object.hasOwn(existingMessages, source);
-  const current = existingMessages[source];
+  const current = ownEntry(existingMessages, source);
+  const glossary = ownEntry(mergedGlossary, source);
   const candidate =
-    options.translations?.[source] ??
-    (options.syncGlossary ? mergedGlossary[source] : undefined) ??
-    (hasExisting ? current : mergedGlossary[source]);
+    ownEntry(options.translations, source) ??
+    (options.syncGlossary ? glossary : undefined) ??
+    (hasExisting ? current : glossary);
   if (candidate === undefined) {
     return { status: 'missing' };
   }
@@ -332,7 +334,7 @@ function mergeMessages(
     if (options.prune !== false) {
       pruned++;
     } else {
-      nextMessages[key] = existingMessages[key]!;
+      setOwnEntry(nextMessages, key, existingMessages[key]);
     }
   }
   for (const source of [...sources].sort((a, b) => a.localeCompare(b, 'zh-CN'))) {
@@ -347,7 +349,7 @@ function mergeMessages(
     if (resolved.status === 'updated') {
       updated++;
     }
-    nextMessages[source] = resolved.value!;
+    setOwnEntry(nextMessages, source, resolved.value);
   }
   return {
     nextMessages,
@@ -369,7 +371,7 @@ function pruneOverrides(
     if (prune && !overridePaths.has(ovrPath)) {
       pruned++;
     } else {
-      nextOverrides[ovrPath] = val;
+      setOwnEntry(nextOverrides, ovrPath, val);
     }
   }
   return { nextOverrides, pruned };
@@ -386,7 +388,7 @@ export function formatPageI18n(
   const locale = normalizeLocale(options.locale ?? 'en-US');
   const cloned = cloneJson(document) as Record<string, unknown>;
   const existingI18n = (cloned.i18n as PageI18n | undefined) ?? { locales: {} };
-  const existingBundle = existingI18n.locales?.[locale] ?? {};
+  const existingBundle = ownEntry(existingI18n.locales, locale) ?? {};
   const explicitUnitSources = new Set<string>([
     ...Object.keys(existingBundle.messages ?? {}),
     ...Object.keys(options.translations ?? {}),

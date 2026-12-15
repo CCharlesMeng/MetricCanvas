@@ -1,3 +1,4 @@
+import { setOwnEntry } from '../own-entry';
 import { headerDeclarations } from '../ioc/header-binding';
 import { chartOptionScopes } from '../components/chart-option';
 import type { ValueFormatPreset } from '../fields/field';
@@ -83,7 +84,7 @@ function replaceAtPointer(
   if (index >= segments.length) {
     return value;
   }
-  const key = segments[index]!;
+  const key = segments[index];
   if (Array.isArray(node)) {
     const pos = Number(key);
     if (!Number.isInteger(pos) || pos < 0 || pos >= node.length) {
@@ -186,7 +187,7 @@ function resolveTexts(
       const escaped = key.replaceAll('~', '~0').replaceAll('/', '~1');
       const item = visit(child, `${path}/${escaped}`);
       if (item !== ABSENT) {
-        next[key] = item;
+        setOwnEntry(next, key, item);
       }
     }
     return next;

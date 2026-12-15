@@ -63,13 +63,13 @@ function resolveBaseUnitEn(
   pageMessages?: Readonly<Record<string, string>>,
 ): string | undefined {
   if (pageMessages && Object.hasOwn(pageMessages, unit)) {
-    return pageMessages[unit]!;
+    return pageMessages[unit];
   }
   if (ENGLISH_HIDDEN_QUANTIFIERS.has(unit)) {
     return '';
   }
   if (Object.hasOwn(ENGLISH_UNIT_MAP, unit)) {
-    return ENGLISH_UNIT_MAP[unit]!;
+    return ENGLISH_UNIT_MAP[unit];
   }
   if (DATA_RATE_UNIT_PATTERN.test(unit)) {
     return unit;

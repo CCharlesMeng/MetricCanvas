@@ -78,7 +78,7 @@ function validateClosingTag(token: string, stack: string[]): string | undefined 
   if (!match) {
     return `HTML 结束标签不合法:${token}`;
   }
-  const tag = match[1]!;
+  const tag = match[1];
   if (!ALLOWED_TAGS.has(tag) || tag === 'br') {
     return `HTML 结束标签不受支持:${token}`;
   }

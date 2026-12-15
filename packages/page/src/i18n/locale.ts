@@ -1,3 +1,5 @@
+import { ownEntry } from '../own-entry';
+
 export const DEFAULT_LOCALE = 'zh-CN';
 
 const LOCALE_ALIASES: Readonly<Record<string, string>> = {
@@ -24,20 +26,20 @@ export function normalizeLocale(value: string | undefined | null): string {
   if (!cleaned) {
     return DEFAULT_LOCALE;
   }
-  const alias = LOCALE_ALIASES[cleaned.toLowerCase()];
+  const alias = ownEntry(LOCALE_ALIASES, cleaned.toLowerCase());
   if (alias) {
     return alias;
   }
   const parts = cleaned.split('-');
-  if (parts.length === 1 && /^[a-z]{2,3}$/i.test(parts[0]!)) {
-    return parts[0]!.toLowerCase();
+  if (parts.length === 1 && /^[a-z]{2,3}$/i.test(parts[0])) {
+    return parts[0].toLowerCase();
   }
   if (
     parts.length === 2 &&
-    /^[a-z]{2,3}$/i.test(parts[0]!) &&
-    /^(?:[a-z]{2}|\d{3})$/i.test(parts[1]!)
+    /^[a-z]{2,3}$/i.test(parts[0]) &&
+    /^(?:[a-z]{2}|\d{3})$/i.test(parts[1])
   ) {
-    return `${parts[0]!.toLowerCase()}-${parts[1]!.toUpperCase()}`;
+    return `${parts[0].toLowerCase()}-${parts[1].toUpperCase()}`;
   }
   return cleaned;
 }
@@ -64,9 +66,9 @@ export function resolveLocaleBundle<T>(
   if (Object.hasOwn(bundles, normalized)) {
     return bundles[normalized];
   }
-  const prefix = normalized.split('-')[0]!.toLowerCase();
+  const prefix = normalized.split('-')[0].toLowerCase();
   for (const [key, value] of Object.entries(bundles)) {
-    if (normalizeLocale(key).split('-')[0]!.toLowerCase() === prefix) {
+    if (normalizeLocale(key).split('-')[0].toLowerCase() === prefix) {
       return value;
     }
   }

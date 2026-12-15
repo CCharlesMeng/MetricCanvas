@@ -117,12 +117,52 @@ describe('i18n', () => {
   }
 
   describe('page i18n schema 6.143 and core localization', () => {
+    it.each(['constructor', '__proto__', 'toString'])(
+      '缺少 %s 的译文时保留原文和缺失诊断',
+      (title) => {
+        const doc = samplePage({
+          meta: { title },
+          i18n: { locales: { 'fr-FR': { messages: { 代表处: 'Bureau' } } } },
+        });
+        expect(localizePageDocument(doc, 'en-US').meta.title).toBe(title);
+        expect(localizePageDocument(doc, 'fr-FR').meta.title).toBe(title);
+        expect(formatPageI18n(doc, { locale: 'fr-FR', translations: {} }).missing).toContain(title);
+        expect(checkPageI18n(doc, { locale: 'fr-FR' }).issues).toContainEqual(
+          expect.objectContaining({ kind: 'missing', source: title, path: '/meta/title' }),
+        );
+      },
+    );
+
+    it('保留显式 __proto__ 译文和词典回填，未使用的译文遵从 prune', () => {
+      const doc = samplePage({ meta: { title: '__proto__' } });
+      const options = { locale: 'fr-FR', translations: { ['__proto__']: 'Titre' } };
+      const formatted = formatPageI18n(doc, options);
+      const translated = { ...doc, i18n: formatted.document.i18n };
+      expect(localizePageDocument(translated, 'fr-FR').meta.title).toBe('Titre');
+      const parsed = parsePage(translated);
+      if (!parsed.ok) {
+        throw new Error(JSON.stringify(parsed.errors));
+      }
+      expect(localizePageDocument(parsed.page, 'fr-FR').meta?.title).toBe('Titre');
+      const unused = { ...translated, meta: { title: '其他' } };
+      const retained = formatPageI18n(unused, { locale: 'fr-FR', prune: false });
+      expect(retained.document.i18n).toMatchObject({
+        locales: { 'fr-FR': { messages: { ['__proto__']: 'Titre' } } },
+      });
+      const updated = formatPageI18n(translated, { locale: 'fr-FR', syncGlossary: true });
+      expect(updated.updated).toBe(0);
+      expect(
+        localizePageDocument({ ...doc, i18n: updated.document.i18n }, 'fr-FR').meta.title,
+      ).toBe('Titre');
+    });
+
     it('normalizes host locale variants cleanly', () => {
       expect(normalizeLocale(undefined)).toBe('zh-CN');
       expect(normalizeLocale('zh_CN')).toBe('zh-CN');
       expect(normalizeLocale('en_US')).toBe('en-US');
       expect(normalizeLocale('en')).toBe('en-US');
       expect(normalizeLocale('EN_gb')).toBe('en-GB');
+      expect(normalizeLocale('constructor')).toBe('constructor');
     });
 
     it('localizes display units per ADR-0133 rules', () => {
