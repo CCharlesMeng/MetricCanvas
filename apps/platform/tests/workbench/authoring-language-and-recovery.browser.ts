@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { canonicalizeJson, type PageDocument } from '@metriccanvas/page';
-import { createTestIdentity, injectRuntimeConfig } from './workbench-test-harness';
+import { createTestIdentity, injectRuntimeConfig, installEmptyDqe } from './workbench-test-harness';
 
 function makeDoc(pageId: string, title: string): PageDocument {
   return {
@@ -143,7 +143,7 @@ test('language lab verifies bound draft delivery, lookup after unknown and rejec
   const initial = makeDoc('lang-page', '初始语言页');
 
   await injectRuntimeConfig(page, identity);
-  await page.route('**/fixture-dqe**', async (route) => route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } }));
+  await installEmptyDqe(page);
   await installLanguageRoutes(page, initial);
 
   await page.goto('/language');
@@ -178,7 +178,7 @@ test('language recovery lab locks pending edits, recovers verified revision and 
   let phase: 'saved-unverified' | 'saved' | 'cancelled' = 'saved-unverified';
 
   await injectRuntimeConfig(page, identity);
-  await page.route('**/fixture-dqe**', async (route) => route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } }));
+  await installEmptyDqe(page);
   await page.route('**/__fixtures/language-recovery/**', async (route) => {
     const endpoint = new URL(route.request().url()).pathname.split('/').at(-1);
     const body = route.request().postDataJSON() as Record<string, unknown>;

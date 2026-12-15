@@ -239,6 +239,24 @@ async function handleAssetMutation(
   return false;
 }
 
+export function collectDqeErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message): void => {
+    if (message.type() === 'error' && message.text().includes('[MetricCanvas][DQE_')) {
+      errors.push(message.text());
+    }
+  });
+  return errors;
+}
+
+export async function installEmptyDqe(page: Page): Promise<void> {
+  await page.route('**/fixture-dqe**', async (route): Promise<void> => {
+    const payload: { dsl_list: unknown[] } = route.request().postDataJSON();
+    const results = payload.dsl_list.map(() => ({ code: 'SUCCESS', data: [], total_count: 0 }));
+    await route.fulfill({ json: { retCode: 'CBC.0000', retDesc: null, results } });
+  });
+}
+
 export async function installAssetRoutes(
   target: Page | BrowserContext,
   options: MockAssetOptions,

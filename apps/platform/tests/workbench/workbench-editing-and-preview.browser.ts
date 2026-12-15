@@ -2,9 +2,11 @@ import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import {
   buildAssetRecord,
+  collectDqeErrors,
   createTestIdentity,
   injectRuntimeConfig,
   installAssetRoutes,
+  installEmptyDqe,
   loadPlaygroundPageRecord,
   type AssetWriteEvent,
 } from './workbench-test-harness';
@@ -25,12 +27,6 @@ const canvasFixture = JSON.parse(
 const chartFixture = JSON.parse(
   readFileSync(new URL('./fixtures/document-edit.json', import.meta.url), 'utf8'),
 ) as Record<string, unknown>;
-
-async function installEmptyDqe(page: import('@playwright/test').Page): Promise<void> {
-  await page.route('**/fixture-dqe**', async (route) => {
-    await route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } });
-  });
-}
 
 test('workbench selects components, edits properties, previews working vs saved copy and undoes edits', async ({
   page,
@@ -196,6 +192,7 @@ test('chart inspector edits emptyBehavior switch and adds constant series into s
 test('table column editor updates header label, width, alignment, fixed side and sort switch', async ({
   page,
 }) => {
+  const gatewayErrors = collectDqeErrors(page);
   const identity = createTestIdentity('prop-edit');
   const record = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
     resourceId: 'res-table-edit',
@@ -227,6 +224,8 @@ test('table column editor updates header label, width, alignment, fixed side and
   await expect(headerFilter).toBeChecked();
 
   const oppTableCell = page.locator('article[data-component-id="opp-table"]');
+  await expect(oppTableCell.getByText('暂无数据', { exact: true })).toBeVisible();
+  expect(gatewayErrors).toEqual([]);
   const sortToggle = oppTableCell.locator('button.sort-toggle').first();
   await expect(sortToggle).toBeVisible();
   await sortToggle.click();

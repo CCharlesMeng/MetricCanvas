@@ -4,6 +4,7 @@ import {
   createTestIdentity,
   injectRuntimeConfig,
   installAssetRoutes,
+  installEmptyDqe,
   loadPlaygroundPageRecord,
 } from './workbench-test-harness';
 
@@ -147,9 +148,7 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
   });
 
   await injectRuntimeConfig(page, identityA);
-  await page.route('**/fixture-dqe**', async (route) =>
-    route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } }),
-  );
+  await installEmptyDqe(page);
   await installAssetRoutes(page, { records: [record] });
   await installAuthoringFixtureRoutes(page);
 
@@ -186,9 +185,7 @@ test('manual edits persist in IndexedDB across reload, recover from lost-ack via
   const peer = await context.newPage();
   const identityB = createTestIdentity('storage-b');
   await injectRuntimeConfig(peer, identityB);
-  await peer.route('**/fixture-dqe**', async (route) =>
-    route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } }),
-  );
+  await installEmptyDqe(peer);
   await installAssetRoutes(peer, { records: [record] });
   await installAuthoringFixtureRoutes(peer);
   await peer.goto('/dialogue');
@@ -204,9 +201,7 @@ test('corrupt or incompatible IndexedDB record alerts user and preserves the ori
 }) => {
   const identity = createTestIdentity('recovery');
   await injectRuntimeConfig(page, identity);
-  await page.route('**/fixture-dqe**', async (route) =>
-    route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } }),
-  );
+  await installEmptyDqe(page);
   await installAuthoringFixtureRoutes(page);
 
   await page.goto('/dialogue');
@@ -283,9 +278,7 @@ test('dialogue history lists saved revisions and restores an earlier revision as
 }) => {
   const identity = createTestIdentity('history');
   await injectRuntimeConfig(page, identity);
-  await page.route('**/fixture-dqe**', async (route) =>
-    route.fulfill({ json: { status: 'ready', rows: [], totalCount: 0 } }),
-  );
+  await installEmptyDqe(page);
   await installAuthoringFixtureRoutes(page);
 
   await page.goto('/dialogue');

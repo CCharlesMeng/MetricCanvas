@@ -1,15 +1,17 @@
 import { expect, test } from '@playwright/test';
 import {
-  buildAssetRecord,
+  collectDqeErrors,
   createTestIdentity,
   injectRuntimeConfig,
   installAssetRoutes,
+  installEmptyDqe,
   loadPlaygroundPageRecord,
   type AssetWriteEvent,
 } from './workbench-test-harness';
 
 test('management list filters draft/published assets, edits page info, reads and navigates between views', async ({ page }) => {
   const identity = createTestIdentity('mgmt');
+  const gatewayErrors = collectDqeErrors(page);
   const draftRecord = await loadPlaygroundPageRecord('golden-dashboard-detail-table', {
     isDraft: true,
     resourceId: 'res-draft-1',
@@ -24,6 +26,7 @@ test('management list filters draft/published assets, edits page info, reads and
   const writes: AssetWriteEvent[] = [];
 
   await injectRuntimeConfig(page, identity);
+  await installEmptyDqe(page);
   await installAssetRoutes(page, { records, onWrite: (event) => writes.push(event) });
 
   await page.goto('/manage');
@@ -61,6 +64,8 @@ test('management list filters draft/published assets, edits page info, reads and
 
   await page.goto(`/manage/pages/${draftRecord.page_id}?resource=${draftRecord.page_metadata_id}`);
   await expect(page.getByTestId('reading-header')).toContainText('已保存内容');
+  await expect(page.getByText('暂无数据', { exact: true })).toBeVisible();
+  expect(gatewayErrors).toEqual([]);
   await expect(page.getByRole('link', { name: '进入编辑' })).toBeVisible();
   await page.getByRole('button', { name: '返回页面管理', exact: true }).click();
   await expect(page.getByRole('heading', { name: '页面管理', exact: true })).toBeVisible();
@@ -149,25 +154,9 @@ test('IOC page reading supports cross-page navigation and auto-back button', asy
   const identity = createTestIdentity('ioc-back');
   const sourceRecord = await loadPlaygroundPageRecord('navigation-source-capabilities', { resourceId: 'res-src' });
   const targetRecord = await loadPlaygroundPageRecord('navigation-target-capabilities', { resourceId: 'res-tgt' });
-  const emptyFallback = buildAssetRecord({
-    schemaVersion: '6.18',
-    id: 'ioc-back-fallback',
-    title: '回退兜底页',
-    layout: 'dashboard',
-    sections: [],
-  });
-  void emptyFallback;
 
   await injectRuntimeConfig(page, identity);
-  await page.route('**/fixture-dqe**', async (route) => {
-    await route.fulfill({
-      json: {
-        retCode: 'CBC.0000',
-        retDesc: null,
-        results: [{ code: 'SUCCESS', data: [], total_count: 0 }],
-      },
-    });
-  });
+  await installEmptyDqe(page);
   await installAssetRoutes(page, { records: [sourceRecord, targetRecord] });
 
   await page.goto('/manage/pages/navigation-source-capabilities?resource=res-src');
