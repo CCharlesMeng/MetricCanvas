@@ -74,7 +74,7 @@ function checkedRows(snapshot: DataSnapshot, table: TableComponent): DataSnapsho
   if (snapshot.status !== 'ready' || rowKey === undefined) {
     return snapshot;
   }
-  const keys = snapshot.rows.map((row) => expansionRowKey(row[rowKey]));
+  const keys = snapshot.rows.map((row): string | undefined => expansionRowKey(row[rowKey]));
   return keys.some((key) => key === undefined) || new Set(keys).size !== keys.length
     ? unavailable()
     : snapshot;
@@ -197,7 +197,7 @@ export function createRowExpansionController(
       filterRevision,
     });
   const limited = limitedGateway(gateway);
-  const keyOf = (row: Row) => parentExpansionKey(parent, row);
+  const keyOf = (row: Row): string | undefined => parentExpansionKey(parent, row);
   function close(key: string, cache = false): void {
     const instance = instances.get(key);
     if (!instance) {
@@ -350,7 +350,7 @@ export function createRowExpansionController(
       }
       changed();
     },
-    get(row: Row) {
+    get(row: Row): RowTableInstance | undefined {
       const key = keyOf(row);
       return key === undefined ? undefined : instances.get(key);
     },

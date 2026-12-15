@@ -140,7 +140,7 @@ export function compilePresentation(page: Page): {
             ...node,
             props: {
               ...node.props,
-              tabs: node.props.tabs.flatMap((tab) => {
+              tabs: node.props.tabs.flatMap((tab): TabItem[] => {
                 const tabGate = policyGate(tab, context, gate);
                 if (!tabGate.eligible) {
                   return [];
@@ -234,13 +234,13 @@ export function compilePresentation(page: Page): {
         components,
         sectionGates: sections,
         context,
-        gate(node: PolicyNode, row?: Row, parent?: PresentationGate) {
+        gate(node: PolicyNode, row?: Row, parent?: PresentationGate): PresentationGate {
           return interactionGate(node, { ...context, row }, parent);
         },
-        component(id: string) {
+        component(id: string): PresentationGate {
           return components.get(id) ?? { eligible: false, enabled: false };
         },
-        rows(table: TableComponent, rows: readonly Row[]) {
+        rows(table: TableComponent, rows: readonly Row[]): Row[] {
           return projectPresentationRows(table, rows, context);
         },
       };

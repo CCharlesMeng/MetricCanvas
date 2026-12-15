@@ -14,7 +14,7 @@ export interface ResolvedIocHeader {
 }
 /** TextValue references have been materialized before this presentation seam. */
 export function resolvedIocHeader(header: IocHeaderDeclaration): ResolvedIocHeader {
-  const text = (value: unknown) =>
+  const text = (value: unknown): string | undefined =>
     typeof value === 'string' && value.trim() && value !== '—' ? value : undefined;
   const identity = header.identity;
   const code = text(identity?.code?.value);

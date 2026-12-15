@@ -137,7 +137,7 @@ function exportFreshness(
   views: ReadonlyMap<string, import('@metriccanvas/page/internal').TableQueryView> | undefined,
 ): 'reuse' | 'refresh' {
   const materialized = [...(views?.values() ?? [])].some(
-    (view) => view.search?.data && view.search.data !== 'main' && view.search.query.trim(),
+    (view): string | false | undefined => view.search?.data && view.search.data !== 'main' && view.search.query.trim(),
   );
   return program && materialized ? 'reuse' : 'refresh';
 }

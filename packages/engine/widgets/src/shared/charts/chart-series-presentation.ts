@@ -33,7 +33,7 @@ export function cartesianChartSource(
 }
 
 /** A surviving series retains its declared palette slot when a preceding one disappears. */
-export function chartSeriesColor(props: CartesianChartProps, index: number, palette?: ColorList) {
+export function chartSeriesColor(props: CartesianChartProps, index: number, palette?: ColorList): string | undefined {
   if (chartDeclaration(props) === props) {
     return undefined;
   }
@@ -55,7 +55,7 @@ export function reconcileChartSeries(
     xAxisIndex?: number;
     yAxisIndex?: number;
   }>;
-  const names = new Set(series.map((item) => item.name));
+  const names = new Set(series.map((item): string | number | undefined => item.name));
   const legend = option.legend && !Array.isArray(option.legend) ? option.legend : {};
   const data =
     legend.data?.filter((item): boolean => names.has(typeof item === 'string' ? item : item.name)) ??

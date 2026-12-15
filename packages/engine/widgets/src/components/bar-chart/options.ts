@@ -90,7 +90,7 @@ function buildBarModel(
       originalIndex: idx,
       roleIndex: undefined,
       field,
-      values: item.rows.map((row) => (row ? finiteNumber(field.read(row)) : undefined)),
+      values: item.rows.map((row): number | undefined => (row ? finiteNumber(field.read(row)) : undefined)),
     }));
     const order = declaredEntries.map((_, idx): number => idx);
     const legendData = declaredEntries.map((entry): string =>
@@ -113,11 +113,11 @@ function buildBarModel(
       originalIndex,
       roleIndex: chartRoleIndex(props, originalIndex),
       field,
-      values: rows.map((row) => finiteNumber(field.read(row))),
+      values: rows.map((row): number | undefined => finiteNumber(field.read(row))),
     };
   });
   const order = barSeriesOrder(props);
-  const seriesEntries = order.map((index) => declaredEntries[index]!);
+  const seriesEntries = order.map((index): BarSeriesEntry => declaredEntries[index]!);
   const legendData = declaredEntries.map((entry): string =>
     seriesDisplayName(entry.series.label ?? entry.field.label, entry.series.unit),
   );
@@ -385,7 +385,7 @@ export function barOption(
     // 横向条形:类目轴与数值轴对调(覆盖存量两个水平条形组件的场景)
     xAxis: props.horizontal ? horizontalAxis : categoryAxis,
     yAxis: props.horizontal ? categoryAxis : valueAxis,
-    series: seriesEntries.map((entry) => buildBarSeriesItem(entry, seriesCtx)),
+    series: seriesEntries.map((entry): BarSeriesOption => buildBarSeriesItem(entry, seriesCtx)),
   };
 }
 
@@ -483,7 +483,7 @@ function barStackLabels(
     ? declaredEntries.map((entry) => entry.values)
     : props.series.map((series) => {
         const field = resolveComponentValue(series, data, props.emptyBehavior);
-        return rows.map((row) => finiteNumber(field.read(row)));
+        return rows.map((row): number | undefined => finiteNumber(field.read(row)));
       });
   const totals = categories.map((_, index): number =>
     rawSeriesValues.reduce((total, values): number => total + (values[index] ?? 0), 0),
@@ -662,7 +662,7 @@ function mixedOption(
           ? {
               label: pointValueLabel(field.format, field.missingText, field.unit, series.unit),
               labelLayout: valueLabelLayout(
-                rows.map((row) => finiteNumber(field.read(row))),
+                rows.map((row): number | undefined => finiteNumber(field.read(row))),
                 series.kind === 'line',
               ),
               ...(series.kind === 'line' ? { showAllSymbol: true } : {}),

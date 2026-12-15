@@ -53,7 +53,7 @@ export function buildTableColumnLayout(
     return { leaves, headerRows: [] };
   }
 
-  const headerRows: TableHeaderCell[][] = Array.from({ length: depth }, () => []);
+  const headerRows: TableHeaderCell[][] = Array.from({ length: depth }, (): never[] => []);
   columns.forEach((column, index): void =>
     appendHeaderCell(column, 0, depth, `${index}`, headerRows, fields),
   );

@@ -9,7 +9,7 @@ export function reportScheduler(
   budgetMs = 6,
 ): () => Promise<void> | undefined {
   let deadline = performance.now() + budgetMs;
-  return () => {
+  return (): Promise<void> | undefined => {
     signal.throwIfAborted();
     const now = performance.now();
     if (now < deadline) {

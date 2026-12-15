@@ -226,7 +226,7 @@ export async function applyWorkbookPrecision(
   if (!remainingFormats) {
     return bytes;
   }
-  const groups = sheets.map((sheet) => precisionGroups(sheet.data));
+  const groups = sheets.map((sheet): PrecisionGroup[] => precisionGroups(sheet.data));
   if (!groups.some((group): number => group.length)) {
     return bytes;
   }

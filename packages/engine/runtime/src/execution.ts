@@ -214,7 +214,7 @@ function executionParams(
       fail('缺少实际必需参数，不能回退模板默认');
     }
   }
-  if (page.params?.some((p) => p.path?.startsWith('/params/'))) {
+  if (page.params?.some((p): boolean | undefined => p.path?.startsWith('/params/'))) {
     for (const [id, value] of Object.entries(request.explicitInputs)) {
       if (!params.has(id) || canonicalizeJson(params.get(id)) !== canonicalizeJson(value)) {
         fail('回执未使用本次明确输入');

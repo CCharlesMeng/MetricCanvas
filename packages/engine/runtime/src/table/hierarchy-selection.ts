@@ -92,7 +92,7 @@ export async function resolveHierarchySelection(
     return choice;
   }
   const validator = createCandidateValidator(page, gateway, {
-    displayInputs: () => context.displaySnapshot,
+    displayInputs: (): DisplaySnapshot | undefined => context.displaySnapshot,
     filterRevision: (): number => context.filterRevision ?? 0,
   });
   await validator.verify(s.parentLookup.source, context.filters, signal, [s.filter]);
@@ -166,7 +166,7 @@ export function hierarchyRows(
     return [...rows];
   }
   const { rowKey } = table.props;
-  const keys = rows.map((row) => (rowKey === undefined ? undefined : expansionRowKey(row[rowKey])));
+  const keys = rows.map((row): string | undefined => (rowKey === undefined ? undefined : expansionRowKey(row[rowKey])));
   if (keys.some((k) => k === undefined) || new Set(keys).size !== keys.length) {
     throw new Error('父表行键缺失或重复');
   }
@@ -260,7 +260,7 @@ export function createHierarchySelectionSession(
   let request: AbortController | undefined;
   let receipt: { key: string; value: HierarchySelection } | undefined;
   return {
-    snapshot: () => current,
+    snapshot: (): HierarchySelection => current,
     sync(context: HierarchyContext): void {
       const s = table.props.rowExpansion?.selection;
       if (!s) {

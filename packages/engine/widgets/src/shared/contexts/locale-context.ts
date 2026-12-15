@@ -34,5 +34,5 @@ export function currentWidgetLocale(explicit?: string): string {
 
 export function useUiMessages(): () => EngineUiMessages {
   const readLocale = useRuntimeLocale();
-  return () => engineUiMessages(readLocale());
+  return (): EngineUiMessages => engineUiMessages(readLocale());
 }

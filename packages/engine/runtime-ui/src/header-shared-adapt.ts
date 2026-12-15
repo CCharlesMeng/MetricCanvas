@@ -104,7 +104,7 @@ function resolveFinalizationCap(
   }
   if (Array.isArray(name)) {
     const dates = name
-      .map((item) => finalizationDates?.get(item))
+      .map((item): string | undefined => finalizationDates?.get(item))
       .filter((item): item is string => typeof item === 'string');
     return dates.sort().at(-1);
   }

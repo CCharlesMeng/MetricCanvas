@@ -139,7 +139,7 @@ export function projectTableRows(
   }
   reportTableFormats(
     data,
-    columns.map((column) => tableRowColumn(column, pinned, data)),
+    columns.map((column): TableColumn => tableRowColumn(column, pinned, data)),
   );
   return [pinned, ...body];
 }

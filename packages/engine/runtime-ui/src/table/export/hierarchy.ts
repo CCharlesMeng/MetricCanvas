@@ -102,7 +102,7 @@ export async function prepareHierarchyExport(
   }
 }
 function assertKeys(rows: Row[], field: string | undefined): void {
-  const keys = rows.map((row) => (field === undefined ? undefined : expansionRowKey(row[field])));
+  const keys = rows.map((row): string | undefined => (field === undefined ? undefined : expansionRowKey(row[field])));
   if (keys.some((k) => k === undefined) || new Set(keys).size !== keys.length) {
     throw new ExportViewError('EXPORT_INCOMPLETE_DATA', '行键缺失或重复，不能完整导出');
   }
@@ -205,7 +205,7 @@ function assertParentFieldsVisible(
     filterRevision: context.filterRevision,
   }).component;
   const fields = new Set(
-    tableColumnLeaves(visible.props.columns).map((column) => mainColumnField(column.field)),
+    tableColumnLeaves(visible.props.columns).map((column): string | undefined => mainColumnField(column.field)),
   );
   const parentFields = parent.props.toolbar?.export?.rowExpansion?.parentFields;
   if (!parentFields || parentFields.some((field): boolean => !fields.has(field))) {

@@ -29,6 +29,6 @@ export function resolveBarSeriesValue(
   if (!('aggregate' in series) || series.aggregate !== 'avg') {
     return field;
   }
-  const mean = arithmeticMean(data.main.snapshot.rows.map((row) => finiteNumber(field.read(row))));
-  return { ...field, read: () => mean };
+  const mean = arithmeticMean(data.main.snapshot.rows.map((row): number | undefined => finiteNumber(field.read(row))));
+  return { ...field, read: (): number | null => mean };
 }

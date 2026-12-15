@@ -47,7 +47,7 @@ function workbookSheets(
   locale?: string,
 ): WorkbookSheet[] {
   const names = new Set<string>();
-  return tables.map((table) => {
+  return tables.map((table): WorkbookSheet => {
     const name = worksheetName(table.name);
     const key = name.toLowerCase();
     if (names.has(key)) {

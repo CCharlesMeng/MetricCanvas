@@ -114,7 +114,7 @@ export function workbookColumnUnit(
   const unit = resolvedUnit(field);
   const low = numericScale(field.format, 0, unit, false, locale);
   const high = numericScale(field.format, Number.MAX_VALUE, unit, false, locale);
-  const unsupported = [low, high].find((scale) => scale && !scalableDivisors.has(scale.divisor));
+  const unsupported = [low, high].find((scale): boolean | undefined => scale && !scalableDivisors.has(scale.divisor));
   if (unsupported) {
     return { raw: true, unit: rawScaleUnit(field, unsupported, displayUnit, locale) };
   }

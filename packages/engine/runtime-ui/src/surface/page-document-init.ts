@@ -260,7 +260,7 @@ export function collectPendingInitialFilters(
   return new Set(
     declarations
       .filter(
-        (filter) =>
+        (filter): boolean | undefined =>
           (filter.type === 'timePoint' || filter.type === 'timeRange') &&
           filter.availability?.initial &&
           !filterValues.has(filter.id) &&

@@ -172,7 +172,7 @@ export class SurfaceExportController {
       get active() {
         return getReactiveSnapshot().reportExportActive;
       },
-      get error() {
+      get error(): string | undefined {
         return getReactiveSnapshot().reportExportError;
       },
       get message(): string {
@@ -365,7 +365,7 @@ export class SurfaceExportController {
       throw new ExportViewError('EXPORT_NOT_READY', '报告导出视图适配器未配置');
     }
     const activeGateway = this.deps.getActiveGateway();
-    return this.taskController.run(PAGE_EXPORT_TASK, (controller) =>
+    return this.taskController.run(PAGE_EXPORT_TASK, (controller): Promise<T> =>
       runWithReportView(
         {
           state,

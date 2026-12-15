@@ -140,7 +140,7 @@ export function reconcileCandidateReceipt(
   if (selected?.type !== 'dimension' || !selected.values.length) {
     return null;
   }
-  const kept = selected.values.filter((value) => values?.includes(value));
+  const kept = selected.values.filter((value): boolean | undefined => values?.includes(value));
   if (kept.length) {
     ctx.confirmation.delete(filterId);
   } else {

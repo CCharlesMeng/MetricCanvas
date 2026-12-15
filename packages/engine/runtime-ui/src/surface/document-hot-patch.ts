@@ -98,7 +98,7 @@ function tableColumnNodeSignature(node: TableColumnNode): unknown {
     badgeField: node.badgeField ?? null,
     visibleWhen: node.visibleWhen ?? null,
     filterable: node.filterable ?? null,
-    enumValues: node.enumValues?.map((item) => item.value) ?? null,
+    enumValues: node.enumValues?.map((item): string | number => item.value) ?? null,
     pinnedTop: node.pinnedTop ?? null,
   };
 }
@@ -115,7 +115,7 @@ function tableColumnsSemanticSignature(columns: readonly TableColumnNode[]) {
         secondaryField: column.secondaryField ?? null,
         badgeField: column.badgeField ?? null,
         filterable: column.filterable ?? null,
-        enumValues: column.enumValues?.map((item) => item.value) ?? null,
+        enumValues: column.enumValues?.map((item): string | number => item.value) ?? null,
         pinnedTop: column.pinnedTop ?? null,
       }),
     )
@@ -159,7 +159,7 @@ function chartPropsSemanticSignature(
 
 function metricCardPropsSemanticSignature(component: Extract<Component, { type: 'metricCard' }>) {
   const rows = [...component.props.rows, ...(component.props.secondaryRows ?? [])];
-  const conditional = rows.some((row) => row.changes?.some((c): boolean => c.visibleWhen !== undefined));
+  const conditional = rows.some((row): boolean | undefined => row.changes?.some((c): boolean => c.visibleWhen !== undefined));
   if (!conditional) {
     return { conditional: false };
   }

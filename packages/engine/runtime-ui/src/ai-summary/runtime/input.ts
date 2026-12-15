@@ -98,7 +98,7 @@ export function assembleGenerationInput(
     timeFilters: headerTimeFilters(runtime),
     dataSources: inputs
       .sort(([a], [b]): number => a.localeCompare(b))
-      .map(([id, definition, snapshot]) => summaryDataSource(id, definition, snapshot, runtime)),
+      .map(([id, definition, snapshot]): AiSummaryDataSource => summaryDataSource(id, definition, snapshot, runtime)),
   };
   const inputKey = aiSummaryInputKey(question, contextInfo);
   const key = canonicalizeJson({ document: runtime.documentKey, input: inputKey });

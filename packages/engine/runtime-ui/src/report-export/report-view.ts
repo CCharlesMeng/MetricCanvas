@@ -251,7 +251,7 @@ async function prepareDom(
     charts.map(async (chart) => {
       const canvases = Array.from(chart.querySelectorAll<HTMLCanvasElement>('canvas'));
       const images = await Promise.all(
-        canvases.map(async (canvas) => {
+        canvases.map(async (canvas): Promise<HTMLImageElement> => {
           signal.throwIfAborted();
           const rect = canvas.getBoundingClientRect();
           const image = target.ownerDocument.createElement('img');

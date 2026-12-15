@@ -73,7 +73,7 @@ export function orchestrate(
       selections = next;
       active?.activate();
     },
-    subscribe(run) {
+    subscribe(run): () => void {
       subscribers.add(run);
       active ??= startOrchestratorSession(options);
       notifySnapshotSubscriber(run, active.current());
@@ -99,7 +99,7 @@ export function orchestrate(
     captureComputeYear: (): number => active?.year ?? new Date().getFullYear(),
     getSourceProgram: () => active?.program,
     getQueryView: (id) => active?.tables.get(id)?.snapshot(),
-    getQueryPageSize: (id) => active?.pageSize(id),
+    getQueryPageSize: (id): number | undefined => active?.pageSize(id),
     refreshQuery(id): void {
       if (active?.tables.has(id)) {
         active.refresh(id);

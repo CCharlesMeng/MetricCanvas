@@ -356,8 +356,8 @@ export function activateSessionFilterState(
         unrestrictedFilterClear: resolvePageCompatibility(loaded).unrestrictedFilterClear,
         iocRegion: usesIocRegion(loaded),
         candidates: true,
-        displayInputs: () => host.getDisplaySnapshot(),
-        finalizationDates: () => host.getState().resolvedFinalizationDates,
+        displayInputs: (): DisplaySnapshot | undefined => host.getDisplaySnapshot(),
+        finalizationDates: (): ReadonlyMap<string, string> | undefined => host.getState().resolvedFinalizationDates,
         readOnly: (): boolean =>
           host.getFilterEditingReadOnly() === true ||
           pageFiltersReadOnly(host.getDeclarationPage() ?? loaded),
@@ -608,7 +608,7 @@ function recordPendingRegionHeader(
     current.declarations,
     values,
     new Set([IOC_REGION_FILTER_ID]),
-    (office) => resolveRegionOfficeParentDept(current.dimensionCandidates, office),
+    (office): string | undefined => resolveRegionOfficeParentDept(current.dimensionCandidates, office),
   );
 }
 
@@ -723,7 +723,7 @@ function handleUserFilterChange(
       current.declarations,
       values,
       changed,
-      (office) => resolveRegionOfficeParentDept(current.dimensionCandidates, office),
+      (office): string | undefined => resolveRegionOfficeParentDept(current.dimensionCandidates, office),
     );
   }
   executeFilterSearch(binding, { kind: 'user-commit' });
@@ -753,9 +753,9 @@ function attachPageStream(
     ctx.revisionId !== undefined ? { pageRevisionId: ctx.revisionId } : undefined,
     ctx.bootstrap,
     {
-      displayInputs: () => host.getDisplaySnapshot(),
+      displayInputs: (): DisplaySnapshot | undefined => host.getDisplaySnapshot(),
       filterRevision: (): number => state.revision,
-      clock: () => state.clock(),
+      clock: (): Date => state.clock(),
       getLocale: host.getLocale,
       candidateSession: ctx.nextCandidateSession,
     },

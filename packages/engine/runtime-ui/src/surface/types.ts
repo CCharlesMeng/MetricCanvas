@@ -205,22 +205,22 @@ export interface LifecycleSignalGetters {
 
 export function createLifecycleView(signals: LifecycleSignalGetters): SurfaceLifecycleSnapshot {
   return {
-    get pageState() {
+    get pageState(): PageState {
       return signals.getPageState();
     },
     get initializing(): boolean {
       return signals.getInitializing();
     },
-    get sourceSnapshot() {
+    get sourceSnapshot(): DisplaySnapshot | undefined {
       return signals.getSourceSnapshot();
     },
-    get snapshots() {
+    get snapshots(): PageDataSnapshots {
       return signals.getDataSlice().snapshots;
     },
-    get tableViews() {
+    get tableViews(): Record<string, TableViewState> {
       return signals.getDataSlice().tableViews;
     },
-    get tablePageSizes() {
+    get tablePageSizes(): Record<string, number> {
       return signals.getDataSlice().tablePageSizes;
     },
     get appliedTableHeaderFilters() {
@@ -238,40 +238,40 @@ export function createLifecycleView(signals: LifecycleSignalGetters): SurfaceLif
     get preparingFilters(): string[] {
       return signals.getFilterSlice().preparingFilters;
     },
-    get initialPeriodModes() {
+    get initialPeriodModes(): ReadonlyMap<string, PeriodMode> {
       return signals.getFilterSlice().initialPeriodModes;
     },
-    get chosenPendingPeriods() {
+    get chosenPendingPeriods(): ReadonlyMap<string, PendingPeriodChoice> {
       return signals.getFilterSlice().chosenPendingPeriods;
     },
-    get filterValues() {
+    get filterValues(): FilterValues {
       return signals.getFilterSlice().filterValues;
     },
-    get pageParams() {
+    get pageParams(): PageParamValues {
       return signals.getFilterSlice().pageParams;
     },
     get filterRevision(): number {
       return signals.getFilterSlice().filterRevision;
     },
-    get dimensionCandidates() {
+    get dimensionCandidates(): DimensionValuesSnapshots {
       return signals.getFilterSlice().dimensionCandidates;
     },
-    get declarations() {
+    get declarations(): FilterDeclaration[] {
       return signals.getFilterSlice().declarations;
     },
-    get candidateClock() {
+    get candidateClock(): Date {
       return signals.getFilterSlice().candidateClock;
     },
-    get resolvedFinalizationDates() {
+    get resolvedFinalizationDates(): ReadonlyMap<string, string> | undefined {
       return signals.getFilterSlice().resolvedFinalizationDates;
     },
-    get initialTabs() {
+    get initialTabs(): ReadonlyMap<string, string> {
       return signals.getNavSlice().initialTabs;
     },
-    get tabSelections() {
+    get tabSelections(): Record<string, string> {
       return signals.getNavSlice().tabSelections;
     },
-    get selectedGroup() {
+    get selectedGroup(): string | undefined {
       return signals.getNavSlice().selectedGroup;
     },
     get fetchMetricDefinitions() {

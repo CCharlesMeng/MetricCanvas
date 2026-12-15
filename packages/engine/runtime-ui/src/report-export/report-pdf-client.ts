@@ -186,7 +186,7 @@ function transferPdfBitmap(
 ): Promise<PdfWorkerReply> {
   const { worker, progress } = job;
   try {
-    const encoding = worker.request({ kind: 'bitmap', bitmap, slices }, [bitmap]).then((reply) => {
+    const encoding = worker.request({ kind: 'bitmap', bitmap, slices }, [bitmap]).then((reply): PdfWorkerReply => {
       if (reply.kind === 'ready') {
         progress(reply.completed, total);
       }

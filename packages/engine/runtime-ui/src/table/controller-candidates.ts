@@ -135,7 +135,7 @@ export function columnCandidateSession(
   let session = ctx.candidates.get(table.id);
   if (!session) {
     session = createColumnCandidatesSession(
-      (field, search, offset, signal, preload, onProgress) =>
+      (field, search, offset, signal, preload, onProgress): Promise<ColumnCandidatesPage> =>
         readColumnCandidates(ctx, table, field, search, offset, signal, preload, onProgress),
       (field): string => buildColumnCandidateKey(ctx, table, field),
       ctx.changed,

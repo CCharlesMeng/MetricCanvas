@@ -70,28 +70,28 @@ function composedTarget(key: ComposedRendererKey): ResolvedRendererTarget {
 }
 
 export const COMPONENT_RENDERER_REGISTRY = {
-  iocHeader: () => composedTarget('iocHeader'),
-  filterGroup: (plan) => directTarget(FilterGroup, plan.props),
-  button: () => composedTarget('button'),
-  reportHeader: (plan) => directTarget(ReportHeaderView, plan.props),
-  text: (plan) => directTarget(TextBlock, plan.props),
-  aiSummary: (plan) =>
+  iocHeader: (): ResolvedRendererTarget => composedTarget('iocHeader'),
+  filterGroup: (plan): ResolvedRendererTarget => directTarget(FilterGroup, plan.props),
+  button: (): ResolvedRendererTarget => composedTarget('button'),
+  reportHeader: (plan): ResolvedRendererTarget => directTarget(ReportHeaderView, plan.props),
+  text: (plan): ResolvedRendererTarget => directTarget(TextBlock, plan.props),
+  aiSummary: (plan): ResolvedRendererTarget =>
     plan.mode === 'export'
       ? directTarget(AiSummaryView, plan.props)
       : directTarget(AiSummary, plan.props),
-  tabContainer: () => composedTarget('tabContainer'),
-  compositeCard: () => composedTarget('compositeCard'),
-  metricCard: () => composedTarget('metricCard'),
-  barChart: (plan) => directTarget(BarChart, plan.props),
-  lineChart: (plan) => directTarget(LineChart, plan.props),
-  pieChart: (plan) => directTarget(PieChart, plan.props),
-  rankingCard: (plan) => directTarget(RankingCard, plan.props),
-  rankingDetailCard: (plan) => directTarget(RankingDetailCard, plan.props),
-  keyValuePanel: (plan) => directTarget(KeyValuePanel, plan.props),
-  categoryBreakdown: (plan) => directTarget(CategoryBreakdown, plan.props),
-  fieldText: (plan) => directTarget(FieldText, plan.props),
-  gauge: (plan) => directTarget(Gauge, plan.props),
-  table: (plan) => {
+  tabContainer: (): ResolvedRendererTarget => composedTarget('tabContainer'),
+  compositeCard: (): ResolvedRendererTarget => composedTarget('compositeCard'),
+  metricCard: (): ResolvedRendererTarget => composedTarget('metricCard'),
+  barChart: (plan): ResolvedRendererTarget => directTarget(BarChart, plan.props),
+  lineChart: (plan): ResolvedRendererTarget => directTarget(LineChart, plan.props),
+  pieChart: (plan): ResolvedRendererTarget => directTarget(PieChart, plan.props),
+  rankingCard: (plan): ResolvedRendererTarget => directTarget(RankingCard, plan.props),
+  rankingDetailCard: (plan): ResolvedRendererTarget => directTarget(RankingDetailCard, plan.props),
+  keyValuePanel: (plan): ResolvedRendererTarget => directTarget(KeyValuePanel, plan.props),
+  categoryBreakdown: (plan): ResolvedRendererTarget => directTarget(CategoryBreakdown, plan.props),
+  fieldText: (plan): ResolvedRendererTarget => directTarget(FieldText, plan.props),
+  gauge: (plan): ResolvedRendererTarget => directTarget(Gauge, plan.props),
+  table: (plan): ResolvedRendererTarget => {
     if (plan.mode === 'emptyColumns') {
       return directTarget(Table, plan.props);
     }
@@ -103,7 +103,7 @@ export const COMPONENT_RENDERER_REGISTRY = {
     }
     return { kind: 'none' };
   },
-  mapChart: () => composedTarget('mapChart'),
+  mapChart: (): ResolvedRendererTarget => composedTarget('mapChart'),
 } satisfies ComponentRendererRegistry;
 
 export function resolveComponentRenderer(plan: ComponentDispatchPlan): ResolvedRendererTarget {

@@ -108,7 +108,7 @@ export function categoryBreakdownView(
         ...(hasColorRules
           ? {
               valueColors: columns.map(
-                ({ colorRule, resolved }) =>
+                ({ colorRule, resolved }): ValueColor =>
                   colorRule && valueColor(row[resolved.field], colorRule, resolved.format),
               ),
             }

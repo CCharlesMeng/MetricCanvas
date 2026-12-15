@@ -81,7 +81,7 @@ export function groupChartRows(
 
   const series: GroupedChartSeriesItem[] = seriesNames.map((name, sIdx) => ({
     name,
-    rows: categories.map((_, xIdx) => cells.get(`${sIdx}:${xIdx}`)),
+    rows: categories.map((_, xIdx): Row | undefined => cells.get(`${sIdx}:${xIdx}`)),
   }));
   return { categories, series, duplicateCount };
 }

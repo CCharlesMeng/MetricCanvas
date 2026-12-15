@@ -196,7 +196,7 @@ export class PageLifecycleController {
       retainedScreenData: this.retainedScreenData,
       urlSync: this.deps.urlSync,
       iocNav: this.deps.iocNav,
-      getHeaderSharedState: () => this.activeSharedState(),
+      getHeaderSharedState: (): HeaderSharedState => this.activeSharedState(),
       setSessionExplicitURLFilterIds: (ids): void => {
         this.sessionExplicitURLFilterIds = new Set(ids);
       },
@@ -205,18 +205,18 @@ export class PageLifecycleController {
           this.sessionExplicitURLFilterIds.add(id);
         }
       },
-      getState: () => this.state,
+      getState: (): SurfaceLifecycleSnapshot => this.state,
       publish: (patch): void => this.publish(patch),
       addDisposer: (fn): number => this.disposers.push(fn),
       isSessionCurrent: (mySession): boolean => this.session === mySession,
       isAuthInvalidated: (): boolean => this.authInvalidated,
       getDisplaySnapshot: this.deps.getDisplaySnapshot,
-      getDeclarationPage: () => this.declarationPage,
+      getDeclarationPage: (): Page | undefined => this.declarationPage,
       getFilterEditingReadOnly: this.deps.getFilterEditingReadOnly,
-      getActiveGateway: () => this.activeGateway,
+      getActiveGateway: (): RuntimeDataGateway => this.activeGateway,
       getLocale: this.deps.getLocale,
       getCandidateSession: () => this.candidateSession,
-      getStream: () => this.stream,
+      getStream: (): PageSnapshotStream | null => this.stream,
       setStream: (stream): void => {
         this.stream = stream;
       },
@@ -437,7 +437,7 @@ export class PageLifecycleController {
       this.deps.urlSync.getSessionSearch(),
       adapter,
       emit,
-      () => this.state.tabSelections,
+      (): Record<string, string> => this.state.tabSelections,
     );
     this.deps.urlSync.syncPreservedHostSearch(patch.loaded, next.initialSearch);
     this.tableController?.updatePage(patch.loaded);
@@ -759,7 +759,7 @@ export class PageLifecycleController {
       activeSearch,
       navigationAdapter,
       emit,
-      () => this.state.tabSelections,
+      (): Record<string, string> => this.state.tabSelections,
     );
 
     const { nextCandidateSession, finalizationController, capabilities, textBindings } =
@@ -859,9 +859,9 @@ export class PageLifecycleController {
     this.disposers.push((): void => authGateway.dispose());
     const localeAuthGateway = withLocaleGateway(authGateway.gateway, this.deps.getLocale);
     const nextCandidateSession = createSourceCandidateSession(loaded, localeAuthGateway, {
-      displayInputs: () => this.deps.getDisplaySnapshot(),
+      displayInputs: (): DisplaySnapshot | undefined => this.deps.getDisplaySnapshot(),
       filterRevision: (): number => this.state.filterRevision,
-      clock: () => this.state.candidateClock,
+      clock: (): Date => this.state.candidateClock,
     });
     const sessionGateway = withLocaleGateway(nextCandidateSession.gateway, this.deps.getLocale);
     inheritFinalizationCache(sessionGateway, authGateway.gateway);
@@ -897,7 +897,7 @@ export class PageLifecycleController {
   private createSessionTableController(loaded: Page): void {
     this.tableController = createTableController(
       loaded,
-      () => this.stream,
+      (): PageSnapshotStream | null => this.stream,
       (): void => this.syncTableState(this.declarationPage ?? loaded),
       () => this.state.filterValues,
       this.candidateTimeContext,

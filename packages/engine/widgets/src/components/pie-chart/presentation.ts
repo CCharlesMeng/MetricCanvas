@@ -106,7 +106,7 @@ function projectColumn(
       missingText: resolved.missingText,
       format: resolved.format,
       definition: projectedDefinition(resolved, 'measure'),
-      read: (row) => row[resolved.field],
+      read: (row): FieldValue => row[resolved.field],
     };
   }
   return {
@@ -116,7 +116,7 @@ function projectColumn(
       role: 'measure',
       defaultFormat: column.format ?? 'percent-adaptive',
     },
-    read: (row) => piePercentage(value.read(row), total),
+    read: (row): number | null => piePercentage(value.read(row), total),
   };
 }
 
@@ -146,7 +146,7 @@ export function pieLegendData(data: MainDataSlots, props: PieChartProps) {
   const value = resolveComponentValue(props, data, props.emptyBehavior);
   const rows = pieRows(data, props);
   const total = pieValueTotal(rows, value);
-  const columns = (props.legend?.columns ?? []).map((column) =>
+  const columns = (props.legend?.columns ?? []).map((column): ProjectedColumn =>
     projectColumn(column, data, value, total),
   );
   const fields: Record<string, ResolvedFieldDefinition> = {
@@ -162,7 +162,7 @@ export function pieLegendData(data: MainDataSlots, props: PieChartProps) {
       snapshot: {
         ...data.main.snapshot,
         cellFallbacks: undefined,
-        rows: rows.map((row) => projectLegendRow(row, category.field, columns)),
+        rows: rows.map((row): Row => projectLegendRow(row, category.field, columns)),
       },
     },
   };

@@ -311,7 +311,7 @@ export class SurfaceTableBindings {
     for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
       const row = rows[rowIndex];
       const matchedColumn = columns.find(
-        (column) => column.selection && this.selectionMatchesRow(column.selection, row, lifecycle),
+        (column): boolean | undefined => column.selection && this.selectionMatchesRow(column.selection, row, lifecycle),
       );
       if (matchedColumn) {
         return { rowIndex, columnField: fieldName(matchedColumn.field) };
@@ -484,7 +484,7 @@ export class SurfaceTableBindings {
       },
       oncellselect: ({ rowIndex, column, row }): void =>
         this.handleTableCellSelect(component, rowIndex, column, row),
-      linkHref: (row, column) => {
+      linkHref: (row, column): string | undefined => {
         const target = tableColumnNavigation(column, row);
         if (target && this.deps.actionAllowed(component, target, row)) {
           return this.deps.urlSync.targetHref(target, row);

@@ -97,7 +97,7 @@ export function loadingChartOption(option: EChartsOption): EChartsOption {
     ...(copied.yAxis
       ? { yAxis: entries(copied.yAxis).map((axis) => loadingAxis(axis, count)) }
       : {}),
-    series: entries(copied.series).map((series) => loadingSeries(series, count, copied)),
+    series: entries(copied.series).map((series): SeriesOption => loadingSeries(series, count, copied)),
   };
 }
 

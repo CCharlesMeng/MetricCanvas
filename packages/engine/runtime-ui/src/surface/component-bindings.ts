@@ -95,7 +95,7 @@ export class SurfaceComponentBindings {
         mergeTableSortOrders(deps.getSortOrders?.(), deps.getRegionCandidates?.()),
       writeManyFilters: deps.writeManyFilters,
       componentSnapshots: this.componentSnapshots,
-      componentCapability: (component) => this.componentCapability(component),
+      componentCapability: (component): ComponentCapabilities | undefined => this.componentCapability(component),
       actionAllowed: this.actionAllowed,
       componentHref: this.componentHref,
       componentOpenDetail: (component) => this.componentOpenDetail(component),
@@ -495,13 +495,13 @@ export class SurfaceComponentBindings {
   };
 
   nestedRender = (loaded: Page): NestedComponentRender => ({
-    data: (child) => this.componentData(loaded, child, this.componentSnapshots(child)),
-    snapshot: (child) => hostRenderSnapshot(child, this.componentSnapshots(child)),
-    table: (child) => this.tableBinding(loaded, child, this.componentSnapshots(child)),
+    data: (child): NamedDataSlots => this.componentData(loaded, child, this.componentSnapshots(child)),
+    snapshot: (child): DataSnapshot => hostRenderSnapshot(child, this.componentSnapshots(child)),
+    table: (child): TableRenderBinding | undefined => this.tableBinding(loaded, child, this.componentSnapshots(child)),
     onchartclick: this.chartClickHandler,
     onmapback: this.deps.iocNav.mapBackHandler,
     onmetriclink: this.metricLinkHandler,
-    metricHref: (child) => (row) => this.componentHref(child, row),
+    metricHref: (child) => (row): string | undefined => this.componentHref(child, row),
     map: this.deps.iocNav.mapOverride,
     textLinks: (child) =>
       child.type === 'text'

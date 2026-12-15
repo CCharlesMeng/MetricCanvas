@@ -53,7 +53,7 @@ function buildLineEntries(
     const entries = grouped.series.map((item) => ({
       series: { ...template, label: item.name },
       field,
-      values: item.rows.map((row) => (row ? finiteNumber(field.read(row)) : undefined)),
+      values: item.rows.map((row): number | undefined => (row ? finiteNumber(field.read(row)) : undefined)),
     }));
     return { categories: grouped.categories, entries, showLegend: entries.length > 0 };
   }
@@ -66,7 +66,7 @@ function buildLineEntries(
     return {
       series,
       field,
-      values: rows.map((row) => finiteNumber(field.read(row))),
+      values: rows.map((row): number | undefined => finiteNumber(field.read(row))),
     };
   });
   return { categories, entries, showLegend: chartLegendVisible(chartDeclaration(props).series) };
@@ -159,7 +159,7 @@ export function lineOption(
         tooltip: {
           valueFormatter: (value: unknown): string => seriesTooltipValue(entry, value, activeLocale),
         },
-        data: values.map((value) => (props.showValueLabels || grouped ? (value ?? null) : value)),
+        data: values.map((value): number | null | undefined => (props.showValueLabels || grouped ? (value ?? null) : value)),
       };
     }),
   };

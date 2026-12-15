@@ -69,7 +69,7 @@ function childExtent(
   parent: string,
   locations: ReturnType<typeof mapRows>,
   map: FocusMap,
-) {
+): MapFocus | undefined {
   const bounds = emptyBounds();
   for (const [row, placement] of locations.placements) {
     if (row[parentField] !== parent) {

@@ -34,7 +34,7 @@ export function hierarchyTreeSnapshot(
   if (!structural) {
     receipts = legacyHierarchyReceipts(levels, receipts);
   }
-  const batches = levels.map((level) => receipts[level.id] ?? ({ status: 'loading' } as const));
+  const batches = levels.map((level): DimensionValuesSnapshot => receipts[level.id] ?? ({ status: 'loading' } as const));
   const pending = batches.find((batch) => batch.status !== 'ready' && batch.status !== 'empty');
   if (pending) {
     return pending;

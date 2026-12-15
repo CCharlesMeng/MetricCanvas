@@ -81,7 +81,7 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
       const pageState = wiring.getLifecycleState().pageState;
       return pageState.phase === 'ready' ? pageState.page.mapOverrides : undefined;
     },
-    capture(key, read) {
+    capture(key, read): () => void {
       wiring.liveViewports.set(key, read);
       return (): void => {
         if (wiring.liveViewports.get(key) === read) {
@@ -93,7 +93,7 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
   });
 
   setContext<TabSelectionContext>(TAB_SELECTION_CONTEXT, {
-    selections: () => wiring.getLifecycleState().tabSelections,
+    selections: (): Record<string, string> => wiring.getLifecycleState().tabSelections,
     select: wiring.lifecycle.selectTab,
     selectFromMetric: wiring.lifecycle.selectTabFromMetric,
   });
@@ -105,7 +105,7 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
   setContext(SUMMARY_EXPORT_CAPTURE, wiring.summaryCapture);
   setContext(REPORT_EXPORT_CONTEXT, wiring.exportController.createContext(wiring.getExportState));
 
-  setContext(CHART_OPTION_PATHS, () => {
+  setContext(CHART_OPTION_PATHS, (): Map<string, string> => {
     const pageState = wiring.getLifecycleState().pageState;
     return pageState.phase === 'ready'
       ? chartOptionPaths(pageState.page)

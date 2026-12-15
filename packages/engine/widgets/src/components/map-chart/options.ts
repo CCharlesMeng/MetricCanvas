@@ -331,7 +331,7 @@ function mapTooltip(
   locations: ReturnType<typeof mapRows>,
   locale?: string,
 ): EChartsOption['tooltip'] {
-  const hovered = (params: unknown) =>
+  const hovered = (params: unknown): Row | undefined =>
     (isScatterItem(params) ? locations.points : locations.areas).get(itemName(params));
   const title = (row: Row): string =>
     mapDisplayName(locations, row, String(rowFieldRawValue(row, nameField) ?? ''));

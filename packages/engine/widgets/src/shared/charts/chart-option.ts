@@ -108,7 +108,7 @@ export function alignedSecondaryAxis<T extends object>(axis: T) {
 export function formattedValueAxis(group: AxisFormat[], hideAxis = false) {
   // One axis has one scale. Mixed formats use basic two-decimal ticks rather than choosing
   // the first series' unit for unrelated values on that axis.
-  const fields = group.map((item) =>
+  const fields = group.map((item): AxisField =>
     typeof item === 'object' && !('type' in item) ? item : { format: item },
   );
   return {

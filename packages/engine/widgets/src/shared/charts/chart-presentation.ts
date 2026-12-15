@@ -83,7 +83,7 @@ export function cartesianFrame(
   const numericAxes = [...array(option.xAxis), ...array(option.yAxis)].filter(
     (axis): boolean => axis.type !== 'category',
   );
-  const axisNameSpace = numericAxes.some((axis) => axis.name) ? 20 : 0;
+  const axisNameSpace = numericAxes.some((axis): string | undefined => axis.name) ? 20 : 0;
   let topGap = 8;
   if (expand) {
     topGap = 24;
@@ -199,7 +199,7 @@ function textWidth(text: string): number {
 
 /** A horizontal value-axis name extends past the grid even in the normal category window. */
 function numericXAxisSpace(option: EChartsOption, grid: GridComponentOption, width: number) {
-  const names = array(option.xAxis).filter((axis) => axis.type !== 'category' && axis.name);
+  const names = array(option.xAxis).filter((axis): string | false | undefined => axis.type !== 'category' && axis.name);
   if (!names.length) {
     return {};
   }

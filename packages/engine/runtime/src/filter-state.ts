@@ -62,31 +62,31 @@ export function createFilterState(
   const ctx = createFilterStoreContext(initial, declarations, dimensionOptions, editing);
 
   return {
-    subscribe(run) {
+    subscribe(run): () => void {
       return subscribeFilterState(ctx, run);
     },
-    commit(intent) {
+    commit(intent): CommitResult {
       return commitFilterIntent(ctx, intent);
     },
     configurePage(page): void {
       ctx.exclusions = independentExclusionFilterIds(page);
     },
-    blocked() {
+    blocked(): Set<string> {
       return computeBlockedFilters(ctx);
     },
-    confirmation() {
+    confirmation(): Set<string> {
       return new Set(ctx.confirmation);
     },
     get revision(): number {
       return ctx.revision;
     },
-    clock() {
+    clock(): Date {
       return new Date(ctx.operationClock);
     },
     refreshContext(): void {
       refreshFilterContext(ctx);
     },
-    preparation() {
+    preparation(): Set<string> {
       return new Set(ctx.preparation);
     },
     completePreparation(values): void {

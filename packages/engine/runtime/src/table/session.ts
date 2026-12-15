@@ -73,7 +73,7 @@ export function createTableSession(
     get generation(): number {
       return generation;
     },
-    get signal() {
+    get signal(): AbortSignal {
       return controller.signal;
     },
     setPage(pageIndex: number): boolean {

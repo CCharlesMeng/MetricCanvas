@@ -52,7 +52,7 @@ export function missingInputSources(page: Page, missing: ReadonlySet<string>): S
     const candidates = new Set(
       (page.filters ?? [])
         .filter(
-          (filter) =>
+          (filter): boolean | undefined =>
             filter.type === 'dimension' &&
             filter.candidates &&
             blocked.has(filter.candidates.dataSource),

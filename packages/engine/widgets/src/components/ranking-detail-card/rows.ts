@@ -52,7 +52,7 @@ export function buildRankingDetailRows(
   const change = props.changeField ? resolveField(props.changeField, data) : undefined;
   const badges = (props.badgeFields ?? [])
     .slice(0, 2)
-    .map((binding) => resolveField(binding, data));
+    .map((binding): ResolvedField => resolveField(binding, data));
   const description = props.descriptionField
     ? resolveField(props.descriptionField, data)
     : undefined;
@@ -106,7 +106,7 @@ function buildNestedDetails(
     return {};
   }
   const definition = resolved.definition?.type === 'recordList' ? resolved.definition : undefined;
-  const items = value.map((item) => nestedItem(item, definition, props));
+  const items = value.map((item): RankingDetailNestedItem => nestedItem(item, definition, props));
   return {
     details: {
       defaultExpanded: props.defaultExpanded ?? false,

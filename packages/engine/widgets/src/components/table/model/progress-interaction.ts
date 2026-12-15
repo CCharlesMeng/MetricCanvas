@@ -120,7 +120,7 @@ export function gateTableCellProgress(
   if (!navActions.length) {
     return { eligible: gate.eligible, enabled: false };
   }
-  const gates = navActions.map((action) =>
+  const gates = navActions.map((action): TableActionGate =>
     gateTableProgressAction(gate, row, action.navigate, progress, [action, action.navigate]),
   );
   return {

@@ -7,7 +7,7 @@ const port = globalThis as unknown as {
 let encoder: ReturnType<typeof createPngEncoder> | undefined;
 let width = 0;
 
-function requireContext(canvas: OffscreenCanvas, willReadFrequently = false) {
+function requireContext(canvas: OffscreenCanvas, willReadFrequently = false): OffscreenCanvasRenderingContext2D {
   const context = canvas.getContext('2d', { alpha: false, willReadFrequently });
   if (!context) throw Error('无法创建后台图片画布');
   return context;

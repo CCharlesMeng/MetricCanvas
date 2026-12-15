@@ -179,7 +179,7 @@ export function createAiSummaryTaskSession(config: AiSummaryConfig): AiSummaryTa
   }
 
   const session: AiSummaryTaskSession = {
-    watch(input, listener, retry = false) {
+    watch(input, listener, retry = false): () => void {
       if (disposed) {
         listener({ status: 'error', error: { message: 'AI 总结会话已关闭' } });
         return (): void => {};

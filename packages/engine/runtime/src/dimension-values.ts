@@ -96,7 +96,7 @@ function candidateReader(
 ): CandidateRead | undefined {
   if (request) {
     const read = gateway.fetchFilterCandidates;
-    return read && ((signal) => read.call(gateway, request, { signal }));
+    return read && ((signal): Promise<FilterCandidatesResult> => read.call(gateway, request, { signal }));
   }
   const read = capability(gateway);
   if (!read) {
@@ -351,7 +351,7 @@ export function createDimensionValuesLoader(
   }
 
   return {
-    subscribe(run) {
+    subscribe(run): () => boolean {
       subscribers.add(run);
       notify(run, new Map(snapshots));
       return (): boolean => subscribers.delete(run);

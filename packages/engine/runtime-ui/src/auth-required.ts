@@ -46,7 +46,7 @@ async function abortable<T>(
       release = (): void => signal.removeEventListener('abort', abort);
       signal.addEventListener('abort', abort, { once: true });
       void Promise.resolve()
-        .then(() => {
+        .then((): Promise<T> => {
           if (signal.aborted) {
             throw cancelled();
           }
@@ -76,7 +76,7 @@ export function createAuthRequiredGateway(
     operation: (signal: AbortSignal) => Promise<T>,
     signal?: AbortSignal,
   ): Promise<T> {
-    return withAbortSignals([signal, lifetime.signal], async (combined) => {
+    return withAbortSignals([signal, lifetime.signal], async (combined): Promise<T> => {
       if (combined.aborted) {
         throw cancelled();
       }

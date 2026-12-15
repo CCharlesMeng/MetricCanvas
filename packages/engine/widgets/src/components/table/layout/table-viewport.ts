@@ -29,7 +29,7 @@ export function measureTableViewport(
 
 /** Expanded content belongs to its parent row and keeps its own inner row limit. */
 function rowsWithExpansions(rows: HTMLTableRowElement[]): Element[] {
-  return rows.flatMap((row) => {
+  return rows.flatMap((row): Element[] => {
     const expansion = row.nextElementSibling;
     return expansion?.classList.contains('row-expansion-row') ? [row, expansion] : [row];
   });

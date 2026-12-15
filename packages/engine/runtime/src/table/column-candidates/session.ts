@@ -111,7 +111,7 @@ export function createColumnCandidatesSession(
   let disposed = false;
   const pageSize = options.pageSize ?? 50;
   const preload = createCandidatePreload({
-    fields: options.fields ?? (() => []),
+    fields: options.fields ?? ((): never[] => []),
     schedule: options.schedule,
     needed: (field): boolean => {
       const value = entry(field);

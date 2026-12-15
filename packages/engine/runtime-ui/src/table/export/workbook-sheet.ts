@@ -193,9 +193,9 @@ export function warningWorkbookSheet(
   sheets: readonly WorkbookSheet[],
   locale?: string,
 ): WorkbookSheet | undefined {
-  const activeLocale = locale ?? tables.find((table) => table.locale)?.locale;
+  const activeLocale = locale ?? tables.find((table): string | undefined => table.locale)?.locale;
   const ui = engineUiMessages(activeLocale);
-  const sources = tables.flatMap((table) => [table, ...(table.children ?? [])]);
+  const sources = tables.flatMap((table): WorkbookTable[] => [table, ...(table.children ?? [])]);
   const warnings = sources.flatMap((table) =>
     tableDataWarnings(table.data).map((warning) => [
       table.name,

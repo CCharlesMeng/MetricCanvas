@@ -232,7 +232,7 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
         captureLocalTableViews(ctx),
       ),
     mutable: (id: string): boolean => isMutableTableSource(ctx, id),
-    pageSize: (id: string) =>
+    pageSize: (id: string): number | undefined =>
       ctx.compiled.limits.has(id) ? ctx.tables.get(id)?.snapshot().pageSize : undefined,
     dispose: (): void => disposeSession(ctx),
   };

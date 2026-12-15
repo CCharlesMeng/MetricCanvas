@@ -38,7 +38,7 @@ export function resolveComponentValue(
       missingText: source.missingText,
       unit: source.unit,
       currency: source.currency,
-      read: () => (constantsAvailable(data, emptyBehavior) ? source.value : undefined),
+      read: (): FieldValue | undefined => (constantsAvailable(data, emptyBehavior) ? source.value : undefined),
     };
   }
   const resolved = resolveField(binding, data);
@@ -51,7 +51,7 @@ export function resolveComponentValue(
     missingText: resolved.missingText,
     unit: definition && 'unit' in definition ? definition.unit : undefined,
     currency: definition?.type === 'money' ? definition.currency : undefined,
-    read: (row) => (row && !matched ? row[resolved.field] : fieldValue(binding, data)),
+    read: (row): FieldValue | undefined => (row && !matched ? row[resolved.field] : fieldValue(binding, data)),
   };
 }
 

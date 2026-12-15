@@ -156,14 +156,14 @@ type AdaptiveSelector = (
 ) => NumericScale;
 
 const adaptive: Readonly<Record<string, AdaptiveSelector>> = {
-  'cny-adaptive': (magnitude, _unit, mobile, english) => cnyScale(magnitude, mobile, english),
-  'usd-adaptive': (magnitude, _unit, _mobile, english) => usdScale(magnitude, english),
-  'count-adaptive': (magnitude, unit, _mobile, english) => countScale(magnitude, unit, english),
-  'resource-adaptive': (magnitude, unit, _mobile, english) =>
+  'cny-adaptive': (magnitude, _unit, mobile, english): NumericScale => cnyScale(magnitude, mobile, english),
+  'usd-adaptive': (magnitude, _unit, _mobile, english): NumericScale => usdScale(magnitude, english),
+  'count-adaptive': (magnitude, unit, _mobile, english): NumericScale => countScale(magnitude, unit, english),
+  'resource-adaptive': (magnitude, unit, _mobile, english): NumericScale =>
     resourceScale(magnitude, unit, english),
-  'bytes-adaptive': (magnitude, unit) => byteScale(magnitude, unit || 'Bytes'),
-  'minutes-adaptive': (magnitude, _unit, _mobile, english) => minuteScale(magnitude, english),
-  'messages-adaptive': (magnitude, _unit, _mobile, english) => messageScale(magnitude, english),
+  'bytes-adaptive': (magnitude, unit): NumericScale => byteScale(magnitude, unit || 'Bytes'),
+  'minutes-adaptive': (magnitude, _unit, _mobile, english): NumericScale => minuteScale(magnitude, english),
+  'messages-adaptive': (magnitude, _unit, _mobile, english): NumericScale => messageScale(magnitude, english),
 };
 
 const EN_ADAPTIVE_FIXED = new Set(['compact-wan-0', 'compact-wan-1', 'compact-yi-1']);
