@@ -98,15 +98,15 @@
   const loading = $derived(data.main.sourceStatus === 'loading');
   const bodyLoading = $derived(loading && !data.main.progress && !staticExport);
   let previousPagination = $state.raw<TablePaginationState>();
-  const pagination = $derived(
-    loading && !data.main.progress
-      ? (previousPagination ??
-          currentPagination ?? {
-            pageSize: props.pagination?.mode === 'local' ? props.pagination.pageSize : 20,
-            totalCount: 0,
-          })
-      : currentPagination,
-  );
+  const pagination = $derived.by((): TablePaginationState | undefined => {
+    if (!loading || data.main.progress) {
+      return currentPagination;
+    }
+    return previousPagination ?? currentPagination ?? {
+      pageSize: props.pagination?.mode === 'local' ? props.pagination.pageSize : 20,
+      totalCount: 0,
+    };
+  });
   $effect((): void => {
     if (!loading) {
       previousPagination = currentPagination;
@@ -120,9 +120,12 @@
   const rowNumberWidth = $derived(props.rowNumber ? (props.rowNumber.width ?? 64) : 0);
   const leadingColumnCount = $derived((expandable ? 1 : 0) + (props.rowNumber ? 1 : 0));
   const rowNumberOffset = $derived(staticExport ? 0 : view.pageIndex * (pagination?.pageSize ?? 0));
-  const rowNumberStyle = $derived(
-    props.rowNumber?.fixed ? `position: sticky; left: ${expandable ? 40 : 0}px;` : '',
-  );
+  const rowNumberStyle = $derived.by((): string => {
+    if (!props.rowNumber?.fixed) {
+      return '';
+    }
+    return `position: sticky; left: ${expandable ? 40 : 0}px;`;
+  });
   const columnLayout = $derived(buildTableColumnLayout(props.columns, data.main.fields));
   const leaves = $derived(columnLayout.leaves);
   const wrapHeaders = $derived(shouldWrapTableHeaders(props.fit, leaves.length));

@@ -38,11 +38,13 @@
     error = '';
     open = false;
   });
-  const summary = $derived(
-    value.from === undefined && value.to === undefined
-      ? ui.all
-      : `${value.from === undefined ? ui.unlimited : value.from}${ui.rangeDash}${value.to === undefined ? ui.unlimited : value.to}${unit}`,
-  );
+  const summary = $derived.by((): string => {
+    if (value.from === undefined && value.to === undefined) {
+      return ui.all;
+    }
+    const lower = value.from === undefined ? ui.unlimited : value.from;
+    return `${lower}${ui.rangeDash}${value.to === undefined ? ui.unlimited : value.to}${unit}`;
+  });
   function apply(): void {
     const range = {
       ...(from.trim() ? { from: Number(from) } : {}),

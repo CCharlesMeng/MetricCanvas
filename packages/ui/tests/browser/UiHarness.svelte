@@ -45,13 +45,16 @@
     { value: 'b', label: '选项二' },
     { value: 'c', label: '禁用选项', disabled: true },
   ];
-  const rows =
-    boundary === 'empty'
-      ? []
-      : [
-          { id: 'one', name: boundary === 'long' ? '长页面名称与说明'.repeat(40) : '第一行' },
-          { id: 'two', name: '第二行' },
-        ];
+  function boundaryRows(): Array<{ id: string; name: string }> {
+    if (boundary === 'empty') {
+      return [];
+    }
+    return [
+      { id: 'one', name: boundary === 'long' ? '长页面名称与说明'.repeat(40) : '第一行' },
+      { id: 'two', name: '第二行' },
+    ];
+  }
+  const rows = boundaryRows();
 
   const datePrecision = $derived.by((): 'year' | 'quarter' | 'month' | 'date' => {
     if (mode === 'year' || mode === 'quarter') {
