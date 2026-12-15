@@ -2,6 +2,7 @@ import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, Page, Row } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
 import { createUnionPreview } from '../../../apps/playground/fixtures/decision-opinion/union-gateway';
+import distinctFixture from '../../page/fixtures/contract-valid/data-source-distinct.json';
 import pagedJoinFixture from '../../page/fixtures/contract-valid/paged-join-page.json';
 import pagedUnionFixture from '../../page/fixtures/contract-valid/paged-union-page.json';
 import type { DataGateway } from '../src/ports';
@@ -542,6 +543,42 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     } finally {
       joinProgram.dispose();
       errorLog.mockRestore();
+    }
+  });
+
+  it('reports conflicting distinct rows without exposing key values in errors or logs', async () => {
+    const page = parseFixture(distinctFixture);
+    const sourceId = 'region-dept-rules';
+    const key = 'synthetic-private-key';
+    const row = { 'region-dept': key, 'has-sales-mgmt-rule': 'yes' };
+    const conflict = { ...row, 'has-sales-mgmt-rule': 'no' };
+    const fetchData = vi.fn<DataGateway['fetchData']>()
+      .mockResolvedValueOnce({ rows: [row, conflict], totalCount: 2 })
+      .mockResolvedValueOnce({ rows: [row, row], totalCount: 2 });
+    const program = createSourceProgram(page, { gateway: { fetchData } });
+    const errorLog = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const request = { roots: [sourceId], conditions: new Map(), freshness: 'refresh' as const };
+    try {
+      const snapshots: DataSnapshot[] = [];
+      for await (const update of program.read(request)) snapshots.push(update.snapshot);
+      expect(snapshots).toHaveLength(2);
+      for (const snapshot of snapshots) {
+        expect(snapshot).toMatchObject({
+          status: 'error',
+          error: { code: 'UNKNOWN', message: expect.stringContaining('字段值不一致') },
+        });
+        expect(JSON.stringify(snapshot)).not.toContain(key);
+      }
+      expect(errorLog).toHaveBeenCalledTimes(1);
+      expect(errorLog.mock.calls[0][1]).toMatchObject({ dataSourceId: sourceId });
+      expect(JSON.stringify(errorLog.mock.calls)).not.toContain(key);
+
+      const recovered = await collectSnapshots(program.read(request));
+      expect(recovered.get(sourceId)).toMatchObject({ status: 'ready', rows: [row], totalCount: 1 });
+      expect(errorLog).toHaveBeenCalledTimes(1);
+    } finally {
+      errorLog.mockRestore();
+      program.dispose();
     }
   });
 

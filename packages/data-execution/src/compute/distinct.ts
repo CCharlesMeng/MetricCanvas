@@ -48,7 +48,7 @@ export function distinctRows(
       continue;
     }
     if (!rowsIdentical(existing, row)) {
-      throw new ComputationError(`去重键 ${identity} 对应多条字段值不一致的记录`);
+      throw new ComputationError('同一去重键对应的多条记录字段值不一致');
     }
   }
   const output = [...unique.values()];
