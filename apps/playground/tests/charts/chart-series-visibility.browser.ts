@@ -1,27 +1,55 @@
+import type { ChartHost, ChartAxes } from '../echart-helper';
 import { expect, test, type Locator } from '@playwright/test';
 // @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 import { readFileSync } from 'node:fs';
 import { closeSelection, openSelection } from '../selection-actions';
 
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/chart/charts-presentation-and-series.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(
+  readFileSync(
+    new URL(
+      '../../../../pages/capabilities/chart/charts-presentation-and-series.json',
+      import.meta.url,
+    ),
+    'utf8',
+  ),
+);
 
 async function chartState(chart: Locator) {
-  return chart.evaluate(async element => {
-    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
+  return chart.evaluate(async (element) => {
+    const instance = (element as unknown as ChartHost<ChartAxes & { series: Array<{ name: string; type: string; data: unknown[] }>; legend: Array<{ data: unknown[] }> }>)[
+      Symbol.for('metriccanvas.echartInstance')
+    ];
     const option = instance.getOption();
     return {
-      series: option.series.map((item: { name: string; type: string; data: unknown[]; itemStyle?: object; lineStyle?: object }) => ({
-        name: item.name, type: item.type, data: item.data, itemStyle: item.itemStyle, lineStyle: item.lineStyle
-      })),
+      series: option.series.map(
+        (item: {
+          name: string;
+          type: string;
+          data: unknown[];
+          itemStyle?: object;
+          lineStyle?: object;
+        }) => ({
+          name: item.name,
+          type: item.type,
+          data: item.data,
+          itemStyle: item.itemStyle,
+          lineStyle: item.lineStyle,
+        }),
+      ),
       legend: option.legend[0]?.data,
-      axes: option.yAxis.map((axis: { show: boolean; name: string }) => ({ show: axis.show, name: axis.name }))
+      axes: option.yAxis.map((axis: { show: boolean; name: string }) => ({
+        show: axis.show,
+        name: axis.name,
+      })),
     };
   });
 }
 
-test('top filters remove and restore the actual series, legend, tooltip and unused axis', async ({ page }, info) => {
+test('top filters remove and restore the actual series, legend, tooltip and unused axis', async ({
+  page,
+}, info) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.addInitScript(() => performance.setResourceTimingBufferSize(10000));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/pages/${fixture.id}?section=vis-charts#vis-charts`);
@@ -29,13 +57,19 @@ test('top filters remove and restore the actual series, legend, tooltip and unus
   const single = page.locator('[data-component="vis-charts/rate-only"] .echart');
   await expect(mixed).toHaveAttribute('_echarts_instance_', /.+/);
   const before = await chartState(mixed);
-  expect(before.series.map((series: { name: string }) => series.name)).toEqual(['销售额', '目标额', '达成率']);
+  expect(before.series.map((series: { name: string }) => series.name)).toEqual([
+    '销售额',
+    '目标额',
+    '达成率',
+  ]);
   await mixed.hover({ position: { x: 150, y: 100 } });
   await expect(mixed.getByText('达成率', { exact: true })).toBeVisible();
   await page.mouse.move(0, 0);
   await page.screenshot({ path: info.outputPath('series-visible.png'), fullPage: true });
 
-  const checkbox = page.locator('[data-filter-id="vis-show-rate"]').getByRole('checkbox', { name: '显示达成率', exact: true });
+  const checkbox = page
+    .locator('[data-filter-id="vis-show-rate"]')
+    .getByRole('checkbox', { name: '显示达成率', exact: true });
   await checkbox.uncheck();
   await expect.poll(async () => (await chartState(mixed)).series.length).toBe(2);
   const hidden = await chartState(mixed);
@@ -63,7 +97,9 @@ test('top filters remove and restore the actual series, legend, tooltip and unus
   await expect.poll(async () => (await chartState(mixed)).series.length).toBe(3);
   expect((await chartState(mixed)).series).toEqual(before.series);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .toBe(true);
   await page.screenshot({ path: info.outputPath('series-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);
 });

@@ -17,7 +17,7 @@ const renderChannelRoots = [
   'packages/engine/runtime-ui/src',
   'packages/engine/widgets/src',
   'packages/embed/src',
-  'apps/playground/src'
+  'apps/playground/src',
 ].map((root) => resolve(repoRoot, root));
 
 const forbiddenTokens = ['QueryInspector', 'DqeDevDetail', 'createDqeDevDetail', 'devDetail'];
@@ -25,7 +25,9 @@ const forbiddenTokens = ['QueryInspector', 'DqeDevDetail', 'createDqeDevDetail',
 function sourceFiles(root: string): string[] {
   return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
     const path = resolve(root, entry.name);
-    if (entry.isDirectory()) return sourceFiles(path);
+    if (entry.isDirectory()) {
+      return sourceFiles(path);
+    }
     return sourceExtensions.has(extname(entry.name)) ? [path] : [];
   });
 }

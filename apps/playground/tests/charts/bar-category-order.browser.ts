@@ -1,56 +1,107 @@
+import type { ChartHost, ChartAxes } from '../echart-helper';
 import { expect, test, type Locator } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import example from '../../../../packages/page/fixtures/contract-valid/bar-category-order.json' with { type: 'json' };
+import example from '../../../../packages/page/fixtures/contract-valid/bar-category-order.json' with {
+  type: 'json',
+};
 
 const descending = ['B 区', 'A 区', 'C 区', 'E 区', 'D 区'];
 
 function chartState(chart: Locator, legend?: string) {
   return chart.evaluate((element, legend) => {
-    const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
-    if (legend) instance.dispatchAction({ type: 'legendToggleSelect', name: legend });
+    const instance = (element as unknown as ChartHost<ChartAxes & CategoryOptions>)[
+      Symbol.for('metriccanvas.echartInstance')
+    ];
+    if (legend) {
+      instance.dispatchAction({ type: 'legendToggleSelect', name: legend });
+    }
     const option = instance.getOption();
-    const axis = [...option.xAxis, ...option.yAxis].find((item: { type: string }) => item.type === 'category');
-    const series: Array<{ data: unknown[]; markPoint?: { data: Array<{ name: string; value: number }> } }> = option.series;
-    const totals = series.flatMap(item => item.markPoint?.data ?? []);
+    const axis = [...option.xAxis, ...option.yAxis].find(
+      (item: { type: string }) => item.type === 'category',
+    );
+    if (!axis) {
+      throw new Error('Expected a category axis');
+    }
+    const series: Array<{
+      data: unknown[];
+      markPoint?: { data: Array<{ name: string; value: number }> };
+    }> = option.series;
+    const totals = series.flatMap((item) => item.markPoint?.data ?? []);
     return {
       categories: axis.data,
       values: series[0].data,
-      totals: totals.map(point => [point.name, point.value]),
+      totals: totals.map((point) => [point.name, point.value]),
       selected: option.legend[0].selected,
-      firstBar: instance.convertToPixel({ seriesIndex: 0 }, [0, 4]) as [number, number]
+      firstBar: instance.convertToPixel({ seriesIndex: 0 }, [0, 4]) as [number, number],
     };
   }, legend);
 }
 
 test('sorts each chart independently and drills into the displayed row', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1050 });
-  await page.goto('/pages/charts-presentation-and-series?section=bar-category-order#bar-category-order');
-  const stacked = page.locator('[data-component="bar-category-order/by-total"] [_echarts_instance_]');
-  const horizontal = page.locator('[data-component="bar-category-order/by-region"] [_echarts_instance_]');
-  const unordered = page.locator('[data-component="bar-category-order/source-order"] [_echarts_instance_]');
-  const totals = [['B 区', 11], ['A 区', 11], ['C 区', 7], ['E 区', 0]];
-  await expect.poll(() => chartState(stacked)).toMatchObject({
-    categories: descending, values: [9, 6, 3, 0, undefined], totals
-  });
-  expect((await chartState(horizontal)).categories).toEqual(['A 区', 'B 区', 'C 区', 'D 区', 'E 区']);
-  expect((await chartState(unordered)).categories).toEqual(['C 区', 'B 区', 'D 区', 'A 区', 'E 区']);
+  await page.goto(
+    '/pages/charts-presentation-and-series?section=bar-category-order#bar-category-order',
+  );
+  const stacked = page.locator(
+    '[data-component="bar-category-order/by-total"] [_echarts_instance_]',
+  );
+  const horizontal = page.locator(
+    '[data-component="bar-category-order/by-region"] [_echarts_instance_]',
+  );
+  const unordered = page.locator(
+    '[data-component="bar-category-order/source-order"] [_echarts_instance_]',
+  );
+  const totals = [
+    ['B 区', 11],
+    ['A 区', 11],
+    ['C 区', 7],
+    ['E 区', 0],
+  ];
+  await expect
+    .poll(() => chartState(stacked))
+    .toMatchObject({
+      categories: descending,
+      values: [9, 6, 3, 0, undefined],
+      totals,
+    });
+  expect((await chartState(horizontal)).categories).toEqual([
+    'A 区',
+    'B 区',
+    'C 区',
+    'D 区',
+    'E 区',
+  ]);
+  expect((await chartState(unordered)).categories).toEqual([
+    'C 区',
+    'B 区',
+    'D 区',
+    'A 区',
+    'E 区',
+  ]);
 
-  const { firstBar: [x, y] } = await chartState(stacked);
+  const {
+    firstBar: [x, y],
+  } = await chartState(stacked);
   await stacked.click({ position: { x, y } });
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('[data-detail-title]')).toHaveText('B 区合同明细');
   await dialog.getByRole('button', { name: '关闭', exact: true }).click();
   await chartState(stacked, '已签');
-  await expect.poll(() => chartState(stacked)).toMatchObject({ categories: descending, totals, selected: { '已签': false } });
+  await expect
+    .poll(() => chartState(stacked))
+    .toMatchObject({ categories: descending, totals, selected: { 已签: false } });
 });
 
-test('previews a supported capability under an older declaration and reports actual field errors', async ({ page }) => {
+test('previews a supported capability under an older declaration and reports actual field errors', async ({
+  page,
+}) => {
   await page.goto('/preview', { waitUntil: 'domcontentloaded' });
   const input = { ...structuredClone(example), schemaVersion: '6.131' };
   const editor = page.getByRole('textbox', { name: 'Page JSON 编辑器' });
   await expect(editor).toBeVisible();
   const diagnostic = page.waitForEvent('console', {
-    predicate: message => message.type() === 'warning' && message.text().includes('PAGE_SCHEMA_CAPABILITY_FLOOR')
+    predicate: (message) =>
+      message.type() === 'warning' && message.text().includes('PAGE_SCHEMA_CAPABILITY_FLOOR'),
   });
   await editor.fill(JSON.stringify(input));
   await expect(page.getByText('可预览，发布前需修复')).toBeVisible();
@@ -61,7 +112,9 @@ test('previews a supported capability under an older declaration and reports act
   await diagnostic;
   await expect(editor).toHaveValue(JSON.stringify(input));
 
-  Object.assign(input.sections[0].components[0]!.props, { order: { field: 'missing-field', direction: 'desc' } });
+  Object.assign(input.sections[0].components[0]!.props, {
+    order: { field: 'missing-field', direction: 'desc' },
+  });
   await editor.fill(JSON.stringify(input));
   await expect(page.getByRole('alert')).toContainText('/sections/0/components/0/props/order/field');
   await expect(page.getByText('暂时无法渲染')).toBeVisible();
@@ -70,33 +123,51 @@ test('previews a supported capability under an older declaration and reports act
 
 test('uses the sorted chart in PDF and PNG downloads', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/pages/charts-presentation-and-series?section=bar-category-order#bar-category-order');
+  await page.goto(
+    '/pages/charts-presentation-and-series?section=bar-category-order#bar-category-order',
+  );
   await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
-  await page.evaluate(async input => {
+  await page.evaluate(async (input) => {
     const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as
-      ((target: HTMLElement, input: unknown) => { dispose(): void; export(consume: (view: HTMLElement) => void): Promise<unknown> }) | undefined;
-    if (!mountPdfRuntimeFixture) throw Error('__mcMountPdfFixture not registered');
+      | ((
+          target: HTMLElement,
+          input: unknown,
+        ) => { dispose(): void; export(consume: (view: HTMLElement) => void): Promise<unknown> })
+      | undefined;
+    if (!mountPdfRuntimeFixture) {
+      throw Error('__mcMountPdfFixture not registered');
+    }
     const host = document.createElement('div');
     host.id = 'bar-order-export-fixture';
     document.body.append(host);
     const cover = {
       id: 'cover',
-      components: [{
-        id: 'header', type: 'reportHeader', layout: { span: 12 },
-        props: { title: '柱图排序导出', pngExport: { filename: 'bar-order' } }
-      }]
+      components: [
+        {
+          id: 'header',
+          type: 'reportHeader',
+          layout: { span: 12 },
+          props: { title: '柱图排序导出', pngExport: { filename: 'bar-order' } },
+        },
+      ],
     };
-    mountPdfRuntimeFixture(host, { ...input, layout: 'report', sections: [cover, ...input.sections] });
+    mountPdfRuntimeFixture(host, {
+      ...input,
+      layout: 'report',
+      sections: [cover, ...input.sections],
+    });
     const BrowserWorker = window.Worker;
     window.Worker = class extends BrowserWorker {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
         const frame = document.querySelector<HTMLIFrameElement>('[data-report-export-frame]');
         const chart = frame?.contentDocument?.querySelector('[data-export-component="by-total"]');
-        if (!chart) return;
+        if (!chart) {
+          return;
+        }
         Reflect.set(window, 'barOrderExport', {
           labels: chart.querySelector('.chart-semantics')?.textContent?.trim(),
-          imageWidth: chart.querySelector('img')?.naturalWidth
+          imageWidth: chart.querySelector('img')?.naturalWidth,
         });
       }
     };
@@ -105,7 +176,7 @@ test('uses the sorted chart in PDF and PNG downloads', async ({ page }) => {
   await expect(report.locator('canvas')).not.toHaveCount(0);
   for (const [format, button, signature] of [
     ['pdf', '[data-report-pdf-download]', '25504446'],
-    ['png', '[data-report-image-download]', '89504e47']
+    ['png', '[data-report-image-download]', '89504e47'],
   ]) {
     await page.evaluate(() => Reflect.deleteProperty(window, 'barOrderExport'));
     const downloadEvent = page.waitForEvent('download');
@@ -119,3 +190,11 @@ test('uses the sorted chart in PDF and PNG downloads', async ({ page }) => {
     expect(result.imageWidth).toBeGreaterThan(0);
   }
 });
+
+interface CategoryOptions {
+  series: Array<{
+    data: unknown[];
+    markPoint?: { data: Array<{ name: string; value: number }> };
+  }>;
+  legend: Array<{ selected: Record<string, boolean> }>;
+}

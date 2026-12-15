@@ -21,11 +21,15 @@ it('the actual Playground page chooses an office inside one tree and resolves it
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   try {
     const address = server.address();
-    if (!address || typeof address === 'string') throw Error('server address');
+    if (!address || typeof address === 'string') {
+      throw Error('server address');
+    }
     const gateway = createHierarchyGateway(`http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`);
     const { page, table, filters } = hierarchyFixture();
     const region = page.filters!.find((filter) => filter.id === 'region')!;
-    if (region.type !== 'dimension') throw Error('region declaration');
+    if (region.type !== 'dimension') {
+      throw Error('region declaration');
+    }
     expect(iocHeaderDeclaration(page)!.filterIds).toContain(region.id);
     expect(usesHierarchyTree(region.display!, region.selection?.mode, region.hierarchyPicker)).toBe(
       true,
@@ -37,7 +41,9 @@ it('the actual Playground page chooses an office inside one tree and resolves it
         filterCandidatesRequest(region, page.filters!, filters, level.id),
         { signal },
       );
-      if (result.kind !== 'values') throw Error(result.kind);
+      if (result.kind !== 'values') {
+        throw Error(result.kind);
+      }
       receipts[level.id] = { status: 'ready', candidates: result.candidates };
     }
     const snapshot = hierarchyTreeSnapshot(region.hierarchy!, receipts);

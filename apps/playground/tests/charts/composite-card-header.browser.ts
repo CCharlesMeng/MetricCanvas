@@ -3,23 +3,27 @@ import { chooseTree, closeSelection, openSelection } from '../selection-actions'
 
 async function expectCenteredToTheRight(heading: Locator, control: Locator) {
   await expect(control).toBeVisible();
-  await expect.poll(async () => {
-    const title = (await heading.boundingBox())!;
-    const filter = (await control.boundingBox())!;
-    return {
-      centerDifference: Math.abs((title.y + title.height / 2) - (filter.y + filter.height / 2)),
-      onTheRight: title.x + title.width <= filter.x
-    };
-  }).toEqual({ centerDifference: expect.closeTo(0, 0), onTheRight: true });
+  await expect
+    .poll(async () => {
+      const title = (await heading.boundingBox())!;
+      const filter = (await control.boundingBox())!;
+      return {
+        centerDifference: Math.abs(title.y + title.height / 2 - (filter.y + filter.height / 2)),
+        onTheRight: title.x + title.width <= filter.x,
+      };
+    })
+    .toEqual({ centerDifference: expect.closeTo(0, 0), onTheRight: true });
 }
 
 async function expectBelow(heading: Locator, control: Locator) {
   await expect(control).toBeVisible();
-  await expect.poll(async () => {
-    const title = (await heading.boundingBox())!;
-    const filter = (await control.boundingBox())!;
-    return filter.y - (title.y + title.height);
-  }).toBeGreaterThan(0);
+  await expect
+    .poll(async () => {
+      const title = (await heading.boundingBox())!;
+      const filter = (await control.boundingBox())!;
+      return filter.y - (title.y + title.height);
+    })
+    .toBeGreaterThan(0);
 }
 
 test('left and right filters share a row below the title', async ({ page }) => {
@@ -41,10 +45,14 @@ test('left and right filters share a row below the title', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await expectBelow(heading, left);
   await expectBelow(heading, right.first());
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .toBe(true);
 });
 
-test('IOC cards move the toolbar when Region hides or reveals the left filter', async ({ page }) => {
+test('IOC cards move the toolbar when Region hides or reveals the left filter', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/pages/business-result-metrics?region=R99&region.level=geo');
   const region = page.locator('[data-ioc-header] [data-filter-id="region"]');

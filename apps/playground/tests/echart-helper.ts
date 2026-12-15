@@ -7,9 +7,13 @@ export async function waitEChartReady(chart: Locator): Promise<void> {
   await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
   await expect
     .poll(() =>
-      chart.evaluate(
-        element => Boolean((element as unknown as Record<symbol, unknown>)[Symbol.for('metriccanvas.echartInstance')])
-      )
+      chart.evaluate((element) =>
+        Boolean(
+          (element as unknown as Record<symbol, unknown>)[
+            Symbol.for('metriccanvas.echartInstance')
+          ],
+        ),
+      ),
     )
     .toBe(true);
 }
@@ -20,19 +24,72 @@ export async function waitEChartSettled(chart: Locator): Promise<void> {
   await expect
     .poll(() =>
       chart.evaluate(
-        element =>
-          new Promise<boolean>(resolve => {
-            const instance = (element as unknown as Record<symbol, { getZr?: () => { animation?: { isFinished?: () => boolean } } }>)[
-              Symbol.for('metriccanvas.echartInstance')
-            ];
+        (element) =>
+          new Promise<boolean>((resolve) => {
+            const instance = (
+              element as unknown as Record<
+                symbol,
+                { getZr?: () => { animation?: { isFinished?: () => boolean } } }
+              >
+            )[Symbol.for('metriccanvas.echartInstance')];
             requestAnimationFrame(() =>
               requestAnimationFrame(() => {
                 const animation = instance?.getZr?.()?.animation;
                 resolve(!animation?.isFinished || animation.isFinished());
-              })
+              }),
             );
-          })
-      )
+          }),
+      ),
     )
     .toBe(true);
+}
+
+/** The browser exposes this handle on the chart element, never in the Playwright process. */
+export type ChartHost<Options = unknown, Extra = unknown> = Record<symbol, Extra & {
+  getOption(): Options;
+  getWidth(): number;
+  dispatchAction(action: { type: string; name: string }): void;
+  convertToPixel(finder: { geoIndex: number }, point: readonly (number | null)[]): [number, number];
+  convertToPixel(finder: { xAxisIndex: number }, index: number): number;
+  convertToPixel(finder: { seriesIndex: number }, point: number[]): [number, number];
+}>;
+
+export interface ChartAxes {
+  xAxis: Axis[];
+  yAxis: Axis[];
+}
+
+interface Axis {
+  data: string[];
+  type: string;
+  name: string;
+  show: boolean;
+  nameLocation: string;
+  nameRotate: number;
+  axisLabel: { formatter: string | ((value: number) => string) };
+}
+
+export interface MapOptions {
+  geo: Array<{ zoom: number; center: number[]; boundingCoords: number[][] }>;
+  series: [
+    { data: Array<{ value?: number }> },
+    {
+      data: Array<{ name: string; value: [number, number, number | null] }>;
+      label: {
+        formatter(params: { name?: string }): string;
+        position: string;
+        rich?: { metric?: Record<string, unknown> };
+      };
+      symbolOffset?: number[];
+    },
+  ];
+}
+
+export interface NumberOptions {
+  yAxis: Array<{ axisLabel: { formatter(value: unknown): string } }>;
+  series: Array<{
+    data: Array<{ value: number }>;
+    label: { formatter(params: { value: unknown; dataIndex?: number }): string };
+    tooltip: { valueFormatter(value: unknown): string };
+  }>;
 }

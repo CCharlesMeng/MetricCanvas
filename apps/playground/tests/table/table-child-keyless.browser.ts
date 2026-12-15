@@ -1,9 +1,6 @@
 import { createRequire } from 'node:module';
 import { expect, type Page, test } from '@playwright/test';
-import {
-  chooseTree,
-  closeSelection,
-} from '../selection-actions';
+import { chooseTree, closeSelection } from '../selection-actions';
 
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(
   import.meta.url,
@@ -20,9 +17,14 @@ function counts(book: InstanceType<typeof ExcelJS.Workbook>) {
   const result = [0, 0];
   expect(book.worksheets.map((sheet) => sheet.name)).toEqual(['父子表格']);
   book.worksheets[0]!.eachRow((row, number) => {
-    if (number === 1) return;
-    if (row.getCell(1).value !== null) result[0]++;
-    else if (typeof row.getCell(3).value === 'number') result[1]++;
+    if (number === 1) {
+      return;
+    }
+    if (row.getCell(1).value !== null) {
+      result[0]++;
+    } else if (typeof row.getCell(3).value === 'number') {
+      result[1]++;
+    }
   });
   return result;
 }
@@ -71,8 +73,7 @@ test('a one-row page stays collapsed when the parent result spans multiple pages
   page,
 }) => {
   await page.goto('/pages/table-hierarchy-and-expansion#table-row-expansion-inline');
-  const table = page
-    .locator('[data-component="table-row-expansion-inline/customers"]');
+  const table = page.locator('[data-component="table-row-expansion-inline/customers"]');
   await table.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(table.getByRole('button', { name: '展开子表格', exact: true })).toHaveCount(1);
   await expect(table.getByRole('region', { name: '子表格', exact: true })).toHaveCount(0);

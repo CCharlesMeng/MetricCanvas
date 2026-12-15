@@ -3,7 +3,7 @@ import { parsePage, validate, versionPolicy } from '@metriccanvas/page';
 import {
   DEFAULT_PREVIEW_PAGE,
   DEFAULT_PREVIEW_JSON,
-  parsePreviewDocument
+  parsePreviewDocument,
 } from '../../src/lib/preview-document';
 
 describe('Page JSON 即时预览文档', () => {
@@ -13,11 +13,13 @@ describe('Page JSON 即时预览文档', () => {
 
     const parsed = parsePage(DEFAULT_PREVIEW_PAGE);
     expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
+    if (!parsed.ok) {
+      return;
+    }
 
     expect(parsed.page.sections).toHaveLength(5);
     expect(parsed.page.sections[0]?.components.map((component) => component.type)).toEqual([
-      'reportHeader'
+      'reportHeader',
     ]);
   });
 
@@ -40,66 +42,71 @@ describe('Page JSON 即时预览文档', () => {
   it('默认 JSON 可直接通过即时预览入口', () => {
     expect(parsePreviewDocument(DEFAULT_PREVIEW_JSON, validate)).toMatchObject({
       status: 'valid',
-      document: { id: 'new-page' }
+      document: { id: 'new-page' },
     });
   });
 });
 
 const legacyPreviewPage = {
-  "schemaVersion": "6.5",
-  "id": "playground-preview-example",
-  "meta": {
-    "description": "页面试验场 JSON 即时预览的内部最小示例"
+  schemaVersion: '6.5',
+  id: 'playground-preview-example',
+  meta: {
+    description: '页面试验场 JSON 即时预览的内部最小示例',
   },
-  "dataSources": {},
-  "sections": [
+  dataSources: {},
+  sections: [
     {
-      "id": "preview",
-      "components": [
+      id: 'preview',
+      components: [
         {
-          "id": "header",
-          "type": "reportHeader",
-          "layout": {
-            "span": 12
+          id: 'header',
+          type: 'reportHeader',
+          layout: {
+            span: 12,
           },
-          "props": {
-            "title": "MetricCanvas 页面预览",
-            "subtitle": "编辑左侧 JSON，并在此查看统一运行时结果"
-          }
+          props: {
+            title: 'MetricCanvas 页面预览',
+            subtitle: '编辑左侧 JSON，并在此查看统一运行时结果',
+          },
         },
         {
-          "id": "guidance",
-          "type": "text",
-          "layout": {
-            "span": 12
+          id: 'guidance',
+          type: 'text',
+          layout: {
+            span: 12,
           },
-          "props": {
-            "title": "声明式页面",
-            "body": "默认示例仅用于演示 Schema 4.0 的编辑与校验，不代表任何正式页面。"
-          }
-        }
-      ]
-    }
+          props: {
+            title: '声明式页面',
+            body: '默认示例仅用于演示 Schema 4.0 的编辑与校验，不代表任何正式页面。',
+          },
+        },
+      ],
+    },
   ],
-  "layout": "report"
+  layout: 'report',
 };
 
 it('旧页面预览只向后续流程交规范文档，保留文本引用及数据', () => {
   const { layout: _layout, ...content } = legacyPreviewPage;
   const input = { ...content, schemaVersion: '6.5', layoutForm: 'dashboard' };
   const result = parsePreviewDocument(JSON.stringify(input), validate);
-  expect(result).toMatchObject({ status: 'valid', document: { ...content, schemaVersion: '6.5', layout: 'dashboard' } });
-  if (result.status === 'valid') expect(result.document).not.toHaveProperty('layoutForm');
-});
-
-it.each(['5.0', '5.1', '5.2', '5.3', '5.4'])('%s 页面可由页面试验场预览，并规范化为 6.x 运行态文档', (schemaVersion) => {
-  const { layout: _layout, ...content } = legacyPreviewPage;
-  const result = parsePreviewDocument(
-    JSON.stringify({ ...content, schemaVersion }),
-    validate
-  );
   expect(result).toMatchObject({
     status: 'valid',
-    document: { ...content, schemaVersion: '6.119', layout: 'report' }
+    document: { ...content, schemaVersion: '6.5', layout: 'dashboard' },
   });
+  if (result.status === 'valid') {
+    expect(result.document).not.toHaveProperty('layoutForm');
+  }
 });
+
+it.each(['5.0', '5.1', '5.2', '5.3', '5.4'])(
+  '%s 页面可由页面试验场预览，并规范化为 6.x 运行态文档',
+  (schemaVersion) => {
+    const { layout: _layout, ...content } = legacyPreviewPage;
+    const result = parsePreviewDocument(JSON.stringify({ ...content, schemaVersion }), validate);
+    expect(result).toMatchObject({
+      status: 'valid',
+      document: { ...content, schemaVersion: '6.119', layout: 'report' },
+    });
+  },
+);

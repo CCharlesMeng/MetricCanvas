@@ -7,7 +7,9 @@ const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 
 const tableByTitle = (page: Page, title: string) =>
-  page.locator('.table-widget').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+  page
+    .locator('.table-widget')
+    .filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 
 async function setColumnMode(page: Page, filterId: string, label: string) {
   const control = page.locator(`[data-filter-id="${filterId}"]`);
@@ -20,13 +22,17 @@ async function submitSearch(target: Locator, query: string) {
   await target.getByRole('searchbox').press('Enter');
 }
 
-test('column visibility narrows search options, exports only visible columns and renders all-hidden empty state', async ({ page }) => {
+test('column visibility narrows search options, exports only visible columns and renders all-hidden empty state', async ({
+  page,
+}) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error) => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto('/pages/table-search-and-filters#visibility-0');
 
-  const visibilityRoot = page.locator('[data-section-id="visibility-0"], [data-section-id="visibility-1"], [data-section-id="visibility-2"], [data-section-id="visibility-3"]');
+  const visibilityRoot = page.locator(
+    '[data-section-id="visibility-0"], [data-section-id="visibility-1"], [data-section-id="visibility-2"], [data-section-id="visibility-3"]',
+  );
   const first = tableByTitle(page, '基础表：多字段搜索');
   const options = tableByTitle(page, '内嵌表：搜索字段选择');
   await expect(first.getByRole('columnheader', { name: '项目资料' })).toBeVisible();
@@ -62,7 +68,9 @@ test('column visibility narrows search options, exports only visible columns and
   expect(errors).toEqual([]);
 });
 
-test('column visibility releases expanded child instances and filters child and detail modal columns', async ({ page }) => {
+test('column visibility releases expanded child instances and filters child and detail modal columns', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto('/pages/table-search-and-filters#scope-main');
   const scopeRoot = page.locator('[data-section-id="scope-main"], [data-section-id="scope-tab"]');

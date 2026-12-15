@@ -9,7 +9,9 @@ const runtimeUiRoot = resolve(repoRoot, 'packages/engine/runtime-ui/src');
 function sourceFiles(root: string): string[] {
   return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
     const path = resolve(root, entry.name);
-    if (entry.isDirectory()) return sourceFiles(path);
+    if (entry.isDirectory()) {
+      return sourceFiles(path);
+    }
     return ['.svelte', '.ts'].includes(extname(entry.name)) ? [path] : [];
   });
 }
@@ -19,10 +21,9 @@ describe('Runtime UI Module Seam', () => {
     const violations = sourceFiles(runtimeUiRoot).flatMap((file) => {
       const source = readFileSync(file, 'utf8');
       // Neutral DatePicker styles now belong to @metriccanvas/ui, outside this module.
-      return [...source.matchAll(/:global\(\.([^)]+)\)/gu)]
-        .map((match) => ({
+      return [...source.matchAll(/:global\(\.([^)]+)\)/gu)].map((match) => ({
         file,
-        selector: match[0]
+        selector: match[0],
       }));
     });
 

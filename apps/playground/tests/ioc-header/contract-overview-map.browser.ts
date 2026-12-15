@@ -1,3 +1,4 @@
+import type { ChartHost, MapOptions } from '../echart-helper';
 import { expect, type Locator, type Route, test } from '@playwright/test';
 
 const region = '欧洲地区部';
@@ -19,11 +20,16 @@ interface DqeItem {
 }
 
 function delayFor(item: DqeItem): 'discount' | 'margin' | undefined {
-  if (!item.output_dims?.includes('地区部')) return;
+  if (!item.output_dims?.includes('地区部')) {
+    return;
+  }
   const fields = item.output_metrics ?? [];
-  if (fields.includes('净商务折扣（原价）')) return 'discount';
-  if (fields.includes('区域结算价毛利率(付费口径)') || fields.includes('测算销毛率'))
+  if (fields.includes('净商务折扣（原价）')) {
+    return 'discount';
+  }
+  if (fields.includes('区域结算价毛利率(付费口径)') || fields.includes('测算销毛率')) {
     return 'margin';
+  }
 }
 
 function syntheticResult(item: DqeItem, department = region, office = '德国代表处') {
@@ -41,13 +47,15 @@ function syntheticResult(item: DqeItem, department = region, office = '德国代
 
 function mapPoint(chart: Locator, name = region) {
   return chart.evaluate((element, name) => {
-    const instance = (element as unknown as Record<symbol, any>)[
+    const instance = (element as unknown as ChartHost<MapOptions>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
     const option = instance?.getOption();
     const series = option?.series?.[1];
     const row = series?.data.find((item: { name: string }) => item.name === name);
-    if (!row) return;
+    if (!row) {
+      return;
+    }
     const point = instance.convertToPixel({ geoIndex: 0 }, row.value.slice(0, 2)) as [
       number,
       number,
@@ -68,7 +76,7 @@ function mapPoint(chart: Locator, name = region) {
 
 function mapViewport(chart: Locator) {
   return chart.evaluate((element) => {
-    const chart = (element as unknown as Record<symbol, any>)[
+    const chart = (element as unknown as ChartHost<MapOptions>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
     const geo = chart.getOption().geo[0];
@@ -102,7 +110,9 @@ test('合同商务地图先显示点位，再显示折扣和同一组织的四�
     const items: DqeItem[] = route.request().postDataJSON().dsl_list;
     for (const item of items) {
       const delay = delayFor(item);
-      if (!delay) continue;
+      if (!delay) {
+        continue;
+      }
       pending.add(delay);
       await gates[delay].promise;
       pending.delete(delay);
@@ -336,7 +346,9 @@ test('合同商务总览放大表格后切换页头区域，保持表格覆盖�
   // 2) 中国地区部 -> 上海代表处（表格保持代表处明细表并维持展开，代表处地图按地区部事实挂载）
   await regionTrigger.click();
   const expandChina = page.getByRole('button', { name: '展开中国地区部' });
-  if (await expandChina.isVisible()) await expandChina.click();
+  if (await expandChina.isVisible()) {
+    await expandChina.click();
+  }
   await page.getByRole('button', { name: '上海代表处', exact: true }).click();
   const chinaOfficeMap = page.locator('[data-component="overview-content/china-map"]');
   await expect(officeTable).toBeVisible();
@@ -350,7 +362,9 @@ test('合同商务总览放大表格后切换页头区域，保持表格覆盖�
   // 3) 上海代表处 -> 德国代表处（表格保持不变，同行的地图由 china-map 切换为 regional-map）
   await regionTrigger.click();
   const expandEurope = page.getByRole('button', { name: '展开欧洲地区部' });
-  if (await expandEurope.isVisible()) await expandEurope.click();
+  if (await expandEurope.isVisible()) {
+    await expandEurope.click();
+  }
   await page.getByRole('button', { name: '德国代表处', exact: true }).click();
   const regionalOfficeMap = page.locator('[data-component="overview-content/regional-map"]');
   await expect(officeTable).toBeVisible();
@@ -435,7 +449,9 @@ test('已选中代表处后切走再回到合同商务总览，地图保持展�
   // Select 上海代表处 to populate cross-page headerSharedState.
   await regionTrigger.click();
   const expandChina = page.getByRole('button', { name: '展开中国地区部' });
-  if (await expandChina.isVisible()) await expandChina.click();
+  if (await expandChina.isVisible()) {
+    await expandChina.click();
+  }
   await page.getByRole('button', { name: '上海代表处', exact: true }).click();
   await expect(regionTrigger).toHaveText('上海代表处');
   await expect(page.locator('[data-component="overview-content/china-map"]')).toBeVisible();

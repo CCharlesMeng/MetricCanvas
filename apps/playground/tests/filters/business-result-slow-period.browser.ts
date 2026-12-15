@@ -7,66 +7,118 @@ const monthlyMetric = '净商务折扣（原价）月变化';
 const periodHeadings = {
   month: '净商务折扣（原价）月环比变化',
   quarter: '净商务折扣（原价）季同比变化',
-  year: '净商务折扣（原价）年同比变化'
+  year: '净商务折扣（原价）年同比变化',
 };
 const pageUrl = '/pages/business-result-metrics?region=';
-const regionDeptPageUrl = '/pages/business-result-metrics?region=华东地区部&region.level=region-dept';
+const regionDeptPageUrl =
+  '/pages/business-result-metrics?region=华东地区部&region.level=region-dept';
 const regionDepts = ['华东地区部', '华北地区部', '华南地区部'];
 
-type Query = { output_dims: string[]; output_metrics: string[]; filter: { time?: { period: string; start?: string } } };
+type Query = {
+  output_dims: string[];
+  output_metrics: string[];
+  filter: { time?: { period: string; start?: string } };
+};
 
 function gate(blocked: boolean) {
   let release = () => {};
-  const ready = blocked ? new Promise<void>(resolve => { release = resolve; }) : Promise.resolve();
+  const ready = blocked
+    ? new Promise<void>((resolve) => {
+        release = resolve;
+      })
+    : Promise.resolve();
   return { ready, release: () => release() };
 }
 
 function receipt(query: Query) {
-  const region = query.output_dims.includes('地区部') || query.output_dims.includes('region-dept-code');
+  const region =
+    query.output_dims.includes('地区部') || query.output_dims.includes('region-dept-code');
   const office = query.output_dims.includes('代表处');
   const names = region || office ? ['A', 'B', 'C'] : ['A'];
-  if (office && query.output_metrics.includes(monthlyMetric)) names.push('D');
-  const data = names.map((name, index) => Object.fromEntries([
-    ...query.output_dims.map(dim => [dim, dimensionValue(dim, name, index)]),
-    ...query.output_metrics.map(metric => [metric, metric === monthlyMetric ? 2.37 : 42])
-  ]));
+  if (office && query.output_metrics.includes(monthlyMetric)) {
+    names.push('D');
+  }
+  const data = names.map((name, index) =>
+    Object.fromEntries([
+      ...query.output_dims.map((dim) => [dim, dimensionValue(dim, name, index)]),
+      ...query.output_metrics.map((metric) => [metric, metric === monthlyMetric ? 2.37 : 42]),
+    ]),
+  );
   if (office && query.output_dims.includes('决策业务类型')) {
-    data.push(...data.map(row => ({ ...row, 决策业务类型: '合同' })));
+    data.push(...data.map((row) => ({ ...row, 决策业务类型: '合同' })));
   }
   return { code: 'SUCCESS', data, total_count: data.length };
 }
 
 function dimensionValue(field: string, suffix: string, index: number) {
-  if (field === '地区部' || field === 'region-dept-code') return regionDepts[index] ?? '华东地区部';
-  if (field === '代表处') return '合成' + field + suffix;
-  if (field === 'geo-pc-code') return 'R99';
-  if (field === 'rep-office-code') return '上海代表处';
-  if (field === '决策业务类型') return '商务';
+  if (field === '地区部' || field === 'region-dept-code') {
+    return regionDepts[index] ?? '华东地区部';
+  }
+  if (field === '代表处') {
+    return '合成' + field + suffix;
+  }
+  if (field === 'geo-pc-code') {
+    return 'R99';
+  }
+  if (field === 'rep-office-code') {
+    return '上海代表处';
+  }
+  if (field === '决策业务类型') {
+    return '商务';
+  }
   return '合成候选';
 }
 
-async function installDqe(page: Page, options: { holdDate?: boolean; holdMonth?: boolean; workspace?: string } = {}) {
+async function installDqe(
+  page: Page,
+  options: { holdDate?: boolean; holdMonth?: boolean; workspace?: string } = {},
+) {
   const date = gate(!!options.holdDate);
   const month = gate(!!options.holdMonth);
   const business: Query[] = [];
   let dates = 0;
-  await page.addInitScript(config => Object.assign(window, { __METRICCANVAS__: config }), {
-    dqeEndpoint: endpoint, pageMetadataBaseUrl: '/pages', authToken: 'synthetic', operatorId: 'synthetic',
+  await page.addInitScript((config) => Object.assign(window, { __METRICCANVAS__: config }), {
+    dqeEndpoint: endpoint,
+    pageMetadataBaseUrl: '/pages',
+    authToken: 'synthetic',
+    operatorId: 'synthetic',
     workspaceId: options.workspace ?? 'synthetic',
-    finalizationSource: { nameField, dateField, body: { dsl_list: [{ output_dims: [nameField, dateField], output_metrics: [], filter: { dims: [], metrics: [] } }] } }
+    finalizationSource: {
+      nameField,
+      dateField,
+      body: {
+        dsl_list: [
+          {
+            output_dims: [nameField, dateField],
+            output_metrics: [],
+            filter: { dims: [], metrics: [] },
+          },
+        ],
+      },
+    },
   });
-  await page.route('**' + endpoint, async route => {
+  await page.route('**' + endpoint, async (route) => {
     const queries: Query[] = route.request().postDataJSON().dsl_list;
-    const results = await Promise.all(queries.map(async query => {
-      if (query.output_dims.includes(nameField)) {
-        dates++;
-        await date.ready;
-        return { code: 'SUCCESS', total_count: 1, data: [{ [nameField]: '业务结果指标', [dateField]: '2026-10-15' }] };
-      }
-      if (query.filter?.time) business.push(query);
-      if (query.output_metrics?.includes(monthlyMetric)) await month.ready;
-      return receipt(query);
-    }));
+    const results = await Promise.all(
+      queries.map(async (query) => {
+        if (query.output_dims.includes(nameField)) {
+          dates++;
+          await date.ready;
+          return {
+            code: 'SUCCESS',
+            total_count: 1,
+            data: [{ [nameField]: '业务结果指标', [dateField]: '2026-10-15' }],
+          };
+        }
+        if (query.filter?.time) {
+          business.push(query);
+        }
+        if (query.output_metrics?.includes(monthlyMetric)) {
+          await month.ready;
+        }
+        return receipt(query);
+      }),
+    );
     await route.fulfill({ json: { retCode: 'CBC.0000', results } });
   });
   return { date, month, business, dates: () => dates };
@@ -76,11 +128,19 @@ function heading(page: Page, mode: keyof typeof periodHeadings) {
   return page.locator('.table-widget thead th').filter({ hasText: periodHeadings[mode] });
 }
 
-test('shows the selected month heading while finalization waits and fills slow discount cells in place', async ({ page, context }) => {
+test('shows the selected month heading while finalization waits and fills slow discount cells in place', async ({
+  page,
+  context,
+}) => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => {
-    if (message.type() === 'error' || /DQE_QUERY_REJECTED|TABLE_PINNED_RESULT_INVALID/.test(message.text())) errors.push(message.text());
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('console', (message) => {
+    if (
+      message.type() === 'error' ||
+      /DQE_QUERY_REJECTED|TABLE_PINNED_RESULT_INVALID/.test(message.text())
+    ) {
+      errors.push(message.text());
+    }
   });
   const dqe = await installDqe(page, { holdDate: true, holdMonth: true });
   await page.goto(pageUrl);
@@ -92,26 +152,43 @@ test('shows the selected month heading while finalization waits and fills slow d
   const tables = page.locator('.table-widget');
   await expect(tables).toHaveCount(1);
   await expect(tables.first().locator('tbody')).toContainText('华东地区部');
-  await expect.poll(() => dqe.business.filter(query => query.output_metrics?.includes(monthlyMetric)).length).toBeGreaterThan(0);
-  const cells = await tables.evaluateAll(widgets => widgets.map(widget => {
-    const row = widget.querySelector('tbody tr:not([data-pinned-top])')!;
-    const index = Array.from(widget.querySelectorAll('thead th')).findIndex(cell => cell.textContent.includes('月环比变化'));
-    const cell = row.children[index]!;
-    row.setAttribute('data-repro-row', '');
-    cell.setAttribute('data-repro-cell', '');
-    return !!cell.querySelector('.skeleton');
-  }));
+  await expect
+    .poll(
+      () => dqe.business.filter((query) => query.output_metrics?.includes(monthlyMetric)).length,
+    )
+    .toBeGreaterThan(0);
+  const cells = await tables.evaluateAll((widgets) =>
+    widgets.map((widget) => {
+      const row = widget.querySelector('tbody tr:not([data-pinned-top])')!;
+      const index = Array.from(widget.querySelectorAll('thead th')).findIndex((cell) =>
+        cell.textContent.includes('月环比变化'),
+      );
+      const cell = row.children[index]!;
+      row.setAttribute('data-repro-row', '');
+      cell.setAttribute('data-repro-cell', '');
+      return !!cell.querySelector('.skeleton');
+    }),
+  );
   expect(cells).toEqual([true]);
   dqe.month.release();
   await expect(tables.first().locator('tbody')).toContainText('+2.4');
   await expect(tables.locator('tr[data-repro-row] td[data-repro-cell]')).toHaveCount(1);
 
   const officePage = await context.newPage();
-  officePage.on('pageerror', error => errors.push(error.message));
-  officePage.on('console', message => {
-    if (message.type() === 'error' || /DQE_QUERY_REJECTED|TABLE_PINNED_RESULT_INVALID/.test(message.text())) errors.push(message.text());
+  officePage.on('pageerror', (error) => errors.push(error.message));
+  officePage.on('console', (message) => {
+    if (
+      message.type() === 'error' ||
+      /DQE_QUERY_REJECTED|TABLE_PINNED_RESULT_INVALID/.test(message.text())
+    ) {
+      errors.push(message.text());
+    }
   });
-  const officeDqe = await installDqe(officePage, { holdDate: true, holdMonth: true, workspace: 'office-tier' });
+  const officeDqe = await installDqe(officePage, {
+    holdDate: true,
+    holdMonth: true,
+    workspace: 'office-tier',
+  });
   await officePage.goto(regionDeptPageUrl);
   await expect.poll(officeDqe.dates, { timeout: 15000 }).toBe(1);
   await expect(heading(officePage, 'month')).toHaveCount(1);
@@ -121,15 +198,24 @@ test('shows the selected month heading while finalization waits and fills slow d
   const officeTables = officePage.locator('.table-widget');
   await expect(officeTables).toHaveCount(1);
   await expect(officeTables.first().locator('tbody')).toContainText('合成代表处A');
-  await expect.poll(() => officeDqe.business.filter(query => query.output_metrics?.includes(monthlyMetric)).length).toBeGreaterThan(0);
-  const officeCells = await officeTables.evaluateAll(widgets => widgets.map(widget => {
-    const row = widget.querySelector('tbody tr:not([data-pinned-top])')!;
-    const index = Array.from(widget.querySelectorAll('thead th')).findIndex(cell => cell.textContent.includes('月环比变化'));
-    const cell = row.children[index]!;
-    row.setAttribute('data-repro-row', '');
-    cell.setAttribute('data-repro-cell', '');
-    return !!cell.querySelector('.skeleton');
-  }));
+  await expect
+    .poll(
+      () =>
+        officeDqe.business.filter((query) => query.output_metrics?.includes(monthlyMetric)).length,
+    )
+    .toBeGreaterThan(0);
+  const officeCells = await officeTables.evaluateAll((widgets) =>
+    widgets.map((widget) => {
+      const row = widget.querySelector('tbody tr:not([data-pinned-top])')!;
+      const index = Array.from(widget.querySelectorAll('thead th')).findIndex((cell) =>
+        cell.textContent.includes('月环比变化'),
+      );
+      const cell = row.children[index]!;
+      row.setAttribute('data-repro-row', '');
+      cell.setAttribute('data-repro-cell', '');
+      return !!cell.querySelector('.skeleton');
+    }),
+  );
   expect(officeCells).toEqual([true]);
   const offices = officeTables.first().locator('tbody tr').filter({ hasText: '合成代表处' });
   await expect(offices).toHaveCount(3);
@@ -146,22 +232,36 @@ test('switches year, quarter and back to month while finalization is pending', a
   await page.goto(pageUrl);
   const period = page.locator('[data-filter-id="mtime"]');
   await expect(heading(page, 'month')).toHaveCount(1);
-  for (const [label, mode] of [['季', 'quarter'], ['年', 'year']] as const) {
+  for (const [label, mode] of [
+    ['季', 'quarter'],
+    ['年', 'year'],
+  ] as const) {
     await period.getByRole('button', { name: label, exact: true }).click();
     await expect(heading(page, mode)).toHaveCount(1);
     await expect(heading(page, 'month')).toHaveCount(0);
-    await expect.poll(() => dqe.business.some(query => query.filter.time?.period === mode)).toBe(true);
+    await expect
+      .poll(() => dqe.business.some((query) => query.filter.time?.period === mode))
+      .toBe(true);
   }
   await period.getByRole('button', { name: '月', exact: true }).click();
   await expect(heading(page, 'month')).toHaveCount(1);
   await expect(heading(page, 'year')).toHaveCount(0);
-  expect(dqe.business.some(query => query.filter.time?.period === 'month')).toBe(false);
+  expect(dqe.business.some((query) => query.filter.time?.period === 'month')).toBe(false);
   dqe.date.release();
-  await expect.poll(() => dqe.business.some(query => query.filter.time?.period === 'month' && query.filter.time.start === '2026-10')).toBe(true);
+  await expect
+    .poll(() =>
+      dqe.business.some(
+        (query) => query.filter.time?.period === 'month' && query.filter.time.start === '2026-10',
+      ),
+    )
+    .toBe(true);
   await expect(heading(page, 'month')).toHaveCount(1);
 });
 
-test('reuses finalization through a new browser page until the calendar day or identity changes', async ({ page, context }) => {
+test('reuses finalization through a new browser page until the calendar day or identity changes', async ({
+  page,
+  context,
+}) => {
   const today = '2026-11-25T03:00:00Z';
   const first = await installDqe(page);
   await page.clock.setFixedTime(new Date(today));
@@ -193,9 +293,14 @@ test('a late month reply cannot append an office after switching to quarter', as
   await page.goto(regionDeptPageUrl + '&mtime=month:2026-10');
   const table = page.locator('.table-widget').first();
   await expect(page.locator('.table-widget')).toHaveCount(1);
-  await expect.poll(() => dqe.business.some(query => query.output_metrics.includes(monthlyMetric))).toBe(true);
+  await expect
+    .poll(() => dqe.business.some((query) => query.output_metrics.includes(monthlyMetric)))
+    .toBe(true);
   await expect(table.locator('tbody')).toContainText('合成代表处A');
-  await page.locator('[data-filter-id="mtime"]').getByRole('button', { name: '季', exact: true }).click();
+  await page
+    .locator('[data-filter-id="mtime"]')
+    .getByRole('button', { name: '季', exact: true })
+    .click();
   await expect(table.locator('thead')).toContainText(periodHeadings.quarter);
   await expect(table.locator('tbody')).toContainText('合成代表处C');
   dqe.month.release();

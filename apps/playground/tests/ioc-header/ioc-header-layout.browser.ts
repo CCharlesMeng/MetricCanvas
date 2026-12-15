@@ -4,50 +4,73 @@ import { readFileSync } from 'node:fs';
 for (const [pageId, expectedGap, query] of [
   ['charts-presentation-and-series', 0, '?section=page-header-section,vis-charts'],
   ['table-hierarchy-and-expansion', 0, ''],
-  ['ioc-header-layout-and-selection', 0, '']
+  ['ioc-header-layout-and-selection', 0, ''],
 ] as const) {
-  test(`${pageId} keeps one gap below the IOC header and the expected section spacing`, async ({ page }) => {
+  test(`${pageId} keeps one gap below the IOC header and the expected section spacing`, async ({
+    page,
+  }) => {
     await page.goto(`/pages/${pageId}${query}`);
     const leading = page.locator('[data-leading-header-section]');
     const header = leading.locator('[data-ioc-header]');
     const content = page.locator('[data-leading-header-section] + *');
-    const firstBody = page.locator(
-      '[data-leading-header-section] .ioc-header-cell + *, [data-leading-header-section] + *'
-    ).first();
+    const firstBody = page
+      .locator(
+        '[data-leading-header-section] .ioc-header-cell + *, [data-leading-header-section] + *',
+      )
+      .first();
     await expect(header).toBeVisible();
     await expect(firstBody).toBeVisible();
-    await expect.poll(async () => {
-      const headerBox = (await header.boundingBox())!;
-      const leadingBox = (await leading.boundingBox())!;
-      const firstBodyBox = (await firstBody.boundingBox())!;
-      const contentBox = (await content.boundingBox())!;
-      return {
-        belowHeader: Math.round(firstBodyBox.y - headerBox.y - headerBox.height),
-        belowLeadingSection: Math.round(contentBox.y - leadingBox.y - leadingBox.height)
-      };
-    }).toEqual({ belowHeader: 16, belowLeadingSection: expectedGap });
+    await expect
+      .poll(async () => {
+        const headerBox = (await header.boundingBox())!;
+        const leadingBox = (await leading.boundingBox())!;
+        const firstBodyBox = (await firstBody.boundingBox())!;
+        const contentBox = (await content.boundingBox())!;
+        return {
+          belowHeader: Math.round(firstBodyBox.y - headerBox.y - headerBox.height),
+          belowLeadingSection: Math.round(contentBox.y - leadingBox.y - leadingBox.height),
+        };
+      })
+      .toEqual({ belowHeader: 16, belowLeadingSection: expectedGap });
   });
 }
 
 async function expectNoHeaderScrollbars(header: Locator) {
-  const scrollbars = await header.evaluate(node => Array.from(node.querySelectorAll('*')).concat(node).filter(element => {
-    if (element.closest('[popover], [role="dialog"]') || !element.getClientRects().length) return false;
-    const style = getComputedStyle(element);
-    const hiddenTagScrollbar = element.classList.contains('selection-tags') && style.scrollbarWidth === 'none';
-    return !hiddenTagScrollbar && /auto|scroll/.test(style.overflowX) && element.scrollWidth > element.clientWidth + 1
-      || /auto|scroll/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 1;
-  }).map(element => element.className));
+  const scrollbars = await header.evaluate((node) =>
+    Array.from(node.querySelectorAll('*'))
+      .concat(node)
+      .filter((element) => {
+        if (element.closest('[popover], [role="dialog"]') || !element.getClientRects().length) {
+          return false;
+        }
+        const style = getComputedStyle(element);
+        const hiddenTagScrollbar =
+          element.classList.contains('selection-tags') && style.scrollbarWidth === 'none';
+        return (
+          (!hiddenTagScrollbar &&
+            /auto|scroll/.test(style.overflowX) &&
+            element.scrollWidth > element.clientWidth + 1) ||
+          (/auto|scroll/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 1)
+        );
+      })
+      .map((element) => element.className),
+  );
   expect(scrollbars).toEqual([]);
-  expect(await header.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  expect(await header.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
 }
 
-test('ordinary overflow header has no reserved title column and pins the same controls', async ({ page }) => {
+test('ordinary overflow header has no reserved title column and pins the same controls', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1360, height: 800 });
   await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
   await expect(header).toHaveCount(1);
-  const gap = await header.evaluate(node => node.querySelector('[data-ioc-filter]')!.getBoundingClientRect().left
-    - node.querySelector('h1')!.getBoundingClientRect().right);
+  const gap = await header.evaluate(
+    (node) =>
+      node.querySelector('[data-ioc-filter]')!.getBoundingClientRect().left -
+      node.querySelector('h1')!.getBoundingClientRect().right,
+  );
   expect(gap).toBeGreaterThanOrEqual(16);
   expect(gap).toBeLessThanOrEqual(48);
   await header.getByRole('button', { name: '月', exact: true }).click();
@@ -62,7 +85,9 @@ test('ordinary overflow header has no reserved title column and pins the same co
   await expect(header.getByRole('combobox')).toHaveValue('2026-01');
 });
 
-test('integrating application dropdown covers the pinned header and IOC filters still open', async ({ page }) => {
+test('integrating application dropdown covers the pinned header and IOC filters still open', async ({
+  page,
+}) => {
   await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
   await expect(header).toBeVisible();
@@ -71,7 +96,7 @@ test('integrating application dropdown covers the pinned header and IOC filters 
   await expect(frame).toHaveCount(1);
 
   const hostDropdown = page.getByRole('button', { name: '集成应用下拉选项' });
-  await frame.evaluate(node => {
+  await frame.evaluate((node) => {
     const dropdown = document.createElement('button');
     dropdown.textContent = '集成应用下拉选项';
     const { left, top, width, height } = node.getBoundingClientRect();
@@ -84,7 +109,9 @@ test('integrating application dropdown covers the pinned header and IOC filters 
   await expect(frame).not.toHaveAttribute('popover');
 
   await header.getByRole('button', { name: '团队', exact: true }).click();
-  await expect(header.locator(':popover-open').getByRole('option', { name: '团队乙' })).toBeVisible();
+  await expect(
+    header.locator(':popover-open').getByRole('option', { name: '团队乙' }),
+  ).toBeVisible();
   await header.getByRole('option', { name: '团队乙' }).click();
   await expect(header).toContainText('当前团队：B');
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -92,7 +119,9 @@ test('integrating application dropdown covers the pinned header and IOC filters 
   await expect(header).toContainText('当前团队：B');
 });
 
-test('pinned header does not drift between a scroll event and the next animation frame', async ({ page }) => {
+test('pinned header does not drift between a scroll event and the next animation frame', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1000, height: 500 });
   await page.goto('/pages/ioc-header-layout-and-selection');
   await expect(page.locator('[data-ioc-header]')).toBeVisible();
@@ -103,21 +132,36 @@ test('pinned header does not drift between a scroll event and the next animation
     samples.dataset.iocScrollSamples = '';
     samples.hidden = true;
     document.body.append(samples);
-    window.addEventListener('scroll', () => {
-      const frame = document.querySelector('[data-ioc-floating]');
-      if (frame) samples.textContent += `${frame.getBoundingClientRect().top},`;
-    }, true);
+    window.addEventListener(
+      'scroll',
+      () => {
+        const frame = document.querySelector('[data-ioc-floating]');
+        if (frame) {
+          samples.textContent += `${frame.getBoundingClientRect().top},`;
+        }
+      },
+      true,
+    );
   });
   await page.mouse.wheel(0, 100);
   await page.mouse.wheel(0, -50);
-  await expect.poll(async () => (await page.locator('[data-ioc-scroll-samples]').textContent())!.length).toBeGreaterThan(0);
-  const samples = (await page.locator('[data-ioc-scroll-samples]').textContent())!.split(',').filter(Boolean).map(Number);
+  await expect
+    .poll(async () => (await page.locator('[data-ioc-scroll-samples]').textContent())!.length)
+    .toBeGreaterThan(0);
+  const samples = (await page.locator('[data-ioc-scroll-samples]').textContent())!
+    .split(',')
+    .filter(Boolean)
+    .map(Number);
   expect(Math.max(...samples.map(Math.abs))).toBeLessThanOrEqual(1);
 });
 
-test('dedicated IOC header stays pinned as the scroll position changes before any event', async ({ page }) => {
+test('dedicated IOC header stays pinned as the scroll position changes before any event', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1100, height: 650 });
-  await page.goto('/pages/charts-presentation-and-series?section=page-header-section,axis-charts,vis-charts');
+  await page.goto(
+    '/pages/charts-presentation-and-series?section=page-header-section,axis-charts,vis-charts',
+  );
   await expect(page.locator('[data-ioc-header]')).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 400));
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
@@ -138,13 +182,17 @@ test('dedicated IOC header stays pinned as the scroll position changes before an
     return [initial, down, position()];
   });
 
-  expect(samples.map(sample => sample.scroll)).toEqual([400, 460, 435]);
-  expect(samples.map(sample => sample.header)).toEqual([0, 0, 0]);
-  expect(samples.map(sample => sample.height)).toEqual(Array(3).fill(samples[0].height));
-  expect(samples.map(sample => sample.body + sample.scroll)).toEqual(Array(3).fill(samples[0].body + samples[0].scroll));
+  expect(samples.map((sample) => sample.scroll)).toEqual([400, 460, 435]);
+  expect(samples.map((sample) => sample.header)).toEqual([0, 0, 0]);
+  expect(samples.map((sample) => sample.height)).toEqual(Array(3).fill(samples[0].height));
+  expect(samples.map((sample) => sample.body + sample.scroll)).toEqual(
+    Array(3).fill(samples[0].body + samples[0].scroll),
+  );
 });
 
-test('compact header wraps every control without either scrollbar and still pins', async ({ page }) => {
+test('compact header wraps every control without either scrollbar and still pins', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 390, height: 850 });
   await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
@@ -163,7 +211,9 @@ test('compact header wraps every control without either scrollbar and still pins
 });
 
 // @test-governance-allow-assertion-change: retire legacy /compat/ioc-header-dense-filter-demo UI test per Wave T3 plan §4 (unit-tested in packages/page)
-test('business result packs primary filters after the title and right-aligns the discount row', async ({ page }) => {
+test('business result packs primary filters after the title and right-aligns the discount row', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1920, height: 850 });
   await page.goto('/pages/business-result-metrics');
   const header = page.locator('[data-ioc-header]');
@@ -176,28 +226,43 @@ test('business result packs primary filters after the title and right-aligns the
     has: page.locator('button[aria-haspopup], input[role="combobox"]'),
   });
   const inputs = fields.locator('button[aria-haspopup], input[role="combobox"]');
-  await expect.poll(() => inputs.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().width)))
+  await expect
+    .poll(() =>
+      inputs.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width)),
+    )
     .toEqual([160, 160, 160, 160, 160]);
 
   const businessType = discount.getByRole('button', { name: '业务类型', exact: true });
   const cloudService = discount.getByRole('button', { name: '云服务排除项', exact: true });
   const customer = primary.locator('[data-ioc-filter="customer-class"] button[aria-haspopup]');
-  await expect.poll(async () => {
-    const headingBox = (await header.getByRole('heading', { name: '业务结果指标情况' }).boundingBox())!;
-    const firstFilterBox = (await primary.locator('[data-ioc-filter]').first().boundingBox())!;
-    const customerBox = (await customer.boundingBox())!;
-    const typeBox = (await businessType.boundingBox())!;
-    const serviceBox = (await cloudService.boundingBox())!;
-    const titleBox = (await discount.getByText('净商务折扣筛选项').boundingBox())!;
-    return {
-      rightAligned: Math.abs(customerBox.x + customerBox.width - serviceBox.x - serviceBox.width) < 1,
-      separateRow: typeBox.y > customerBox.y + customerBox.height,
-      sameRow: Math.abs(typeBox.y - serviceBox.y) < 1,
-      gap: serviceBox.x - typeBox.x - typeBox.width,
-      headingGap: Math.round(firstFilterBox.x - headingBox.x - headingBox.width),
-      rowTitleGap: Math.round(typeBox.x - titleBox.x - titleBox.width),
-    };
-  }).toEqual({rightAligned:true,separateRow:true,sameRow:true,gap:16,headingGap:16,rowTitleGap:16});
+  await expect
+    .poll(async () => {
+      const headingBox = (await header
+        .getByRole('heading', { name: '业务结果指标情况' })
+        .boundingBox())!;
+      const firstFilterBox = (await primary.locator('[data-ioc-filter]').first().boundingBox())!;
+      const customerBox = (await customer.boundingBox())!;
+      const typeBox = (await businessType.boundingBox())!;
+      const serviceBox = (await cloudService.boundingBox())!;
+      const titleBox = (await discount.getByText('净商务折扣筛选项').boundingBox())!;
+      return {
+        rightAligned:
+          Math.abs(customerBox.x + customerBox.width - serviceBox.x - serviceBox.width) < 1,
+        separateRow: typeBox.y > customerBox.y + customerBox.height,
+        sameRow: Math.abs(typeBox.y - serviceBox.y) < 1,
+        gap: serviceBox.x - typeBox.x - typeBox.width,
+        headingGap: Math.round(firstFilterBox.x - headingBox.x - headingBox.width),
+        rowTitleGap: Math.round(typeBox.x - titleBox.x - titleBox.width),
+      };
+    })
+    .toEqual({
+      rightAligned: true,
+      separateRow: true,
+      sameRow: true,
+      gap: 16,
+      headingGap: 16,
+      rowTitleGap: 16,
+    });
   await expect(header.getByRole('button', { name: '展开筛选' })).toHaveCount(0);
 
   await page.setViewportSize({ width: 447, height: 850 });
@@ -219,7 +284,9 @@ test('business result packs primary filters after the title and right-aligns the
   await expectNoHeaderScrollbars(header);
 });
 
-test('explicit rows work with filterIds and retain applied values while hidden', async ({ page }) => {
+test('explicit rows work with filterIds and retain applied values while hidden', async ({
+  page,
+}) => {
   await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
   const rows = header.locator('[data-ioc-filter-row]');
@@ -250,12 +317,16 @@ test('static export preserves explicit rows and their applied values', async ({ 
   await page.getByLabel('验收模式').selectOption('export-filter-rows');
   const header = page.locator('[data-export-view] [data-ioc-header]');
   await expect(header.locator('[data-ioc-filter-row]')).toHaveCount(2);
-  const audit = header.getByRole('group', { name: '审核筛选' }).getByRole('checkbox', { name: '包含审核记录' });
+  const audit = header
+    .getByRole('group', { name: '审核筛选' })
+    .getByRole('checkbox', { name: '包含审核记录' });
   await expect(audit).toBeChecked();
   await expect(audit).toBeDisabled();
 });
 
-test('nested header stays at the viewport top when the outer page also scrolls', async ({ page }) => {
+test('nested header stays at the viewport top when the outer page also scrolls', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 600, height: 360 });
   await page.goto('/preview?prototype=ioc-header-component');
   await page.getByLabel('验收模式').selectOption('nested');
@@ -264,33 +335,49 @@ test('nested header stays at the viewport top when the outer page also scrolls',
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
   await page.mouse.move(595, 250);
   await page.mouse.wheel(0, 500);
-  await expect.poll(async () => (await page.locator('[data-nested-scroll]').boundingBox())!.y).toBeLessThan(0);
-  await expect.poll(async () => (await page.locator('[data-ioc-header]').boundingBox())!.y).toBeCloseTo(0, 0);
+  await expect
+    .poll(async () => (await page.locator('[data-nested-scroll]').boundingBox())!.y)
+    .toBeLessThan(0);
+  await expect
+    .poll(async () => (await page.locator('[data-ioc-header]').boundingBox())!.y)
+    .toBeCloseTo(0, 0);
   await expectNoHeaderScrollbars(page.locator('[data-ioc-header]'));
 });
 
-test('shadow-mounted header respects the mount scroll region below the public header', async ({ page }) => {
+test('shadow-mounted header respects the mount scroll region below the public header', async ({
+  page,
+}) => {
   await page.goto('/preview?prototype=ioc-header-component');
   await page.getByLabel('验收模式').selectOption('mount-scroll');
   const region = page.locator('[data-mount-scroll]');
   const header = page.locator('[data-ioc-header]');
   await expect(header).toBeVisible();
-  await region.evaluate(node => { node.scrollTop = 650; });
+  await region.evaluate((node) => {
+    node.scrollTop = 650;
+  });
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
-  await expect.poll(async () => (await header.boundingBox())!.y - (await region.boundingBox())!.y).toBeCloseTo(1, 0);
-  expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual((await page.locator('[data-public-header]').boundingBox())!.y + 88);
+  await expect
+    .poll(async () => (await header.boundingBox())!.y - (await region.boundingBox())!.y)
+    .toBeCloseTo(1, 0);
+  expect((await header.boundingBox())!.y).toBeGreaterThanOrEqual(
+    (await page.locator('[data-public-header]').boundingBox())!.y + 88,
+  );
   await expectNoHeaderScrollbars(header);
-  await region.evaluate(node => { node.scrollTop = 0; });
+  await region.evaluate((node) => {
+    node.scrollTop = 0;
+  });
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(0);
 });
 
-test('shadow-mounted header pins at the scaled scroll region edge without changing its size', async ({ page }) => {
+test('shadow-mounted header pins at the scaled scroll region edge without changing its size', async ({
+  page,
+}) => {
   await page.goto('/preview?prototype=ioc-header-component');
   await page.getByLabel('验收模式').selectOption('mount-scroll');
   const region = page.locator('[data-mount-scroll]');
   const header = page.locator('[data-ioc-header]');
   await expect(header).toBeVisible();
-  await region.evaluate(node => {
+  await region.evaluate((node) => {
     node.style.transform = 'scale(0.9, 0.75)';
     node.style.transformOrigin = 'top left';
     node.style.borderTopWidth = '12px';
@@ -298,24 +385,45 @@ test('shadow-mounted header pins at the scaled scroll region edge without changi
   const original = (await header.boundingBox())!;
   const scrollportTop = (await region.boundingBox())!.y + 12 * 0.75;
 
-  await region.evaluate(node => { node.scrollTop = 650; });
+  await region.evaluate((node) => {
+    node.scrollTop = 650;
+  });
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
   await expect.poll(async () => (await header.boundingBox())!.y).toBeCloseTo(scrollportTop, 0);
   const pinned = (await header.boundingBox())!;
   expect(pinned.x).toBeCloseTo(original.x, 0);
   expect(pinned.width).toBeCloseTo(original.width, 0);
   expect(pinned.height).toBeCloseTo(original.height, 0);
-  await region.evaluate(node => { node.scrollTop = 0; });
+  await region.evaluate((node) => {
+    node.scrollTop = 0;
+  });
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(0);
   await expect.poll(async () => (await header.boundingBox())!.y).toBeCloseTo(original.y, 0);
 });
 
-test('more filters stays inside the viewport when its trigger wraps onto another row', async ({ page }) => {
-  const document = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/ioc-header/ioc-header-layout-and-selection.json', import.meta.url), 'utf8'));
-  document.filters = Array.from({ length: 6 }, (_, index) => ({ id: `flag-${index}`, type: 'boolean', label: `条件${index + 1}`, default: false }));
+test('more filters stays inside the viewport when its trigger wraps onto another row', async ({
+  page,
+}) => {
+  const document = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../../../pages/capabilities/ioc-header/ioc-header-layout-and-selection.json',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
+  document.filters = Array.from({ length: 6 }, (_, index) => ({
+    id: `flag-${index}`,
+    type: 'boolean',
+    label: `条件${index + 1}`,
+    default: false,
+  }));
   document.dataSources = {};
   document.sections[0].components[0].props.identity = { title: '溢出排版' };
-  document.sections[0].components[0].props.filterIds = document.filters.map((filter: { id: string }) => filter.id);
+  document.sections[0].components[0].props.filterIds = document.filters.map(
+    (filter: { id: string }) => filter.id,
+  );
   delete document.sections[0].components[0].props.filterRows;
   delete document.sections[0].visibleWhen;
   document.sections = [document.sections[0]];
@@ -332,11 +440,17 @@ test('more filters stays inside the viewport when its trigger wraps onto another
   await expectNoHeaderScrollbars(header);
 });
 
-test('IOC header section placement, sectionGroup switching, preview modes and selection tree linkage', async ({ page }) => {
+test('IOC header section placement, sectionGroup switching, preview modes and selection tree linkage', async ({
+  page,
+}) => {
   await page.goto('/pages/ioc-header-layout-and-selection');
   const header = page.locator('[data-ioc-header]');
   await expect(header).toHaveCount(1);
-  expect(await page.locator('[data-component="page-header-section/page-header"]').evaluate(el => getComputedStyle(el).gridColumn)).toBe('1 / -1');
+  expect(
+    await page
+      .locator('[data-component="page-header-section/page-header"]')
+      .evaluate((el) => getComputedStyle(el).gridColumn),
+  ).toBe('1 / -1');
   await page.getByRole('button', { name: '团队', exact: true }).click();
   await page.getByRole('option', { name: '团队乙', exact: true }).click();
   await expect(page.getByRole('heading', { name: '当前团队：B' })).toBeVisible();
@@ -352,28 +466,44 @@ test('IOC header section placement, sectionGroup switching, preview modes and se
 
   await page.goto('/pages/ioc-header-layout-and-selection#ioc-header-selection');
   const projectsTable = page.locator('[data-component="ioc-header-selection/projects-table"]');
-  await expect(projectsTable.getByRole('cell', { name: '算力中心升级项目', exact: true })).toBeVisible();
+  await expect(
+    projectsTable.getByRole('cell', { name: '算力中心升级项目', exact: true }),
+  ).toBeVisible();
   await page.getByRole('button', { name: '区域', exact: true }).click();
   await page.getByRole('button', { name: '展开中国地区部' }).click();
   await page.getByRole('button', { name: '北京代表处', exact: true }).click();
-  await expect(projectsTable.getByRole('cell', { name: '云平台建设项目', exact: true })).toBeVisible();
+  await expect(
+    projectsTable.getByRole('cell', { name: '云平台建设项目', exact: true }),
+  ).toBeVisible();
   await expect.poll(() => new URL(page.url()).searchParams.getAll('sel-region')).toEqual(['CN-BJ']);
   const moreFilters = page.getByText('更多筛选', { exact: true });
-  if (await moreFilters.isVisible()) await moreFilters.click();
+  if (await moreFilters.isVisible()) {
+    await moreFilters.click();
+  }
   await page.getByRole('button', { name: '存量路径树', exact: true }).click();
   await page.getByRole('button', { name: '中国', exact: true }).click();
-  await expect.poll(() => new URL(page.url()).searchParams.getAll('legacy')).toEqual(['CN/SZ', 'CN/BJ']);
+  await expect
+    .poll(() => new URL(page.url()).searchParams.getAll('legacy'))
+    .toEqual(['CN/SZ', 'CN/BJ']);
   await page.getByRole('dialog').press('Escape');
 
   await page.goto('/preview?prototype=ioc-header-component');
   const mode = page.getByLabel('验收模式');
-  await expect(page.locator('[data-custom-section-ids]')).toHaveAttribute('data-custom-section-ids', 'main,persistent');
+  await expect(page.locator('[data-custom-section-ids]')).toHaveAttribute(
+    'data-custom-section-ids',
+    'main,persistent',
+  );
   await header.getByRole('button', { name: '返回验收入口' }).click();
   await expect(page.locator('output')).toContainText('1');
   for (const [value, count] of [
-    ['legacy-root', 1], ['legacy-toolbar', 1], ['no-header', 0],
-    ['export', 1], ['export-hidden', 0], ['export-groups', 1],
-    ['export-legacy-root', 1], ['export-legacy-toolbar', 0]
+    ['legacy-root', 1],
+    ['legacy-toolbar', 1],
+    ['no-header', 0],
+    ['export', 1],
+    ['export-hidden', 0],
+    ['export-groups', 1],
+    ['export-legacy-root', 1],
+    ['export-legacy-toolbar', 0],
   ] as const) {
     await mode.selectOption(value);
     await expect(header).toHaveCount(count);

@@ -62,12 +62,18 @@ function filterSyntheticRows(query: DslItem): typeof SYNTHETIC_ITEMS {
   return SYNTHETIC_ITEMS.filter((row) => {
     for (const cond of filters) {
       const name = cond.field_name;
-      if (!name || !(name in row)) continue;
+      if (!name || !(name in row)) {
+        continue;
+      }
       const cell = String(row[name as keyof typeof row]);
       if (cond.operator === 'contains' && typeof cond.value === 'string') {
-        if (!cell.includes(cond.value)) return false;
+        if (!cell.includes(cond.value)) {
+          return false;
+        }
       } else if (Array.isArray(cond.value_list) && cond.value_list.length > 0) {
-        if (!cond.value_list.includes(cell)) return false;
+        if (!cond.value_list.includes(cell)) {
+          return false;
+        }
       }
     }
     return true;
@@ -84,7 +90,9 @@ function projectSyntheticQuery(query: DslItem): {
   const rawDir = (query.order?.type ?? query.order?.sort ?? 'desc').toLowerCase();
   const sortDir = rawDir === 'asc' ? 1 : -1;
   const sorted = [...matched].sort((a, b) => {
-    if (!sortField || !(sortField in a)) return 0;
+    if (!sortField || !(sortField in a)) {
+      return 0;
+    }
     const left = String(a[sortField as keyof typeof a]);
     const right = String(b[sortField as keyof typeof b]);
     return left.localeCompare(right) * sortDir;
@@ -113,7 +121,9 @@ test('renders governed L1 map+ranking, line+gauge+kv, and report overview withou
     const body = route.request().postDataJSON() as { dsl_list: DslItem[] };
     for (const item of body.dsl_list) {
       const biz = item.filter?.dims?.find((d) => d.dim_name === 'biz_domain');
-      if (biz?.dim_value_list) dqeDimsSeen.push(biz.dim_value_list);
+      if (biz?.dim_value_list) {
+        dqeDimsSeen.push(biz.dim_value_list);
+      }
     }
     await route.fulfill({
       json: {
@@ -310,8 +320,9 @@ function respondToOpportunity(query: OpportunityQuery) {
   )?.metric_value_list[0];
   const descending = query.order?.order_by_field === 'winodds' && query.order.type === 'desc';
   const rows = queryRows({ region, minimum, descending });
-  if (query.order?.order_by_field === 'winodds' && query.order.type === 'asc')
+  if (query.order?.order_by_field === 'winodds' && query.order.type === 'asc') {
     rows.sort((a, b) => a[3] - b[3] || a[0].localeCompare(b[0]));
+  }
   const offset = query.order?.offset ?? 0;
   return {
     code: 'SUCCESS',
@@ -354,11 +365,15 @@ test('IOC-04 keeps the area and server sort when undoing a lower bound', async (
     await expectKeys('ABCEF');
     const overflow = page.locator('[data-dashboard-filter-overflow] > summary');
     const min = page.locator('[data-filter-id="bidding-amount"] input').first();
-    if (!(await min.isVisible())) await overflow.click();
+    if (!(await min.isVisible())) {
+      await overflow.click();
+    }
     await min.fill('500');
     await min.blur();
     await expectKeys('BCEFG');
-    if (await min.isVisible()) await overflow.click();
+    if (await min.isVisible()) {
+      await overflow.click();
+    }
     await table
       .locator('th[data-column-field="winodds"]')
       .evaluate((el) => el.scrollIntoView({ inline: 'center', block: 'center' }));
@@ -370,7 +385,9 @@ test('IOC-04 keeps the area and server sort when undoing a lower bound', async (
     await expectKeys('G');
     await table.getByRole('button', { name: '上一页', exact: true }).click();
     await expectKeys('HCEFB');
-    if (!(await min.isVisible())) await overflow.click();
+    if (!(await min.isVisible())) {
+      await overflow.click();
+    }
     await min.fill('');
     await min.blur();
     await expectKeys('AHCEF');

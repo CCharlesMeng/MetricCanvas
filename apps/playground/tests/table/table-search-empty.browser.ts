@@ -16,14 +16,24 @@ test('table search shows an empty state and recovers after clearing', async ({ p
   }
 });
 
-test('rapid typing in a query table sends a single DQE search for the final term', async ({ page }) => {
+test('rapid typing in a query table sends a single DQE search for the final term', async ({
+  page,
+}) => {
   const terms: string[] = [];
-  page.on('request', request => {
-    if (!request.url().endsWith('/dsl/execute') || request.method() !== 'POST') return;
-    const items = request.postDataJSON().dsl_list as {filter?: {dims?: {dim_name: string; operator?: string; dim_value_list: string[]}[]}}[];
+  page.on('request', (request) => {
+    if (!request.url().endsWith('/dsl/execute') || request.method() !== 'POST') {
+      return;
+    }
+    const items = request.postDataJSON().dsl_list as {
+      filter?: { dims?: { dim_name: string; operator?: string; dim_value_list: string[] }[] };
+    }[];
     for (const item of items) {
-      const search = item.filter?.dims?.find(dim => dim.dim_name === 'search_demo_name' && dim.operator === 'contains');
-      if (search) terms.push(...search.dim_value_list);
+      const search = item.filter?.dims?.find(
+        (dim) => dim.dim_name === 'search_demo_name' && dim.operator === 'contains',
+      );
+      if (search) {
+        terms.push(...search.dim_value_list);
+      }
     }
   });
   await page.goto('/pages/table-search-and-filters#table-search-options-demo');
@@ -39,7 +49,9 @@ test('rapid typing in a query table sends a single DQE search for the final term
 });
 
 test('applied table search hides the independent summary until cleared', async ({ page }) => {
-  await page.goto('/pages/table-presentation-and-columns?section=table-pinned-summary#table-pinned-summary');
+  await page.goto(
+    '/pages/table-presentation-and-columns?section=table-pinned-summary#table-pinned-summary',
+  );
   const table = page.locator('[data-component="table-pinned-summary/regional-table"]');
   const summary = table.locator('[data-pinned-top]');
   const search = table.getByRole('searchbox');

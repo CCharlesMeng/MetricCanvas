@@ -6,13 +6,16 @@ import flowFixtureJson from '../../../../tools/dqe-sim/fixtures/flow-analysis-re
 type JsonRow = Record<string, string | number | boolean | null>;
 
 interface RawQuerySource {
-  fields: Record<string, {
-    queryField: string;
-    type: string;
-    role: string;
-    currency?: string;
-    defaultFormat?: string;
-  }>;
+  fields: Record<
+    string,
+    {
+      queryField: string;
+      type: string;
+      role: string;
+      currency?: string;
+      defaultFormat?: string;
+    }
+  >;
   source: {
     type: string;
     initial?: { capturedAt: string; rows: JsonRow[]; totalCount?: number };
@@ -41,7 +44,7 @@ const expectedSourceIds = [
   'customer-yoy-drop-top',
   'customer-risk-top',
   'track-analysis',
-  'industry-analysis'
+  'industry-analysis',
 ] as const;
 
 const expectedMoneyFields = [
@@ -73,7 +76,7 @@ const expectedMoneyFields = [
   'industry-analysis.public-region-amount',
   'industry-analysis.current-month-amount',
   'industry-analysis.annual-projection',
-  'industry-analysis.projection-growth'
+  'industry-analysis.projection-growth',
 ] as const;
 
 const fixture = flowFixtureJson as {
@@ -86,7 +89,9 @@ describe('流水分析报告页面文档', () => {
     expect(validate(flowReportPageJson)).toEqual([]);
     const parsed = parsePage(flowReportPageJson);
     expect(parsed.ok).toBe(true);
-    if (!parsed.ok) return;
+    if (!parsed.ok) {
+      return;
+    }
 
     expect(parsed.page.id).toBe('flow-analysis-report');
     const growthSource = parsed.page.dataSources['customer-growth-top']?.source;
@@ -95,8 +100,9 @@ describe('流水分析报告页面文档', () => {
       expect(growthSource.initial?.rows).toHaveLength(10);
       expect(growthSource.initial?.totalCount).toBe(10);
     }
-    expect(parsed.page.dataSources['customer-growth-top']?.fields['growth-description'])
-      .toMatchObject({ type: 'semanticHtml', role: 'detail' });
+    expect(
+      parsed.page.dataSources['customer-growth-top']?.fields['growth-description'],
+    ).toMatchObject({ type: 'semanticHtml', role: 'detail' });
     expect(parsed.page.sections.map((section) => section.id)).toEqual([
       'report-header',
       'flow-overview',
@@ -104,7 +110,7 @@ describe('流水分析报告页面文档', () => {
       'analysis-heading',
       'customer-analysis',
       'track-analysis',
-      'industry-analysis'
+      'industry-analysis',
     ]);
     expect(parsed.page.sections.map((section) => section.container ?? null)).toEqual([
       'plain',
@@ -113,7 +119,7 @@ describe('流水分析报告页面文档', () => {
       'plain',
       'card',
       'card',
-      'card'
+      'card',
     ]);
     const components = parsed.page.sections.flatMap((section) => section.components);
     const reportHeader = components.find((component) => component.id === 'report-header');
@@ -130,61 +136,66 @@ describe('流水分析报告页面文档', () => {
     }
     expect(components.filter((component) => component.type === 'barChart')).toHaveLength(2);
     expect(components.filter((component) => component.type === 'metricCard')).toHaveLength(7);
-    expect(components.filter((component) => component.type === 'rankingDetailCard')).toHaveLength(2);
+    expect(components.filter((component) => component.type === 'rankingDetailCard')).toHaveLength(
+      2,
+    );
     expect(components.filter((component) => component.type === 'table')).toHaveLength(4);
     expect(components.filter((component) => component.type === 'aiSummary')).toHaveLength(0);
 
     const overviewCards = components.filter(
-      (component) => component.type === 'metricCard' && component.props.variant === 'compactSummary'
+      (component) =>
+        component.type === 'metricCard' && component.props.variant === 'compactSummary',
     );
     const regionCards = components.filter(
-      (component) => component.type === 'metricCard' && component.props.variant === 'dualSummary'
+      (component) => component.type === 'metricCard' && component.props.variant === 'dualSummary',
     );
     expect(overviewCards).toHaveLength(3);
     expect(regionCards).toHaveLength(4);
     expect(regionCards.map((component) => component.layout.span)).toEqual([4, 4, 4, 12]);
     expect(
       regionCards.map((component) =>
-        component.type === 'metricCard' ? (component.props.panelLayout ?? 'stacked') : null
-      )
+        component.type === 'metricCard' ? (component.props.panelLayout ?? 'stacked') : null,
+      ),
     ).toEqual(['stacked', 'stacked', 'stacked', 'twoColumn']);
     expect(
       regionCards.map((component) =>
-        component.type === 'metricCard' ? component.props.secondaryTitle : null
-      )
+        component.type === 'metricCard' ? component.props.secondaryTitle : null,
+      ),
     ).toEqual(['卓越', '战略', '核心', '商业市场']);
     expect(
       components.filter(
-        (component) => component.type === 'text' && component.props.variant === 'riskNotice'
-      )
+        (component) => component.type === 'text' && component.props.variant === 'riskNotice',
+      ),
     ).toHaveLength(1);
     expect(
       components.filter(
-        (component) => component.type === 'text' && component.props.variant === 'heading'
-      )
+        (component) => component.type === 'text' && component.props.variant === 'heading',
+      ),
     ).toHaveLength(1);
     expect(
       components.filter(
-        (component) => component.type === 'barChart' && component.props.variant === 'reportForecast'
-      )
+        (component) =>
+          component.type === 'barChart' && component.props.variant === 'reportForecast',
+      ),
     ).toHaveLength(2);
     expect(
       components.filter(
         (component) =>
           component.type === 'text' &&
           ['customer-summary', 'track-summary', 'industry-summary'].includes(component.id) &&
-          component.props.variant === 'reportInline'
-      )
+          component.props.variant === 'reportInline',
+      ),
     ).toHaveLength(3);
     expect(
       components.filter(
-        (component) => component.type === 'rankingDetailCard' && component.props.variant === 'report'
-      )
+        (component) =>
+          component.type === 'rankingDetailCard' && component.props.variant === 'report',
+      ),
     ).toHaveLength(2);
     expect(
       components.filter(
-        (component) => component.type === 'table' && component.props.variant === 'reportCompact'
-      )
+        (component) => component.type === 'table' && component.props.variant === 'reportCompact',
+      ),
     ).toHaveLength(4);
   });
 
@@ -203,11 +214,15 @@ describe('流水分析报告页面文档', () => {
         expect(source.source.initial?.rows, id).toEqual(queryFixture.rows);
         expect(source.source.initial?.totalCount, id).toBe(queryFixture.rows.length);
       }
-      expect(Object.values(source.fields).every((field) => field.queryField.length > 0), id)
-        .toBe(true);
       expect(
-        Object.values(source.fields).map((field) => field.queryField).sort(),
-        id
+        Object.values(source.fields).every((field) => field.queryField.length > 0),
+        id,
+      ).toBe(true);
+      expect(
+        Object.values(source.fields)
+          .map((field) => field.queryField)
+          .sort(),
+        id,
       ).toEqual([...queryFixture.output_dims, ...queryFixture.output_metrics].sort());
       expect(source.source.query.body!.dsl_list, id).toEqual([
         {
@@ -215,12 +230,10 @@ describe('流水分析报告页面文档', () => {
           output_metrics: queryFixture.output_metrics,
           filter: {
             time: queryFixture.time,
-            ...(queryFixture.filter
-              ? queryFixture.filter
-              : { dims: [], metrics: [] })
+            ...(queryFixture.filter ? queryFixture.filter : { dims: [], metrics: [] }),
           },
-          order: queryFixture.order ?? {}
-        }
+          order: queryFixture.order ?? {},
+        },
       ]);
     }
   });
@@ -228,15 +241,26 @@ describe('流水分析报告页面文档', () => {
   it('两张预测趋势保持实际/预测互斥，分别使用 1.x 亿与千亿级金额', () => {
     const sources: Record<string, RawQuerySource> = flowReportPageJson.dataSources;
     for (const [id, actualFields, forecastFields] of [
-      ['overall-monthly-trend', ['core-actual', 'communication-actual'], ['core-forecast', 'communication-forecast']],
-      ['region-monthly-trend', ['stable-actual', 'one-off-actual'], ['stable-forecast', 'one-off-forecast']]
+      [
+        'overall-monthly-trend',
+        ['core-actual', 'communication-actual'],
+        ['core-forecast', 'communication-forecast'],
+      ],
+      [
+        'region-monthly-trend',
+        ['stable-actual', 'one-off-actual'],
+        ['stable-forecast', 'one-off-forecast'],
+      ],
     ] as const) {
       const initial = sources[id]!.source.initial;
-      if (!initial) throw new Error(`${id} 必须有内嵌初始行`);
+      if (!initial) {
+        throw new Error(`${id} 必须有内嵌初始行`);
+      }
       const rows = initial.rows;
-      const range = id === 'overall-monthly-trend'
-        ? { min: 100_000_000, max: 200_000_000 }
-        : { min: 100_000_000_000, max: 200_000_000_000 };
+      const range =
+        id === 'overall-monthly-trend'
+          ? { min: 100_000_000, max: 200_000_000 }
+          : { min: 100_000_000_000, max: 200_000_000_000 };
       expect(rows).toHaveLength(12);
       rows.forEach((row, index) => {
         for (const field of index < 2 ? actualFields : forecastFields) {
@@ -254,8 +278,11 @@ describe('流水分析报告页面文档', () => {
     }
 
     const parsed = parsePage(flowReportPageJson);
-    if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
-    const charts = parsed.page.sections.flatMap((section) => section.components)
+    if (!parsed.ok) {
+      throw new Error(JSON.stringify(parsed.errors));
+    }
+    const charts = parsed.page.sections
+      .flatMap((section) => section.components)
       .filter((component) => component.type === 'barChart');
     expect(charts.every((chart) => chart.props.stacked === true)).toBe(true);
     expect(charts.every((chart) => chart.props.series.length === 4)).toBe(true);
@@ -264,7 +291,9 @@ describe('流水分析报告页面文档', () => {
 
   it('报告页声明涨跌箭头、可配置堆叠顺序与金额标签，并保持客户表文字中性', () => {
     const parsed = parsePage(flowReportPageJson);
-    if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+    if (!parsed.ok) {
+      throw new Error(JSON.stringify(parsed.errors));
+    }
     const components = parsed.page.sections.flatMap((section) => section.components);
     const metrics = components.filter((component) => component.type === 'metricCard');
     const charts = components.filter((component) => component.type === 'barChart');
@@ -272,22 +301,20 @@ describe('流水分析报告页面文档', () => {
       component.type === 'table' &&
       (component.id === 'yoy-drop-table' || component.id === 'risk-table')
         ? component.props.columns
-        : []
+        : [],
     );
 
     expect(metrics.every((metric) => metric.props.showTrendArrows === true)).toBe(true);
     expect(charts.every((chart) => chart.props.showSegmentLabels === true)).toBe(true);
     expect(charts.every((chart) => chart.props.showStackTotalLabels === true)).toBe(true);
-    expect(
-      charts.map((chart) => chart.props.series.map((series) => series.stackOrder))
-    ).toEqual([
+    expect(charts.map((chart) => chart.props.series.map((series) => series.stackOrder))).toEqual([
       [2, 1, 2, 1],
-      [2, 1, 2, 1]
+      [2, 1, 2, 1],
     ]);
     expect(
       customerTableColumns.every(
-        (column) => !('dangerValues' in column) || column.dangerValues === undefined
-      )
+        (column) => !('dangerValues' in column) || column.dangerValues === undefined,
+      ),
     ).toBe(true);
   });
 
@@ -296,7 +323,7 @@ describe('流水分析报告页面文档', () => {
     const actualMoneyFields = Object.entries(sources).flatMap(([sourceId, source]) =>
       Object.entries(source.fields)
         .filter(([, field]) => field.type === 'money')
-        .map(([fieldName]) => `${sourceId}.${fieldName}`)
+        .map(([fieldName]) => `${sourceId}.${fieldName}`),
     );
 
     expect(actualMoneyFields).toEqual(expectedMoneyFields);
@@ -306,14 +333,12 @@ describe('流水分析报告页面文档', () => {
         type: 'money',
         role: 'measure',
         currency: 'CNY',
-        defaultFormat: 'compact-million-2'
+        defaultFormat: 'compact-million-2',
       });
     }
 
     const percentFields = Object.values(sources).flatMap((source) =>
-      Object.values(source.fields).filter((field) =>
-        field.defaultFormat?.startsWith('percent-')
-      )
+      Object.values(source.fields).filter((field) => field.defaultFormat?.startsWith('percent-')),
     );
     expect(percentFields.length).toBeGreaterThan(0);
     expect(percentFields.every((field) => field.type === 'number')).toBe(true);
@@ -321,7 +346,9 @@ describe('流水分析报告页面文档', () => {
 
   it('两张客户表以对象绑定消费 semanticHtml/detail，同比掉量表只保留 reason 金额真源', () => {
     const parsed = parsePage(flowReportPageJson);
-    if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+    if (!parsed.ok) {
+      throw new Error(JSON.stringify(parsed.errors));
+    }
     const components = parsed.page.sections.flatMap((section) => section.components);
     const yoy = components.find((component) => component.id === 'yoy-drop-table');
     const risk = components.find((component) => component.id === 'risk-table');
@@ -329,54 +356,69 @@ describe('流水分析报告页面文档', () => {
       throw new Error('目标客户表缺失');
     }
 
-    expect(parsed.page.dataSources['customer-yoy-drop-top']?.fields.reason)
-      .toMatchObject({ type: 'semanticHtml', role: 'detail' });
-    expect(parsed.page.dataSources['customer-risk-top']?.fields['risk-type'])
-      .toMatchObject({ type: 'semanticHtml', role: 'detail' });
-    expect(yoy.props.columns.find((column) =>
-      column.kind !== 'group' &&
-      typeof column.field !== 'string' && 'field' in column.field &&
-      column.field.field === 'reason'
-    )).toMatchObject({
-      field: { data: 'main', field: 'reason', format: 'compact-million-2' },
-      visual: 'signed'
+    expect(parsed.page.dataSources['customer-yoy-drop-top']?.fields.reason).toMatchObject({
+      type: 'semanticHtml',
+      role: 'detail',
     });
-    expect(risk.props.columns.find((column) =>
-      column.kind !== 'group' &&
-      typeof column.field !== 'string' && 'field' in column.field &&
-      column.field.field === 'risk-type'
-    )).toMatchObject({
+    expect(parsed.page.dataSources['customer-risk-top']?.fields['risk-type']).toMatchObject({
+      type: 'semanticHtml',
+      role: 'detail',
+    });
+    expect(
+      yoy.props.columns.find(
+        (column) =>
+          column.kind !== 'group' &&
+          typeof column.field !== 'string' &&
+          'field' in column.field &&
+          column.field.field === 'reason',
+      ),
+    ).toMatchObject({
+      field: { data: 'main', field: 'reason', format: 'compact-million-2' },
+      visual: 'signed',
+    });
+    expect(
+      risk.props.columns.find(
+        (column) =>
+          column.kind !== 'group' &&
+          typeof column.field !== 'string' &&
+          'field' in column.field &&
+          column.field.field === 'risk-type',
+      ),
+    ).toMatchObject({
       field: { data: 'main', field: 'risk-type', format: 'compact-million-2' },
       width: 180,
-      visual: 'signed'
+      visual: 'signed',
     });
     expect(
-      risk.props.columns.map((column) => column.kind === 'group' ? undefined : column.width)
+      risk.props.columns.map((column) => (column.kind === 'group' ? undefined : column.width)),
     ).toEqual([145, 180, 80, 80, 80]);
-    expect(parsed.page.dataSources['customer-yoy-drop-top']?.fields['drop-difference'])
-      .toBeUndefined();
-    expect(parsed.page.dataSources['customer-yoy-drop-top']?.fields['monthly-average'])
-      .toBeUndefined();
-    expect(yoy.props.columns.map((column) =>
-      {
-      if (column.kind === 'group') {
-        return undefined;
-      }
-      if (typeof column.field === 'string') {
-        return column.field;
-      }
-      if ('field' in column.field) {
-        return column.field.field;
-      }
-      return undefined;
-    }
-    )).toEqual(['customer-name', 'reason']);
     expect(
-      yoy.props.columns.map((column) => column.kind === 'group' ? undefined : column.width)
+      parsed.page.dataSources['customer-yoy-drop-top']?.fields['drop-difference'],
+    ).toBeUndefined();
+    expect(
+      parsed.page.dataSources['customer-yoy-drop-top']?.fields['monthly-average'],
+    ).toBeUndefined();
+    expect(
+      yoy.props.columns.map((column) => {
+        if (column.kind === 'group') {
+          return undefined;
+        }
+        if (typeof column.field === 'string') {
+          return column.field;
+        }
+        if ('field' in column.field) {
+          return column.field.field;
+        }
+        return undefined;
+      }),
+    ).toEqual(['customer-name', 'reason']);
+    expect(
+      yoy.props.columns.map((column) => (column.kind === 'group' ? undefined : column.width)),
     ).toEqual([160, 410]);
 
-    const rows = (flowReportPageJson.dataSources['customer-yoy-drop-top'] as RawQuerySource)
-      .source.initial?.rows ?? [];
+    const rows =
+      (flowReportPageJson.dataSources['customer-yoy-drop-top'] as RawQuerySource).source.initial
+        ?.rows ?? [];
     expect(rows.every((row) => !('drop-difference' in row))).toBe(true);
     expect(rows.every((row) => !('monthly-average' in row))).toBe(true);
     expect(rows.every((row) => String(row.reason).match(/<data>/gu)?.length === 2)).toBe(true);
@@ -384,14 +426,18 @@ describe('流水分析报告页面文档', () => {
 
   it('三个摘要由页面文档直接返回受控语义 HTML text 正文，不声明 SSE AI 总结', () => {
     const parsed = parsePage(flowReportPageJson);
-    if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
+    if (!parsed.ok) {
+      throw new Error(JSON.stringify(parsed.errors));
+    }
     const components = parsed.page.sections.flatMap((section) => section.components);
     const summaries = components
       .filter((component) =>
-        ['customer-summary', 'track-summary', 'industry-summary'].includes(component.id)
+        ['customer-summary', 'track-summary', 'industry-summary'].includes(component.id),
       )
       .map((component) => {
-        if (component.type !== 'text') throw new Error(`${component.id} 必须是 text`);
+        if (component.type !== 'text') {
+          throw new Error(`${component.id} 必须是 text`);
+        }
         return component;
       });
 

@@ -1,15 +1,19 @@
+import type { ChartHost } from '../echart-helper';
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
-import example from '../../../../packages/page/fixtures/contract-valid/pie-legend-color-rule.json' with { type: 'json' };
+import example from '../../../../packages/page/fixtures/contract-valid/pie-legend-color-rule.json' with {
+  type: 'json',
+};
 
-const route = '/pages/charts-presentation-and-series?section=pie-legend-color-rule#pie-legend-color-rule';
+const route =
+  '/pages/charts-presentation-and-series?section=pie-legend-color-rule#pie-legend-color-rule';
 const green = 'var(--mc-color-positive, #52c41a)';
 const red = 'var(--mc-color-negative, #f5222d)';
 const colors = [
   [green, green, '', red, ''],
   [red, red, red, red, ''],
   ['', '', '', red, ''],
-  ['', '', '', red, '']
+  ['', '', '', red, ''],
 ];
 
 test('colors the numeric cells while keeping swatches aligned with sectors', async ({ page }) => {
@@ -29,52 +33,81 @@ test('colors the numeric cells while keeping swatches aligned with sectors', asy
   await expect(rows.nth(3).getByRole('cell').nth(0)).toHaveText('—');
   await expect(growth.nth(0)).toHaveCSS('color', 'rgb(82, 196, 26)');
   await expect(decline.nth(0)).toHaveCSS('color', 'rgb(245, 34, 45)');
-  expect(await rows.evaluateAll(elements => elements.map(row =>
-    Array.from(row.querySelectorAll('td'), cell => cell.style.color)
-  ))).toEqual(colors);
+  expect(
+    await rows.evaluateAll((elements) =>
+      elements.map((row) => Array.from(row.querySelectorAll('td'), (cell) => cell.style.color)),
+    ),
+  ).toEqual(colors);
 
-  const swatches = await rows.locator('.swatch').evaluateAll(elements =>
-    elements.map(element => getComputedStyle(element).backgroundColor)
-  );
+  const swatches = await rows
+    .locator('.swatch')
+    .evaluateAll((elements) =>
+      elements.map((element) => getComputedStyle(element).backgroundColor),
+    );
   const plot = chart.locator('[_echarts_instance_]');
-  await expect.poll(() => plot.evaluate(element => {
-    const series = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')]?.getOption().series as
-      Array<{ data: Array<{ itemStyle: { color: string } }> }> | undefined;
-    return series?.[0]?.data.map(sector => {
-      const probe = document.createElement('span');
-      probe.style.color = sector.itemStyle.color;
-      return probe.style.color;
-    });
-  })).toEqual(swatches);
+  await expect
+    .poll(() =>
+      plot.evaluate((element) => {
+        const series = (element as unknown as ChartHost<{ series: unknown[] }>)[
+          Symbol.for('metriccanvas.echartInstance')
+        ]?.getOption().series as
+          | Array<{ data: Array<{ itemStyle: { color: string } }> }>
+          | undefined;
+        return series?.[0]?.data.map((sector) => {
+          const probe = document.createElement('span');
+          probe.style.color = sector.itemStyle.color;
+          return probe.style.color;
+        });
+      }),
+    )
+    .toEqual(swatches);
 });
 
 test('paints the same legend cells in PDF and PNG export', async ({ page }) => {
   await page.goto(route);
   await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
-  await page.evaluate(async input => {
+  await page.evaluate(async (input) => {
     const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as
-      ((target: HTMLElement, input: unknown) => { dispose(): void; export(consume: (view: HTMLElement) => void): Promise<unknown> }) | undefined;
-    if (!mountPdfRuntimeFixture) throw Error('__mcMountPdfFixture not registered');
+      | ((
+          target: HTMLElement,
+          input: unknown,
+        ) => { dispose(): void; export(consume: (view: HTMLElement) => void): Promise<unknown> })
+      | undefined;
+    if (!mountPdfRuntimeFixture) {
+      throw Error('__mcMountPdfFixture not registered');
+    }
     const host = document.createElement('div');
     host.id = 'pie-legend-color-export-fixture';
     document.body.append(host);
     const cover = {
       id: 'cover',
-      components: [{
-        id: 'header', type: 'reportHeader', layout: { span: 12 },
-        props: { title: '图例数字着色导出', pngExport: { filename: 'pie-legend-color' } }
-      }]
+      components: [
+        {
+          id: 'header',
+          type: 'reportHeader',
+          layout: { span: 12 },
+          props: { title: '图例数字着色导出', pngExport: { filename: 'pie-legend-color' } },
+        },
+      ],
     };
-    mountPdfRuntimeFixture(host, { ...input, layout: 'report', sections: [cover, ...input.sections] });
+    mountPdfRuntimeFixture(host, {
+      ...input,
+      layout: 'report',
+      sections: [cover, ...input.sections],
+    });
     const BrowserWorker = window.Worker;
     window.Worker = class extends BrowserWorker {
       constructor(url: string | URL, options?: WorkerOptions) {
         super(url, options);
         const frame = document.querySelector<HTMLIFrameElement>('[data-report-export-frame]');
-        const legend = frame?.contentDocument?.querySelector('[data-export-component="changes"] .pie-legend');
-        if (!legend) return;
-        const colors = Array.from(legend.querySelectorAll('tbody tr'), row =>
-          Array.from(row.querySelectorAll('td'), cell => cell.style.color)
+        const legend = frame?.contentDocument?.querySelector(
+          '[data-export-component="changes"] .pie-legend',
+        );
+        if (!legend) {
+          return;
+        }
+        const colors = Array.from(legend.querySelectorAll('tbody tr'), (row) =>
+          Array.from(row.querySelectorAll('td'), (cell) => cell.style.color),
         );
         Reflect.set(window, 'pieLegendExportColors', colors);
       }
@@ -84,7 +117,7 @@ test('paints the same legend cells in PDF and PNG export', async ({ page }) => {
   await expect(report.getByRole('table')).toBeVisible();
   for (const [button, signature] of [
     ['[data-report-pdf-download]', '25504446'],
-    ['[data-report-image-download]', '89504e47']
+    ['[data-report-image-download]', '89504e47'],
   ]) {
     await page.evaluate(() => Reflect.deleteProperty(window, 'pieLegendExportColors'));
     const pending = page.waitForEvent('download');

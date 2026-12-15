@@ -10,7 +10,9 @@ describe('report PDF continuous pagination', () => {
     pages.forEach((page, index) => {
       expect(page.bottom - page.top).toBeLessThanOrEqual(1046);
       expect(page.headerHeight).toBe(0);
-      if (index) expect(page.top).toBe(pages[index - 1].bottom);
+      if (index) {
+        expect(page.top).toBe(pages[index - 1].bottom);
+      }
     });
     expect(pages.reduce((sum, page) => sum + page.bottom - page.top, 0)).toBe(height);
   });
@@ -18,7 +20,13 @@ describe('report PDF continuous pagination', () => {
     expect(planPdfPages(200.25, 100).at(-1)).toEqual({ top: 200, bottom: 200.25, headerHeight: 0 });
     expect(planPdfPages(200, 100)).toHaveLength(2);
   });
-  it.each([[0, 100], [100, 0], [100, 0.1], [NaN, 100], [100, Infinity]])('rejects invalid dimensions %s / %s', (height, pageHeight) => {
+  it.each([
+    [0, 100],
+    [100, 0],
+    [100, 0.1],
+    [NaN, 100],
+    [100, Infinity],
+  ])('rejects invalid dimensions %s / %s', (height, pageHeight) => {
     expect(() => planPdfPages(height, pageHeight)).toThrow('尺寸无效');
   });
 });
