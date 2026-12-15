@@ -90,10 +90,12 @@ class AuthoringPublicationController {
     }
   }
 
-  private requireCurrent(): void {
-    if (!this.stillCurrent()) {
+  private requireCurrent(): PublicationAnchor {
+    const anchor = this.anchor;
+    if (!anchor || !this.stillCurrent(anchor)) {
       throw Error('来源修订、身份或同步状态已变化，请重新准备候选。');
     }
+    return anchor;
   }
 
   private makeContext() {
@@ -112,11 +114,11 @@ class AuthoringPublicationController {
   }
 
   private async verifyCandidate(candidate: Candidate, signal: AbortSignal): Promise<void> {
-    this.requireCurrent();
+    const anchor = this.requireCurrent();
     requireNoPublicationIssues(
       validatePublicationStructure('Candidate', candidate, publicationStructureOptions),
     );
-    if (!sameCanonicalJson(candidate.ref.source, this.anchor!.source)) {
+    if (!sameCanonicalJson(candidate.ref.source, anchor.source)) {
       throw Error('SOURCE_MISMATCH');
     }
     const source = await this.options.port.readSource(
@@ -318,6 +320,7 @@ class AuthoringPublicationController {
       this.emit({ phase: 'error', message: String(error) });
       return;
     }
+    const { source } = this.anchor;
     this.releaseCandidateQuietly(this.state.candidate);
     this.generation++;
     this.emit({ candidate: null, preview: null });
@@ -326,7 +329,7 @@ class AuthoringPublicationController {
         {
           kind: 'prepare',
           context: this.makeContext(),
-          source: this.anchor!.source,
+          source,
           retainDimensionValues,
         },
         signal,

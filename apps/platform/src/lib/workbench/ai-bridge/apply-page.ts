@@ -24,7 +24,7 @@ export function listenForApplyPage(options: {
 }): () => void {
   const identity = options.captureIdentity();
   let disposed = false;
-  const listener = (event: Event) => {
+  const listener = (event: Event): void => {
     if (disposed || identity !== options.captureIdentity()) {
       return;
     }
@@ -42,10 +42,10 @@ export function listenForApplyPage(options: {
     void Promise.resolve()
       .then(() => {
         if (!disposed && identity === options.captureIdentity()) {
-          if (hasPreview) {
-            return options.onpreview((detail as Record<string, unknown>).previewJson);
+          if (id !== null) {
+            return options.onapply(id);
           }
-          return options.onapply(id!);
+          return options.onpreview((detail as Record<string, unknown>).previewJson);
         }
       })
       .catch((error: unknown) => {

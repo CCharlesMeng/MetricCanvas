@@ -168,7 +168,7 @@ export function validateRecoverySummary(
   value: RecoverySummary,
   expected: (RecoveryIdentity & { pageId: string | null }) | null,
   previous: RecoverySummary | null,
-): void {
+): asserts expected is RecoveryIdentity & { pageId: string | null } {
   if (
     !matchesRecoveryIdentity(value, expected) ||
     !isValidRecoveryState(value) ||

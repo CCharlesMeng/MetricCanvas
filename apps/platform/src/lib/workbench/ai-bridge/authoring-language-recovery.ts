@@ -85,7 +85,7 @@ class AuthoringLanguageRecoveryController {
     version: number,
   ): Promise<void> {
     validateRecoverySummary(summary, this.expected, this.state.summary);
-    this.expected!.pageId = summary.pageId;
+    this.expected.pageId = summary.pageId;
     this.emit({
       summary: structuredClone(summary),
       phase: 'pending',
@@ -226,7 +226,8 @@ class AuthoringLanguageRecoveryController {
       return;
     }
     this.requestedPageId = pageId;
-    this.expected = { ...this.options.identity(), pageId };
+    const expected = { ...this.options.identity(), pageId };
+    this.expected = expected;
     try {
       this.lock(pageId);
     } catch (error) {
@@ -235,12 +236,12 @@ class AuthoringLanguageRecoveryController {
     }
     await this.runRequest(async (signal, version) => {
       if (
-        ![this.expected!.actorId, this.expected!.workspaceId].every(isRecoveryText) ||
+        ![expected.actorId, expected.workspaceId].every(isRecoveryText) ||
         (pageId !== null && !isRecoveryText(pageId))
       ) {
         throw Error('请先打开需要恢复的页面。');
       }
-      const result = await this.options.port.loadPending({ ...this.expected! }, signal);
+      const result = await this.options.port.loadPending({ ...expected }, signal);
       if (!this.isCurrent(signal, version)) {
         return;
       }
@@ -269,7 +270,9 @@ class AuthoringLanguageRecoveryController {
 
   async openSaved(): Promise<void> {
     const summary = this.state.summary;
-    if (!summary || summary.status !== 'saved' || !summary.ref || !this.lease) {
+    const lease = this.lease;
+    const ref = summary?.ref;
+    if (!summary || summary.status !== 'saved' || !ref || !lease) {
       return;
     }
     await this.runRequest(async (signal, version) => {
@@ -278,7 +281,7 @@ class AuthoringLanguageRecoveryController {
       }
       const draft = await this.options.port.readVerified(
         summary.recoveryRef,
-        structuredClone(summary.ref!),
+        structuredClone(ref),
         signal,
       );
       if (!this.isCurrent(signal, version)) {
@@ -286,7 +289,10 @@ class AuthoringLanguageRecoveryController {
       }
       assertVerifiedSavedDraft(draft, summary);
       this.options.protectSaved?.();
-      if (!this.lease!.accept(draft)) {
+      if (signal.aborted || this.lease !== lease) {
+        return;
+      }
+      if (!lease.accept(draft)) {
         throw Error('当前工作副本存在冲突，保留本地内容与恢复锁。');
       }
       await this.waitForProtection(signal);

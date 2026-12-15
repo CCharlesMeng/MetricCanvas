@@ -93,7 +93,10 @@ export function listenForSavedDrafts(options: {
       }
     };
     if (seen.size > 256) {
-      seen.delete(seen.keys().next().value!);
+      const oldest = seen.keys().next();
+      if (!oldest.done) {
+        seen.delete(oldest.value);
+      }
     }
     releasePending?.();
     pending?.abort();
