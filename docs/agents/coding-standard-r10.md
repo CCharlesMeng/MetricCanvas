@@ -1,6 +1,6 @@
 # R10 编码规范（增量检查）
 
-规则集 `r10-v6` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
+规则集 `r10-v7` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
 
 ## 命令
 
@@ -92,6 +92,21 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 | G.FUN.01–02-TS | `returns` 只对 TS 实现统计，排除构造器、setter 和无实现签名。`explicit` 指实现自身带返回注解。`overload` 是无注解的重载实现。`contextual` 表示箭头、函数表达式或对象方法有可调用的上下文类型，未必约束实际返回值。其余归 `inferred`。后三类沿用两种返回类型提示，并保留分类。异步、生成器、继承、上下文约束是否足够需单独复核。`method-signature` 仅定位方法签名，改为函数属性前核对变型和重载。 |
 | G.CLS.01-TS | `return-this` 只标出类实例方法体内唯一语句直接返回自身，且未显式标注 this 的位置。继承、混合返回路径、别名与异步包装仍需复核。 |
 
+## v7 命名、注释和模块检视
+
+这批检视沿用既有 Git 和项目入口，全部为提示。只在原有源码范围内取样。绑定名能提示拼写形态，不能证明语义好坏。不自动改名、调整初始化顺序或删除运行时导入。
+
+| 入口与条款 | 位置与例外 |
+|---|---|
+| Git · G.NAM.01–03 | `class-name`、`function-name`、`binding-name` 检视类、函数声明、类方法、函数变量、形参和变量绑定。按 ASCII 驼峰形态筛选，前导下划线、框架绑定、原样解构键、大写常量和可能的构造器别名保留。JSX 与 TSX 大写组件保留。同一脚本中直接 new 的同名函数按构造器检视，跨作用域同名或间接构造需人工核实。 |
+| Git · G.NAM.05–06 | `reserved-key` 只检查未标注变量直接初始化对象的普通键，依 TypeScript 的保留字区间判断。嵌套数据、显式类型及计算键保留，外部契约不应机械改写。`number-name` 只标明英文 ZERO 到 NINE 与单个数字初值相同的 const，其他常量含义需复核。 |
+| Git · G.NAM.07 | `file-name` 检视短横线小写的普通文件名和大驼峰组件，保留以加号、下划线或点开头的框架及特殊文件。`path-case` 列出仅大小写不同的源码路径。`import-case` 只在同次扫描的源码树内比较相对静态导入、转出和字符串动态导入，含常规扩展名、目录 index 和 .js 指向 TS 的情况。仅大小写无关匹配唯一时提示。别名、外部依赖、组件虚拟路径和自定义解析器未覆盖。 |
+| Git · G.CMT.01 | `trailing-comment` 定位有正文的行尾双斜线注释，排除部分常见指令。`detached-doc` 提示文档注释与后续顶层语句间的空行，保留首个语句之前的文件头。字符串、模板正文和正则不作注释。说明对象、分区及必要性仍需检视。 |
+| Git · P.10、G.MDL.02-TS | `import-group` 对相邻导入按内置、外部、内部的顺序检视。相对路径、@metriccanvas 与 $lib 归内部，纯类型和副作用导入分隔各组。其他别名手检。`namespace-declaration` 标出顶层命名空间，保留显式环境声明及字符串模块扩展。 |
+| 项目 · G.NAM.04、G.MOD.01 | `negative-boolean-name` 只在布尔绑定带常见英文否定前缀时提示，否定是否必要需阅读条件。`mutable-export` 查顶层直接可变声明、具名转出以及可追溯到原声明的星号转出。星号位置附带可变项数。默认导出快照、类型转出、对象内容变化不等同于导出绑定重写。 |
+| 项目 · G.MDL.01-TS | `type-only-import` 按真实绑定跟踪类型引用与运行时引用，排除本已声明为类型、未使用、混合用途及启用装饰器元数据的项目。调整前核实模块副作用、重新导出及打包行为。 |
+| 项目 · P.09 | `undeclared-dependency` 检视工作树内最近的 package.json，核对静态导入、转出、字符串动态导入和环境 require 的首个字符串实参与四类依赖声明。保留内置模块、显式路径映射和自身包。测试文件沿用根清单的开发依赖，其余代码仍核所属包。自定义别名、动态计算和依赖类别是否正确需另查。 |
+
 ## Git 比较口径
 
 - 命中按（规则、语法片段指纹、细节）计数，**同一文件内**与基线抵消：行号偏移、重排、空白/换行/注释变化、格式化器改写（数字与字符串按值归一，decimal-zero 单独保留原始字面量）都不算新增。
@@ -120,5 +135,5 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 
 ## 维护
 
-- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/project.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
+- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/conventions.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
 - 撤回单条规则：在 `RULES` 中移除或把 `level` 改为 `hint`，无需改动其余门禁。

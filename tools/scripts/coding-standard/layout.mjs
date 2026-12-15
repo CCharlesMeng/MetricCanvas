@@ -1,9 +1,11 @@
 /** R10 检视候选。复用同一棵 TS 语法树，偏移均相对当前片段，不写回源码。 */
 import { createHash } from 'node:crypto';
 import ts from 'typescript';
+import { CONVENTIONS, commentPosition, createConventions } from './conventions.mjs';
 
 const S = ts.SyntaxKind;
 export const REVIEW_MESSAGES = {
+  ...CONVENTIONS,
   'review-code-comment': 'G.OTH.03 检视疑似被注释的代码，保留说明性示例',
   'parenthesis-space': 'G.FMT.08 同行括号内侧不额外留空格',
   'initializer-space': 'G.FMT.08 初始化等号两侧留空格',
@@ -494,6 +496,7 @@ function comment(match, ctx) {
     }
     return;
   }
+  commentPosition(match, body, ctx);
   if (/^\s*(?:(?:var|let|const)\s+[\w$]+\s*=|(?:return|throw)\s+).+;\s*$/.test(body)) {
     ctx.report('review-code-comment', match.index);
   }
@@ -566,8 +569,10 @@ export function createReview(ast, covered, declaration, report) {
     literalLines: new Set(),
     line: (at) => ast.getLineAndCharacterOfPosition(at).line,
   };
+  const conventions = createConventions(ctx);
   return {
     visit(node) {
+      conventions.visit(node);
       nodeChecks.get(node.kind)?.(node, ctx);
       if (ts.isFunctionLike(node)) {
         implementation(node, ctx);
@@ -589,6 +594,9 @@ export function createReview(ast, covered, declaration, report) {
         ctx.literals.push([node.getStart(ast), node.end]);
       }
     },
-    finish: () => lineReview(ctx),
+    finish() {
+      conventions.finish();
+      lineReview(ctx);
+    },
   };
 }

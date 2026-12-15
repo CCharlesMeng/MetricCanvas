@@ -300,6 +300,8 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
     'tools/scripts/coding-standard/syntax.mjs',
     'tools/scripts/coding-standard/layout.mjs',
     'tools/scripts/coding-standard/project.mjs',
+    'tools/scripts/coding-standard/conventions.mjs',
+    'tools/scripts/coding-standard/project-modules.mjs',
   ]) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
@@ -366,6 +368,15 @@ function verifyReviewCli(run, cwd, b) {
   writeFileSync(b, 'if (ready) { run(); }');
   rmSync(join(notes, '50.md'));
   assert.deepEqual(JSON.parse(run().stdout).hints, []);
+  writeFileSync(b, 'class wrong_name {}');
+  const named = run();
+  assert.equal(named.status, 0, named.stderr);
+  assert.deepEqual(
+    JSON.parse(named.stdout).hints.map((r) => [r.rule, r.file, r.line, r.col]),
+    [['class-name', 'b.ts', 1, 7]],
+  );
+  writeFileSync(b, 'class CorrectName {}');
+  assert.deepEqual(JSON.parse(run().stdout).hints, []);
 }
 
 test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文件，拒绝空基线', (t) => {
@@ -384,7 +395,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
   git('commit', '--allow-empty', '-m', 'empty');
   mkdirSync(join(cwd, 'tools/scripts/coding-standard'), { recursive: true });
   copyFileSync(SCRIPT, script);
-  const modules = ['syntax', 'layout', 'project'].map(
+  const modules = ['syntax', 'layout', 'project', 'conventions', 'project-modules'].map(
     (name) => 'tools/scripts/coding-standard/' + name + '.mjs',
   );
   for (const path of modules) {
@@ -938,7 +949,7 @@ test('v6 配置列入组件时留下未决，并保留可验证的 TS 根与声�
   );
   assert.deepEqual(
     partial.hints.map((r) => r.rule),
-    ['prefer-const'],
+    ['mutable-export', 'prefer-const'],
   );
   write('main.ts', '// @ts-' + 'nocheck\nexport let item = 1;');
   const disabled = run();
@@ -1054,4 +1065,288 @@ test('v6 对象方法的上下文签名与箭头自身的显式注解分列，JS
     }),
   );
   assert.ok(run().unresolved.some((row) => row.code === 'unchecked-js'));
+});
+
+test('v7 按绑定检查命名，保留解构契约、组件和普通常量', () => {
+  const source = [
+    'class chart_view { WrongMethod(data_value: string) {} }',
+    'function Make_Page(row_id: string) { return row_id; }',
+    'const { external_name: local_name, raw_name } = data;',
+    'const MAX_COUNT = 20; const ONE = 1;',
+    'const options = { default: 1, "class": 2, defaultValue: 3 };',
+    'const _private = 1; const $state = 2;',
+    'class ChartView { renderItem(input: string) {} }',
+  ].join('\n');
+  const at = (rule) => review(source, rule).map((r) => [r.line, r.col]);
+  assert.deepEqual(at('class-name'), [[1, 7]]);
+  assert.deepEqual(at('function-name'), [
+    [1, 20],
+    [2, 10],
+  ]);
+  assert.deepEqual(at('binding-name'), [
+    [1, 32],
+    [2, 20],
+    [3, 24],
+  ]);
+  assert.deepEqual(at('number-name'), [[4, 29]]);
+  assert.deepEqual(at('reserved-key'), [
+    [5, 19],
+    [5, 31],
+  ]);
+  assert.deepEqual(
+    review('function Panel(){ return <aside/>; }', 'function-name', 'panel.tsx'),
+    [],
+  );
+  assert.deepEqual(review('function Widget() {} new Widget();', 'function-name'), []);
+  assert.deepEqual(
+    review('function widget() {} new widget();', 'class-name').map((r) => r.col),
+    [10],
+  );
+  assert.deepEqual(review('const parseCSV = (rawData) => rawData;', 'binding-name'), []);
+  assert.deepEqual(
+    review('<script lang="ts">let user_info = 1;</script>', 'binding-name', 'Panel.svelte').map(
+      (r) => [r.line, r.col],
+    ),
+    [[1, 23]],
+  );
+});
+
+test('v7 文件名和大小写冲突仅取已纳入的源码，保留框架文件', () => {
+  const files = [
+    'src/Bad_name.ts',
+    'src/ChartItem.svelte',
+    'src/chart-panel.svelte',
+    'src/+page.svelte',
+    'src/+layout.ts',
+    'src/item.test.ts',
+    'src/file.ts',
+    'src/File.ts',
+  ];
+  const rows = scan(new Map(files.map((file) => [file, ''])));
+  assert.deepEqual(
+    rows.filter((r) => r.rule === 'file-name').map((r) => r.file),
+    ['src/Bad_name.ts', 'src/chart-panel.svelte', 'src/File.ts'],
+  );
+  assert.deepEqual(
+    rows
+      .filter((r) => r.rule === 'path-case')
+      .map((r) => r.file)
+      .sort(),
+    ['src/File.ts', 'src/file.ts'],
+  );
+  assert.deepEqual(
+    rows.filter((r) => r.level === 'hard'),
+    [],
+  );
+  assert.deepEqual(scan(new Map([['src/a.ts', '']]), new Set(['src/a.ts', 'src/A.ts'])), []);
+});
+
+test('v7 尾随说明和脱离声明的文档注释区分文件头、工具指令、字面量和独立分区', () => {
+  const source = [
+    '/** File header */',
+    '',
+    'const a = 1; // explains a',
+    'const b = "// text";',
+    '// region separate',
+    'const c = /a/; // region generated',
+    '/** Explains d */',
+    '',
+    'const d = 4;',
+    '/** Explains e */',
+    'const e = 5;',
+  ].join('\n');
+  assert.deepEqual(
+    review(source, 'trailing-comment').map((r) => [r.line, r.col]),
+    [[3, 14]],
+  );
+  assert.deepEqual(
+    review(source, 'detached-doc').map((r) => [r.line, r.col]),
+    [[7, 1]],
+  );
+  assert.deepEqual(review('const a = /* inline */ 1;', 'trailing-comment'), []);
+  assert.deepEqual(review('const p = "a"; // @ts-' + 'check', 'trailing-comment'), []);
+});
+
+test('v7 导入分组和命名空间提示保留副作用与环境声明', () => {
+  const source = [
+    "import x from './local';",
+    "import y from 'external';",
+    "import z from 'node:fs';",
+    "import './init';",
+    "import { join } from 'node:path';",
+    "import type { Local } from './types';",
+    "import w from 'external';",
+    'namespace LocalApi { export const version = 1; }',
+    'declare namespace Host { interface Type {} }',
+    "declare module 'host' { export function read(): string; }",
+  ].join('\n');
+  assert.deepEqual(
+    review(source, 'import-group').map((r) => r.line),
+    [2, 3],
+  );
+  assert.deepEqual(
+    review(source, 'namespace-declaration').map((r) => r.line),
+    [8],
+  );
+});
+
+test('v7 解析布尔符号和可变导出，区分对象内容、快照值和转出别名', (t) => {
+  const { run } = projectFixture(t, {
+    'lib.ts': 'export let value = 1;\nvalue++;\nexport const settings = { a: 1 }; settings.a++;',
+    'main.ts': [
+      "export { value as total, settings } from '@lib';",
+      'let seen = 0; seen++; export { seen as count };',
+      'export default seen;',
+      'const isNotReady = true;',
+      'const notFound = "missing";',
+      'function valid(noData: boolean, isReady: boolean) {return noData || isReady;}',
+    ].join('\n'),
+    'barrel.ts': "export * from './lib';",
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  const matches = (rule) =>
+    result.hints
+      .filter((r) => r.rule === rule)
+      .map((r) => [r.file.split('/').at(-1), r.line])
+      .sort();
+  assert.deepEqual(matches('mutable-export'), [
+    ['barrel.ts', 1],
+    ['lib.ts', 1],
+    ['main.ts', 1],
+    ['main.ts', 2],
+  ]);
+  assert.deepEqual(matches('negative-boolean-name'), [
+    ['main.ts', 4],
+    ['main.ts', 6],
+  ]);
+});
+
+test('v7 仅类型引用按符号区分同名局部、运行时、重新导出和混合导入', (t) => {
+  const { run } = projectFixture(t, {
+    'lib.ts':
+      'export class Text {} export class Keep {} export class Exported {} export class Mixed {} export class Base {}',
+    'main.ts': [
+      "import { Text as Label, Keep, Exported, Mixed, Base } from '@lib';",
+      "import type { Text } from './lib';",
+      'type Name = Label;',
+      'function local(Label: number) {return Label;}',
+      'const keep: Keep = new Keep();',
+      'type Reused = Exported; export { Exported };',
+      'type Other = Mixed; const value = { Mixed };',
+      'class Child extends Base {}',
+      'type T = Text;',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  assert.deepEqual(
+    result.hints.filter((r) => r.rule === 'type-only-import').map((r) => [r.line, r.col]),
+    [[1, 18]],
+  );
+});
+
+test('v7 真实包声明检视保留内置模块、别名和近邻清单，动态导入按包根判定', (t) => {
+  const { run, write } = projectFixture(t, {
+    'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
+    'lib.ts': 'export const number = 1;',
+    'main.ts': [
+      "import {number} from '@lib';",
+      "import type { Node } from 'typescript';",
+      'export type Alias = Node;',
+      "const load = () => import('typescript');",
+      'const dynamic = (id:string) => import(id);',
+      'function require(name:string) {return name;}',
+      "const local = require('other');",
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  assert.deepEqual(
+    result.hints.filter((r) => r.rule === 'undeclared-dependency').map((r) => [r.line, r.detail]),
+    [
+      [2, 'typescript'],
+      [4, 'typescript'],
+    ],
+  );
+  write('package.json', JSON.stringify({ name: 'fixture', devDependencies: { typescript: '*' } }));
+  const declared = run();
+  assert.equal(declared.status, 0);
+  assert.deepEqual(
+    declared.hints.filter((r) => r.rule === 'undeclared-dependency'),
+    [],
+  );
+});
+
+test('v7 常量函数、构造器别名、组件引用和嵌套协议字段不按普通局部变量或自定义键报告', () => {
+  const declarations = [
+    'const DEFAULT_READER = () => "en";',
+    'const BrowserWorker = window.Worker;',
+    'const ExcelJS = createRequire(path)("exceljs");',
+    'let DevView = $state<Component | null>(null);',
+    'const fixtures: Input[] = [{ case: "a" }];',
+    'const payload: Row = { default: 1 };',
+    'const rules = { list: [{ enum: ["a"] }] };',
+    'const Data = 2;',
+  ].join('\n');
+  assert.deepEqual(review(declarations, 'reserved-key'), []);
+  assert.deepEqual(review(declarations, 'function-name'), []);
+  assert.deepEqual(
+    review(declarations, 'binding-name').map((r) => r.line),
+    [8],
+  );
+  assert.deepEqual(
+    review(
+      "import x from './x'; import {type Model} from './types'; import y from 'node:path';",
+      'import-group',
+    ),
+    [],
+  );
+});
+
+test('v7 相对路径拼写按同次源码树核实，路径变动不能复用旧结果', () => {
+  const edges =
+    "import Item from './item.svelte';\nexport { load } from './Data.js';\nconst view = () => import('./Panel');";
+  const source = new Map([
+    ['src/main.ts', edges],
+    ['src/Item.svelte', ''],
+    ['src/data.ts', ''],
+    ['src/panel/index.ts', ''],
+  ]);
+  const cache = new Map();
+  const locations = () =>
+    scan(source, source.keys(), cache)
+      .filter((r) => r.rule === 'import-case')
+      .map((r) => [r.line, r.col]);
+  assert.deepEqual(locations(), [
+    [1, 18],
+    [2, 22],
+    [3, 27],
+  ]);
+  source.delete('src/Item.svelte');
+  source.set('src/item.svelte', '');
+  assert.deepEqual(locations(), [
+    [2, 22],
+    [3, 27],
+  ]);
+  source.delete('src/data.ts');
+  source.set('src/Data.ts', '');
+  source.delete('src/panel/index.ts');
+  assert.deepEqual(locations(), []);
+});
+
+test('v7 根开发依赖仅在测试归属内继承，产品源仍需所属包声明', (t) => {
+  const { run } = projectFixture(t, {
+    'package.json': JSON.stringify({ name: 'fixture', type: 'module' }),
+    'probe.test.ts': "import type { Node } from 'typescript'; export type TestNode = Node;",
+    'main.ts': "import type { Node } from 'typescript'; export type ProductNode = Node;",
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  assert.deepEqual(
+    result.hints
+      .filter((r) => r.rule === 'undeclared-dependency')
+      .map((r) => [r.file.split('/').at(-1), r.detail]),
+    [['main.ts', 'typescript']],
+  );
 });

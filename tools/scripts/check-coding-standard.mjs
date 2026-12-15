@@ -15,11 +15,12 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
+import { pathFindings, reference } from './coding-standard/conventions.mjs';
 import * as layout from './coding-standard/layout.mjs';
 import { runProject } from './coding-standard/project.mjs';
 import { SYNTAX_RULES } from './coding-standard/syntax.mjs';
 
-export const RULESET_VERSION = 'r10-v6';
+export const RULESET_VERSION = 'r10-v7';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -335,7 +336,7 @@ function applicableRules(file, typed, covered) {
 }
 
 /** 分析单个文件，返回 [{file,line,col,rule,level,detail,id}]。解析失败直接抛错（失败即关闭）。 */
-export function analyze(file, text, { review = false } = {}) {
+export function analyze(file, text, { review = false, references } = {}) {
   const rows = [];
   const lineStarts = ts.computeLineStarts(text);
   const push = (rule, offset, id, detail = '') => {
@@ -354,9 +355,18 @@ export function analyze(file, text, { review = false } = {}) {
           report(rule, offset + at, detail),
         )
       : undefined;
-    const ctx = { ast };
+    const ctx = {
+      ast,
+      file,
+      offset,
+      lineStarts,
+      references,
+    };
     const visit = (n) => {
       checks?.visit(n);
+      if (references) {
+        reference(n, ctx);
+      }
       for (const rule of rules) {
         const hits = rule.match(n, ctx);
         if (!hits) {
@@ -385,17 +395,26 @@ const levelOf = (rule) => (HINT_IDS.has(rule) ? 'hint' : 'hard');
 
 export function scan(tree, paths = tree.keys(), cache = new Map()) {
   const rows = layout.directoryFindings(paths);
+  const references = [];
   for (const [file, text] of tree) {
     let item = cache.get(file);
     if (item?.text !== text) {
-      item = { text, findings: analyze(file, text, { review: true }) };
+      const imports = [];
+      item = {
+        text,
+        findings: analyze(file, text, { review: true, references: imports }),
+        imports,
+      };
       cache.set(file, item);
+    }
+    for (const entry of item.imports) {
+      references.push(entry);
     }
     for (const row of item.findings) {
       rows.push(row);
     }
   }
-  return rows;
+  return [...rows, ...pathFindings(tree, references)];
 }
 
 // ---- 增量比较 -------------------------------------------------------------
@@ -577,7 +596,7 @@ function printGate(result, opts) {
 export function run(argv) {
   const opts = parseArgs(argv);
   if (opts.project) {
-    return runProject(ROOT, opts, RULESET_VERSION);
+    return runProject(ROOT, opts, RULESET_VERSION, categoryOf);
   }
   const headPaths = new Set();
   const head = loadTree(opts.head, headPaths);

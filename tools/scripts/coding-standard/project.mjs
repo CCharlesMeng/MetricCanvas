@@ -2,8 +2,15 @@
 import { createHash } from 'node:crypto';
 import { relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
+import {
+  aliasTarget,
+  booleanName,
+  moduleReview,
+  PROJECT_MODULE_MESSAGES,
+} from './project-modules.mjs';
 
 export const PROJECT_MESSAGES = {
+  ...PROJECT_MODULE_MESSAGES,
   'prefer-const': 'G.DCL.01 检视无静态重赋值的 let，先核实动态写入和类型收窄',
   'undefined-initializer': 'G.DCL.05 显式使用全局 undefined 初始化，核实必需初值和类型推断',
   'builtin-construction': 'G.DCL.06 核实内置构造是否需要装箱或原型，保留长度构造',
@@ -50,13 +57,6 @@ function names(binding) {
   return binding.elements.flatMap((item) => (ts.isBindingElement(item) ? names(item.name) : []));
 }
 
-function aliasTarget(symbol, checker) {
-  if (symbol && symbol.flags & ts.SymbolFlags.Alias) {
-    return checker.getAliasedSymbol(symbol);
-  }
-  return symbol;
-}
-
 function isShadowed(name, current, checker) {
   const scope = ts.getEnclosingBlockScopeContainer(name);
   if (!scope?.parent) {
@@ -87,6 +87,7 @@ function registerBindings(declaration, ctx) {
     if (!symbol) {
       continue;
     }
+    booleanName(id, ctx);
     if (isShadowed(id, symbol, checker)) {
       report('binding-shadow', id);
     }
@@ -297,10 +298,13 @@ function reviewSource(program, source, summary, root, bindings) {
     checker: program.getTypeChecker(),
     report: reporter(summary.hints, file, source),
     returns: summary.returns,
+    test: bindings.categoryOf?.(file) === 'test',
     parameters: new Set(),
     ...bindings,
   };
+  const modules = moduleReview(source, ctx);
   function visit(node) {
+    modules.visit(node);
     checks.get(node.kind)?.(node, ctx);
     if (!ts.isSourceFileJS(source) && ts.isFunctionLike(node)) {
       implementation(node, ctx);
@@ -308,10 +312,17 @@ function reviewSource(program, source, summary, root, bindings) {
     ts.forEachChild(node, visit);
   }
   visit(source);
+  modules.finish();
 }
 
-function reviewRoots(program, sources, result, root) {
-  const bindings = { mutable: [], written: new Set() };
+function reviewRoots(program, sources, result, root, categoryOf) {
+  const bindings = {
+    mutable: [],
+    written: new Set(),
+    root: resolve(root),
+    manifests: new Map(),
+    categoryOf,
+  };
   for (const source of sources) {
     reviewSource(program, source, result, root, bindings);
   }
@@ -403,7 +414,7 @@ function collectRoots(parsed, program, result, root) {
   return sources;
 }
 
-export function reviewProject(root, config, ruleset) {
+export function reviewProject(root, config, ruleset, categoryOf) {
   const path = resolve(root, config);
   const result = {
     ruleset,
@@ -429,15 +440,15 @@ export function reviewProject(root, config, ruleset) {
   if (result.unresolved.some((row) => row.code !== 'svelte')) {
     return result;
   }
-  reviewRoots(program, sources, result, root);
+  reviewRoots(program, sources, result, root, categoryOf);
   result.files = sources.length;
   result.roots = sources.map((source) => sourcePath(root, source.fileName));
   result.state = result.unresolved.length ? 'partial-ts' : 'checked-ts';
   return result;
 }
 
-export function runProject(root, opts, ruleset) {
-  const result = reviewProject(root, opts.project, ruleset);
+export function runProject(root, opts, ruleset, categoryOf) {
+  const result = reviewProject(root, opts.project, ruleset, categoryOf);
   if (opts.json) {
     console.log(JSON.stringify(result, null, 2));
   } else {
