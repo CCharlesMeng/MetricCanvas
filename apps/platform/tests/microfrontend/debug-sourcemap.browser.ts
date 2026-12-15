@@ -108,8 +108,14 @@ function resolveBreakpointTargets(
   consumer: SourceMapConsumerInstance,
 ): BreakpointTarget[] {
   const specs = [
-    { suffix: '/src/microfrontend/entry.ts', statement: 'const connection=await connectPortal' },
-    { suffix: '/PlatformRoot.svelte', statement: 'untrack(()=>setContext' },
+    {
+      suffix: '/src/microfrontend/entry.ts',
+      statement: /^[ \t]*const\s+connection\s*=\s*await\s+connectPortal\s*\(/gm,
+    },
+    {
+      suffix: '/PlatformRoot.svelte',
+      statement: /^[ \t]*untrack\s*\(\s*\(\s*\)\s*=>\s*setContext\s*\(/gm,
+    },
   ];
   return specs.map(
     ({
@@ -119,8 +125,12 @@ function resolveBreakpointTargets(
       const index = map.sources.findIndex((source): boolean => source.endsWith(suffix));
       expect(index).toBeGreaterThanOrEqual(0);
       const content = map.sourcesContent?.[index] ?? '';
-      const line = content.split('\n').findIndex((text): boolean => text.includes(statement)) + 1;
+      // Keep source positions in the original text, including a statement split across lines.
+      const matches = Array.from(content.matchAll(statement));
+      const offset = matches[0]?.index;
+      const line = offset === undefined ? 0 : content.slice(0, offset).split('\n').length;
       expect(line).toBeGreaterThan(0);
+      expect(matches).toHaveLength(1);
       const generated = consumer.generatedPositionFor({
         source: map.sources[index],
         line,
