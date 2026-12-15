@@ -17,7 +17,7 @@ export interface FilterTreeNode {
 }
 
 export function buildFilterTree(
-  options: readonly (string | (DimensionValueCandidate & { disabled?: boolean }))[],
+  options: ReadonlyArray<string | (DimensionValueCandidate & { disabled?: boolean })>,
   explicitParents = false,
 ): FilterTreeNode[] {
   const codes = options.map((option): string => (typeof option === 'string' ? option : option.value));
@@ -102,7 +102,7 @@ import type { DimensionValueCandidate } from '../../../runtime/src';
 
 /** Explicit parent links never infer business codes from labels. Reject malformed complete batches. */
 function buildExplicitTree(
-  options: readonly (DimensionValueCandidate & { disabled?: boolean })[],
+  options: ReadonlyArray<DimensionValueCandidate & { disabled?: boolean }>,
 ): FilterTreeNode[] {
   const nodes = new Map<string, FilterTreeNode>();
   const parents = new Map<string, string | undefined>();

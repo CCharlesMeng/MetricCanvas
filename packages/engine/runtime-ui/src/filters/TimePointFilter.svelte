@@ -5,7 +5,7 @@
     label?: string;
     required?: boolean;
     max?: string;
-    blockedRanges?: readonly { from: string; to: string }[];
+    blockedRanges?: ReadonlyArray<{ from: string; to: string }>;
     min?: string;
     disableFuture?: boolean;
     readOnly?: boolean;

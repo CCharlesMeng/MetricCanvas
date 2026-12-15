@@ -693,7 +693,7 @@ export class PageLifecycleController {
   private filterTableFromMetric(targetSpec: {
     componentId: string;
     field: string;
-    values: readonly (string | number)[];
+    values: ReadonlyArray<string | number>;
   }): void {
     if (this.state.pageState.phase !== 'ready' || !this.tableController) {
       return;

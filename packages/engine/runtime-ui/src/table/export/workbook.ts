@@ -35,7 +35,7 @@ export async function encodeTableWorkbook(
 }
 
 function worksheetName(name: string): string {
-  if (name === 'History' || /[*?:/\\[\]]/.test(name) || /(^')|('$)/.test(name)) {
+  if (name === 'History' || /[*?:/\\[\]]/.test(name) || /^'|'$/.test(name)) {
     throw new Error(`Invalid worksheet name: ${name}`);
   }
   return name.slice(0, 31);

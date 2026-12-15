@@ -46,7 +46,7 @@
     periodModes?: PeriodMode[];
     min?: string;
     max?: string;
-    blockedRanges?: readonly { from: string; to: string }[];
+    blockedRanges?: ReadonlyArray<{ from: string; to: string }>;
     onchange: (value: PeriodRange) => void;
     onpendingmode?: (choice: PendingPeriodChoice) => void;
   } = $props();

@@ -35,10 +35,10 @@ export function appendDisplayUnit(
   return `${number} ${displayUnit}`;
 }
 function presetUnit(format: ValueFormat | undefined, text: string): string | undefined {
-  if (typeof format !== 'string' || !/^(compact-|percent-|points-|cny-|usd-)/.test(format)) {
+  if (typeof format !== 'string' || !/^(?:compact-|percent-|points-|cny-|usd-)/.test(format)) {
     return undefined;
   }
-  return /(百万|美元|万|亿|元|%|P|p|K|M|B)$/.exec(text)?.[0];
+  return /(?:百万|美元|万|亿|元|%|P|p|K|M|B)$/.exec(text)?.[0];
 }
 export function seriesDisplayName(label: string, unit?: string, locale?: string): string {
   const activeLocale = currentWidgetLocale(locale);

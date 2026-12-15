@@ -100,7 +100,7 @@ function isVerticalScrollContainer(element: HTMLElement): boolean {
     return false;
   }
   const overflowY = getComputedStyle(element).overflowY;
-  if (!/(auto|scroll|overlay)/.test(overflowY)) {
+  if (!/(?:auto|scroll|overlay)/.test(overflowY)) {
     return false;
   }
   return element.scrollHeight > element.clientHeight + 1;

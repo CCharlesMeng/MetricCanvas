@@ -89,11 +89,11 @@ function chineseAxisUnit(
   if (format.startsWith('compact-')) {
     return joinScaleUnit(scale.unit, unit);
   }
-  if (/^(cny|usd)-/.test(format)) {
+  if (/^(?:cny|usd)-/.test(format)) {
     const prefix = ['元', '美元', '$'].includes(scale.unit) ? '' : scale.unit;
     return joinScaleUnit(prefix, unit);
   }
-  if (field.displayUnit !== undefined && /^(count|resource)-adaptive$/.test(format)) {
+  if (field.displayUnit !== undefined && /^(?:count|resource)-adaptive$/.test(format)) {
     const input = field.unit ?? field.displayUnit;
     const prefix = input ? scale.unit.slice(0, -input.length) : scale.unit;
     return joinScaleUnit(prefix, field.displayUnit);

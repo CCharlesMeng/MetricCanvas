@@ -22,7 +22,7 @@
     required?: boolean;
     max?: string;
     min?: string;
-    blockedRanges?: readonly { from: string; to: string }[];
+    blockedRanges?: ReadonlyArray<{ from: string; to: string }>;
     disableFuture?: boolean;
     readOnly?: boolean;
     value: TimeRangeValue | null;
