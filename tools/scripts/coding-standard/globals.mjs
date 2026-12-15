@@ -126,7 +126,9 @@ function objectCall(node, name, ctx) {
 }
 
 function platformCall(node, name, ctx) {
-  if (name === 'eval') {
+  if (name === 'fetch') {
+    ctx.effects.fetch(node.expression);
+  } else if (name === 'eval') {
     ctx.report('global-eval', node.expression);
   } else if (DIALOGS.has(name)) {
     ctx.report('native-dialog', node.expression, name);

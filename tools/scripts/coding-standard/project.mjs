@@ -4,6 +4,7 @@ import { relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
 import { BINDING_MESSAGES, bindingReview } from './bindings.mjs';
 import { COLLECTION_MESSAGES, collectionReview } from './collections.mjs';
+import { EFFECT_MESSAGES, effectReview } from './effects.mjs';
 import { PROJECT_FLOW_MESSAGES, typeFlowReview } from './errors.mjs';
 import { TYPE_MESSAGES, typeReview } from './expressions.mjs';
 import { GLOBAL_MESSAGES, globalReview } from './globals.mjs';
@@ -16,6 +17,7 @@ import {
 } from './project-modules.mjs';
 import { availableRoots } from './project-scope.mjs';
 export const PROJECT_MESSAGES = {
+  ...EFFECT_MESSAGES,
   ...GLOBAL_MESSAGES,
   ...COLLECTION_MESSAGES,
   ...BINDING_MESSAGES,
@@ -154,6 +156,7 @@ function write(node, ctx) {
     return;
   }
   ctx.written.add(symbol);
+  ctx.effects.write(node, symbol);
   if (ctx.parameters.has(symbol)) {
     ctx.report('parameter-write', node);
   }
@@ -317,9 +320,11 @@ function reviewSource(program, source, summary, root, bindings) {
     builtinAt: (node) => builtin(ctx.checker.getTypeAtLocation(node), ctx),
     ...bindings,
   };
+  ctx.effects = effectReview(ctx);
   const modules = moduleReview(source, ctx);
   const lifecycle = lifecycleReview(ctx);
   function visit(node) {
+    ctx.effects.visit(node);
     modules.visit(node);
     lifecycle.visit(node);
     globalReview(node, ctx);
@@ -334,6 +339,7 @@ function reviewSource(program, source, summary, root, bindings) {
     ts.forEachChild(node, visit);
   }
   visit(source);
+  ctx.effects.finish();
   modules.finish();
   lifecycle.finish();
 }

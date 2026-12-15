@@ -22,6 +22,7 @@ import {
   RULESET_VERSION,
   scan,
 } from './check-coding-standard.mjs';
+import { registerEffectCases } from './coding-standard/effect-cases.mjs';
 import { reviewProject } from './coding-standard/project.mjs';
 import { registerLifecycleCases } from './coding-standard/project-cases.mjs';
 import { verifyModuleCli } from './coding-standard/module-cases.mjs';
@@ -314,6 +315,8 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
     'tools/scripts/coding-standard/lifecycle.mjs',
     'tools/scripts/coding-standard/project-cases.mjs',
     'tools/scripts/coding-standard/module-cases.mjs',
+    'tools/scripts/coding-standard/effect-cases.mjs',
+    'tools/scripts/coding-standard/effects.mjs',
     'tools/scripts/coding-standard/module-review.mjs',
   ]) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
@@ -419,6 +422,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
     'project-scope',
     'errors',
     'globals',
+    'effects',
     'collections',
     'bindings',
     'lifecycle',
@@ -1990,3 +1994,4 @@ test('v13 类型查询不算实际读取，简写属性引用按值绑定追踪�
 });
 
 registerLifecycleCases(projectFixture);
+registerEffectCases(projectFixture);
