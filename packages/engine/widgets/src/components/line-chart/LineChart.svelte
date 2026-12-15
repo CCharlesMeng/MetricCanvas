@@ -1,9 +1,10 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import type { EChartsOption } from 'echarts';
   import type { LineChartProps, Row } from '@metriccanvas/page/internal';
   import { slotRows, type MainDataSlots } from '../../shared/component-data';
   import EChart from '../../shared/charts/EChart.svelte';
-  import { type ChartDiagnostic } from '../../shared/charts/chart-option-extension';
+  import { type ChartDiagnostic, type ChartSource } from '../../shared/charts/chart-option-extension';
   import { groupChartRows } from '../../shared/charts/chart-series-grouping';
   import { cartesianChartSource } from '../../shared/charts/chart-series-presentation';
   import { CATEGORICAL_PALETTE_PROPERTY, readColorList } from '../../shared/charts/chart-palette';
@@ -37,13 +38,13 @@
       ? groupChartRows(slotRows(data.main), data, props.xField, props.seriesField, resolvedDiagnostic)
       : undefined,
   );
-  const source = $derived.by(() => {
+  const source = $derived.by((): ChartSource => {
     void readLocale();
     const seriesOrder = grouped
       ? grouped.series.map((_, index): number => index)
       : props.series.map((_, index): number => index);
     return cartesianChartSource(
-      () => lineOption(data, props, palette, grouped),
+      (): EChartsOption => lineOption(data, props, palette, grouped),
       props,
       resolvedDiagnostic,
       seriesOrder,

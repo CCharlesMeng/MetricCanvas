@@ -123,7 +123,10 @@ export function projectTableRows(
   const body =
     options.showBody === false
       ? []
-      : alignTableRows(alignedData, props.rowKey).map((row, bodyIndex) => ({ ...row, bodyIndex }));
+      : alignTableRows(alignedData, props.rowKey).map((row, bodyIndex): AlignedTableRow & { bodyIndex: number } => ({
+          ...row,
+          bodyIndex,
+        }));
   if (options.showPinned === false) {
     return body;
   }

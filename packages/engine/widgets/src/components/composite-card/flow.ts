@@ -47,7 +47,7 @@ export function compositeCardFlow(
     });
     filled += span;
   }
-  return placed.map((slot, index) => ({
+  return placed.map((slot, index): CompositeCardSlot => ({
     ...slot,
     followedInRow: placed[index + 1]?.row === slot.row,
   }));

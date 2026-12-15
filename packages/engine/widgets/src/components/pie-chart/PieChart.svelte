@@ -1,10 +1,11 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import type { EChartsOption } from 'echarts';
   import type { PieChartProps, Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import EChart from '../../shared/charts/EChart.svelte';
   import CategoryBreakdown from '../category-breakdown/CategoryBreakdown.svelte';
-  import { chartSource, type ChartDiagnostic } from '../../shared/charts/chart-option-extension';
+  import { chartSource, type ChartDiagnostic, type ChartSource } from '../../shared/charts/chart-option-extension';
   import { CATEGORICAL_PALETTE_PROPERTY, readColorList } from '../../shared/charts/chart-palette';
   import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
   import { PIE_PLOT_EDGE_INSET, pieOption, pieRows, pieTableLegendGeometry } from './options';
@@ -32,7 +33,7 @@
     readColorList(chartContainer, CATEGORICAL_PALETTE_PROPERTY) ??
       (props.legend ? ['#5b72ea', '#3cc6c1', '#fec72a', '#4ba0f7'] : undefined),
   );
-  const legend = $derived.by(() => {
+  const legend = $derived.by((): ReturnType<typeof pieLegendData> | undefined => {
     void readLocale();
     return props.legend ? pieLegendData(data, props) : undefined;
   });
@@ -65,10 +66,10 @@
         })
       : undefined,
   );
-  const source = $derived.by(() => {
+  const source = $derived.by((): ChartSource => {
     const locale = readLocale();
     return chartSource(
-      () => pieOption(data, props, palette, tableGeometry?.series, locale),
+      (): EChartsOption => pieOption(data, props, palette, tableGeometry?.series, locale),
       props,
       diagnostic ?? {
         componentId: 'direct-pie-chart',

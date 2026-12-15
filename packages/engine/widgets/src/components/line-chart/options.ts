@@ -32,6 +32,34 @@ import { formatRowFieldValue } from '../../shared/formatting/field-presentation'
 import { currentWidgetLocale } from '../../shared/contexts/locale-context';
 import { finiteNumber } from '../../shared/formatting/value-format';
 
+interface GradientArea {
+  color: {
+    type: 'linear';
+    x: number;
+    y: number;
+    x2: number;
+    y2: number;
+    colorStops: Array<{ offset: number; color: string }>;
+  };
+}
+
+type PointLabel = ReturnType<typeof pointValueLabel>;
+
+interface RenderedLineSeries {
+  name: string;
+  type: 'line';
+  smooth: boolean;
+  label?: PointLabel | (Omit<PointLabel, 'distance'> & { show: true });
+  labelLayout?: ReturnType<typeof valueLabelLayout>;
+  showAllSymbol?: true;
+  stack?: string;
+  yAxisIndex: number;
+  itemStyle: { color: string | undefined };
+  areaStyle?: GradientArea;
+  tooltip: { valueFormatter: (value: unknown) => string };
+  data: Array<number | null | undefined>;
+}
+
 interface LineSeriesEntry {
   series: LineChartProps['series'][number];
   field: ResolvedComponentValue;
@@ -50,7 +78,7 @@ function buildLineEntries(
       return { categories: grouped.categories, entries: [], showLegend: false };
     }
     const field = resolveComponentValue(template, data, props.emptyBehavior);
-    const entries = grouped.series.map((item) => ({
+    const entries = grouped.series.map((item): LineSeriesEntry & { series: { label: string } } => ({
       series: { ...template, label: item.name },
       field,
       values: item.rows.map((row): number | undefined => (row ? finiteNumber(field.read(row)) : undefined)),
@@ -61,7 +89,7 @@ function buildLineEntries(
   const categories = rows.map((row): string =>
     formatRowFieldValue(row, x, { displayDictionaries: data.main.displayDictionaries }),
   );
-  const entries = props.series.map((series) => {
+  const entries = props.series.map((series): LineSeriesEntry => {
     const field = resolveComponentValue(series, data, props.emptyBehavior);
     return {
       series,
@@ -117,7 +145,7 @@ export function lineOption(
         axisEntries.map(({ field, series }): AxisField => chartAxisField(field, rows, series.unit)),
       ),
     ),
-    series: entries.map((entry, i) => {
+    series: entries.map((entry, i): RenderedLineSeries => {
       const { series, field, values } = entry;
       const activeLocale = currentWidgetLocale();
       return {
@@ -169,7 +197,7 @@ export function lineOption(
  * 面积渐变:按系列色从 35% 不透明度渐隐到底部。
  * 系列色跟着形态色板走,缺席时取包内 `CHART_PALETTE`(真源在 shared/chart-option.ts)。
  */
-function gradientArea(seriesIndex: number, palette?: ColorList) {
+function gradientArea(seriesIndex: number, palette?: ColorList): GradientArea {
   const color =
     serialColor(palette, seriesIndex) ?? CHART_PALETTE[seriesIndex % CHART_PALETTE.length];
   return {

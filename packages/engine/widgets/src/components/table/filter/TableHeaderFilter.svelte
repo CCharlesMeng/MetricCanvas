@@ -72,7 +72,7 @@
   const active = $derived(view.headerFilters[field] !== undefined);
   const status = $derived(filterOptionsStatus[field]);
 
-  function filteredEnumOptions() {
+  function filteredEnumOptions(): NonNullable<TableColumn['enumValues']> {
     const term = showSearch ? enumSearch.trim().toLowerCase() : '';
     return placeholderOptionsLast(
       (column.enumValues ?? []).filter((option): boolean => option.label.toLowerCase().includes(term)),

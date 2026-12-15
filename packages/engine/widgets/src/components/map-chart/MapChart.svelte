@@ -123,7 +123,8 @@
     props.legend && mapScale ? mapLegendLevels(props.legend.bands, mapScale) : undefined,
   );
 
-  const pinnedSummary = $derived.by(() => {
+  type SummaryField = { label: string; value: string };
+  const pinnedSummary = $derived.by((): { title: string; fields: SummaryField[] } | undefined => {
     const declaration = props.pinnedSummary;
     if (!declaration) {
       return undefined;
@@ -141,7 +142,7 @@
         displayDictionaries: data.main.displayDictionaries,
         locale,
       }),
-      fields: declaration.fields.map((entry) => {
+      fields: declaration.fields.map((entry): SummaryField => {
         const field = resolveComponentValue(entry, data, props.emptyBehavior);
         return {
           label: entry.label,

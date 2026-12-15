@@ -1,11 +1,12 @@
 <svelte:options css="injected" />
 <script lang="ts">
+  import type { EChartsOption } from 'echarts';
   import type { BarChartProps, Row } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import { resolveField } from '../../shared/component-data';
   import { formatRowFieldValue } from '../../shared/formatting/field-presentation';
   import EChart from '../../shared/charts/EChart.svelte';
-  import { type ChartDiagnostic } from '../../shared/charts/chart-option-extension';
+  import { type ChartDiagnostic, type ChartSource } from '../../shared/charts/chart-option-extension';
   import { groupChartRows } from '../../shared/charts/chart-series-grouping';
   import { cartesianChartSource } from '../../shared/charts/chart-series-presentation';
   import { CATEGORICAL_PALETTE_PROPERTY, readColorList } from '../../shared/charts/chart-palette';
@@ -44,21 +45,25 @@
       ? groupChartRows(rows, data, props.categoryField, props.seriesField, resolvedDiagnostic)
       : undefined,
   );
-  const projectLegend = $derived.by(() => {
+  type LegendProjection = (
+    option: EChartsOption,
+    selection: Record<string, boolean> | undefined,
+  ) => EChartsOption;
+  const projectLegend = $derived.by((): LegendProjection | undefined => {
     void readLocale();
     return props.stacked && props.showStackTotalLabels
-      ? (((option, selection) =>
+      ? (((option, selection): EChartsOption =>
           barLegendProjection(option, data, props, selection, rows, grouped)) satisfies NonNullable<
           import('svelte').ComponentProps<typeof EChart>['projectLegend']
         >)
       : undefined;
   });
   const palette = $derived(readColorList(chartContainer, CATEGORICAL_PALETTE_PROPERTY));
-  const source = $derived.by(() => {
+  const source = $derived.by((): ChartSource => {
     void readLocale();
     const seriesOrder = grouped ? grouped.series.map((_, index): number => index) : barSeriesOrder(props);
     return cartesianChartSource(
-      () => barOption(data, props, palette, rows, grouped),
+      (): EChartsOption => barOption(data, props, palette, rows, grouped),
       props,
       resolvedDiagnostic,
       seriesOrder,

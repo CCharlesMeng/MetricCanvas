@@ -136,7 +136,7 @@ function projectLegendRow(
   const projected: Row = {
     __category: row[categoryField] ?? null,
     ...Object.fromEntries(
-      columns.map((column, index) => [`__value_${index}`, column.read(row) ?? null]),
+      columns.map((column, index): [string, FieldValue] => [`__value_${index}`, column.read(row) ?? null]),
     ),
   };
   copyFieldFallback(row, categoryField, projected, '__category');
@@ -146,6 +146,11 @@ function projectLegendRow(
     }
   });
   return projected;
+}
+
+interface LegendFieldColumn {
+  label: string;
+  field: { data: string; field: string; missingText: string | undefined; format: ValueFormat | undefined };
 }
 
 type LegendColumnPresentation = {
@@ -195,7 +200,7 @@ export function pieLegendData(data: MainDataSlots, props: PieChartProps): PieLeg
     },
     categoryLabel: props.legend?.categoryLabel ?? false,
     swatches: true,
-    columns: columns.map((column, index) => ({
+    columns: columns.map((column, index): LegendFieldColumn => ({
       label: column.label,
       field: {
         data: 'main',

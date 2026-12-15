@@ -80,7 +80,10 @@
     <div class="search-group" class:with-options={showOptionSelector} data-mc-view-control>
     {#if showOptionSelector}
       <div class="search-option"><Select disabled={!searchEnabled} label={ui.tableSearchFieldAria} value={selected?.value}
-        options={searchOptions.map(item => ({ value: item.value, label: item.label }))}
+        options={searchOptions.map((item): { value: string; label: string } => ({
+          value: item.value,
+          label: item.label,
+        }))}
         onchange={(value): void => { search.cancel(); onoption?.(value); }} /></div>
     {/if}
     <div class="search">

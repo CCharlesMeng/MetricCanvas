@@ -13,7 +13,7 @@
   } from '../../shared/charts/chart-palette';
   import { useRuntimeLocale } from '../../shared/contexts/locale-context';
   import { valueColorStyle } from '../../shared/formatting/value-color';
-  import { categoryBreakdownView, type CategoryColumnPresentation } from './rows';
+  import { categoryBreakdownView, type CategoryColumnPresentation, type CategoryBreakdownView } from './rows';
 
   /**
    * 分类明细(纯渲染):按类别逐行、按度量逐列的紧凑明细,带列头。
@@ -40,7 +40,7 @@
   let host = $state<HTMLElement | null>(null);
   const readLocale = useRuntimeLocale();
   const palette = $derived(paletteOverride ?? readColorList(host, CATEGORICAL_PALETTE_PROPERTY));
-  const view = $derived.by(() => {
+  const view = $derived.by((): CategoryBreakdownView => {
     void readLocale();
     return categoryBreakdownView(data, props, palette, swatchDomain, columnPresentation);
   });

@@ -44,11 +44,12 @@
   const missing = $derived(
     all ? [] : selected.filter((value): boolean => !snapshot?.candidates.some((c): boolean => c.value === value)),
   );
+  type CandidateOption = TableColumnCandidates['candidates'][number] & { missing: boolean };
   const options = $derived(
     placeholderOptionsLast(
       [
-        ...missing.map((value) => ({ value, label: String(value), missing: true })),
-        ...(snapshot?.candidates ?? []).map((candidate) => ({ ...candidate, missing: false })),
+        ...missing.map((value): CandidateOption => ({ value, label: String(value), missing: true })),
+        ...(snapshot?.candidates ?? []).map((candidate): CandidateOption => ({ ...candidate, missing: false })),
       ],
       (candidate): string => candidate.label,
     ),

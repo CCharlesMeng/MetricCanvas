@@ -54,7 +54,7 @@
       props.variant === 'compactStack',
   );
   const hasSecondaryPanel = $derived(Boolean(props.secondaryRows || props.secondaryTitle));
-  const defaultCardRows = $derived.by(() => {
+  const defaultCardRows = $derived.by((): MetricCardRow[] => {
     if (
       !props.variant &&
       !hasSecondaryPanel &&

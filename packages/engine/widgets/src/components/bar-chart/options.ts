@@ -8,7 +8,7 @@ import {
   sortTableRows,
 } from '@metriccanvas/data-execution/runtime';
 import type { BarChartProps, Row, ValueFormat } from '@metriccanvas/page/internal';
-import type { BarSeriesOption, EChartsOption, LabelLayoutOptionCallbackParams } from 'echarts';
+import type { BarSeriesOption, EChartsOption, LabelLayoutOptionCallbackParams, SeriesOption } from 'echarts';
 import { type AxisField, chartAxisField } from '../../shared/charts/chart-axis-presentation';
 import {
   alignedSecondaryAxis,
@@ -54,6 +54,8 @@ interface BarSeriesEntry {
   values: Array<number | undefined>;
 }
 
+type GroupedBarEntry = BarSeriesEntry & { series: { label: string }; roleIndex: undefined };
+
 export function barDisplayRows(data: MainDataSlots, order: BarChartProps['order']): readonly Row[] {
   const rows = slotRows(data.main);
   return order ? sortTableRows(rows, [order]) : rows;
@@ -85,7 +87,7 @@ function buildBarModel(
       };
     }
     const field = resolveBarSeriesValue(template, data, props.emptyBehavior);
-    const declaredEntries: BarSeriesEntry[] = grouped.series.map((item, idx) => ({
+    const declaredEntries: BarSeriesEntry[] = grouped.series.map((item, idx): GroupedBarEntry => ({
       series: { ...template, label: item.name },
       originalIndex: idx,
       roleIndex: undefined,
@@ -106,7 +108,7 @@ function buildBarModel(
     };
   }
   const categories = barCategories(data, props, rows);
-  const declaredEntries: BarSeriesEntry[] = props.series.map((series, originalIndex) => {
+  const declaredEntries: BarSeriesEntry[] = props.series.map((series, originalIndex): BarSeriesEntry => {
     const field = resolveBarSeriesValue(series, data, props.emptyBehavior);
     return {
       series,
@@ -194,6 +196,9 @@ function barLabelPosition(
   return value < 0 ? 'bottom' : 'top';
 }
 
+type PositionedBar = { value: number; label: { position: ReturnType<typeof barLabelPosition> } };
+type FloatingBar = { value: number; label: ReturnType<typeof floatingLabelStyle> };
+
 function buildBarDisplayedValues(
   values: Array<number | undefined>,
   props: BarChartProps,
@@ -201,7 +206,7 @@ function buildBarDisplayedValues(
   segmentLabelFormatter: (params: unknown) => string,
 ): unknown[] {
   if (props.showValueLabels) {
-    return values.map((value) =>
+    return values.map((value): PositionedBar | null =>
       value === undefined
         ? null
         : {
@@ -215,7 +220,7 @@ function buildBarDisplayedValues(
   if (!props.showSegmentLabels) {
     return values;
   }
-  return values.map((value) => {
+  return values.map((value): number | FloatingBar | undefined => {
     if (value === undefined) {
       return undefined;
     }
@@ -441,13 +446,14 @@ export function barLegendProjection(
   return {
     ...option,
     legend: { ...legend, selected },
-    series: option.series.map((series, index) => ({
+    series: option.series.map((series, index): SeriesWithMarkPoint => ({
       ...series,
       markPoint: labels.get(model.order[index])?.markPoint,
     })),
   };
 }
 
+type SeriesWithMarkPoint = SeriesOption & { markPoint: BarSeriesOption['markPoint'] };
 type StackLabel = Required<Pick<BarSeriesOption, 'markPoint'>>;
 
 interface StackLabelInput {
@@ -548,9 +554,15 @@ function stackTotalPoint(category: string, value: number, amounts: number[], hor
   return { name: category, coord: horizontal ? [end, category] : [category, end], value, label };
 }
 
+interface HorizontalValueLabels {
+  nameGap: number;
+  nameTextStyle: { align: 'left'; padding: number };
+  axisLabel: { hideOverlap: boolean; alignMinLabel: 'left'; alignMaxLabel: 'right' };
+}
+
 /** Keep long formatted ticks inside narrow horizontal drawing areas. All data
  * remain in the series and tooltip; only colliding automatic ticks are omitted. */
-function horizontalValueLabels<T extends { axisLabel?: object }>(axis: T) {
+function horizontalValueLabels<T extends { axisLabel?: object }>(axis: T): T & HorizontalValueLabels {
   return {
     ...axis,
     nameGap: 12,
@@ -622,6 +634,26 @@ export function barSeriesOrder(props: BarChartProps): number[] {
   );
 }
 
+type MixedPoint =
+  | number
+  | null
+  | { value: number; itemStyle: { color: (typeof MARKER_COLORS)[keyof typeof MARKER_COLORS] }; label?: undefined }
+  | { value: number; label: { position: 'top' | 'bottom' }; itemStyle?: undefined };
+
+type MixedSeries = {
+  type: 'bar' | 'line';
+  name: string;
+  yAxisIndex: number;
+  itemStyle: { color: string | undefined };
+  symbol?: string;
+  showSymbol?: true;
+  showAllSymbol?: true;
+  label?: ReturnType<typeof pointValueLabel>;
+  labelLayout?: ReturnType<typeof valueLabelLayout>;
+  tooltip: { valueFormatter: (value: unknown) => string };
+  data: MixedPoint[];
+} & ({ connectNulls: false } | { barWidth: number });
+
 /** 显式系列只翻译封闭角色和轴声明；不接受外部 ECharts option。 */
 function mixedOption(
   data: MainDataSlots,
@@ -630,7 +662,7 @@ function mixedOption(
 ): EChartsOption {
   const activeLocale = currentWidgetLocale();
   const rows = slotRows(data.main);
-  const entries = props.series.map((series) => ({
+  const entries = props.series.map((series): Pick<BarSeriesEntry, 'series' | 'field'> => ({
     series,
     field: resolveBarSeriesValue(series, data, props.emptyBehavior),
   }));
@@ -653,7 +685,7 @@ function mixedOption(
     yAxis: props.dualAxis
       ? [axis('primary'), alignedSecondaryAxis(axis('secondary'))]
       : axis('primary'),
-    series: entries.map((entry, index) => {
+    series: entries.map((entry, index): MixedSeries => {
       const { series, field } = entry;
       const markerColorRule =
         series.kind === 'line' && 'markerColorRule' in series ? series.markerColorRule : undefined;
@@ -677,7 +709,7 @@ function mixedOption(
         tooltip: {
           valueFormatter: (value: unknown): string => seriesTooltipValue(entry, value, activeLocale),
         },
-        data: rows.map((row) => {
+        data: rows.map((row): MixedPoint => {
           const value = finiteNumber(field.read(row));
           if (value === undefined) {
             return null;

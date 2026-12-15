@@ -188,7 +188,7 @@ function legendNames(option: EChartsOption, legend: LegendComponentOption): stri
   const series = array(option.series);
   return [
     ...new Set(
-      (legend.data ?? series.map((item) => item.name))
+      (legend.data ?? series.map((item): string | number | undefined => item.name))
         .map(legendItemName)
         .filter((name): name is string => typeof name === 'string'),
     ),

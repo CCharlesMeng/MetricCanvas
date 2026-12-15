@@ -16,6 +16,12 @@ export const PIE_PLOT_EDGE_INSET = 8;
 const TABLE_RING_OUTER_RADIUS = 64;
 const DEFAULT_RING_THICKNESS = 12;
 
+interface PieSlice {
+  name: string;
+  value: number;
+  itemStyle?: { color: string };
+}
+
 interface PiePlot {
   width: number;
   height: number;
@@ -149,7 +155,7 @@ export function pieOption(
         },
         labelLine:
           compactRing || !showLabelLine ? { show: false } : { show: true, length: 10, length2: 8 },
-        data: rows.flatMap((row, index) => {
+        data: rows.flatMap((row, index): PieSlice[] => {
           const numeric = finiteNumber(value.read(row));
           if (numeric === undefined) {
             return [];

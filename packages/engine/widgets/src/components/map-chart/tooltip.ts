@@ -64,6 +64,10 @@ export function mapTooltipMarkup(
 type TooltipComparison = NonNullable<
   NonNullable<MapChartProps['tooltipRows']>[number]['comparison']
 >;
+interface TooltipMetrics {
+  metric: ReturnType<typeof resolveTooltipMetric>;
+  comparison: ReturnType<typeof resolveTooltipMetric> | undefined;
+}
 const changeColors = { mode: 'sign', positive: 'green', negative: 'red' } as const;
 
 export function groupedMapTooltip(
@@ -73,7 +77,7 @@ export function groupedMapTooltip(
   locale?: string,
 ): (title: string, row: Row) => string {
   const activeLocale = currentWidgetLocale(locale);
-  const rows = declarations.map(({ label, field, comparison }) => ({
+  const rows = declarations.map(({ label, field, comparison }): TooltipMetrics => ({
     metric: resolveTooltipMetric({ label, field }, data, emptyBehavior),
     comparison: comparison && resolveTooltipMetric(comparison, data, emptyBehavior),
   }));

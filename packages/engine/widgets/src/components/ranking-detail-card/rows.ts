@@ -62,7 +62,7 @@ export function buildRankingDetailRows(
   const details = props.details ? resolveField(props.details.field, data) : undefined;
 
   const dictionaries = data.main.displayDictionaries;
-  return slotRows(data.main).map((row, index) => ({
+  return slotRows(data.main).map((row, index): RankingDetailRow => ({
     rank: index + 1,
     name: formatRowFieldValue(row, name, { displayDictionaries: dictionaries }),
     value: formatRowFieldValue(row, value, { displayDictionaries: dictionaries }),

@@ -82,7 +82,7 @@ export function loadingChartOption(option: EChartsOption): EChartsOption {
       ...copied,
       animation: false,
       tooltip: { show: false },
-      series: series.map((item) => ({ ...item, silent: true })),
+      series: series.map((item): SeriesOption & { silent: true } => ({ ...item, silent: true })),
     };
   }
   const axes: Axis[] = [...entries(copied.xAxis), ...entries(copied.yAxis)];
@@ -92,10 +92,10 @@ export function loadingChartOption(option: EChartsOption): EChartsOption {
     animation: false,
     tooltip: { show: false },
     ...(copied.xAxis
-      ? { xAxis: entries(copied.xAxis).map((axis) => loadingAxis(axis, count)) }
+      ? { xAxis: entries(copied.xAxis).map((axis): XAXisComponentOption => loadingAxis(axis, count)) }
       : {}),
     ...(copied.yAxis
-      ? { yAxis: entries(copied.yAxis).map((axis) => loadingAxis(axis, count)) }
+      ? { yAxis: entries(copied.yAxis).map((axis): YAXisComponentOption => loadingAxis(axis, count)) }
       : {}),
     series: entries(copied.series).map((series): SeriesOption => loadingSeries(series, count, copied)),
   };

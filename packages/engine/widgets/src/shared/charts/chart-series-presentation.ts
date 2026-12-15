@@ -67,7 +67,7 @@ export function reconcileChartSeries(
   const used = new Set(
     series.map((item): number => (key === 'xAxis' ? (item.xAxisIndex ?? 0) : (item.yAxisIndex ?? 0))),
   );
-  const projected = axes.map((axis, index) => {
+  const projected = axes.map((axis, index): typeof axis => {
     if (!used.has(index)) {
       return { ...axis, show: false, name: '', splitLine: { show: false } };
     }

@@ -45,6 +45,13 @@ export interface CategoryColumnPresentation {
   colorRule?: ColorRule;
 }
 
+interface ResolvedColumn {
+  label: string;
+  unit: string | undefined;
+  colorRule: ColorRule | undefined;
+  resolved: ResolvedField;
+}
+
 function columnValue(
   row: Row,
   resolved: ResolvedField,
@@ -75,7 +82,7 @@ export function categoryBreakdownView(
   columnPresentation?: readonly CategoryColumnPresentation[],
 ): CategoryBreakdownView {
   const category = resolveField(props.categoryField, data);
-  const columns = props.columns.map((column, index) => ({
+  const columns = props.columns.map((column, index): ResolvedColumn => ({
     label: column.label,
     unit: columnPresentation?.[index]?.unit,
     colorRule: columnPresentation?.[index]?.colorRule,
@@ -96,7 +103,7 @@ export function categoryBreakdownView(
   return {
     ...(categoryLabel === undefined ? {} : { categoryLabel }),
     columns: columns.map((column): string => column.label),
-    rows: rows.map((row, index) => {
+    rows: rows.map((row, index): CategoryBreakdownRow => {
       const name = categories[index] ?? '';
       const swatch = props.swatches === true ? categoricalColor(palette, name, domain) : undefined;
       return {

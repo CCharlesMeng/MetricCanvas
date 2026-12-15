@@ -25,7 +25,7 @@
   import TableExpandButton from './header/TableExpandButton.svelte';
   import TableHeading from './header/TableHeading.svelte';
   import { tableDataWarnings } from './model/cell-presentation';
-  import { mergeSpans, tableRowTier } from './model/presentation';
+  import { mergeSpans, tableRowTier, type TableRowTier } from './model/presentation';
   import { projectTableRows } from './model/rows';
   import TableBody from './body/TableBody.svelte';
   import TableHeader from './header/TableHeader.svelte';
@@ -133,7 +133,7 @@
       showBody: !bodyLoading,
     }),
   );
-  const rowTiers = $derived(rows.map((row) => tableRowTier(row, props.rowKindField)));
+  const rowTiers = $derived(rows.map((row): TableRowTier => tableRowTier(row, props.rowKindField)));
   /** 首列合并:相邻同值折成一个单元格,rowSpan 为 0 的行不渲染该列。 */
   const rowSpans = $derived(mergeSpans(rows, props.mergeBy));
   const mergedColumnField = $derived(props.mergeBy);
@@ -162,7 +162,7 @@
     }
   }
 
-  const variantHeaderRowHeight = $derived.by(() => {
+  const variantHeaderRowHeight = $derived.by((): 32 | 33 | 42 => {
     if (props.variant === 'forecastMatrix') {
       return 32;
     }
