@@ -59,10 +59,14 @@ function sha256Bytes(bytes: Buffer): string {
 function listPackFiles(dir: string, root: string, out: string[]): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const abs = join(dir, entry.name);
-    if (entry.isSymbolicLink())
+    if (entry.isSymbolicLink()) {
       throw new CliError('RELEASE_PATH_INVALID', `Symlink forbidden: ${entry.name}`);
-    if (entry.isDirectory()) listPackFiles(abs, root, out);
-    else if (entry.isFile()) out.push(relative(root, abs).replaceAll('\\', '/'));
+    }
+    if (entry.isDirectory()) {
+      listPackFiles(abs, root, out);
+    } else if (entry.isFile()) {
+      out.push(relative(root, abs).replaceAll('\\', '/'));
+    }
   }
 }
 
@@ -86,13 +90,16 @@ function collectInventoryMismatches(
   const filtered = actual.filter((item) => item !== 'mc-tools/release.json').sort();
   const mismatches: string[] = [];
   for (const rel of filtered) {
-    if (!(rel in expectedFiles)) mismatches.push(`EXTRA_FILE:${rel}`);
-    else if (sha256Bytes(readFileSync(join(packRoot, rel))) !== expectedFiles[rel]) {
+    if (!(rel in expectedFiles)) {
+      mismatches.push(`EXTRA_FILE:${rel}`);
+    } else if (sha256Bytes(readFileSync(join(packRoot, rel))) !== expectedFiles[rel]) {
       mismatches.push(`HASH_MISMATCH:${rel}`);
     }
   }
   for (const rel of Object.keys(expectedFiles)) {
-    if (!filtered.includes(rel)) mismatches.push(`MISSING_FILE:${rel}`);
+    if (!filtered.includes(rel)) {
+      mismatches.push(`MISSING_FILE:${rel}`);
+    }
   }
   return mismatches;
 }
@@ -115,8 +122,12 @@ function verifyInstalledPack(
   const mismatches = collectInventoryMismatches(packRoot, expectedFiles);
   const { releaseId, ...body } = release;
   const computedId = sha256Bytes(Buffer.from(`${canonicalizeJson(body)}\n`, 'utf8'));
-  if (computedId !== releaseId) mismatches.push('RELEASE_ID_MISMATCH');
-  if (mismatches.length > 0) throw new CliError('RELEASE_CONTENT_MISMATCH', mismatches.join('; '));
+  if (computedId !== releaseId) {
+    mismatches.push('RELEASE_ID_MISMATCH');
+  }
+  if (mismatches.length > 0) {
+    throw new CliError('RELEASE_CONTENT_MISMATCH', mismatches.join('; '));
+  }
   const iface = JSON.parse(readFileSync(join(toolsDir, 'interface.json'), 'utf8')) as Record<
     string,
     unknown
@@ -178,7 +189,9 @@ function handleInvoke(
     requestId = req.requestId;
     result = invokeChecked(cfg, contentRoot, iface, operation, req.input);
   } catch (err) {
-    if (err instanceof CliError && err.code === 'PRODUCT_INPUT_MUTATED') throw err;
+    if (err instanceof CliError && err.code === 'PRODUCT_INPUT_MUTATED') {
+      throw err;
+    }
     const code = err instanceof CliError ? err.code : 'PRODUCT_REQUEST_INVALID';
     result = errorReceipt(code, err instanceof Error ? err.message : String(err));
   }
@@ -294,12 +307,21 @@ function dispatchCliCommand(
     writeOut(iface);
     return 0;
   }
-  if (command === 'self-test' && args.length === 1) return handleSelfTest(cfg, contentRoot, iface);
-  if (command === 'invoke' && args.length === 2 && arg1)
+  if (command === 'self-test' && args.length === 1) {
+    return handleSelfTest(cfg, contentRoot, iface);
+  }
+  if (command === 'invoke' && args.length === 2 && arg1) {
     return handleInvoke(cfg, contentRoot, iface, arg1);
-  if (command === 'validate') return handleDirectValidate(arg1);
-  if (command === 'lint') return handleDirectLint(arg1);
-  if (command === 'scaffold') return handleDirectScaffold(cfg, arg1);
+  }
+  if (command === 'validate') {
+    return handleDirectValidate(arg1);
+  }
+  if (command === 'lint') {
+    return handleDirectLint(arg1);
+  }
+  if (command === 'scaffold') {
+    return handleDirectScaffold(cfg, arg1);
+  }
   throw new CliError(
     'PRODUCT_COMMAND_INVALID',
     'Usage: node mc-tools/cli.mjs <check-release|describe|self-test|invoke <op>|validate|lint|scaffold> [arg]',

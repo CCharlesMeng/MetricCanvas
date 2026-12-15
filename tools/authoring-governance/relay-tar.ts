@@ -16,9 +16,13 @@ function writeOctal(buf: Buffer, offset: number, length: number, value: number):
 
 function splitTarPath(relPath: string): { name: string; prefix: string } {
   const bytes = Buffer.byteLength(relPath, 'utf8');
-  if (bytes <= 100) return { name: relPath, prefix: '' };
+  if (bytes <= 100) {
+    return { name: relPath, prefix: '' };
+  }
   const slashIdx = relPath.lastIndexOf('/', 155);
-  if (slashIdx <= 0) throw new Error(`Tar path segment exceeds USTAR limit: ${relPath}`);
+  if (slashIdx <= 0) {
+    throw new Error(`Tar path segment exceeds USTAR limit: ${relPath}`);
+  }
   const prefix = relPath.slice(0, slashIdx);
   const name = relPath.slice(slashIdx + 1);
   if (Buffer.byteLength(prefix, 'utf8') > 155 || Buffer.byteLength(name, 'utf8') > 100) {
@@ -40,10 +44,14 @@ function buildUstarHeader(relPath: string, size: number): Buffer {
   header.write('0', 156, 1, 'ascii');
   header.write('ustar\0', 257, 6, 'ascii');
   header.write('00', 263, 2, 'ascii');
-  if (prefix) header.write(prefix, 345, 155, 'utf8');
+  if (prefix) {
+    header.write(prefix, 345, 155, 'utf8');
+  }
 
   let checksum = 0;
-  for (let i = 0; i < BLOCK_SIZE; i++) checksum += header[i]!;
+  for (let i = 0; i < BLOCK_SIZE; i++) {
+    checksum += header[i]!;
+  }
   const chkStr = checksum.toString(8).padStart(6, '0');
   header.write(chkStr, 148, 6, 'ascii');
   header[154] = 0;
@@ -61,7 +69,9 @@ export function createDeterministicTarGz(
     chunks.push(buildUstarHeader(rel, content.length));
     chunks.push(content);
     const remainder = content.length % BLOCK_SIZE;
-    if (remainder > 0) chunks.push(Buffer.alloc(BLOCK_SIZE - remainder, 0));
+    if (remainder > 0) {
+      chunks.push(Buffer.alloc(BLOCK_SIZE - remainder, 0));
+    }
   }
   chunks.push(Buffer.alloc(BLOCK_SIZE * 2, 0));
   const tarBytes = Buffer.concat(chunks);
@@ -105,7 +115,9 @@ export function extractTarGz(archiveBytes: Buffer, destDir: string): string[] {
   while (offset + BLOCK_SIZE <= tar.length) {
     const header = tar.subarray(offset, offset + BLOCK_SIZE);
     offset += BLOCK_SIZE;
-    if (header.every((b) => b === 0)) break;
+    if (header.every((b) => b === 0)) {
+      break;
+    }
     const name = readCString(header, 0, 100);
     const prefix = readCString(header, 345, 155);
     const relPath = prefix ? `${prefix}/${name}` : name;

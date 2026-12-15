@@ -33,7 +33,9 @@ function runReportValidate(input: Record<string, unknown>): OperationResult {
     ...collectGroupedFieldsAuthoringErrors(input.document),
     ...collectDocumentDqeFilterErrors(input.document),
   ];
-  if (dqeErrors.length === 0) return result;
+  if (dqeErrors.length === 0) {
+    return result;
+  }
   const data = result.data as { errors?: unknown[]; schemaVersion?: string };
   const mergedErrors = [...(Array.isArray(data.errors) ? data.errors : []), ...dqeErrors];
   return {
@@ -48,7 +50,9 @@ function dispatchReport(
   operation: string,
   input: Record<string, unknown>,
 ): OperationResult {
-  if (operation === 'content.read') return runContentReadOperation(contentRoot, input);
+  if (operation === 'content.read') {
+    return runContentReadOperation(contentRoot, input);
+  }
   if (operation === 'query.prepare' || operation === 'results.normalize.v2') {
     return runDataOperation(operation, input);
   }
@@ -58,11 +62,15 @@ function dispatchReport(
   if (operation === 'page.lint' || operation === 'page.normalize' || operation === 'page.bind') {
     return runGovernanceOperation(operation, input) as OperationResult;
   }
-  if (operation === 'page.presentation') return runPresentationOperation(input) as OperationResult;
+  if (operation === 'page.presentation') {
+    return runPresentationOperation(input) as OperationResult;
+  }
   if (operation === 'page.analyze' || operation === 'page.rebind') {
     return runAnalysisOperation(operation, input) as OperationResult;
   }
-  if (operation === 'page.validate') return runReportValidate(input);
+  if (operation === 'page.validate') {
+    return runReportValidate(input);
+  }
   return runAuthoringPageOperation(operation, input) as OperationResult;
 }
 
@@ -81,7 +89,9 @@ function makeReportGuardPage(dslFilter: Record<string, unknown>): Record<string,
           type: 'query',
           query: {
             language: 'dqe',
-            body: { dsl_list: [{ output_dims: ['区域'], output_metrics: ['金额'], filter: dslFilter }] },
+            body: {
+              dsl_list: [{ output_dims: ['区域'], output_metrics: ['金额'], filter: dslFilter }],
+            },
           },
         },
       },
@@ -95,7 +105,12 @@ function makeReportGuardPage(dslFilter: Record<string, unknown>): Record<string,
             type: 'table',
             layout: { span: 12 },
             data: { main: 'ds1' },
-            props: { columns: [{ field: 'region', title: '区域' }, { field: 'amount', title: '金额' }] },
+            props: {
+              columns: [
+                { field: 'region', title: '区域' },
+                { field: 'amount', title: '金额' },
+              ],
+            },
           },
         ],
       },

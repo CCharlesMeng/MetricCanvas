@@ -28,14 +28,22 @@ export function queryRows(state: State) {
     ([, region, amount]) =>
       (!state.region || region === state.region) && amount >= (state.minimum ?? 0),
   );
-  if (state.descending) rows.sort((a, b) => b[3] - a[3] || a[0].localeCompare(b[0]));
+  if (state.descending) {
+    rows.sort((a, b) => b[3] - a[3] || a[0].localeCompare(b[0]));
+  }
   return rows;
 }
 
 export function scriptedTurn(state: State, prompt: string): State {
-  if (prompt === goals[0] || prompt === repair) return { ...state, region: '华东' };
-  if (prompt === goals[1]) return { ...state, minimum: 500 };
-  if (prompt === goals[2]) return { ...state, descending: true };
+  if (prompt === goals[0] || prompt === repair) {
+    return { ...state, region: '华东' };
+  }
+  if (prompt === goals[1]) {
+    return { ...state, minimum: 500 };
+  }
+  if (prompt === goals[2]) {
+    return { ...state, descending: true };
+  }
   const { minimum: _, ...remaining } = state;
   return remaining;
 }
@@ -48,8 +56,15 @@ export function replayGoal(
   prompt: string = goals[index]!,
 ) {
   const state = driver({ ...previous }, prompt);
-  if (!state || typeof state === 'string')
-    return { index, prompt, previous, status: state ?? 'blocked', state: null };
+  if (!state || typeof state === 'string') {
+    return {
+      index,
+      prompt,
+      previous,
+      status: state ?? 'blocked',
+      state: null,
+    };
+  }
   const ids = queryRows(state)
     .map((r) => r[0])
     .join('');
@@ -59,7 +74,14 @@ export function replayGoal(
     state.region === '华东' &&
     state.minimum === (index === 1 || index === 2 ? 500 : undefined) &&
     Boolean(state.descending) === index >= 2;
-  return { index, prompt, previous, state, pages, status: ok ? 'pass' : 'fail' };
+  return {
+    index,
+    prompt,
+    previous,
+    state,
+    pages,
+    status: ok ? 'pass' : 'fail',
+  };
 }
 
 export function runGoals(driver: Driver = scriptedTurn, budget = 5) {

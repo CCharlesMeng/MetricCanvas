@@ -51,7 +51,9 @@ const contracts = [
 export type Facts = Record<string, unknown>;
 export function gradeFacts(caseId: string, reference: Facts, observed: Facts, evidence: string) {
   const contract = contracts[IOC_REAL_BENCHMARK.findIndex((c) => c.id === caseId)];
-  if (!contract) throw new Error('Unmapped IOC case');
+  if (!contract) {
+    throw new Error('Unmapped IOC case');
+  }
   const [capability, ...keys] = contract;
   return keys.map((key) => {
     const expected = reference[key];

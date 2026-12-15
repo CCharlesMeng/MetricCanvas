@@ -84,10 +84,15 @@ function sha256(bytes: Buffer): string {
 
 function collectRelativeFiles(dir: string, root: string, out: string[]): void {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === '.DS_Store' || entry.name === '__pycache__') continue;
+    if (entry.name === '.DS_Store' || entry.name === '__pycache__') {
+      continue;
+    }
     const abs = join(dir, entry.name);
-    if (entry.isDirectory()) collectRelativeFiles(abs, root, out);
-    else if (entry.isFile()) out.push(relative(root, abs).replaceAll('\\', '/'));
+    if (entry.isDirectory()) {
+      collectRelativeFiles(abs, root, out);
+    } else if (entry.isFile()) {
+      out.push(relative(root, abs).replaceAll('\\', '/'));
+    }
   }
 }
 
@@ -96,7 +101,9 @@ function buildContentIndex(contentDir: string): Record<string, Record<string, st
   const files: string[] = [];
   collectRelativeFiles(contentDir, contentDir, files);
   for (const rel of files.sort()) {
-    if (rel === 'index.json' || rel === 'mc-content.version.json') continue;
+    if (rel === 'index.json' || rel === 'mc-content.version.json') {
+      continue;
+    }
     const [topic, ...rest] = rel.split('/');
     if (!topic || rest.length === 0) {
       index.root ??= {};
@@ -147,7 +154,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function preserveSchemaNode(raw: unknown): Record<string, unknown> {
-  if (!isRecord(raw)) return {};
+  if (!isRecord(raw)) {
+    return {};
+  }
   if (typeof raw.$ref === 'string' && raw.$ref.startsWith('#/definitions/')) {
     const defName = raw.$ref.slice('#/definitions/'.length);
     return {
@@ -157,7 +166,9 @@ function preserveSchemaNode(raw: unknown): Record<string, unknown> {
   }
   const out: Record<string, unknown> = {};
   for (const key of SCALAR_SCHEMA_KEYS) {
-    if (raw[key] !== undefined) out[key] = structuredClone(raw[key]);
+    if (raw[key] !== undefined) {
+      out[key] = structuredClone(raw[key]);
+    }
   }
   if (typeof raw.additionalProperties === 'boolean') {
     out.additionalProperties = raw.additionalProperties;
@@ -170,7 +181,9 @@ function preserveSchemaNode(raw: unknown): Record<string, unknown> {
     );
   }
   for (const key of SUBSCHEMA_KEYS) {
-    if (isRecord(raw[key])) out[key] = preserveSchemaNode(raw[key]);
+    if (isRecord(raw[key])) {
+      out[key] = preserveSchemaNode(raw[key]);
+    }
   }
   for (const key of ARRAY_BRANCH_KEYS) {
     if (Array.isArray(raw[key])) {
@@ -181,10 +194,16 @@ function preserveSchemaNode(raw: unknown): Record<string, unknown> {
 }
 
 function preserveInputSchema(raw: unknown): Record<string, unknown> {
-  if (!isRecord(raw)) return { type: 'object' };
+  if (!isRecord(raw)) {
+    return { type: 'object' };
+  }
   const preserved = preserveSchemaNode(raw);
-  if (!preserved.type) preserved.type = 'object';
-  if (preserved.additionalProperties === undefined) preserved.additionalProperties = false;
+  if (!preserved.type) {
+    preserved.type = 'object';
+  }
+  if (preserved.additionalProperties === undefined) {
+    preserved.additionalProperties = false;
+  }
   if (isRecord(preserved.properties)) {
     const props = preserved.properties;
     if (isRecord(props.spec)) {
@@ -206,7 +225,9 @@ function buildInterface(
   const operations: Record<string, unknown> = {};
   for (const opName of PROFILE_OPERATION_NAMES[profile]) {
     const desc = registry[opName] as Record<string, unknown> | undefined;
-    if (!desc) throw new Error(`Missing operation descriptor for ${opName}`);
+    if (!desc) {
+      throw new Error(`Missing operation descriptor for ${opName}`);
+    }
     operations[opName] = {
       ...desc,
       inputSchema: preserveInputSchema(desc.inputSchema),
@@ -252,7 +273,8 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
   },
   'results.normalize.v2': {
     purpose: '将真实 DQE 执行结果归一为可直接挂载到页面的 `query` 页面数据源',
-    keyInputs: '`spec`、`dataContext`、`executions[]`（规范或 DQE 原始单项，见 `schemas/executions`）',
+    keyInputs:
+      '`spec`、`dataContext`、`executions[]`（规范或 DQE 原始单项，见 `schemas/executions`）',
     keyOutputs: '`sources`、`coverage`、`evidence: "supplied"`',
     commonErrors: '`INPUT_INVALID`、`EXECUTION_COUNT_MISMATCH`、`ROW_CONTRACT_MISMATCH`',
   },
@@ -275,9 +297,12 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
     commonErrors: '`INVALID_REQUEST`、`SCAFFOLD_VALIDATION_FAILED`',
   },
   'dataSource.build': {
-    purpose: '无需 DataContext，直接消费自由 DQE DSL 与可选样本行生成零 `initial` 合规数据源（仅 Dashboard 档位）',
-    keyInputs: '`dataSourceId`、`dsl`、可选 `sampleRows`/`filterBindings`/`paginationMode`/`pageSize`/`fieldHints`',
-    keyOutputs: '`dataSource`、`sources`（可直连 `page.bind`）、`fieldMap`、`tableHints`、`adjustments`',
+    purpose:
+      '无需 DataContext，直接消费自由 DQE DSL 与可选样本行生成零 `initial` 合规数据源（仅 Dashboard 档位）',
+    keyInputs:
+      '`dataSourceId`、`dsl`、可选 `sampleRows`/`filterBindings`/`paginationMode`/`pageSize`/`fieldHints`',
+    keyOutputs:
+      '`dataSource`、`sources`（可直连 `page.bind`）、`fieldMap`、`tableHints`、`adjustments`',
     commonErrors: '`INVALID_REQUEST`、`SCHEMA_ERROR`',
   },
   'page.project': {
@@ -300,7 +325,8 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
   },
   'page.rebind': {
     purpose: '将新取数结果安全重绑到已有页面数据源并校验下游消费字段',
-    keyInputs: '`documentJson`、`baseline`、`report`、`sourceId`、`resultRef`、`fieldMap`、`resultRecords`、`context`',
+    keyInputs:
+      '`documentJson`、`baseline`、`report`、`sourceId`、`resultRef`、`fieldMap`、`resultRecords`、`context`',
     keyOutputs: '`document`、`impact`、`issues`',
     commonErrors: '`REBIND_FIELD_MAP_INCOMPLETE`、`REBIND_SCOPE_MISMATCH`',
   },
@@ -335,14 +361,17 @@ const OPERATOR_GUIDE_MAP: Readonly<Record<string, OperatorGuideEntry>> = {
     commonErrors: '`TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION`、`INVALID_REQUEST`',
   },
   'page.normalize': {
-    purpose: '对创作期页面草稿执行零歧义确定性容错归一（清可选 null、补默认 layout、包装单对象 defaultSort、归一 back:"none"、迁移旧根级 iocHeader）并联动校验与 Lint',
+    purpose:
+      '对创作期页面草稿执行零歧义确定性容错归一（清可选 null、补默认 layout、包装单对象 defaultSort、归一 back:"none"、迁移旧根级 iocHeader）并联动校验与 Lint',
     keyInputs: '`document`（必填）',
     keyOutputs: '`ok`、`document`、`adjustments[]`、`errors[]`、`warnings[]`',
     commonErrors: '`INVALID_REQUEST`、归一化后残留的协议校验错误',
   },
   'page.bind': {
-    purpose: '将 `results.normalize.v2` 产出的 `data.sources` 确定性注入模板页面，保留兼容的筛选/参数/分页/排序绑定并逐条报告待对齐字段',
-    keyInputs: '`document`（必填）、`sources`（必填）、可选 `sourceMap`（`{ "<模板既有ID>": "<传入sources键>" }`）、`preserveBindings`',
+    purpose:
+      '将 `results.normalize.v2` 产出的 `data.sources` 确定性注入模板页面，保留兼容的筛选/参数/分页/排序绑定并逐条报告待对齐字段',
+    keyInputs:
+      '`document`（必填）、`sources`（必填）、可选 `sourceMap`（`{ "<模板既有ID>": "<传入sources键>" }`）、`preserveBindings`',
     keyOutputs: '`ok`、`document`、`boundSources[]`、`adjustments[]`、`errors[]`、`warnings[]`',
     commonErrors: '`INVALID_REQUEST`、`BIND_ALIGNMENT_REQUIRED`',
   },
@@ -355,7 +384,9 @@ function renderOperatorTable(ops: readonly string[]): string[] {
   ];
   const rows = ops.map((op) => {
     const info = OPERATOR_GUIDE_MAP[op];
-    if (!info) return `| \`${op}\` | 产品注册算子 | 见 \`interface.json\` | 见 \`interface.json\` | 见 \`interface.json\` |`;
+    if (!info) {
+      return `| \`${op}\` | 产品注册算子 | 见 \`interface.json\` | 见 \`interface.json\` | 见 \`interface.json\` |`;
+    }
     return `| \`${op}\` | ${info.purpose} | ${info.keyInputs} | ${info.keyOutputs} | ${info.commonErrors} |`;
   });
   return [...header, ...rows];
@@ -561,7 +592,11 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
     '  "format": "metriccanvas-mc-request/1",',
     '  "requestId": "step-5-validate",',
     '  "input": {',
-    '    "document": { "schemaVersion": "' + versionPolicy.current + '", "id": "demo-page", "layout": "' + layoutName + '", "...": "..." },',
+    '    "document": { "schemaVersion": "' +
+      versionPolicy.current +
+      '", "id": "demo-page", "layout": "' +
+      layoutName +
+      '", "...": "..." },',
     '    "expectedLayout": "' + layoutName + '",',
     '    "evaluation": { "instant": "2026-09-02T00:00:00Z", "timeZone": "Asia/Shanghai" }',
     '  }',
@@ -598,7 +633,9 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
 }
 
 function sanitizeExportedMarkdown(dir: string): void {
-  if (!existsSync(dir)) return;
+  if (!existsSync(dir)) {
+    return;
+  }
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const abs = join(dir, entry.name);
     if (entry.isDirectory()) {
@@ -608,13 +645,17 @@ function sanitizeExportedMarkdown(dir: string): void {
       const cleaned = stripDocSnippetAnnotations(raw)
         .replace(/^<!-- AUTO-GENERATED-SCHEMA-REF:(?:START|END) -->\n?/gm, '')
         .replace(/\n{3,}/g, '\n\n');
-      if (cleaned !== raw) writeFileSync(abs, cleaned);
+      if (cleaned !== raw) {
+        writeFileSync(abs, cleaned);
+      }
     }
   }
 }
 
 function compactExportedJson(dir: string): void {
-  if (!existsSync(dir)) return;
+  if (!existsSync(dir)) {
+    return;
+  }
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const abs = join(dir, entry.name);
     if (entry.isDirectory()) {
@@ -632,7 +673,9 @@ function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir
   mkdirSync(join(contentDir, 'protocols'), { recursive: true });
   for (const sub of ['workflows', 'patterns', 'components', 'specs', 'examples']) {
     const src = join(sourceDir, sub);
-    if (existsSync(src)) cpSync(src, join(contentDir, sub), { recursive: true });
+    if (existsSync(src)) {
+      cpSync(src, join(contentDir, sub), { recursive: true });
+    }
   }
   sanitizeExportedMarkdown(contentDir);
   cpSync(join(sourceDir, 'catalog.json'), join(contentDir, 'catalog.json'));
@@ -772,7 +815,9 @@ export function buildProfilePack(
     const bytes = readFileSync(join(outputDir, rel));
     digests[rel] = sha256(bytes);
     totalBytes += bytes.length;
-    if (rel === 'mc-content.md' || rel.startsWith('mc-content/')) contentBytes += bytes.length;
+    if (rel === 'mc-content.md' || rel.startsWith('mc-content/')) {
+      contentBytes += bytes.length;
+    }
   }
 
   const releaseBody = {

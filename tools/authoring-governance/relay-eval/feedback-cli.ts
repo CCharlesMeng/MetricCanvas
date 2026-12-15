@@ -4,8 +4,9 @@ import { type Feedback, importFeedback } from './feedback';
 import { analyze } from './triage';
 
 const [input, ledger] = process.argv.slice(2);
-if (!input || !ledger)
+if (!input || !ledger) {
   throw new Error('Expected a redacted directory or manual JSON file and a local ledger directory');
+}
 try {
   const { batch, duplicate } = importFeedback(input, ledger);
   const history: Feedback[] = readdirSync(ledger)

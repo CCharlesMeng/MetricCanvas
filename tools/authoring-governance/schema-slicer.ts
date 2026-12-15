@@ -123,11 +123,15 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function collectComponentSliceDefs(definitions: Record<string, unknown>): Map<string, string[]> {
   const byComponent = new Map<string, string[]>();
   for (const [defName, defVal] of Object.entries(definitions)) {
-    if (!defName.endsWith('Component') || !isRecord(defVal)) continue;
+    if (!defName.endsWith('Component') || !isRecord(defVal)) {
+      continue;
+    }
     const props = isRecord(defVal.properties) ? defVal.properties : {};
     const typeNode = isRecord(props.type) ? props.type : {};
     const compType = typeof typeNode.const === 'string' ? typeNode.const : undefined;
-    if (!compType) continue;
+    if (!compType) {
+      continue;
+    }
     const extras = (COMPONENT_EXTRA_DEFS[compType] ?? []).filter((d) => d in definitions);
     byComponent.set(compType, [defName, ...extras]);
   }
@@ -144,11 +148,15 @@ function assignDefinitionsToSlices(definitions: Record<string, unknown>): {
   const claim = (sliceKey: string, names: readonly string[]) => {
     const picked: string[] = [];
     for (const name of names) {
-      if (!(name in definitions) || defOwner.has(name)) continue;
+      if (!(name in definitions) || defOwner.has(name)) {
+        continue;
+      }
       defOwner.set(name, sliceKey);
       picked.push(name);
     }
-    if (picked.length > 0) sliceDefs.set(sliceKey, picked);
+    if (picked.length > 0) {
+      sliceDefs.set(sliceKey, picked);
+    }
   };
 
   claim('page-root', ROOT_SLICE_DEFS);
@@ -182,7 +190,9 @@ function rewriteCrossSliceRefs(
   if (Array.isArray(node)) {
     return node.map((item) => rewriteCrossSliceRefs(item, currentSlice, defOwner));
   }
-  if (!isRecord(node)) return node;
+  if (!isRecord(node)) {
+    return node;
+  }
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(node)) {
     if (key === '$ref' && typeof value === 'string' && value.startsWith(DEF_REF_PREFIX)) {
@@ -198,11 +208,17 @@ function rewriteCrossSliceRefs(
 }
 
 function stripClosedSetAnnotations(node: unknown): unknown {
-  if (Array.isArray(node)) return node.map(stripClosedSetAnnotations);
-  if (!isRecord(node)) return node;
+  if (Array.isArray(node)) {
+    return node.map(stripClosedSetAnnotations);
+  }
+  if (!isRecord(node)) {
+    return node;
+  }
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(node)) {
-    if (key === 'x-metriccanvas-closed-set') continue;
+    if (key === 'x-metriccanvas-closed-set') {
+      continue;
+    }
     out[key] = stripClosedSetAnnotations(value);
   }
   return out;
@@ -263,8 +279,14 @@ function buildSpecToolSchema(
   profile: AuthoringProfile,
   componentTypes: readonly string[],
 ): Record<string, unknown> {
-  const specPath = resolve(repoRoot, 'metriccanvas-authoring/contracts/authored/page-build-spec.schema.json');
-  const intentsPath = resolve(repoRoot, 'metriccanvas-authoring/contracts/exported/analysis-intents.json');
+  const specPath = resolve(
+    repoRoot,
+    'metriccanvas-authoring/contracts/authored/page-build-spec.schema.json',
+  );
+  const intentsPath = resolve(
+    repoRoot,
+    'metriccanvas-authoring/contracts/exported/analysis-intents.json',
+  );
   const rawSpec = JSON.parse(readFileSync(specPath, 'utf8')) as Record<string, unknown>;
   const rawIntents = JSON.parse(readFileSync(intentsPath, 'utf8')) as { intents: string[] };
   const cleaned = stripClosedSetAnnotations(rawSpec) as Record<string, unknown>;
@@ -339,7 +361,8 @@ function buildExecutionsToolSchema(profile: AuthoringProfile): Record<string, un
       },
       rawDqeExecution: {
         type: 'object',
-        description: 'DQE 原始单项形态：直接透传数据网关 / DQE 单项返回对象，无需手工改键；禁止与 rows/totalCount 混传。',
+        description:
+          'DQE 原始单项形态：直接透传数据网关 / DQE 单项返回对象，无需手工改键；禁止与 rows/totalCount 混传。',
         additionalProperties: true,
         required: ['data'],
         not: { anyOf: [{ required: ['rows'] }, { required: ['totalCount'] }] },
@@ -443,7 +466,9 @@ export function writeProfileSchemaSlices(
     writeFileSync(targetPath, serialized);
     sliceCount += 1;
     totalBytes += byteLen;
-    if (byteLen > maxSliceBytes) maxSliceBytes = byteLen;
+    if (byteLen > maxSliceBytes) {
+      maxSliceBytes = byteLen;
+    }
   };
 
   const rootDefNames = sliceDefs.get('page-root') ?? [];
@@ -459,7 +484,9 @@ export function writeProfileSchemaSlices(
   });
 
   for (const [sliceKey, defNames] of sliceDefs.entries()) {
-    if (sliceKey === 'page-root') continue;
+    if (sliceKey === 'page-root') {
+      continue;
+    }
     const rawDefs = Object.fromEntries(defNames.map((n) => [n, definitions[n]]));
     emitSlice(sliceKey, {
       format: 'metriccanvas-schema-slice/1',

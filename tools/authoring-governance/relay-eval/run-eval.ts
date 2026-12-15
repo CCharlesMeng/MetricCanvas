@@ -86,7 +86,9 @@ function applyCliFlag(state: CliArgs, flag: string, value: string | undefined): 
     return false;
   }
   const handler = value ? VALUE_FLAG_HANDLERS[flag] : undefined;
-  if (!handler || !value) return false;
+  if (!handler || !value) {
+    return false;
+  }
   handler(state, value);
   return true;
 }
@@ -104,13 +106,17 @@ function parseCliArgs(argv: string[]): CliArgs {
     archive: false,
   };
   for (let i = 0; i < argv.length; i++) {
-    if (applyCliFlag(state, argv[i]!, argv[i + 1])) i += 1;
+    if (applyCliFlag(state, argv[i]!, argv[i + 1])) {
+      i += 1;
+    }
   }
   if (state.packs.length === 0) {
     throw new Error('At least one --pack <label>=<path-to-tar.gz> is required');
   }
   for (const p of state.packs) {
-    if (!existsSync(p.path)) throw new Error(`Pack archive not found: ${p.path}`);
+    if (!existsSync(p.path)) {
+      throw new Error(`Pack archive not found: ${p.path}`);
+    }
   }
   return state;
 }
@@ -146,7 +152,9 @@ function resolveSuiteCases(suite: EvalSuiteName, caseIds?: string[]): RelayEvalC
   } else {
     pool = RELAY_EVAL_CASES;
   }
-  if (!caseIds || caseIds.length === 0) return [...pool];
+  if (!caseIds || caseIds.length === 0) {
+    return [...pool];
+  }
   const wanted = new Set(caseIds);
   const selected = pool.filter((c) => wanted.has(c.id));
   if (selected.length !== wanted.size) {
@@ -161,7 +169,9 @@ async function main(): Promise<void> {
   const argv = process.argv.slice(2);
   const gate = argv.includes('--gate');
   const replayIndex = argv.indexOf('--replay');
-  if (replayIndex >= 0) return replayFile(argv[replayIndex + 1]!, gate);
+  if (replayIndex >= 0) {
+    return replayFile(argv[replayIndex + 1]!, gate);
+  }
   const args = parseCliArgs(argv);
   const runId = basename(args.outputDir);
   mkdirSync(args.outputDir, { recursive: true });
@@ -186,7 +196,9 @@ async function main(): Promise<void> {
   const probeFailure = scriptedReports.some(
     (p) => !p.allPassed || !p.probes.length || p.probes.some((c) => !c.passed),
   );
-  if (gate) process.exitCode = probeFailure ? 1 : 2;
+  if (gate) {
+    process.exitCode = probeFailure ? 1 : 2;
+  }
   if (args.mode === 'live' || args.mode === 'both') {
     const cases = resolveSuiteCases(args.suite, args.caseIds);
     const liveSummaries = await runLiveEval({
@@ -199,8 +211,9 @@ async function main(): Promise<void> {
       timeoutSec: args.timeoutSec,
       archiveConversations: args.archive,
     });
-    if (gate && (probeFailure || liveSummaries.some((p) => p.evaluation?.exitCode === 1)))
+    if (gate && (probeFailure || liveSummaries.some((p) => p.evaluation?.exitCode === 1))) {
       process.exitCode = 1;
+    }
     const reportMd = renderComparisonReport({ runId, model: args.model, packs: liveSummaries });
     writeFileSync(
       join(args.outputDir, 'live-report.json'),

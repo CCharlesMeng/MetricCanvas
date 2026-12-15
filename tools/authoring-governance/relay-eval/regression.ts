@@ -30,10 +30,13 @@ export function regressionDraft(
     review.reason !== 'correction' ||
     !review.reviewer.trim() ||
     task.change !== 'correction'
-  )
+  ) {
     throw new Error('Requires confirmed correction');
+  }
   const items = analyze([batch]).drafts.filter((d) => d.taskId === taskId);
-  if (!items.length) throw new Error('Requires traceable issue');
+  if (!items.length) {
+    throw new Error('Requires traceable issue');
+  }
   const caseId = 'feedback-' + items[0]!.workItemId.slice(0, 16);
   const args = [
     '-B',
@@ -54,7 +57,9 @@ export function regressionDraft(
       env: { PATH: process.env.PATH },
     }),
   );
-  if (!result.diffSummary?.length) throw new Error('Missing change');
+  if (!result.diffSummary?.length) {
+    throw new Error('Missing change');
+  }
   return {
     batchId: batch.batchId,
     taskId,

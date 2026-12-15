@@ -16,7 +16,9 @@ function cli(path, args, input) {
     env: { PATH: process.env.PATH },
     cwd: resolve(path, '..'),
   });
-  if (![0, 2].includes(proc.status)) throw new Error('Pack command failed: ' + args.join(' '));
+  if (![0, 2].includes(proc.status)) {
+    throw new Error('Pack command failed: ' + args.join(' '));
+  }
   return JSON.parse(proc.stdout);
 }
 
@@ -34,11 +36,13 @@ export function installed(packDir, installedDir) {
       expected.sha256 !== sha256 ||
       release.releaseId !== expected.releaseId ||
       release.profile !== profile
-    )
+    ) {
       throw new Error('Wrong package: ' + profile);
+    }
     const verified = cli(executable, ['check-release']);
-    if (!verified.ok || verified.releaseId !== expected.releaseId)
+    if (!verified.ok || verified.releaseId !== expected.releaseId) {
       throw new Error('Installation drift: ' + profile);
+    }
     profiles[profile] = {
       root,
       sha256,
@@ -67,8 +71,9 @@ export function installed(packDir, installedDir) {
       response.format !== 'metriccanvas-mc-result/1' ||
       response.requestId !== requestId ||
       !Array.isArray(response.diagnostics)
-    )
+    ) {
       throw new Error('Envelope mismatch: ' + op);
+    }
     return response;
   };
   return { identity, invoke };
@@ -82,22 +87,29 @@ function documentKeys(root) {
   const result = [];
   for (const [, topic, key] of text.matchAll(
     /`(schemas|patterns|components|specs|workflows|examples)\/([\w/-]+)(?:\.md)?`/g,
-  ))
+  )) {
     result.push([topic, key]);
-  for (const [, topic, key] of text.matchAll(/"topic":\s*"(\w+)",\s*"key":\s*"([\w/-]+)"/g))
-    if (topic !== 'index') result.push([topic, key]);
+  }
+  for (const [, topic, key] of text.matchAll(/"topic":\s*"(\w+)",\s*"key":\s*"([\w/-]+)"/g)) {
+    if (topic !== 'index') {
+      result.push([topic, key]);
+    }
+  }
   for (const [, key] of text.split('# MC 纯 JS')[0].matchAll(/`([a-z][a-z0-9-]+-[a-z0-9-]+)`/g)) {
-    if (key.startsWith('golden-')) result.push(['examples', key]);
-    else if (
+    if (key.startsWith('golden-')) {
+      result.push(['examples', key]);
+    } else if (
       [
         'filters-and-params',
         'formats-and-conditions',
         'data-sources',
         'interactions-and-export',
       ].includes(key)
-    )
+    ) {
       result.push(['specs', key]);
-    else if (!['check-release', 'self-test'].includes(key)) result.push(['patterns', key]);
+    } else if (!['check-release', 'self-test'].includes(key)) {
+      result.push(['patterns', key]);
+    }
   }
   return result;
 }
@@ -106,7 +118,13 @@ function readEntry(pack, topic, key, path, other) {
   const response = pack.invoke('content.read', { topic, key });
   const field = path?.endsWith('.md') ? 'content' : 'json';
   const value = response.data?.[field];
-  const result = { topic, key, path, field, ok: response.status === 'ok' && Boolean(value) };
+  const result = {
+    topic,
+    key,
+    path,
+    field,
+    ok: response.status === 'ok' && Boolean(value),
+  };
   if (result.ok && topic === 'examples') {
     result.current = pack.invoke('page.validate', { document: value }).status;
     result.other = other.invoke('page.validate', { document: value }).status;

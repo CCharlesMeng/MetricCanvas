@@ -31,7 +31,9 @@ const forbidden =
 const restrictedKey =
   /^(?:.*rows|initial|document|password|secret|credentials?|authorization|cookie|api[_-]?key|access[_-]?token|token|raw.*|private[_-]?key|systemPrompt|__proto__|constructor|prototype)$/i;
 function ensure(condition: unknown, reason: string): asserts condition {
-  if (!condition) throw new Error(reason);
+  if (!condition) {
+    throw new Error(reason);
+  }
 }
 
 function scrub(value: unknown, depth = 0): void {
@@ -74,8 +76,9 @@ function attachments(root: string, hashes: Record<string, string>) {
       const content = safeText(join(dir, name));
       ensure(sha256(content) === hashes[key], 'attachment digest mismatch');
       ensure(content.trim(), 'empty attachment');
-      if (name.endsWith('.json')) parsed(content);
-      else {
+      if (name.endsWith('.json')) {
+        parsed(content);
+      } else {
         scrub(content);
         ensure(!/[{}\[\]]|(?:rows|口令|密钥|原始数据)\s*[:：]/i.test(content), 'restricted text');
       }
@@ -171,9 +174,15 @@ export function manual(text: string): Feedback {
 }
 
 function keysFor(kind: (typeof files)[number], row: RecordRow) {
-  if (kind === 'tasks') return [row.taskId];
-  if (kind === 'runs') return [row.runId];
-  if (kind === 'turns') return [row.runId, row.turnId, row.eventId ?? 'turn'];
+  if (kind === 'tasks') {
+    return [row.taskId];
+  }
+  if (kind === 'runs') {
+    return [row.runId];
+  }
+  if (kind === 'turns') {
+    return [row.runId, row.turnId, row.eventId ?? 'turn'];
+  }
   return [row.runId, row.turnId ?? 'final', row.checkId, row.graderVersion ?? 'manual'];
 }
 function rowId(kind: (typeof files)[number], row: RecordRow) {
@@ -187,7 +196,7 @@ function rowId(kind: (typeof files)[number], row: RecordRow) {
 
 function validateRows(batch: Feedback) {
   const seen = new Set<string>();
-  for (const kind of files)
+  for (const kind of files) {
     for (const row of batch[kind]) {
       ensure(
         Object.values(row).every((v) => typeof v === 'string'),
@@ -196,19 +205,23 @@ function validateRows(batch: Feedback) {
       const key = kind + '/' + rowId(kind, row);
       ensure(!seen.has(key), 'duplicate row');
       seen.add(key);
-      if (row.attachment) ensure(Object.hasOwn(batch.evidence, row.attachment), 'missing evidence');
+      if (row.attachment) {
+        ensure(Object.hasOwn(batch.evidence, row.attachment), 'missing evidence');
+      }
     }
+  }
 }
 
 function validate(batch: Feedback) {
   scrub(batch);
   ensure(typeof batch.batchId === 'string' && idPattern.test(batch.batchId), 'invalid batch ID');
   ensure(['synthetic', 'manual', 'relay'].includes(batch.source), 'unknown source');
-  if (batch.combinationId)
+  if (batch.combinationId) {
     ensure(
       typeof batch.combinationId === 'string' && idPattern.test(batch.combinationId),
       'invalid combination',
     );
+  }
   ensure(batch.tasks.length > 0, 'missing tasks');
   validateRows(batch);
   validateReferences(batch);
@@ -220,20 +233,25 @@ function validateReferences(batch: Feedback) {
   const turns = new Set(batch.turns.map((t) => t.runId + '/' + t.turnId));
   for (const run of batch.runs) {
     ensure(tasks.has(run.taskId), 'dangling task');
-    if (run.retryOf)
+    if (run.retryOf) {
       ensure(runs.get(run.retryOf) === run.taskId && run.retryOf !== run.runId, 'dangling retry');
+    }
   }
   const events = new Set(batch.turns.map((t) => [t.runId, t.turnId, t.eventId].join('/')));
   for (const row of [...batch.turns, ...batch.checks]) {
-    if (row.eventId)
+    if (row.eventId) {
       ensure(events.has([row.runId, row.turnId, row.eventId].join('/')), 'dangling event');
+    }
     ensure(runs.has(row.runId), 'dangling run');
-    if (row.turnId) ensure(turns.has(row.runId + '/' + row.turnId), 'dangling turn');
-    if (row.parentTurnId)
+    if (row.turnId) {
+      ensure(turns.has(row.runId + '/' + row.turnId), 'dangling turn');
+    }
+    if (row.parentTurnId) {
       ensure(
         row.parentTurnId !== row.turnId && turns.has(row.runId + '/' + row.parentTurnId),
         'dangling parent',
       );
+    }
   }
 }
 
@@ -245,19 +263,22 @@ function canonical(value: unknown): string {
   );
 }
 function detectConflict(history: Feedback[], batch: Feedback) {
-  if (batch.supersedes)
+  if (batch.supersedes) {
     ensure(
       history.some((b) => b.batchId === batch.supersedes),
       'missing original',
     );
+  }
   for (const kind of files) {
     const incoming = new Map(batch[kind].map((row) => [rowId(kind, row), canonical(row)]));
-    for (const old of history)
+    for (const old of history) {
       for (const row of old[kind]) {
         const current = incoming.get(rowId(kind, row));
-        if (current !== undefined && current !== canonical(row))
+        if (current !== undefined && current !== canonical(row)) {
           throw new Error('record conflict: ' + kind + '/' + rowId(kind, row));
+        }
       }
+    }
   }
 }
 

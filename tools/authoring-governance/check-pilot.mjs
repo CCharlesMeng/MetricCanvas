@@ -37,10 +37,18 @@ function readJson(filePath) {
 function collectDataSourceFeatures(dataSources, features) {
   for (const entry of Object.values(dataSources ?? {})) {
     const source = entry?.source ?? {};
-    if (source.type) features.add(`ds:${source.type}`);
-    if (source.records) features.add('pagedJoin:records');
-    if (source.pagination?.mode) features.add(`ds.pagination:${source.pagination.mode}`);
-    if (source.ordering?.default) features.add('ds.ordering');
+    if (source.type) {
+      features.add(`ds:${source.type}`);
+    }
+    if (source.records) {
+      features.add('pagedJoin:records');
+    }
+    if (source.pagination?.mode) {
+      features.add(`ds.pagination:${source.pagination.mode}`);
+    }
+    if (source.ordering?.default) {
+      features.add('ds.ordering');
+    }
     if (source.query?.paramBindings && Object.keys(source.query.paramBindings).length > 0) {
       features.add('query:paramBindings');
     }
@@ -53,43 +61,83 @@ function collectDataSourceFeatures(dataSources, features) {
 
 function collectMemberFeatures(members, features) {
   for (const member of Object.values(members ?? {})) {
-    if (member?.notApplicableFilters?.length) features.add('member:notApplicableFilters');
-    if (member?.canSelectPage === true) features.add('member:canSelectPage:true');
-    if (member?.canSelectPage === false) features.add('member:canSelectPage:false');
-    if (member?.rowKey) features.add('union:rowKey');
-    if (member?.rowKeyFields) features.add('union:rowKeyFields(composite)');
-    if (member?.rowKeyGeneration) features.add('union:rowKeyGeneration(uuid)');
+    if (member?.notApplicableFilters?.length) {
+      features.add('member:notApplicableFilters');
+    }
+    if (member?.canSelectPage === true) {
+      features.add('member:canSelectPage:true');
+    }
+    if (member?.canSelectPage === false) {
+      features.add('member:canSelectPage:false');
+    }
+    if (member?.rowKey) {
+      features.add('union:rowKey');
+    }
+    if (member?.rowKeyFields) {
+      features.add('union:rowKeyFields(composite)');
+    }
+    if (member?.rowKeyGeneration) {
+      features.add('union:rowKeyGeneration(uuid)');
+    }
   }
 }
 
 function collectColumnFeatures(columns, features) {
   for (const column of columns ?? []) {
-    if (column.sortable) features.add('col:sortable');
-    if (column.fixed) features.add('col:fixed');
-    if (column.filterable) features.add('col:filterable');
-    if (column.navigateBySource) features.add('col:navigateBySource');
+    if (column.sortable) {
+      features.add('col:sortable');
+    }
+    if (column.fixed) {
+      features.add('col:fixed');
+    }
+    if (column.filterable) {
+      features.add('col:filterable');
+    }
+    if (column.navigateBySource) {
+      features.add('col:navigateBySource');
+    }
   }
 }
 
 function collectTableFeatures(component, features) {
   const props = component.props ?? {};
-  if (props.pagination?.mode) features.add(`table.pagination:${props.pagination.mode}`);
-  if (props.toolbar?.search?.fields) features.add('table.search:fields');
-  if (props.toolbar?.search?.options) features.add('table.search:options');
-  if (props.toolbar?.export) features.add('table.export');
-  if (props.pinnedTop || props.pinnedRows) features.add('table.pinnedRow');
-  if (Object.keys(component.data ?? {}).length > 1) features.add('table.multiSlot');
+  if (props.pagination?.mode) {
+    features.add(`table.pagination:${props.pagination.mode}`);
+  }
+  if (props.toolbar?.search?.fields) {
+    features.add('table.search:fields');
+  }
+  if (props.toolbar?.search?.options) {
+    features.add('table.search:options');
+  }
+  if (props.toolbar?.export) {
+    features.add('table.export');
+  }
+  if (props.pinnedTop || props.pinnedRows) {
+    features.add('table.pinnedRow');
+  }
+  if (Object.keys(component.data ?? {}).length > 1) {
+    features.add('table.multiSlot');
+  }
   collectColumnFeatures(props.columns, features);
 }
 
 function walkComponents(node, features) {
-  if (!node || typeof node !== 'object') return;
-  if (Array.isArray(node)) {
-    for (const item of node) walkComponents(item, features);
+  if (!node || typeof node !== 'object') {
     return;
   }
-  if (node.type === 'table') collectTableFeatures(node, features);
-  for (const value of Object.values(node)) walkComponents(value, features);
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      walkComponents(item, features);
+    }
+    return;
+  }
+  if (node.type === 'table') {
+    collectTableFeatures(node, features);
+  }
+  for (const value of Object.values(node)) {
+    walkComponents(value, features);
+  }
 }
 
 export function extractPageFeatures(document) {
@@ -117,10 +165,14 @@ export function checkMarkdownBoundaries(profileDir, advisories = []) {
 }
 
 function checkWorkflowDir(dirPath, violations) {
-  if (!existsSync(dirPath)) return;
+  if (!existsSync(dirPath)) {
+    return;
+  }
   for (const file of readdirSync(dirPath).sort()) {
     const text = readFileSync(join(dirPath, file), 'utf8');
-    if (/```json/i.test(text)) violations.push(`WORKFLOW_HAS_JSON_BLOCK: workflows/${file}`);
+    if (/```json/i.test(text)) {
+      violations.push(`WORKFLOW_HAS_JSON_BLOCK: workflows/${file}`);
+    }
     for (const token of WORKFLOW_FORBIDDEN_DSL_TOKENS) {
       if (text.includes(token)) {
         violations.push(`WORKFLOW_LEAKS_DSL_FIELD(${token}): workflows/${file}`);
@@ -130,7 +182,9 @@ function checkWorkflowDir(dirPath, violations) {
 }
 
 function checkKnowledgeDir(dirPath, label, violations, advisories = []) {
-  if (!existsSync(dirPath)) return;
+  if (!existsSync(dirPath)) {
+    return;
+  }
   for (const file of readdirSync(dirPath).sort()) {
     const text = readFileSync(join(dirPath, file), 'utf8');
     const bytes = Buffer.byteLength(text, 'utf8');
@@ -149,7 +203,9 @@ function checkKnowledgeDir(dirPath, label, violations, advisories = []) {
 export function checkNoInlineDataSources(examplesDir) {
   const violations = [];
   for (const file of readdirSync(examplesDir).sort()) {
-    if (!file.endsWith('.json')) continue;
+    if (!file.endsWith('.json')) {
+      continue;
+    }
     const doc = readJson(join(examplesDir, file));
     for (const [dsId, entry] of Object.entries(doc.dataSources ?? {})) {
       if (entry?.source?.type === 'inline') {
@@ -163,11 +219,15 @@ export function checkNoInlineDataSources(examplesDir) {
 export function checkNoInitialDataSources(examplesDir) {
   const violations = [];
   for (const file of readdirSync(examplesDir).sort()) {
-    if (!file.endsWith('.json')) continue;
+    if (!file.endsWith('.json')) {
+      continue;
+    }
     const doc = readJson(join(examplesDir, file));
     for (const [dsId, entry] of Object.entries(doc.dataSources ?? {})) {
       if (entry?.source && typeof entry.source === 'object' && 'initial' in entry.source) {
-        violations.push(`DASHBOARD_EXAMPLE_HAS_INITIAL(${file}): dataSources.${dsId}.source.initial`);
+        violations.push(
+          `DASHBOARD_EXAMPLE_HAS_INITIAL(${file}): dataSources.${dsId}.source.initial`,
+        );
       }
     }
   }
@@ -179,7 +239,9 @@ export function checkAuthoringSchema(examplesDir, authoringSchemaPath) {
   const validate = ajv.compile(readJson(authoringSchemaPath));
   const violations = [];
   for (const file of readdirSync(examplesDir).sort()) {
-    if (!file.endsWith('.json')) continue;
+    if (!file.endsWith('.json')) {
+      continue;
+    }
     const doc = readJson(join(examplesDir, file));
     if (!validate(doc)) {
       const details = (validate.errors ?? [])
@@ -212,7 +274,9 @@ export function checkCoverageAndCatalog(repoRoot, profileDir, catalog) {
       violations.push(`L2_SOURCE_MISSING: ${rel}`);
       continue;
     }
-    for (const feature of extractPageFeatures(readJson(abs))) sourceFeatures.add(feature);
+    for (const feature of extractPageFeatures(readJson(abs))) {
+      sourceFeatures.add(feature);
+    }
   }
 
   const uncovered = [...sourceFeatures]
@@ -238,12 +302,20 @@ function checkCatalogEntry(profileDir, entry, l1Features, violations) {
   if (!existsSync(join(profileDir, entry.pattern))) {
     violations.push(`CATALOG_PATTERN_MISSING: ${entry.pattern}`);
   }
-  if (!entry.whenToUse?.length) violations.push(`CATALOG_EMPTY_WHEN_TO_USE: ${entry.id}`);
-  if (!entry.whenNotToUse?.length) violations.push(`CATALOG_EMPTY_WHEN_NOT_TO_USE: ${entry.id}`);
-  if (!entry.askIfMissing?.length) violations.push(`CATALOG_EMPTY_ASK_IF_MISSING: ${entry.id}`);
+  if (!entry.whenToUse?.length) {
+    violations.push(`CATALOG_EMPTY_WHEN_TO_USE: ${entry.id}`);
+  }
+  if (!entry.whenNotToUse?.length) {
+    violations.push(`CATALOG_EMPTY_WHEN_NOT_TO_USE: ${entry.id}`);
+  }
+  if (!entry.askIfMissing?.length) {
+    violations.push(`CATALOG_EMPTY_ASK_IF_MISSING: ${entry.id}`);
+  }
 
   const actual = extractPageFeatures(readJson(filePath));
-  for (const feature of actual) l1Features.add(feature);
+  for (const feature of actual) {
+    l1Features.add(feature);
+  }
   for (const declared of entry.covers ?? []) {
     if (!actual.has(declared)) {
       violations.push(`FALSE_COVER_CLAIM(${entry.id}): ${declared}`);
@@ -275,16 +347,24 @@ export function runProductValidator(repoRoot, examplesDir) {
 }
 
 function collectPropCandidateSchemas(node, propName, out) {
-  if (!node || typeof node !== 'object') return;
+  if (!node || typeof node !== 'object') {
+    return;
+  }
   if (node.properties && typeof node.properties === 'object' && propName in node.properties) {
     const propSchema = node.properties[propName];
-    if (propSchema && typeof propSchema === 'object' && !('not' in propSchema && Object.keys(propSchema).length === 1)) {
+    if (
+      propSchema &&
+      typeof propSchema === 'object' &&
+      !('not' in propSchema && Object.keys(propSchema).length === 1)
+    ) {
       out.push(propSchema);
     }
   }
   for (const branchKey of ['anyOf', 'oneOf', 'allOf']) {
     if (Array.isArray(node[branchKey])) {
-      for (const item of node[branchKey]) collectPropCandidateSchemas(item, propName, out);
+      for (const item of node[branchKey]) {
+        collectPropCandidateSchemas(item, propName, out);
+      }
     }
   }
 }
@@ -292,9 +372,13 @@ function collectPropCandidateSchemas(node, propName, out) {
 function buildComponentDefMap(authoringSchema) {
   const map = new Map();
   for (const [defName, def] of Object.entries(authoringSchema.definitions ?? {})) {
-    if (!defName.endsWith('Component')) continue;
+    if (!defName.endsWith('Component')) {
+      continue;
+    }
     const compType = def?.properties?.type?.const;
-    if (typeof compType === 'string') map.set(compType, { defName, def });
+    if (typeof compType === 'string') {
+      map.set(compType, { defName, def });
+    }
   }
   return map;
 }
@@ -304,7 +388,9 @@ function validateCardPropsLiterals(ajv, profile, compType, text, def, definition
   for (const match of text.matchAll(PROPS_LITERAL_RE)) {
     const [, propName, rawLiteral] = match;
     const value = JSON.parse(rawLiteral);
-    if (typeof value === 'string' && /^<[^<>]+>$/.test(value)) continue;
+    if (typeof value === 'string' && /^<[^<>]+>$/.test(value)) {
+      continue;
+    }
     const candidates = [];
     collectPropCandidateSchemas(propsSchema, propName, candidates);
     if (candidates.length === 0) {
@@ -324,7 +410,15 @@ function validateCardPropsLiterals(ajv, profile, compType, text, def, definition
   }
 }
 
-function validateCardAutoJsonBlocks(ajv, profile, compType, text, defName, definitions, violations) {
+function validateCardAutoJsonBlocks(
+  ajv,
+  profile,
+  compType,
+  text,
+  defName,
+  definitions,
+  violations,
+) {
   const startIdx = text.indexOf(AUTO_START_MARKER);
   const endIdx = text.indexOf(AUTO_END_MARKER);
   if (startIdx < 0 || endIdx <= startIdx) {
@@ -364,13 +458,19 @@ export function checkComponentCardTruthReconciliation(repoRoot, governanceRoot, 
   const compDir = join(governanceRoot, profile, 'components');
   const ajv = new Ajv({ allErrors: true, strict: false });
   const violations = [];
-  if (!existsSync(compDir)) return violations;
+  if (!existsSync(compDir)) {
+    return violations;
+  }
 
   for (const file of readdirSync(compDir).sort()) {
-    if (!file.endsWith('.md') || file === 'index.md') continue;
+    if (!file.endsWith('.md') || file === 'index.md') {
+      continue;
+    }
     const compType = basename(file, '.md');
     const entry = defMap.get(compType);
-    if (!entry) continue;
+    if (!entry) {
+      continue;
+    }
     const text = readFileSync(join(compDir, file), 'utf8');
     validateCardPropsLiterals(ajv, profile, compType, text, entry.def, definitions, violations);
     validateCardAutoJsonBlocks(
@@ -387,7 +487,11 @@ export function checkComponentCardTruthReconciliation(repoRoot, governanceRoot, 
 }
 
 export function checkComponentReferenceDrift(repoRoot, governanceRoot) {
-  const scriptPath = resolve(fileURLToPath(import.meta.url), '..', 'generate-component-reference.ts');
+  const scriptPath = resolve(
+    fileURLToPath(import.meta.url),
+    '..',
+    'generate-component-reference.ts',
+  );
   try {
     execFileSync(
       process.execPath,

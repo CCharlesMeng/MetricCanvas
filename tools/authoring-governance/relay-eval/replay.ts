@@ -119,7 +119,9 @@ export function replay(
   batchId: string,
 ) {
   if ('attempts' in input) {
-    if (input.format !== 'dashboard-outputs/1') throw new Error('Unsupported replay format');
+    if (input.format !== 'dashboard-outputs/1') {
+      throw new Error('Unsupported replay format');
+    }
     const samples = input.attempts.map(({ raw, trial, runtime, ratings }) => ({
       ...scoreCaseOutput(raw),
       trial,
@@ -153,9 +155,10 @@ export function replay(
       ),
     );
   }
-  if ('armA' in input)
+  if ('armA' in input) {
     return [input.armA, input.armB].map((a) => miniArm(a, input.driver, batchId));
-  if ('packs' in input)
+  }
+  if ('packs' in input) {
     return input.packs.map((p) => {
       const plan = {
         batchId: input.runId + '/' + p.packLabel,
@@ -166,12 +169,15 @@ export function replay(
         ...input.plan,
         releaseId: p.releaseId,
       };
-      if (input.plan?.releaseId && input.plan.releaseId !== p.releaseId)
+      if (input.plan?.releaseId && input.plan.releaseId !== p.releaseId) {
         throw new Error('Release mismatch');
+      }
       return summarizePackResults(p.packLabel, p.packPath, p.cases, p.releaseId, plan).evaluation!;
     });
-  if (!input.cases || !input.eddScorecard)
+  }
+  if (!input.cases || !input.eddScorecard) {
     throw new Error('Need original attempts, not aggregate scores');
+  }
   const runs = input.cases.flatMap((c) => c.runs ?? [c]).map(platformRun);
   const plan = {
     source: input.evidenceKind,
@@ -194,5 +200,7 @@ export function replayFile(path: string, gate: boolean) {
     exitCode = 0;
   }
   process.stdout.write(JSON.stringify({ exitCode, reports }, null, 2) + '\n');
-  if (gate) process.exitCode = exitCode;
+  if (gate) {
+    process.exitCode = exitCode;
+  }
 }

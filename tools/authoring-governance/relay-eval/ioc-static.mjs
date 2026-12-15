@@ -14,7 +14,9 @@ function businessQueries(doc) {
     .map(([, ds]) => ds.source.query.filterBindings ?? {});
 }
 export function iocChecks(caseId, doc, components) {
-  if (!caseId.startsWith('ioc-')) return {};
+  if (!caseId.startsWith('ioc-')) {
+    return {};
+  }
   const filters = filtersInHeader(doc, components);
   const queries = businessQueries(doc);
   if (caseId === 'ioc-03-project-war-map') {

@@ -73,11 +73,21 @@ function timeline(batch: Feedback, run: RecordRow) {
 
 function gapsFor(task: RecordRow, sessions: ReturnType<typeof timeline>[]) {
   const gaps = [];
-  if (!task.goal) gaps.push('业务目标');
-  if (!task.expected) gaps.push('核准依据');
-  if (!task.actual) gaps.push('实际产物摘要');
-  if (!task.reason || !task.outcome || task.outcome === 'unknown') gaps.push('采用结果及原因');
-  if (!sessions.some((s) => s.turns.some((t) => t.message))) gaps.push('逐轮原话');
+  if (!task.goal) {
+    gaps.push('业务目标');
+  }
+  if (!task.expected) {
+    gaps.push('核准依据');
+  }
+  if (!task.actual) {
+    gaps.push('实际产物摘要');
+  }
+  if (!task.reason || !task.outcome || task.outcome === 'unknown') {
+    gaps.push('采用结果及原因');
+  }
+  if (!sessions.some((s) => s.turns.some((t) => t.message))) {
+    gaps.push('逐轮原话');
+  }
   return gaps;
 }
 
@@ -95,8 +105,9 @@ function taskSummary(batch: Feedback, task: RecordRow) {
     !issues.length &&
     !change &&
     !sessions.some((s) => s.checks.some((c) => c.kind === 'success' || c.status === 'pass'))
-  )
+  ) {
     gaps.push('缺少成功或偏差证据');
+  }
   let status: 'review' | 'goal-change' | 'missing-proof' | 'control';
   if (issues.length) {
     status = 'review';
@@ -108,7 +119,15 @@ function taskSummary(batch: Feedback, task: RecordRow) {
     status = 'control';
   }
   const eligible = eligibleForSampling(batch, task, sessions);
-  return { batchId: batch.batchId, task, sessions, issues, gaps, status, eligible };
+  return {
+    batchId: batch.batchId,
+    task,
+    sessions,
+    issues,
+    gaps,
+    status,
+    eligible,
+  };
 }
 
 function eligibleForSampling(
@@ -173,19 +192,26 @@ export function analyze(batches: Feedback[]) {
   const observations = new Set<string>();
   const summaries: Summary[] = [];
   for (const batch of batches) {
-    if (seen.has(batch.batchId)) continue;
+    if (seen.has(batch.batchId)) {
+      continue;
+    }
     seen.add(batch.batchId);
     for (const task of batch.tasks) {
       const result = taskSummary(batch, task);
       summaries.push(result);
       for (const row of result.issues.filter((i) => i.owner)) {
         const key = JSON.stringify([row.runId, row.turnId, row.checkId, row.graderVersion]);
-        if (observations.has(key)) continue;
+        if (observations.has(key)) {
+          continue;
+        }
         observations.add(key);
         const next = draft(batch, task, row);
         const existing = drafts.get(next.workItemId);
-        if (existing) existing.occurrences.push(...next.occurrences);
-        else drafts.set(next.workItemId, next);
+        if (existing) {
+          existing.occurrences.push(...next.occurrences);
+        } else {
+          drafts.set(next.workItemId, next);
+        }
       }
     }
   }

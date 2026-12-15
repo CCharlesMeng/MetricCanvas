@@ -67,7 +67,9 @@ export function extractTaggedSnippets(markdown: string, relFile: string): Tagged
   const snippets: TaggedSnippet[] = [];
   for (let i = 0; i < lines.length; i++) {
     const match = TAGGED_FENCE_RE.exec(lines[i]!.trimEnd());
-    if (!match) continue;
+    if (!match) {
+      continue;
+    }
     const kind = match[1] as SnippetKind;
     const slot = match[2] as SnippetSlot;
     const expect = match[3];
@@ -288,8 +290,7 @@ function wrapDataSourceSnippet(
     };
   };
   const firstField = ds?.fields ? Object.keys(ds.fields)[0] : 'region';
-  const hasOrderLimit =
-    typeof ds?.source?.query?.body?.dsl_list?.[0]?.order?.limit === 'number';
+  const hasOrderLimit = typeof ds?.source?.query?.body?.dsl_list?.[0]?.order?.limit === 'number';
   let pagination: { mode: 'query' } | { mode: 'local'; pageSize: number } | undefined;
   if (ds?.source?.type === 'query' && hasOrderLimit) {
     pagination = { mode: 'query' };
@@ -323,15 +324,22 @@ function wrapSnippetInPage(
   slot: SnippetSlot,
   parsed: unknown,
 ): Record<string, unknown> {
-  if (slot === 'page') return parsed as Record<string, unknown>;
-  if (slot === 'dataSource') return wrapDataSourceSnippet(profile, parsed);
+  if (slot === 'page') {
+    return parsed as Record<string, unknown>;
+  }
+  if (slot === 'dataSource') {
+    return wrapDataSourceSnippet(profile, parsed);
+  }
   const page = baseHarnessPage(profile);
   if (slot === 'filter') {
     const filters = page.filters as Array<Record<string, unknown>>;
     const incoming = parsed as Record<string, unknown>;
     const idx = filters.findIndex((item) => item.id === incoming.id);
-    if (idx >= 0) filters[idx] = incoming;
-    else filters.push(incoming);
+    if (idx >= 0) {
+      filters[idx] = incoming;
+    } else {
+      filters.push(incoming);
+    }
     return page;
   }
   if (slot === 'condition') {
@@ -408,7 +416,9 @@ function collectSnippetDiagnostics(
   if (!validateProfile(doc)) {
     for (const err of validateProfile.errors ?? []) {
       const paramInfo = err.params ? JSON.stringify(err.params) : '';
-      messages.push(`schema:${err.instancePath || '/'}:${err.keyword}:${err.message ?? ''}:${paramInfo}`);
+      messages.push(
+        `schema:${err.instancePath || '/'}:${err.keyword}:${err.message ?? ''}:${paramInfo}`,
+      );
     }
   }
   const parsed = parsePage(doc);
@@ -451,10 +461,7 @@ function validateTaggedSnippet(
   if (snippet.kind === 'invalid') {
     if (diagnostics.length === 0) {
       violations.push(`DOC_SNIPPET_INVALID_PASSED(${loc}): 反例片段意外通过了全部校验`);
-    } else if (
-      snippet.expect &&
-      !diagnostics.some((msg) => msg.includes(snippet.expect!))
-    ) {
+    } else if (snippet.expect && !diagnostics.some((msg) => msg.includes(snippet.expect!))) {
       violations.push(
         `DOC_SNIPPET_EXPECT_MISMATCH(${loc}): 预期包含 "${snippet.expect}"，实际为 ${diagnostics.slice(0, 2).join(' | ')}`,
       );
@@ -467,7 +474,9 @@ export function checkCodeRuleTruthSync(governanceRoot: string): string[] {
 
   for (const profile of ['dashboard', 'report'] as const) {
     const condPath = join(governanceRoot, profile, 'specs', 'formats-and-conditions.md');
-    if (!existsSync(condPath)) continue;
+    if (!existsSync(condPath)) {
+      continue;
+    }
     const condText = readFileSync(condPath, 'utf8');
     for (const rule of FILTER_CONDITION_PART_RULES) {
       if (!condText.includes(`\`${rule.filterType}\``) || !condText.includes(`\`${rule.part}\``)) {
@@ -498,9 +507,11 @@ export function checkCodeRuleTruthSync(governanceRoot: string): string[] {
   return violations;
 }
 
-export function checkAllDocSnippets(
-  governanceRoot: string,
-): { violations: string[]; checkedValid: number; checkedInvalid: number } {
+export function checkAllDocSnippets(governanceRoot: string): {
+  violations: string[];
+  checkedValid: number;
+  checkedInvalid: number;
+} {
   const ajv = new Ajv({ allErrors: true, strict: false });
   const violations: string[] = [];
   let checkedValid = 0;
@@ -512,14 +523,21 @@ export function checkAllDocSnippets(
     const profileDir = join(governanceRoot, profile);
     for (const sub of ['specs', 'components', 'patterns']) {
       const subDir = join(profileDir, sub);
-      if (!existsSync(subDir)) continue;
-      for (const file of readdirSync(subDir).filter((f) => f.endsWith('.md')).sort()) {
+      if (!existsSync(subDir)) {
+        continue;
+      }
+      for (const file of readdirSync(subDir)
+        .filter((f) => f.endsWith('.md'))
+        .sort()) {
         const abs = join(subDir, file);
         const rel = relative(governanceRoot, abs).replaceAll('\\', '/');
         const snippets = extractTaggedSnippets(readFileSync(abs, 'utf8'), rel);
         for (const snippet of snippets) {
-          if (snippet.kind === 'valid') checkedValid += 1;
-          else checkedInvalid += 1;
+          if (snippet.kind === 'valid') {
+            checkedValid += 1;
+          } else {
+            checkedInvalid += 1;
+          }
           validateTaggedSnippet(snippet, profile, validateProfile, violations);
         }
       }

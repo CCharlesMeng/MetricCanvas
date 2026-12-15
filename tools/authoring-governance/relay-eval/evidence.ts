@@ -44,7 +44,13 @@ export function check(
       : (outcome ?? { status: 'not-run', evidence: '' });
   const status =
     observation.status === 'pass' && !observation.evidence?.trim() ? 'blocked' : observation.status;
-  return { ...observation, checkId, dimension, required: true, status };
+  return {
+    ...observation,
+    checkId,
+    dimension,
+    required: true,
+    status,
+  };
 }
 
 export function relayRun(sample: CaseEvalResult, trial: number): Attempt {
@@ -62,7 +68,9 @@ export function relayRun(sample: CaseEvalResult, trial: number): Attempt {
     check('interaction', 'visual', sample.runtime),
   ];
   const entries = Object.entries(q.caseChecks);
-  if (!entries.length) checks.push(check('business', 'analysis', undefined));
+  if (!entries.length) {
+    checks.push(check('business', 'analysis', undefined));
+  }
   for (const [key, value] of entries) {
     const dim = /Field|numberRange|timePoint|notice/.test(key) ? 'analysis' : 'visual';
     checks.push(check(key, dim, value, 'quality.caseChecks.' + key));
@@ -121,8 +129,9 @@ function uniqueAttempts(plan: Plan, input: Attempt[], gaps: string[]) {
   for (const run of input) {
     const slot = run.caseId + '/' + run.trial;
     if (runs.has(run.runId)) {
-      if (JSON.stringify(runs.get(run.runId)) !== JSON.stringify(run))
+      if (JSON.stringify(runs.get(run.runId)) !== JSON.stringify(run)) {
         gaps.push('conflict:' + run.runId);
+      }
       continue;
     }
     if (
@@ -190,11 +199,18 @@ function coverage(plan: Plan, runs: Attempt[]) {
 
 function planGaps(plan: Plan) {
   const gaps: string[] = [];
-  if (!plan.caseIds.length || new Set(plan.caseIds).size !== plan.caseIds.length)
+  if (!plan.caseIds.length || new Set(plan.caseIds).size !== plan.caseIds.length) {
     gaps.push('invalid-suite');
-  if (!Number.isSafeInteger(plan.repeats) || plan.repeats < 1) gaps.push('invalid-repeats');
-  if (!plan.releaseId || plan.releaseId === 'unknown') gaps.push('unknown-release');
-  if (!plan.batchId || !plan.model || !plan.source) gaps.push('unknown-batch');
+  }
+  if (!Number.isSafeInteger(plan.repeats) || plan.repeats < 1) {
+    gaps.push('invalid-repeats');
+  }
+  if (!plan.releaseId || plan.releaseId === 'unknown') {
+    gaps.push('unknown-release');
+  }
+  if (!plan.batchId || !plan.model || !plan.source) {
+    gaps.push('unknown-batch');
+  }
   return gaps;
 }
 
@@ -211,9 +227,17 @@ export function evaluate(plan: Plan, input: Attempt[]) {
     dimensions.reduce((n, d) => n + d.soft.numerator, 0),
     dimensions.reduce((n, d) => n + d.soft.denominator, 0),
   );
-  if (missing) gaps.push('missing-trials');
-  if (plan.softRequired?.length && soft.rate !== 1) gaps.push('missing-soft');
-  for (const run of runs) for (const key of run.gaps) gaps.push(run.runId + ':' + key);
+  if (missing) {
+    gaps.push('missing-trials');
+  }
+  if (plan.softRequired?.length && soft.rate !== 1) {
+    gaps.push('missing-soft');
+  }
+  for (const run of runs) {
+    for (const key of run.gaps) {
+      gaps.push(run.runId + ':' + key);
+    }
+  }
   let exitCode: 0 | 1 | 2;
   if (failed) {
     exitCode = 1;
@@ -227,8 +251,9 @@ export function evaluate(plan: Plan, input: Attempt[]) {
     (c) => c.checkId === 'schema' && ['pass', 'fail'].includes(c.status),
   );
   const passAll3 = passThree(plan, runs);
-  if (gaps.some((g) => g.startsWith('not-independent:') || g.endsWith(':independent-session')))
+  if (gaps.some((g) => g.startsWith('not-independent:') || g.endsWith(':independent-session'))) {
     passAll3.rate = null;
+  }
   const passAt1 = ratio(passed, started);
   return {
     plan,
@@ -260,9 +285,12 @@ export function evaluate(plan: Plan, input: Attempt[]) {
 export type Evaluation = ReturnType<typeof evaluate>;
 
 export function compareEvaluations(a: Evaluation, b: Evaluation) {
-  if (a.graderVersion !== b.graderVersion) return ['incomparable'];
-  if (a.plan.batchId === b.plan.batchId)
+  if (a.graderVersion !== b.graderVersion) {
+    return ['incomparable'];
+  }
+  if (a.plan.batchId === b.plan.batchId) {
     return [JSON.stringify(a) === JSON.stringify(b) ? 'duplicate' : 'conflict'];
+  }
   if (
     !a.plan.releaseId ||
     !b.plan.releaseId ||
@@ -271,14 +299,21 @@ export function compareEvaluations(a: Evaluation, b: Evaluation) {
     a.plan.source !== b.plan.source ||
     a.plan.model !== b.plan.model ||
     a.plan.repeats !== b.plan.repeats
-  )
+  ) {
     return ['incomparable'];
+  }
   const previous = new Map(a.runs.map((r) => [r.caseId + '/' + r.trial, r.status]));
   return b.runs.map((r) => {
     const old = previous.get(r.caseId + '/' + r.trial);
-    if (!old) return 'new';
-    if (![old, r.status].every((s) => s === 'pass' || s === 'fail')) return 'gap';
-    if (old === r.status) return old === 'pass' ? 'stable' : 'persistent-failure';
+    if (!old) {
+      return 'new';
+    }
+    if (![old, r.status].every((s) => s === 'pass' || s === 'fail')) {
+      return 'gap';
+    }
+    if (old === r.status) {
+      return old === 'pass' ? 'stable' : 'persistent-failure';
+    }
     return old === 'fail' ? 'improved' : 'regression';
   });
 }

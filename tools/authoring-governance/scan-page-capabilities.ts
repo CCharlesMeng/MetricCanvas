@@ -28,17 +28,23 @@ function readJson(filePath: string): unknown {
 
 function sectionIdsOf(document: unknown): string[] {
   const sections = (document as { sections?: unknown } | null)?.sections;
-  if (!Array.isArray(sections)) return [];
+  if (!Array.isArray(sections)) {
+    return [];
+  }
   const ids: string[] = [];
   for (const section of sections) {
     const id = (section as { id?: unknown } | null)?.id;
-    if (typeof id === 'string' && id.length > 0) ids.push(id);
+    if (typeof id === 'string' && id.length > 0) {
+      ids.push(id);
+    }
   }
   return ids;
 }
 
 function collectJsonFiles(rootDir: string, prefix = ''): string[] {
-  if (!existsSync(rootDir)) return [];
+  if (!existsSync(rootDir)) {
+    return [];
+  }
   const files: string[] = [];
   for (const entry of readdirSync(rootDir, { withFileTypes: true })) {
     const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
@@ -69,7 +75,9 @@ function recordCapabilityHits(
   const hits: Record<string, string[]> = {};
   for (const [capability, spec] of Object.entries(registry)) {
     const matched = docs.filter((doc) => spec.usedAt(doc.document).length > 0).map((doc) => doc.id);
-    if (matched.length > 0) hits[capability] = matched;
+    if (matched.length > 0) {
+      hits[capability] = matched;
+    }
   }
   return hits;
 }
@@ -77,7 +85,9 @@ function recordCapabilityHits(
 function collectPageSections(groups: ScannedPageDoc[][]): Record<string, string[]> {
   const sections: Record<string, string[]> = {};
   for (const docs of groups) {
-    for (const doc of docs) sections[doc.id] = doc.sections;
+    for (const doc of docs) {
+      sections[doc.id] = doc.sections;
+    }
   }
   return sections;
 }
@@ -102,7 +112,7 @@ export async function scanPageCapabilities(
   const l2Docs = loadDocsFromFiles(pagesDir, collectJsonFiles(pagesDir));
 
   const capabilityMinors = Object.fromEntries(
-    Object.entries(pageCapabilities).map(([cap, spec]) => [cap, spec.minor])
+    Object.entries(pageCapabilities).map(([cap, spec]) => [cap, spec.minor]),
   );
 
   return {

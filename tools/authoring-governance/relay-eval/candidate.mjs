@@ -16,7 +16,9 @@ function freeze() {
   ).dashboardControls;
   const paths = Object.values(IOC_REAL_SOURCE_PAGES);
   return IOC_REAL_BENCHMARK.map((caseDef, i) => {
-    if (matrix.pairs[i][0] !== caseDef.id) throw new Error('Control drift');
+    if (matrix.pairs[i][0] !== caseDef.id) {
+      throw new Error('Control drift');
+    }
     const path = paths[i];
     const page = JSON.parse(readFileSync(path, 'utf8'));
     return {
@@ -31,14 +33,27 @@ function freeze() {
 
 function prepare(item, index, negative) {
   const page = structuredClone(item.page);
-  if (index === 3) return opportunityPage(page, negative);
-  if (index === 4) return efficiencyPage(item, negative);
-  if (index === 0 && negative) page.sections.pop();
-  if (index === 1 && negative) page.sections.pop();
+  if (index === 3) {
+    return opportunityPage(page, negative);
+  }
+  if (index === 4) {
+    return efficiencyPage(item, negative);
+  }
+  if (index === 0 && negative) {
+    page.sections.pop();
+  }
+  if (index === 1 && negative) {
+    page.sections.pop();
+  }
   if (index === 2) {
-    for (const f of page.filters)
-      if (f.type === 'dimension' && !f.hierarchy) f.options = [{ label: '示例', value: 'sample' }];
-    for (const ds of Object.values(page.dataSources)) delete ds.source.initial;
+    for (const f of page.filters) {
+      if (f.type === 'dimension' && !f.hierarchy) {
+        f.options = [{ label: '示例', value: 'sample' }];
+      }
+    }
+    for (const ds of Object.values(page.dataSources)) {
+      delete ds.source.initial;
+    }
     if (!negative) {
       delete page.filters.find((f) => f.id === 'mtime').visible;
       page.sections[0].components[0].props.filterIds.splice(1, 0, 'mtime');
@@ -120,8 +135,9 @@ export async function candidate(before, after, output, baseline) {
     if (
       frozen.length !== items.length ||
       items.some((v, i) => v.caseHash !== frozen[i].caseHash || v.seed !== frozen[i].seed)
-    )
+    ) {
       throw new Error('Frozen input drift');
+    }
   }
   mkdirSync(output, { recursive: true });
   const result = {

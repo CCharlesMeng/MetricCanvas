@@ -264,7 +264,10 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '签约金额', type: 'desc' },
           },
-          sampleRows: [{ 区域: '中国区', 签约金额: 251000000 }, { 区域: '欧洲区', 签约金额: 101000000 }],
+          sampleRows: [
+            { 区域: '中国区', 签约金额: 251000000 },
+            { 区域: '欧洲区', 签约金额: 101000000 },
+          ],
           note: '独立无过滤候选数据源，不要挂载 filterBindings',
         },
         {
@@ -275,7 +278,10 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '签约金额', type: 'desc' },
           },
-          sampleRows: [{ 云服务类型: '弹性计算', 签约金额: 116000000 }, { 云服务类型: 'AI算力', 签约金额: 143000000 }],
+          sampleRows: [
+            { 云服务类型: '弹性计算', 签约金额: 116000000 },
+            { 云服务类型: 'AI算力', 签约金额: 143000000 },
+          ],
           note: '独立无过滤候选数据源，不要挂载 filterBindings',
         },
       ],
@@ -289,7 +295,12 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
           },
           sampleRows: [{ 签约金额: 473000000, 商务申请规范率: 94.6, 超期审批单数: 22 }],
           note: '签约金额原始单位为人民币元（宜配 money/CNY + cny-adaptive），规范率为百分数 94.6 表示 94.6%（宜配 percent-1）',
-          supportedFilterFields: { region: '区域', 'cloud-service': '云服务类型', 'stat-month': '统计月份', 'key-only': '是否重点国代' },
+          supportedFilterFields: {
+            region: '区域',
+            'cloud-service': '云服务类型',
+            'stat-month': '统计月份',
+            'key-only': '是否重点国代',
+          },
         },
         {
           suggestedId: 'monthly-trend',
@@ -299,8 +310,16 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '统计月份', type: 'asc' },
           },
-          sampleRows: [{ 统计月份: '2026-10', 签约金额: 174000000, 商务申请规范率: 93.0 }, { 统计月份: '2026-11', 签约金额: 299000000, 商务申请规范率: 94.6 }],
-          supportedFilterFields: { region: '区域', 'cloud-service': '云服务类型', 'stat-month': '统计月份', 'key-only': '是否重点国代' },
+          sampleRows: [
+            { 统计月份: '2026-10', 签约金额: 174000000, 商务申请规范率: 93.0 },
+            { 统计月份: '2026-11', 签约金额: 299000000, 商务申请规范率: 94.6 },
+          ],
+          supportedFilterFields: {
+            region: '区域',
+            'cloud-service': '云服务类型',
+            'stat-month': '统计月份',
+            'key-only': '是否重点国代',
+          },
         },
         {
           suggestedId: 'region-ranking',
@@ -310,8 +329,16 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '签约金额', type: 'desc' },
           },
-          sampleRows: [{ 区域: '中国区', 签约金额: 251000000 }, { 区域: '欧洲区', 签约金额: 101000000 }],
-          supportedFilterFields: { region: '区域', 'cloud-service': '云服务类型', 'stat-month': '统计月份', 'key-only': '是否重点国代' },
+          sampleRows: [
+            { 区域: '中国区', 签约金额: 251000000 },
+            { 区域: '欧洲区', 签约金额: 101000000 },
+          ],
+          supportedFilterFields: {
+            region: '区域',
+            'cloud-service': '云服务类型',
+            'stat-month': '统计月份',
+            'key-only': '是否重点国代',
+          },
         },
         {
           suggestedId: 'office-detail',
@@ -321,8 +348,21 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '签约金额', type: 'desc' },
           },
-          sampleRows: [{ 代表处: '上海代表处', 区域: '中国区', 签约金额: 102000000, 商务申请规范率: 95.8, 超期审批单数: 1 }],
-          supportedFilterFields: { region: '区域', 'cloud-service': '云服务类型', 'stat-month': '统计月份', 'key-only': '是否重点国代' },
+          sampleRows: [
+            {
+              代表处: '上海代表处',
+              区域: '中国区',
+              签约金额: 102000000,
+              商务申请规范率: 95.8,
+              超期审批单数: 1,
+            },
+          ],
+          supportedFilterFields: {
+            region: '区域',
+            'cloud-service': '云服务类型',
+            'stat-month': '统计月份',
+            'key-only': '是否重点国代',
+          },
         },
       ],
     },
@@ -358,11 +398,22 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
           filter: { dims: [], metrics: [] },
           order: { order_by_field: '签约金额', type: 'desc' },
         },
-        sampleRows: [{ 业务域: '运营商BG', 签约金额: 16000 }, { 业务域: '政企BG', 签约金额: 11200 }],
+        sampleRows: [
+          { 业务域: '运营商BG', 签约金额: 16000 },
+          { 业务域: '政企BG', 签约金额: 11200 },
+        ],
       },
       newFilterBindings: {
-        'biz-domain': { target: 'dimension', queryField: '业务域', targetDataSources: ['kpi-summary', 'office-detail'] },
-        'scope-mode': { target: 'dimension', queryField: '国代范围', targetDataSources: ['office-detail'] },
+        'biz-domain': {
+          target: 'dimension',
+          queryField: '业务域',
+          targetDataSources: ['kpi-summary', 'office-detail'],
+        },
+        'scope-mode': {
+          target: 'dimension',
+          queryField: '国代范围',
+          targetDataSources: ['office-detail'],
+        },
       },
     },
     seedPage: buildCase02SeedPage(),
@@ -403,7 +454,10 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
             filter: { dims: [], metrics: [] },
             order: { order_by_field: '签约金额', type: 'desc' },
           },
-          sampleRows: [{ 区域: '中国区', 签约金额: 18500 }, { 区域: '欧洲区', 签约金额: 9200 }],
+          sampleRows: [
+            { 区域: '中国区', 签约金额: 18500 },
+            { 区域: '欧洲区', 签约金额: 9200 },
+          ],
         },
       ],
       businessQueries: [
@@ -428,7 +482,11 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
               商务申请规范率: 0.88,
             },
           ],
-          supportedFilterFields: { region: '区域', 'approval-status': '审批状态', period: '统计月份' },
+          supportedFilterFields: {
+            region: '区域',
+            'approval-status': '审批状态',
+            period: '统计月份',
+          },
         },
       ],
     },
@@ -444,7 +502,9 @@ export const RELAY_EVAL_CASES: readonly RelayEvalCase[] = [
 ];
 
 export function selectEvalCases(caseIds?: readonly string[]): RelayEvalCase[] {
-  if (!caseIds || caseIds.length === 0) return [...RELAY_EVAL_CASES];
+  if (!caseIds || caseIds.length === 0) {
+    return [...RELAY_EVAL_CASES];
+  }
   const wanted = new Set(caseIds);
   const selected = RELAY_EVAL_CASES.filter((c) => wanted.has(c.id));
   if (selected.length !== wanted.size) {

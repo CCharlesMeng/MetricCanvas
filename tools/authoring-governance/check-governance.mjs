@@ -56,7 +56,9 @@ function readJson(filePath) {
 export function parseVersionCapabilities(repoRoot) {
   const source = readFileSync(resolve(repoRoot, 'packages/page/src/version.ts'), 'utf8');
   const match = source.match(/CANONICAL_CAPABILITY_ORDER\s*:[^=]+=\s*\[([\s\S]*?)\];/);
-  if (!match) throw new Error('Unable to parse CANONICAL_CAPABILITY_ORDER from version.ts');
+  if (!match) {
+    throw new Error('Unable to parse CANONICAL_CAPABILITY_ORDER from version.ts');
+  }
   return [...match[1].matchAll(/'([a-z0-9-]+)'/g)].map((item) => item[1]);
 }
 
@@ -65,7 +67,9 @@ function parseExcludedDefs(repoRoot, profile) {
   const constName = profile === 'report' ? 'REPORT_EXCLUDED_DEFS' : 'DASHBOARD_EXCLUDED_DEFS';
   const re = new RegExp(`${constName}\\s*=\\s*new Set\\(\\[([\\s\\S]*?)\\]\\);`);
   const match = source.match(re);
-  if (!match) throw new Error(`Unable to parse ${constName} from schema-profile.ts`);
+  if (!match) {
+    throw new Error(`Unable to parse ${constName} from schema-profile.ts`);
+  }
   return new Set([...match[1].matchAll(/'([A-Za-z0-9]+)'/g)].map((item) => item[1]));
 }
 
@@ -75,25 +79,39 @@ export function extractProfileComponentTypes(repoRoot, profile) {
   const defs = schema.definitions ?? {};
   const types = [];
   for (const [name, def] of Object.entries(defs)) {
-    if (!name.endsWith('Component') || excluded.has(name)) continue;
+    if (!name.endsWith('Component') || excluded.has(name)) {
+      continue;
+    }
     const type = def?.properties?.type?.const;
-    if (typeof type === 'string') types.push(type);
+    if (typeof type === 'string') {
+      types.push(type);
+    }
   }
   return types.sort();
 }
 
 function collectUsedComponentTypes(node, out) {
-  if (!node || typeof node !== 'object') return;
-  if (Array.isArray(node)) {
-    for (const item of node) collectUsedComponentTypes(item, out);
+  if (!node || typeof node !== 'object') {
     return;
   }
-  if (node.type === 'iocHeader') return;
+  if (Array.isArray(node)) {
+    for (const item of node) {
+      collectUsedComponentTypes(item, out);
+    }
+    return;
+  }
+  if (node.type === 'iocHeader') {
+    return;
+  }
   for (const key of ['components', 'tabs']) {
     const list = node[key] ?? node.props?.[key];
-    if (!Array.isArray(list)) continue;
+    if (!Array.isArray(list)) {
+      continue;
+    }
     for (const item of list) {
-      if (key === 'components' && typeof item?.type === 'string') out.add(item.type);
+      if (key === 'components' && typeof item?.type === 'string') {
+        out.add(item.type);
+      }
       collectUsedComponentTypes(item, out);
     }
   }
@@ -122,28 +140,36 @@ export function checkComponentCardBijection(repoRoot, governanceRoot, profile) {
     : [];
   const actualSet = new Set(actualFiles.map((file) => basename(file, '.md')));
   for (const type of expected) {
-    if (!actualSet.has(type))
+    if (!actualSet.has(type)) {
       violations.push(`COMPONENT_CARD_MISSING(${profile}): components/${type}.md`);
+    }
   }
   for (const file of actualFiles) {
     const type = basename(file, '.md');
-    if (!expectedSet.has(type))
+    if (!expectedSet.has(type)) {
       violations.push(`COMPONENT_CARD_EXTRA(${profile}): components/${file}`);
+    }
   }
   return { violations, expectedCount: expected.length, actualCount: actualFiles.length };
 }
 
 function collectPropsSchemaKeys(node, out) {
-  if (!node || typeof node !== 'object') return;
+  if (!node || typeof node !== 'object') {
+    return;
+  }
   if (node.properties && typeof node.properties === 'object') {
     for (const [key, val] of Object.entries(node.properties)) {
-      if (val && typeof val === 'object' && 'not' in val && Object.keys(val).length === 1) continue;
+      if (val && typeof val === 'object' && 'not' in val && Object.keys(val).length === 1) {
+        continue;
+      }
       out.add(key);
     }
   }
   for (const branchKey of ['anyOf', 'oneOf', 'allOf']) {
     if (Array.isArray(node[branchKey])) {
-      for (const item of node[branchKey]) collectPropsSchemaKeys(item, out);
+      for (const item of node[branchKey]) {
+        collectPropsSchemaKeys(item, out);
+      }
     }
   }
 }
@@ -155,14 +181,20 @@ export function checkComponentPropsCoverage(repoRoot, governanceRoot, profile) {
   const violations = [];
   let totalProps = 0;
   for (const [name, def] of Object.entries(defs)) {
-    if (!name.endsWith('Component') || excluded.has(name)) continue;
+    if (!name.endsWith('Component') || excluded.has(name)) {
+      continue;
+    }
     const compType = def?.properties?.type?.const;
-    if (typeof compType !== 'string') continue;
+    if (typeof compType !== 'string') {
+      continue;
+    }
     const propKeys = new Set();
     collectPropsSchemaKeys(def?.properties?.props, propKeys);
     totalProps += propKeys.size;
     const cardPath = join(governanceRoot, profile, 'components', `${compType}.md`);
-    if (!existsSync(cardPath)) continue;
+    if (!existsSync(cardPath)) {
+      continue;
+    }
     const cardText = readFileSync(cardPath, 'utf8');
     for (const prop of [...propKeys].sort()) {
       if (!cardText.includes(prop)) {
@@ -182,15 +214,20 @@ export function checkComponentL1Coverage(repoRoot, governanceRoot, profile) {
     .filter((f) => f.endsWith('.json'))
     .sort()) {
     const doc = readJson(join(examplesDir, file));
-    for (const section of doc.sections ?? []) collectUsedComponentTypes(section, used);
+    for (const section of doc.sections ?? []) {
+      collectUsedComponentTypes(section, used);
+    }
   }
   const violations = [];
   for (const type of expected) {
-    if (!used.has(type)) violations.push(`COMPONENT_L1_UNCOVERED(${profile}): ${type}`);
+    if (!used.has(type)) {
+      violations.push(`COMPONENT_L1_UNCOVERED(${profile}): ${type}`);
+    }
   }
   for (const type of [...used].sort()) {
-    if (!expectedSet.has(type))
+    if (!expectedSet.has(type)) {
       violations.push(`COMPONENT_DISALLOWED_IN_PROFILE(${profile}): ${type}`);
+    }
   }
   return { violations, expectedCount: expected.length, coveredCount: used.size };
 }
@@ -233,7 +270,9 @@ export function checkProtectedAssets(repoRoot, governanceRoot) {
     if (item.tier === 'L3-business' && item.protected !== true) {
       violations.push(`PROTECTED_FLAG_MISSING: ${item.path}`);
     }
-    if (item.protected !== true) continue;
+    if (item.protected !== true) {
+      continue;
+    }
     protectedPages += 1;
     if (!existsSync(resolve(repoRoot, item.path))) {
       violations.push(`PROTECTED_ASSET_MISSING: ${item.path}`);
@@ -250,7 +289,12 @@ export function checkProtectedAssets(repoRoot, governanceRoot) {
       }
     }
   }
-  return { violations, protectedPages, protectedGolden, totalProtected: protectedPages + protectedGolden };
+  return {
+    violations,
+    protectedPages,
+    protectedGolden,
+    totalProtected: protectedPages + protectedGolden,
+  };
 }
 
 function runPageCapabilityScan(repoRoot, governanceRoot) {
@@ -278,7 +322,9 @@ function loadCapabilityEntries(governanceRoot, violations) {
       continue;
     }
     const domain = readJson(join(capDir, file));
-    for (const entry of domain.entries ?? []) entries.push(entry);
+    for (const entry of domain.entries ?? []) {
+      entries.push(entry);
+    }
   }
   for (const file of actualFiles) {
     if (!expectedFiles.has(file)) {
@@ -294,7 +340,9 @@ function validateVerificationTarget(entry, pageSections, violations) {
     violations.push(`CAPABILITY_MISSING_VERIFICATION_TARGET(${entry.capability})`);
     return;
   }
-  if (STATIC_VERIFICATION_TARGETS.has(target)) return;
+  if (STATIC_VERIFICATION_TARGETS.has(target)) {
+    return;
+  }
   const match = PLAYGROUND_TARGET_RE.exec(target);
   if (!match) {
     violations.push(`CAPABILITY_INVALID_VERIFICATION_TARGET(${entry.capability}): ${target}`);
@@ -344,7 +392,9 @@ export function checkCapabilityMatrix(repoRoot, governanceRoot) {
   }
   let implicitSchemaOnly = 0;
   for (const cap of liveCaps) {
-    if (seen.has(cap)) continue;
+    if (seen.has(cap)) {
+      continue;
+    }
     const minor = scan.capabilityMinors?.[cap] ?? 0;
     if (minor >= NEW_CAPABILITY_RATCHET_MINOR) {
       violations.push(
@@ -411,8 +461,12 @@ function validateNewCapabilityRatchet(governanceRoot, entry, scan, violations) {
 }
 
 function validateMatrixEntry(governanceRoot, entry, liveCaps, scan, seen, violations) {
-  if (!liveCaps.has(entry.capability)) violations.push(`CAPABILITY_UNKNOWN: ${entry.capability}`);
-  if (seen.has(entry.capability)) violations.push(`CAPABILITY_DUPLICATE: ${entry.capability}`);
+  if (!liveCaps.has(entry.capability)) {
+    violations.push(`CAPABILITY_UNKNOWN: ${entry.capability}`);
+  }
+  if (seen.has(entry.capability)) {
+    violations.push(`CAPABILITY_DUPLICATE: ${entry.capability}`);
+  }
   seen.add(entry.capability);
   if (!VALID_DISPOSITIONS.has(entry.disposition)) {
     violations.push(`CAPABILITY_INVALID_DISPOSITION(${entry.capability}): ${entry.disposition}`);

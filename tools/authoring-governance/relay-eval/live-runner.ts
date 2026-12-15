@@ -73,10 +73,14 @@ async function callConversationApi(
   try {
     parsed = JSON.parse(text) as Record<string, unknown>;
   } catch {
-    throw new Error(`ConversationService/${method} returned non-JSON (${res.status}): ${text.slice(0, 300)}`);
+    throw new Error(
+      `ConversationService/${method} returned non-JSON (${res.status}): ${text.slice(0, 300)}`,
+    );
   }
   if (!res.ok) {
-    throw new Error(`ConversationService/${method} failed (${res.status}): ${JSON.stringify(parsed)}`);
+    throw new Error(
+      `ConversationService/${method} failed (${res.status}): ${JSON.stringify(parsed)}`,
+    );
   }
   return parsed;
 }
@@ -180,7 +184,9 @@ function buildLivePrompt(params: {
       `4. **存量页面增量编辑**：请读取 \`${inputPath}\`，在保留原有分区、数据源和 i18n 的基础上增量修改（新增数据源优先使用 \`dataSource.build\` + \`page.bind\`）。`,
     );
   } else {
-    lines.push('4. **新建页面**：优先使用 `dataSource.build` / `page.bind` 等工具产出符合协议的纯 `query` 页面（零 `source.initial`）。');
+    lines.push(
+      '4. **新建页面**：优先使用 `dataSource.build` / `page.bind` 等工具产出符合协议的纯 `query` 页面（零 `source.initial`）。',
+    );
   }
 
   lines.push(
@@ -226,9 +232,18 @@ function invokeRefOp(
   }
 }
 
-function validateWithReferenceCli(refCliPath: string, pageDoc: Record<string, unknown> | null): ValidationSummary {
+function validateWithReferenceCli(
+  refCliPath: string,
+  pageDoc: Record<string, unknown> | null,
+): ValidationSummary {
   if (!pageDoc) {
-    return { valid: false, errorCount: 1, warningCount: 0, errorCodes: ['OUTPUT_MISSING'], warningCodes: [] };
+    return {
+      valid: false,
+      errorCount: 1,
+      warningCount: 0,
+      errorCodes: ['OUTPUT_MISSING'],
+      warningCodes: [],
+    };
   }
   const valRes = invokeRefOp(refCliPath, 'page.validate', { document: pageDoc });
   const lintRes = invokeRefOp(refCliPath, 'page.lint', { document: pageDoc });
@@ -260,7 +275,9 @@ function auditBoundaryViolations(conversationId: string, caseDir: string): strin
     conversationId,
     '.system_generated/logs/transcript.jsonl',
   );
-  if (!existsSync(transcriptPath)) return [];
+  if (!existsSync(transcriptPath)) {
+    return [];
+  }
   const violations = new Set<string>();
   const resolvedCase = resolve(caseDir);
   const raw = readFileSync(transcriptPath, 'utf8');
@@ -288,9 +305,14 @@ async function waitForConversationIdle(
     const conv = await callConversationApi(cfg, 'GetConversation', { conversationId });
     const state = (conv.state ?? {}) as Record<string, unknown>;
     const runState = String(state.runState ?? '');
-    if (runState === 'RUN_STATE_RUNNING') sawRunning = true;
+    if (runState === 'RUN_STATE_RUNNING') {
+      sawRunning = true;
+    }
     const elapsedMs = Date.now() - started;
-    if (runState === 'RUN_STATE_IDLE' && (sawRunning || existsSync(outputPath) || elapsedMs >= 15_000)) {
+    if (
+      runState === 'RUN_STATE_IDLE' &&
+      (sawRunning || existsSync(outputPath) || elapsedMs >= 15_000)
+    ) {
       return elapsedMs / 1000;
     }
   }
@@ -313,10 +335,18 @@ async function runSingleLiveCase(params: {
   const mcCliPath = join(caseDir, 'mc-cli.mjs');
   const tracePath = join(caseDir, 'trace.jsonl');
   const outputPath = join(caseDir, 'output-page.json');
-  writeFileSync(mcCliPath, buildTracingCliShim(join(packDir, 'mc-tools/cli.mjs'), tracePath), { mode: 0o755 });
-  writeFileSync(join(caseDir, 'dqe-context.json'), `${JSON.stringify(caseDef.dqeContext, null, 2)}\n`);
+  writeFileSync(mcCliPath, buildTracingCliShim(join(packDir, 'mc-tools/cli.mjs'), tracePath), {
+    mode: 0o755,
+  });
+  writeFileSync(
+    join(caseDir, 'dqe-context.json'),
+    `${JSON.stringify(caseDef.dqeContext, null, 2)}\n`,
+  );
   if (caseDef.seedPage) {
-    writeFileSync(join(caseDir, 'input-page.json'), `${JSON.stringify(caseDef.seedPage, null, 2)}\n`);
+    writeFileSync(
+      join(caseDir, 'input-page.json'),
+      `${JSON.stringify(caseDef.seedPage, null, 2)}\n`,
+    );
   }
 
   const promptText = buildLivePrompt({
@@ -333,17 +363,28 @@ async function runSingleLiveCase(params: {
     tags: ['relay-eval', opts.runId, pack.label, caseDef.id],
     prompt: [{ text: promptText }],
   };
-  if (cfg.projectId) createBody.projectId = cfg.projectId;
+  if (cfg.projectId) {
+    createBody.projectId = cfg.projectId;
+  }
 
   const created = await callConversationApi(cfg, 'CreateConversation', createBody);
   const convObj = (created.conversation ?? created) as Record<string, unknown>;
   const conversationId = String(convObj.id ?? '');
   if (!conversationId) {
-    throw new Error(`CreateConversation did not return conversation.id: ${JSON.stringify(created)}`);
+    throw new Error(
+      `CreateConversation did not return conversation.id: ${JSON.stringify(created)}`,
+    );
   }
 
-  process.stderr.write(`[live] started ${pack.label}/${caseDef.id} -> conversation ${conversationId}\n`);
-  const wallClockSec = await waitForConversationIdle(cfg, conversationId, outputPath, opts.timeoutSec);
+  process.stderr.write(
+    `[live] started ${pack.label}/${caseDef.id} -> conversation ${conversationId}\n`,
+  );
+  const wallClockSec = await waitForConversationIdle(
+    cfg,
+    conversationId,
+    outputPath,
+    opts.timeoutSec,
+  );
 
   let pageDoc: Record<string, unknown> | null = null;
   if (existsSync(outputPath)) {
@@ -380,7 +421,11 @@ async function runSingleLiveCase(params: {
   return result;
 }
 
-async function runPool<T, R>(items: readonly T[], limit: number, worker: (item: T) => Promise<R>): Promise<R[]> {
+async function runPool<T, R>(
+  items: readonly T[],
+  limit: number,
+  worker: (item: T) => Promise<R>,
+): Promise<R[]> {
   const results: R[] = new Array(items.length);
   let cursor = 0;
   const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
@@ -406,7 +451,13 @@ export async function runLiveEval(opts: LiveEvalOptions): Promise<PackEvalSummar
 
   const tasks = opts.packs.flatMap((pack) => opts.cases.map((caseDef) => ({ pack, caseDef })));
   const allResults = await runPool(tasks, Math.max(1, opts.concurrency), (task) =>
-    runSingleLiveCase({ cfg, opts, pack: task.pack, caseDef: task.caseDef, refCliPath }),
+    runSingleLiveCase({
+      cfg,
+      opts,
+      pack: task.pack,
+      caseDef: task.caseDef,
+      refCliPath,
+    }),
   );
 
   return opts.packs.map((pack) => {
