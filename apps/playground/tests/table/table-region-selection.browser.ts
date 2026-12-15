@@ -7,7 +7,8 @@ declare global {
     headerControlCalls: Receipt[];
   }
 }
-const calls = (page: Page): Promise<Receipt[]> => page.evaluate((): Receipt[] => window.headerControlCalls);
+const calls = (page: Page): Promise<Receipt[]> =>
+  page.evaluate((): Receipt[] => window.headerControlCalls);
 
 test('table selection uses Header Region state, levels and existing query bindings', async ({
   page,
@@ -72,7 +73,7 @@ test('table selection uses Header Region state, levels and existing query bindin
     'false',
   );
   await expect
-    .poll(async () => (await calls(page)).at(-1))
+    .poll(async (): Promise<Receipt | undefined> => (await calls(page)).at(-1))
     .toContainEqual({ target: 'dimension', queryField: '代表处', values: ['SAME'] });
   await entry.getByRole('button', { name: '同码地区部', exact: true }).click();
   await expect(region).toContainText('同码地区部');
@@ -85,7 +86,7 @@ test('table selection uses Header Region state, levels and existing query bindin
     'false',
   );
   await expect
-    .poll(async () => (await calls(page)).at(-1))
+    .poll(async (): Promise<Receipt | undefined> => (await calls(page)).at(-1))
     .toContainEqual({ target: 'dimension', queryField: '地区部', values: ['SAME'] });
   await openSelection(region);
   await region.getByRole('button', { name: '清空区域', exact: true }).click();
@@ -98,7 +99,9 @@ test('table selection uses Header Region state, levels and existing query bindin
   expect(new URL(page.url()).searchParams.get('keep')).toBe('retained');
 });
 
-test('an explicit Region URL takes priority over the default global node', async ({ page }): Promise<void> => {
+test('an explicit Region URL takes priority over the default global node', async ({
+  page,
+}): Promise<void> => {
   await page.goto(
     '/pages/ioc-header-controls-and-map?rep-office=' +
       encodeURIComponent('上海代表处') +

@@ -8,28 +8,41 @@ import { playgroundPageEntries } from '../../../../tools/scripts/page-files.mjs'
 const repoRoot = fileURLToPath(new URL('../../../..', import.meta.url));
 const entries = playgroundPageEntries(repoRoot);
 const totalPages = entries.length;
-const subtreeCount = (folder: string) => entries.filter(entry => entry.filePath.startsWith(`${folder}/`)).length;
+const subtreeCount = (folder: string): number =>
+  entries.filter((entry): boolean => entry.filePath.startsWith(`${folder}/`)).length;
 
-async function expectFilteredSingle(page: Page, query: string, layout = 'Dashboard', source = 'query') {
+async function expectFilteredSingle(
+  page: Page,
+  query: string,
+  layout = 'Dashboard',
+  source = 'query',
+): Promise<void> {
   await expect(page).toHaveURL(/\/files$/);
   await expect(page.getByRole('searchbox', { name: '搜索页面', exact: true })).toHaveValue(query);
-  await expect(page.getByRole('navigation', { name: '布局形态' }).getByRole('button', { name: new RegExp(`^${layout}`) })).toHaveAttribute('aria-pressed', 'true');
+  await expect(
+    page
+      .getByRole('navigation', { name: '布局形态' })
+      .getByRole('button', { name: new RegExp(`^${layout}`) }),
+  ).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('组件类型', { exact: true })).toHaveValue('table');
   await expect(page.getByLabel('数据来源', { exact: true })).toHaveValue(source);
   await expect(page.locator('.page-card')).toHaveCount(1);
 }
 
-async function openCard(page: Page, id: string) {
+async function openCard(page: Page, id: string): Promise<number> {
   const card = page.locator(`.page-card[href="/pages/${id}"]`);
   await card.scrollIntoViewIfNeeded();
-  const scrollY = await page.evaluate(() => window.scrollY);
+  const scrollY = await page.evaluate((): number => window.scrollY);
   await card.click();
   await expect(page).toHaveURL(new RegExp(`/pages/${id}$`));
   await expect(page.getByRole('complementary', { name: '页面 JSON' })).toBeVisible();
   return scrollY;
 }
 
-test('page directory restores filters, folder paths and scroll position across reload and browser history', async ({ page, context }) => {
+test('page directory restores filters, folder paths and scroll position across reload and browser history', async ({
+  page,
+  context,
+}): Promise<void> => {
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto('/files');
   await expect(page.locator('.page-card')).toHaveCount(totalPages);
@@ -45,17 +58,23 @@ test('page directory restores filters, folder paths and scroll position across r
   await page.reload();
   await page.getByRole('link', { name: '← 页面目录' }).click();
   await expectFilteredSingle(page, '单源明细宽表');
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(firstY, 0);
+  await expect
+    .poll((): Promise<number> => page.evaluate((): number => window.scrollY))
+    .toBeCloseTo(firstY, 0);
 
   await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('');
   await page.getByRole('button', { name: /^Report/ }).click();
   await page.getByLabel('数据来源', { exact: true }).selectOption('inline');
-  await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('golden-report-business-overview');
+  await page
+    .getByRole('searchbox', { name: '搜索页面', exact: true })
+    .fill('golden-report-business-overview');
   await expectFilteredSingle(page, 'golden-report-business-overview', 'Report', 'inline');
   const secondY = await openCard(page, 'golden-report-business-overview');
   await page.goBack();
   await expectFilteredSingle(page, 'golden-report-business-overview', 'Report', 'inline');
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(secondY, 0);
+  await expect
+    .poll((): Promise<number> => page.evaluate((): number => window.scrollY))
+    .toBeCloseTo(secondY, 0);
   await page.goBack();
   await expect(page).toHaveURL(/\/pages\/golden-dashboard-detail-table$/);
 
@@ -75,10 +94,12 @@ test('page directory restores filters, folder paths and scroll position across r
   await fresh.close();
 });
 
-test('folder dropdown, path search, JSON download, mobile directory and all page routes render without error', async ({ page }) => {
+test('folder dropdown, path search, JSON download, mobile directory and all page routes render without error', async ({
+  page,
+}): Promise<void> => {
   test.setTimeout(120_000);
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/files');
 
@@ -87,16 +108,22 @@ test('folder dropdown, path search, JSON download, mobile directory and all page
   await expect(page.locator('.page-card')).toHaveCount(subtreeCount('business/report'));
   await expect(page.locator('.layout-badge.dashboard')).toHaveCount(0);
   await folder.selectOption('business/dashboard/ioc/project');
-  await expect(page.locator('.page-card')).toHaveCount(subtreeCount('business/dashboard/ioc/project'));
+  await expect(page.locator('.page-card')).toHaveCount(
+    subtreeCount('business/dashboard/ioc/project'),
+  );
   await page.getByRole('button', { name: '重置筛选', exact: true }).first().click();
 
-  await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('business/dashboard/ioc/opportunity');
-  await expect(page.locator('.page-card')).toHaveCount(subtreeCount('business/dashboard/ioc/opportunity'));
+  await page
+    .getByRole('searchbox', { name: '搜索页面', exact: true })
+    .fill('business/dashboard/ioc/opportunity');
+  await expect(page.locator('.page-card')).toHaveCount(
+    subtreeCount('business/dashboard/ioc/opportunity'),
+  );
   await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('');
 
   const pageDoc = page.getByRole('complementary', { name: '页面 JSON' });
   for (const entry of entries) {
-    await page.evaluate(href => {
+    await page.evaluate((href): void => {
       const link = document.createElement('a');
       link.href = href;
       document.body.append(link);
@@ -114,13 +141,15 @@ test('folder dropdown, path search, JSON download, mobile directory and all page
   const downloaded = page.waitForEvent('download');
   await docDetails.getByRole('link', { name: '下载完整 JSON' }).click();
   const download = await downloaded;
-  const raw = JSON.parse(await readFile((await download.path())!, 'utf8'));
+  const raw = JSON.parse(await readFile(await download.path(), 'utf8'));
   expect(raw.id).toBe('table-hierarchy-and-expansion');
   expect(download.suggestedFilename()).toBe('table-hierarchy-and-expansion.json');
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/files');
   await expect(page.locator('.page-card')).toHaveCount(totalPages);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(
+    await page.evaluate((): boolean => document.documentElement.scrollWidth <= innerWidth),
+  ).toBe(true);
   expect(errors).toEqual([]);
 });

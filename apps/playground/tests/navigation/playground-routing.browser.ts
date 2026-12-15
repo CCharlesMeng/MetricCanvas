@@ -11,7 +11,7 @@ const sourceDoc = readFileSync(
   'utf8',
 );
 
-async function expectTargetProject(tab: Page, id: string) {
+async function expectTargetProject(tab: Page, id: string): Promise<void> {
   await expect(
     tab.locator('[data-section-id="summary"]').getByText(id, { exact: true }),
   ).toBeVisible();
@@ -22,18 +22,21 @@ async function expectTargetProject(tab: Page, id: string) {
 test('business route links open target pages locally with zero external requests and preserve /navigation-target details', async ({
   page,
   context,
-}) => {
+}): Promise<void> => {
   const errors: string[] = [];
   const remoteRequests: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
-  context.on('page', (tab) => tab.on('pageerror', (error) => errors.push(error.message)));
-  context.on('request', (request) => {
+  page.on('pageerror', (error): number => errors.push(error.message));
+  context.on(
+    'page',
+    (tab): Page => tab.on('pageerror', (error): number => errors.push(error.message)),
+  );
+  context.on('request', (request): void => {
     if (new URL(request.url()).hostname === 'business.example') {
       remoteRequests.push(request.url());
     }
   });
 
-  const openSource = async () => {
+  const openSource = async (): Promise<void> => {
     await page.goto('/pages/navigation-source-capabilities#playground-route-source');
     await expect(page.getByRole('link', { name: /^打开本地目标页/ })).toHaveAttribute(
       'href',

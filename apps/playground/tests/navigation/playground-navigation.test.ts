@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { type Mock, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { normalizePageDocument } from '@metriccanvas/page';
 import {
@@ -21,26 +21,31 @@ if (!normalizedTarget.ok) {
   throw new Error('路由目标演示必须有效');
 }
 const document = normalizedTarget.document;
-function fixture() {
+interface NavigationFixture {
+  pages: { load: Mock<() => Promise<typeof document>>; has(id: string): boolean };
+  visit: Mock;
+  navigation: ReturnType<typeof createPlaygroundNavigation>;
+}
+function fixture(): NavigationFixture {
   const pages = {
-    has: (id: string) => ['detail', '中文页面'].includes(id),
-    load: vi.fn(async () => document),
+    has: (id: string): boolean => ['detail', '中文页面'].includes(id),
+    load: vi.fn(async (): Promise<typeof document> => document),
   };
   const visit = vi.fn();
   const navigation = createPlaygroundNavigation(pages, {
-    baseURL: () => baseURL,
+    baseURL: (): string => baseURL,
     visit,
     rememberSource: true,
   });
   return { pages, visit, navigation };
 }
 
-describe('Playground 按 URL 末段自动定位 Pages', () => {
+describe('Playground 按 URL 末段自动定位 Pages', (): void => {
   it.each([
     '/operation-map/detail?project-id=P001&regions=a&regions=b#summary',
     'https://business.example/operation-map/detail?project-id=P001&regions=a&regions=b#summary',
     '../detail/?project-id=P001&regions=a&regions=b#summary',
-  ])('自动匹配 %s，保留重复参数与锚点', (href) => {
+  ])('自动匹配 %s，保留重复参数与锚点', (href): void => {
     const { pages } = fixture();
     expect(resolvePlaygroundTarget(href, baseURL, pages)).toEqual({
       kind: 'page',
@@ -49,7 +54,7 @@ describe('Playground 按 URL 末段自动定位 Pages', () => {
     });
   });
 
-  it('解码中文末段，页面不按标题或相似名称匹配', () => {
+  it('解码中文末段，页面不按标题或相似名称匹配', (): void => {
     const { pages } = fixture();
     expect(
       resolvePlaygroundTarget('/app/%E4%B8%AD%E6%96%87%E9%A1%B5%E9%9D%A2/', baseURL, pages),
@@ -60,7 +65,7 @@ describe('Playground 按 URL 末段自动定位 Pages', () => {
 
   it.each(['/app/missing?x=0&x=false#anchor', '/', '/app/%E0%A4%A'])(
     '找不到时生成保留完整目标的诊断链接：%s',
-    (href) => {
+    (href): void => {
       const { pages, navigation, visit } = fixture();
       const target = resolvePlaygroundTarget(href, baseURL, pages);
       expect(target.kind).toBe('missing');
@@ -73,7 +78,7 @@ describe('Playground 按 URL 末段自动定位 Pages', () => {
     },
   );
 
-  it('原生锚点不进入页面匹配', () => {
+  it('原生锚点不进入页面匹配', (): void => {
     const { pages, navigation, visit } = fixture();
     expect(resolvePlaygroundTarget('#summary', baseURL, pages)).toEqual({
       kind: 'native',
@@ -83,7 +88,7 @@ describe('Playground 按 URL 末段自动定位 Pages', () => {
     expect(visit).not.toHaveBeenCalled();
   });
 
-  it('目标声明和真实链接使用同一匹配规则，单击切换本地页；来源由注入的浏览器跟踪器承接', async () => {
+  it('目标声明和真实链接使用同一匹配规则，单击切换本地页；来源由注入的浏览器跟踪器承接', async (): Promise<void> => {
     const { pages, navigation, visit } = fixture();
     const href = '/operation-map/detail?project-id=P001#summary';
     const controller = new AbortController();
@@ -96,7 +101,10 @@ describe('Playground 按 URL 末段自动定位 Pages', () => {
         expect.objectContaining({ id: 'project-id' }),
       ]),
     });
-    const localHref = navigation.resolveHref!(href);
+    if (!navigation.resolveHref) {
+      throw new Error('导航夹具缺少本地地址解析能力');
+    }
+    const localHref = navigation.resolveHref(href);
     expect(
       navigation.navigate?.({
         href: localHref,
@@ -107,14 +115,14 @@ describe('Playground 按 URL 末段自动定位 Pages', () => {
     expect(visit).toHaveBeenCalledWith('/pages/detail?project-id=P001#summary');
   });
 
-  it('即时预览没有来源跟踪器时仍可切页', () => {
+  it('即时预览没有来源跟踪器时仍可切页', (): void => {
     const { pages, visit } = fixture();
-    const navigation = createPlaygroundNavigation(pages, { baseURL: () => baseURL, visit });
+    const navigation = createPlaygroundNavigation(pages, { baseURL: (): string => baseURL, visit });
     navigation.navigate?.({ href: '/pages/detail', sourcePageId: 'draft' });
     expect(visit).toHaveBeenCalledWith('/pages/detail');
   });
 
-  it('缺目标、原生锚点与已取消请求不加载声明；迟到响应被丢弃', async () => {
+  it('缺目标、原生锚点与已取消请求不加载声明；迟到响应被丢弃', async (): Promise<void> => {
     const { pages, navigation } = fixture();
     const controller = new AbortController();
     expect(
@@ -129,7 +137,7 @@ describe('Playground 按 URL 末段自动定位 Pages', () => {
     ).toBeUndefined();
     expect(pages.load).not.toHaveBeenCalled();
     const pending = new AbortController();
-    pages.load.mockImplementationOnce(async () => {
+    pages.load.mockImplementationOnce(async (): Promise<typeof document> => {
       pending.abort();
       return document;
     });
@@ -138,7 +146,7 @@ describe('Playground 按 URL 末段自动定位 Pages', () => {
     ).toBeUndefined();
   });
 
-  it('加载失败保留拒绝语义，不接管未解析的外部或无关地址', async () => {
+  it('加载失败保留拒绝语义，不接管未解析的外部或无关地址', async (): Promise<void> => {
     const { pages, navigation, visit } = fixture();
     pages.load.mockRejectedValueOnce(new Error('读取失败'));
     await expect(

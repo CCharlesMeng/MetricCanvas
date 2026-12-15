@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('multi-source stage rows navigate in Playground without changing their shared join key', async ({
   page,
-}) => {
+}): Promise<void> => {
   for (const [index, stage] of ['代表处SDT', '地区部SDT', '华为云计算SDT'].entries()) {
     await page.goto('/pages/navigation-source-capabilities#table-multi-source-navigation');
     const row = page

@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test('missing inputs keep the page, filters, empty data and unrelated static content', async ({
   page,
-}) => {
+}): Promise<void> => {
   const requests: string[] = [];
-  page.on('request', (request) => {
+  page.on('request', (request): void => {
     if (request.url().includes('/dsl/execute')) {
       requests.push(request.url());
     }
@@ -31,7 +31,7 @@ test('missing inputs keep the page, filters, empty data and unrelated static con
 
 test('the account page retains its three period columns while required inputs are absent', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto('/pages/rep-business-result-account-detail');
   await expect(page.getByRole('heading', { name: '账号明细', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: '净付费月环比', exact: true })).toBeVisible();
