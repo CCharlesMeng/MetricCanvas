@@ -1,10 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { tick } from 'svelte';
-import { createPlatformNavigation, type PlatformNavigation } from '../../src/lib/integration/navigation';
+import {
+  createPlatformNavigation,
+  type PlatformNavigation,
+} from '../../src/lib/integration/navigation';
 import type { PlatformServices } from '../../src/lib/integration/services';
 import type { PageRevision } from '../../src/lib/page-assets/contract';
 import { editPageTitle } from '../../src/lib/workbench/editing/document-edit';
-import { unavailableHumanConfirmation, unavailablePublicationPort } from '../../src/lib/workbench/publishing/authoring-publication';
+import {
+  unavailableHumanConfirmation,
+  unavailablePublicationPort,
+} from '../../src/lib/workbench/publishing/authoring-publication';
 import {
   type AuthoringPort,
   confirmedPageAssetCapabilities,
@@ -62,7 +68,10 @@ function stubMemoryIndexedDB() {
                 store.set(key, structuredClone(val));
               },
             };
-            return Object.assign(tx, { objectStore: () => objectStore, abort: () => (tx.onabort as (() => void) | undefined)?.() });
+            return Object.assign(tx, {
+              objectStore: () => objectStore,
+              abort: () => (tx.onabort as (() => void) | undefined)?.(),
+            });
           },
         };
         req.result = db;
@@ -171,7 +180,9 @@ function createMountFixture(options?: {
       guards.push(entry);
       return () => {
         const index = guards.indexOf(entry);
-        if (index >= 0) guards.splice(index, 1);
+        if (index >= 0) {
+          guards.splice(index, 1);
+        }
       };
     },
     destroy: () => {},
@@ -206,7 +217,9 @@ function createMountFixture(options?: {
     services,
     authoringPort: port,
     stableSavePort: unavailableStableSave,
-    dialogueAdapter: { mount: () => () => {} } as unknown as WorkbenchMountContext['dialogueAdapter'],
+    dialogueAdapter: {
+      mount: () => () => {},
+    } as unknown as WorkbenchMountContext['dialogueAdapter'],
     publicationPort: unavailablePublicationPort,
     humanConfirmation: unavailableHumanConfirmation,
     getActive: () => active,
@@ -224,7 +237,9 @@ function createMountFixture(options?: {
       active = next;
     },
     triggerInvalidate: () => {
-      for (const listener of invalidationListeners) listener();
+      for (const listener of invalidationListeners) {
+        listener();
+      }
     },
   };
 }
@@ -238,7 +253,9 @@ async function loadAndWaitForSync(fixture: ReturnType<typeof createMountFixture>
 
 function makeDirtyDraft(store: WorkbenchStore) {
   const edited = editPageTitle(store.currentDraft!, '已修改标题');
-  if (!edited.ok) throw new Error(edited.message);
+  if (!edited.ok) {
+    throw new Error(edited.message);
+  }
   store.coordinator.replaceDraft(edited.draft);
 }
 
@@ -402,7 +419,7 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
     fixture.workSessionUnregister.mockImplementation(() => order.push('work'));
     fixture.ctx.parameterInstancePort = { read: vi.fn() };
     fixture.ctx.parameterContextRef = () => 'context';
-    fixture.ctx.onParameterInstanceReady = api => {
+    fixture.ctx.onParameterInstanceReady = (api) => {
       const close = api.dispose;
       vi.spyOn(api, 'dispose').mockImplementation(() => {
         order.push('instance');
@@ -424,7 +441,9 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
     const fixture = createMountFixture();
     const failure = new Error('unregister failed');
     const dispose = vi.spyOn(fixture.coordinator, 'dispose');
-    fixture.workSessionUnregister.mockImplementation(() => { throw failure; });
+    fixture.workSessionUnregister.mockImplementation(() => {
+      throw failure;
+    });
     const cleanup = mountWorkbenchSession(fixture.ctx);
     expect(cleanup).toThrow(failure);
     cleanup();
@@ -441,8 +460,12 @@ describe('workbench-session 挂载、离开保护与对称清理', () => {
     vi.spyOn(fixture.ctx.services.navigation, 'registerGuard').mockImplementation(() => {
       throw installError;
     });
-    fixture.workSessionUnregister.mockImplementation(() => { throw cleanupError; });
-    const mount = (): void => { mountWorkbenchSession(fixture.ctx); };
+    fixture.workSessionUnregister.mockImplementation(() => {
+      throw cleanupError;
+    });
+    const mount = (): void => {
+      mountWorkbenchSession(fixture.ctx);
+    };
     expect(mount).toThrow(expect.objectContaining({ errors: [installError, cleanupError] }));
     expect(dispose).toHaveBeenCalledTimes(1);
   });

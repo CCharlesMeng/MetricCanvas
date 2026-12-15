@@ -356,7 +356,9 @@ describe('compile-time exhaustive dispatch registries', () => {
       expect(plan.host.mode).toBe(EXPECTED_HOST_MODES[type]);
       const target = resolveComponentRenderer(plan);
       expect(target.kind, type).toBe(EXPECTED_RENDERER_KIND[type]);
-      if (target.kind === 'composed') expect(target.key).toBe(type);
+      if (target.kind === 'composed') {
+        expect(target.key).toBe(type);
+      }
       if (target.kind === 'component') {
         expect(target.component).toBeTypeOf('function');
         expect(target.component).toBe(LIVE_RENDERERS[type]);
@@ -370,7 +372,9 @@ describe('dispatch parity per component family', () => {
   it('handles iocHeader fallback binding and exportMode flags', () => {
     const live = resolveComponentDispatch(makeEntry(SAMPLE_COMPONENTS.iocHeader), makeRuntime());
     expect(live.type).toBe('iocHeader');
-    if (live.type !== 'iocHeader') return;
+    if (live.type !== 'iocHeader') {
+      return;
+    }
     expect(live.sticky).toBe(true);
     expect(live.staticView).toBe(false);
     expect(live.binding.filterIds).toEqual(['region']);
@@ -380,7 +384,9 @@ describe('dispatch parity per component family', () => {
       makeEntry(SAMPLE_COMPONENTS.iocHeader),
       makeRuntime({ exportMode: true }),
     );
-    if (exported.type !== 'iocHeader') return;
+    if (exported.type !== 'iocHeader') {
+      return;
+    }
     expect(exported.sticky).toBe(false);
     expect(exported.staticView).toBe(true);
   });
@@ -400,7 +406,9 @@ describe('dispatch parity per component family', () => {
       makeRuntime({ presentation, onfiltergroup }),
     );
     expect(fg.type).toBe('filterGroup');
-    if (fg.type !== 'filterGroup') return;
+    if (fg.type !== 'filterGroup') {
+      return;
+    }
     expect(fg.props.label).toBe('区域');
     expect(fg.props.disabled).toBe(true);
     fg.props.onchange('east');
@@ -411,7 +419,9 @@ describe('dispatch parity per component family', () => {
       makeRuntime({ presentation }),
     );
     expect(btn.type).toBe('button');
-    if (btn.type !== 'button') return;
+    if (btn.type !== 'button') {
+      return;
+    }
     expect(btn.disabled).toBe(true);
     btn.onclick();
     expect(onclick).toHaveBeenCalledWith({});
@@ -439,7 +449,9 @@ describe('dispatch parity per component family', () => {
       }),
     );
     expect(liveTabs.type).toBe('tabContainer');
-    if (liveTabs.type !== 'tabContainer') return;
+    if (liveTabs.type !== 'tabContainer') {
+      return;
+    }
     expect(liveTabs.mode).toBe('interactive');
     expect(liveTabs.containerProps.tabs).toEqual([{ id: 't1', label: '概览', contentCount: 1 }]);
     liveTabs.containerProps.onselect('t1');
@@ -458,7 +470,9 @@ describe('dispatch parity per component family', () => {
       makeRuntime(),
     );
     expect(plan.type).toBe('compositeCard');
-    if (plan.type !== 'compositeCard') return;
+    if (plan.type !== 'compositeCard') {
+      return;
+    }
     expect(plan.cardProps.toolbar).toEqual({ left: [], right: [0], count: 1 });
     expect(plan.cardProps.spans).toEqual([4, 6, 6]);
     expect(plan.cardProps.minHeights).toEqual([0, 320, 0]);
@@ -507,7 +521,9 @@ describe('dispatch parity per component family', () => {
       }),
     );
     expect(plan.type).toBe('metricCard');
-    if (plan.type !== 'metricCard') return;
+    if (plan.type !== 'metricCard') {
+      return;
+    }
     expect(plan.props.loading).toBe(true);
     expect(plan.props.data.main.snapshot.rows).toEqual([{ value: 99 }]);
     expect(plan.canShowDefinition).toBe(true);
@@ -523,7 +539,9 @@ describe('dispatch parity per component family', () => {
       makeRuntime({ metricRowAction }),
     );
     expect(livePlan.type).toBe('metricCard');
-    if (livePlan.type !== 'metricCard') return;
+    if (livePlan.type !== 'metricCard') {
+      return;
+    }
     const filterOnly = {
       on: 'click' as const,
       filterTable: { componentId: 'c-table', field: 'bizType', values: ['商务'] },
@@ -573,7 +591,9 @@ describe('dispatch parity per component family', () => {
       makeEntry(SAMPLE_COMPONENTS.barChart, { onchartclick }),
       makeRuntime({ optionPaths }),
     );
-    if (bar.type !== 'barChart') return;
+    if (bar.type !== 'barChart') {
+      return;
+    }
     expect(bar.props.diagnostic.path).toBe('/sections/0/components/0/props/echartsOption');
     bar.props.onbarclick?.({ row: { id: 'b1' } });
 
@@ -581,7 +601,9 @@ describe('dispatch parity per component family', () => {
       makeEntry(SAMPLE_COMPONENTS.lineChart, { onchartclick }),
       makeRuntime(),
     );
-    if (line.type !== 'lineChart') return;
+    if (line.type !== 'lineChart') {
+      return;
+    }
     expect(line.props.diagnostic.path).toBe('/props/echartsOption');
     line.props.onpointclick?.({ row: { id: 'l1' } });
 
@@ -589,14 +611,18 @@ describe('dispatch parity per component family', () => {
       makeEntry(SAMPLE_COMPONENTS.pieChart, { onchartclick }),
       makeRuntime(),
     );
-    if (pie.type !== 'pieChart') return;
+    if (pie.type !== 'pieChart') {
+      return;
+    }
     pie.props.onsliceclick?.({ row: { id: 'p1' } });
 
     const gauge = resolveComponentDispatch(
       makeEntry(SAMPLE_COMPONENTS.gauge, { onchartclick }),
       makeRuntime(),
     );
-    if (gauge.type !== 'gauge') return;
+    if (gauge.type !== 'gauge') {
+      return;
+    }
     gauge.props.onclick?.();
 
     expect(clicked).toEqual([
@@ -625,7 +651,9 @@ describe('dispatch parity per component family', () => {
       makeRuntime(),
     );
     expect(mapInProgress.type).toBe('mapChart');
-    if (mapInProgress.type !== 'mapChart') return;
+    if (mapInProgress.type !== 'mapChart') {
+      return;
+    }
     expect(mapInProgress.basemap).toBe('world');
     expect(mapInProgress.chartProps.onregionclick).toBeUndefined();
     expect(mapInProgress.chartProps.onback).toBe(onmapback);
@@ -713,7 +741,9 @@ describe('dispatch parity per component family', () => {
 
     const barLoading = resolveComponentDispatch(
       makeEntry(SAMPLE_COMPONENTS.barChart, {
-        data: { main: { fields: {}, sourceStatus: 'loading', snapshot: { status: 'ready', rows: [] } } },
+        data: {
+          main: { fields: {}, sourceStatus: 'loading', snapshot: { status: 'ready', rows: [] } },
+        },
         snapshot: { status: 'loading' },
       }),
       loadingRuntime,
@@ -725,7 +755,9 @@ describe('dispatch parity per component family', () => {
 
     const cardLoading = resolveComponentDispatch(
       makeEntry(SAMPLE_COMPONENTS.metricCard, {
-        data: { main: { fields: {}, sourceStatus: 'loading', snapshot: { status: 'ready', rows: [] } } },
+        data: {
+          main: { fields: {}, sourceStatus: 'loading', snapshot: { status: 'ready', rows: [] } },
+        },
         snapshot: { status: 'loading' },
       }),
       loadingRuntime,
@@ -751,12 +783,18 @@ describe('ComponentRenderer.svelte structural & compilation invariants', () => {
   });
 
   it('memoizes getter-backed plan props in IocHeaderFrame and RegionMapViewport before reading inside $effect', () => {
-    const headerFrame = readFileSync(new URL('../src/ioc-header/IocHeaderFrame.svelte', import.meta.url), 'utf8');
+    const headerFrame = readFileSync(
+      new URL('../src/ioc-header/IocHeaderFrame.svelte', import.meta.url),
+      'utf8',
+    );
     expect(headerFrame).toContain('<svelte:options css="injected" />');
     expect(headerFrame).toMatch(/stickyEnabled\s*=\s*\$derived\(sticky\)/);
     expect(headerFrame).not.toContain('if (!sticky');
 
-    const viewport = readFileSync(new URL('../src/region-map/RegionMapViewport.svelte', import.meta.url), 'utf8');
+    const viewport = readFileSync(
+      new URL('../src/region-map/RegionMapViewport.svelte', import.meta.url),
+      'utf8',
+    );
     expect(viewport).toContain('const active = $derived(enabled)');
     expect(viewport).toContain('const activeBasemap = $derived(basemap)');
     const effects = viewport.slice(viewport.indexOf('$effect('));
