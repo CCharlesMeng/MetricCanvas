@@ -1,12 +1,13 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import flowFixtureJson from '../fixtures/flow-analysis-report.json';
 import { executeDqeItem } from '../src/execute';
-import { readFileSync } from 'node:fs';
 import { parsePage } from '../../../packages/page/src';
 import {
   initializePageParams,
   resolvePageParams,
 } from '../../../packages/engine/runtime/src/page-params';
+import { requiredFixture } from './required-fixture';
 
 it('参数报告接受代表处与时间条件；未配置样本的期间返回空结果且不回退', (): void => {
   const parsed = parsePage(
@@ -29,7 +30,7 @@ it('参数报告接受代表处与时间条件；未配置样本的期间返回�
         if (source.source.type !== 'query') {
           throw new Error('expected query');
         }
-        return executeDqeItem(source.source.query.body!.dsl_list[0]);
+        return executeDqeItem(requiredFixture(source.source.query.body, 'query.body').dsl_list[0]);
       },
     );
     expect(results.every((r): boolean => r.code === 'SUCCESS')).toBe(true);
@@ -59,7 +60,7 @@ it('时间范围趋势返回范围内已有月份，不要求与全年样本范�
     if (source.type !== 'query') {
       throw new Error('expected query');
     }
-    const result = executeDqeItem(source.query.body!.dsl_list[0]);
+    const result = executeDqeItem(requiredFixture(source.query.body, 'query.body').dsl_list[0]);
     expect(result.code).toBe('SUCCESS');
     expect(
       result.data.map((row): unknown => row.month),
@@ -338,7 +339,7 @@ function dqeItem(query: FlowQueryFixture): {
 
 function embeddedNumbers(source: string): number[] {
   return Array.from(
-    source.matchAll(/<data>([+-]?(?:0|[1-9]\d*)(?:\.\d+)?)<\/data>/gu),
-    (match): number => Number(match[1]),
+    source.matchAll(/<data>(?<amount>[+-]?(?:0|[1-9]\d*)(?:\.\d+)?)<\/data>/gu),
+    (match): number => Number(match.groups?.amount),
   );
 }

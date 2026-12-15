@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
 import { executeDqeItem } from '../src/execute';
 import { componentCatalog, flattenPageComponents } from '../../../packages/page/src/internal';
 

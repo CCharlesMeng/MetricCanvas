@@ -8,6 +8,7 @@ import {
   initialFilterValues,
 } from '../../../packages/data-execution/src/runtime';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
+import { requiredFixture } from './required-fixture';
 
 it('ordinary demo metrics use native names, never unsupported name/alias objects', (): void => {
   const page = JSON.parse(
@@ -54,7 +55,7 @@ it('the actual demo normalizes native HTTP response keys and exports the selecte
       fetchImpl: async (input, init): Promise<Response> => {
         const response = await fetch(input, init);
         exchanges.push({
-          request: JSON.parse(String(init!.body)),
+          request: JSON.parse(String(requiredFixture(init, 'request').body)),
           response: await response.clone().json(),
         });
         return response;

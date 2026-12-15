@@ -421,7 +421,7 @@ it('normalizes the supplied intranet ratio scales once while keeping already sca
 
 it('returns signed October changes and a single discount benchmark for the Europe preview', (): void => {
   const currentMetric = '净商务折扣（原价）';
-  const changeMetric = currentMetric + '月变化';
+  const changeMetric = `${currentMetric}月变化`;
   const filter = {
     time: { period: 'month', start: '2026-10', end: '2026-10' },
     dims: [{ dim_name: 'geo_pc_code', dim_value_list: ['R05'] }],

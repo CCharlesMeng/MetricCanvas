@@ -7,6 +7,10 @@ import {
   DQE_EXECUTE_PATH,
 } from '../src/server';
 import flowFixtureJson from '../fixtures/flow-analysis-report.json';
+import {
+  customerActivityQuery as dqeItem,
+  type CustomerActivityQuery,
+} from './customer-activity-query';
 
 const servers: ReturnType<typeof createDqeSimServer>[] = [];
 
@@ -145,19 +149,31 @@ describe('DQE Sim HTTP 契约', (): void => {
   it('九类流水查询通过 HTTP 批量返回 CBC.0000 与声明字段', async (): Promise<void> => {
     const baseUrl = await listen();
     const queries = Object.values(flowFixtureJson.queries);
+    type FlowQuery = (typeof queries)[number];
+    type FlowRequest = {
+      output_dims: string[];
+      output_metrics: string[];
+      filter: { time: FlowQuery['time'] } & (
+        | Extract<FlowQuery, { filter: unknown }>['filter']
+        | { dims: []; metrics: [] }
+      );
+      order: Extract<FlowQuery, { order: unknown }>['order'] | Record<string, never>;
+    };
     const response = await fetch(`${baseUrl}${DQE_EXECUTE_PATH}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        dsl_list: queries.map((query) => ({
-          output_dims: query.output_dims,
-          output_metrics: query.output_metrics,
-          filter: {
-            time: query.time,
-            ...('filter' in query && query.filter ? query.filter : { dims: [], metrics: [] }),
-          },
-          order: 'order' in query && query.order ? query.order : {},
-        })),
+        dsl_list: queries.map(
+          (query): FlowRequest => ({
+            output_dims: query.output_dims,
+            output_metrics: query.output_metrics,
+            filter: {
+              time: query.time,
+              ...('filter' in query && query.filter ? query.filter : { dims: [], metrics: [] }),
+            },
+            order: 'order' in query && query.order ? query.order : {},
+          }),
+        ),
       }),
     });
     const body = (await response.json()) as {
@@ -314,28 +330,9 @@ function execute(baseUrl: string, item: unknown): Promise<Response> {
   });
 }
 
-function dqeItem(levels = ['卓越NA', '战略NA', '核心NA']) {
-  return {
-    output_metrics: ['NA客户数'],
-    output_dims: ['客户级别'],
-    filter: {
-      time: {
-        period: 'month',
-        is_aggregate: true,
-        start: '2026-07',
-        end: '2026-07',
-      },
-      dims: [
-        { dim_name: '地区部', dim_value_list: ['中国地区部'] },
-        { dim_name: '客户级别', dim_value_list: levels },
-      ],
-      metrics: [],
-    },
-    order: {},
-  };
-}
-
-function top100DqeItem(levels = ['卓越NA', '战略NA', '核心NA']) {
+function top100DqeItem(
+  levels = ['卓越NA', '战略NA', '核心NA'],
+): CustomerActivityQuery<{ formula: string; alias: string }> {
   return {
     output_metrics: [{ formula: 'COUNT(*)', alias: '数量' }],
     output_dims: ['客户级别'],

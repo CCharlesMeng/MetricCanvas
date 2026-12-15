@@ -10,6 +10,7 @@ import {
 import customerActivityRiskPage from '../../../pages/business/report/customer/customer-activity-risk-briefing.json';
 import flowAnalysisReportPage from '../../../pages/business/report/flow/flow-analysis-report.json';
 import { executeDqeItem } from '../src/execute';
+import { requiredFixture } from './required-fixture';
 
 function requireQueryDataSources(dataSources: DataSources): Record<string, QueryDataSource> {
   const querySources: Record<string, QueryDataSource> = {};
@@ -40,7 +41,8 @@ describe('正式页面 DQE 场景', (): void => {
   it('客户活动风险页的每条查询都能返回非空结果', (): void => {
     const sources = Object.values(customerActivityRiskSources);
     const items = sources.flatMap(
-      (dataSource): [JsonObject] => dataSource.source.query.body!.dsl_list,
+      (dataSource): [JsonObject] =>
+        requiredFixture(dataSource.source.query.body, 'query.body').dsl_list,
     );
     const results = items.map(executeDqeItem);
 
@@ -63,7 +65,10 @@ describe('正式页面 DQE 场景', (): void => {
 
   it('按页面筛选绑定过滤客户明细', (): void => {
     const item = structuredClone(
-      customerActivityRiskSources['inspection-detail'].source.query.body!.dsl_list[0],
+      requiredFixture(
+        customerActivityRiskSources['inspection-detail'].source.query.body,
+        'query.body',
+      ).dsl_list[0],
     ) as {
       filter: {
         dims: Array<{ dim_name: string; dim_value_list: string[]; operator?: string }>;
@@ -109,7 +114,7 @@ describe('正式页面 DQE 场景', (): void => {
     const sources = Object.values(flowAnalysisReportSources);
     const results = sources.map(
       (source): ReturnType<typeof executeDqeItem> =>
-        executeDqeItem(source.source.query.body!.dsl_list[0]),
+        executeDqeItem(requiredFixture(source.source.query.body, 'query.body').dsl_list[0]),
     );
 
     expect(results).toHaveLength(9);

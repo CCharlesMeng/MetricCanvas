@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { executeDqeItem } from '../src/execute';
+import { requiredFixture } from './required-fixture';
 
 it('combines the actual toolbar page metric, region and channel predicates for trend and total', (): void => {
   const page = JSON.parse(
@@ -9,7 +10,12 @@ it('combines the actual toolbar page metric, region and channel predicates for t
       'utf8',
     ),
   );
-  const byId = (id: string) => page.filters.find((f: { id: string }): boolean => f.id === id);
+  type DimensionInput = { id: string; dimension: string };
+  const byId = (id: string): DimensionInput =>
+    requiredFixture(
+      (page.filters as DimensionInput[]).find((filter): boolean => filter.id === id),
+      id,
+    );
   for (const [metric, region, channel, total] of [
     ['revenue', 'all', 'all', 1710],
     ['revenue', 'east', 'all', 951],

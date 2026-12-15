@@ -14,6 +14,7 @@ import {
   type MetadataField,
   type MetadataMetricEntry,
 } from '../src/semantic-surface-metadata';
+import { requiredFixture } from './required-fixture';
 
 interface ExampleSchema {
   id: string;
@@ -52,7 +53,10 @@ describe('数据上下文同面守卫', (): void => {
   it.each(semanticSurface.map((domain): [string, typeof domain] => [domain.name, domain] as const))(
     '业务域「%s」的字段、取值域与时间粒度与语义面完全一致',
     (_name, domain): void => {
-      const schema = exampleSchemas.find((candidate): boolean => candidate.id === domain.id)!;
+      const schema = requiredFixture(
+        exampleSchemas.find((candidate): boolean => candidate.id === domain.id),
+        domain.id,
+      );
       const actualFields = schema.objects[0].fields;
       const expectedFields = projectDomainFields(domain);
 
@@ -70,7 +74,10 @@ describe('数据上下文同面守卫', (): void => {
   it.each(semanticSurface.map((domain): [string, typeof domain] => [domain.name, domain] as const))(
     '业务域「%s」的指标条目与语义面完全一致',
     (_name, domain): void => {
-      const schema = exampleSchemas.find((candidate): boolean => candidate.id === domain.id)!;
+      const schema = requiredFixture(
+        exampleSchemas.find((candidate): boolean => candidate.id === domain.id),
+        domain.id,
+      );
       const actualMetrics = schema.metrics;
       const expectedMetrics = projectDomainMetrics(domain);
 

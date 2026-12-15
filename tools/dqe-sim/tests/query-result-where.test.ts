@@ -10,6 +10,7 @@ import { type PageDocument, parsePage } from '../../../packages/page/src';
 import fixture from '../fixtures/query-result-where-paged.json';
 import { executeQueryResultWhere } from '../src/query-result-where';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
+import { requiredFixture } from './required-fixture';
 
 const document = (): PageDocument =>
   JSON.parse(
@@ -36,6 +37,35 @@ const sorted = (field: string, direction: 'asc' | 'desc'): typeof fixture.projec
     );
   });
 
+type WindowExchange = {
+  request: {
+    dsl_list: Array<{
+      output_metrics: string[];
+      order: Record<string, unknown>;
+      filter: { dims: Array<{ dim_name: string; dim_value_list: string[] }> };
+    }>;
+  };
+};
+
+function assertWindowRequests(exchanges: WindowExchange[]): void {
+  const items = exchanges.flatMap((e): typeof e.request.dsl_list => e.request.dsl_list);
+  expect(
+    items
+      .filter((q): boolean => q.output_metrics.includes('时长'))
+      .every((q): boolean => q.order.limit === 10 || q.order.limit === 20),
+  ).toBe(true);
+  expect(
+    items
+      .filter((q): boolean => q.output_metrics.includes('得分'))
+      .every(
+        (q): boolean =>
+          !('offset' in q.order) && !('limit' in q.order) && q.filter.dims.length === 1,
+      ),
+  ).toBe(true);
+  expect(items.some((q): boolean => q.order.offset === 20 && q.order.limit === 10)).toBe(true);
+  expect(items.every((q): boolean => !('by' in q.order))).toBe(true);
+}
+
 describe('query-result-where paged development page', (): void => {
   it('queries only the window, accepts every sortable column, resets pagination and exports the captured window', async (): Promise<void> => {
     const parsed = parsePage(document());
@@ -47,15 +77,7 @@ describe('query-result-where paged development page', (): void => {
       ...parsed.page,
       sections: parsed.page.sections.filter((section): boolean => whereSections.has(section.id)),
     };
-    const exchanges: Array<{
-      request: {
-        dsl_list: Array<{
-          output_metrics: string[];
-          order: Record<string, unknown>;
-          filter: { dims: Array<{ dim_name: string; dim_value_list: string[] }> };
-        }>;
-      };
-    }> = [];
+    const exchanges: WindowExchange[] = [];
     const server = createDqeSimServer({
       logger: (line): number => exchanges.push(JSON.parse(line.slice(line.indexOf('\n') + 1))),
     });
@@ -166,22 +188,7 @@ describe('query-result-where paged development page', (): void => {
           .slice(20, 40)
           .map((row): { 'project-id': string } => ({ 'project-id': row['项目编号'] })),
       });
-      const items = exchanges.flatMap((e): typeof e.request.dsl_list => e.request.dsl_list);
-      expect(
-        items
-          .filter((q): boolean => q.output_metrics.includes('时长'))
-          .every((q): boolean => q.order.limit === 10 || q.order.limit === 20),
-      ).toBe(true);
-      expect(
-        items
-          .filter((q): boolean => q.output_metrics.includes('得分'))
-          .every(
-            (q): boolean =>
-              !('offset' in q.order) && !('limit' in q.order) && q.filter.dims.length === 1,
-          ),
-      ).toBe(true);
-      expect(items.some((q): boolean => q.order.offset === 20 && q.order.limit === 10)).toBe(true);
-      expect(items.every((q): boolean => !('by' in q.order))).toBe(true);
+      assertWindowRequests(exchanges);
     } finally {
       stop();
       server.closeAllConnections();
@@ -195,7 +202,7 @@ describe('query-result-where paged development page', (): void => {
     if (item.type !== 'query') {
       throw Error('query');
     }
-    const query = item.query.body!.dsl_list[0];
+    const query = requiredFixture(item.query.body, 'query.body').dsl_list[0];
     query.order = { order_by_field: '时长', type: 'asc', limit: 10, offset: 10 };
     const result = executeQueryResultWhere(query);
     expect(result?.code).toBe('SUCCESS');
@@ -230,7 +237,7 @@ it.each(['202610', '2026-10'])(
     if (source.type !== 'query') {
       throw Error('query');
     }
-    const item = structuredClone(source.query.body!.dsl_list[0]);
+    const item = structuredClone(requiredFixture(source.query.body, 'query.body').dsl_list[0]);
     item.filter = { time: { period: 'month', start: month, end: month }, dims: [], metrics: [] };
     expect(executeQueryResultWhere(item)).toMatchObject({ code: 'SUCCESS', total_count: 80 });
   },
@@ -242,7 +249,7 @@ it.each(['202609', '2026-09', '2026-10-01'])(
     if (source.type !== 'query') {
       throw Error('query');
     }
-    const item = structuredClone(source.query.body!.dsl_list[0]);
+    const item = structuredClone(requiredFixture(source.query.body, 'query.body').dsl_list[0]);
     item.filter = { time: { period: 'month', start: month, end: month }, dims: [], metrics: [] };
     expect(executeQueryResultWhere(item)?.code).toBe('DQE_SIM_UNSUPPORTED_QUERY');
   },

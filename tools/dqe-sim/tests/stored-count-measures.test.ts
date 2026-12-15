@@ -64,9 +64,9 @@ it('实际页面通过 HTTP 返回现成计数，筛选和完整读取不改写�
     const result = await read('screen', 'refresh');
     expect(requests.length).toBeGreaterThan(beforeRefresh);
     expect(result).toMatchObject({ status: 'ready', rows: initial?.rows });
-    const chart = parsed.page.sections.find((section): boolean => section.id === 'scm-overview')!
-      .components[0];
-    if (chart.type !== 'barChart' || result?.status !== 'ready') {
+    const chart = parsed.page.sections.find((section): boolean => section.id === 'scm-overview')
+      ?.components[0];
+    if (chart?.type !== 'barChart' || result?.status !== 'ready') {
       throw new Error('chart snapshot');
     }
     const option = barOption(

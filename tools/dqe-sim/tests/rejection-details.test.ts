@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
 import { executeRejectionDetails, rejectionSimRows } from '../src/rejection-details';
 
 const query = (): {

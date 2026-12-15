@@ -6,6 +6,7 @@ import { parsePage } from '../../../packages/page/src';
 import type { FieldValue, Row, TableComponent } from '../../../packages/page/src/internal';
 import { executeRowExpansion } from '../src/row-expansion';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
+import { requiredFixture } from './required-fixture';
 
 it('executes the registered query page through the real gateway and Sim with isolated windows', async (): Promise<void> => {
   const parsed = parsePage(
@@ -28,8 +29,10 @@ it('executes the registered query page through the real gateway and Sim with iso
   if (!address || typeof address === 'string') {
     throw Error('server');
   }
-  const table = parsed.page.sections.find((section): boolean => section.id === 'treq-default')!
-    .components[0] as TableComponent;
+  const table = requiredFixture(
+    parsed.page.sections.find((section): boolean => section.id === 'treq-default'),
+    'treq-default',
+  ).components[0] as TableComponent;
   const gateway = createDqeGateway({
     endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
   });
@@ -43,7 +46,7 @@ it('executes the registered query page through the real gateway and Sim with iso
   );
   const row = (id: string): Row => ({ 'customer-id': id });
   const ids = (id: string): 'error' | 'loading' | 'empty' | FieldValue[] | undefined => {
-    const scope = controller.get(row(id))!;
+    const scope = requiredFixture(controller.get(row(id)), id);
     const snapshot = scope.snapshots.get(scope.table.data.main);
     return snapshot?.status === 'ready'
       ? snapshot.rows.map((item): FieldValue => item['order-id'])
@@ -62,14 +65,14 @@ it('executes the registered query page through the real gateway and Sim with iso
       .toEqual(
         Array.from({ length: 10 }, (_, i): string => `C02-${String(i + 1).padStart(3, '0')}`),
       );
-    const first = controller.get(row('C01'))!;
-    first.stream!.setQueryPage(first.table.data.main, 2);
+    const first = requiredFixture(controller.get(row('C01')), 'C01');
+    requiredFixture(first.stream, 'C01.stream').setQueryPage(first.table.data.main, 2);
     await expect
       .poll((): ReturnType<typeof ids> => ids('C01'))
       .toEqual(['C01-021', 'C01-022', 'C01-023', 'C01-024', 'C01-025']);
     expect(first.snapshots.get(first.table.data.main)).toMatchObject({ totalCount: 25 });
     expect(ids('C02')).toHaveLength(10);
-    first.stream!.setQueryPageSize(first.table.data.main, 20);
+    requiredFixture(first.stream, 'C01.stream').setQueryPageSize(first.table.data.main, 20);
     await expect.poll((): ReturnType<typeof ids> => ids('C01')).toHaveLength(20);
   } finally {
     controller.dispose();

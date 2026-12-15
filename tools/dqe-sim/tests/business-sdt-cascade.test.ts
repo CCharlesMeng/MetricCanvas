@@ -13,6 +13,7 @@ import fixture from '../fixtures/business-sdt-cascade.json';
 import october from '../fixtures/business-sdt-cascade-october.json';
 import { executeBusinessSdt } from '../src/business-sdt';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
+import { requiredFixture } from './required-fixture';
 
 it.each([fixture, october])(
   'HTTP accepts ISO and compact $month identically for Top5 and stages',
@@ -73,31 +74,94 @@ it.each([fixture, october])(
   },
 );
 
+type SdtExchange = {
+  request: { dsl_list: Array<Record<string, unknown>> };
+  response: unknown;
+};
+
+function assertStageResults(
+  exchanges: SdtExchange[],
+  snapshots: PageDataSnapshots,
+  dataset: typeof fixture | typeof october,
+): void {
+  const first = exchanges
+    .slice(0, 2)
+    .flatMap((exchange): Record<string, unknown>[] => exchange.request.dsl_list);
+  expect(first).toHaveLength(2);
+  expect(first.every((item): boolean => (item.output_dims as string[]).includes('客户名称'))).toBe(
+    true,
+  );
+  const second = exchanges
+    .slice(2)
+    .flatMap((exchange): Record<string, unknown>[] => exchange.request.dsl_list);
+  expect(second).toHaveLength(2);
+  expect(second.every((item): boolean => (item.output_dims as string[]).includes('阶段名称'))).toBe(
+    true,
+  );
+  for (const rank of ['bottom5', 'top5']) {
+    const id = `project-efficiency-${rank}`;
+    const snapshot = snapshots.get(id);
+    if (snapshot?.status !== 'ready') {
+      throw new Error('ready');
+    }
+    expect(snapshot.rows).toHaveLength(5);
+    const ids = snapshot.rows.map((row): FieldValue => row['commerce-id']);
+    const request = second.find((item): boolean => {
+      const filter = item.filter as { dims: Array<{ dim_value_list: string[] }> };
+      return ids.every((value): boolean => filter.dims[0].dim_value_list.includes(String(value)));
+    });
+    expect(request).toBeDefined();
+    expect(
+      (requiredFixture(request, id).filter as { dims: Array<{ dim_value_list: string[] }> }).dims[0]
+        .dim_value_list,
+    ).toHaveLength(5);
+    for (const row of snapshot.rows) {
+      for (const [category, prefix] of [
+        ['代表处SDT', 'rep-office'],
+        ['地区部SDT', 'region'],
+        ['华为云计算SDT', 'cloud'],
+      ]) {
+        const stage = dataset.stages.find(
+          (value): boolean =>
+            value['商务编号'] === row['commerce-id'] && value['阶段名称'] === category,
+        );
+        expect(row[`${prefix}-time`]).toBe(stage?.['SDT成员决策时长'] ?? null);
+        expect(row[`${prefix}-count`]).toBe(stage?.['SDT成员决策次数'] ?? null);
+      }
+    }
+  }
+}
+
+function parseSdtScenario(month: string): Extract<ReturnType<typeof parsePage>, { ok: true }> {
+  const document = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../../pages/capabilities/report/report-filters-and-queries.json',
+        import.meta.url,
+      ),
+      'utf8',
+    ),
+  );
+  for (const rank of ['bottom5', 'top5']) {
+    for (const suffix of ['', '-stages']) {
+      const time =
+        document.dataSources[`project-efficiency-${rank}${suffix}`].source.query.body.dsl_list[0]
+          .filter.time;
+      time.start = month;
+      time.end = month;
+    }
+  }
+  const parsed = parsePage(document);
+  if (!parsed.ok) {
+    throw new Error(JSON.stringify(parsed.errors));
+  }
+  return parsed;
+}
+
 it.each([fixture, october])(
   'real local HTTP: $month uses its own identifiers in both Top5 tables and export',
   async (dataset): Promise<void> => {
-    const document = JSON.parse(
-      readFileSync(
-        new URL(
-          '../../../pages/capabilities/report/report-filters-and-queries.json',
-          import.meta.url,
-        ),
-        'utf8',
-      ),
-    );
-    for (const rank of ['bottom5', 'top5']) {
-      for (const suffix of ['', '-stages']) {
-        const time =
-          document.dataSources[`project-efficiency-${rank}${suffix}`].source.query.body.dsl_list[0]
-            .filter.time;
-        time.start = dataset.month;
-        time.end = dataset.month;
-      }
-    }
-    const parsed = parsePage(document);
-    if (!parsed.ok) {
-      throw new Error(JSON.stringify(parsed.errors));
-    }
+    const parsed = parseSdtScenario(dataset.month);
     const sdtSections = new Set([
       'sdtc-report-header',
       'rep-office-sdt-overview',
@@ -110,10 +174,7 @@ it.each([fixture, october])(
       ...parsed.page,
       sections: parsed.page.sections.filter((section): boolean => sdtSections.has(section.id)),
     };
-    const exchanges: Array<{
-      request: { dsl_list: Array<Record<string, unknown>> };
-      response: unknown;
-    }> = [];
+    const exchanges: SdtExchange[] = [];
     const server = createDqeSimServer({
       logger: (message): number =>
         exchanges.push(JSON.parse(message.slice(message.indexOf('\n') + 1))),
@@ -142,53 +203,7 @@ it.each([fixture, october])(
       expect(exchanges.every((exchange): boolean => exchange.request.dsl_list.length === 1)).toBe(
         true,
       );
-      const first = exchanges
-        .slice(0, 2)
-        .flatMap((exchange): Record<string, unknown>[] => exchange.request.dsl_list);
-      expect(first).toHaveLength(2);
-      expect(
-        first.every((item): boolean => (item.output_dims as string[]).includes('客户名称')),
-      ).toBe(true);
-      const second = exchanges
-        .slice(2)
-        .flatMap((exchange): Record<string, unknown>[] => exchange.request.dsl_list);
-      expect(second).toHaveLength(2);
-      expect(
-        second.every((item): boolean => (item.output_dims as string[]).includes('阶段名称')),
-      ).toBe(true);
-      for (const rank of ['bottom5', 'top5']) {
-        const id = `project-efficiency-${rank}`;
-        const snapshot = snapshots.get(id)!;
-        if (snapshot.status !== 'ready') {
-          throw new Error('ready');
-        }
-        expect(snapshot.rows).toHaveLength(5);
-        const ids = snapshot.rows.map((row): FieldValue => row['commerce-id']);
-        const request = second.find((item): boolean => {
-          const filter = item.filter as { dims: Array<{ dim_value_list: string[] }> };
-          return ids.every((value): boolean =>
-            filter.dims[0].dim_value_list.includes(String(value)),
-          );
-        });
-        expect(request).toBeDefined();
-        expect(
-          (request!.filter as { dims: Array<{ dim_value_list: string[] }> }).dims[0].dim_value_list,
-        ).toHaveLength(5);
-        for (const row of snapshot.rows) {
-          for (const [category, prefix] of [
-            ['代表处SDT', 'rep-office'],
-            ['地区部SDT', 'region'],
-            ['华为云计算SDT', 'cloud'],
-          ]) {
-            const stage = dataset.stages.find(
-              (value): boolean =>
-                value['商务编号'] === row['commerce-id'] && value['阶段名称'] === category,
-            );
-            expect(row[`${prefix}-time`]).toBe(stage?.['SDT成员决策时长'] ?? null);
-            expect(row[`${prefix}-count`]).toBe(stage?.['SDT成员决策次数'] ?? null);
-          }
-        }
-      }
+      assertStageResults(exchanges, snapshots, dataset);
       const exportPage = {
         ...parsed.page,
         sections: parsed.page.sections.filter(

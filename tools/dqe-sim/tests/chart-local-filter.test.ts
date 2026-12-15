@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { expect, it } from 'vitest';
 import { executeDqeItem } from '../src/execute';
 
 it('serves the actual acceptance page and refuses unknown demo predicates', (): void => {

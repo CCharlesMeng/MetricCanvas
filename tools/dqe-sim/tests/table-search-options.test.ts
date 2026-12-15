@@ -4,6 +4,7 @@ import { effectiveDqeItem } from '../../../packages/data-execution/src/dqe/dqe';
 import { executeDqeItem } from '../src/execute';
 import { composeEffectiveQuery } from '../../../packages/data-execution/src/query/effective-query';
 import { parsePage } from '../../../packages/page/src/validate';
+import { requiredFixture } from './required-fixture';
 
 it('encodes contains, preserves same-field AND, filters before pagination and keeps the source immutable', (): void => {
   const parsed = parsePage(
@@ -58,7 +59,7 @@ it('encodes contains, preserves same-field AND, filters before pagination and ke
     data: [{ search_demo_code: '00124' }],
   });
   const literal = structuredClone(base);
-  literal.search!.query = '%_';
+  requiredFixture(literal.search, 'literal.search').query = '%_';
   expect(executeDqeItem(effectiveDqeItem(literal))).toMatchObject({
     total_count: 1,
     data: [{ search_demo_code: 'A%_' }],
@@ -75,6 +76,6 @@ it('encodes contains, preserves same-field AND, filters before pagination and ke
   malformed.filter.dims.push({ dim_name: 'unknown', dim_value_list: ['x'] });
   expect(executeDqeItem(malformed).code).toBe('DQE_SIM_UNSUPPORTED_QUERY');
   const multiple = structuredClone(base);
-  multiple.search!.queryFields.push('search_demo_name');
+  requiredFixture(multiple.search, 'multiple.search').queryFields.push('search_demo_name');
   expect((): ReturnType<typeof effectiveDqeItem> => effectiveDqeItem(multiple)).toThrow(/OR 匹配/);
 });

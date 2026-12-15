@@ -108,7 +108,15 @@ describe('DQE Sim 机会点清单', (): void => {
   });
 
   it('候选值查询两侧也一致，含级联收窄与越界约束的拒答', (): void => {
-    const candidates = (dimension: string, dims: unknown[] = []) => ({
+    const candidates = (
+      dimension: string,
+      dims: unknown[] = [],
+    ): {
+      output_dims: string[];
+      output_metrics: [];
+      filter: { dims: unknown[]; metrics: [] };
+      order: Record<string, never>;
+    } => ({
       output_dims: [dimension],
       output_metrics: [],
       filter: { dims, metrics: [] },
