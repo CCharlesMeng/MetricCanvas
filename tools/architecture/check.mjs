@@ -12,5 +12,7 @@ console.log(
   `Architecture vs ${baseRef}: ${graph.size} source modules, ${typeReferences} type references, ${current.size} existing or new findings, ${added.length} added, ${additions(base, current).length} removed.`,
 );
 const display = process.argv.includes('--list') || current.size > 0 ? [...current.values()] : added;
-for (const { rule, path } of display) console.log(rule + ': ' + path.join(' -> '));
+for (const { rule, path } of display) {
+  console.log(rule + ': ' + path.join(' -> '));
+}
 process.exitCode = Number(current.size > 0);

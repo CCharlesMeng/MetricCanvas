@@ -32,7 +32,9 @@ function sourcePath(filePath, cwd) {
 export function resolvePackageBucket(filePath, cwd) {
   const rel = sourcePath(filePath, cwd);
   for (const prefix of PACKAGE_PREFIXES) {
-    if (rel.startsWith(prefix)) return prefix.slice(0, -1);
+    if (rel.startsWith(prefix)) {
+      return prefix.slice(0, -1);
+    }
   }
   return null;
 }
@@ -91,9 +93,13 @@ function validBranches(total, covered) {
 export function aggregatePackageCoverage(summaryJson, cwd = process.cwd()) {
   const buckets = new Map();
   for (const [key, metrics] of Object.entries(summaryJson)) {
-    if (key === 'total' || !metrics?.branches) continue;
+    if (key === 'total' || !metrics?.branches) {
+      continue;
+    }
     const bucket = resolvePackageBucket(key, cwd);
-    if (!bucket) continue;
+    if (!bucket) {
+      continue;
+    }
     const cur = buckets.get(bucket) ?? {
       totalBranches: 0,
       coveredBranches: 0,
@@ -191,8 +197,12 @@ export function evaluateCoverageRatchet(actualByPackage, ratchet) {
   }
   for (const [pkg, metrics] of Object.entries(actual)) {
     const { violation, tightening } = checkPackage(pkg, metrics, baseline[pkg]);
-    if (violation) violations.push(violation);
-    if (tightening) tightenings.push(tightening);
+    if (violation) {
+      violations.push(violation);
+    }
+    if (tightening) {
+      tightenings.push(tightening);
+    }
   }
   return { ok: violations.length === 0, violations, tightenings };
 }
@@ -200,7 +210,9 @@ export function evaluateCoverageRatchet(actualByPackage, ratchet) {
 // 仅允许收紧：存在任何违规（含放宽、漏包、空报告）即拒绝写入，保留既有台账条目。
 export function planBaselineWrite(actualByPackage, ratchet) {
   const result = evaluateCoverageRatchet(actualByPackage, ratchet);
-  if (!result.ok) return { ok: false, violations: result.violations };
+  if (!result.ok) {
+    return { ok: false, violations: result.violations };
+  }
   const existing = ratchet.packages;
   const packages = Object.fromEntries(
     Object.entries(actualByPackage).map(([pkg, m]) => [

@@ -13,7 +13,9 @@ function checkJobs() {
   const jobs = Object.entries(results);
   assert(jobs.length > 0, 'CI gate needs upstream jobs');
   const incomplete = jobs.filter(([, job]) => job?.result !== 'success');
-  for (const [name, job] of jobs) console.log(`${name}: ${job?.result ?? 'missing'}`);
+  for (const [name, job] of jobs) {
+    console.log(`${name}: ${job?.result ?? 'missing'}`);
+  }
   assert(
     incomplete.length === 0,
     `Required CI jobs did not succeed: ${incomplete.map(([name]) => name).join(', ')}`,
@@ -42,7 +44,9 @@ export function verifyBrowserReport(report, root, expected) {
         test.results.length && test.results.every((result) => result.status === 'passed'),
         label,
       );
-      if (expected.get(spec.file) === test.projectName) missing.delete(spec.file);
+      if (expected.get(spec.file) === test.projectName) {
+        missing.delete(spec.file);
+      }
     }
   }
   assert(!missing.size, `Missing Playwright suites in ${root}: ${[...missing].join(', ')}`);
@@ -105,5 +109,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     checkBrowserResults(JSON.parse(process.env.BROWSER_TARGETS), (name) =>
       JSON.parse(readFileSync(join(process.env.RUNNER_TEMP, `${name}.json`), 'utf8')),
     );
-  } else checkJobs();
+  } else {
+    checkJobs();
+  }
 }

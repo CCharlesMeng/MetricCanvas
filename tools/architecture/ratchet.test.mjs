@@ -266,11 +266,16 @@ test('forbids packages/ui from importing page, engine, or apps via value, type, 
 
   const valueLeak = ui + 'value-leak.ts';
   const valueFindings = [
-    ...scan([...manifests, [valueLeak, "import { pageVersion } from '@metriccanvas/page';"]]).values(),
+    ...scan([
+      ...manifests,
+      [valueLeak, "import { pageVersion } from '@metriccanvas/page';"],
+    ]).values(),
   ];
   assert.ok(
     valueFindings.some(
-      (item) => item.rule === 'ui boundary' && item.path.join('|') === [valueLeak, page + 'index.ts'].join('|'),
+      (item) =>
+        item.rule === 'ui boundary' &&
+        item.path.join('|') === [valueLeak, page + 'index.ts'].join('|'),
     ),
   );
 
@@ -287,14 +292,19 @@ test('forbids packages/ui from importing page, engine, or apps via value, type, 
       ].join('\n'),
     ],
   ]);
-  const { graph: typeGraph, allImports: typeAllImports, typeReferences } = dependencyGraph(typeTree);
+  const {
+    graph: typeGraph,
+    allImports: typeAllImports,
+    typeReferences,
+  } = dependencyGraph(typeTree);
   assert.equal(typeReferences, 3);
   assert.equal(typeGraph.get(typeLeak)?.size, 0);
   const typeFindings = [...findingsFor(typeGraph, typeAllImports).values()];
   for (const target of [page + 'index.ts', runtime + 'index.ts', view + 'index.ts']) {
     assert.ok(
       typeFindings.some(
-        (item) => item.rule === 'ui boundary' && item.path.join('|') === [typeLeak, target].join('|'),
+        (item) =>
+          item.rule === 'ui boundary' && item.path.join('|') === [typeLeak, target].join('|'),
       ),
       `expected ui boundary finding for type-only import ${target}`,
     );
@@ -306,24 +316,33 @@ test('forbids packages/ui from importing page, engine, or apps via value, type, 
     ...scan([
       ...manifests,
       [dynamicLeak, "export const loadView = () => import('@metriccanvas/engine/ui');"],
-      [svelteLeak, "<button onclick={() => import('../../../apps/platform/src/entry')}>Open</button>"],
+      [
+        svelteLeak,
+        "<button onclick={() => import('../../../apps/platform/src/entry')}>Open</button>",
+      ],
     ]).values(),
   ];
   assert.ok(
     dynamicFindings.some(
-      (item) => item.rule === 'ui boundary' && item.path.join('|') === [dynamicLeak, view + 'index.ts'].join('|'),
+      (item) =>
+        item.rule === 'ui boundary' &&
+        item.path.join('|') === [dynamicLeak, view + 'index.ts'].join('|'),
     ),
   );
   assert.ok(
     dynamicFindings.some(
       (item) =>
-        item.rule === 'ui boundary' && item.path.join('|') === [svelteLeak, 'apps/platform/src/entry.ts'].join('|'),
+        item.rule === 'ui boundary' &&
+        item.path.join('|') === [svelteLeak, 'apps/platform/src/entry.ts'].join('|'),
     ),
   );
 
   assert.equal(
     scan([
-      [ui + 'Button.svelte', "<script lang='ts'>import { onMount } from 'svelte'; import { icon } from './icon';</script>"],
+      [
+        ui + 'Button.svelte',
+        "<script lang='ts'>import { onMount } from 'svelte'; import { icon } from './icon';</script>",
+      ],
       [ui + 'icon.ts', 'export const icon = "ok";'],
     ]).size,
     0,
@@ -336,10 +355,16 @@ test('allows intentional same-layer widget composition such as PieChart composin
   const rows = widgets + 'components/category-breakdown/rows.ts';
   const findings = scan([
     ['packages/ui/package.json', manifest('@metriccanvas/ui', { '.': './src/index.ts' })],
-    ['packages/page/package.json', manifest('@metriccanvas/page', { './internal': './src/internal.ts' })],
+    [
+      'packages/page/package.json',
+      manifest('@metriccanvas/page', { './internal': './src/internal.ts' }),
+    ],
     [ui + 'index.ts', 'export const Button = {};'],
     [page + 'internal.ts', 'export type CategoryBreakdownProps = { title?: string };'],
-    [rows, "import type { CategoryBreakdownProps } from '@metriccanvas/page/internal'; export type Row = CategoryBreakdownProps;"],
+    [
+      rows,
+      "import type { CategoryBreakdownProps } from '@metriccanvas/page/internal'; export type Row = CategoryBreakdownProps;",
+    ],
     [
       breakdown,
       "<script lang='ts'>import { Button } from '@metriccanvas/ui'; import type { Row } from './rows';</script>",

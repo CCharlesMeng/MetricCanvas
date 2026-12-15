@@ -98,22 +98,33 @@ const presentationPackages =
   /^npm:(?:svelte|echarts|exceljs|write-excel-file|html2canvas|jspdf)(?:\/|$)/;
 
 function forbidden(origin, allowed, file) {
-  if (file.startsWith('npm:@metriccanvas/')) return true;
-  if (file.startsWith('npm:'))
+  if (file.startsWith('npm:@metriccanvas/')) {
+    return true;
+  }
+  if (file.startsWith('npm:')) {
     return pureLogicLayers.has(origin) && presentationPackages.test(file);
+  }
   const targetLayer = layerOf(file);
-  if (targetLayer === 'outside' && (origin === 'platform' || origin === 'playground')) return false;
+  if (targetLayer === 'outside' && (origin === 'platform' || origin === 'playground')) {
+    return false;
+  }
   return !allowed.includes(targetLayer);
 }
 
 function addEdge(graph, from, to) {
-  if (!graph.has(from)) graph.set(from, new Set());
+  if (!graph.has(from)) {
+    graph.set(from, new Set());
+  }
   graph.get(from).add(to);
 }
 
 function reverse(graph) {
   const reversed = new Map();
-  for (const [from, targets] of graph) for (const to of targets) addEdge(reversed, to, from);
+  for (const [from, targets] of graph) {
+    for (const to of targets) {
+      addEdge(reversed, to, from);
+    }
+  }
   return reversed;
 }
 
@@ -123,9 +134,13 @@ function visit(graph, roots, stop = () => false) {
   const parents = new Map(queue.map((root) => [root, null]));
   for (let i = 0; i < queue.length; i++) {
     const from = queue[i];
-    if (stop(from)) continue;
+    if (stop(from)) {
+      continue;
+    }
     for (const to of graph.get(from) ?? []) {
-      if (parents.has(to)) continue;
+      if (parents.has(to)) {
+        continue;
+      }
       parents.set(to, from);
       queue.push(to);
     }
@@ -135,17 +150,23 @@ function visit(graph, roots, stop = () => false) {
 
 function pathBack(parents, from) {
   const path = [];
-  for (let file = from; file !== null; file = parents.get(file)) path.push(file);
+  for (let file = from; file !== null; file = parents.get(file)) {
+    path.push(file);
+  }
   return path;
 }
 
 function cycleEdges(graph, reversed, findings) {
   for (const start of graph.keys()) {
     const incoming = reversed.get(start);
-    if (!incoming) continue;
+    if (!incoming) {
+      continue;
+    }
     const reached = visit(graph, [start]);
     for (const from of incoming) {
-      if (!reached.has(from)) continue;
+      if (!reached.has(from)) {
+        continue;
+      }
       const witness = [from, ...pathBack(reached, from).reverse()];
       findings.set(JSON.stringify(['cycle', from, start]), { rule: 'cycle', path: witness });
     }
@@ -160,7 +181,9 @@ function boundaryEdges(graph, origin, allowed, findings) {
   const accessible = new Map([...graph].filter(([file]) => parents.has(file) && !denied(file)));
   const reversed = reverse(accessible);
   for (const target of parents.keys()) {
-    if (!denied(target)) continue;
+    if (!denied(target)) {
+      continue;
+    }
     const towardsTarget = visit(reversed, [target]);
     for (const to of towardsTarget.keys()) {
       for (const from of reversed.get(to) ?? []) {
@@ -175,12 +198,20 @@ function boundaryEdges(graph, origin, allowed, findings) {
 function deepImportEdges(allImports, findings) {
   for (const [from, targets] of allImports) {
     const origin = layerOf(from);
-    if (origin === 'outside') continue;
+    if (origin === 'outside') {
+      continue;
+    }
     for (const to of targets) {
-      if (to.startsWith('npm:')) continue;
+      if (to.startsWith('npm:')) {
+        continue;
+      }
       const target = layerRelativePath(to);
-      if (!target || target.layer === origin) continue;
-      if (declaredEntries.get(target.layer)?.has(target.relative)) continue;
+      if (!target || target.layer === origin) {
+        continue;
+      }
+      if (declaredEntries.get(target.layer)?.has(target.relative)) {
+        continue;
+      }
       findings.set(JSON.stringify(['deep import', from, to]), {
         rule: 'deep import',
         path: [from, to],
@@ -192,7 +223,9 @@ function deepImportEdges(allImports, findings) {
 function publicInternalLeakEdges(allImports, findings) {
   for (const from of publicEntriesForbiddingPageInternal) {
     for (const to of allImports.get(from) ?? []) {
-      if (!pageInternalTargets.has(to)) continue;
+      if (!pageInternalTargets.has(to)) {
+        continue;
+      }
       findings.set(JSON.stringify(['public internal leak', from, to]), {
         rule: 'public internal leak',
         path: [from, to],
@@ -204,7 +237,9 @@ function publicInternalLeakEdges(allImports, findings) {
 export function findingsFor(graph, allImports = graph) {
   const findings = new Map();
   cycleEdges(graph, reverse(graph), findings);
-  for (const [origin, allowed] of allowedLayers) boundaryEdges(allImports, origin, allowed, findings);
+  for (const [origin, allowed] of allowedLayers) {
+    boundaryEdges(allImports, origin, allowed, findings);
+  }
   deepImportEdges(allImports, findings);
   publicInternalLeakEdges(allImports, findings);
   return findings;

@@ -182,9 +182,27 @@ test('collects subtreeCC > 45 violations only when nested closures inflate subtr
       language: 'typescript-javascript',
       lines: 120,
       functions: [
-        { qualifiedName: 'factory', line: 1, selfCC: 2, subtreeCC: 60, nestedFunctions: 12 },
-        { qualifiedName: 'flatBig', line: 50, selfCC: 48, subtreeCC: 48, nestedFunctions: 0 },
-        { qualifiedName: 'atLimit', line: 80, selfCC: 2, subtreeCC: 45, nestedFunctions: 5 },
+        {
+          qualifiedName: 'factory',
+          line: 1,
+          selfCC: 2,
+          subtreeCC: 60,
+          nestedFunctions: 12,
+        },
+        {
+          qualifiedName: 'flatBig',
+          line: 50,
+          selfCC: 48,
+          subtreeCC: 48,
+          nestedFunctions: 0,
+        },
+        {
+          qualifiedName: 'atLimit',
+          line: 80,
+          selfCC: 2,
+          subtreeCC: 45,
+          nestedFunctions: 5,
+        },
       ],
     },
     {
@@ -192,7 +210,15 @@ test('collects subtreeCC > 45 violations only when nested closures inflate subtr
       category: 'tooling',
       language: 'typescript-javascript',
       lines: 90,
-      functions: [{ qualifiedName: 'run', line: 1, selfCC: 3, subtreeCC: 46, nestedFunctions: 8 }],
+      functions: [
+        {
+          qualifiedName: 'run',
+          line: 1,
+          selfCC: 3,
+          subtreeCC: 46,
+          nestedFunctions: 8,
+        },
+      ],
     },
     {
       file: 'packages/core/tests/suite.test.ts',
@@ -214,7 +240,15 @@ test('collects subtreeCC > 45 violations only when nested closures inflate subtr
       category: 'generated',
       language: 'typescript-javascript',
       lines: 700,
-      functions: [{ qualifiedName: 'gen', line: 1, selfCC: 1, subtreeCC: 99, nestedFunctions: 20 }],
+      functions: [
+        {
+          qualifiedName: 'gen',
+          line: 1,
+          selfCC: 1,
+          subtreeCC: 99,
+          nestedFunctions: 20,
+        },
+      ],
     },
     {
       file: 'metriccanvas-authoring/tool/mod.py',
@@ -433,11 +467,22 @@ test('enforces selfCC and subtreeCC ledgers without hard-blocking on file size',
       inventorySha256: 'abc',
       violations: [
         { ...selfRow, selfCC: 16, line: 4 },
-        { file: 'new.ts', language: 'typescript-javascript', qualifiedName: 'bad', line: 1, selfCC: 25 },
+        {
+          file: 'new.ts',
+          language: 'typescript-javascript',
+          qualifiedName: 'bad',
+          line: 1,
+          selfCC: 25,
+        },
       ],
       subtreeViolations: [],
     },
-    { sourceCommit: 'old', inventorySha256: 'oldsha', violations: [selfRow], subtreeViolations: [subtreeRow] },
+    {
+      sourceCommit: 'old',
+      inventorySha256: 'oldsha',
+      violations: [selfRow],
+      subtreeViolations: [subtreeRow],
+    },
   );
   assert.equal(tightened.changed, true);
   assert.deepEqual(tightened.ledger.violations, [{ ...selfRow, selfCC: 16, line: 4 }]);

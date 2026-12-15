@@ -79,7 +79,8 @@ const PLATFORM_SDK_RE =
 const BEHAVIOR_CHAIN_IMPACTS = [
   {
     matches: (filePath) =>
-      URL_NAVIGATION_FILES.has(filePath) || filePath.startsWith('packages/embed/src/browser-navigation/'),
+      URL_NAVIGATION_FILES.has(filePath) ||
+      filePath.startsWith('packages/embed/src/browser-navigation/'),
     embed: true,
     embedSpecs: ['url-cleanup.spec.ts'],
     playgroundSpecs: [
@@ -140,9 +141,13 @@ function createEmptyTargets() {
 
 function applyPackageImpacts(targets, filePath, fileExists) {
   for (const rule of PACKAGE_IMPACTS) {
-    if (!filePath.startsWith(rule.prefix)) continue;
+    if (!filePath.startsWith(rule.prefix)) {
+      continue;
+    }
     for (const [key, enabled] of Object.entries(rule.targets)) {
-      if (enabled) targets[key] = true;
+      if (enabled) {
+        targets[key] = true;
+      }
     }
     if (filePath.startsWith('packages/embed/tests/browser/') && filePath.endsWith('.spec.ts')) {
       const specName = filePath.slice('packages/embed/tests/browser/'.length);
@@ -188,13 +193,22 @@ function applyBehaviorChainImpacts(targets, playgroundFiles, filePath, fileExist
     if (required.includes(filePath) && !fileExists(filePath)) {
       throw new Error(`Missing required suite: ${filePath}`);
     }
-    if (!chain.matches(filePath)) continue;
-    if (chain.embed) targets.embed = true;
-    if (chain.platform) targets.platform = true;
-    if (chain.platformEmbed) targets.platformEmbed = true;
+    if (!chain.matches(filePath)) {
+      continue;
+    }
+    if (chain.embed) {
+      targets.embed = true;
+    }
+    if (chain.platform) {
+      targets.platform = true;
+    }
+    if (chain.platformEmbed) {
+      targets.platformEmbed = true;
+    }
     const missing = required.filter((path) => !fileExists(path));
-    if (missing.length)
+    if (missing.length) {
       throw new Error(`${filePath} requires missing suites: ${missing.join(', ')}`);
+    }
     targets.embedSpecs.push(...(chain.embedSpecs ?? []));
     playgroundFiles.requiredSpecs.push(...(chain.playgroundSpecs ?? []));
   }
@@ -244,13 +258,16 @@ export function selectPrBrowserTargets({
   repoRoot = process.cwd(),
   fileExists = (relPath) => existsSync(resolve(repoRoot, relPath)),
 } = {}) {
-  if (eventName !== 'pull_request') return createFullTargets();
+  if (eventName !== 'pull_request') {
+    return createFullTargets();
+  }
   if (changedFiles === null) {
     const missing = BEHAVIOR_CHAIN_IMPACTS.flatMap(requiredPaths).filter(
       (path) => !fileExists(path),
     );
-    if (missing.length)
+    if (missing.length) {
       throw new Error(`Unknown PR diff requires missing suites: ${missing.join(', ')}`);
+    }
     return createFullTargets(
       [...new Set(BEHAVIOR_CHAIN_IMPACTS.flatMap((chain) => chain.playgroundSpecs ?? []))],
       BEHAVIOR_CHAIN_IMPACTS.flatMap((chain) => chain.embedSpecs ?? []),
@@ -272,15 +289,21 @@ export function selectPrBrowserTargets({
 
 /** 规范化 diff 基线引用：提交 SHA 直接保留，裸分支名优先匹配 origin/<branch> 或本地引用。 */
 export function resolveDiffRef(baseRef) {
-  if (!baseRef) return null;
-  if (baseRef.includes('/') || /^[0-9a-f]{7,40}$/i.test(baseRef)) return baseRef;
+  if (!baseRef) {
+    return null;
+  }
+  if (baseRef.includes('/') || /^[0-9a-f]{7,40}$/i.test(baseRef)) {
+    return baseRef;
+  }
   return `origin/${baseRef}`;
 }
 
 /** 读取相对 base branch 的变更文件清单；解析失败返回 null 以触发 fail-closed 全量兜底。 */
 export function readDiffFiles(baseRef, repoRoot = process.cwd()) {
   const ref = resolveDiffRef(baseRef);
-  if (!ref) return null;
+  if (!ref) {
+    return null;
+  }
   for (const args of [
     ['-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', `${ref}...HEAD`],
     ['-c', 'core.quotepath=false', 'diff', '--name-only', '--no-renames', ref, 'HEAD'],
@@ -301,10 +324,16 @@ export function readDiffFiles(baseRef, repoRoot = process.cwd()) {
 const VALUE_FLAGS = new Set(['--event', '--base', '--files', '--github-output']);
 
 function takeNextArg(argv, index, inlineValue, flag) {
-  if (!VALUE_FLAGS.has(flag)) throw new Error(`Unknown option: ${flag}`);
-  if (inlineValue !== undefined) return { value: inlineValue, nextIndex: index };
+  if (!VALUE_FLAGS.has(flag)) {
+    throw new Error(`Unknown option: ${flag}`);
+  }
+  if (inlineValue !== undefined) {
+    return { value: inlineValue, nextIndex: index };
+  }
   const value = argv[index + 1];
-  if (value === undefined) throw new Error(`Missing value for ${flag}`);
+  if (value === undefined) {
+    throw new Error(`Missing value for ${flag}`);
+  }
   return { value, nextIndex: index + 1 };
 }
 
@@ -327,14 +356,18 @@ export function parseSelectorArgs(argv, env = process.env) {
       flag,
     );
     i = nextIndex;
-    if (flag === '--event') options.eventName = value;
-    else if (flag === '--base') options.baseRef = value;
-    else if (flag === '--files')
+    if (flag === '--event') {
+      options.eventName = value;
+    } else if (flag === '--base') {
+      options.baseRef = value;
+    } else if (flag === '--files') {
       options.files = value
         .split(',')
         .map((s) => s.trim())
         .filter(Boolean);
-    else if (flag === '--github-output') options.githubOutput = value;
+    } else if (flag === '--github-output') {
+      options.githubOutput = value;
+    }
   }
   return options;
 }

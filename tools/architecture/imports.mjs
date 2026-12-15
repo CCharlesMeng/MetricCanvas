@@ -11,11 +11,15 @@ function moduleReference(node) {
   if (ts.isExportDeclaration(node) && node.moduleSpecifier) {
     return [node.moduleSpecifier.text, node.isTypeOnly];
   }
-  if (ts.isImportTypeNode(node)) return [node.argument.literal?.text, true];
+  if (ts.isImportTypeNode(node)) {
+    return [node.argument.literal?.text, true];
+  }
   if (ts.isImportEqualsDeclaration(node) && ts.isExternalModuleReference(node.moduleReference)) {
     return [node.moduleReference.expression.text, node.isTypeOnly];
   }
-  if (!ts.isCallExpression(node)) return;
+  if (!ts.isCallExpression(node)) {
+    return;
+  }
   const call = node.expression;
   if (
     call.kind === ts.SyntaxKind.ImportKeyword ||
@@ -28,20 +32,22 @@ function moduleReference(node) {
 
 function scriptReferences(file, script) {
   const ast = ts.createSourceFile(file, script, ts.ScriptTarget.Latest, true);
-  if (ast.parseDiagnostics.length)
+  if (ast.parseDiagnostics.length) {
     throw Error(
       file + ': ' + ts.flattenDiagnosticMessageText(ast.parseDiagnostics[0].messageText, '\n'),
     );
+  }
   const found = [];
   function visit(node) {
     const ref = moduleReference(node);
     if (ref) {
-      if (!ref[0])
+      if (!ref[0]) {
         throw Error(
           file +
             ': cannot resolve computed module at line ' +
             (ast.getLineAndCharacterOfPosition(node.getStart(ast)).line + 1),
         );
+      }
       found.push(ref);
     }
     ts.forEachChild(node, visit);
@@ -51,24 +57,33 @@ function scriptReferences(file, script) {
 }
 
 function templateImports(node, found, file) {
-  if (!node || typeof node !== 'object') return;
+  if (!node || typeof node !== 'object') {
+    return;
+  }
   if (node.type === 'ImportExpression') {
     const spec = node.source.value ?? literalTemplate(node.source);
-    if (typeof spec !== 'string') throw Error(file + ': unresolved import in Svelte template');
+    if (typeof spec !== 'string') {
+      throw Error(file + ': unresolved import in Svelte template');
+    }
     found.push([spec, false]);
   } else if (node.type === 'TSImportType' && typeof node.argument?.literal?.value === 'string') {
     found.push([node.argument.literal.value, true]);
   }
-  for (const child of Object.values(node)) templateImports(child, found, file);
+  for (const child of Object.values(node)) {
+    templateImports(child, found, file);
+  }
 }
 
 function literalTemplate(node) {
-  if (node.type === 'TemplateLiteral' && !node.expressions.length)
+  if (node.type === 'TemplateLiteral' && !node.expressions.length) {
     return node.quasis[0].value.cooked;
+  }
 }
 
 function references(file, source) {
-  if (!file.endsWith('.svelte')) return scriptReferences(file, source);
+  if (!file.endsWith('.svelte')) {
+    return scriptReferences(file, source);
+  }
   const ast = parse(source, { modern: true, filename: file });
   const found = [ast.module, ast.instance]
     .filter(Boolean)
@@ -81,8 +96,12 @@ function references(file, source) {
 
 // Collect the source exports used by supported consumers. Declaration targets are type-only.
 function targets(value) {
-  if (typeof value === 'string') return [value];
-  if (!value) return [];
+  if (typeof value === 'string') {
+    return [value];
+  }
+  if (!value) {
+    return [];
+  }
   return Object.entries(value)
     .filter(([condition]) => condition !== 'types')
     .flatMap(([, target]) => targets(target));
@@ -91,7 +110,9 @@ function targets(value) {
 function workspaceExports(tree) {
   const aliases = new Map();
   for (const [file, json] of tree) {
-    if (!file.endsWith('/package.json')) continue;
+    if (!file.endsWith('/package.json')) {
+      continue;
+    }
     const manifest = JSON.parse(json);
     for (const [subpath, value] of Object.entries(manifest.exports ?? {})) {
       const spec = manifest.name + (subpath === '.' ? '' : subpath.slice(1));
@@ -106,7 +127,9 @@ function workspaceExports(tree) {
 
 const extensions = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '.mjs', '.cjs', '.svelte'];
 function sourceFile(tree, name) {
-  if (tree.has(name)) return name;
+  if (tree.has(name)) {
+    return name;
+  }
   const stem = name
     .replace(/\.mjs$/, '.mts')
     .replace(/\.cjs$/, '.cts')
@@ -116,8 +139,12 @@ function sourceFile(tree, name) {
     ...extensions.flatMap((ext) => [stem + ext, path.join(stem, 'index' + ext)]),
   ];
   const source = candidates.find((file) => tree.has(file));
-  if (source) return source;
-  if (layerOf(name) !== 'outside') throw Error('unresolved source module ' + name);
+  if (source) {
+    return source;
+  }
+  if (layerOf(name) !== 'outside') {
+    throw Error('unresolved source module ' + name);
+  }
   return name;
 }
 
@@ -125,7 +152,9 @@ function resolveAppAlias(name, file, tree) {
   if (/^\$(?:app|env)\//.test(name) || name === '$service-worker') {
     return ['npm:@sveltejs/kit/' + name.slice(1)];
   }
-  if (/^\$(?:pages|fixtures)\//.test(name)) return [];
+  if (/^\$(?:pages|fixtures)\//.test(name)) {
+    return [];
+  }
   if (name.startsWith('$lib/') && file.startsWith('apps/')) {
     const appPrefix = file.split('/').slice(0, 2).join('/');
     return [sourceFile(tree, path.join(appPrefix, 'src/lib', name.slice(5)))];
@@ -134,20 +163,31 @@ function resolveAppAlias(name, file, tree) {
 
 function resolveValue(spec, file, tree, aliases, mappedPath) {
   const [name, query] = spec.split('?');
-  if (query === 'raw' || query === 'url' || /\.(?:svg|png|json|css)$/.test(name)) return [];
-  if (name.startsWith('.')) return [sourceFile(tree, path.join(path.dirname(file), name))];
+  if (query === 'raw' || query === 'url' || /\.(?:svg|png|json|css)$/.test(name)) {
+    return [];
+  }
+  if (name.startsWith('.')) {
+    return [sourceFile(tree, path.join(path.dirname(file), name))];
+  }
   const appAlias = resolveAppAlias(name, file, tree);
-  if (appAlias) return appAlias;
+  if (appAlias) {
+    return appAlias;
+  }
   const mapped = mappedPath(name, file);
-  if (mapped) return [mapped];
+  if (mapped) {
+    return [mapped];
+  }
   const exported = aliases.get(name);
-  if (exported) return exported.map((target) => sourceFile(tree, target));
+  if (exported) {
+    return exported.map((target) => sourceFile(tree, target));
+  }
   if (
     /^(@metriccanvas\/(?:engine|page|data-execution|ui|metric-canvas|application-runtime)(?:\/|$)|[$#]|\/)/.test(
       name,
     )
-  )
+  ) {
     throw Error('unresolved source alias ' + name);
+  }
   return ['npm:' + name];
 }
 
@@ -158,15 +198,21 @@ export function dependencyGraph(tree) {
   const allImports = new Map();
   let typeReferences = 0;
   for (const [file, source] of tree) {
-    if (!isModule(file)) continue;
+    if (!isModule(file)) {
+      continue;
+    }
     const edges = new Set();
     const allEdges = new Set();
     for (const [spec, typeOnly] of references(file, source)) {
       const resolved = resolveValue(spec, file, tree, aliases, mappedPath);
-      if (typeOnly) typeReferences++;
+      if (typeOnly) {
+        typeReferences++;
+      }
       for (const target of resolved) {
         allEdges.add(target);
-        if (!typeOnly) edges.add(target);
+        if (!typeOnly) {
+          edges.add(target);
+        }
       }
     }
     graph.set(file, edges);

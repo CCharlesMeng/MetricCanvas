@@ -100,9 +100,15 @@ export function isTestFile(filePath) {
 
 export function isProductionSourceFile(filePath) {
   const normalized = normalizePath(filePath);
-  if (!CODE_EXT_RE.test(normalized) || normalized.endsWith('.md')) return false;
-  if (isTestFile(normalized) || NON_PROD_PATH_RE.test(normalized)) return false;
-  if (GENERATED_AUTHORING_BUNDLE_RE.test(normalized)) return false;
+  if (!CODE_EXT_RE.test(normalized) || normalized.endsWith('.md')) {
+    return false;
+  }
+  if (isTestFile(normalized) || NON_PROD_PATH_RE.test(normalized)) {
+    return false;
+  }
+  if (GENERATED_AUTHORING_BUNDLE_RE.test(normalized)) {
+    return false;
+  }
   return true;
 }
 
@@ -114,7 +120,9 @@ export function isMaintainedTsOrSvelteFile(filePath) {
 export function isBinaryBuffer(buffer) {
   const limit = Math.min(buffer.length, BINARY_PROBE_BYTES);
   for (let i = 0; i < limit; i++) {
-    if (buffer[i] === 0) return true;
+    if (buffer[i] === 0) {
+      return true;
+    }
   }
   return false;
 }
@@ -129,7 +137,9 @@ function createFileEntry(filePath) {
 
 function getOrCreateFileEntry(byFile, filePath) {
   const existing = byFile.get(filePath);
-  if (existing) return existing;
+  if (existing) {
+    return existing;
+  }
   const created = createFileEntry(filePath);
   byFile.set(filePath, created);
   return created;
@@ -137,17 +147,31 @@ function getOrCreateFileEntry(byFile, filePath) {
 
 function parseHunkHeader(line) {
   const match = /^@@ -(\d+)(?:,\d+)? \+(\d+)/.exec(line);
-  if (!match) return null;
+  if (!match) {
+    return null;
+  }
   return { oldLine: Number(match[1]), newLine: Number(match[2]) };
 }
 
 export function parseUnifiedDiff(diffText) {
   const byFile = new Map();
-  let state = { file: '', oldFile: '', inHeader: false, oldLine: 0, newLine: 0 };
+  let state = {
+    file: '',
+    oldFile: '',
+    inHeader: false,
+    oldLine: 0,
+    newLine: 0,
+  };
 
   for (const line of diffText.split(/\r?\n/)) {
     if (line.startsWith('diff ')) {
-      state = { file: '', oldFile: '', inHeader: true, oldLine: 0, newLine: 0 };
+      state = {
+        file: '',
+        oldFile: '',
+        inHeader: true,
+        oldLine: 0,
+        newLine: 0,
+      };
       continue;
     }
     if (line.startsWith('@@')) {
@@ -173,17 +197,25 @@ function applyDiffHeaderLine(state, line, byFile) {
     state.oldFile = stripDiffHeaderPath(line.slice(4));
     return;
   }
-  if (!line.startsWith('+++ ')) return;
+  if (!line.startsWith('+++ ')) {
+    return;
+  }
   const target = stripDiffHeaderPath(line.slice(4));
   const isDeleted = target === '/dev/null';
   state.file = isDeleted ? state.oldFile : target;
-  if (!state.file || state.file === '/dev/null') return;
+  if (!state.file || state.file === '/dev/null') {
+    return;
+  }
   const entry = getOrCreateFileEntry(byFile, state.file);
-  if (isDeleted) entry.isDeleted = true;
+  if (isDeleted) {
+    entry.isDeleted = true;
+  }
 }
 
 function applyDiffBodyLine(state, line, byFile) {
-  if (!state.file || state.file === '/dev/null') return;
+  if (!state.file || state.file === '/dev/null') {
+    return;
+  }
   if (line.startsWith('+')) {
     getOrCreateFileEntry(byFile, state.file).added.push({
       line: state.newLine++,
@@ -213,22 +245,30 @@ function hasSecretSuspect(text) {
     return true;
   }
   const match = SECRET_ASSIGN_RE.exec(text);
-  if (!match) return false;
+  if (!match) {
+    return false;
+  }
   return !PLACEHOLDER_SECRET_RE.test(match[1]);
 }
 
 function isNextNonBlankClosingBrace(fileLines, addedByLine, startLine) {
   if (fileLines) {
     for (let idx = startLine; idx < fileLines.length; idx++) {
-      if (fileLines[idx].trim() === '') continue;
+      if (fileLines[idx].trim() === '') {
+        continue;
+      }
       return CLOSE_BRACE_RE.test(fileLines[idx]);
     }
     return false;
   }
   for (let lineNo = startLine + 1; lineNo <= startLine + 5; lineNo++) {
     const nextText = addedByLine.get(lineNo);
-    if (nextText === undefined) return false;
-    if (nextText.trim() === '') continue;
+    if (nextText === undefined) {
+      return false;
+    }
+    if (nextText.trim() === '') {
+      continue;
+    }
     return CLOSE_BRACE_RE.test(nextText);
   }
   return false;
@@ -237,19 +277,27 @@ function isNextNonBlankClosingBrace(fileLines, addedByLine, startLine) {
 function countActiveAssertions(content) {
   let count = 0;
   for (const line of content.split(/\r?\n/)) {
-    if (COMMENT_LINE_RE.test(line)) continue;
-    if (ASSERTION_RE.test(line)) count++;
+    if (COMMENT_LINE_RE.test(line)) {
+      continue;
+    }
+    if (ASSERTION_RE.test(line)) {
+      count++;
+    }
   }
   return count;
 }
 
 function isSilencedCheckerLine(file, text, hasAllow) {
-  if (file.endsWith('.md') || hasAllow) return false;
+  if (file.endsWith('.md') || hasAllow) {
+    return false;
+  }
   return JS_SUPPRESS_RE.test(text) || PY_SUPPRESS_RE.test(text);
 }
 
 function isExplicitAnyLine(context, text, hasAllow) {
-  if (!context.isTsOrSvelte || hasAllow || COMMENT_LINE_RE.test(text)) return false;
+  if (!context.isTsOrSvelte || hasAllow || COMMENT_LINE_RE.test(text)) {
+    return false;
+  }
   return EXPLICIT_ANY_RE.test(stripTrailingLineComment(text));
 }
 
@@ -299,11 +347,15 @@ function checkProdEmptyCatchOrStub(file, item, context, findings) {
 }
 
 function checkRemovedTestAssertions(entry, currentContent, findings) {
-  if (entry.isDeleted || !isTestFile(entry.file) || currentContent === null) return;
+  if (entry.isDeleted || !isTestFile(entry.file) || currentContent === null) {
+    return;
+  }
   const removedAssertion = entry.removed.find(
     (item) => !COMMENT_LINE_RE.test(item.text) && ASSERTION_RE.test(item.text),
   );
-  if (!removedAssertion) return;
+  if (!removedAssertion) {
+    return;
+  }
   if (countActiveAssertions(currentContent) === 0) {
     findings.push({
       rule: 'test-weakened',
@@ -316,7 +368,9 @@ function checkRemovedTestAssertions(entry, currentContent, findings) {
 
 function buildAddedLineMap(added) {
   const map = new Map();
-  for (const item of added) map.set(item.line, item.text);
+  for (const item of added) {
+    map.set(item.line, item.text);
+  }
   return map;
 }
 
@@ -327,7 +381,9 @@ export function evaluateDiffEntries(entries, options = {}) {
   let checkedAddedLines = 0;
 
   for (const entry of entries) {
-    if (isIgnoredPath(entry.file)) continue;
+    if (isIgnoredPath(entry.file)) {
+      continue;
+    }
     checkedFiles++;
     checkedAddedLines += entry.added.length;
     const isTest = isTestFile(entry.file);
@@ -366,19 +422,29 @@ function runGit(cwd, args) {
 
 function resolveDiffBase(cwd, baseRef) {
   const mergeBase = runGit(cwd, ['merge-base', baseRef, 'HEAD'])?.trim();
-  if (mergeBase) return mergeBase;
+  if (mergeBase) {
+    return mergeBase;
+  }
   const verified = runGit(cwd, ['rev-parse', '--verify', `${baseRef}^{commit}`])?.trim();
   return verified || null;
 }
 
 function readUntrackedFileEntry(repoRoot, filePath) {
-  if (isIgnoredPath(filePath)) return null;
+  if (isIgnoredPath(filePath)) {
+    return null;
+  }
   const fullPath = resolve(repoRoot, filePath);
-  if (!existsSync(fullPath)) return null;
+  if (!existsSync(fullPath)) {
+    return null;
+  }
   const stat = lstatSync(fullPath);
-  if (!stat.isFile()) return null;
+  if (!stat.isFile()) {
+    return null;
+  }
   const buffer = readFileSync(fullPath);
-  if (isBinaryBuffer(buffer)) return null;
+  if (isBinaryBuffer(buffer)) {
+    return null;
+  }
   const content = buffer.toString('utf8');
   const lines = content.split(/\r?\n/);
   const added = lines.map((text, idx) => ({ line: idx + 1, text }));
@@ -387,12 +453,18 @@ function readUntrackedFileEntry(repoRoot, filePath) {
 
 function collectUntrackedEntries(repoRoot) {
   const raw = runGit(repoRoot, ['ls-files', '--others', '--exclude-standard', '-z']);
-  if (raw === null) return null;
+  if (raw === null) {
+    return null;
+  }
   const entries = [];
   for (const rel of raw.split('\0')) {
-    if (!rel) continue;
+    if (!rel) {
+      continue;
+    }
     const entry = readUntrackedFileEntry(repoRoot, rel);
-    if (entry) entries.push(entry);
+    if (entry) {
+      entries.push(entry);
+    }
   }
   return entries;
 }
@@ -403,9 +475,13 @@ function createCurrentFileReader(repoRoot, staged) {
       return runGit(repoRoot, ['show', `:${filePath}`]);
     }
     const fullPath = resolve(repoRoot, filePath);
-    if (!existsSync(fullPath)) return null;
+    if (!existsSync(fullPath)) {
+      return null;
+    }
     const stat = lstatSync(fullPath);
-    if (!stat.isFile()) return null;
+    if (!stat.isFile()) {
+      return null;
+    }
     const buffer = readFileSync(fullPath);
     return isBinaryBuffer(buffer) ? null : buffer.toString('utf8');
   };
@@ -413,7 +489,9 @@ function createCurrentFileReader(repoRoot, staged) {
 
 function collectStagedEntries(repoRoot) {
   const diffText = runGit(repoRoot, ['diff', '--cached', '--unified=0', '--']);
-  if (diffText === null) return { error: 'failed to read staged git diff', entries: null };
+  if (diffText === null) {
+    return { error: 'failed to read staged git diff', entries: null };
+  }
   return { error: null, entries: parseUnifiedDiff(diffText) };
 }
 
@@ -423,9 +501,13 @@ function collectWorkingTreeEntries(repoRoot, baseRef) {
     return { error: `could not resolve merge-base or commit for "${baseRef}"`, entries: null };
   }
   const diffText = runGit(repoRoot, ['diff', '--unified=0', resolvedBase, '--']);
-  if (diffText === null) return { error: `failed to diff against ${resolvedBase}`, entries: null };
+  if (diffText === null) {
+    return { error: `failed to diff against ${resolvedBase}`, entries: null };
+  }
   const untracked = collectUntrackedEntries(repoRoot);
-  if (untracked === null) return { error: 'failed to list untracked files', entries: null };
+  if (untracked === null) {
+    return { error: 'failed to list untracked files', entries: null };
+  }
   return { error: null, entries: [...parseUnifiedDiff(diffText), ...untracked] };
 }
 
@@ -456,7 +538,9 @@ export function formatFloorFinding(finding) {
 }
 
 export function formatFloorReport(result) {
-  if (result.error) return `Diff floor guard error: ${result.error}`;
+  if (result.error) {
+    return `Diff floor guard error: ${result.error}`;
+  }
   if (result.ok) {
     return `Diff floor guard: clean (${result.checkedFiles} file(s), ${result.checkedAddedLines} added line(s)).`;
   }

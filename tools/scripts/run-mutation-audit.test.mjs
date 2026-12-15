@@ -12,7 +12,10 @@ import {
 test('isPureLogicMutationTarget keeps only L1 pure-logic TypeScript sources', () => {
   assert.equal(isPureLogicMutationTarget('packages/page/src/validate.ts'), true);
   assert.equal(isPureLogicMutationTarget('packages/engine/runtime/src/navigate.ts'), true);
-  assert.equal(isPureLogicMutationTarget('packages/application-runtime/src/runtime-config.ts'), true);
+  assert.equal(
+    isPureLogicMutationTarget('packages/application-runtime/src/runtime-config.ts'),
+    true,
+  );
   assert.equal(isPureLogicMutationTarget('packages/engine/runtime/src/index.ts'), false);
   assert.equal(isPureLogicMutationTarget('packages/page/src/validate.d.ts'), false);
   assert.equal(isPureLogicMutationTarget('packages/page/tests/schema.test.ts'), false);
@@ -21,18 +24,43 @@ test('isPureLogicMutationTarget keeps only L1 pure-logic TypeScript sources', ()
 
 test('parseMutationAuditArgs handles files, base, core, min-score and rejects invalid values', () => {
   assert.deepEqual(
-    parseMutationAuditArgs(['--', '--files', 'a.ts,b.ts', '--base=origin/main', '--min-score', '65', '--dry-run', '--json']),
-    { files: ['a.ts', 'b.ts'], base: 'origin/main', core: false, minScore: 65, dryRun: true, json: true },
+    parseMutationAuditArgs([
+      '--',
+      '--files',
+      'a.ts,b.ts',
+      '--base=origin/main',
+      '--min-score',
+      '65',
+      '--dry-run',
+      '--json',
+    ]),
+    {
+      files: ['a.ts', 'b.ts'],
+      base: 'origin/main',
+      core: false,
+      minScore: 65,
+      dryRun: true,
+      json: true,
+    },
   );
   assert.deepEqual(parseMutationAuditArgs(['--core']), {
-    files: [], base: null, core: true, minScore: null, dryRun: false, json: false,
+    files: [],
+    base: null,
+    core: true,
+    minScore: null,
+    dryRun: false,
+    json: false,
   });
   assert.throws(() => parseMutationAuditArgs(['--min-score', '120']));
   assert.throws(() => parseMutationAuditArgs(['--min-score', '']));
   assert.throws(() => parseMutationAuditArgs(['--min-score', '   ']));
   assert.throws(() => parseMutationAuditArgs(['--unknown']));
 
-  const normalizedDry = runMutationAudit(['--files', './packages/page/src/validate.ts,./packages/page/src/validate.ts', '--dry-run']);
+  const normalizedDry = runMutationAudit([
+    '--files',
+    './packages/page/src/validate.ts,./packages/page/src/validate.ts',
+    '--dry-run',
+  ]);
   assert.deepEqual(normalizedDry.targets, ['packages/page/src/validate.ts']);
 });
 
@@ -40,13 +68,14 @@ test('listChangedPureLogicFiles filters diff paths and runMutationAudit supports
   const files = listChangedPureLogicFiles({
     repoRoot: '/tmp',
     baseRef: 'origin/main',
-    gitDiff: () => [
-      'packages/engine/runtime/src/navigate.ts',
-      'packages/engine/runtime/src/index.ts',
-      'packages/engine/runtime/src/navigate.ts',
-      'apps/platform/src/App.svelte',
-      'docs/README.md',
-    ].join('\n'),
+    gitDiff: () =>
+      [
+        'packages/engine/runtime/src/navigate.ts',
+        'packages/engine/runtime/src/index.ts',
+        'packages/engine/runtime/src/navigate.ts',
+        'apps/platform/src/App.svelte',
+        'docs/README.md',
+      ].join('\n'),
   });
   assert.deepEqual(files, ['packages/engine/runtime/src/navigate.ts']);
 

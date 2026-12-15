@@ -22,8 +22,7 @@ const PROD_SRC_RE = /^(?:packages|apps)\/(?:engine\/)?[^/]+\/src\//;
 const FORBIDDEN_FOCUS_RE = /\b(?:test|it|describe)\.(?:skip|only)\s*\(|\btest\.fixme\s*\(/;
 const WAIT_FOR_TIMEOUT_RE = /\bwaitForTimeout\s*\(/;
 const BROWSER_SETTIMEOUT_RE = /new\s+Promise\s*\([\s\S]{0,60}setTimeout/;
-const ALLOW_ASSERTION_CHANGE_RE =
-  /\bfloor-allow:\s*\S+|@test-governance-allow-assertion-change:/;
+const ALLOW_ASSERTION_CHANGE_RE = /\bfloor-allow:\s*\S+|@test-governance-allow-assertion-change:/;
 const STRICT_MATCHER_RE =
   /\.(?:toBe|toEqual|toStrictEqual|toHaveText|toContainEqual|toHaveAttribute|toHaveURL)\s*\(/;
 const VACUOUS_MATCHER_RE = /\.(?:toBeDefined|toBeTruthy)\s*\(|\bnot\.toThrow\s*\(/;
@@ -42,10 +41,14 @@ export function isBrowserTestFile(filePath) {
 
 export function collectWorkspaceTestFiles(cwd = process.cwd(), relativeDir = '') {
   const fullDir = relativeDir ? resolve(cwd, relativeDir) : cwd;
-  if (!existsSync(fullDir)) return [];
+  if (!existsSync(fullDir)) {
+    return [];
+  }
   const results = [];
   for (const entry of readdirSync(fullDir, { withFileTypes: true })) {
-    if (SKIP_DIRS.has(entry.name)) continue;
+    if (SKIP_DIRS.has(entry.name)) {
+      continue;
+    }
     const rel = normalizePath(relativeDir ? join(relativeDir, entry.name) : entry.name);
     if (entry.isDirectory()) {
       results.push(...collectWorkspaceTestFiles(cwd, rel));
@@ -91,7 +94,9 @@ export function evaluateStaticTestRules(entries, debt) {
         detail: 'skip/only/fixme is disallowed across repository tests',
       });
     }
-    if (WAIT_FOR_TIMEOUT_RE.test(entry.content)) waitForTimeoutHits.push(filePath);
+    if (WAIT_FOR_TIMEOUT_RE.test(entry.content)) {
+      waitForTimeoutHits.push(filePath);
+    }
     if (isBrowserTestFile(filePath) && BROWSER_SETTIMEOUT_RE.test(entry.content)) {
       browserSetTimeoutHits.push(filePath);
     }
@@ -150,7 +155,8 @@ export function tightenTestHealthDebt(cwd = process.cwd()) {
   }
   return {
     changed,
-    removedCount: prevWait.length - nextWait.length + (prevSetTimeout.length - nextSetTimeout.length),
+    removedCount:
+      prevWait.length - nextWait.length + (prevSetTimeout.length - nextSetTimeout.length),
   };
 }
 
@@ -171,11 +177,18 @@ function splitDiffByFile(diffText) {
       chunks.push(current);
       continue;
     }
-    if (!current) continue;
-    if (line === '--- /dev/null') current.isNew = true;
-    else if (line === '+++ /dev/null') current.isDeleted = true;
-    else if (line.startsWith('+') && !line.startsWith('+++ ')) current.added.push(line.slice(1));
-    else if (line.startsWith('-') && !line.startsWith('--- ')) current.removed.push(line.slice(1));
+    if (!current) {
+      continue;
+    }
+    if (line === '--- /dev/null') {
+      current.isNew = true;
+    } else if (line === '+++ /dev/null') {
+      current.isDeleted = true;
+    } else if (line.startsWith('+') && !line.startsWith('+++ ')) {
+      current.added.push(line.slice(1));
+    } else if (line.startsWith('-') && !line.startsWith('--- ')) {
+      current.removed.push(line.slice(1));
+    }
   }
   return chunks;
 }
@@ -184,7 +197,9 @@ function countMatches(lines, regex) {
   let count = 0;
   for (const line of lines) {
     const matches = line.match(regex);
-    if (matches) count += matches.length;
+    if (matches) {
+      count += matches.length;
+    }
   }
   return count;
 }
@@ -206,7 +221,12 @@ function inspectModifiedTestChunk(chunk, prodSrcChanged) {
       detail: 'PR diff adds waitForTimeout',
     });
   }
-  if (!prodSrcChanged || chunk.isNew || chunk.isDeleted || ALLOW_ASSERTION_CHANGE_RE.test(addedText)) {
+  if (
+    !prodSrcChanged ||
+    chunk.isNew ||
+    chunk.isDeleted ||
+    ALLOW_ASSERTION_CHANGE_RE.test(addedText)
+  ) {
     return violations;
   }
   const removedStrict = countMatches(chunk.removed, STRICT_MATCHER_RE);
@@ -228,7 +248,9 @@ export function evaluateTestTamperingDiff(diffText) {
   const prodSrcChanged = chunks.some((chunk) => PROD_SRC_RE.test(chunk.newPath));
   const violations = [];
   for (const chunk of chunks) {
-    if (!isTestFile(chunk.newPath)) continue;
+    if (!isTestFile(chunk.newPath)) {
+      continue;
+    }
     violations.push(...inspectModifiedTestChunk(chunk, prodSrcChanged));
   }
   return { ok: violations.length === 0, prodSrcChanged, violations };
@@ -294,9 +316,13 @@ export function readGitDiff(cwd, baseRef) {
 function parseCliArgs(argv) {
   let baseRef = process.env.METRICCANVAS_TEST_BASE ?? '';
   // GitHub sends an all-zero `before` when a branch is first pushed: there is no base to audit.
-  if (ZERO_SHA.test(baseRef)) baseRef = '';
+  if (ZERO_SHA.test(baseRef)) {
+    baseRef = '';
+  }
   const baseIdx = argv.indexOf('--base');
-  if (baseIdx !== -1 && argv[baseIdx + 1]) baseRef = argv[baseIdx + 1];
+  if (baseIdx !== -1 && argv[baseIdx + 1]) {
+    baseRef = argv[baseIdx + 1];
+  }
   const writeDebt = argv.includes('--write-debt');
   const requireBase =
     argv.includes('--require-base') || process.env.METRICCANVAS_REQUIRE_TEST_BASE === '1';
@@ -337,7 +363,9 @@ function main(argv = process.argv.slice(2)) {
     try {
       ({ text: diffText, range } = readGitDiff(cwd, baseRef));
     } catch (error) {
-      if (!(error instanceof GitBaseError)) throw error;
+      if (!(error instanceof GitBaseError)) {
+        throw error;
+      }
       console.error(`Test governance: diff audit failed: ${error.message}`);
       process.exitCode = 2;
       return;
@@ -357,7 +385,9 @@ function main(argv = process.argv.slice(2)) {
     );
   }
   if (violations.length > 0) {
-    for (const item of violations) console.error(`  - [${item.rule}] ${item.path}: ${item.detail}`);
+    for (const item of violations) {
+      console.error(`  - [${item.rule}] ${item.path}: ${item.detail}`);
+    }
     process.exitCode = 1;
   }
 }

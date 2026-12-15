@@ -17,10 +17,13 @@ const directories = new Map([
 ]);
 
 export function layerRelativePath(file) {
-  if (file === 'packages/page/src/validate-cli.ts' || /\/(?:prototype|prototypes)\//.test(file))
+  if (file === 'packages/page/src/validate-cli.ts' || /\/(?:prototype|prototypes)\//.test(file)) {
     return;
+  }
   for (const [prefix, layer] of directories) {
-    if (file.startsWith(prefix)) return { layer, relative: file.slice(prefix.length) };
+    if (file.startsWith(prefix)) {
+      return { layer, relative: file.slice(prefix.length) };
+    }
   }
 }
 
