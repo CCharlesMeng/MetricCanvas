@@ -27,7 +27,7 @@ async function loadServerComponent(
     plugins: [
       {
         name: 'svelte-server',
-        setup(plugin) {
+        setup(plugin): void {
           plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
             contents: compile(readFileSync(args.path, 'utf8'), {
               generate: 'server',
@@ -41,7 +41,7 @@ async function loadServerComponent(
   });
   const code = bundled.outputFiles[0]!.text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote, specifier: string) =>
+    (_match, _quote, specifier: string): string =>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
   );
   const mod = (await import(
@@ -52,7 +52,7 @@ async function loadServerComponent(
   return mod.default;
 }
 
-describe('Table subtitle neutrality', () => {
+describe('Table subtitle neutrality', (): void => {
   const tableData = {
     main: {
       fields: { name: { type: 'string', role: 'dimension' } },
@@ -61,7 +61,7 @@ describe('Table subtitle neutrality', () => {
   };
   const tableView = { pageIndex: 0, sort: [], headerFilters: {} };
 
-  it('omitting props.subtitle renders no subtitle and no hardcoded business copy', async () => {
+  it('omitting props.subtitle renders no subtitle and no hardcoded business copy', async (): Promise<void> => {
     const Table = await loadServerComponent('./components/table/Table.svelte');
     const omitted = render(Table, {
       props: {
@@ -84,7 +84,7 @@ describe('Table subtitle neutrality', () => {
     expect(empty.body).not.toContain('class="subtitle');
   });
 
-  it('explicit props.subtitle renders as configured', async () => {
+  it('explicit props.subtitle renders as configured', async (): Promise<void> => {
     const Table = await loadServerComponent('./components/table/Table.svelte');
     const explicit = render(Table, {
       props: {
@@ -106,7 +106,7 @@ function stripComments(html: string): string {
   return html.replace(/<!--[\s\S]*?-->/g, '');
 }
 
-describe('MetricCard placeholder neutrality', () => {
+describe('MetricCard placeholder neutrality', (): void => {
   const metricData = {
     main: {
       fields: { total: { type: 'number', role: 'measure', defaultFormat: 'number-0' } },
@@ -114,7 +114,7 @@ describe('MetricCard placeholder neutrality', () => {
     },
   };
 
-  it('dualSummary with omitted secondaryRows renders a neutral placeholder without hardcoded business labels', async () => {
+  it('dualSummary with omitted secondaryRows renders a neutral placeholder without hardcoded business labels', async (): Promise<void> => {
     const MetricCard = await loadServerComponent('./components/metric-card/MetricCard.svelte');
     const rendered = render(MetricCard, {
       props: {

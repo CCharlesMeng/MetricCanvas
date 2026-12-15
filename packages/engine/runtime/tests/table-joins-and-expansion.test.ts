@@ -36,7 +36,7 @@ import { compilePresentation, resolvePresentationRow } from '../src/presentation
 import { alignTableRows } from '../../widgets/src/components/table/model/rows';
 import { type NamedDataSlots } from '../../widgets/src/shared/component-data';
 
-describe('paged-join-session', () => {
+describe('paged-join-session', (): void => {
   const root = 'office-overview';
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
   function page(): Page {
@@ -49,7 +49,7 @@ describe('paged-join-session', () => {
   function keys(s: DataSnapshot | undefined) {
     return s?.status === 'ready' ? s.rows.map((row) => row['rep-office-code']) : [];
   }
-  it('two tables share definitions and requests but commit independent views; ordinary graph stays complete', async () => {
+  it('two tables share definitions and requests but commit independent views; ordinary graph stays complete', async (): Promise<void> => {
     const p = page();
     const clone = structuredClone(p.dataSources[root]);
     p.dataSources.other = clone;
@@ -67,10 +67,10 @@ describe('paged-join-session', () => {
     const gateway = officeGateway(calls);
     let snapshots: PageDataSnapshots = new Map();
     const stream = orchestrate(p, gateway);
-    const stop = stream.subscribe((next) => (snapshots = next));
+    const stop = stream.subscribe((next): PageDataSnapshots => (snapshots = next));
     await flush();
     expect(keys(snapshots.get(root))).toEqual(keys(snapshots.get('other')));
-    expect(calls.filter((q) => q.pagination && 'bidding-amount' in q.fieldMappings)).toHaveLength(
+    expect(calls.filter((q): boolean | undefined => q.pagination && 'bidding-amount' in q.fieldMappings)).toHaveLength(
       1,
     );
     stream.setQuerySort(root, [{ field: 'analysis-meeting-rate', direction: 'desc' }]);
@@ -90,9 +90,9 @@ describe('paged-join-session', () => {
     expect(keys(snapshots.get(root))).toHaveLength(2);
     stop();
   });
-  it('late selection error cannot overwrite a newer sort and subsequent page', async () => {
+  it('late selection error cannot overwrite a newer sort and subsequent page', async (): Promise<void> => {
     const gateway = officeGateway();
-    let resolveOld: (result: { rows: Row[]; totalCount: number }) => void = () => {};
+    let resolveOld: (result: { rows: Row[]; totalCount: number }) => void = (): void => {};
     let oldSignal: AbortSignal | undefined;
     const slow = {
       fetchData(query: EffectiveQuery, _context: unknown, signal?: AbortSignal) {
@@ -107,7 +107,7 @@ describe('paged-join-session', () => {
     };
     let snapshots: PageDataSnapshots = new Map();
     const stream = orchestrate(page(), slow);
-    const stop = stream.subscribe((next) => (snapshots = next));
+    const stop = stream.subscribe((next): PageDataSnapshots => (snapshots = next));
     stream.setQuerySort(root, [{ field: 'analysis-meeting-rate', direction: 'desc' }]);
     await flush();
     stream.setQueryPage(root, 1);
@@ -120,7 +120,7 @@ describe('paged-join-session', () => {
     expect(keys(snapshots.get(root))).toEqual(['HZ-01', 'CD-01', 'GD-01']);
     stop();
   });
-  it('matching combination initial is consumed even if ordinary member initial is missing', async () => {
+  it('matching combination initial is consumed even if ordinary member initial is missing', async (): Promise<void> => {
     const resolved = resolvePageParams(fixture);
     if (!resolved.ok) {
       throw Error('fixture');
@@ -140,7 +140,7 @@ describe('paged-join-session', () => {
     const calls: EffectiveQuery[] = [];
     let snapshots: PageDataSnapshots = new Map();
     const stream = orchestrate(parsed.page, officeGateway(calls));
-    const stop = stream.subscribe((next) => (snapshots = next));
+    const stop = stream.subscribe((next): PageDataSnapshots => (snapshots = next));
     expect(keys(snapshots.get(root))).toEqual(['SH-01', 'BJ-01', 'GD-01']);
     await flush();
     expect(calls).toHaveLength(1);
@@ -149,7 +149,7 @@ describe('paged-join-session', () => {
   });
 });
 
-describe('record-join-session', () => {
+describe('record-join-session', (): void => {
   const original = JSON.parse(
     fs.readFileSync(
       new URL('../../../page/fixtures/compat/business-rejection-details.json', import.meta.url),
@@ -157,7 +157,7 @@ describe('record-join-session', () => {
     ),
   );
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-  it('invalidates the record source and resets paging when only a local time filter changes', async () => {
+  it('invalidates the record source and resets paging when only a local time filter changes', async (): Promise<void> => {
     const parsed = parsePage(original);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -167,7 +167,7 @@ describe('record-join-session', () => {
     const filters = createFilterState(initialFilterValues(page.filters ?? []));
     let snapshots: PageDataSnapshots = new Map();
     const stream = orchestrate(page, preview.dataGateway, filters);
-    const stop = stream.subscribe((next) => (snapshots = next));
+    const stop = stream.subscribe((next): PageDataSnapshots => (snapshots = next));
     try {
       await flush();
       expect(snapshots.get('rejection-overview')).toMatchObject({
@@ -191,14 +191,14 @@ describe('record-join-session', () => {
   });
 });
 
-describe('record-join-query-params', () => {
+describe('record-join-query-params', (): void => {
   const resolvePageParams = __m_resolvePageParams_2;
   const createFilterState = __m_createFilterState_2;
   const orchestrate = __m_orchestrate_2;
   type PageDataSnapshots = __m_PageDataSnapshots_2;
   const server = createDqeSimServer({ logger: false });
   let endpoint = '';
-  beforeAll(async () => {
+  beforeAll(async (): Promise<void> => {
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const address = server.address();
     if (!address || typeof address === 'string') {
@@ -206,11 +206,11 @@ describe('record-join-query-params', () => {
     }
     endpoint = 'http://127.0.0.1:' + address.port + DQE_EXECUTE_PATH;
   });
-  afterAll(async () => {
-    await new Promise<void>((resolve) => server.close(() => resolve()));
+  afterAll(async (): Promise<void> => {
+    await new Promise<void>((resolve) => server.close((): void => resolve()));
   });
 
-  function load(search: string, raw: unknown = document) {
+  function load(search: string, raw: unknown = document): __m_Page_2 {
     const declared = parsePage(raw);
     if (!declared.ok) {
       throw new Error(JSON.stringify(declared.errors));
@@ -225,7 +225,7 @@ describe('record-join-query-params', () => {
   }
   function start(search: string, state = 'ready', raw: unknown = document) {
     const loaded = load(search, raw);
-    const target = loaded.sections.find((section) => section.id === 'record-join-query-params');
+    const target = loaded.sections.find((section): boolean => section.id === 'record-join-query-params');
     const page = target
       ? { ...loaded, filters: [], sections: [target], detailViews: undefined }
       : loaded;
@@ -233,7 +233,7 @@ describe('record-join-query-params', () => {
     const items: JsonObject[] = [];
     const dataGateway = createDqeGateway({
       endpoint: state === 'error' ? endpoint + '/unavailable' : endpoint,
-      fetchImpl: async (url, init) => {
+      fetchImpl: async (url, init): Promise<Response> => {
         items.push(...JSON.parse(String(init?.body)).dsl_list);
         return fetch(url, init);
       },
@@ -249,7 +249,7 @@ describe('record-join-query-params', () => {
     });
     const stream = orchestrate(page, dataGateway, filters);
     let snapshots: PageDataSnapshots = new Map();
-    const stop = stream.subscribe((next) => (snapshots = next));
+    const stop = stream.subscribe((next): __m_PageDataSnapshots_2 => (snapshots = next));
     return {
       page,
       preview: { calls },
@@ -258,18 +258,18 @@ describe('record-join-query-params', () => {
       filters,
       stream,
       stop,
-      snapshot: () => snapshots.get('joined'),
+      snapshot: (): DataSnapshot | undefined => snapshots.get('joined'),
     };
   }
 
-  describe('record join query parameters through runtime', () => {
-    it('sends approver-name only on the supplied business page main execute request', async () => {
+  describe('record join query parameters through runtime', (): void => {
+    it('sends approver-name only on the supplied business page main execute request', async (): Promise<void> => {
       const page = load('?approver-name=合成审批人甲', businessDocument);
       const items: JsonObject[] = [];
       const gateway = withIocRegionCandidates(
         createDqeGateway({
           endpoint,
-          fetchImpl: async (url, init) => {
+          fetchImpl: async (url, init): Promise<Response> => {
             items.push(...JSON.parse(String(init?.body)).dsl_list);
             return fetch(url, init);
           },
@@ -293,15 +293,15 @@ describe('record-join-query-params', () => {
       );
       const stream = orchestrate(page, gateway, filters);
       let snapshots: PageDataSnapshots = new Map();
-      const stop = stream.subscribe((next) => (snapshots = next));
+      const stop = stream.subscribe((next): __m_PageDataSnapshots_2 => (snapshots = next));
       try {
-        await vi.waitFor(() =>
+        await vi.waitFor((): void =>
           expect(snapshots.get('decision-overview')).toMatchObject({
             status: 'ready',
             totalCount: 24,
           }),
         );
-        const main = items.filter((item) => item.query_type === 'object');
+        const main = items.filter((item): boolean => item.query_type === 'object');
         expect(main).toHaveLength(1);
         expect(main[0]).toMatchObject({
           filter: {
@@ -310,7 +310,7 @@ describe('record-join-query-params', () => {
             ]),
           },
         });
-        const basics = items.filter((item) => item.query_type !== 'object');
+        const basics = items.filter((item): boolean => item.query_type !== 'object');
         expect(basics).toHaveLength(1);
         expect(JSON.stringify(basics)).not.toContain('审批人姓名');
         expect(JSON.stringify(basics)).toContain('商务ID');
@@ -319,10 +319,10 @@ describe('record-join-query-params', () => {
         stop();
       }
     });
-    it('filters only the domain source and preserves duplicate-business records, missing supplements and pagination', async () => {
+    it('filters only the domain source and preserves duplicate-business records, missing supplements and pagination', async (): Promise<void> => {
       const run = start('?approver-name=合成审批人甲');
       try {
-        await vi.waitFor(() =>
+        await vi.waitFor((): void =>
           expect(run.snapshot()).toMatchObject({ status: 'ready', totalCount: 3 }),
         );
         expect(run.snapshot()).toMatchObject({
@@ -332,7 +332,7 @@ describe('record-join-query-params', () => {
           ],
         });
         const items = run.items;
-        expect(items.filter((item) => item.query_type === 'object')).toEqual(
+        expect(items.filter((item): boolean => item.query_type === 'object')).toEqual(
           expect.arrayContaining([
             expect.objectContaining({
               filter: {
@@ -341,12 +341,12 @@ describe('record-join-query-params', () => {
             }),
           ]),
         );
-        const supplemental = JSON.stringify(items.filter((item) => item.query_type !== 'object'));
+        const supplemental = JSON.stringify(items.filter((item): boolean => item.query_type !== 'object'));
         expect(supplemental).not.toContain('审批人姓名');
         expect(supplemental).toContain('商务ID');
         expect(run.page.sections[0].components[0].props.title).toBe('合成审批人甲 - 商务决策明细');
         run.stream.setQueryPage('joined', 1);
-        await vi.waitFor(() =>
+        await vi.waitFor((): void =>
           expect(run.snapshot()).toMatchObject({
             rows: [{ 'record-id': 'A-4', 'owner-name': null }],
             totalCount: 3,
@@ -358,14 +358,14 @@ describe('record-join-query-params', () => {
         run.stop();
       }
     });
-    it('changes input at the next open, and optional missing input does not filter the main source', async () => {
+    it('changes input at the next open, and optional missing input does not filter the main source', async (): Promise<void> => {
       for (const [search, totalCount] of [
         ['?approver-name=合成审批人乙', 1],
         ['', 4],
       ] as const) {
         const run = start(search);
         try {
-          await vi.waitFor(() =>
+          await vi.waitFor((): void =>
             expect(run.snapshot()).toMatchObject({ status: 'ready', totalCount }),
           );
           expect(run.candidates).not.toHaveBeenCalled();
@@ -377,16 +377,16 @@ describe('record-join-query-params', () => {
         }
       }
     });
-    it('keeps a supplemental-only parameter local and retains unmatched domain records as null', async () => {
+    it('keeps a supplemental-only parameter local and retains unmatched domain records as null', async (): Promise<void> => {
       const run = start('?owner-name=合成责任人甲');
       try {
-        await vi.waitFor(() =>
+        await vi.waitFor((): void =>
           expect(run.snapshot()).toMatchObject({ status: 'ready', totalCount: 4 }),
         );
-        const main = JSON.stringify(run.items.filter((item) => item.query_type === 'object'));
+        const main = JSON.stringify(run.items.filter((item): boolean => item.query_type === 'object'));
         expect(main).not.toContain('责任人名称');
         run.stream.setQueryPage('joined', 1);
-        await vi.waitFor(() =>
+        await vi.waitFor((): void =>
           expect(run.snapshot()).toMatchObject({
             rows: [
               { 'record-id': 'A-3', 'owner-name': null },
@@ -399,22 +399,22 @@ describe('record-join-query-params', () => {
         run.stop();
       }
     });
-    it('keeps no-match input empty without querying supplements or candidates', async () => {
+    it('keeps no-match input empty without querying supplements or candidates', async (): Promise<void> => {
       const run = start('?approver-name=没有匹配记录');
       try {
-        await vi.waitFor(() =>
+        await vi.waitFor((): void =>
           expect(run.snapshot()).toMatchObject({ status: 'empty', totalCount: 0 }),
         );
-        expect(run.preview.calls.every((query) => 'sequence' in query.fieldMappings)).toBe(true);
+        expect(run.preview.calls.every((query): boolean => 'sequence' in query.fieldMappings)).toBe(true);
         expect(run.candidates).not.toHaveBeenCalled();
       } finally {
         run.stop();
       }
     });
-    it('preserves transport failure instead of returning a partial join', async () => {
+    it('preserves transport failure instead of returning a partial join', async (): Promise<void> => {
       const run = start('?approver-name=合成审批人甲', 'error');
       try {
-        await vi.waitFor(() =>
+        await vi.waitFor((): void =>
           expect(run.snapshot()).toMatchObject({
             status: 'error',
             error: { code: 'DQE_TRANSPORT_ERROR' },
@@ -425,7 +425,7 @@ describe('record-join-query-params', () => {
         run.stop();
       }
     });
-    it('also preserves member-local inputs under explicit records query pagination', async () => {
+    it('also preserves member-local inputs under explicit records query pagination', async (): Promise<void> => {
       const source = document.dataSources.joined.source;
       const { fallback: _fallback, records: _records, ...rest } = source;
       const raw = {
@@ -436,11 +436,11 @@ describe('record-join-query-params', () => {
         params: {
           query: {
             dimensions: document.params.query.dimensions.filter(
-              (param) => param.id === 'approver-name' || param.id === 'owner-name',
+              (param): boolean => param.id === 'approver-name' || param.id === 'owner-name',
             ),
           },
         },
-        sections: [document.sections.find((section) => section.id === 'record-join-query-params')!],
+        sections: [document.sections.find((section): boolean => section.id === 'record-join-query-params')!],
         dataSources: {
           decisions: document.dataSources.decisions,
           basics: document.dataSources.basics,
@@ -460,18 +460,18 @@ describe('record-join-query-params', () => {
       };
       const run = start('?approver-name=合成审批人甲', 'ready', raw);
       try {
-        await vi.waitFor(() =>
+        await vi.waitFor((): void =>
           expect(run.snapshot()).toMatchObject({ status: 'ready', totalCount: 3 }),
         );
         run.stream.setQueryPage('joined', 1);
-        await vi.waitFor(() =>
+        await vi.waitFor((): void =>
           expect(run.snapshot()).toMatchObject({
             rows: [{ 'record-id': 'A-4', 'owner-name': null }],
           }),
         );
         expect(run.candidates).not.toHaveBeenCalled();
         expect(
-          JSON.stringify(run.items.filter((item) => item.query_type !== 'object')),
+          JSON.stringify(run.items.filter((item): boolean => item.query_type !== 'object')),
         ).not.toContain('审批人姓名');
       } finally {
         run.stop();
@@ -480,7 +480,7 @@ describe('record-join-query-params', () => {
   });
 });
 
-describe('row-expansion', () => {
+describe('row-expansion', (): void => {
   type Page = __m_Page_2;
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
   function fixture(kind = 'query'): { page: Page; table: TableComponent; rows: Row[] } {
@@ -516,7 +516,7 @@ describe('row-expansion', () => {
       amount: index,
     }));
     const matching = query.search
-      ? all.filter((row) => row.product.includes(query.search!.query))
+      ? all.filter((row): boolean => row.product.includes(query.search!.query))
       : all;
     return {
       rows: matching.slice(
@@ -527,8 +527,8 @@ describe('row-expansion', () => {
     };
   }
 
-  describe('isolated expanded table scopes', () => {
-    it('counts expandable detail parents independently of subtotal and total rows', () => {
+  describe('isolated expanded table scopes', (): void => {
+    it('counts expandable detail parents independently of subtotal and total rows', (): void => {
       const {
         table,
         rows: [first, second],
@@ -541,7 +541,7 @@ describe('row-expansion', () => {
       expect(singleExpandableParent(table, [first!, second!, total])).toBeUndefined();
       expect(singleExpandableParent(table, [first!, { ...first! }])).toBeUndefined();
     });
-    it('does not execute child queries until expansion, including the initial page program', async () => {
+    it('does not execute child queries until expansion, including the initial page program', async (): Promise<void> => {
       const { page } = fixture();
       let calls = 0;
       expect(initialQuerySourceIds(page)).toEqual([]);
@@ -550,12 +550,12 @@ describe('row-expansion', () => {
           calls++;
           return { rows: [] };
         },
-      }).subscribe(() => {});
+      }).subscribe((): void => {});
       await flush();
       expect(calls).toBe(0);
       stop();
     });
-    it('keeps parent predicates, pages, page sizes and searches independent; ties use the mapped row key', async () => {
+    it('keeps parent predicates, pages, page sizes and searches independent; ties use the mapped row key', async (): Promise<void> => {
       const { page, table, rows } = fixture();
       const received: EffectiveQuery[] = [];
       const filters = new Map();
@@ -570,7 +570,7 @@ describe('row-expansion', () => {
         },
         filters,
         new Map(),
-        () => {},
+        (): void => {},
       );
       controller.toggle(rows[0]!);
       controller.toggle(rows[1]!);
@@ -599,7 +599,7 @@ describe('row-expansion', () => {
       expect(received.at(-1)!.pagination).toEqual({ offset: 0, limit: 20 });
       controller.dispose();
     });
-    it('cancels folded instances, discards ignored-abort late responses and starts afresh', async () => {
+    it('cancels folded instances, discards ignored-abort late responses and starts afresh', async (): Promise<void> => {
       const { page, table, rows } = fixture();
       const pending: Array<{
         query: EffectiveQuery;
@@ -611,12 +611,12 @@ describe('row-expansion', () => {
         table,
         {
           fetchData(query, _context, signal) {
-            return new Promise((finish) => pending.push({ query, signal, finish }));
+            return new Promise((finish): number => pending.push({ query, signal, finish }));
           },
         },
         new Map(),
         new Map(),
-        () => {},
+        (): void => {},
       );
       controller.toggle(rows[0]!);
       await flush();
@@ -636,7 +636,7 @@ describe('row-expansion', () => {
       );
       controller.dispose();
     });
-    it('fails closed on missing bindings and duplicate child keys; retry retains its target window', async () => {
+    it('fails closed on missing bindings and duplicate child keys; retry retains its target window', async (): Promise<void> => {
       const { page, table, rows } = fixture();
       let calls = 0;
       let fail = false;
@@ -654,7 +654,7 @@ describe('row-expansion', () => {
         },
         new Map(),
         new Map(),
-        () => {},
+        (): void => {},
       );
       // Valid instance identity with a missing bound input must not query.
       const binding = table.props.rowExpansion!.data;
@@ -694,13 +694,13 @@ describe('row-expansion', () => {
         nested.page,
         nested.table,
         {
-          async fetchData() {
+          async fetchData(): Promise<never> {
             throw Error('unexpected');
           },
         },
         new Map(),
         new Map(),
-        () => {},
+        (): void => {},
       );
       local.toggle(duplicate);
       expect(
@@ -708,7 +708,7 @@ describe('row-expansion', () => {
       ).toBe('error');
       local.dispose();
     });
-    it('bounds concurrent scopes and removes a folded request from the queue', async () => {
+    it('bounds concurrent scopes and removes a folded request from the queue', async (): Promise<void> => {
       const { page, table } = fixture();
       const pending: Array<{
         query: EffectiveQuery;
@@ -719,12 +719,12 @@ describe('row-expansion', () => {
         table,
         {
           fetchData(query) {
-            return new Promise((finish) => pending.push({ query, finish }));
+            return new Promise((finish): number => pending.push({ query, finish }));
           },
         },
         new Map(),
         new Map(),
-        () => {},
+        (): void => {},
       );
       const parents = Array.from({ length: 6 }, (_, i) => ({ 'customer-id': `C${i}` }));
       for (const parent of parents) {
@@ -749,8 +749,8 @@ describe('row-expansion', () => {
     });
   });
 
-  describe('folded child table cache', () => {
-    it('reopens the same successful child page without another request', async () => {
+  describe('folded child table cache', (): void => {
+    it('reopens the same successful child page without another request', async (): Promise<void> => {
       const { page, table, rows } = fixture();
       let calls = 0;
       const control = createRowExpansionController(
@@ -764,7 +764,7 @@ describe('row-expansion', () => {
         },
         new Map(),
         new Map(),
-        () => {},
+        (): void => {},
       );
       try {
         control.toggle(rows[0]!);
@@ -793,7 +793,7 @@ describe('row-expansion', () => {
       }
     });
 
-    it('keeps parents isolated and evicts changed parent data and removed rows', async () => {
+    it('keeps parents isolated and evicts changed parent data and removed rows', async (): Promise<void> => {
       const { page, table, rows } = fixture();
       let calls = 0;
       const control = createRowExpansionController(
@@ -807,7 +807,7 @@ describe('row-expansion', () => {
         },
         new Map(),
         new Map(),
-        () => {},
+        (): void => {},
       );
       try {
         control.toggle(rows[0]!);
@@ -834,7 +834,7 @@ describe('row-expansion', () => {
       }
     });
 
-    it('invalidates folded results on conditions, parameters, presentation revision and explicit clear', async () => {
+    it('invalidates folded results on conditions, parameters, presentation revision and explicit clear', async (): Promise<void> => {
       const { page, table, rows } = fixture();
       let calls = 0;
       const control = createRowExpansionController(
@@ -848,7 +848,7 @@ describe('row-expansion', () => {
         },
         new Map(),
         new Map(),
-        () => {},
+        (): void => {},
       );
       const contexts = [
         {
@@ -893,7 +893,7 @@ describe('row-expansion', () => {
       }
     });
 
-    it('retries a failed fold and caches a successful empty result', async () => {
+    it('retries a failed fold and caches a successful empty result', async (): Promise<void> => {
       const { page, table, rows } = fixture();
       let calls = 0;
       const control = createRowExpansionController(
@@ -910,7 +910,7 @@ describe('row-expansion', () => {
         },
         new Map(),
         new Map(),
-        () => {},
+        (): void => {},
       );
       try {
         control.toggle(rows[0]!);
@@ -933,7 +933,7 @@ describe('row-expansion', () => {
       }
     });
 
-    it('bounds retained closed parents to twenty and disposes on page teardown', async () => {
+    it('bounds retained closed parents to twenty and disposes on page teardown', async (): Promise<void> => {
       const { page, table } = fixture();
       let calls = 0;
       const parents = Array.from({ length: 21 }, (_, i) => ({ 'customer-id': `P${i}` }));
@@ -948,7 +948,7 @@ describe('row-expansion', () => {
         },
         new Map(),
         new Map(),
-        () => {},
+        (): void => {},
       );
       try {
         for (const row of parents) {
@@ -971,7 +971,7 @@ describe('row-expansion', () => {
   });
 });
 
-describe('table-row-navigation', () => {
+describe('table-row-navigation', (): void => {
   const parsed = parsePage(
     JSON.parse(
       readFileSync(
@@ -988,7 +988,7 @@ describe('table-row-navigation', () => {
   }
   const page = parsed.page;
   const table = page.sections
-    .find((section) => section.id === 'table-multi-source-navigation')!
+    .find((section): boolean => section.id === 'table-multi-source-navigation')!
     .components.find((component) => component.type === 'table');
   if (!table || table.type !== 'table') {
     throw Error('missing table');
@@ -1013,7 +1013,7 @@ describe('table-row-navigation', () => {
 
   it.each(rows.map((row) => ({ label: `${row['biz-code']} / ${row['stage-name']}`, row })))(
     'navigates the current $label despite a shared join key',
-    ({ row }) => {
+    ({ row }): void => {
       const current = resolvePresentationRow(table, rows, row);
       expect(current).toBe(row);
       const result = resolveNavigationTarget(target, new Map(), new Map(), current);
@@ -1028,7 +1028,7 @@ describe('table-row-navigation', () => {
     },
   );
 
-  it('continues rejecting stale ambiguous callbacks, removed rows and missing keys', () => {
+  it('continues rejecting stale ambiguous callbacks, removed rows and missing keys', (): void => {
     expect(resolvePresentationRow(table, rows, { ...rows[1] })).toBeUndefined();
     expect(resolvePresentationRow(table, [], rows[1]!)).toBeUndefined();
     const missing = {};
@@ -1037,7 +1037,7 @@ describe('table-row-navigation', () => {
     expect(resolvePresentationRow(table, [refreshed], rows[0]!)).toBe(refreshed);
   });
 
-  it('keeps supplemental values joined by business code rather than visible row position', () => {
+  it('keeps supplemental values joined by business code rather than visible row position', (): void => {
     const aligned = alignTableRows(slots, table.props.rowKey);
     expect(aligned.map((row) => row.bySlot.headcount?.['approval-headcount'])).toEqual([
       1, 12, 12, 12,
@@ -1050,7 +1050,7 @@ describe('table-row-navigation', () => {
     ]);
   });
 
-  it('still evaluates action eligibility against the exact clicked stage', () => {
+  it('still evaluates action eligibility against the exact clicked stage', (): void => {
     const presentation = compilePresentation(page).evaluate({ filters: new Map() });
     const guarded = {
       ...target,

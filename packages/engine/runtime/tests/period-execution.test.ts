@@ -24,7 +24,7 @@ import {
 import { createQueryComparisonPreview } from '../../../../apps/playground/fixtures/query-comparison-gateway';
 import { executionSourceKey } from '../src/execution';
 
-describe('period-execution', () => {
+describe('period-execution', (): void => {
   function page() {
     const parsed = parsePage(
       JSON.parse(
@@ -51,34 +51,34 @@ describe('period-execution', () => {
     };
   }
   afterEach(() => vi.useRealTimers());
-  it('mode changes refetch a different grain for the same window and leave the unbound query cached', async () => {
+  it('mode changes refetch a different grain for the same window and leave the unbound query cached', async (): Promise<void> => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2025, 11, 15));
     const p = page();
     const g = gateway();
     const state = createFilterState(initialFilterValues(p.filters ?? []), p.filters);
     const stream = orchestrate(p, g, state);
-    const off = stream.subscribe(() => {});
-    await vi.waitFor(() => expect(g.fetchData).toHaveBeenCalledTimes(2));
+    const off = stream.subscribe((): void => {});
+    await vi.waitFor((): void => expect(g.fetchData).toHaveBeenCalledTimes(2));
     state.write('period-filter', {
       type: 'timeRange',
       ...resolvePeriodSelection({ mode: 'year', value: '2025' }, new Date()),
     });
-    await vi.waitFor(() => expect(g.fetchData).toHaveBeenCalledTimes(3));
+    await vi.waitFor((): void => expect(g.fetchData).toHaveBeenCalledTimes(3));
     state.write('period-filter', {
       type: 'timeRange',
       ...resolvePeriodSelection({ mode: 'last12Months' }, new Date()),
     });
-    await vi.waitFor(() => expect(g.fetchData).toHaveBeenCalledTimes(4));
+    await vi.waitFor((): void => expect(g.fetchData).toHaveBeenCalledTimes(4));
     expect(
-      g.fetchData.mock.calls.filter(([query]) => query.filterValues.length === 0),
+      g.fetchData.mock.calls.filter(([query]): boolean => query.filterValues.length === 0),
     ).toHaveLength(1);
     let selection: unknown;
     state.subscribe((v) => (selection = v.get('period-filter')))();
     expect(selection).toMatchObject({ selection: { mode: 'last12Months' } });
     off();
   });
-  it('dynamic period defaults never reuse an initial snapshot with an unrecorded historical clock', () => {
+  it('dynamic period defaults never reuse an initial snapshot with an unrecorded historical clock', (): void => {
     const p = page();
     const source = p.dataSources.sales.source;
     if (source.type !== 'query') {
@@ -97,7 +97,7 @@ describe('period-execution', () => {
     ).toEqual({ status: 'loading' });
     program.dispose();
   });
-  it('reuses fixed-month results when only the selection mode changes for the same window', async () => {
+  it('reuses fixed-month results when only the selection mode changes for the same window', async (): Promise<void> => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 0, 15));
     const input = JSON.parse(
@@ -124,26 +124,26 @@ describe('period-execution', () => {
     const state = createFilterState(initialFilterValues(p.filters ?? []), p.filters);
     const stream = orchestrate(p, g, state);
     let status: string | undefined;
-    const off = stream.subscribe((snapshots) => (status = snapshots.get('sales')?.status));
+    const off = stream.subscribe((snapshots): "error" | "loading" | "ready" | "empty" | undefined => (status = snapshots.get('sales')?.status));
     try {
-      await vi.waitFor(() => expect(g.fetchData).toHaveBeenCalledTimes(2));
+      await vi.waitFor((): void => expect(g.fetchData).toHaveBeenCalledTimes(2));
       state.write('period-filter', {
         type: 'timeRange',
         ...resolvePeriodSelection({ mode: 'year', value: '2025' }, new Date()),
       });
-      await vi.waitFor(() => expect(g.fetchData).toHaveBeenCalledTimes(3));
-      await vi.waitFor(() => expect(status).toBe('ready'));
+      await vi.waitFor((): void => expect(g.fetchData).toHaveBeenCalledTimes(3));
+      await vi.waitFor((): void => expect(status).toBe('ready'));
       state.write('period-filter', {
         type: 'timeRange',
         ...resolvePeriodSelection({ mode: 'last12Months', anchor: '2025-12' }, new Date()),
       });
-      await vi.waitFor(() => expect(status).toBe('ready'));
+      await vi.waitFor((): void => expect(status).toBe('ready'));
       expect(g.fetchData).toHaveBeenCalledTimes(3);
     } finally {
       off();
     }
   });
-  it('export keeps the applied period when the clock moves into the next month', async () => {
+  it('export keeps the applied period when the clock moves into the next month', async (): Promise<void> => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 15));
     const p = page();
@@ -159,7 +159,7 @@ describe('period-execution', () => {
     ]);
     vi.setSystemTime(new Date(2026, 10, 1));
     await prepareExportSnapshots(p, g, new Map(), conditions, new AbortController().signal);
-    const query = g.fetchData.mock.calls.find(([q]) =>
+    const query = g.fetchData.mock.calls.find(([q]): boolean =>
       q.filterValues.some((v) => v.target === 'time'),
     )?.[0];
     expect(query?.filterValues).toContainEqual({
@@ -170,7 +170,7 @@ describe('period-execution', () => {
   });
 });
 
-describe('period-comparison', () => {
+describe('period-comparison', (): void => {
   const now = new Date(2026, 9, 29);
   function fixture() {
     const p = parsePage(
@@ -200,11 +200,11 @@ describe('period-comparison', () => {
       ],
     ]);
   }
-  it('refreshes the unchanged selection when trusted cutoff changes and discards late old receipts', async () => {
+  it('refreshes the unchanged selection when trusted cutoff changes and discards late old receipts', async (): Promise<void> => {
     const page = fixture();
     let inputs: DisplayInputsSnapshot = structuredClone(comparisonInputs);
     let release!: () => void;
-    const pending = new Promise<void>((resolve) => {
+    const pending = new Promise<void>((resolve): void => {
       release = resolve;
     });
     let first = true;
@@ -217,24 +217,24 @@ describe('period-comparison', () => {
     });
     const state = createFilterState(conditions(), page.filters, new Map(), {
       displayInputs: () => inputs,
-      now: () => now,
+      now: (): Date => now,
     });
     const stream = orchestrate(page, { fetchData }, state, undefined, undefined, {
       displayInputs: () => inputs,
       now,
     });
     let snapshot: DataSnapshot | undefined;
-    const stop = stream.subscribe((snapshots) => {
+    const stop = stream.subscribe((snapshots): void => {
       snapshot = snapshots.get('comparison');
     });
-    await vi.waitFor(() => expect(fetchData).toHaveBeenCalledTimes(3));
+    await vi.waitFor((): void => expect(fetchData).toHaveBeenCalledTimes(3));
     first = false;
     inputs = {
       ...inputs,
       periods: { 'sales-through': { status: 'ready', granularity: 'date', latest: '2026-10-29' } },
     };
     state.refreshContext();
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(snapshot).toMatchObject({ status: 'ready', rows: [{ 'current-sales': 200 }] }),
     );
     release();
@@ -242,15 +242,15 @@ describe('period-comparison', () => {
     expect(snapshot).toMatchObject({ status: 'ready', rows: [{ 'current-sales': 200 }] });
     stop();
   });
-  it('cancels comparison work when the runtime unsubscribes', async () => {
+  it('cancels comparison work when the runtime unsubscribes', async (): Promise<void> => {
     const page = fixture();
     let aborted = false;
     const fetchData = vi.fn<DataGateway['fetchData']>(
       (_query, _context, signal) =>
-        new Promise((_resolve, reject) => {
+        new Promise((_resolve, reject): void => {
           signal?.addEventListener(
             'abort',
-            () => {
+            (): void => {
               aborted = true;
               reject(new DOMException('aborted', 'AbortError'));
             },
@@ -266,12 +266,12 @@ describe('period-comparison', () => {
       undefined,
       { displayInputs: () => comparisonInputs, now },
     );
-    const stop = stream.subscribe(() => {});
-    await vi.waitFor(() => expect(fetchData).toHaveBeenCalled());
+    const stop = stream.subscribe((): void => {});
+    await vi.waitFor((): void => expect(fetchData).toHaveBeenCalled());
     stop();
-    await vi.waitFor(() => expect(aborted).toBe(true));
+    await vi.waitFor((): void => expect(aborted).toBe(true));
   });
-  it('exports the full union and preserves errors even with partial report export enabled', async () => {
+  it('exports the full union and preserves errors even with partial report export enabled', async (): Promise<void> => {
     const page = fixture();
     const preview = createPeriodComparisonPreview();
     const snapshots = await prepareExportSnapshots(
@@ -306,7 +306,7 @@ describe('period-comparison', () => {
   });
 });
 
-describe('period-comparison-query-page', () => {
+describe('period-comparison-query-page', (): void => {
   const now = new Date(2026, 9, 30);
   function fixture() {
     const result = parsePage(
@@ -335,26 +335,26 @@ describe('period-comparison-query-page', () => {
         },
       ],
     ]);
-  function expectFirst(snapshot: DataSnapshot | undefined, customer: string) {
+  function expectFirst(snapshot: DataSnapshot | undefined, customer: string): void {
     expect(snapshot).toMatchObject({ status: 'ready', totalCount: 23 });
     if (snapshot?.status === 'ready') {
       expect(snapshot.rows[0].customer).toBe(customer);
     }
   }
 
-  it('changes page while an old request ignores cancellation without mixing its receipts', async () => {
+  it('changes page while an old request ignores cancellation without mixing its receipts', async (): Promise<void> => {
     const page = fixture();
     const preview = createQueryComparisonPreview();
     let release!: () => void;
     let first = true;
     let aborted = false;
-    const pending = new Promise<void>((resolve) => {
+    const pending = new Promise<void>((resolve): void => {
       release = resolve;
     });
     const fetchData = vi.fn<DataGateway['fetchData']>(async (query, context, signal) => {
       if (first) {
         first = false;
-        signal?.addEventListener('abort', () => {
+        signal?.addEventListener('abort', (): void => {
           aborted = true;
         });
         await pending;
@@ -368,13 +368,13 @@ describe('period-comparison-query-page', () => {
       now,
     });
     let snapshot: DataSnapshot | undefined;
-    const stop = stream.subscribe((values) => {
+    const stop = stream.subscribe((values): void => {
       snapshot = values.get('comparison');
     });
     try {
-      await vi.waitFor(() => expect(fetchData).toHaveBeenCalled());
+      await vi.waitFor((): void => expect(fetchData).toHaveBeenCalled());
       stream.setQueryPage('comparison', 1);
-      await vi.waitFor(() => expectFirst(snapshot, 'C000013'));
+      await vi.waitFor((): void => expectFirst(snapshot, 'C000013'));
       release();
       await new Promise((resolve) => setTimeout(resolve, 10));
       expect(aborted).toBe(true);
@@ -384,24 +384,24 @@ describe('period-comparison-query-page', () => {
       stop();
     }
   });
-  it('refreshes a paged comparison when the trusted cutoff changes without a selection change', async () => {
+  it('refreshes a paged comparison when the trusted cutoff changes without a selection change', async (): Promise<void> => {
     const page = fixture();
     const preview = createQueryComparisonPreview();
     let inputs: DisplayInputsSnapshot = structuredClone(comparisonInputs);
     const state = createFilterState(conditions(), page.filters, new Map(), {
       displayInputs: () => inputs,
-      now: () => now,
+      now: (): Date => now,
     });
     const stream = orchestrate(page, preview.dataGateway, state, undefined, undefined, {
       displayInputs: () => inputs,
       now,
     });
     let snapshot: DataSnapshot | undefined;
-    const stop = stream.subscribe((values) => {
+    const stop = stream.subscribe((values): void => {
       snapshot = values.get('comparison');
     });
     try {
-      await vi.waitFor(() => expect(snapshot?.status).toBe('ready'));
+      await vi.waitFor((): void => expect(snapshot?.status).toBe('ready'));
       inputs = {
         ...inputs,
         periods: {
@@ -409,21 +409,21 @@ describe('period-comparison-query-page', () => {
         },
       };
       state.refreshContext();
-      await vi.waitFor(() =>
+      await vi.waitFor((): void =>
         expect(
-          preview.calls.some((query) =>
+          preview.calls.some((query): boolean =>
             query.filterValues.some(
-              (value) => value.target === 'time' && value.value.to === '2026-10-27',
+              (value): boolean => value.target === 'time' && value.value.to === '2026-10-27',
             ),
           ),
         ).toBe(true),
       );
-      await vi.waitFor(() => expect(snapshot).toMatchObject({ status: 'empty', totalCount: 0 }));
+      await vi.waitFor((): void => expect(snapshot).toMatchObject({ status: 'empty', totalCount: 0 }));
     } finally {
       stop();
     }
   });
-  it('exports the entire main domain with calculations and refuses partial comparison export', async () => {
+  it('exports the entire main domain with calculations and refuses partial comparison export', async (): Promise<void> => {
     const page = fixture();
     const preview = createQueryComparisonPreview();
     const result = await prepareExportSnapshots(
@@ -464,7 +464,7 @@ describe('period-comparison-query-page', () => {
   });
 });
 
-describe('period-filter', () => {
+describe('period-filter', (): void => {
   const declarations: FilterDeclaration[] = [
     {
       id: 'period',
@@ -476,7 +476,7 @@ describe('period-filter', () => {
     },
   ];
   afterEach(() => vi.useRealTimers());
-  it('restores relative intent with the new month and keeps malformed URLs from clearing required state', () => {
+  it('restores relative intent with the new month and keeps malformed URLs from clearing required state', (): void => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 15));
     const state = createFilterState(initialFilterValues(declarations), declarations);
@@ -497,12 +497,12 @@ describe('period-filter', () => {
     state.subscribe((v) => (value = v.get('period')))();
     expect(value).toMatchObject({ selection: { mode: 'last12Months' } });
   });
-  it('publishes mode-only changes and rejects inconsistent external ranges atomically', () => {
+  it('publishes mode-only changes and rejects inconsistent external ranges atomically', (): void => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 0, 15));
     const state = createFilterState(initialFilterValues(declarations), declarations);
     let count = 0;
-    state.subscribe(() => count++);
+    state.subscribe((): number => count++);
     state.write('period', {
       type: 'timeRange',
       ...resolvePeriodSelection({ mode: 'year', value: '2025' }, new Date()),
@@ -523,7 +523,7 @@ describe('period-filter', () => {
     expect(count).toBe(3);
   });
 
-  it('year-only state rejects other modes from URL and external writes, preserving the applied year', () => {
+  it('year-only state rejects other modes from URL and external writes, preserving the applied year', (): void => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 15));
     const years: FilterDeclaration[] = [
@@ -540,7 +540,7 @@ describe('period-filter', () => {
     const state = createFilterState(initialFilterValues(years), years);
     let count = 0;
     let value: unknown;
-    state.subscribe((values) => {
+    state.subscribe((values): void => {
       count++;
       value = values.get('year');
     });
@@ -569,15 +569,15 @@ describe('period-filter', () => {
   });
 });
 
-describe('ioc-period-default', () => {
+describe('ioc-period-default', (): void => {
   const initialFilterValues = __m_initialFilterValues_2;
   function periodFixture(legacy = false) {
     const input = JSON.parse(
       readFileSync('pages/capabilities/filters/filters-period-and-finalization.json', 'utf8'),
     );
     const header = input.sections[0].components[0];
-    const quarter = input.sections.find((s: { id: string }) => s.id === 'quarter-query-section');
-    const period = input.filters.find((f: { id: string }) => f.id === 'qtr-statistics-period');
+    const quarter = input.sections.find((s: { id: string }): boolean => s.id === 'quarter-query-section');
+    const period = input.filters.find((f: { id: string }): boolean => f.id === 'qtr-statistics-period');
     header.props.filterIds = ['qtr-statistics-period'];
     input.filters = [period];
     input.dataSources = { 'quarter-query': input.dataSources['quarter-query'] };
@@ -593,7 +593,7 @@ describe('ioc-period-default', () => {
 
   it.each(['iocHeader', 'legacy-toolbar'])(
     'rejects old execution bootstraps for %s even when the saved source and selected quarter still match',
-    async (header) => {
+    async (header): Promise<void> => {
       const input = periodFixture(header === 'legacy-toolbar');
       const parsed = parsePage(input);
       if (!parsed.ok) {
@@ -629,10 +629,10 @@ describe('ioc-period-default', () => {
         { now },
       );
       let snapshot: DataSnapshot | undefined;
-      const stop = stream.subscribe((values) => (snapshot = values.get('quarter-query')));
+      const stop = stream.subscribe((values): DataSnapshot | undefined => (snapshot = values.get('quarter-query')));
       try {
         expect(snapshot).toEqual({ status: 'loading' });
-        await vi.waitFor(() =>
+        await vi.waitFor((): void =>
           expect(snapshot).toMatchObject({
             status: 'ready',
             rows: [{ region: '新季度数据', amount: 30 }],
@@ -648,7 +648,7 @@ describe('ioc-period-default', () => {
     },
   );
 
-  it('reports an unsupported quarter without falling back to months or old rows', async () => {
+  it('reports an unsupported quarter without falling back to months or old rows', async (): Promise<void> => {
     const input = periodFixture(true);
     input.dataSources['quarter-query'].source.initial = {
       capturedAt: '2026-09-30T00:00:00Z',
@@ -664,7 +664,7 @@ describe('ioc-period-default', () => {
     const stream = orchestrate(
       page,
       {
-        async fetchData(query) {
+        async fetchData(query): Promise<never> {
           calls.push(query);
           throw Object.assign(Error('Synthetic unsupported quarter'), {
             code: 'DQE_QUERY_REJECTED',
@@ -674,9 +674,9 @@ describe('ioc-period-default', () => {
       createFilterState(initialFilterValues(page.filters!, new Date(2026, 9, 15)), page.filters),
     );
     let snapshot: DataSnapshot | undefined;
-    const stop = stream.subscribe((values) => (snapshot = values.get('quarter-query')));
+    const stop = stream.subscribe((values): DataSnapshot | undefined => (snapshot = values.get('quarter-query')));
     try {
-      await vi.waitFor(() =>
+      await vi.waitFor((): void =>
         expect(snapshot).toMatchObject({ status: 'error', error: { code: 'DQE_QUERY_REJECTED' } }),
       );
       expect(calls).toHaveLength(1);

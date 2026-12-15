@@ -43,15 +43,15 @@ function setup() {
   return { page, snapshots, runtime };
 }
 function summary(page: Page, id: string): AiSummaryComponent {
-  const component = flattenPageComponents(page).find((component) => component.id === id);
+  const component = flattenPageComponents(page).find((component): boolean => component.id === id);
   if (component?.type !== 'aiSummary') {
     throw Error('Summary required');
   }
   return component;
 }
 
-describe('frozen region inputs and execution demand', () => {
-  it('sends only referenced data fields, omitting displayed text, unused data and other summary bodies', () => {
+describe('frozen region inputs and execution demand', (): void => {
+  it('sends only referenced data fields, omitting displayed text, unused data and other summary bodies', (): void => {
     const { page, snapshots, runtime } = setup();
     const ai = summary(page, 'section-ai');
     const source = page.dataSources.usage!;
@@ -66,7 +66,7 @@ describe('frozen region inputs and execution demand', () => {
       id: 'full-region',
       sectionId: 'full-region',
     });
-    expect(input.contextInfo.dataSources.map((source) => source.id)).toEqual(['usage']);
+    expect(input.contextInfo.dataSources.map((source): string => source.id)).toEqual(['usage']);
     expect(input.contextInfo.dataSources[0]!.result).toMatchObject({
       rows: [{ month: '2026-09', tokens: 42 }],
     });
@@ -76,7 +76,7 @@ describe('frozen region inputs and execution demand', () => {
     expect(serialized).not.toContain('comparison');
     expect(serialized).not.toContain('unreferenced');
   });
-  it('invalidates cache identity when the owning card changes even with identical data', () => {
+  it('invalidates cache identity when the owning card changes even with identical data', (): void => {
     const { page, snapshots, runtime } = setup();
     const ai = summary(page, 'left-card-summary');
     const initial = assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!;
@@ -88,7 +88,7 @@ describe('frozen region inputs and execution demand', () => {
     owner.id = 'left-card';
     expect(assembleGenerationInput(ai.props, ai.id, snapshots, runtime)!.key).toBe(initial.key);
   });
-  it('uses existing visibility projection and active Tab selection without modifying the declared page', () => {
+  it('uses existing visibility projection and active Tab selection without modifying the declared page', (): void => {
     const { page } = setup();
     const table = page.sections[2]!.components[2]!;
     table.visibleWhen = { permission: 'hidden' };
@@ -114,7 +114,7 @@ describe('frozen region inputs and execution demand', () => {
     expect([...activeSourceIds(outer, { 'analysis-tabs': 'usage' })]).toEqual(['usage']);
     expect([...visibleSourceIds(outer)].sort()).toEqual(['comparison', 'usage']);
   });
-  it('resolves a card within a Tab to the card, and a direct Tab summary to that tab only', () => {
+  it('resolves a card within a Tab to the card, and a direct Tab summary to that tab only', (): void => {
     const { page, snapshots, runtime } = setup();
     const tabs = page.sections[4]!.components[0]!;
     if (tabs.type !== 'tabContainer') {
@@ -137,14 +137,14 @@ describe('frozen region inputs and execution demand', () => {
       id: 'right-card',
       sectionId: 'tab-owner',
     });
-    expect(input.contextInfo.dataSources.map((source) => source.id)).toEqual(['comparison']);
+    expect(input.contextInfo.dataSources.map((source): string => source.id)).toEqual(['comparison']);
     expect(
       Object.keys(
         aiSummaryRelatedData(page, summary(page, 'tab-usage-ai').props, {}, 'tab-usage-ai'),
       ),
     ).toEqual(['comparison', 'usage']);
   });
-  it('waits for scoped loading only, and preserves empty/error results for the adapter', () => {
+  it('waits for scoped loading only, and preserves empty/error results for the adapter', (): void => {
     const { page, snapshots, runtime } = setup();
     const ai = summary(page, 'left-card-summary');
     snapshots.set('comparison', { status: 'loading' });
@@ -165,7 +165,7 @@ describe('frozen region inputs and execution demand', () => {
         .result.status,
     ).toBe('error');
   });
-  it('does not schedule an empty analysis when its owner disappears from the visibility projection', () => {
+  it('does not schedule an empty analysis when its owner disappears from the visibility projection', (): void => {
     const { page, snapshots, runtime } = setup();
     const ai = summary(page, 'left-card-summary');
     const owner = page.sections[3]!.components[0]!;

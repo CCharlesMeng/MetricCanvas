@@ -28,8 +28,8 @@ function series(option: unknown): { name?: string; data: unknown[]; label?: unkn
   return (option as { series: { data: unknown[] }[] }).series;
 }
 
-describe('constant consumer values', () => {
-  it('shares the existing category rows and keeps snapshots unchanged', () => {
+describe('constant consumer values', (): void => {
+  it('shares the existing category rows and keeps snapshots unchanged', (): void => {
     const input = data();
     const original = structuredClone(input);
     const option = lineOption(input, {
@@ -43,7 +43,7 @@ describe('constant consumer values', () => {
     expect(series(option)[1].name).toBe('基线');
     expect(input).toEqual(original);
   });
-  it.each([false, true])('includes constants in stacked/horizontal bars (%s)', (horizontal) => {
+  it.each([false, true])('includes constants in stacked/horizontal bars (%s)', (horizontal): void => {
     const option = barOption(data(), {
       categoryField: 'category',
       stacked: true,
@@ -52,7 +52,7 @@ describe('constant consumer values', () => {
     });
     expect(series(option)[1].data).toEqual([2, 2, 2]);
   });
-  it('handles mixed axes and zero without losing the constant series', () => {
+  it('handles mixed axes and zero without losing the constant series', (): void => {
     const option = barOption(data(), {
       categoryField: 'category',
       dualAxis: true,
@@ -63,7 +63,7 @@ describe('constant consumer values', () => {
     });
     expect(series(option)[1].data).toEqual([0, 0, 0]);
   });
-  it('uses constant values for all existing pie categories and preserves click rows', () => {
+  it('uses constant values for all existing pie categories and preserves click rows', (): void => {
     const props = { categoryField: 'category', value: 2 };
     expect(series(pieOption(data(), props))[0].data).toEqual([
       { name: '北京', value: 2 },
@@ -72,7 +72,7 @@ describe('constant consumer values', () => {
     ]);
     expect(pieRows(data(), props)).toEqual(data().main.snapshot.rows);
   });
-  it('uses constant map values without adding unrepresented regions', () => {
+  it('uses constant map values without adding unrepresented regions', (): void => {
     const option = mapOption(data(), { nameField: 'category', value: 2, map: 'china' }, new Map());
     expect(series(option)[0].data).toEqual([
       { name: '北京', value: 2 },
@@ -82,7 +82,7 @@ describe('constant consumer values', () => {
   });
   it.each(['point', 'effect'] as const)(
     'uses the constant in %s scatter coordinates',
-    (scatter) => {
+    (scatter): void => {
       const option = mapOption(
         data(),
         { nameField: 'category', value: 2, map: 'china', scatter },
@@ -91,7 +91,7 @@ describe('constant consumer values', () => {
       expect(series(option)[1].data).toEqual([{ name: '北京', value: [116, 39, 2] }]);
     },
   );
-  it('keeps constant forecast values in the existing forecast presentation', () => {
+  it('keeps constant forecast values in the existing forecast presentation', (): void => {
     const option = barOption(data(), {
       categoryField: 'category',
       variant: 'reportForecast',
@@ -100,7 +100,7 @@ describe('constant consumer values', () => {
     expect(series(option)[0].data).toEqual([2, 2, 2]);
     expect(series(option)[0].name).toBe('固定预测');
   });
-  it('distinguishes standalone, successful empty, loading and failed input', () => {
+  it('distinguishes standalone, successful empty, loading and failed input', (): void => {
     expect(resolveComponentValue({ value: 2 }, {}).read()).toBe(2);
     const empty: MainDataSlots = {
       main: { fields: {}, sourceStatus: 'empty', snapshot: { status: 'ready', rows: [] } },
@@ -117,7 +117,7 @@ describe('constant consumer values', () => {
       ).toBeUndefined();
     }
   });
-  it('does not create category positions when the result is empty', () => {
+  it('does not create category positions when the result is empty', (): void => {
     const input = data();
     input.main.snapshot.rows = [];
     const option = lineOption(input, {
@@ -127,7 +127,7 @@ describe('constant consumer values', () => {
     });
     expect(series(option)[0].data).toEqual([]);
   });
-  it('keeps explicit constant formatting independent of the first field', () => {
+  it('keeps explicit constant formatting independent of the first field', (): void => {
     const value = resolveComponentValue({ value: 2, format: 'percent-1', unit: '%' }, data());
     expect(value.format).toBe('percent-1');
     expect(value.unit).toBe('%');

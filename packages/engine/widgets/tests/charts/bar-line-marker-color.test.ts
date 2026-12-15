@@ -28,7 +28,7 @@ if (!line || !column || !('markerColorRule' in line)) {
   throw Error('示例需声明一个柱系列和一个字段折线系列');
 }
 
-it('按未舍入的数值选择环比圆点颜色，并保留原值和缺口', () => {
+it('按未舍入的数值选择环比圆点颜色，并保留原值和缺口', (): void => {
   expect(barOption(data, chart.props).series).toMatchObject([
     { type: 'bar', data: [24, 25, 27, 23, 26] },
     {
@@ -47,7 +47,7 @@ it('按未舍入的数值选择环比圆点颜色，并保留原值和缺口', (
   ]);
 });
 
-it('读取系列指定的配色，省略规则则沿用已有呈现', () => {
+it('读取系列指定的配色，省略规则则沿用已有呈现', (): void => {
   const { markerColorRule, ...unchangedLine } = line;
   expect(markerColorRule).toBeDefined();
   const unconfigured = barOption(data, { ...chart.props, series: [column, unchangedLine] });

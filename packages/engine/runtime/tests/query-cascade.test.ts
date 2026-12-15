@@ -13,7 +13,7 @@ import { createFilterState, initialFilterValues } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway, type DataGatewayResult } from '../src/ports';
 
-describe('query-cascade', () => {
+describe('query-cascade', (): void => {
   const base = 'project-efficiency-bottom5';
   const detail = `${base}-stages`;
   const fixture = (): Page => {
@@ -52,8 +52,8 @@ describe('query-cascade', () => {
       reject(error: Error): void;
     }> = [];
     const gateway: DataGateway = {
-      fetchData(query, context, signal) {
-        return new Promise((resolve, reject) =>
+      fetchData(query, context, signal): Promise<DataGatewayResult> {
+        return new Promise((resolve, reject): number =>
           calls.push({
             id: context!.dataSourceIds![0],
             query,
@@ -67,24 +67,24 @@ describe('query-cascade', () => {
     const filters = createFilterState();
     let state: PageDataSnapshots = new Map();
     const stream = orchestrate(page, gateway, filters);
-    const stop = stream.subscribe((next) => (state = next));
+    const stop = stream.subscribe((next): PageDataSnapshots => (state = next));
     return {
       calls,
       filters,
       stream,
       stop,
-      state: () => state,
+      state: (): PageDataSnapshots => state,
     };
   }
 
-  describe('query cascade execution', () => {
-    it('exports available content after an upstream failure without running its dependent query', async () => {
+  describe('query cascade execution', (): void => {
+    it('exports available content after an upstream failure without running its dependent query', async (): Promise<void> => {
       const p = fixture();
       const calls: string[] = [];
       const result = await prepareExportSnapshots(
         p,
         {
-          async fetchData(_query, context) {
+          async fetchData(_query, context): Promise<never> {
             calls.push(context!.dataSourceIds![0]);
             throw Object.assign(new Error('unavailable'), { code: 'DQE_FORBIDDEN' });
           },
@@ -103,12 +103,12 @@ describe('query-cascade', () => {
       expect(result.get(base)?.status).toBe('error');
       expect(result.get(detail)?.status).toBe('error');
     });
-    it('waits for raw rows, sends a set once, pivots two measures and preserves the main order', async () => {
+    it('waits for raw rows, sends a set once, pivots two measures and preserves the main order', async (): Promise<void> => {
       const h = harness();
-      expect(h.calls.map((c) => c.id)).toEqual([base]);
+      expect(h.calls.map((c): string => c.id)).toEqual([base]);
       h.calls[0].resolve({ rows: [...projects('B'), ...projects('A')], totalCount: 99 });
       await flush();
-      expect(h.calls.map((c) => c.id)).toEqual([base, detail]);
+      expect(h.calls.map((c): string => c.id)).toEqual([base, detail]);
       expect(h.calls[1].query.filterValues).toEqual([
         { target: 'dimension', queryField: '商务编号', values: ['A', 'B'] },
       ]);
@@ -132,7 +132,7 @@ describe('query-cascade', () => {
       });
       h.stop();
     });
-    it('empty upstream does not execute an unfiltered detail request', async () => {
+    it('empty upstream does not execute an unfiltered detail request', async (): Promise<void> => {
       const h = harness();
       h.calls[0].resolve({ rows: [], totalCount: 0 });
       await flush();
@@ -142,7 +142,7 @@ describe('query-cascade', () => {
     });
     it.each([null, '', ' ', false, 42, NaN, Infinity])(
       'rejects invalid keys without submitting details: %s',
-      async (value) => {
+      async (value): Promise<void> => {
         const h = harness();
         h.calls[0].resolve({ rows: [{ ...projects()[0], 'commerce-id': value }], totalCount: 1 });
         await flush();
@@ -151,7 +151,7 @@ describe('query-cascade', () => {
         h.stop();
       },
     );
-    it('propagates upstream failure without leaking rows or executing details', async () => {
+    it('propagates upstream failure without leaking rows or executing details', async (): Promise<void> => {
       const h = harness();
       h.calls[0].reject(new Error('SECRET_PROJECT'));
       await flush();
@@ -163,10 +163,10 @@ describe('query-cascade', () => {
       expect(JSON.stringify(h.state().get(detail))).not.toContain('SECRET_PROJECT');
       h.stop();
     });
-    it('rejects a larger declared selection and never truncates its identifiers', async () => {
+    it('rejects a larger declared selection and never truncates its identifiers', async (): Promise<void> => {
       const h = harness();
       h.calls[0].resolve({
-        rows: Array.from({ length: 6 }, (_, i) => projects(String(i))[0]),
+        rows: Array.from({ length: 6 }, (_, i): DataRow => projects(String(i))[0]),
         totalCount: 6,
       });
       await flush();
@@ -174,7 +174,7 @@ describe('query-cascade', () => {
       expect(h.state().get(detail)?.status).toBe('error');
       h.stop();
     });
-    it('does not dispatch waiting detail queries after disposal', async () => {
+    it('does not dispatch waiting detail queries after disposal', async (): Promise<void> => {
       const h = harness();
       h.stop();
       expect(h.calls[0].signal?.aborted).toBe(true);
@@ -182,7 +182,7 @@ describe('query-cascade', () => {
       await flush();
       expect(h.calls).toHaveLength(1);
     });
-    it('deduplicates typed keys without changing rows and detects maxValues overflow', () => {
+    it('deduplicates typed keys without changing rows and detects maxValues overflow', (): void => {
       const p = fixture();
       const sources = new Map(Object.entries(p.dataSources));
       const raw = new Map([
@@ -206,7 +206,7 @@ describe('query-cascade', () => {
       source.query.resultBindings![0].maxValues = 1;
       expect(resolveQueryResultInputs(p.dataSources[detail], raw, sources).status).toBe('terminal');
     });
-    it('resolves multiple inputs using AND, empty short-circuit and error precedence', () => {
+    it('resolves multiple inputs using AND, empty short-circuit and error precedence', (): void => {
       const p = fixture();
       p.dataSources.other = structuredClone(p.dataSources[base]);
       const source = p.dataSources[detail].source;
@@ -247,7 +247,7 @@ describe('query-cascade', () => {
         },
       });
     });
-    it('export cancellation prevents the dependent query even if main transport ignores abort', async () => {
+    it('export cancellation prevents the dependent query even if main transport ignores abort', async (): Promise<void> => {
       const p = fixture();
       const h = harness();
       const queries = h.stream.captureQueries();
@@ -268,7 +268,7 @@ describe('query-cascade', () => {
     });
     it.each(['ready', 'error'])(
       'invalidates downstream and discards an uncancellable old %s response',
-      async (outcome) => {
+      async (outcome): Promise<void> => {
         const p = fixture();
         p.filters = [{ id: 'period', type: 'dimension', dimension: 'period' }];
         const source = p.dataSources[base].source;
@@ -303,7 +303,7 @@ describe('query-cascade', () => {
         h.stop();
       },
     );
-    it('keeps shared details alive for an unaffected cascade consumer', async () => {
+    it('keeps shared details alive for an unaffected cascade consumer', async (): Promise<void> => {
       const p = fixture();
       const otherMain = `${base}-copy`;
       const otherDetail = `${detail}-copy`;
@@ -353,7 +353,7 @@ describe('query-cascade', () => {
       });
       h.stop();
     });
-    it('uses a new detail cache key when the period changes but identifiers stay the same', async () => {
+    it('uses a new detail cache key when the period changes but identifiers stay the same', async (): Promise<void> => {
       const p = fixture();
       p.filters = [{ id: 'period', type: 'timeRange' }];
       for (const id of [base, detail]) {
@@ -379,9 +379,9 @@ describe('query-cascade', () => {
       });
       h.stop();
     });
-    it('rejects duplicate stage rows but retains detail rows when only totalCount disagrees', async () => {
+    it('rejects duplicate stage rows but retains detail rows when only totalCount disagrees', async (): Promise<void> => {
       const p = fixture();
-      expect(() =>
+      expect((): DataRow[] =>
         applyComputation(p.dataSources[detail].compute ?? [], [...stages(), ...stages()]),
       ).toThrow('重复');
       const h = harness(p);
@@ -392,7 +392,7 @@ describe('query-cascade', () => {
       expect(h.state().get(base)?.status).toBe('ready');
       h.stop();
     });
-    it('uses supplied cascade initial without a proof envelope', () => {
+    it('uses supplied cascade initial without a proof envelope', (): void => {
       const p = fixture();
       for (const id of [base, detail]) {
         const source = p.dataSources[id].source;
@@ -405,7 +405,7 @@ describe('query-cascade', () => {
       expect(h.state().get(base)?.status).toBe('empty');
       h.stop();
     });
-    it('export binds its own fresh main rows and retains Top5 despite a larger total', async () => {
+    it('export binds its own fresh main rows and retains Top5 despite a larger total', async (): Promise<void> => {
       const p = fixture();
       const h = harness(p);
       const queries = h.stream.captureQueries();
@@ -427,7 +427,7 @@ describe('query-cascade', () => {
         new Map(),
         new AbortController().signal,
       );
-      expect(received.map((c) => c.id)).toEqual([base, detail]);
+      expect(received.map((c): string => c.id)).toEqual([base, detail]);
       expect(received[0].query.pagination).toBeUndefined();
       expect(received[1].query.filterValues).toEqual([
         { target: 'dimension', queryField: '商务编号', values: ['FRESH'] },
@@ -440,7 +440,7 @@ describe('query-cascade', () => {
   });
 });
 
-describe('query-result-where', () => {
+describe('query-result-where', (): void => {
   function fixture(): Page {
     const result = parsePage(
       JSON.parse(
@@ -467,7 +467,7 @@ describe('query-result-where', () => {
     day: '2026-10-01',
     at: '2026-10-01T00:00:00Z',
   });
-  const rows = () => [
+  const rows = (): DataRow[] => [
     project('HIGH', 2000000),
     project('LOW', 0),
     project('CLOSED', 3000000, '结束'),
@@ -482,8 +482,8 @@ describe('query-result-where', () => {
       reject(error: Error): void;
     }> = [];
     const gateway: DataGateway = {
-      fetchData(query, context, signal) {
-        return new Promise((resolve, reject) =>
+      fetchData(query, context, signal): Promise<DataGatewayResult> {
+        return new Promise((resolve, reject): number =>
           calls.push({
             id: context!.dataSourceIds![0],
             query,
@@ -497,13 +497,13 @@ describe('query-result-where', () => {
     const filters = createFilterState();
     let snapshots: PageDataSnapshots = new Map();
     const stream = orchestrate(page, gateway, filters);
-    const stop = stream.subscribe((next) => (snapshots = next));
+    const stop = stream.subscribe((next): PageDataSnapshots => (snapshots = next));
     return {
       calls,
       filters,
       stream,
       stop,
-      snapshots: () => snapshots,
+      snapshots: (): PageDataSnapshots => snapshots,
     };
   }
   function binding(page: Page, id = 'details-high') {
@@ -524,15 +524,15 @@ describe('query-result-where', () => {
     );
   }
 
-  describe('filtered query inputs across consumers and export', () => {
-    it('fetches A once, keeps all its rows and feeds B/C independent sets', async () => {
+  describe('filtered query inputs across consumers and export', (): void => {
+    it('fetches A once, keeps all its rows and feeds B/C independent sets', async (): Promise<void> => {
       const h = harness();
       const input = rows();
       const before = structuredClone(input);
-      expect(h.calls.map((c) => c.id)).toEqual(['projects']);
+      expect(h.calls.map((c): string => c.id)).toEqual(['projects']);
       h.calls[0].resolve({ rows: input, totalCount: 3 });
       await flush();
-      expect(h.calls.map((c) => c.id)).toEqual(['projects', 'details-high', 'details-low']);
+      expect(h.calls.map((c): string => c.id)).toEqual(['projects', 'details-high', 'details-low']);
       expect(h.calls[1].query.filterValues).toEqual([
         { target: 'dimension', queryField: '项目编号', values: ['HIGH'] },
       ]);
@@ -552,23 +552,23 @@ describe('query-result-where', () => {
       expect(h.snapshots().get('details-low')?.status).toBe('ready');
       h.stop();
     });
-    it('skips a filtered-empty B while A remains visible and C executes', async () => {
+    it('skips a filtered-empty B while A remains visible and C executes', async (): Promise<void> => {
       const h = harness();
       h.calls[0].resolve({ rows: [project('LOW', 0)], totalCount: 1 });
       await flush();
-      expect(h.calls.map((c) => c.id)).toEqual(['projects', 'details-low']);
+      expect(h.calls.map((c): string => c.id)).toEqual(['projects', 'details-low']);
       expect(h.snapshots().get('projects')?.status).toBe('ready');
       expect(h.snapshots().get('details-high')).toEqual({ status: 'empty', totalCount: 0 });
       h.stop();
     });
-    it('checks maxValues after filtering and deduplication, and preserves A on B overflow', async () => {
+    it('checks maxValues after filtering and deduplication, and preserves A on B overflow', async (): Promise<void> => {
       const p = fixture();
       binding(p).maxValues = 1;
       expect(
         resolve(p, [
           project('X', 2e6),
           project('X', 2e6),
-          ...Array.from({ length: 5 }, (_, i) => project(String(i), 0)),
+          ...Array.from({ length: 5 }, (_, i): DataRow => project(String(i), 0)),
         ]),
       ).toEqual({
         status: 'ready',
@@ -578,12 +578,12 @@ describe('query-result-where', () => {
       const input = [project('X', 2e6), project('Y', 2e6), project('LOW', 0)];
       h.calls[0].resolve({ rows: input, totalCount: 3 });
       await flush();
-      expect(h.calls.map((c) => c.id)).toEqual(['projects', 'details-low']);
+      expect(h.calls.map((c): string => c.id)).toEqual(['projects', 'details-low']);
       expect(h.snapshots().get('details-high')?.status).toBe('error');
       expect(h.snapshots().get('projects')).toMatchObject({ status: 'ready', rows: input });
       h.stop();
     });
-    it('only extracts selected keys, keeps invalid fields rejected and tolerates a mismatched total', () => {
+    it('only extracts selected keys, keeps invalid fields rejected and tolerates a mismatched total', (): void => {
       const p = fixture();
       expect(
         resolve(p, [{ ...project('X', 0), 'project-id': null }, project('HIGH', 2e6)]),
@@ -601,7 +601,7 @@ describe('query-result-where', () => {
         snapshot: { status: 'error', error: { message: '查询输入过滤字段缺失或类型不合法' } },
       });
     });
-    it('invalidates consumers on A refresh and ignores old downstream success', async () => {
+    it('invalidates consumers on A refresh and ignores old downstream success', async (): Promise<void> => {
       const p = fixture();
       p.filters = [{ id: 'period', type: 'dimension', dimension: 'period' }];
       const a = p.dataSources.projects.source;
@@ -630,7 +630,7 @@ describe('query-result-where', () => {
       });
       h.stop();
     });
-    it('exports fresh A, applies the same per-consumer selection and keeps A complete', async () => {
+    it('exports fresh A, applies the same per-consumer selection and keeps A complete', async (): Promise<void> => {
       const p = fixture();
       const h = harness(p);
       h.calls[0].resolve({ rows: rows(), totalCount: 3 });
@@ -662,10 +662,10 @@ describe('query-result-where', () => {
         new Map(),
         new AbortController().signal,
       );
-      expect(received.find((c) => c.id === 'details-high')?.query.filterValues).toEqual([
+      expect(received.find((c): boolean => c.id === 'details-high')?.query.filterValues).toEqual([
         { target: 'dimension', queryField: '项目编号', values: ['FRESH-H'] },
       ]);
-      expect(received.find((c) => c.id === 'details-low')?.query.filterValues).toEqual([
+      expect(received.find((c): boolean => c.id === 'details-low')?.query.filterValues).toEqual([
         { target: 'dimension', queryField: '项目编号', values: ['FRESH-L'] },
       ]);
       expect(exported.get('projects')).toMatchObject({
@@ -687,7 +687,7 @@ describe('query-result-where', () => {
     source.query.body!.dsl_list[0].order = { offset: 0, limit: 2 };
     const table = p.sections
       .flatMap((section) => section.components)
-      .find((component) => component.type === 'table' && component.data.main === 'projects');
+      .find((component): boolean => component.type === 'table' && component.data.main === 'projects');
     if (table?.type !== 'table') {
       throw Error('table');
     }
@@ -695,7 +695,7 @@ describe('query-result-where', () => {
     return p;
   }
 
-  it('sort invalidation follows branches, waits for joined inputs, propagates further and preserves unrelated queries', async () => {
+  it('sort invalidation follows branches, waits for joined inputs, propagates further and preserves unrelated queries', async (): Promise<void> => {
     const p = pagedFixture();
     const prototype = p.dataSources['details-high'];
     const joined = structuredClone(prototype);
@@ -749,13 +749,13 @@ describe('query-result-where', () => {
       { ...structuredClone(table), id: 'unrelated-table', data: { main: 'unrelated' } },
     );
     const h = harness(p);
-    const call = (id: string) => h.calls.filter((c) => c.id === id).at(-1)!;
+    const call = (id: string) => h.calls.filter((c): boolean => c.id === id).at(-1)!;
     call('unrelated').resolve({ rows: [{ 'project-id': 'STABLE', score: 1 }], totalCount: 1 });
     call('projects').resolve({ rows: [project('HIGH', 2e6), project('LOW', 0)], totalCount: 80 });
     await flush();
     call('details-high').resolve({ rows: [{ 'project-id': 'HIGH', score: 1 }], totalCount: 1 });
     await flush();
-    expect(h.calls.some((c) => c.id === 'joined')).toBe(false);
+    expect(h.calls.some((c): boolean => c.id === 'joined')).toBe(false);
     call('details-low').resolve({ rows: [{ 'project-id': 'LOW', score: 1 }], totalCount: 1 });
     await flush();
     expect(call('joined').query.filterValues).toEqual([
@@ -775,7 +775,7 @@ describe('query-result-where', () => {
       expect(h.snapshots().get(id)?.status).toBe('loading');
     }
     expect(h.snapshots().get('unrelated')?.status).toBe('ready');
-    expect(h.calls.filter((c) => c.id === 'unrelated')).toHaveLength(1);
+    expect(h.calls.filter((c): boolean => c.id === 'unrelated')).toHaveLength(1);
     oldNext.resolve({ rows: [{ 'project-id': 'STALE', score: 999 }], totalCount: 1 });
     await flush();
     expect(h.snapshots().get('next')?.status).toBe('loading');
@@ -786,7 +786,7 @@ describe('query-result-where', () => {
     await flush();
     call('details-low').resolve({ rows: [{ 'project-id': 'NEW-L', score: 1 }], totalCount: 1 });
     await flush();
-    expect(h.calls.filter((c) => c.id === 'joined')).toHaveLength(1);
+    expect(h.calls.filter((c): boolean => c.id === 'joined')).toHaveLength(1);
     call('details-high').resolve({ rows: [{ 'project-id': 'NEW-H', score: 1 }], totalCount: 1 });
     await flush();
     call('joined').resolve({ rows: [{ 'project-id': 'NEW-JOIN', score: 1 }], totalCount: 1 });
@@ -803,7 +803,7 @@ describe('query-result-where', () => {
     h.stop();
   });
 
-  it('upstream sorting resets a paged downstream query and permits actual page sizes above the original declaration', async () => {
+  it('upstream sorting resets a paged downstream query and permits actual page sizes above the original declaration', async (): Promise<void> => {
     const p = pagedFixture();
     const source = p.dataSources['details-high'].source;
     if (source.type !== 'query') {
@@ -813,7 +813,7 @@ describe('query-result-where', () => {
     source.query.body!.dsl_list[0].order = { offset: 0, limit: 1 };
     const table = p.sections
       .flatMap((section) => section.components)
-      .find((component) => component.type === 'table' && component.data.main === 'details-high');
+      .find((component): boolean => component.type === 'table' && component.data.main === 'details-high');
     if (table?.type !== 'table') {
       throw Error('table');
     }
@@ -837,7 +837,7 @@ describe('query-result-where', () => {
     expect(h.calls[4].query.filterValues[0]).toMatchObject({ values: ['A', 'B', 'C', 'D'] });
     h.stop();
   });
-  it('reuses downstream queries when a new upstream ordering produces the same selected field sets', async () => {
+  it('reuses downstream queries when a new upstream ordering produces the same selected field sets', async (): Promise<void> => {
     const h = harness(pagedFixture());
     const input = [project('HIGH', 2e6), project('LOW', 0)];
     h.calls[0].resolve({ rows: input, totalCount: 80 });
@@ -855,13 +855,13 @@ describe('query-result-where', () => {
   });
 });
 
-describe('query-modes', () => {
+describe('query-modes', (): void => {
   function isTrend(query: EffectiveQuery): boolean {
     const dims = query.body.dsl_list[0].output_dims;
     return Array.isArray(dims) && dims.length > 0;
   }
 
-  it('switching the actual query branch cancels old requests and ignores late replies', async () => {
+  it('switching the actual query branch cancels old requests and ignores late replies', async (): Promise<void> => {
     const parsed = parsePage(
       JSON.parse(
         readFileSync(
@@ -876,7 +876,7 @@ describe('query-modes', () => {
     const qmodeSections = new Set(['intro', 'qmode-overview', 'qmode-details']);
     const page = {
       ...parsed.page,
-      sections: parsed.page.sections.filter((section) => qmodeSections.has(section.id)),
+      sections: parsed.page.sections.filter((section): boolean => qmodeSections.has(section.id)),
     };
     const filters = createFilterState(initialFilterValues(page.filters ?? []));
     const calls: Array<{
@@ -885,23 +885,23 @@ describe('query-modes', () => {
       resolve: (value: { rows: Row[]; totalCount: number }) => void;
     }> = [];
     const gateway: DataGateway = {
-      fetchData(query, _diagnostics, signal) {
-        return new Promise((resolve) => calls.push({ query, signal, resolve }));
+      fetchData(query, _diagnostics, signal): Promise<DataGatewayResult> {
+        return new Promise((resolve): number => calls.push({ query, signal, resolve }));
       },
     };
     const snapshots: PageDataSnapshots[] = [];
-    const unsubscribe = orchestrate(page, gateway, filters).subscribe((value) =>
+    const unsubscribe = orchestrate(page, gateway, filters).subscribe((value): number =>
       snapshots.push(value),
     );
     try {
-      await vi.waitFor(() => expect(calls).toHaveLength(2));
+      await vi.waitFor((): void => expect(calls).toHaveLength(2));
       filters.write('business', {
         type: 'dimension',
         dimension: 'business_mode',
         values: ['opportunities'],
       });
-      await vi.waitFor(() => expect(calls).toHaveLength(4));
-      expect(calls.slice(0, 2).every((call) => call.signal?.aborted)).toBe(true);
+      await vi.waitFor((): void => expect(calls).toHaveLength(4));
+      expect(calls.slice(0, 2).every((call): boolean | undefined => call.signal?.aborted)).toBe(true);
       for (const call of calls.slice(2)) {
         call.resolve({
           rows: isTrend(call.query)
@@ -910,7 +910,7 @@ describe('query-modes', () => {
           totalCount: 1,
         });
       }
-      await vi.waitFor(() =>
+      await vi.waitFor((): void =>
         expect(snapshots.at(-1)?.get('amount-total')).toMatchObject({
           status: 'ready',
           rows: [{ amount: 2430000 }],

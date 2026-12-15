@@ -15,18 +15,18 @@ import {
 import { filterText, filterTextPage } from '../../src/filter-text';
 import { headerPeriod } from '../../src/report-date-header';
 
-describe('filter text presentation and export capture', () => {
+describe('filter text presentation and export capture', (): void => {
   it.each([
     ['month', '2026-01', '2026-05'],
     ['date', '2026-01-01', '2026-05-31'],
   ] as const)(
     'displays %s singles, ranges and equal endpoints consistently',
-    (granularity, from, to) => {
+    (granularity, from, to): void => {
       const state = createFilterState();
       const ref = { filter: 'period', format: 'period' } as const;
       state.write('period', { type: 'timePoint', granularity, value: from });
       let values: FilterValues = initialFilterValues([]);
-      const stop = state.subscribe((next) => {
+      const stop = state.subscribe((next): void => {
         values = next;
       });
       expect(filterText(ref, values)).toBe(from);
@@ -41,7 +41,7 @@ describe('filter text presentation and export capture', () => {
       stop();
     },
   );
-  it('updates multiple text slots, preserves static text and parameters, and freezes exported text', () => {
+  it('updates multiple text slots, preserves static text and parameters, and freezes exported text', (): void => {
     const raw: {
       schemaVersion: string;
       sections: {
@@ -90,7 +90,7 @@ describe('filter text presentation and export capture', () => {
     );
     const state = createFilterState(initialFilterValues(loaded.filters ?? []));
     let shown = loaded;
-    const stop = state.subscribe((values) => {
+    const stop = state.subscribe((values): void => {
       shown = filterTextPage(loaded, bindings, values);
     });
     state.write('period-filter', { type: 'timeRange', from: '2026-02', to: '2026-04' });
@@ -114,7 +114,7 @@ describe('filter text presentation and export capture', () => {
     expect(reportHeader(shown).props.asOf?.value).toBe('2026-03 至 2026-05');
     stop();
   });
-  it('gates implicit legacy header overriding instead of inventing text in new pages', () => {
+  it('gates implicit legacy header overriding instead of inventing text in new pages', (): void => {
     const props = {
       title: '报告',
       filterIds: ['period'],

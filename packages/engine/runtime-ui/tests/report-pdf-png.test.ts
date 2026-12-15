@@ -16,7 +16,7 @@ function png(
   height = 1,
   level = 6,
 ) {
-  const chunk = (name: string, data: Buffer) => {
+  const chunk = (name: string, data: Buffer): Buffer<ArrayBuffer> => {
     const bytes = Buffer.alloc(data.length + 12);
     bytes.writeUInt32BE(data.length);
     bytes.write(name, 4);
@@ -41,8 +41,8 @@ function png(
   };
 }
 
-describe('native RGB PNG embedding', () => {
-  it('joins IDAT without decoding or recompressing pixels, and embeds the PNG predictor', () => {
+describe('native RGB PNG embedding', (): void => {
+  it('joins IDAT without decoding or recompressing pixels, and embeds the PNG predictor', (): void => {
     const { bytes, raw } = png();
     const stream = opaquePngStream(bytes)!;
     expect([stream.width, stream.height]).toEqual([2, 1]);
@@ -55,7 +55,7 @@ describe('native RGB PNG embedding', () => {
     expect(result).toContain('/Predictor 15 /Colors 3 /BitsPerComponent 8 /Columns 2');
     expect(result).toContain(Buffer.from(stream.data).toString('latin1'));
   });
-  it('native stream repacking reduces stored data while preserving every filtered row byte', async () => {
+  it('native stream repacking reduces stored data while preserving every filtered row byte', async (): Promise<void> => {
     const raw = Buffer.alloc((256 * 3 + 1) * 32);
     const { bytes } = png(2, raw, 256, 32, 0);
     await prepareNativePng(bytes);
@@ -74,7 +74,7 @@ describe('native RGB PNG embedding', () => {
     expect(compressed.length).toBeLessThan(raw.length / 10);
     expect(inflateSync(compressed)).toEqual(raw);
   });
-  it('declines alpha, interlacing, truncation and invalid dimensions for the regular PNG decoder', () => {
+  it('declines alpha, interlacing, truncation and invalid dimensions for the regular PNG decoder', (): void => {
     expect(opaquePngStream(png(6).bytes)).toBeUndefined();
     const { bytes } = png();
     bytes[28] = 1;
@@ -84,7 +84,7 @@ describe('native RGB PNG embedding', () => {
     invalid.writeUInt32BE(0, 16);
     expect(opaquePngStream(invalid)).toBeUndefined();
   });
-  it('keeps the version-locked Worker and screenshot adapter reproducible', () => {
+  it('keeps the version-locked Worker and screenshot adapter reproducible', (): void => {
     execFileSync(process.execPath, ['tools/scripts/build-report-pdf.mjs', '--check'], {
       stdio: 'pipe',
     });

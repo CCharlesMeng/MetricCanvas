@@ -7,8 +7,8 @@ import {
   tableFailureNotice,
 } from '../../src/table/controller-context';
 
-describe('table controller pure context helpers', () => {
-  it('normalizes header drafts across select, text, and numberRange modes', () => {
+describe('table controller pure context helpers', (): void => {
+  it('normalizes header drafts across select, text, and numberRange modes', (): void => {
     expect(normalizeHeaderDraft({ mode: 'select', values: ['A'], all: true })).toBeUndefined();
     expect(normalizeHeaderDraft({ mode: 'select', values: ['A'] })).toEqual({
       mode: 'select',
@@ -25,7 +25,7 @@ describe('table controller pure context helpers', () => {
     });
   });
 
-  it('renders committed headers back into editable filter values without aliasing arrays', () => {
+  it('renders committed headers back into editable filter values without aliasing arrays', (): void => {
     const committed = {
       region: { mode: 'select' as const, values: ['华东'] },
       amount: { mode: 'numberRange' as const, from: 5 },
@@ -40,7 +40,7 @@ describe('table controller pure context helpers', () => {
     );
   });
 
-  it('detects explicit all-selection and formats composite failure notices', () => {
+  it('detects explicit all-selection and formats composite failure notices', (): void => {
     expect(isAllSelection({ mode: 'select', values: ['A'], all: true })).toBe(true);
     expect(isAllSelection({ mode: 'select', values: ['A'] })).toBe(false);
 

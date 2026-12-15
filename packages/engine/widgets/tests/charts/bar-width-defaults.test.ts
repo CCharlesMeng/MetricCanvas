@@ -20,12 +20,12 @@ const data: MainDataSlots = {
     snapshot: { status: 'ready', rows: scene.dataSources['barw-sample'].source.rows },
   },
 };
-const barsSection = parsed.page.sections.find((section) => section.id === 'bars')!;
+const barsSection = parsed.page.sections.find((section): boolean => section.id === 'bars')!;
 const charts = flattenPageComponents({ ...parsed.page, sections: [barsSection] }).filter(
   (component) => component.type === 'barChart',
 );
 
-it('消费完整验收页：六类柱图默认16px，显式32px覆盖保留', () => {
+it('消费完整验收页：六类柱图默认16px，显式32px覆盖保留', (): void => {
   expect(charts).toHaveLength(7);
   for (const component of charts) {
     const source = chartSource(
@@ -51,8 +51,8 @@ for (const width of [390, 1440]) {
     ['normal', 'normal'],
     ['barw-horizontal', 'horizontal'],
   ] as const) {
-    it(`${id}在${width}px画布中实际绘制16px柱宽`, () => {
-      const component = charts.find((component) => component.id === id)!;
+    it(`${id}在${width}px画布中实际绘制16px柱宽`, (): void => {
+      const component = charts.find((component): boolean => component.id === id)!;
       const chart = echarts.init(null, undefined, {
         renderer: 'svg',
         ssr: true,

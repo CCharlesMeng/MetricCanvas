@@ -39,7 +39,7 @@ function gateway(calls: EffectiveQuery[]) {
   };
 }
 
-it('renders incomplete inputs with empty data, placeholder text and no mutation or stale initial', async () => {
+it('renders incomplete inputs with empty data, placeholder text and no mutation or stale initial', async (): Promise<void> => {
   const before = structuredClone(example);
   const page = load();
   const calls: EffectiveQuery[] = [];
@@ -52,7 +52,7 @@ it('renders incomplete inputs with empty data, placeholder text and no mutation 
     createFilterState(initialFilterValues(page.filters ?? [])),
   );
   let latest = new Map<string, DataSnapshot>();
-  const stop = stream.subscribe((next) => (latest = new Map(next)));
+  const stop = stream.subscribe((next): Map<string, DataSnapshot> => (latest = new Map(next)));
   await flush();
   expect(latest.get('detail')?.status).toBe('empty');
   stream.setQueryPage('detail', 1);
@@ -63,7 +63,7 @@ it('renders incomplete inputs with empty data, placeholder text and no mutation 
   stop();
 });
 
-it('restores bound queries when URL parameters are supplied and keeps execution validation strict', async () => {
+it('restores bound queries when URL parameters are supplied and keeps execution validation strict', async (): Promise<void> => {
   const page = load(example, 'entity=example');
   const calls: EffectiveQuery[] = [];
   expect(page.dataSources.detail.source.type).toBe('query');
@@ -72,7 +72,7 @@ it('restores bound queries when URL parameters are supplied and keeps execution 
     gateway(calls),
     createFilterState(initialFilterValues(page.filters ?? [])),
   );
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   await flush();
   expect(calls).toHaveLength(1);
   expect(calls[0].body.dsl_list[0].filter).toMatchObject({
@@ -82,16 +82,16 @@ it('restores bound queries when URL parameters are supplied and keeps execution 
   stop();
 });
 
-it('suppresses every dependent pagedJoin member in the actual account page', () => {
+it('suppresses every dependent pagedJoin member in the actual account page', (): void => {
   const page = load(account, 'rep-office=example');
-  expect(Object.values(page.dataSources).every((source) => source.source.type === 'inline')).toBe(
+  expect(Object.values(page.dataSources).every((source): boolean => source.source.type === 'inline')).toBe(
     true,
   );
   const ready = load(account, 'rep-office=example&customer-name=customer');
   expect(ready.dataSources['account-detail'].source.type).toBe('pagedJoin');
 });
 
-it('uses the same empty projection for candidates and complete exports', async () => {
+it('uses the same empty projection for candidates and complete exports', async (): Promise<void> => {
   const page = load();
   const calls: EffectiveQuery[] = [];
   const port = gateway(calls);
@@ -119,7 +119,7 @@ it('uses the same empty projection for candidates and complete exports', async (
   program.dispose();
 });
 
-it('keeps unrelated query sources live while missing inputs stay empty', async () => {
+it('keeps unrelated query sources live while missing inputs stay empty', async (): Promise<void> => {
   const raw = structuredClone(example);
   const independent = structuredClone(raw.dataSources.detail);
   delete (independent.source.query as { paramBindings?: unknown }).paramBindings;
@@ -139,14 +139,14 @@ it('keeps unrelated query sources live while missing inputs stay empty', async (
     gateway(calls),
     createFilterState(initialFilterValues(page.filters ?? [])),
   );
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   await flush();
   expect(calls).toHaveLength(1);
   expect(page.dataSources.detail.source.type).toBe('inline');
   stop();
 });
 
-it('recognizes inline query references and propagates compute and result dependencies', () => {
+it('recognizes inline query references and propagates compute and result dependencies', (): void => {
   const raw = structuredClone(example);
   delete (raw.dataSources.detail.source.query as { paramBindings?: unknown }).paramBindings;
   Object.assign(raw.dataSources.detail.source.query.body.dsl_list[0].filter, {
@@ -174,7 +174,7 @@ it('recognizes inline query references and propagates compute and result depende
   );
 });
 
-it('gates missing time inputs including queries initialized through filters', () => {
+it('gates missing time inputs including queries initialized through filters', (): void => {
   const page = load(example, 'entity=E');
   page.params!.push({
     id: 'month',
@@ -194,7 +194,7 @@ it('gates missing time inputs including queries initialized through filters', ()
   expect(projected.dataSources.static.source.type).toBe('inline');
 });
 
-it('does not widen queries when their filter candidate source depends on a missing input', () => {
+it('does not widen queries when their filter candidate source depends on a missing input', (): void => {
   const page = load(example, 'entity=E');
   const source = structuredClone(page.dataSources.detail);
   if (source.source.type !== 'query') {
@@ -212,7 +212,7 @@ it('does not widen queries when their filter candidate source depends on a missi
   expect(missingInputSources(page, new Set(['entity']))).toEqual(new Set(['detail', 'scoped']));
 });
 
-it('formats empty and repeated dimension URL values without inventing query inputs', () => {
+it('formats empty and repeated dimension URL values without inventing query inputs', (): void => {
   expect(load(example, 'entity=').sections[0].components[2].props.title).toBe('—：相关明细');
   const page = load(example, 'entity=one&entity=two');
   expect(page.sections[0].components[2].props.title).toBe('one、two：相关明细');

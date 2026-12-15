@@ -17,8 +17,8 @@ import {
   parseAndValidateDocument,
 } from '../src/surface/page-document-init';
 
-describe('composed report title state and export', () => {
-  it('updates multiple references in whole text slots, preserves parameter text and freezes an export capture', () => {
+describe('composed report title state and export', (): void => {
+  it('updates multiple references in whole text slots, preserves parameter text and freezes an export capture', (): void => {
     const parsed = parsePage(fixture);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -30,23 +30,23 @@ describe('composed report title state and export', () => {
     );
     const state = createFilterState(initialFilterValues(loaded.filters ?? []));
     let shown = loaded;
-    const stop = state.subscribe((values) => {
+    const stop = state.subscribe((values): void => {
       shown = filterTextPage(loaded, bindings, values);
     });
     function titleProps(page: typeof shown) {
-      const section = page.sections.find((s) => s.id === 'title-composition');
+      const section = page.sections.find((s): boolean => s.id === 'title-composition');
       const header = section?.components[0];
       if (header?.type !== 'reportHeader') {
         throw new Error('组合标题缺少报告页头');
       }
       return header.props;
     }
-    const title = () => titleProps(shown).title;
+    const title = (): string => titleProps(shown).title;
     expect(title()).toBe('2026-09 经营分析报告');
     state.write('rdf-report-month', { type: 'timePoint', granularity: 'month', value: '2026-10' });
     state.write('report-range', { type: 'timeRange', from: '2026-02', to: '2026-04' });
     expect(title()).toBe('2026-10 经营分析报告');
-    const instructions = shown.sections.find((s) => s.id === 'instructions')?.components[1];
+    const instructions = shown.sections.find((s): boolean => s.id === 'instructions')?.components[1];
     if (instructions?.type !== 'text') {
       throw new Error('缺少说明正文');
     }
@@ -66,7 +66,7 @@ describe('composed report title state and export', () => {
     );
     expect(shown.dataSources).toBe(loaded.dataSources);
     expect(params.values.get('report-name')).toBe('经营分析报告');
-    const original = fixture.sections.find((s) => s.id === 'title-composition')?.components[0];
+    const original = fixture.sections.find((s): boolean => s.id === 'title-composition')?.components[0];
     if (!original || !('title' in original.props)) {
       throw new Error('原始页头缺少标题');
     }
@@ -78,7 +78,7 @@ describe('composed report title state and export', () => {
     stop();
   });
 
-  it('localizes param-only, mixed param+filter, and filter-only parts compositions before param flattening', () => {
+  it('localizes param-only, mixed param+filter, and filter-only parts compositions before param flattening', (): void => {
     const raw = {
       schemaVersion: '6.150',
       id: 'i18n-parts-runtime',

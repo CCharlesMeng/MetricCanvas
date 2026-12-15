@@ -20,8 +20,8 @@ interface TestedLineOption {
   }>;
 }
 
-describe('lineOption', () => {
-  it('从字段契约继承日期格式与趋势系列标签', () => {
+describe('lineOption', (): void => {
+  it('从字段契约继承日期格式与趋势系列标签', (): void => {
     const data: MainDataSlots = {
       main: {
         snapshot: {
@@ -53,7 +53,7 @@ describe('lineOption', () => {
     expect(option.series[0].data).toEqual([830_960_000_000, 866_160_000_000]);
   });
 
-  it('props 控制图形选项，字段格式控制点标签且原始数据不变', () => {
+  it('props 控制图形选项，字段格式控制点标签且原始数据不变', (): void => {
     const data: MainDataSlots = {
       main: {
         snapshot: {
@@ -105,7 +105,7 @@ describe('lineOption', () => {
   });
 });
 
-describe('lineOption · 形态类别色板', () => {
+describe('lineOption · 形态类别色板', (): void => {
   const data: MainDataSlots = {
     main: {
       snapshot: {
@@ -127,7 +127,7 @@ describe('lineOption · 形态类别色板', () => {
     series: [{ field: 'tokens', label: 'Token' }],
   };
 
-  it('色板缺席时不写顶层 color,面积渐变取包内 CHART_PALETTE', () => {
+  it('色板缺席时不写顶层 color,面积渐变取包内 CHART_PALETTE', (): void => {
     const option = lineOption(data, props) as unknown as {
       color?: string[];
       series: Array<{ areaStyle?: { color: { colorStops: { color: string }[] } } }>;
@@ -137,7 +137,7 @@ describe('lineOption · 形态类别色板', () => {
     expect(option.series[0]?.areaStyle?.color.colorStops[0]?.color).toBe('rgba(84,112,198,0.35)');
   });
 
-  it('色板给出时顶层 color 与面积渐变都跟着走', () => {
+  it('色板给出时顶层 color 与面积渐变都跟着走', (): void => {
     const option = lineOption(data, props, ['#5b72ea']) as unknown as {
       color?: string[];
       series: Array<{ areaStyle?: { color: { colorStops: { color: string }[] } } }>;
@@ -147,7 +147,7 @@ describe('lineOption · 形态类别色板', () => {
     expect(option.series[0]?.areaStyle?.color.colorStops[0]?.color).toBe('rgba(91,114,234,0.35)');
   });
 
-  it('非十六进制写法的色值原样进渐变,不算出 NaN 通道', () => {
+  it('非十六进制写法的色值原样进渐变,不算出 NaN 通道', (): void => {
     const option = lineOption(data, props, ['rgb(0 0 0 / 0.05)']) as unknown as {
       series: Array<{ areaStyle?: { color: { colorStops: { color: string }[] } } }>;
     };

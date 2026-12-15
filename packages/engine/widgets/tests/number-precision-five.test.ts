@@ -10,7 +10,7 @@ const precisions = [
 
 it.each(precisions)(
   '%s and %s round with grouping and without padding',
-  (plain, signed, rounded) => {
+  (plain, signed, rounded): void => {
     expect(formatValue(1234.12345678, plain)).toBe(rounded);
     expect(formatValue(-1234.12345678, plain)).toBe(`-${rounded}`);
     expect(formatValue('1234.12345678', signed)).toBe(`+${rounded}`);
@@ -26,7 +26,7 @@ it.each(precisions)(
 
 it.each(precisions)(
   '%s shares the displayed zero boundary across signed consumers',
-  (plain, signed, _rounded, zero, half, minimum) => {
+  (plain, signed, _rounded, zero, half, minimum): void => {
     const colorRule = { mode: 'sign', positive: 'red', negative: 'green' } as const;
     for (const value of [zero, -zero, 0, -0]) {
       expect(formatValue(value, signed)).toBe('0');
@@ -58,7 +58,7 @@ it.each(precisions)(
   },
 );
 
-it.each(precisions)('%s and %s keep missing values and nonnumeric text safe', (plain, signed) => {
+it.each(precisions)('%s and %s keep missing values and nonnumeric text safe', (plain, signed): void => {
   for (const format of [plain, signed]) {
     for (const missing of [null, undefined, NaN, Infinity, -Infinity]) {
       expect(formatValue(missing, format)).toBe('—');

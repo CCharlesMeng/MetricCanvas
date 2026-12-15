@@ -15,7 +15,7 @@ import {
 import { createDqeGateway } from '@metriccanvas/data-execution/dqe';
 import example from '../../../../pages/capabilities/query/query-execution-and-objects.json';
 
-describe('orchestrator', () => {
+describe('orchestrator', (): void => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   function page(): Page {
@@ -102,8 +102,8 @@ describe('orchestrator', () => {
     };
   }
 
-  describe('页面数据源快照编排', () => {
-    it('inline 同步就绪，DQE 从 loading 进入 ready', async () => {
+  describe('页面数据源快照编排', (): void => {
+    it('inline 同步就绪，DQE 从 loading 进入 ready', async (): Promise<void> => {
       const received: EffectiveQuery[] = [];
       const gateway: DataGateway = {
         async fetchData(query) {
@@ -112,7 +112,7 @@ describe('orchestrator', () => {
         },
       };
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(page(), gateway).subscribe((value) => pushes.push(value));
+      const unsubscribe = orchestrate(page(), gateway).subscribe((value): number => pushes.push(value));
 
       expect(pushes[0]?.get('target')).toEqual({
         status: 'ready',
@@ -136,7 +136,7 @@ describe('orchestrator', () => {
       unsubscribe();
     });
 
-    it('只在显式筛选绑定变化时重新执行，并写入 queryField', async () => {
+    it('只在显式筛选绑定变化时重新执行，并写入 queryField', async (): Promise<void> => {
       const received: EffectiveQuery[] = [];
       const filters = createFilterState();
       const gateway: DataGateway = {
@@ -145,7 +145,7 @@ describe('orchestrator', () => {
           return { rows: [], totalCount: 0 };
         },
       };
-      const unsubscribe = orchestrate(page(), gateway, filters).subscribe(() => {});
+      const unsubscribe = orchestrate(page(), gateway, filters).subscribe((): void => {});
       await flush();
       filters.write('region-filter', {
         type: 'dimension',
@@ -164,7 +164,7 @@ describe('orchestrator', () => {
       unsubscribe();
     });
 
-    it('部分内嵌初始行直接呈现，保留真实总数且默认入口不补查', async () => {
+    it('部分内嵌初始行直接呈现，保留真实总数且默认入口不补查', async (): Promise<void> => {
       const document = page();
       const source = document.dataSources.sales?.source;
       if (source?.type !== 'query') {
@@ -185,7 +185,7 @@ describe('orchestrator', () => {
       };
       const pushes: PageDataSnapshots[] = [];
       const stream = orchestrate(document, gateway);
-      const unsubscribe = stream.subscribe((value) => pushes.push(value));
+      const unsubscribe = stream.subscribe((value): number => pushes.push(value));
       await flush();
       expect(calls).toBe(0);
       expect(pushes.at(-1)?.get('sales')).toEqual({
@@ -196,7 +196,7 @@ describe('orchestrator', () => {
       unsubscribe();
     });
 
-    it.each([0, 714])('空 initial 保持空态且不查询，总数 %s', async (totalCount) => {
+    it.each([0, 714])('空 initial 保持空态且不查询，总数 %s', async (totalCount): Promise<void> => {
       const document = page();
       const source = document.dataSources.sales.source;
       if (source.type !== 'query') {
@@ -210,14 +210,14 @@ describe('orchestrator', () => {
           calls++;
           return { rows: [] };
         },
-      }).subscribe((value) => pushes.push(value));
+      }).subscribe((value): number => pushes.push(value));
       await flush();
       expect(calls).toBe(0);
       expect(pushes.at(-1)?.get('sales')).toEqual({ status: 'empty', totalCount });
       stop();
     });
 
-    it('五个数据源各自复用完整或部分 initial；仅缺失 initial 的源查询', async () => {
+    it('五个数据源各自复用完整或部分 initial；仅缺失 initial 的源查询', async (): Promise<void> => {
       const document = page();
       const base = document.dataSources.sales;
       const table = document.sections[0].components[1];
@@ -254,7 +254,7 @@ describe('orchestrator', () => {
           return { rows: [], totalCount: 0 };
         },
       };
-      const stop = orchestrate(document, gateway).subscribe(() => {});
+      const stop = orchestrate(document, gateway).subscribe((): void => {});
       await flush();
       expect(calls).toEqual([]);
       stop();
@@ -263,13 +263,13 @@ describe('orchestrator', () => {
         throw new Error('query required');
       }
       delete source.initial;
-      const stopMissing = orchestrate(document, gateway).subscribe(() => {});
+      const stopMissing = orchestrate(document, gateway).subscribe((): void => {});
       await flush();
       expect(calls).toEqual(['source-4']);
       stopMissing();
     });
 
-    it('默认入口直接使用内嵌初始行，非默认入口立即查询', async () => {
+    it('默认入口直接使用内嵌初始行，非默认入口立即查询', async (): Promise<void> => {
       const document = page();
       const source = document.dataSources.sales?.source;
       if (source?.type !== 'query') {
@@ -289,7 +289,7 @@ describe('orchestrator', () => {
       };
       const initialPushes: PageDataSnapshots[] = [];
       const initialStream = orchestrate(document, gateway);
-      const unsubscribeInitial = initialStream.subscribe((value) => initialPushes.push(value));
+      const unsubscribeInitial = initialStream.subscribe((value): number => initialPushes.push(value));
 
       expect(initialPushes.at(-1)?.get('sales')).toEqual({
         status: 'ready',
@@ -307,7 +307,7 @@ describe('orchestrator', () => {
         values: ['华南'],
       });
       const dynamicPushes: PageDataSnapshots[] = [];
-      const unsubscribeDynamic = orchestrate(document, gateway, filters).subscribe((value) =>
+      const unsubscribeDynamic = orchestrate(document, gateway, filters).subscribe((value): number =>
         dynamicPushes.push(value),
       );
       expect(dynamicPushes.at(-1)?.get('sales')).toEqual({ status: 'loading' });
@@ -329,7 +329,7 @@ describe('orchestrator', () => {
       unsubscribeDynamic();
     });
 
-    it('动态查询失败进入错误态，不回退到内嵌初始行', async () => {
+    it('动态查询失败进入错误态，不回退到内嵌初始行', async (): Promise<void> => {
       const document = page();
       const source = document.dataSources.sales?.source;
       if (source?.type !== 'query') {
@@ -344,13 +344,13 @@ describe('orchestrator', () => {
       const stream = orchestrate(
         document,
         {
-          async fetchData() {
+          async fetchData(): Promise<never> {
             throw new Error('查询失败');
           },
         },
         filters,
       );
-      const unsubscribe = stream.subscribe((value) => pushes.push(value));
+      const unsubscribe = stream.subscribe((value): number => pushes.push(value));
 
       filters.write('region-filter', {
         type: 'dimension',
@@ -366,19 +366,19 @@ describe('orchestrator', () => {
       unsubscribe();
     });
 
-    it('数据快照错误态保留数据网关的稳定错误分类与安全上下文(表驱动)', async () => {
+    it('数据快照错误态保留数据网关的稳定错误分类与安全上下文(表驱动)', async (): Promise<void> => {
       const filterSentinel = '筛选哨兵值-华东机密';
       for (const code of QUERY_ERROR_CODES) {
         const document = page();
         const filters = createFilterState();
         const gateway: DataGateway = {
-          async fetchData() {
+          async fetchData(): Promise<never> {
             // 按结构携带分类,不依赖 DqeGatewayError 类(自定义网关同样成立)。
             throw Object.assign(new Error(`分类 ${code} 的脱值消息`), { code });
           },
         };
         const pushes: PageDataSnapshots[] = [];
-        const unsubscribe = orchestrate(document, gateway, filters).subscribe((value) =>
+        const unsubscribe = orchestrate(document, gateway, filters).subscribe((value): number =>
           pushes.push(value),
         );
         filters.write('region-filter', {
@@ -399,19 +399,19 @@ describe('orchestrator', () => {
       }
     });
 
-    it('封闭集之外的 code 与非 Error 抛出都兜底为 UNKNOWN', async () => {
+    it('封闭集之外的 code 与非 Error 抛出都兜底为 UNKNOWN', async (): Promise<void> => {
       for (const [thrown, expectedMessage] of [
         [Object.assign(new Error('未知分类'), { code: 'SOMETHING_ELSE' }), '未知分类'],
         ['字符串异常', '字符串异常'],
       ] as const) {
         const gateway: DataGateway = {
-          async fetchData() {
+          async fetchData(): Promise<never> {
             throw thrown;
           },
         };
         const filters = createFilterState();
         const pushes: PageDataSnapshots[] = [];
-        const unsubscribe = orchestrate(page(), gateway, filters).subscribe((value) =>
+        const unsubscribe = orchestrate(page(), gateway, filters).subscribe((value): number =>
           pushes.push(value),
         );
         filters.write('region-filter', {
@@ -428,7 +428,7 @@ describe('orchestrator', () => {
       }
     });
 
-    it('查询分页写入 offset，越界时回查最后有效页，筛选变化回到第一页', async () => {
+    it('查询分页写入 offset，越界时回查最后有效页，筛选变化回到第一页', async (): Promise<void> => {
       const document = page();
       const sales = document.dataSources.sales;
       if (sales.source.type !== 'query') {
@@ -461,13 +461,13 @@ describe('orchestrator', () => {
       const filters = createFilterState();
       const pushes: PageDataSnapshots[] = [];
       const stream = orchestrate(document, gateway, filters);
-      const unsubscribe = stream.subscribe((value) => pushes.push(value));
+      const unsubscribe = stream.subscribe((value): number => pushes.push(value));
 
       expect(received).toHaveLength(0);
       stream.setQueryPage('sales', 5);
       await flush();
       await flush();
-      expect(received.map((query) => query.pagination?.offset)).toEqual([50, 20]);
+      expect(received.map((query): number | undefined => query.pagination?.offset)).toEqual([50, 20]);
       expect(pushes.at(-1)?.get('sales')).toEqual({
         status: 'ready',
         rows: [{ region: '第3页', revenue: 20 }],
@@ -492,7 +492,7 @@ describe('orchestrator', () => {
       unsubscribe();
     });
 
-    it('生效查询携带查询诊断上下文:页面、页面修订与去重后的全部数据源 id', async () => {
+    it('生效查询携带查询诊断上下文:页面、页面修订与去重后的全部数据源 id', async (): Promise<void> => {
       const contexts: Array<QueryDiagnosticContext | undefined> = [];
       const gateway: DataGateway = {
         async fetchData(_query, diagnosticContext) {
@@ -520,7 +520,7 @@ describe('orchestrator', () => {
 
       const unsubscribe = orchestrate(document, gateway, undefined, {
         pageRevisionId: 'rev-9',
-      }).subscribe(() => {});
+      }).subscribe((): void => {});
       await flush();
 
       expect(contexts).toEqual([
@@ -535,7 +535,7 @@ describe('orchestrator', () => {
   });
 });
 
-describe('orchestrator-helpers', () => {
+describe('orchestrator-helpers', (): void => {
   function compositePage(): Page {
     return {
       schemaVersion: '6.5',
@@ -582,8 +582,8 @@ describe('orchestrator-helpers', () => {
     };
   }
 
-  describe('orchestrator pure helpers', () => {
-    it('identifies reusable snapshots and compares filter conditions accurately', () => {
+  describe('orchestrator pure helpers', (): void => {
+    it('identifies reusable snapshots and compares filter conditions accurately', (): void => {
       expect(reusableSnapshot({ status: 'ready', rows: [] })).toBe(true);
       expect(reusableSnapshot({ status: 'empty' })).toBe(true);
       expect(reusableSnapshot({ status: 'loading' })).toBe(false);
@@ -618,7 +618,7 @@ describe('orchestrator-helpers', () => {
       );
     });
 
-    it('enforces composite pageSize cap and sortableFields fallback rules', () => {
+    it('enforces composite pageSize cap and sortableFields fallback rules', (): void => {
       const page = compositePage();
       expect(canSetQueryPageSize(page, 'joined', 1000)).toBe(true);
       expect(canSetQueryPageSize(page, 'joined', 1001)).toBe(false);
@@ -635,10 +635,10 @@ describe('orchestrator-helpers', () => {
       ]);
     });
 
-    it('isolates exceptions thrown by snapshot subscribers', () => {
-      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      expect(() =>
-        notifySnapshotSubscriber(() => {
+    it('isolates exceptions thrown by snapshot subscribers', (): void => {
+      const spy = vi.spyOn(console, 'error').mockImplementation((): void => {});
+      expect((): void =>
+        notifySnapshotSubscriber((): never => {
           throw new Error('subscriber boom');
         }, new Map()),
       ).not.toThrow();
@@ -648,24 +648,24 @@ describe('orchestrator-helpers', () => {
   });
 });
 
-describe('section-request-order', () => {
+describe('section-request-order', (): void => {
   const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  function fixture() {
+  function fixture(): Page {
     const document = structuredClone(example);
     const parsed = parsePage(document);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
     const page = parsed.page;
-    const cards = page.sections.find((section) => section.id === 'requests')!.components;
+    const cards = page.sections.find((section): boolean => section.id === 'requests')!.components;
     page.sections = [0, 5, 10].map((start) => ({
       id: `section-${start}`,
       components: cards.slice(start, start + 5),
     }));
     page.dataSources = Object.fromEntries(
       Object.entries(page.dataSources)
-        .filter(([key]) => key.startsWith('query-'))
+        .filter(([key]): boolean => key.startsWith('query-'))
         .reverse(),
     );
     page.filters = [{ id: 'scope', type: 'dimension', dimension: 'scope', default: ['A'] }];
@@ -698,27 +698,27 @@ describe('section-request-order', () => {
     return page;
   }
 
-  it('submits ready queries in section/component order on mount and filter refresh without waiting for responses', async () => {
+  it('submits ready queries in section/component order on mount and filter refresh without waiting for responses', async (): Promise<void> => {
     const pending: Array<{ field: string; resolve(response: Response): void }> = [];
     const gateway = createDqeGateway({
-      fetchImpl: async (_url, init) => {
+      fetchImpl: async (_url, init): Promise<Response> => {
         const {
           dsl_list: [item],
         } = JSON.parse(String(init?.body));
-        return new Promise<Response>((resolve) =>
+        return new Promise<Response>((resolve): number =>
           pending.push({ field: item.output_metrics[0], resolve }),
         );
       },
     });
     const filters = createFilterState();
     filters.write('scope', { type: 'dimension', dimension: 'scope', values: ['A'] });
-    const dispose = orchestrate(fixture(), gateway, filters).subscribe(() => {});
+    const dispose = orchestrate(fixture(), gateway, filters).subscribe((): void => {});
     const expected = Array.from(
       { length: 15 },
-      (_, index) => `合成数值${String(index + 1).padStart(2, '0')}`,
+      (_, index): string => `合成数值${String(index + 1).padStart(2, '0')}`,
     );
-    function settle() {
-      pending.splice(0).forEach((call) =>
+    function settle(): void {
+      pending.splice(0).forEach((call): void =>
         call.resolve(
           Response.json({
             retCode: 'CBC.0000',
@@ -729,12 +729,12 @@ describe('section-request-order', () => {
     }
     try {
       await turn();
-      expect(pending.map((call) => call.field)).toEqual(expected);
+      expect(pending.map((call): string => call.field)).toEqual(expected);
       settle();
       await turn();
       filters.write('scope', { type: 'dimension', dimension: 'scope', values: ['B'] });
       await turn();
-      expect(pending.map((call) => call.field)).toEqual(expected);
+      expect(pending.map((call): string => call.field)).toEqual(expected);
     } finally {
       dispose();
       settle();

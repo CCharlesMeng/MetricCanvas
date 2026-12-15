@@ -19,11 +19,11 @@ interface Deferred {
 function deferredGateway() {
   const calls: Array<{ dimension: string; signal?: AbortSignal; deferred: Deferred }> = [];
   const gateway: RuntimeDataGateway = {
-    async fetchData() {
+    async fetchData(): Promise<never> {
       throw new Error('候选值测试不应执行主查询');
     },
-    fetchDimensionValues(dimension, options) {
-      return new Promise<DimensionValuesResult>((resolve, reject) => {
+    fetchDimensionValues(dimension, options): Promise<DimensionValuesResult> {
+      return new Promise<DimensionValuesResult>((resolve, reject): void => {
         calls.push({
           dimension,
           ...(options?.signal ? { signal: options.signal } : {}),
@@ -37,7 +37,7 @@ function deferredGateway() {
 
 function track(loader: ReturnType<typeof createDimensionValuesLoader>) {
   let current: DimensionValuesSnapshots = new Map();
-  loader.subscribe((next) => {
+  loader.subscribe((next): void => {
     current = next;
   });
   return (dimension: string) => dimensionValuesSnapshot(current, dimension);
@@ -48,11 +48,11 @@ async function settled(): Promise<void> {
   await Promise.resolve();
 }
 
-it('keeps only the active context snapshot and reloads evicted candidates on revisit', async () => {
+it('keeps only the active context snapshot and reloads evicted candidates on revisit', async (): Promise<void> => {
   const { gateway, calls } = deferredGateway();
   const loader = createDimensionValuesLoader(gateway);
   let snapshots: DimensionValuesSnapshots = new Map();
-  loader.subscribe((next) => {
+  loader.subscribe((next): void => {
     snapshots = next;
   });
 
@@ -81,8 +81,8 @@ it('keeps only the active context snapshot and reloads evicted candidates on rev
   loader.dispose();
 });
 
-describe('筛选候选值加载器', () => {
-  it('未请求的维度为 idle,请求后经 loading 进入 ready,候选为空进入 empty', async () => {
+describe('筛选候选值加载器', (): void => {
+  it('未请求的维度为 idle,请求后经 loading 进入 ready,候选为空进入 empty', async (): Promise<void> => {
     const { gateway, calls } = deferredGateway();
     const loader = createDimensionValuesLoader(gateway);
     const snapshotOf = track(loader);
@@ -113,7 +113,7 @@ describe('筛选候选值加载器', () => {
     expect(snapshotOf('模型')).toEqual({ status: 'empty' });
   });
 
-  it('数据网关未声明候选值能力时维度直接不可用,不发起请求', () => {
+  it('数据网关未声明候选值能力时维度直接不可用,不发起请求', (): void => {
     const loader = createDimensionValuesLoader({
       async fetchData() {
         return { rows: [] };
@@ -126,7 +126,7 @@ describe('筛选候选值加载器', () => {
     expect(snapshotOf('区域')).toEqual({ status: 'unavailable' });
   });
 
-  it('端口回答不可用时如实进入 unavailable,不伪装成 empty', async () => {
+  it('端口回答不可用时如实进入 unavailable,不伪装成 empty', async (): Promise<void> => {
     const { gateway, calls } = deferredGateway();
     const loader = createDimensionValuesLoader(gateway);
     const snapshotOf = track(loader);
@@ -138,7 +138,7 @@ describe('筛选候选值加载器', () => {
     expect(snapshotOf('未知维度')).toEqual({ status: 'unavailable' });
   });
 
-  it('失败保留结构化查询错误分类,未携带分类兜底 UNKNOWN', async () => {
+  it('失败保留结构化查询错误分类,未携带分类兜底 UNKNOWN', async (): Promise<void> => {
     const { gateway, calls } = deferredGateway();
     const loader = createDimensionValuesLoader(gateway);
     const snapshotOf = track(loader);
@@ -163,7 +163,7 @@ describe('筛选候选值加载器', () => {
     });
   });
 
-  it('同一维度按会话幂等:重复 load 不重复请求', () => {
+  it('同一维度按会话幂等:重复 load 不重复请求', (): void => {
     const { gateway, calls } = deferredGateway();
     const loader = createDimensionValuesLoader(gateway);
 
@@ -173,7 +173,7 @@ describe('筛选候选值加载器', () => {
     expect(calls).toHaveLength(1);
   });
 
-  it('dispose 取消在途请求,过期结果不覆盖已发布状态', async () => {
+  it('dispose 取消在途请求,过期结果不覆盖已发布状态', async (): Promise<void> => {
     const { gateway, calls } = deferredGateway();
     const loader = createDimensionValuesLoader(gateway);
     const snapshotOf = track(loader);
@@ -198,10 +198,10 @@ describe('筛选候选值加载器', () => {
     expect(snapshotOf('模型')).toEqual({ status: 'idle' });
   });
 
-  it('订阅方回调异常被隔离,其他订阅方继续接收状态', async () => {
+  it('订阅方回调异常被隔离,其他订阅方继续接收状态', async (): Promise<void> => {
     const { gateway, calls } = deferredGateway();
     const loader = createDimensionValuesLoader(gateway);
-    loader.subscribe(() => {
+    loader.subscribe((): never => {
       throw new Error('订阅方异常');
     });
     const snapshotOf = track(loader);
@@ -220,8 +220,8 @@ describe('筛选候选值加载器', () => {
   });
 });
 
-describe('candidate request identity', () => {
-  it('rejects old success and old failure after reload, without deleting the active request', async () => {
+describe('candidate request identity', (): void => {
+  it('rejects old success and old failure after reload, without deleting the active request', async (): Promise<void> => {
     const { gateway, calls } = deferredGateway();
     const loader = createDimensionValuesLoader(gateway);
     const snapshot = track(loader);
@@ -239,7 +239,7 @@ describe('candidate request identity', () => {
     expect(snapshot('x')).toMatchObject({ status: 'ready', candidates: [{ value: 'new' }] });
     loader.dispose();
   });
-  it('isolates same dimensions by filter and level and canonicalizes complete constraints', async () => {
+  it('isolates same dimensions by filter and level and canonicalizes complete constraints', async (): Promise<void> => {
     const { gateway, calls } = deferredGateway();
     const loader = createDimensionValuesLoader(gateway);
     const snapshot = track(loader);
@@ -258,7 +258,7 @@ describe('candidate request identity', () => {
   });
 });
 
-it('ancestor draft cannot reuse an old ready grandchild while sibling candidates reload', async () => {
+it('ancestor draft cannot reuse an old ready grandchild while sibling candidates reload', async (): Promise<void> => {
   const declarations: FilterDeclaration[] = [
     { id: 'a', type: 'dimension', dimension: 'region' },
     { id: 'b', type: 'dimension', dimension: 'department', dependsOn: 'a' },
@@ -284,7 +284,7 @@ it('ancestor draft cannot reuse an old ready grandchild while sibling candidates
   let values: FilterValues = new Map();
   let ready = false;
   const gates: string[][] = [];
-  const load = () => {
+  const load = (): void => {
     for (const declaration of declarations) {
       if (declaration.type === 'dimension') {
         loader.load(declaration.dimension, cascadeConstraints(declaration, declarations, values), {
@@ -294,15 +294,15 @@ it('ancestor draft cannot reuse an old ready grandchild while sibling candidates
       }
     }
   };
-  state.subscribe(() => gates.push([...state.blocked()]));
-  state.subscribe((next) => {
+  state.subscribe((): number => gates.push([...state.blocked()]));
+  state.subscribe((next): void => {
     const changed = values !== next;
     values = next;
     if (ready && changed) {
       load();
     }
   });
-  loader.subscribe((next) => {
+  loader.subscribe((next): void => {
     for (const declaration of declarations) {
       if (declaration.type === 'dimension') {
         const receipt = next.get(
@@ -317,7 +317,7 @@ it('ancestor draft cannot reuse an old ready grandchild while sibling candidates
           state.candidate(
             declaration.id,
             receipt.status,
-            receipt.status === 'ready' ? receipt.candidates.map((item) => item.value) : undefined,
+            receipt.status === 'ready' ? receipt.candidates.map((item): string => item.value) : undefined,
           );
         }
       }
@@ -343,17 +343,17 @@ it('ancestor draft cannot reuse an old ready grandchild while sibling candidates
     ['c', value('office', 'same')],
   ]);
   expect(gates.length).toBeGreaterThan(0);
-  expect(gates.every((gate) => gate.includes('c'))).toBe(true);
+  expect(gates.every((gate): boolean => gate.includes('c'))).toBe(true);
   expect(state.blocked().has('c')).toBe(true);
   const pending = calls.slice(3);
-  expect(pending.map((call) => call.dimension).sort()).toEqual(['department', 'office']);
+  expect(pending.map((call): string => call.dimension).sort()).toEqual(['department', 'office']);
   pending
-    .find((call) => call.dimension === 'department')!
+    .find((call): boolean => call.dimension === 'department')!
     .deferred.resolve({ kind: 'values', candidates: [{ value: 'same', label: 'same' }] });
   await settled();
   expect(state.blocked().has('c')).toBe(true);
   pending
-    .find((call) => call.dimension === 'office')!
+    .find((call): boolean => call.dimension === 'office')!
     .deferred.resolve({ kind: 'values', candidates: [{ value: 'same', label: 'same' }] });
   await settled();
   expect([...state.blocked()]).toEqual([]);
@@ -366,7 +366,7 @@ it('ancestor draft cannot reuse an old ready grandchild while sibling candidates
       ['c', value('office', 'same')],
     ]),
   });
-  expect(gates.every((gate) => gate.includes('c'))).toBe(true);
+  expect(gates.every((gate): boolean => gate.includes('c'))).toBe(true);
   expect(state.blocked().has('c')).toBe(true);
   loader.dispose();
 });
@@ -374,7 +374,7 @@ it('ancestor draft cannot reuse an old ready grandchild while sibling candidates
 for (const late of ['success', 'failure'] as const) {
   it(
     'unavailable invalidates pending candidate ' + late + ' and forces a fresh recovery',
-    async () => {
+    async (): Promise<void> => {
       const { gateway, calls } = deferredGateway();
       const loader = createDimensionValuesLoader(gateway);
       const snapshotOf = track(loader);
@@ -405,11 +405,11 @@ for (const late of ['success', 'failure'] as const) {
     },
   );
 }
-it('isolates consumer identities and discards both success and error from a canceled generation', async () => {
+it('isolates consumer identities and discards both success and error from a canceled generation', async (): Promise<void> => {
   const { gateway, calls } = deferredGateway();
   const loader = createDimensionValuesLoader(gateway);
   let snapshots: DimensionValuesSnapshots = new Map();
-  loader.subscribe((next) => (snapshots = next));
+  loader.subscribe((next): DimensionValuesSnapshots => (snapshots = next));
   loader.load('region', { parent: ['a'] }, 'first');
   loader.load('region', { parent: ['b'] }, 'second');
   loader.reload('region', { parent: ['c'] }, 'first');
@@ -429,7 +429,7 @@ it('isolates consumer identities and discards both success and error from a canc
   });
   loader.dispose();
 });
-it('reload ignores an older response even when its adapter ignores cancellation', async () => {
+it('reload ignores an older response even when its adapter ignores cancellation', async (): Promise<void> => {
   const { gateway, calls } = deferredGateway();
   const loader = createDimensionValuesLoader(gateway);
   const snapshotOf = track(loader);
@@ -447,7 +447,7 @@ it('reload ignores an older response even when its adapter ignores cancellation'
   loader.dispose();
 });
 
-it('silently drops external abort/DQE_CANCELLED without caching error and allows subsequent reload', async () => {
+it('silently drops external abort/DQE_CANCELLED without caching error and allows subsequent reload', async (): Promise<void> => {
   const { gateway, calls } = deferredGateway();
   const loader = createDimensionValuesLoader(gateway);
   const snapshotOf = track(loader);

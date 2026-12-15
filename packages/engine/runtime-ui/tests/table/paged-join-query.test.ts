@@ -13,11 +13,11 @@ function scopedPage(sectionId: string) {
   }
   return {
     ...result.page,
-    sections: result.page.sections.filter((section) => section.id === sectionId),
+    sections: result.page.sections.filter((section): boolean => section.id === sectionId),
   };
 }
 
-it('atomically replaces source state, clears draft checkboxes, and never starts idle preloads', async () => {
+it('atomically replaces source state, clears draft checkboxes, and never starts idle preloads', async (): Promise<void> => {
   const page = scopedPage('paged-join-on-demand');
   const table = page.sections[0].components[0];
   if (table.type !== 'table') {
@@ -25,14 +25,14 @@ it('atomically replaces source state, clears draft checkboxes, and never starts 
   }
   const preview = createPagedJoinPreview();
   const stream = orchestrate(page, preview.dataGateway);
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
     () => stream,
-    () => {},
+    (): void => {},
   );
   try {
-    await vi.waitFor(() => expect(preview.calls).toHaveLength(2));
+    await vi.waitFor((): void => expect(preview.calls).toHaveLength(2));
     controller.candidateBinding(table).oncandidatepreloadvisible(true);
     await new Promise((resolve) => setTimeout(resolve, 80));
     expect(preview.calls).toHaveLength(2);
@@ -42,7 +42,7 @@ it('atomically replaces source state, clears draft checkboxes, and never starts 
       pageIndex: 0,
       predicates: [{ field: 'project-status', op: 'in', values: ['已关闭'] }],
     });
-    await vi.waitFor(() => expect(preview.calls).toHaveLength(4));
+    await vi.waitFor((): void => expect(preview.calls).toHaveLength(4));
     controller.sort(table, [{ field: 'approval-count', direction: 'asc' }]);
     expect(stream.getQueryView('pjod-projects')).toMatchObject({
       sort: [{ field: 'approval-count', direction: 'asc' }],
@@ -50,7 +50,7 @@ it('atomically replaces source state, clears draft checkboxes, and never starts 
       pageIndex: 0,
     });
     expect(controller.render(table).headerFilters).toEqual({});
-    await vi.waitFor(() => expect(preview.calls).toHaveLength(6));
+    await vi.waitFor((): void => expect(preview.calls).toHaveLength(6));
     controller.sort(table, [
       { field: 'approval-count', direction: 'asc' },
       { field: 'contract-amount', direction: 'desc' },
@@ -58,7 +58,7 @@ it('atomically replaces source state, clears draft checkboxes, and never starts 
     expect(stream.getQueryView('pjod-projects')?.sort).toEqual([
       { field: 'contract-amount', direction: 'desc' },
     ]);
-    await vi.waitFor(() => expect(preview.calls).toHaveLength(8));
+    await vi.waitFor((): void => expect(preview.calls).toHaveLength(8));
     controller.header(table, 'project-status', { mode: 'isNull' });
     expect(controller.render(table).operationNotice).toContain('为空');
     expect(preview.calls).toHaveLength(8);
@@ -67,7 +67,7 @@ it('atomically replaces source state, clears draft checkboxes, and never starts 
     stop();
   }
 });
-it('shows an unsupported record-source operation while retaining the valid page', async () => {
+it('shows an unsupported record-source operation while retaining the valid page', async (): Promise<void> => {
   const page = scopedPage('record-join-on-demand');
   const table = page.sections
     .flatMap((section) => section.components)
@@ -77,14 +77,14 @@ it('shows an unsupported record-source operation while retaining the valid page'
   }
   const preview = createRejectionPreview({ rows: 30 });
   const stream = orchestrate(page, preview.dataGateway);
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
     () => stream,
-    () => {},
+    (): void => {},
   );
   try {
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(stream.captureRawSnapshots().get('rjod-rejection-overview')?.status).toBe('ready'),
     );
     const before = preview.calls.length;

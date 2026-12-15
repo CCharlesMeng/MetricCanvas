@@ -24,7 +24,7 @@ function document() {
     dim_value_list: ['extra'],
   });
   const table = value.sections.find(
-    (section: { id: string }) => section.id === 'table-pinned-summary',
+    (section: { id: string }): boolean => section.id === 'table-pinned-summary',
   ).components[0];
   table.data.extra = 'extra';
   table.props.pinnedTop.additionalData = ['extra'];
@@ -37,7 +37,7 @@ function setup() {
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  const component = parsed.page.sections.find((section) => section.id === 'table-pinned-summary')!
+  const component = parsed.page.sections.find((section): boolean => section.id === 'table-pinned-summary')!
     .components[0] as TableComponent;
   const fields = parsed.page.dataSources.summary.fields;
   return {
@@ -92,7 +92,7 @@ function setup() {
     },
   };
 }
-it('composes independent scalar results and literal text without computing the returned rates', async () => {
+it('composes independent scalar results and literal text without computing the returned rates', async (): Promise<void> => {
   const { component, data } = setup();
   const rows = projectTableRows(data, component.props);
   expect(rows).toHaveLength(2);
@@ -110,7 +110,7 @@ it('composes independent scalar results and literal text without computing the r
   expect(book.worksheets[0].getCell('E2').value).toBe(90);
   expect(book.worksheets[0].getCell('B3').value).toBe('区域');
 });
-it('keeps detail rendering independent and suppresses the summary while an auxiliary source is pending or invalid', () => {
+it('keeps detail rendering independent and suppresses the summary while an auxiliary source is pending or invalid', (): void => {
   const { component, data } = setup();
   const waiting = {
     ...data,
@@ -144,7 +144,7 @@ it('keeps detail rendering independent and suppresses the summary while an auxil
   data.china.snapshot.totalCount = 0;
   expect(projectTableRows(data, component.props)).toHaveLength(1);
 });
-it('projects a screen-only summary during loading and fills its ready slots', () => {
+it('projects a screen-only summary during loading and fills its ready slots', (): void => {
   const { component, data } = setup();
   const waiting = {
     main: { ...data.main, sourceStatus: 'loading' as const },
@@ -190,27 +190,27 @@ it('projects a screen-only summary during loading and fills its ready slots', ()
     projectTableRows(failed, component.props, { showPendingPinned: true, showBody: false }),
   ).toEqual([]);
 });
-it('rejects duplicate, shared, truncated and old-version declarations', () => {
+it('rejects duplicate, shared, truncated and old-version declarations', (): void => {
   const old = document();
   old.schemaVersion = '6.78';
   expect(parsePage(old).ok).toBe(false);
   for (const mutate of [
-    (v: ReturnType<typeof document>) => {
+    (v: ReturnType<typeof document>): void => {
       v.sections.find(
-        (s: { id: string }) => s.id === 'table-pinned-summary',
+        (s: { id: string }): boolean => s.id === 'table-pinned-summary',
       ).components[0].props.pinnedTop.additionalData = ['china'];
     },
-    (v: ReturnType<typeof document>) => {
+    (v: ReturnType<typeof document>): void => {
       v.sections.find(
-        (s: { id: string }) => s.id === 'table-pinned-summary',
+        (s: { id: string }): boolean => s.id === 'table-pinned-summary',
       ).components[0].data.extra = 'regions';
     },
-    (v: ReturnType<typeof document>) => {
+    (v: ReturnType<typeof document>): void => {
       v.dataSources.extra.source.query.body.dsl_list[0].order.limit = 1;
     },
-    (v: ReturnType<typeof document>) => {
+    (v: ReturnType<typeof document>): void => {
       v.sections.find(
-        (s: { id: string }) => s.id === 'table-pinned-summary',
+        (s: { id: string }): boolean => s.id === 'table-pinned-summary',
       ).components[0].props.columns[0].pinnedTop = {
         text: '合计',
         field: { data: 'china', field: 'scope-name' },
@@ -223,7 +223,7 @@ it('rejects duplicate, shared, truncated and old-version declarations', () => {
   }
 });
 
-it('rejects complete Excel export when any additional summary is invalid', async () => {
+it('rejects complete Excel export when any additional summary is invalid', async (): Promise<void> => {
   const parsed = parsePage(document());
   if (!parsed.ok) {
     throw Error('fixture invalid');
@@ -256,7 +256,7 @@ it('rejects complete Excel export when any additional summary is invalid', async
     }),
   ).rejects.toMatchObject({ code: 'EXPORT_INCOMPLETE_DATA' });
 });
-it('restores raw display evidence from every independent summary slot', () => {
+it('restores raw display evidence from every independent summary slot', (): void => {
   const { component, data } = setup();
   const receipts = {
     ...data,

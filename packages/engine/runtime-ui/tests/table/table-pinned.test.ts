@@ -33,7 +33,7 @@ function setup() {
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  const component = parsed.page.sections.find((s) => s.id === 'table-pinned-summary')!
+  const component = parsed.page.sections.find((s): boolean => s.id === 'table-pinned-summary')!
     .components[0] as TableComponent;
   return { page: parsed.page, component };
 }
@@ -62,13 +62,13 @@ function gateway(calls: string[]) {
     },
   };
 }
-it('keeps two query roots independent: region/page changes reuse summary; common business inputs refresh it', async () => {
+it('keeps two query roots independent: region/page changes reuse summary; common business inputs refresh it', async (): Promise<void> => {
   const { page, component } = setup();
   const calls: string[] = [];
   const conditions = initialFilterValues(page.filters ?? []);
   const program = createSourceProgram(page, { gateway: gateway(calls) });
   const snapshots = new Map<string, DataSnapshot>();
-  const read = async () => {
+  const read = async (): Promise<void> => {
     for await (const update of program.read({
       roots: Object.values(component.data),
       conditions,
@@ -99,7 +99,7 @@ it('keeps two query roots independent: region/page changes reuse summary; common
     program.dispose();
   }
 });
-it('does not gate body on optional pinned loading/errors and leaves its sequence cell empty in Excel', async () => {
+it('does not gate body on optional pinned loading/errors and leaves its sequence cell empty in Excel', async (): Promise<void> => {
   const { component, page } = setup();
   expect(
     hostRenderSnapshot(
@@ -179,7 +179,7 @@ it('does not gate body on optional pinned loading/errors and leaves its sequence
   data.china.snapshot.rows.push({ ...data.china.snapshot.rows[0] });
   expect(projectTableRows(data, component.props)).toHaveLength(1);
 });
-it('fails the complete table export for invalid pinned cardinality without discarding valid body rendering', async () => {
+it('fails the complete table export for invalid pinned cardinality without discarding valid body rendering', async (): Promise<void> => {
   const { page, component } = setup();
   const conditions = initialFilterValues(page.filters ?? []);
   conditions.set('summary-mode', {
@@ -198,18 +198,18 @@ it('fails the complete table export for invalid pinned cardinality without disca
     }),
   ).rejects.toMatchObject({ code: 'EXPORT_INCOMPLETE_DATA' });
 });
-it('rejects shared main sources, truncated summaries and unsupported schema declarations', () => {
+it('rejects shared main sources, truncated summaries and unsupported schema declarations', (): void => {
   const original: PageDocument = JSON.parse(JSON.stringify(fixture));
   const versioned = { ...original, schemaVersion: '6.58' };
   expect(parsePage(versioned).ok).toBe(false);
   for (const mutate of [
-    (doc: typeof fixture) => {
-      const target = doc.sections.find((s) => s.id === 'table-pinned-summary')!.components[0] as {
+    (doc: typeof fixture): void => {
+      const target = doc.sections.find((s): boolean => s.id === 'table-pinned-summary')!.components[0] as {
         data: Record<string, string>;
       };
       target.data.china = 'regions';
     },
-    (doc: typeof fixture) => {
+    (doc: typeof fixture): void => {
       Object.assign(doc.dataSources.summary.source.query.body.dsl_list[0].order, { limit: 1 });
     },
   ]) {
@@ -446,7 +446,7 @@ async function waitFor<T>(
   throw new Error('Timed out waiting for expected snapshot state');
 }
 
-it('projects byMember sum and weighted ratio with single-member pruning, zero-denominator, loading, error and fallback handling', async () => {
+it('projects byMember sum and weighted ratio with single-member pruning, zero-denominator, loading, error and fallback handling', async (): Promise<void> => {
   const parsed = parsePage(unionPinnedPageDoc());
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -626,7 +626,7 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
   expect(sheet.getCell('E2').value).toBeCloseTo(0.4, 5);
 });
 
-it('synchronizes byMember + followFilters across orchestrator screen reads and Excel complete export', async () => {
+it('synchronizes byMember + followFilters across orchestrator screen reads and Excel complete export', async (): Promise<void> => {
   const parsed = parsePage(unionPinnedPageDoc());
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -654,22 +654,22 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
         output_dims?: string[];
         filter?: { dims?: Array<{ dim_name: string; dim_value_list: string[] }> };
       };
-      const srcTag = item.filter?.dims?.find((d) => d.dim_name === 'src')?.dim_value_list?.[0];
+      const srcTag = item.filter?.dims?.find((d): boolean => d.dim_name === 'src')?.dim_value_list?.[0];
       const approverFilter = query.filterValues.find(
-        (v) => v.target === 'dimension' && v.queryField === 'approver_name',
+        (v): boolean => v.target === 'dimension' && v.queryField === 'approver_name',
       );
-      const matchApprover = (name: string) =>
+      const matchApprover = (name: string): boolean =>
         !approverFilter ||
         (approverFilter.target === 'dimension' && approverFilter.values.includes(name));
       if (item.output_dims?.length && (srcTag === 'biz' || srcTag === 'contract')) {
-        const rows = detailData[srcTag].filter((row) => matchApprover(row.approver));
+        const rows = detailData[srcTag].filter((row): boolean => matchApprover(row.approver));
         return { rows, totalCount: rows.length };
       }
       if (id === 'biz-sum') {
         if (failBizSum) {
           throw Object.assign(new Error('summary failed'), { code: 'DQE_UPSTREAM_ERROR' });
         }
-        const rows = detailData.biz.filter((row) => matchApprover(row.approver));
+        const rows = detailData.biz.filter((row): boolean => matchApprover(row.approver));
         if (!rows.length) {
           return { rows: [], totalCount: 0 };
         }
@@ -677,15 +677,15 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
           rows: [
             {
               sum_approver: null,
-              total: rows.reduce((s, r) => s + r.total, 0),
-              valid: rows.reduce((s, r) => s + r.valid, 0),
+              total: rows.reduce((s, r): number => s + r.total, 0),
+              valid: rows.reduce((s, r): number => s + r.valid, 0),
             },
           ],
           totalCount: 1,
         };
       }
       if (id === 'contract-sum') {
-        const rows = detailData.contract.filter((row) => matchApprover(row.approver));
+        const rows = detailData.contract.filter((row): boolean => matchApprover(row.approver));
         if (!rows.length) {
           return { rows: [], totalCount: 0 };
         }
@@ -693,8 +693,8 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
           rows: [
             {
               sum_approver: null,
-              total: rows.reduce((s, r) => s + r.total, 0),
-              valid: rows.reduce((s, r) => s + r.valid, 0),
+              total: rows.reduce((s, r): number => s + r.total, 0),
+              valid: rows.reduce((s, r): number => s + r.valid, 0),
             },
           ],
           totalCount: 1,
@@ -706,13 +706,13 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
 
   let latest: PageDataSnapshots | undefined;
   const stream = orchestrate(page, gateway);
-  const stop = stream.subscribe((next) => {
+  const stop = stream.subscribe((next): void => {
     latest = next;
   });
   try {
     await waitFor(
-      () => latest,
-      (s) => s?.get('biz-sum')?.status === 'ready' && s?.get('contract-sum')?.status === 'ready',
+      (): PageDataSnapshots | undefined => latest,
+      (s): boolean => s?.get('biz-sum')?.status === 'ready' && s?.get('contract-sum')?.status === 'ready',
     );
     expect(latest!.get('biz-sum')).toMatchObject({
       status: 'ready',
@@ -730,8 +730,8 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
       approver: { mode: 'select', values: ['张三'] },
     });
     await waitFor(
-      () => latest,
-      (s) =>
+      (): PageDataSnapshots | undefined => latest,
+      (s): boolean =>
         s?.get('contract-sum')?.status === 'empty' &&
         s?.get('biz-sum')?.status === 'ready' &&
         (s.get('biz-sum') as Extract<DataSnapshot, { status: 'ready' }>).rows[0]?.total === 60,
@@ -780,7 +780,7 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
   }
 });
 
-it('syncs local ordinary table header filters to pinnedTop summary without refetching main and exports matching totals', async () => {
+it('syncs local ordinary table header filters to pinnedTop summary without refetching main and exports matching totals', async (): Promise<void> => {
   const doc = {
     schemaVersion: versionPolicy.current,
     id: 'local-table-pinned-follow',
@@ -882,13 +882,13 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
         return { rows: allRows, totalCount: allRows.length };
       }
       const filter = query.filterValues.find(
-        (v) => v.target === 'dimension' && v.queryField === 'region_name',
+        (v): boolean => v.target === 'dimension' && v.queryField === 'region_name',
       );
       const matched = allRows.filter(
-        (r) => !filter || (filter.target === 'dimension' && filter.values.includes(r.region)),
+        (r): boolean => !filter || (filter.target === 'dimension' && filter.values.includes(r.region)),
       );
       return {
-        rows: [{ sum_region: null, total_amount: matched.reduce((s, r) => s + r.amount, 0) }],
+        rows: [{ sum_region: null, total_amount: matched.reduce((s, r): number => s + r.amount, 0) }],
         totalCount: 1,
       };
     },
@@ -896,18 +896,18 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
 
   let latest: PageDataSnapshots | undefined;
   const stream = orchestrate(page, gateway);
-  const stop = stream.subscribe((next) => {
+  const stop = stream.subscribe((next): void => {
     latest = next;
   });
   const controller = createTableController(
     page,
     () => stream,
-    () => {},
+    (): void => {},
   );
   try {
     await waitFor(
-      () => latest,
-      (s) => s?.get('items')?.status === 'ready' && s?.get('items-sum')?.status === 'ready',
+      (): PageDataSnapshots | undefined => latest,
+      (s): boolean => s?.get('items')?.status === 'ready' && s?.get('items-sum')?.status === 'ready',
     );
     expect(latest!.get('items-sum')).toMatchObject({
       status: 'ready',
@@ -918,8 +918,8 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
     calls.length = 0;
     controller.header(component, 'region', { mode: 'select', values: ['华东'] });
     await waitFor(
-      () => latest,
-      (s) =>
+      (): PageDataSnapshots | undefined => latest,
+      (s): boolean =>
         s?.get('items-sum')?.status === 'ready' &&
         (s.get('items-sum') as Extract<DataSnapshot, { status: 'ready' }>).rows[0]?.total_amount ===
           100,

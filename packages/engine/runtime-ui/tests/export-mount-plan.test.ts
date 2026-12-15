@@ -15,8 +15,8 @@ interface StubSection extends MountableSection<StubComponent> {
   readonly components: readonly StubComponent[];
 }
 
-describe('export-mount-plan', () => {
-  it('mounts sections and components incrementally in exact declaration order and preserves final identity', () => {
+describe('export-mount-plan', (): void => {
+  it('mounts sections and components incrementally in exact declaration order and preserves final identity', (): void => {
     const sections: readonly StubSection[] = [
       { id: 'header', components: [{ id: 'h1' }] },
       { id: 'overview', components: [{ id: 'm1' }, { id: 'c1' }, { id: 'c2' }] },
@@ -56,7 +56,7 @@ describe('export-mount-plan', () => {
     expect(sliceSectionsForMount(sections, plan, plan.length + 5)).toBe(sections);
   });
 
-  it('keeps connectPrevious component runs in a single atomic mount step', () => {
+  it('keeps connectPrevious component runs in a single atomic mount step', (): void => {
     const sections: readonly StubSection[] = [
       {
         id: 'connected',
@@ -80,7 +80,7 @@ describe('export-mount-plan', () => {
     expect(sliceSectionsForMount(sections, plan, 2)).toBe(sections);
   });
 
-  it('handles empty section lists and empty sections without dropping later sections', () => {
+  it('handles empty section lists and empty sections without dropping later sections', (): void => {
     expect(buildExportMountPlan([])).toEqual([]);
     expect(sliceSectionsForMount([], [], 1)).toEqual([]);
 

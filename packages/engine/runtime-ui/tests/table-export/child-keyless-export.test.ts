@@ -8,7 +8,7 @@ import { initialFilterValues } from '../../../runtime/src/filter-state';
 import { prepareHierarchyExport } from '../../src/table/export/hierarchy';
 import { encodeWorkbookTables } from '../../src/table/export/workbook';
 
-it('exports every keyless record, including two different rows for the same office', async () => {
+it('exports every keyless record, including two different rows for the same office', async (): Promise<void> => {
   const parsed = parsePage(raw);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -36,7 +36,7 @@ it('exports every keyless record, including two different rows for the same offi
   const bytes = await encodeWorkbookTables(tables, controller.signal);
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(bytes.buffer);
-  expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(['父子表格']);
+  expect(workbook.worksheets.map((sheet): string => sheet.name)).toEqual(['父子表格']);
   const sheet = workbook.worksheets[0]!;
   expect(sheet.rowCount).toBe(27);
   expect(sheet.getCell('A2').value).toBe('华东');

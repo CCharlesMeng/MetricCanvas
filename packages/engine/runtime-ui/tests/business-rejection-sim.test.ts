@@ -21,7 +21,7 @@ import { encodeTableWorkbook } from '../src/table/export/workbook';
 const root = 'rejection-overview';
 const server = createDqeSimServer({ logger: false });
 let endpoint = '';
-beforeAll(async () => {
+beforeAll(async (): Promise<void> => {
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') {
@@ -29,8 +29,8 @@ beforeAll(async () => {
   }
   endpoint = `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`;
 });
-afterAll(async () => {
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+afterAll(async (): Promise<void> => {
+  await new Promise<void>((resolve) => server.close((): void => resolve()));
 });
 function setup() {
   const parsed = parsePage(
@@ -46,14 +46,14 @@ function setup() {
   const component = page.sections[1].components[0] as TableComponent;
   const gateway = createDqeGateway({
     endpoint,
-    fetchImpl: async (url, init) => {
+    fetchImpl: async (url, init): Promise<Response> => {
       requests.push(...JSON.parse(String(init?.body)).dsl_list);
       return fetch(url, init);
     },
   });
   const program = createSourceProgram(page, { gateway, now: new Date(2026, 9, 28) });
   const conditions = initialFilterValues(page.filters ?? []);
-  async function read(patch: Partial<TableQueryView> = {}) {
+  async function read(patch: Partial<TableQueryView> = {}): Promise<DataSnapshot> {
     let snapshot: DataSnapshot | undefined;
     for await (const update of program.read({
       roots: [root],
@@ -101,7 +101,7 @@ function rows(snapshot: DataSnapshot) {
   return snapshot.rows;
 }
 
-it('reads the original object metadata over HTTP, keeps approvals and joins owners/status by business ID', async () => {
+it('reads the original object metadata over HTTP, keeps approvals and joins owners/status by business ID', async (): Promise<void> => {
   const test = setup();
   try {
     expect(test.page.dataSources['rejection-details'].source).toMatchObject({
@@ -120,7 +120,7 @@ it('reads the original object metadata over HTTP, keeps approvals and joins owne
     expect(first).toHaveLength(10);
     expect(second).toHaveLength(10);
     expect(
-      second.every((row) => first.every((previous) => previous['record-id'] !== row['record-id'])),
+      second.every((row): boolean => first.every((previous): boolean => previous['record-id'] !== row['record-id'])),
     ).toBe(true);
     expect(
       rows(await test.read({ search: { fields: ['biz-code'], query: 'SIM-BIZ-00001' } })),
@@ -143,18 +143,18 @@ it('reads the original object metadata over HTTP, keeps approvals and joins owne
     );
     expect(missing).toHaveLength(2);
     expect(
-      missing.every((row) => row['biz-owner-name'] === null && row['life-status'] === null),
+      missing.every((row): boolean => row['biz-owner-name'] === null && row['life-status'] === null),
     ).toBe(true);
     expect(test.requests).toHaveLength(count);
-    const main = test.requests.filter((item) => item.query_type === 'object');
+    const main = test.requests.filter((item): boolean => item.query_type === 'object');
     expect(main.map((item) => (item.order as JsonObject).offset)).toEqual([0, 500, 1000]);
-    expect(main.every((item) => (item.order as JsonObject).order_by_field === '商务ID')).toBe(true);
+    expect(main.every((item): boolean => (item.order as JsonObject).order_by_field === '商务ID')).toBe(true);
   } finally {
     test.program.dispose();
   }
 });
 
-it('applies owner-side status and approval-side stage filters to the whole joined population', async () => {
+it('applies owner-side status and approval-side stage filters to the whole joined population', async (): Promise<void> => {
   const test = setup();
   try {
     const predicates = [{ field: 'life-status', op: 'in' as const, values: ['已关闭'] }];
@@ -174,7 +174,7 @@ it('applies owner-side status and approval-side stage filters to the whole joine
   }
 });
 
-it('requeries declared region/time inputs while preserving supplemental current information', async () => {
+it('requeries declared region/time inputs while preserving supplemental current information', async (): Promise<void> => {
   const test = setup();
   try {
     test.conditions.set('region', {
@@ -192,7 +192,7 @@ it('requeries declared region/time inputs while preserving supplemental current 
     });
     expect(await test.read()).toMatchObject({ totalCount: 302 });
     expect(
-      rows(await test.read()).every((row) => row['rep-office-name'] === '模拟北京代表处'),
+      rows(await test.read()).every((row): boolean => row['rep-office-name'] === '模拟北京代表处'),
     ).toBe(true);
     test.conditions.set('region', {
       type: 'dimension',
@@ -205,7 +205,7 @@ it('requeries declared region/time inputs while preserving supplemental current 
     test.conditions.set('mtime', { type: 'timeRange', from: '2026-10', to: '2026-10' });
     expect(await test.read()).toMatchObject({ totalCount: 8 });
     expect(
-      rows(await test.read()).every((row) => String(row['biz-owner-name']).startsWith('模拟')),
+      rows(await test.read()).every((row): boolean => String(row['biz-owner-name']).startsWith('模拟')),
     ).toBe(true);
     test.conditions.set('mtime', { type: 'timeRange', from: '2026-08', to: '2026-08' });
     expect(await test.read()).toMatchObject({ status: 'empty', totalCount: 0 });
@@ -214,7 +214,7 @@ it('requeries declared region/time inputs while preserving supplemental current 
   }
 });
 
-it('exports all 1205 approvals and the 402 status-filtered rows with the original eleven columns', async () => {
+it('exports all 1205 approvals and the 402 status-filtered rows with the original eleven columns', async (): Promise<void> => {
   const test = setup();
   try {
     await test.read({ pageIndex: 1 });
@@ -251,7 +251,7 @@ it('exports all 1205 approvals and the 402 status-filtered rows with the origina
       filtered
         .getColumn(5)
         .values.slice(2)
-        .every((value) => String(value).startsWith('模拟')),
+        .every((value): boolean => String(value).startsWith('模拟')),
     ).toBe(true);
   } finally {
     test.program.dispose();

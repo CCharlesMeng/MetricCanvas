@@ -4,7 +4,7 @@ import type { TableComponent } from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../../widgets/src/shared/component-data';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
 
-it('exports arrows in numeric formats without changing values, precision, zero or missing cells', async () => {
+it('exports arrows in numeric formats without changing values, precision, zero or missing cells', async (): Promise<void> => {
   const component: TableComponent = {
     id: 'arrows',
     type: 'table',

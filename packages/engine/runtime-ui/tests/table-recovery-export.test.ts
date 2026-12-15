@@ -9,7 +9,7 @@ import { prepareTableExport } from '../src/table/export/prepare';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 
 for (const source of ['opinions', 'recov-rejection-overview']) {
-  it(`exports usable ${source} rows with a persistent warning worksheet`, async () => {
+  it(`exports usable ${source} rows with a persistent warning worksheet`, async (): Promise<void> => {
     const parsed = parsePage(fixture);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -19,7 +19,7 @@ for (const source of ['opinions', 'recov-rejection-overview']) {
     const component = page.sections
       .flatMap((section) => section.components)
       .find(
-        (component) => component.type === 'table' && component.data.main === dataMain,
+        (component): boolean => component.type === 'table' && component.data.main === dataMain,
       ) as TableComponent;
     const data = await prepareTableExport({
       page,
@@ -38,7 +38,7 @@ for (const source of ['opinions', 'recov-rejection-overview']) {
     const workbook = new ExcelJS.Workbook();
     const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
     await workbook.xlsx.load(bytes.buffer);
-    expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(['表格数据', '数据异常说明']);
+    expect(workbook.worksheets.map((sheet): string => sheet.name)).toEqual(['表格数据', '数据异常说明']);
     const warnings = workbook.getWorksheet('数据异常说明')!;
     expect(warnings.getCell('A1').text).toContain('可能存在缺项');
     expect(warnings.rowCount).toBeGreaterThan(2);

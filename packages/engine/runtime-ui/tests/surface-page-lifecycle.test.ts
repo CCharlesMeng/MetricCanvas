@@ -21,8 +21,8 @@ import type { AuthRequiredEvent } from '../src/types';
 import { pageWatchedURLKeys, samePageURLInputs } from '../src/url-search';
 import { createLifecycleHarness, validInlineDocument } from './lifecycle/harness';
 
-describe('surface/page-lifecycle', () => {
-  it('validates documents and surfaces configuration/bootstrap/schema issues', () => {
+describe('surface/page-lifecycle', (): void => {
+  it('validates documents and surfaces configuration/bootstrap/schema issues', (): void => {
     const valid = parseAndValidateDocument(validInlineDocument(), '', undefined, undefined);
     expect(valid.ok).toBe(true);
 
@@ -84,7 +84,7 @@ describe('surface/page-lifecycle', () => {
     expect(samePageURLInputs(withParam, 'region=CN', 'region=US')).toBe(false);
   });
 
-  it('enforces localFilterInitializationIssue in strict mode and drops invalid values in lenient mode', () => {
+  it('enforces localFilterInitializationIssue in strict mode and drops invalid values in lenient mode', (): void => {
     const options = new Map<string, readonly string[]>([['region', ['CN', 'US']]]);
     const lenientValues = new Map([
       ['region', { type: 'dimension' as const, dimension: 'region', values: ['INVALID'] }],
@@ -101,7 +101,7 @@ describe('surface/page-lifecycle', () => {
     expect(issue).toMatchObject({ type: 'DATA_CONTEXT_ERROR', path: '/filters/region' });
   });
 
-  it('computes period-fact keys and seeds pending initial time filters once', () => {
+  it('computes period-fact keys and seeds pending initial time filters once', (): void => {
     expect(computePeriodFactKey(undefined)).toBe(
       computePeriodFactKey({ permissionRevision: '1' } as DisplaySnapshot),
     );
@@ -135,16 +135,16 @@ describe('surface/page-lifecycle', () => {
     expect(pending.size).toBe(0);
   });
 
-  it('runs a full inline page lifecycle to ready and transitions to auth-required on auth failure', async () => {
+  it('runs a full inline page lifecycle to ready and transitions to auth-required on auth failure', async (): Promise<void> => {
     const authEvents: AuthRequiredEvent[] = [];
-    const h = createLifecycleHarness({ onAuthRequired: (event) => authEvents.push(event) });
+    const h = createLifecycleHarness({ onAuthRequired: (event): number => authEvents.push(event) });
 
     await h.lifecycle.run(
       validInlineDocument(),
       undefined,
       '',
       undefined,
-      (e) => h.events.push(e),
+      (e): number => h.events.push(e),
       'rev-1',
       undefined,
     );
@@ -153,7 +153,7 @@ describe('surface/page-lifecycle', () => {
     expect(h.getState().pageState.phase).toBe('ready');
     expect(h.getState().initializing).toBe(false);
     expect(
-      h.events.some((event) => event.type === 'ready' && event.pageId === 'lifecycle-demo'),
+      h.events.some((event): boolean => event.type === 'ready' && event.pageId === 'lifecycle-demo'),
     ).toBe(true);
 
     const authEvent: AuthRequiredEvent = {
@@ -170,7 +170,7 @@ describe('surface/page-lifecycle', () => {
     expect(authEvents).toHaveLength(1);
   });
 
-  it('subscribes to displayInputs and clears snapshot on invalid permissionRevision', () => {
+  it('subscribes to displayInputs and clears snapshot on invalid permissionRevision', (): void => {
     const h = createLifecycleHarness();
     let listener: ((snapshot: DisplaySnapshot) => void) | undefined;
     const unsubscribe = vi.fn();
@@ -196,7 +196,7 @@ describe('surface/page-lifecycle', () => {
     expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 
-  it('isolates data/table patches from pageState and filter slices in createLifecycleView', () => {
+  it('isolates data/table patches from pageState and filter slices in createLifecycleView', (): void => {
     const h = createLifecycleHarness();
     let pageState = h.lifecycle.snapshot.pageState;
     let initializing = h.lifecycle.snapshot.initializing;
@@ -206,11 +206,11 @@ describe('surface/page-lifecycle', () => {
     let navSlice = h.lifecycle.snapshot;
     const view = createLifecycleView({
       getPageState: () => pageState,
-      getInitializing: () => initializing,
-      getSourceSnapshot: () => sourceSnapshot,
-      getDataSlice: () => dataSlice,
-      getFilterSlice: () => filterSlice,
-      getNavSlice: () => navSlice,
+      getInitializing: (): boolean => initializing,
+      getSourceSnapshot: (): DisplaySnapshot | undefined => sourceSnapshot,
+      getDataSlice: (): SurfaceLifecycleSnapshot => dataSlice,
+      getFilterSlice: (): SurfaceLifecycleSnapshot => filterSlice,
+      getNavSlice: (): SurfaceLifecycleSnapshot => navSlice,
     });
 
     const dataPatch: Partial<SurfaceLifecycleSnapshot> = { tableRevision: 3 };
@@ -226,7 +226,7 @@ describe('surface/page-lifecycle', () => {
     expect(view.selectedGroup).toBe(navSlice.selectedGroup);
   });
 
-  it('drops invalid lenient local filterGroup URL params before preparation and updates activePageSections on selectedGroup change', async () => {
+  it('drops invalid lenient local filterGroup URL params before preparation and updates activePageSections on selectedGroup change', async (): Promise<void> => {
     const h = createLifecycleHarness();
     const base = validInlineDocument();
     const groupedDoc = {
@@ -310,7 +310,7 @@ describe('surface/page-lifecycle', () => {
       gateway,
       '?metric=unknown',
       undefined,
-      (e) => h.events.push(e),
+      (e): number => h.events.push(e),
       'rev-fg',
       undefined,
     );
@@ -332,7 +332,7 @@ describe('surface/page-lifecycle', () => {
     expect(
       h.lifecycle
         .activePageSections(readyPage, readyPage.sections, null, h.getState().selectedGroup)
-        .map((s) => s.id),
+        .map((s): string => s.id),
     ).toEqual(['sec-1']);
 
     h.lifecycle.selectGroup('b');
@@ -340,11 +340,11 @@ describe('surface/page-lifecycle', () => {
     expect(
       h.lifecycle
         .activePageSections(readyPage, readyPage.sections, null, h.getState().selectedGroup)
-        .map((s) => s.id),
+        .map((s): string => s.id),
     ).toEqual(['sec-2']);
   });
 
-  it('emits filter-change when filterRevision advances without value changes', async () => {
+  it('emits filter-change when filterRevision advances without value changes', async (): Promise<void> => {
     const replaceSearch = vi.fn();
     const h = createLifecycleHarness({ navigation: { replaceSearch } });
     const doc = {
@@ -365,12 +365,12 @@ describe('surface/page-lifecycle', () => {
       undefined,
       'region=A',
       { replaceSearch },
-      (e) => h.events.push(e),
+      (e): number => h.events.push(e),
       'rev-sync',
       undefined,
     );
     await expect
-      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
 
     const filterState = h.lifecycle.currentFilterState!;
@@ -392,7 +392,7 @@ describe('surface/page-lifecycle', () => {
     h.lifecycle.dispose();
   });
 
-  it('aborts cleanly when dispose() interrupts run() at any microtask boundary', async () => {
+  it('aborts cleanly when dispose() interrupts run() at any microtask boundary', async (): Promise<void> => {
     for (const ticks of [0, 1, 2]) {
       const h = createLifecycleHarness();
       const pendingRun = h.lifecycle.run(
@@ -400,7 +400,7 @@ describe('surface/page-lifecycle', () => {
         undefined,
         '',
         undefined,
-        (e) => h.events.push(e),
+        (e): number => h.events.push(e),
         `rev-${ticks}`,
         undefined,
       );
@@ -418,7 +418,7 @@ describe('surface/page-lifecycle', () => {
     }
   });
 
-  it('forwards active locale through dataGateway and refetches query pages on hot-switch without disturbing inline pages or filters', async () => {
+  it('forwards active locale through dataGateway and refetches query pages on hot-switch without disturbing inline pages or filters', async (): Promise<void> => {
     let activeLocale = 'zh-CN';
     const seenDataLocales: Array<string | undefined> = [];
     const seenCandidateLocales: Array<string | undefined> = [];
@@ -453,7 +453,7 @@ describe('surface/page-lifecycle', () => {
       ),
     };
 
-    const h = createLifecycleHarness({ getLocale: () => activeLocale });
+    const h = createLifecycleHarness({ getLocale: (): string => activeLocale });
     const queryDoc = {
       ...validInlineDocument(),
       id: 'locale-query-page',
@@ -503,11 +503,11 @@ describe('surface/page-lifecycle', () => {
       gateway,
       '',
       undefined,
-      (e) => h.events.push(e),
+      (e): number => h.events.push(e),
       'rev-loc',
       undefined,
     );
-    await expect.poll(() => seenDataLocales.length >= 1).toBe(true);
+    await expect.poll((): boolean => seenDataLocales.length >= 1).toBe(true);
     expect(seenDataLocales).toContain('zh-CN');
     expect(seenCandidateLocales).toContain('zh-CN');
 
@@ -518,8 +518,8 @@ describe('surface/page-lifecycle', () => {
     // Hot-switch to en-US: refetches query & candidates with en-US while keeping filter selection ['east'].
     activeLocale = 'en-US';
     h.lifecycle.notifyLocaleChange();
-    await expect.poll(() => seenDataLocales.includes('en-US')).toBe(true);
-    await expect.poll(() => seenCandidateLocales.includes('en-US')).toBe(true);
+    await expect.poll((): boolean => seenDataLocales.includes('en-US')).toBe(true);
+    await expect.poll((): boolean => seenCandidateLocales.includes('en-US')).toBe(true);
     expect(h.getState().filterValues.get('region')).toEqual({
       type: 'dimension',
       dimension: 'region',
@@ -533,11 +533,11 @@ describe('surface/page-lifecycle', () => {
       undefined,
       '',
       undefined,
-      (e) => h.events.push(e),
+      (e): number => h.events.push(e),
       'rev-in',
       undefined,
     );
-    await expect.poll(() => h.getState().pageState.phase === 'ready').toBe(true);
+    await expect.poll((): boolean => h.getState().pageState.phase === 'ready').toBe(true);
     activeLocale = 'zh-CN';
     h.lifecycle.notifyLocaleChange();
     expect((gateway.fetchData as ReturnType<typeof vi.fn>).mock.calls.length).toBe(

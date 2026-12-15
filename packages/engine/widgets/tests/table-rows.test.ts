@@ -7,8 +7,8 @@ const fields = {
   'representative-office': { type: 'string', role: 'dimension' },
 } as const;
 
-describe('表格多数据槽行对齐', () => {
-  it('保持主数据槽顺序，并按 rowKey 读取其他数据槽字段', () => {
+describe('表格多数据槽行对齐', (): void => {
+  it('保持主数据槽顺序，并按 rowKey 读取其他数据槽字段', (): void => {
     const data: NamedDataSlots = {
       main: {
         fields: {
@@ -49,7 +49,7 @@ describe('表格多数据槽行对齐', () => {
     ).toBe('25.00%');
   });
 
-  it('其他数据槽缺少 rowKey 时返回空值，不伪造零值', () => {
+  it('其他数据槽缺少 rowKey 时返回空值，不伪造零值', (): void => {
     const data: NamedDataSlots = {
       main: {
         fields,
@@ -71,7 +71,7 @@ describe('表格多数据槽行对齐', () => {
   });
 });
 
-describe('表格 semanticHtml/detail 单元格', () => {
+describe('表格 semanticHtml/detail 单元格', (): void => {
   const semanticData: NamedDataSlots = {
     main: {
       fields: {
@@ -85,7 +85,7 @@ describe('表格 semanticHtml/detail 单元格', () => {
     },
   };
 
-  it('只为 semanticHtml/detail 生成安全组件入参并透传 format 与 signed', () => {
+  it('只为 semanticHtml/detail 生成安全组件入参并透传 format 与 signed', (): void => {
     const resolved = resolveField(
       { data: 'main', field: 'reason', format: 'cny-adaptive' },
       semanticData,
@@ -111,7 +111,7 @@ describe('表格 semanticHtml/detail 单元格', () => {
     ).toBeUndefined();
   });
 
-  it('省略 format 与 visual 时保留未指定状态', () => {
+  it('省略 format 与 visual 时保留未指定状态', (): void => {
     expect(
       semanticHtmlFieldPresentation(
         resolveField('reason', semanticData),

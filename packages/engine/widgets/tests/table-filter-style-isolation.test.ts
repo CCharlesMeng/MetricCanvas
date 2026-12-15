@@ -10,11 +10,11 @@ const filterDir = join(
 );
 
 const filterSvelteFiles = readdirSync(filterDir)
-  .filter((name) => name.endsWith('.svelte'))
+  .filter((name): boolean => name.endsWith('.svelte'))
   .sort();
 
-describe('表格浮层纯渲染子组件 Shadow DOM 样式注入与焦点样式', () => {
-  it('table/filter 目录下所有 Svelte 组件均在首行声明 css="injected"', () => {
+describe('表格浮层纯渲染子组件 Shadow DOM 样式注入与焦点样式', (): void => {
+  it('table/filter 目录下所有 Svelte 组件均在首行声明 css="injected"', (): void => {
     expect(filterSvelteFiles).toEqual([
       'ColumnCandidateOptions.svelte',
       'SelectAllOptions.svelte',
@@ -26,7 +26,7 @@ describe('表格浮层纯渲染子组件 Shadow DOM 样式注入与焦点样式'
     }
   });
 
-  it('默认 Svelte 客户端编译下自包含注入组件样式，不依赖外层 emitCss:false', () => {
+  it('默认 Svelte 客户端编译下自包含注入组件样式，不依赖外层 emitCss:false', (): void => {
     for (const file of filterSvelteFiles) {
       const source = readFileSync(join(filterDir, file), 'utf8');
       const compiled = compile(source, { filename: file, generate: 'client' });
@@ -36,7 +36,7 @@ describe('表格浮层纯渲染子组件 Shadow DOM 样式注入与焦点样式'
     }
   });
 
-  it('保留浮层候选项布局、滚动限制与键盘焦点可见性规则', () => {
+  it('保留浮层候选项布局、滚动限制与键盘焦点可见性规则', (): void => {
     const candidateSource = readFileSync(join(filterDir, 'ColumnCandidateOptions.svelte'), 'utf8');
     expect(candidateSource).toContain('max-height: 240px');
     expect(candidateSource).toContain('overflow: auto');

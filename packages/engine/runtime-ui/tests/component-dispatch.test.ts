@@ -59,7 +59,7 @@ function makeRuntime(overrides: Partial<ComponentDispatchRuntime> = {}): Compone
     exportMode: false,
     filterGroupReadOnly: false,
     pageSnapshots: new Map(),
-    emptyIocControls: (() => {}) as unknown as ComponentDispatchRuntime['emptyIocControls'],
+    emptyIocControls: ((): void => {}) as unknown as ComponentDispatchRuntime['emptyIocControls'],
     retainedScreenData: createRetainedScreenData(),
     ...overrides,
   };
@@ -69,11 +69,11 @@ function makeTableBinding(overrides: Partial<TableRenderBinding> = {}): TableRen
   return {
     view: { pageIndex: 0, sort: [], headerFilters: {} },
     filterOptions: {},
-    onpage: () => {},
-    onpagesize: () => {},
-    onsort: () => {},
-    onheaderfilter: () => {},
-    oncellselect: () => {},
+    onpage: (): void => {},
+    onpagesize: (): void => {},
+    onsort: (): void => {},
+    onheaderfilter: (): void => {},
+    oncellselect: (): void => {},
     ...overrides,
   };
 }
@@ -328,8 +328,8 @@ const LIVE_RENDERERS: Partial<Record<Component['type'], unknown>> = {
   table: Table,
 };
 
-describe('compile-time exhaustive dispatch registries', () => {
-  it('covers every Component["type"] across host policies and dispatch map', () => {
+describe('compile-time exhaustive dispatch registries', (): void => {
+  it('covers every Component["type"] across host policies and dispatch map', (): void => {
     const allTypes = Object.keys(EXPECTED_HOST_MODES) as Component['type'][];
     const hostPolicies: ComponentHostPolicyMap = COMPONENT_HOST_POLICIES;
     const dispatchKeys = Object.keys(COMPONENT_DISPATCH);
@@ -346,7 +346,7 @@ describe('compile-time exhaustive dispatch registries', () => {
     expect(Object.keys(COMPONENT_RENDERER_REGISTRY).sort()).toEqual([...allTypes].sort());
   });
 
-  it('dispatches every Component["type"] with matching plan type and host mode', () => {
+  it('dispatches every Component["type"] with matching plan type and host mode', (): void => {
     const runtime = makeRuntime();
     for (const type of Object.keys(EXPECTED_HOST_MODES) as Component['type'][]) {
       const component = SAMPLE_COMPONENTS[type];
@@ -368,8 +368,8 @@ describe('compile-time exhaustive dispatch registries', () => {
   });
 });
 
-describe('dispatch parity per component family', () => {
-  it('handles iocHeader fallback binding and exportMode flags', () => {
+describe('dispatch parity per component family', (): void => {
+  it('handles iocHeader fallback binding and exportMode flags', (): void => {
     const live = resolveComponentDispatch(makeEntry(SAMPLE_COMPONENTS.iocHeader), makeRuntime());
     expect(live.type).toBe('iocHeader');
     if (live.type !== 'iocHeader') {
@@ -391,7 +391,7 @@ describe('dispatch parity per component family', () => {
     expect(exported.staticView).toBe(true);
   });
 
-  it('handles filterGroup label fallback, disabled gate, and button action gate', () => {
+  it('handles filterGroup label fallback, disabled gate, and button action gate', (): void => {
     const onfiltergroup = vi.fn();
     const onclick = vi.fn();
     const presentation = () =>
@@ -427,7 +427,7 @@ describe('dispatch parity per component family', () => {
     expect(onclick).toHaveBeenCalledWith({});
   });
 
-  it('switches aiSummary and tabContainer between live and export modes', () => {
+  it('switches aiSummary and tabContainer between live and export modes', (): void => {
     const liveAi = resolveComponentDispatch(makeEntry(SAMPLE_COMPONENTS.aiSummary), makeRuntime());
     expect(liveAi.type === 'aiSummary' && liveAi.mode).toBe('live');
 
@@ -464,7 +464,7 @@ describe('dispatch parity per component family', () => {
     expect(exportTabs.type === 'tabContainer' && exportTabs.mode).toBe('export');
   });
 
-  it('computes compositeCard toolbar, spans, minHeights, and recursive child entries', () => {
+  it('computes compositeCard toolbar, spans, minHeights, and recursive child entries', (): void => {
     const plan = resolveComponentDispatch(
       makeEntry(SAMPLE_COMPONENTS.compositeCard),
       makeRuntime(),
@@ -478,13 +478,13 @@ describe('dispatch parity per component family', () => {
     expect(plan.cardProps.minHeights).toEqual([0, 320, 0]);
 
     const nested: NestedComponentRender = {
-      data: () => MAIN_SLOTS,
+      data: (): NamedDataSlots => MAIN_SLOTS,
       snapshot: () => READY_SNAPSHOT,
-      table: () => undefined,
-      onchartclick: () => undefined,
-      onmetriclink: () => undefined,
-      metricHref: () => () => undefined,
-      map: () => 'world',
+      table: (): undefined => undefined,
+      onchartclick: (): undefined => undefined,
+      onmetriclink: (): undefined => undefined,
+      metricHref: () => (): undefined => undefined,
+      map: (): "world" => 'world',
       textLinks: () => [{ label: '详情', href: '/d' }] as unknown as RenderEntry['textLinks'],
     };
     const childComponent = plan.component.props.components[1]!;
@@ -495,7 +495,7 @@ describe('dispatch parity per component family', () => {
     expect(childPlan.host.mode).toBe('widgetHost');
   });
 
-  it('preserves metricCard loading slots and wires definition tips & metric tab action', () => {
+  it('preserves metricCard loading slots and wires definition tips & metric tab action', (): void => {
     const selectFromMetric = vi.fn();
     const loadingSlots: NamedDataSlots = {
       main: {
@@ -511,11 +511,11 @@ describe('dispatch parity per component family', () => {
       }),
       makeRuntime({
         metricDefinitionTips: {
-          available: () => true,
-          expanded: () => false,
+          available: (): boolean => true,
+          expanded: (): boolean => false,
           open: vi.fn(),
           close: vi.fn(),
-          state: () => undefined,
+          state: (): undefined => undefined,
         } as unknown as ComponentDispatchRuntime['metricDefinitionTips'],
         tabSelection: { selections: () => ({}), select: vi.fn(), selectFromMetric },
       }),
@@ -532,7 +532,7 @@ describe('dispatch parity per component family', () => {
     expect(selectFromMetric).toHaveBeenCalledWith('c-metric', 'c-tabs', 't1');
   });
 
-  it('wires metricCard filterTable and combined actions via metricRowAction and disables in export or gated states', () => {
+  it('wires metricCard filterTable and combined actions via metricRowAction and disables in export or gated states', (): void => {
     const metricRowAction = vi.fn();
     const livePlan = resolveComponentDispatch(
       makeEntry(SAMPLE_COMPONENTS.metricCard),
@@ -582,10 +582,10 @@ describe('dispatch parity per component family', () => {
     expect(disabledPlan.type === 'metricCard' && disabledPlan.props.onaction).toBeUndefined();
   });
 
-  it('adapts chart diagnostics, row click handlers, gauge click, and mapChart progress guard', () => {
+  it('adapts chart diagnostics, row click handlers, gauge click, and mapChart progress guard', (): void => {
     const clicked: Row[] = [];
-    const onchartclick = (row: Row) => clicked.push(row);
-    const optionPaths = () => new Map([['c-bar', '/sections/0/components/0/props/echartsOption']]);
+    const onchartclick = (row: Row): number => clicked.push(row);
+    const optionPaths = (): Map<string, string> => new Map([['c-bar', '/sections/0/components/0/props/echartsOption']]);
 
     const bar = resolveComponentDispatch(
       makeEntry(SAMPLE_COMPONENTS.barChart, { onchartclick }),
@@ -668,7 +668,7 @@ describe('dispatch parity per component family', () => {
     }
   });
 
-  it('handles all four table dispatch modes and suppresses table host notices on error', () => {
+  it('handles all four table dispatch modes and suppresses table host notices on error', (): void => {
     const emptyColsTable = {
       ...SAMPLE_COMPONENTS.table,
       props: { columns: [] },
@@ -731,7 +731,7 @@ describe('dispatch parity per component family', () => {
     ).toEqual(['union failed']);
   });
 
-  it('retains non-slot-preserving widget data on reload while letting metricCard bypass retained cache', () => {
+  it('retains non-slot-preserving widget data on reload while letting metricCard bypass retained cache', (): void => {
     const retainedScreenData = createRetainedScreenData();
     const loadingRuntime = makeRuntime({ retainedScreenData });
     retainedScreenData.select({ id: 'bar-page' } as never, undefined, 'rev-1');
@@ -769,8 +769,8 @@ describe('dispatch parity per component family', () => {
   });
 });
 
-describe('ComponentRenderer.svelte structural & compilation invariants', () => {
-  it('compiles cleanly for client & server, preserves css="injected", and has zero component.type chains', () => {
+describe('ComponentRenderer.svelte structural & compilation invariants', (): void => {
+  it('compiles cleanly for client & server, preserves css="injected", and has zero component.type chains', (): void => {
     const filename = new URL('../src/ComponentRenderer.svelte', import.meta.url);
     const source = readFileSync(filename, 'utf8');
     expect(source).toContain('<svelte:options css="injected" />');
@@ -782,7 +782,7 @@ describe('ComponentRenderer.svelte structural & compilation invariants', () => {
     }
   });
 
-  it('memoizes getter-backed plan props in IocHeaderFrame and RegionMapViewport before reading inside $effect', () => {
+  it('memoizes getter-backed plan props in IocHeaderFrame and RegionMapViewport before reading inside $effect', (): void => {
     const headerFrame = readFileSync(
       new URL('../src/ioc-header/IocHeaderFrame.svelte', import.meta.url),
       'utf8',

@@ -27,7 +27,7 @@ function fixture() {
   };
   return { page: parsed.page, table, data };
 }
-it('renders and exports enum labels while preserving unknown, missing and raw values', async () => {
+it('renders and exports enum labels while preserving unknown, missing and raw values', async (): Promise<void> => {
   const { table, data } = fixture();
   const before = structuredClone(data);
   const column = table.props.columns[1];
@@ -35,7 +35,7 @@ it('renders and exports enum labels while preserving unknown, missing and raw va
     throw Error('field');
   }
   const rows = projectTableRows(data, table.props);
-  expect(rows.map((row) => alignedCellText(column.field, data, row, column.enumValues))).toEqual([
+  expect(rows.map((row): string => alignedCellText(column.field, data, row, column.enumValues))).toEqual([
     '项目商务框架',
     '项目非框架',
     '9',
@@ -59,17 +59,17 @@ it('renders and exports enum labels while preserving unknown, missing and raw va
   ).toBe('数字零');
   expect(tableEnumLabel(null, column.enumValues)).toBeUndefined();
 });
-it('does not preload enum candidates and filters with the raw code', async () => {
+it('does not preload enum candidates and filters with the raw code', async (): Promise<void> => {
   const { page, table } = fixture();
-  const fetchData = vi.fn(async () => {
+  const fetchData = vi.fn(async (): Promise<never> => {
     throw Error('inline must not fetch');
   });
   const stream = orchestrate(page, { fetchData });
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
     () => stream,
-    () => {},
+    (): void => {},
   );
   try {
     controller.candidateBinding(table).oncandidatepreloadvisible(true);

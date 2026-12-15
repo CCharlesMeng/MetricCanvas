@@ -28,7 +28,7 @@ import { applyComputation } from '@metriccanvas/data-execution/runtime';
 import { formatValue } from '../../widgets/src/shared/formatting/value-format';
 import { pageFilesById } from '../../../../tools/scripts/page-files.mjs';
 
-describe('ioc-project-overview', () => {
+describe('ioc-project-overview', (): void => {
   const document = JSON.parse(
     readFileSync(
       fileURLToPath(
@@ -54,43 +54,43 @@ describe('ioc-project-overview', () => {
     return initializePageParams(page, resolvePageParams('', page.params ?? []).values);
   }
 
-  describe('ioc-project-overview 骨架', () => {
-    it('统一页头按当前能力下限声明，保留唯一指标值入口', () => {
+  describe('ioc-project-overview 骨架', (): void => {
+    it('统一页头按当前能力下限声明，保留唯一指标值入口', (): void => {
       const page = loadPage();
       expect(page.schemaVersion).toBe('6.152');
       expect(requiredMinorVersion(document)).toBe(120);
     });
 
-    it('五个可见筛选按设计顺序声明，跨页 mtime 仍以 month 隐藏保留', () => {
+    it('五个可见筛选按设计顺序声明，跨页 mtime 仍以 month 隐藏保留', (): void => {
       const page = loadPage();
       const filters = page.filters ?? [];
       expect(
-        filters.filter((filter) => filter.visible !== false).map((filter) => filter.id),
+        filters.filter((filter): boolean => filter.visible !== false).map((filter): string => filter.id),
       ).toEqual(['key-office', 'as-of-date', 'region', 'project-level', 'industry-type']);
 
-      expect(filters.find((filter) => filter.id === 'mtime')).toMatchObject({
+      expect(filters.find((filter): boolean => filter.id === 'mtime')).toMatchObject({
         type: 'timePoint',
         granularity: 'month',
         initialParam: 'report-month',
         visible: false,
       });
-      expect(filters.find((filter) => filter.id === 'as-of-date')).toMatchObject({
+      expect(filters.find((filter): boolean => filter.id === 'as-of-date')).toMatchObject({
         type: 'timePoint',
         granularity: 'date',
         initialParam: 'report-as-of-date',
       });
-      expect(filters.find((filter) => filter.id === 'project-level')).toMatchObject({
+      expect(filters.find((filter): boolean => filter.id === 'project-level')).toMatchObject({
         // 项目等级取公司特级/公司级/… 那套词汇；按机会点的立项级别 L1–L4 是另一个维度。
         type: 'dimension',
         dimension: 'project-level',
         emptyLabel: '全部项目等级',
       });
-      expect(filters.find((filter) => filter.id === 'industry-type')).toMatchObject({
+      expect(filters.find((filter): boolean => filter.id === 'industry-type')).toMatchObject({
         type: 'dimension',
         dimension: 'cloud-class',
         emptyLabel: '全部产业',
       });
-      expect(filters.find((filter) => filter.id === 'region')).toMatchObject({
+      expect(filters.find((filter): boolean => filter.id === 'region')).toMatchObject({
         type: 'dimension',
         display: 'tree',
         treeSelection: 'level',
@@ -99,7 +99,7 @@ describe('ioc-project-overview', () => {
         emptyLabel: '区域',
       });
 
-      expect(filters.find((filter) => filter.id === 'region')).not.toHaveProperty(
+      expect(filters.find((filter): boolean => filter.id === 'region')).not.toHaveProperty(
         'hierarchyPicker',
       );
 
@@ -122,7 +122,7 @@ describe('ioc-project-overview', () => {
       ]);
     });
 
-    it('声明看板布局形态，三张组合卡与 Tab 叠放在作为 backdrop 的地图之上', () => {
+    it('声明看板布局形态，三张组合卡与 Tab 叠放在作为 backdrop 的地图之上', (): void => {
       const page = loadPage();
       expect(page.layout).toBe('dashboard');
       expect(page.meta?.title).toBe('全球/区域作战地图');
@@ -130,7 +130,7 @@ describe('ioc-project-overview', () => {
         expect.arrayContaining([expect.objectContaining({ type: 'reportHeader' })]),
       );
 
-      const board = page.sections.find((section) => section.id === 'map-board');
+      const board = page.sections.find((section): boolean => section.id === 'map-board');
       if (!board) {
         throw new Error('缺少地图分区');
       }
@@ -143,8 +143,8 @@ describe('ioc-project-overview', () => {
       expect(backdrop?.type).toBe('mapChart');
 
       const overlaid = board.components
-        .filter((component) => component.layout.layer === undefined)
-        .map((component) => component.id);
+        .filter((component): boolean => component.layout.layer === undefined)
+        .map((component): string => component.id);
       expect(overlaid).toEqual([
         'kpi-opportunity-outline',
         'kpi-initiation-management',
@@ -159,14 +159,14 @@ describe('ioc-project-overview', () => {
         ['kpi-review', 1],
       ]);
       expect(
-        board.components.find((component) => component.id === 'overview-tabs')?.layout.span,
+        board.components.find((component): boolean => component.id === 'overview-tabs')?.layout.span,
       ).toBe(1);
-      expect(composites.map((component) => component.props.variant)).toEqual([
+      expect(composites.map((component): "compact" | "projectNorms" | "metricGrid" | undefined => component.props.variant)).toEqual([
         'compact',
         'compact',
         'compact',
       ]);
-      expect(composites.map((component) => component.props.titleIcon)).toEqual([
+      expect(composites.map((component): "opportunity" | "tieredManagement" | "review" | undefined => component.props.titleIcon)).toEqual([
         'opportunity',
         'tieredManagement',
         'review',
@@ -197,7 +197,7 @@ describe('ioc-project-overview', () => {
       expectedType: K,
       label: string,
     ): Extract<T, { type: K }> {
-      const found = list.find((item) => item.id === id);
+      const found = list.find((item): boolean => item.id === id);
       if (!found || found.type !== expectedType) {
         throw new Error(label);
       }
@@ -209,7 +209,7 @@ describe('ioc-project-overview', () => {
       expectedType: K,
       label: string,
     ): Extract<T, { type: K }> {
-      const found = list.find((item) => item.type === expectedType);
+      const found = list.find((item): boolean => item.type === expectedType);
       if (!found) {
         throw new Error(label);
       }
@@ -227,9 +227,9 @@ describe('ioc-project-overview', () => {
       return (action as { navigate: Parameters<typeof navigationHref>[0] }).navigate;
     }
 
-    it('紧凑呈现配方由显式闭集声明，不依赖页面 id 或业务标题分支', () => {
+    it('紧凑呈现配方由显式闭集声明，不依赖页面 id 或业务标题分支', (): void => {
       const page = loadPage();
-      const board = page.sections.find((section) => section.id === 'map-board');
+      const board = page.sections.find((section): boolean => section.id === 'map-board');
       if (!board) {
         throw new Error('缺少地图分区');
       }
@@ -253,7 +253,7 @@ describe('ioc-project-overview', () => {
         ['总预签金额', undefined, 1],
         ['年度销售预测', undefined, 0],
       ]);
-      expect(opportunityMetrics.props.rows.map((row) => row.link)).toEqual([
+      expect(opportunityMetrics.props.rows.map((row): boolean | undefined => row.link)).toEqual([
         true,
         undefined,
         undefined,
@@ -355,16 +355,16 @@ describe('ioc-project-overview', () => {
         '缺少奖牌计数',
       );
       expect(medals.props.titleIcon).toBe('reward');
-      expect(medals.props.items.map((item) => item.icon)).toEqual([
+      expect(medals.props.items.map((item): "goldMedal" | "silverMedal" | "redCard" | "yellowCard" | undefined => item.icon)).toEqual([
         'goldMedal',
         'silverMedal',
         'redCard',
         'yellowCard',
       ]);
-      expect(medals.props.items.map((item) => item.unit)).toEqual(['个', '个', '个', '个']);
+      expect(medals.props.items.map((item): string | undefined => item.unit)).toEqual(['个', '个', '个', '个']);
     });
 
-    it('四个比率由 ratio.scale 计算，管道支撑率仍是预计算字段', () => {
+    it('四个比率由 ratio.scale 计算，管道支撑率仍是预计算字段', (): void => {
       const page = loadPage();
       const kpi = page.dataSources['kpi-summary'];
       expect(kpi?.compute).toEqual([
@@ -403,7 +403,7 @@ describe('ioc-project-overview', () => {
       }
     });
 
-    it('完整 Region 候选授权查询后，各页签数据源就绪且比率按百分数刻度产出', async () => {
+    it('完整 Region 候选授权查询后，各页签数据源就绪且比率按百分数刻度产出', async (): Promise<void> => {
       const page = loadPage();
       let snapshots: PageDataSnapshots = new Map();
       const gateway: RuntimeDataGateway = {
@@ -423,7 +423,7 @@ describe('ioc-project-overview', () => {
         },
       };
       const stream = orchestrate(page, gateway);
-      const stop = stream.subscribe((next) => {
+      const stop = stream.subscribe((next): void => {
         for (const [id, snapshot] of next) {
           if (snapshot.status === 'ready') {
             snapshots = new Map(snapshots).set(id, snapshot);
@@ -431,11 +431,11 @@ describe('ioc-project-overview', () => {
         }
       });
       try {
-        await vi.waitFor(() => expect(snapshots.get('overview-by-office')?.status).toBe('ready'));
+        await vi.waitFor((): void => expect(snapshots.get('overview-by-office')?.status).toBe('ready'));
         stream.setActiveTabs({ 'overview-tabs': 'pre-approval-project' });
-        await vi.waitFor(() => expect(snapshots.get('top-initiated')?.status).toBe('ready'));
+        await vi.waitFor((): void => expect(snapshots.get('top-initiated')?.status).toBe('ready'));
         stream.setActiveTabs({ 'overview-tabs': 'lost-order-project' });
-        await vi.waitFor(() => expect(snapshots.get('lost-orders')?.status).toBe('ready'));
+        await vi.waitFor((): void => expect(snapshots.get('lost-orders')?.status).toBe('ready'));
       } finally {
         stop();
       }
@@ -463,9 +463,9 @@ describe('ioc-project-overview', () => {
       });
     });
 
-    it('地图使用四档图例和年度销售预测 tooltip，概览表按设计结构为八列', () => {
+    it('地图使用四档图例和年度销售预测 tooltip，概览表按设计结构为八列', (): void => {
       const page = loadPage();
-      const board = page.sections.find((section) => section.id === 'map-board');
+      const board = page.sections.find((section): boolean => section.id === 'map-board');
       const map = board?.components.find((component) => component.type === 'mapChart');
       if (!map || map.type !== 'mapChart') {
         throw new Error('缺少地图');
@@ -481,7 +481,7 @@ describe('ioc-project-overview', () => {
           { label: '80%以上', from: 80 },
         ],
       });
-      expect(map.props.tooltipFields?.map((field) => field.label)).toEqual([
+      expect(map.props.tooltipFields?.map((field): string => field.label)).toEqual([
         '机会点数',
         '预签金额',
         '年度销售预测',
@@ -490,7 +490,7 @@ describe('ioc-project-overview', () => {
       const compositeCards = board?.components.filter(
         (component) => component.type === 'compositeCard',
       );
-      expect(compositeCards?.map((component) => component.props.dividers)).toEqual([
+      expect(compositeCards?.map((component): boolean | undefined => component.props.dividers)).toEqual([
         false,
         false,
         false,
@@ -501,7 +501,7 @@ describe('ioc-project-overview', () => {
         throw new Error('缺少 Tab 容器');
       }
       expect(tabs.props.variant).toBe('compact');
-      expect(tabs.props.tabs.map((tab) => tab.label)).toEqual(['概览', 'TOP预签项目', '丢单项目']);
+      expect(tabs.props.tabs.map((tab): string => tab.label)).toEqual(['概览', 'TOP预签项目', '丢单项目']);
       const overviewTab = tabs.props.tabs[0];
       const overview =
         overviewTab && 'component' in overviewTab ? overviewTab.component : undefined;
@@ -512,7 +512,7 @@ describe('ioc-project-overview', () => {
       expect(overview.props.fit).toBe('container');
       expect(overview.props.columns).toHaveLength(8);
       expect(
-        overview.props.columns.map((column) =>
+        overview.props.columns.map((column): string | undefined =>
           column.kind === 'group' ? column.title : column.title,
         ),
       ).toEqual([
@@ -526,7 +526,7 @@ describe('ioc-project-overview', () => {
         '立项率',
       ]);
       expect(
-        overview.props.columns.every((column) => column.kind === 'group' || column.width),
+        overview.props.columns.every((column): number | true | undefined => column.kind === 'group' || column.width),
       ).toBe(true);
 
       const overviewSource = page.dataSources['overview-by-office'];
@@ -550,7 +550,7 @@ describe('ioc-project-overview', () => {
       ]);
     });
 
-    it('地图末级 navigate 携带普通筛选参数，TOP 表 query 带 party-number', () => {
+    it('地图末级 navigate 携带普通筛选参数，TOP 表 query 带 party-number', (): void => {
       const page = loadPage();
       const allComponents = page.sections.flatMap((section) => section.components);
       const map = findFirstByType(allComponents, 'mapChart', '缺少地图');
@@ -565,7 +565,7 @@ describe('ioc-project-overview', () => {
         level: 'office',
       });
       let current = new Map();
-      filters.subscribe((next) => {
+      filters.subscribe((next): void => {
         current = new Map(next);
       })();
       const listSearch = new URL(
@@ -582,7 +582,7 @@ describe('ioc-project-overview', () => {
       const restored = createFilterState();
       restored.fromURL(listSearch, instance.filters ?? []);
       let restoredValues = new Map();
-      restored.subscribe((next) => {
+      restored.subscribe((next): void => {
         restoredValues = new Map(next);
       })();
       expect(restoredValues.get('mtime')).toEqual({
@@ -594,7 +594,7 @@ describe('ioc-project-overview', () => {
       expect(restoredValues.has('project-level')).toBe(false);
 
       const tabs = findFirstByType(allComponents, 'tabContainer', '缺少 Tab 容器');
-      const initiatedTab = tabs.props.tabs.find((tab) => tab.id === 'pre-approval-project');
+      const initiatedTab = tabs.props.tabs.find((tab): boolean => tab.id === 'pre-approval-project');
       const initiated =
         initiatedTab && 'component' in initiatedTab ? initiatedTab.component : undefined;
       if (!initiated || initiated.type !== 'table') {
@@ -618,7 +618,7 @@ describe('ioc-project-overview', () => {
   });
 });
 
-describe('ioc-project-detail', () => {
+describe('ioc-project-detail', (): void => {
   const orchestrate = __m_orchestrate_2;
   type PageDataSnapshots = __m_PageDataSnapshots_2;
   const resolvePageParams = __m_resolvePageParams_2;
@@ -658,16 +658,16 @@ describe('ioc-project-detail', () => {
     let snapshots: PageDataSnapshots = new Map();
     orchestrate(page, {
       // 默认筛选下编排器直接用 source.initial 的内嵌行，不发请求。
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw new Error('默认筛选下不应发起查询');
       },
-    }).subscribe((next) => {
+    }).subscribe((next): void => {
       snapshots = next;
     });
     return snapshots;
   }
 
-  function readyRows(snapshots: PageDataSnapshots, sourceId: string) {
+  function readyRows(snapshots: PageDataSnapshots, sourceId: string): Row[] {
     const snapshot = snapshots.get(sourceId);
     if (snapshot?.status !== 'ready') {
       throw new Error(`数据源 ${sourceId} 未就绪:${snapshot?.status}`);
@@ -675,8 +675,8 @@ describe('ioc-project-detail', () => {
     return snapshot.rows;
   }
 
-  describe('ioc-project-detail 骨架', () => {
-    it('声明 5.3 看板形态并关闭统一工具栏，基本信息与项目规范性按冻结轨道并排', () => {
+  describe('ioc-project-detail 骨架', (): void => {
+    it('声明 5.3 看板形态并关闭统一工具栏，基本信息与项目规范性按冻结轨道并排', (): void => {
       const page = loadPage('');
       // 详情页保留6.12全空策略与6.144标准看板无顶部工具栏声明，由首节 reportHeader 承担页头。
       expect(page.schemaVersion).toBe('6.152');
@@ -684,14 +684,14 @@ describe('ioc-project-detail', () => {
       expect(requiredMinorVersion(document)).toBe(12);
       expect(page.layout).toBe('dashboard');
       expect(page.dashboardToolbar).toBeUndefined();
-      expect(page.sections.map((section) => section.id)).toEqual([
+      expect(page.sections.map((section): string => section.id)).toEqual([
         'page-header',
         'project-profile',
         'sales-forecast',
         'project-narrative',
       ]);
 
-      const profile = page.sections.find((section) => section.id === 'project-profile');
+      const profile = page.sections.find((section): boolean => section.id === 'project-profile');
       expect(profile?.container).toBe('plain');
       expect(profile?.title).toBeUndefined();
       expect(profile?.columnTracks).toEqual([225, 583]);
@@ -706,17 +706,17 @@ describe('ioc-project-detail', () => {
         ['project-norms', 1, '项目规范性'],
       ]);
 
-      const norms = profile?.components.find((component) => component.id === 'project-norms');
+      const norms = profile?.components.find((component): boolean => component.id === 'project-norms');
       expect(norms?.type).toBe('compositeCard');
       expect(norms?.type === 'compositeCard' ? norms.props.variant : undefined).toBe(
         'projectNorms',
       );
-      const basics = profile?.components.find((component) => component.id === 'basics-panel');
+      const basics = profile?.components.find((component): boolean => component.id === 'basics-panel');
       expect(basics?.type === 'keyValuePanel' ? basics.props.variant : undefined).toBe(
         'detailSummary',
       );
       expect(
-        basics?.type === 'keyValuePanel' ? basics.props.items.map((item) => item.label) : undefined,
+        basics?.type === 'keyValuePanel' ? basics.props.items.map((item): string => item.label) : undefined,
       ).toEqual([
         '地区部/代表处',
         '最终客户',
@@ -741,9 +741,9 @@ describe('ioc-project-detail', () => {
         ['customer-relation-panel', 'keyValuePanel', 12, '客户关系规范性'],
       ]);
 
-      const narrative = page.sections.find((section) => section.id === 'project-narrative');
+      const narrative = page.sections.find((section): boolean => section.id === 'project-narrative');
       expect(narrative?.container).toBe('plain');
-      expect(narrative?.components.map((component) => component.id)).toEqual([
+      expect(narrative?.components.map((component): string => component.id)).toEqual([
         'project-background',
         'project-objectives',
         'competitor-update',
@@ -751,7 +751,7 @@ describe('ioc-project-detail', () => {
         'risk-management',
         'project-progress',
       ]);
-      expect(narrative?.components.every((component) => component.layout.span === 12)).toBe(true);
+      expect(narrative?.components.every((component): boolean => component.layout.span === 12)).toBe(true);
       expect(
         narrative?.components.map((component) =>
           component.type === 'fieldText' ? component.props.variant : undefined,
@@ -765,7 +765,7 @@ describe('ioc-project-detail', () => {
         'narrativeProgress',
       ]);
 
-      const forecast = page.sections.find((section) => section.id === 'sales-forecast')
+      const forecast = page.sections.find((section): boolean => section.id === 'sales-forecast')
         ?.components[0];
       expect(forecast?.type).toBe('table');
       if (forecast?.type === 'table') {
@@ -780,7 +780,7 @@ describe('ioc-project-detail', () => {
       }
     });
 
-    it('页面参数默认值让页面独立可渲染，URL 取值覆盖默认值', () => {
+    it('页面参数默认值让页面独立可渲染，URL 取值覆盖默认值', (): void => {
       const header = loadPage('').sections[0]!.components[0]!;
       expect(header.props).toMatchObject({
         title: 'XX 云迁移项目',
@@ -795,7 +795,7 @@ describe('ioc-project-detail', () => {
       expect(overridden.props).toMatchObject({ title: '迁移一期' });
     });
 
-    it('销售预测表按业务类型产出小计行，并在末尾产出全局合计行', () => {
+    it('销售预测表按业务类型产出小计行，并在末尾产出全局合计行', (): void => {
       const rows = readyRows(snapshotsOf(loadPage('')), 'sales-forecast');
 
       expect(rows.map((row) => [row['business-type'], row['row-kind']])).toEqual([
@@ -812,14 +812,14 @@ describe('ioc-project-detail', () => {
         ['合计', 'total'],
       ]);
 
-      const details = rows.filter((row) => row['row-kind'] === null);
+      const details = rows.filter((row): boolean => row['row-kind'] === null);
       const total = rows.at(-1)!;
       expect(total['object-forecast-jan']).toBe(
-        details.reduce((sum, row) => sum + Number(row['object-forecast-jan']), 0),
+        details.reduce((sum, row): number => sum + Number(row['object-forecast-jan']), 0),
       );
     });
 
-    it('客户关系规范性行转列为一行，专题交流缺失时取技术交流', () => {
+    it('客户关系规范性行转列为一行，专题交流缺失时取技术交流', (): void => {
       const rows = readyRows(snapshotsOf(loadPage('')), 'customer-relation');
 
       expect(rows).toEqual([
@@ -833,7 +833,7 @@ describe('ioc-project-detail', () => {
       ]);
     });
 
-    it('基本信息与长文本来自同一条记录', () => {
+    it('基本信息与长文本来自同一条记录', (): void => {
       const rows = readyRows(snapshotsOf(loadPage('')), 'project-detail');
 
       expect(rows).toHaveLength(1);
@@ -859,7 +859,7 @@ describe('ioc-project-detail', () => {
   });
 });
 
-describe('ioc-project-forecast', () => {
+describe('ioc-project-forecast', (): void => {
   const months = [
     'jan',
     'feb',
@@ -874,7 +874,7 @@ describe('ioc-project-forecast', () => {
     'nov',
     'dec',
   ];
-  function load() {
+  function load(): Page {
     const result = parsePage(
       JSON.parse(
         readFileSync(
@@ -892,30 +892,30 @@ describe('ioc-project-forecast', () => {
     return result.page;
   }
 
-  describe('项目详情全年销售预测', () => {
-    it('12个月的客观/提拉/合计全部绑定到表格，表头不误标固定万元', () => {
+  describe('项目详情全年销售预测', (): void => {
+    it('12个月的客观/提拉/合计全部绑定到表格，表头不误标固定万元', (): void => {
       const page = load();
-      const table = page.sections.find((section) => section.id === 'sales-forecast')?.components[0];
+      const table = page.sections.find((section): boolean => section.id === 'sales-forecast')?.components[0];
       if (table?.type !== 'table') {
         throw new Error('缺少销售预测表');
       }
       const groups = table.props.columns.filter((column) => column.kind === 'group');
-      expect(groups.map((group) => group.title)).toEqual(
-        months.map((_, index) => `${index + 1}月`),
+      expect(groups.map((group): string => group.title)).toEqual(
+        months.map((_, index): string => `${index + 1}月`),
       );
       for (const [index, group] of groups.entries()) {
         expect(
           group.children.map((column) => (column.kind === 'group' ? undefined : column.field)),
         ).toEqual(
-          ['object', 'lift', 'total'].map((prefix) => `${prefix}-forecast-${months[index]}`),
+          ['object', 'lift', 'total'].map((prefix): string => `${prefix}-forecast-${months[index]}`),
         );
       }
       expect(groups.flatMap((group) => group.children)).toHaveLength(36);
     });
 
-    it.each(months)('%s 小计和总计不重复累加，零值、负值及缺失明细保留', (month) => {
+    it.each(months)('%s 小计和总计不重复累加，零值、负值及缺失明细保留', (month): void => {
       const source = load().dataSources['sales-forecast']!;
-      const measures = ['object', 'lift', 'total'].map((prefix) => `${prefix}-forecast-${month}`);
+      const measures = ['object', 'lift', 'total'].map((prefix): string => `${prefix}-forecast-${month}`);
       const inputs = [
         { 'business-type': 'A', [measures[0]!]: 100, [measures[1]!]: 0, [measures[2]!]: 100 },
         { 'business-type': 'A', [measures[0]!]: -20, [measures[1]!]: null, [measures[2]!]: -20 },
@@ -924,8 +924,8 @@ describe('ioc-project-forecast', () => {
       const frozen = structuredClone(inputs);
       const rows = applyComputation(source.compute ?? [], inputs);
       expect(inputs).toEqual(frozen);
-      expect(rows.filter((row) => row['row-kind'] === 'subtotal')).toHaveLength(2);
-      expect(rows.find((row) => row['row-kind'] === 'subtotal')).toMatchObject({
+      expect(rows.filter((row): boolean => row['row-kind'] === 'subtotal')).toHaveLength(2);
+      expect(rows.find((row): boolean => row['row-kind'] === 'subtotal')).toMatchObject({
         [measures[0]!]: 80,
         [measures[1]!]: 0,
         [measures[2]!]: 80,
@@ -939,7 +939,7 @@ describe('ioc-project-forecast', () => {
       expect(rows[1]?.[measures[1]!]).toBeNull();
     });
 
-    it('沿用金额契约的自适应单位，显示不修改元计量的原始值', () => {
+    it('沿用金额契约的自适应单位，显示不修改元计量的原始值', (): void => {
       const source = load().dataSources['sales-forecast']!;
       const field = source.fields['object-forecast-dec']!;
       if (field.type !== 'money') {
@@ -952,20 +952,20 @@ describe('ioc-project-forecast', () => {
       expect(formatValue(0, format)).toBe('0元');
       expect(formatValue(null, format)).toBe('—');
     });
-    it('实际预测页面显式采用全空汇总为零，明细仍为空', () => {
+    it('实际预测页面显式采用全空汇总为零，明细仍为空', (): void => {
       const source = load().dataSources['sales-forecast']!;
       const rows = applyComputation(source.compute ?? [], [
         { 'business-type': 'A', 'object-forecast-jan': null },
       ]);
       expect(rows[0]?.['object-forecast-jan']).toBeNull();
       expect(
-        rows.filter((row) => row['row-kind'] != null).map((row) => row['object-forecast-jan']),
+        rows.filter((row): boolean => row['row-kind'] != null).map((row) => row['object-forecast-jan']),
       ).toEqual([0, 0]);
     });
   });
 });
 
-describe('ioc-project-navigation', () => {
+describe('ioc-project-navigation', (): void => {
   function load(name: string): Page {
     const document: unknown = JSON.parse(
       readFileSync(
@@ -981,14 +981,14 @@ describe('ioc-project-navigation', () => {
   }
 
   function component(page: Page, id: string) {
-    const result = flattenPageComponents(page).find((value) => value.id === id);
+    const result = flattenPageComponents(page).find((value): boolean => value.id === id);
     if (!result) {
       throw new Error(`缺少组件 ${id}`);
     }
     return result;
   }
 
-  function detailURL(page: Page, id: string, filters: FilterValues, row: Row) {
+  function detailURL(page: Page, id: string, filters: FilterValues, row: Row): URL {
     const table = component(page, id);
     if (table.type !== 'table') {
       throw new Error('不是表格');
@@ -1018,8 +1018,8 @@ describe('ioc-project-navigation', () => {
 
   // Source report project-overview D7/D8/E3/E4 and opportunity-list E.
   // Deliberately different page/row periods; no production query assertions.
-  describe('IOC 项目导航：按真实消费者区分日期与目标', () => {
-    it.each(['initiated-table', 'lost-table'])('%s 使用当前页面月份，目标参数可解析', (id) => {
+  describe('IOC 项目导航：按真实消费者区分日期与目标', (): void => {
+    it.each(['initiated-table', 'lost-table'])('%s 使用当前页面月份，目标参数可解析', (id): void => {
       const page = load('ioc-project-overview');
       const instance = initializePageParams(page, resolvePageParams('', page.params ?? []).values);
       const filters = initialFilterValues(instance.filters ?? []);
@@ -1046,7 +1046,7 @@ describe('ioc-project-navigation', () => {
       expect(detailURL(page, id, filters, row).searchParams.get('mtime')).toBe('2026-05');
     });
 
-    it('清单到详情仍使用行月份，页面月份不同也不覆盖', () => {
+    it('清单到详情仍使用行月份，页面月份不同也不覆盖', (): void => {
       const filters: FilterValues = new Map([
         ['mtime', { type: 'timePoint', granularity: 'month', value: '2026-04' }],
       ]);
@@ -1055,7 +1055,7 @@ describe('ioc-project-navigation', () => {
       expect(target.searchParams.get('opportunity-code')).toBe('OPP-ONE');
     });
 
-    it('已立项数量和预签金额分别绑定对应口径，不能显示全部机会点金额', () => {
+    it('已立项数量和预签金额分别绑定对应口径，不能显示全部机会点金额', (): void => {
       const card = component(load('ioc-project-overview'), 'initiation-summary');
       if (card.type !== 'metricCard') {
         throw new Error('不是指标卡');

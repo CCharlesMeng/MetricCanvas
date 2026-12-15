@@ -4,7 +4,7 @@ import type { TableComponent, ValueFormatPreset } from '@metriccanvas/page/inter
 import type { NamedDataSlots } from '../../../widgets/src/shared/component-data';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
 
-it('keeps full precision, tiny numbers, ungrouped defaults and original numeric values in XLSX', async () => {
+it('keeps full precision, tiny numbers, ungrouped defaults and original numeric values in XLSX', async (): Promise<void> => {
   const formats: Array<ValueFormatPreset | undefined> = [
     undefined,
     'number',

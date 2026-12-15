@@ -25,27 +25,27 @@ function input(key: string, owner = 'report/revenue'): AiSummaryGenerationInput 
 }
 function deferred() {
   let resolve!: (text: string) => void;
-  const promise = new Promise<string>((done) => {
+  const promise = new Promise<string>((done): void => {
     resolve = done;
   });
   return { promise, resolve };
 }
 afterEach(() => vi.useRealTimers());
 
-describe('Report summary application tasks', () => {
-  it('a discarded generation that never finishes does not occupy the next login session', async () => {
+describe('Report summary application tasks', (): void => {
+  it('a discarded generation that never finishes does not occupy the next login session', async (): Promise<void> => {
     vi.useFakeTimers();
     const generate = vi
       .fn()
-      .mockImplementationOnce(() => new Promise(() => {}))
+      .mockImplementationOnce(() => new Promise((): void => {}))
       .mockResolvedValue('重新登录后的结果');
     const config = { generate, concurrency: 1, throttleMs: 0 };
     const session = aiSummaryTaskSession(config);
-    session.watch(input('same-key'), () => {});
+    session.watch(input('same-key'), (): void => {});
     await vi.advanceTimersByTimeAsync(0);
     invalidateAiSummaryPage(config, 'report');
     let shown: AiSummarySnapshot = { status: 'loading' };
-    session.watch(input('same-key'), (next) => {
+    session.watch(input('same-key'), (next): void => {
       shown = next;
     });
     await vi.advanceTimersByTimeAsync(0);
@@ -53,56 +53,56 @@ describe('Report summary application tasks', () => {
     expect(generate).toHaveBeenCalledTimes(2);
     session.dispose();
   });
-  it('authentication invalidation removes cross-mount cache and rejects late writes for this page only', async () => {
+  it('authentication invalidation removes cross-mount cache and rejects late writes for this page only', async (): Promise<void> => {
     vi.useFakeTimers();
     const late = deferred();
     const generate = vi
       .fn()
       .mockResolvedValueOnce('旧正文')
-      .mockImplementationOnce(() => late.promise)
+      .mockImplementationOnce((): Promise<string> => late.promise)
       .mockResolvedValue('新正文');
     const config = { generate, throttleMs: 0 };
     const session = aiSummaryTaskSession(config);
-    const stop = session.watch(input('cached'), () => {});
+    const stop = session.watch(input('cached'), (): void => {});
     await vi.advanceTimersByTimeAsync(0);
     stop();
-    session.watch(input('late'), () => {});
+    session.watch(input('late'), (): void => {});
     await vi.advanceTimersByTimeAsync(0);
     invalidateAiSummaryPage(config, 'report');
     late.resolve('失效前迟到正文');
     await vi.advanceTimersByTimeAsync(0);
     let shown: AiSummarySnapshot = { status: 'loading' };
-    aiSummaryTaskSession(config).watch(input('cached'), (next) => {
+    aiSummaryTaskSession(config).watch(input('cached'), (next): void => {
       shown = next;
     });
     await vi.advanceTimersByTimeAsync(0);
     expect(shown).toMatchObject({ text: '新正文' });
-    session.watch(input('late'), (next) => {
+    session.watch(input('late'), (next): void => {
       shown = next;
     });
     await vi.advanceTimersByTimeAsync(0);
     expect(shown).toMatchObject({ text: '新正文' });
     expect(generate).toHaveBeenCalledTimes(4);
     invalidateAiSummaryPage(config, 'another-page');
-    session.watch(input('cached'), () => {});
+    session.watch(input('cached'), (): void => {});
     expect(generate).toHaveBeenCalledTimes(4);
     session.dispose();
   });
-  it('keeps switched-away work, isolates late results and reuses it after remount', async () => {
+  it('keeps switched-away work, isolates late results and reuses it after remount', async (): Promise<void> => {
     vi.useFakeTimers();
     const old = deferred();
     const current = deferred();
-    const generate = vi.fn((question: string) =>
+    const generate = vi.fn((question: string): Promise<string> =>
       question === 'September' ? old.promise : current.promise,
     );
     const session = createAiSummaryTaskSession({ generate, throttleMs: 0 });
     let shown: AiSummarySnapshot = { status: 'loading' };
-    const stop = session.watch(input('September'), (next) => {
+    const stop = session.watch(input('September'), (next): void => {
       shown = next;
     });
     await vi.advanceTimersByTimeAsync(0);
     stop();
-    session.watch(input('October'), (next) => {
+    session.watch(input('October'), (next): void => {
       shown = next;
     });
     await vi.advanceTimersByTimeAsync(0);
@@ -111,7 +111,7 @@ describe('Report summary application tasks', () => {
     old.resolve('九月结论');
     await vi.advanceTimersByTimeAsync(0);
     expect(shown).toMatchObject({ status: 'ready', text: '十月结论' });
-    session.watch(input('September'), (next) => {
+    session.watch(input('September'), (next): void => {
       shown = next;
     });
     expect(shown).toMatchObject({ status: 'ready', text: '九月结论' });
@@ -119,34 +119,34 @@ describe('Report summary application tasks', () => {
     session.dispose();
   });
 
-  it('coalesces running input and throttles latest queued input per region', async () => {
+  it('coalesces running input and throttles latest queued input per region', async (): Promise<void> => {
     vi.useFakeTimers();
     const gate = deferred();
-    const generate = vi.fn((_question: string) => gate.promise);
+    const generate = vi.fn((_question: string): Promise<string> => gate.promise);
     const session = createAiSummaryTaskSession({ generate, throttleMs: 1000, concurrency: 2 });
-    const stop = session.watch(input('A'), () => {});
+    const stop = session.watch(input('A'), (): void => {});
     await vi.advanceTimersByTimeAsync(0);
-    session.watch(input('A'), () => {});
+    session.watch(input('A'), (): void => {});
     stop();
-    session.watch(input('B'), () => {});
-    session.watch(input('C'), () => {});
+    session.watch(input('B'), (): void => {});
+    session.watch(input('C'), (): void => {});
     await vi.advanceTimersByTimeAsync(999);
     expect(generate).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
-    expect(generate.mock.calls.map((call) => call[0])).toEqual(['A', 'C']);
+    expect(generate.mock.calls.map((call): string => call[0])).toEqual(['A', 'C']);
     gate.resolve('完成');
     await vi.advanceTimersByTimeAsync(0);
     session.dispose();
   });
 
-  it('limits concurrency across independent summaries without sharing their results', async () => {
+  it('limits concurrency across independent summaries without sharing their results', async (): Promise<void> => {
     vi.useFakeTimers();
     const gates = [deferred(), deferred(), deferred()];
     let call = 0;
-    const generate = vi.fn(() => gates[call++]!.promise);
+    const generate = vi.fn((): Promise<string> => gates[call++]!.promise);
     const session = createAiSummaryTaskSession({ generate, concurrency: 2, throttleMs: 0 });
     for (const owner of ['income', 'customers', 'risk']) {
-      session.watch(input(owner, owner), () => {});
+      session.watch(input(owner, owner), (): void => {});
     }
     await vi.advanceTimersByTimeAsync(0);
     expect(generate).toHaveBeenCalledTimes(2);
@@ -159,20 +159,20 @@ describe('Report summary application tasks', () => {
     session.dispose();
   });
 
-  it('drops an obsolete queued period when returning to an already cached period', async () => {
+  it('drops an obsolete queued period when returning to an already cached period', async (): Promise<void> => {
     vi.useFakeTimers();
-    const generate = vi.fn(async () => '已完成正文');
+    const generate = vi.fn(async (): Promise<string> => '已完成正文');
     const session = createAiSummaryTaskSession({ generate, throttleMs: 1000 });
-    session.watch(input('A'), () => {});
+    session.watch(input('A'), (): void => {});
     await vi.advanceTimersByTimeAsync(0);
-    session.watch(input('B'), () => {});
-    session.watch(input('A'), () => {});
+    session.watch(input('B'), (): void => {});
+    session.watch(input('A'), (): void => {});
     await vi.advanceTimersByTimeAsync(1000);
     expect(generate).toHaveBeenCalledTimes(1);
     session.dispose();
   });
 
-  it('freezes inputs and retries failures only on an explicit retry', async () => {
+  it('freezes inputs and retries failures only on an explicit retry', async (): Promise<void> => {
     vi.useFakeTimers();
     const generate = vi
       .fn()
@@ -181,18 +181,18 @@ describe('Report summary application tasks', () => {
     const session = createAiSummaryTaskSession({ generate, throttleMs: 0 });
     const request = input('retry');
     let state: AiSummarySnapshot = { status: 'loading' };
-    session.watch(request, (next) => {
+    session.watch(request, (next): void => {
       state = next;
     });
     request.contextInfo.pageId = 'mutated';
     await vi.advanceTimersByTimeAsync(0);
     expect(generate.mock.calls[0]![1].pageId).toBe('report');
     expect(state).toMatchObject({ status: 'error', error: { message: '云宝连接失败' } });
-    session.watch(input('retry'), () => {});
+    session.watch(input('retry'), (): void => {});
     expect(generate).toHaveBeenCalledTimes(1);
     session.watch(
       input('retry'),
-      (next) => {
+      (next): void => {
         state = next;
       },
       true,
@@ -202,30 +202,30 @@ describe('Report summary application tasks', () => {
     session.dispose();
   });
 
-  it('expires unobserved completed results while preserving active work', async () => {
+  it('expires unobserved completed results while preserving active work', async (): Promise<void> => {
     vi.useFakeTimers();
-    const generate = vi.fn(async () => '结果');
+    const generate = vi.fn(async (): Promise<string> => '结果');
     const session = createAiSummaryTaskSession({
       generate,
       ttlMs: 100,
       maxEntries: 1,
       throttleMs: 0,
     });
-    const stop = session.watch(input('old'), () => {});
+    const stop = session.watch(input('old'), (): void => {});
     await vi.advanceTimersByTimeAsync(0);
     stop();
     await vi.advanceTimersByTimeAsync(101);
-    session.watch(input('old'), () => {});
+    session.watch(input('old'), (): void => {});
     await vi.advanceTimersByTimeAsync(0);
     expect(generate).toHaveBeenCalledTimes(2);
     session.dispose();
   });
 
-  it('uses an exact initial input without making a network request', () => {
+  it('uses an exact initial input without making a network request', (): void => {
     const generate = vi.fn();
     const session = createAiSummaryTaskSession({ generate });
     let state: AiSummarySnapshot = { status: 'loading' };
-    session.watch({ ...input('initial'), initialBody: '<p>后端首屏正文</p>' }, (next) => {
+    session.watch({ ...input('initial'), initialBody: '<p>后端首屏正文</p>' }, (next): void => {
       state = next;
     });
     expect(state).toMatchObject({ status: 'ready', text: '<p>后端首屏正文</p>' });
@@ -234,8 +234,8 @@ describe('Report summary application tasks', () => {
   });
 });
 
-describe('summary HTML tolerance', () => {
-  it('keeps valid semantic HTML and falls back to readable text for malformed structure', () => {
+describe('summary HTML tolerance', (): void => {
+  it('keeps valid semantic HTML and falls back to readable text for malformed structure', (): void => {
     expect(summaryContent('<p><strong>增长</strong></p>').format).toBe('semanticHtml');
     expect(summaryContent('<h2 style="color:red">增长</h2><p><strong>未闭合')).toEqual({
       status: 'ready',
@@ -244,7 +244,7 @@ describe('summary HTML tolerance', () => {
     });
     expect(summaryContent('金额 < 3 且 > 0').text).toBe('金额 < 3 且 > 0');
   });
-  it('never executes or exposes scripts, resources or event attributes during fallback', () => {
+  it('never executes or exposes scripts, resources or event attributes during fallback', (): void => {
     const result = summaryContent(
       '<p onclick="alert(1)">结论 &amp; 数据</p><script>alert(1)</script><img src="/secret">',
     );

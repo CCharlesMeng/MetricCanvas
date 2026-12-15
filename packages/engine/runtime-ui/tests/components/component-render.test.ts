@@ -55,26 +55,26 @@ const ALL_COMPONENT_TYPES = {
   fieldText: false,
 } satisfies Record<Component['type'], boolean>;
 
-describe('rendersWithoutWidgetHost', () => {
-  it('两个纯容器都不经 WidgetHost:加载态与错误态归各自的子组件', () => {
+describe('rendersWithoutWidgetHost', (): void => {
+  it('两个纯容器都不经 WidgetHost:加载态与错误态归各自的子组件', (): void => {
     for (const type of CONTAINERS) {
       expect(rendersWithoutWidgetHost(component(type))).toBe(true);
     }
   });
 
-  it('不声明数据槽的装饰与生成型组件也不经 WidgetHost', () => {
+  it('不声明数据槽的装饰与生成型组件也不经 WidgetHost', (): void => {
     for (const type of CHROME) {
       expect(rendersWithoutWidgetHost(component(type))).toBe(true);
     }
   });
 
-  it('声明数据槽的组件一律经 WidgetHost,新增的分类明细也在内', () => {
+  it('声明数据槽的组件一律经 WidgetHost,新增的分类明细也在内', (): void => {
     for (const type of DATA_COMPONENTS) {
       expect(rendersWithoutWidgetHost(component(type))).toBe(false);
     }
   });
 
-  it('与 isDataComponent 逐个类型互补且穷尽覆盖所有 Component["type"]', () => {
+  it('与 isDataComponent 逐个类型互补且穷尽覆盖所有 Component["type"]', (): void => {
     const policyMap: ComponentHostPolicyMap = COMPONENT_HOST_POLICIES;
     const allTypes = Object.keys(ALL_COMPONENT_TYPES) as Component['type'][];
     expect(Object.keys(policyMap).sort()).toEqual([...allTypes].sort());

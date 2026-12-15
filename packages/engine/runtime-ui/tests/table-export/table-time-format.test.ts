@@ -11,7 +11,7 @@ import {
 import type { NamedDataSlots } from '../../../widgets/src/shared/component-data';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
 
-it('shares table presentation with Excel, including query scalar fallback evidence', async () => {
+it('shares table presentation with Excel, including query scalar fallback evidence', async (): Promise<void> => {
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -43,13 +43,13 @@ it('shares table presentation with Excel, including query scalar fallback eviden
     '2026-11-10 02:30:00',
   ];
   expect(
-    projectTableRows(data, table.props).map((row) => alignedCellText(column.field, data, row)),
+    projectTableRows(data, table.props).map((row): string => alignedCellText(column.field, data, row)),
   ).toEqual(expected);
   const bytes = await encodeTableWorkbook(table, data, new AbortController().signal);
   const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(bytes.buffer);
   expect(expected.map((_, i) => workbook.worksheets[0].getCell(i + 2, 2).value)).toEqual(
-    expected.map((value) => (value === '—' ? null : value)),
+    expected.map((value): string | null => (value === '—' ? null : value)),
   );
   expect(workbook.worksheets[0].getCell(2, 2).type).toBe(ExcelJS.ValueType.String);
   for (const [index, expected] of [
@@ -70,7 +70,7 @@ it('shares table presentation with Excel, including query scalar fallback eviden
   expect(rows).toEqual(before);
 });
 
-it('preserves authored arrows on numeric timestamps in text exports', async () => {
+it('preserves authored arrows on numeric timestamps in text exports', async (): Promise<void> => {
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));

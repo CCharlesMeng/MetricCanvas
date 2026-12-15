@@ -7,8 +7,8 @@ import { createHeaderSharedState } from '../../src/header-shared-state';
 import type { RuntimeViewEvent } from '../../src/types';
 import { createLifecycleHarness, validInlineDocument } from './harness';
 
-describe('surface/page-lifecycle', () => {
-  it('skips redundant replaceSearch and user-edit side effects when finalization completes an existing URL period, and resets filter gates on cross-page switch', async () => {
+describe('surface/page-lifecycle', (): void => {
+  it('skips redundant replaceSearch and user-edit side effects when finalization completes an existing URL period, and resets filter gates on cross-page switch', async (): Promise<void> => {
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });
@@ -99,7 +99,7 @@ describe('surface/page-lifecycle', () => {
       },
     };
 
-    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    const emit = (e: RuntimeViewEvent): number => h.events.push(e);
     h.lifecycle.applySessionInput(
       {
         document: finalizationDoc,
@@ -112,7 +112,7 @@ describe('surface/page-lifecycle', () => {
       emit,
     );
     await expect
-      .poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'finalization-no-loop'))
+      .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'finalization-no-loop'))
       .toBe(true);
 
     // Finalization restored the exact same period already in the URL: no replaceSearch loop, no detail close, filter-change still syncs revision.
@@ -140,12 +140,12 @@ describe('surface/page-lifecycle', () => {
     expect(h.getState().preparingFilters).toEqual([]);
     expect(h.getState().confirmationFilters).toEqual([]);
     await expect
-      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
     h.lifecycle.dispose();
   });
 
-  it('does not write replaceSearch when async finalization defaults resolve on an empty URL, and still emits filter-change', async () => {
+  it('does not write replaceSearch when async finalization defaults resolve on an empty URL, and still emits filter-change', async (): Promise<void> => {
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });
@@ -258,7 +258,7 @@ describe('surface/page-lifecycle', () => {
       },
     };
 
-    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    const emit = (e: RuntimeViewEvent): number => h.events.push(e);
     h.lifecycle.applySessionInput(
       {
         document: docWithFilterGroup,
@@ -271,7 +271,7 @@ describe('surface/page-lifecycle', () => {
       emit,
     );
     await expect
-      .poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'finalization-empty-url'))
+      .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'finalization-empty-url'))
       .toBe(true);
 
     // Default finalization initialization must not write replaceSearch or dump untouched filterGroup defaults into URL.
@@ -303,7 +303,7 @@ describe('surface/page-lifecycle', () => {
     expect(h.lifecycle.currentDeclarationPage).toBeUndefined();
   });
 
-  it('NAV-URL-07 shares user-selected IOC header filters across pages with zero replaceSearch, respects URL guardrails, and cleans up on auth/gateway/destroy', async () => {
+  it('NAV-URL-07 shares user-selected IOC header filters across pages with zero replaceSearch, respects URL guardrails, and cleans up on auth/gateway/destroy', async (): Promise<void> => {
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });
@@ -443,7 +443,7 @@ describe('surface/page-lifecycle', () => {
       custId: 'customer-category',
       custOptions: ['战略NA', '卓越NA'],
     });
-    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    const emit = (e: RuntimeViewEvent): number => h.events.push(e);
 
     // 1. Mount Page A on empty URL: defaults must NOT populate shared slots.
     h.lifecycle.applySessionInput(
@@ -458,7 +458,7 @@ describe('surface/page-lifecycle', () => {
       emit,
     );
     await expect
-      .poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'shared-page-a'))
+      .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'shared-page-a'))
       .toBe(true);
     expect(h.lifecycle.currentHeaderSharedState.size).toBe(0);
 
@@ -469,7 +469,7 @@ describe('surface/page-lifecycle', () => {
       to: '2026-09-30',
       selection: { mode: 'month', value: '2026-09' },
     } as Parameters<typeof h.lifecycle.writeTimeRange>[1]);
-    const custDeclA = h.getState().declarations.find((d) => d.id === 'customer-class');
+    const custDeclA = h.getState().declarations.find((d): boolean => d.id === 'customer-class');
     if (custDeclA?.type === 'dimension') {
       h.lifecycle.writeDimension(custDeclA, ['战略NA', '商业客户']);
     }
@@ -490,7 +490,7 @@ describe('surface/page-lifecycle', () => {
       emit,
     );
     await expect
-      .poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'shared-page-b'))
+      .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'shared-page-b'))
       .toBe(true);
     expect(replaceSearch).not.toHaveBeenCalled();
     expect(h.getState().filterValues.get('key-national-only')).toEqual({
@@ -560,7 +560,7 @@ describe('surface/page-lifecycle', () => {
       emit,
     );
     await expect
-      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
     expect(h.lifecycle.currentHeaderSharedState.size).toBe(0);
 
@@ -570,7 +570,7 @@ describe('surface/page-lifecycle', () => {
     expect(ownedStore.size).toBe(0);
   });
 
-  it('syncs IOC representative office across pages, backfills URL parentDept for officeNavigate overview, and safely unblocks unauthorized offices', async () => {
+  it('syncs IOC representative office across pages, backfills URL parentDept for officeNavigate overview, and safely unblocks unauthorized offices', async (): Promise<void> => {
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
     const makeRegionDoc = (id: string, officeNavigateHref?: string) => ({
@@ -636,7 +636,7 @@ describe('surface/page-lifecycle', () => {
     });
     const makeRegionGateway = (offices: Array<{ dept: string; office: string }>) => {
       const queries: Array<EffectiveQuery['filterValues']> = [];
-      const depts = [...new Set(offices.map((o) => o.dept))];
+      const depts = [...new Set(offices.map((o): string => o.dept))];
       const allCandidates = [
         { value: '全球', label: '全球', level: 'geo' as const },
         ...depts.map((dept) => ({
@@ -675,7 +675,7 @@ describe('surface/page-lifecycle', () => {
     const chinaOnly = makeRegionGateway([{ dept: '中国地区部', office: '北京代表处' }]);
     const shared = createHeaderSharedState();
     const h1 = createLifecycleHarness({ navigation, headerSharedState: shared });
-    const emit1 = (e: RuntimeViewEvent) => h1.events.push(e);
+    const emit1 = (e: RuntimeViewEvent): number => h1.events.push(e);
 
     // 1. Detail page entered via ?rep-office=德国代表处 backfills parentDept once candidates arrive.
     h1.lifecycle.applySessionInput(
@@ -689,7 +689,7 @@ describe('surface/page-lifecycle', () => {
       navigation,
       emit1,
     );
-    await expect.poll(() => h1.getState().snapshots.get('sales')?.status === 'ready').toBe(true);
+    await expect.poll((): boolean => h1.getState().snapshots.get('sales')?.status === 'ready').toBe(true);
     expect(shared.get('ioc:region')).toEqual({
       kind: 'region',
       value: '德国代表处',
@@ -712,7 +712,7 @@ describe('surface/page-lifecycle', () => {
       emit1,
     );
     await expect
-      .poll(() => {
+      .poll((): boolean => {
         const s = h1.getState();
         return (
           s.pageState.phase === 'ready' &&
@@ -748,7 +748,7 @@ describe('surface/page-lifecycle', () => {
       emit1,
     );
     await expect
-      .poll(() => {
+      .poll((): boolean => {
         const s = h1.getState();
         return (
           s.pageState.phase === 'ready' &&
@@ -781,9 +781,9 @@ describe('surface/page-lifecycle', () => {
         execution: undefined,
       },
       navigation,
-      (e) => h2.events.push(e),
+      (e): number => h2.events.push(e),
     );
-    await expect.poll(() => h2.getState().snapshots.get('sales')?.status === 'ready').toBe(true);
+    await expect.poll((): boolean => h2.getState().snapshots.get('sales')?.status === 'ready').toBe(true);
     expect(h2.getState().blockedFilters).toEqual([]);
     expect(h2.getState().filterValues.get('region')).toEqual({
       type: 'dimension',
@@ -796,7 +796,7 @@ describe('surface/page-lifecycle', () => {
     shared.dispose();
   });
 
-  it('keeps rep-office in filter-change events across shared-state init and async finalization without writing replaceSearch', async () => {
+  it('keeps rep-office in filter-change events across shared-state init and async finalization without writing replaceSearch', async (): Promise<void> => {
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
     const doc = {
@@ -903,13 +903,13 @@ describe('surface/page-lifecycle', () => {
       let snapshot = resolve(initialSearch, undefined);
       return {
         displayInputs: {
-          getSnapshot: () => snapshot,
-          subscribe: (run: (next: DisplaySnapshot) => void) => {
+          getSnapshot: (): DisplaySnapshot => snapshot,
+          subscribe: (run: (next: DisplaySnapshot) => void): () => boolean => {
             listeners.add(run);
-            return () => listeners.delete(run);
+            return (): boolean => listeners.delete(run);
           },
         },
-        setSelection: (search: string, revision: number | undefined) => {
+        setSelection: (search: string, revision: number | undefined): void => {
           snapshot = resolve(search, revision);
           for (const run of listeners) {
             run(snapshot);
@@ -976,7 +976,7 @@ describe('surface/page-lifecycle', () => {
       withPresentation: true,
     });
     const unsub1 = h1.lifecycle.subscribeDisplayInputs(facts1.displayInputs);
-    const emit1 = (e: RuntimeViewEvent) => {
+    const emit1 = (e: RuntimeViewEvent): void => {
       h1.events.push(e);
       if (e.type === 'filter-change') {
         facts1.setSelection(e.search, e.filterRevision);
@@ -1003,7 +1003,7 @@ describe('surface/page-lifecycle', () => {
       emit1,
     );
     await expect
-      .poll(() => h1.events.some((e) => e.type === 'ready' && e.pageId === doc.id))
+      .poll((): boolean => h1.events.some((e): boolean => e.type === 'ready' && e.pageId === doc.id))
       .toBe(true);
     expect(replaceSearch).not.toHaveBeenCalled();
     expect(h1.getState().sourceSnapshot?.values?.regionDepartment).toEqual({
@@ -1018,7 +1018,7 @@ describe('surface/page-lifecycle', () => {
           (e): e is Extract<RuntimeViewEvent, { type: 'filter-change' }> =>
             e.type === 'filter-change',
         )
-        .every((e) => new URLSearchParams(e.search).get('rep-office') === '上海代表处'),
+        .every((e): boolean => new URLSearchParams(e.search).get('rep-office') === '上海代表处'),
     ).toBe(true);
     unsub1();
     h1.lifecycle.destroy();
@@ -1027,13 +1027,13 @@ describe('surface/page-lifecycle', () => {
     // 2. Single-office authorized user: regionDefault resolves BEFORE mtime finalization; finalization keeps rep-office in event.search.
     replaceSearch.mockClear();
     let releaseFinalization!: () => void;
-    const gate = new Promise<void>((resolve) => {
+    const gate = new Promise<void>((resolve): void => {
       releaseFinalization = resolve;
     });
     const facts2 = makeFacts('');
     const h2 = createLifecycleHarness({ navigation, withPresentation: true });
     const unsub2 = h2.lifecycle.subscribeDisplayInputs(facts2.displayInputs);
-    const emit2 = (e: RuntimeViewEvent) => {
+    const emit2 = (e: RuntimeViewEvent): void => {
       h2.events.push(e);
       if (e.type === 'filter-change') {
         facts2.setSelection(e.search, e.filterRevision);
@@ -1062,14 +1062,14 @@ describe('surface/page-lifecycle', () => {
       emit2,
     );
     await expect
-      .poll(() => {
+      .poll((): string[] | undefined => {
         const region = h2.getState().filterValues.get('region');
         return region?.type === 'dimension' ? region.values : undefined;
       })
       .toEqual(['上海代表处']);
     releaseFinalization();
     await expect
-      .poll(() => h2.events.some((e) => e.type === 'ready' && e.pageId === doc.id))
+      .poll((): boolean => h2.events.some((e): boolean => e.type === 'ready' && e.pageId === doc.id))
       .toBe(true);
     expect(replaceSearch).not.toHaveBeenCalled();
     expect(h2.getState().sourceSnapshot?.values?.regionDepartment).toEqual({

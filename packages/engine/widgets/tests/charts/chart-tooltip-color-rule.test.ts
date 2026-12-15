@@ -12,8 +12,8 @@ const colored = {
   },
 };
 
-describe('axis tooltip color rule', () => {
-  it('colors formatted values while escaping snapshot text and retaining native markers', () => {
+describe('axis tooltip color rule', (): void => {
+  it('colors formatted values while escaping snapshot text and retaining native markers', (): void => {
     const formatter = chartTooltip(
       [colored, { field: { missingText: '<暂缺>' }, series: {} }],
       undefined,
@@ -37,7 +37,7 @@ describe('axis tooltip color rule', () => {
     expect(markup).toContain('font-weight:700;">0P');
   });
 
-  it('uses native options when unconfigured or when advanced rich text takes precedence', () => {
+  it('uses native options when unconfigured or when advanced rich text takes precedence', (): void => {
     expect(chartTooltip([], undefined, { hideDelay: 200 })).toEqual({
       trigger: 'axis',
       confine: true,

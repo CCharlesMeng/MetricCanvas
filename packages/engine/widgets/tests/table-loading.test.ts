@@ -28,7 +28,7 @@ async function loadTableComponent(): Promise<Component<Record<string, unknown>>>
     plugins: [
       {
         name: 'svelte-server',
-        setup(plugin) {
+        setup(plugin): void {
           plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
             contents: compile(readFileSync(args.path, 'utf8'), {
               generate: 'server',
@@ -42,7 +42,7 @@ async function loadTableComponent(): Promise<Component<Record<string, unknown>>>
   });
   const code = bundled.outputFiles[0]!.text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote, specifier: string) =>
+    (_match, _quote, specifier: string): string =>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
   );
   const mod = (await import(
@@ -51,7 +51,7 @@ async function loadTableComponent(): Promise<Component<Record<string, unknown>>>
   return mod.default;
 }
 
-it('distinguishes pending fields from zero, confirmed missing values and failed supplements', () => {
+it('distinguishes pending fields from zero, confirmed missing values and failed supplements', (): void => {
   const data: NamedDataSlots = {
     main: {
       fields: {},
@@ -72,7 +72,7 @@ it('distinguishes pending fields from zero, confirmed missing values and failed 
   expect(alignedCellLoading({ data: 'extra', field: 'amount' }, data, row)).toBe(false);
 });
 
-it('keeps ready hyperlink cells active in tbody while other columns are pending or failed', async () => {
+it('keeps ready hyperlink cells active in tbody while other columns are pending or failed', async (): Promise<void> => {
   const Table = await loadTableComponent();
   const baseProps = {
     rowKey: 'id',
@@ -103,7 +103,7 @@ it('keeps ready hyperlink cells active in tbody while other columns are pending 
       },
       props: baseProps,
       view: { pageIndex: 0, sort: [], headerFilters: {} },
-      linkHref: (row: Record<string, unknown>) => `/pages/detail?id=${String(row.id ?? '')}`,
+      linkHref: (row: Record<string, unknown>): string => `/pages/detail?id=${String(row.id ?? '')}`,
     },
   });
 
@@ -130,7 +130,7 @@ it('keeps ready hyperlink cells active in tbody while other columns are pending 
       },
       props: baseProps,
       view: { pageIndex: 0, sort: [], headerFilters: {} },
-      linkHref: (row: Record<string, unknown>) => `/pages/detail?id=${String(row.id ?? '')}`,
+      linkHref: (row: Record<string, unknown>): string => `/pages/detail?id=${String(row.id ?? '')}`,
     },
   });
   expect(partialError.body).not.toMatch(/<tbody[^>]*\binert\b/);

@@ -34,14 +34,14 @@ const dimension = (id: string, visible?: boolean): FilterDeclaration => ({
   ...(visible === undefined ? {} : { visible }),
 });
 
-describe('筛选栏可见性', () => {
-  it('缺省可见，visible: false 只从控件区消失', () => {
+describe('筛选栏可见性', (): void => {
+  it('缺省可见，visible: false 只从控件区消失', (): void => {
     const declarations = [dimension('region'), dimension('hidden', false), dimension('team', true)];
 
-    expect(visibleFilterDeclarations(declarations).map((d) => d.id)).toEqual(['region', 'team']);
+    expect(visibleFilterDeclarations(declarations).map((d): string => d.id)).toEqual(['region', 'team']);
   });
 
-  it('全部隐藏时整条筛选栏不渲染', () => {
+  it('全部隐藏时整条筛选栏不渲染', (): void => {
     expect(hasVisibleFilters([dimension('hidden', false)])).toBe(false);
     expect(hasVisibleFilters([])).toBe(false);
     expect(hasVisibleFilters([dimension('region')])).toBe(true);

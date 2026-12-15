@@ -21,10 +21,10 @@ function fixture() {
   if (!result.ok) {
     throw new Error(JSON.stringify(result.errors));
   }
-  const section = result.page.sections.find((item) => item.id === 'table-search-options-demo')!;
+  const section = result.page.sections.find((item): boolean => item.id === 'table-search-options-demo')!;
   return { ...result.page, sections: [section] };
 }
-it('uses the first static option when no explicit default is configured', () => {
+it('uses the first static option when no explicit default is configured', (): void => {
   const page = fixture();
   const table = page.sections[0].components[0] as TableComponent;
   const search = table.props.toolbar!.search!;
@@ -34,25 +34,25 @@ it('uses the first static option when no explicit default is configured', () => 
   delete search.defaultValue;
   const controller = createTableController(
     page,
-    () => null,
-    () => {},
+    (): null => null,
+    (): void => {},
   );
   expect(controller.searchOption(table)).toBe('code');
   controller.search(table, '00123');
   expect(controller.view(table).search).toEqual({ fields: ['code'], query: '00123' });
   controller.dispose();
 });
-it('blocks option changes and search submission through a disabled toolbar binding', () => {
+it('blocks option changes and search submission through a disabled toolbar binding', (): void => {
   const page = fixture();
   const table = page.sections[0].components[0] as TableComponent;
   const controller = createTableController(
     page,
-    () => null,
-    () => {},
+    (): null => null,
+    (): void => {},
   );
   const binding = controller.binding(table, {
     filterOptions: {},
-    oncellselect() {},
+    oncellselect(): void {},
     toolbarEnabled: { search: false, export: true },
   });
   binding.onsearchoption?.('code');
@@ -63,13 +63,13 @@ it('blocks option changes and search submission through a disabled toolbar bindi
   expect(controller.view(table).search).toBeUndefined();
   controller.dispose();
 });
-it('switches using the current draft, keeps instance state isolated and clears without resetting the option', async () => {
+it('switches using the current draft, keeps instance state isolated and clears without resetting the option', async (): Promise<void> => {
   const page = fixture();
   const table = page.sections[0].components[0] as TableComponent;
   const controller = createTableController(
     page,
-    () => null,
-    () => {},
+    (): null => null,
+    (): void => {},
   );
   expect(controller.searchOption(table)).toBe('name');
   controller.page(table, 2);
@@ -104,7 +104,7 @@ it('switches using the current draft, keeps instance state isolated and clears w
       headerFilters: { [table.id]: controller.headers(table) },
     },
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw new Error('Inline export must not fetch');
       },
     },
@@ -118,14 +118,14 @@ it('switches using the current draft, keeps instance state isolated and clears w
   controller.search(table, '');
   expect(controller.searchOption(table)).toBe('code');
   expect(
-    controller.present(table, source.source.rows, true).rows.every((row) => row.owner === '张三'),
+    controller.present(table, source.source.rows, true).rows.every((row): boolean => row.owner === '张三'),
   ).toBe(true);
   controller.dispose();
 });
 
 it.each([true, false])(
   'keeps the newest selected field after a late response (pagination=%s)',
-  async (paginated) => {
+  async (paginated): Promise<void> => {
     const page = fixture();
     const table = page.sections[0].components[1] as TableComponent;
     if (!paginated) {
@@ -149,34 +149,34 @@ it.each([true, false])(
         const field = query.search?.queryFields[0] ?? 'initial';
         calls.push(field);
         if (field === 'search_demo_name') {
-          return new Promise((resolve) => {
+          return new Promise((resolve): void => {
             completeOld = resolve;
           });
         }
         return { rows: [row], totalCount: 1 };
       },
     });
-    const dispose = stream.subscribe((next) => {
+    const dispose = stream.subscribe((next): void => {
       snapshots = next;
     });
     const controller = createTableController(
       page,
       () => stream,
-      () => {},
+      (): void => {},
     );
-    await vi.waitFor(() => expect(snapshots.get('queried')?.status).toBe('ready'));
+    await vi.waitFor((): void => expect(snapshots.get('queried')?.status).toBe('ready'));
     controller.search(table, '星河项目');
-    await vi.waitFor(() => expect(completeOld).toBeDefined());
+    await vi.waitFor((): void => expect(completeOld).toBeDefined());
     controller.setSearchDraft(table, '00123');
     controller.selectSearchOption(table, 'code');
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(stream.captureQueries().get('queried')?.search).toEqual({
         queryFields: ['search_demo_code'],
         query: '00123',
       }),
     );
     completeOld!({ rows: [{ ...row, code: 'stale' }], totalCount: 1 });
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(snapshots.get('queried')).toMatchObject({ status: 'ready', rows: [row] }),
     );
     expect(calls).toContain('search_demo_code');

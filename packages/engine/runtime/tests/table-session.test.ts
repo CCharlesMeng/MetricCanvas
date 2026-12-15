@@ -19,12 +19,12 @@ import raw from '../../../page/fixtures/contract-valid/table-child-keyless.json'
 import { createKeylessChildPreview } from '../../../../apps/playground/fixtures/child-keyless';
 import { createRowExpansionController } from '../src/table/expansion';
 
-describe('table-session', () => {
-  it('commits once, resets pages on conditions and isolates stale correction', () => {
+describe('table-session', (): void => {
+  it('commits once, resets pages on conditions and isolates stale correction', (): void => {
     const changes: unknown[] = [];
     const table = createTableSession(
       { pageIndex: 0, pageSize: 3, sort: [], predicates: [] },
-      (view) => changes.push(view),
+      (view): number => changes.push(view),
     );
     table.setPage(2);
     const old = table.generation;
@@ -41,7 +41,7 @@ describe('table-session', () => {
     expect(table.snapshot().pageSize).toBe(5);
     expect(changes).toHaveLength(2);
   });
-  it('keeps nonnumeric and reversed drafts out of committed predicates; accepts a single endpoint', () => {
+  it('keeps nonnumeric and reversed drafts out of committed predicates; accepts a single endpoint', (): void => {
     expect(normalizeHeaderDraft({ mode: 'numberRange', from: '-', to: '' })).toBeUndefined();
     expect(normalizeHeaderDraft({ mode: 'numberRange', from: 'Infinity', to: '' })).toBeUndefined();
     expect(normalizeHeaderDraft({ mode: 'numberRange', from: '2', to: '1' })).toBeUndefined();
@@ -51,11 +51,11 @@ describe('table-session', () => {
     });
   });
 
-  it('preserves ordinary large local select sets; composition row limits belong to the source recipe', () => {
+  it('preserves ordinary large local select sets; composition row limits belong to the source recipe', (): void => {
     const table = createTableSession({ pageIndex: 0, pageSize: 20, sort: [], predicates: [] });
     expect(
       table.setHeaders({
-        name: { mode: 'select', values: Array.from({ length: 1200 }, (_, index) => String(index)) },
+        name: { mode: 'select', values: Array.from({ length: 1200 }, (_, index): string => String(index)) },
       }),
     ).toBe(true);
     const predicate = table.snapshot().predicates[0];
@@ -63,7 +63,7 @@ describe('table-session', () => {
   });
 });
 
-describe('automatic-table-pagination', () => {
+describe('automatic-table-pagination', (): void => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
   const rows = (offset = 0, count = 20) =>
     Array.from({ length: count }, (_, index) => ({
@@ -119,10 +119,10 @@ describe('automatic-table-pagination', () => {
       ],
     };
   }
-  const table = (page: Page) => page.sections[0]!.components[0] as TableComponent;
+  const table = (page: Page): TableComponent => page.sections[0]!.components[0] as TableComponent;
 
-  describe('automatic query table pagination', () => {
-    it('reuses the first screen, fetches later pages and retains page size on the last page', async () => {
+  describe('automatic query table pagination', (): void => {
+    it('reuses the first screen, fetches later pages and retains page size on the last page', async (): Promise<void> => {
       const received: EffectiveQuery[] = [];
       let snapshots: PageDataSnapshots = new Map();
       const page = fixture();
@@ -134,7 +134,7 @@ describe('automatic-table-pagination', () => {
           return { rows: rows(offset, Math.min(20, 714 - offset)), totalCount: 714 };
         },
       });
-      const unsubscribe = stream.subscribe((next) => {
+      const unsubscribe = stream.subscribe((next): void => {
         snapshots = next;
       });
       expect(received).toHaveLength(0);
@@ -155,7 +155,7 @@ describe('automatic-table-pagination', () => {
       unsubscribe();
     });
 
-    it('activates after the first dynamic result without fetching the first page twice', async () => {
+    it('activates after the first dynamic result without fetching the first page twice', async (): Promise<void> => {
       const received: EffectiveQuery[] = [];
       const stream = orchestrate(fixture(false), {
         async fetchData(query) {
@@ -163,7 +163,7 @@ describe('automatic-table-pagination', () => {
           return { rows: rows(query.pagination?.offset ?? 0), totalCount: 1000 };
         },
       });
-      const unsubscribe = stream.subscribe(() => {});
+      const unsubscribe = stream.subscribe((): void => {});
       await flush();
       expect(received).toHaveLength(1);
       stream.setQueryPage('records', 49);
@@ -172,7 +172,7 @@ describe('automatic-table-pagination', () => {
       unsubscribe();
     });
 
-    it('resets to the first page on filters and never falls back to initial after a query error', async () => {
+    it('resets to the first page on filters and never falls back to initial after a query error', async (): Promise<void> => {
       const page = fixture();
       const filters = createFilterState();
       const received: EffectiveQuery[] = [];
@@ -190,7 +190,7 @@ describe('automatic-table-pagination', () => {
         },
         filters,
       );
-      const unsubscribe = stream.subscribe((next) => {
+      const unsubscribe = stream.subscribe((next): void => {
         snapshots = next;
       });
       stream.setQueryPage('records', 2);
@@ -212,7 +212,7 @@ describe('automatic-table-pagination', () => {
       'complete',
       'computed',
       'offset',
-    ] as const)('does not infer query pagination for %s', async (mode) => {
+    ] as const)('does not infer query pagination for %s', async (mode): Promise<void> => {
       const page = fixture();
       const source = page.dataSources.records!;
       if (mode === 'none') {
@@ -265,7 +265,7 @@ describe('automatic-table-pagination', () => {
           return { rows: rows(), totalCount: 714 };
         },
       });
-      const unsubscribe = stream.subscribe(() => {});
+      const unsubscribe = stream.subscribe((): void => {});
       stream.setQueryPage('records', 1);
       await flush();
       expect(received).toHaveLength(0);
@@ -274,7 +274,7 @@ describe('automatic-table-pagination', () => {
   });
 });
 
-describe('table-column-visibility', () => {
+describe('table-column-visibility', (): void => {
   function fixture(): {
     page: Page;
     table: TableComponent;
@@ -302,7 +302,7 @@ describe('table-column-visibility', () => {
   const filters = (value: string): FilterValues =>
     new Map([['columns', { type: 'dimension', dimension: 'column-mode', values: [value] }]]);
   const initial = (): TableQueryView => ({ pageIndex: 1, pageSize: 2, sort: [], predicates: [] });
-  it('projects recursive headers and compound search fields without mutating declarations', () => {
+  it('projects recursive headers and compound search fields without mutating declarations', (): void => {
     const { page, table } = fixture();
     const before = structuredClone(page);
     const model = tableColumnPresentation(page, table, {
@@ -319,12 +319,12 @@ describe('table-column-visibility', () => {
     expect(empty.component.props.columns).toEqual([]);
     expect(empty.component.props.toolbar).toBeUndefined();
   });
-  it('atomically removes hidden user constraints, retains defaults and is idempotent', () => {
+  it('atomically removes hidden user constraints, retains defaults and is idempotent', (): void => {
     const { page, table } = fixture();
     const changes: TableQueryView[] = [];
     const session = createTableSession(
       { ...initial(), sort: [{ field: 'amount', direction: 'desc' }] },
-      (view) => changes.push(view),
+      (view): number => changes.push(view),
     );
     const model = tableColumnPresentation(page, table, {
       declarations: page.filters!,
@@ -347,14 +347,14 @@ describe('table-column-visibility', () => {
     });
     expect(session.reconcileColumns(model)).toBe(false);
   });
-  it('expands a surviving keyword when columns return but never resurrects a cleared search', () => {
+  it('expands a surviving keyword when columns return but never resurrects a cleared search', (): void => {
     const { page, table } = fixture();
     let values = filters('full');
     const controller = createTableController(
       page,
-      () => null,
-      () => {},
-      () => values,
+      (): null => null,
+      (): void => {},
+      (): FilterValues => values,
     );
     controller.search(table, '华南');
     values = filters('summary');
@@ -371,7 +371,7 @@ describe('table-column-visibility', () => {
     expect(controller.view(table).search).toBeUndefined();
     controller.dispose();
   });
-  it('clears invalid option and draft without submitting the old keyword against the fallback', () => {
+  it('clears invalid option and draft without submitting the old keyword against the fallback', (): void => {
     const { page } = fixture();
     const table = page.sections[1].components[0];
     if (table.type !== 'table') {
@@ -380,9 +380,9 @@ describe('table-column-visibility', () => {
     let values = filters('full');
     const controller = createTableController(
       page,
-      () => null,
-      () => {},
-      () => values,
+      (): null => null,
+      (): void => {},
+      (): FilterValues => values,
     );
     controller.setSearchDraft(table, '华南项目');
     controller.search(table, '华南项目');
@@ -397,7 +397,7 @@ describe('table-column-visibility', () => {
     expect(controller.searchOption(table)).toBe('name');
     controller.dispose();
   });
-  it('keeps the page and request generation when an empty search only loses column metadata', () => {
+  it('keeps the page and request generation when an empty search only loses column metadata', (): void => {
     const { page, table } = fixture();
     const session = createTableSession(initial());
     session.setSearch({ fields: ['name', 'project'], query: '' });
@@ -414,7 +414,7 @@ describe('table-column-visibility', () => {
   });
 });
 
-describe('table-column-query', () => {
+describe('table-column-query', (): void => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
   function fixture(): Page {
     return {
@@ -469,7 +469,7 @@ describe('table-column-query', () => {
       ],
     };
   }
-  it('reconciles fact changes before query capture and sends one cleaned request', async () => {
+  it('reconciles fact changes before query capture and sends one cleaned request', async (): Promise<void> => {
     const page = fixture();
     const requests: EffectiveQuery[] = [];
     let snapshot: DisplaySnapshot = {
@@ -488,9 +488,9 @@ describe('table-column-query', () => {
       createFilterState(),
       undefined,
       undefined,
-      { displayInputs: () => snapshot },
+      { displayInputs: (): DisplaySnapshot => snapshot },
     );
-    const dispose = stream.subscribe(() => {});
+    const dispose = stream.subscribe((): void => {});
     await flush();
     stream.setQuerySort('records', [{ field: 'amount', direction: 'asc' }]);
     await flush();
@@ -518,15 +518,15 @@ describe('table-column-query', () => {
   });
 });
 
-describe('progressive-columns', () => {
+describe('progressive-columns', (): void => {
   const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-  it('keeps partial rows out of execution snapshots and discards a late prior-page supplement', async () => {
+  it('keeps partial rows out of execution snapshots and discards a late prior-page supplement', async (): Promise<void> => {
     const parsed = parsePage(document);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
-    const section = parsed.page.sections.find((item) => item.id === 'paged-join-on-demand')!;
+    const section = parsed.page.sections.find((item): boolean => item.id === 'paged-join-on-demand')!;
     const scoped = { ...parsed.page, sections: [section] };
     const pending: {
       resolve(result: DataGatewayResult): void;
@@ -534,18 +534,18 @@ describe('progressive-columns', () => {
     }[] = [];
     const preview = createPagedJoinPreview();
     const gateway: DataGateway = {
-      fetchData(query) {
+      fetchData(query): Promise<DataGatewayResult> {
         if (!('project-status' in query.fieldMappings)) {
           return preview.dataGateway.fetchData(query);
         }
-        return new Promise((resolve) =>
+        return new Promise((resolve): number =>
           pending.push({ resolve, result: preview.dataGateway.fetchData(query) }),
         );
       },
     };
     const stream = orchestrate(scoped, gateway);
     let snapshots: PageDataSnapshots = new Map();
-    const stop = stream.subscribe((value) => (snapshots = value));
+    const stop = stream.subscribe((value): PageDataSnapshots => (snapshots = value));
     await turn();
     expect(snapshots.get('pjod-projects')?.status).toBe('loading');
     expect(stream.captureRawSnapshots().get('pjod-projects')?.status).toBe('loading');
@@ -570,7 +570,7 @@ describe('progressive-columns', () => {
     stop();
   });
 
-  it('displays raw main columns while a bound aggregate is pending, with zero fallbacks still masked', async () => {
+  it('displays raw main columns while a bound aggregate is pending, with zero fallbacks still masked', async (): Promise<void> => {
     const raw = JSON.parse(
       readFileSync(
         new URL('../../../page/fixtures/contract-valid/query-cascade-page.json', import.meta.url),
@@ -583,13 +583,13 @@ describe('progressive-columns', () => {
     }
     const calls: { id: string; resolve(result: DataGatewayResult): void }[] = [];
     const gateway: DataGateway = {
-      fetchData(_query, context) {
-        return new Promise((resolve) => calls.push({ id: context!.dataSourceIds![0], resolve }));
+      fetchData(_query, context): Promise<DataGatewayResult> {
+        return new Promise((resolve): number => calls.push({ id: context!.dataSourceIds![0], resolve }));
       },
     };
     const stream = orchestrate(parsed.page, gateway);
     let snapshots: PageDataSnapshots = new Map();
-    const stop = stream.subscribe((value) => (snapshots = value));
+    const stop = stream.subscribe((value): PageDataSnapshots => (snapshots = value));
     const main = 'project-efficiency-bottom5';
     calls[0].resolve({
       rows: [
@@ -604,7 +604,7 @@ describe('progressive-columns', () => {
     expect(partial?.snapshot.rows[0]['rep-office-count']).toBeNull();
     expect(partial?.pendingFields).toContain('rep-office-count');
     calls
-      .find((call) => call.id !== main)!
+      .find((call): boolean => call.id !== main)!
       .resolve({
         rows: [
           {
@@ -622,7 +622,7 @@ describe('progressive-columns', () => {
   });
 });
 
-describe('child-row-key-optional', () => {
+describe('child-row-key-optional', (): void => {
   function setup(declared = false) {
     const document = structuredClone(raw);
     const parsed = parsePage(document);
@@ -644,18 +644,18 @@ describe('child-row-key-optional', () => {
       createKeylessChildPreview().dataGateway,
       filters,
       params,
-      () => {},
+      (): void => {},
     );
     const row = { 'row-id': 1, 'region-id': 'R01', 'region-name': '华东', amount: 1200 };
     controller.sync([row], { filters, params }, { status: 'unrestricted', identity: 'empty' });
     return { controller, row };
   }
-  it('keeps repeated child keys as independent rows and resumes the folded page', async () => {
+  it('keeps repeated child keys as independent rows and resumes the folded page', async (): Promise<void> => {
     const { controller, row } = setup();
     try {
       controller.toggle(row);
       await expect
-        .poll(() => controller.get(row)?.snapshots.get('office-detail')?.status)
+        .poll((): "error" | "loading" | "ready" | "empty" | undefined => controller.get(row)?.snapshots.get('office-detail')?.status)
         .toBe('ready');
       const instance = controller.get(row)!;
       expect(instance.snapshots.get('office-detail')).toMatchObject({
@@ -681,12 +681,12 @@ describe('child-row-key-optional', () => {
       controller.dispose();
     }
   });
-  it('still rejects duplicated values when a child key is explicitly declared', async () => {
+  it('still rejects duplicated values when a child key is explicitly declared', async (): Promise<void> => {
     const { controller, row } = setup(true);
     try {
       controller.toggle(row);
       await expect
-        .poll(() => controller.get(row)?.snapshots.get('office-detail')?.status)
+        .poll((): "error" | "loading" | "ready" | "empty" | undefined => controller.get(row)?.snapshots.get('office-detail')?.status)
         .toBe('error');
     } finally {
       controller.dispose();

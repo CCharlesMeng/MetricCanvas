@@ -45,7 +45,7 @@ function adapterSpy(dimensionValues?: DimensionValuesResult): AdapterSpy {
       // 候选值能力可选:未提供结果的适配器不声明该端口。
       ...(dimensionValues
         ? {
-            async fetchDimensionValues(dimension: string, options?: { signal?: AbortSignal }) {
+            async fetchDimensionValues(dimension: string, options?: { signal?: AbortSignal }): Promise<DimensionValuesResult> {
               spy.dimensionCalls.push({
                 dimension,
                 ...(options?.signal ? { signal: options.signal } : {}),
@@ -59,8 +59,8 @@ function adapterSpy(dimensionValues?: DimensionValuesResult): AdapterSpy {
   return spy;
 }
 
-describe('数据网关按 language 分发注册点', () => {
-  it('dqe 生效查询路由到 dqe 适配器,查询、诊断上下文与取消信号原样透传', async () => {
+describe('数据网关按 language 分发注册点', (): void => {
+  it('dqe 生效查询路由到 dqe 适配器,查询、诊断上下文与取消信号原样透传', async (): Promise<void> => {
     const dqe = adapterSpy();
     const gateway = createDataGateway({ dqe: dqe.gateway });
     const query = dqeEffectiveQuery();
@@ -82,7 +82,7 @@ describe('数据网关按 language 分发注册点', () => {
     expect(dqe.fetchDataCalls[0]!.signal).toBe(controller.signal);
   });
 
-  it('闭集之外的 language 失败关闭为查询声明错误,不触达任何适配器', async () => {
+  it('闭集之外的 language 失败关闭为查询声明错误,不触达任何适配器', async (): Promise<void> => {
     const dqe = adapterSpy();
     const gateway = createDataGateway({ dqe: dqe.gateway });
     const outside = {
@@ -91,7 +91,7 @@ describe('数据网关按 language 分发注册点', () => {
     } as unknown as EffectiveQuery;
 
     const rejection = await gateway.fetchData(outside).then(
-      () => undefined,
+      (): undefined => undefined,
       (cause: unknown) => cause,
     );
 
@@ -103,7 +103,7 @@ describe('数据网关按 language 分发注册点', () => {
     expect(dqe.fetchDataCalls).toHaveLength(0);
   });
 
-  it('维度候选值按声明能力的适配器合并去重,取消信号原样透传', async () => {
+  it('维度候选值按声明能力的适配器合并去重,取消信号原样透传', async (): Promise<void> => {
     const dqe = adapterSpy({
       kind: 'values',
       candidates: [
@@ -127,7 +127,7 @@ describe('数据网关按 language 分发注册点', () => {
     expect(dqe.dimensionCalls).toEqual([{ dimension: '区域', signal: controller.signal }]);
   });
 
-  it('没有适配器声明候选值能力时返回不可用,不触达任何适配器', async () => {
+  it('没有适配器声明候选值能力时返回不可用,不触达任何适配器', async (): Promise<void> => {
     const dqe = adapterSpy();
     const gateway = createDataGateway({ dqe: dqe.gateway });
 
@@ -137,7 +137,7 @@ describe('数据网关按 language 分发注册点', () => {
     expect(dqe.dimensionCalls).toEqual([]);
   });
 
-  it('声明能力的适配器回答不可用时如实返回不可用,不伪装成空结果', async () => {
+  it('声明能力的适配器回答不可用时如实返回不可用,不伪装成空结果', async (): Promise<void> => {
     const dqe = adapterSpy({ kind: 'unavailable' });
     const gateway = createDataGateway({ dqe: dqe.gateway });
 
@@ -147,20 +147,20 @@ describe('数据网关按 language 分发注册点', () => {
     expect(dqe.dimensionCalls).toEqual([{ dimension: '未知维度' }]);
   });
 
-  it('候选值查询失败按结构化查询错误分类原样拒绝', async () => {
+  it('候选值查询失败按结构化查询错误分类原样拒绝', async (): Promise<void> => {
     const gateway = createDataGateway({
       dqe: {
         async fetchData() {
           return { rows: [] };
         },
-        async fetchDimensionValues() {
+        async fetchDimensionValues(): Promise<never> {
           throw new DqeGatewayError('DQE_TIMEOUT', 'DQE 请求超过 30000ms 未返回');
         },
       },
     });
 
     const rejection = await gateway.fetchDimensionValues('区域').then(
-      () => undefined,
+      (): undefined => undefined,
       (cause: unknown) => cause,
     );
     expect(rejection).toBeInstanceOf(DqeGatewayError);

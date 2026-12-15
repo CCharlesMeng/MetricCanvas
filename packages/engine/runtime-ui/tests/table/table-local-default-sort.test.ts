@@ -14,7 +14,7 @@ import {
   tableSortOrdersPending,
 } from '../../src/table/sort-orders';
 
-it('exports the committed default ordering across all pages and preserves explicit clearing', async () => {
+it('exports the committed default ordering across all pages and preserves explicit clearing', async (): Promise<void> => {
   const result = parsePage(document);
   if (!result.ok) {
     throw Error(JSON.stringify(result.errors));
@@ -27,8 +27,8 @@ it('exports the committed default ordering across all pages and preserves explic
   const filters = initialFilterValues(page.filters ?? []);
   const controller = createTableController(
     page,
-    () => null,
-    () => {},
+    (): null => null,
+    (): void => {},
     () => filters,
   );
   const state = {
@@ -44,7 +44,7 @@ it('exports the committed default ordering across all pages and preserves explic
     queries: new Map(),
     controller: new AbortController(),
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw Error('inline must not query');
       },
     },
@@ -65,7 +65,7 @@ it('exports the committed default ordering across all pages and preserves explic
   }
 });
 
-describe('named defaultSort order & IOC region bridge (6.150)', () => {
+describe('named defaultSort order & IOC region bridge (6.150)', (): void => {
   const orderedPageDoc = {
     schemaVersion: '6.150',
     id: 'regional-order-test',
@@ -127,7 +127,7 @@ describe('named defaultSort order & IOC region bridge (6.150)', () => {
     ],
   };
 
-  it('orders matched values first, keeps unmatched in input order, and puts empty values last', () => {
+  it('orders matched values first, keeps unmatched in input order, and puts empty values last', (): void => {
     const rows = orderedPageDoc.dataSources.regions.source.rows;
     const orders: SortOrders = {
       'region-dept': ['中国地区部', '亚太地区部', '欧洲地区部', '拉美地区部'],
@@ -160,10 +160,10 @@ describe('named defaultSort order & IOC region bridge (6.150)', () => {
       [{ field: 'region-dept', order: 'unknown-order' }],
       orders,
     );
-    expect(fallback.map((r) => r['region-dept'])).toEqual(rows.map((r) => r['region-dept']));
+    expect(fallback.map((r) => r['region-dept'])).toEqual(rows.map((r): string | null => r['region-dept']));
   });
 
-  it('derives built-in region/office orders from OM candidates, lets host override, and gates loading', () => {
+  it('derives built-in region/office orders from OM candidates, lets host override, and gates loading', (): void => {
     const parsed = parsePage(orderedPageDoc);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -223,7 +223,7 @@ describe('named defaultSort order & IOC region bridge (6.150)', () => {
     expect(merged?.['rep-office']).toEqual(['北京代表处']);
   });
 
-  it('acts as baseline order (no header arrow, restores on clear) and freezes function orders on export', async () => {
+  it('acts as baseline order (no header arrow, restores on clear) and freezes function orders on export', async (): Promise<void> => {
     const parsed = parsePage(orderedPageDoc);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -237,8 +237,8 @@ describe('named defaultSort order & IOC region bridge (6.150)', () => {
     const filters = initialFilterValues(page.filters ?? []);
     const controller = createTableController(
       page,
-      () => null,
-      () => {},
+      (): null => null,
+      (): void => {},
       () => filters,
     );
     let dynamicRank: Record<string, number> = {
@@ -248,7 +248,7 @@ describe('named defaultSort order & IOC region bridge (6.150)', () => {
       拉美地区部: 3,
     };
     const sortOrders: SortOrders = {
-      'region-dept': (value) => dynamicRank[String(value)],
+      'region-dept': (value): number => dynamicRank[String(value)],
     };
     try {
       // Initial render: no header arrow, baseline order applied.
@@ -275,7 +275,7 @@ describe('named defaultSort order & IOC region bridge (6.150)', () => {
         queries: new Map(),
         controller: new AbortController(),
         gateway: {
-          async fetchData() {
+          async fetchData(): Promise<never> {
             throw Error('inline must not query');
           },
         },

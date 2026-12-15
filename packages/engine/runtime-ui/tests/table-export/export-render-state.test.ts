@@ -9,7 +9,7 @@ import {
 import constants from '../../../../page/fixtures/contract-valid/chart-constant-values-page.json';
 import { resolveComponentValue } from '../../../widgets/src/shared/component-value';
 
-it('preserves successful table slots when a secondary source fails during report export', () => {
+it('preserves successful table slots when a secondary source fails during report export', (): void => {
   const parsed = parsePage(fixture);
   if (!parsed.ok) {
     throw Error('fixture');
@@ -40,12 +40,12 @@ it('preserves successful table slots when a secondary source fails during report
   expect(exportComponentData(state, component).extra?.snapshot.rows).toEqual([]);
 });
 
-it('preserves original empty/error states for constant values in static export', () => {
+it('preserves original empty/error states for constant values in static export', (): void => {
   const parsed = parsePage(constants);
   if (!parsed.ok) {
     throw Error('fixture');
   }
-  const component = parsed.page.sections[0].components.find((c) => c.id === 'gauge-empty-show');
+  const component = parsed.page.sections[0].components.find((c): boolean => c.id === 'gauge-empty-show');
   if (component?.type !== 'gauge') {
     throw Error('fixture');
   }

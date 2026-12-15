@@ -5,7 +5,7 @@ import { initialFilterValues } from '@metriccanvas/data-execution/runtime';
 import { createTableController } from '../../src/table/controller';
 import { prepareTableExport } from '../../src/table/export/prepare';
 
-it('freezes applied defaults for export and respects subsequent explicit clearing', async () => {
+it('freezes applied defaults for export and respects subsequent explicit clearing', async (): Promise<void> => {
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -18,8 +18,8 @@ it('freezes applied defaults for export and respects subsequent explicit clearin
   const filters = initialFilterValues(page.filters ?? []);
   const controller = createTableController(
     page,
-    () => null,
-    () => {},
+    (): null => null,
+    (): void => {},
     () => filters,
   );
   const state = {
@@ -35,7 +35,7 @@ it('freezes applied defaults for export and respects subsequent explicit clearin
     queries: new Map(),
     controller: new AbortController(),
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw Error('inline must not query');
       },
     },

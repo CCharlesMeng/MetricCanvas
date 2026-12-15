@@ -73,7 +73,7 @@ function fixture() {
   return { component, data };
 }
 
-it('round-trips types, formats, merged headers, frozen rows and styles with an independent reader', async () => {
+it('round-trips types, formats, merged headers, frozen rows and styles with an independent reader', async (): Promise<void> => {
   const { component, data } = fixture();
   const before = structuredClone(data);
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
@@ -112,7 +112,7 @@ it('round-trips types, formats, merged headers, frozen rows and styles with an i
   expect(data).toEqual(before);
 });
 
-it('keeps worksheet naming, empty results, cancellation and invalid-column behavior', async () => {
+it('keeps worksheet naming, empty results, cancellation and invalid-column behavior', async (): Promise<void> => {
   const { component, data } = fixture();
   const table = { component, data, name: 'Summary' };
   await expect(

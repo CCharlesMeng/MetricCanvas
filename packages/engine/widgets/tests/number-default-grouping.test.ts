@@ -16,14 +16,14 @@ it.each([
   ['number-5-ungrouped', '12345.6789'],
   ['number-ungrouped-signed', '+12345.6789012345'],
   ['number-2-ungrouped-signed', '+12345.68'],
-] as const)('%s keeps its precision and sign independently of grouping', (format, text) => {
+] as const)('%s keeps its precision and sign independently of grouping', (format, text): void => {
   expect(formatValue(12345.6789012345, format)).toBe(text);
   expect(formatValue(-12345.6789012345, format)).toBe(`-${text.replace(/^\+/, '')}`);
   expect(formatValue(null, format)).toBe('—');
   expect(formatValue(0, format)).toBe('0');
 });
 
-it('keeps text, percent, points, scientific notation and displayed polarity intact', () => {
+it('keeps text, percent, points, scientific notation and displayed polarity intact', (): void => {
   expect(formatValue('001234')).toBe('001234');
   expect(formatValue(1234, 'text')).toBe('1234');
   expect(formatValue(1e-25, 'number')).toBe('1e-25');
@@ -45,7 +45,7 @@ it.each([
   ['yoy-p-signed', '+1234568'],
 ] as const)(
   'numeric axes respect %s without leaking grouping into percent or points',
-  (format, text) => {
+  (format, text): void => {
     const axis = numericAxisPresentation([{ format }]);
     expect(axis.axisLabel.formatter(12345.6789)).toBe(text);
   },

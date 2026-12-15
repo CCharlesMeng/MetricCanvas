@@ -75,7 +75,7 @@ it.each([
   ['yoy-p-signed', undefined, 0.29, 'P', '+29', undefined],
 ] as const)(
   'unifies %s axes while preserving raw data',
-  (format, unit, max, name, expected, displayUnit) => {
+  (format, unit, max, name, expected, displayUnit): void => {
     for (const { option, axis } of charts(format, unit, max, displayUnit)) {
       expect(axis).toMatchObject({ nameLocation: 'end', nameRotate: 0 });
       expect(axis.name).toBe(name);
@@ -87,7 +87,7 @@ it.each([
   },
 );
 
-it('keeps one adaptive scale for the entire axis and leaves tooltip formatting independent', () => {
+it('keeps one adaptive scale for the entire axis and leaves tooltip formatting independent', (): void => {
   const { option, axis } = charts('count-adaptive', '人', 125000)[0]!;
   expect(axis.name).toBe('万人');
   expect(axis.axisLabel.formatter(5000)).toBe('0.5');
@@ -95,7 +95,7 @@ it('keeps one adaptive scale for the entire axis and leaves tooltip formatting i
   expect(series[0]!.tooltip.valueFormatter(5000)).toBe('5,000人');
 });
 
-it('keeps a shared unit across different precision but never guesses conflicting units', () => {
+it('keeps a shared unit across different precision but never guesses conflicting units', (): void => {
   const axis = dualOrSingleAxis(false, 2, false, [
     { format: 'number-1', unit: '天' },
     { format: 'number-2', unit: '天' },

@@ -17,23 +17,23 @@ function load(name: string): Page {
   }
   return parsed.page;
 }
-it('legacy Dashboard metadata resolves to the only header implementation', () => {
+it('legacy Dashboard metadata resolves to the only header implementation', (): void => {
   const page = load('dashboard-period-filter');
   const header = resolvePageHeader(page, page.filters ?? []);
   expect(header.model).toMatchObject({ layout: 'inline', legacyBack: true, title: '期间筛选验收' });
-  expect(header.primary.map((filter) => filter.id)).toEqual(['period-filter']);
+  expect(header.primary.map((filter): string => filter.id)).toEqual(['period-filter']);
   expect(existsSync(new URL('../../src/dashboard/DashboardToolbar.svelte', import.meta.url))).toBe(
     false,
   );
 });
-it('a hidden legacy header leaves remaining page filters in content', () => {
+it('a hidden legacy header leaves remaining page filters in content', (): void => {
   const page = load('dashboard-period-filter');
   page.dashboardToolbar = 'hidden';
   const header = resolvePageHeader(page, page.filters ?? []);
   expect(header.model).toBeUndefined();
-  expect(header.content.map((filter) => filter.id)).toEqual(['period-filter']);
+  expect(header.content.map((filter): string => filter.id)).toEqual(['period-filter']);
 });
-it('explicit identity owns only its ordered filters and does not duplicate unclaimed filters', () => {
+it('explicit identity owns only its ordered filters and does not duplicate unclaimed filters', (): void => {
   const page = load('filters-page');
   delete page.dashboardToolbar;
   page.iocHeader = {
@@ -50,12 +50,12 @@ it('explicit identity owns only its ordered filters and does not duplicate uncla
   const header = resolvePageHeader(page, declarations);
   expect(header.model).toMatchObject({ title: '统一页头', layout: 'inline' });
   expect(header.model?.legacyBack).toBeUndefined();
-  expect(header.primary.map((filter) => filter.id)).toEqual(['chosen']);
-  expect(header.content.map((filter) => filter.id)).toEqual(['unclaimed']);
+  expect(header.primary.map((filter): string => filter.id)).toEqual(['chosen']);
+  expect(header.content.map((filter): string => filter.id)).toEqual(['unclaimed']);
   expect(header).toMatchObject({ readOnly: true, note: '只读说明' });
   expect(pageFiltersReadOnly(page)).toBe(true);
 });
-it('legacy readonly and note remain compatible while explicit header controls return ownership', () => {
+it('legacy readonly and note remain compatible while explicit header controls return ownership', (): void => {
   const page = load('dashboard-period-filter');
   page.dashboardToolbar = { variant: 'compact', readOnly: true, note: '兼容只读' };
   expect(resolvePageHeader(page, page.filters ?? [])).toMatchObject({

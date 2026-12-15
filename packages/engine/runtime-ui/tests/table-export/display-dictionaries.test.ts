@@ -13,15 +13,15 @@ import {
   type DisplayDictionaries,
 } from '../../../widgets/src/internal';
 
-describe('通用展示字典（displayDictionaries + { type: "dictionary", id }）', () => {
+describe('通用展示字典（displayDictionaries + { type: "dictionary", id }）', (): void => {
   const dictionaries: DisplayDictionaries = {
-    'region-dept-short': (value) => {
+    'region-dept-short': (value): string => {
       const raw = String(value);
       return raw === '中国地区部' ? '中国区' : raw.replace(/地区部$/, '');
     },
-    'rep-office-short': (value) => String(value).replace(/代表处$/, ''),
+    'rep-office-short': (value): string => String(value).replace(/代表处$/, ''),
     'status-code': { '0': '草稿', '1': '生效', '2': '   ' },
-    throwing: () => {
+    throwing: (): never => {
       throw new Error('boom');
     },
   };
@@ -78,7 +78,7 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
     },
   };
 
-  it('支持纯函数与静态字典，异常、空白和未注册 ID 均安全回退 undefined', () => {
+  it('支持纯函数与静态字典，异常、空白和未注册 ID 均安全回退 undefined', (): void => {
     expect(lookupDisplayDictionary(dictionaries, 'region-dept-short', '中国地区部')).toBe('中国区');
     expect(lookupDisplayDictionary(dictionaries, 'region-dept-short', '欧洲地区部')).toBe('欧洲');
     expect(lookupDisplayDictionary(dictionaries, 'rep-office-short', '德国代表处')).toBe('德国');
@@ -89,7 +89,7 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
     expect(lookupDisplayDictionary(dictionaries, 'unknown', '德国代表处')).toBeUndefined();
   });
 
-  it('表格屏幕、Workbook 导出和宿主 Excel 导出同步消费 dictionary 格式，未声明列与显式 text 保持原文，enumValues 优先', async () => {
+  it('表格屏幕、Workbook 导出和宿主 Excel 导出同步消费 dictionary 格式，未声明列与显式 text 保持原文，enumValues 优先', async (): Promise<void> => {
     const rows = [
       {
         'org-key': '德国代表处',
@@ -135,30 +135,30 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
     const [orgCol, regionCol, optOutCol, undeclaredCol, statusCol] =
       tableComponent.props.columns as TableColumn[];
 
-    expect(aligned.map((row) => alignedCellText(orgCol!.field, data, row))).toEqual([
+    expect(aligned.map((row): string => alignedCellText(orgCol!.field, data, row))).toEqual([
       '德国',
       '深圳办事处',
       '代表处',
     ]);
-    expect(aligned.map((row) => alignedCellText(regionCol!.field, data, row))).toEqual([
+    expect(aligned.map((row): string => alignedCellText(regionCol!.field, data, row))).toEqual([
       '欧洲',
       '中国区',
       '拉美',
     ]);
     // 局部 format: "text" 覆盖 defaultFormat，恢复原文
-    expect(aligned.map((row) => alignedCellText(optOutCol!.field, data, row))).toEqual([
+    expect(aligned.map((row): string => alignedCellText(optOutCol!.field, data, row))).toEqual([
       '德国代表处',
       '深圳办事处',
       '代表处',
     ]);
     // 未声明 dictionary 格式的列完全不受影响
-    expect(aligned.map((row) => alignedCellText(undeclaredCol!.field, data, row))).toEqual([
+    expect(aligned.map((row): string => alignedCellText(undeclaredCol!.field, data, row))).toEqual([
       '欧洲地区部',
       '中国地区部',
       '拉美地区部',
     ]);
     // 静态字典支持数字值；空白与未命中回退原值
-    expect(aligned.map((row) => alignedCellText(statusCol!.field, data, row))).toEqual([
+    expect(aligned.map((row): string => alignedCellText(statusCol!.field, data, row))).toEqual([
       '生效',
       '2',
       '9',
@@ -201,7 +201,7 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
     ]);
   });
 
-  it('地图 nameField 声明 dictionary 格式时优先于旧 regionMap.displayNames，且保留原始散点身份', () => {
+  it('地图 nameField 声明 dictionary 格式时优先于旧 regionMap.displayNames，且保留原始散点身份', (): void => {
     const rows = [{ 'org-key': '德国代表处', 'region-key': '欧洲地区部', discount: 35.7 }];
     const mapProps: MapChartProps = {
       map: 'world',

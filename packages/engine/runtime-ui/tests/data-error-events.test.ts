@@ -6,8 +6,8 @@ function snapshots(entries: Record<string, DataSnapshot>): Map<string, DataSnaps
   return new Map(Object.entries(entries));
 }
 
-describe('嵌入事件面:数据快照错误 → data-error 事件(表驱动,issue #51)', () => {
-  it('取消静默结束，其余查询失败按分类上报', () => {
+describe('嵌入事件面:数据快照错误 → data-error 事件(表驱动,issue #51)', (): void => {
+  it('取消静默结束，其余查询失败按分类上报', (): void => {
     for (const code of [...QUERY_ERROR_CODES, 'UNKNOWN'] as const) {
       const events = collectDataErrors(
         new Map(),
@@ -23,7 +23,7 @@ describe('嵌入事件面:数据快照错误 → data-error 事件(表驱动,iss
     }
   });
 
-  it('同一错误只上抛一次;错误内容变化再次上抛', () => {
+  it('同一错误只上抛一次;错误内容变化再次上抛', (): void => {
     const emitted = new Map<string, string>();
     const failing = snapshots({
       sales: {
@@ -51,7 +51,7 @@ describe('嵌入事件面:数据快照错误 → data-error 事件(表驱动,iss
     ]);
   });
 
-  it('离开错误态后再次失败会重新上抛', () => {
+  it('离开错误态后再次失败会重新上抛', (): void => {
     const emitted = new Map<string, string>();
     const failing = snapshots({
       sales: {
@@ -67,7 +67,7 @@ describe('嵌入事件面:数据快照错误 → data-error 事件(表驱动,iss
     expect(collectDataErrors(emitted, failing)).toHaveLength(1);
   });
 
-  it('加载、就绪与空态不产生事件;多数据源分别上抛', () => {
+  it('加载、就绪与空态不产生事件;多数据源分别上抛', (): void => {
     const events = collectDataErrors(
       new Map(),
       snapshots({
@@ -84,7 +84,7 @@ describe('嵌入事件面:数据快照错误 → data-error 事件(表驱动,iss
         },
       }),
     );
-    expect(events.map((event) => [event.dataSourceId, event.code])).toEqual([
+    expect(events.map((event): string[] => [event.dataSourceId, event.code])).toEqual([
       ['broken', 'DQE_QUERY_REJECTED'],
       ['forbidden', 'DQE_FORBIDDEN'],
     ]);

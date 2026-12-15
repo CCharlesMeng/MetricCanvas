@@ -15,14 +15,14 @@ function fixture(rect = { left: 700, right: 800, top: 550, bottom: 571 }) {
   const panel = Object.assign(new EventTarget(), {
     textContent: '',
     style: { left: '', top: '' },
-    matches: () => opened,
-    showPopover: vi.fn(() => {
+    matches: (): boolean => opened,
+    showPopover: vi.fn((): void => {
       opened = true;
     }),
-    hidePopover: vi.fn(() => {
+    hidePopover: vi.fn((): void => {
       opened = false;
     }),
-    contains: (target: EventTarget) => target === panel,
+    contains: (target: EventTarget): boolean => target === panel,
     getBoundingClientRect: () => ({ width: 300, height: 100 }),
   });
   const root = Object.assign(new EventTarget(), {
@@ -39,8 +39,8 @@ function fixture(rect = { left: 700, right: 800, top: 550, bottom: 571 }) {
   };
 }
 
-describe('table overflow tooltip', () => {
-  it('uses rendered overflow instead of a character-count threshold', () => {
+describe('table overflow tooltip', (): void => {
+  it('uses rendered overflow instead of a character-count threshold', (): void => {
     expect(
       hasCellOverflow({ scrollWidth: 80, clientWidth: 80, scrollHeight: 21, clientHeight: 21 }),
     ).toBe(false);
@@ -49,7 +49,7 @@ describe('table overflow tooltip', () => {
     ).toBe(true);
   });
 
-  it('shows plain full text on hover, fits the viewport and closes on data changes', () => {
+  it('shows plain full text on hover, fits the viewport and closes on data changes', (): void => {
     const { anchor, panel, action } = fixture();
     anchor.dispatchEvent(new Event('mouseenter'));
     expect(panel.showPopover).toHaveBeenCalledOnce();
@@ -64,21 +64,21 @@ describe('table overflow tooltip', () => {
     expect(panel.showPopover).toHaveBeenCalledTimes(2);
   });
 
-  it('places the tooltip on the right when space permits', () => {
+  it('places the tooltip on the right when space permits', (): void => {
     const { anchor, panel, action } = fixture({ left: 100, right: 200, top: 50, bottom: 71 });
     anchor.dispatchEvent(new Event('mouseenter'));
     expect(panel.style).toEqual({ left: '206px', top: '10.5px' });
     action.destroy();
   });
 
-  it('keeps the last-column tooltip at the right viewport edge instead of flipping left', () => {
+  it('keeps the last-column tooltip at the right viewport edge instead of flipping left', (): void => {
     const { anchor, panel, action } = fixture({ left: 100, right: 800, top: 50, bottom: 71 });
     anchor.dispatchEvent(new Event('mouseenter'));
     expect(panel.style.left).toBe('492px');
     action.destroy();
   });
 
-  it('ignores short cells and dismisses on pointer leave, scroll and resize', () => {
+  it('ignores short cells and dismisses on pointer leave, scroll and resize', (): void => {
     vi.useFakeTimers();
     const { anchor, panel, doc, win, action } = fixture();
     anchor.scrollWidth = 100;

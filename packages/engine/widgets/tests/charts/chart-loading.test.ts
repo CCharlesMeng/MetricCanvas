@@ -4,14 +4,14 @@ import { loadingChartOption, loadingChartSource } from '../../src/shared/charts/
 
 function barValues(option: EChartsOption) {
   const series = Array.isArray(option.series) ? option.series : [];
-  const bar = series.find((item) => item.type === 'bar');
+  const bar = series.find((item): boolean => item.type === 'bar');
   if (bar?.type !== 'bar') {
     throw new Error('Expected native bar geometry');
   }
   return bar.data;
 }
 
-it('paints configured native shapes without changing the input option or its data', () => {
+it('paints configured native shapes without changing the input option or its data', (): void => {
   const option: EChartsOption = {
     xAxis: { type: 'category', data: [] },
     yAxis: { type: 'value', min: 0, max: 100 },
@@ -33,7 +33,7 @@ it('paints configured native shapes without changing the input option or its dat
   ]);
   expect(barValues(result)).toHaveLength(6);
   expect(
-    barValues(result)?.every((value) => typeof value === 'number' && value > 0 && value < 100),
+    barValues(result)?.every((value): boolean => typeof value === 'number' && value > 0 && value < 100),
   ).toBe(true);
   expect(result.xAxis).toEqual([
     expect.objectContaining({ type: 'category', data: ['', '', '', '', '', ''] }),
@@ -42,7 +42,7 @@ it('paints configured native shapes without changing the input option or its dat
   expect(option).toEqual(original);
 });
 
-it('preserves horizontal axes and pie radius and reuses previous geometry on refresh', () => {
+it('preserves horizontal axes and pie radius and reuses previous geometry on refresh', (): void => {
   const previous: EChartsOption = {
     xAxis: { type: 'value', max: 1 },
     yAxis: { type: 'category', inverse: true, data: ['A', 'B'] },
@@ -62,7 +62,7 @@ it('preserves horizontal axes and pie radius and reuses previous geometry on ref
   expect(loadingChartOption(previous).yAxis).toEqual(previous.yAxis);
 });
 
-it('keeps fractional axis ranges, custom series and map geometry in the screen projection', () => {
+it('keeps fractional axis ranges, custom series and map geometry in the screen projection', (): void => {
   const option: EChartsOption = {
     xAxis: { type: 'value', min: 0, max: 0.01 },
     yAxis: { type: 'category', inverse: true },
@@ -78,7 +78,7 @@ it('keeps fractional axis ranges, custom series and map geometry in the screen p
   ]);
   expect(
     barValues(result.base!)?.every(
-      (value) => typeof value === 'number' && value > 0 && value < 0.01,
+      (value): boolean => typeof value === 'number' && value > 0 && value < 0.01,
     ),
   ).toBe(true);
   expect(result.extended?.series).toEqual([

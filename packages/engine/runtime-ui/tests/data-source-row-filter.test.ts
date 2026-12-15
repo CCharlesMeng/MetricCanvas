@@ -135,8 +135,8 @@ const samplePageDoc = {
   ],
 };
 
-describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and export', () => {
-  it('derives enabled region-dept and rep-office valueSets from IOC candidates, excluding 全球 and disabled nodes', () => {
+describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and export', (): void => {
+  it('derives enabled region-dept and rep-office valueSets from IOC candidates, excluding 全球 and disabled nodes', (): void => {
     const candidates: DimensionValuesSnapshot = {
       status: 'ready',
       candidates: [
@@ -171,7 +171,7 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     expect(deriveRegionValueSets({ status: 'ready', candidates: [] })).toBeUndefined();
   });
 
-  it('waits only while IOC candidates are loading/idle and falls back immediately on error', () => {
+  it('waits only while IOC candidates are loading/idle and falls back immediately on error', (): void => {
     const parsed = parsePage(samplePageDoc);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) {
@@ -206,7 +206,7 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     ).toBe(false);
   });
 
-  it('filters rows by static arrays and predicate functions, preserves grandTotal rows, and falls back safely', () => {
+  it('filters rows by static arrays and predicate functions, preserves grandTotal rows, and falls back safely', (): void => {
     const parsed = parsePage(samplePageDoc);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) {
@@ -228,13 +228,13 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     ).toEqual(['欧洲地区部', '中国地区部', '合计']);
 
     // Predicate function works and throwing predicate falls back safely.
-    const fnSets: ValueSets = { 'region-dept': (v) => String(v).startsWith('中国') };
+    const fnSets: ValueSets = { 'region-dept': (v): boolean => String(v).startsWith('中国') };
     expect(filterDataSourceRows(regionSource, rows, fnSets).map((r) => r['org-key'])).toEqual([
       '中国地区部',
       '合计',
     ]);
     const throwingSets: ValueSets = {
-      'region-dept': () => {
+      'region-dept': (): never => {
         throw new Error('boom');
       },
     };
@@ -264,7 +264,7 @@ describe('dataSource.rowFilter runtime filtering, IOC bridge, fallback, and expo
     ).toEqual({ status: 'empty', totalCount: 0 });
   });
 
-  it('applies identical frozen valueSets to both mapChart and table in exportComponentData and falls back when absent', () => {
+  it('applies identical frozen valueSets to both mapChart and table in exportComponentData and falls back when absent', (): void => {
     const parsed = parsePage(samplePageDoc);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) {

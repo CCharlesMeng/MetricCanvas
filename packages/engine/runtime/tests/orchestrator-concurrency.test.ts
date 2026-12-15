@@ -5,7 +5,7 @@ import { createFilterState } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway } from '../src/ports';
 
-describe('cancel-stale-queries', () => {
+describe('cancel-stale-queries', (): void => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
   interface GatewayCall {
@@ -20,7 +20,7 @@ describe('cancel-stale-queries', () => {
     const calls: GatewayCall[] = [];
     const gateway: DataGateway = {
       fetchData(query, _diagnosticContext, signal) {
-        return new Promise((resolve, reject) => {
+        return new Promise((resolve, reject): void => {
           calls.push({ query, signal, resolve, reject });
         });
       },
@@ -30,7 +30,7 @@ describe('cancel-stale-queries', () => {
 
   /** 让一条调用表现得像真实适配器:中止即按 DQE_CANCELLED 拒绝。 */
   function honorAbort(call: GatewayCall): void {
-    call.signal?.addEventListener('abort', () => {
+    call.signal?.addEventListener('abort', (): void => {
       call.reject(Object.assign(new Error('DQE 请求已被取消'), { code: 'DQE_CANCELLED' }));
     });
   }
@@ -191,13 +191,13 @@ describe('cancel-stale-queries', () => {
     };
   }
 
-  describe('筛选状态变化时取消过期生效查询(issue #53)', () => {
-    it('手动取消数据网关请求时静默结束，随后修改筛选仍可取数', async () => {
+  describe('筛选状态变化时取消过期生效查询(issue #53)', (): void => {
+    it('手动取消数据网关请求时静默结束，随后修改筛选仍可取数', async (): Promise<void> => {
       const { gateway, calls } = controllableGateway();
       const filters = createFilterState();
       const pushes: PageDataSnapshots[] = [];
       const diagnostic = vi.spyOn(console, 'error');
-      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe((value) =>
+      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe((value): number =>
         pushes.push(value),
       );
       try {
@@ -224,11 +224,11 @@ describe('cancel-stale-queries', () => {
       }
     });
 
-    it('同一查询定义连续快速筛选:每个过期请求被真中止,取消不进入错误态,只落最终结果', async () => {
+    it('同一查询定义连续快速筛选:每个过期请求被真中止,取消不进入错误态,只落最终结果', async (): Promise<void> => {
       const { gateway, calls } = controllableGateway();
       const filters = createFilterState();
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe((value) =>
+      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe((value): number =>
         pushes.push(value),
       );
 
@@ -255,15 +255,15 @@ describe('cancel-stale-queries', () => {
         totalCount: 1,
       });
       // 已取消请求按 DQE_CANCELLED 拒绝,但不得成为用户可见错误:全程无 error 快照。
-      expect(pushes.every((snapshot) => snapshot.get('alpha')?.status !== 'error')).toBe(true);
+      expect(pushes.every((snapshot): boolean => snapshot.get('alpha')?.status !== 'error')).toBe(true);
       unsubscribe();
     });
 
-    it('取消失败(旧请求无视中止后完成):迟到结果不覆盖新结果', async () => {
+    it('取消失败(旧请求无视中止后完成):迟到结果不覆盖新结果', async (): Promise<void> => {
       const { gateway, calls } = controllableGateway();
       const filters = createFilterState();
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe((value) =>
+      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe((value): number =>
         pushes.push(value),
       );
 
@@ -287,7 +287,7 @@ describe('cancel-stale-queries', () => {
         totalCount: 1,
       });
       expect(
-        pushes.every((snapshot) => {
+        pushes.every((snapshot): boolean => {
           const alpha = snapshot.get('alpha');
           return alpha?.status !== 'ready' || alpha.rows[0]?.amount !== 1;
         }),
@@ -295,11 +295,11 @@ describe('cancel-stale-queries', () => {
       unsubscribe();
     });
 
-    it('旧请求先完成:结果正常落快照,随后筛选变化重新执行且不受影响', async () => {
+    it('旧请求先完成:结果正常落快照,随后筛选变化重新执行且不受影响', async (): Promise<void> => {
       const { gateway, calls } = controllableGateway();
       const filters = createFilterState();
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe((value) =>
+      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe((value): number =>
         pushes.push(value),
       );
 
@@ -325,11 +325,11 @@ describe('cancel-stale-queries', () => {
       unsubscribe();
     });
 
-    it('不同查询定义之间不误取消:只中止被筛选触及的数据源', async () => {
+    it('不同查询定义之间不误取消:只中止被筛选触及的数据源', async (): Promise<void> => {
       const { gateway, calls } = controllableGateway();
       const filters = createFilterState();
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(twoSourcePage(), gateway, filters).subscribe((value) =>
+      const unsubscribe = orchestrate(twoSourcePage(), gateway, filters).subscribe((value): number =>
         pushes.push(value),
       );
 
@@ -350,11 +350,11 @@ describe('cancel-stale-queries', () => {
       unsubscribe();
     });
 
-    it('去重共享执行:仍有成员在当前代次时不中止,迟到结果只落给未过期成员', async () => {
+    it('去重共享执行:仍有成员在当前代次时不中止,迟到结果只落给未过期成员', async (): Promise<void> => {
       const { gateway, calls } = controllableGateway();
       const pushes: PageDataSnapshots[] = [];
       const stream = orchestrate(dedupPaginationPage(), gateway);
-      const unsubscribe = stream.subscribe((value) => pushes.push(value));
+      const unsubscribe = stream.subscribe((value): number => pushes.push(value));
 
       // 两个数据源的生效查询相同,去重后共享一次执行。
       expect(calls).toHaveLength(1);
@@ -391,7 +391,7 @@ describe('cancel-stale-queries', () => {
       unsubscribe();
     });
 
-    it('复用同一回调重挂后，旧的退订句柄不能中止当前取数', async () => {
+    it('复用同一回调重挂后，旧的退订句柄不能中止当前取数', async (): Promise<void> => {
       const { gateway, calls } = controllableGateway();
       const stream = orchestrate(singleSourcePage(), gateway);
       const received: PageDataSnapshots[] = [];
@@ -418,13 +418,13 @@ describe('cancel-stale-queries', () => {
       }
     });
 
-    it('中止通知内同步重挂使用新会话，旧会话释放不清空新订阅', () => {
+    it('中止通知内同步重挂使用新会话，旧会话释放不清空新订阅', (): void => {
       const { gateway, calls } = controllableGateway();
       const stream = orchestrate(singleSourcePage(), gateway);
-      const first = stream.subscribe(() => {});
+      const first = stream.subscribe((): void => {});
       let second: (() => void) | undefined;
-      calls.at(0)?.signal?.addEventListener('abort', () => {
-        second = stream.subscribe(() => {});
+      calls.at(0)?.signal?.addEventListener('abort', (): void => {
+        second = stream.subscribe((): void => {});
       });
       first();
       try {
@@ -437,10 +437,10 @@ describe('cancel-stale-queries', () => {
       expect(calls.at(1)?.signal?.aborted).toBe(true);
     });
 
-    it('最后一次退订后不返回旧的执行状态，刷新和翻页也不启动请求', () => {
+    it('最后一次退订后不返回旧的执行状态，刷新和翻页也不启动请求', (): void => {
       const { gateway, calls } = controllableGateway();
       const stream = orchestrate(singleSourcePage(), gateway);
-      const stop = stream.subscribe(() => {});
+      const stop = stream.subscribe((): void => {});
       stop();
       stream.refreshQuery('alpha');
       stream.refreshAllQueries?.();
@@ -457,23 +457,23 @@ describe('cancel-stale-queries', () => {
       expect(stream.getSourceProgram()).toBeUndefined();
     });
 
-    it('运行时会话结束(页面卸载或页面修订切换):中止仍在运行的查询', () => {
+    it('运行时会话结束(页面卸载或页面修订切换):中止仍在运行的查询', (): void => {
       const { gateway, calls } = controllableGateway();
-      const unsubscribe = orchestrate(twoSourcePage(), gateway).subscribe(() => {});
+      const unsubscribe = orchestrate(twoSourcePage(), gateway).subscribe((): void => {});
 
       expect(calls).toHaveLength(2);
-      expect(calls.every((call) => call.signal?.aborted === false)).toBe(true);
+      expect(calls.every((call): boolean => call.signal?.aborted === false)).toBe(true);
 
       // 最后一个订阅方退订即会话结束(RuntimeView 在页面修订切换时同样走这里)。
       unsubscribe();
-      expect(calls.every((call) => call.signal?.aborted === true)).toBe(true);
+      expect(calls.every((call): boolean => call.signal?.aborted === true)).toBe(true);
     });
 
-    it('取消失败的迟到越界分页结果不触发纠偏回查,不推进过期成员的代次', async () => {
+    it('取消失败的迟到越界分页结果不触发纠偏回查,不推进过期成员的代次', async (): Promise<void> => {
       const { gateway, calls } = controllableGateway();
       const pushes: PageDataSnapshots[] = [];
       const stream = orchestrate(dedupPaginationPage(), gateway);
-      const unsubscribe = stream.subscribe((value) => pushes.push(value));
+      const unsubscribe = stream.subscribe((value): number => pushes.push(value));
 
       stream.setQueryPage('list', 5);
       expect(calls).toHaveLength(2);
@@ -504,9 +504,9 @@ describe('cancel-stale-queries', () => {
   });
 });
 
-describe('snapshot-stream', () => {
-  describe('统一页面快照流', () => {
-    it('无数据组件页面同步推送空 Map，且不访问数据网关', () => {
+describe('snapshot-stream', (): void => {
+  describe('统一页面快照流', (): void => {
+    it('无数据组件页面同步推送空 Map，且不访问数据网关', (): void => {
       let calls = 0;
       const gateway: DataGateway = {
         async fetchData() {
@@ -537,8 +537,8 @@ describe('snapshot-stream', () => {
       );
       const pushes: Array<ReadonlyMap<string, unknown>> = [];
 
-      stream.subscribe((value) => pushes.push(value));
-      stream.subscribe((value) => pushes.push(value));
+      stream.subscribe((value): number => pushes.push(value));
+      stream.subscribe((value): number => pushes.push(value));
 
       expect(pushes).toHaveLength(2);
       expect(pushes[0]).toBe(pushes[1]);
@@ -546,7 +546,7 @@ describe('snapshot-stream', () => {
       expect(calls).toBe(0);
     });
 
-    it('编排器保持冷流，多订阅者共享同一会话', async () => {
+    it('编排器保持冷流，多订阅者共享同一会话', async (): Promise<void> => {
       let calls = 0;
       const gateway: DataGateway = {
         async fetchData() {
@@ -606,16 +606,16 @@ describe('snapshot-stream', () => {
       expect(calls).toBe(0);
       const first: unknown[] = [];
       const second: unknown[] = [];
-      stream.subscribe((value) => first.push(value));
+      stream.subscribe((value): number => first.push(value));
       await new Promise((resolve) => setTimeout(resolve, 0));
-      stream.subscribe((value) => second.push(value));
+      stream.subscribe((value): number => second.push(value));
 
       expect(calls).toBe(1);
       expect(second).toHaveLength(1);
       expect(second[0]).toBe(first.at(-1));
     });
 
-    it('仅被关联数据引用的数据源也会执行', async () => {
+    it('仅被关联数据引用的数据源也会执行', async (): Promise<void> => {
       let calls = 0;
       const stream = orchestrate(summaryPage(false), {
         async fetchData() {
@@ -624,7 +624,7 @@ describe('snapshot-stream', () => {
         },
       });
       const pushes: Array<ReadonlyMap<string, unknown>> = [];
-      stream.subscribe((value) => pushes.push(value));
+      stream.subscribe((value): number => pushes.push(value));
       await new Promise((resolve) => setTimeout(resolve, 0));
 
       expect(calls).toBe(1);
@@ -635,7 +635,7 @@ describe('snapshot-stream', () => {
       });
     });
 
-    it('普通组件和 AI 总结共享同一数据源时只执行一次', async () => {
+    it('普通组件和 AI 总结共享同一数据源时只执行一次', async (): Promise<void> => {
       let calls = 0;
       const stream = orchestrate(summaryPage(true), {
         async fetchData() {
@@ -643,7 +643,7 @@ describe('snapshot-stream', () => {
           return { rows: [{ office: '华东', missing: 3 }], totalCount: 1 };
         },
       });
-      stream.subscribe(() => {});
+      stream.subscribe((): void => {});
       await new Promise((resolve) => setTimeout(resolve, 0));
       expect(calls).toBe(1);
     });
@@ -714,7 +714,7 @@ describe('snapshot-stream', () => {
   }
 });
 
-describe('dqe-orchestration', () => {
+describe('dqe-orchestration', (): void => {
   function page(): Page {
     return {
       schemaVersion: '6.5',
@@ -801,8 +801,8 @@ describe('dqe-orchestration', () => {
     };
   }
 
-  describe('统一运行时编排 raw DQE 页面数据源', () => {
-    it('把稳定字段契约和显式筛选绑定合成为 DQE 生效查询', async () => {
+  describe('统一运行时编排 raw DQE 页面数据源', (): void => {
+    it('把稳定字段契约和显式筛选绑定合成为 DQE 生效查询', async (): Promise<void> => {
       const received: EffectiveQuery[] = [];
       const gateway: DataGateway = {
         async fetchData(query) {
@@ -820,7 +820,7 @@ describe('dqe-orchestration', () => {
         values: ['战略NA'],
       });
       const snapshots: unknown[] = [];
-      const unsubscribe = orchestrate(page(), gateway, filters).subscribe((value) =>
+      const unsubscribe = orchestrate(page(), gateway, filters).subscribe((value): number =>
         snapshots.push(value),
       );
 

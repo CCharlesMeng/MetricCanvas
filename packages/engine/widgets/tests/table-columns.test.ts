@@ -5,8 +5,8 @@ import {
   shouldWrapTableHeaders,
 } from '../src/components/table/header/columns';
 
-describe('buildTableColumnLayout', () => {
-  it('兼容存量 flat columns,生成单行表头与同序叶子', () => {
+describe('buildTableColumnLayout', (): void => {
+  it('兼容存量 flat columns,生成单行表头与同序叶子', (): void => {
     const columns: TableColumnNode[] = [
       { field: 'region', title: '区域', fixed: 'left' },
       { field: 'gmv', title: '成交额', align: 'right' },
@@ -27,7 +27,7 @@ describe('buildTableColumnLayout', () => {
     ]);
   });
 
-  it('递归列组生成 colspan,较浅叶子用 rowspan 补齐', () => {
+  it('递归列组生成 colspan,较浅叶子用 rowspan 补齐', (): void => {
     const columns: TableColumnNode[] = [
       { field: 'region', title: '区域' },
       {
@@ -77,7 +77,7 @@ describe('buildTableColumnLayout', () => {
     ]);
   });
 
-  it('忽略空列组,不生成 colspan=0 的表头', () => {
+  it('忽略空列组,不生成 colspan=0 的表头', (): void => {
     const layout = buildTableColumnLayout([
       { kind: 'group', id: 'empty', title: '空组', children: [] },
       { field: 'name' },
@@ -88,7 +88,7 @@ describe('buildTableColumnLayout', () => {
     expect(layout.headerRows[0]).toHaveLength(1);
   });
 
-  it('列标题缺省时继承数据源字段标签', () => {
+  it('列标题缺省时继承数据源字段标签', (): void => {
     const layout = buildTableColumnLayout([{ field: 'tokens_consumed' }], {
       tokens_consumed: {
         type: 'number',
@@ -102,8 +102,8 @@ describe('buildTableColumnLayout', () => {
   });
 });
 
-describe('shouldWrapTableHeaders', () => {
-  it('container 表格允许完整表头换行，不受列数限制；content 保留原行为', () => {
+describe('shouldWrapTableHeaders', (): void => {
+  it('container 表格允许完整表头换行，不受列数限制；content 保留原行为', (): void => {
     expect(shouldWrapTableHeaders('container', 8)).toBe(true);
     expect(shouldWrapTableHeaders('container', 5)).toBe(true);
     expect(shouldWrapTableHeaders('container', 0)).toBe(false);

@@ -74,34 +74,34 @@ function createHarness(options: {
   const presentation = {} as PresentationResult;
   const controller = new DetailModalController({
     getPageState: () => pageState,
-    getDeclarationPage: () => page,
+    getDeclarationPage: (): Page => page,
     getSnapshots: () => new Map(),
     getFilterValues: () => new Map(),
     getPageParams: () => new Map(),
-    getPreparingFilters: () => [],
+    getPreparingFilters: (): never[] => [],
     getActiveGateway: () => inlineGateway,
     getPresentation: () => presentation,
-    getSurfaceRoot: () => undefined,
-    actionAllowed: () => allowed,
-    visibleTableRows: () => visibleRows,
-    onChange: (next) => {
+    getSurfaceRoot: (): undefined => undefined,
+    actionAllowed: (): boolean => allowed,
+    visibleTableRows: (): Row[] => visibleRows,
+    onChange: (next): void => {
       snapshot = next;
     },
   });
   return {
     controller,
-    getSnapshot: () => snapshot,
-    setAllowed: (next: boolean) => {
+    getSnapshot: (): DetailModalSnapshot => snapshot,
+    setAllowed: (next: boolean): void => {
       allowed = next;
     },
-    setVisibleRows: (next: Row[]) => {
+    setVisibleRows: (next: Row[]): void => {
       visibleRows = next;
     },
   };
 }
 
-describe('surface/detail-modal-controller', () => {
-  it('opens field-based detail modal, increments generation on close, and restores focus', () => {
+describe('surface/detail-modal-controller', (): void => {
+  it('opens field-based detail modal, increments generation on close, and restores focus', (): void => {
     const h = createHarness();
     const table = makeTableComponent();
     const action = makeFieldDetailAction();
@@ -122,13 +122,13 @@ describe('surface/detail-modal-controller', () => {
     expect(focus).toHaveBeenCalledTimes(1);
   });
 
-  it('refuses to open when actionAllowed returns false', () => {
+  it('refuses to open when actionAllowed returns false', (): void => {
     const h = createHarness({ allowed: false });
     h.controller.openDetailFor(makeTableComponent(), makeFieldDetailAction(), { id: '1', name: 'Alpha' });
     expect(h.getSnapshot().openDetail).toBeUndefined();
   });
 
-  it('auto-closes via reconcileOrigin when gate becomes disabled or row disappears', () => {
+  it('auto-closes via reconcileOrigin when gate becomes disabled or row disappears', (): void => {
     const h = createHarness();
     const table = makeTableComponent();
     const action = makeFieldDetailAction();
@@ -150,7 +150,7 @@ describe('surface/detail-modal-controller', () => {
     expect(h.getSnapshot().openDetail).toBeUndefined();
   });
 
-  it('handles mountDetailDialog, cancelDetail, dismissDetailBackdrop, and Tab focus trap', () => {
+  it('handles mountDetailDialog, cancelDetail, dismissDetailBackdrop, and Tab focus trap', (): void => {
     const h = createHarness();
     h.controller.openDetailFor(makeTableComponent(), makeFieldDetailAction(), { id: '1', name: 'Alpha' });
 
@@ -165,7 +165,7 @@ describe('surface/detail-modal-controller', () => {
       querySelector: vi.fn(() => closeBtn),
       querySelectorAll: vi.fn(() => [closeBtn, lastBtn]),
       getRootNode: () => ({ activeElement }),
-      contains: () => true,
+      contains: (): boolean => true,
       getBoundingClientRect: () => ({ left: 100, right: 400, top: 100, bottom: 300 }),
     } as unknown as HTMLDialogElement;
 
@@ -214,7 +214,7 @@ describe('surface/detail-modal-controller', () => {
     expect(dialog.close).toHaveBeenCalled();
   });
 
-  it('detects table inside detail view via detailHasTable', () => {
+  it('detects table inside detail view via detailHasTable', (): void => {
     expect(
       detailHasTable({
         surface: 'modal',

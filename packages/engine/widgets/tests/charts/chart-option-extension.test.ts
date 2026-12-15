@@ -29,8 +29,8 @@ function parsed() {
   return { components: flattenPageComponents(result.page), data };
 }
 
-describe('ECharts 呈现合并', () => {
-  it('按声明序补充重排后的柱系列，不污染基础 option 和数据', () => {
+describe('ECharts 呈现合并', (): void => {
+  it('按声明序补充重排后的柱系列，不污染基础 option 和数据', (): void => {
     const { components, data } = parsed();
     const bar = components.find((component) => component.type === 'barChart');
     if (bar?.type !== 'barChart') {
@@ -53,8 +53,8 @@ describe('ECharts 呈现合并', () => {
     expect(base.grid).not.toEqual(merged.grid);
     expect(scene).toEqual(original);
   });
-  it('普通数组替换，空 series 补丁保留数据和内部 formatter 函数', () => {
-    const formatter = () => 'engine';
+  it('普通数组替换，空 series 补丁保留数据和内部 formatter 函数', (): void => {
+    const formatter = (): string => 'engine';
     const base = {
       color: ['red', 'green'],
       tooltip: { formatter },
@@ -70,7 +70,7 @@ describe('ECharts 呈现合并', () => {
     expect(mergeChartOption(base, { series: [] }).series).toEqual(base.series);
     expect(base.color).toEqual(['red', 'green']);
   });
-  it('构造异常变成失败值，非法数据补丁不能回退绕过校验', () => {
+  it('构造异常变成失败值，非法数据补丁不能回退绕过校验', (): void => {
     const diagnostic = {
       componentId: 'fixture',
       componentType: 'lineChart' as const,
@@ -79,7 +79,7 @@ describe('ECharts 呈现合并', () => {
     const cause = Error('base unavailable');
     expect(
       chartSource(
-        () => {
+        (): never => {
           throw cause;
         },
         {},
@@ -96,7 +96,7 @@ describe('ECharts 呈现合并', () => {
       stage: 'validate',
       path: `${diagnostic.path}/series/0/data`,
     });
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
     logChartFailure(source, 'apply', cause, true);
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining('CHART_OPTION_DEGRADED'),
@@ -104,7 +104,7 @@ describe('ECharts 呈现合并', () => {
     );
     warn.mockRestore();
   });
-  it('饼图扇区与点击共享有效行，保留真实零和重复类别身份', () => {
+  it('饼图扇区与点击共享有效行，保留真实零和重复类别身份', (): void => {
     const { components, data } = parsed();
     const pie = components.find((component) => component.type === 'pieChart');
     if (pie?.type !== 'pieChart') {
@@ -129,11 +129,11 @@ describe('ECharts 呈现合并', () => {
   });
 });
 
-it('merge-stage exceptions remain recoverable values rather than escaping the parent derivation', () => {
+it('merge-stage exceptions remain recoverable values rather than escaping the parent derivation', (): void => {
   const cause = Error('merge fault');
   const base = Object.defineProperty({}, 'series', {
     enumerable: true,
-    get() {
+    get(): never {
       throw cause;
     },
   });
@@ -145,7 +145,7 @@ it('merge-stage exceptions remain recoverable values rather than escaping the pa
   expect(result.base).toBe(base);
   expect(result.failure).toEqual({ stage: 'merge', cause });
 });
-it('percentage grid input is converted against the actual drawing box before safe-space clamping', () => {
+it('percentage grid input is converted against the actual drawing box before safe-space clamping', (): void => {
   const result = cartesianFrame(
     {
       grid: { top: '10%', left: '10%', right: '10%', bottom: '10%' },
@@ -160,7 +160,7 @@ it('percentage grid input is converted against the actual drawing box before saf
   expect(result.minHeight).toBeGreaterThan(300);
 });
 
-it('reserves space for horizontal numeric-axis units without requiring expanded category labels', () => {
+it('reserves space for horizontal numeric-axis units without requiring expanded category labels', (): void => {
   const result = cartesianFrame(
     {
       grid: { right: 12 },

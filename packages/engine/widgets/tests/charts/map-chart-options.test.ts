@@ -29,8 +29,8 @@ const data: MainDataSlots = {
   },
 };
 
-describe('mapOption', () => {
-  it('地图 tooltip 使用组件字段绑定的最终格式', () => {
+describe('mapOption', (): void => {
+  it('地图 tooltip 使用组件字段绑定的最终格式', (): void => {
     const option = mapOption(
       data,
       {
@@ -51,7 +51,7 @@ describe('mapOption', () => {
     expect(option.tooltip.valueFormatter([121.47, 31.23, -650])).toBe('<-500%');
   });
 
-  it('非数值的指标不污染 visualMap 的取值区间', () => {
+  it('非数值的指标不污染 visualMap 的取值区间', (): void => {
     const option = mapOption(
       {
         main: {
@@ -73,7 +73,7 @@ describe('mapOption', () => {
     expect(option.visualMap.max).toBe(10);
   });
 
-  it('空数据使用有限的默认色阶区间', () => {
+  it('空数据使用有限的默认色阶区间', (): void => {
     const option = mapOption(
       {
         main: {
@@ -89,11 +89,11 @@ describe('mapOption', () => {
   });
 });
 
-describe('mapOption · 形态分档色', () => {
+describe('mapOption · 形态分档色', (): void => {
   const props = { map: 'china' as const, nameField: 'region', valueField: 'rate' };
   const scale = ['#7184e7', '#acb9f0', '#d9dff6', 'rgba(0, 0, 0, 0.05)'];
 
-  it('分档色缺席时是连续渐变,取值与改动前逐字相同', () => {
+  it('分档色缺席时是连续渐变,取值与改动前逐字相同', (): void => {
     const option = mapOption(data, props, new Map()) as unknown as {
       visualMap: { type: string; itemHeight?: number; inRange: { color: string[] } };
     };
@@ -103,7 +103,7 @@ describe('mapOption · 形态分档色', () => {
     expect(option.visualMap.inRange.color).toEqual(['#dbeafe', '#2563eb']);
   });
 
-  it('分档色给出时换成分档,档数取色列长度', () => {
+  it('分档色给出时换成分档,档数取色列长度', (): void => {
     const option = mapOption(data, props, new Map(), undefined, false, scale) as unknown as {
       visualMap: { type: string; splitNumber: number };
     };
@@ -112,7 +112,7 @@ describe('mapOption · 形态分档色', () => {
     expect(option.visualMap.splitNumber).toBe(4);
   });
 
-  it('色列从高档到低档,而 inRange 从低到高,所以要翻过来', () => {
+  it('色列从高档到低档,而 inRange 从低到高,所以要翻过来', (): void => {
     const option = mapOption(data, props, new Map(), undefined, false, scale) as unknown as {
       visualMap: { inRange: { color: string[] } };
     };
@@ -125,7 +125,7 @@ describe('mapOption · 形态分档色', () => {
     ]);
   });
 
-  it('翻转不改写传入的色列', () => {
+  it('翻转不改写传入的色列', (): void => {
     const input = [...scale];
     mapOption(data, props, new Map(), undefined, false, input);
 
@@ -133,8 +133,8 @@ describe('mapOption · 形态分档色', () => {
   });
 });
 
-describe('geoRegionName', () => {
-  it('维度值经 nameMap 改名后定位底图区域,未声明时原样返回', () => {
+describe('geoRegionName', (): void => {
+  it('维度值经 nameMap 改名后定位底图区域,未声明时原样返回', (): void => {
     expect(geoRegionName({ region: '沪' }, 'region', { 沪: '上海' })).toBe('上海');
     expect(geoRegionName({ region: '上海' }, 'region')).toBe('上海');
     expect(geoRegionName({ region: null }, 'region')).toBe('');
@@ -204,24 +204,24 @@ interface ScatterSeries {
 
 function scatterSeries(option: unknown): ScatterSeries {
   const { series } = option as { series: ScatterSeries[] };
-  const found = series.find((item) => item.type === 'scatter' || item.type === 'effectScatter');
+  const found = series.find((item): boolean => item.type === 'scatter' || item.type === 'effectScatter');
   if (!found) {
     throw new Error('option 里没有散点系列');
   }
   return found;
 }
 
-describe('mapOption · 地区部散点(AT-IOC-S1-004)', () => {
-  it('8 行地区部经 nameMap 全部拿到中心点,散点名是中文原值', () => {
+describe('mapOption · 地区部散点(AT-IOC-S1-004)', (): void => {
+  it('8 行地区部经 nameMap 全部拿到中心点,散点名是中文原值', (): void => {
     const scatter = scatterSeries(mapOption(regionDeptData, regionDeptProps, worldCenters));
 
     expect(scatter.data).toHaveLength(8);
-    expect(scatter.data.map((point) => point.name)).toEqual(REGION_DEPTS.map(([dept]) => dept));
+    expect(scatter.data.map((point): string => point.name)).toEqual(REGION_DEPTS.map(([dept]) => dept));
     // 坐标仍取映射后底图区域的中心点
     expect(scatter.data[0]?.value.slice(0, 2)).toEqual([9.68, 50.96]);
   });
 
-  it('nameMap 无命中的行不产散点,数量差异可被数出来', () => {
+  it('nameMap 无命中的行不产散点,数量差异可被数出来', (): void => {
     const scatter = scatterSeries(
       mapOption(
         {
@@ -246,10 +246,10 @@ describe('mapOption · 地区部散点(AT-IOC-S1-004)', () => {
   });
 });
 
-describe('mapOption · 散点文字标签开关(AT-IOC-S1-008a)', () => {
+describe('mapOption · 散点文字标签开关(AT-IOC-S1-008a)', (): void => {
   // 双向断言:单向写法会恒绿——改动前散点系列完全没有 label 配置,
   // 「紧凑档不含标签」在改动前就已成立(dev-baseline.md 的 F1-4)。
-  it('桌面档散点带文字标签', () => {
+  it('桌面档散点带文字标签', (): void => {
     const scatter = scatterSeries(
       mapOption(regionDeptData, regionDeptProps, worldCenters, undefined, false),
     );
@@ -257,7 +257,7 @@ describe('mapOption · 散点文字标签开关(AT-IOC-S1-008a)', () => {
     expect(scatter.label?.show).toBe(true);
   });
 
-  it('紧凑档散点不带文字标签', () => {
+  it('紧凑档散点不带文字标签', (): void => {
     const scatter = scatterSeries(
       mapOption(regionDeptData, regionDeptProps, worldCenters, undefined, true),
     );
@@ -265,14 +265,14 @@ describe('mapOption · 散点文字标签开关(AT-IOC-S1-008a)', () => {
     expect(scatter.label?.show).toBe(false);
   });
 
-  it('不给档位入参时按桌面档处理', () => {
+  it('不给档位入参时按桌面档处理', (): void => {
     const scatter = scatterSeries(mapOption(regionDeptData, regionDeptProps, worldCenters));
 
     expect(scatter.label?.show).toBe(true);
   });
 });
 
-describe('mapOption · 地域概览的真实散点交互', () => {
+describe('mapOption · 地域概览的真实散点交互', (): void => {
   const regionalProps = {
     ...regionDeptProps,
     variant: 'regionalOverview' as const,
@@ -284,7 +284,7 @@ describe('mapOption · 地域概览的真实散点交互', () => {
     },
   };
 
-  it('定位针、文字壳与 hover 强调都在 ECharts scatter 上', () => {
+  it('定位针、文字壳与 hover 强调都在 ECharts scatter 上', (): void => {
     const scatter = scatterSeries(
       mapOption(
         regionDeptData,
@@ -307,17 +307,17 @@ describe('mapOption · 地域概览的真实散点交互', () => {
     expect(scatter.emphasis?.scale).toBe(1.12);
   });
 
-  it('中国固定摘要对应的真实行不再叠一枚普通文字标签', () => {
+  it('中国固定摘要对应的真实行不再叠一枚普通文字标签', (): void => {
     const scatter = scatterSeries(mapOption(regionDeptData, regionalProps, worldCenters));
-    const china = scatter.data.find((point) => point.name === '中国');
-    const europe = scatter.data.find((point) => point.name === '欧洲');
+    const china = scatter.data.find((point): boolean => point.name === '中国');
+    const europe = scatter.data.find((point): boolean => point.name === '欧洲');
 
     expect(china?.label?.show).toBe(false);
     expect(europe?.label).toBeUndefined();
   });
 });
 
-describe('projectionRect / mapOption · 投影到安全区(AT-IOC-S3-006)', () => {
+describe('projectionRect / mapOption · 投影到安全区(AT-IOC-S3-006)', (): void => {
   it.each([
     [
       '宽矩形',
@@ -334,17 +334,17 @@ describe('projectionRect / mapOption · 投影到安全区(AT-IOC-S3-006)', () =
       { x: 12, y: 24, width: 320, height: 320 },
       { x: 12, y: 24, width: 320, height: 320 },
     ],
-  ])('%s 归一成以 safeArea 为中心的短边正方形', (_label, safeArea, expected) => {
+  ])('%s 归一成以 safeArea 为中心的短边正方形', (_label, safeArea, expected): void => {
     expect(projectionRect(safeArea)).toEqual(expected);
   });
 
-  it('零宽、零高或缺席时统一返回空结果', () => {
+  it('零宽、零高或缺席时统一返回空结果', (): void => {
     expect(projectionRect(undefined)).toBeUndefined();
     expect(projectionRect({ x: 0, y: 0, width: 0, height: 400 })).toBeUndefined();
     expect(projectionRect({ x: 0, y: 0, width: 400, height: 0 })).toBeUndefined();
   });
 
-  it('给 projection rectangle 时 geo 产出同源 layoutCenter 与 layoutSize', () => {
+  it('给 projection rectangle 时 geo 产出同源 layoutCenter 与 layoutSize', (): void => {
     const projection = projectionRect({ x: 100, y: 50, width: 800, height: 400 });
     const option = mapOption(
       regionDeptData,
@@ -360,7 +360,7 @@ describe('projectionRect / mapOption · 投影到安全区(AT-IOC-S3-006)', () =
     expect(option.geo.layoutSize).toBe(400);
   });
 
-  it('projection rectangle 缺席时不产出投影字段,退回全容器渲染', () => {
+  it('projection rectangle 缺席时不产出投影字段,退回全容器渲染', (): void => {
     const option = mapOption(regionDeptData, regionDeptProps, worldCenters) as unknown as {
       geo: Record<string, unknown>;
     };
@@ -369,7 +369,7 @@ describe('projectionRect / mapOption · 投影到安全区(AT-IOC-S3-006)', () =
     expect(option.geo).not.toHaveProperty('layoutSize');
   });
 
-  it('safeArea 宽或高非正时视为无解,同样退回全容器', () => {
+  it('safeArea 宽或高非正时视为无解,同样退回全容器', (): void => {
     const option = mapOption(regionDeptData, regionDeptProps, worldCenters, {
       x: 10,
       y: 10,

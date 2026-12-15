@@ -54,7 +54,7 @@ import {
 import document from '../../../../pages/capabilities/filters/filters-region-url-and-back-hidden.json';
 import { resolveNavigationTarget } from '../src/navigate';
 
-describe('filter-coordinator', () => {
+describe('filter-coordinator', (): void => {
   const declarations: FilterDeclaration[] = [
     { id: 'a', type: 'dimension', dimension: 'a' },
     { id: 'b', type: 'dimension', dimension: 'b', dependsOn: 'a' },
@@ -74,15 +74,15 @@ describe('filter-coordinator', () => {
     dimension: id,
     values,
   });
-  const initial = () =>
+  const initial = (): Map<string, FilterValue> =>
     new Map<string, FilterValue>([
       ['a', dim('a')],
       ['b', dim('b')],
       ['c', dim('c')],
       ['month', { type: 'timePoint', granularity: 'month', value: '2026-09' }],
     ]);
-  describe('shared FilterCoordinator', () => {
-    it('rejects a mixed group including malformed runtime values without changing revision/state or throwing', () => {
+  describe('shared FilterCoordinator', (): void => {
+    it('rejects a mixed group including malformed runtime values without changing revision/state or throwing', (): void => {
       const state = createFilterState(initial(), declarations);
       const push = vi.fn();
       state.subscribe(push);
@@ -114,7 +114,7 @@ describe('filter-coordinator', () => {
         state.commit({ type: 'set', filterId: 'flag', value: { type: 'boolean', value: false } }),
       ).toMatchObject({ ok: true, filterRevision: 1 });
     });
-    it('recursively clears in one notification across old write/writeMany and requires explicit confirmation', () => {
+    it('recursively clears in one notification across old write/writeMany and requires explicit confirmation', (): void => {
       const state = createFilterState(initial(), declarations);
       let values: FilterValues = new Map();
       const push = vi.fn((next) => (values = next));
@@ -131,8 +131,8 @@ describe('filter-coordinator', () => {
       expect([...state.blocked()]).toEqual([]);
       expect(push).toHaveBeenCalledTimes(3);
     });
-    it('checks readonly for every user intent while allowing validated restore', () => {
-      const state = createFilterState(initial(), declarations, new Map(), { readOnly: () => true });
+    it('checks readonly for every user intent while allowing validated restore', (): void => {
+      const state = createFilterState(initial(), declarations, new Map(), { readOnly: (): true => true });
       const push = vi.fn();
       state.subscribe(push);
       state.write('a', dim('a', ['2']));
@@ -140,7 +140,7 @@ describe('filter-coordinator', () => {
       expect(push).toHaveBeenCalledTimes(1);
       expect(state.commit({ type: 'restore', values: initial() }).ok).toBe(true);
     });
-    it('gates selected defaults until complete current candidates and preserves discrete month values', () => {
+    it('gates selected defaults until complete current candidates and preserves discrete month values', (): void => {
       const state = createFilterState(initial(), declarations, new Map(), { candidates: true });
       expect(state.blocked().has('a')).toBe(true);
       state.candidate('a', 'ready', ['1']);
@@ -153,7 +153,7 @@ describe('filter-coordinator', () => {
       months.write('months', dim('month_code', ['2026-01', '2026-03']));
       expect(months.toURL()).toBe('months=2026-01&months=2026-03');
     });
-    it('does not increment revision or notify on no-op completePreparation', () => {
+    it('does not increment revision or notify on no-op completePreparation', (): void => {
       const state = createFilterState(initial(), declarations);
       const push = vi.fn();
       state.preparing('a', true);
@@ -172,9 +172,9 @@ describe('filter-coordinator', () => {
   });
 });
 
-describe('filter-execution-gate', () => {
+describe('filter-execution-gate', (): void => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-  it('the acceptance page gates selected candidates and downstream sources, leaving unrelated requests live', async () => {
+  it('the acceptance page gates selected candidates and downstream sources, leaving unrelated requests live', async (): Promise<void> => {
     const parsed = parsePage(
       JSON.parse(
         readFileSync(
@@ -235,7 +235,7 @@ describe('filter-execution-gate', () => {
     };
     const stream = orchestrate(page, gateway, state);
     let snapshots: PageDataSnapshots = new Map();
-    const stop = stream.subscribe((next) => (snapshots = next));
+    const stop = stream.subscribe((next): PageDataSnapshots => (snapshots = next));
     await flush();
     expect(calls).toHaveLength(1);
     expect(snapshots.get('bound')?.status).toBe('loading');
@@ -253,7 +253,7 @@ describe('filter-execution-gate', () => {
     expect(snapshots.get('downstream')?.status).toBe('loading');
     state.commit({
       type: 'restore',
-      values: new Map([...values].filter(([id]) => id !== 'region')) as FilterValues,
+      values: new Map([...values].filter(([id]): boolean => id !== 'region')) as FilterValues,
     });
     await flush();
     expect(snapshots.get('bound')?.status).toBe('empty');
@@ -262,21 +262,21 @@ describe('filter-execution-gate', () => {
     expect(snapshots.get('bound')?.status).toBe('empty');
     expect(
       calls.filter(
-        (query) => !(query.body!.dsl_list[0].filter as { time?: unknown } | undefined)?.time,
+        (query): boolean => !(query.body!.dsl_list[0].filter as { time?: unknown } | undefined)?.time,
       ),
     ).toHaveLength(1);
     stop();
   });
 });
 
-describe('business-filter-coordinator', () => {
+describe('business-filter-coordinator', (): void => {
   const dim = (dimension: string, ...values: string[]): FilterValue => ({
     type: 'dimension',
     dimension,
     values,
   });
-  describe('business selection and dependencies share coordinator', () => {
-    it('rejects an entire group for a disabled enum or invalid single/required choice', () => {
+  describe('business selection and dependencies share coordinator', (): void => {
+    it('rejects an entire group for a disabled enum or invalid single/required choice', (): void => {
       const defs: FilterDeclaration[] = [
         {
           id: 'choice',
@@ -292,7 +292,7 @@ describe('business-filter-coordinator', () => {
       ];
       const state = createFilterState(new Map([['choice', dim('kind', '1')]]), defs);
       let calls = 0;
-      state.subscribe(() => calls++);
+      state.subscribe((): number => calls++);
       state.writeMany([
         ['note', { type: 'search', query: 'changed' }],
         ['choice', dim('kind', '0')],
@@ -304,7 +304,7 @@ describe('business-filter-coordinator', () => {
       expect(calls).toBe(1);
       expect(() => createFilterState(new Map([['choice', dim('kind', '0')]]), defs)).toThrow();
     });
-    it('intersects only a current complete ready receipt; empty intersection stays gated until explicit clear', () => {
+    it('intersects only a current complete ready receipt; empty intersection stays gated until explicit clear', (): void => {
       const defs: FilterDeclaration[] = [
         { id: 'month', type: 'timePoint', granularity: 'month', disableFuture: false },
         {
@@ -341,7 +341,7 @@ describe('business-filter-coordinator', () => {
       state.write('model', null);
       expect([...state.blocked()]).toEqual([]);
     });
-    it('keeps a target empty level for the explicit structure tree', () => {
+    it('keeps a target empty level for the explicit structure tree', (): void => {
       const defs: FilterDeclaration[] = [
         {
           id: 'tree',
@@ -359,7 +359,7 @@ describe('business-filter-coordinator', () => {
       state.write('tree', { type: 'dimension', dimension: 'office', level: 'o', values: [] });
       expect(state.toURL()).toContain('tree.level=o');
     });
-    it('projects actual month/range and full ancestry identity without parsing business codes', () => {
+    it('projects actual month/range and full ancestry identity without parsing business codes', (): void => {
       const defs: FilterDeclaration[] = [
         { id: 'month', type: 'timePoint', granularity: 'month' },
         { id: 'region', type: 'dimension', dimension: 'geo' },
@@ -403,7 +403,7 @@ describe('business-filter-coordinator', () => {
     });
   });
 
-  it('a ready descendant cannot run before its intersection ancestor becomes trustworthy', () => {
+  it('a ready descendant cannot run before its intersection ancestor becomes trustworthy', (): void => {
     const defs: FilterDeclaration[] = [
       { id: 'month', type: 'timePoint', granularity: 'month', disableFuture: false },
       {
@@ -443,7 +443,7 @@ describe('business-filter-coordinator', () => {
 
   it.each(['6.123', '6.124'])(
     'keeps the candidate gate for an empty dimension after a scope change in %s',
-    (schemaVersion) => {
+    (schemaVersion): void => {
       const declarations: FilterDeclaration[] = [
         {
           id: 'region',
@@ -485,7 +485,7 @@ describe('business-filter-coordinator', () => {
     },
   );
 
-  it('preserves confirmation across further scope changes after a real selection is lost', () => {
+  it('preserves confirmation across further scope changes after a real selection is lost', (): void => {
     const declarations: FilterDeclaration[] = [
       { id: 'region', type: 'dimension', dimension: 'region' },
       {
@@ -513,7 +513,7 @@ describe('business-filter-coordinator', () => {
     expect(state.confirmation()).not.toContain('service');
   });
 
-  it('keeps required and level-based empty dimensions on their original confirmation path', () => {
+  it('keeps required and level-based empty dimensions on their original confirmation path', (): void => {
     const declarations: FilterDeclaration[] = [
       { id: 'region', type: 'dimension', dimension: 'region' },
       {
@@ -543,8 +543,8 @@ describe('business-filter-coordinator', () => {
   });
 });
 
-describe('currency-coordinator', () => {
-  const load = () => {
+describe('currency-coordinator', (): void => {
+  const load = (): Page => {
     const result = parsePage(
       JSON.parse(
         readFileSync(
@@ -558,13 +558,13 @@ describe('currency-coordinator', () => {
     }
     return result.page;
   };
-  describe('amount coordinator', () => {
-    it('clears amount atomically with currency, waits explicit confirmation, and rejects an entire invalid group', () => {
+  describe('amount coordinator', (): void => {
+    it('clears amount atomically with currency, waits explicit confirmation, and rejects an entire invalid group', (): void => {
       const page = load();
       const state = createFilterState(initialFilterValues(page.filters ?? []), page.filters);
       let updates = 0;
       let values: FilterValues = initialFilterValues(page.filters ?? []);
-      state.subscribe((next) => {
+      state.subscribe((next): void => {
         updates++;
         values = next;
       });
@@ -588,9 +588,9 @@ describe('currency-coordinator', () => {
       state.write('amount', null);
       expect(state.blocked().has('amount')).toBe(false);
     });
-    it('allows independent period edits while required currency waits without a value', () => {
+    it('allows independent period edits while required currency waits without a value', (): void => {
       const page = load();
-      const filters = page.filters!.map((f) =>
+      const filters = page.filters!.map((f): FilterDeclaration =>
         f.id === 'currency' ? { ...f, default: undefined } : f,
       );
       const state = createFilterState(initialFilterValues(filters), filters);
@@ -610,11 +610,11 @@ describe('currency-coordinator', () => {
         state.commit({ type: 'set', filterId: 'amount', value: { type: 'numberRange', from: 1 } }),
       ).toMatchObject({ ok: false });
     });
-    it('validates URL/restore constraints without rescaling basic-unit values', () => {
+    it('validates URL/restore constraints without rescaling basic-unit values', (): void => {
       const page = load();
       const state = createFilterState(initialFilterValues(page.filters ?? []), page.filters);
       let values: FilterValues = initialFilterValues(page.filters ?? []);
-      state.subscribe((next) => (values = next));
+      state.subscribe((next): FilterValues => (values = next));
       state.fromURL('currency=USD&amount.from=1000000', page.filters ?? []);
       expect(values.get('amount')).toMatchObject({ from: 1000000 });
       const bad = new Map(values).set('amount', { type: 'numberRange', from: 5, to: 5 });
@@ -625,7 +625,7 @@ describe('currency-coordinator', () => {
 
   it.each(['6.123', '6.124'])(
     'applies the page version to an already unrestricted amount in %s',
-    (schemaVersion) => {
+    (schemaVersion): void => {
       const page = load();
       const initial = new Map(initialFilterValues(page.filters ?? []));
       initial.set('amount', { type: 'numberRange' });
@@ -637,7 +637,7 @@ describe('currency-coordinator', () => {
     },
   );
 
-  it('requires explicit confirmation when a zero lower bound is cleared by a currency change', () => {
+  it('requires explicit confirmation when a zero lower bound is cleared by a currency change', (): void => {
     const page = load();
     const state = createFilterState(
       initialFilterValues(page.filters ?? []),
@@ -655,7 +655,7 @@ describe('currency-coordinator', () => {
   });
 });
 
-describe('exclusion-candidates', () => {
+describe('exclusion-candidates', (): void => {
   type RuntimeDataGateway = __m_RuntimeDataGateway_2;
   function page(version = '6.125', operator: '!=' | '=' = '!='): Page {
     const raw = JSON.parse(
@@ -696,9 +696,9 @@ describe('exclusion-candidates', () => {
       totalCount: 1,
     }));
     const fetchFilterCandidates = vi.fn<NonNullable<RuntimeDataGateway['fetchFilterCandidates']>>(
-      (_request, { signal }) =>
-        new Promise((_resolve, reject) =>
-          signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+      (_request, { signal }): Promise<FilterCandidatesResult> =>
+        new Promise((_resolve, reject): void =>
+          signal.addEventListener('abort', (): void => reject(signal.reason), { once: true }),
         ),
     );
     return { fetchData, fetchFilterCandidates };
@@ -706,13 +706,13 @@ describe('exclusion-candidates', () => {
 
   it.each([false, true])(
     'runs the exclusion query while its candidate request is pending; selected=%s',
-    async (selected) => {
+    async (selected): Promise<void> => {
       const document = page();
       const state = stateFor(document, selected);
       const gateway = pendingGateway();
-      const stop = orchestrate(document, gateway, state).subscribe(() => {});
+      const stop = orchestrate(document, gateway, state).subscribe((): void => {});
       try {
-        await vi.waitFor(() => expect(gateway.fetchData).toHaveBeenCalledTimes(1), {
+        await vi.waitFor((): void => expect(gateway.fetchData).toHaveBeenCalledTimes(1), {
           timeout: 800,
         });
         expect(state.blocked()).not.toContain('service');
@@ -732,11 +732,11 @@ describe('exclusion-candidates', () => {
     },
   );
 
-  it('retains an exclusion through scope changes, absent candidates and candidate failures', async () => {
+  it('retains an exclusion through scope changes, absent candidates and candidate failures', async (): Promise<void> => {
     const document = page();
     const state = stateFor(document, true);
     const gateway = pendingGateway();
-    const stop = orchestrate(document, gateway, state).subscribe(() => {});
+    const stop = orchestrate(document, gateway, state).subscribe((): void => {});
     try {
       state.candidate('service', 'ready', ['甲云服务01']);
       state.write('service-scope', { type: 'dimension', dimension: 'scope', values: ['乙'] });
@@ -747,11 +747,11 @@ describe('exclusion-candidates', () => {
         expect(state.blocked()).not.toContain('service');
       }
       state.candidate('service', 'ready', ['乙云服务01']);
-      await vi.waitFor(() =>
+      await vi.waitFor((): void =>
         expect(
-          gateway.fetchData.mock.calls.some(([query]) =>
+          gateway.fetchData.mock.calls.some(([query]): boolean =>
             query.filterValues.some(
-              (item) =>
+              (item): boolean =>
                 item.target === 'dimension' &&
                 item.queryField === '范围' &&
                 item.values.includes('乙'),
@@ -764,12 +764,12 @@ describe('exclusion-candidates', () => {
         expect.objectContaining({ queryField: '云服务', operator: '!=', values: ['甲云服务01'] }),
       );
       state.write('service', null);
-      await vi.waitFor(() =>
+      await vi.waitFor((): void =>
         expect(
           gateway.fetchData.mock.calls
             .at(-1)![0]
             .filterValues.some(
-              (item) => item.target === 'dimension' && item.queryField === '云服务',
+              (item): boolean => item.target === 'dimension' && item.queryField === '云服务',
             ),
         ).toBe(false),
       );
@@ -778,13 +778,13 @@ describe('exclusion-candidates', () => {
     }
   });
 
-  it.each(['6.124', 'include'])('keeps the existing candidate gate for %s', (version) => {
+  it.each(['6.124', 'include'])('keeps the existing candidate gate for %s', (version): void => {
     const document = page(
       version === 'include' ? '6.125' : version,
       version === 'include' ? '=' : '!=',
     );
     const state = stateFor(document, true);
-    const stop = orchestrate(document, pendingGateway(), state).subscribe(() => {});
+    const stop = orchestrate(document, pendingGateway(), state).subscribe((): void => {});
     try {
       expect(state.blocked()).toContain('service');
       state.write('service-scope', { type: 'dimension', dimension: 'scope', values: ['乙'] });
@@ -794,7 +794,7 @@ describe('exclusion-candidates', () => {
     }
   });
 
-  function conditionalFilters() {
+  function conditionalFilters(): FilterDeclaration[] {
     const raw = JSON.parse(
       readFileSync(
         'packages/page/fixtures/contract-valid/filter-conditional-exclusion-default.json',
@@ -815,7 +815,7 @@ describe('exclusion-candidates', () => {
     ['service=', []],
   ] as const)(
     'initializes conditional exclusions with explicit input precedence (%s)',
-    (search, expected) => {
+    (search, expected): void => {
       const filters = conditionalFilters();
       expect(filterInputIssue(search, filters)).toBeUndefined();
       const explicit = parseFilterSearch(search, filters);
@@ -832,7 +832,7 @@ describe('exclusion-candidates', () => {
     },
   );
 
-  it('publishes the controller and conditional exclusion together and preserves manual edits for a repeated choice', () => {
+  it('publishes the controller and conditional exclusion together and preserves manual edits for a repeated choice', (): void => {
     const filters = conditionalFilters();
     const state = createFilterState(initialFilterValues(filters), filters);
     const snapshots = vi.fn();
@@ -864,7 +864,7 @@ describe('exclusion-candidates', () => {
   });
 });
 
-describe('dimension-selection', () => {
+describe('dimension-selection', (): void => {
   const declarations: FilterDeclaration[] = [
     {
       id: 'region',
@@ -875,18 +875,18 @@ describe('dimension-selection', () => {
     },
   ];
   const multi = { type: 'dimension' as const, dimension: 'region', values: ['SZ', 'BJ'] };
-  describe('single cardinality across state entry points', () => {
-    it('rejects initial/write/writeMany and does not notify on illegal writes', () => {
+  describe('single cardinality across state entry points', (): void => {
+    it('rejects initial/write/writeMany and does not notify on illegal writes', (): void => {
       expect(() => createFilterState(new Map([['region', multi]]), declarations)).toThrow();
       const state = createFilterState(initialFilterValues(declarations), declarations);
       let calls = 0;
-      state.subscribe(() => calls++);
+      state.subscribe((): number => calls++);
       state.write('region', multi);
       state.writeMany([['region', multi]]);
       expect(calls).toBe(1);
       expect(state.toURL()).toContain('SZ');
     });
-    it('ignores multivalue URL while preserving valid applied value; absent URL clears', () => {
+    it('ignores multivalue URL while preserving valid applied value; absent URL clears', (): void => {
       expect(parseFilterSearch('region=SZ&region=BJ', declarations).size).toBe(0);
       const state = createFilterState(initialFilterValues(declarations), declarations);
       state.fromURL('region=SZ&region=BJ', declarations);
@@ -894,14 +894,14 @@ describe('dimension-selection', () => {
       state.fromURL('', declarations);
       expect(state.toURL()).toBe('');
     });
-    it('does not truncate multi-defaults or injected arrays', () => {
-      expect(() =>
+    it('does not truncate multi-defaults or injected arrays', (): void => {
+      expect((): Map<string, FilterValue> =>
         initialFilterValues([{ ...declarations[0], default: ['SZ', 'BJ'] } as FilterDeclaration]),
       ).toThrow();
     });
   });
 
-  it('empty single initial value is a legitimate no-filter state', () => {
+  it('empty single initial value is a legitimate no-filter state', (): void => {
     expect(() =>
       createFilterState(
         new Map([['region', { type: 'dimension', dimension: 'region', values: [] }]]),
@@ -909,7 +909,7 @@ describe('dimension-selection', () => {
       ),
     ).not.toThrow();
   });
-  it('parameter arrays and detail row arrays cannot bypass single cardinality', () => {
+  it('parameter arrays and detail row arrays cannot bypass single cardinality', (): void => {
     const result = parsePage(fixture);
     if (!result.ok) {
       throw Error('fixture');
@@ -927,7 +927,7 @@ describe('dimension-selection', () => {
         },
       ],
     };
-    expect(() => seedPageParamFilters(page, new Map([['regions', ['SZ', 'BJ']]]))).toThrow();
+    expect((): Page => seedPageParamFilters(page, new Map([['regions', ['SZ', 'BJ']]]))).toThrow();
     const view = {
       ...page,
       detailViews: [
@@ -935,7 +935,7 @@ describe('dimension-selection', () => {
           id: 'detail',
           mode: 'query' as const,
           filters: ['region'],
-          components: result.page.sections.find((section) => section.id === 'ioc-header-selection')!
+          components: result.page.sections.find((section): boolean => section.id === 'ioc-header-selection')!
             .components,
         },
       ],
@@ -954,7 +954,7 @@ describe('dimension-selection', () => {
   });
 });
 
-describe('key-office-filter', () => {
+describe('key-office-filter', (): void => {
   const parsePage = __m_parsePage_2;
   const filterCandidatesRequest = __m_filterCandidatesRequest_2;
   const candidateContextKey = __m_candidateContextKey_2;
@@ -975,8 +975,8 @@ describe('key-office-filter', () => {
   const inputs = projectNavigationInputs(raw);
   const page = parsed.page;
   const filters = page.filters!;
-  const office = filters.find((f) => f.id === 'region') as DimensionFilterDeclaration;
-  const key = (value: boolean) =>
+  const office = filters.find((f): boolean => f.id === 'region') as DimensionFilterDeclaration;
+  const key = (value: boolean): Map<string, FilterValue> =>
     new Map<string, import('../src/filter-state').FilterValue>([
       ['focus-only', { type: 'boolean', value }],
     ]);
@@ -987,14 +987,14 @@ describe('key-office-filter', () => {
     values,
   });
 
-  describe('boolean candidate declaration and input', () => {
-    it('validates the complete demo and rejects new capabilities in old versions', () => {
+  describe('boolean candidate declaration and input', (): void => {
+    it('validates the complete demo and rejects new capabilities in old versions', (): void => {
       expect(parsePage(raw).ok).toBe(true);
       const errors = capabilityFloorErrors({ ...raw, schemaVersion: '6.73' });
-      expect(errors.some((e) => e.path === '/filters/1')).toBe(true);
-      expect(errors.some((e) => e.path === '/filters/0')).toBe(true);
+      expect(errors.some((e): boolean => e.path === '/filters/1')).toBe(true);
+      expect(errors.some((e): boolean => e.path === '/filters/0')).toBe(true);
     });
-    it('keeps invalid dependencies, cycles and illegal condition references rejected', () => {
+    it('keeps invalid dependencies, cycles and illegal condition references rejected', (): void => {
       expect(
         filterExtensionErrors([
           ...filters,
@@ -1022,7 +1022,7 @@ describe('key-office-filter', () => {
         ]).length,
       ).toBeGreaterThan(0);
     });
-    it.each([true, false])('serializes explicit %s and changes the context key', (value) => {
+    it.each([true, false])('serializes explicit %s and changes the context key', (value): void => {
       expect(filterCandidatesRequest(office, filters, key(value)).constraints.booleans).toEqual({
         'focus-only': value,
       });
@@ -1030,7 +1030,7 @@ describe('key-office-filter', () => {
         candidateContextKey(office, filters, new Map()),
       );
     });
-    it('does not send undeclared booleans and preserves default:false compatibility', () => {
+    it('does not send undeclared booleans and preserves default:false compatibility', (): void => {
       const values = key(true);
       values.set('private', { type: 'boolean', value: true });
       expect(filterCandidatesRequest(office, filters, values).constraints.booleans).toEqual({
@@ -1040,7 +1040,7 @@ describe('key-office-filter', () => {
         initialFilterValues([{ id: 'focus-only', type: 'boolean', default: false }]).size,
       ).toBe(0);
     });
-    it('collects transitive boolean dependencies', () => {
+    it('collects transitive boolean dependencies', (): void => {
       const middle: DimensionFilterDeclaration = {
         id: 'middle',
         type: 'dimension',
@@ -1057,14 +1057,14 @@ describe('key-office-filter', () => {
     });
   });
 
-  describe('candidate reconciliation and legality gate', () => {
+  describe('candidate reconciliation and legality gate', (): void => {
     function state(selected?: string[]) {
       const input = key(false);
       if (selected) {
         input.set('region', dimension(selected));
       }
       // Generic non-IOC multi-selection still uses the same coordinator.
-      const declarations = filters.map((f) =>
+      const declarations = filters.map((f): __m_FilterDeclaration_2 =>
         f.id === 'region' && f.type === 'dimension'
           ? { ...f, selection: { mode: 'multiple' as const } }
           : f,
@@ -1073,14 +1073,14 @@ describe('key-office-filter', () => {
       state.candidate('region', 'ready', ['A1', 'A2']);
       return state;
     }
-    it('continues after a nonempty receipt when no office was previously selected', () => {
+    it('continues after a nonempty receipt when no office was previously selected', (): void => {
       const s = state();
       s.write('focus-only', { type: 'boolean', value: true });
       expect(s.blocked().has('region')).toBe(true);
       s.candidate('region', 'ready', ['A1']);
       expect(s.blocked().has('region')).toBe(false);
     });
-    it('keeps the valid intersection', () => {
+    it('keeps the valid intersection', (): void => {
       const s = state(['A1', 'A2']);
       s.write('focus-only', { type: 'boolean', value: true });
       s.candidate('region', 'ready', ['A1']);
@@ -1088,7 +1088,7 @@ describe('key-office-filter', () => {
       expect(s.toURL()).not.toContain('A2');
       expect(s.blocked().has('region')).toBe(false);
     });
-    it('requires explicit confirmation after losing a selection, including another upstream change', () => {
+    it('requires explicit confirmation after losing a selection, including another upstream change', (): void => {
       const s = state(['A2']);
       s.write('focus-only', { type: 'boolean', value: true });
       s.candidate('region', 'ready', ['A1']);
@@ -1101,14 +1101,14 @@ describe('key-office-filter', () => {
     });
     it.each(['empty', 'error', 'unavailable', 'denied', 'unconfigured'] as const)(
       'does not broaden on %s',
-      (status) => {
+      (status): void => {
         const s = state();
         s.write('focus-only', { type: 'boolean', value: true });
         s.candidate('region', status);
         expect(s.blocked().has('region')).toBe(true);
       },
     );
-    it('enables through the unified presentation gate without changing existing values', () => {
+    it('enables through the unified presentation gate without changing existing values', (): void => {
       const program = compilePresentation(page);
       expect(program.evaluate({ filters: key(true) }).gate(filters[1]).enabled).toBe(false);
       const values = key(true);
@@ -1123,7 +1123,7 @@ describe('key-office-filter', () => {
     });
   });
 
-  it('loader sends booleans, cancels stale responses and isolates false from true cache', async () => {
+  it('loader sends booleans, cancels stale responses and isolates false from true cache', async (): Promise<void> => {
     const pending: Array<{
       request: FilterCandidatesRequest;
       signal: AbortSignal;
@@ -1133,12 +1133,12 @@ describe('key-office-filter', () => {
       async fetchData() {
         return { rows: [] };
       },
-      fetchFilterCandidates(request, { signal }) {
-        return new Promise((resolve) => pending.push({ request, signal, resolve }));
+      fetchFilterCandidates(request, { signal }): Promise<FilterCandidatesResult> {
+        return new Promise((resolve): number => pending.push({ request, signal, resolve }));
       },
     });
     let latest: DimensionValuesSnapshot | undefined;
-    loader.subscribe((value) => (latest = [...value.values()].at(-1)));
+    loader.subscribe((value): DimensionValuesSnapshot | undefined => (latest = [...value.values()].at(-1)));
     loader.loadFilter(filterCandidatesRequest(office, filters, key(true)), 'true');
     loader.loadFilter(filterCandidatesRequest(office, filters, key(false)), 'false');
     expect(pending.map((p) => p.request.constraints.booleans)).toEqual([
@@ -1157,9 +1157,9 @@ describe('key-office-filter', () => {
     expect(pending[2].signal.aborted).toBe(true);
   });
 
-  describe('host shared filter example', () => {
+  describe('host shared filter example', (): void => {
     const bindings = { 'focus-only': 'focus-only', region: 'region', mtime: 'mtime' };
-    it('carries true and false, preserves explicit URL and nonfilter parameters, and records clears', () => {
+    it('carries true and false, preserves explicit URL and nonfilter parameters, and records clears', (): void => {
       const bridge = createSharedFilterBridge();
       bridge.recordSearch(inputs, 'focus-only=true&region=A&mtime=2026-09&rep-office=A1', bindings);
       const next = new URLSearchParams(
@@ -1173,7 +1173,7 @@ describe('key-office-filter', () => {
       bridge.recordSearch(inputs, 'focus-only=false', bindings);
       expect(bridge.initialSearch(inputs, '', bindings)).toBe('focus-only=false');
     });
-    it('maps IDs and rejects incompatible dimensions and precision', () => {
+    it('maps IDs and rejects incompatible dimensions and precision', (): void => {
       const bridge = createSharedFilterBridge();
       bridge.recordSearch(inputs, 'focus-only=true&region=A&mtime=2026-09', bindings);
       expect(
@@ -1194,7 +1194,7 @@ describe('key-office-filter', () => {
     });
   });
 
-  it('default Region candidate requests preserve the complete organization tree while checked', async () => {
+  it('default Region candidate requests preserve the complete organization tree while checked', async (): Promise<void> => {
     const document = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/key-office-filter-demo.json', 'utf8'),
     );
@@ -1214,7 +1214,7 @@ describe('key-office-filter', () => {
       );
       expect(request.constraints.booleans).toBeUndefined();
       const result = await gateway.fetchFilterCandidates!(request, { signal: controller.signal });
-      expect(result.kind === 'values' && result.candidates.map((c) => c.value)).toEqual([
+      expect(result.kind === 'values' && result.candidates.map((c): string => c.value)).toEqual([
         'A',
         'B',
         'A1',
@@ -1226,7 +1226,7 @@ describe('key-office-filter', () => {
   });
 });
 
-describe('region-url', () => {
+describe('region-url', (): void => {
   const fullParsed = parsePage(document);
   if (!fullParsed.ok) {
     throw Error(JSON.stringify(fullParsed.errors));
@@ -1234,10 +1234,10 @@ describe('region-url', () => {
   const rurlDocument = {
     ...document,
     params: undefined,
-    filters: document.filters.filter((filter) => filter.id === 'region'),
+    filters: document.filters.filter((filter): boolean => filter.id === 'region'),
     dataSources: { offices: document.dataSources.offices },
     sections: document.sections
-      .filter((section) => section.id === 'page-header-section' || section.id === 'rurl-results')
+      .filter((section): boolean => section.id === 'page-header-section' || section.id === 'rurl-results')
       .map((section) =>
         section.id === 'page-header-section'
           ? {
@@ -1257,7 +1257,7 @@ describe('region-url', () => {
   const filters = parsed.page.filters!;
   const contract = projectNavigationInputs(rurlDocument);
 
-  describe('Region URL 参数名表示层级', () => {
+  describe('Region URL 参数名表示层级', (): void => {
     it.each([
       ['region-dept=中国地区部', 'region-dept', 'demo_region', '中国地区部'],
       ['rep-office=上海代表处', 'office', 'demo_office', '上海代表处'],
@@ -1277,7 +1277,7 @@ describe('region-url', () => {
         '上海代表处',
       ],
       ['region=上海代表处&region.level=office', 'office', 'demo_office', '上海代表处'],
-    ])('解析 %s', (search, level, dimension, value) => {
+    ])('解析 %s', (search, level, dimension, value): void => {
       expect(
         parseFilterSearch(search, filters, undefined, contract.iocRegion).get('region'),
       ).toEqual({ type: 'dimension', level, dimension, values: [value] });
@@ -1287,7 +1287,7 @@ describe('region-url', () => {
       ).toBeUndefined();
     });
 
-    it('候选稳定值含中文、连接符及 URL 特殊字符，原样往返', () => {
+    it('候选稳定值含中文、连接符及 URL 特殊字符，原样往返', (): void => {
       const value: FilterValue = {
         type: 'dimension',
         level: 'office',
@@ -1304,7 +1304,7 @@ describe('region-url', () => {
       ).toEqual(value);
     });
 
-    it('fromURL 使用同一最后值规则，回写只保留选中层级', () => {
+    it('fromURL 使用同一最后值规则，回写只保留选中层级', (): void => {
       const state = createFilterState(initialFilterValues(filters), filters, new Map(), {
         iocRegion: contract.iocRegion,
       });
@@ -1314,7 +1314,7 @@ describe('region-url', () => {
       expect([...new URLSearchParams(state.toURL())]).toEqual([['region-dept', '欧洲地区部']]);
     });
 
-    it('可选树清空后保留空选层级，刷新不重新套用默认节点', () => {
+    it('可选树清空后保留空选层级，刷新不重新套用默认节点', (): void => {
       const state = createFilterState(initialFilterValues(filters), filters, new Map(), {
         iocRegion: contract.iocRegion,
       });
@@ -1333,7 +1333,7 @@ describe('region-url', () => {
       ).toBeUndefined();
     });
 
-    it('空的最后值不得恢复先前候选，严格模式明确拒绝', () => {
+    it('空的最后值不得恢复先前候选，严格模式明确拒绝', (): void => {
       expect(
         parseFilterSearch(
           'region-dept=中国地区部&rep-office=',
@@ -1360,7 +1360,7 @@ describe('region-url', () => {
       ).toBeUndefined();
     });
 
-    it('未提供参数保留页面默认值；新 URL 不绕过候选门禁', () => {
+    it('未提供参数保留页面默认值；新 URL 不绕过候选门禁', (): void => {
       const state = createFilterState(initialFilterValues(filters), filters, new Map(), {
         iocRegion: contract.iocRegion,
         candidates: true,
@@ -1372,7 +1372,7 @@ describe('region-url', () => {
       expect(state.blocked().has('region')).toBe(true);
     });
 
-    it('非 IOC 页面不读取组织专用键，不改变既有多值 URL', () => {
+    it('非 IOC 页面不读取组织专用键，不改变既有多值 URL', (): void => {
       const ordinary = [{ id: 'region', type: 'dimension' as const, dimension: 'region' }];
       expect(parseFilterSearch('region-dept=中国地区部&rep-office=上海代表处', ordinary).size).toBe(
         0,
@@ -1390,7 +1390,7 @@ describe('region-url', () => {
       ]);
     });
 
-    it('旧 IOC 地区部层级 ID department 无需页面映射也按标准参数读取', () => {
+    it('旧 IOC 地区部层级 ID department 无需页面映射也按标准参数读取', (): void => {
       const old = structuredClone(filters);
       const region = old[0]!;
       if (region.type !== 'dimension') {
@@ -1404,7 +1404,7 @@ describe('region-url', () => {
       expect(parseFilterSearch('region-dept=中国地区部&rep-office=上海代表处', old).size).toBe(0);
     });
 
-    it('导航校验使用参数名推导层级，拒绝把代表处值送进地区部参数', () => {
+    it('导航校验使用参数名推导层级，拒绝把代表处值送进地区部参数', (): void => {
       const values = parseFilterSearch(
         'rep-office=上海代表处',
         filters,
@@ -1427,7 +1427,7 @@ describe('region-url', () => {
       });
     });
 
-    it('宿主共享状态保留最后节点，显式新参数优先于共享状态', () => {
+    it('宿主共享状态保留最后节点，显式新参数优先于共享状态', (): void => {
       const bridge = createSharedFilterBridge();
       const bindings = { region: 'region' };
       bridge.recordSearch(contract, 'rep-office=上海代表处&region-dept=欧洲地区部', bindings);
@@ -1440,15 +1440,15 @@ describe('region-url', () => {
     });
   });
 
-  it('disabled dimensions are omitted from URL state and destination inputs', () => {
-    const original = filters.find((filter) => filter.id === 'region');
+  it('disabled dimensions are omitted from URL state and destination inputs', (): void => {
+    const original = filters.find((filter): boolean => filter.id === 'region');
     if (original?.type !== 'dimension') {
       throw Error('Missing fixture region');
     }
     const local = { ...original, urlParams: false as const };
     const raw = { ...rurlDocument, schemaVersion: '6.131', filters: [local] };
     const destination = projectNavigationInputs(raw);
-    expect(destination.filters.some((filter) => filter.id === 'region')).toBe(false);
+    expect(destination.filters.some((filter): boolean => filter.id === 'region')).toBe(false);
     expect(navigationInputIssue('/test?rep-office=上海代表处', destination)).toMatch(
       /目标未声明URL输入/,
     );

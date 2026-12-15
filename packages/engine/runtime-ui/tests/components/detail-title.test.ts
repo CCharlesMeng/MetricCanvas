@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { detailTitle } from '../../src/detail-title';
 
-describe('detail titles', () => {
-  it('joins row fields and literal text in declaration order, preserving zero and false', () => {
+describe('detail titles', (): void => {
+  it('joins row fields and literal text in declaration order, preserving zero and false', (): void => {
     expect(
       detailTitle(
         {
@@ -22,7 +22,7 @@ describe('detail titles', () => {
       ),
     ).toBe('合成地区部 / 0 / false');
   });
-  it('shows missing values, renders literal markup as text and preserves legacy fallback', () => {
+  it('shows missing values, renders literal markup as text and preserves legacy fallback', (): void => {
     expect(
       detailTitle(
         { surface: 'modal', fields: [], title: { parts: ['<b>', { field: 'missing' }, '</b>'] } },

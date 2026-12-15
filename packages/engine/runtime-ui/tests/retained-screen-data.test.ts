@@ -20,9 +20,9 @@ const data = (current: number, previous: number): NamedDataSlots =>
   );
 const ready: Extract<DataSnapshot, { status: 'ready' }> = { status: 'ready', rows: [] };
 const loading = { status: 'loading' } as const;
-const page = (id: string) => ({ id }) as Page;
+const page = (id: string): Page => ({ id }) as Page;
 
-it('retains a complete component receipt while a supplementary slot loads without seeding execution', () => {
+it('retains a complete component receipt while a supplementary slot loads without seeding execution', (): void => {
   const cache = createRetainedScreenData();
   const old = data(10, 5);
   const next = data(20, 0);
@@ -40,7 +40,7 @@ it('retains a complete component receipt while a supplementary slot loads withou
   ]);
 });
 
-it('empty results replace old rows and errors discard the previous receipt', () => {
+it('empty results replace old rows and errors discard the previous receipt', (): void => {
   const cache = createRetainedScreenData();
   const empty = { main: { fields: {}, snapshot: ready }, compare: { fields: {}, snapshot: ready } };
   cache.read(component, data(10, 5), ready);
@@ -53,7 +53,7 @@ it('empty results replace old rows and errors discard the previous receipt', () 
   expect(cache.read(component, empty, loading).retained).toBe(false);
 });
 
-it('never reuses incompatible fields or a different data source mapping', () => {
+it('never reuses incompatible fields or a different data source mapping', (): void => {
   const cache = createRetainedScreenData();
   cache.read(component, data(10, 5), ready);
   const changed = data(0, 0);
@@ -65,7 +65,7 @@ it('never reuses incompatible fields or a different data source mapping', () => 
   ).toBe(false);
 });
 
-it('restores display receipts on a same-instance page return, with bounded page history', () => {
+it('restores display receipts on a same-instance page return, with bounded page history', (): void => {
   const cache = createRetainedScreenData();
   const gateway = {};
   cache.select(page('a'), gateway, '1');
@@ -81,7 +81,7 @@ it('restores display receipts on a same-instance page return, with bounded page 
   expect(cache.read(component, data(0, 0), loading).retained).toBe(false);
 });
 
-it('invalidates display receipts on gateway, document revision or permission invalidation', () => {
+it('invalidates display receipts on gateway, document revision or permission invalidation', (): void => {
   const cache = createRetainedScreenData();
   const gateway = {};
   cache.select(page('a'), gateway, '1');
@@ -95,7 +95,7 @@ it('invalidates display receipts on gateway, document revision or permission inv
   expect(cache.read(component, data(0, 0), loading).retained).toBe(false);
 });
 
-it('supports a page without a revision and bounds retained row references', () => {
+it('supports a page without a revision and bounds retained row references', (): void => {
   const cache = createRetainedScreenData();
   cache.select(page('unversioned'), {}, undefined);
   const large = data(1, 1);

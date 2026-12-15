@@ -31,9 +31,9 @@ import { createPageDataExecutor as __m_createPageDataExecutor_2 } from '@metricc
 import { readFileSync } from 'node:fs';
 import { type RuntimeDataGateway } from '../src';
 
-describe('conditional-query-demand', () => {
+describe('conditional-query-demand', (): void => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 10));
-  function fixture() {
+  function fixture(): Page {
     const parsed = parsePage(structuredClone(example));
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -50,7 +50,7 @@ describe('conditional-query-demand', () => {
   }
   function context(filters: ReturnType<typeof state>, page: Page) {
     let values = new Map<string, FilterValue>();
-    filters.subscribe((next) => (values = new Map(next)))();
+    filters.subscribe((next): Map<string, FilterValue> => (values = new Map(next)))();
     return { declarations: page.filters ?? [], filters: values };
   }
   function rows(query: EffectiveQuery) {
@@ -59,7 +59,7 @@ describe('conditional-query-demand', () => {
         name: '合成对象',
         ...Object.fromEntries(
           Object.entries(query.fieldMappings)
-            .filter(([id]) => id !== 'name')
+            .filter(([id]): boolean => id !== 'name')
             .map(([id]) => [id, 10]),
         ),
       },
@@ -74,18 +74,18 @@ describe('conditional-query-demand', () => {
     };
   }
 
-  it('stops hidden-only slots, narrows shared metrics and restores current filters without mutating declarations', async () => {
+  it('stops hidden-only slots, narrows shared metrics and restores current filters without mutating declarations', async (): Promise<void> => {
     const page = fixture();
     const before = structuredClone(page);
     const requests: EffectiveQuery[] = [];
     const filters = state(false);
     const stream = orchestrate(page, gateway(requests), filters);
-    const dispose = stream.subscribe(() => {});
+    const dispose = stream.subscribe((): void => {});
     await flush();
     expect(requests).toHaveLength(2);
     expect(
       requests.every(
-        (query) => !('score' in query.fieldMappings) && !('rate' in query.fieldMappings),
+        (query): boolean => !('score' in query.fieldMappings) && !('rate' in query.fieldMappings),
       ),
     ).toBe(true);
     const rendered = compilePresentation(page).evaluate(context(filters, page)).sections[0]
@@ -102,13 +102,13 @@ describe('conditional-query-demand', () => {
         expect.arrayContaining([expect.objectContaining({ values: ['B'] })]),
       );
     }
-    expect(requests.slice(4).some((query) => 'score' in query.fieldMappings)).toBe(true);
-    expect(requests.slice(4).some((query) => 'rate' in query.fieldMappings)).toBe(true);
+    expect(requests.slice(4).some((query): boolean => 'score' in query.fieldMappings)).toBe(true);
+    expect(requests.slice(4).some((query): boolean => 'rate' in query.fieldMappings)).toBe(true);
     expect(page).toEqual(before);
     dispose();
   });
 
-  it('unions shared consumers and keeps business ordering and calculation dependencies', () => {
+  it('unions shared consumers and keeps business ordering and calculation dependencies', (): void => {
     const page = fixture();
     const filters = state(false);
     const input = context(filters, page);
@@ -150,7 +150,7 @@ describe('conditional-query-demand', () => {
     expect(activeSourceIds(page, {}, input).has('details')).toBe(true);
   });
 
-  it('retains a chart order field even when its series is hidden', () => {
+  it('retains a chart order field even when its series is hidden', (): void => {
     const page = fixture();
     const chart = page.sections[0].components[1];
     if (chart.type !== 'barChart') {
@@ -173,7 +173,7 @@ describe('conditional-query-demand', () => {
     });
   });
 
-  it('stops an all-hidden table but preserves chart category queries and visible constants', async () => {
+  it('stops an all-hidden table but preserves chart category queries and visible constants', async (): Promise<void> => {
     const page = fixture();
     const filters = state(false);
     const requests: EffectiveQuery[] = [];
@@ -194,7 +194,7 @@ describe('conditional-query-demand', () => {
         (series.visibleWhen = { filter: 'show-detail', part: 'value', op: 'eq', value: true }),
     );
     const stream = orchestrate(page, gateway(requests), filters);
-    const dispose = stream.subscribe(() => {});
+    const dispose = stream.subscribe((): void => {});
     await flush();
     expect(requests).toHaveLength(1);
     expect(requests[0].body.dsl_list[0]).toMatchObject({
@@ -208,7 +208,7 @@ describe('conditional-query-demand', () => {
     dispose();
   });
 
-  it('cancels hidden-only in-flight reads and ignores late receipts when showing again', async () => {
+  it('cancels hidden-only in-flight reads and ignores late receipts when showing again', async (): Promise<void> => {
     const page = fixture();
     const filters = state();
     const requests: EffectiveQuery[] = [];
@@ -230,7 +230,7 @@ describe('conditional-query-demand', () => {
       },
     };
     const stream = orchestrate(page, port, filters);
-    const dispose = stream.subscribe((value) => (latest = new Map(value)));
+    const dispose = stream.subscribe((value): Map<string, DataSnapshot> => (latest = new Map(value)));
     await flush();
     filters.write('show-detail', { type: 'boolean', value: false });
     await flush();
@@ -246,7 +246,7 @@ describe('conditional-query-demand', () => {
     dispose();
   });
 
-  it('handles fact-only visibility changes, repeated synchronization and pending/error facts', async () => {
+  it('handles fact-only visibility changes, repeated synchronization and pending/error facts', async (): Promise<void> => {
     const page = fixture();
     const filters = state();
     const requests: EffectiveQuery[] = [];
@@ -261,9 +261,9 @@ describe('conditional-query-demand', () => {
       values: { detail: { status: 'pending' } },
     };
     const stream = orchestrate(page, gateway(requests), filters, undefined, undefined, {
-      displayInputs: () => display,
+      displayInputs: (): DisplaySnapshot => display,
     });
-    const dispose = stream.subscribe(() => {});
+    const dispose = stream.subscribe((): void => {});
     await flush();
     expect(requests).toHaveLength(2);
     display = { ...display, values: { detail: { status: 'ready', value: true } } };
@@ -280,7 +280,7 @@ describe('conditional-query-demand', () => {
     dispose();
   });
 
-  it('exports the frozen visible metric set even when captured queries contain hidden fields', async () => {
+  it('exports the frozen visible metric set even when captured queries contain hidden fields', async (): Promise<void> => {
     const page = fixture();
     const filters = state(false);
     const requests: EffectiveQuery[] = [];
@@ -297,23 +297,23 @@ describe('conditional-query-demand', () => {
     expect(requests).toHaveLength(2);
     expect(
       requests.every(
-        (query) => !('score' in query.fieldMappings) && !('rate' in query.fieldMappings),
+        (query): boolean => !('score' in query.fieldMappings) && !('rate' in query.fieldMappings),
       ),
     ).toBe(true);
     program.dispose();
   });
 
-  it('one-shot execution skips hidden-only sources and never persists a partial initial', async () => {
+  it('one-shot execution skips hidden-only sources and never persists a partial initial', async (): Promise<void> => {
     const page = fixture();
     const requests: EffectiveQuery[] = [];
-    page.filters!.find((filter) => filter.id === 'show-detail')!.default = false;
+    page.filters!.find((filter): boolean => filter.id === 'show-detail')!.default = false;
     const output = await createPageDataExecutor({ gateway: gateway(requests) }).execute(page);
     expect(requests).toHaveLength(2);
     expect(output.dataSources.trend.source).not.toHaveProperty('initial');
     expect(parsePage(output).ok).toBe(true);
   });
 
-  it('retains shared raw aliases and filter-bound metrics while pruning independent hidden outputs', () => {
+  it('retains shared raw aliases and filter-bound metrics while pruning independent hidden outputs', (): void => {
     const page = fixture();
     const filters = state(false);
     const source = page.dataSources.trend;
@@ -332,7 +332,7 @@ describe('conditional-query-demand', () => {
     expect(presentationQuerySources(page, context(filters, page)).get('trend')).toEqual(source);
   });
 
-  it('does not reset pagination for a visibility-only metric projection change', async () => {
+  it('does not reset pagination for a visibility-only metric projection change', async (): Promise<void> => {
     const page = fixture();
     const filters = state();
     const requests: EffectiveQuery[] = [];
@@ -359,7 +359,7 @@ describe('conditional-query-demand', () => {
       },
     };
     const stream = orchestrate(page, port, filters);
-    const dispose = stream.subscribe(() => {});
+    const dispose = stream.subscribe((): void => {});
     await flush();
     stream.setQueryPage('records', 1);
     await flush();
@@ -373,7 +373,7 @@ describe('conditional-query-demand', () => {
     dispose();
   });
 
-  it('table export retains the declaration when its rendered columns already lost hidden conditions', async () => {
+  it('table export retains the declaration when its rendered columns already lost hidden conditions', async (): Promise<void> => {
     const page = fixture();
     const filters = state(false);
     const requests: EffectiveQuery[] = [];
@@ -405,7 +405,7 @@ describe('conditional-query-demand', () => {
     expect(data.main?.snapshot.rows).toEqual([{ name: '合成对象' }]);
   });
 
-  it('does not abort a deduplicated request still owned by a visible consumer', async () => {
+  it('does not abort a deduplicated request still owned by a visible consumer', async (): Promise<void> => {
     const page = fixture();
     const filters = state();
     const table = page.sections[0].components[0];
@@ -441,7 +441,7 @@ describe('conditional-query-demand', () => {
       },
       filters,
     );
-    const dispose = stream.subscribe(() => {});
+    const dispose = stream.subscribe((): void => {});
     await flush();
     expect(calls).toBe(1);
     filters.write('show-detail', { type: 'boolean', value: false });
@@ -452,7 +452,7 @@ describe('conditional-query-demand', () => {
     dispose();
   });
 
-  it('preserves complex metric expressions and period comparison strategies', () => {
+  it('preserves complex metric expressions and period comparison strategies', (): void => {
     const page = fixture();
     const filters = state(false);
     const source = page.dataSources.trend;
@@ -473,7 +473,7 @@ describe('conditional-query-demand', () => {
     expect(presentationQuerySources(page, context(filters, page)).get('trend')).toEqual(source);
   });
 
-  it('line charts keep the category domain for visible constants while hidden field series stop querying', async () => {
+  it('line charts keep the category domain for visible constants while hidden field series stop querying', async (): Promise<void> => {
     const page = fixture();
     const filters = state(false);
     const requests: EffectiveQuery[] = [];
@@ -496,7 +496,7 @@ describe('conditional-query-demand', () => {
       },
     ];
     const stream = orchestrate(page, gateway(requests), filters);
-    const dispose = stream.subscribe(() => {});
+    const dispose = stream.subscribe((): void => {});
     await flush();
     expect(requests).toHaveLength(1);
     expect(requests[0].body.dsl_list[0]).toMatchObject({
@@ -510,7 +510,7 @@ describe('conditional-query-demand', () => {
   });
 });
 
-describe('conditional-compute-demand', () => {
+describe('conditional-compute-demand', (): void => {
   const example = __m_example_2;
   const createPageDataExecutor = __m_createPageDataExecutor_2;
   const now = new Date('2026-11-13T04:00:00Z');
@@ -545,7 +545,7 @@ describe('conditional-compute-demand', () => {
         }
         const row = Object.fromEntries(
           Object.entries(query.fieldMappings)
-            .filter(([, field]) => 'queryField' in field)
+            .filter(([, field]): boolean => 'queryField' in field)
             .map(([id, field]) => [id, field.role === 'dimension' ? '合成组织' : 10]),
         );
         return { rows: [row], totalCount: 1 };
@@ -558,14 +558,14 @@ describe('conditional-compute-demand', () => {
     );
   }
 
-  it('switches period-specific joins without rejecting the main source or mutating the page', async () => {
+  it('switches period-specific joins without rejecting the main source or mutating the page', async (): Promise<void> => {
     const page = fixture();
     const original = structuredClone(page);
     const filters = state(page);
     const requests: EffectiveQuery[] = [];
     let snapshots = new Map<string, DataSnapshot>();
     const stream = orchestrate(page, gateway(requests), filters, undefined, undefined, { now });
-    const dispose = stream.subscribe((value) => (snapshots = new Map(value)));
+    const dispose = stream.subscribe((value): Map<string, DataSnapshot> => (snapshots = new Map(value)));
     for (const mode of ['month', 'quarter', 'year'] as const) {
       requests.length = 0;
       filters.write('period', period(mode));
@@ -577,7 +577,7 @@ describe('conditional-compute-demand', () => {
       expect([
         ...new Set(
           outputs(requests).filter(
-            (metric) => typeof metric === 'string' && metric.startsWith('change-'),
+            (metric): boolean => typeof metric === 'string' && metric.startsWith('change-'),
           ),
         ),
       ]).toEqual([`change-${mode}`]);
@@ -587,7 +587,7 @@ describe('conditional-compute-demand', () => {
     dispose();
   });
 
-  it('keeps shared consumers and calculations as strict dependencies', async () => {
+  it('keeps shared consumers and calculations as strict dependencies', async (): Promise<void> => {
     const page = fixture();
     const filters = state(page);
     const requests: EffectiveQuery[] = [];
@@ -610,7 +610,7 @@ describe('conditional-compute-demand', () => {
     let latest = new Map<string, DataSnapshot>();
     const dispose = orchestrate(page, gateway(requests), filters, undefined, undefined, {
       now,
-    }).subscribe((value) => (latest = new Map(value)));
+    }).subscribe((value): Map<string, DataSnapshot> => (latest = new Map(value)));
     await flush();
     expect(latest.get('trend')).toMatchObject({
       status: 'error',
@@ -632,7 +632,7 @@ describe('conditional-compute-demand', () => {
     );
   });
 
-  it('propagates errors from visible dependencies instead of treating rejections as empty', async () => {
+  it('propagates errors from visible dependencies instead of treating rejections as empty', async (): Promise<void> => {
     const page = fixture();
     const requests: EffectiveQuery[] = [];
     let latest = new Map<string, DataSnapshot>();
@@ -643,7 +643,7 @@ describe('conditional-compute-demand', () => {
       undefined,
       undefined,
       { now },
-    ).subscribe((value) => (latest = new Map(value)));
+    ).subscribe((value): Map<string, DataSnapshot> => (latest = new Map(value)));
     await flush();
     expect(latest.get('trend')).toMatchObject({
       status: 'error',
@@ -652,7 +652,7 @@ describe('conditional-compute-demand', () => {
     dispose();
   });
 
-  it('uses the same projected dependencies for frozen exports and one-shot execution', async () => {
+  it('uses the same projected dependencies for frozen exports and one-shot execution', async (): Promise<void> => {
     const page = fixture();
     const conditions = initialFilterValues(page.filters ?? [], now);
     const requests: EffectiveQuery[] = [];
@@ -680,7 +680,7 @@ describe('conditional-compute-demand', () => {
     expect(outputs(requests)).not.toContain('change-year');
   });
 
-  it('protects view fields and exports only frozen consumers even with a shared program', async () => {
+  it('protects view fields and exports only frozen consumers even with a shared program', async (): Promise<void> => {
     const page = fixture();
     const conditions = initialFilterValues(page.filters ?? [], now);
     const requests: EffectiveQuery[] = [];
@@ -726,7 +726,7 @@ describe('conditional-compute-demand', () => {
     program.dispose();
   });
 
-  it('cancels a no-longer-consumed join and ignores its late receipt when switching periods', async () => {
+  it('cancels a no-longer-consumed join and ignores its late receipt when switching periods', async (): Promise<void> => {
     const page = fixture();
     const filters = state(page);
     const requests: EffectiveQuery[] = [];
@@ -754,7 +754,7 @@ describe('conditional-compute-demand', () => {
       undefined,
       { now },
     );
-    const dispose = stream.subscribe((value) => (latest = new Map(value)));
+    const dispose = stream.subscribe((value): Map<string, DataSnapshot> => (latest = new Map(value)));
     await flush();
     filters.write('period', period('quarter'));
     await flush();
@@ -775,7 +775,7 @@ describe('conditional-compute-demand', () => {
     dispose();
   });
 
-  it('prunes nested unused joins even when a read explicitly includes its active dependency closure', async () => {
+  it('prunes nested unused joins even when a read explicitly includes its active dependency closure', async (): Promise<void> => {
     const page = fixture();
     const conditions = initialFilterValues(page.filters ?? [], now);
     const requests: EffectiveQuery[] = [];
@@ -806,7 +806,7 @@ describe('conditional-compute-demand', () => {
     program.dispose();
   });
 
-  it('keeps the category domain when all computed series are hidden', async () => {
+  it('keeps the category domain when all computed series are hidden', async (): Promise<void> => {
     const page = fixture();
     const requests: EffectiveQuery[] = [];
     page.sections[1].components.pop();
@@ -820,7 +820,7 @@ describe('conditional-compute-demand', () => {
     let latest = new Map<string, DataSnapshot>();
     const dispose = orchestrate(page, gateway(requests), state(page), undefined, undefined, {
       now,
-    }).subscribe((value) => (latest = new Map(value)));
+    }).subscribe((value): Map<string, DataSnapshot> => (latest = new Map(value)));
     await flush();
     expect(requests).toHaveLength(1);
     expect(requests[0].body.dsl_list[0].output_metrics).toEqual([]);
@@ -836,7 +836,7 @@ describe('conditional-compute-demand', () => {
     return parsed.page;
   }
 
-  it('keeps only the table-owned comparison when the rolling-year card and map hide theirs', () => {
+  it('keeps only the table-owned comparison when the rolling-year card and map hide theirs', (): void => {
     const page = cardDemandPage();
     const conditions = initialFilterValues(page.filters ?? [], now);
     conditions.set('period', {
@@ -862,7 +862,7 @@ describe('conditional-compute-demand', () => {
     ['year', 'yoy'],
   ] as const)(
     'requests the visible %s comparison and keeps identically named fields in separate slots',
-    (mode, metric) => {
+    (mode, metric): void => {
       const page = cardDemandPage();
       const filters = initialFilterValues(page.filters ?? [], now);
       filters.set('period', period(mode));
@@ -881,9 +881,9 @@ describe('conditional-compute-demand', () => {
   );
 });
 
-describe('optional-region-startup', () => {
+describe('optional-region-startup', (): void => {
   const initialFilterValues = __m_initialFilterValues_2;
-  function businessPage() {
+  function businessPage(): Page {
     const parsed = parsePage(
       JSON.parse(
         readFileSync(
@@ -898,7 +898,7 @@ describe('optional-region-startup', () => {
     return parsed.page;
   }
 
-  it('starts Region-bound business queries without selecting an optional Region or loading its candidates', async () => {
+  it('starts Region-bound business queries without selecting an optional Region or loading its candidates', async (): Promise<void> => {
     const page = businessPage();
     const state = createFilterState(
       initialFilterValues(page.filters ?? []),
@@ -913,7 +913,7 @@ describe('optional-region-startup', () => {
         return { rows: [], totalCount: 0 };
       },
     };
-    const stop = orchestrate(page, gateway, state).subscribe(() => {});
+    const stop = orchestrate(page, gateway, state).subscribe((): void => {});
     try {
       await new Promise((resolve) => setTimeout(resolve, 0));
       const dimensions = calls.map((query) => query.body.dsl_list[0].output_dims);
@@ -924,8 +924,8 @@ describe('optional-region-startup', () => {
     }
   });
 
-  it('does not gate an empty optional tree on candidate availability, but still gates a selected node', () => {
-    const declaration = businessPage().filters!.find((filter) => filter.id === 'region')!;
+  it('does not gate an empty optional tree on candidate availability, but still gates a selected node', (): void => {
+    const declaration = businessPage().filters!.find((filter): boolean => filter.id === 'region')!;
     const state = createFilterState(undefined, [declaration], new Map(), { candidates: true });
     for (const status of ['loading', 'empty', 'error', 'unavailable', 'denied'] as const) {
       state.candidate('region', status);

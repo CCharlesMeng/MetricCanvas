@@ -52,13 +52,13 @@ it.each([
   [NaN, '—', '', undefined],
 ] as const)(
   'raw magnitude %j controls text and preserves direction',
-  (value, expected, arrow, color) => {
+  (value, expected, arrow, color): void => {
     expect(text(value)).toBe(expected);
     expect(alignedCellArrow(column, data, row(value))).toBe(arrow);
     expect(tableValueColor(value, column, 'number-1-signed')).toBe(color);
   },
 );
-it('preserves enum labels, malformed text, missing text, units and optional omission', () => {
+it('preserves enum labels, malformed text, missing text, units and optional omission', (): void => {
   expect(text(650, { ...column, enumValues: [{ value: 650, label: '已确认' }] })).toBe('已确认');
   expect(text('650')).toBe('+650'); // existing formatting remains; text is never thresholded
   expect(text('异常')).toBe('异常');
@@ -69,20 +69,20 @@ it('preserves enum labels, malformed text, missing text, units and optional omis
   ).toBe('无数据');
   expect(text(650, { ...column, arrowRule: undefined })).toBe('> 500');
 });
-it('uses raw polarity for a small exceeded limit even when the regular format rounds to zero', () => {
+it('uses raw polarity for a small exceeded limit even when the regular format rounds to zero', (): void => {
   const tiny = { ...column, absoluteDisplayLimit: 0.001 };
   expect(text(-0.004, tiny)).toBe('> 0.001');
   expect(alignedCellArrow(tiny, data, row(-0.004))).toBe('↓');
   expect(tableValueColor(-0.004, tiny, 'number-1-signed')).toBe('red');
 });
-it('does not threshold fallback evidence or inherit limits into supplementary fields', () => {
+it('does not threshold fallback evidence or inherit limits into supplementary fields', (): void => {
   const target = row(null);
   setRowCellFallbacks(target.main, { value: { raw: 650, reason: 'TYPE_MISMATCH' } });
   expect(alignedCellText(column.field, data, target, undefined, undefined, 500)).toBe('650');
   expect(alignedCellArrow(column, data, target)).toBe('');
   expect(alignedCellText('value', data, row(650))).toBe('+650');
 });
-it('inherits the limit for numeric pinned values and leaves pinned labels untouched', () => {
+it('inherits the limit for numeric pinned values and leaves pinned labels untouched', (): void => {
   const slots = { ...data, summary: data.main };
   const pinned: AlignedTableRow = {
     ...row(900),
@@ -116,7 +116,7 @@ it.each([
   ['percent-raw', -801, 800, '> 800'],
   ['points-1-signed', 650, 800, '+650P'],
   ['yoy-p-signed', 6.5, 8, '+650P'],
-] as const)('column override replaces the default for %s', (format, value, limit, expected) => {
+] as const)('column override replaces the default for %s', (format, value, limit, expected): void => {
   expect(
     text(value, {
       ...column,

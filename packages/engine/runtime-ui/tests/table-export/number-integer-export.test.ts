@@ -6,7 +6,7 @@ import type { TableComponent } from '@metriccanvas/page/internal';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
 import { prepareTableExport } from '../../src/table/export/prepare';
 
-it('exports integer display while retaining raw numeric values', async () => {
+it('exports integer display while retaining raw numeric values', async (): Promise<void> => {
   const raw = JSON.parse(
     readFileSync('packages/page/fixtures/contract-valid/number-precision-five.json', 'utf8'),
   );
@@ -23,7 +23,7 @@ it('exports integer display while retaining raw numeric values', async () => {
     queries: new Map(),
     controller: new AbortController(),
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw Error('Inline data must not fetch');
       },
     },

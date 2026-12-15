@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page/internal';
 import { compositeFilterToolbar } from '../../src/dashboard/filter-toolbar';
 
-it('projects the actual page to left buttons and two right selectors without consuming chart content', () => {
+it('projects the actual page to left buttons and two right selectors without consuming chart content', (): void => {
   const parsed = parsePage(
     JSON.parse(
       readFileSync(

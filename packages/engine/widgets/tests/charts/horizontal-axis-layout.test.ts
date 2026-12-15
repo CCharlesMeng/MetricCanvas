@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { barOption } from '../../src/components/bar-chart/options';
 import type { MainDataSlots } from '../../src/shared/component-data';
 
-test('horizontal formatted ticks avoid overlap and edge clipping without dropping result rows', () => {
+test('horizontal formatted ticks avoid overlap and edge clipping without dropping result rows', (): void => {
   const data: MainDataSlots = {
     main: {
       fields: {

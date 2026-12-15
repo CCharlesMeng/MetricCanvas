@@ -29,7 +29,7 @@ import {
 } from '../src';
 import { prepareExecution, type ExecutionRequest } from '../src/execution';
 
-describe('time-computation', () => {
+describe('time-computation', (): void => {
   const context: ComputationContext = { currentYear: 2026, modes: new Map(), ranges: new Map() };
   const fill: TimeFillOperator = {
     op: 'timeFill',
@@ -39,11 +39,11 @@ describe('time-computation', () => {
     range: { from: '202501', to: '202503' },
     measures: ['amount'],
   };
-  const run = (op: ComputeOperator, rows: DataRow[], ctx = context) =>
+  const run = (op: ComputeOperator, rows: DataRow[], ctx = context): DataRow[] =>
     applyComputation([op], rows, new Map(), ctx);
 
-  describe('IOC F3 日历与有限字段模式', () => {
-    it('乱序按日历补齐，缺月为null，负值与0保留，输入不变', () => {
+  describe('IOC F3 日历与有限字段模式', (): void => {
+    it('乱序按日历补齐，缺月为null，负值与0保留，输入不变', (): void => {
       const rows = [
         { month: '202503', amount: -20 },
         { month: '202501', amount: 0 },
@@ -55,19 +55,19 @@ describe('time-computation', () => {
       ]);
       expect(rows[0].month).toBe('202503');
     });
-    it('T-55 按固定系统2026年补12月，只有2025输入时本年全空', () => {
+    it('T-55 按固定系统2026年补12月，只有2025输入时本年全空', (): void => {
       const op: TimeFillOperator = { ...fill, range: { currentYearOffset: 0 } };
       const rows = run(op, [{ month: '202501', amount: 80 }]);
       expect(rows).toHaveLength(12);
       expect(rows[0]).toEqual({ month: '202601', amount: null });
-      expect(rows.every((row) => row.amount === null)).toBe(true);
+      expect(rows.every((row): boolean => row.amount === null)).toBe(true);
       expect(run(op, [{ month: '202601', amount: 100 }])[0].amount).toBe(100);
       expect(
         run({ ...op, range: { currentYearOffset: -1 } }, [{ month: '202501', amount: 80 }])[0]
           .amount,
       ).toBe(80);
     });
-    it('闰日与跨年按日历补齐，不用日期字符串相加', () => {
+    it('闰日与跨年按日历补齐，不用日期字符串相加', (): void => {
       const op: TimeFillOperator = {
         ...fill,
         granularity: 'day',
@@ -80,19 +80,19 @@ describe('time-computation', () => {
         ),
       ).toEqual(['2025-12-31', '2026-01-01']);
     });
-    it('拒绝重复月、非法日历和反向窗口', () => {
-      expect(() =>
+    it('拒绝重复月、非法日历和反向窗口', (): void => {
+      expect((): DataRow[] =>
         run(fill, [
           { month: '202501', amount: 1 },
           { month: '202501', amount: 2 },
         ]),
       ).toThrow('重复');
-      expect(() =>
+      expect((): DataRow[] =>
         run({ ...fill, granularity: 'day', range: { from: '20250229', to: '20250301' } }, []),
       ).toThrow('非法');
-      expect(() => run({ ...fill, range: { from: '202503', to: '202501' } }, [])).toThrow('有序');
+      expect((): DataRow[] => run({ ...fill, range: { from: '202503', to: '202501' } }, [])).toThrow('有序');
     });
-    it('组合分组逐组补齐，空组不造业务维度值', () => {
+    it('组合分组逐组补齐，空组不造业务维度值', (): void => {
       expect(
         run({ ...fill, groupBy: ['customer'] }, [
           { customer: 'A', month: '202501', amount: 1 },
@@ -101,7 +101,7 @@ describe('time-computation', () => {
       ).toHaveLength(6);
       expect(run({ ...fill, groupBy: ['customer'] }, [])).toEqual([]);
     });
-    it('明确筛选窗口与系统当前年互不替代', () => {
+    it('明确筛选窗口与系统当前年互不替代', (): void => {
       const ctx = {
         ...context,
         ranges: new Map([['period', { from: '2025-01-01', to: '2025-03-31' }]]),
@@ -111,9 +111,9 @@ describe('time-computation', () => {
         '202502',
         '202503',
       ]);
-      expect(() => run({ ...fill, range: { filter: 'period' } }, [])).toThrow('缺少');
+      expect((): DataRow[] => run({ ...fill, range: { filter: 'period' } }, [])).toThrow('缺少');
     });
-    it('近7日与近30日的字段选择不回退，未知或多选模式报错', () => {
+    it('近7日与近30日的字段选择不回退，未知或多选模式报错', (): void => {
       const op: ComputeOperator = {
         op: 'selectField',
         filter: 'mode',
@@ -125,14 +125,14 @@ describe('time-computation', () => {
       const ctx = { ...context, modes: new Map([['mode', ['thirty_day']]]) };
       expect(run(op, [{ seven: 120, thirty: 100 }], ctx)[0].previous).toBe(100);
       expect(run(op, [{ thirty: 100 }])[0].previous).toBeNull();
-      expect(() => run(op, [], { ...context, modes: new Map([['mode', ['unknown']]]) })).toThrow(
+      expect((): DataRow[] => run(op, [], { ...context, modes: new Map([['mode', ['unknown']]]) })).toThrow(
         '闭集',
       );
-      expect(() =>
+      expect((): DataRow[] =>
         run(op, [], { ...context, modes: new Map([['mode', ['seven_day', 'thirty_day']]]) }),
       ).toThrow('单选');
     });
-    it('inline 模式切换经过正式快照链，不发起查询，比较值和比率同批变化', () => {
+    it('inline 模式切换经过正式快照链，不发起查询，比较值和比率同批变化', (): void => {
       const page: Page = {
         schemaVersion: '6.12',
         id: 'mode',
@@ -186,12 +186,12 @@ describe('time-computation', () => {
       const stop = orchestrate(
         page,
         {
-          async fetchData() {
+          async fetchData(): Promise<never> {
             throw Error('不应请求');
           },
         },
         filters,
-      ).subscribe((next) => (state = next));
+      ).subscribe((next): PageDataSnapshots => (state = next));
       expect(state.get('data')).toMatchObject({
         status: 'ready',
         rows: [{ previous: 120, rate: 25 }],
@@ -206,8 +206,8 @@ describe('time-computation', () => {
   });
 });
 
-describe('time-coordinator', () => {
-  const load = (name = 'time-modes') => {
+describe('time-coordinator', (): void => {
+  const load = (name = 'time-modes'): Page => {
     const p = parsePage(
       JSON.parse(
         readFileSync(
@@ -221,11 +221,11 @@ describe('time-coordinator', () => {
     }
     return p.page;
   };
-  it('serializes mode/from/to atomically, validates ISO weeks and prevents readonly writes', () => {
+  it('serializes mode/from/to atomically, validates ISO weeks and prevents readonly writes', (): void => {
     const page = load();
     const state = createFilterState(initialFilterValues(page.filters ?? []), page.filters);
     let events = 0;
-    state.subscribe(() => events++);
+    state.subscribe((): number => events++);
     expect(
       state.commit({
         type: 'set',
@@ -250,7 +250,7 @@ describe('time-coordinator', () => {
       initialFilterValues(page.filters ?? []),
       page.filters,
       new Map(),
-      { readOnly: () => true },
+      { readOnly: (): true => true },
     );
     expect(
       readonly.commit({
@@ -260,7 +260,7 @@ describe('time-coordinator', () => {
       }).ok,
     ).toBe(false);
   });
-  it('blocks missing trusted initial values and initializes once without rejecting other pending required fields', () => {
+  it('blocks missing trusted initial values and initializes once without rejecting other pending required fields', (): void => {
     const page = load('availability');
     const loading: DisplayInputsSnapshot = {
       permissions: {},
@@ -296,7 +296,7 @@ describe('time-coordinator', () => {
     ).toBe(true);
     expect([...state.blocked()]).toEqual([]);
   });
-  it('refreshes only the fact-bound source and aborts old reads when facts change without a selection change', async () => {
+  it('refreshes only the fact-bound source and aborts old reads when facts change without a selection change', async (): Promise<void> => {
     const page = load('availability');
     let snapshot: DisplayInputsSnapshot = {
       permissions: {},
@@ -321,9 +321,9 @@ describe('time-coordinator', () => {
     );
     const stream = orchestrate(page, { fetchData }, state, undefined, undefined, {
       displayInputs: () => snapshot,
-      filterRevision: () => state.revision,
+      filterRevision: (): number => state.revision,
     });
-    const stop = stream.subscribe(() => {});
+    const stop = stream.subscribe((): void => {});
     await new Promise((r) => setTimeout(r, 0));
     expect(fetchData).toHaveBeenCalledTimes(2);
     snapshot = {
@@ -343,7 +343,7 @@ describe('time-coordinator', () => {
     expect(fetchData.mock.calls.at(-1)?.[1]).toMatchObject({ dataSourceIds: ['bound'] });
     stop();
   });
-  it('the public orchestrate path initializes availability without an external filter state', async () => {
+  it('the public orchestrate path initializes availability without an external filter state', async (): Promise<void> => {
     const page = load('availability');
     const snapshot: DisplayInputsSnapshot = {
       permissions: {},
@@ -364,11 +364,11 @@ describe('time-coordinator', () => {
       displayInputs: () => snapshot,
       now: new Date(2026, 9, 19),
     });
-    const stop = stream.subscribe(() => {});
+    const stop = stream.subscribe((): void => {});
     await new Promise((r) => setTimeout(r, 0));
     expect(fetchData).toHaveBeenCalledTimes(2);
     expect(
-      fetchData.mock.calls.find((args) =>
+      fetchData.mock.calls.find((args): boolean =>
         (args[1] as { dataSourceIds: string[] }).dataSourceIds.includes('bound'),
       )?.[0],
     ).toMatchObject({
@@ -378,7 +378,7 @@ describe('time-coordinator', () => {
   });
 });
 
-describe('time-filter-default-boundary', () => {
+describe('time-filter-default-boundary', (): void => {
   const point = (value: string) => ({
     type: 'timePoint' as const,
     granularity: 'month' as const,
@@ -408,15 +408,15 @@ describe('time-filter-default-boundary', () => {
       default: { mode: 'month' },
     },
   ];
-  beforeEach(() => {
+  beforeEach((): void => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 4, 15, 12, 30));
   });
   afterEach(() => vi.useRealTimers());
-  it('omitted disableFuture rejects future point, date and datetime writes without publishing or querying', () => {
+  it('omitted disableFuture rejects future point, date and datetime writes without publishing or querying', (): void => {
     const state = createFilterState(initialFilterValues(declarations), declarations);
     let pushes = 0;
-    state.subscribe(() => pushes++);
+    state.subscribe((): number => pushes++);
     state.write('month', point('2026-06'));
     state.writeMany([
       ['range', { type: 'timeRange', from: '2026-05-01', to: '2026-05-16' }],
@@ -432,7 +432,7 @@ describe('time-filter-default-boundary', () => {
     });
     expect(pushes).toBe(2);
   });
-  it('future URL values fall back to valid required values and cannot remain in shareable state', () => {
+  it('future URL values fall back to valid required values and cannot remain in shareable state', (): void => {
     const state = createFilterState(initialFilterValues(declarations), declarations);
     const query = 'month=2027-01&range.from=2026-05-01&range.to=2027-01-01&period=quarter:2026-Q3';
     expect(parseFilterSearch(query, declarations).size).toBe(0);
@@ -441,10 +441,10 @@ describe('time-filter-default-boundary', () => {
     expect(state.toURL()).toContain('range.to=2026-05-15');
     expect(state.toURL()).not.toContain('2027');
   });
-  it('current natural year and quarter remain complete; later periods are rejected', () => {
+  it('current natural year and quarter remain complete; later periods are rejected', (): void => {
     const state = createFilterState(initialFilterValues(declarations), declarations);
     let current: Extract<FilterValue, { type: 'timeRange' }> | undefined;
-    state.subscribe((v) => {
+    state.subscribe((v): void => {
       const value = v.get('period');
       current = value?.type === 'timeRange' ? value : undefined;
     });
@@ -470,13 +470,13 @@ describe('time-filter-default-boundary', () => {
     }
     expect(current?.to).toBe('2026-06-30');
   });
-  it('initial values and supplied execution state fail closed; month rollover admits the new month', () => {
-    expect(() =>
+  it('initial values and supplied execution state fail closed; month rollover admits the new month', (): void => {
+    expect((): Map<string, FilterValue> =>
       initialFilterValues([
         { id: 'range', type: 'timeRange', default: { from: '2026-05-01', to: '2026-05-16' } },
       ]),
     ).toThrow('不得晚于');
-    expect(() =>
+    expect((): Map<string, FilterValue> =>
       initialFilterValues([
         { id: 'month', type: 'timePoint', granularity: 'month', default: '2026-06' },
       ]),
@@ -489,7 +489,7 @@ describe('time-filter-default-boundary', () => {
     state.write('month', point('2026-06'));
     expect(state.toURL()).toContain('month=2026-06');
   });
-  it('an explicit timePoint exception keeps its existing false semantics and still respects min', () => {
+  it('an explicit timePoint exception keeps its existing false semantics and still respects min', (): void => {
     const allowed: FilterDeclaration[] = [
       {
         id: 'point',
@@ -505,7 +505,7 @@ describe('time-filter-default-boundary', () => {
     expect(state.toURL()).toBe('point=2027-01');
   });
 
-  it('month presets retain month encoding at the inclusive current-month boundary', () => {
+  it('month presets retain month encoding at the inclusive current-month boundary', (): void => {
     expect(
       initialFilterValues([
         { id: 'month-range', type: 'timeRange', precision: 'month', default: 'today' },
@@ -514,7 +514,7 @@ describe('time-filter-default-boundary', () => {
   });
 });
 
-describe('time-param-initialization', () => {
+describe('time-param-initialization', (): void => {
   const createFilterState = __m_createFilterState_2;
   const orchestrate = __m_orchestrate_2;
   const document = () =>
@@ -529,7 +529,7 @@ describe('time-param-initialization', () => {
     return parsed.page;
   }
 
-  it('月份与代表处进入12个数据源，等价查询复用；跨年、空结果均不回退，模板不变', async () => {
+  it('月份与代表处进入12个数据源，等价查询复用；跨年、空结果均不回退，模板不变', async (): Promise<void> => {
     const raw = document();
     const before = JSON.stringify(raw);
     const parsed = parse(raw);
@@ -556,12 +556,12 @@ describe('time-param-initialization', () => {
         },
         createFilterState(),
       );
-      const dispose = stream.subscribe((value) => {
+      const dispose = stream.subscribe((value): void => {
         snapshots = value;
       });
       try {
-        await vi.waitFor(() => expect(queries).toHaveLength(queryCount));
-        await vi.waitFor(() =>
+        await vi.waitFor((): void => expect(queries).toHaveLength(queryCount));
+        await vi.waitFor((): void =>
           expect([...snapshots.values()].every((s) => s.status === 'empty')).toBe(true),
         );
         const items = queries.map(effectiveDqeItem);
@@ -569,11 +569,11 @@ describe('time-param-initialization', () => {
           .map((item) => item.filter as { time: { start: string; end: string } })
           .map((f) => f.time);
         expect(
-          times.filter((t) => t.start === month && t.end === month).length,
+          times.filter((t): boolean => t.start === month && t.end === month).length,
         ).toBeGreaterThanOrEqual(7);
         expect(
           times.filter(
-            (t) => t.start === `${month.slice(0, 4)}-01` && t.end === `${month.slice(0, 4)}-12`,
+            (t): boolean => t.start === `${month.slice(0, 4)}-01` && t.end === `${month.slice(0, 4)}-12`,
           ).length,
         ).toBeGreaterThanOrEqual(2);
         for (const [id, start, end] of [
@@ -600,7 +600,7 @@ describe('time-param-initialization', () => {
     expect(JSON.stringify(raw)).toBe(before);
   });
 
-  it('缺省使用保存值；显式非法时间不改用默认值；日期URL可往返', () => {
+  it('缺省使用保存值；显式非法时间不改用默认值；日期URL可往返', (): void => {
     const declarations = parse(document()).params ?? [];
     expect(resolvePageParams('', declarations).values.get('report-month')).toEqual({
       start: '2026-02',
@@ -627,14 +627,14 @@ describe('time-param-initialization', () => {
     // 窗口派生要求基准是单点;未填值模板没有起止可判,因此留到取值代入时才报。
     const spread = resolvePageParams('report-month=2026-01..2026-06', declarations);
     expect(spread.missing).toEqual([]);
-    expect(() => initializePageParams(parse(document()), spread.values)).toThrow(/单点/);
+    expect((): Page => initializePageParams(parse(document()), spread.values)).toThrow(/单点/);
     const date = [{ id: 'as-of', type: 'time', granularity: 'date', required: true }] as const;
     const values = new Map([['as-of', '2024-02-29']]);
     expect(resolvePageParams(pageParamSearch(values), date).values).toEqual(values);
     expect(resolvePageParams('as-of=2023-02-29', date).missing).toEqual(['as-of']);
   });
 
-  it('时间实例不消费无法证明对应月份的内嵌旧行；标题同步使用实际参数', () => {
+  it('时间实例不消费无法证明对应月份的内嵌旧行；标题同步使用实际参数', (): void => {
     const raw = document();
     raw.dataSources['flow-kpis'].source.initial = { capturedAt: '2026-02-28T00:00:00Z', rows: [] };
     const page = parse(raw);
@@ -651,8 +651,8 @@ describe('time-param-initialization', () => {
   });
 });
 
-describe('time-point-min-execution', () => {
-  it('执行回执也必须遵守页面时间点下限，不能绕过输入控件', () => {
+describe('time-point-min-execution', (): void => {
+  it('执行回执也必须遵守页面时间点下限，不能绕过输入控件', (): void => {
     const document = JSON.parse(
       readFileSync(
         new URL('../../../page/fixtures/contract-valid/time-point-min-page.json', import.meta.url),
@@ -695,7 +695,7 @@ describe('time-point-min-execution', () => {
   });
 });
 
-describe('time-point-no-future', () => {
+describe('time-point-no-future', (): void => {
   const page = () =>
     JSON.parse(
       readFileSync(
@@ -708,17 +708,17 @@ describe('time-point-no-future', () => {
     granularity: 'month' as const,
     value,
   });
-  beforeEach(() => {
+  beforeEach((): void => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 15, 12));
   });
   afterEach(() => vi.useRealTimers());
 
-  it('未来写入、批量写入及URL不能更新已应用月份，合法历史月份可用', () => {
+  it('未来写入、批量写入及URL不能更新已应用月份，合法历史月份可用', (): void => {
     const declarations: FilterDeclaration[] = page().filters;
     const state = createFilterState(initialFilterValues(declarations), declarations);
     let values = initialFilterValues(declarations);
-    state.subscribe((next) => (values = new Map(next)));
+    state.subscribe((next): Map<string, FilterValue> => (values = new Map(next)));
     state.write('report-month', point('2026-11'));
     expect(values.get('report-month')).toEqual(point('2026-10'));
     state.writeMany([['report-month', point('2027-01')]]);
@@ -729,14 +729,14 @@ describe('time-point-no-future', () => {
     expect(values.get('report-month')).toEqual(point('2026-09'));
   });
 
-  it('外部初值不能越界，跨月后新月份可正常写入', () => {
+  it('外部初值不能越界，跨月后新月份可正常写入', (): void => {
     const declarations = page().filters;
     expect(() =>
       createFilterState(new Map([['report-month', point('2026-11')]]), declarations),
     ).toThrow('初值');
     const state = createFilterState(initialFilterValues(declarations), declarations);
     let current: unknown;
-    state.subscribe((values) => (current = values.get('report-month')));
+    state.subscribe((values): FilterValue | undefined => (current = values.get('report-month')));
     vi.setSystemTime(new Date(2026, 10, 1));
     state.write('report-month', point('2026-11'));
     expect(current).toEqual(point('2026-11'));

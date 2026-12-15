@@ -38,7 +38,7 @@ async function loadServerComponent(
     plugins: [
       {
         name: 'svelte-server',
-        setup(plugin) {
+        setup(plugin): void {
           plugin.onResolve({ filter: /\.svg\?inline$/ }, (args) => ({
             path: args.path,
             namespace: 'svg-inline',
@@ -60,7 +60,7 @@ async function loadServerComponent(
   });
   const code = bundled.outputFiles[0]!.text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote, specifier: string) =>
+    (_match, _quote, specifier: string): string =>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
   );
   const mod = (await import(
@@ -102,8 +102,8 @@ const data: MetricDataSlots = {
   },
 };
 
-describe('component named data slots', () => {
-  it('字符串绑定固定解析到 main 槽', () => {
+describe('component named data slots', (): void => {
+  it('字符串绑定固定解析到 main 槽', (): void => {
     expect(resolveField('actual', data)).toMatchObject({
       data: 'main',
       field: 'actual',
@@ -112,7 +112,7 @@ describe('component named data slots', () => {
     expect(fieldLabel('actual', data)).toBe('实际值');
   });
 
-  it('显式字段绑定从指定命名槽读取值和字段契约', () => {
+  it('显式字段绑定从指定命名槽读取值和字段契约', (): void => {
     const binding = { data: 'compare', field: 'target' };
 
     expect(fieldValue(binding, data)).toBe(100);
@@ -120,7 +120,7 @@ describe('component named data slots', () => {
     expect(resolveField(binding, data).format).toBe('number');
   });
 
-  it('组件字段绑定格式优先于字段默认展示建议', () => {
+  it('组件字段绑定格式优先于字段默认展示建议', (): void => {
     const binding = {
       data: 'main',
       field: 'actual',
@@ -131,7 +131,7 @@ describe('component named data slots', () => {
     expect(resolveField('actual', data).format).toBe('number-grouped');
   });
 
-  it('detail 字符串简写不继承格式，对象绑定保留显式格式', () => {
+  it('detail 字符串简写不继承格式，对象绑定保留显式格式', (): void => {
     expect(resolveField('reason', data)).toMatchObject({
       data: 'main',
       field: 'reason',
@@ -146,7 +146,7 @@ describe('component named data slots', () => {
     });
   });
 
-  it('标量字段绑定按稳定页面字段显式匹配长表行', () => {
+  it('标量字段绑定按稳定页面字段显式匹配长表行', (): void => {
     const longTable: MetricDataSlots = {
       main: {
         snapshot: {
@@ -176,7 +176,7 @@ describe('component named data slots', () => {
   });
 });
 
-describe('cellFallbacks 非表格组件消费一致性', () => {
+describe('cellFallbacks 非表格组件消费一致性', (): void => {
   function degradedDateSlots(): MainDataSlots {
     const row: Row = { period: null, amount: 42, badge: null, note: null };
     setRowCellFallbacks(row, {
@@ -207,7 +207,7 @@ describe('cellFallbacks 非表格组件消费一致性', () => {
     };
   }
 
-  it('formatRowFieldValue 优先读取标量降级原文并支持字典映射与缺失回退', () => {
+  it('formatRowFieldValue 优先读取标量降级原文并支持字典映射与缺失回退', (): void => {
     const slots = degradedDateSlots();
     const field = resolveField('period', slots);
     expect(formatRowFieldValue(slots.main.snapshot.rows[0], field)).toBe('2026-04');
@@ -221,7 +221,7 @@ describe('cellFallbacks 非表格组件消费一致性', () => {
     ).toBe('2026年4月');
   });
 
-  it('LineChart / BarChart / PieChart / RankingDetailCard / CategoryBreakdown / MapChart 消费 cellFallbacks 返回原文 2026-04', () => {
+  it('LineChart / BarChart / PieChart / RankingDetailCard / CategoryBreakdown / MapChart 消费 cellFallbacks 返回原文 2026-04', (): void => {
     const slots = degradedDateSlots();
 
     const line = lineOption(slots, { xField: 'period', series: [{ field: 'amount' }] });
@@ -277,7 +277,7 @@ describe('cellFallbacks 非表格组件消费一致性', () => {
     );
   });
 
-  it('RankingCard / KeyValuePanel / FieldText 渲染携带 cellFallbacks 的行时展示原文 2026-04 而非 —', async () => {
+  it('RankingCard / KeyValuePanel / FieldText 渲染携带 cellFallbacks 的行时展示原文 2026-04 而非 —', async (): Promise<void> => {
     const slots = degradedDateSlots();
     const RankingCard = await loadServerComponent('./components/ranking-card/RankingCard.svelte');
     const KeyValuePanel = await loadServerComponent(

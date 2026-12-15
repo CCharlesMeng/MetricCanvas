@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { isDataGateway } from '../src/types';
 
-describe('统一运行时接入配置', () => {
-  it('主查询执行必备,候选值端口可选', () => {
+describe('统一运行时接入配置', (): void => {
+  it('主查询执行必备,候选值端口可选', (): void => {
     expect(
       isDataGateway({
         async fetchData() {

@@ -50,7 +50,7 @@ it.each([
   },
 ])(
   'keeps the net total outside the visible stack: $horizontal/$value',
-  ({ horizontal, a, b, risk, value, coord, position }) => {
+  ({ horizontal, a, b, risk, value, coord, position }): void => {
     const data: MainDataSlots = {
       main: {
         fields: {

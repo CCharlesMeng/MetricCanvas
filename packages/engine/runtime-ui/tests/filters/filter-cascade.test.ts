@@ -18,8 +18,8 @@ const declarations: FilterDeclaration[] = [
   },
 ];
 
-describe('筛选器级联', () => {
-  it('下游候选约束取上游当前选中值', () => {
+describe('筛选器级联', (): void => {
+  it('下游候选约束取上游当前选中值', (): void => {
     const values = new Map<string, FilterValue>([
       ['industry-l1', { type: 'dimension', dimension: 'sub-industry-level1', values: ['运营商'] }],
     ]);
@@ -34,14 +34,14 @@ describe('筛选器级联', () => {
     });
   });
 
-  it('上游变化时列出并清空下游', () => {
+  it('上游变化时列出并清空下游', (): void => {
     expect(dependentFilterIds(declarations, 'industry-l1')).toEqual(['industry-l2']);
     expect(clearDependentUpdates(declarations, 'industry-l1')).toEqual([['industry-l2', null]]);
   });
 });
 
-describe('inline 搜索', () => {
-  it('对字符串字段做不区分大小写包含', () => {
+describe('inline 搜索', (): void => {
+  it('对字符串字段做不区分大小写包含', (): void => {
     const rows = applySearchFilters(
       [
         { 'opportunity-name': 'XX 云迁移项目', 'party-company-name': 'YY 政务' },

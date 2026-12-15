@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { paginateWorkbookSheets } from '../../src/table/export/workbook-pages';
 import type { WorkbookSheet } from '../../src/table/export/workbook-sheet';
 
-it('continues beyond the physical sheet limit with intact headers and unique names', () => {
+it('continues beyond the physical sheet limit with intact headers and unique names', (): void => {
   const header = ['地区部'];
   const detail = ['华东'];
   const data: WorkbookSheet['data'] = Array(1_048_575).fill(detail);

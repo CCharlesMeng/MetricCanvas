@@ -10,7 +10,7 @@ import type TableComponent from '../src/components/table/Table.svelte';
 import { placeholderOptionsLast } from '../src/components/table/model/view-state';
 
 let Table: Component<ComponentProps<typeof TableComponent>>;
-beforeAll(async () => {
+beforeAll(async (): Promise<void> => {
   const require = createRequire(import.meta.url);
   const bundled = await build({
     entryPoints: [fileURLToPath(new URL('../src/components/table/Table.svelte', import.meta.url))],
@@ -23,7 +23,7 @@ beforeAll(async () => {
     plugins: [
       {
         name: 'svelte-server',
-        setup(plugin) {
+        setup(plugin): void {
           plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
             contents: compile(readFileSync(args.path, 'utf8'), {
               generate: 'server',
@@ -37,7 +37,7 @@ beforeAll(async () => {
   });
   const code = bundled.outputFiles[0]!.text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote, specifier: string) =>
+    (_match, _quote, specifier: string): string =>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
   );
   Table = (await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`))
@@ -57,24 +57,24 @@ function props(): ComponentProps<typeof TableComponent> {
   };
 }
 
-function optionLabels(input: ComponentProps<typeof TableComponent>) {
+function optionLabels(input: ComponentProps<typeof TableComponent>): string[] {
   return [
     ...render(Table, { props: input }).body.matchAll(/<label\b[^>]*>([\s\S]*?)<\/label>/g),
-  ].map((match) => match[1].replace(/<[^>]+>/g, '').trim());
+  ].map((match): string => match[1].replace(/<[^>]+>/g, '').trim());
 }
 
-it('preserves ordinary option order, typed values and the original input', () => {
+it('preserves ordinary option order, typed values and the original input', (): void => {
   const options = Object.freeze([
     { value: 'empty', label: '--' },
     { value: 2, label: 'Z' },
     { value: '2', label: 'A' },
   ]);
-  const ordered = placeholderOptionsLast(options, (option) => option.label);
-  expect(ordered.map((option) => option.value)).toEqual([2, '2', 'empty']);
+  const ordered = placeholderOptionsLast(options, (option): string => option.label);
+  expect(ordered.map((option): string | number => option.value)).toEqual([2, '2', 'empty']);
   expect(options[0].value).toBe('empty');
 });
 
-it('places displayed -- last for static enums and legacy string options', () => {
+it('places displayed -- last for static enums and legacy string options', (): void => {
   const input = props();
   input.props.columns[0].enumValues = [
     { value: 'empty', label: '--' },
@@ -87,7 +87,7 @@ it('places displayed -- last for static enums and legacy string options', () => 
   expect(optionLabels(input)).toEqual(['Z', 'A', '--']);
 });
 
-it('keeps -- after loaded pages and after ordinary missing selections', () => {
+it('keeps -- after loaded pages and after ordinary missing selections', (): void => {
   const input = props();
   input.view.headerFilters.status = { mode: 'select', values: ['lost', '--'] };
   input.columnCandidates = {

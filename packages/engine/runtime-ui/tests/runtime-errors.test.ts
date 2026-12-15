@@ -13,12 +13,12 @@ vi.mock('@metriccanvas/data-execution/runtime', async (importOriginal) => {
 
 import { classifyRuntimeError, warnRuntimeFallback } from '../src/runtime-errors';
 
-describe('runtime-errors 运行时错误分类与告警', () => {
-  afterEach(() => {
+describe('runtime-errors 运行时错误分类与告警', (): void => {
+  afterEach((): void => {
     warnSpy.mockReset();
   });
 
-  it('将异步定稿/初始化上下文异常归类为 DATA_CONTEXT_ERROR 并记录 debugWarn', () => {
+  it('将异步定稿/初始化上下文异常归类为 DATA_CONTEXT_ERROR 并记录 debugWarn', (): void => {
     const cause = new Error('finalization date out of declared range');
     const error = classifyRuntimeError(cause, '/filters', '定稿日期无法生成合法的时间默认值');
 
@@ -34,7 +34,7 @@ describe('runtime-errors 运行时错误分类与告警', () => {
     );
   });
 
-  it('将 DqeGatewayError 归类为 DQE_EXECUTION_ERROR 并保留错误码、原始诊断与 debugWarn', () => {
+  it('将 DqeGatewayError 归类为 DQE_EXECUTION_ERROR 并保留错误码、原始诊断与 debugWarn', (): void => {
     const cause = new DqeGatewayError('DQE_AUTH_REQUIRED', '需要登录后才能执行查询(401)');
     const error = classifyRuntimeError(cause, '/filters', '定稿日期无法生成合法的时间默认值');
 
@@ -50,7 +50,7 @@ describe('runtime-errors 运行时错误分类与告警', () => {
     );
   });
 
-  it('支持携带 DQE_* 错误码的普通结构化对象并保留诊断信息', () => {
+  it('支持携带 DQE_* 错误码的普通结构化对象并保留诊断信息', (): void => {
     const cause = { code: 'DQE_TIMEOUT', message: 'DQE 请求超过 30000ms 未返回' };
     const error = classifyRuntimeError(
       cause,
@@ -65,7 +65,7 @@ describe('runtime-errors 运行时错误分类与告警', () => {
     expect(warnSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('warnRuntimeFallback 通过 debugWarn 输出结构化上下文，不静默吞没异常', () => {
+  it('warnRuntimeFallback 通过 debugWarn 输出结构化上下文，不静默吞没异常', (): void => {
     const cause = new Error('route resolver failed');
     warnRuntimeFallback('NAVIGATION_RESOLVE', '解析目标页面路由失败', {
       href: '/pages/target',

@@ -46,8 +46,8 @@ function setup() {
   };
 }
 
-describe('summary input scopes and identity', () => {
-  it('does not select, query or generate sources for a nonblank body, regardless of legacy mode', () => {
+describe('summary input scopes and identity', (): void => {
+  it('does not select, query or generate sources for a nonblank body, regardless of legacy mode', (): void => {
     const { page, context, snapshots } = setup();
     const props: AiSummaryProps = {
       body: '  已有正文  ',
@@ -69,7 +69,7 @@ describe('summary input scopes and identity', () => {
       text: '  已有正文  ',
     });
   });
-  it('generates for omitted and blank body with the same input and cache key', () => {
+  it('generates for omitted and blank body with the same input and cache key', (): void => {
     const { props, context, snapshots } = setup();
     const expected = assembleGenerationInput(props, 'summary', snapshots, context)!;
     for (const body of [undefined, '', ' \n\t ']) {
@@ -78,7 +78,7 @@ describe('summary input scopes and identity', () => {
       expect(assembleGenerationInput(current, 'summary', snapshots, context)).toEqual(expected);
     }
   });
-  it('normalizes the legacy spelling into the same scope, frozen context and cache input', () => {
+  it('normalizes the legacy spelling into the same scope, frozen context and cache input', (): void => {
     const { props, context, snapshots } = setup();
     const current = assembleGenerationInput(
       { ...props, relatedDataSources: ['usage'] },
@@ -96,7 +96,7 @@ describe('summary input scopes and identity', () => {
     expect(legacy.key).toBe(current.key);
     expect(current.contextInfo.sectionIds).toEqual([]);
   });
-  it('uses direct source IDs ahead of sections and derives non-detail fields and labels', () => {
+  it('uses direct source IDs ahead of sections and derives non-detail fields and labels', (): void => {
     const { page, props, context, snapshots } = setup();
     page.dataSources.comparison!.fields = {
       month: { type: 'string', role: 'dimension', queryField: 'month', label: '月份' },
@@ -134,12 +134,12 @@ describe('summary input scopes and identity', () => {
     expect({ direct, snapshots }).toEqual(before);
   });
 
-  it('normalizes multiple source IDs for caching and executes sources without visible data slots', () => {
+  it('normalizes multiple source IDs for caching and executes sources without visible data slots', (): void => {
     const { page, props, context, snapshots } = setup();
     snapshots.set('comparison', { status: 'empty', totalCount: 0 });
     const direct = { ...props, relatedDataSources: ['usage', 'comparison'] };
     const input = assembleGenerationInput(direct, 'summary', snapshots, context)!;
-    expect(input.contextInfo.dataSources.map((source) => source.id)).toEqual([
+    expect(input.contextInfo.dataSources.map((source): string => source.id)).toEqual([
       'comparison',
       'usage',
     ]);
@@ -165,7 +165,7 @@ describe('summary input scopes and identity', () => {
     expect(assembleGenerationInput(direct, 'summary', snapshots, context)).toBeUndefined();
   });
 
-  it('collects only the selected section, deduplicates and honors explicit field scope', () => {
+  it('collects only the selected section, deduplicates and honors explicit field scope', (): void => {
     const { page, props, context, snapshots } = setup();
     expect(Object.keys(aiSummaryRelatedData(page, props))).toEqual(['usage']);
     const explicit: AiSummaryProps = {
@@ -184,7 +184,7 @@ describe('summary input scopes and identity', () => {
     expect(JSON.stringify(result.contextInfo)).not.toContain('comparison');
   });
 
-  it('includes time conditions even when data is unchanged, but not unrelated filters', () => {
+  it('includes time conditions even when data is unchanged, but not unrelated filters', (): void => {
     const { props, context, snapshots, filters } = setup();
     const first = assembleGenerationInput(props, 'summary', snapshots, context)!;
     filters.set('unused', { type: 'dimension', dimension: 'unused', values: ['hidden'] });
@@ -195,7 +195,7 @@ describe('summary input scopes and identity', () => {
     expect(assembleGenerationInput(props, 'summary', snapshots, context)!.key).toBe(first.key);
   });
 
-  it('passes empty and failed results to the analysis implementation, waiting only for loading', () => {
+  it('passes empty and failed results to the analysis implementation, waiting only for loading', (): void => {
     const { props, context, snapshots } = setup();
     snapshots.set('usage', { status: 'loading' });
     expect(assembleGenerationInput(props, 'summary', snapshots, context)).toBeUndefined();
@@ -214,7 +214,7 @@ describe('summary input scopes and identity', () => {
     ).toBe('error');
   });
 
-  it('takes only the active nested Tab from an already visibility-projected section', () => {
+  it('takes only the active nested Tab from an already visibility-projected section', (): void => {
     const { page, props } = setup();
     const [usage, comparison] = [
       page.sections[2]!.components[1]!,
@@ -253,7 +253,7 @@ describe('summary input scopes and identity', () => {
     expect(aiSummaryRelatedData({ ...projected, sections: [] }, props)).toEqual({});
   });
 
-  it('switches output instruction and input key cleanly under en-US while keeping zh-CN deterministic', () => {
+  it('switches output instruction and input key cleanly under en-US while keeping zh-CN deterministic', (): void => {
     const { props, context, snapshots } = setup();
     const zh = assembleGenerationInput(props, 'summary', snapshots, {
       ...context,

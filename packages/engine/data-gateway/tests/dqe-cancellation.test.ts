@@ -40,14 +40,14 @@ interface UpstreamRequest {
 /** 可控挂起的上游:登记每个 HTTP 请求,信号中止即按 AbortError 拒绝。 */
 function hangingUpstream(): { fetchImpl: typeof fetch; requests: UpstreamRequest[] } {
   const requests: UpstreamRequest[] = [];
-  const fetchImpl = ((_input: unknown, init?: RequestInit) =>
-    new Promise<Response>((resolve, reject) => {
+  const fetchImpl = ((_input: unknown, init?: RequestInit): Promise<Response> =>
+    new Promise<Response>((resolve, reject): void => {
       const signal = init?.signal ?? undefined;
-      signal?.addEventListener('abort', () => reject(new DOMException('请求已中止', 'AbortError')));
+      signal?.addEventListener('abort', (): void => reject(new DOMException('请求已中止', 'AbortError')));
       requests.push({
         dslList: (JSON.parse(String(init?.body)) as { dsl_list: unknown[] }).dsl_list,
         signal,
-        respond(results) {
+        respond(results): void {
           resolve(new Response(JSON.stringify({ retCode: 'CBC.0000', results })));
         },
       });
@@ -58,15 +58,15 @@ function hangingUpstream(): { fetchImpl: typeof fetch; requests: UpstreamRequest
 /** 把拒绝原因取出来断言,同时避免未处理拒绝。 */
 function captured(promise: Promise<unknown>): Promise<unknown> {
   return promise.then(
-    () => {
+    (): never => {
       throw new Error('该查询必须被取消');
     },
     (cause: unknown) => cause,
   );
 }
 
-describe('DQE 数据网关的取消信号(issue #53)', () => {
-  it('执行前已中止:立即按 DQE_CANCELLED 拒绝,不进入批次,诊断一条且无 batchId', async () => {
+describe('DQE 数据网关的取消信号(issue #53)', (): void => {
+  it('执行前已中止:立即按 DQE_CANCELLED 拒绝,不进入批次,诊断一条且无 batchId', async (): Promise<void> => {
     const { fetchImpl, requests } = hangingUpstream();
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({ fetchImpl, diagnostics });
@@ -89,7 +89,7 @@ describe('DQE 数据网关的取消信号(issue #53)', () => {
     expect(diagnostics.records()[0]!.batchId).toBeUndefined();
   });
 
-  it('入批前(同一微任务窗口内)取消:不发往上游,诊断无 batchId', async () => {
+  it('入批前(同一微任务窗口内)取消:不发往上游,诊断无 batchId', async (): Promise<void> => {
     const { fetchImpl, requests } = hangingUpstream();
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({ fetchImpl, diagnostics });
@@ -105,7 +105,7 @@ describe('DQE 数据网关的取消信号(issue #53)', () => {
     expect(diagnostics.records()[0]!.batchId).toBeUndefined();
   });
 
-  it('批次中途取消唯一查询:底层 HTTP 请求被中止,诊断恰好一条并携带 batchId', async () => {
+  it('批次中途取消唯一查询:底层 HTTP 请求被中止,诊断恰好一条并携带 batchId', async (): Promise<void> => {
     const { fetchImpl, requests } = hangingUpstream();
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({ fetchImpl, diagnostics });
@@ -131,7 +131,7 @@ describe('DQE 数据网关的取消信号(issue #53)', () => {
     });
   });
 
-  it('取消一个独立查询:仅中止自身请求,另一个正常返回,迟到结果不写入已取消查询', async () => {
+  it('取消一个独立查询:仅中止自身请求,另一个正常返回,迟到结果不写入已取消查询', async (): Promise<void> => {
     const { fetchImpl, requests } = hangingUpstream();
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({ fetchImpl, diagnostics });
@@ -160,8 +160,8 @@ describe('DQE 数据网关的取消信号(issue #53)', () => {
 
     const records = diagnostics.records();
     expect(records).toHaveLength(2);
-    const errors = records.filter((record) => record.status === 'error');
-    const successes = records.filter((record) => record.status === 'success');
+    const errors = records.filter((record): boolean => record.status === 'error');
+    const successes = records.filter((record): boolean => record.status === 'success');
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatchObject({ errorCode: 'DQE_CANCELLED' });
     // 已取消查询没有第二条(成功)诊断:一次执行恰好一条记录。
@@ -170,7 +170,7 @@ describe('DQE 数据网关的取消信号(issue #53)', () => {
     expect(records[0]!.batchId).not.toBe(records[1]!.batchId);
   });
 
-  it('两个查询全部取消:各自的底层请求均被中止', async () => {
+  it('两个查询全部取消:各自的底层请求均被中止', async (): Promise<void> => {
     const { fetchImpl, requests } = hangingUpstream();
     const gateway = createDqeGateway({ fetchImpl });
     const first = new AbortController();
@@ -194,7 +194,7 @@ describe('DQE 数据网关的取消信号(issue #53)', () => {
     }
   });
 
-  it('未携带取消信号的查询行为不变:超时仍归类 DQE_TIMEOUT 而不是取消', async () => {
+  it('未携带取消信号的查询行为不变:超时仍归类 DQE_TIMEOUT 而不是取消', async (): Promise<void> => {
     vi.useFakeTimers();
     const { fetchImpl, requests } = hangingUpstream();
     const gateway = createDqeGateway({ fetchImpl, timeoutMs: 10 });

@@ -21,13 +21,13 @@ function fixture() {
   }
   return parsed.page;
 }
-it('clears old table sort, headers and search on a presentation-only currency change', () => {
+it('clears old table sort, headers and search on a presentation-only currency change', (): void => {
   const page = fixture();
   const table = page.sections[0].components[2] as TableComponent;
   const controller = createTableController(
     page,
-    () => null,
-    () => {},
+    (): null => null,
+    (): void => {},
   );
   controller.sort(table, [{ field: 'base-cny', direction: 'desc' }]);
   controller.header(table, 'base-cny', { mode: 'numberRange', from: '100', to: '' });
@@ -43,7 +43,7 @@ it('clears old table sort, headers and search on a presentation-only currency ch
   expect(controller.searchDraft(table)).toBe('');
   controller.dispose();
 });
-it('freezes the selected columns, metadata and query filters before async export completes', async () => {
+it('freezes the selected columns, metadata and query filters before async export completes', async (): Promise<void> => {
   const page = fixture();
   const source = page.dataSources.main;
   if (source.source.type !== 'query') {

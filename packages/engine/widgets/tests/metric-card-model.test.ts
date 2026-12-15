@@ -35,7 +35,7 @@ async function loadMetricCard(): Promise<Component<Record<string, unknown>>> {
     plugins: [
       {
         name: 'svelte-server',
-        setup(plugin) {
+        setup(plugin): void {
           plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
             contents: compile(readFileSync(args.path, 'utf8'), {
               generate: 'server',
@@ -49,7 +49,7 @@ async function loadMetricCard(): Promise<Component<Record<string, unknown>>> {
   });
   const code = bundled.outputFiles[0]!.text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote, specifier: string) =>
+    (_match, _quote, specifier: string): string =>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
   );
   const mod = (await import(
@@ -85,15 +85,15 @@ const sampleData: MetricDataSlots = {
   },
 };
 
-describe('metric-card-model pure helpers', () => {
-  it('detects per-slot loading state accurately', () => {
+describe('metric-card-model pure helpers', (): void => {
+  it('detects per-slot loading state accurately', (): void => {
     expect(isFieldLoading('revenue', sampleData, false)).toBe(false);
     expect(isFieldLoading('revenue', sampleData, true)).toBe(false);
     expect(isFieldLoading({ data: 'compare', field: 'delta' }, sampleData, true)).toBe(true);
     expect(isFieldLoading({ data: 'target', field: 'goal' }, sampleData, true)).toBe(true);
   });
 
-  it('resolves measure definition code only when row definition tip is enabled', () => {
+  it('resolves measure definition code only when row definition tip is enabled', (): void => {
     const row: MetricCardRow = { label: '营收', valueField: 'revenue', showDefinition: true };
     expect(resolveRowDefinitionCode(row, sampleData, true)).toBe('REV_001');
     expect(resolveRowDefinitionCode(row, sampleData, false)).toBeUndefined();
@@ -107,7 +107,7 @@ describe('metric-card-model pure helpers', () => {
     ).toBeUndefined();
   });
 
-  it('formats primary values, units, and explicit color rules', () => {
+  it('formats primary values, units, and explicit color rules', (): void => {
     const row: MetricCardRow = {
       label: '营收',
       valueField: 'revenue',
@@ -122,7 +122,7 @@ describe('metric-card-model pure helpers', () => {
     expect(formatMetricFieldText('revenue', sampleData, '万元')).toBe('1,280');
   });
 
-  it('resolves change polarity, trend arrow visibility, and percent suppression', () => {
+  it('resolves change polarity, trend arrow visibility, and percent suppression', (): void => {
     const signedChange = resolveMetricChangeDisplay(
       { label: '同比', field: 'yoy', unit: '天' },
       sampleData,
@@ -142,7 +142,7 @@ describe('metric-card-model pure helpers', () => {
     expect(percentChange.showTrendArrow).toBe(false);
   });
 
-  it('resolves progress ring display with default label fallback', () => {
+  it('resolves progress ring display with default label fallback', (): void => {
     expect(resolveMetricProgress(undefined, sampleData, false)).toBeUndefined();
     const progress = resolveMetricProgress(
       { valueField: { data: 'main', field: 'rate', format: 'percent-1' }, ringPercent: 78.5 },
@@ -160,8 +160,8 @@ describe('metric-card-model pure helpers', () => {
   });
 });
 
-describe('MetricCard SSR variants and CSS injection', () => {
-  it('renders every layout variant with expected root classes and injected styles', async () => {
+describe('MetricCard SSR variants and CSS injection', (): void => {
+  it('renders every layout variant with expected root classes and injected styles', async (): Promise<void> => {
     const MetricCard = await loadMetricCard();
     const variants: Array<{ variant: MetricCardProps['variant']; expectedClass: string }> = [
       { variant: undefined, expectedClass: 'metric-card' },
@@ -204,7 +204,7 @@ describe('MetricCard SSR variants and CSS injection', () => {
     }
   });
 
-  it('renders filterTable and combined selectTab+filterTable row actions as clickable buttons and disables when onaction is omitted', async () => {
+  it('renders filterTable and combined selectTab+filterTable row actions as clickable buttons and disables when onaction is omitted', async (): Promise<void> => {
     const MetricCard = await loadMetricCard();
     const filterAction: NonNullable<MetricCardRow['action']> = {
       on: 'click',
@@ -224,7 +224,7 @@ describe('MetricCard SSR variants and CSS injection', () => {
     };
 
     const interactive = render(MetricCard, {
-      props: { data: sampleData, props, onaction: () => {} },
+      props: { data: sampleData, props, onaction: (): void => {} },
     });
     const actionButtons =
       interactive.body.match(/<button\b[^>]*data-metric-row-action[^>]*>/g) ?? [];
@@ -249,7 +249,7 @@ describe('MetricCard SSR variants and CSS injection', () => {
     expect(compiledClient.js.code).toContain('onaction');
   });
 
-  it('renders non-null change actions as clickable buttons and suppresses clicks for null, loading, or static export', async () => {
+  it('renders non-null change actions as clickable buttons and suppresses clicks for null, loading, or static export', async (): Promise<void> => {
     const MetricCard = await loadMetricCard();
     const changeAction: NonNullable<MetricCardRow['action']> = {
       on: 'click',
@@ -290,7 +290,7 @@ describe('MetricCard SSR variants and CSS injection', () => {
       ],
     };
 
-    const interactive = render(MetricCard, { props: { data, props, onaction: () => {} } });
+    const interactive = render(MetricCard, { props: { data, props, onaction: (): void => {} } });
     const changeButtons =
       interactive.body.match(/<button\b[^>]*data-metric-change-action[^>]*>/g) ?? [];
     expect(changeButtons).toHaveLength(1);
@@ -298,7 +298,7 @@ describe('MetricCard SSR variants and CSS injection', () => {
     expect(interactive.body).not.toContain('aria-label="有效商务决策意见分母');
 
     const loadingRender = render(MetricCard, {
-      props: { data, props, loading: true, onaction: () => {} },
+      props: { data, props, loading: true, onaction: (): void => {} },
     });
     expect(loadingRender.body).not.toContain('data-metric-change-action');
 
@@ -307,7 +307,7 @@ describe('MetricCard SSR variants and CSS injection', () => {
     expect(staticExport.body).not.toContain('<button');
   });
 
-  it('guards metric card panels against glued changes, fixed-height clipping, and rigid nowrap overflow', () => {
+  it('guards metric card panels against glued changes, fixed-height clipping, and rigid nowrap overflow', (): void => {
     const metricCardCss = readFileSync(
       new URL('../src/components/metric-card/MetricCard.svelte', import.meta.url),
       'utf8',

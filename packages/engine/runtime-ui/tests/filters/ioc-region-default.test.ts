@@ -26,7 +26,7 @@ const nodes: FilterCandidate[] = [
     parent: { level: 'region-dept', value: 'R01' },
   },
 ];
-function receipts(candidates = nodes) {
+function receipts(candidates = nodes): Map<string, DimensionValuesSnapshot> {
   return new Map(
     standardIocRegionFilter().hierarchy!.map((level) => [
       candidateScopeKey('region', level.dimension, level.id, 'context'),
@@ -35,7 +35,7 @@ function receipts(candidates = nodes) {
   );
 }
 
-it('prefers global over the first candidate and consumes the default only once', () => {
+it('prefers global over the first candidate and consumes the default only once', (): void => {
   const defaults = createIocRegionDefault(page(), '', new Map(), false);
   expect(defaults.take(receipts(), 'context')).toEqual({
     type: 'dimension',
@@ -45,32 +45,32 @@ it('prefers global over the first candidate and consumes the default only once',
   });
   expect(defaults.take(receipts(), 'context')).toBeUndefined();
 });
-it('uses the first enabled node and its own level when global is absent or disabled', () => {
+it('uses the first enabled node and its own level when global is absent or disabled', (): void => {
   const candidates = nodes.map((node) => ({ ...node, disabled: node.value === '全球' }));
   expect(
     createIocRegionDefault(page(), '', new Map(), false).take(receipts(candidates), 'context'),
   ).toMatchObject({ dimension: 'region-dept-code', level: 'region-dept', values: ['R01'] });
   expect(
     createIocRegionDefault(page(), '', new Map(), false).take(
-      receipts(nodes.filter((node) => node.value !== '全球')),
+      receipts(nodes.filter((node): boolean => node.value !== '全球')),
       'context',
     ),
   ).toMatchObject({ values: ['R01'] });
 });
 it.each(['region=全球&region.level=geo', 'rep-office=O01', 'region-dept=R01', 'rep-office='])(
   'preserves URL intent: %s',
-  (search) => {
+  (search): void => {
     expect(
       createIocRegionDefault(page(), search, new Map(), false).take(receipts(), 'context'),
     ).toBeUndefined();
   },
 );
-it('preserves restored empty state, explicit defaults and ordinary filters', () => {
+it('preserves restored empty state, explicit defaults and ordinary filters', (): void => {
   expect(
     createIocRegionDefault(page(), '', new Map(), true).take(receipts(), 'context'),
   ).toBeUndefined();
   const document = page();
-  const region = document.filters!.find((filter) => filter.id === 'region')!;
+  const region = document.filters!.find((filter): boolean => filter.id === 'region')!;
   if (region.type !== 'dimension') {
     throw Error('region');
   }
@@ -86,7 +86,7 @@ it('preserves restored empty state, explicit defaults and ordinary filters', () 
 });
 it.each(['loading', 'empty', 'unavailable', 'denied', 'error'] as const)(
   'waits for the complete authorized tree: %s',
-  (status) => {
+  (status): void => {
     const defaults = createIocRegionDefault(page(), '', new Map(), false);
     const next = receipts();
     const snapshot: DimensionValuesSnapshot =
@@ -99,7 +99,7 @@ it.each(['loading', 'empty', 'unavailable', 'denied', 'error'] as const)(
     expect(defaults.take(receipts(), 'context')).toMatchObject({ values: ['全球'] });
   },
 );
-it('does not reseed after a user selection or clear, or select disabled-only trees', () => {
+it('does not reseed after a user selection or clear, or select disabled-only trees', (): void => {
   const defaults = createIocRegionDefault(page(), '', new Map(), false);
   defaults.cancel(false, true);
   defaults.cancel(true, true);

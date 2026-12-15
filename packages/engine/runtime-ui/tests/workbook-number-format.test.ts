@@ -6,7 +6,7 @@ import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 import { formatValue } from '../../widgets/src/shared/formatting/value-format';
 
-it('exports all basic precisions as editable numeric cells and shares integer/zero rules across rows', async () => {
+it('exports all basic precisions as editable numeric cells and shares integer/zero rules across rows', async (): Promise<void> => {
   const formats: ValueFormatPreset[] = [
     'number-0',
     'number-1',
@@ -85,6 +85,6 @@ it.each([
   'number-5',
   'number-grouped',
   'number-3-signed',
-] as const)('normalizes rounded negative zero in %s', (format) => {
+] as const)('normalizes rounded negative zero in %s', (format): void => {
   expect(formatValue(-0.0000001, format)).toBe('0');
 });

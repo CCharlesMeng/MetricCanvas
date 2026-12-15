@@ -19,7 +19,7 @@ const data: MainDataSlots = {
     },
   },
 };
-it.each([false, true])('preserves source reading order with horizontal=%s', (horizontal) => {
+it.each([false, true])('preserves source reading order with horizontal=%s', (horizontal): void => {
   const option = barOption(data, {
     categoryField: 'category',
     series: [{ field: 'value' }],
@@ -51,7 +51,7 @@ it.each([false, true])('preserves source reading order with horizontal=%s', (hor
   }
 });
 
-it('sorts the chart categories while preserving the source row used by a match binding', () => {
+it('sorts the chart categories while preserving the source row used by a match binding', (): void => {
   const rows = [
     { category: 'source-first', group: 'match', value: 10, rank: 2 },
     { category: 'sorted-first', group: 'match', value: 20, rank: 1 },

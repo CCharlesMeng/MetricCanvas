@@ -7,12 +7,12 @@ import { initialFilterValues } from '../../../../../packages/data-execution/src/
 import { orchestrate } from '../../../runtime/src/orchestrator';
 import { createTableController } from '../../src/table/controller';
 
-it('pauses B ordering during A search, paginates the search, and atomically restores B default on clear', async () => {
+it('pauses B ordering during A search, paginates the search, and atomically restores B default on clear', async (): Promise<void> => {
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  const section = parsed.page.sections.find((item) => item.id === 'paged-join-search')!;
+  const section = parsed.page.sections.find((item): boolean => item.id === 'paged-join-search')!;
   const page = { ...parsed.page, sections: [section] };
   const table = section.components.find((component) => component.type === 'table');
   if (table?.type !== 'table') {
@@ -35,11 +35,11 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
     undefined,
     { now },
   );
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
     () => stream,
-    () => {},
+    (): void => {},
     () => initialFilterValues(page.filters ?? [], now),
   );
   const root = table.data.main;
@@ -47,15 +47,15 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
     return stream.captureRawSnapshots().get(root);
   }
   try {
-    await vi.waitFor(() => expect(snapshot()).toMatchObject({ status: 'ready', totalCount: 36 }));
+    await vi.waitFor((): void => expect(snapshot()).toMatchObject({ status: 'ready', totalCount: 36 }));
     controller.candidateBinding(table).oncandidateopen('owner-name', true);
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(controller.candidateBinding(table).columnCandidates['owner-name'].status).toBe(
         'ready',
       ),
     );
     controller.page(table, 1);
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(snapshot()).toMatchObject({
         status: 'ready',
         rows: [
@@ -66,20 +66,20 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
     );
     const beforeSearch = calls.length;
     controller.search(table, '00');
-    expect(() => controller.syncCandidates()).not.toThrow();
+    expect((): void => controller.syncCandidates()).not.toThrow();
     expect(stream.getQueryView(root)).toMatchObject({
       pageIndex: 0,
       sort: [],
       search: { query: '00' },
     });
     expect(controller.render(table).pausedFields).toContain('eflow-create-time');
-    await vi.waitFor(() => expect(calls).toHaveLength(beforeSearch + 2));
+    await vi.waitFor((): void => expect(calls).toHaveLength(beforeSearch + 2));
     expect(calls[beforeSearch].search?.queryFields).toEqual(['合同编码']);
     controller.sort(table, [{ field: 'eflow-create-time', direction: 'asc' }]);
     expect(controller.render(table).operationNotice).toContain('搜索期间');
     expect(stream.getQueryView(root)?.sort).toEqual([]);
     controller.page(table, 1);
-    await vi.waitFor(() => expect(calls).toHaveLength(beforeSearch + 4));
+    await vi.waitFor((): void => expect(calls).toHaveLength(beforeSearch + 4));
     expect(stream.getQueryView(root)).toMatchObject({ pageIndex: 1, search: { query: '00' } });
     const beforeClear = calls.length;
     controller.search(table, '');
@@ -88,7 +88,7 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
       sort: [{ field: 'eflow-create-time', direction: 'desc' }],
     });
     expect(controller.render(table).pausedFields).toEqual([]);
-    await vi.waitFor(() => {
+    await vi.waitFor((): void => {
       const restored = snapshot();
       expect(restored?.status).toBe('ready');
       if (restored?.status === 'ready') {
@@ -96,7 +96,7 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
       }
     });
     expect(calls.length - beforeClear).toBeLessThanOrEqual(2);
-    expect(calls.slice(beforeClear).every((query) => query.search === undefined)).toBe(true);
+    expect(calls.slice(beforeClear).every((query): boolean => query.search === undefined)).toBe(true);
     expect(controller.render(table).operationNotice).toBeUndefined();
   } finally {
     controller.dispose();

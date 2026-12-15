@@ -57,8 +57,8 @@ const page: Page = {
   ],
 };
 
-describe('IOC F4/F7 表格状态', () => {
-  it('全页搜索复位所有 Tab 下的本地页码，同时保留排序和列头筛选', () => {
+describe('IOC F4/F7 表格状态', (): void => {
+  it('全页搜索复位所有 Tab 下的本地页码，同时保留排序和列头筛选', (): void => {
     const before = { 'table-A': view, 'table-B': { ...view, pageIndex: 1 } };
     const next: FilterValues = new Map([['search', { type: 'search', query: '第21行' }]]);
     const result = resetFilteredTablePages(page, before, new Map(), next);
@@ -68,7 +68,7 @@ describe('IOC F4/F7 表格状态', () => {
     expect(resetFilteredTablePages(page, before, next, next)).toBe(before);
   });
 
-  it('第21行的唯一搜索命中先于本地排序与分页', () => {
+  it('第21行的唯一搜索命中先于本地排序与分页', (): void => {
     const rows = Array.from({ length: 25 }, (_, index) => ({
       name: `客户${index + 1}`,
       amount: index + 1,
@@ -81,7 +81,7 @@ describe('IOC F4/F7 表格状态', () => {
     ).toEqual([{ name: '客户21', amount: 21 }]);
   });
 
-  it('原始数值排序，null/缺字段/非有限值在双向排序下均排尾且稳定', () => {
+  it('原始数值排序，null/缺字段/非有限值在双向排序下均排尾且稳定', (): void => {
     const rows: Row[] = [
       { id: 'a', amount: 80 },
       { id: 'b', amount: null },
@@ -110,7 +110,7 @@ describe('IOC F4/F7 表格状态', () => {
   });
 });
 
-it('applies identical select and date range semantics to live and export rows', () => {
+it('applies identical select and date range semantics to live and export rows', (): void => {
   const rows = [
     { kind: 1, date: '2026-01-01' },
     { kind: 1, date: '2026-06-30' },

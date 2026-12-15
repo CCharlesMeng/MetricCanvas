@@ -24,13 +24,13 @@ function fixture() {
 }
 it.each([0, 1])(
   'keeps all as display intent while queries and export are unrestricted: %s',
-  async (index) => {
+  async (index): Promise<void> => {
     const page = fixture();
     const table = page.sections[0].components[index] as TableComponent;
     const controller = createTableController(
       page,
-      () => null,
-      () => {},
+      (): null => null,
+      (): void => {},
     );
     controller.header(table, 'area', { mode: 'select', values: ['东区'] });
     controller.header(table, 'status', { mode: 'select', values: ['是', '否', '待定'], all: true });
@@ -51,7 +51,7 @@ it.each([0, 1])(
       queries: new Map(),
       controller: new AbortController(),
       gateway: {
-        async fetchData() {
+        async fetchData(): Promise<never> {
           throw Error('inline must not query');
         },
       },
@@ -65,14 +65,14 @@ it.each([0, 1])(
     controller.dispose();
   },
 );
-it('keeps null in a captured display state carrying all intent', () => {
+it('keeps null in a captured display state carrying all intent', (): void => {
   expect(
     filterTableRowsByHeaders([{ status: null }, { status: '是' }, { status: '待定' }], {
       status: { mode: 'select', values: ['是'], all: true },
     }),
   ).toHaveLength(3);
 });
-it('removes only the remote column predicate and keeps fixed business conditions', async () => {
+it('removes only the remote column predicate and keeps fixed business conditions', async (): Promise<void> => {
   const page = fixture();
   const table = page.sections[0].components[1] as TableComponent;
   page.sections = [{ id: 'only', components: [table] }];
@@ -104,16 +104,16 @@ it('removes only the remote column predicate and keeps fixed business conditions
       return { rows: [], totalCount: 0 };
     },
   });
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
     () => stream,
-    () => {},
+    (): void => {},
   );
-  await expect.poll(() => queries.length).toBe(1);
+  await expect.poll((): number => queries.length).toBe(1);
   expect(queries[0].tableFilters?.[0]).toMatchObject({ values: ['是'] });
   controller.header(table, 'status', { mode: 'select', values: ['是', '否', '待定'], all: true });
-  await expect.poll(() => queries.length).toBe(2);
+  await expect.poll((): number => queries.length).toBe(2);
   expect(queries.at(-1)?.tableFilters).toBeUndefined();
   expect(queries.at(-1)?.body?.dsl_list[0].filter).toMatchObject({
     dims: [{ dim_name: 'area', dim_value_list: ['东区'] }],

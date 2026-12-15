@@ -27,8 +27,8 @@ const props: CategoryBreakdownProps = {
   ],
 };
 
-describe('categoryBreakdownView', () => {
-  it('按类别逐行、按度量逐列,取值走字段契约的展示格式', () => {
+describe('categoryBreakdownView', (): void => {
+  it('按类别逐行、按度量逐列,取值走字段契约的展示格式', (): void => {
     const view = categoryBreakdownView(slots(rows), props);
 
     expect(view.columns).toEqual(['机会点', '预签金额']);
@@ -39,38 +39,38 @@ describe('categoryBreakdownView', () => {
     ]);
   });
 
-  it('类别列列头不写时取字段自己的 label', () => {
+  it('类别列列头不写时取字段自己的 label', (): void => {
     expect(categoryBreakdownView(slots(rows), props).categoryLabel).toBe('项目分层');
   });
 
-  it('类别列列头写了文本就用那段文本', () => {
+  it('类别列列头写了文本就用那段文本', (): void => {
     expect(
       categoryBreakdownView(slots(rows), { ...props, categoryLabel: '分层' }).categoryLabel,
     ).toBe('分层');
   });
 
-  it('categoryLabel: false 即这一列不要列头,度量列头照旧', () => {
+  it('categoryLabel: false 即这一列不要列头,度量列头照旧', (): void => {
     const view = categoryBreakdownView(slots(rows), { ...props, categoryLabel: false });
 
     expect(view).not.toHaveProperty('categoryLabel');
     expect(view.columns).toEqual(['机会点', '预签金额']);
   });
 
-  it('未开启色点时不取色,色板在也不取', () => {
+  it('未开启色点时不取色,色板在也不取', (): void => {
     const view = categoryBreakdownView(slots(rows), props, ['#5b72ea']);
     for (const row of view.rows) {
       expect(row).not.toHaveProperty('swatch');
     }
   });
 
-  it('开启色点但色板缺席时不取色(报表形态没有类别色板)', () => {
+  it('开启色点但色板缺席时不取色(报表形态没有类别色板)', (): void => {
     const view = categoryBreakdownView(slots(rows), { ...props, swatches: true });
     for (const row of view.rows) {
       expect(row).not.toHaveProperty('swatch');
     }
   });
 
-  it('开启色点时按类别域取色', () => {
+  it('开启色点时按类别域取色', (): void => {
     const view = categoryBreakdownView(slots(rows), { ...props, swatches: true }, [
       '#5b72ea',
       '#3cc6c1',
@@ -85,7 +85,7 @@ describe('categoryBreakdownView', () => {
     ]);
   });
 
-  it('重复类别不占额外的色位', () => {
+  it('重复类别不占额外的色位', (): void => {
     const view = categoryBreakdownView(
       slots([
         { tier: '卓越', count: 1, amount: 1 },
@@ -96,10 +96,10 @@ describe('categoryBreakdownView', () => {
       ['#5b72ea', '#3cc6c1'],
     );
 
-    expect(view.rows.map((row) => row.swatch)).toEqual(['#5b72ea', '#3cc6c1', '#5b72ea']);
+    expect(view.rows.map((row): string | undefined => row.swatch)).toEqual(['#5b72ea', '#3cc6c1', '#5b72ea']);
   });
 
-  it('空行集只剩列头', () => {
+  it('空行集只剩列头', (): void => {
     const view = categoryBreakdownView(slots([]), props);
     expect(view.rows).toEqual([]);
     expect(view.columns).toEqual(['机会点', '预签金额']);

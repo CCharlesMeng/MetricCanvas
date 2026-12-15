@@ -8,7 +8,7 @@ import { createLifecycleHarness, validInlineDocument } from './harness';
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (cause: unknown) => void;
-  const promise = new Promise<T>((onResolve, onReject) => {
+  const promise = new Promise<T>((onResolve, onReject): void => {
     resolve = onResolve;
     reject = onReject;
   });
@@ -171,19 +171,19 @@ const filterChangeEvents = (events: readonly RuntimeViewEvent[]) =>
     (e): e is Extract<RuntimeViewEvent, { type: 'filter-change' }> => e.type === 'filter-change',
   );
 
-describe('surface/page-lifecycle filter session races and late receipts', () => {
+describe('surface/page-lifecycle filter session races and late receipts', (): void => {
   // 晚到回执 × 快速切页（两次 run()）：定稿日期回执晚于新会话到达时，旧会话不写地址、不发事件、不发查询。
   // 对照组同时冻结 S1/系统补值：当前会话的定稿补值写回地址（宿主参数保留）并发 filter-change（现状冻结，待规格确认）。
   it.each([
     { label: 'current session (control)', superseded: false },
     { label: 'session superseded by a second run()', superseded: true },
-  ])('handles a late finalization receipt for $label', async ({ superseded }) => {
+  ])('handles a late finalization receipt for $label', async ({ superseded }): Promise<void> => {
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });
     const finalization = deferred<GatewayResult>();
     const { gateway, dataQueries } = finalizationGateway(finalization.promise);
-    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    const emit = (e: RuntimeViewEvent): number => h.events.push(e);
     await h.lifecycle.run(
       finalizationSessionDocument('late-page-a'),
       gateway,
@@ -209,9 +209,9 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
 
     if (!superseded) {
       await expect
-        .poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'late-page-a'))
+        .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'late-page-a'))
         .toBe(true);
-      await expect.poll(() => dataQueries.length).toBeGreaterThan(0);
+      await expect.poll((): number => dataQueries.length).toBeGreaterThan(0);
       expect(replaceSearch.mock.calls).toEqual([
         [
           'assistantOpen=1&mtime=month%3A2026-11',
@@ -233,7 +233,7 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
       await drainTasks();
       expect(replaceSearch).not.toHaveBeenCalled();
       expect(filterChangeEvents(h.events)).toEqual([]);
-      expect(h.events.some((e) => e.type === 'ready' && e.pageId === 'late-page-a')).toBe(false);
+      expect(h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'late-page-a')).toBe(false);
       expect(dataQueries).toEqual([]);
       const pageState = h.getState().pageState;
       expect(pageState.phase === 'ready' && pageState.page.id).toBe('lifecycle-demo');
@@ -243,10 +243,10 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
   });
 
   // 快速切页：run() 在首个异步接缝前被第二次 run() 取代，旧页面既不发查询也不发事件。
-  it('drops a run() superseded before its first await without querying or emitting for the old page', async () => {
+  it('drops a run() superseded before its first await without querying or emitting for the old page', async (): Promise<void> => {
     const fetchData = vi.fn(async () => ({ rows: [{ amount: 1 }], totalCount: 1 }));
     const h = createLifecycleHarness();
-    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    const emit = (e: RuntimeViewEvent): number => h.events.push(e);
     const first = h.lifecycle.run(
       regionQueryDocument('superseded-page'),
       { fetchData },
@@ -267,17 +267,17 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
     );
     await Promise.all([first, second]);
     await expect
-      .poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'lifecycle-demo'))
+      .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'lifecycle-demo'))
       .toBe(true);
     await drainTasks();
     expect(fetchData).not.toHaveBeenCalled();
-    expect(h.events.some((e) => 'pageId' in e && e.pageId === 'superseded-page')).toBe(false);
+    expect(h.events.some((e): boolean => 'pageId' in e && e.pageId === 'superseded-page')).toBe(false);
     expect(filterChangeEvents(h.events)).toEqual([]);
     h.lifecycle.dispose();
   });
 
   // 连续直接调用 run()（未显式 dispose()）：第二次 run() 应立即清理并中止前一次会话的在途请求与订阅。
-  it('aborts in-flight signals and flushes disposers when run() is invoked consecutively without dispose()', async () => {
+  it('aborts in-flight signals and flushes disposers when run() is invoked consecutively without dispose()', async (): Promise<void> => {
     const h = createLifecycleHarness();
     const data = deferred<GatewayResult>();
     const candidates = deferred<{
@@ -295,7 +295,7 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
         return candidates.promise;
       },
     };
-    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    const emit = (e: RuntimeViewEvent): number => h.events.push(e);
     await h.lifecycle.run(
       regionQueryDocument('first-run-page', true),
       gateway,
@@ -306,7 +306,7 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
       undefined,
     );
     await expect
-      .poll(() => signals.data !== undefined && signals.candidates !== undefined)
+      .poll((): boolean => signals.data !== undefined && signals.candidates !== undefined)
       .toBe(true);
     expect(signals.data?.aborted).toBe(false);
     expect(signals.candidates?.aborted).toBe(false);
@@ -323,7 +323,7 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
     expect(signals.data?.aborted).toBe(true);
     expect(signals.candidates?.aborted).toBe(true);
     await expect
-      .poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'lifecycle-demo'))
+      .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'lifecycle-demo'))
       .toBe(true);
     h.lifecycle.dispose();
   });
@@ -332,11 +332,11 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
   // 因此绑定层 attachFinalizationCompletion / failTimeInitialization 的 DQE_CANCELLED 静默分支无法经数据网关触达（现状冻结）。
   it.each(['DQE_CANCELLED', 'DQE_QUERY_REJECTED'])(
     'falls back silently when the finalization receipt is rejected with %s',
-    async (code) => {
+    async (code): Promise<void> => {
       const h = createLifecycleHarness();
       const finalization = deferred<GatewayResult>();
       const { gateway } = finalizationGateway(finalization.promise);
-      const emit = (e: RuntimeViewEvent) => h.events.push(e);
+      const emit = (e: RuntimeViewEvent): number => h.events.push(e);
       await h.lifecycle.run(
         finalizationSessionDocument('rejected-page'),
         gateway,
@@ -349,7 +349,7 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
       finalization.reject(Object.assign(new Error('finalization lookup failed'), { code }));
 
       await expect
-        .poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'rejected-page'))
+        .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'rejected-page'))
         .toBe(true);
       expect(h.events.some((e) => e.type === 'invalid')).toBe(false);
       expect(h.getState().pageState.phase).toBe('ready');
@@ -363,7 +363,7 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
   it.each([
     { label: 'dispose()', switchPage: false },
     { label: 'applySessionInput to another page', switchPage: true },
-  ])('cancels in-flight queries and ignores late receipts after $label', async ({ switchPage }) => {
+  ])('cancels in-flight queries and ignores late receipts after $label', async ({ switchPage }): Promise<void> => {
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });
@@ -383,7 +383,7 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
         return candidates.promise;
       },
     };
-    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    const emit = (e: RuntimeViewEvent): number => h.events.push(e);
     h.lifecycle.applySessionInput(
       {
         document: regionQueryDocument('disposed-page', true),
@@ -396,7 +396,7 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
       emit,
     );
     await expect
-      .poll(() => signals.data !== undefined && signals.candidates !== undefined)
+      .poll((): boolean => signals.data !== undefined && signals.candidates !== undefined)
       .toBe(true);
     const staleFilterState = h.lifecycle.currentFilterState!;
     expect(signals.data?.aborted).toBe(false);
@@ -414,7 +414,7 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
         emit,
       );
       await expect
-        .poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'lifecycle-demo'))
+        .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'lifecycle-demo'))
         .toBe(true);
     } else {
       h.lifecycle.dispose();
@@ -442,14 +442,14 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
   // 外部 URL：页面加载后宿主仅改动陌生参数时不发 filter-change、不重查、不重置会话；宿主参数始终保留在会话地址里，
   // 用户随后提交筛选时写回的地址仍带宿主参数（关键不变量）。
   // floor-allow: 用户确认移除严格模式（2026-12-14）
-  it('NAV-URL-05 keeps the session and host params when only host URL keys change', async () => {
+  it('NAV-URL-05 keeps the session and host params when only host URL keys change', async (): Promise<void> => {
     const replaceSearch = vi.fn();
     const navigation: RuntimeNavigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });
     const fetchData = vi.fn(async () => ({ rows: [{ amount: 5 }], totalCount: 1 }));
     const gateway: RuntimeDataGateway = { fetchData };
     const document = regionQueryDocument('host-url-page');
-    const emit = (e: RuntimeViewEvent) => h.events.push(e);
+    const emit = (e: RuntimeViewEvent): number => h.events.push(e);
     const input = (initialSearch: string) => ({
       document,
       dataGateway: gateway,
@@ -459,9 +459,9 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
     });
     h.lifecycle.applySessionInput(input('region=east'), navigation, emit);
     await expect
-      .poll(() => h.events.some((e) => e.type === 'ready' && e.pageId === 'host-url-page'))
+      .poll((): boolean => h.events.some((e): boolean => e.type === 'ready' && e.pageId === 'host-url-page'))
       .toBe(true);
-    await expect.poll(() => fetchData.mock.calls.length).toBeGreaterThan(0);
+    await expect.poll((): number => fetchData.mock.calls.length).toBeGreaterThan(0);
     await drainTasks();
     const session = h.lifecycle.currentSession;
     const queriesBefore = fetchData.mock.calls.length;
@@ -476,7 +476,7 @@ describe('surface/page-lifecycle filter session races and late receipts', () => 
     expect(replaceSearch.mock.calls).toEqual([]);
 
     replaceSearch.mockClear();
-    const region = h.getState().declarations.find((d) => d.id === 'region');
+    const region = h.getState().declarations.find((d): boolean => d.id === 'region');
     if (region?.type === 'dimension') {
       h.lifecycle.writeDimension(region, ['west']);
     }

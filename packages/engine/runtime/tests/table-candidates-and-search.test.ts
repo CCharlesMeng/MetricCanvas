@@ -37,8 +37,8 @@ import { createTableSession } from '../src/table/session';
 import { executionSourceKey } from '../src/execution';
 import { resolvePageParams } from '../src/page-params';
 
-describe('column-candidates', () => {
-  it('ignores old successes and failures when an adapter ignores abort, and keeps search separate', async () => {
+describe('column-candidates', (): void => {
+  it('ignores old successes and failures when an adapter ignores abort, and keeps search separate', async (): Promise<void> => {
     const calls: {
       resolve: (page: ColumnCandidatesPage) => void;
       reject: (cause: unknown) => void;
@@ -47,10 +47,10 @@ describe('column-candidates', () => {
     }[] = [];
     let context = 'N';
     const session = createColumnCandidatesSession(
-      (_field, search, _offset, _signal, _preload, publish) =>
-        new Promise((resolve, reject) => calls.push({ resolve, reject, search, publish })),
-      () => context,
-      () => {},
+      (_field, search, _offset, _signal, _preload, publish): Promise<ColumnCandidatesPage> =>
+        new Promise((resolve, reject): number => calls.push({ resolve, reject, search, publish })),
+      (): string => context,
+      (): void => {},
     );
     session.open('office');
     calls[0].publish?.([{ value: 'early', label: '旧条件' }]);
@@ -86,16 +86,16 @@ describe('column-candidates', () => {
     expect(session.snapshots()).toEqual({});
   });
 
-  it('coalesces repeated bottom-scroll continuations while loading and stops after the final page', async () => {
+  it('coalesces repeated bottom-scroll continuations while loading and stops after the final page', async (): Promise<void> => {
     const offsets: number[] = [];
     const pending: Array<(page: ColumnCandidatesPage) => void> = [];
     const session = createColumnCandidatesSession(
-      (_field, _search, offset) => {
+      (_field, _search, offset): Promise<ColumnCandidatesPage> => {
         offsets.push(offset);
-        return new Promise((resolve) => pending.push(resolve));
+        return new Promise((resolve): number => pending.push(resolve));
       },
-      () => 'same-context',
-      () => {},
+      (): string => 'same-context',
+      (): void => {},
     );
     session.open('office');
     pending[0]({ kind: 'values', candidates: [{ value: 'A', label: 'A' }], totalCount: 2 });
@@ -108,23 +108,23 @@ describe('column-candidates', () => {
     await Promise.resolve();
     session.more('office');
     expect(offsets).toEqual([0, 1]);
-    expect(session.snapshots().office.candidates.map((candidate) => candidate.value)).toEqual([
+    expect(session.snapshots().office.candidates.map((candidate): string | number => candidate.value)).toEqual([
       'A',
       'B',
     ]);
     session.dispose();
   });
 
-  it('keeps visible progress in order and serves later candidate pages from the same completed read', async () => {
+  it('keeps visible progress in order and serves later candidate pages from the same completed read', async (): Promise<void> => {
     const calls: Array<{
       publish?: ColumnCandidateProgress;
       finish: (page: ColumnCandidatesPage) => void;
     }> = [];
     const session = createColumnCandidatesSession(
-      (_field, _search, _offset, _signal, _preload, publish) =>
-        new Promise((finish) => calls.push({ publish, finish })),
-      () => 'same',
-      () => {},
+      (_field, _search, _offset, _signal, _preload, publish): Promise<ColumnCandidatesPage> =>
+        new Promise((finish): number => calls.push({ publish, finish })),
+      (): string => 'same',
+      (): void => {},
       { pageSize: 2 },
     );
     const a = { value: 'A', label: 'A' };
@@ -146,7 +146,7 @@ describe('column-candidates', () => {
   });
 });
 
-describe('candidate-preload', () => {
+describe('candidate-preload', (): void => {
   function setup() {
     const idle = new Set<() => void>();
     const calls: Array<{
@@ -157,15 +157,15 @@ describe('candidate-preload', () => {
     }> = [];
     let context = 'one';
     const session = createColumnCandidatesSession(
-      (field, _search, _offset, signal) =>
-        new Promise((resolve, reject) => calls.push({ field, signal, resolve, reject })),
-      () => context,
-      () => {},
+      (field, _search, _offset, signal): Promise<ColumnCandidatesPage> =>
+        new Promise((resolve, reject): number => calls.push({ field, signal, resolve, reject })),
+      (): string => context,
+      (): void => {},
       {
-        fields: () => ['office', 'region'],
-        schedule: (work) => {
+        fields: (): string[] => ['office', 'region'],
+        schedule: (work): () => void => {
           idle.add(work);
-          return () => {
+          return (): void => {
             idle.delete(work);
           };
         },
@@ -175,10 +175,10 @@ describe('candidate-preload', () => {
       session,
       calls,
       idle,
-      context(value: string) {
+      context(value: string): void {
         context = value;
       },
-      runIdle() {
+      runIdle(): void {
         const work = [...idle][0];
         idle.delete(work);
         work?.();
@@ -186,14 +186,14 @@ describe('candidate-preload', () => {
     };
   }
 
-  it('defers until visible and idle, serially preloads, and reuses the in-flight and ready results on open', async () => {
+  it('defers until visible and idle, serially preloads, and reuses the in-flight and ready results on open', async (): Promise<void> => {
     const test = setup();
     try {
       expect(test.calls).toHaveLength(0);
       test.session.preloadVisible(true);
       expect(test.calls).toHaveLength(0);
       test.runIdle();
-      expect(test.calls.map((call) => call.field)).toEqual(['office']);
+      expect(test.calls.map((call): string => call.field)).toEqual(['office']);
       test.session.open('office');
       expect(test.calls).toHaveLength(1);
       test.calls[0].resolve({
@@ -215,7 +215,7 @@ describe('candidate-preload', () => {
     }
   });
 
-  it('cancels hidden preloads, discards late results, invalidates conditions, and leaves failures for explicit retry', async () => {
+  it('cancels hidden preloads, discards late results, invalidates conditions, and leaves failures for explicit retry', async (): Promise<void> => {
     const test = setup();
     try {
       test.session.preloadVisible(true);
@@ -245,7 +245,7 @@ describe('candidate-preload', () => {
     }
   });
 
-  it('returns cancellation to idle so the next idle period can resume after a foreground query', async () => {
+  it('returns cancellation to idle so the next idle period can resume after a foreground query', async (): Promise<void> => {
     const test = setup();
     try {
       test.session.preloadVisible(true);
@@ -378,7 +378,7 @@ describe('空闲预热执行前的表列变化', (): void => {
   });
 });
 
-describe('table-search', () => {
+describe('table-search', (): void => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
   const fixture = (): Page => ({
     schemaVersion: '6.21',
@@ -425,7 +425,7 @@ describe('table-search', () => {
       },
     ],
   });
-  it('searches beyond the current page, resets offset, captures scope and restores paging on clear', async () => {
+  it('searches beyond the current page, resets offset, captures scope and restores paging on clear', async (): Promise<void> => {
     const rows: Row[] = Array.from({ length: 35 }, (_, index) => ({
       name: `客户${index + 1}`,
       value: index + 1,
@@ -438,7 +438,7 @@ describe('table-search', () => {
       async fetchData(query) {
         calls.push(query);
         const matching = query.search
-          ? rows.filter((row) => String(row.name).includes(query.search!.query))
+          ? rows.filter((row): boolean => String(row.name).includes(query.search!.query))
           : rows;
         return {
           rows: matching.slice(
@@ -449,7 +449,7 @@ describe('table-search', () => {
         };
       },
     });
-    const dispose = stream.subscribe((value) => {
+    const dispose = stream.subscribe((value): void => {
       snapshots = value;
     });
     await flush();
@@ -473,7 +473,7 @@ describe('table-search', () => {
     expect(JSON.stringify(page)).toBe(before);
     dispose();
   });
-  it('fails before transport when multi-field DQE search has no OR encoder', async () => {
+  it('fails before transport when multi-field DQE search has no OR encoder', async (): Promise<void> => {
     const source = fixture().dataSources.records;
     const query: EffectiveQuery = {
       language: 'dqe',
@@ -485,7 +485,7 @@ describe('table-search', () => {
     expect(() => effectiveDqeItem(query)).toThrow('OR 匹配');
     let fetched = false;
     const gateway = createDqeGateway({
-      fetchImpl: async () => {
+      fetchImpl: async (): Promise<never> => {
         fetched = true;
         throw new Error('transport must not run');
       },
@@ -495,8 +495,8 @@ describe('table-search', () => {
   });
 });
 
-describe('table-slot-search', () => {
-  it('keeps the visible supplementary search and removes it when its column is hidden', () => {
+describe('table-slot-search', (): void => {
+  it('keeps the visible supplementary search and removes it when its column is hidden', (): void => {
     const raw = JSON.parse(
       readFileSync('pages/business/dashboard/ioc/approval/rep-business-result.json', 'utf8'),
     );
@@ -537,7 +537,7 @@ describe('table-slot-search', () => {
   });
 });
 
-describe('table-header-defaults', () => {
+describe('table-header-defaults', (): void => {
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
   function fixture(remote = false): { page: Page; table: TableComponent } {
     const raw = JSON.parse(JSON.stringify(sample));
@@ -579,7 +579,7 @@ describe('table-header-defaults', () => {
     }
     return { page: parsed.page, table };
   }
-  it('applies every selected default value while intersecting the other column default', () => {
+  it('applies every selected default value while intersecting the other column default', (): void => {
     const { page, table } = fixture();
     const column = table.props.columns[1];
     const source = page.dataSources.records.source;
@@ -594,8 +594,8 @@ describe('table-header-defaults', () => {
     expect(parsePage({ ...page, params: sample.params }).ok).toBe(true);
     const controller = createTableController(
       page,
-      () => null,
-      () => {},
+      (): null => null,
+      (): void => {},
       () => initialFilterValues(page.filters ?? []),
     );
     expect(controller.present(table, source.rows, true).rows.map((row) => row.id)).toEqual([
@@ -605,13 +605,13 @@ describe('table-header-defaults', () => {
     ]);
     controller.dispose();
   });
-  it('isolates local defaults, preserves numeric values and never resurrects cleared or hidden constraints', () => {
+  it('isolates local defaults, preserves numeric values and never resurrects cleared or hidden constraints', (): void => {
     const { page, table } = fixture();
     let show = true;
     const controller = createTableController(
       page,
-      () => null,
-      () => {},
+      (): null => null,
+      (): void => {},
       () =>
         new Map([
           [
@@ -638,7 +638,7 @@ describe('table-header-defaults', () => {
     expect(controller.headers(other)).toEqual({ status: { mode: 'select', values: ['approved'] } });
     controller.dispose();
   });
-  it('includes all defaults in the first request and keeps them through inferred pagination and refresh', async () => {
+  it('includes all defaults in the first request and keeps them through inferred pagination and refresh', async (): Promise<void> => {
     const { page } = fixture(true);
     const requests: EffectiveQuery[] = [];
     const stream = orchestrate(page, {
@@ -653,7 +653,7 @@ describe('table-header-defaults', () => {
         };
       },
     });
-    const stop = stream.subscribe(() => {});
+    const stop = stream.subscribe((): void => {});
     await flush();
     expect(requests).toHaveLength(1);
     expect(requests[0].tableFilters).toEqual([
@@ -671,7 +671,7 @@ describe('table-header-defaults', () => {
     expect(requests.at(-1)?.tableFilters).toBeUndefined();
     stop();
   });
-  it('restores an explicitly empty view and resets to declaration defaults rather than restored user state', async () => {
+  it('restores an explicitly empty view and resets to declaration defaults rather than restored user state', async (): Promise<void> => {
     const { page } = fixture(true);
     const empty: TableQueryView = { pageIndex: 0, pageSize: 2, sort: [], predicates: [] };
     const stream = orchestrate(
@@ -688,7 +688,7 @@ describe('table-header-defaults', () => {
       {},
       new Map([['records', empty]]),
     );
-    const stop = stream.subscribe(() => {});
+    const stop = stream.subscribe((): void => {});
     await flush();
     expect(stream.getQueryView('records')?.predicates).toEqual([]);
     stop();
@@ -698,14 +698,14 @@ describe('table-header-defaults', () => {
     };
     const session = createTableSession(
       empty,
-      () => {},
+      (): void => {},
       (value) => value,
       defaults,
     );
     session.resetDefault();
     expect(session.snapshot()).toEqual(defaults);
   });
-  it('gates pending default column facts and releases one correctly filtered first request', async () => {
+  it('gates pending default column facts and releases one correctly filtered first request', async (): Promise<void> => {
     const { page, table } = fixture(true);
     const requests: EffectiveQuery[] = [];
     const column = table.props.columns[1];
@@ -736,9 +736,9 @@ describe('table-header-defaults', () => {
       undefined,
       undefined,
       undefined,
-      { displayInputs: () => snapshot },
+      { displayInputs: (): DisplaySnapshot => snapshot },
     );
-    const stop = stream.subscribe(() => {});
+    const stop = stream.subscribe((): void => {});
     await flush();
     expect(requests).toEqual([]);
     snapshot = { ...snapshot, values: { ready: { status: 'ready', value: true } } };
@@ -753,7 +753,7 @@ describe('table-header-defaults', () => {
     expect(stream.getQueryView('records')?.predicates).toEqual([]);
     stop();
   });
-  it('rejects shared remote consumers and dependency users before they can inherit table defaults', () => {
+  it('rejects shared remote consumers and dependency users before they can inherit table defaults', (): void => {
     const { page, table } = fixture(true);
     page.sections[2].components.push({ ...table, id: 'other-table' });
     expect(parsePage({ ...page, params: sample.params })).toMatchObject({
@@ -779,7 +779,7 @@ describe('table-header-defaults', () => {
     });
     expect(parsePage({ ...page, params: sample.params }).ok).toBe(false);
   });
-  it('rejects an unmapped remote default field instead of silently showing an unfiltered result', () => {
+  it('rejects an unmapped remote default field instead of silently showing an unfiltered result', (): void => {
     const { page } = fixture(true);
     Reflect.deleteProperty(page.dataSources.records.fields.status, 'queryField');
     expect(parsePage({ ...page, params: sample.params })).toMatchObject({
@@ -789,7 +789,7 @@ describe('table-header-defaults', () => {
       ]),
     });
   });
-  it('uses shared defaults in headless execution without serializing a filtered ordinary initial', async () => {
+  it('uses shared defaults in headless execution without serializing a filtered ordinary initial', async (): Promise<void> => {
     const { page } = fixture(true);
     const queries: EffectiveQuery[] = [];
     const output = await createPageDataExecutor({
@@ -804,7 +804,7 @@ describe('table-header-defaults', () => {
     expect(queries[0].tableFilters).toHaveLength(2);
     expect(output.dataSources.records.source).not.toHaveProperty('initial');
   });
-  it('does not reuse an execution receipt without proof of the table view even after an empty restore', async () => {
+  it('does not reuse an execution receipt without proof of the table view even after an empty restore', async (): Promise<void> => {
     const { page } = fixture(true);
     const requests: EffectiveQuery[] = [];
     const receipt = {
@@ -832,13 +832,13 @@ describe('table-header-defaults', () => {
       {},
       restored,
     );
-    const stop = stream.subscribe(() => {});
+    const stop = stream.subscribe((): void => {});
     await flush();
     expect(requests).toHaveLength(1);
     expect(stream.captureRawSnapshots().get('records')).toMatchObject({ status: 'empty' });
     stop();
   });
-  it('keeps successful-empty intersections empty without issuing an unbounded query', async () => {
+  it('keeps successful-empty intersections empty without issuing an unbounded query', async (): Promise<void> => {
     const { page } = fixture(true);
     const source = page.dataSources.records.source;
     if (source.type !== 'query') {
@@ -854,13 +854,13 @@ describe('table-header-defaults', () => {
     };
     let calls = 0;
     const gateway = createDqeGateway({
-      fetchImpl: async () => {
+      fetchImpl: async (): Promise<never> => {
         calls++;
         throw Error('empty intersection must not issue HTTP');
       },
     });
     const stream = orchestrate(page, gateway);
-    const stop = stream.subscribe(() => {});
+    const stop = stream.subscribe((): void => {});
     await flush();
     expect(calls).toBe(0);
     expect(stream.captureRawSnapshots().get('records')).toMatchObject({
@@ -869,12 +869,12 @@ describe('table-header-defaults', () => {
     });
     stop();
   });
-  it('ignores a late first-default response after the user clears the selection', async () => {
+  it('ignores a late first-default response after the user clears the selection', async (): Promise<void> => {
     const { page } = fixture(true);
     let finish: (value: {
       rows: { id: string; status: string; code: number; region: string }[];
       totalCount: number;
-    }) => void = () => {};
+    }) => void = (): void => {};
     const initial = new Promise<{
       rows: { id: string; status: string; code: number; region: string }[];
       totalCount: number;
@@ -886,7 +886,7 @@ describe('table-header-defaults', () => {
         return calls === 1 ? initial : { rows: [], totalCount: 0 };
       },
     });
-    const stop = stream.subscribe(() => {});
+    const stop = stream.subscribe((): void => {});
     await flush();
     stream.setQueryHeaderFilters('records', {});
     await flush();
@@ -896,7 +896,7 @@ describe('table-header-defaults', () => {
     expect(stream.captureRawSnapshots().get('records')).toMatchObject({ status: 'empty' });
     stop();
   });
-  it('keeps complete-query defaults local when the same complete result has multiple table consumers', () => {
+  it('keeps complete-query defaults local when the same complete result has multiple table consumers', (): void => {
     const { page, table } = fixture();
     const source = page.dataSources.records.source;
     if (source.type !== 'inline') {
@@ -925,8 +925,8 @@ describe('table-header-defaults', () => {
     expect(parsePage({ ...page, params: sample.params }).ok).toBe(true);
     const controller = createTableController(
       page,
-      () => null,
-      () => {},
+      (): null => null,
+      (): void => {},
       () =>
         new Map([
           ['show-status', { type: 'dimension', dimension: 'column-visibility', values: ['show'] }],
@@ -943,12 +943,12 @@ describe('table-header-defaults', () => {
   });
 });
 
-describe('table-header-params', () => {
+describe('table-header-params', (): void => {
   type Page = __m_Page_2;
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
   function document(remote = false) {
     const raw = structuredClone(sample);
-    raw.sections = raw.sections.filter((section) => section.id === 'parameter-initialization');
+    raw.sections = raw.sections.filter((section): boolean => section.id === 'parameter-initialization');
     delete (raw as Partial<typeof raw>).filters;
     const decisions = raw.dataSources.decisions;
     raw.dataSources = { decisions } as typeof raw.dataSources;
@@ -997,12 +997,12 @@ describe('table-header-params', () => {
     return { page, table };
   }
   const empty: TableQueryView = { pageIndex: 0, pageSize: 2, sort: [], predicates: [] };
-  it('freezes repeated URL keys as initial input and gives local tables independent mutable views', () => {
+  it('freezes repeated URL keys as initial input and gives local tables independent mutable views', (): void => {
     const { page, table } = instance('?is-valid=是');
     const controller = createTableController(
       page,
-      () => null,
-      () => {},
+      (): null => null,
+      (): void => {},
     );
     expect(controller.headers(table)).toEqual({ 'is-valid': { mode: 'select', values: ['是'] } });
     controller.header(table, 'is-valid', { mode: 'select', values: ['否'] });
@@ -1029,19 +1029,19 @@ describe('table-header-params', () => {
   });
   it.each(['', '?is-valid=是&is-valid=否'])(
     'optional absence or unrestricted full enum initializes empty: %s',
-    (search) => {
+    (search): void => {
       const { page, table } = instance(search);
       const controller = createTableController(
         page,
-        () => null,
-        () => {},
+        (): null => null,
+        (): void => {},
       );
       expect(hasHeaderDefaults(table.props.columns)).toBe(true);
       expect(controller.headers(table)).toEqual({});
       controller.dispose();
     },
   );
-  it('puts initial predicates on the first request; clear, page, refresh and frozen complete reads do not reapply input', async () => {
+  it('puts initial predicates on the first request; clear, page, refresh and frozen complete reads do not reapply input', async (): Promise<void> => {
     const { page } = instance('?is-valid=是', true);
     const queries: EffectiveQuery[] = [];
     const stream = orchestrate(page, {
@@ -1050,7 +1050,7 @@ describe('table-header-params', () => {
         return { rows: [], totalCount: 0 };
       },
     });
-    const stop = stream.subscribe(() => {});
+    const stop = stream.subscribe((): void => {});
     await flush();
     expect(queries).toHaveLength(1);
     expect(queries[0].tableFilters).toEqual([
@@ -1079,7 +1079,7 @@ describe('table-header-params', () => {
     expect(queries.at(-1)?.tableFilters).toBeUndefined();
     stop();
   });
-  it('normalizes full enum before paged plan preparation and rejects invalid restored values', async () => {
+  it('normalizes full enum before paged plan preparation and rejects invalid restored values', async (): Promise<void> => {
     const { page } = instance('?is-valid=是', true);
     const restored = {
       ...empty,
@@ -1099,14 +1099,14 @@ describe('table-header-params', () => {
       {},
       new Map([['decisions', restored]]),
     );
-    const stop = stream.subscribe(() => {});
+    const stop = stream.subscribe((): void => {});
     await flush();
     expect(stream.getQueryView('decisions')?.predicates).toEqual([]);
     stop();
     const invalid = orchestrate(
       page,
       {
-        async fetchData() {
+        async fetchData(): Promise<never> {
           throw Error('must not query');
         },
       },
@@ -1122,9 +1122,9 @@ describe('table-header-params', () => {
         ],
       ]),
     );
-    expect(() => invalid.subscribe(() => {})).toThrow('表头筛选值不合法');
+    expect((): () => void => invalid.subscribe((): void => {})).toThrow('表头筛选值不合法');
   });
-  it('never trusts an ordinary initial or receipt without view proof, even with absent input or empty restore', async () => {
+  it('never trusts an ordinary initial or receipt without view proof, even with absent input or empty restore', async (): Promise<void> => {
     const { page } = instance('', true);
     Object.assign(page.dataSources.decisions.source, {
       initial: {
@@ -1166,7 +1166,7 @@ describe('table-header-params', () => {
         {},
         new Map([['decisions', empty]]),
       );
-      const stop = stream.subscribe(() => {});
+      const stop = stream.subscribe((): void => {});
       await flush();
       expect(calls).toBe(1);
       expect(stream.captureRawSnapshots().get('decisions')).toMatchObject({ status: 'empty' });
@@ -1175,7 +1175,7 @@ describe('table-header-params', () => {
   });
   it.each([undefined, ['是'], ['是', '否']])(
     'headless execution shares initialization and never writes viewless ordinary results: %j',
-    async (value) => {
+    async (value): Promise<void> => {
       const raw = document(true);
       if (value) {
         Object.assign(raw.params.query.dimensions[0], { dim_value_list: value });
@@ -1194,7 +1194,7 @@ describe('table-header-params', () => {
       expect(output.dataSources.decisions.source).not.toHaveProperty('initial');
     },
   );
-  it('saved values seed once; explicit bad URL values never silently restore saved values', () => {
+  it('saved values seed once; explicit bad URL values never silently restore saved values', (): void => {
     const raw = document();
     Object.assign(raw.params.query.dimensions[0], { dim_value_list: ['是'] });
     const resolved = resolveDocument(raw);
@@ -1208,9 +1208,9 @@ describe('table-header-params', () => {
     }
     expect(resolvePageParams('?is-valid=', parsed.page.params ?? []).missing).toEqual(['is-valid']);
     const inputs = resolvePageParams('?is-valid=unknown', parsed.page.params ?? []);
-    expect(() => initializePageParams(parsed.page, inputs.values)).toThrow('表头参数初值');
+    expect((): __m_Page_2 => initializePageParams(parsed.page, inputs.values)).toThrow('表头参数初值');
   });
-  it('invalidates a combination initial when a header-only parameter changes', () => {
+  it('invalidates a combination initial when a header-only parameter changes', (): void => {
     const raw = document(true);
     const resolved = resolveDocument(raw, { 'is-valid': ['否'] });
     expect(resolved.ok).toBe(true);
@@ -1218,7 +1218,7 @@ describe('table-header-params', () => {
       expect(resolved.resolvedPage.params?.[0].value).toEqual(['否']);
     }
   });
-  it('gates a parameter-bearing pending column even when optional input is absent', async () => {
+  it('gates a parameter-bearing pending column even when optional input is absent', async (): Promise<void> => {
     const { page, table } = instance('', true);
     const column = table.props.columns[1];
     if (column.kind === 'group') {
@@ -1246,7 +1246,7 @@ describe('table-header-params', () => {
         }),
       },
     );
-    const stop = stream.subscribe(() => {});
+    const stop = stream.subscribe((): void => {});
     await flush();
     expect(calls).toBe(0);
     ready = true;
@@ -1256,9 +1256,9 @@ describe('table-header-params', () => {
     expect(stream.getQueryView('decisions')?.predicates).toEqual([]);
     stop();
   });
-  it('aborts initial parameter reads and discards their late responses after clear', async () => {
+  it('aborts initial parameter reads and discards their late responses after clear', async (): Promise<void> => {
     const { page } = instance('?is-valid=是', true);
-    let finish: (result: { rows: []; totalCount: number }) => void = () => {};
+    let finish: (result: { rows: []; totalCount: number }) => void = (): void => {};
     const first = new Promise<{ rows: []; totalCount: number }>((resolve) => (finish = resolve));
     let calls = 0;
     let signal: AbortSignal | undefined;
@@ -1272,7 +1272,7 @@ describe('table-header-params', () => {
         return { rows: [], totalCount: 0 };
       },
     });
-    const stop = stream.subscribe(() => {});
+    const stop = stream.subscribe((): void => {});
     await flush();
     stream.setQueryHeaderFilters('decisions', {});
     await flush();
@@ -1283,14 +1283,14 @@ describe('table-header-params', () => {
     expect(stream.captureRawSnapshots().get('decisions')).toMatchObject({ status: 'empty' });
     stop();
   });
-  it('normalizes a local select commit without discarding another column draft', () => {
+  it('normalizes a local select commit without discarding another column draft', (): void => {
     const { page, table } = instance('?is-valid=是');
     page.dataSources.decisions.fields.amount = { type: 'number', role: 'measure' };
     table.props.columns.push({ field: 'amount', filterable: { mode: 'numberRange' } });
     const controller = createTableController(
       page,
-      () => null,
-      () => {},
+      (): null => null,
+      (): void => {},
     );
     controller.header(table, 'amount', { mode: 'numberRange', from: 'invalid', to: '' });
     controller.header(table, 'is-valid', { mode: 'select', values: ['是', '否'] });

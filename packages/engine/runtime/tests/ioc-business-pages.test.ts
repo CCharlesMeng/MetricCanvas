@@ -20,7 +20,7 @@ import {
 import { applyComputation } from '@metriccanvas/data-execution/runtime';
 import fixture from './fixtures/ioc-customer-finance.json';
 
-describe('ioc-opportunity-list', () => {
+describe('ioc-opportunity-list', (): void => {
   const document = JSON.parse(
     readFileSync(
       fileURLToPath(
@@ -46,13 +46,13 @@ describe('ioc-opportunity-list', () => {
     return initializePageParams(page, resolvePageParams('', page.params ?? []).values);
   }
 
-  describe('ioc-opportunity-list 骨架', () => {
-    it('声明标准看板工具栏标题，内容区只保留明细卡片', () => {
+  describe('ioc-opportunity-list 骨架', (): void => {
+    it('声明标准看板工具栏标题，内容区只保留明细卡片', (): void => {
       const page = loadPage();
       expect(page.layout).toBe('dashboard');
       expect(page.meta?.title).toBe('机会点清单');
-      expect(page.sections.map((section) => section.container)).toEqual(['plain', 'card']);
-      expect(page.sections.map((section) => section.id)).toEqual(['page-header-section', 'list']);
+      expect(page.sections.map((section): "plain" | "panel" | "card" | undefined => section.container)).toEqual(['plain', 'card']);
+      expect(page.sections.map((section): string => section.id)).toEqual(['page-header-section', 'list']);
       expect(
         page.sections
           .flatMap((section) => section.components)
@@ -62,14 +62,14 @@ describe('ioc-opportunity-list', () => {
 
     // 规格 002 §2 的结构图里 `list` 分区没有分区标题；dashboard 页面标题由
     // 标准工具栏读取 meta.title，聚合口径属另一个屏，不在本页。
-    it('明细分区不带分区标题，只有一个明细数据源', () => {
+    it('明细分区不带分区标题，只有一个明细数据源', (): void => {
       const page = loadPage();
-      const list = page.sections.find((section) => section.id === 'list');
+      const list = page.sections.find((section): boolean => section.id === 'list');
       expect(list?.title).toBeUndefined();
       expect(Object.keys(page.dataSources)).toEqual(['opportunity-list']);
     });
 
-    it('页面通过解析，筛选状态可往返', () => {
+    it('页面通过解析，筛选状态可往返', (): void => {
       const page = loadPage();
       expect(page.schemaVersion).toBe('6.152');
       expect(page.filters).toHaveLength(10);
@@ -102,7 +102,7 @@ describe('ioc-opportunity-list', () => {
       const restored = createFilterState();
       restored.fromURL(state.toURL(instance.filters), instance.filters ?? []);
       let values: ReturnType<typeof initialFilterValues> = new Map();
-      restored.subscribe((next) => {
+      restored.subscribe((next): void => {
         values = new Map(next);
       })();
       expect(page.filters?.some((filter) => filter.type === 'search')).toBe(false);
@@ -112,7 +112,7 @@ describe('ioc-opportunity-list', () => {
     });
 
     // 查询分页只保留可下推的筛选；全量搜索尚未实现，不展示当前页搜索。
-    it('明细走受控查询，各类筛选器按各自的谓词形状绑定', () => {
+    it('明细走受控查询，各类筛选器按各自的谓词形状绑定', (): void => {
       const page = loadPage();
       const source = page.dataSources['opportunity-list'];
       if (source?.source.type !== 'query') {
@@ -131,7 +131,7 @@ describe('ioc-opportunity-list', () => {
         'opportunity-stage',
         'bidding-amount',
       ]);
-      expect((page.filters ?? []).filter((f) => !(f.id in bindings)).map((f) => f.id)).toEqual([
+      expect((page.filters ?? []).filter((f): boolean => !(f.id in bindings)).map((f): string => f.id)).toEqual([
         'key-office',
       ]);
       expect(bindings['industry-l2']).toEqual({
@@ -146,7 +146,7 @@ describe('ioc-opportunity-list', () => {
       });
       // 集成应用在装载前从完整授权名单补齐绑定，不把合成标记字段当生产承诺。
       expect(bindings['key-office']).toBeUndefined();
-      expect(page.filters?.find((filter) => filter.id === 'key-office')).not.toHaveProperty(
+      expect(page.filters?.find((filter): boolean => filter.id === 'key-office')).not.toHaveProperty(
         'overridesFilters',
       );
       expect(bindings['bidding-amount']).toEqual({
@@ -157,7 +157,7 @@ describe('ioc-opportunity-list', () => {
 
     // 层级区域筛选器逐级声明谓词字段(ADR-0084)：三层各自一个 DQE 字段，
     // 与 hierarchy 的层级 id 一一对应；少一级会被页面校验拒绝。
-    it('层级区域筛选器逐级绑定，覆盖 hierarchy 声明的全部层级', () => {
+    it('层级区域筛选器逐级绑定，覆盖 hierarchy 声明的全部层级', (): void => {
       const page = loadPage();
       const source = page.dataSources['opportunity-list'];
       if (source?.source.type !== 'query') {
@@ -172,16 +172,16 @@ describe('ioc-opportunity-list', () => {
           office: '代表处',
         },
       });
-      const region = page.filters?.find((filter) => filter.id === 'region');
+      const region = page.filters?.find((filter): boolean => filter.id === 'region');
       if (region?.type !== 'dimension') {
         throw new Error('region 应为维度筛选器');
       }
       expect(
         Object.keys(binding && 'levelQueryFields' in binding ? binding.levelQueryFields : {}),
-      ).toEqual(region.hierarchy?.map((level) => level.id));
+      ).toEqual(region.hierarchy?.map((level): string => level.id));
     });
 
-    it('行点击 navigate 用 query 带上详情页参数，不进筛选状态', () => {
+    it('行点击 navigate 用 query 带上详情页参数，不进筛选状态', (): void => {
       const page = loadPage();
       const table = page.sections
         .flatMap((section) => section.components)
@@ -210,7 +210,7 @@ describe('ioc-opportunity-list', () => {
       const filterState = createFilterState();
       filterState.fromURL(search, []);
       let size = 0;
-      filterState.subscribe((values) => {
+      filterState.subscribe((values): void => {
         size = values.size;
       })();
       expect(size).toBe(0);
@@ -218,7 +218,7 @@ describe('ioc-opportunity-list', () => {
   });
 });
 
-describe('ioc-opportunity-analysis', () => {
+describe('ioc-opportunity-analysis', (): void => {
   const document = JSON.parse(
     readFileSync(
       fileURLToPath(
@@ -259,7 +259,7 @@ describe('ioc-opportunity-analysis', () => {
       },
     };
     const stream = orchestrate(page, gateway);
-    const stop = stream.subscribe((next) => {
+    const stop = stream.subscribe((next): void => {
       for (const [id, snapshot] of next) {
         if (snapshot.status === 'ready') {
           snapshots = new Map(snapshots).set(id, snapshot);
@@ -267,17 +267,17 @@ describe('ioc-opportunity-analysis', () => {
       }
     });
     try {
-      await vi.waitFor(() => expect(snapshots.get('region-analysis')?.status).toBe('ready'));
+      await vi.waitFor((): void => expect(snapshots.get('region-analysis')?.status).toBe('ready'));
       stream.setActiveTabs({ 'opportunity-region-tabs': 'office' });
-      await vi.waitFor(() => expect(snapshots.get('office-analysis')?.status).toBe('ready'));
+      await vi.waitFor((): void => expect(snapshots.get('office-analysis')?.status).toBe('ready'));
     } finally {
       stop();
     }
     return snapshots;
   }
 
-  describe('ioc-opportunity-analysis 页面契约', () => {
-    it('声明统一紧凑可操作页头和七个已下推的筛选位', () => {
+  describe('ioc-opportunity-analysis 页面契约', (): void => {
+    it('声明统一紧凑可操作页头和七个已下推的筛选位', (): void => {
       const page = loadPage();
       expect(page.schemaVersion).toBe('6.152');
       expect(requiredMinorVersion(document)).toBe(120);
@@ -291,7 +291,7 @@ describe('ioc-opportunity-analysis', () => {
         presentation: { layout: 'inline', density: 'compact' },
         note: '合成演示数据，非生产口径；重点国代完整名单由集成应用接入',
       });
-      expect(page.filters?.map((filter) => filter.id)).toEqual([
+      expect(page.filters?.map((filter): string => filter.id)).toEqual([
         'key-office',
         'as-of-date',
         'industry',
@@ -302,7 +302,7 @@ describe('ioc-opportunity-analysis', () => {
       ]);
     });
 
-    it('页面数据源全部走受控查询，默认筛选取得完整候选后执行查询并渲染', async () => {
+    it('页面数据源全部走受控查询，默认筛选取得完整候选后执行查询并渲染', async (): Promise<void> => {
       const page = loadPage();
       expect(Object.keys(page.dataSources)).toEqual([
         'opportunity-metrics',
@@ -310,7 +310,7 @@ describe('ioc-opportunity-analysis', () => {
         'office-analysis',
       ]);
       expect(
-        Object.values(page.dataSources).every((source) => source.source.type === 'query'),
+        Object.values(page.dataSources).every((source): boolean => source.source.type === 'query'),
       ).toBe(true);
 
       const snapshots = await snapshotsOf(page);
@@ -319,15 +319,15 @@ describe('ioc-opportunity-analysis', () => {
       }
     });
 
-    it('指标区按 2:2:3:3 排列四张 metricGrid，合计二十个标签值单位', () => {
+    it('指标区按 2:2:3:3 排列四张 metricGrid，合计二十个标签值单位', (): void => {
       const page = loadPage();
-      const metrics = page.sections.find((section) => section.id === 'opportunity-metrics');
+      const metrics = page.sections.find((section): boolean => section.id === 'opportunity-metrics');
       expect(metrics?.container).toBe('plain');
       expect(metrics?.columnTracks).toEqual([2, 2, 3, 3]);
       expect(metrics?.components).toHaveLength(4);
       expect(
         metrics?.components.every(
-          (component) =>
+          (component): boolean =>
             component.type === 'compositeCard' && component.props.variant === 'metricGrid',
         ),
       ).toBe(true);
@@ -392,7 +392,7 @@ describe('ioc-opportunity-analysis', () => {
           : [],
       );
       expect(rows).toHaveLength(20);
-      expect(rows.map((row) => row.label)).toEqual([
+      expect(rows.map((row): string => row.label)).toEqual([
         '机会点个数',
         '管道支撑率',
         '预签金额',
@@ -414,7 +414,7 @@ describe('ioc-opportunity-analysis', () => {
         '未更新机会点',
         '预签金额',
       ]);
-      expect(rows.map((row) => row.unit)).toEqual([
+      expect(rows.map((row): string | undefined => row.unit)).toEqual([
         '个',
         '%',
         '亿',
@@ -438,21 +438,21 @@ describe('ioc-opportunity-analysis', () => {
       ]);
     });
 
-    it('地区部与代表处页签均顺序声明三张表', () => {
+    it('地区部与代表处页签均顺序声明三张表', (): void => {
       const page = loadPage();
-      const tabs = page.sections.find((section) => section.id === 'opportunity-regions')
+      const tabs = page.sections.find((section): boolean => section.id === 'opportunity-regions')
         ?.components[0];
       expect(tabs?.type).toBe('tabContainer');
       if (tabs?.type !== 'tabContainer') {
         throw new Error('缺少分区 Tab');
       }
       expect(tabs.props.variant).toBe('analysisStack');
-      expect(tabs.props.tabs.map((tab) => tab.label)).toEqual(['地区部', '代表处']);
+      expect(tabs.props.tabs.map((tab): string => tab.label)).toEqual(['地区部', '代表处']);
       for (const tab of tabs.props.tabs) {
         if (!('components' in tab)) {
           throw new Error(`${tab.id} 未声明多表列表`);
         }
-        expect(tab.components.map((component) => component.props.title)).toEqual([
+        expect(tab.components.map((component): string | undefined => component.props.title)).toEqual([
           '机会点总览',
           '按BG类型看机会点',
           '机会点销售预测',
@@ -460,24 +460,24 @@ describe('ioc-opportunity-analysis', () => {
       }
     });
 
-    it('首版不声明无内容的详情弹窗或页内打开动作', () => {
+    it('首版不声明无内容的详情弹窗或页内打开动作', (): void => {
       const page = loadPage();
       const components = flattenPageComponents(page);
-      expect(components.map((component) => component.id)).not.toEqual(
+      expect(components.map((component): string => component.id)).not.toEqual(
         expect.arrayContaining([expect.stringMatching(/modal|detail-dialog/u)]),
       );
       expect(
         components.every(
-          (component) =>
+          (component): boolean =>
             component.type !== 'metricCard' ||
-            component.props.rows.every((row) => row.link !== true),
+            component.props.rows.every((row): boolean => row.link !== true),
         ),
       ).toBe(true);
     });
   });
 });
 
-describe('ioc-customer-finance', () => {
+describe('ioc-customer-finance', (): void => {
   // Report customer-detail B3/B4/C3. Target missing-match behavior follows the
   // confirmed user decision; this does not verify the REST adapter or the whole page.
   const operators: ComputeOperator[] = [
@@ -528,17 +528,17 @@ describe('ioc-customer-finance', () => {
     },
   ];
 
-  describe('客户详情：经营进展消费者契约', () => {
+  describe('客户详情：经营进展消费者契约', (): void => {
     it.each(fixture.expected)(
       '$party_number：按客户与月份关联，保留负收入和缺匹配行',
-      (expected) => {
+      (expected): void => {
         const rows = applyComputation(
           operators,
           fixture.finance,
           new Map([['forecast', fixture.forecast]]),
         );
         expect(rows).toHaveLength(fixture.finance.length);
-        expect(rows.find((row) => row.party_number === expected.party_number)).toMatchObject(
+        expect(rows.find((row): boolean => row.party_number === expected.party_number)).toMatchObject(
           expected,
         );
       },

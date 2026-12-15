@@ -25,12 +25,12 @@ function longTableData(rows: Row[]): MainDataSlots {
   };
 }
 
-afterEach(() => {
+afterEach((): void => {
   resetDebugWarningSink();
 });
 
-describe('lineChart / barChart 长表 seriesField 分组渲染', () => {
-  it('lineOption 按 xField 去重、按 seriesField 动态拆线，缺失日期补 null', () => {
+describe('lineChart / barChart 长表 seriesField 分组渲染', (): void => {
+  it('lineOption 按 xField 去重、按 seriesField 动态拆线，缺失日期补 null', (): void => {
     const data = longTableData([
       { month: '2026-01', product: '产品A', amount: 100 },
       { month: '2026-01', product: '产品B', amount: 200 },
@@ -54,7 +54,7 @@ describe('lineChart / barChart 长表 seriesField 分组渲染', () => {
     ]);
   });
 
-  it('barOption 支持 seriesField 分组柱、堆叠柱与柱顶总高标签及图例切换重算', () => {
+  it('barOption 支持 seriesField 分组柱、堆叠柱与柱顶总高标签及图例切换重算', (): void => {
     const data = longTableData([
       { month: '华东', product: '华为 NA', amount: 2400 },
       { month: '华东', product: '商业客户', amount: 1720 },
@@ -80,7 +80,7 @@ describe('lineChart / barChart 长表 seriesField 分组渲染', () => {
       { name: '华为 NA', data: [2400, 1950] },
       { name: '商业客户', data: [1720, 1440] },
     ]);
-    expect(series[1]?.markPoint?.data.map((p) => p.value)).toEqual([4120, 3390]);
+    expect(series[1]?.markPoint?.data.map((p): number => p.value)).toEqual([4120, 3390]);
 
     const projected = barLegendProjection(
       option,
@@ -92,11 +92,11 @@ describe('lineChart / barChart 长表 seriesField 分组渲染', () => {
     const projectedSeries = projected.series as Array<{
       markPoint?: { data: Array<{ value: number }> };
     }>;
-    expect(projectedSeries[0]?.markPoint?.data.map((p) => p.value)).toEqual([4120, 3390]);
+    expect(projectedSeries[0]?.markPoint?.data.map((p): number => p.value)).toEqual([4120, 3390]);
     expect(projectedSeries[1]?.markPoint).toBeUndefined();
   });
 
-  it('同一 (x, series) 出现重复行时保留首个值并输出脱值诊断告警，且点击行索引精准映射原行', () => {
+  it('同一 (x, series) 出现重复行时保留首个值并输出脱值诊断告警，且点击行索引精准映射原行', (): void => {
     const warn = vi.fn();
     setDebugWarningSink(warn);
 

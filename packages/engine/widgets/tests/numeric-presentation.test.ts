@@ -3,7 +3,7 @@ import { formatValue } from '../src/shared/formatting/value-format';
 import { resolveField } from '../src/shared/component-data';
 import { formatFieldValue, formatChangeValue } from '../src/shared/formatting/field-presentation';
 
-describe('semantic numeric presentation', () => {
+describe('semantic numeric presentation', (): void => {
   it.each([
     [9999.5, false, '10,000元'],
     [10000, false, '1万'],
@@ -18,7 +18,7 @@ describe('semantic numeric presentation', () => {
     [1234567890, true, '12.3亿'],
     [-12345, true, '-1.2万'],
     [0, false, '0元'],
-  ] as const)('CNY %s mobile=%s → %s', (value, mobile, expected) => {
+  ] as const)('CNY %s mobile=%s → %s', (value, mobile, expected): void => {
     expect(formatValue(value, 'cny-adaptive', undefined, { mobile })).toBe(expected);
   });
   it.each([
@@ -30,7 +30,7 @@ describe('semantic numeric presentation', () => {
     [99999999, '100,000K'],
     [100000000, '100M'],
     [-123456789, '-123M'],
-  ] as const)('USD %s → %s', (value, expected) => {
+  ] as const)('USD %s → %s', (value, expected): void => {
     expect(formatValue(value, 'usd-adaptive')).toBe(expected);
   });
   it.each([
@@ -54,7 +54,7 @@ describe('semantic numeric presentation', () => {
     [-0.001, '-0.001%'],
     [0, '0%'],
     [-0, '0%'],
-  ] as const)('ratio %s → %s', (value, expected) => {
+  ] as const)('ratio %s → %s', (value, expected): void => {
     expect(formatValue(value, 'percent-adaptive')).toBe(expected);
   });
   it.each([
@@ -65,7 +65,7 @@ describe('semantic numeric presentation', () => {
     [-500, '-500%'],
     [-650, '<-500%'],
     [0, '0%'],
-  ] as const)('signed percentage %s → %s', (value, expected) => {
+  ] as const)('signed percentage %s → %s', (value, expected): void => {
     expect(formatValue(value, 'percent-adaptive-signed')).toBe(expected);
   });
   it.each([
@@ -82,7 +82,7 @@ describe('semantic numeric presentation', () => {
     [12345, 'messages-adaptive', '', '1.23万条'],
     [3600, 'billing-hours', '', '1小时'],
     [3666, 'billing-hours', '', '1.02小时'],
-  ] as const)('quantity %s / %s → %s', (value, format, unit, expected) => {
+  ] as const)('quantity %s / %s → %s', (value, format, unit, expected): void => {
     expect(formatValue(value, format, undefined, { unit })).toBe(expected);
   });
   it.each([
@@ -98,10 +98,10 @@ describe('semantic numeric presentation', () => {
     [1024, 'YB', '1,024 YB'],
     [0, 'TB', '0 Bytes'],
     [1024, 'Mbps', '1 Gb/s'],
-  ] as const)('storage/rate %s %s → %s', (value, unit, expected) => {
+  ] as const)('storage/rate %s %s → %s', (value, unit, expected): void => {
     expect(formatValue(value, 'bytes-adaptive', undefined, { unit })).toBe(expected);
   });
-  it('uses metadata, preserves explicit exceptions, and never guesses from a label', () => {
+  it('uses metadata, preserves explicit exceptions, and never guesses from a label', (): void => {
     const data = {
       main: {
         fields: {
@@ -149,12 +149,12 @@ describe('semantic numeric presentation', () => {
 
 it.each([99.999, 99.99999, 0.001, 0, -0.001])(
   'personalized percent-raw preserves %s exactly',
-  (value) => {
+  (value): void => {
     expect(formatValue(value, 'percent-raw')).toBe(`${value}%`);
   },
 );
 
-it('keeps personalized money defaults', () => {
+it('keeps personalized money defaults', (): void => {
   const data = {
     main: {
       fields: {
@@ -173,7 +173,7 @@ it('keeps personalized money defaults', () => {
 
 it.each(['percent-0', 'percent-1', 'percent-2', 'percent-2-signed', 'percent-raw'] as const)(
   '%s limits the unrounded percentage on both sides',
-  (format) => {
+  (format): void => {
     expect(formatValue(500.0001, format)).toBe('>500%');
     expect(formatValue(-500.0001, format)).toBe('<-500%');
     expect(formatValue(500, format)).toBe(format === 'percent-2-signed' ? '+500%' : '500%');
@@ -187,6 +187,6 @@ it.each([
   ['P', '>500P'],
   ['元', '650'],
   ['个', '650'],
-] as const)('uses the displayed unit %s for plain numeric bindings', (displayUnit, expected) => {
+] as const)('uses the displayed unit %s for plain numeric bindings', (displayUnit, expected): void => {
   expect(formatValue(650, 'number-1', undefined, { displayUnit })).toBe(expected);
 });

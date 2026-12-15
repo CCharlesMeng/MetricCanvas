@@ -4,7 +4,7 @@ import { formatValue } from '../src/shared/formatting/value-format';
 import { formatChartNumber } from '../src/shared/charts/chart-option';
 import { formatTableCell } from '../src/components/table/model/cell-presentation';
 
-it.each(valueFormatPresets)('%s renders actual missing values as a single em dash', (format) => {
+it.each(valueFormatPresets)('%s renders actual missing values as a single em dash', (format): void => {
   for (const value of [null, undefined, NaN, Infinity, -Infinity]) {
     expect(formatValue(value, format)).toBe('—');
     expect(formatTableCell(value, format)).toBe('—');
@@ -13,14 +13,14 @@ it.each(valueFormatPresets)('%s renders actual missing values as a single em das
 });
 it.each(['—', '–', '-', '- -', '--', '--%', '- -%'])(
   'normalizes legacy missing placeholder %s without rewriting real strings',
-  (text) => {
+  (text): void => {
     expect(formatValue(null, 'percent-1', text)).toBe('—');
     expect(formatChartNumber(null, 'percent-1', text)).toBe('—');
     expect(formatValue(text, 'text')).toBe(text);
     expect(formatChartNumber(text, 'text')).toBe(text);
   },
 );
-it('retains real zero, false and declared business text', () => {
+it('retains real zero, false and declared business text', (): void => {
   expect(formatValue(0, 'percent-1')).toBe('0%');
   expect(formatValue(false)).toBe('false');
   expect(formatValue(null, 'number', '暂无数据')).toBe('暂无数据');

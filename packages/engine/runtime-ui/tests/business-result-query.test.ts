@@ -18,7 +18,7 @@ import {
 import business from '../../../../pages/business/dashboard/ioc/commercial/business-result-metrics.json';
 
 const now = new Date('2026-11-13T04:00:00Z');
-function conditionsFor(page: Page) {
+function conditionsFor(page: Page): Map<string, FilterValue> {
   const conditions = new Map<string, FilterValue>();
   for (const filter of page.filters ?? []) {
     if (filter.type === 'dimension' && Array.isArray(filter.default)) {
@@ -41,8 +41,8 @@ function conditionsFor(page: Page) {
   });
   return conditions;
 }
-function periodPrecision(page: Page) {
-  const period = page.filters?.find((filter) => filter.id === 'mtime');
+function periodPrecision(page: Page): "date" | "month" {
+  const period = page.filters?.find((filter): boolean => filter.id === 'mtime');
   if (
     period?.type !== 'timeRange' ||
     (period.precision !== 'date' && period.precision !== 'month')
@@ -57,7 +57,7 @@ function syntheticGateway(requests: EffectiveQuery[]): RuntimeDataGateway {
       requests.push(query);
       const row = Object.fromEntries(
         Object.entries(query.fieldMappings)
-          .filter(([, field]) => 'queryField' in field)
+          .filter(([, field]): boolean => 'queryField' in field)
           .map(([id, field]) => {
             if (field.type === 'number' || field.type === 'money') {
               return [id, 10];
@@ -79,7 +79,7 @@ function syntheticGateway(requests: EffectiveQuery[]): RuntimeDataGateway {
   };
 }
 
-it('renders the supplied business page with selection policies and only the matching chart change source', async () => {
+it('renders the supplied business page with selection policies and only the matching chart change source', async (): Promise<void> => {
   const parsed = parsePage(business);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -127,11 +127,11 @@ it('renders the supplied business page with selection policies and only the matc
       });
       const changes = requests
         .flatMap((query) => query.body.dsl_list.flatMap((item) => item.output_metrics ?? []))
-        .filter((metric) => typeof metric === 'string' && metric.includes('变化'));
+        .filter((metric): boolean => typeof metric === 'string' && metric.includes('变化'));
       expect(changes).toEqual([`净商务折扣（原价）${label}变化`]);
-      for (const query of requests.filter((query) =>
+      for (const query of requests.filter((query): boolean =>
         query.body.dsl_list.some(
-          (item) => Array.isArray(item.output_metrics) && item.output_metrics.length,
+          (item): number | false => Array.isArray(item.output_metrics) && item.output_metrics.length,
         ),
       )) {
         expect(query.filterValues).toContainEqual({
@@ -179,7 +179,7 @@ function queryMetrics(query: EffectiveQuery): string[] {
 
 it.each(periodCases)(
   'filters both tables’ current discount and $mode comparison independently of other metrics',
-  async ({ mode, value, label }) => {
+  async ({ mode, value, label }): Promise<void> => {
     const parsed = parsePage(business);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -230,13 +230,13 @@ it.each(periodCases)(
         });
       }
 
-      const discountQueries = requests.filter((query) =>
-        queryMetrics(query).some((metric) => metric.startsWith(discountMetric)),
+      const discountQueries = requests.filter((query): boolean =>
+        queryMetrics(query).some((metric): boolean => metric.startsWith(discountMetric)),
       );
       const comparisonMetric = `${discountMetric}${label}变化`;
       expect(discountQueries).toHaveLength(4);
       for (const dimension of ['地区部', '代表处']) {
-        const group = discountQueries.filter((query) => {
+        const group = discountQueries.filter((query): boolean => {
           const dimensions = query.body.dsl_list[0].output_dims;
           return Array.isArray(dimensions) && dimensions[0] === dimension;
         });
@@ -253,7 +253,7 @@ it.each(periodCases)(
         );
       }
       const otherQueries = requests.filter(
-        (query) => queryMetrics(query).length && !discountQueries.includes(query),
+        (query): boolean | 0 => queryMetrics(query).length && !discountQueries.includes(query),
       );
       expect(otherQueries).toHaveLength(4);
       for (const query of otherQueries) {
@@ -272,7 +272,7 @@ it.each(periodCases)(
 
 it.each(periodCases)(
   'shares $mode scoped aggregate rows and applies the discount filters to discount queries',
-  async ({ mode, value, label }) => {
+  async ({ mode, value, label }): Promise<void> => {
     const parsed = parsePage(business);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -350,7 +350,7 @@ it.each(periodCases)(
           data: 'summary',
           additionalData: ['commercial', 'contract', 'discount'],
         });
-        const discountColumns = tableColumnLeaves(component.props.columns).filter((column) =>
+        const discountColumns = tableColumnLeaves(component.props.columns).filter((column): boolean | undefined =>
           mainColumnField(column.field)?.startsWith('net-discount'),
         );
         expect(discountColumns).toHaveLength(4);
@@ -381,7 +381,7 @@ it.each(periodCases)(
         ],
       });
       expect(requests).toHaveLength(5);
-      expect(requests.flatMap(queryMetrics).filter((metric) => metric.includes('变化'))).toEqual([
+      expect(requests.flatMap(queryMetrics).filter((metric): boolean => metric.includes('变化'))).toEqual([
         `净商务折扣（原价）${label}变化`,
       ]);
       for (const query of requests) {
@@ -399,7 +399,7 @@ it.each(periodCases)(
           },
           { target: 'dimension', queryField: '云服务', values: ['ModelArts'], operator: '!=' },
         ];
-        const expected = queryMetrics(query).every((metric) => metric.startsWith(discountMetric))
+        const expected = queryMetrics(query).every((metric): boolean => metric.startsWith(discountMetric))
           ? [...commonFilters, ...discountFilters]
           : commonFilters;
         expect(query.filterValues).toHaveLength(expected.length);
@@ -415,7 +415,7 @@ it.each(periodCases)(
   },
 );
 
-it('reveals ready region-dept union rows progressively while net-discount current and monthly change are slow', async () => {
+it('reveals ready region-dept union rows progressively while net-discount current and monthly change are slow', async (): Promise<void> => {
   const parsed = parsePage(business);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -423,10 +423,10 @@ it('reveals ready region-dept union rows progressively while net-discount curren
   const { page } = parsed;
   let releaseCurrent!: () => void;
   let releaseMonth!: () => void;
-  const holdCurrent = new Promise<void>((resolve) => {
+  const holdCurrent = new Promise<void>((resolve): void => {
     releaseCurrent = resolve;
   });
-  const holdMonth = new Promise<void>((resolve) => {
+  const holdMonth = new Promise<void>((resolve): void => {
     releaseMonth = resolve;
   });
 
@@ -509,11 +509,11 @@ it('reveals ready region-dept union rows progressively while net-discount curren
   });
   const stream = orchestrate(page, gateway, createFilterState(conditions));
   let snapshots: PageDataSnapshots = new Map();
-  const stop = stream.subscribe((next) => {
+  const stop = stream.subscribe((next): void => {
     snapshots = next;
   });
   try {
-    await vi.waitFor(() => {
+    await vi.waitFor((): void => {
       const progress = stream.getScreenProgress?.('region-dept-metrics');
       expect(progress?.snapshot.rows).toEqual([
         expect.objectContaining({
@@ -528,7 +528,7 @@ it('reveals ready region-dept union rows progressively while net-discount curren
     expect(snapshots.get('region-dept-metrics')?.status).toBe('loading');
 
     releaseCurrent();
-    await vi.waitFor(() => {
+    await vi.waitFor((): void => {
       const progress = stream.getScreenProgress?.('region-dept-metrics');
       expect(progress?.snapshot.rows.map((row) => row['region-dept-name'])).toEqual([
         '中国区',
@@ -540,7 +540,7 @@ it('reveals ready region-dept union rows progressively while net-discount curren
     });
 
     releaseMonth();
-    await vi.waitFor(() => {
+    await vi.waitFor((): void => {
       expect(snapshots.get('region-dept-metrics')).toMatchObject({
         status: 'ready',
         totalCount: 2,

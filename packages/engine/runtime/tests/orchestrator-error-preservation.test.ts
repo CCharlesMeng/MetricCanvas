@@ -109,8 +109,8 @@ function queryPage(withCandidateFilter = false): Page {
   };
 }
 
-describe('orchestrator 错误分类与诊断保留', () => {
-  afterEach(() => {
+describe('orchestrator 错误分类与诊断保留', (): void => {
+  afterEach((): void => {
     mocks.readOverride = undefined;
     mocks.debugWarn.mockReset();
   });
@@ -122,7 +122,7 @@ describe('orchestrator 错误分类与诊断保留', () => {
     ['DQE_ROW_CONTRACT_ERROR', '响应缺少必须映射字段'],
   ] as const)(
     '当 program.read 抛出 %s 时保留结构化错误码与诊断消息，不吞没为 UNKNOWN',
-    async (code, message) => {
+    async (code, message): Promise<void> => {
       // biome-ignore lint/correctness/useYield: intentionally throws before yielding to hit orchestrator catch
       mocks.readOverride = async function* failingRead() {
         throw Object.assign(new Error(message), { code });
@@ -134,7 +134,7 @@ describe('orchestrator 错误分类与诊断保留', () => {
         },
       };
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(queryPage(), gateway).subscribe((value) =>
+      const unsubscribe = orchestrate(queryPage(), gateway).subscribe((value): number =>
         pushes.push(value),
       );
       await flush();
@@ -147,7 +147,7 @@ describe('orchestrator 错误分类与诊断保留', () => {
     },
   );
 
-  it('当 program.read 抛出未分类原始 Error 或空消息错误时兜底 UNKNOWN 与默认诊断', async () => {
+  it('当 program.read 抛出未分类原始 Error 或空消息错误时兜底 UNKNOWN 与默认诊断', async (): Promise<void> => {
     for (const [cause, expectedMessage] of [
       [new Error('底层流异常'), '底层流异常'],
       [new Error(''), '页面取数未完成'],
@@ -163,7 +163,7 @@ describe('orchestrator 错误分类与诊断保留', () => {
         },
       };
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(queryPage(), gateway).subscribe((value) =>
+      const unsubscribe = orchestrate(queryPage(), gateway).subscribe((value): number =>
         pushes.push(value),
       );
       await flush();
@@ -176,12 +176,12 @@ describe('orchestrator 错误分类与诊断保留', () => {
     }
   });
 
-  it('筛选候选校验失败时保留原始 DQE 错误码与诊断消息', async () => {
+  it('筛选候选校验失败时保留原始 DQE 错误码与诊断消息', async (): Promise<void> => {
     const gateway: RuntimeDataGateway = {
       async fetchData() {
         return { rows: [] };
       },
-      async fetchDimensionValues() {
+      async fetchDimensionValues(): Promise<never> {
         throw Object.assign(new Error('候选端口鉴权已过期(401)'), {
           code: 'DQE_AUTH_REQUIRED',
         });
@@ -189,7 +189,7 @@ describe('orchestrator 错误分类与诊断保留', () => {
     };
     const filters = createFilterState();
     const pushes: PageDataSnapshots[] = [];
-    const unsubscribe = orchestrate(queryPage(true), gateway, filters).subscribe((value) =>
+    const unsubscribe = orchestrate(queryPage(true), gateway, filters).subscribe((value): number =>
       pushes.push(value),
     );
     filters.write('region-filter', {

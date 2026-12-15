@@ -10,12 +10,12 @@ import { initialFilterValues } from '../../../runtime/src/filter-state';
 import joinFixture from '../../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { createPagedJoinPreview } from '../../../../../apps/playground/fixtures/query-join-gateway';
 
-it('automatically reads supplementary-member candidates on idle and reuses them on open', async () => {
+it('automatically reads supplementary-member candidates on idle and reuses them on open', async (): Promise<void> => {
   const parsed = parsePage(joinFixture);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  const section = parsed.page.sections.find((item) => item.id === 'paged-join-on-demand')!;
+  const section = parsed.page.sections.find((item): boolean => item.id === 'paged-join-on-demand')!;
   const page = { ...parsed.page, sections: [section] };
   const table = section.components[0];
   if (table.type !== 'table') {
@@ -24,18 +24,18 @@ it('automatically reads supplementary-member candidates on idle and reuses them 
   const preview = createPagedJoinPreview();
   const fetchCandidates = vi.spyOn(preview.dataGateway, 'fetchColumnCandidates');
   const stream = orchestrate(page, preview.dataGateway);
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
     () => stream,
-    () => {},
+    (): void => {},
   );
   try {
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(stream.captureRawSnapshots().get('pjod-projects')?.status).toBe('ready'),
     );
     controller.candidateBinding(table).oncandidatepreloadvisible(true);
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(controller.candidateBinding(table).columnCandidates['project-status']).toMatchObject({
         status: 'ready',
         totalCount: 2,
@@ -43,7 +43,7 @@ it('automatically reads supplementary-member candidates on idle and reuses them 
     );
     expect(
       fetchCandidates.mock.calls.some(
-        ([request]) => request.field === 'project-status' && request.queryField === '项目状态',
+        ([request]): boolean => request.field === 'project-status' && request.queryField === '项目状态',
       ),
     ).toBe(true);
     const count = fetchCandidates.mock.calls.length;
@@ -57,7 +57,7 @@ it('automatically reads supplementary-member candidates on idle and reuses them 
   }
 });
 
-it('reads candidates from the owning member despite a failed comparison supplement', async () => {
+it('reads candidates from the owning member despite a failed comparison supplement', async (): Promise<void> => {
   const parsed = parsePage(comparisonFixture);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -86,20 +86,20 @@ it('reads candidates from the owning member despite a failed comparison suppleme
     undefined,
     context,
   );
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     parsed.page,
     () => stream,
-    () => {},
-    () => conditions,
+    (): void => {},
+    (): Map<string, FilterValue> => conditions,
     () => ({ now: context.now, displayInputs: context.displayInputs() }),
   );
   try {
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(stream.captureRawSnapshots().get(table.data.main)?.status).toBe('error'),
     );
     controller.candidateBinding(table).oncandidateopen('customer', true);
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(controller.candidateBinding(table).columnCandidates.customer?.totalCount).toBe(23),
     );
     expect(controller.candidateBinding(table).columnCandidates.customer.status).toBe('ready');
@@ -110,13 +110,13 @@ it('reads candidates from the owning member despite a failed comparison suppleme
   }
 });
 
-it('preloads actual main-field IDs, including explicit bindings, without opening a filter', async () => {
+it('preloads actual main-field IDs, including explicit bindings, without opening a filter', async (): Promise<void> => {
   const parsed = parsePage(fixture);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
   const candidateSections = parsed.page.sections.filter(
-    (section) =>
+    (section): boolean =>
       section.id === 'candidate-table-section' || section.id === 'independent-table-section',
   );
   const page = { ...parsed.page, sections: candidateSections };
@@ -126,25 +126,25 @@ it('preloads actual main-field IDs, including explicit bindings, without opening
   if (!table || table.type !== 'table') {
     throw Error('table');
   }
-  const column = table.props.columns.find((value) => 'field' in value && value.field === 'office');
+  const column = table.props.columns.find((value): boolean => 'field' in value && value.field === 'office');
   if (!column || !('field' in column)) {
     throw Error('office');
   }
   column.field = { data: 'main', field: 'office' };
   const stream = orchestrate(page, {
-    fetchData: async () => {
+    fetchData: async (): Promise<never> => {
       throw Error('inline must not query');
     },
   });
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
     () => stream,
-    () => {},
+    (): void => {},
   );
   try {
     controller.candidateBinding(table).oncandidatepreloadvisible(true);
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(controller.candidateBinding(table).columnCandidates.office?.totalCount).toBe(64),
     );
     expect(controller.candidateBinding(table).columnCandidates.office.status).toBe('ready');
@@ -154,13 +154,13 @@ it('preloads actual main-field IDs, including explicit bindings, without opening
   }
 });
 
-it('refreshes only affected candidates and isolates same-source table state', async () => {
+it('refreshes only affected candidates and isolates same-source table state', async (): Promise<void> => {
   const parsed = parsePage(fixture);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
   const candidateSections = parsed.page.sections.filter(
-    (section) =>
+    (section): boolean =>
       section.id === 'candidate-table-section' || section.id === 'independent-table-section',
   );
   const page = { ...parsed.page, sections: candidateSections };
@@ -173,22 +173,22 @@ it('refreshes only affected candidates and isolates same-source table state', as
     throw Error('expected tables');
   }
   const stream = orchestrate(page, {
-    fetchData: async () => {
+    fetchData: async (): Promise<never> => {
       throw Error('inline must not query');
     },
   });
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   const conditions = new Map<string, FilterValue>();
   const controller = createTableController(
     page,
     () => stream,
-    () => {},
-    () => conditions,
+    (): void => {},
+    (): Map<string, FilterValue> => conditions,
   );
   try {
     controller.candidateBinding(first).oncandidateopen('office', true);
     const snapshot = () => controller.candidateBinding(first).columnCandidates.office;
-    await vi.waitFor(() => expect(snapshot()?.totalCount).toBe(64));
+    await vi.waitFor((): void => expect(snapshot()?.totalCount).toBe(64));
     const before = snapshot();
     controller.header(first, 'office', { mode: 'select', values: ['办事处64'] });
     controller.page(first, 3);
@@ -198,11 +198,11 @@ it('refreshes only affected candidates and isolates same-source table state', as
     expect(snapshot()).toBe(before);
     controller.header(first, 'region', { mode: 'select', values: ['华北'] });
     controller.syncCandidates();
-    await vi.waitFor(() => expect(snapshot()?.totalCount).toBe(32));
+    await vi.waitFor((): void => expect(snapshot()?.totalCount).toBe(32));
     expect(controller.headers(first).office).toEqual({ mode: 'select', values: ['办事处64'] });
     expect(controller.headers(second)).toEqual({});
     expect(
-      snapshot().candidates.every((value) => Number(String(value.value).slice(-2)) % 2 === 1),
+      snapshot().candidates.every((value): boolean => Number(String(value.value).slice(-2)) % 2 === 1),
     ).toBe(true);
   } finally {
     controller.dispose();
@@ -210,7 +210,7 @@ it('refreshes only affected candidates and isolates same-source table state', as
   }
 });
 
-it('opens union candidates when ordinary member snapshots are intentionally absent', async () => {
+it('opens union candidates when ordinary member snapshots are intentionally absent', async (): Promise<void> => {
   const { default: document } = await import(
     '../../../../page/fixtures/contract-valid/paged-union-page.json'
   );
@@ -227,15 +227,15 @@ it('opens union candidates when ordinary member snapshots are intentionally abse
     throw Error('table');
   }
   const stream = orchestrate(page, createUnionPreview({ generatedCount: 0 }).dataGateway);
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
     () => stream,
-    () => {},
+    (): void => {},
   );
   try {
     controller.candidateBinding(table).oncandidateopen('businessType', true);
-    await vi.waitFor(() =>
+    await vi.waitFor((): void =>
       expect(controller.candidateBinding(table).columnCandidates.businessType?.totalCount).toBe(2),
     );
     expect(stream.captureRawSnapshots().has('contract')).toBe(false);
@@ -246,7 +246,7 @@ it('opens union candidates when ordinary member snapshots are intentionally abse
   }
 });
 
-it('shows the existing notice area for union failures while retaining ordinary empty-state behavior', async () => {
+it('shows the existing notice area for union failures while retaining ordinary empty-state behavior', async (): Promise<void> => {
   const { default: document } = await import(
     '../../../../page/fixtures/contract-valid/paged-union-page.json'
   );
@@ -261,10 +261,10 @@ it('shows the existing notice area for union failures while retaining ordinary e
   }
   const controller = createTableController(
     parsed.page,
-    () => null,
-    () => {},
+    (): null => null,
+    (): void => {},
   );
-  const binding = controller.binding(table, { filterOptions: {}, oncellselect() {} });
+  const binding = controller.binding(table, { filterOptions: {}, oncellselect(): void {} });
   try {
     expect(
       componentDataNotices(

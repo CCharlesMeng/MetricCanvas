@@ -6,22 +6,22 @@ import { createDqeGateway, createInMemoryDqeDiagnostics } from '../src/index';
 
 const servers: ReturnType<typeof createDqeSimServer>[] = [];
 
-afterEach(async () => {
+afterEach(async (): Promise<void> => {
   await Promise.all(
     servers
       .splice(0)
-      .filter((server) => server.listening)
+      .filter((server): boolean => server.listening)
       .map(
-        (server) =>
-          new Promise<void>((resolve, reject) => {
-            server.close((error) => (error ? reject(error) : resolve()));
+        (server): Promise<void> =>
+          new Promise<void>((resolve, reject): void => {
+            server.close((error): void => (error ? reject(error) : resolve()));
           }),
       ),
   );
 });
 
-describe('DQE 数据网关真实 HTTP 集成', () => {
-  it('通过 DQE Sim 请求并归一化页面字段', async () => {
+describe('DQE 数据网关真实 HTTP 集成', (): void => {
+  it('通过 DQE Sim 请求并归一化页面字段', async (): Promise<void> => {
     const server = createDqeSimServer({ logger: false });
     servers.push(server);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -65,7 +65,7 @@ describe('DQE 数据网关真实 HTTP 集成', () => {
     }
   });
 
-  it('通过 DQE Sim 归一化公式指标 alias，并保持页面字段稳定', async () => {
+  it('通过 DQE Sim 归一化公式指标 alias，并保持页面字段稳定', async (): Promise<void> => {
     const server = createDqeSimServer({ logger: false });
     servers.push(server);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -84,7 +84,7 @@ describe('DQE 数据网关真实 HTTP 集成', () => {
     });
   });
 
-  it('DQE Sim 的拒答信封被映射为查询被拒绝,拒答说明(上游正文)不进入错误对象', async () => {
+  it('DQE Sim 的拒答信封被映射为查询被拒绝,拒答说明(上游正文)不进入错误对象', async (): Promise<void> => {
     const server = createDqeSimServer({ logger: false });
     servers.push(server);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -115,7 +115,7 @@ describe('DQE 数据网关真实 HTTP 集成', () => {
     };
 
     const caught = await gateway.fetchData(rejected).then(
-      () => {
+      (): never => {
         throw new Error('拒答信封必须拒绝');
       },
       (cause: unknown) => cause as { code: string; message: string; detail?: unknown },
@@ -138,7 +138,7 @@ describe('DQE 数据网关真实 HTTP 集成', () => {
     expect(serialized).not.toContain('不支持的 output_metrics/output_dims 组合');
   });
 
-  it('维度候选值经 DQE Sim 端到端返回确定性去重候选值,面外维度不可用(issue #54)', async () => {
+  it('维度候选值经 DQE Sim 端到端返回确定性去重候选值,面外维度不可用(issue #54)', async (): Promise<void> => {
     const server = createDqeSimServer({ logger: false });
     servers.push(server);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -216,7 +216,7 @@ describe('DQE 数据网关真实 HTTP 集成', () => {
 
   // 级联约束要真的到达上游:此前适配器把 constraints 丢了,候选值查询固定
   // 发 filter.dims=[],下游拿回来的仍是全量,"按上游收窄"整条空转。
-  it('级联约束进入候选值查询的 filter.dims 并真实收窄下游候选', async () => {
+  it('级联约束进入候选值查询的 filter.dims 并真实收窄下游候选', async (): Promise<void> => {
     const server = createDqeSimServer({ logger: false });
     servers.push(server);
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -257,10 +257,10 @@ describe('DQE 数据网关真实 HTTP 集成', () => {
     ).resolves.toEqual({ kind: 'unavailable' });
   });
 
-  it('把同一轮 NA 与 Top100 逻辑查询分别发送真实 HTTP 请求', async () => {
+  it('把同一轮 NA 与 Top100 逻辑查询分别发送真实 HTTP 请求', async (): Promise<void> => {
     const requests: string[] = [];
     const server = createDqeSimServer({
-      logger(message) {
+      logger(message): void {
         requests.push(message);
       },
     });

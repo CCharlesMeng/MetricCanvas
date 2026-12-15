@@ -71,12 +71,12 @@ const rows: Row[] = [
   { tier: '核心', count: 12, amount: 9 },
 ];
 
-describe('分类明细色点 × 饼图扇区 · 同色同序', () => {
-  it('每个类别在两处取到同一个颜色', () => {
+describe('分类明细色点 × 饼图扇区 · 同色同序', (): void => {
+  it('每个类别在两处取到同一个颜色', (): void => {
     expect(swatchColors(rows)).toEqual(pieColors(rows));
   });
 
-  it('同一份数据换一次行序,两边仍然逐个类别配同一个色', () => {
+  it('同一份数据换一次行序,两边仍然逐个类别配同一个色', (): void => {
     const reordered: Row[] = [rows[2]!, rows[0]!, rows[1]!];
 
     // 换行序前后各自成对;成对关系是被钉住的那一条,不是某个类别的绝对色值
@@ -86,7 +86,7 @@ describe('分类明细色点 × 饼图扇区 · 同色同序', () => {
     expect(swatchColors(reordered)).toEqual(pieColors(reordered));
   });
 
-  it('同一个类别出现两次时两处都取同一个色,不按位置各取一个', () => {
+  it('同一个类别出现两次时两处都取同一个色,不按位置各取一个', (): void => {
     const repeated: Row[] = [
       { tier: '卓越', count: 46, amount: 40 },
       { tier: '战略', count: 38, amount: 20 },
@@ -95,11 +95,11 @@ describe('分类明细色点 × 饼图扇区 · 同色同序', () => {
 
     // 按位置取色的实现在这里就会露出来:两个「卓越」会拿到 0 号与 2 号两种色。
     const swatches = categoryBreakdownView(slots(repeated), breakdownProps, palette).rows;
-    expect(swatches.map((row) => row.swatch)).toEqual(['#5b72ea', '#3cc6c1', '#5b72ea']);
+    expect(swatches.map((row): string | undefined => row.swatch)).toEqual(['#5b72ea', '#3cc6c1', '#5b72ea']);
     expect(swatchColors(repeated)).toEqual(pieColors(repeated));
   });
 
-  it('色板缺席时两处一并不着色,不会一边有色一边没有', () => {
+  it('色板缺席时两处一并不着色,不会一边有色一边没有', (): void => {
     const uncolored = new Map(
       categoryBreakdownView(slots(rows), breakdownProps).rows.map((row) => [
         row.category,

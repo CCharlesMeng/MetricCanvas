@@ -7,10 +7,10 @@ const SENTINEL = '哨兵客户机密9F3E';
 
 const consoleSpies = () =>
   (['debug', 'info', 'log', 'warn', 'error'] as const).map((level) =>
-    vi.spyOn(console, level).mockImplementation(() => {}),
+    vi.spyOn(console, level).mockImplementation((): void => {}),
   );
 
-afterEach(() => {
+afterEach((): void => {
   vi.restoreAllMocks();
 });
 
@@ -56,13 +56,13 @@ function successResponse(): Response {
   );
 }
 
-describe('查询诊断默认不保留业务数据行(issue #47)', () => {
-  it('成功执行恰好落一条封闭形状的诊断记录,只含标识、时间、行数与状态', async () => {
+describe('查询诊断默认不保留业务数据行(issue #47)', (): void => {
+  it('成功执行恰好落一条封闭形状的诊断记录,只含标识、时间、行数与状态', async (): Promise<void> => {
     const spies = consoleSpies();
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({
       diagnostics,
-      fetchImpl: (async () => successResponse()) as typeof fetch,
+      fetchImpl: (async (): Promise<Response> => successResponse()) as typeof fetch,
     });
 
     const result = await gateway.fetchData(sentinelQuery(), {
@@ -105,11 +105,11 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
     }
   });
 
-  it('上游携带 x-request-id 时诊断记录保留请求标识', async () => {
+  it('上游携带 x-request-id 时诊断记录保留请求标识', async (): Promise<void> => {
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({
       diagnostics,
-      fetchImpl: (async () =>
+      fetchImpl: (async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
@@ -127,12 +127,12 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
     });
   });
 
-  it('非成功码带数据但维度缺失:上游错误正文与数据行不进入诊断记录和错误对象', async () => {
+  it('非成功码带数据但维度缺失:上游错误正文与数据行不进入诊断记录和错误对象', async (): Promise<void> => {
     const spies = consoleSpies();
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({
       diagnostics,
-      fetchImpl: (async () =>
+      fetchImpl: (async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
@@ -151,7 +151,7 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
     const caught = await gateway
       .fetchData(sentinelQuery(), { pageId: 'na-customers', dataSourceIds: ['na-count'] })
       .then(
-        () => undefined,
+        (): undefined => undefined,
         (cause: unknown) => cause as { code: string; message: string; detail?: unknown },
       );
 
@@ -171,11 +171,11 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
     }
   });
 
-  it('信封失败:信封正文(含 retDesc)不进入诊断与错误 detail', async () => {
+  it('信封失败:信封正文(含 retDesc)不进入诊断与错误 detail', async (): Promise<void> => {
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({
       diagnostics,
-      fetchImpl: (async () =>
+      fetchImpl: (async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.9999',
@@ -186,7 +186,7 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
     });
 
     const caught = await gateway.fetchData(sentinelQuery()).then(
-      () => undefined,
+      (): undefined => undefined,
       (cause: unknown) => cause as { code: string; message: string; detail?: unknown },
     );
     expect(caught).toMatchObject({
@@ -203,9 +203,9 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
     );
   });
 
-  it('行契约失败:错误 detail 只描述类型,不回显字段值', async () => {
+  it('行契约失败:错误 detail 只描述类型,不回显字段值', async (): Promise<void> => {
     const gateway = createDqeGateway({
-      fetchImpl: (async () =>
+      fetchImpl: (async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
@@ -221,7 +221,7 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
     });
 
     const caught = await gateway.fetchData(sentinelQuery()).then(
-      () => undefined,
+      (): undefined => undefined,
       (cause: unknown) => cause as { code: string; message: string; detail?: unknown },
     );
     expect(caught).toMatchObject({ code: 'DQE_ROW_CONTRACT_ERROR' });
@@ -230,11 +230,11 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
     );
   });
 
-  it('进入批次前失败(配置错误)也落带错误分类的诊断记录', async () => {
+  it('进入批次前失败(配置错误)也落带错误分类的诊断记录', async (): Promise<void> => {
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({
       diagnostics,
-      fetchImpl: (async () => {
+      fetchImpl: (async (): Promise<never> => {
         throw new Error('不应发起请求');
       }) as typeof fetch,
     });
@@ -255,16 +255,16 @@ describe('查询诊断默认不保留业务数据行(issue #47)', () => {
   });
 });
 
-describe('开发期明细通道的注入点(实现在平台侧,ADR-0071)', () => {
-  it('网关把生效 DQE 项原样交给注入的记录器,执行 id 与查询诊断同源', async () => {
+describe('开发期明细通道的注入点(实现在平台侧,ADR-0071)', (): void => {
+  it('网关把生效 DQE 项原样交给注入的记录器,执行 id 与查询诊断同源', async (): Promise<void> => {
     const recorded: { executionId: string; effectiveItem: JsonValue }[] = [];
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({
       diagnostics,
       devDetail: {
-        record: (executionId, effectiveItem) => recorded.push({ executionId, effectiveItem }),
+        record: (executionId, effectiveItem): number => recorded.push({ executionId, effectiveItem }),
       },
-      fetchImpl: (async () => successResponse()) as typeof fetch,
+      fetchImpl: (async (): Promise<Response> => successResponse()) as typeof fetch,
     });
 
     await gateway.fetchData(sentinelQuery());

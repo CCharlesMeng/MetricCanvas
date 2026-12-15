@@ -9,7 +9,7 @@ const table: TableComponent = {
   data: { main: 'rows' },
   props: { columns: [{ field: 'n' }] },
 };
-it('makes every row reachable for an unpaged 714-row table', () => {
+it('makes every row reachable for an unpaged 714-row table', (): void => {
   const rows = Array.from({ length: 714 }, (_, n) => ({ n }));
   expect(tablePagination(table, { status: 'ready', rows, totalCount: 714 })).toEqual({
     mode: 'local',
@@ -27,7 +27,7 @@ it('makes every row reachable for an unpaged 714-row table', () => {
   ).toEqual({ mode: 'none' });
 });
 
-it('paginates eleven rows by default and retains explicit page sizes', () => {
+it('paginates eleven rows by default and retains explicit page sizes', (): void => {
   const rows = Array.from({ length: 11 }, (_, n) => ({ n }));
   expect(tablePagination(table, { status: 'ready', rows })).toEqual({
     mode: 'local',
@@ -45,7 +45,7 @@ it('paginates eleven rows by default and retains explicit page sizes', () => {
   });
 });
 
-it('uses the orchestrator query window even on short, loading, empty or failed pages', () => {
+it('uses the orchestrator query window even on short, loading, empty or failed pages', (): void => {
   expect(
     tablePagination(table, { status: 'ready', rows: [{ n: 700 }], totalCount: 714 }, 20),
   ).toEqual({ mode: 'query' });

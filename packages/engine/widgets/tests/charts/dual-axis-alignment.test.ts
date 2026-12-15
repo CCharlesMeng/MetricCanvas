@@ -44,22 +44,22 @@ function numericAxes(chart: ECharts, dimension: string): NumericAxis[] {
   const inspected = chart as unknown as {
     getModel(): { getComponent(type: string, index: number): { axis: NumericAxis } };
   };
-  return [0, 1].map((index) => inspected.getModel().getComponent(dimension, index).axis);
+  return [0, 1].map((index): NumericAxis => inspected.getModel().getComponent(dimension, index).axis);
 }
 
-function expectAligned(chart: ECharts, dimension = 'yAxis') {
+function expectAligned(chart: ECharts, dimension = 'yAxis'): void {
   const [primary, secondary] = numericAxes(chart, dimension);
-  const positions = (axis: NumericAxis) =>
-    axis.scale.getTicks().map((tick) => axis.dataToCoord(tick.value));
+  const positions = (axis: NumericAxis): number[] =>
+    axis.scale.getTicks().map((tick): number => axis.dataToCoord(tick.value));
   const left = positions(primary!);
   const right = positions(secondary!);
   expect(right).toHaveLength(left.length);
-  right.forEach((value, index) => expect(value).toBeCloseTo(left[index]!, 6));
+  right.forEach((value, index): void => expect(value).toBeCloseTo(left[index]!, 6));
   expect(primary!.model.get('splitLine.show')).toBe(true);
   expect(secondary!.model.get('splitLine.show')).toBe(false);
 }
 
-function render(option: EChartsOption, verify: (chart: ECharts) => void) {
+function render(option: EChartsOption, verify: (chart: ECharts) => void): void {
   const chart = init(null, undefined, { renderer: 'svg', ssr: true, width: 640, height: 320 });
   try {
     chart.setOption({ ...option, animation: false });
@@ -81,11 +81,11 @@ function sceneOption(
     : option;
 }
 
-describe('dual-axis tick alignment in the real ECharts scale', () => {
+describe('dual-axis tick alignment in the real ECharts scale', (): void => {
   it.each(page.sections[0]!.components.slice(0, 3))(
     '$id uses aligned ticks and one grid',
-    (component) => {
-      render(sceneOption(component), (chart) => expectAligned(chart));
+    (component): void => {
+      render(sceneOption(component), (chart): void => expectAligned(chart));
     },
   );
 
@@ -96,7 +96,7 @@ describe('dual-axis tick alignment in the real ECharts scale', () => {
     ],
     [{ month: 'A', actual: 0, previous: 0 }],
     [],
-  ])('handles signed, zero and empty data (%#)', (...rows) => {
+  ])('handles signed, zero and empty data (%#)', (...rows): void => {
     const changed: MainDataSlots = { main: { ...data.main, snapshot: { status: 'ready', rows } } };
     render(
       lineOption(changed, {
@@ -104,18 +104,18 @@ describe('dual-axis tick alignment in the real ECharts scale', () => {
         dualAxis: true,
         series: [{ field: 'actual' }, { field: 'previous' }],
       }),
-      (chart) => expectAligned(chart),
+      (chart): void => expectAligned(chart),
     );
   });
 
-  it('retains axis formats and recomputes alignment after updates and resize', () => {
+  it('retains axis formats and recomputes alignment after updates and resize', (): void => {
     const props: LineChartProps = {
       xField: 'month',
       dualAxis: true,
       series: [{ field: 'actual' }, { field: 'previous' }],
     };
     const option = lineOption(data, props);
-    render(option, (chart) => {
+    render(option, (chart): void => {
       expectAligned(chart);
       chart.resize({ width: 360, height: 240 });
       expectAligned(chart);
@@ -131,7 +131,7 @@ describe('dual-axis tick alignment in the real ECharts scale', () => {
     expect(option.yAxis).toMatchObject([{}, { axisLabel: { formatter: expect.any(Function) } }]);
   });
 
-  it('keeps single-axis defaults and explicit presentation overrides', () => {
+  it('keeps single-axis defaults and explicit presentation overrides', (): void => {
     expect(sceneOption(page.sections[0]!.components[3]!).yAxis).toMatchObject({ type: 'value' });
     expect(sceneOption(page.sections[0]!.components[3]!).yAxis).not.toHaveProperty('alignTicks');
     const overridden = mergeChartOption(sceneOption(page.sections[0]!.components[2]!), {
@@ -140,20 +140,20 @@ describe('dual-axis tick alignment in the real ECharts scale', () => {
     expect(overridden.yAxis).toMatchObject([{}, { alignTicks: false, splitLine: { show: true } }]);
   });
 
-  it('respects an explicitly fixed secondary range and interval', () => {
+  it('respects an explicitly fixed secondary range and interval', (): void => {
     const bounded = mergeChartOption(sceneOption(page.sections[0]!.components[2]!), {
       yAxis: [{}, { min: 0, max: 100, interval: 20 }],
     });
-    render(bounded, (chart) => {
+    render(bounded, (chart): void => {
       const secondary = numericAxes(chart, 'yAxis')[1]!;
-      expect(secondary.scale.getTicks().map((tick) => tick.value)).toEqual([
+      expect(secondary.scale.getTicks().map((tick): number => tick.value)).toEqual([
         0, 20, 40, 60, 80, 100,
       ]);
       expect(secondary.model.get('splitLine.show')).toBe(false);
     });
   });
 
-  it('preserves hidden-axis behavior', () => {
+  it('preserves hidden-axis behavior', (): void => {
     const option = lineOption(data, {
       xField: 'month',
       dualAxis: true,

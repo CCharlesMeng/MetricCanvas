@@ -14,20 +14,20 @@ function fixture() {
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  const sortedSection = parsed.page.sections.find((section) => section.id === 'sorted')!;
+  const sortedSection = parsed.page.sections.find((section): boolean => section.id === 'sorted')!;
   return {
     page: { ...parsed.page, sections: [sortedSection] },
     table: sortedSection.components[0] as TableComponent,
   };
 }
 
-it('shows the declared DQE direction on first render using the page field ID', () => {
+it('shows the declared DQE direction on first render using the page field ID', (): void => {
   const { page, table } = fixture();
   const before = structuredClone(page);
   const controller = createTableController(
     page,
-    () => null,
-    () => {},
+    (): null => null,
+    (): void => {},
   );
   try {
     expect(controller.render(table).sort).toEqual([
@@ -44,7 +44,7 @@ it('shows the declared DQE direction on first render using the page field ID', (
   }
 });
 
-it('preserves query initial reuse and keeps execution view unchanged for remote tables', () => {
+it('preserves query initial reuse and keeps execution view unchanged for remote tables', (): void => {
   const { page, table } = fixture();
   page.sections[0].components = [table];
   const source = page.dataSources[table.data.main].source;
@@ -55,11 +55,11 @@ it('preserves query initial reuse and keeps execution view unchanged for remote 
   table.props.pagination = { mode: 'query' };
   const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
   const stream = orchestrate(page, { fetchData });
-  const stop = stream.subscribe(() => {});
+  const stop = stream.subscribe((): void => {});
   const controller = createTableController(
     page,
     () => stream,
-    () => {},
+    (): void => {},
   );
   try {
     expect(controller.render(table).sort).toEqual([
@@ -73,7 +73,7 @@ it('preserves query initial reuse and keeps execution view unchanged for remote 
   }
 });
 
-it('does not invent a table field for an unmapped query ordering', () => {
+it('does not invent a table field for an unmapped query ordering', (): void => {
   const { page, table } = fixture();
   const source = page.dataSources[table.data.main].source;
   if (source.type !== 'query' || !source.query.body) {
@@ -82,8 +82,8 @@ it('does not invent a table field for an unmapped query ordering', () => {
   source.query.body.dsl_list[0].order = { order_by_field: '隐藏业务排序', type: 'desc' };
   const controller = createTableController(
     page,
-    () => null,
-    () => {},
+    (): null => null,
+    (): void => {},
   );
   try {
     expect(controller.render(table).sort).toEqual([]);
@@ -94,7 +94,7 @@ it('does not invent a table field for an unmapped query ordering', () => {
 
 it.each(['asc', 'DESC'])(
   'reflects a saved %s direction and isolates tables sharing a source',
-  (direction) => {
+  (direction): void => {
     const { page, table } = fixture();
     const source = page.dataSources[table.data.main].source;
     if (source.type !== 'query' || !source.query.body) {
@@ -107,8 +107,8 @@ it.each(['asc', 'DESC'])(
     const other = { ...table, id: 'other' };
     const controller = createTableController(
       page,
-      () => null,
-      () => {},
+      (): null => null,
+      (): void => {},
     );
     try {
       expect(controller.render(table).sort).toEqual([
@@ -125,7 +125,7 @@ it.each(['asc', 'DESC'])(
   },
 );
 
-it('reflects the active query mode response mapping, and leaves an invalid selection unmarked', () => {
+it('reflects the active query mode response mapping, and leaves an invalid selection unmarked', (): void => {
   const { page, table } = fixture();
   const source = page.dataSources[table.data.main].source;
   if (source.type !== 'query' || !source.query.body) {
@@ -151,8 +151,8 @@ it('reflects the active query mode response mapping, and leaves an invalid selec
   ]);
   const controller = createTableController(
     page,
-    () => null,
-    () => {},
+    (): null => null,
+    (): void => {},
     () => conditions,
   );
   try {

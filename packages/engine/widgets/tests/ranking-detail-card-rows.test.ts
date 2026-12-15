@@ -91,16 +91,16 @@ const props = {
   },
 } satisfies RankingDetailCardProps;
 
-describe('buildRankingDetailRows', () => {
-  it('保持查询顺序和全部五行，不排序也不截断', () => {
+describe('buildRankingDetailRows', (): void => {
+  it('保持查询顺序和全部五行，不排序也不截断', (): void => {
     const rows = buildRankingDetailRows(data, props);
 
     expect(rows).toHaveLength(5);
-    expect(rows.map((row) => row.name)).toEqual(['客户B', '客户A', '客户E', '客户C', '—']);
-    expect(rows.map((row) => row.rank)).toEqual([1, 2, 3, 4, 5]);
+    expect(rows.map((row): string => row.name)).toEqual(['客户B', '客户A', '客户E', '客户C', '—']);
+    expect(rows.map((row): number => row.rank)).toEqual([1, 2, 3, 4, 5]);
   });
 
-  it('映射金额、变化极性、说明，并过滤空徽标', () => {
+  it('映射金额、变化极性、说明，并过滤空徽标', (): void => {
     const rows = buildRankingDetailRows(data, props);
 
     expect(rows[0]).toMatchObject({
@@ -120,7 +120,7 @@ describe('buildRankingDetailRows', () => {
     expect(rows[4]).toMatchObject({ name: '—', badges: [] });
   });
 
-  it('字段未声明时只省略对应可选内容，不抛出整页错误', () => {
+  it('字段未声明时只省略对应可选内容，不抛出整页错误', (): void => {
     const minimal = buildRankingDetailRows(data, {
       nameField: 'customer',
       valueField: 'revenue',
@@ -135,7 +135,7 @@ describe('buildRankingDetailRows', () => {
     });
   });
 
-  it('按项字段契约格式化嵌套归因明细', () => {
+  it('按项字段契约格式化嵌套归因明细', (): void => {
     const rows = buildRankingDetailRows(data, props);
 
     expect(rows[0]?.details).toEqual({
@@ -148,7 +148,7 @@ describe('buildRankingDetailRows', () => {
     expect(rows[1]?.details).toBeUndefined();
   });
 
-  it('把 semanticHtml 作为行内说明解析，不生成可展开明细', () => {
+  it('把 semanticHtml 作为行内说明解析，不生成可展开明细', (): void => {
     const semanticData = structuredClone(data);
     semanticData.main.fields.attributions = {
       type: 'semanticHtml',

@@ -24,7 +24,7 @@ it.each([
   ['O101', 1, 1],
 ] as const)(
   'exports complete parent and child ranges for %s without any expansion',
-  async (value, parentCount, childCount) => {
+  async (value, parentCount, childCount): Promise<void> => {
     const { page, table, filters } = hierarchyFixture();
     const sim = await hierarchySim();
     const controller = new AbortController();
@@ -48,7 +48,7 @@ it.each([
       const bytes = await encodeWorkbookTables(tables, controller.signal);
       const workbook = new ExcelJS.Workbook();
       await workbook.xlsx.load(bytes.buffer);
-      expect(workbook.worksheets.map((s) => s.name)).toEqual(['父子表格']);
+      expect(workbook.worksheets.map((s): string => s.name)).toEqual(['父子表格']);
       const sheet = workbook.worksheets[0]!;
       expect(sheet.rowCount).toBe(1 + parentCount * 2 + childCount);
       expect(sheet.getCell('A1').value).toBe('地区部归属');
@@ -68,7 +68,7 @@ it.each([
     }
   },
 );
-it('freezes business conditions and parent search while ignoring parent page and child-local state', async () => {
+it('freezes business conditions and parent search while ignoring parent page and child-local state', async (): Promise<void> => {
   const { page, table, filters } = hierarchyFixture();
   const sim = await hierarchySim();
   const controller = new AbortController();
@@ -97,7 +97,7 @@ it('freezes business conditions and parent search while ignoring parent page and
     await sim.close();
   }
 });
-it('rejects any failed child query and aborts remaining work instead of returning partial tables', async () => {
+it('rejects any failed child query and aborts remaining work instead of returning partial tables', async (): Promise<void> => {
   const { page, table, filters } = hierarchyFixture();
   const sim = await hierarchySim();
   const controller = new AbortController();
@@ -106,7 +106,7 @@ it('rejects any failed child query and aborts remaining work instead of returnin
     async fetchData(...args: Parameters<typeof sim.gateway.fetchData>) {
       if (
         args[0].filterValues.some(
-          (f) =>
+          (f): boolean =>
             f.target === 'dimension' && f.queryField === 'h_region' && f.values.includes('R02'),
         )
       ) {
@@ -132,7 +132,7 @@ it('rejects any failed child query and aborts remaining work instead of returnin
     await sim.close();
   }
 });
-it('rejects hidden parent association columns and ambiguous lookup results', async () => {
+it('rejects hidden parent association columns and ambiguous lookup results', async (): Promise<void> => {
   const { page, table, filters } = hierarchyFixture();
   const sim = await hierarchySim();
   try {
@@ -158,7 +158,7 @@ it('rejects hidden parent association columns and ambiguous lookup results', asy
     await sim.close();
   }
 });
-it('exports every child when the combined row count exceeds 10000', async () => {
+it('exports every child when the combined row count exceeds 10000', async (): Promise<void> => {
   const { page, table, filters } = hierarchyFixture();
   const sim = await hierarchySim();
   const rows = Array.from({ length: 2501 }, (_, i) => ({
@@ -189,7 +189,7 @@ it('exports every child when the combined row count exceeds 10000', async () => 
       queries: new Map(),
       controller: new AbortController(),
     });
-    expect(parent!.children!.map((child) => child.data.main!.snapshot.rows.length)).toEqual([
+    expect(parent!.children!.map((child): number => child.data.main!.snapshot.rows.length)).toEqual([
       2501, 2501, 2501, 2501,
     ]);
     expect(childLimits.length).toBeGreaterThan(0);
@@ -198,7 +198,7 @@ it('exports every child when the combined row count exceeds 10000', async () => 
     await sim.close();
   }
 });
-it('rejects cancellation before the first parent read', async () => {
+it('rejects cancellation before the first parent read', async (): Promise<void> => {
   const { page, table, filters } = hierarchyFixture();
   const cancelled = new AbortController();
   cancelled.abort();
@@ -216,7 +216,7 @@ it('rejects cancellation before the first parent read', async () => {
   ).rejects.toThrow();
   expect(gateway.fetchData).not.toHaveBeenCalled();
 });
-it('allows an empty child and rejects an incomplete child receipt', async () => {
+it('allows an empty child and rejects an incomplete child receipt', async (): Promise<void> => {
   const { page, table, filters } = hierarchyFixture();
   const sim = await hierarchySim();
   let incomplete = false;
@@ -254,7 +254,7 @@ it('allows an empty child and rejects an incomplete child receipt', async () => 
     await sim.close();
   }
 });
-it('exports only parent headers for zero parent rows, without resolving irrelevant child columns or queries', async () => {
+it('exports only parent headers for zero parent rows, without resolving irrelevant child columns or queries', async (): Promise<void> => {
   const { page, table, filters } = hierarchyFixture();
   const sim = await hierarchySim();
   let childCalls = 0;
@@ -299,13 +299,13 @@ it('exports only parent headers for zero parent rows, without resolving irreleva
     await sim.close();
   }
 });
-it('keeps the parent page on common changes and resets defaults on a hierarchy identity change', async () => {
+it('keeps the parent page on common changes and resets defaults on a hierarchy identity change', async (): Promise<void> => {
   const { createTableController } = await import('../src/table/controller');
   const { page, table, filters } = hierarchyFixture();
   const controller = createTableController(
     page,
-    () => null,
-    () => {},
+    (): null => null,
+    (): void => {},
     () => filters,
   );
   try {
@@ -331,14 +331,14 @@ it('keeps the parent page on common changes and resets defaults on a hierarchy i
   }
 });
 
-it('times out the whole job even when a candidate adapter ignores abort', async () => {
+it('times out the whole job even when a candidate adapter ignores abort', async (): Promise<void> => {
   const { page, table, filters } = hierarchyFixture();
   const controller = new AbortController();
   const gateway: import('../../runtime/src').RuntimeDataGateway = {
-    async fetchData() {
+    async fetchData(): Promise<never> {
       throw Error('unexpected query');
     },
-    fetchFilterCandidates: () => new Promise(() => {}),
+    fetchFilterCandidates: () => new Promise((): void => {}),
   };
   vi.useFakeTimers();
   try {

@@ -17,7 +17,7 @@ import { cartesianChartSource } from '../../widgets/src/shared/charts/chart-seri
 import { type MainDataSlots } from '../../widgets/src/shared/component-data';
 import { compilePresentation, resolvePresentationRow } from '../src/presentation';
 
-describe('presentation', () => {
+describe('presentation', (): void => {
   const parsed = parsePage(
     JSON.parse(
       readFileSync(
@@ -33,22 +33,22 @@ describe('presentation', () => {
     throw Error(JSON.stringify(parsed.errors));
   }
   const page = parsed.page;
-  it('projects the feature page without pruning the source document or collapsing an empty parent', () => {
+  it('projects the feature page without pruning the source document or collapsing an empty parent', (): void => {
     const presentation = compilePresentation(page).evaluate({
       filters: new Map([['organization', { type: 'dimension', level: 'department', values: [] }]]),
     });
-    expect(presentation.sections.some((s) => s.id === 'department-norms')).toBe(false);
-    const retained = presentation.sections.find((s) => s.id === 'retained-container');
+    expect(presentation.sections.some((s): boolean => s.id === 'department-norms')).toBe(false);
+    const retained = presentation.sections.find((s): boolean => s.id === 'retained-container');
     expect(retained?.title).toBe('保留的父容器');
     expect(retained?.components).toEqual([]);
-    expect(page.sections.find((s) => s.id === 'retained-container')?.components).toHaveLength(1);
+    expect(page.sections.find((s): boolean => s.id === 'retained-container')?.components).toHaveLength(1);
     const tabs = presentation.sections
       .flatMap((s) => s.components)
       .find((c) => c.type === 'tabContainer');
-    expect(tabs?.props.tabs.map((t) => t.id)).toEqual(['office']);
+    expect(tabs?.props.tabs.map((t): string => t.id)).toEqual(['office']);
     const table = page.sections
       .flatMap((s) => s.components)
-      .find((c) => c.type === 'table' && c.id === 'projected-table');
+      .find((c): boolean => c.type === 'table' && c.id === 'projected-table');
     if (!table || table.type !== 'table') {
       throw Error('missing fixture table');
     }
@@ -58,7 +58,7 @@ describe('presentation', () => {
     }
     expect(presentation.rows(table, source.source.rows).map((r) => r.id)).toEqual(['a', 'b']);
   });
-  it('preserves the parent even when all tab conditions deny', () => {
+  it('preserves the parent even when all tab conditions deny', (): void => {
     const copy = structuredClone(page);
     const tabs = copy.sections.flatMap((s) => s.components).find((c) => c.type === 'tabContainer');
     if (!tabs || tabs.type !== 'tabContainer') {
@@ -79,7 +79,7 @@ describe('presentation', () => {
     expect(render?.props.tabs).toEqual([]);
   });
 
-  it('uses nested entry conditions for both visibility and execution', () => {
+  it('uses nested entry conditions for both visibility and execution', (): void => {
     const result = compilePresentation(page).evaluate({
       filters: new Map([['mode', { type: 'dimension', values: ['base'] }]]),
     });
@@ -90,7 +90,7 @@ describe('presentation', () => {
     ).toBe(false);
   });
 
-  it('hides a standalone button when its sole action is ineligible', () => {
+  it('hides a standalone button when its sole action is ineligible', (): void => {
     const copy = structuredClone(page);
     const button = copy.sections
       .flatMap((section) => section.components)
@@ -103,15 +103,15 @@ describe('presentation', () => {
     expect(
       result.sections
         .flatMap((section) => section.components)
-        .some((component) => component.id === button.id),
+        .some((component): boolean => component.id === button.id),
     ).toBe(false);
     expect(result.component(button.id)).toMatchObject({ eligible: false, enabled: false });
   });
 
-  it('re-resolves callback rows and rejects removed, missing or ambiguous identities', () => {
+  it('re-resolves callback rows and rejects removed, missing or ambiguous identities', (): void => {
     const table = page.sections
       .flatMap((section) => section.components)
-      .find((component) => component.id === 'projected-table');
+      .find((component): boolean => component.id === 'projected-table');
     if (!table || table.type !== 'table') {
       throw Error('missing table');
     }
@@ -123,9 +123,9 @@ describe('presentation', () => {
     expect(resolvePresentationRow(table, [{}], {})).toBeUndefined();
   });
 
-  it('hides filter controls without deleting the declared filter or its applied state', () => {
+  it('hides filter controls without deleting the declared filter or its applied state', (): void => {
     const copy = structuredClone(page);
-    const filter = copy.filters?.find((filter) => filter.id === 'mode');
+    const filter = copy.filters?.find((filter): boolean => filter.id === 'mode');
     if (!filter) {
       throw Error('missing filter');
     }
@@ -136,17 +136,17 @@ describe('presentation', () => {
       ['mode', { type: 'dimension', values: ['base'] }],
     ]);
     const result = compilePresentation(copy).evaluate({ filters });
-    expect(result.filters.some((filter) => filter.id === 'mode')).toBe(false);
-    expect(copy.filters?.some((filter) => filter.id === 'mode')).toBe(true);
+    expect(result.filters.some((filter): boolean => filter.id === 'mode')).toBe(false);
+    expect(copy.filters?.some((filter): boolean => filter.id === 'mode')).toBe(true);
     expect(filters.get('mode')?.values).toEqual(['base']);
   });
 
-  it('breaks original metric connections at hidden endpoints without changing the page', () => {
+  it('breaks original metric connections at hidden endpoints without changing the page', (): void => {
     const document = JSON.parse(
       readFileSync('packages/page/tests/fixtures/metric-before-legacy.json', 'utf8'),
     );
     document.schemaVersion = '6.35';
-    const section = document.sections.find((section: { id: string }) => section.id === 'equation');
+    const section = document.sections.find((section: { id: string }): boolean => section.id === 'equation');
     section.components[1].visibleWhen = { permission: 'read' };
     const parsed = parsePage(document);
     if (!parsed.ok) {
@@ -163,21 +163,21 @@ describe('presentation', () => {
             permissions: { read: { status: 'ready', value } },
           },
         })
-        .sections.find((section) => section.id === 'equation')!.components;
+        .sections.find((section): boolean => section.id === 'equation')!.components;
     const hidden = evaluate(false);
     expect(
-      metricConnectionItems(hidden).map((item) =>
-        item.members.map((member) => member.component.id),
+      metricConnectionItems(hidden).map((item): string[] =>
+        item.members.map((member): string => member.component.id),
       ),
     ).toEqual([[section.components[0].id], [section.components[2].id, section.components[3].id]]);
     expect(
-      parsed.page.sections.find((section) => section.id === 'equation')!.components[2].layout,
+      parsed.page.sections.find((section): boolean => section.id === 'equation')!.components[2].layout,
     ).toHaveProperty('before');
     expect(metricConnectionItems(evaluate(true))).toHaveLength(1);
   });
 });
 
-describe('chart-series-visibility', () => {
+describe('chart-series-visibility', (): void => {
   function fixture() {
     const parsed = parsePage(structuredClone(sample));
     if (!parsed.ok) {
@@ -222,14 +222,14 @@ describe('chart-series-visibility', () => {
     return program.evaluate(context).sections[1]!.components[0] as BarChartComponent;
   }
 
-  it('hides/restores one mixed series, legend and unused axis while preserving data, colors and patches', () => {
+  it('hides/restores one mixed series, legend and unused axis while preserving data, colors and patches', (): void => {
     const { page, data } = fixture();
     const before = JSON.stringify(page);
     const program = compilePresentation(page);
     const shown = mixed(projectedChart(program, input()).props, data);
     for (const context of [input('global'), input('office', false)]) {
       const chart = projectedChart(program, context);
-      expect(chart.props.series.map((series) => series.label)).toEqual(['销售额', '目标额']);
+      expect(chart.props.series.map((series): string | undefined => series.label)).toEqual(['销售额', '目标额']);
       const hidden = mixed(chart.props, data);
       expect(seriesOf(hidden).map((series) => series.name)).toEqual(['销售额', '目标额']);
       expect(hidden.legend).toMatchObject({ data: ['销售额', '目标额'] });
@@ -256,7 +256,7 @@ describe('chart-series-visibility', () => {
     expect(JSON.stringify(page)).toBe(before);
   });
 
-  it('keeps original palette and patch indices when the middle line disappears', () => {
+  it('keeps original palette and patch indices when the middle line disappears', (): void => {
     const { page, data } = fixture();
     const declared = (page.sections[1]!.components[0] as BarChartComponent).props;
     declared.series[1]!.visibleWhen = { permission: 'plan' };
@@ -280,7 +280,7 @@ describe('chart-series-visibility', () => {
     });
   });
 
-  it('retains an empty chart title and removes all series without changing its source', () => {
+  it('retains an empty chart title and removes all series without changing its source', (): void => {
     const { page, data } = fixture();
     const rendered = compilePresentation(page).evaluate(input('global')).sections[1]!
       .components[1]!;
@@ -304,7 +304,7 @@ describe('chart-series-visibility', () => {
     expect(data.main.snapshot.rows).toHaveLength(3);
   });
 
-  it.each(['pending', 'error'] as const)('fails closed on %s permission facts', (status) => {
+  it.each(['pending', 'error'] as const)('fails closed on %s permission facts', (status): void => {
     const { page } = fixture();
     const declared = (page.sections[1]!.components[0] as BarChartComponent).props;
     declared.series[2]!.visibleWhen = { permission: 'rate' };
@@ -319,7 +319,7 @@ describe('chart-series-visibility', () => {
     expect(chart.props.series).toHaveLength(2);
   });
 
-  it('preserves implicit secondary ownership and formatting when the first line is hidden', () => {
+  it('preserves implicit secondary ownership and formatting when the first line is hidden', (): void => {
     const { data } = fixture();
     const original: LineChartProps = {
       xField: 'month',
@@ -330,7 +330,7 @@ describe('chart-series-visibility', () => {
         { value: 50, format: 'percent-0' },
       ],
     };
-    const props = projectChartSeries(original, (series) => !series.visibleWhen);
+    const props = projectChartSeries(original, (series): boolean => !series.visibleWhen);
     const result = cartesianChartSource(
       () => lineOption(data, props),
       props,
@@ -338,7 +338,7 @@ describe('chart-series-visibility', () => {
       [0, 1],
     );
     expect(
-      seriesOf(result.base!).map((series) => ('yAxisIndex' in series ? series.yAxisIndex : 0)),
+      seriesOf(result.base!).map((series): number | undefined => ('yAxisIndex' in series ? series.yAxisIndex : 0)),
     ).toEqual([1, 1]);
     const axes = result.base!.yAxis;
     expect(axes).toEqual([
@@ -354,18 +354,18 @@ describe('chart-series-visibility', () => {
     expect((formatter as (value: number) => string)(25)).toBe('25%');
   });
 
-  it('repeated presentation projection preserves declaration indices and advanced patches', () => {
+  it('repeated presentation projection preserves declaration indices and advanced patches', (): void => {
     const { page, data } = fixture();
     const declaration = (page.sections[1]!.components[0] as BarChartComponent).props;
     declaration.series[1]!.visibleWhen = { permission: 'plan' };
-    const once = projectChartSeries(declaration, (series) => series !== declaration.series[1]);
-    const twice = projectChartSeries(once, (series) => series !== declaration.series[1]);
+    const once = projectChartSeries(declaration, (series): boolean => series !== declaration.series[1]);
+    const twice = projectChartSeries(once, (series): boolean => series !== declaration.series[1]);
     expect(JSON.stringify(seriesOf(mixed(twice, data)))).toBe(
       JSON.stringify(seriesOf(mixed(once, data))),
     );
   });
 
-  it('recalculates visible stacked totals and keeps declaration patches after stack reordering', () => {
+  it('recalculates visible stacked totals and keeps declaration patches after stack reordering', (): void => {
     const { data } = fixture();
     const declaration: BarChartProps = {
       categoryField: 'month',
@@ -380,7 +380,7 @@ describe('chart-series-visibility', () => {
         series: [{ itemStyle: { color: '#111111' } }, {}, { itemStyle: { color: '#333333' } }],
       },
     };
-    const props = projectChartSeries(declaration, (series) => !series.visibleWhen);
+    const props = projectChartSeries(declaration, (series): boolean => !series.visibleWhen);
     const result = mixed(props, data);
     expect(seriesOf(result).map((series) => series.name)).toEqual(['C', 'A']);
     expect(seriesOf(result).map((series) => series.itemStyle?.color)).toEqual([
@@ -392,10 +392,10 @@ describe('chart-series-visibility', () => {
     });
   });
 
-  it('keeps explicit unit names aligned with projected visible series and legend entries', () => {
+  it('keeps explicit unit names aligned with projected visible series and legend entries', (): void => {
     const { page, data } = fixture();
     const chart = page.sections[1]!.components[0] as BarChartComponent;
-    chart.props.series.forEach((series, index) => {
+    chart.props.series.forEach((series, index): void => {
       series.unit = index === 2 ? '%' : '元';
     });
     const program = compilePresentation(page);
@@ -405,7 +405,7 @@ describe('chart-series-visibility', () => {
   });
 });
 
-describe('metric-card-change-visibility', () => {
+describe('metric-card-change-visibility', (): void => {
   function filtersFor(
     mode: 'year' | 'quarter' | 'month' | 'last12Months' | undefined,
   ): ConditionContext['filters'] {
@@ -427,7 +427,7 @@ describe('metric-card-change-visibility', () => {
     [undefined, [], ['较目标']],
   ] as const)(
     'projects the main and secondary change items for %s',
-    (mode, mainLabels, secondaryLabels) => {
+    (mode, mainLabels, secondaryLabels): void => {
       const parsed = parsePage(example);
       if (!parsed.ok) {
         throw Error(JSON.stringify(parsed.errors));
@@ -443,8 +443,8 @@ describe('metric-card-change-visibility', () => {
         throw Error('expected projected metric card');
       }
 
-      expect(projected.props.rows[0]!.changes?.map((change) => change.label)).toEqual(mainLabels);
-      expect(projected.props.secondaryRows?.[0]?.changes?.map((change) => change.label)).toEqual(
+      expect(projected.props.rows[0]!.changes?.map((change): string => change.label)).toEqual(mainLabels);
+      expect(projected.props.secondaryRows?.[0]?.changes?.map((change): string => change.label)).toEqual(
         secondaryLabels,
       );
       expect(projected.props.rows[0]!.valueField).toEqual(declared.props.rows[0]!.valueField);
@@ -456,7 +456,7 @@ describe('metric-card-change-visibility', () => {
     },
   );
 
-  it('reports both row paths when a 6.135 document uses the new capability', () => {
+  it('reports both row paths when a 6.135 document uses the new capability', (): void => {
     const errors = validate({ ...example, schemaVersion: '6.135' });
     for (const key of ['rows', 'secondaryRows']) {
       for (const index of [0, 1]) {
@@ -470,7 +470,7 @@ describe('metric-card-change-visibility', () => {
     }
   });
 
-  it('retains the identity of an unconditional card without a secondary panel', () => {
+  it('retains the identity of an unconditional card without a secondary panel', (): void => {
     const card = structuredClone(example.sections[1]!.components[0]!);
     const props = card.props;
     if (!('rows' in props)) {
@@ -495,7 +495,7 @@ describe('metric-card-change-visibility', () => {
   });
 });
 
-describe('pending-period-and-slot-reservation', () => {
+describe('pending-period-and-slot-reservation', (): void => {
   const contractOverviewRaw = JSON.parse(
     readFileSync(
       new URL(
@@ -511,7 +511,7 @@ describe('pending-period-and-slot-reservation', () => {
   }
   const contractOverviewPage = contractOverviewParsed.page;
 
-  it('propagates pendingPeriodModes to component visibleWhen and metricCard changes during finalization preparation', () => {
+  it('propagates pendingPeriodModes to component visibleWhen and metricCard changes during finalization preparation', (): void => {
     const program = compilePresentation(contractOverviewPage);
     const result = program.evaluate(
       {
@@ -525,9 +525,9 @@ describe('pending-period-and-slot-reservation', () => {
       },
       new Map([['mtime', 'month']]),
     );
-    const overview = result.sections.find((s) => s.id === 'overview-content')!;
+    const overview = result.sections.find((s): boolean => s.id === 'overview-content')!;
     const nonMetrics = overview.components.filter((c) => c.type !== 'metricCard');
-    expect(nonMetrics.map((c) => `${c.type}:${c.id}`)).toEqual([
+    expect(nonMetrics.map((c): string => `${c.type}:${c.id}`)).toEqual([
       'mapChart:world-map',
       'table:global-overview-table',
     ]);
@@ -535,7 +535,7 @@ describe('pending-period-and-slot-reservation', () => {
     if (discountCard.type !== 'metricCard') {
       throw Error('expected metricCard');
     }
-    expect(discountCard.props.rows[0]!.changes?.map((c) => c.label)).toEqual(['环比']);
+    expect(discountCard.props.rows[0]!.changes?.map((c): string => c.label)).toEqual(['环比']);
     expect(result.pendingSlots.get('overview-content')).toBeUndefined();
 
     const withoutPendingModes = program.evaluate({ filters: new Map() });
@@ -559,7 +559,7 @@ describe('pending-period-and-slot-reservation', () => {
     ).toHaveLength(1);
   });
 
-  it('reserves an invariant span-8 chart slot before office-overview-table when regionDepartment fact is pending', () => {
+  it('reserves an invariant span-8 chart slot before office-overview-table when regionDepartment fact is pending', (): void => {
     const program = compilePresentation(contractOverviewPage);
     const result = program.evaluate(
       {
@@ -578,8 +578,8 @@ describe('pending-period-and-slot-reservation', () => {
       },
       new Map([['mtime', 'month']]),
     );
-    const overview = result.sections.find((s) => s.id === 'overview-content')!;
-    expect(overview.components.filter((c) => c.type !== 'metricCard').map((c) => c.id)).toEqual([
+    const overview = result.sections.find((s): boolean => s.id === 'overview-content')!;
+    expect(overview.components.filter((c) => c.type !== 'metricCard').map((c): string => c.id)).toEqual([
       'office-overview-table',
     ]);
     expect(result.pendingSlots.get('overview-content')).toEqual([
@@ -895,7 +895,7 @@ describe('pending-period-and-slot-reservation', () => {
     ],
   ] as const)(
     'evaluates pending slot reservation for %s',
-    (_caseName, components, snapshot, expected) => {
+    (_caseName, components, snapshot, expected): void => {
       const doc = parsePage({
         schemaVersion: '6.146',
         id: 'pending-slot-test',

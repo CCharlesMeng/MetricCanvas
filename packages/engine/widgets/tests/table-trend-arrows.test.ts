@@ -35,10 +35,10 @@ it.each([
   [-0.04, ''],
   [0.05, '↑'],
   [-0.05, '↓'],
-] as const)('numeric direction %j → %s', (value, expected) => {
+] as const)('numeric direction %j → %s', (value, expected): void => {
   expect(alignedCellArrow(column, data, row(value))).toBe(expected);
 });
-it('arrows stay independent of colors, hide for enums and honor explicit format and opt-out', () => {
+it('arrows stay independent of colors, hide for enums and honor explicit format and opt-out', (): void => {
   expect(
     alignedCellArrow({ ...column, colorRule: { mode: 'fixed', color: 'green' } }, data, row(-1)),
   ).toBe('↓');
@@ -58,7 +58,7 @@ it('arrows stay independent of colors, hide for enums and honor explicit format 
   ).toBe('');
   expect(alignedCellArrow({ field: 'value' }, data, row(1))).toBe('');
 });
-it('pinned cells inherit the column switch and their own format; unbound text remains undecorated', () => {
+it('pinned cells inherit the column switch and their own format; unbound text remains undecorated', (): void => {
   const slots: NamedDataSlots = { ...data, summary: data.main };
   const pinned: AlignedTableRow = {
     main: { value: 0.04 },
@@ -79,13 +79,13 @@ it('pinned cells inherit the column switch and their own format; unbound text re
     ),
   ).toBe('');
 });
-it('preserves numeric fallback evidence as undecorated original text', () => {
+it('preserves numeric fallback evidence as undecorated original text', (): void => {
   const fallback = row(123);
   setRowCellFallbacks(fallback.main, { value: { raw: 123, reason: 'TYPE_MISMATCH' } });
   expect(alignedCellArrow(column, data, fallback)).toBe('');
 });
 
-it('uses authored inverse and one-sided sign mappings independently of the numeric sign and color', () => {
+it('uses authored inverse and one-sided sign mappings independently of the numeric sign and color', (): void => {
   const inverse: TableColumn = {
     ...column,
     arrowRule: { mode: 'sign', positive: 'down', negative: 'up' },
@@ -104,7 +104,7 @@ it('uses authored inverse and one-sided sign mappings independently of the numer
 
 it.each(['up', 'down', 'none'] as const)(
   'uses fixed %s for all valid numbers, including zero, while preserving missing cells',
-  (arrow) => {
+  (arrow): void => {
     const fixed: TableColumn = { ...column, arrowRule: { mode: 'fixed', arrow } };
     const expected = { up: '↑', down: '↓', none: '' }[arrow];
     for (const value of [1, -1, 0, -0, 0.04]) {

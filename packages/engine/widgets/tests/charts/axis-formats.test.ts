@@ -14,8 +14,8 @@ const data: MainDataSlots = {
   },
 };
 
-describe('numeric axis display formats', () => {
-  it('line and horizontal bar axes use the field format without scaling series data', () => {
+describe('numeric axis display formats', (): void => {
+  it('line and horizontal bar axes use the field format without scaling series data', (): void => {
     const series = [{ field: 'tokens' }];
     const line = lineOption(data, { xField: 'month', series });
     const bar = barOption(data, { categoryField: 'month', horizontal: true, series });
@@ -30,7 +30,7 @@ describe('numeric axis display formats', () => {
     expect(bar.series).toMatchObject([{ data: [11358989639011.566] }]);
   });
 
-  it('mixed formats on a shared axis use basic two-decimal ticks; separate axes retain their own units', () => {
+  it('mixed formats on a shared axis use basic two-decimal ticks; separate axes retain their own units', (): void => {
     const mixed = dualOrSingleAxis(false, 2, false, ['compact-yi-1', 'percent-2']);
     expect(mixed).toMatchObject({ type: 'value', axisLabel: { formatter: expect.any(Function) } });
     expect(
@@ -49,7 +49,7 @@ describe('numeric axis display formats', () => {
   });
 });
 
-it('windows large category sets without discarding series or category rows', () => {
+it('windows large category sets without discarding series or category rows', (): void => {
   const rows = Array.from({ length: 714 }, (_, i) => ({ month: `category-${i}`, tokens: i + 1 }));
   const full = { main: { ...data.main, snapshot: { status: 'ready' as const, rows } } };
   for (const horizontal of [false, true]) {
@@ -67,17 +67,17 @@ it('windows large category sets without discarding series or category rows', () 
       },
       { type: 'inside' },
     ]);
-    expect(option.series).toMatchObject([{ data: rows.map((r) => r.tokens) }]);
+    expect(option.series).toMatchObject([{ data: rows.map((r): number => r.tokens) }]);
     expect(horizontal ? option.yAxis : option.xAxis).toMatchObject({
-      data: rows.map((r) => r.month),
+      data: rows.map((r): string => r.month),
     });
   }
   const line = lineOption(full, { xField: 'month', series: [{ field: 'tokens' }] });
   expect(line.dataZoom).toMatchObject([{ xAxisIndex: 0, filterMode: 'none' }, { type: 'inside' }]);
-  expect(line.series).toMatchObject([{ data: rows.map((r) => r.tokens) }]);
+  expect(line.series).toMatchObject([{ data: rows.map((r): number => r.tokens) }]);
 });
 
-it('puts the fixed unit above the axis while preserving units in labels and tooltips', () => {
+it('puts the fixed unit above the axis while preserving units in labels and tooltips', (): void => {
   const fixed: MainDataSlots = {
     main: {
       fields: {
@@ -124,7 +124,7 @@ it('puts the fixed unit above the axis while preserving units in labels and tool
   }
 });
 
-it('explicit mixed series use each axis group format, including reordered primary series', () => {
+it('explicit mixed series use each axis group format, including reordered primary series', (): void => {
   const mixed: MainDataSlots = {
     main: {
       fields: {
@@ -156,7 +156,7 @@ it('explicit mixed series use each axis group format, including reordered primar
 
 it.each(['bar', 'line'] as const)(
   'explicit %s respects binding override on the numeric axis',
-  (kind) => {
+  (kind): void => {
     const option = barOption(data, {
       categoryField: 'month',
       series: [
@@ -173,7 +173,7 @@ it.each(['bar', 'line'] as const)(
   },
 );
 
-it('keeps a shared percentage axis for adaptive fields and explicit fixed-format constants', () => {
+it('keeps a shared percentage axis for adaptive fields and explicit fixed-format constants', (): void => {
   const axis = dualOrSingleAxis(false, 2, false, [
     { format: 'percent-adaptive', unit: '%' },
     { format: 'percent-0' },

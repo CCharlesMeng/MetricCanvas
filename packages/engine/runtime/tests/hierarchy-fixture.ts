@@ -88,10 +88,10 @@ export async function hierarchySim() {
   };
   return {
     gateway,
-    async close() {
+    async close(): Promise<void> {
       server.closeAllConnections();
       await new Promise<void>((resolve, reject) =>
-        server.close((e) => (e ? reject(e) : resolve())),
+        server.close((e): void => (e ? reject(e) : resolve())),
       );
     },
   };

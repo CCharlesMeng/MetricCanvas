@@ -28,7 +28,7 @@ function fixture() {
   }
   return { component, data };
 }
-it('exports the actual demonstration with raw numeric values, threshold text, arrows and colors', async () => {
+it('exports the actual demonstration with raw numeric values, threshold text, arrows and colors', async (): Promise<void> => {
   const { component, data } = fixture();
   const before = structuredClone(data);
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
@@ -54,7 +54,7 @@ it('exports the actual demonstration with raw numeric values, threshold text, ar
   expect(data).toEqual(before);
 });
 
-it('keeps the column override above the default percent threshold in exported numeric cells', async () => {
+it('keeps the column override above the default percent threshold in exported numeric cells', async (): Promise<void> => {
   const { component, data } = fixture();
   const field = { data: 'main', field: 'change', format: 'percent-2-signed' } as const;
   component.props.columns = [{ field }, { field, absoluteDisplayLimit: 800 }];

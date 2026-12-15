@@ -57,22 +57,22 @@ const cases: ClassificationCase[] = [
   {
     name: 'HTTP 401 → 需要登录',
     code: 'DQE_AUTH_REQUIRED',
-    fetchImpl: (async () => new Response('login required', { status: 401 })) as typeof fetch,
+    fetchImpl: (async (): Promise<Response> => new Response('login required', { status: 401 })) as typeof fetch,
   },
   {
     name: 'HTTP 403 → 无权限',
     code: 'DQE_FORBIDDEN',
-    fetchImpl: (async () => new Response('forbidden', { status: 403 })) as typeof fetch,
+    fetchImpl: (async (): Promise<Response> => new Response('forbidden', { status: 403 })) as typeof fetch,
   },
   {
     name: 'HTTP 500 → 上游失败(传输)',
     code: 'DQE_TRANSPORT_ERROR',
-    fetchImpl: (async () => new Response('upstream broke', { status: 500 })) as typeof fetch,
+    fetchImpl: (async (): Promise<Response> => new Response('upstream broke', { status: 500 })) as typeof fetch,
   },
   {
     name: '网络不可达 → 上游失败(传输)',
     code: 'DQE_TRANSPORT_ERROR',
-    fetchImpl: (async () => {
+    fetchImpl: (async (): Promise<never> => {
       throw new TypeError('fetch failed');
     }) as typeof fetch,
   },
@@ -80,43 +80,43 @@ const cases: ClassificationCase[] = [
     name: '网关超时旗标触发的中止 → 超时',
     code: 'DQE_TIMEOUT',
     timeoutMs: 10,
-    fetchImpl: ((_input: unknown, init?: RequestInit) =>
-      new Promise((_resolve, reject) => {
-        init?.signal?.addEventListener('abort', () => reject(abortError()));
+    fetchImpl: ((_input: unknown, init?: RequestInit): Promise<Response> =>
+      new Promise((_resolve, reject): void => {
+        init?.signal?.addEventListener('abort', (): void => reject(abortError()));
       })) as typeof fetch,
   },
   {
     name: '传输层超时仍须报告',
     code: 'DQE_TIMEOUT',
-    fetchImpl: async () => {
+    fetchImpl: async (): Promise<never> => {
       throw new DOMException('Timed out', 'TimeoutError');
     },
   },
   {
     name: '外部中止(非超时)→ 取消',
     code: 'DQE_CANCELLED',
-    fetchImpl: (async () => {
+    fetchImpl: (async (): Promise<never> => {
       throw abortError();
     }) as typeof fetch,
   },
   {
     name: '非标准 signal is aborted 错误 → 取消',
     code: 'DQE_CANCELLED',
-    fetchImpl: (async () => {
+    fetchImpl: (async (): Promise<never> => {
       throw new Error('signal is aborted without reason');
     }) as typeof fetch,
   },
   {
     name: 'cause 链中包裹的 AbortError → 取消',
     code: 'DQE_CANCELLED',
-    fetchImpl: (async () => {
+    fetchImpl: (async (): Promise<never> => {
       throw new Error('fetch wrapper rejected', { cause: abortError() });
     }) as typeof fetch,
   },
   {
     name: '信封 retCode 失败 → 上游失败(信封)',
     code: 'DQE_ENVELOPE_ERROR',
-    fetchImpl: (async () =>
+    fetchImpl: (async (): Promise<Response> =>
       new Response(
         JSON.stringify({ retCode: 'CBC.9999', retDesc: `内部错误:${ROW_SENTINEL}` }),
       )) as typeof fetch,
@@ -124,17 +124,17 @@ const cases: ClassificationCase[] = [
   {
     name: 'results 数量不一致 → 上游失败(信封)',
     code: 'DQE_ENVELOPE_ERROR',
-    fetchImpl: (async () => envelope([])) as typeof fetch,
+    fetchImpl: (async (): Promise<Response> => envelope([])) as typeof fetch,
   },
   {
     name: '查询项结果不是对象 → 上游失败(查询项)',
     code: 'DQE_ITEM_ERROR',
-    fetchImpl: (async () => envelope(['not-an-object'])) as typeof fetch,
+    fetchImpl: (async (): Promise<Response> => envelope(['not-an-object'])) as typeof fetch,
   },
   {
     name: '查询项 code 非 SUCCESS → 查询被拒绝',
     code: 'DQE_QUERY_REJECTED',
-    fetchImpl: (async () =>
+    fetchImpl: (async (): Promise<Response> =>
       envelope([
         {
           code: 'DQE_SIM_UNSUPPORTED_QUERY',
@@ -147,7 +147,7 @@ const cases: ClassificationCase[] = [
   {
     name: '成功项 total_count 非法 → 上游失败(查询项)',
     code: 'DQE_ITEM_ERROR',
-    fetchImpl: (async () =>
+    fetchImpl: (async (): Promise<Response> =>
       envelope([
         {
           code: 'SUCCESS',
@@ -159,13 +159,13 @@ const cases: ClassificationCase[] = [
   {
     name: '响应缺少维度映射字段 → 结果字段契约不匹配(映射)',
     code: 'DQE_FIELD_MAPPING_ERROR',
-    fetchImpl: (async () =>
+    fetchImpl: (async (): Promise<Response> =>
       envelope([{ code: 'SUCCESS', data: [{ NA客户数: 1 }], total_count: 1 }])) as typeof fetch,
   },
   {
     name: '字段类型不符合契约 → 结果字段契约不匹配(行)',
     code: 'DQE_ROW_CONTRACT_ERROR',
-    fetchImpl: (async () =>
+    fetchImpl: (async (): Promise<Response> =>
       envelope([
         {
           code: 'SUCCESS',
@@ -176,9 +176,9 @@ const cases: ClassificationCase[] = [
   },
 ];
 
-describe('查询错误分类:上游状况 → 稳定可判别分类(表驱动,issue #51)', () => {
+describe('查询错误分类:上游状况 → 稳定可判别分类(表驱动,issue #51)', (): void => {
   for (const testCase of cases) {
-    it(testCase.name, async () => {
+    it(testCase.name, async (): Promise<void> => {
       vi.useFakeTimers();
       const gateway = createDqeGateway({
         fetchImpl: testCase.fetchImpl,
@@ -186,10 +186,10 @@ describe('查询错误分类:上游状况 → 稳定可判别分类(表驱动,is
       });
 
       const pending = gateway.fetchData(sentinelQuery()).then(
-        () => {
+        (): never => {
           throw new Error('该场景必须拒绝');
         },
-        (cause: unknown) => cause as DqeGatewayError,
+        (cause: unknown): DqeGatewayError => cause as DqeGatewayError,
       );
 
       await vi.advanceTimersByTimeAsync(180_000);
@@ -207,9 +207,9 @@ describe('查询错误分类:上游状况 → 稳定可判别分类(表驱动,is
     });
   }
 
-  it('执行前失败也有独立分类:非 DQE 生效查询 → DQE_CONFIG_ERROR', async () => {
+  it('执行前失败也有独立分类:非 DQE 生效查询 → DQE_CONFIG_ERROR', async (): Promise<void> => {
     const gateway = createDqeGateway({
-      fetchImpl: (async () => {
+      fetchImpl: (async (): Promise<never> => {
         throw new Error('不应发起请求');
       }) as typeof fetch,
     });
@@ -220,9 +220,9 @@ describe('查询错误分类:上游状况 → 稳定可判别分类(表驱动,is
     });
   });
 
-  it('执行前失败也有独立分类:time 绑定缺少 filter.time → DQE_FILTER_BINDING_ERROR', async () => {
+  it('执行前失败也有独立分类:time 绑定缺少 filter.time → DQE_FILTER_BINDING_ERROR', async (): Promise<void> => {
     const gateway = createDqeGateway({
-      fetchImpl: (async () => {
+      fetchImpl: (async (): Promise<never> => {
         throw new Error('不应发起请求');
       }) as typeof fetch,
     });
@@ -234,11 +234,11 @@ describe('查询错误分类:上游状况 → 稳定可判别分类(表驱动,is
     });
   });
 
-  it('已中止信号下 fetch 抛出非标准异常仍归类为 DQE_CANCELLED 而非传输错误', async () => {
+  it('已中止信号下 fetch 抛出非标准异常仍归类为 DQE_CANCELLED 而非传输错误', async (): Promise<void> => {
     const gateway = createDqeGateway({
-      fetchImpl: ((_input: unknown, init?: RequestInit) =>
-        new Promise((_resolve, reject) => {
-          init?.signal?.addEventListener('abort', () => reject(new Error('自定义取消异常')), {
+      fetchImpl: ((_input: unknown, init?: RequestInit): Promise<Response> =>
+        new Promise((_resolve, reject): void => {
+          init?.signal?.addEventListener('abort', (): void => reject(new Error('自定义取消异常')), {
             once: true,
           });
         })) as typeof fetch,

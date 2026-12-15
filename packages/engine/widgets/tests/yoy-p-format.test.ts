@@ -27,7 +27,7 @@ it.each([
   [undefined, '—', 'neutral', undefined],
   [NaN, '—', 'neutral', undefined],
   [Infinity, '—', 'neutral', undefined],
-] as const)('同比先保留2位再乘100：%s → %s，符号和颜色一致', (value, text, polarity, color) => {
+] as const)('同比先保留2位再乘100：%s → %s，符号和颜色一致', (value, text, polarity, color): void => {
   const colorRule = { mode: 'sign', positive: 'red', negative: 'green' } as const;
   expect(formatValue(value, 'yoy-p-signed')).toBe(text);
   expect(valuePolarity(value, 'yoy-p-signed')).toBe(polarity);
@@ -37,7 +37,7 @@ it.each([
   );
 });
 
-it('keeps legacy colors, fixed colors and missing text consistent', () => {
+it('keeps legacy colors, fixed colors and missing text consistent', (): void => {
   expect(
     tableValueColor(-0.004, { field: 'yoy', visual: 'signed' }, 'yoy-p-signed'),
   ).toBeUndefined();

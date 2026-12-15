@@ -16,14 +16,14 @@ const host = mapGeographyZ.parse({
   },
 });
 
-describe('组织地理资料', () => {
-  it('只传显示名不会启用地理适配的 Region 点击路径', () => {
+describe('组织地理资料', (): void => {
+  it('只传显示名不会启用地理适配的 Region 点击路径', (): void => {
     const displayNames = { 'region-dept': { '欧洲地区部': '欧洲' } };
     expect(hasRegionMapRouting({ displayNames })).toBe(false);
     expect(hasRegionMapRouting({ geography: host, displayNames })).toBe(true);
     expect(hasRegionMapRouting({})).toBe(true);
   });
-  it('镜头逐字段合并，优先级为页面、OM 公共资料、动态回执', async () => {
+  it('镜头逐字段合并，优先级为页面、OM 公共资料、动态回执', async (): Promise<void> => {
     const dynamic = await resolveRegionMapViewport(
       { resolveViewport: async () => ({ center: [0, 0], zoom: 1 }) },
       request,
@@ -39,7 +39,7 @@ describe('组织地理资料', () => {
     expect(host.world?.['region-dept']?.['欧洲地区部']?.viewport?.zoom).toBe(3);
     expect(selectedViewport({ page }, request)).toBeUndefined();
   });
-  it('点位整体覆盖，空多边形清单可取消公共着色', () => {
+  it('点位整体覆盖，空多边形清单可取消公共着色', (): void => {
     const base = { point: { feature: 'Germany' }, features: ['Germany', 'France'] };
     expect(
       resolvePlacement(base, { point: { lngLat: [21, 52] }, features: [] }, 'France', '欧洲地区部'),
@@ -48,7 +48,7 @@ describe('组织地理资料', () => {
       feature: 'France',
     });
   });
-  it('多组织重叠区域不能选择任一组织，散点各自保留原始行', () => {
+  it('多组织重叠区域不能选择任一组织，散点各自保留原始行', (): void => {
     const first = { org: 'A' };
     const second = { org: 'B' };
     const page = mapGeographyZ.parse({
@@ -79,7 +79,7 @@ describe('组织地理资料', () => {
       ]),
     );
   });
-  it('拒绝越界坐标、非正缩放和混合点位', () => {
+  it('拒绝越界坐标、非正缩放和混合点位', (): void => {
     for (const entry of [
       { viewport: { center: [300.7129, 0.166] } },
       { viewport: { zoom: 0 } },
@@ -90,7 +90,7 @@ describe('组织地理资料', () => {
   });
 });
 
-describe('区域概览的自动聚焦', () => {
+describe('区域概览的自动聚焦', (): void => {
   const props = {
     map: 'world',
     nameField: 'name',
@@ -134,7 +134,7 @@ describe('区域概览的自动聚焦', () => {
     ]),
   };
 
-  it('单坐标按原始组织值居中放大，无法定位则回退', () => {
+  it('单坐标按原始组织值居中放大，无法定位则回退', (): void => {
     expect(
       automaticMapFocus(props, { level: 'office', value: 'A' }, geography, locations, map),
     ).toEqual({ center: [10, 20], zoom: 4 });
@@ -143,7 +143,7 @@ describe('区域概览的自动聚焦', () => {
     ).toBeUndefined();
   });
 
-  it('地区部按所属代表处取景，排除其他地区部的行', () => {
+  it('地区部按所属代表处取景，排除其他地区部的行', (): void => {
     expect(
       automaticMapFocus(props, { level: 'region-dept', value: '一区' }, geography, locations, map),
     ).toEqual({

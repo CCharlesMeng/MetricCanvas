@@ -29,7 +29,7 @@ const data: NamedDataSlots = {
   supplement: { sourceStatus: 'loading', fields: {}, snapshot: { status: 'ready', rows: [] } },
 };
 
-it('reveals a fresh main slot without mixing in a retained supplementary receipt', () => {
+it('reveals a fresh main slot without mixing in a retained supplementary receipt', (): void => {
   const cache = createRetainedScreenData();
   cache.read(table, data, { status: 'ready', rows: [] });
   const partial = progressiveSlotData(table, data, view)!;
@@ -39,7 +39,7 @@ it('reveals a fresh main slot without mixing in a retained supplementary receipt
   expect(partial.main?.progress).toBeDefined();
 });
 
-it('does not apply pending column values to local sorting, filtering, search or row visibility', () => {
+it('does not apply pending column values to local sorting, filtering, search or row visibility', (): void => {
   const progress = {
     snapshot: { status: 'ready' as const, rows: [{ value: null }] },
     pendingFields: ['value'],
@@ -72,7 +72,7 @@ it('does not apply pending column values to local sorting, filtering, search or 
   ).toBeUndefined();
 });
 
-it('allows main-only sort while deferring a sort bound to a waiting supplementary slot', () => {
+it('allows main-only sort while deferring a sort bound to a waiting supplementary slot', (): void => {
   const withColumns = {
     ...table,
     props: {
@@ -96,7 +96,7 @@ it('allows main-only sort while deferring a sort bound to a waiting supplementar
   ).toBeUndefined();
 });
 
-describe('progressive table hyperlink navigation', () => {
+describe('progressive table hyperlink navigation', (): void => {
   function createTableHarness(options: {
     mainSnapshot: DataSnapshot;
     extraSnapshot?: DataSnapshot;
@@ -152,7 +152,7 @@ describe('progressive table hyperlink navigation', () => {
     } as unknown as TableComponent;
     const navigateTarget = vi.fn();
     const targetHref = vi.fn(
-      (target, row: Row) => `${target.href}?project-id=${String(row['project-id'] ?? '')}`,
+      (target, row: Row): string => `${target.href}?project-id=${String(row['project-id'] ?? '')}`,
     );
     const snapshots = new Map<string, DataSnapshot>([['projects', options.mainSnapshot]]);
     if (options.extraSnapshot) {
@@ -184,33 +184,33 @@ describe('progressive table hyperlink navigation', () => {
     } as unknown as SurfaceLifecycleSnapshot;
     const bindings = new SurfaceTableBindings({
       rowScopeInstanceId: 'inst-1',
-      getLifecycleState: () => lifecycle,
-      getExportState: () => ({ tableExportStates: {} }) as SurfaceExportSnapshot,
-      getDisplaySnapshot: () => undefined,
-      getPresentation: () => null,
-      getStream: () =>
+      getLifecycleState: (): SurfaceLifecycleSnapshot => lifecycle,
+      getExportState: (): SurfaceExportSnapshot => ({ tableExportStates: {} }) as SurfaceExportSnapshot,
+      getDisplaySnapshot: (): undefined => undefined,
+      getPresentation: (): null => null,
+      getStream: (): never =>
         ({
           getScreenProgress: (id: string) => (id === 'projects' ? options.progress : undefined),
-          getQueryPageSize: () => 10,
+          getQueryPageSize: (): number => 10,
         }) as never,
       getActiveGateway: () => ({ fetchData: vi.fn() }),
-      getTableController: () =>
+      getTableController: (): never =>
         ({
           render: () => ({ pageIndex: 0, sort: [], headerFilters: {} }),
-          columnEligible: () => true,
+          columnEligible: (): boolean => true,
         }) as never,
       writeManyFilters: vi.fn(),
-      componentSnapshots: () =>
+      componentSnapshots: (): Map<string, DataSnapshot> =>
         new Map(
           Object.entries(component.data).map(([slot, sourceId]) => [
             slot,
             snapshots.get(sourceId) ?? ({ status: 'loading' } as DataSnapshot),
           ]),
         ),
-      componentCapability: () => ({ actions: true }) as never,
-      actionAllowed: () => true,
-      componentHref: () => undefined,
-      componentOpenDetail: () => undefined,
+      componentCapability: (): never => ({ actions: true }) as never,
+      actionAllowed: (): true => true,
+      componentHref: (): undefined => undefined,
+      componentOpenDetail: (): undefined => undefined,
       urlSync: { navigateTarget, targetHref } as never,
       detailModal: { openDetailFor: vi.fn() } as never,
       exportController: {} as never,
@@ -226,7 +226,7 @@ describe('progressive table hyperlink navigation', () => {
     };
   }
 
-  it('allows clicking a ready hyperlink column while unrelated columns are still loading', () => {
+  it('allows clicking a ready hyperlink column while unrelated columns are still loading', (): void => {
     const row: Row = { 'project-id': 'P001', 'project-name': '测试项目1', 'project-status': null };
     const {
       bindings,
@@ -267,7 +267,7 @@ describe('progressive table hyperlink navigation', () => {
     expect(navigateTarget).toHaveBeenCalledWith(readyLinkCol.navigate, row, event);
   });
 
-  it('allows clicking a ready hyperlink column when a supplement query failed', () => {
+  it('allows clicking a ready hyperlink column when a supplement query failed', (): void => {
     const row: Row = { 'project-id': 'P011', 'project-name': '测试项目11', 'project-status': null };
     const { bindings, component, readyLinkCol, pendingParamLinkCol, navigateTarget } =
       createTableHarness({
@@ -294,7 +294,7 @@ describe('progressive table hyperlink navigation', () => {
     expect(navigateTarget).toHaveBeenCalledWith(readyLinkCol.navigate, row, event);
   });
 
-  it('allows ready hyperlinks in multi-slot tables while a secondary slot is loading or failed', () => {
+  it('allows ready hyperlinks in multi-slot tables while a secondary slot is loading or failed', (): void => {
     const row: Row = {
       'project-id': 'P020',
       'project-name': '测试项目20',
@@ -325,7 +325,7 @@ describe('progressive table hyperlink navigation', () => {
     expect(navigateTarget).toHaveBeenCalledWith(readyLinkCol.navigate, row, event);
   });
 
-  it('keeps row-conditioned navigation gated when its condition references a pending field', () => {
+  it('keeps row-conditioned navigation gated when its condition references a pending field', (): void => {
     const row: Row = { 'project-id': 'P030', 'project-name': '测试项目30', 'project-status': null };
     const { bindings, component } = createTableHarness({
       mainSnapshot: { status: 'loading' },

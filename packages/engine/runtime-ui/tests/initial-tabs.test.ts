@@ -16,7 +16,7 @@ const containers = page.sections[0]!.components.filter(
 );
 const active = (search: string) => {
   const initial = initialTabsFromSearch(page, search);
-  return containers.map((component) =>
+  return containers.map((component): string | undefined =>
     resolveActiveTab(
       component.props.tabs,
       undefined,
@@ -25,8 +25,8 @@ const active = (search: string) => {
   );
 };
 
-describe('URL 到初始 Tab 的解析与链接闭合', () => {
-  it('容器各自显式接收参数，URL 覆盖 defaultTab，非声明参数不参与', () => {
+describe('URL 到初始 Tab 的解析与链接闭合', (): void => {
+  it('容器各自显式接收参数，URL 覆盖 defaultTab，非声明参数不参与', (): void => {
     const before = structuredClone(page);
     expect(active('?sales-tab=detail&support-tab=closed')).toEqual(['detail', 'closed']);
     expect(active('sales-tab=detail&tab=closed')).toEqual(['detail', 'open']);
@@ -43,13 +43,13 @@ describe('URL 到初始 Tab 的解析与链接闭合', () => {
     '?sales-tab=detail&sales-tab=overview',
     '?sales-tab=detail&sales-tab=detail',
     '?sales-tab=detail&sales%2Dtab=detail',
-  ])('缺省或非法输入回退已声明默认，另一容器回退首项：%s', (search) => {
+  ])('缺省或非法输入回退已声明默认，另一容器回退首项：%s', (search): void => {
     expect(active(search)).toEqual(['overview', 'open']);
   });
 
-  it('未配置接收参数的旧容器忽略同名 URL 输入，实例之间相互隔离', () => {
+  it('未配置接收参数的旧容器忽略同名 URL 输入，实例之间相互隔离', (): void => {
     const document = structuredClone(fixture);
-    document.sections[0]!.components.forEach((component) =>
+    document.sections[0]!.components.forEach((component): boolean =>
       Reflect.deleteProperty(component.props, 'initialTabUrlParam'),
     );
     const legacy = parsePage(document);
@@ -61,7 +61,7 @@ describe('URL 到初始 Tab 的解析与链接闭合', () => {
     expect(active('')).toEqual(['overview', 'open']);
   });
 
-  it('消费来源页声明的静态、参数与行字段链接；编码与锚点沿用普通导航', () => {
+  it('消费来源页声明的静态、参数与行字段链接；编码与锚点沿用普通导航', (): void => {
     const parsedSource = parsePage(source);
     if (!parsedSource.ok) {
       throw Error(JSON.stringify(parsedSource.errors));

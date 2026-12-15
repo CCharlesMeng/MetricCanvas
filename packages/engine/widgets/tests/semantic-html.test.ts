@@ -4,8 +4,8 @@ import {
   semanticDataPresentation,
 } from '../src/shared/semantic-html/semantic-html';
 
-describe('parseSemanticHtml', () => {
-  it('只解析允许的行内结构、文本和语义类', () => {
+describe('parseSemanticHtml', (): void => {
+  it('只解析允许的行内结构、文本和语义类', (): void => {
     const parsed = parseSemanticHtml(
       '<strong class="detail-title">ModelArts &amp; OBS</strong>：' +
         '<span class="detail-description">到期未续订</span>' +
@@ -20,7 +20,7 @@ describe('parseSemanticHtml', () => {
     expect(JSON.stringify(parsed.document.nodes)).toContain('tone-negative');
   });
 
-  it('解析多个 data、换行、显式正号、负数与零为安全数值节点', () => {
+  it('解析多个 data、换行、显式正号、负数与零为安全数值节点', (): void => {
     const parsed = parseSemanticHtml(
       '较一月 (<data>-13123173.26</data>)<br>' +
         '同比变化：<data>+2590798.01</data>，基线 100；零值 <data>0</data>',
@@ -43,7 +43,7 @@ describe('parseSemanticHtml', () => {
     });
   });
 
-  it('data 展示复用当前列格式并按原始值决定 signed 极性', () => {
+  it('data 展示复用当前列格式并按原始值决定 signed 极性', (): void => {
     expect(
       semanticDataPresentation(
         { type: 'data', raw: '-13123173.26', value: -13123173.26 },
@@ -70,7 +70,7 @@ describe('parseSemanticHtml', () => {
     '<span class="red">危险</span>',
     '<ul class="detail-list"><li class="detail-item">列表</li></ul>',
     '<div><span>未闭合</div>',
-  ])('对未知标签、属性、视觉类和错误嵌套失败关闭:%s', (source) => {
+  ])('对未知标签、属性、视觉类和错误嵌套失败关闭:%s', (source): void => {
     expect(parseSemanticHtml(source)).toMatchObject({ ok: false });
   });
 
@@ -86,13 +86,13 @@ describe('parseSemanticHtml', () => {
     '<data>1 </data>',
     '<data>01</data>',
     '<data>1</data',
-  ])('任一非法 data 使整段 semanticHtml 失败关闭:%s', (source) => {
+  ])('任一非法 data 使整段 semanticHtml 失败关闭:%s', (source): void => {
     expect(parseSemanticHtml(`前缀${source}后缀`)).toMatchObject({ ok: false });
   });
 
   it.each([`<data>${'9'.repeat(309)}</data>`, `<data>0.${'0'.repeat(323)}1</data>`])(
     '对溢出或非零下溢的 data 失败关闭',
-    (source) => {
+    (source): void => {
       expect(parseSemanticHtml(source)).toMatchObject({ ok: false });
     },
   );

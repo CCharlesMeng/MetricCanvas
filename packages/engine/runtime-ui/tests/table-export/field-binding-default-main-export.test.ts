@@ -5,7 +5,7 @@ import { parsePage } from '@metriccanvas/page';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
 import { prepareTableExport } from '../../src/table/export/prepare';
 
-it('exports omitted main and explicit supplemental slots with original numbers and matching formats', async () => {
+it('exports omitted main and explicit supplemental slots with original numbers and matching formats', async (): Promise<void> => {
   const raw = JSON.parse(
     readFileSync('packages/page/fixtures/contract-valid/number-precision-five.json', 'utf8'),
   );
@@ -25,7 +25,7 @@ it('exports omitted main and explicit supplemental slots with original numbers a
     queries: new Map(),
     controller: new AbortController(),
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw Error('Inline data must not fetch');
       },
     },

@@ -63,7 +63,7 @@ const data: NamedDataSlots = {
 
 afterEach(() => vi.restoreAllMocks());
 
-it('exports readable markup, local time, expanded fields, pinned rows and display units', async () => {
+it('exports readable markup, local time, expanded fields, pinned rows and display units', async (): Promise<void> => {
   const handler = vi.fn<TableExportHandler>().mockResolvedValue({ status: 'submitted' });
   await deliverTableExport(component, data, new AbortController().signal, 'page', handler);
   const { sheets, meta } = handler.mock.calls[0]![0];
@@ -80,7 +80,7 @@ it('exports readable markup, local time, expanded fields, pinned rows and displa
   ]);
 });
 
-it('routes warnings and over-capacity results to the internal workbook', async () => {
+it('routes warnings and over-capacity results to the internal workbook', async (): Promise<void> => {
   const download = vi.spyOn(workbook, 'downloadTableWorkbook').mockResolvedValue();
   const handler = vi.fn<TableExportHandler>();
   const signal = new AbortController().signal;

@@ -39,7 +39,7 @@ interface Display {
 }
 const series = [{ field: 'duration', label: '审批', unit: '天' }];
 
-it('uses the explicit unit in every bar/line numeric presentation and the single-series legend', () => {
+it('uses the explicit unit in every bar/line numeric presentation and the single-series legend', (): void => {
   const before = structuredClone(data);
   const bars: BarChartProps[] = [
     { categoryField: 'category', series, showValueLabels: true },
@@ -81,7 +81,7 @@ it('uses the explicit unit in every bar/line numeric presentation and the single
   }
   expect(data).toEqual(before);
 });
-it('joins explicit units without repeating a preset suffix or changing scale', () => {
+it('joins explicit units without repeating a preset suffix or changing scale', (): void => {
   expect(appendDisplayUnit('12.5万', 125000, '万元', 'compact-wan-1')).toBe('12.5 万元');
   expect(appendDisplayUnit('25.0%', 25, '%', 'percent-1')).toBe('25.0%');
   expect(appendDisplayUnit('12.00美元', 12, '美元', 'usd-adaptive')).toBe('12.00美元');
@@ -90,7 +90,7 @@ it('joins explicit units without repeating a preset suffix or changing scale', (
   expect(appendDisplayUnit('Infinity', Infinity, '天')).toBe('Infinity');
   expect(appendDisplayUnit('原文', '原文', '天')).toBe('原文');
 });
-it('preserves historical series names and values when unit is absent', () => {
+it('preserves historical series names and values when unit is absent', (): void => {
   const option = barOption(data, {
     categoryField: 'category',
     series: [{ field: 'duration', label: '审批' }],
@@ -100,9 +100,9 @@ it('preserves historical series names and values when unit is absent', () => {
   expect(option.series[0].name).toBe('审批');
   expect(option.series[0].tooltip.valueFormatter(12.5)).toBe('12.5');
 });
-it('applies column units to aligned numeric cells and pinned rows, preserving enums and missing text', () => {
+it('applies column units to aligned numeric cells and pinned rows, preserving enums and missing text', (): void => {
   const rows = alignTableRows(data);
-  expect(rows.map((row) => alignedCellText('duration', data, row, undefined, '天'))).toEqual([
+  expect(rows.map((row): string => alignedCellText('duration', data, row, undefined, '天'))).toEqual([
     '12.5 天',
     '0 天',
     '-2 天',

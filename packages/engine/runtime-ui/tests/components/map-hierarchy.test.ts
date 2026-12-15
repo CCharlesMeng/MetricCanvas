@@ -51,8 +51,8 @@ const props = {
   levelMaps: { geo: 'world' as const, 'region-dept': 'china' as const, office: 'china' as const },
 };
 
-describe('地图层级下钻', () => {
-  it('缺省停在第一级,底图按 levelMaps 切换', () => {
+describe('地图层级下钻', (): void => {
+  it('缺省停在第一级,底图按 levelMaps 切换', (): void => {
     expect(currentHierarchyLevelId(region, undefined)).toBe('geo');
     expect(resolveMapBasemap(props, region, undefined)).toBe('world');
     expect(
@@ -65,7 +65,7 @@ describe('地图层级下钻', () => {
     ).toBe('china');
   });
 
-  it('按当前层级与父级取值收窄行', () => {
+  it('按当前层级与父级取值收窄行', (): void => {
     expect(filterMapRows(rows, props, region, undefined).map((row) => row['region-code'])).toEqual([
       'CN',
       'JP',
@@ -88,7 +88,7 @@ describe('地图层级下钻', () => {
     ).toEqual(['CN']);
   });
 
-  it('下钻父码只负责收窄地图，不冒充下一级控件候选；真实子级选择仍回显', () => {
+  it('下钻父码只负责收窄地图，不冒充下一级控件候选；真实子级选择仍回显', (): void => {
     const candidates = {
       status: 'ready' as const,
       candidates: [
@@ -101,7 +101,7 @@ describe('地图层级下钻', () => {
     expect(hierarchyControlValues(['BJ-01'], { status: 'loading' })).toEqual([]);
   });
 
-  it('中间级点击产出下一层筛选值,最深一级转为跨页导航', () => {
+  it('中间级点击产出下一层筛选值,最深一级转为跨页导航', (): void => {
     expect(resolveMapClick(props, region, undefined, rows[0]!)).toEqual({
       kind: 'drill',
       filterId: 'region',
@@ -127,7 +127,7 @@ describe('地图层级下钻', () => {
     ).toEqual({ kind: 'navigate' });
   });
 
-  it('IOC region 返回目标：全球/未选隐藏，地区部回全球，代表处优先回所属地区部并受候选权限约束', () => {
+  it('IOC region 返回目标：全球/未选隐藏，地区部回全球，代表处优先回所属地区部并受候选权限约束', (): void => {
     const iocRegion = {
       ...region,
       treeSelection: 'level' as const,
@@ -297,7 +297,7 @@ describe('地图层级下钻', () => {
     ).toBeUndefined();
   });
 
-  it('通用 hierarchyFilter 返回上一层级：顶层隐藏，非顶层回退上一级并优先采用有效父节点', () => {
+  it('通用 hierarchyFilter 返回上一层级：顶层隐藏，非顶层回退上一级并优先采用有效父节点', (): void => {
     const area: typeof region = {
       id: 'area',
       type: 'dimension',

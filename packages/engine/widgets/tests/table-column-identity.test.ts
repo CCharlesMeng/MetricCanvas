@@ -43,11 +43,11 @@ function multislotFixture() {
   return { data, props: component.props };
 }
 
-describe('table column binding identity', () => {
-  it('renders legal same-name fields from actual main/prior slots with distinct identities and aligned values', () => {
+describe('table column binding identity', (): void => {
+  it('renders legal same-name fields from actual main/prior slots with distinct identities and aligned values', (): void => {
     const { data, props } = multislotFixture();
     const { leaves } = buildTableColumnLayout(props.columns);
-    expect(leaves.map((column) => columnBindingKey(column.field))).toEqual([
+    expect(leaves.map((column): string => columnBindingKey(column.field))).toEqual([
       '["main","region"]',
       '["main","amount"]',
       '["prior","amount"]',
@@ -61,7 +61,7 @@ describe('table column binding identity', () => {
     ]);
   });
 
-  it('normalizes main shorthand and presentation overrides without losing data slot identity', () => {
+  it('normalizes main shorthand and presentation overrides without losing data slot identity', (): void => {
     expect(columnBindingKey('amount')).toBe(
       columnBindingKey({ data: 'main', field: 'amount', format: 'number-1' }),
     );
@@ -73,7 +73,7 @@ describe('table column binding identity', () => {
     );
   });
 
-  it('keeps byFilter case identity stable across object order while distinguishing slot, case and filter', () => {
+  it('keeps byFilter case identity stable across object order while distinguishing slot, case and filter', (): void => {
     const binding: FieldBinding = {
       byFilter: {
         filterId: 'period',

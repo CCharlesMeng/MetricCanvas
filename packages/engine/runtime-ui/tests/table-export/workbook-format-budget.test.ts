@@ -10,7 +10,7 @@ function distinctFormats(bytes: Uint8Array): number {
   return Number(styles.match(/<numFmts count="(\d+)"/)?.[1] ?? 0);
 }
 
-it('shares formats across distinct amounts and ratios while keeping dashes, blanks and zero separate', async () => {
+it('shares formats across distinct amounts and ratios while keeping dashes, blanks and zero separate', async (): Promise<void> => {
   const component: TableComponent = {
     id: 'mixed',
     type: 'table',
@@ -59,7 +59,7 @@ it('shares formats across distinct amounts and ratios while keeping dashes, blan
   await book.xlsx.load(bytes.buffer);
   const sheet = book.worksheets[0]!;
   expect(sheet.getCell('B1').value).toBe('adaptive（元）');
-  rows.forEach((row, index) => {
+  rows.forEach((row, index): void => {
     const actual = sheet.getRow(index + 2);
     expect(actual.values).toEqual([
       ,
@@ -78,7 +78,7 @@ it('shares formats across distinct amounts and ratios while keeping dashes, blan
   expect(sheet.getCell('C604').value).toBe('—');
 });
 
-it('bounds the combined format list for all sheets and preserves dates and ratio formats when the budget is full', async () => {
+it('bounds the combined format list for all sheets and preserves dates and ratio formats when the budget is full', async (): Promise<void> => {
   const component: TableComponent = {
     id: 'many-units',
     type: 'table',

@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { resolveMetricScrollTarget } from '../../src/metric-row-action';
 import { createLifecycleHarness } from './harness';
 
-describe('surface/page-lifecycle', () => {
-  it('applies local filterTable from metricCard idempotently without navigating or mutating URL', async () => {
+describe('surface/page-lifecycle', (): void => {
+  it('applies local filterTable from metricCard idempotently without navigating or mutating URL', async (): Promise<void> => {
     const navigate = vi.fn();
     const replaceSearch = vi.fn();
     const h = createLifecycleHarness({
@@ -111,12 +111,12 @@ describe('surface/page-lifecycle', () => {
       undefined,
       '',
       { navigate, replaceSearch },
-      (e) => h.events.push(e),
+      (e): number => h.events.push(e),
       'rev-local',
       undefined,
     );
     await expect
-      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
     const state = h.getState();
     if (state.pageState.phase !== 'ready') {
@@ -185,7 +185,7 @@ describe('surface/page-lifecycle', () => {
     h.lifecycle.dispose();
   });
 
-  it('switches tab before filtering remote query table and filters pagedUnion table from metricCard', async () => {
+  it('switches tab before filtering remote query table and filters pagedUnion table from metricCard', async (): Promise<void> => {
     const navigate = vi.fn();
     const replaceSearch = vi.fn();
     const h = createLifecycleHarness({
@@ -448,13 +448,13 @@ describe('surface/page-lifecycle', () => {
       gateway,
       '',
       { navigate, replaceSearch },
-      (e) => h.events.push(e),
+      (e): number => h.events.push(e),
       'rev-remote',
       undefined,
     );
     expect(h.getState().pageState.phase, JSON.stringify(h.getState().pageState)).toBe('ready');
-    await expect.poll(() => !h.getState().initializing).toBe(true);
-    await expect.poll(() => h.getState().snapshots.get('merged')?.status === 'ready').toBe(true);
+    await expect.poll((): boolean => !h.getState().initializing).toBe(true);
+    await expect.poll((): boolean => h.getState().snapshots.get('merged')?.status === 'ready').toBe(true);
 
     // 1. Pure filterTable on pagedUnion table keeps only commercial member without URL change.
     const beforeUnionQueries = queries.length;
@@ -470,7 +470,7 @@ describe('surface/page-lifecycle', () => {
     });
     await expect
       .poll(
-        () =>
+        (): boolean =>
           queries.length > beforeUnionQueries &&
           h.getState().snapshots.get('merged')?.status === 'ready',
       )
@@ -493,12 +493,12 @@ describe('surface/page-lifecycle', () => {
       headerFilters: { bizType: { mode: 'select', values: ['商务'] } },
     });
     await expect
-      .poll(() =>
+      .poll((): boolean =>
         queries.some(
-          (entry) =>
+          (entry): boolean | undefined =>
             entry.id === 'orders' &&
             entry.query.tableFilters?.some(
-              (rule) =>
+              (rule): boolean =>
                 rule.target === 'dimension' &&
                 rule.queryField === 'biz_type' &&
                 JSON.stringify(rule.values) === JSON.stringify(['商务']),
@@ -507,7 +507,7 @@ describe('surface/page-lifecycle', () => {
       )
       .toBe(true);
 
-    const afterCombinedCount = queries.filter((entry) => entry.id === 'orders').length;
+    const afterCombinedCount = queries.filter((entry): boolean => entry.id === 'orders').length;
     // Repeated click on same metric value stays idempotent without issuing an extra query.
     h.lifecycle.runMetricRowAction('kpi-remote', {
       on: 'click',
@@ -518,11 +518,11 @@ describe('surface/page-lifecycle', () => {
       mode: 'select',
       values: ['商务'],
     });
-    expect(queries.filter((entry) => entry.id === 'orders').length).toBe(afterCombinedCount);
+    expect(queries.filter((entry): boolean => entry.id === 'orders').length).toBe(afterCombinedCount);
     h.lifecycle.dispose();
   });
 
-  it('blocks metricCard filterTable when source card or target table is disabled or target column is hidden', async () => {
+  it('blocks metricCard filterTable when source card or target table is disabled or target column is hidden', async (): Promise<void> => {
     const h = createLifecycleHarness({ withPresentation: true });
     const doc = {
       schemaVersion: supportedVersions().at(-1)!,
@@ -618,12 +618,12 @@ describe('surface/page-lifecycle', () => {
       undefined,
       '',
       undefined,
-      (e) => h.events.push(e),
+      (e): number => h.events.push(e),
       'rev-gate',
       undefined,
     );
     expect(h.getState().pageState.phase, JSON.stringify(h.getState().pageState)).toBe('ready');
-    await expect.poll(() => !h.getState().initializing).toBe(true);
+    await expect.poll((): boolean => !h.getState().initializing).toBe(true);
 
     // Disabled source metric card cannot trigger filterTable.
     h.lifecycle.runMetricRowAction('kpi-disabled', {
@@ -649,7 +649,7 @@ describe('surface/page-lifecycle', () => {
     h.lifecycle.dispose();
   });
 
-  it('dispatches metricCard scrollTo action without URL mutation and prioritizes component on ambiguous IDs', async () => {
+  it('dispatches metricCard scrollTo action without URL mutation and prioritizes component on ambiguous IDs', async (): Promise<void> => {
     const navigate = vi.fn();
     const replaceSearch = vi.fn();
     const h = createLifecycleHarness({ navigation: { navigate, replaceSearch } });
@@ -744,12 +744,12 @@ describe('surface/page-lifecycle', () => {
       undefined,
       '',
       { navigate, replaceSearch },
-      (e) => h.events.push(e),
+      (e): number => h.events.push(e),
       'rev-scroll',
       undefined,
     );
     await expect
-      .poll(() => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
+      .poll((): boolean => h.getState().pageState.phase === 'ready' && !h.getState().initializing)
       .toBe(true);
     const pageState = h.getState().pageState;
     expect(pageState.phase).toBe('ready');

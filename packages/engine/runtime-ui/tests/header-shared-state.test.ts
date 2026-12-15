@@ -59,10 +59,10 @@ function makeIocPage(id: string, filters: unknown[], components: unknown[], vers
   return parsed.page;
 }
 
-describe('header-shared-state', () => {
-  it('enforces bounded LRU eviction, lazy TTL expiration, defensive cloning, and dispose cleanup', () => {
+describe('header-shared-state', (): void => {
+  it('enforces bounded LRU eviction, lazy TTL expiration, defensive cloning, and dispose cleanup', (): void => {
     let now = 1000;
-    const store = createHeaderSharedState({ maxEntries: 2, ttlMs: 500, now: () => now });
+    const store = createHeaderSharedState({ maxEntries: 2, ttlMs: 500, now: (): number => now });
     store.set('dim:a', { kind: 'dimension', values: ['v1'] });
     store.set('dim:b', { kind: 'dimension', values: ['v2'] });
     // Touch dim:a so dim:b becomes least recently used.
@@ -98,7 +98,7 @@ describe('header-shared-state', () => {
     expect(store.get('ioc:key-office')).toBeUndefined();
   });
 
-  it('adapts cross-named header filters across pages including period precision, keyOffice, dimension, and officeNavigate convergence', () => {
+  it('adapts cross-named header filters across pages including period precision, keyOffice, dimension, and officeNavigate convergence', (): void => {
     const store = createHeaderSharedState();
     const pageA = makeIocPage(
       'page-a',
@@ -232,7 +232,7 @@ describe('header-shared-state', () => {
     expect(store.get('ioc:period')).toBeDefined();
   });
 
-  it('clamps month-to-date timePoint adaptation against finalizationDates and drops out-of-bounds values', () => {
+  it('clamps month-to-date timePoint adaptation against finalizationDates and drops out-of-bounds values', (): void => {
     const slot = {
       kind: 'time' as const,
       from: '2026-12',
@@ -263,7 +263,7 @@ describe('header-shared-state', () => {
     expect(headerSlotKey(datePoint)).toBe('ioc:period');
   });
 
-  it('enriches URL-entered office parentDept and reconciles blocked remote candidates without deadlocking', () => {
+  it('enriches URL-entered office parentDept and reconciles blocked remote candidates without deadlocking', (): void => {
     const store = createHeaderSharedState();
     store.set('ioc:region', { kind: 'region', value: '德国代表处', level: 'office' });
     const currentValues = new Map<string, FilterValue>([
@@ -327,7 +327,7 @@ describe('header-shared-state', () => {
       iocRegion: true,
     });
     let latest: ReadonlyMap<string, FilterValue> = initial;
-    state.subscribe((v) => {
+    state.subscribe((v): void => {
       latest = v;
     });
     const seededIds = new Set(['region', 'product']);

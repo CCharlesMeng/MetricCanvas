@@ -5,7 +5,7 @@ import fixture from '../../../../page/fixtures/contract-valid/missing-organizati
 import { prepareTableExport } from '../../src/table/export/prepare';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
 
-it('空组织键策略在完整导出中生效，保留有效零分与异常说明', async () => {
+it('空组织键策略在完整导出中生效，保留有效零分与异常说明', async (): Promise<void> => {
   const parsed = parsePage(fixture);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -21,7 +21,7 @@ it('空组织键策略在完整导出中生效，保留有效零分与异常说�
     queries: new Map(),
     controller: new AbortController(),
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw Error('inline 示例不应请求网络');
       },
     },
@@ -43,7 +43,7 @@ it('空组织键策略在完整导出中生效，保留有效零分与异常说�
   const workbook = new ExcelJS.Workbook();
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
   await workbook.xlsx.load(bytes.buffer);
-  expect(workbook.worksheets.map((sheet) => sheet.name)).toEqual(['表格数据', '数据异常说明']);
+  expect(workbook.worksheets.map((sheet): string => sheet.name)).toEqual(['表格数据', '数据异常说明']);
   expect(JSON.stringify(workbook.getWorksheet('数据异常说明')!.getSheetValues())).toContain(
     '已跳过组织键为空的数据行',
   );

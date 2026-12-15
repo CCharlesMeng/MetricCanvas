@@ -39,7 +39,7 @@ async function loadTable(): Promise<Component<Record<string, unknown>>> {
     plugins: [
       {
         name: 'svelte-server',
-        setup(plugin) {
+        setup(plugin): void {
           plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
             contents: compile(readFileSync(args.path, 'utf8'), {
               generate: 'server',
@@ -53,7 +53,7 @@ async function loadTable(): Promise<Component<Record<string, unknown>>> {
   });
   const code = bundled.outputFiles[0]!.text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote, specifier: string) =>
+    (_match, _quote, specifier: string): string =>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
   );
   const mod = (await import(
@@ -64,16 +64,16 @@ async function loadTable(): Promise<Component<Record<string, unknown>>> {
   return mod.default;
 }
 
-describe('table-layout pure helpers', () => {
-  it('computes unique expansion keys excluding duplicates and undefined', () => {
-    const keys = computeValidExpansionKeys([{ id: 'a' }, { id: 'b' }, { id: 'b' }, {}], (row) =>
+describe('table-layout pure helpers', (): void => {
+  it('computes unique expansion keys excluding duplicates and undefined', (): void => {
+    const keys = computeValidExpansionKeys([{ id: 'a' }, { id: 'b' }, { id: 'b' }, {}], (row): string | undefined =>
       typeof row.id === 'string' ? row.id : undefined,
     );
     expect([...keys]).toEqual(['a']);
     expect([...computeValidExpansionKeys([{ id: 'a' }], undefined)]).toEqual([]);
   });
 
-  it('computes total width, fit min width, and column width styles', () => {
+  it('computes total width, fit min width, and column width styles', (): void => {
     const leaves: TableColumn[] = [{ field: 'name', width: 100 }, { field: 'amount' }];
     const total = computeColumnWidthTotal(leaves, 64, true);
     expect(total).toBe(100 + 120 + 64 + 40);
@@ -88,7 +88,7 @@ describe('table-layout pure helpers', () => {
     expect(formatColumnWidthStyle(leaves[1]!, undefined, total)).toBe('');
   });
 
-  it('accumulates left and right sticky offsets including expand and fixed rowNumber columns', () => {
+  it('accumulates left and right sticky offsets including expand and fixed rowNumber columns', (): void => {
     const leaves: TableColumn[] = [
       { field: 'a', fixed: 'left', width: 80 },
       { field: 'b', fixed: 'left' },
@@ -104,7 +104,7 @@ describe('table-layout pure helpers', () => {
     expect(formatStickyCellStyle(leaves[3]!, offsets)).toBe('position: sticky; right: 70px;');
   });
 
-  it('cycles single-column and multi-column Shift+click sort rules', () => {
+  it('cycles single-column and multi-column Shift+click sort rules', (): void => {
     expect(computeNextTableSort([], 'a', false, false)).toEqual([{ field: 'a', direction: 'asc' }]);
     expect(computeNextTableSort([{ field: 'a', direction: 'asc' }], 'a', false, false)).toEqual([
       { field: 'a', direction: 'desc' },
@@ -121,14 +121,14 @@ describe('table-layout pure helpers', () => {
     ]);
   });
 
-  it('computes pagination window with ellipses across boundary and middle pages', () => {
+  it('computes pagination window with ellipses across boundary and middle pages', (): void => {
     expect(computePageWindow(1, 5)).toEqual([1, 2, 3, 4, 5]);
     expect(computePageWindow(2, 12)).toEqual([1, 2, 3, 4, 5, 6, '…', 12]);
     expect(computePageWindow(10, 12)).toEqual([1, '…', 7, 8, 9, 10, 11, 12]);
     expect(computePageWindow(6, 12)).toEqual([1, '…', 4, 5, 6, 7, 8, '…', 12]);
   });
 
-  it('computes rateBar maxima and clamped percentages', () => {
+  it('computes rateBar maxima and clamped percentages', (): void => {
     const leaves: TableColumn[] = [{ field: 'rate', visual: 'rateBar' }, { field: 'name' }];
     const data: NamedDataSlots = {
       main: {
@@ -147,7 +147,7 @@ describe('table-layout pure helpers', () => {
   });
 });
 
-describe('Table SSR variants, sub-components, and injected CSS', () => {
+describe('Table SSR variants, sub-components, and injected CSS', (): void => {
   const data = {
     main: {
       sourceStatus: 'ready' as const,
@@ -171,7 +171,7 @@ describe('Table SSR variants, sub-components, and injected CSS', () => {
     },
   };
 
-  it('renders header filters, rate bars, pagination, and injected styles across variants', async () => {
+  it('renders header filters, rate bars, pagination, and injected styles across variants', async (): Promise<void> => {
     const Table = await loadTable();
     for (const variant of [undefined, 'reportCompact', 'embedded', 'forecastMatrix'] as const) {
       const tableProps: TableProps = {

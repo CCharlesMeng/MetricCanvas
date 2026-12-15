@@ -11,7 +11,7 @@ import { hierarchyFixture } from '../../runtime/tests/hierarchy-fixture';
 import { searchTableRows } from '../src/table/search';
 import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
 
-it('refuses detail export when the main binding is lost or its result is incomplete', () => {
+it('refuses detail export when the main binding is lost or its result is incomplete', (): void => {
   const { page, table } = hierarchyFixture();
   const sourceId = table.data.main;
   const partial = new Map([[sourceId, { status: 'ready' as const, rows: [], totalCount: 2 }]]);
@@ -20,7 +20,7 @@ it('refuses detail export when the main binding is lost or its result is incompl
   expect(() => detailExportData(page, table, new Map())).toThrow('详情表格缺少完整结果');
 });
 
-it('does not show a default order for a query without a request body', () => {
+it('does not show a default order for a query without a request body', (): void => {
   const { page, table, filters } = hierarchyFixture();
   const source = page.dataSources[table.data.main];
   if (source.source.type !== 'query') {
@@ -30,7 +30,7 @@ it('does not show a default order for a query without a request body', () => {
   expect(declaredQuerySort(source, filters)).toEqual([]);
 });
 
-it('rejects a parent worksheet without the corresponding child instances', () => {
+it('rejects a parent worksheet without the corresponding child instances', (): void => {
   const { page, table } = hierarchyFixture();
   const snapshots = new Map([
     [table.data.main, { status: 'ready' as const, rows: [{ 'row-id': 1 }], totalCount: 1 }],
@@ -44,7 +44,7 @@ it('rejects a parent worksheet without the corresponding child instances', () =>
   }
 });
 
-it('matches case-insensitive literal text across fields before pagination', () => {
+it('matches case-insensitive literal text across fields before pagination', (): void => {
   const rows = [
     { name: 'first', city: '深圳' },
     { name: 'Test%_A', city: '上海' },
@@ -52,7 +52,7 @@ it('matches case-insensitive literal text across fields before pagination', () =
   expect(searchTableRows(rows, ['name', 'city'], 'test%_')).toEqual([rows[1]]);
   expect(searchTableRows(rows, ['name', 'city'], '深圳')).toEqual([rows[0]]);
 });
-it('exports all matched rows without querying unrelated sources and freezes submitted search', async () => {
+it('exports all matched rows without querying unrelated sources and freezes submitted search', async (): Promise<void> => {
   const input = JSON.parse(
     readFileSync(
       new URL('../../../page/fixtures/contract-valid/table-toolbar-page.json', import.meta.url),
@@ -86,7 +86,7 @@ it('exports all matched rows without querying unrelated sources and freezes subm
     queries: new Map(),
     controller: new AbortController(),
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw new Error('inline sources must not fetch');
       },
     },
@@ -108,7 +108,7 @@ it('exports all matched rows without querying unrelated sources and freezes subm
   expect(workbook.worksheets[0].rowCount).toBe(8);
   expect(workbook.worksheets[0].getCell('B2').value).toBe(25);
 });
-it('preserves multi-level headers, aligned secondary slots, raw numeric scales and literal formula text', async () => {
+it('preserves multi-level headers, aligned secondary slots, raw numeric scales and literal formula text', async (): Promise<void> => {
   const component: TableComponent = {
     id: 'complex',
     type: 'table',
@@ -173,7 +173,7 @@ it('preserves multi-level headers, aligned secondary slots, raw numeric scales a
 });
 it.each([10, 500])(
   'exports every row in batches of 1000 with a screen page size of %i',
-  async (pageSize) => {
+  async (pageSize): Promise<void> => {
     const input = JSON.parse(
       readFileSync(
         new URL('../../../page/fixtures/contract-valid/table-toolbar-page.json', import.meta.url),
@@ -214,7 +214,7 @@ it.each([10, 500])(
     };
     const state = { currentYear: 2026, filters: new Map(), tables: {}, headerFilters: {} };
     const calls: Array<{ offset: number; limit: number }> = [];
-    const run = (changing = false) =>
+    const run = (changing = false): Promise<NamedDataSlots> =>
       prepareTableExport({
         page,
         component,
@@ -240,7 +240,7 @@ it.each([10, 500])(
     await expect(run(true)).rejects.toMatchObject({ code: 'EXPORT_INCOMPLETE_DATA' });
   },
 );
-it('preserves an upstream page window and executes only the selected table dependency chain', async () => {
+it('preserves an upstream page window and executes only the selected table dependency chain', async (): Promise<void> => {
   const input = JSON.parse(
     readFileSync(
       new URL(
@@ -257,7 +257,7 @@ it('preserves an upstream page window and executes only the selected table depen
   const page = parsed.page;
   const component = page.sections
     .flatMap((section) => section.components)
-    .find((component) => component.id === 'details-high-table') as TableComponent;
+    .find((component): boolean => component.id === 'details-high-table') as TableComponent;
   const queries = new Map<string, EffectiveQuery>();
   for (const [id, source] of Object.entries(page.dataSources)) {
     if (source.source.type === 'query') {
@@ -314,7 +314,7 @@ it('preserves an upstream page window and executes only the selected table depen
   expect(calls).toEqual(['projects', 'details-high']);
   expect(data.main!.snapshot.rows[0]['project-id']).toBe('A');
 });
-it('cancels preparation even when a gateway ignores the abort signal', async () => {
+it('cancels preparation even when a gateway ignores the abort signal', async (): Promise<void> => {
   const input = JSON.parse(
     readFileSync(
       new URL('../../../page/fixtures/contract-valid/table-toolbar-page.json', import.meta.url),
@@ -352,7 +352,7 @@ it('cancels preparation even when a gateway ignores the abort signal', async () 
     ]),
     controller,
     state: { currentYear: 2026, filters: new Map(), tables: {}, headerFilters: {} },
-    gateway: { fetchData: () => new Promise(() => {}) },
+    gateway: { fetchData: () => new Promise((): void => {}) },
   });
   controller.abort(new Error('cancelled'));
   await expect(promise).rejects.toThrow('cancelled');
@@ -364,12 +364,12 @@ it.each([
   { delay: 1_800_001, deadline: 1_800_000, timesOut: true },
 ])(
   'allows export preparation until thirty minutes ($delay ms response)',
-  async ({ delay, deadline, timesOut }) => {
+  async ({ delay, deadline, timesOut }): Promise<void> => {
     vi.useFakeTimers();
-    vi.spyOn(AbortSignal, 'timeout').mockImplementation((milliseconds) => {
+    vi.spyOn(AbortSignal, 'timeout').mockImplementation((milliseconds): AbortSignal => {
       const controller = new AbortController();
       setTimeout(
-        () => controller.abort(new DOMException('Timed out', 'TimeoutError')),
+        (): void => controller.abort(new DOMException('Timed out', 'TimeoutError')),
         milliseconds,
       );
       return controller.signal;
@@ -406,7 +406,7 @@ it.each([
           fetchData: () =>
             new Promise((resolve) =>
               setTimeout(
-                () => resolve({ rows: [{ name: '客户', value: 1 }], totalCount: 1 }),
+                (): void => resolve({ rows: [{ name: '客户', value: 1 }], totalCount: 1 }),
                 delay,
               ),
             ),
@@ -440,7 +440,7 @@ it.each([
   },
 );
 
-it('exports generated row numbers across all sorted matches with a merged header', async () => {
+it('exports generated row numbers across all sorted matches with a merged header', async (): Promise<void> => {
   const input = JSON.parse(
     readFileSync(
       new URL(
@@ -456,8 +456,8 @@ it('exports generated row numbers across all sorted matches with a merged header
   }
   const page = parsed.page;
   const component = page.sections
-    .find((section) => section.id === 'table-row-number')!
-    .components.find((item) => item.id === 'trn-records-table') as TableComponent;
+    .find((section): boolean => section.id === 'table-row-number')!
+    .components.find((item): boolean => item.id === 'trn-records-table') as TableComponent;
   const data = await prepareTableExport({
     page,
     component,
@@ -477,7 +477,7 @@ it('exports generated row numbers across all sorted matches with a merged header
     queries: new Map(),
     controller: new AbortController(),
     gateway: {
-      async fetchData() {
+      async fetchData(): Promise<never> {
         throw new Error('inline');
       },
     },
@@ -496,7 +496,7 @@ it('exports generated row numbers across all sorted matches with a merged header
   expect(data.main?.snapshot.rows[0]).not.toHaveProperty('rowNumber');
 });
 
-it('uses original units for unsupported scales and keeps percentage values numeric', async () => {
+it('uses original units for unsupported scales and keeps percentage values numeric', async (): Promise<void> => {
   const component: TableComponent = {
     id: 'semantic',
     type: 'table',

@@ -27,7 +27,7 @@ const props: BarChartProps = {
   ],
 };
 
-it('pairs current and computed average bars at every original category without changing snapshots', () => {
+it('pairs current and computed average bars at every original category without changing snapshots', (): void => {
   const data = slots([120, 60, null]);
   const before = structuredClone(data);
   const result = barOption(data, props);
@@ -49,15 +49,15 @@ it.each([
   [[-10, 0, 10], 0],
   [[1.234, 2.345], 1.7895],
   [[Number.MAX_VALUE, Number.MAX_VALUE], Number.MAX_VALUE],
-])('computes valid original values %j before formatting', (values, mean) => {
+])('computes valid original values %j before formatting', (values, mean): void => {
   const result = barOption(slots(values), {
     ...props,
     series: [{ field: { data: 'main', field: 'amount', format: 'number-1' }, aggregate: 'avg' }],
   });
-  expect(result.series).toMatchObject([{ data: values.map(() => mean) }]);
+  expect(result.series).toMatchObject([{ data: values.map((): number | undefined => mean) }]);
 });
 
-it('preserves empty and legacy charts without adding categories', () => {
+it('preserves empty and legacy charts without adding categories', (): void => {
   expect(barOption(slots([]), props)).toMatchObject({
     xAxis: { data: [] },
     series: [{ data: [] }, { data: [] }],
@@ -66,7 +66,7 @@ it('preserves empty and legacy charts without adding categories', () => {
   expect(barOption(slots([10, 5]), old).series).toMatchObject([{ data: [10, 5] }]);
 });
 
-it('renders horizontal mean labels and includes values outside the zoom window', () => {
+it('renders horizontal mean labels and includes values outside the zoom window', (): void => {
   expect(
     barOption(slots([-10, 0]), { ...props, horizontal: true, showValueLabels: true }),
   ).toMatchObject({
@@ -81,7 +81,7 @@ it('renders horizontal mean labels and includes values outside the zoom window',
       },
     ],
   });
-  const result = barOption(slots(Array.from({ length: 21 }, (_, index) => index)), props);
+  const result = barOption(slots(Array.from({ length: 21 }, (_, index): number => index)), props);
   expect(result.series).toMatchObject([
     expect.anything(),
     { data: Array.from({ length: 21 }, () => expect.closeTo(10)) },
@@ -89,7 +89,7 @@ it('renders horizontal mean labels and includes values outside the zoom window',
   expect(result.dataZoom).toBeDefined();
 });
 
-it('averages the declared field independently of other series, visibility and comparison lines', () => {
+it('averages the declared field independently of other series, visibility and comparison lines', (): void => {
   const mixed: BarChartProps = {
     ...props,
     dualAxis: true,
@@ -113,7 +113,7 @@ it('averages the declared field independently of other series, visibility and co
   expect(
     barOption(
       slots([10, 0]),
-      projectChartSeries(mixed, (series) => !series.visibleWhen),
+      projectChartSeries(mixed, (series): boolean => !series.visibleWhen),
     ).series,
   ).toMatchObject([{ data: [5, 5] }, { data: [0, 10] }, { data: [5, 5] }]);
 });

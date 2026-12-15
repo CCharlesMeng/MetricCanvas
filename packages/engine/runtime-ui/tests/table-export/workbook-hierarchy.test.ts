@@ -78,12 +78,12 @@ async function workbook(table: WorkbookTable) {
   await book.xlsx.load(bytes.buffer);
   return book;
 }
-it('interleaves each child below its parent, shifting the complete merged header and typed cells by one column', async () => {
+it('interleaves each child below its parent, shifting the complete merged header and typed cells by one column', async (): Promise<void> => {
   const input = fixture();
   const original = structuredClone(input);
   const book = await workbook(input);
   const sheet = book.worksheets[0]!;
-  expect(book.worksheets.map((value) => value.name)).toEqual(['父子表格']);
+  expect(book.worksheets.map((value): string => value.name)).toEqual(['父子表格']);
   expect(sheet.views[0]).toMatchObject({ state: 'frozen', ySplit: 1 });
   expect(sheet.rowCount).toBe(10);
   expect([sheet.getCell('A2').value, sheet.getCell('B2').value, sheet.getCell('C2').value]).toEqual(
@@ -112,7 +112,7 @@ it('interleaves each child below its parent, shifting the complete merged header
   expect(sheet.getColumn(3).width).toBe(30);
   expect(input).toEqual(original);
 });
-it('keeps pinned parent summaries outside the parent-child association and collects child warnings', async () => {
+it('keeps pinned parent summaries outside the parent-child association and collects child warnings', async (): Promise<void> => {
   const input = fixture();
   input.component.props.pinnedTop = { data: 'summary' };
   input.data.summary = data([{ label: '合计', amount: 2100 }]).main;
@@ -126,10 +126,10 @@ it('keeps pinned parent summaries outside the parent-child association and colle
   );
   expect(sheet.getCell('B4').value).toBe('子序号');
   expect(sheet.getCell('B8').value).toBe('华南');
-  expect(book.worksheets.map((value) => value.name)).toEqual(['父子表格', '数据异常说明']);
+  expect(book.worksheets.map((value): string => value.name)).toEqual(['父子表格', '数据异常说明']);
   expect(book.worksheets[1]!.getCell('C3').value).toBe('合成子表诊断');
 });
-it('rejects inconsistent parent-child blocks and exports an empty parent as headers only', async () => {
+it('rejects inconsistent parent-child blocks and exports an empty parent as headers only', async (): Promise<void> => {
   const input = fixture();
   input.children = [];
   await expect(workbook(input)).rejects.toThrow('父子导出实例数量不一致');

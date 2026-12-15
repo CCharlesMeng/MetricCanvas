@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatValue } from '../src/shared/formatting/value-format';
 
-describe('explicit trimmed money formats', () => {
+describe('explicit trimmed money formats', (): void => {
   it.each([
     [0, '0元', '0'],
     [999, '999元', '999'],
@@ -24,7 +24,7 @@ describe('explicit trimmed money formats', () => {
     [1235000000, '12.4亿', '12.4亿'],
   ] as const)(
     'CNY %s selects a band before rounding, without padding',
-    (value, withYuan, withoutYuan) => {
+    (value, withYuan, withoutYuan): void => {
       expect(formatValue(value, 'cny-adaptive-trimmed')).toBe(withYuan);
       expect(formatValue(value, 'cny-adaptive-trimmed-no-yuan')).toBe(withoutYuan);
     },
@@ -47,7 +47,7 @@ describe('explicit trimmed money formats', () => {
     [100000000, '100M'],
     [250000000, '250M'],
     [1000000000, '1,000M'],
-  ] as const)('USD %s selects $/K/M by the original value', (value, expected) => {
+  ] as const)('USD %s selects $/K/M by the original value', (value, expected): void => {
     expect(formatValue(value, 'usd-adaptive-km')).toBe(expected);
   });
 
@@ -60,7 +60,7 @@ describe('explicit trimmed money formats', () => {
     [100500000, 'usd-adaptive-km', '101M'],
   ] as const)(
     'negative %s uses the same magnitude rounding as positive',
-    (value, format, expected) => {
+    (value, format, expected): void => {
       expect(formatValue(value, format)).toBe(expected);
       expect(formatValue(-value, format)).toBe(`-${expected}`);
     },
@@ -72,7 +72,7 @@ describe('explicit trimmed money formats', () => {
     ['usd-adaptive-km', '0$', '12.3K'],
   ] as const)(
     '%s preserves missing values, numeric strings and zero',
-    (format, zero, numericString) => {
+    (format, zero, numericString): void => {
       for (const value of [0, -0, -0.4]) {
         expect(formatValue(value, format)).toBe(zero);
       }
@@ -85,7 +85,7 @@ describe('explicit trimmed money formats', () => {
     },
   );
 
-  it('uses global device precision and strips zeros for standard adaptive formats', () => {
+  it('uses global device precision and strips zeros for standard adaptive formats', (): void => {
     expect(formatValue(10000, 'cny-adaptive')).toBe('1万');
     expect(formatValue(250000000, 'cny-adaptive')).toBe('2.5亿');
     expect(formatValue(1234.56, 'usd-adaptive')).toBe('1,235美元');

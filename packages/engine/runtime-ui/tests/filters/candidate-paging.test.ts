@@ -18,12 +18,12 @@ function requestWindow(key: string) {
     sourceId: 'service-options',
     limit: 1,
     read(offset, search, signal) {
-      return new Promise((resolve) =>
+      return new Promise((resolve): number =>
         requests.push({
           offset,
           search,
           signal,
-          finish: (value) => {
+          finish: (value): void => {
             resolve({ kind: 'values', candidates: [{ value, label: value }], totalCount: 12 });
           },
         }),
@@ -33,7 +33,7 @@ function requestWindow(key: string) {
   return { reader, requests };
 }
 
-it('ignores late candidate pages after a search or dependency change and deduplicates in-flight requests', async () => {
+it('ignores late candidate pages after a search or dependency change and deduplicates in-flight requests', async (): Promise<void> => {
   const first = requestWindow('region-a');
   const second = requestWindow('region-b');
   const publish = vi.fn<(page: CandidatePages) => void>();
@@ -58,13 +58,13 @@ it('ignores late candidate pages after a search or dependency change and dedupli
   expect(second.requests[1].signal.aborted).toBe(true);
 });
 
-it('preloads only the first page and reuses the in-flight read when the menu opens', async () => {
+it('preloads only the first page and reuses the in-flight read when the menu opens', async (): Promise<void> => {
   const { reader, requests } = requestWindow('region-a');
   const publish = vi.fn<(page: CandidatePages) => void>();
   const idle: Array<() => void> = [];
-  const paging = candidatePaging(publish, (work) => {
+  const paging = candidatePaging(publish, (work): () => void => {
     idle.push(work);
-    return () => {
+    return (): void => {
       const index = idle.indexOf(work);
       if (index >= 0) {
         idle.splice(index, 1);
@@ -96,9 +96,9 @@ it('preloads only the first page and reuses the in-flight read when the menu ope
   expect(next.requests[0].signal.aborted).toBe(true);
 });
 
-it('keeps an open menu idle until its dependencies are ready', () => {
+it('keeps an open menu idle until its dependencies are ready', (): void => {
   const { reader, requests } = requestWindow('ready');
-  const paging = candidatePaging(() => {});
+  const paging = candidatePaging((): void => {});
   paging.configure({ ...reader, key: 'waiting', waiting: true });
   paging.setOpen(true);
   paging.search('model');
@@ -108,7 +108,7 @@ it('keeps an open menu idle until its dependencies are ready', () => {
   paging.dispose();
 });
 
-it('keeps external cancellation silent without marking candidate paging as errored', async () => {
+it('keeps external cancellation silent without marking candidate paging as errored', async (): Promise<void> => {
   const publish = vi.fn<(page: CandidatePages) => void>();
   const paging = candidatePaging(publish);
   paging.configure({

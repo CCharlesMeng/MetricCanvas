@@ -22,14 +22,14 @@ import {
   resolvePageParams as __m_resolvePageParams_2,
 } from '../src/page-params';
 
-describe('page-params', () => {
+describe('page-params', (): void => {
   const declarations = [
     { id: 'code', type: 'string', required: true },
     { id: 'count', type: 'number', required: false },
     { id: 'flag', type: 'boolean', required: false },
   ] as const;
-  describe('普通页面参数', () => {
-    it('按声明解析数值布尔，特殊字符只解码一次', () => {
+  describe('普通页面参数', (): void => {
+    it('按声明解析数值布尔，特殊字符只解码一次', (): void => {
       const values = new Map<string, string | number | boolean>([
         ['code', 'A&?/% +中文'],
         ['count', 0],
@@ -37,7 +37,7 @@ describe('page-params', () => {
       ]);
       expect(resolvePageParams(pageParamSearch(values), declarations).values).toEqual(values);
     });
-    it('缺值由接收方处理；声明默认值继续有效', () => {
+    it('缺值由接收方处理；声明默认值继续有效', (): void => {
       expect(resolvePageParams('', declarations).missing).toEqual(['code']);
       expect(
         resolvePageParams('', [
@@ -46,13 +46,13 @@ describe('page-params', () => {
       ).toBe('demo');
       expect(resolvePageParams('count=NaN&flag=yes&code=', declarations).values.size).toBe(0);
     });
-    it('p: 不再是编码前缀，普通字符串保持原义', () => {
+    it('p: 不再是编码前缀，普通字符串保持原义', (): void => {
       expect(resolvePageParams('code=p%3AABC', declarations).values.get('code')).toBe('p:ABC');
       expect(resolvePageParams('code=first&code=second', declarations).values.get('code')).toBe(
         'first',
       );
     });
-    it('筛选只消费自身声明，与页面参数隔离', () => {
+    it('筛选只消费自身声明，与页面参数隔离', (): void => {
       expect(
         parseFilterSearch('code=A001&region=SH', [
           { id: 'region', type: 'dimension', dimension: 'region' },
@@ -61,8 +61,8 @@ describe('page-params', () => {
     });
   });
 
-  describe('resolvePageParams 边界行为', () => {
-    it('分组路径参数保留已有 value、覆盖合法 URL 且拒绝非法/重复标量', () => {
+  describe('resolvePageParams 边界行为', (): void => {
+    it('分组路径参数保留已有 value、覆盖合法 URL 且拒绝非法/重复标量', (): void => {
       const grouped = [
         {
           id: 'dim',
@@ -115,7 +115,7 @@ describe('page-params', () => {
       ]);
     });
 
-    it('无路径的固定值与 timeRange 参数不可被 URL 覆盖且返回克隆值', () => {
+    it('无路径的固定值与 timeRange 参数不可被 URL 覆盖且返回克隆值', (): void => {
       const fixedObj = { start: '2026-01', end: '2026-06' };
       const decls = [
         {
@@ -152,7 +152,7 @@ describe('page-params', () => {
       expect(fixedObj.start).toBe('2026-01');
     });
 
-    it('time 参数拒绝重复键与非法输入且不回退默认值', () => {
+    it('time 参数拒绝重复键与非法输入且不回退默认值', (): void => {
       const timeDecls = [
         {
           id: 'm1',
@@ -179,7 +179,7 @@ describe('page-params', () => {
       expect(resolvePageParams('m1=bad&m3=2026-03', timeDecls).missing).toEqual(['m1']);
     });
 
-    it('strict 与非 strict 模式对维度多值及非法标量的处理区分明确', () => {
+    it('strict 与非 strict 模式对维度多值及非法标量的处理区分明确', (): void => {
       const decls = [
         { id: 'tags', type: 'dimension' as const, multiple: true, required: true },
         {
@@ -208,7 +208,7 @@ describe('page-params', () => {
   });
 });
 
-describe('grouped-params', () => {
+describe('grouped-params', (): void => {
   const document = () =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/grouped-params-page.json', 'utf8'),
@@ -220,7 +220,7 @@ describe('grouped-params', () => {
     }
     return result.page;
   }
-  it('区间原样用与基准点派生同页共存，窗口重合的查询去重，同值初始化保留初始行', async () => {
+  it('区间原样用与基准点派生同页共存，窗口重合的查询去重，同值初始化保留初始行', async (): Promise<void> => {
     const raw = document();
     const before = JSON.stringify(raw);
     const page = parse(raw);
@@ -249,10 +249,10 @@ describe('grouped-params', () => {
         },
       },
       createFilterState(),
-    ).subscribe(() => {});
+    ).subscribe((): void => {});
     try {
       // 7 个数据源、5 个请求:to-date 与 legacy-to-date 在 2026-06 上与 current 同区间，被去重。
-      await vi.waitFor(() => expect(requests).toHaveLength(5));
+      await vi.waitFor((): void => expect(requests).toHaveLength(5));
       const filters = requests.map(effectiveDqeItem).map((item) => item.filter);
       for (const time of [
         { period: 'month', is_aggregate: true, start: '2026-01', end: '2026-06' }, // 区间原样用
@@ -275,7 +275,7 @@ describe('grouped-params', () => {
       stop();
     }
   });
-  it('缺值模板阻止执行，URL只覆盖指定时间，非法时间不回退', () => {
+  it('缺值模板阻止执行，URL只覆盖指定时间，非法时间不回退', (): void => {
     const raw = document();
     for (const time of raw.params.query.times) {
       delete time.start;
@@ -310,7 +310,7 @@ describe('grouped-params', () => {
     }
   });
 
-  it('导航可携带独立时间区间且返回同一实际值', () => {
+  it('导航可携带独立时间区间且返回同一实际值', (): void => {
     const page = parse(document());
     const values = resolvePageParams('', page.params ?? []).values;
     const href = navigationHref(
@@ -322,7 +322,7 @@ describe('grouped-params', () => {
     expect(next.values.get('report-period')).toEqual(values.get('report-period'));
   });
 
-  it('可信执行回执可覆盖两组时间且必须完整提供，快照消费不重查', async () => {
+  it('可信执行回执可覆盖两组时间且必须完整提供，快照消费不重查', async (): Promise<void> => {
     const raw = document();
     const request: ExecutionRequest = {
       target: { kind: 'draft', ref: { pageId: raw.id, revisionId: 'r1', resourceId: 'metadata' } },
@@ -364,7 +364,7 @@ describe('grouped-params', () => {
       createFilterState(),
       undefined,
       bootstrap,
-    ).subscribe(() => {});
+    ).subscribe((): void => {});
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(fetchData).not.toHaveBeenCalled();
     stop();
@@ -376,12 +376,12 @@ describe('grouped-params', () => {
   });
 });
 
-describe('param-initialization', () => {
+describe('param-initialization', (): void => {
   const document = () =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/dimension-params-page.json', 'utf8'),
     );
-  it('参数仅初始化：部分共享/缺值/文本保留，后续修改与清空筛选不复活初值', async () => {
+  it('参数仅初始化：部分共享/缺值/文本保留，后续修改与清空筛选不复活初值', async (): Promise<void> => {
     const raw = document();
     const before = JSON.stringify(raw);
     const parsed = parsePage(raw);
@@ -406,14 +406,14 @@ describe('param-initialization', () => {
       filters,
     );
     let snapshots: import('../src').PageDataSnapshots = new Map();
-    const dispose = stream.subscribe((s) => {
+    const dispose = stream.subscribe((s): void => {
       snapshots = s;
     });
     await new Promise((r) => setTimeout(r, 0));
     expect(queries).toHaveLength(3);
     expect(
       queries.some(
-        (q) =>
+        (q): boolean =>
           JSON.stringify(q.filter.dims) ===
           JSON.stringify([{ dim_name: 'region', dim_value_list: ['EU', 'NA'] }]),
       ),
@@ -432,7 +432,7 @@ describe('param-initialization', () => {
     expect(JSON.stringify(raw)).toBe(before);
     dispose();
   });
-  it('多值URL使用重复键；缺值和畸形输入遵循required/default，旧标量不变', () => {
+  it('多值URL使用重复键；缺值和畸形输入遵循required/default，旧标量不变', (): void => {
     const multi = [{ id: 'regions', type: 'dimension', multiple: true, required: true }] as const;
     expect(resolvePageParams('', multi).missing).toEqual(['regions']);
     expect(resolvePageParams('regions=&regions=EU', multi).missing).toEqual(['regions']);
@@ -447,7 +447,7 @@ describe('param-initialization', () => {
       resolvePageParams('regions=', [{ ...multi[0], default: ['APAC'] }]).values.get('regions'),
     ).toEqual(['APAC']);
   });
-  it('响应式维度初值在进入请求快照前归运行态所有，不保留页面数组代理', async () => {
+  it('响应式维度初值在进入请求快照前归运行态所有，不保留页面数组代理', async (): Promise<void> => {
     const parsed = parsePage(document());
     if (!parsed.ok) {
       throw new Error('fixture');
@@ -487,10 +487,10 @@ describe('param-initialization', () => {
   });
 });
 
-describe('inline-param-initialization', () => {
+describe('inline-param-initialization', (): void => {
   const initializePageParams = __m_initializePageParams_2;
   const resolvePageParams = __m_resolvePageParams_2;
-  it('fails before a template can expose initial rows or produce a DQE request', () => {
+  it('fails before a template can expose initial rows or produce a DQE request', (): void => {
     const raw = structuredClone(fixture) as typeof fixture & {
       dataSources: { tokens: { source: Record<string, unknown> } };
     };
@@ -513,7 +513,7 @@ describe('inline-param-initialization', () => {
       >[0]),
     ).toThrow('未解析');
   });
-  it('6.5 documents with legacy bindings inject each unfiltered predicate exactly once', () => {
+  it('6.5 documents with legacy bindings inject each unfiltered predicate exactly once', (): void => {
     const raw = { ...structuredClone(legacy), schemaVersion: '6.5' };
     const parsed = parsePage(raw);
     if (!parsed.ok) {
@@ -529,7 +529,7 @@ describe('inline-param-initialization', () => {
       (sharedSource.query.body!.dsl_list[0] as { filter: { dims: unknown[] } }).filter.dims,
     ).toEqual([{ dim_name: 'region', dim_value_list: ['APAC'] }]);
   });
-  it('rejects a query target owned by both an inline parameter and a filter', () => {
+  it('rejects a query target owned by both an inline parameter and a filter', (): void => {
     const raw = structuredClone(fixture) as typeof fixture & {
       filters?: Array<Record<string, unknown>>;
       dataSources: { tokens: { source: { query: Record<string, unknown> } } };
@@ -545,6 +545,6 @@ describe('inline-param-initialization', () => {
       'report-period': { start: '2026-01', end: '2026-06' },
     });
     expect(resolved.ok).toBe(false);
-    expect(resolved.issues.some((i) => i.message.includes('同时由原位引用和筛选'))).toBe(true);
+    expect(resolved.issues.some((i): boolean => i.message.includes('同时由原位引用和筛选'))).toBe(true);
   });
 });

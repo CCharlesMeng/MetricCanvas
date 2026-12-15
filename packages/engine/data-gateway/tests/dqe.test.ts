@@ -52,8 +52,8 @@ function dqeQuery(
   };
 }
 
-describe('DQE 数据网关', () => {
-  it('完整保留复杂 DQE 项，并以独立请求执行同一轮逻辑查询', async () => {
+describe('DQE 数据网关', (): void => {
+  it('完整保留复杂 DQE 项，并以独立请求执行同一轮逻辑查询', async (): Promise<void> => {
     const sent: unknown[] = [];
     const secondItem: JsonObject = {
       ...fullDslItem,
@@ -67,7 +67,7 @@ describe('DQE 数据网关', () => {
     };
     const gateway = createDqeGateway({
       endpoint: '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
-      fetchImpl: (async (_input, init) => {
+      fetchImpl: (async (_input, init): Promise<Response> => {
         const body = JSON.parse(String(init?.body));
         sent.push(body);
         return new Response(
@@ -105,10 +105,10 @@ describe('DQE 数据网关', () => {
     });
   });
 
-  it('单项失败只拒绝对应逻辑查询', async () => {
+  it('单项失败只拒绝对应逻辑查询', async (): Promise<void> => {
     let call = 0;
     const gateway = createDqeGateway({
-      fetchImpl: (async () =>
+      fetchImpl: (async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
@@ -143,9 +143,9 @@ describe('DQE 数据网关', () => {
     });
   });
 
-  it('拒绝 results 数量不匹配，避免错位回填', async () => {
+  it('拒绝 results 数量不匹配，避免错位回填', async (): Promise<void> => {
     const gateway = createDqeGateway({
-      fetchImpl: (async () =>
+      fetchImpl: (async (): Promise<Response> =>
         new Response(JSON.stringify({ retCode: 'CBC.0000', results: [] }))) as typeof fetch,
     });
 
@@ -154,7 +154,7 @@ describe('DQE 数据网关', () => {
     });
   });
 
-  it('按显式筛选绑定覆盖副本，不修改页面保存的原始 DQE', () => {
+  it('按显式筛选绑定覆盖副本，不修改页面保存的原始 DQE', (): void => {
     const query = dqeQuery(fullDslItem);
     query.pagination = { offset: 20, limit: 10 };
     query.filterValues = [
@@ -172,7 +172,7 @@ describe('DQE 数据网关', () => {
     const effective = effectiveDqeItem(query);
     expect(
       ((effective.filter as JsonObject).dims as JsonObject[]).find(
-        (item) => item.dim_name === '客户级别',
+        (item): boolean => item.dim_name === '客户级别',
       )?.dim_value_list,
     ).toEqual(['核心NA']);
     expect((effective.filter as JsonObject).time).toMatchObject({
@@ -188,7 +188,7 @@ describe('DQE 数据网关', () => {
     ).toEqual(['卓越NA', '战略NA', '核心NA']);
   });
 
-  it('按结果字段契约保留百分比字符串和可空日期', async () => {
+  it('按结果字段契约保留百分比字符串和可空日期', async (): Promise<void> => {
     const item: JsonObject = {
       output_metrics: ['未考察占比'],
       output_dims: ['最近一次公司考察时间'],
@@ -196,7 +196,7 @@ describe('DQE 数据网关', () => {
       order: {},
     };
     const gateway = createDqeGateway({
-      fetchImpl: (async () =>
+      fetchImpl: (async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
@@ -233,7 +233,7 @@ describe('DQE 数据网关', () => {
     });
   });
 
-  it('按项级查询字段映射归一化嵌套明细', async () => {
+  it('按项级查询字段映射归一化嵌套明细', async (): Promise<void> => {
     const item: JsonObject = {
       output_metrics: ['流水', '云服务流水归因明细'],
       output_dims: ['客户名称'],
@@ -241,7 +241,7 @@ describe('DQE 数据网关', () => {
       order: {},
     };
     const gateway = createDqeGateway({
-      fetchImpl: (async () =>
+      fetchImpl: (async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
@@ -320,7 +320,7 @@ describe('DQE 数据网关', () => {
     });
   });
 
-  it('把 DQE 语义 HTML 作为不透明 detail 字符串映射，不在数据网关解释样式', async () => {
+  it('把 DQE 语义 HTML 作为不透明 detail 字符串映射，不在数据网关解释样式', async (): Promise<void> => {
     const item: JsonObject = {
       output_metrics: ['流水', '云服务流水归因明细'],
       output_dims: ['客户名称'],
@@ -329,7 +329,7 @@ describe('DQE 数据网关', () => {
     };
     const semanticHtml = '<span class="detail-value tone-negative">-12.0万</span>';
     const gateway = createDqeGateway({
-      fetchImpl: (async () =>
+      fetchImpl: (async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
@@ -376,7 +376,7 @@ describe('DQE 数据网关', () => {
     });
   });
 
-  it('下钻覆盖截止日期时保留查询定义中的小于运算符', () => {
+  it('下钻覆盖截止日期时保留查询定义中的小于运算符', (): void => {
     const item: JsonObject = {
       output_metrics: [],
       output_dims: ['最近一次公司考察时间'],
@@ -421,10 +421,10 @@ describe('DQE 数据网关', () => {
     });
   });
 
-  it('结构化行契约错误只报告行号、字段与预期类型,不回显业务字段值', async () => {
+  it('结构化行契约错误只报告行号、字段与预期类型,不回显业务字段值', async (): Promise<void> => {
     const sentinel = '机密客户名-绝不入错误信息';
     const gateway = createDqeGateway({
-      fetchImpl: (async () =>
+      fetchImpl: (async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
@@ -445,10 +445,10 @@ describe('DQE 数据网关', () => {
           'na-customer-count': { queryField: 'NA客户数', type: 'number', role: 'dimension' },
         }),
       )
-      .then(() => {
+      .then((): never => {
         throw new Error('行契约违规必须拒绝');
       })
-      .catch((error: DqeGatewayError) => error);
+      .catch((error: DqeGatewayError): DqeGatewayError => error);
 
     expect(outcome.code).toBe('DQE_ROW_CONTRACT_ERROR');
     expect(outcome.message).toContain('NA客户数');
@@ -462,11 +462,11 @@ describe('DQE 数据网关', () => {
     );
   });
 
-  it('nullable=false 的数值维度保留 null 并返回聚合告警', async () => {
+  it('nullable=false 的数值维度保留 null 并返回聚合告警', async (): Promise<void> => {
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({
       diagnostics,
-      fetchImpl: (async () =>
+      fetchImpl: (async (): Promise<Response> =>
         new Response(
           JSON.stringify({
             retCode: 'CBC.0000',

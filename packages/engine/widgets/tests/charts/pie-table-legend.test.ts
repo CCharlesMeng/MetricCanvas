@@ -53,8 +53,8 @@ function table(config = props, input = data) {
   );
 }
 
-describe('pie table legend', () => {
-  it('shares constant-value resolution with sectors, percentages and stable row identities', () => {
+describe('pie table legend', (): void => {
+  it('shares constant-value resolution with sectors, percentages and stable row identities', (): void => {
     const config: PieChartProps = {
       categoryField: 'band',
       value: 3,
@@ -62,12 +62,12 @@ describe('pie table legend', () => {
       legend: { type: 'table', columns: [{ label: '占比', value: 'percentage' }] },
     };
     expect(pieRows(data, config)).toEqual(data.main.snapshot.rows);
-    expect(table(config).rows.map((row) => row.values)).toEqual(Array(5).fill(['20%']));
+    expect(table(config).rows.map((row): string[] => row.values)).toEqual(Array(5).fill(['20%']));
     expect(pieOption(data, config).series).toMatchObject([{ data: Array(5).fill({ value: 3 }) }]);
     expect(pieRows(data, config)[0]).toBe(data.main.snapshot.rows[0]);
   });
 
-  it('preserves empty and error source behavior for constant-value legends', () => {
+  it('preserves empty and error source behavior for constant-value legends', (): void => {
     const config: PieChartProps = {
       categoryField: 'band',
       value: 3,
@@ -82,7 +82,7 @@ describe('pie table legend', () => {
     expect(pieRows(error, config)).toEqual([]);
   });
 
-  it('appends optional units after formatting without changing numeric sectors or input rows', () => {
+  it('appends optional units after formatting without changing numeric sectors or input rows', (): void => {
     const config: PieChartProps = {
       ...props,
       legend: {
@@ -109,7 +109,7 @@ describe('pie table legend', () => {
     ]);
   });
 
-  it('keeps missing values free of unit suffixes and leaves omitted options unchanged', () => {
+  it('keeps missing values free of unit suffixes and leaves omitted options unchanged', (): void => {
     const input = structuredClone(data);
     input.main.snapshot.rows[0]!.share = null;
     const config: PieChartProps = {
@@ -134,7 +134,7 @@ describe('pie table legend', () => {
     ]);
   });
 
-  it('keeps source order by default and stable ties in explicit value sorting, without mutating source', () => {
+  it('keeps source order by default and stable ties in explicit value sorting, without mutating source', (): void => {
     const original = structuredClone(data);
     expect(pieRows(data, props).map((row) => row.band)).toEqual(['低', '中', '高', '零']);
     expect(pieRows(data, { ...props, sort: 'desc' }).map((row) => row.band)).toEqual([
@@ -152,7 +152,7 @@ describe('pie table legend', () => {
     expect(data).toEqual(original);
   });
 
-  it('fixes configured category order and colors across value and input-order changes', () => {
+  it('fixes configured category order and colors across value and input-order changes', (): void => {
     const config: PieChartProps = { ...props, categoryOrder: ['低', '中', '高', '缺失', '零'] };
     const changed = structuredClone(data);
     changed.main.snapshot.rows.reverse();
@@ -162,16 +162,16 @@ describe('pie table legend', () => {
     );
   });
 
-  it('keeps source row identities for sorted sector clicks, with zero rows and no missing-number rows', () => {
+  it('keeps source row identities for sorted sector clicks, with zero rows and no missing-number rows', (): void => {
     const rows = pieRows(data, { ...props, sort: 'desc' });
     expect(rows[0]).toBe(data.main.snapshot.rows[1]);
     expect(rows[3]).toBe(data.main.snapshot.rows[4]);
-    expect(table({ ...props, sort: 'desc' }).rows.map((row) => row.category)).toEqual(
+    expect(table({ ...props, sort: 'desc' }).rows.map((row): string => row.category)).toEqual(
       rows.map((row) => row.band),
     );
   });
 
-  it('distinguishes returned percentage fields from calculated percentages and retains column order', () => {
+  it('distinguishes returned percentage fields from calculated percentages and retains column order', (): void => {
     expect(table().rows[0]!.values).toEqual(['2', '20%']);
     const bound: PieChartProps = {
       ...props,
@@ -188,7 +188,7 @@ describe('pie table legend', () => {
     expect(table().categoryLabel).toBeUndefined();
   });
 
-  it('leaves a zero-total percentage missing and retains distinct rows with duplicate display labels', () => {
+  it('leaves a zero-total percentage missing and retains distinct rows with duplicate display labels', (): void => {
     const zero = structuredClone(data);
     zero.main.snapshot.rows = [
       { band: '重复', count: 0 },
@@ -199,7 +199,7 @@ describe('pie table legend', () => {
     expect(view.rows[0]!.values[1]).toBe('—');
   });
 
-  it('uses shared numeric colors and leaves sector data and category swatches intact', () => {
+  it('uses shared numeric colors and leaves sector data and category swatches intact', (): void => {
     const input = structuredClone(data);
     input.main.fields.share = { type: 'number', role: 'measure', defaultFormat: 'points-1-signed' };
     input.main.snapshot.rows[0]!.share = 0.04;
@@ -250,7 +250,7 @@ describe('pie table legend', () => {
     expect(coloredSeries!.data).toEqual(baselineSeries!.data);
   });
 
-  it('hides outer labels only by default for table legends and keeps existing charts unchanged', () => {
+  it('hides outer labels only by default for table legends and keeps existing charts unchanged', (): void => {
     expect(pieOption(data, props).series).toMatchObject([{ label: { show: false } }]);
     expect(pieOption(data, { ...props, labelLine: true }).series).toMatchObject([
       { label: { show: true } },
@@ -260,7 +260,7 @@ describe('pie table legend', () => {
     ]);
   });
 
-  it('centers both orientations while preserving the ring thickness and legend gap', () => {
+  it('centers both orientations while preserving the ring thickness and legend gap', (): void => {
     const config: PieChartProps = { ...props, ring: '46%' };
     const plot = { width: 400, height: 300 };
     const right = pieTableLegendGeometry(config.ring, { ...plot, legendEdge: 'right' });
@@ -274,7 +274,7 @@ describe('pie table legend', () => {
     ).toMatchObject({ radius: 108 });
   });
 
-  it('moves no legend on the stacked row and keeps the radius limit', () => {
+  it('moves no legend on the stacked row and keeps the radius limit', (): void => {
     const plot = { width: 400, height: 300, legendEdge: 'bottom' } as const;
     expect(pieTableLegendGeometry('46%', plot)).toEqual({
       series: { radius: [52, 64], center: [200, 228] },

@@ -125,8 +125,8 @@ const props = {
   ],
 } satisfies BarChartProps;
 
-describe('barOption 实际/预测系列', () => {
-  it('保持月份 X 轴、金额 Y 轴、四图例和统一堆叠键', () => {
+describe('barOption 实际/预测系列', (): void => {
+  it('保持月份 X 轴、金额 Y 轴、四图例和统一堆叠键', (): void => {
     const option = barOption(data, props) as unknown as TestedBarOption;
 
     expect(option.xAxis).toEqual({ type: 'category', data: ['1月', '2月', '3月'] });
@@ -135,16 +135,16 @@ describe('barOption 实际/预测系列', () => {
     expect(option.grid?.top).toBe(44);
     expect(option.yAxis.name).toBe('万元');
     expect(option.yAxis.axisLabel?.formatter?.(12_000_000)).toBe('1,200');
-    expect(option.series.map((series) => series.name)).toEqual([
+    expect(option.series.map((series): string => series.name)).toEqual([
       'Core流水',
       '云通信流水',
       'Core流水(预测)',
       '云通信流水(预测)',
     ]);
-    expect(new Set(option.series.map((series) => series.stack))).toEqual(new Set(['total']));
+    expect(new Set(option.series.map((series): string | undefined => series.stack))).toEqual(new Set(['total']));
   });
 
-  it('历史与未来空值保持互斥，forecast 使用同业务色虚线半透明描边', () => {
+  it('历史与未来空值保持互斥，forecast 使用同业务色虚线半透明描边', (): void => {
     const option = barOption(data, props) as unknown as TestedBarOption;
     const [coreActual, communicationActual, coreForecast, communicationForecast] = option.series;
 
@@ -167,20 +167,20 @@ describe('barOption 实际/预测系列', () => {
       borderType: 'dashed',
       borderWidth: 1,
     });
-    expect(option.series.every((series) => series.barWidth === 16)).toBe(true);
+    expect(option.series.every((series): boolean => series.barWidth === 16)).toBe(true);
   });
 
-  it('只提供轴向 Tooltip 与图例，不生成标签、缩放或工具箱', () => {
+  it('只提供轴向 Tooltip 与图例，不生成标签、缩放或工具箱', (): void => {
     const option = barOption(data, props) as unknown as TestedBarOption;
 
     expect(option.tooltip).toEqual({ trigger: 'axis', confine: true });
     expect(option.legend).toBeDefined();
     expect(option.dataZoom).toBeUndefined();
     expect(option.toolbox).toBeUndefined();
-    expect(option.series.every((series) => series.label === undefined)).toBe(true);
+    expect(option.series.every((series): boolean => series.label === undefined)).toBe(true);
   });
 
-  it('按声明顺序堆叠，短金额保持柱内样式并继承人民币格式', () => {
+  it('按声明顺序堆叠，短金额保持柱内样式并继承人民币格式', (): void => {
     const labeledProps = {
       ...props,
       rounded: true,
@@ -195,7 +195,7 @@ describe('barOption 实际/预测系列', () => {
     } as unknown as BarChartProps;
     const option = barOption(data, labeledProps) as unknown as TestedBarOption;
 
-    expect(option.series.map((series) => series.name)).toEqual([
+    expect(option.series.map((series): string => series.name)).toEqual([
       '云通信流水',
       '云通信流水(预测)',
       'Core流水',
@@ -207,15 +207,15 @@ describe('barOption 实际/预测系列', () => {
     expect(option.series[1]?.itemStyle?.borderRadius).toEqual([0, 0, 0, 0]);
     expect(option.series[2]?.itemStyle?.borderRadius).toEqual([4, 4, 0, 0]);
     expect(option.series[3]?.itemStyle?.borderRadius).toEqual([4, 4, 0, 0]);
-    expect(option.series.every((series) => series.label?.show === true)).toBe(true);
-    expect(option.series.every((series) => series.label?.position === 'inside')).toBe(true);
+    expect(option.series.every((series): boolean => series.label?.show === true)).toBe(true);
+    expect(option.series.every((series): boolean => series.label?.position === 'inside')).toBe(true);
     const labelLayout = option.series[0]?.labelLayout;
     expect(typeof labelLayout).toBe('function');
     if (typeof labelLayout === 'function') {
       expect(labelLayout({ text: '1.22亿' })).toEqual({});
       expect(labelLayout({ text: '1,220.5亿' })).toEqual({ moveOverlap: 'shiftX' });
     }
-    expect(option.series.map((series) => series.label?.color)).toEqual([
+    expect(option.series.map((series): string | undefined => series.label?.color)).toEqual([
       '#fff',
       '#0cb8b2',
       '#fff',
@@ -223,7 +223,7 @@ describe('barOption 实际/预测系列', () => {
     ]);
     expect(
       option.series.every(
-        (series) =>
+        (series): boolean =>
           series.label?.backgroundColor === undefined &&
           series.label?.borderRadius === undefined &&
           series.label?.padding === undefined,
@@ -235,14 +235,14 @@ describe('barOption 实际/预测系列', () => {
     expect(option.series[0]?.label?.formatter?.({ value: 100_000_000 })).toBe('1亿');
     expect(option.series[0]?.label?.formatter?.({ value: 1_000_000_000 })).toBe('10亿');
     expect(option.series[0]?.label?.formatter?.({ value: 123_456_789_000 })).toBe('1,234.6亿');
-    expect(option.series[2]?.markPoint?.data?.map((point) => point.value)).toEqual([
+    expect(option.series[2]?.markPoint?.data?.map((point): number => point.value)).toEqual([
       11_300_000, 11_600_000,
     ]);
     expect(option.series[2]?.markPoint?.label?.formatter?.({ value: 11_300_000 })).toBe('1,130万');
-    expect(option.series[3]?.markPoint?.data?.map((point) => point.value)).toEqual([11_900_000]);
+    expect(option.series[3]?.markPoint?.data?.map((point): number => point.value)).toEqual([11_900_000]);
   });
 
-  it('只为超出柱宽的长金额数据项增加悬浮底', () => {
+  it('只为超出柱宽的长金额数据项增加悬浮底', (): void => {
     const longAmountData: MainDataSlots = {
       main: {
         ...data.main,
@@ -258,7 +258,7 @@ describe('barOption 实际/预测系列', () => {
       ...props,
       showSegmentLabels: true,
     }) as unknown as TestedBarOption;
-    const coreActual = option.series.find((series) => series.name === 'Core流水');
+    const coreActual = option.series.find((series): boolean => series.name === 'Core流水');
 
     expect(coreActual?.data[0]).toEqual({
       value: 123_456_789_000,
@@ -272,7 +272,7 @@ describe('barOption 实际/预测系列', () => {
     expect(coreActual?.data[1]).toBe(8_400_000);
   });
 
-  it('非堆叠系列各自保留生长端圆角', () => {
+  it('非堆叠系列各自保留生长端圆角', (): void => {
     const option = barOption(data, {
       ...props,
       stacked: false,
@@ -281,12 +281,12 @@ describe('barOption 实际/预测系列', () => {
 
     expect(
       option.series.every(
-        (series) => JSON.stringify(series.itemStyle?.borderRadius) === JSON.stringify([4, 4, 0, 0]),
+        (series): boolean => JSON.stringify(series.itemStyle?.borderRadius) === JSON.stringify([4, 4, 0, 0]),
       ),
     ).toBe(true);
   });
 
-  it('无 role 的堆叠系列只在整体顶部保留圆角', () => {
+  it('无 role 的堆叠系列只在整体顶部保留圆角', (): void => {
     const option = barOption(data, {
       ...props,
       rounded: true,
@@ -301,7 +301,7 @@ describe('barOption 实际/预测系列', () => {
   });
 });
 
-describe('barOption · 形态类别色板', () => {
+describe('barOption · 形态类别色板', (): void => {
   const plainProps = {
     categoryField: 'month',
     series: [
@@ -310,7 +310,7 @@ describe('barOption · 形态类别色板', () => {
     ],
   } satisfies BarChartProps;
 
-  it('色板缺席时不写顶层 color,role 档位取包内 CHART_PALETTE', () => {
+  it('色板缺席时不写顶层 color,role 档位取包内 CHART_PALETTE', (): void => {
     const option = barOption(data, plainProps) as unknown as {
       color?: string[];
       series: Array<{ itemStyle?: { color?: string } }>;
@@ -320,7 +320,7 @@ describe('barOption · 形态类别色板', () => {
     expect(option.series[0]?.itemStyle?.color).toBe('#5470c6');
   });
 
-  it('色板给出时同时接管顶层 color 与 role 档位色', () => {
+  it('色板给出时同时接管顶层 color 与 role 档位色', (): void => {
     const palette = ['#5b72ea', '#3cc6c1'];
     const option = barOption(data, plainProps, palette) as unknown as {
       color?: string[];
@@ -331,7 +331,7 @@ describe('barOption · 形态类别色板', () => {
     expect(option.series[0]?.itemStyle?.color).toBe('#5b72ea');
   });
 
-  it('reportForecast 变体的实测/预测双色是变体语义色,不受形态色板影响', () => {
+  it('reportForecast 变体的实测/预测双色是变体语义色,不受形态色板影响', (): void => {
     const option = barOption(data, props, ['#5b72ea', '#3cc6c1']) as unknown as {
       series: Array<{ itemStyle?: { color?: string } }>;
     };
@@ -340,7 +340,7 @@ describe('barOption · 形态类别色板', () => {
   });
 });
 
-it('IOC F6 显式柱线共享横轴、正确分轴与单位、缺点不连成0', () => {
+it('IOC F6 显式柱线共享横轴、正确分轴与单位、缺点不连成0', (): void => {
   const data: MainDataSlots = {
     main: {
       fields: {
@@ -375,16 +375,16 @@ it('IOC F6 显式柱线共享横轴、正确分轴与单位、缺点不连成0',
   });
 });
 
-describe('barOption 默认柱宽', () => {
-  it.each([false, true])('普通柱图（horizontal=%s）固定16px', (horizontal) => {
+describe('barOption 默认柱宽', (): void => {
+  it.each([false, true])('普通柱图（horizontal=%s）固定16px', (horizontal): void => {
     const option = barOption(data, {
       ...props,
       variant: undefined,
       horizontal,
     }) as unknown as TestedBarOption;
-    expect(option.series.every((series) => series.barWidth === 16)).toBe(true);
+    expect(option.series.every((series): boolean => series.barWidth === 16)).toBe(true);
   });
-  it('组合图只给柱系列设置16px', () => {
+  it('组合图只给柱系列设置16px', (): void => {
     const option = barOption(data, {
       ...props,
       variant: undefined,
@@ -398,13 +398,13 @@ describe('barOption 默认柱宽', () => {
   });
 });
 
-describe('统一默认柱宽', () => {
+describe('统一默认柱宽', (): void => {
   it.each([
     ['普通', {}],
     ['横向', { horizontal: true }],
     ['堆叠', { stacked: true }],
     ['报告预测', { variant: 'reportForecast' as const }],
-  ])('%s柱图的所有柱系列默认16px', (_name, variant) => {
+  ])('%s柱图的所有柱系列默认16px', (_name, variant): void => {
     const option = barOption(data, {
       categoryField: 'month',
       series: [{ field: 'coreActual' }, { field: 'communicationActual' }],
@@ -413,7 +413,7 @@ describe('统一默认柱宽', () => {
     expect(option.series).toMatchObject([{ barWidth: 16 }, { barWidth: 16 }]);
   });
 
-  it('混合图仅为柱系列设置默认宽度，折线保持自身类型', () => {
+  it('混合图仅为柱系列设置默认宽度，折线保持自身类型', (): void => {
     const option = barOption(data, {
       categoryField: 'month',
       dualAxis: true,

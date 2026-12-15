@@ -52,28 +52,28 @@ import { render } from 'svelte/server';
 import { type Component } from 'svelte';
 import { compilePresentation } from '../src/presentation';
 
-describe('filter-state', () => {
+describe('filter-state', (): void => {
   const region: FilterValue = { type: 'dimension', dimension: 'region', values: ['华东', '华南'] };
   const june: FilterValue = { type: 'timeRange', from: '2026-06-01', to: '2026-06-30' };
 
   /** 收集订阅推送,便于断言通知次数与内容 */
   function collect(state: ReturnType<typeof createFilterState>) {
     const pushes: FilterValues[] = [];
-    const unsubscribe = state.subscribe((values) => {
+    const unsubscribe = state.subscribe((values): void => {
       pushes.push(values);
     });
     return { pushes, unsubscribe };
   }
 
-  describe('筛选状态 store:订阅与回写', () => {
-    it('subscribe 立即同步收到当前值(svelte store 契约)', () => {
+  describe('筛选状态 store:订阅与回写', (): void => {
+    it('subscribe 立即同步收到当前值(svelte store 契约)', (): void => {
       const state = createFilterState(new Map<string, FilterValue>([['f-region', region]]));
       const { pushes } = collect(state);
       expect(pushes).toHaveLength(1);
       expect(pushes[0].get('f-region')).toEqual(region);
     });
 
-    it('write 后订阅者收到含新值的推送,且每次推送是新 Map 实例', () => {
+    it('write 后订阅者收到含新值的推送,且每次推送是新 Map 实例', (): void => {
       const state = createFilterState();
       const { pushes } = collect(state);
       state.write('f-time', june);
@@ -82,7 +82,7 @@ describe('filter-state', () => {
       expect(pushes[1]).not.toBe(pushes[0]);
     });
 
-    it('write(id, null) 清除该筛选器;空维度值数组等同清除', () => {
+    it('write(id, null) 清除该筛选器;空维度值数组等同清除', (): void => {
       const state = createFilterState(
         new Map<string, FilterValue>([
           ['f-region', region],
@@ -96,14 +96,14 @@ describe('filter-state', () => {
       expect(pushes[2].has('f-time')).toBe(false);
     });
 
-    it('写入与当前相同的值不重复通知(tab 重复点击不引起重查)', () => {
+    it('写入与当前相同的值不重复通知(tab 重复点击不引起重查)', (): void => {
       const state = createFilterState(new Map<string, FilterValue>([['f-region', region]]));
       const { pushes } = collect(state);
       state.write('f-region', { type: 'dimension', dimension: 'region', values: ['华东', '华南'] });
       expect(pushes).toHaveLength(1);
     });
 
-    it('writeMany 原子更新多个联动筛选器且只通知一次', () => {
+    it('writeMany 原子更新多个联动筛选器且只通知一次', (): void => {
       const state = createFilterState();
       const { pushes } = collect(state);
 
@@ -135,7 +135,7 @@ describe('filter-state', () => {
       });
     });
 
-    it('write 丢弃非法公历时间范围,不清除已有合法值且不通知', () => {
+    it('write 丢弃非法公历时间范围,不清除已有合法值且不通知', (): void => {
       const state = createFilterState(new Map<string, FilterValue>([['f-time', june]]));
       const { pushes } = collect(state);
 
@@ -145,14 +145,14 @@ describe('filter-state', () => {
         { type: 'timeRange' as const, from: '2026-07-20', to: '2026-07-20T18:00' },
         { type: 'timeRange' as const, from: '2026-07-20T24:00', to: '2026-07-20T24:01' },
       ]) {
-        expect(() => state.write('f-time', value)).not.toThrow();
+        expect((): void => state.write('f-time', value)).not.toThrow();
       }
 
       expect(pushes).toHaveLength(1);
       expect(pushes[0].get('f-time')).toEqual(june);
     });
 
-    it('退订后不再收到通知', () => {
+    it('退订后不再收到通知', (): void => {
       const state = createFilterState();
       const { pushes, unsubscribe } = collect(state);
       unsubscribe();
@@ -161,7 +161,7 @@ describe('filter-state', () => {
     });
   });
 
-  describe('筛选状态 store:普通 URL', () => {
+  describe('筛选状态 store:普通 URL', (): void => {
     const declarations: import('@metriccanvas/page/internal').FilterDeclaration[] = [
       {
         id: 'region',
@@ -179,7 +179,7 @@ describe('filter-state', () => {
       { id: 'month', type: 'timePoint', granularity: 'month' },
       { id: 'keyword', type: 'search' },
     ];
-    it('全部类型往返，保留多选、层级和特殊字符，不读取未声明参数', () => {
+    it('全部类型往返，保留多选、层级和特殊字符，不读取未声明参数', (): void => {
       const initial = new Map<string, FilterValue>([
         [
           'region',
@@ -203,7 +203,7 @@ describe('filter-state', () => {
       restored.fromURL(search + '&unused=secret', declarations);
       expect(collect(restored).pushes[0]).toEqual(initial);
     });
-    it('接收方声明决定类型，非法范围和未知层级被忽略', () => {
+    it('接收方声明决定类型，非法范围和未知层级被忽略', (): void => {
       const state = createFilterState();
       state.fromURL(
         'region=A&level=unknown&from=2026-02-29&to=2026-03-01&amount.from=bad&flag=yes&month=2026-99',
@@ -211,7 +211,7 @@ describe('filter-state', () => {
       );
       expect(collect(state).pushes[0].size).toBe(0);
     });
-    it('整体替换并通知，空状态不产生查询参数', () => {
+    it('整体替换并通知，空状态不产生查询参数', (): void => {
       const state = createFilterState(new Map([['flag', { type: 'boolean', value: true }]]));
       const { pushes } = collect(state);
       state.fromURL('keyword=hello', declarations);
@@ -221,8 +221,8 @@ describe('filter-state', () => {
     });
   });
 
-  describe('筛选状态初值:按页面 filters 声明初始化', () => {
-    it('维度 default 与绝对时间范围 default 直接成为初值;无 default 的不占位', () => {
+  describe('筛选状态初值:按页面 filters 声明初始化', (): void => {
+    it('维度 default 与绝对时间范围 default 直接成为初值;无 default 的不占位', (): void => {
       const values = initialFilterValues([
         { id: 'f-region', type: 'dimension', dimension: 'region', default: ['华东'] },
         { id: 'f-channel', type: 'dimension', dimension: 'channel' },
@@ -241,7 +241,7 @@ describe('filter-state', () => {
       });
     });
 
-    it('相对预设按打开时刻解析为绝对范围(last7d 含当天共 7 天)', () => {
+    it('相对预设按打开时刻解析为绝对范围(last7d 含当天共 7 天)', (): void => {
       const now = new Date(2026, 6, 20); // 2026-07-20(本地时区)
       const values = initialFilterValues(
         [{ id: 'f-time', type: 'timeRange', default: 'last7d' }],
@@ -254,7 +254,7 @@ describe('filter-state', () => {
       });
     });
 
-    it('结构化相对时间 default 按打开时刻求值', () => {
+    it('结构化相对时间 default 按打开时刻求值', (): void => {
       const now = new Date(2026, 6, 20);
       const values = initialFilterValues(
         [
@@ -273,7 +273,7 @@ describe('filter-state', () => {
       });
     });
 
-    it('datetime 精度的预设解析为 YYYY-MM-DDTHH:mm(datetime-local 可直接回显)', () => {
+    it('datetime 精度的预设解析为 YYYY-MM-DDTHH:mm(datetime-local 可直接回显)', (): void => {
       const now = new Date(2026, 6, 20, 9, 5); // 2026-07-20 09:05(本地时区)
       const values = initialFilterValues(
         [{ id: 'f-time', type: 'timeRange', precision: 'datetime', default: 'today' }],
@@ -287,19 +287,19 @@ describe('filter-state', () => {
     });
   });
 
-  describe('筛选状态 store:订阅方异常隔离(write 永不 throw)', () => {
-    it('某个订阅方回调抛异常,write 不抛出、状态照常更新、其余订阅方照常收到通知', () => {
+  describe('筛选状态 store:订阅方异常隔离(write 永不 throw)', (): void => {
+    it('某个订阅方回调抛异常,write 不抛出、状态照常更新、其余订阅方照常收到通知', (): void => {
       const state = createFilterState();
-      state.subscribe(() => {
+      state.subscribe((): never => {
         throw new Error('坏订阅方');
       });
       const { pushes } = collect(state);
-      expect(() => state.write('f-region', region)).not.toThrow();
+      expect((): void => state.write('f-region', region)).not.toThrow();
       expect(pushes[pushes.length - 1].get('f-region')).toEqual(region);
     });
   });
 
-  describe('绑定声明的时间点下限', () => {
+  describe('绑定声明的时间点下限', (): void => {
     const declarations = [
       {
         id: 'month',
@@ -315,7 +315,7 @@ describe('filter-state', () => {
       granularity: 'month',
       value,
     });
-    it('直接、批量、键盘等回写共用下限，越界或清空不推送状态', () => {
+    it('直接、批量、键盘等回写共用下限，越界或清空不推送状态', (): void => {
       const state = createFilterState(new Map([['month', point('2026-10')]]), declarations);
       const { pushes } = collect(state);
       state.write('month', point('2020-05'));
@@ -326,7 +326,7 @@ describe('filter-state', () => {
       expect(pushes).toHaveLength(2);
       expect(pushes.at(-1)?.get('month')).toEqual(point('2020-06'));
     });
-    it('URL忽略越界值，fromURL保留必选已应用值或默认值', () => {
+    it('URL忽略越界值，fromURL保留必选已应用值或默认值', (): void => {
       const state = createFilterState(undefined, declarations);
       state.fromURL('?month=2020-05', declarations);
       const { pushes } = collect(state);
@@ -335,7 +335,7 @@ describe('filter-state', () => {
       state.fromURL('?month=2019-12', declarations);
       expect(pushes.at(-1)?.get('month')).toEqual(point('2020-06'));
     });
-    it('日期精度也按包含式下限判断', () => {
+    it('日期精度也按包含式下限判断', (): void => {
       const dates = [
         { id: 'day', type: 'timePoint', granularity: 'date', min: '2020-06-15' },
       ] as const;
@@ -351,7 +351,7 @@ describe('filter-state', () => {
     });
   });
 
-  it('时间点下限拒绝越界初始状态，序列化沿用已绑定的URL键', () => {
+  it('时间点下限拒绝越界初始状态，序列化沿用已绑定的URL键', (): void => {
     const declarations = [
       {
         id: 'month',
@@ -374,7 +374,7 @@ describe('filter-state', () => {
     expect(state.toURL()).toBe('period=2020-06');
   });
 
-  it('preserves explicit empty hierarchy through URL and recursively clears descendants once', () => {
+  it('preserves explicit empty hierarchy through URL and recursively clears descendants once', (): void => {
     const declarations: import('@metriccanvas/page/internal').FilterDeclaration[] = [
       {
         id: 'org',
@@ -397,7 +397,7 @@ describe('filter-state', () => {
     );
     let current: import('../src/filter-state').FilterValues = new Map();
     let calls = 0;
-    state.subscribe((next) => {
+    state.subscribe((next): void => {
       current = next;
       calls++;
     });
@@ -419,11 +419,11 @@ describe('filter-state', () => {
     const restored = createFilterState(undefined, declarations);
     restored.fromURL(state.toURL(), declarations);
     let value: unknown;
-    restored.subscribe((next) => (value = next.get('org')));
+    restored.subscribe((next): FilterValue | undefined => (value = next.get('org')));
     expect(value).toEqual(current.get('org'));
   });
 
-  it('an invalid child rejects the entire parent transaction and preserves the original descendant context', () => {
+  it('an invalid child rejects the entire parent transaction and preserves the original descendant context', (): void => {
     const declarations: import('@metriccanvas/page/internal').FilterDeclaration[] = [
       { id: 'parent', type: 'dimension', dimension: 'parent' },
       { id: 'child', type: 'dimension', dimension: 'child', dependsOn: 'parent' },
@@ -448,7 +448,7 @@ describe('filter-state', () => {
   });
 });
 
-describe('filter-state-modules', () => {
+describe('filter-state-modules', (): void => {
   type FilterValue = __m_FilterValue_2;
   type FilterValues = __m_FilterValues_2;
   function makeContext(
@@ -476,8 +476,8 @@ describe('filter-state-modules', () => {
     };
   }
 
-  describe('filter-state/normalize', () => {
-    it('normalizes empty values to null and rejects invalid number ranges and unknown hierarchy levels', () => {
+  describe('filter-state/normalize', (): void => {
+    it('normalizes empty values to null and rejects invalid number ranges and unknown hierarchy levels', (): void => {
       const hierarchyDecl: FilterDeclaration = {
         id: 'org',
         type: 'dimension',
@@ -510,7 +510,7 @@ describe('filter-state-modules', () => {
       ).toBeUndefined();
     });
 
-    it('compares filter values structurally including dimension level and time range mode', () => {
+    it('compares filter values structurally including dimension level and time range mode', (): void => {
       expect(
         sameFilterValue(
           { type: 'dimension', dimension: 'geo', level: 'geo', values: ['A'] },
@@ -526,7 +526,7 @@ describe('filter-state-modules', () => {
       expect(sameFilterValue(undefined, null)).toBe(true);
     });
 
-    it('applies conditional linked defaults only when the driver value actually changes', () => {
+    it('applies conditional linked defaults only when the driver value actually changes', (): void => {
       const declarations: FilterDeclaration[] = [
         { id: 'tier', type: 'dimension', dimension: 'tier' },
         {
@@ -558,13 +558,13 @@ describe('filter-state-modules', () => {
       expect(unchanged.has('scope')).toBe(false);
     });
 
-    it('validates initial filter values against declaration type and dimension options', () => {
+    it('validates initial filter values against declaration type and dimension options', (): void => {
       const declarations: FilterDeclaration[] = [
         { id: 'region', type: 'dimension', dimension: 'region' },
       ];
       const byId = new Map(declarations.map((d) => [d.id, d]));
 
-      expect(() =>
+      expect((): Map<string, __m_FilterValue_2> =>
         initializeFilterValues(
           new Map([['region', { type: 'boolean', value: true }]]),
           declarations,
@@ -574,7 +574,7 @@ describe('filter-state-modules', () => {
         ),
       ).toThrow('筛选器 region 初值不符合声明');
 
-      expect(() =>
+      expect((): Map<string, __m_FilterValue_2> =>
         initializeFilterValues(
           new Map([['region', { type: 'dimension', dimension: 'region', values: ['华北'] }]]),
           declarations,
@@ -586,8 +586,8 @@ describe('filter-state-modules', () => {
     });
   });
 
-  describe('filter-state/gates', () => {
-    it('cascades invalidation across dependencies, tracks intersection, and respects unrestricted clear', () => {
+  describe('filter-state/gates', (): void => {
+    it('cascades invalidation across dependencies, tracks intersection, and respects unrestricted clear', (): void => {
       const declarations: FilterDeclaration[] = [
         { id: 'parent', type: 'dimension', dimension: 'parent' },
         {
@@ -623,7 +623,7 @@ describe('filter-state-modules', () => {
       expect(ctx.confirmation.has('selected-child')).toBe(true);
     });
 
-    it('reconciles candidate receipts by keeping surviving values or requesting confirmation on total loss', () => {
+    it('reconciles candidate receipts by keeping surviving values or requesting confirmation on total loss', (): void => {
       const declarations: FilterDeclaration[] = [
         {
           id: 'office',
@@ -659,7 +659,7 @@ describe('filter-state-modules', () => {
       expect(ctx.revision).toBe(2);
     });
 
-    it('propagates blocked filters through execution dependencies while excluding overridden filters', () => {
+    it('propagates blocked filters through execution dependencies while excluding overridden filters', (): void => {
       const declarations: FilterDeclaration[] = [
         { id: 'a', type: 'dimension', dimension: 'a' },
         { id: 'b', type: 'dimension', dimension: 'b', dependsOn: 'a' },
@@ -682,8 +682,8 @@ describe('filter-state-modules', () => {
     });
   });
 
-  describe('filter-state/url', () => {
-    it('detects rolling finalization requests and explicit conditional dimension clears', () => {
+  describe('filter-state/url', (): void => {
+    it('detects rolling finalization requests and explicit conditional dimension clears', (): void => {
       const rollingDecl: FilterDeclaration = {
         id: 'period',
         type: 'timeRange',
@@ -717,7 +717,7 @@ describe('filter-state-modules', () => {
       ).toBe(false);
     });
 
-    it('restores URL values while preserving urlParams=false filters and single-select fallbacks', () => {
+    it('restores URL values while preserving urlParams=false filters and single-select fallbacks', (): void => {
       const declarations: FilterDeclaration[] = [
         { id: 'local', type: 'dimension', dimension: 'local', urlParams: false },
         {
@@ -761,8 +761,8 @@ describe('filter-state-modules', () => {
     });
   });
 
-  describe('filter-state/commit', () => {
-    it('expands reset and restore intents over baseline and known declarations', () => {
+  describe('filter-state/commit', (): void => {
+    it('expands reset and restore intents over baseline and known declarations', (): void => {
       const declarations: FilterDeclaration[] = [
         { id: 'a', type: 'boolean' },
         { id: 'b', type: 'search' },
@@ -781,10 +781,10 @@ describe('filter-state-modules', () => {
       ]);
     });
 
-    it('rejects edits in readOnly mode without mutating state while permitting trusted restores', () => {
+    it('rejects edits in readOnly mode without mutating state while permitting trusted restores', (): void => {
       const declarations: FilterDeclaration[] = [{ id: 'flag', type: 'boolean' }];
       const ctx = makeContext(declarations, {
-        editing: { readOnly: () => true, now: () => new Date(2026, 6, 21) },
+        editing: { readOnly: (): true => true, now: (): Date => new Date(2026, 6, 21) },
         confirmation: new Set(['flag']),
       });
 
@@ -812,7 +812,7 @@ describe('filter-state-modules', () => {
   });
 });
 
-describe('filter-history', () => {
+describe('filter-history', (): void => {
   type FilterValues = __m_FilterValues_3;
   const values = (v: string): FilterValues =>
     new Map([['region', { type: 'dimension', dimension: 'region', values: [v] }]]);
@@ -823,7 +823,7 @@ describe('filter-history', () => {
     clientId: 'instance-a',
   };
   const flush = () => new Promise((r) => setTimeout(r, 0));
-  it('每次变更记录固定归属/独立操作键，乱序回执不覆盖最新状态，失败不改筛选', async () => {
+  it('每次变更记录固定归属/独立操作键，乱序回执不覆盖最新状态，失败不改筛选', async (): Promise<void> => {
     const requests: LastFilterRequest[] = [];
     const status: LastFilterStatus[] = [];
     const pending: Array<(r: unknown) => void> = [];
@@ -832,19 +832,19 @@ describe('filter-history', () => {
       {
         recordLastFilters: (r) => {
           requests.push(r);
-          return new Promise((resolve) => pending.push(resolve));
+          return new Promise((resolve): number => pending.push(resolve));
         },
       },
-      (s) => status.push(s),
+      (s): number => status.push(s),
     );
     const first = values('EU');
     const second = values('NA');
     recorder.record(first);
     recorder.record(second);
     await flush();
-    expect(requests.map((r) => r.clientSequence)).toEqual([1, 2]);
+    expect(requests.map((r): number => r.clientSequence)).toEqual([1, 2]);
     expect(requests[0].operationId).not.toBe(requests[1].operationId);
-    expect(requests.every((r) => r.actorId === 'alice' && r.targetMetadata === 'metadata')).toBe(
+    expect(requests.every((r): boolean => r.actorId === 'alice' && r.targetMetadata === 'metadata')).toBe(
       true,
     );
     pending[1]({ status: 'recorded', operationId: requests[1].operationId, clientSequence: 2 });
@@ -860,7 +860,7 @@ describe('filter-history', () => {
     expect(second).toEqual(values('NA'));
     recorder.dispose();
   });
-  it('身份/实例切换隔离序列，卸载取消且迟到结果不通知新身份', async () => {
+  it('身份/实例切换隔离序列，卸载取消且迟到结果不通知新身份', async (): Promise<void> => {
     const requests: LastFilterRequest[] = [];
     const signals: AbortSignal[] = [];
     const statuses: LastFilterStatus[] = [];
@@ -871,12 +871,12 @@ describe('filter-history', () => {
         recordLastFilters: (r, signal) => {
           requests.push(r);
           signals.push(signal!);
-          return new Promise((done) => {
+          return new Promise((done): void => {
             resolve = done;
           });
         },
       },
-      (s) => statuses.push(s),
+      (s): number => statuses.push(s),
     );
     old.record(values('EU'));
     await flush();
@@ -894,7 +894,7 @@ describe('filter-history', () => {
           };
         },
       },
-      (s) => statuses.push(s),
+      (s): number => statuses.push(s),
     );
     next.record(values('NA'));
     await flush();
@@ -908,29 +908,29 @@ describe('filter-history', () => {
     expect(statuses).toEqual([{ clientSequence: 1, status: 'recorded' }]);
     next.dispose();
   });
-  it('默认无历史能力如实报告，不重试/回滚；同步端口异常也隔离', async () => {
+  it('默认无历史能力如实报告，不重试/回滚；同步端口异常也隔离', async (): Promise<void> => {
     const status: LastFilterStatus[] = [];
-    const missing = createLastFilterRecorder(context, undefined, (s) => status.push(s));
+    const missing = createLastFilterRecorder(context, undefined, (s): number => status.push(s));
     missing.record(values('EU'));
     const failure = createLastFilterRecorder(
       context,
       {
-        recordLastFilters() {
+        recordLastFilters(): never {
           throw new Error('offline');
         },
       },
-      (s) => status.push(s),
+      (s): number => status.push(s),
     );
     failure.record(values('NA'));
     await flush();
-    expect(status.map((s) => s.status)).toEqual(['unavailable', 'failed']);
+    expect(status.map((s): "unavailable" | "recorded" | "failed" => s.status)).toEqual(['unavailable', 'failed']);
     missing.dispose();
     failure.dispose();
   });
 });
 
-describe('chart-filter-state', () => {
-  it('keeps closed single-choice values independent through writes and URL restoration', () => {
+describe('chart-filter-state', (): void => {
+  it('keeps closed single-choice values independent through writes and URL restoration', (): void => {
     const declarations: FilterDeclaration[] = ['one', 'two'].map((id) => ({
       id,
       type: 'dimension',
@@ -942,15 +942,15 @@ describe('chart-filter-state', () => {
       ['two', ['CN', 'OVERSEAS']],
     ]);
     const state = createFilterState(initialFilterValues(declarations), declarations, options);
-    const current = () => {
+    const current = (): FilterValues => {
       let values: FilterValues = new Map();
-      const stop = state.subscribe((value) => {
+      const stop = state.subscribe((value): void => {
         values = value;
       });
       stop();
       return values;
     };
-    const dimensionValues = (id: string) =>
+    const dimensionValues = (id: string): string[] | undefined =>
       (current().get(id) as { values?: string[] } | undefined)?.values;
     state.write('one', { type: 'dimension', dimension: 'region', values: ['OVERSEAS'] });
     expect(dimensionValues('one')).toEqual(['OVERSEAS']);
@@ -967,8 +967,8 @@ describe('chart-filter-state', () => {
   });
 });
 
-describe('filter-group-export', () => {
-  it('static export renders the captured option label without interactive buttons', async () => {
+describe('filter-group-export', (): void => {
+  it('static export renders the captured option label without interactive buttons', async (): Promise<void> => {
     const entry = fileURLToPath(
       new URL('../../runtime-ui/src/dashboard/FilterGroup.svelte', import.meta.url),
     );
@@ -984,7 +984,7 @@ describe('filter-group-export', () => {
       plugins: [
         {
           name: 'svelte-server',
-          setup(plugin) {
+          setup(plugin): void {
             plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
               contents: compile(readFileSync(args.path, 'utf8'), {
                 generate: 'server',
@@ -999,7 +999,7 @@ describe('filter-group-export', () => {
     const compiled = bundled.outputFiles[0]!.text;
     const code = compiled.replace(
       /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-      (_match, _quote, specifier: string) =>
+      (_match, _quote, specifier: string): string =>
         JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
     );
     const { default: FilterGroup } = (await import(
@@ -1021,7 +1021,7 @@ describe('filter-group-export', () => {
           value: 'OVERSEAS',
           label: '区域',
           exportMode: true,
-          onchange: () => {
+          onchange: (): never => {
             throw Error('static export must not write state');
           },
         },
@@ -1037,7 +1037,7 @@ describe('filter-group-export', () => {
         control: { filterId: 'org', display: 'select' },
         label: '组织',
         exportMode: true,
-        onchange: () => {},
+        onchange: (): void => {},
         source: {
           declaration: { id: 'org', type: 'dimension', dimension: 'org', display: 'tree' },
           values: ['north', 'shanghai'],
@@ -1048,10 +1048,10 @@ describe('filter-group-export', () => {
               { value: 'shanghai', label: '上海', parentValue: 'north' },
             ],
           },
-          onchange: () => {
+          onchange: (): never => {
             throw Error('frozen');
           },
-          onretry: () => {
+          onretry: (): never => {
             throw Error('frozen');
           },
         },
@@ -1062,7 +1062,7 @@ describe('filter-group-export', () => {
   });
 });
 
-describe('filter-group-presentation', () => {
+describe('filter-group-presentation', (): void => {
   const document = JSON.parse(
     readFileSync(
       new URL(
@@ -1079,7 +1079,7 @@ describe('filter-group-presentation', () => {
     }
     return result.page;
   }
-  it('uses the shared presentation policy, leaves filter values intact, and restores the original choice', () => {
+  it('uses the shared presentation policy, leaves filter values intact, and restores the original choice', (): void => {
     const p = page();
     const state = createFilterState(
       initialFilterValues(p.filters ?? []),
@@ -1087,7 +1087,7 @@ describe('filter-group-presentation', () => {
       filterGroupOptions(p),
     );
     let filters: FilterValues = initialFilterValues(p.filters ?? []);
-    const stop = state.subscribe((value) => (filters = value));
+    const stop = state.subscribe((value): FilterValues => (filters = value));
     const program = compilePresentation(p);
     const current = () => program.evaluate({ filters });
     state.write('fgs-channel', {
@@ -1105,14 +1105,14 @@ describe('filter-group-presentation', () => {
     expect(filters.get('fgs-channel')).toMatchObject({ values: ['OVERSEAS'] });
     stop();
   });
-  it('combines declaration and component gates, and lets an ancestor hide the nested control', () => {
+  it('combines declaration and component gates, and lets an ancestor hide the nested control', (): void => {
     const p = page();
-    p.filters!.find((filter) => filter.id === 'fgs-channel')!.visible = false;
+    p.filters!.find((filter): boolean => filter.id === 'fgs-channel')!.visible = false;
     const filters = initialFilterValues(p.filters ?? []);
     expect(compilePresentation(p).evaluate({ filters }).component('channel-filter').eligible).toBe(
       false,
     );
-    const card = p.sections.find((section) => section.id === 'nested')!.components[0]!;
+    const card = p.sections.find((section): boolean => section.id === 'nested')!.components[0]!;
     card.visibleWhen = { permission: 'card' };
     expect(compilePresentation(p).evaluate({ filters }).component('card-filter').eligible).toBe(
       false,

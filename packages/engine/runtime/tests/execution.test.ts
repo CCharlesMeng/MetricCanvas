@@ -27,12 +27,12 @@ import mixedPageDocument from '../../../page/fixtures/contract-valid/mixed-page.
 import queryDashboardDocument from '../../../page/fixtures/contract-valid/query-dashboard.json';
 import tokensReportDocument from '../../../../pages/business/report/tokens/tokens-report.json';
 
-describe('execution', () => {
+describe('execution', (): void => {
   const fixtures = JSON.parse(
     readFileSync('docs/archive/authoring-tickets-126/t04-contract-examples.json', 'utf8'),
   );
   const scenario = (id: string) => {
-    const scenario = structuredClone(fixtures.cases.find((c: { id: string }) => c.id === id).steps[0]);
+    const scenario = structuredClone(fixtures.cases.find((c: { id: string }): boolean => c.id === id).steps[0]);
     // Archived T04 examples retain their original version; current execution uses the supported compatibility version.
     if (scenario.response?.document) {
       scenario.response.document.schemaVersion = '6.5';
@@ -40,7 +40,7 @@ describe('execution', () => {
     return scenario;
   };
   const flush = () => new Promise((r) => setTimeout(r, 0));
-  it('accepts an executable snapshot whose document understates a used capability', () => {
+  it('accepts an executable snapshot whose document understates a used capability', (): void => {
     const { request, response } = scenario('execute-success');
     response.document.sections[0].components[0].props.rows[0].showDefinition = false;
     expect(parsePage(response.document).ok).toBe(false);
@@ -55,7 +55,7 @@ describe('execution', () => {
     'execute-wrong-conditions',
     'execute-no-access',
   ]) {
-    it(`消费T04 ${id}`, async () => {
+    it(`消费T04 ${id}`, async (): Promise<void> => {
       const { request, response, expected } = scenario(id);
       if (expected.decision === 'reject') {
         expect(() => prepareExecution(request, response)).toThrow();
@@ -75,7 +75,7 @@ describe('execution', () => {
         bootstrap,
       );
       let snapshots: PageDataSnapshots = new Map();
-      const stop = stream.subscribe((s) => {
+      const stop = stream.subscribe((s): void => {
         snapshots = s;
       });
       await flush();
@@ -88,7 +88,7 @@ describe('execution', () => {
   }
   it.each(['target', 'operationId', 'conditionKey', 'rows-error', 'status', 'extra-source'])(
     '拒绝%s错配，不能成为可渲染输入',
-    (field) => {
+    (field): void => {
       const { request, response } = scenario('execute-success');
       if (field === 'target') {
         response.target.ref.revisionId = 'latest';
@@ -113,7 +113,7 @@ describe('execution', () => {
       );
     },
   );
-  it('raw queryField映射保留缺失数值，维度失败及全失败沿用快照错误，原文不变', () => {
+  it('raw queryField映射保留缺失数值，维度失败及全失败沿用快照错误，原文不变', (): void => {
     const { request, response } = scenario('execute-success');
     response.document.dataSources.gmv.fields.gmv.queryField = 'income';
     response.document.dataSources.gmv.source.query.body!.dsl_list[0].output_metrics = ['income'];
@@ -152,7 +152,7 @@ describe('execution', () => {
     expect([...b.snapshots.values()].every((s) => s.status === 'error')).toBe(true);
     expect(JSON.stringify([...b.snapshots.values()])).not.toContain('private');
   });
-  it('能力缺席和无权限失败关闭；取消忽略迟到服务回执', async () => {
+  it('能力缺席和无权限失败关闭；取消忽略迟到服务回执', async (): Promise<void> => {
     const { request, response } = scenario('execute-success');
     await expect(loadExecution(request)).rejects.toMatchObject({ code: 'CAPABILITY_UNAVAILABLE' });
     await expect(
@@ -164,7 +164,7 @@ describe('execution', () => {
       request,
       {
         execute: () =>
-          new Promise((r) => {
+          new Promise((r): void => {
             resolve = r;
           }),
       },
@@ -180,7 +180,7 @@ describe('execution', () => {
     );
   it.each(['explicit', 'history', 'default', 'permission-fallback'])(
     '权威%s取值被原样消费，不在浏览器重判权限/默认优先级',
-    async (origin) => {
+    async (origin): Promise<void> => {
       // 外部边界固定回执：只验证消费，不在替身实现提取或权限算法。
       const document = dimensionDocument();
       let actual: string[];
@@ -243,7 +243,7 @@ describe('execution', () => {
         state,
         undefined,
         bootstrap,
-      ).subscribe(() => {});
+      ).subscribe((): void => {});
       await flush();
       expect(calls).toHaveLength(0);
       expect(bootstrap.params.get('regions')).toEqual(actual);
@@ -267,7 +267,7 @@ describe('execution', () => {
       );
     },
   );
-  it.each(['candidate', 'template'])('%s精确目标须包含来源修订且与实际页面一致', (kind) => {
+  it.each(['candidate', 'template'])('%s精确目标须包含来源修订且与实际页面一致', (kind): void => {
     const { request, response } = scenario('execute-success');
     const source = request.target.ref;
     request.target =
@@ -281,7 +281,7 @@ describe('execution', () => {
       expect.objectContaining({ code: 'RESPONSE_MISMATCH' }),
     );
   });
-  it('当前条件变化时不复用执行初始行，改走网关', async () => {
+  it('当前条件变化时不复用执行初始行，改走网关', async (): Promise<void> => {
     const { request, response } = scenario('execute-success');
     const bootstrap = prepareExecution(request, response);
     const parsed = parsePage(bootstrap.document);
@@ -295,14 +295,14 @@ describe('execution', () => {
       ]),
     );
     const stop = orchestrate(parsed.page, gateway, filters, undefined, bootstrap).subscribe(
-      () => {},
+      (): void => {},
     );
     await flush();
     expect(gateway.fetchData).toHaveBeenCalled();
     stop();
   });
 
-  it('查询定义变化时仅重查变化的数据源，不能套用旧执行行', async () => {
+  it('查询定义变化时仅重查变化的数据源，不能套用旧执行行', async (): Promise<void> => {
     const { request, response } = scenario('execute-success');
     const bootstrap = prepareExecution(request, response);
     const changed = structuredClone(bootstrap.document);
@@ -324,7 +324,7 @@ describe('execution', () => {
       createFilterState(bootstrap.filters),
       undefined,
       bootstrap,
-    ).subscribe((value) => {
+    ).subscribe((value): void => {
       result = value;
     });
     await flush();
@@ -334,7 +334,7 @@ describe('execution', () => {
     stop();
   });
 
-  it('当前分层参数回执必须匹配明确输入，不能以历史或默认值替代', () => {
+  it('当前分层参数回执必须匹配明确输入，不能以历史或默认值替代', (): void => {
     const { request, response } = scenario('execute-success');
     const document = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/inline-params-page.json', 'utf8'),
@@ -355,7 +355,7 @@ describe('execution', () => {
 
   it.each(['execution', 'document'])(
     'candidate loading hides a valid %s initial snapshot, then releases it without a redundant query',
-    async (kind) => {
+    async (kind): Promise<void> => {
       const document = dimensionDocument();
       const request: ExecutionRequest = {
         target: {
@@ -418,7 +418,7 @@ describe('execution', () => {
         state,
         undefined,
         kind === 'execution' ? bootstrap : undefined,
-      ).subscribe((value) => (latest = value));
+      ).subscribe((value): PageDataSnapshots => (latest = value));
       await flush();
       expect(latest.get('sales')?.status).toBe('loading');
       expect(gateway.fetchData).not.toHaveBeenCalled();
@@ -446,7 +446,7 @@ describe('execution', () => {
 
   it.each(['condition', 'view'])(
     'changing a gated execution %s discards the pending receipt',
-    async (kind) => {
+    async (kind): Promise<void> => {
       const document = dimensionDocument();
       const request: ExecutionRequest = {
         target: {
@@ -493,7 +493,7 @@ describe('execution', () => {
       };
       const stream = orchestrate(page, gateway, state, undefined, bootstrap);
       let latest: PageDataSnapshots = new Map();
-      const stop = stream.subscribe((value) => (latest = value));
+      const stop = stream.subscribe((value): PageDataSnapshots => (latest = value));
       if (kind === 'view') {
         stream.setQuerySort('sales', [{ field: 'gmv', direction: 'desc' }]);
       } else {
@@ -512,7 +512,7 @@ describe('execution', () => {
     },
   );
 
-  it('validates trusted execution values for dimensions with URL synchronization disabled', () => {
+  it('validates trusted execution values for dimensions with URL synchronization disabled', (): void => {
     const { request, response } = scenario('execute-success');
     response.document.schemaVersion = '6.131';
     response.document.filters = [
@@ -528,7 +528,7 @@ describe('execution', () => {
   });
 });
 
-describe('dialect-neutrality', () => {
+describe('dialect-neutrality', (): void => {
   const orchestrate = __m_orchestrate_2;
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -608,8 +608,8 @@ describe('dialect-neutrality', () => {
     };
   }
 
-  describe('编排器方言无关性', () => {
-    it('生效查询的 language 与查询体从查询定义分支原样透传', async () => {
+  describe('编排器方言无关性', (): void => {
+    it('生效查询的 language 与查询体从查询定义分支原样透传', async (): Promise<void> => {
       const page = pagedQueryPage({ offset: 0, limit: 10 });
       const source = page.dataSources.sales!;
       if (source.source.type !== 'query') {
@@ -617,7 +617,7 @@ describe('dialect-neutrality', () => {
       }
       const definition = source.source.query;
       const received: EffectiveQuery[] = [];
-      const unsubscribe = orchestrate(page, recordingGateway(received)).subscribe(() => {});
+      const unsubscribe = orchestrate(page, recordingGateway(received)).subscribe((): void => {});
       await flush();
 
       expect(received).toHaveLength(1);
@@ -626,14 +626,14 @@ describe('dialect-neutrality', () => {
       unsubscribe();
     });
 
-    it('分页页大小与查询定义自述的分页能力一致', async () => {
+    it('分页页大小与查询定义自述的分页能力一致', async (): Promise<void> => {
       const page = pagedQueryPage({ offset: 0, limit: 10 });
       const source = page.dataSources.sales!;
       if (source.source.type !== 'query') {
         throw new Error('测试数据源必须为 query');
       }
       const received: EffectiveQuery[] = [];
-      const unsubscribe = orchestrate(page, recordingGateway(received)).subscribe(() => {});
+      const unsubscribe = orchestrate(page, recordingGateway(received)).subscribe((): void => {});
       await flush();
 
       expect(received[0]!.pagination).toEqual({
@@ -643,12 +643,12 @@ describe('dialect-neutrality', () => {
       unsubscribe();
     });
 
-    it('查询定义未自述合法分页能力时,生效查询不携带分页', async () => {
+    it('查询定义未自述合法分页能力时,生效查询不携带分页', async (): Promise<void> => {
       const received: EffectiveQuery[] = [];
       const unsubscribe = orchestrate(
         pagedQueryPage({ limit: '10' }),
         recordingGateway(received),
-      ).subscribe(() => {});
+      ).subscribe((): void => {});
       await flush();
 
       expect(received).toHaveLength(1);
@@ -656,12 +656,12 @@ describe('dialect-neutrality', () => {
       unsubscribe();
     });
 
-    it('编排层源码不出现协议方言词汇(issue #79 验收)', () => {
+    it('编排层源码不出现协议方言词汇(issue #79 验收)', (): void => {
       const sourceDirectory = join(dirname(fileURLToPath(import.meta.url)), '../src');
       // 递归:把实现挪进子目录不该让它逃过这条守护。
       const fileNames = readdirSync(sourceDirectory, { recursive: true })
         .map(String)
-        .filter((entry) => entry.endsWith('.ts'));
+        .filter((entry): boolean => entry.endsWith('.ts'));
       expect(fileNames.length).toBeGreaterThan(0);
       for (const fileName of fileNames) {
         const content = readFileSync(join(sourceDirectory, fileName), 'utf8');
@@ -672,7 +672,7 @@ describe('dialect-neutrality', () => {
   });
 });
 
-describe('page-contract-integration', () => {
+describe('page-contract-integration', (): void => {
   const orchestrate = __m_orchestrate_3;
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -694,15 +694,15 @@ describe('page-contract-integration', () => {
 
   function subscribe(document: Page, gateway: DataGateway) {
     const pushes: PageDataSnapshots[] = [];
-    orchestrate(document, gateway).subscribe((snapshots) => pushes.push(snapshots));
+    orchestrate(document, gateway).subscribe((snapshots): number => pushes.push(snapshots));
     return {
       pushes,
-      latest: () => pushes.at(-1)!,
+      latest: (): PageDataSnapshots => pushes.at(-1)!,
     };
   }
 
-  describe('4.0 页面契约与统一运行时集成', () => {
-    it('inline 契约样例直接生成终态数据快照，不访问数据网关', () => {
+  describe('4.0 页面契约与统一运行时集成', (): void => {
+    it('inline 契约样例直接生成终态数据快照，不访问数据网关', (): void => {
       const { gateway, received } = gatewayReturning([]);
       const result = subscribe(page(inlineReportDocument), gateway);
 
@@ -715,7 +715,7 @@ describe('page-contract-integration', () => {
       });
     });
 
-    it('query 契约样例经数据网关产生 loading 到 ready 的数据快照', async () => {
+    it('query 契约样例经数据网关产生 loading 到 ready 的数据快照', async (): Promise<void> => {
       const { gateway, received } = gatewayReturning([{ region: '华东', gmv: 42 }]);
       const result = subscribe(page(queryDashboardDocument), gateway);
 
@@ -762,7 +762,7 @@ describe('page-contract-integration', () => {
       });
     });
 
-    it('mixed 契约样例保持 inline 终态，并独立推进 query 数据槽', async () => {
+    it('mixed 契约样例保持 inline 终态，并独立推进 query 数据槽', async (): Promise<void> => {
       const { gateway } = gatewayReturning([{ 'stat-date': '2026-07-21', gmv: 12 }]);
       const result = subscribe(page(mixedPageDocument), gateway);
 
@@ -786,7 +786,7 @@ describe('page-contract-integration', () => {
       });
     });
 
-    it('Tokens 页面所有组件数据槽都解析为对应 inline 数据行', () => {
+    it('Tokens 页面所有组件数据槽都解析为对应 inline 数据行', (): void => {
       const document = page(tokensReportDocument);
       const { gateway, received } = gatewayReturning([]);
       const result = subscribe(document, gateway);

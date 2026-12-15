@@ -46,7 +46,7 @@ function source(relative: string): string {
 
 /** 全部纯渲染与运行时包的样式承载文件;赋值点判定按仓扫,不按包信任。 */
 function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry): string[] => {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
       // 构建副本中的组件并非额外源码赋值点；构建前后使用同一审计范围。
@@ -61,12 +61,12 @@ function isSurfaceToken(name: string): boolean {
   if (name.startsWith('--mc-color-')) {
     return false;
   }
-  return SURFACE_SUFFIXES.some((suffix) => name.endsWith(suffix));
+  return SURFACE_SUFFIXES.some((suffix): boolean => name.endsWith(suffix));
 }
 
 /** 组件在自己的样式里**读**到的表面量。 */
 function surfaceTokensRead(css: string): string[] {
-  const names = [...css.matchAll(/var\((--mc-[a-z0-9-]+)/g)].map((match) => match[1]!);
+  const names = [...css.matchAll(/var\((--mc-[a-z0-9-]+)/g)].map((match): string => match[1]!);
   return [...new Set(names.filter(isSurfaceToken))].sort();
 }
 
@@ -79,14 +79,14 @@ function flattenedInCardScope(): Map<string, string> {
   return new Map(
     scopes.flatMap((scope) =>
       [...scope[1]!.matchAll(/(--mc-[a-z0-9-]+)\s*:\s*([^;]+);/g)]
-        .filter((match) => isSurfaceToken(match[1]!))
+        .filter((match): boolean => isSurfaceToken(match[1]!))
         .map((match) => [match[1]!, match[2]!.trim()] as const),
     ),
   );
 }
 
-describe('组合卡的卡内表面压平', () => {
-  it('独立指标面板使用白色内容底，嵌入组合卡时仍允许压平', () => {
+describe('组合卡的卡内表面压平', (): void => {
+  it('独立指标面板使用白色内容底，嵌入组合卡时仍允许压平', (): void => {
     const metric = source('metric-card/MetricCard.svelte');
     const panel = /^  \.metric-panel\s*\{([^}]*)\}/m.exec(metric)?.[1] ?? '';
     expect(panel).toContain(
@@ -95,7 +95,7 @@ describe('组合卡的卡内表面压平', () => {
     expect(flattenedInCardScope().get('--mc-metric-panel-surface')).toBe('transparent');
   });
 
-  it('压平清单覆盖白名单里每一个有自己表面的子组件，一个不漏', () => {
+  it('压平清单覆盖白名单里每一个有自己表面的子组件，一个不漏', (): void => {
     const flattened = flattenedInCardScope();
     const missing: string[] = [];
     for (const [type, file] of Object.entries(WIDGET_FILES)) {
@@ -108,23 +108,23 @@ describe('组合卡的卡内表面压平', () => {
     expect(missing).toEqual([]);
   });
 
-  it('压平清单里没有多余项：写下的每个量都真有子组件在读', () => {
+  it('压平清单里没有多余项：写下的每个量都真有子组件在读', (): void => {
     const read = new Set(
-      Object.values(WIDGET_FILES).flatMap((file) => surfaceTokensRead(source(file))),
+      Object.values(WIDGET_FILES).flatMap((file): string[] => surfaceTokensRead(source(file))),
     );
-    expect([...flattenedInCardScope().keys()].filter((token) => !read.has(token))).toEqual([]);
+    expect([...flattenedInCardScope().keys()].filter((token): boolean => !read.has(token))).toEqual([]);
   });
 
-  it('压平值让表面真的消失，而不是换成另一张卡面', () => {
-    const kept = [...flattenedInCardScope()].filter(([, value]) => !FLAT_VALUES.has(value));
+  it('压平值让表面真的消失，而不是换成另一张卡面', (): void => {
+    const kept = [...flattenedInCardScope()].filter(([, value]): boolean => !FLAT_VALUES.has(value));
     expect(kept).toEqual([]);
   });
 
-  it('白名单每个成员都指到一个组件文件：准入一种就得补一次实证', () => {
+  it('白名单每个成员都指到一个组件文件：准入一种就得补一次实证', (): void => {
     expect([...compositeCardChildTypes].sort()).toEqual(Object.keys(WIDGET_FILES).sort());
   });
 
-  it('信息面板的表面全部走 token，不留字面量', () => {
+  it('信息面板的表面全部走 token，不留字面量', (): void => {
     const css = source('key-value-panel/KeyValuePanel.svelte');
     const panel = /\.key-value-panel\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
 
@@ -144,20 +144,20 @@ describe('组合卡的卡内表面压平', () => {
    * 「卡内压平」而存在。只要卡内作用域是唯一的赋值点,卡外(两档形态都算)读到的
    * 就一定是消费点的 var() 缺省值,也就是改动前的那三个字面量。
    */
-  it('信息面板的表面量只在卡内作用域被赋值：卡外两档形态都退回缺省值', () => {
-    const definitions = sourceFiles(path.join(here, '../../')).filter((file) =>
+  it('信息面板的表面量只在卡内作用域被赋值：卡外两档形态都退回缺省值', (): void => {
+    const definitions = sourceFiles(path.join(here, '../../')).filter((file): boolean =>
       /--mc-key-value-panel-[a-z-]+\s*:/.test(readFileSync(file, 'utf8')),
     );
-    expect(definitions.map((file) => path.basename(file))).toEqual(['CompositeCard.svelte']);
+    expect(definitions.map((file): string => path.basename(file))).toEqual(['CompositeCard.svelte']);
   });
 
-  it('饼图与分类明细没有自己的表面，因此不需要压平', () => {
+  it('饼图与分类明细没有自己的表面，因此不需要压平', (): void => {
     for (const file of [WIDGET_FILES.pieChart!, WIDGET_FILES.categoryBreakdown!]) {
       expect(surfaceTokensRead(source(file))).toEqual([]);
     }
   });
 
-  it('组合卡给满宽 compactSummary 下发横排上下文，窄容器保留纵排回退', () => {
+  it('组合卡给满宽 compactSummary 下发横排上下文，窄容器保留纵排回退', (): void => {
     const card = source('composite-card/CompositeCard.svelte');
     const metric = source('metric-card/MetricCard.svelte');
 
@@ -169,7 +169,7 @@ describe('组合卡的卡内表面压平', () => {
     );
   });
 
-  it('详情页还原只靠有限 variant，不把页面 id 写进共享 Widget', () => {
+  it('详情页还原只靠有限 variant，不把页面 id 写进共享 Widget', (): void => {
     const files = [
       'report-header/ReportHeader.svelte',
       'key-value-panel/KeyValuePanel.svelte',
@@ -189,7 +189,7 @@ describe('组合卡的卡内表面压平', () => {
     expect(source('field-text/FieldText.svelte')).toContain('narrative-long');
   });
 
-  it('指标网格是受控呈现档，不依赖机会点页 id 或文案', () => {
+  it('指标网格是受控呈现档，不依赖机会点页 id 或文案', (): void => {
     const card = source('composite-card/CompositeCard.svelte');
     expect(card).toContain("variant?: 'compact' | 'projectNorms' | 'metricGrid'");
     expect(card).toContain("class:metric-grid={variant === 'metricGrid'}");
@@ -198,14 +198,14 @@ describe('组合卡的卡内表面压平', () => {
     expect(card).not.toContain('机会点');
   });
 
-  it('详情页指标矩阵保留 90px 下限并允许配置的多行内容增高', () => {
+  it('详情页指标矩阵保留 90px 下限并允许配置的多行内容增高', (): void => {
     const css = source('key-value-panel/KeyValuePanel.svelte');
     const matrixList = /\.detail-norm-matrix dl\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     const matrixHeader = /\.detail-norm-matrix dt\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
     const matrixValue =
       [...css.matchAll(/\.detail-norm-matrix dd\s*\{([^}]*)\}/g)]
-        .map((match) => match[1] ?? '')
-        .find((block) => block.includes('height: 58px;')) ?? '';
+        .map((match): string => match[1] ?? '')
+        .find((block): boolean => block.includes('height: 58px;')) ?? '';
 
     expect(matrixList).toContain('min-height: 90px;');
     expect(matrixList).toContain('overflow: visible;');
@@ -215,7 +215,7 @@ describe('组合卡的卡内表面压平', () => {
     expect(matrixValue).toContain('min-height: 58px;');
   });
 
-  it('详情页头使用可操作的返回箭头，两个标签按 12px 紧凑排列', () => {
+  it('详情页头使用可操作的返回箭头，两个标签按 12px 紧凑排列', (): void => {
     const header = source('report-header/ReportHeader.svelte');
     const tags = /\.project-detail \.tags\s*\{([^}]*)\}/.exec(header)?.[1] ?? '';
     const tag = /\.project-detail \.tags span\s*\{([^}]*)\}/.exec(header)?.[1] ?? '';
@@ -229,7 +229,7 @@ describe('组合卡的卡内表面压平', () => {
     expect(header).not.toContain('left: 390px;');
   });
 
-  it('详情页有限 variant 恒占满组件布局盒并只按容器宽度回流', () => {
+  it('详情页有限 variant 恒占满组件布局盒并只按容器宽度回流', (): void => {
     const header = source('report-header/ReportHeader.svelte');
     const summary = source('key-value-panel/KeyValuePanel.svelte');
     const norms = source('composite-card/CompositeCard.svelte');
@@ -265,10 +265,10 @@ describe('组合卡的卡内表面压平', () => {
     expect(shortNarrative).not.toMatch(/(?:^|[;\n])\s*height:/);
   });
 
-  it('纯渲染 Widget 不读取 viewport，离散响应只读取组件或自身局部布局盒', () => {
+  it('纯渲染 Widget 不读取 viewport，离散响应只读取组件或自身局部布局盒', (): void => {
     const widgetSources = sourceFiles(componentsDir)
-      .filter((file) => file.endsWith('.svelte'))
-      .map((file) => readFileSync(file, 'utf8'));
+      .filter((file): boolean => file.endsWith('.svelte'))
+      .map((file): string => readFileSync(file, 'utf8'));
 
     for (const component of widgetSources) {
       expect(component).not.toContain('@media (max-width');
@@ -285,7 +285,7 @@ describe('组合卡的卡内表面压平', () => {
     expect(mapChartSource).toContain('ui.back');
   });
 
-  it('报表形态统一卡片与图表标题 token、图表标题底距及表格字体继承，且不改变看板覆写', () => {
+  it('报表形态统一卡片与图表标题 token、图表标题底距及表格字体继承，且不改变看板覆写', (): void => {
     const surface = source('../../../runtime-ui/src/surface/SurfacePageContent.svelte');
     const section = source('../../../runtime-ui/src/RuntimeSection.svelte');
     const reportBlock =

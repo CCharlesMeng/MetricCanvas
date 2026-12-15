@@ -37,8 +37,8 @@ function series(option: unknown): PieSeries {
   return (option as { series: PieSeries[] }).series[0]!;
 }
 
-describe('pieOption · compactRing', () => {
-  it('略过缺失数值而不伪造零扇区，真实零保留，全缺失时没有扇区', () => {
+describe('pieOption · compactRing', (): void => {
+  it('略过缺失数值而不伪造零扇区，真实零保留，全缺失时没有扇区', (): void => {
     const withRows = (rows: MainDataSlots['main']['snapshot']['rows']): MainDataSlots => ({
       main: { ...data.main, snapshot: { status: 'ready', rows } },
     });
@@ -54,7 +54,7 @@ describe('pieOption · compactRing', () => {
     expect(slices(pieOption(withRows([{ region: '缺失', amount: null }]), props))).toEqual([]);
   });
 
-  it('紧凑环图扩大外环并关闭外置标签，缺省饼图语义保持', () => {
+  it('紧凑环图扩大外环并关闭外置标签，缺省饼图语义保持', (): void => {
     expect(series(pieOption(data, { ...props, variant: 'compactRing' }))).toMatchObject({
       radius: ['58%', '82%'],
       center: ['50%', '50%'],
@@ -75,11 +75,11 @@ describe('pieOption · compactRing', () => {
     });
   });
 
-  it('普通饼图省略 center，由 ECharts 使用默认中心坐标', () => {
+  it('普通饼图省略 center，由 ECharts 使用默认中心坐标', (): void => {
     expect(series(pieOption(data, props))).not.toHaveProperty('center');
   });
 
-  it('开启外置标签且非紧凑环图时收敛外半径并自动折行，窄环高内径不倒挂', () => {
+  it('开启外置标签且非紧凑环图时收敛外半径并自动折行，窄环高内径不倒挂', (): void => {
     expect(series(pieOption(data, { ...props, ring: '40%' }))).toMatchObject({
       radius: ['40%', '58%'],
       label: { show: true, edgeDistance: 6, bleedMargin: 6, overflow: 'break' },
@@ -95,14 +95,14 @@ describe('pieOption · compactRing', () => {
   });
 });
 
-describe('pieOption · 形态类别色板', () => {
-  it('色板缺席时扇区不带 itemStyle,取图表库内置色', () => {
+describe('pieOption · 形态类别色板', (): void => {
+  it('色板缺席时扇区不带 itemStyle,取图表库内置色', (): void => {
     for (const slice of slices(pieOption(data, props))) {
       expect(slice).not.toHaveProperty('itemStyle');
     }
   });
 
-  it('色板给出时逐扇区按类别取色', () => {
+  it('色板给出时逐扇区按类别取色', (): void => {
     const palette = ['#5b72ea', '#3cc6c1', '#fec72a', '#4ba0f7'];
 
     expect(
@@ -114,7 +114,7 @@ describe('pieOption · 形态类别色板', () => {
     ]);
   });
 
-  it('同一类别换了行序也取到同一个颜色(同色同序)', () => {
+  it('同一类别换了行序也取到同一个颜色(同色同序)', (): void => {
     const palette = ['#5b72ea', '#3cc6c1', '#fec72a'];
     const byName = (option: unknown) =>
       new Map(slices(option).map((slice) => [slice.name, slice.itemStyle?.color]));
@@ -144,7 +144,7 @@ describe('pieOption · 形态类别色板', () => {
     expect(reordered).toEqual(first);
   });
 
-  it('重复类别不占额外的色位', () => {
+  it('重复类别不占额外的色位', (): void => {
     const palette = ['#5b72ea', '#3cc6c1'];
     const option = pieOption(
       {
@@ -164,7 +164,7 @@ describe('pieOption · 形态类别色板', () => {
       palette,
     );
 
-    expect(slices(option).map((slice) => slice.itemStyle?.color)).toEqual([
+    expect(slices(option).map((slice): string | undefined => slice.itemStyle?.color)).toEqual([
       '#5b72ea',
       '#3cc6c1',
       '#5b72ea',
@@ -172,8 +172,8 @@ describe('pieOption · 形态类别色板', () => {
   });
 });
 
-describe('pieOption · 外围百分比格式', () => {
-  it('使用通用一位小数格式，直接从原值计算，避免 ECharts 百分比预舍入', () => {
+describe('pieOption · 外围百分比格式', (): void => {
+  it('使用通用一位小数格式，直接从原值计算，避免 ECharts 百分比预舍入', (): void => {
     const input: MainDataSlots = {
       main: {
         ...data.main,
@@ -196,7 +196,7 @@ describe('pieOption · 外围百分比格式', () => {
     expect(input).toEqual(original);
   });
 
-  it('零合计与表格式图例一致显示缺失占比，不伪造有效百分比', () => {
+  it('零合计与表格式图例一致显示缺失占比，不伪造有效百分比', (): void => {
     const input: MainDataSlots = {
       main: { ...data.main, snapshot: { status: 'ready', rows: [{ region: '零', amount: 0 }] } },
     };

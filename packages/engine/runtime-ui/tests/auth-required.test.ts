@@ -28,12 +28,12 @@ const column = {
   limit: 10,
 };
 
-describe('page-owned authentication request observation', () => {
+describe('page-owned authentication request observation', (): void => {
   it.each([401, 403, 419])(
     'observes structured HTTP %s before normalization and preserves the error',
-    async (status) => {
+    async (status): Promise<void> => {
       const observe = vi.fn();
-      const base = createDqeGateway({ fetchImpl: async () => new Response(null, { status }) });
+      const base = createDqeGateway({ fetchImpl: async (): Promise<Response> => new Response(null, { status }) });
       const session = createAuthRequiredGateway(base, observe);
       await expect(session.gateway.fetchData(query)).rejects.toMatchObject({ detail: { status } });
       expect(observe).toHaveBeenCalledExactlyOnceWith({ type: 'auth-required', status });
@@ -41,10 +41,10 @@ describe('page-owned authentication request observation', () => {
     },
   );
 
-  it.each([400, 404, 429, 500])('leaves HTTP %s alone', async (status) => {
+  it.each([400, 404, 429, 500])('leaves HTTP %s alone', async (status): Promise<void> => {
     const observe = vi.fn();
     const session = createAuthRequiredGateway(
-      createDqeGateway({ fetchImpl: async () => new Response(null, { status }) }),
+      createDqeGateway({ fetchImpl: async (): Promise<Response> => new Response(null, { status }) }),
       observe,
     );
     await expect(session.gateway.fetchData(query)).rejects.toMatchObject({
@@ -54,7 +54,7 @@ describe('page-owned authentication request observation', () => {
     session.dispose();
   });
 
-  it('does not infer HTTP status from error messages, result codes or cancellation', async () => {
+  it('does not infer HTTP status from error messages, result codes or cancellation', async (): Promise<void> => {
     const observe = vi.fn();
     for (const error of [
       new Error('HTTP 419'),
@@ -62,7 +62,7 @@ describe('page-owned authentication request observation', () => {
     ]) {
       const session = createAuthRequiredGateway(
         {
-          fetchData: async () => {
+          fetchData: async (): Promise<never> => {
             throw error;
           },
         },
@@ -74,8 +74,8 @@ describe('page-owned authentication request observation', () => {
     expect(observe).not.toHaveBeenCalled();
   });
 
-  it('covers every optional request port without mutating the supplied object', async () => {
-    const failure = async () => {
+  it('covers every optional request port without mutating the supplied object', async (): Promise<void> => {
+    const failure = async (): Promise<never> => {
       throw Object.assign(new Error('HTTP rejected'), { detail: { status: 419 } });
     };
     const base: RuntimeDataGateway = Object.freeze({
@@ -93,7 +93,7 @@ describe('page-owned authentication request observation', () => {
       session.gateway.fetchColumnCandidates!(column),
     ];
     await Promise.all(
-      calls.map((call) => expect(call).rejects.toHaveProperty('detail.status', 419)),
+      calls.map((call): Promise<void> => expect(call).rejects.toHaveProperty('detail.status', 419)),
     );
     expect(observe).toHaveBeenCalledTimes(4);
     expect(base.fetchData).toBe(failure);
@@ -103,11 +103,11 @@ describe('page-owned authentication request observation', () => {
     session.dispose();
   });
 
-  it('isolates page cancellation when two instances share a non-cooperative Adapter', async () => {
+  it('isolates page cancellation when two instances share a non-cooperative Adapter', async (): Promise<void> => {
     let finish!: (value: { rows: [] }) => void;
     const base: RuntimeDataGateway = {
       fetchData: () =>
-        new Promise((resolve) => {
+        new Promise((resolve): void => {
           finish = resolve;
         }),
     };
@@ -128,14 +128,14 @@ describe('page-owned authentication request observation', () => {
     second.dispose();
   });
 
-  it('discards a late 419 after caller cancellation', async () => {
+  it('discards a late 419 after caller cancellation', async (): Promise<void> => {
     let fail!: (error: Error) => void;
     const observe = vi.fn();
     const caller = new AbortController();
     const session = createAuthRequiredGateway(
       {
         fetchData: () =>
-          new Promise((_resolve, reject) => {
+          new Promise((_resolve, reject): void => {
             fail = reject;
           }),
       },
@@ -153,35 +153,35 @@ describe('page-owned authentication request observation', () => {
     session.dispose();
   });
 
-  it('does not send a queued dimension request after page termination', async () => {
+  it('does not send a queued dimension request after page termination', async (): Promise<void> => {
     let respond!: (response: Response) => void;
     const transport = vi.fn<typeof fetch>(
-      () =>
-        new Promise((resolve) => {
+      (): Promise<Response> =>
+        new Promise((resolve): void => {
           respond = resolve;
         }),
     );
     const base = createDqeGateway({ fetchImpl: transport, maxConcurrentBatches: 1 });
-    const session = createAuthRequiredGateway(base, () => session.dispose());
+    const session = createAuthRequiredGateway(base, (): void => session.dispose());
     const results = [
       session.gateway.fetchData(query),
       session.gateway.fetchDimensionValues!('region'),
     ].map((call) => call.catch((error) => error));
-    await vi.waitFor(() => expect(transport).toHaveBeenCalledTimes(1));
+    await vi.waitFor((): void => expect(transport).toHaveBeenCalledTimes(1));
     respond(new Response(null, { status: 419 }));
     await Promise.all(results);
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(transport).toHaveBeenCalledTimes(1);
   });
 
-  it('contains observer failures including accidentally asynchronous rejection', async () => {
+  it('contains observer failures including accidentally asynchronous rejection', async (): Promise<void> => {
     const event = { type: 'auth-required' as const, status: 419 as const };
-    expect(() =>
-      notifyAuthRequired(() => {
+    expect((): void =>
+      notifyAuthRequired((): never => {
         throw Error('application failed');
       }, event),
     ).not.toThrow();
-    notifyAuthRequired(async () => {
+    notifyAuthRequired(async (): Promise<never> => {
       throw Error('application failed');
     }, event);
     await new Promise((resolve) => setTimeout(resolve, 0));

@@ -29,7 +29,7 @@ const ready: DimensionValuesSnapshot = {
   ],
 };
 
-it('all actual IOC Header region defaults use one single tree; map-owned explicit pickers remain opt-in', () => {
+it('all actual IOC Header region defaults use one single tree; map-owned explicit pickers remain opt-in', (): void => {
   let checked = 0;
   for (const file of pageFilesById('pages').values()) {
     const document = JSON.parse(readFileSync(file, 'utf8'));
@@ -37,14 +37,14 @@ it('all actual IOC Header region defaults use one single tree; map-owned explici
     const ownsRegion =
       header?.filterIds?.includes('region') ||
       header?.components?.some(
-        (component) =>
+        (component): boolean =>
           component.type === 'regionFilter' ||
           (component.type === 'filterControl' && component.props.filterId === 'region'),
       );
     if (!ownsRegion && !document.dashboardToolbar) {
       continue;
     }
-    const region = document.filters?.find((filter: { id: string }) => filter.id === 'region');
+    const region = document.filters?.find((filter: { id: string }): boolean => filter.id === 'region');
     if (!region?.hierarchy || region.hierarchyPicker !== undefined) {
       continue;
     }
@@ -58,7 +58,7 @@ it('all actual IOC Header region defaults use one single tree; map-owned explici
   expect(checked).toBeGreaterThan(0);
 });
 
-it('single structural trees use one dropdown by default; explicit legacy pickers and multiple keep their behavior', () => {
+it('single structural trees use one dropdown by default; explicit legacy pickers and multiple keep their behavior', (): void => {
   expect(usesHierarchyTree('tree', 'single', undefined)).toBe(true);
   expect(usesHierarchyTree('select', 'single', undefined)).toBe(true);
   expect(usesHierarchyTree('tree', 'single', 'tabs')).toBe(false);
@@ -67,7 +67,7 @@ it('single structural trees use one dropdown by default; explicit legacy pickers
   expect(usesHierarchyTree('tabs', 'single', undefined)).toBe(false);
 });
 
-it('legacy single hierarchies use declared level groups without fabricating regional ownership or changing raw codes', () => {
+it('legacy single hierarchies use declared level groups without fabricating regional ownership or changing raw codes', (): void => {
   const snapshot = hierarchyTreeSnapshot(
     levels,
     {
@@ -77,7 +77,7 @@ it('legacy single hierarchies use declared level groups without fabricating regi
     false,
   );
   const options = hierarchyTreeOptions(snapshot, 'region', [], levels);
-  expect(options.map((node) => node.label)).toEqual(['region', 'office']);
+  expect(options.map((node): string => node.label)).toEqual(['region', 'office']);
   expect(options[0]!.selectable).toBe(false);
   expect(options[0]!.children![0]!.children).toEqual([]);
   expect(hierarchyTreeSelection(snapshot, [options[1]!.children![0]!.value], 'region')).toEqual({
@@ -87,7 +87,7 @@ it('legacy single hierarchies use declared level groups without fabricating regi
   expect(hierarchyTreeSelection(snapshot, [options[0]!.value], 'region')).toBeUndefined();
 });
 
-it('deduplicates complete per-level receipts and atomically selects level plus raw value, including same codes across levels', () => {
+it('deduplicates complete per-level receipts and atomically selects level plus raw value, including same codes across levels', (): void => {
   const snapshot = hierarchyTreeSnapshot(levels, { region: ready, office: ready });
   const options = hierarchyTreeOptions(snapshot, 'region', []);
   expect(options).toHaveLength(1);
@@ -113,7 +113,7 @@ it('deduplicates complete per-level receipts and atomically selects level plus r
 
 it.each(['loading', 'denied', 'unavailable', 'unconfigured', 'empty'] as const)(
   'does not expose a partial tree when a level is %s',
-  (status) => {
+  (status): void => {
     const snapshot = hierarchyTreeSnapshot(levels, { region: ready, office: { status } });
     if (status === 'empty') {
       expect(snapshot.status).toBe('error');
@@ -124,7 +124,7 @@ it.each(['loading', 'denied', 'unavailable', 'unconfigured', 'empty'] as const)(
   },
 );
 
-it('rejects conflicting or malformed receipts; keeps raw selected labels during failures', () => {
+it('rejects conflicting or malformed receipts; keeps raw selected labels during failures', (): void => {
   const conflict: DimensionValuesSnapshot = {
     status: 'ready',
     candidates: [{ level: 'region', value: 'same', label: 'different' }],

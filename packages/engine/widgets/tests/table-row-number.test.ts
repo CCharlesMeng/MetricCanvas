@@ -7,7 +7,7 @@ import { build } from 'esbuild';
 import { render } from 'svelte/server';
 import type { Component } from 'svelte';
 
-it('static export numbers the expanded row set from one regardless of the captured page', async () => {
+it('static export numbers the expanded row set from one regardless of the captured page', async (): Promise<void> => {
   const entry = {
     resolveDir: fileURLToPath(new URL('../src/', import.meta.url)),
     contents: `export { default } from './components/table/Table.svelte';
@@ -25,7 +25,7 @@ it('static export numbers the expanded row set from one regardless of the captur
     plugins: [
       {
         name: 'svelte-server',
-        setup(plugin) {
+        setup(plugin): void {
           plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
             contents: compile(readFileSync(args.path, 'utf8'), {
               generate: 'server',
@@ -39,7 +39,7 @@ it('static export numbers the expanded row set from one regardless of the captur
   });
   const code = bundled.outputFiles[0]!.text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote, specifier: string) =>
+    (_match, _quote, specifier: string): string =>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
   );
   const { default: Table, STATIC_EXPORT_CONTEXT } = (await import(

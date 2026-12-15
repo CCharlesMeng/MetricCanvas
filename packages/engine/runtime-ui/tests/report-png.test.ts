@@ -3,11 +3,11 @@ import { crc32, inflateSync } from 'node:zlib';
 import { createPngEncoder, validatePngSize } from '../src/report-export/report-png-encoder';
 import { reportExportFilename } from '../src/report-export/report-export-context';
 
-describe('单张流式PNG', () => {
-  it('跨多个块仍只有一个合法PNG，独立解压后每个像素与源一致', async () => {
+describe('单张流式PNG', (): void => {
+  it('跨多个块仍只有一个合法PNG，独立解压后每个像素与源一致', async (): Promise<void> => {
     const width = 73;
     const height = 57;
-    const rgba = Uint8Array.from({ length: width * height * 4 }, (_, index) =>
+    const rgba = Uint8Array.from({ length: width * height * 4 }, (_, index): number =>
       index % 4 === 3 ? 255 : (index * 43 + Math.floor(index / (width * 4)) * 7) % 256,
     );
     const encoder = createPngEncoder(width, height);
@@ -54,14 +54,14 @@ describe('单张流式PNG', () => {
       }
     }
   });
-  it('不输出未完成图像，拒绝多余行、非法尺寸和超出字节预算', () => {
+  it('不输出未完成图像，拒绝多余行、非法尺寸和超出字节预算', (): void => {
     const encoder = createPngEncoder(1, 2);
     encoder.push(new Uint8Array([0, 0, 0, 255]), 1);
-    expect(() => encoder.finish()).toThrow(/尚未全部/);
-    expect(() => encoder.push(new Uint8Array(8), 2)).toThrow(/顺序/);
+    expect((): Blob => encoder.finish()).toThrow(/尚未全部/);
+    expect((): void => encoder.push(new Uint8Array(8), 2)).toThrow(/顺序/);
     encoder.push(new Uint8Array([255, 255, 255, 255]), 1);
     encoder.finish();
-    expect(() => encoder.finish()).toThrow();
+    expect((): Blob => encoder.finish()).toThrow();
     expect(() => createPngEncoder(1, 1, 32)).toThrow(/128 MiB/);
     for (const [width, height] of [
       [0, 10],
@@ -70,11 +70,11 @@ describe('单张流式PNG', () => {
       [1, 32768],
       [8192, 32767],
     ]) {
-      expect(() => validatePngSize(width, height)).toThrow(/支持范围/);
+      expect((): void => validatePngSize(width, height)).toThrow(/支持范围/);
     }
-    expect(() => validatePngSize(3600, 18000)).not.toThrow();
+    expect((): void => validatePngSize(3600, 18000)).not.toThrow();
   });
-  it('文件名规范为唯一png后缀，不能生成其他格式', () => {
+  it('文件名规范为唯一png后缀，不能生成其他格式', (): void => {
     expect(reportExportFilename({ title: '报告/名称' }, { format: 'png' })).toBe('报告_名称.png');
     expect(
       reportExportFilename({ title: '报告' }, { format: 'png', filename: '长图.ZIP.PNG' }),

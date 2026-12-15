@@ -82,9 +82,9 @@ class FakeElement {
 
   querySelectorAll(selector: string): FakeElement[] {
     const out: FakeElement[] = [];
-    const parts = selector.split(',').map((s) => s.trim());
-    const matches = (el: FakeElement) =>
-      parts.some((part) => {
+    const parts = selector.split(',').map((s): string => s.trim());
+    const matches = (el: FakeElement): boolean =>
+      parts.some((part): boolean => {
         if (part === '[data-component-id]') {
           return el.dataset.componentId !== undefined;
         }
@@ -105,7 +105,7 @@ class FakeElement {
         }
         return false;
       });
-    const walk = (node: FakeElement) => {
+    const walk = (node: FakeElement): void => {
       for (const child of node.children) {
         if (matches(child)) {
           out.push(child);
@@ -143,7 +143,7 @@ function makeScrollContainer(options: { clientHeight: number; scrollHeight: numb
   scroller.scrollHeight = options.scrollHeight;
   scroller.setRect(() => ({ top: 0, bottom: options.clientHeight, height: options.clientHeight }));
   const calls: Array<{ top: number; behavior: ScrollBehavior | undefined }> = [];
-  (scroller as unknown as { scrollTo: (arg: ScrollToOptions) => void }).scrollTo = (arg) => {
+  (scroller as unknown as { scrollTo: (arg: ScrollToOptions) => void }).scrollTo = (arg): void => {
     const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
     scroller.scrollTop = Math.min(maxScroll, Math.max(0, arg.top ?? 0));
     calls.push({ top: scroller.scrollTop, behavior: arg.behavior });
@@ -151,14 +151,14 @@ function makeScrollContainer(options: { clientHeight: number; scrollHeight: numb
   return { scroller, calls };
 }
 
-describe('surface/scroll-stabilizer', () => {
+describe('surface/scroll-stabilizer', (): void => {
   const resizeInstances: MockResizeObserverInstance[] = [];
   const originalResizeObserver = globalThis.ResizeObserver;
   const originalGetComputedStyle = globalThis.getComputedStyle;
   const originalRaf = globalThis.requestAnimationFrame;
   const originalCancelRaf = globalThis.cancelAnimationFrame;
 
-  beforeEach(() => {
+  beforeEach((): void => {
     vi.useFakeTimers();
     resizeInstances.length = 0;
 
@@ -167,30 +167,30 @@ describe('surface/scroll-stabilizer', () => {
       constructor(callback: ResizeObserverCallback) {
         resizeInstances.push({
           observed: this.observed,
-          trigger: () => callback([], this as unknown as ResizeObserver),
+          trigger: (): void => callback([], this as unknown as ResizeObserver),
         });
       }
-      observe(el: unknown) {
+      observe(el: unknown): void {
         this.observed.add(el);
       }
-      unobserve(el: unknown) {
+      unobserve(el: unknown): void {
         this.observed.delete(el);
       }
-      disconnect() {
+      disconnect(): void {
         this.observed.clear();
       }
     }
 
     globalThis.ResizeObserver = MockResizeObserver as unknown as typeof ResizeObserver;
-    globalThis.getComputedStyle = ((el: unknown) =>
+    globalThis.getComputedStyle = ((el: unknown): CSSStyleDeclaration =>
       (el as FakeElement).style as CSSStyleDeclaration) as typeof getComputedStyle;
-    globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) =>
-      setTimeout(() => cb(Date.now()), 0) as unknown as number) as typeof requestAnimationFrame;
-    globalThis.cancelAnimationFrame = ((id: number) =>
+    globalThis.requestAnimationFrame = ((cb: FrameRequestCallback): number =>
+      setTimeout((): void => cb(Date.now()), 0) as unknown as number) as typeof requestAnimationFrame;
+    globalThis.cancelAnimationFrame = ((id: number): void =>
       clearTimeout(id as unknown as ReturnType<typeof setTimeout>)) as typeof cancelAnimationFrame;
   });
 
-  afterEach(() => {
+  afterEach((): void => {
     vi.useRealTimers();
     globalThis.ResizeObserver = originalResizeObserver;
     globalThis.getComputedStyle = originalGetComputedStyle;
@@ -198,7 +198,7 @@ describe('surface/scroll-stabilizer', () => {
     globalThis.cancelAnimationFrame = originalCancelRaf;
   });
 
-  it('finds exact nested component inside active tab panel instead of outer tabContainer', () => {
+  it('finds exact nested component inside active tab panel instead of outer tabContainer', (): void => {
     const root = new FakeElement();
     const section = new FakeElement();
     section.dataset.sectionId = 'detail-sec';
@@ -235,7 +235,7 @@ describe('surface/scroll-stabilizer', () => {
     expect(resolved?.dataset.componentId).toBe('table-2');
   });
 
-  it('re-aligns to second table when sibling table grows and unlocks maxScroll during async render', () => {
+  it('re-aligns to second table when sibling table grows and unlocks maxScroll during async render', (): void => {
     const { scroller, calls } = makeScrollContainer({ scrollHeight: 1100, clientHeight: 600 });
     const root = new FakeElement();
     const panel = new FakeElement();
@@ -257,7 +257,7 @@ describe('surface/scroll-stabilizer', () => {
     scroller.append(root);
 
     const stabilizer = createScrollStabilizer({ settleMs: 300, maxDurationMs: 3000 });
-    stabilizer.scrollTo(() => table2 as unknown as HTMLElement, root as unknown as HTMLElement, {
+    stabilizer.scrollTo((): HTMLElement => table2 as unknown as HTMLElement, root as unknown as HTMLElement, {
       smooth: true,
     });
 
@@ -297,7 +297,7 @@ describe('surface/scroll-stabilizer', () => {
     stabilizer.cancel();
   });
 
-  it('cancels stabilization immediately when user scrolls manually via wheel or keyboard', () => {
+  it('cancels stabilization immediately when user scrolls manually via wheel or keyboard', (): void => {
     const { scroller } = makeScrollContainer({ scrollHeight: 2400, clientHeight: 600 });
     const root = new FakeElement();
     const target = new FakeElement('table-2');
@@ -312,7 +312,7 @@ describe('surface/scroll-stabilizer', () => {
     scroller.append(root);
 
     const stabilizer = createScrollStabilizer({ settleMs: 400, maxDurationMs: 3000 });
-    stabilizer.scrollTo(() => target as unknown as HTMLElement, root as unknown as HTMLElement, {
+    stabilizer.scrollTo((): HTMLElement => target as unknown as HTMLElement, root as unknown as HTMLElement, {
       smooth: true,
     });
     expect(scroller.scrollTop).toBe(700);
@@ -327,7 +327,7 @@ describe('surface/scroll-stabilizer', () => {
     stabilizer.cancel();
   });
 
-  it('offsets scroll stop position below a sticky iocHeader so target heading is not obscured', () => {
+  it('offsets scroll stop position below a sticky iocHeader so target heading is not obscured', (): void => {
     const { scroller } = makeScrollContainer({ scrollHeight: 2400, clientHeight: 600 });
     const root = new FakeElement();
     const stickyHeader = new FakeElement();
@@ -349,7 +349,7 @@ describe('surface/scroll-stabilizer', () => {
     scroller.append(root);
 
     const stabilizer = createScrollStabilizer({ settleMs: 200, maxDurationMs: 1000 });
-    stabilizer.scrollTo(() => target as unknown as HTMLElement, root as unknown as HTMLElement, {
+    stabilizer.scrollTo((): HTMLElement => target as unknown as HTMLElement, root as unknown as HTMLElement, {
       smooth: false,
     });
 

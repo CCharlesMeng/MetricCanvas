@@ -30,7 +30,7 @@ const data: MainDataSlots = {
   },
 };
 
-function options(input: MainDataSlots, format?: ValueFormatPreset) {
+function options(input: MainDataSlots, format?: ValueFormatPreset): DisplayOption[] {
   const series = [
     { field: { data: 'main', field: 'value', format, missingText: '暂无' }, label: '2026销量' },
   ];
@@ -58,8 +58,8 @@ function options(input: MainDataSlots, format?: ValueFormatPreset) {
   ] as unknown as DisplayOption[];
 }
 
-describe('chart numeric display consistency', () => {
-  it('defaults numeric surfaces to two decimals with grouping and without an implicit unit', () => {
+describe('chart numeric display consistency', (): void => {
+  it('defaults numeric surfaces to two decimals with grouping and without an implicit unit', (): void => {
     const original = structuredClone(data);
     for (const option of options(data)) {
       expect(option.yAxis.name).toBeUndefined();
@@ -81,7 +81,7 @@ describe('chart numeric display consistency', () => {
     expect(data).toEqual(original);
   });
 
-  it('inherits field format and lets the binding override it across all numeric surfaces', () => {
+  it('inherits field format and lets the binding override it across all numeric surfaces', (): void => {
     const formatted = structuredClone(data);
     formatted.main.fields.value = {
       type: 'number',
@@ -110,7 +110,7 @@ describe('chart numeric display consistency', () => {
     }
   });
 
-  it('keeps missing tooltip text and skips missing point labels', () => {
+  it('keeps missing tooltip text and skips missing point labels', (): void => {
     for (const option of options(data)) {
       for (const missing of [null, undefined, NaN, Infinity]) {
         expect(option.series[0]!.tooltip?.valueFormatter?.(missing)).toBe('暂无');
@@ -122,7 +122,7 @@ describe('chart numeric display consistency', () => {
   });
 });
 
-it('gives constants the chart default while preserving an explicit constant format', () => {
+it('gives constants the chart default while preserving an explicit constant format', (): void => {
   for (const [format, expected] of [
     [undefined, '12,345.68'],
     ['number-1', '12,345.7'],
@@ -140,7 +140,7 @@ it('gives constants the chart default while preserving an explicit constant form
   }
 });
 
-it('formats horizontal numeric axes and labels while retaining raw data and category text', () => {
+it('formats horizontal numeric axes and labels while retaining raw data and category text', (): void => {
   const option = barOption(data, {
     categoryField: 'category',
     series: [{ field: 'value' }],

@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { BarChartProps } from '@metriccanvas/page/internal';
 import { barOption } from '../src/components/bar-chart/options';
 
-it('renders grouped actual/independent average bars with unchanged comparison lines', () => {
+it('renders grouped actual/independent average bars with unchanged comparison lines', (): void => {
   const rows = [
     {
       office: '甲',
