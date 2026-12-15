@@ -252,7 +252,7 @@
     metricCard: renderMetricCard,
     mapChart: renderMapChart,
     tabContainer: renderTabContainer,
-    compositeCard: renderCompositeCard
+    compositeCard: renderCompositeCard,
   } satisfies Record<ComposedRendererKey, Snippet<[never]>>}
   {#if target.kind === 'component'}
     {@const Widget = target.component}
@@ -293,7 +293,7 @@
   metricHref: rootMetricHref,
   map: rootMap,
   textLinks: rootTextLinks,
-  summarySnapshot: rootSummarySnapshot
+  summarySnapshot: rootSummarySnapshot,
 })}
 
 <style>

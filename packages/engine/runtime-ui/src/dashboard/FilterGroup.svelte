@@ -46,34 +46,87 @@
   );
 </script>
 
-<div class="filter-group" class:right={control.align === 'right'} data-filter-group={control.filterId} data-mc-view-control role={exportMode ? undefined : 'group'} aria-label={exportMode ? undefined : label}>
+<div
+  class="filter-group"
+  class:right={control.align === 'right'}
+  data-filter-group={control.filterId}
+  data-mc-view-control
+  role={exportMode ? undefined : 'group'}
+  aria-label={exportMode ? undefined : label}
+>
   {#if exportMode}
     <span data-filter-group-selection>{selectedLabels}</span>
   {:else if source?.declaration.hierarchy}
-    <HierarchyTreeFilter {label} {disabled} levels={source.declaration.hierarchy}
-      level={source.level ?? source.declaration.defaultLevel ?? source.declaration.hierarchy[0]!.id} values={source.values}
-      snapshot={source.candidates} required={source.declaration.selection?.required}
-      searchable={source.declaration.searchable ?? true} emptyLabel={source.declaration.emptyLabel}
-      onchange={({values,level})=>source.onchange(values,level)} onretry={source.onretry}/>
+    <HierarchyTreeFilter
+      {label}
+      {disabled}
+      levels={source.declaration.hierarchy}
+      level={source.level ?? source.declaration.defaultLevel ?? source.declaration.hierarchy[0]!.id}
+      values={source.values}
+      snapshot={source.candidates}
+      required={source.declaration.selection?.required}
+      searchable={source.declaration.searchable ?? true}
+      emptyLabel={source.declaration.emptyLabel}
+      onchange={({ values, level }) => source.onchange(values, level)}
+      onretry={source.onretry}
+    />
   {:else if source}
-    <DimensionFilter {label} {disabled} candidates={source.candidates} value={source.values}
-      display={source.declaration.display==='tree'?'tree':'select'} selection={source.declaration.selection}
-      explicitParents treeSelection="independent" searchable={source.declaration.searchable ?? true}
-      emptyLabel={source.declaration.emptyLabel} pagination={source.pagination} showExclusions={!!source.declaration.defaultWhen} onchange={source.onchange} onretry={source.onretry}/>
+    <DimensionFilter
+      {label}
+      {disabled}
+      candidates={source.candidates}
+      value={source.values}
+      display={source.declaration.display === 'tree' ? 'tree' : 'select'}
+      selection={source.declaration.selection}
+      explicitParents
+      treeSelection="independent"
+      searchable={source.declaration.searchable ?? true}
+      emptyLabel={source.declaration.emptyLabel}
+      pagination={source.pagination}
+      showExclusions={!!source.declaration.defaultWhen}
+      onchange={source.onchange}
+      onretry={source.onretry}
+    />
   {:else if control.display === 'select'}
-    <DimensionFilter {label} {disabled} candidates={{status:'ready',candidates:control.options ?? []}} value={value ? [value] : []}
-      selection={{mode:'single',required:true}} searchable={false} onchange={values=>{if(values[0] && values[0]!==value)onchange(values[0]);}}/>
+    <DimensionFilter
+      {label}
+      {disabled}
+      candidates={{ status: 'ready', candidates: control.options ?? [] }}
+      value={value ? [value] : []}
+      selection={{ mode: 'single', required: true }}
+      searchable={false}
+      onchange={(values) => {
+        if (values[0] && values[0] !== value) {
+          onchange(values[0]);
+        }
+      }}
+    />
   {:else}
     {#each control.options ?? [] as option (option.value)}
-      <button {disabled} type="button" data-value={option.value} aria-pressed={value === option.value}
-        onclick={() => { if (value !== option.value) onchange(option.value); }}>
+      <button
+        {disabled}
+        type="button"
+        data-value={option.value}
+        aria-pressed={value === option.value}
+        onclick={() => {
+          if (value !== option.value) {
+            onchange(option.value);
+          }
+        }}
+      >
         {option.label}
       </button>
     {/each}
   {/if}
   {#if !exportMode && source?.confirmation}
-    <FilterConfirmation {disabled} required={source.declaration.selection?.required} preparing={source.preparing}
-      candidates={source.candidates} onconfirm={() => source.onchange([],source.level)} onretry={source.onretry}/>
+    <FilterConfirmation
+      {disabled}
+      required={source.declaration.selection?.required}
+      preparing={source.preparing}
+      candidates={source.candidates}
+      onconfirm={() => source.onchange([], source.level)}
+      onretry={source.onretry}
+    />
   {/if}
 </div>
 

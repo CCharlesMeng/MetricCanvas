@@ -35,8 +35,10 @@
     aria-haspopup="dialog"
     aria-controls={tips.expanded(anchor) ? tips.panelId : undefined}
     aria-expanded={tips.expanded(anchor)}
-    onpointerenter={event => {
-      if (event.pointerType === 'mouse') open(event.currentTarget, false);
+    onpointerenter={(event) => {
+      if (event.pointerType === 'mouse') {
+        open(event.currentTarget, false);
+      }
     }}
     onpointerleave={tips.leave}
     onclick={event => open(event.currentTarget, event.detail === 0)}

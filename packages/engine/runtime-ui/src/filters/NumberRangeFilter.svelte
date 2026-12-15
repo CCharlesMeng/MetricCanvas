@@ -41,10 +41,29 @@
   }
 </script>
 
-{#if declaration?.constraints||declaration?.units||declaration?.presets}
-<div class="filter">{#if label}<span class="label">{label}</span>{/if}<RangePicker label={label??ui.amountLabel} context={unit?.currency??''} unit={unit?.label} value={{...(from===undefined?{}:{from:from/(unit?.scale??1)}),...(to===undefined?{}:{to:to/(unit?.scale??1)})}} presets={unit?.presets??declaration.presets}
-validate={range=>{try{rangeInBaseUnits(declaration,range,unit?.scale??1);return undefined;}catch{return ui.amountRangeValidationError;}}}
-onchange={range=>{const value=rangeInBaseUnits(declaration,range,unit?.scale??1);onchange(value.from===undefined&&value.to===undefined?null:value);}}/></div>
+{#if declaration?.constraints || declaration?.units || declaration?.presets}
+<div class="filter">{#if label}<span class="label">{label}</span>{/if}<RangePicker
+  label={label ?? ui.amountLabel}
+  context={unit?.currency ?? ''}
+  unit={unit?.label}
+  value={{
+    ...(from === undefined ? {} : { from: from / (unit?.scale ?? 1) }),
+    ...(to === undefined ? {} : { to: to / (unit?.scale ?? 1) }),
+  }}
+  presets={unit?.presets ?? declaration.presets}
+  validate={(range) => {
+    try {
+      rangeInBaseUnits(declaration, range, unit?.scale ?? 1);
+      return undefined;
+    } catch {
+      return ui.amountRangeValidationError;
+    }
+  }}
+  onchange={(range) => {
+    const value = rangeInBaseUnits(declaration, range, unit?.scale ?? 1);
+    onchange(value.from === undefined && value.to === undefined ? null : value);
+  }}
+/></div>
 {:else}
 <div class="filter">
   {#if label}<span class="label">{label}</span>{/if}

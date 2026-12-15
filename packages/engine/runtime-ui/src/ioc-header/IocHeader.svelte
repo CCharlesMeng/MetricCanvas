@@ -128,18 +128,41 @@
   }
 </script>
 {#if model.title || model.code || model.tags.length || model.description || model.facts.length || displayedIds.length || overflowIds.length || filterRows?.length || showBack}
-<header data-ioc-header data-dashboard-toolbar={model.layout==='inline'?true:undefined} data-density={model.density} class:flow={flow} class:with-rows={withRows} class:inline={model.layout==='inline'} class:identityless={!hasIdentity} class:static-view={staticView} class:compact={model.density==='compact'}>
+<header
+  data-ioc-header
+  data-dashboard-toolbar={model.layout === 'inline' ? true : undefined}
+  data-density={model.density}
+  class:flow={flow}
+  class:with-rows={withRows}
+  class:inline={model.layout === 'inline'}
+  class:identityless={!hasIdentity}
+  class:static-view={staticView}
+  class:compact={model.density === 'compact'}
+>
   <div class="header-main">
     {#if hasIdentity}
       <div class="identity">
         <div class="heading">
-          {#if showBack}<button data-dashboard-back class="back" type="button" aria-label={model.legacyBack?ui.back:returnContext?.label ?? ui.backToPrevious} onclick={backAction}>{flow?'<':'←'}</button>{/if}
-          {#if model.title}<h1 data-ioc-title>{#if titleLink && !staticView && !titleLink.disabled}<a href={titleLink.href} role={titleLink.href?undefined:'link'} aria-disabled={titleLink.href?undefined:true} tabindex={titleLink.href?undefined:0} onkeydown={activateTitleLink} onclick={titleLink.onclick}>{model.title}</a>{:else}<span aria-disabled={titleLink?.disabled || undefined}>{model.title}</span>{/if}</h1>{/if}
+          {#if showBack}<button
+            data-dashboard-back
+            class="back"
+            type="button"
+            aria-label={model.legacyBack ? ui.back : (returnContext?.label ?? ui.backToPrevious)}
+            onclick={backAction}
+          >{flow ? '<' : '←'}</button>{/if}
+          {#if model.title}<h1 data-ioc-title>{#if titleLink && !staticView && !titleLink.disabled}<a
+            href={titleLink.href}
+            role={titleLink.href ? undefined : 'link'}
+            aria-disabled={titleLink.href ? undefined : true}
+            tabindex={titleLink.href ? undefined : 0}
+            onkeydown={activateTitleLink}
+            onclick={titleLink.onclick}
+          >{model.title}</a>{:else}<span aria-disabled={titleLink?.disabled || undefined}>{model.title}</span>{/if}</h1>{/if}
           {#each model.tags as tag (tag.id)}<span data-ioc-tag={tag.id} data-tone={tag.tone} class="tag">{tag.text}</span>{/each}
         </div>
         {#if model.code}<div class="code" data-ioc-code><span>{model.code.label}{ui.colon}</span><span>{model.code.value}</span></div>{/if}
         {#if model.description}
-          {#if !staticView && model.description.presentation==='tooltip'}<details class="description" data-mc-view-control><summary aria-label={ui.viewPageDescription}>{ui.info}</summary><p>{model.description.text}</p></details>
+          {#if !staticView && model.description.presentation === 'tooltip'}<details class="description" data-mc-view-control><summary aria-label={ui.viewPageDescription}>{ui.info}</summary><p>{model.description.text}</p></details>
           {:else}<p class="description">{model.description.text}</p>{/if}
         {/if}
         {#if model.facts.length}<dl>{#each model.facts as fact (fact.id)}<div data-ioc-fact={fact.id}><dt>{fact.label}{ui.colon}</dt><dd>{fact.value}</dd></div>{/each}</dl>{/if}
@@ -147,11 +170,24 @@
     {/if}
     {#if displayedIds.length || overflowIds.length}
       <div class="filter-region">
-        <div data-dashboard-primary-filters id={uid} bind:this={filters} class="filters" class:collapsed style:max-height={collapsed?`${firstHeight}px`:undefined}>
+        <div
+          data-dashboard-primary-filters
+          id={uid}
+          bind:this={filters}
+          class="filters"
+          class:collapsed
+          style:max-height={collapsed?`${firstHeight}px`:undefined}
+        >
           {#each displayedIds as id (id)}
             {@const hidden=collapsed && hiddenIds.includes(id)}
-            <div data-ioc-filter={id} class="filter" class:concealed={hidden} inert={hidden} aria-hidden={hidden || undefined}>
-              {@render controls(id,readOnly || staticView)}
+            <div
+              data-ioc-filter={id}
+              class="filter"
+              class:concealed={hidden}
+              inert={hidden}
+              aria-hidden={hidden || undefined}
+            >
+              {@render controls(id, readOnly || staticView)}
             </div>
           {/each}
         </div>
@@ -159,11 +195,18 @@
           <details data-dashboard-filter-overflow data-mc-view-control class="filter-overflow">
             <summary><span>{ui.moreFilters}</span><span data-dashboard-filter-count class="filter-count">{overflowIds.length}</span><span class="overflow-arrow" aria-hidden="true">▾</span></summary>
             <div data-dashboard-overflow-panel class="overflow-panel">
-              {#each overflowIds as id (id)}<div data-ioc-filter={id} class="filter">{@render controls(id,readOnly)}</div>{/each}
+              {#each overflowIds as id (id)}<div data-ioc-filter={id} class="filter">{@render controls(id, readOnly)}</div>{/each}
             </div>
           </details>
         {/if}
-        {#if !staticView && model.collapse==='firstRow' && overflowing}<button class="toggle" type="button" data-mc-view-control aria-expanded={expanded} aria-controls={uid} onclick={toggle}>{expanded?ui.collapseFilters:ui.expandFilters}</button>{/if}
+        {#if !staticView && model.collapse === 'firstRow' && overflowing}<button
+          class="toggle"
+          type="button"
+          data-mc-view-control
+          aria-expanded={expanded}
+          aria-controls={uid}
+          onclick={toggle}
+        >{expanded ? ui.collapseFilters : ui.expandFilters}</button>{/if}
       </div>
     {/if}
   </div>
@@ -172,7 +215,7 @@
       {#if row.title}<div class="filter-row-title">{row.title}</div>{/if}
       <div class="filters row-controls">
         {#each row.filterIds as id (id)}
-          <div data-ioc-filter={id} class="filter">{@render controls(id,readOnly || staticView)}</div>
+          <div data-ioc-filter={id} class="filter">{@render controls(id, readOnly || staticView)}</div>
         {/each}
       </div>
     </div>

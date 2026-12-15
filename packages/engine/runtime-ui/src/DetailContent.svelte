@@ -221,10 +221,19 @@
 <!-- Detail components use the same layout owner as main-page components,
      including declared span, chart drawing space and direct component boxes. -->
 <div class="detail-layout">
-  <RuntimeSection section={{id:'detail-view',container:'plain',components:presentation.sections[0]?.components??[]}}>
+  <RuntimeSection section={{
+    id: 'detail-view',
+    container: 'plain',
+    components: presentation.sections[0]?.components ?? [],
+  }}>
     {#snippet componentContent(component: Component)}
-      <ComponentRenderer {component} data={data(component)} snapshot={hostRenderSnapshot(component, slots(component))}
-        pageSnapshots={snapshots} table={table(component)} />
+      <ComponentRenderer
+        {component}
+        data={data(component)}
+        snapshot={hostRenderSnapshot(component, slots(component))}
+        pageSnapshots={snapshots}
+        table={table(component)}
+      />
     {/snippet}
   </RuntimeSection>
 </div>

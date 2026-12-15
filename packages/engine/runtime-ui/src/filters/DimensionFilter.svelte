@@ -146,17 +146,49 @@
   {#if label}<span class="label">{label}</span>{/if}
   {#if display === 'tabs'}
     <div class="tabs" role="tablist" aria-label={label ?? ui.dimensionFilterLabel}>
-      {#if !selection?.required}<button type="button" role="tab" class="tab" class:active={!value.length} aria-selected={!value.length} {disabled} onclick={() => commit([])}>{effectiveEmptyLabel}</button>{/if}
-      {#each options as option (option.value)}<button type="button" role="tab" class="tab" class:active={value.includes(option.value)} aria-selected={value.includes(option.value)} disabled={disabled||option.disabled} onclick={() => commit([option.value])}>{option.label}</button>{/each}
+      {#if !selection?.required}<button
+        type="button"
+        role="tab"
+        class="tab"
+        class:active={!value.length}
+        aria-selected={!value.length}
+        {disabled}
+        onclick={() => commit([])}
+      >{effectiveEmptyLabel}</button>{/if}
+      {#each options as option (option.value)}<button
+        type="button"
+        role="tab"
+        class="tab"
+        class:active={value.includes(option.value)}
+        aria-selected={value.includes(option.value)}
+        disabled={disabled || option.disabled}
+        onclick={() => commit([option.value])}
+      >{option.label}</button>{/each}
     </div>
     {#if loading}<TextSkeleton lines={1} />{:else if statusText}<span role={candidates.status === 'error' ? 'alert' : 'status'} data-candidates-status={candidates.status}>{statusText}</span>{/if}
   {:else}
     <div class="dropdown" data-candidates-status={candidates.status}>
-      <Selection loading={pagination ? pages.loading && !hasRows : loading} label={label ?? ui.dimensionFilterLabel} options={treeResult.options} {value}
-        onretry={pagination ? browser.more : onretry} {paging} {showExclusions} tree={display === 'tree'} multiple={selection?.mode !== 'single'} {searchable}
-        treeSelection={structural?'independent':treeSelection} {disabled} required={selection?.required} clearable={!selection?.required} placeholder={effectiveEmptyLabel} {allSelectedLabel}
+      <Selection
+        loading={pagination ? pages.loading && !hasRows : loading}
+        label={label ?? ui.dimensionFilterLabel}
+        options={treeResult.options}
+        {value}
+        onretry={pagination ? browser.more : onretry}
+        {paging}
+        {showExclusions}
+        tree={display === 'tree'}
+        multiple={selection?.mode !== 'single'}
+        {searchable}
+        treeSelection={structural ? 'independent' : treeSelection}
+        {disabled}
+        required={selection?.required}
+        clearable={!selection?.required}
+        placeholder={effectiveEmptyLabel}
+        {allSelectedLabel}
         statusText={pagination ? pageStatus : statusText}
-        statusError={pagination ? pages.error : treeResult.error || candidates.status === 'error'} onchange={commit}/>
+        statusError={pagination ? pages.error : treeResult.error || candidates.status === 'error'}
+        onchange={commit}
+      />
     </div>
   {/if}
 </div>

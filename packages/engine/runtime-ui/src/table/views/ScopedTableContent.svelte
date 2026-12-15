@@ -132,15 +132,30 @@
 </script>
 
 <TableDataDiagnostic pageId={instance.page.id} {table} {snapshot} />
-{#if table.props.columns.length===0}
-  <Table nested view={{pageIndex:0,sort:[],headerFilters:{}}} props={table.props} data={{main:{fields:{},snapshot:{status:'ready',rows:[]}}}} />
+{#if table.props.columns.length === 0}
+  <Table
+    nested
+    view={{ pageIndex: 0, sort: [], headerFilters: {} }}
+    props={table.props}
+    data={{ main: { fields: {}, snapshot: { status: 'ready', rows: [] } } }}
+  />
 {:else}
   <div bind:this={content} style="display:contents" inert={screen.retained}>
-  <Table nested data={screen.data as MainDataSlots}
-    props={table.props} view={screen.table?.view ?? view} pagination={screen.table?.pagination ?? pagination}
-    searchOption={binding.searchOption} onsearchoption={binding.onsearchoption}
-    searchDraft={binding.searchDraft} onsearchdraft={binding.onsearchdraft} onsearch={binding.onsearch}
+  <Table
+    nested
+    data={screen.data as MainDataSlots}
+    props={table.props}
+    view={screen.table?.view ?? view}
+    pagination={screen.table?.pagination ?? pagination}
+    searchOption={binding.searchOption}
+    onsearchoption={binding.onsearchoption}
+    searchDraft={binding.searchDraft}
+    onsearchdraft={binding.onsearchdraft}
+    onsearch={binding.onsearch}
     onemptyretry={snapshot?.status === 'error' && snapshot.error.code !== 'DQE_CANCELLED' && instance.stream && !progress ? onretry : undefined}
-    onpage={changePage} onpagesize={changePageSize} onsort={binding.onsort} />
+    onpage={changePage}
+    onpagesize={changePageSize}
+    onsort={binding.onsort}
+  />
   </div>
 {/if}

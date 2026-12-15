@@ -141,28 +141,73 @@
     mountedSteps = steps;
   }
 </script>
-<div class="export-view" data-page-layout-form={compat.layout} data-export-view style:width={`${width}px`} style:padding={padding}>
+<div
+  class="export-view"
+  data-page-layout-form={compat.layout}
+  data-export-view
+  style:width={`${width}px`}
+  style:padding={padding}
+>
   {#snippet iocStaticControls(id:string,readOnly:boolean)}
-    <FilterBar iocHeader timeContext={{snapshot:exportState.displaySnapshot,revision:exportState.filterRevision}} declarations={(exportState.page.filters??[]).filter(f=>f.id===id)} values={exportState.filters} candidates={new Map()} {readOnly}
-      ondimension={()=>{}} ontimerange={()=>{}} ontimepoint={()=>{}} onboolean={()=>{}} onnumberrange={()=>{}} onsearch={()=>{}}/>
+    <FilterBar
+      iocHeader
+      timeContext={{ snapshot: exportState.displaySnapshot, revision: exportState.filterRevision }}
+      declarations={(exportState.page.filters ?? []).filter((f) => f.id === id)}
+      values={exportState.filters}
+      candidates={new Map()}
+      {readOnly}
+      ondimension={() => {}}
+      ontimerange={() => {}}
+      ontimepoint={() => {}}
+      onboolean={() => {}}
+      onnumberrange={() => {}}
+      onsearch={() => {}}
+    />
   {/snippet}
   {#snippet componentContent(component:Component)}
     <div data-export-component={component.id}>
-    <ComponentRenderer {component}
-      iocHeader={header?{model:resolvedIocHeader(header),filterIds:headerPlacement?.primary.map(filter=>filter.id)??header.filterIds??[],filterRows:headerPlacement?.filterRows,controls:iocStaticControls,note:header.note,readOnly:true}:undefined} data={exportComponentData(exportState,component)} snapshot={exportComponentSnapshot(exportState,component)}
-      filterGroupValue={component => {
-        if (component.type !== 'filterGroup') return undefined;
-        const value = exportState.filters.get(component.props.filterId);
-        return value?.type === 'dimension' ? value.values[0] : undefined;
-      }}
-      pageSnapshots={exportState.snapshots} map={exportComponentMap(exportState,component)} exportMode={true} {nested} table={table(component)}
-      summarySnapshot={component.type==='aiSummary'?exportState.summaries[component.id]:undefined}
-      headerPeriod={header=>headerPeriod(header.props,exportState.page.filters??[],exportState.filters,compat.legacyReportHeaderPeriod)}/>
+      <ComponentRenderer
+        {component}
+        iocHeader={header
+          ? {
+              model: resolvedIocHeader(header),
+              filterIds: headerPlacement?.primary.map((filter) => filter.id) ?? header.filterIds ?? [],
+              filterRows: headerPlacement?.filterRows,
+              controls: iocStaticControls,
+              note: header.note,
+              readOnly: true,
+            }
+          : undefined}
+        data={exportComponentData(exportState, component)}
+        snapshot={exportComponentSnapshot(exportState, component)}
+        filterGroupValue={(component) => {
+          if (component.type !== 'filterGroup') {
+            return undefined;
+          }
+          const value = exportState.filters.get(component.props.filterId);
+          return value?.type === 'dimension' ? value.values[0] : undefined;
+        }}
+        pageSnapshots={exportState.snapshots}
+        map={exportComponentMap(exportState, component)}
+        exportMode={true}
+        {nested}
+        table={table(component)}
+        summarySnapshot={component.type === 'aiSummary' ? exportState.summaries[component.id] : undefined}
+        headerPeriod={(header) =>
+          headerPeriod(
+            header.props,
+            exportState.page.filters ?? [],
+            exportState.filters,
+            compat.legacyReportHeaderPeriod,
+          )}
+      />
     </div>
   {/snippet}
   {#if legacyHeader}<RuntimeSection section={legacyHeader} {componentContent}/>{/if}
   <div class="export-content" style:gap={gap}>
-  {#each exportState.page.filters??[] as filter}{#if filter.type==='timeRange' && filter.display==='period' && !header?.filterIds?.includes(filter.id)}{@const applied=exportState.filters.get(filter.id)}{#if applied?.type==='timeRange'}<p data-export-period>{filter.label??ui.periodLabel}{ui.colon}{applied.from}{ui.rangeTo}{applied.to}</p>{/if}{/if}{/each}
+  {#each exportState.page.filters ?? [] as filter}{#if filter.type === 'timeRange' &&
+    filter.display === 'period' &&
+    !header?.filterIds?.includes(filter.id)}{@const applied=exportState.filters.get(filter.id)}{#if applied?.type === 'timeRange'}<p data-export-period>{filter.label ?? ui.periodLabel}{ui.colon}{applied.from}{ui.rangeTo}{applied.to}</p>{/if}{/if}{/each}
   {#each visibleSections as section (section.id)}
     <RuntimeSection {section} {componentContent}/>
   {/each}

@@ -247,15 +247,39 @@
   }
 </script>
 
-<div data-mc-view-control use:closeInactiveMenus inert={timeContext.initializing} class:read-only={readOnly} class="filter-bar">
+<div
+  data-mc-view-control
+  use:closeInactiveMenus
+  inert={timeContext.initializing}
+  class:read-only={readOnly}
+  class="filter-bar"
+>
   {#each visible as declaration (declaration.id)}
-    {@const limits=timeControlLimits(declaration,timeContext)}
+    {@const limits=timeControlLimits(declaration, timeContext)}
     {@const enumName = iocEnumName(declaration)}
     {@const emptyText = declaration.type === 'dimension' ? declaration.emptyLabel ?? (enumName ? formatUiMessage(ui.selectOf, enumName) : undefined) : undefined}
     {@const allSelectedText = enumName ? formatUiMessage(ui.allOf, enumName) : undefined}
-    <div data-filter-control data-filter-id={declaration.id} data-filter-pending={timeContext.pending?.includes(declaration.id)?'':undefined} aria-busy={timeContext.pending?.includes(declaration.id)||undefined} class="filter-control" role="group" aria-label={declaration.label} aria-describedby={typeof declaration.hint==='string'?`${hintPrefix}-${declaration.id}`:undefined}>
+    <div
+      data-filter-control
+      data-filter-id={declaration.id}
+      data-filter-pending={timeContext.pending?.includes(declaration.id) ? '' : undefined}
+      aria-busy={timeContext.pending?.includes(declaration.id) || undefined}
+      class="filter-control"
+      role="group"
+      aria-label={declaration.label}
+      aria-describedby={typeof declaration.hint === 'string' ? `${hintPrefix}-${declaration.id}` : undefined}
+    >
     {#if declaration.type === 'timeRange' && declaration.display === 'modes'}
-      <ModeTimeRangeFilter {declaration} value={timeRangeValue(declaration.id)} readOnly={readOnly||!!limits.reason} max={limits.max} blockedRanges={limits.blockedRanges} snapshot={timeContext.snapshot} revision={timeContext.revision} onchange={next=>ontimerange(declaration.id,next)}/>
+      <ModeTimeRangeFilter
+        {declaration}
+        value={timeRangeValue(declaration.id)}
+        readOnly={readOnly || !!limits.reason}
+        max={limits.max}
+        blockedRanges={limits.blockedRanges}
+        snapshot={timeContext.snapshot}
+        revision={timeContext.revision}
+        onchange={(next) => ontimerange(declaration.id, next)}
+      />
     {:else if declaration.type === 'timeRange' && declaration.display === 'period'}
       {@const finalization = rollingFinalizationName(declaration)}
       {@const monthFinalization = monthFinalizationName(declaration)}
@@ -263,15 +287,15 @@
         initialMode={initialPeriodMode(declaration)}
         pendingMode={timeContext.periodModes?.get(declaration.id)}
         onpendingmode={onpendingperiod && (choice => onpendingperiod?.(declaration.id, choice))}
-        rollingMonth={resolvedFinalizationDate(finalization,timeContext.finalizationDates)?.slice(0,7)}
+        rollingMonth={resolvedFinalizationDate(finalization, timeContext.finalizationDates)?.slice(0, 7)}
         rollingPending={!!finalization && !timeContext.finalizationDates}
-        finalizationMonth={finalizationMonthLimit(monthFinalization,timeContext.finalizationDates)}
+        finalizationMonth={finalizationMonthLimit(monthFinalization, timeContext.finalizationDates)}
         monthPending={!!monthFinalization && !timeContext.finalizationDates}
         periodModes={declaration.periodModes}
         min={declaration.min} max={limits.max} blockedRanges={limits.blockedRanges}
         label={declaration.label} precision={declaration.precision === 'month' ? 'month' : 'date'}
         value={timeRangeValue(declaration.id) as PeriodRange | null}
-        readOnly={readOnly||!!limits.reason} onchange={next=>ontimerange(declaration.id,next)}
+        readOnly={readOnly || !!limits.reason} onchange={(next) => ontimerange(declaration.id, next)}
       />
     {:else if readOnly && declaration.type === 'boolean'}
       <label class="readonly-boolean">
@@ -279,11 +303,24 @@
         <span data-filter-display>{declaration.label ?? ui.booleanFilterLabel}</span>
       </label>
     {:else if readOnly && declaration.type === 'timePoint'}
-      <TimePointFilter label={declaration.label} required={declaration.required} min={declaration.min} granularity={declaration.granularity}
-        value={timePointValue(declaration.id)} readOnly onchange={() => {}} />
+      <TimePointFilter
+        label={declaration.label}
+        required={declaration.required}
+        min={declaration.min}
+        granularity={declaration.granularity}
+        value={timePointValue(declaration.id)}
+        readOnly
+        onchange={() => {}}
+      />
     {:else if readOnly && declaration.type === 'timeRange'}
-      <TimeRangeFilter label={declaration.label} required={declaration.required} precision={declaration.precision ?? 'date'}
-        value={timeRangeValue(declaration.id)} readOnly onchange={() => {}} />
+      <TimeRangeFilter
+        label={declaration.label}
+        required={declaration.required}
+        precision={declaration.precision ?? 'date'}
+        value={timeRangeValue(declaration.id)}
+        readOnly
+        onchange={() => {}}
+      />
     {:else if readOnly && declaration.type === 'dimension'}
       <button type="button" class="readonly-select" aria-label={declaration.label} disabled>
         <span data-filter-display>{dimensionDisplay(declaration, emptyText, allSelectedText)}</span>
@@ -291,31 +328,70 @@
       </button>
     {:else if readOnly}
       <button type="button" class="readonly-select" aria-label={declaration.label} disabled>
-        <span data-filter-display>{declaration.label ?? ui.filterLabel}{#if declaration.type === 'numberRange' && (numberRangeValue(declaration.id).from !== undefined || numberRangeValue(declaration.id).to !== undefined)}{ui.colon}{declaration.units?appliedAmountRange(declaration,numberRangeValue(declaration.id),values,locale):`${numberRangeValue(declaration.id)?.from??ui.unlimited}${ui.rangeDash}${numberRangeValue(declaration.id)?.to??ui.unlimited}`}{:else if declaration.type === 'search' && searchValue(declaration.id)}{ui.colon}{searchValue(declaration.id)}{/if}</span>
+        <span data-filter-display>{declaration.label ?? ui.filterLabel}{#if declaration.type === 'numberRange' && (numberRangeValue(declaration.id).from !== undefined || numberRangeValue(declaration.id).to !== undefined)}{ui.colon}{declaration.units
+          ? appliedAmountRange(declaration, numberRangeValue(declaration.id), values, locale)
+          : `${numberRangeValue(declaration.id)?.from ?? ui.unlimited}${ui.rangeDash}${numberRangeValue(declaration.id)?.to ?? ui.unlimited}`}{:else if declaration.type === 'search' && searchValue(declaration.id)}{ui.colon}{searchValue(declaration.id)}{/if}</span>
       </button>
     {:else if declaration.type === 'dimension' && declaration.hierarchy}
       {@const current = dimensionValueOf(values, declaration.id)}
-      <HierarchyFilter selection={declaration.selection??(declaration.options?{mode:'multiple'}:undefined)} structural={declaration.treeSelection==='level'} searchable={declaration.searchable??true} treeSelection={selectionMode(declaration)} onretry={onretry?()=>onretry(declaration.id):undefined}
+      <HierarchyFilter
+        selection={declaration.selection ?? (declaration.options ? { mode: 'multiple' } : undefined)}
+        structural={declaration.treeSelection === 'level'}
+        searchable={declaration.searchable ?? true}
+        treeSelection={selectionMode(declaration)}
+        onretry={onretry ? () => onretry(declaration.id) : undefined}
         label={declaration.label}
         emptyLabel={declaration.emptyLabel}
-        candidateLevels={Object.fromEntries(declaration.hierarchy.map(item=>[item.id,dimensionValuesSnapshot(candidates,candidateScopeKey(declaration.id,item.dimension,item.id))]))}
+        candidateLevels={Object.fromEntries(
+          declaration.hierarchy.map((item) => [
+            item.id,
+            dimensionValuesSnapshot(candidates, candidateScopeKey(declaration.id, item.dimension, item.id)),
+          ]),
+        )}
         levels={declaration.hierarchy}
         level={current.level ?? declaration.defaultLevel ?? declaration.hierarchy[0]!.id}
         values={current.values}
         picker={declaration.hierarchyPicker}
         display={declaration.display ?? 'select'}
-        candidates={dimensionValuesSnapshot(candidates, candidates.has(candidateScopeKey(declaration.id,currentDimension(declaration),current.level ?? declaration.defaultLevel ?? declaration.hierarchy[0]?.id)) ? candidateScopeKey(declaration.id,currentDimension(declaration),current.level ?? declaration.defaultLevel ?? declaration.hierarchy[0]?.id) : currentDimension(declaration))}
+        candidates={dimensionValuesSnapshot(
+          candidates,
+          candidates.has(
+            candidateScopeKey(
+              declaration.id,
+              currentDimension(declaration),
+              current.level ?? declaration.defaultLevel ?? declaration.hierarchy[0]?.id,
+            ),
+          )
+            ? candidateScopeKey(
+                declaration.id,
+                currentDimension(declaration),
+                current.level ?? declaration.defaultLevel ?? declaration.hierarchy[0]?.id,
+              )
+            : currentDimension(declaration),
+        )}
         onchange={(next) => ondimension(declaration, next.values, next.level)}
       />
     {:else if declaration.type === 'dimension'}
       {@const source = sourceFilters?.(declaration.id)}
-      <DimensionFilter explicitParents={!!declaration.candidates} searchable={declaration.searchable??true} treeSelection={selectionMode(declaration)} selection={declaration.selection??(declaration.options?{mode:'multiple'}:undefined)}
-        pagination={source?.pagination} showExclusions={!!declaration.defaultWhen}
-        onretry={onretry?()=>onretry(declaration.id):undefined}
+      <DimensionFilter
+        explicitParents={!!declaration.candidates}
+        searchable={declaration.searchable ?? true}
+        treeSelection={selectionMode(declaration)}
+        selection={declaration.selection ?? (declaration.options ? { mode: 'multiple' } : undefined)}
+        pagination={source?.pagination}
+        showExclusions={!!declaration.defaultWhen}
+        onretry={onretry ? () => onretry(declaration.id) : undefined}
         label={declaration.label}
         emptyLabel={emptyText}
         allSelectedLabel={allSelectedText}
-        candidates={declaration.options?{status:'ready',candidates:declaration.options}:dimensionValuesSnapshot(candidates, candidates.has(candidateScopeKey(declaration.id,declaration.dimension)) ? candidateScopeKey(declaration.id,declaration.dimension) : declaration.dimension)}
+        candidates={declaration.options
+        ? { status: 'ready', candidates: declaration.options }
+        : dimensionValuesSnapshot(
+            candidates,
+            candidates.has(candidateScopeKey(declaration.id, declaration.dimension))
+              ? candidateScopeKey(declaration.id, declaration.dimension)
+              : declaration.dimension,
+          )}
         value={dimensionValueOf(values, declaration.id).values}
         display={declaration.display ?? 'select'}
         onchange={(next) => ondimension(declaration, next)}
@@ -324,7 +400,11 @@
       <TimeRangeFilter
         label={declaration.label}
         required={declaration.required}
-        readOnly={!!limits.reason} min={declaration.min} max={limits.max} blockedRanges={limits.blockedRanges} disableFuture={declaration.disableFuture}
+        readOnly={!!limits.reason}
+        min={declaration.min}
+        max={limits.max}
+        blockedRanges={limits.blockedRanges}
+        disableFuture={declaration.disableFuture}
         precision={declaration.precision ?? 'date'}
         value={timeRangeValue(declaration.id)}
         onchange={(range) => ontimerange(declaration.id, range)}
@@ -346,11 +426,18 @@
         disabled={declaration.enabledWhen ? presentation?.()?.gate(declaration).enabled !== true : false}
         onchange={(checked) => onboolean(declaration.id, checked)}
       />
-    {:else if declaration.type === 'numberRange'&&declaration.units&&dimensionValueOf(values,declaration.units.filterId).values.length!==1}
+    {:else if declaration.type === 'numberRange' &&
+      declaration.units &&
+      dimensionValueOf(values, declaration.units.filterId).values.length !== 1}
       <span>{ui.waitingValidCurrency}</span>
     {:else if declaration.type === 'numberRange'}
       {@const range = numberRangeValue(declaration.id)}
-      <NumberRangeFilter declaration={declaration} unit={declaration.units?selectedCase(declaration.units.cases,dimensionValueOf(values,declaration.units.filterId).values):undefined}
+      <NumberRangeFilter declaration={declaration} unit={declaration.units
+        ? selectedCase(
+            declaration.units.cases,
+            dimensionValueOf(values, declaration.units.filterId).values,
+          )
+        : undefined}
         label={declaration.label}
         from={range.from}
         to={range.to}
@@ -365,19 +452,22 @@
     {/if}
     {#if confirmationIds.includes(declaration.id)}
       {#if declaration.type === 'dimension'}
-        <FilterConfirmation disabled={readOnly} required={declaration.selection?.required}
+        <FilterConfirmation
+          disabled={readOnly}
+          required={declaration.selection?.required}
           preparing={timeContext.pending?.includes(declaration.id) || sourceFilters?.(declaration.id)?.preparing}
           candidates={confirmationCandidates(declaration)}
-          onconfirm={() => ondimension(declaration,[],dimensionValueOf(values,declaration.id).level)}
-          onretry={onretry ? () => onretry(declaration.id) : undefined}/>
+          onconfirm={() => ondimension(declaration, [], dimensionValueOf(values, declaration.id).level)}
+          onretry={onretry ? () => onretry(declaration.id) : undefined}
+        />
       {:else if declaration.type === 'numberRange'}
         <FilterConfirmation disabled={readOnly} preparing={timeContext.pending?.includes(declaration.id)}
-          onconfirm={() => onnumberrange(declaration.id,null)}/>
+          onconfirm={() => onnumberrange(declaration.id, null)}/>
       {/if}
     {/if}
     {#if limits.reason}<span role="status">{localizeEngineErrorMessage(limits.reason, locale)}</span>{/if}
-    {#if declaration.type==='timeRange'&&declaration.presets&&!readOnly}<div class="time-presets" role="group" aria-label={ui.timePresetsLabel}>{#each declaration.presets as item}<button type="button" disabled={!!limits.reason} onclick={()=>preset(declaration,item.range)}>{item.label}</button>{/each}</div>{/if}
-    {#if typeof declaration.hint==='string'}<span class="filter-hint" id={`${hintPrefix}-${declaration.id}`} data-filter-hint>{declaration.hint}</span>{/if}
+    {#if declaration.type === 'timeRange' && declaration.presets && !readOnly}<div class="time-presets" role="group" aria-label={ui.timePresetsLabel}>{#each declaration.presets as item}<button type="button" disabled={!!limits.reason} onclick={() => preset(declaration, item.range)}>{item.label}</button>{/each}</div>{/if}
+    {#if typeof declaration.hint === 'string'}<span class="filter-hint" id={`${hintPrefix}-${declaration.id}`} data-filter-hint>{declaration.hint}</span>{/if}
     </div>
   {/each}
   {#if presetError}<p role="status">{localizeEngineErrorMessage(presetError, locale)}</p>{/if}

@@ -191,19 +191,37 @@
 <div class="period-filter" data-period-filter>
   {#if label}<span class="label">{label}</span>{/if}
   {#if readOnly}
-    <span data-filter-display>{text}{mode!=='last12Months' && range?` (${range.from}${ui.rangeTo}${range.to})`:''}</span>
+    <span data-filter-display>{text}{mode !== 'last12Months' && range ? ` (${range.from}${ui.rangeTo}${range.to})` : ''}</span>
   {:else}
-    {#if modes.length>1}
-    <div class="segments" role="group" aria-label={label??ui.periodGranularityLabel}>
-      {#each modes as item}<button type="button" aria-pressed={mode===item.id} disabled={!onpendingmode && modePending(item.id)} onclick={()=>select(item.id)}>{item.label}</button>{/each}
+    {#if modes.length > 1}
+    <div class="segments" role="group" aria-label={label ?? ui.periodGranularityLabel}>
+      {#each modes as item}<button
+        type="button"
+        aria-pressed={mode === item.id}
+        disabled={!onpendingmode && modePending(item.id)}
+        onclick={() => select(item.id)}
+      >{item.label}</button>{/each}
     </div>
     {/if}
-    {#if mode==='last12Months'}
+    {#if mode === 'last12Months'}
       <span class="range" data-period-range>{text}</span>
     {:else}
       <div class="picker">
-        <DatePicker label={label??ui.periodLabel} precision={mode} {min} max={pickerMax} {blockedRanges} disabled={modePending(mode)} required value={selected?{from:selected,to:selected}:null}
-          onchange={next=>{if(next)commit(resolvePeriodSelection({mode,value:next.from},new Date(),precision));}} />
+        <DatePicker
+          label={label ?? ui.periodLabel}
+          precision={mode}
+          {min}
+          max={pickerMax}
+          {blockedRanges}
+          disabled={modePending(mode)}
+          required
+          value={selected ? { from: selected, to: selected } : null}
+          onchange={(next) => {
+            if (next) {
+              commit(resolvePeriodSelection({ mode, value: next.from }, new Date(), precision));
+            }
+          }}
+        />
       </div>
     {/if}
   {/if}

@@ -102,7 +102,23 @@
 </script>
 
 {#if precision !== 'datetime'}
-  <DatePicker {label} {required} {precision} {min} {max} {blockedRanges} {disableFuture} range disabled={readOnly} {value} onchange={next => { if (!next || !validateCalendarTimeRange(next, precision).length) onchange(next); }} />
+  <DatePicker
+    {label}
+    {required}
+    {precision}
+    {min}
+    {max}
+    {blockedRanges}
+    {disableFuture}
+    range
+    disabled={readOnly}
+    {value}
+    onchange={(next) => {
+      if (!next || !validateCalendarTimeRange(next, precision).length) {
+        onchange(next);
+      }
+    }}
+  />
 {:else}
 <div class="filter">
   {#if label}<span class="label">{label}</span>{/if}
