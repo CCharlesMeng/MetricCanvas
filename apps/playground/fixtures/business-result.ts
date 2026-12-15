@@ -6,7 +6,7 @@ import { iocRegionCandidates } from '../../../tools/dqe-sim/fixtures/ioc-region-
 function selected(item: JsonObject, name: string): string | undefined {
   const dims = dqeRecord(item.filter).dims;
   if (!Array.isArray(dims)) {
-    return;
+    return undefined;
   }
   const entry = dims.map(dqeRecord).find((value): boolean => value.dim_name === name);
   return Array.isArray(entry?.dim_value_list) ? String(entry.dim_value_list[0]) : undefined;
@@ -21,7 +21,7 @@ function metricValue(name: string, narrow: boolean, business: string): number {
     重大高风险合同率: narrow ? 18 : 24,
     云计算BU禁止条款风险合同率: narrow ? 3 : 5,
   };
-  return values[name] ?? 60;
+  return Object.hasOwn(values, name) ? values[name] : 60;
 }
 const organizations = [
   { office: '北京代表处', department: '华北地区部', code: 'CN-NORTH' },
@@ -53,15 +53,13 @@ function rows(item: JsonObject): Row[] {
   return names.flatMap((name): Row[] =>
     types.map((business): Row => {
       const row: Row = { ...organizationRow(name), 决策业务类型: business };
-      for (const metric of metrics) {
-        row[metric] = metricValue(metric, narrow, business);
-      }
-      return Object.fromEntries(
-        [...dims, ...metrics].map((field): [string, Row[string]] => [
+      return Object.fromEntries([
+        ...dims.map((field): [string, Row[string]] => [
           field,
-          row[field] ?? '合成候选',
+          Object.hasOwn(row, field) ? row[field] : '合成候选',
         ]),
-      );
+        ...metrics.map((field): [string, number] => [field, metricValue(field, narrow, business)]),
+      ]);
     }),
   );
 }

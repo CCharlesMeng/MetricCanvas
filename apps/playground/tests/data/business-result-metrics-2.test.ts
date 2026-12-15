@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { createBusinessResultPreview } from '../../fixtures/business-result';
 import { parsePage } from '@metriccanvas/page';
 import {
   type Component,
@@ -165,3 +166,48 @@ it('computes percentage-point differences, keeps historical organizations and pr
     'net-discount-yoy': null,
   });
 });
+
+const unknownFields = ['constructor', '__proto__', 'toString', 'ordinary'];
+it.each(unknownFields)(
+  '未知查询维度 %s 沿用合成候选值',
+  async (field): Promise<void> => {
+    const { dataGateway, requests } = createBusinessResultPreview();
+    const outputs = {
+      output_dims: [field, '地区部'],
+      output_metrics: ['框架执行率'],
+    };
+    const result = await dataGateway.fetchData({
+      language: 'dqe',
+      body: { dsl_list: [outputs] },
+      fieldMappings: {
+        candidate: { queryField: field, type: 'string', role: 'dimension' },
+        region: { queryField: '地区部', type: 'string', role: 'dimension' },
+        actual: { queryField: '框架执行率', type: 'number', role: 'measure' },
+      },
+      filterValues: [],
+    });
+    expect(requests).toHaveLength(1);
+    expect(result.rows).toEqual([
+      { candidate: '合成候选', region: '华北地区部', actual: 80 },
+      { candidate: '合成候选', region: '华东地区部', actual: 80 },
+    ]);
+  },
+);
+
+it.each(unknownFields)(
+  '未知查询指标 %s 沿用合成指标缺省值',
+  async (field): Promise<void> => {
+    const { dataGateway, requests } = createBusinessResultPreview();
+    const summary = await dataGateway.fetchData({
+      language: 'dqe',
+      body: { dsl_list: [{ output_dims: [], output_metrics: [field, '框架执行率'] }] },
+      fieldMappings: {
+        total: { queryField: field, type: 'number', role: 'measure' },
+        actual: { queryField: '框架执行率', type: 'number', role: 'measure' },
+      },
+      filterValues: [],
+    });
+    expect(requests).toHaveLength(1);
+    expect(summary.rows).toEqual([{ total: 60, actual: 80 }]);
+  },
+);
