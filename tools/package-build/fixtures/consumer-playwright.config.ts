@@ -1,6 +1,11 @@
 import { defineConfig, type PlaywrightTestProject } from '@playwright/test';
 
-const canvasOrigin = `http://127.0.0.1:${process.env.MC_CANVAS_EXAMPLE_PORT ?? 4176}`;
+const portText = process.env.MC_CANVAS_EXAMPLE_PORT ?? '4176';
+const canvasPort = Number(portText);
+if (!/^\d+$/.test(portText) || canvasPort < 1 || canvasPort > 65_535) {
+  throw new Error('MC_CANVAS_EXAMPLE_PORT must be a decimal port from 1 to 65535');
+}
+const canvasOrigin = `http://127.0.0.1:${canvasPort}`;
 
 const browsers = (process.env.METRICCANVAS_TEST_BROWSERS ?? 'chrome,msedge').split(',');
 for (const browser of browsers) {
@@ -45,7 +50,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: `node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port ${process.env.MC_CANVAS_EXAMPLE_PORT ?? 4176} --strictPort`,
+      command: `node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port ${canvasPort} --strictPort`,
       url: `${canvasOrigin}/tests/browser/harness/index.html`,
       reuseExistingServer: false,
     },
