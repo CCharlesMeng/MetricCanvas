@@ -241,7 +241,7 @@
             values={filterOptions[field] ?? []}
             {selected}
             all={allSelected}
-            disabled={!allSelected && Boolean(status) && !['ready', 'empty'].includes(status!)}
+            disabled={!allSelected && Boolean(status) && !['ready', 'empty'].includes(status)}
             onchange={(values, all): void => setFilterValues(values, all)}
           />
         {/if}

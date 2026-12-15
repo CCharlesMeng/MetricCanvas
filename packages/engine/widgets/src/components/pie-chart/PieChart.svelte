@@ -97,7 +97,7 @@
         {source}
         bind:container={chartContainer}
         onitemclick={onsliceclick
-          ? (dataIndex): void => onsliceclick({ row: pieRows(data, props)[dataIndex]! })
+          ? (dataIndex): void => onsliceclick({ row: pieRows(data, props)[dataIndex] })
           : undefined}
       />
     </div>

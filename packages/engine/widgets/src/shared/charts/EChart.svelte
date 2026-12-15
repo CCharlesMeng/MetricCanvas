@@ -141,8 +141,7 @@
       ...(xAxis ? { xAxis } : {}),
     };
   }
-  function apply(value: EChartsOption, markersOnly = false): void {
-    const el = container!;
+  function apply(el: HTMLDivElement, value: EChartsOption, markersOnly = false): void {
     stage = 'layout';
     const option = copyChartOption(projectLegend?.(value, legendSelection) ?? value);
     if (markersOnly && instance && Array.isArray(option.series)) {
@@ -188,9 +187,9 @@
   function canPaint(el: HTMLDivElement | undefined): el is HTMLDivElement {
     return (
       !stopped &&
-      Boolean(el) &&
-      el!.clientWidth > 0 &&
-      el!.clientHeight > 0 &&
+      !!el &&
+      el.clientWidth > 0 &&
+      el.clientHeight > 0 &&
       Boolean(current) &&
       mode !== 'failed'
     );
@@ -227,7 +226,7 @@
       el.dataset.chartRenderMode = 'degraded';
       logChartFailure(active, stage, cause, true, active.failure?.path);
       try {
-        apply(active.base);
+        apply(el, active.base);
         return;
       } catch (baseCause) {
         cause = baseCause;
@@ -248,7 +247,7 @@
       return;
     }
     try {
-      apply(selectChartOption(current), markersOnly);
+      apply(container, selectChartOption(current), markersOnly);
     } catch (cause) {
       handlePaintFailure(cause, current, container);
     }
@@ -256,7 +255,10 @@
   onMount((): () => void => {
     stopped = false;
     mounted = true;
-    const el = container!;
+    const el = container;
+    if (!el) {
+      throw new TypeError('A mounted chart requires its container.');
+    }
     let resizeFrame: number | undefined;
     const observer = new ResizeObserver((): void => {
       if (resizeFrame !== undefined) {

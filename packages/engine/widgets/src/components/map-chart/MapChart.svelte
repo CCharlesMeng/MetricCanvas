@@ -222,10 +222,12 @@
          生产节点的 style 变化，让 projection 与安全区落在同一轮更新。 */
     const safeAreaSource = element.closest<HTMLElement>('[data-component]');
     const mutationObserver = safeAreaSource ? new MutationObserver(schedule) : undefined;
-    mutationObserver?.observe(safeAreaSource!, {
-      attributes: true,
-      attributeFilter: ['style'],
-    });
+    if (safeAreaSource) {
+      mutationObserver?.observe(safeAreaSource, {
+        attributes: true,
+        attributeFilter: ['style'],
+      });
+    }
     const onResize = (): void => schedule();
     window.addEventListener('resize', onResize);
 

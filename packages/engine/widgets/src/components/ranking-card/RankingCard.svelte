@@ -58,13 +58,13 @@
       <span class="ranking-value">
         {formatRowFieldValue(row, value, { displayDictionaries: data.main.displayDictionaries })}
       </span>
-      {#if change}
+      {#if change && props.changeField}
         <span
           class:negative={changePolarity === 'negative'}
           class:positive={changePolarity === 'positive'}
           class="change"
         >
-          <span class="change-label">{fieldLabel(props.changeField!, data)}</span>
+          <span class="change-label">{fieldLabel(props.changeField, data)}</span>
           {formatRowChangeValue(row, change, false, undefined, data.main.displayDictionaries)}
         </span>
       {/if}

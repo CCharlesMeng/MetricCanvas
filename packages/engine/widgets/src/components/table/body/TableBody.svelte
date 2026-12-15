@@ -122,15 +122,16 @@
     return column.dangerValues?.includes(String(rawValue ?? '')) ?? false;
   }
 
-  function rowKey(row: AlignedTableRow, index: number): string | number {
-    if (
-      expandable &&
-      row.kind !== 'pinnedTop' &&
-      validExpansionKeys.has(expansion?.key(row.main) ?? '')
-    ) {
-      return expansion!.key(row.main)!;
+  function expansionKey(row: AlignedTableRow): string | undefined {
+    if (!expandable) {
+      return undefined;
     }
-    return index;
+    const key = expansion?.key(row.main);
+    return key !== undefined && validExpansionKeys.has(key) ? key : undefined;
+  }
+
+  function rowKey(row: AlignedTableRow, index: number): string | number {
+    return row.kind === 'pinnedTop' ? index : (expansionKey(row) ?? index);
   }
 </script>
 
@@ -144,7 +145,8 @@
   data-export-table-pending={exportRowsPending ? 'true' : undefined}
 >
   {#each visibleRows as row, i (rowKey(row, i))}
-    {@const canExpandRow = expandable && rowTiers[i] === 'detail' && validExpansionKeys.has(expansion!.key(row.main) ?? '')}
+    {@const key = rowTiers[i] === 'detail' ? expansionKey(row) : undefined}
+    {@const regionId = expansion && key !== undefined ? `${expansion.id}-${encodeURIComponent(key)}` : undefined}
     <tr
       class:subtotal-row={rowTiers[i] === 'subtotal'}
       class:total-row={row.kind !== 'pinnedTop' && rowTiers[i] === 'total'}
@@ -152,18 +154,18 @@
     >
       {#if expandable}
         <td class="expand-column fixed" data-column-index="0" style="left:0">
-          {#if canExpandRow}
+          {#if expansion && regionId !== undefined}
             <button
               class="row-expand-button"
               type="button"
               data-mc-view-control
               disabled={rowIncomplete}
-              aria-label={expansion!.expanded(row.main) ? ui.collapseSubtable : ui.expandSubtable}
-              aria-expanded={expansion!.expanded(row.main)}
-              aria-controls={`${expansion!.id}-${encodeURIComponent(expansion!.key(row.main)!)}`}
-              onclick={(): void => expansion!.toggle(row.main)}
+              aria-label={expansion.expanded(row.main) ? ui.collapseSubtable : ui.expandSubtable}
+              aria-expanded={expansion.expanded(row.main)}
+              aria-controls={regionId}
+              onclick={(): void => expansion?.toggle(row.main)}
             >
-              <TableControlIcon name={expansion!.expanded(row.main) ? 'down' : 'right'} />
+              <TableControlIcon name={expansion.expanded(row.main) ? 'down' : 'right'} />
             </button>
           {/if}
         </td>
@@ -269,11 +271,11 @@
         {/if}
       {/each}
     </tr>
-    {#if canExpandRow && expandedRow && expansion!.expanded(row.main)}
+    {#if expansion && regionId !== undefined && expandedRow && expansion.expanded(row.main)}
       <tr class="row-expansion-row">
         <td class="row-expansion-cell" colspan={leaves.length + leadingColumnCount}>
           <div
-            id={`${expansion!.id}-${encodeURIComponent(expansion!.key(row.main)!)}`}
+            id={regionId}
             role="region"
             aria-label={ui.subtableAria}
             class="row-expansion-content"
