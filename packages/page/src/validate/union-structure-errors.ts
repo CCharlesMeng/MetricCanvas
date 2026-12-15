@@ -483,7 +483,7 @@ function expandBranches(schemas: AnySchemaObject[]): AnySchemaObject[] {
     }
     visited.add(current);
     const resolved = resolve(current);
-    const group = resolved.anyOf ?? resolved.oneOf ?? resolved.allOf;
+    const group: unknown = resolved.anyOf ?? resolved.oneOf ?? resolved.allOf;
     if (Array.isArray(group)) {
       for (const item of group as AnySchemaObject[]) {
         stack.push(item);

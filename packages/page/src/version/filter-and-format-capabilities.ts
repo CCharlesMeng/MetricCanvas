@@ -46,7 +46,7 @@ function booleanCandidatePaths(document: unknown): string[] {
     return [];
   }
   const ids = new Set(
-    filters.filter((f): boolean => record(f)?.type === 'boolean').map((f): unknown => record(f)?.id),
+    filters.filter((f: unknown): boolean => record(f)?.type === 'boolean').map((f: unknown): unknown => record(f)?.id),
   );
   return filterPaths(
     document,
@@ -520,7 +520,7 @@ export const filterAndFormatCapabilities = {
     usedAt: (document): string[] => {
       const raw = record(document);
       const params = Array.isArray(raw?.params) ? raw.params : [];
-      const paths = params.flatMap((p, i): string[] =>
+      const paths = params.flatMap((p: unknown, i): string[] =>
         record(p)?.type === 'timeRange' || has(record(p), 'value') ? [`/params/${i}`] : [],
       );
       return [
@@ -538,7 +538,7 @@ export const filterAndFormatCapabilities = {
       const raw = record(document);
       const params = Array.isArray(raw?.params) ? raw.params : [];
       return [
-        ...params.flatMap((p, i): string[] => (record(p)?.type === 'time' ? [`/params/${i}`] : [])),
+        ...params.flatMap((p: unknown, i): string[] => (record(p)?.type === 'time' ? [`/params/${i}`] : [])),
         ...dataSourcePaths(document, (d): boolean =>
           Object.values(record(record(record(d.source)?.query)?.paramBindings) ?? {}).some(
             (b): boolean => record(b)?.target === 'time',
@@ -554,7 +554,7 @@ export const filterAndFormatCapabilities = {
       const raw = record(document);
       const params = Array.isArray(raw?.params) ? raw.params : [];
       return [
-        ...params.flatMap((p, i): string[] => (record(p)?.type === 'dimension' ? [`/params/${i}`] : [])),
+        ...params.flatMap((p: unknown, i): string[] => (record(p)?.type === 'dimension' ? [`/params/${i}`] : [])),
         ...filterPaths(document, (f): boolean => has(f, 'initialParam')).map((p): string => `${p}/initialParam`),
         ...dataSourcePaths(document, (d): boolean =>
           has(record(record(d.source)?.query), 'paramBindings'),

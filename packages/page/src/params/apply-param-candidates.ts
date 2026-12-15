@@ -113,7 +113,7 @@ function walkText(value: unknown, path: string, visit: (text: string, path: stri
   if (typeof value === 'string') {
     visit(value, path);
   } else if (Array.isArray(value)) {
-    value.forEach((child, index): void => walkText(child, `${path}/${index}`, visit));
+    value.forEach((child: unknown, index): void => walkText(child, `${path}/${index}`, visit));
   } else if (record(value)) {
     for (const [key, child] of Object.entries(value)) {
       if (!structuralTextKeys.has(key)) {

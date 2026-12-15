@@ -58,7 +58,7 @@ function dimensionOutputs(query: JsonRecord | undefined): Set<string> {
     if (!Array.isArray(items)) {
       continue;
     }
-    for (const item of items) {
+    for (const item of items as readonly unknown[]) {
       for (const name of dimensionNames(item)) {
         names.add(name);
       }
@@ -74,7 +74,7 @@ function dimensionNames(item: unknown): string[] {
   }
   const period = record(record(value.filter)?.time)?.period;
   return value.output_dims
-    .filter((name): name is string => typeof name === 'string')
+    .filter((name: unknown): name is string => typeof name === 'string')
     .flatMap((name): string[] => (typeof period === 'string' ? [name, `${name}(${period})`] : [name]));
 }
 

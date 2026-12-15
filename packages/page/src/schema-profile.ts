@@ -77,11 +77,11 @@ function refTarget(node: unknown): string | undefined {
 function stripExcludedRefs(node: unknown, excludedDefs: ReadonlySet<string>): unknown {
   if (Array.isArray(node)) {
     return node
-      .filter((item): boolean => {
+      .filter((item: unknown): boolean => {
         const target = refTarget(item);
         return target === undefined || !excludedDefs.has(target);
       })
-      .map((item): unknown => stripExcludedRefs(item, excludedDefs));
+      .map((item: unknown): unknown => stripExcludedRefs(item, excludedDefs));
   }
   if (!isRecord(node)) {
     return node;
@@ -105,7 +105,7 @@ function stripExcludedRefs(node: unknown, excludedDefs: ReadonlySet<string>): un
 
 function collectRefs(node: unknown, refs: Set<string>, skipTopDefinitions = false): void {
   if (Array.isArray(node)) {
-    for (const item of node) {
+    for (const item of node as readonly unknown[]) {
       collectRefs(item, refs);
     }
     return;
@@ -175,7 +175,7 @@ function flattenSingleQueryFieldsUnion(schema: JsonSchemaObject): JsonSchemaObje
   if (!Array.isArray(fieldsNode.anyOf) || fieldsNode.anyOf.length !== 1) {
     return schema;
   }
-  const single = fieldsNode.anyOf[0];
+  const single: unknown = fieldsNode.anyOf[0];
   if (!isRecord(single)) {
     return schema;
   }

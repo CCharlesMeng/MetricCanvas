@@ -166,14 +166,14 @@ function lintMetricCardRowActionsAndVisibility(
   for (const key of ['rows', 'secondaryRows'] as const) {
     const rows = Array.isArray(entry.props[key]) ? entry.props[key] : [];
     for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
+      const row: unknown = rows[i];
       if (!isRecord(row)) {
         continue;
       }
       checkScrollToAmbiguity(row.action, `${entry.path}/props/${key}/${i}/action`, index, warnings);
       const changes = Array.isArray(row.changes) ? row.changes : [];
       for (let j = 0; j < changes.length; j++) {
-        const change = changes[j];
+        const change: unknown = changes[j];
         if (!isRecord(change)) {
           continue;
         }

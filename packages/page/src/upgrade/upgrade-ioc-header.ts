@@ -30,7 +30,7 @@ export function upgradeIocHeader(document: JsonObject, changes: MigrationChange[
     return [migrationError(headers[0], '不能混写新组件与旧根级 IOC 页头')];
   }
   const ids = new Set<string>(
-    sections.flatMap((section): string[] => {
+    sections.flatMap((section: unknown): string[] => {
       const id = object(section)?.id;
       return typeof id === 'string' ? [id] : [];
     }),

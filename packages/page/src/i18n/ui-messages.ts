@@ -436,5 +436,7 @@ export function engineUiMessages(locale?: string): EngineUiMessages {
 }
 
 export function formatUiMessage(template: string, ...args: Array<string | number>): string {
-  return template.replace(/\{(\d+)\}/g, (_, index): string => String(args[Number(index)] ?? ''));
+  return template.replace(/\{(\d+)\}/g, (_, index: string): string =>
+    String(args[Number(index)] ?? ''),
+  );
 }

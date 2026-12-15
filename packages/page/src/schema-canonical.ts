@@ -47,7 +47,9 @@ function isDeprecatedNode(
     return isDeprecatedNode(definitions[target], definitions, visited);
   }
   if (Array.isArray(node.allOf)) {
-    return node.allOf.some((branch): boolean => isDeprecatedNode(branch, definitions, visited));
+    return node.allOf.some((branch: unknown): boolean =>
+      isDeprecatedNode(branch, definitions, visited),
+    );
   }
   return false;
 }
@@ -114,8 +116,8 @@ function stripUnionKey(
     return undefined;
   }
   const kept = branches
-    .filter((branch): boolean => !isDeprecatedNode(branch, definitions))
-    .map((branch): unknown => stripDeprecatedNode(branch, definitions));
+    .filter((branch: unknown): boolean => !isDeprecatedNode(branch, definitions))
+    .map((branch: unknown): unknown => stripDeprecatedNode(branch, definitions));
   if (kept.length === 1 && isRecord(kept[0]) && canUnwrapSingleBranch(node, unionKey)) {
     return mergeMetadataWithBranch(node, kept[0]);
   }
@@ -127,7 +129,7 @@ function applyRequiredFilter(result: JsonSchemaObject, removedKeys: Set<string> 
     return;
   }
   const remaining = result.required.filter(
-    (item): boolean => typeof item !== 'string' || !removedKeys.has(item),
+    (item: unknown): boolean => typeof item !== 'string' || !removedKeys.has(item),
   );
   if (remaining.length > 0) {
     result.required = remaining;
@@ -182,7 +184,7 @@ function stripDeprecatedNode(
   definitions: Readonly<Record<string, unknown>>,
 ): unknown {
   if (Array.isArray(node)) {
-    return node.map((item): unknown => stripDeprecatedNode(item, definitions));
+    return node.map((item: unknown): unknown => stripDeprecatedNode(item, definitions));
   }
   if (!isRecord(node)) {
     return node;
@@ -192,7 +194,7 @@ function stripDeprecatedNode(
 
 function collectRefs(node: unknown, refs: Set<string>, skipTopDefinitions = false): void {
   if (Array.isArray(node)) {
-    for (const item of node) {
+    for (const item of node as readonly unknown[]) {
       collectRefs(item, refs);
     }
     return;

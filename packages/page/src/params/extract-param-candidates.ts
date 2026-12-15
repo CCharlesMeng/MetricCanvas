@@ -11,7 +11,8 @@ import {
   type PageParamValue,
   type TimeRangeParamValue,
 } from './page-param';
-import type { PageDocument } from '../page-document';
+import type { GroupedQueryFields, PageDocument } from '../page-document';
+import type { QueryDataSourceFieldDefinition } from '../fields/field';
 import type { FilterDeclaration } from '../filters/filter';
 import type { DqeQueryDefinition } from '../query';
 import type {
@@ -152,6 +153,10 @@ interface DimensionInput {
   path: string;
 }
 
+type QueryFieldEntry =
+  | QueryDataSourceFieldDefinition
+  | NonNullable<GroupedQueryFields[keyof GroupedQueryFields]>;
+
 interface QueryLocation {
   source: PageDocument;
   id: string;
@@ -167,8 +172,9 @@ function collectDimensionCandidate(
     skipped.push({ path, reason: '仅提取无歧义的简单字符串维度谓词' });
     return;
   }
-  const typed = Object.values(source.dataSources[id].fields).find(
-    (field): boolean => field.type === 'date' && 'queryField' in field && field.queryField === dim.dim_name,
+  const typed: QueryFieldEntry | undefined = Object.values(source.dataSources[id].fields).find(
+    (field: QueryFieldEntry): boolean =>
+      field.type === 'date' && 'queryField' in field && field.queryField === dim.dim_name,
   );
   const dateField =
     context.timePointFields?.[id]?.[dim.dim_name] ??

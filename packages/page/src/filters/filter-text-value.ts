@@ -121,7 +121,7 @@ export function collectFilterTextValueReferences(document: unknown): FilterTextV
         visit(part, `${path}/parts/${index}`, { path, value }),
       );
     } else if (Array.isArray(value)) {
-      value.forEach((child, index): void => visit(child, `${path}/${index}`));
+      value.forEach((child: unknown, index): void => visit(child, `${path}/${index}`));
     } else if (value && typeof value === 'object') {
       for (const [key, child] of Object.entries(value)) {
         visit(child, `${path}/${key.replaceAll('~', '~0').replaceAll('/', '~1')}`);

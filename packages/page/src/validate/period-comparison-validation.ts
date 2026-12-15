@@ -104,12 +104,12 @@ export function comparisonCapabilityPaths(document: unknown, selectionOnly = fal
       found.push(`/dataSources/${id}/source/query`);
     }
     if (!selectionOnly && Array.isArray(source?.compute)) {
-      source.compute.forEach((operator, index): void => {
+      source.compute.forEach((operator: unknown, index): void => {
         const op = record(operator);
         if (
           op?.op === 'joinAggregate' &&
           Array.isArray(op.values) &&
-          op.values.some((entry): boolean => record(entry)?.onMissing !== undefined)
+          op.values.some((entry: unknown): boolean => record(entry)?.onMissing !== undefined)
         ) {
           found.push(`/dataSources/${id}/compute/${index}/values`);
         }
@@ -154,7 +154,7 @@ function comparisonMemberContexts(page: Page): Map<string, boolean> {
       continue;
     }
     const allowed = isPagedJoinQuery(data.source) && !data.source.records;
-    for (const member of Object.values(data.source.members)) {
+    for (const member of Object.values<{ source: string }>(data.source.members)) {
       result.set(member.source, result.get(member.source) !== false && allowed);
     }
   }

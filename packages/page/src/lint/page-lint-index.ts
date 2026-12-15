@@ -95,7 +95,7 @@ export function hasRowReshapingCompute(ds: JsonObject): boolean {
     return false;
   }
   return ds.compute.some(
-    (op): boolean =>
+    (op: unknown): boolean =>
       isRecord(op) &&
       (op.op === 'distinct' ||
         op.op === 'pivot' ||
@@ -190,7 +190,7 @@ function indexFilters(document: JsonObject): Map<string, JsonObject> {
   if (!Array.isArray(document.filters)) {
     return map;
   }
-  for (const item of document.filters) {
+  for (const item of document.filters as readonly unknown[]) {
     if (isRecord(item) && typeof item.id === 'string') {
       map.set(item.id, item);
     }
@@ -204,7 +204,7 @@ function indexSectionPaths(document: JsonObject): Map<string, string> {
     return map;
   }
   for (let i = 0; i < document.sections.length; i++) {
-    const sec = document.sections[i];
+    const sec: unknown = document.sections[i];
     if (isRecord(sec) && typeof sec.id === 'string') {
       map.set(sec.id, `/sections/${i}`);
     }
@@ -227,7 +227,7 @@ function addStringItems(items: unknown, out: Set<string>): void {
   if (!Array.isArray(items)) {
     return;
   }
-  for (const id of items) {
+  for (const id of items as readonly unknown[]) {
     if (typeof id === 'string') {
       out.add(id);
     }
@@ -254,7 +254,7 @@ function walkFilterRefs(node: unknown, out: Set<string>): void {
     return;
   }
   if (Array.isArray(node)) {
-    for (const item of node) {
+    for (const item of node as readonly unknown[]) {
       walkFilterRefs(item, out);
     }
     return;
@@ -380,7 +380,7 @@ function hasIocRegionHeaderControl(
       entry.type === 'iocHeader' &&
       Array.isArray(entry.props.components) &&
       entry.props.components.some(
-        (ctrl): boolean => isRecord(ctrl) && ctrl.type === 'regionFilter',
+        (ctrl: unknown): boolean => isRecord(ctrl) && ctrl.type === 'regionFilter',
       ),
   );
 }

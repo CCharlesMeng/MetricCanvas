@@ -35,7 +35,7 @@ function metricCardRowPaths(
       if (!Array.isArray(rows)) {
         continue;
       }
-      rows.forEach((row, index): void => {
+      rows.forEach((row: unknown, index): void => {
         for (const suffix of propertyPaths(record(row))) {
           paths.push(`${path}/props/${key}/${index}${suffix}`);
         }
@@ -55,7 +55,7 @@ function keyValueItemUnitPaths(document: unknown): string[] {
     if (!Array.isArray(items)) {
       return;
     }
-    items.forEach((candidate, index): void => {
+    items.forEach((candidate: unknown, index): void => {
       if (has(record(candidate), 'unit')) {
         paths.push(`${path}/props/items/${index}/unit`);
       }
@@ -81,7 +81,7 @@ function widgetSymbolIconPaths(document: unknown): string[] {
     if (!Array.isArray(items)) {
       return;
     }
-    items.forEach((candidate, index): void => {
+    items.forEach((candidate: unknown, index): void => {
       if (has(record(candidate), 'icon')) {
         paths.push(`${path}/props/items/${index}/icon`);
       }
@@ -108,7 +108,7 @@ function tabMultiTablePaths(document: unknown): string[] {
     if (!Array.isArray(tabs)) {
       return;
     }
-    tabs.forEach((candidate, index): void => {
+    tabs.forEach((candidate: unknown, index): void => {
       if (Array.isArray(record(candidate)?.components)) {
         paths.push(`${path}/props/tabs/${index}/components`);
       }
@@ -130,7 +130,7 @@ export const componentCapabilities = {
         }
         const changes = row?.changes;
         if (Array.isArray(changes)) {
-          changes.forEach((change, index): void => {
+          changes.forEach((change: unknown, index): void => {
             if (has(record(record(change)?.action), 'scrollTo')) {
               paths.push(`/changes/${index}/action/scrollTo`);
             }
@@ -149,7 +149,7 @@ export const componentCapabilities = {
         if (!Array.isArray(changes)) {
           return [];
         }
-        return changes.flatMap((change, index): string[] =>
+        return changes.flatMap((change: unknown, index): string[] =>
           has(record(change), 'action') ? [`/changes/${index}/action`] : [],
         );
       }),
@@ -182,7 +182,7 @@ export const componentCapabilities = {
         if (!Array.isArray(changes)) {
           return [];
         }
-        return changes.flatMap((change, index): string[] =>
+        return changes.flatMap((change: unknown, index): string[] =>
           has(record(change), 'visibleWhen') ? [`/changes/${index}/visibleWhen`] : [],
         );
       }),
@@ -247,7 +247,7 @@ export const componentCapabilities = {
         return (
           component.type === 'compositeCard' &&
           Array.isArray(children) &&
-          children.some((child): boolean => record(child)?.type === 'aiSummary')
+          children.some((child: unknown): boolean => record(child)?.type === 'aiSummary')
         );
       }),
   },
@@ -323,7 +323,7 @@ export const componentCapabilities = {
               const tab = record(item);
               const children = tab?.component ? [tab.component] : tab?.components;
               return (
-                Array.isArray(children) && children.some((child): boolean => record(child)?.type !== 'table')
+                Array.isArray(children) && children.some((child: unknown): boolean => record(child)?.type !== 'table')
               );
             }))
         );

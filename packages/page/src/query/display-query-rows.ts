@@ -16,7 +16,7 @@ export function normalizeDisplayQueryRows(
 ): { rows: Row[]; cellFallbacks?: CellFallbacks } {
   const input = Array.isArray(value) ? value : [];
   const mappings = pageFields ? pageMappings(fields) : fields;
-  const rows = input.map((raw): Row => displayRow(raw, mappings));
+  const rows = input.map((raw: unknown): Row => displayRow(raw, mappings));
   return { rows, ...snapshotCellFallbacks(rows) };
 }
 

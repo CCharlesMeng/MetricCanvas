@@ -137,7 +137,7 @@ function lintDataSourceRowFilters(
     if (!isRecord(ds) || !Array.isArray(ds.rowFilter)) {
       continue;
     }
-    ds.rowFilter.forEach((rule, index): void => {
+    ds.rowFilter.forEach((rule: unknown, index): void => {
       if (!isRecord(rule)) {
         return;
       }

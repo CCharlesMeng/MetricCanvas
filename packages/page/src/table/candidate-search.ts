@@ -16,7 +16,7 @@ function visitSearchColumns(columns: unknown, path: string, visit: VisitSearch):
   if (!Array.isArray(columns)) {
     return;
   }
-  visitTableColumns(columns, path, (column, own): void => {
+  visitTableColumns(columns, path, (column: unknown, own): void => {
     const node = object(column);
     const filterable = object(node?.filterable);
     if (filterable?.mode === 'select' && node?.enumValues === undefined) {

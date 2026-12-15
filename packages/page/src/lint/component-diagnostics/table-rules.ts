@@ -67,7 +67,7 @@ function visitRawColumns(
   if (!Array.isArray(columns)) {
     return;
   }
-  visitTableColumns(columns, path, (column, own): void => {
+  visitTableColumns(columns, path, (column: unknown, own): void => {
     if (isRecord(column)) {
       visit(column, own);
     }
@@ -155,7 +155,7 @@ function checkSortableColumns(ctx: TableCapabilityContext, warnings: TableLintFi
   const ordering = isRecord(ctx.source.ordering) ? ctx.source.ordering : undefined;
   const sortableSet = new Set(
     Array.isArray(ordering?.sortableFields)
-      ? ordering.sortableFields.filter((v): v is string => typeof v === 'string')
+      ? ordering.sortableFields.filter((v: unknown): v is string => typeof v === 'string')
       : [],
   );
   const meta: SortableSourceMeta = {
@@ -243,7 +243,7 @@ function checkSearchCapability(
   }
 
   const fields = Array.isArray(search.fields)
-    ? search.fields.filter((v): v is string => typeof v === 'string')
+    ? search.fields.filter((v: unknown): v is string => typeof v === 'string')
     : [];
   if (fields.length > 1) {
     preconditions.push({
@@ -394,7 +394,9 @@ function hasCompleteExportScope(
     return false;
   }
   const declared = columnMainFields(parsed.data);
-  return parentFields.every((field): boolean => typeof field === 'string' && declared.has(field));
+  return parentFields.every(
+    (field: unknown): boolean => typeof field === 'string' && declared.has(field),
+  );
 }
 
 function lintTableRowExpansion(
@@ -657,7 +659,7 @@ function lintReportTableRestraint(
 
 function lintTableDefaultSortOrders(entry: IndexedComponent, warnings: TableLintFinding[]): void {
   const rules = Array.isArray(entry.props.defaultSort) ? entry.props.defaultSort : [];
-  rules.forEach((rule, index): void => {
+  rules.forEach((rule: unknown, index): void => {
     if (!isRecord(rule)) {
       return;
     }

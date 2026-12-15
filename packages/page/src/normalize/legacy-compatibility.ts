@@ -16,14 +16,14 @@ export function adaptLegacyPageDocument(document: unknown): unknown {
   const adapted = JSON.parse(JSON.stringify(document)) as Record<string, unknown>;
   const filters = new Map<string, Record<string, unknown>>();
   if (Array.isArray(adapted.filters)) {
-    for (const filter of adapted.filters) {
+    for (const filter of adapted.filters as readonly unknown[]) {
       if (isRecord(filter) && typeof filter.id === 'string') {
         filters.set(filter.id, filter);
       }
     }
   }
   if (Array.isArray(adapted.sections)) {
-    for (const section of adapted.sections) {
+    for (const section of adapted.sections as readonly unknown[]) {
       if (isRecord(section)) {
         visitComponents(section.components, filters);
       }
@@ -39,7 +39,7 @@ function visitComponents(
   if (!Array.isArray(value)) {
     return;
   }
-  for (const component of value) {
+  for (const component of value as readonly unknown[]) {
     if (!isRecord(component) || !isRecord(component.props)) {
       continue;
     }
@@ -50,7 +50,7 @@ function visitComponents(
     if (!Array.isArray(tabs)) {
       continue;
     }
-    for (const tab of tabs) {
+    for (const tab of tabs as readonly unknown[]) {
       if (!isRecord(tab)) {
         continue;
       }
@@ -66,7 +66,7 @@ function adaptLinks(
   if (!Array.isArray(props.links)) {
     return;
   }
-  props.links = props.links.map((link): unknown =>
+  props.links = props.links.map((link: unknown): unknown =>
     isRecord(link) ? adaptTarget(link, filters) : link,
   );
 }
@@ -78,7 +78,7 @@ function adaptActions(
   if (!Array.isArray(props.actions)) {
     return;
   }
-  props.actions = props.actions.map((action): unknown => {
+  props.actions = props.actions.map((action: unknown): unknown => {
     if (!isRecord(action) || !isRecord(action.navigate)) {
       return action;
     }
@@ -94,7 +94,7 @@ function adaptCarryFilters(
   if (!Array.isArray(carryFilters)) {
     return;
   }
-  for (const id of carryFilters) {
+  for (const id of carryFilters as readonly unknown[]) {
     if (typeof id !== 'string') {
       continue;
     }

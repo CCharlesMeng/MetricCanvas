@@ -50,7 +50,7 @@ function visit(
     if (!Array.isArray(props.exportButtons)) {
       return;
     }
-    for (const value of props.exportButtons) {
+    for (const value of props.exportButtons as readonly unknown[]) {
       const config = record(value);
       if (config?.format === 'pdf' || config?.format === 'png') {
         consume(config, config.format);

@@ -99,7 +99,7 @@ function inputPositions(
     if (!Array.isArray(entries)) {
       continue;
     }
-    entries.forEach((entry, index): void => {
+    entries.forEach((entry: unknown, index): void => {
       const source = record(entry);
       if (source) {
         result.push({ source, path: `/${key}/${index}` });

@@ -8,7 +8,7 @@ function record(value: unknown): RecordValue | undefined {
 }
 function visit(value: unknown, path: string, found: string[], opaque: WeakSet<object>): void {
   if (Array.isArray(value)) {
-    value.forEach((item, index): void => visit(item, `${path}/${index}`, found, opaque));
+    value.forEach((item: unknown, index): void => visit(item, `${path}/${index}`, found, opaque));
     return;
   }
   const node = record(value);
@@ -44,7 +44,7 @@ export function periodCapabilityPaths(document: unknown): string[] {
     visit(root[key], `/${key}`, found, opaque);
   }
   if (Array.isArray(root.sections)) {
-    root.sections.forEach((section, index): void =>
+    root.sections.forEach((section: unknown, index): void =>
       visit(record(section)?.visibleWhen, `/sections/${index}/visibleWhen`, found, opaque),
     );
   }

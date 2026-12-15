@@ -78,7 +78,7 @@ export function jsonRecord(value: unknown): Record<string, unknown> | undefined 
 
 export function stringArray(value: unknown): string[] {
   return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
+    ? value.filter((item: unknown): item is string => typeof item === 'string')
     : [];
 }
 
@@ -86,7 +86,7 @@ export function dqeMetricNames(value: unknown): string[] {
   if (!Array.isArray(value)) {
     return [];
   }
-  return value.flatMap((item): string[] => {
+  return value.flatMap((item: unknown): string[] => {
     if (typeof item === 'string') {
       return [item];
     }
@@ -413,7 +413,7 @@ function checkCompositeCardNode(
     errors.push(schemaError(`${path}/props/components`, '组合卡至少要有一个子组件'));
     return;
   }
-  children.forEach((candidate, index): void =>
+  children.forEach((candidate: unknown, index): void =>
     checkCompositeCardChild(candidate, `${path}/props/components/${index}`, errors),
   );
 }

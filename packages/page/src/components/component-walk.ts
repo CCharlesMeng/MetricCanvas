@@ -93,21 +93,21 @@ export function walkDocumentComponents(
   if (!Array.isArray(sections)) {
     return;
   }
-  sections.forEach((sectionCandidate, sectionIndex): void => {
+  sections.forEach((sectionCandidate: unknown, sectionIndex): void => {
     const components = record(sectionCandidate)?.components;
     if (!Array.isArray(components)) {
       return;
     }
-    components.forEach((child, componentIndex): void => {
+    components.forEach((child: unknown, componentIndex): void => {
       visitDocumentTree(child, `/sections/${sectionIndex}/components/${componentIndex}`, visit);
     });
   });
   const views = record(document)?.detailViews;
   if (Array.isArray(views)) {
-    views.forEach((view, index): void => {
+    views.forEach((view: unknown, index): void => {
       const components = record(view)?.components;
       if (Array.isArray(components)) {
-        components.forEach((child, childIndex): void =>
+        components.forEach((child: unknown, childIndex): void =>
           visitDocumentTree(child, `/detailViews/${index}/components/${childIndex}`, visit),
         );
       }
@@ -130,7 +130,7 @@ function visitDocumentTree(
     if (!Array.isArray(tabs)) {
       return;
     }
-    tabs.forEach((tabCandidate, tabIndex): void => {
+    tabs.forEach((tabCandidate: unknown, tabIndex): void => {
       const tab = record(tabCandidate);
       if (tab?.component) {
         visitDocumentTree(tab.component, `${path}/props/tabs/${tabIndex}/component`, visit);
@@ -139,7 +139,7 @@ function visitDocumentTree(
       if (!Array.isArray(tab?.components)) {
         return;
       }
-      tab.components.forEach((child, childIndex): void => {
+      tab.components.forEach((child: unknown, childIndex): void => {
         visitDocumentTree(child, `${path}/props/tabs/${tabIndex}/components/${childIndex}`, visit);
       });
     });
@@ -150,7 +150,7 @@ function visitDocumentTree(
     if (!Array.isArray(children)) {
       return;
     }
-    children.forEach((child, childIndex): void => {
+    children.forEach((child: unknown, childIndex): void => {
       visitDocumentTree(child, `${path}/props/components/${childIndex}`, visit);
     });
   }

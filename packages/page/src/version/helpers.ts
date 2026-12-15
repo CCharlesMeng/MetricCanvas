@@ -88,7 +88,7 @@ export function filterPaths(document: unknown, matches: (filter: Json) => boolea
   if (!Array.isArray(filters)) {
     return [];
   }
-  return filters.flatMap((candidate, index): string[] => {
+  return filters.flatMap((candidate: unknown, index): string[] => {
     const filter = record(candidate);
     return filter && matches(filter) ? [`/filters/${index}`] : [];
   });
@@ -106,7 +106,7 @@ export function componentPaths(document: unknown, matches: (component: Json) => 
 
 export function containsPresentationKey(value: unknown, key: string): boolean {
   if (Array.isArray(value)) {
-    return value.some((item): boolean => containsPresentationKey(item, key));
+    return value.some((item: unknown): boolean => containsPresentationKey(item, key));
   }
   const object = record(value);
   return (
@@ -144,7 +144,7 @@ function visitMatchedNode(
   paths: string[],
 ): void {
   if (Array.isArray(value)) {
-    value.forEach((element, index): void =>
+    value.forEach((element: unknown, index): void =>
       visitMatchedNode(element, `${path}/${index}`, matches, opaque, paths),
     );
     return;
@@ -172,7 +172,7 @@ function visitNamedFormat(
   paths: string[],
 ): void {
   if (Array.isArray(value)) {
-    value.forEach((child, index): void =>
+    value.forEach((child: unknown, index): void =>
       visitNamedFormat(child, `${path}/${index}`, key, pattern, paths),
     );
     return;

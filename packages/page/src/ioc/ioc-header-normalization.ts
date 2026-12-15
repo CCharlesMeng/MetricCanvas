@@ -49,7 +49,7 @@ function findHeaderControl(header: RecordValue, type: string): RecordValue | und
   if (!Array.isArray(header.components)) {
     return undefined;
   }
-  for (const item of header.components) {
+  for (const item of header.components as readonly unknown[]) {
     const control = record(item);
     if (control?.type === type) {
       return control;
@@ -209,7 +209,7 @@ export function iocHeaderControlErrors(document: unknown): TypedError[] {
       for (const spec of STANDARD_CONTROL_CONFLICTS) {
         if (
           findHeaderControl(props, spec.type) &&
-          filters.some((filter): boolean => record(filter)?.id === spec.filterId)
+          filters.some((filter: unknown): boolean => record(filter)?.id === spec.filterId)
         ) {
           errors.push({
             type: 'SCHEMA_ERROR',

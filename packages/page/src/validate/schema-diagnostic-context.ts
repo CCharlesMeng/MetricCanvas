@@ -9,6 +9,8 @@ export interface SchemaDiagnosticDetails {
   fixOptions?: readonly string[];
 }
 
+type SchemaNode = Record<string, unknown>;
+
 interface SchemaExpectation {
   expected: string;
   allowedValues?: ReadonlyArray<string | number | boolean>;
@@ -65,8 +67,8 @@ function isPrimitiveValue(value: unknown): value is string | number | boolean {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
 
-function resolveRef(node: unknown, visited = new Set<string>()): AnySchemaObject | undefined {
-  const record = asRecord(node) as AnySchemaObject | undefined;
+function resolveRef(node: unknown, visited = new Set<string>()): SchemaNode | undefined {
+  const record = asRecord(node);
   if (!record) {
     return undefined;
   }
@@ -82,7 +84,7 @@ function resolveRef(node: unknown, visited = new Set<string>()): AnySchemaObject
   return resolveRef(target, visited);
 }
 
-function unwrapSchema(node: unknown, visited = new Set<unknown>()): AnySchemaObject | undefined {
+function unwrapSchema(node: unknown, visited = new Set<unknown>()): SchemaNode | undefined {
   const resolved = resolveRef(node);
   if (!resolved || visited.has(resolved)) {
     return resolved;
@@ -130,7 +132,7 @@ function collectPropsRecursive(
     }
   }
   if (Array.isArray(resolved.allOf)) {
-    for (const member of resolved.allOf) {
+    for (const member of resolved.allOf as readonly unknown[]) {
       collectPropsRecursive(member, allowed, forbidden, visited);
     }
   }
@@ -151,7 +153,7 @@ function findPropertySchema(
   node: unknown,
   propName: string,
   visited = new Set<unknown>(),
-): AnySchemaObject | undefined {
+): SchemaNode | undefined {
   const resolved = resolveRef(node);
   if (!resolved || visited.has(resolved)) {
     return undefined;
@@ -162,7 +164,7 @@ function findPropertySchema(
     return unwrapSchema(props[propName]);
   }
   if (Array.isArray(resolved.allOf)) {
-    for (const member of resolved.allOf) {
+    for (const member of resolved.allOf as readonly unknown[]) {
       const found = findPropertySchema(member, propName, visited);
       if (found) {
         return found;
@@ -263,7 +265,7 @@ export function unknownFieldDetails(extra: string, parentSchema: unknown): Schem
   return details;
 }
 
-function describeStringSchema(schema: AnySchemaObject): string {
+function describeStringSchema(schema: SchemaNode): string {
   if (typeof schema.pattern === 'string') {
     return `string matching /${schema.pattern}/`;
   }
@@ -281,7 +283,7 @@ function describeStringSchema(schema: AnySchemaObject): string {
   return 'string';
 }
 
-function describeNumericSchema(schema: AnySchemaObject, base: string): string {
+function describeNumericSchema(schema: SchemaNode, base: string): string {
   let lower: string | undefined;
   if (typeof schema.minimum === 'number') {
     lower = `>= ${schema.minimum}`;
@@ -301,7 +303,7 @@ function describeNumericSchema(schema: AnySchemaObject, base: string): string {
   return bounds.length > 0 ? `${base} (${bounds.join(', ')})` : base;
 }
 
-function describeArraySchema(schema: AnySchemaObject): string {
+function describeArraySchema(schema: SchemaNode): string {
   const min = typeof schema.minItems === 'number' ? schema.minItems : undefined;
   const max = typeof schema.maxItems === 'number' ? schema.maxItems : undefined;
   if (min !== undefined && max !== undefined) {
@@ -316,9 +318,9 @@ function describeArraySchema(schema: AnySchemaObject): string {
   return 'array';
 }
 
-function describeObjectSchema(schema: AnySchemaObject): string {
+function describeObjectSchema(schema: SchemaNode): string {
   const required = Array.isArray(schema.required)
-    ? schema.required.filter((item): item is string => typeof item === 'string')
+    ? schema.required.filter((item: unknown): item is string => typeof item === 'string')
     : [];
   if (required.length > 0) {
     return `object (required: ${required.join(', ')})`;
@@ -329,8 +331,8 @@ function describeObjectSchema(schema: AnySchemaObject): string {
   return 'object';
 }
 
-function flattenUnionBranches(branches: readonly unknown[], depth: number): AnySchemaObject[] {
-  const result: AnySchemaObject[] = [];
+function flattenUnionBranches(branches: readonly unknown[], depth: number): SchemaNode[] {
+  const result: SchemaNode[] = [];
   for (const branch of branches) {
     const resolved = unwrapSchema(branch);
     if (!resolved) {
@@ -346,7 +348,7 @@ function flattenUnionBranches(branches: readonly unknown[], depth: number): AnyS
   return result;
 }
 
-function branchDiscreteValues(schema: AnySchemaObject): {
+function branchDiscreteValues(schema: SchemaNode): {
   values: Array<string | number | boolean>;
   hasLiteral: boolean;
 } {
@@ -373,7 +375,7 @@ function formatEnumExpectation(
     .join(' | ');
 }
 
-function describeLeafSchema(schema: AnySchemaObject, quoteLiterals: boolean): SchemaExpectation {
+function describeLeafSchema(schema: SchemaNode, quoteLiterals: boolean): SchemaExpectation {
   if ('const' in schema && isPrimitiveValue(schema.const)) {
     return { expected: JSON.stringify(schema.const), allowedValues: [schema.const] };
   }

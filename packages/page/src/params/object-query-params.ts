@@ -132,7 +132,9 @@ function visitReferences(
   errors: TypedError[],
 ): void {
   if (Array.isArray(value)) {
-    value.forEach((item, index): void => visitReferences(item, `${path}/${index}`, allowed, errors));
+    value.forEach((item: unknown, index): void =>
+      visitReferences(item, `${path}/${index}`, allowed, errors),
+    );
     return;
   }
   if (!value || typeof value !== 'object') {

@@ -19,7 +19,7 @@ function barSeriesPropertyPaths(document: unknown, property: string): string[] {
     if (!Array.isArray(series)) {
       return;
     }
-    series.forEach((item, index): void => {
+    series.forEach((item: unknown, index): void => {
       if (has(record(item), property)) {
         paths.push(`${path}/props/series/${index}/${property}`);
       }
@@ -38,7 +38,7 @@ function chartSeriesConditionPaths(document: unknown): string[] {
     if (!Array.isArray(series)) {
       return;
     }
-    series.forEach((item, index): void => {
+    series.forEach((item: unknown, index): void => {
       if (has(record(item), 'visibleWhen')) {
         paths.push(`${path}/props/series/${index}/visibleWhen`);
       }
@@ -57,7 +57,7 @@ function pieLegendColorRulePaths(document: unknown): string[] {
     if (!Array.isArray(columns)) {
       return;
     }
-    columns.forEach((column, index): void => {
+    columns.forEach((column: unknown, index): void => {
       if (has(record(column), 'colorRule')) {
         paths.push(`${path}/props/legend/columns/${index}/colorRule`);
       }
@@ -76,7 +76,7 @@ function chartTooltipColorRulePaths(document: unknown): string[] {
     if (!Array.isArray(series)) {
       return;
     }
-    series.forEach((item, index): void => {
+    series.forEach((item: unknown, index): void => {
       if (has(record(record(item)?.tooltip), 'colorRule')) {
         paths.push(`${path}/props/series/${index}/tooltip/colorRule`);
       }
@@ -88,7 +88,7 @@ function chartTooltipColorRulePaths(document: unknown): string[] {
 function chartFieldUnitUsed(series: unknown): boolean {
   return (
     Array.isArray(series) &&
-    series.some((value): boolean => {
+    series.some((value: unknown): boolean => {
       const source = record(value);
       return has(source, 'field') && has(source, 'unit');
     })

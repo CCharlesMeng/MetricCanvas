@@ -170,7 +170,7 @@ function validateOptionCollection(
     errors.push(issue(`${at}/${count}`, `${key} 补丁越界：最多 ${count} 项，不允许新增系列或轴`));
   }
   const protectedKeys = key === 'series' ? ['id', 'name', 'type'] : ['id', 'type'];
-  entries.forEach((entry, index): void => {
+  entries.forEach((entry: unknown, index): void => {
     const entryPath = Array.isArray(value) ? `${at}/${index}` : at;
     if (!record(entry)) {
       errors.push(issue(entryPath, '补丁成员必须是对象'));
@@ -256,7 +256,9 @@ function validateOptionEntry(
 
 function validateOptionTree(value: unknown, at: string, errors: TypedError[]): void {
   if (Array.isArray(value)) {
-    value.forEach((child, index): void => validateOptionTree(child, `${at}/${index}`, errors));
+    value.forEach((child: unknown, index): void =>
+      validateOptionTree(child, `${at}/${index}`, errors),
+    );
     return;
   }
   if (!record(value)) {
@@ -283,7 +285,7 @@ function chartSeriesAxesPolicy(
     type === 'barChart' &&
     Array.isArray(props.series) &&
     props.series.some(
-      (series): boolean =>
+      (series: unknown): boolean =>
         record(series) && (series.kind !== undefined || series.axis !== undefined),
     );
   const horizontal = type === 'barChart' && !mixed && props.horizontal === true;

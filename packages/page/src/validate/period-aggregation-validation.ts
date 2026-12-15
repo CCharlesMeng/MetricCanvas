@@ -144,7 +144,11 @@ function consumerErrors(page: Page, ids: Set<string>): TypedError[] {
     if (data.source.type !== 'pagedJoin' && data.source.type !== 'pagedUnion') {
       continue;
     }
-    if (Object.values(data.source.members).some((member): boolean => ids.has(member.source))) {
+    if (
+      Object.values<{ source: string }>(data.source.members).some((member): boolean =>
+        ids.has(member.source),
+      )
+    ) {
       errors.push(
         issue(`/dataSources/${id}/source/members`, '期间聚合源首版不作为分页组合查询成员'),
       );

@@ -45,13 +45,13 @@ export function isTextValueComposition(value: unknown): value is TextValueCompos
     Object.keys(node).length === 1 &&
     Array.isArray(node.parts) &&
     node.parts.every(
-      (part): boolean =>
+      (part: unknown): boolean =>
         typeof part === 'string' ||
         isTextValueReference(part) ||
         (!!part &&
           typeof part === 'object' &&
           Object.keys(part).every((key): boolean => key === 'filter' || key === 'format') &&
-          typeof part.filter === 'string'),
+          typeof (part as { filter?: unknown }).filter === 'string'),
     )
   );
 }
@@ -71,7 +71,7 @@ export function collectTextValueCompositions(
       return;
     }
     if (Array.isArray(value)) {
-      value.forEach((child, index): void => visit(child, `${path}/${index}`));
+      value.forEach((child: unknown, index): void => visit(child, `${path}/${index}`));
       return;
     }
     if (isTextValueComposition(value)) {
@@ -194,7 +194,7 @@ export function collectTextValueReferences(document: unknown): TextValueReferenc
       return;
     }
     if (Array.isArray(value)) {
-      value.forEach((item, index): void => visit(item, `${path}/${index}`));
+      value.forEach((item: unknown, index): void => visit(item, `${path}/${index}`));
       return;
     }
     if (typeof value !== 'object' || value === null) {
@@ -368,7 +368,7 @@ function matchesDimensionParam(value: unknown, declaration: PageParamDeclaration
   return (
     Array.isArray(value) &&
     value.length > 0 &&
-    value.every((item): boolean => typeof item === 'string' && item.length > 0) &&
+    value.every((item: unknown): boolean => typeof item === 'string' && item.length > 0) &&
     new Set(value).size === value.length
   );
 }

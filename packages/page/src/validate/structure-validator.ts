@@ -12,7 +12,7 @@ function withoutHeaderBranch(node: unknown): unknown {
   if (Array.isArray(node)) {
     return node
       .filter(
-        (value): boolean =>
+        (value: unknown): boolean =>
           !(
             value !== null &&
             typeof value === 'object' &&

@@ -18,7 +18,7 @@ import {
 function hasPinnedText(columns: unknown): boolean {
   return (
     Array.isArray(columns) &&
-    columns.some((column): boolean => {
+    columns.some((column: unknown): boolean => {
       const value = record(column);
       return has(record(value?.pinnedTop), 'text') || hasPinnedText(value?.children);
     })
@@ -29,7 +29,7 @@ export function columnDetailUsed(columns: unknown): boolean {
   return (
     Array.isArray(columns) &&
     columns.some(
-      (column): boolean =>
+      (column: unknown): boolean =>
         has(record(column), 'openDetail') ||
         has(record(column), 'navigate') ||
         columnDetailUsed(record(column)?.children),
@@ -40,7 +40,7 @@ export function columnDetailUsed(columns: unknown): boolean {
 function sourceNavigationUsed(columns: unknown): boolean {
   return (
     Array.isArray(columns) &&
-    columns.some((value): boolean => {
+    columns.some((value: unknown): boolean => {
       const column = record(value);
       return has(column, 'navigateBySource') || sourceNavigationUsed(column?.children);
     })
@@ -51,7 +51,7 @@ function visitLinkColumns(columns: unknown, path: string, paths: string[]): void
   if (!Array.isArray(columns)) {
     return;
   }
-  columns.forEach((candidate, index): void => {
+  columns.forEach((candidate: unknown, index): void => {
     const column = record(candidate);
     if (!column) {
       return;
@@ -79,7 +79,7 @@ function visitNumberRangeColumns(columns: unknown, base: string, paths: string[]
   if (!Array.isArray(columns)) {
     return;
   }
-  columns.forEach((value, index): void => {
+  columns.forEach((value: unknown, index): void => {
     const column = record(value);
     if (!column) {
       return;
@@ -107,7 +107,7 @@ function hasLinkedPinnedColumns(columns: unknown, base: string, paths: string[])
   if (!Array.isArray(columns)) {
     return;
   }
-  columns.forEach((candidate, index): void => {
+  columns.forEach((candidate: unknown, index): void => {
     const column = record(candidate);
     if (!column) {
       return;
@@ -159,7 +159,7 @@ function tableDefaultSortOrderPaths(document: unknown): string[] {
     if (!Array.isArray(rules)) {
       return;
     }
-    rules.forEach((rule, index): void => {
+    rules.forEach((rule: unknown, index): void => {
       if (has(record(rule), 'order')) {
         paths.push(`${path}/props/defaultSort/${index}/order`);
       }
@@ -211,7 +211,9 @@ export const tableCapabilities = {
         return (
           component.type === 'table' &&
           Array.isArray(search?.options) &&
-          search.options.some((option): boolean => record(record(option)?.field) !== undefined)
+          search.options.some(
+            (option: unknown): boolean => record(record(option)?.field) !== undefined,
+          )
         );
       }),
   },
@@ -304,7 +306,7 @@ export const tableCapabilities = {
     usedAt: (document): string[] =>
       dataSourcePaths(document, (data): boolean => {
         const predicates = record(record(record(data.source)?.initial)?.view)?.predicates;
-        return Array.isArray(predicates) && predicates.some((p): boolean => record(p)?.op === 'isNull');
+        return Array.isArray(predicates) && predicates.some((p: unknown): boolean => record(p)?.op === 'isNull');
       }),
   },
   'table-row-hierarchy-selection': {

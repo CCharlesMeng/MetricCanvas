@@ -114,7 +114,7 @@ function lintDualAxisChart(
   const fields = getDataSourceFields(dataSources, sourceId);
   const series = Array.isArray(entry.props.series) ? entry.props.series : [];
   for (let i = 0; i < series.length; i++) {
-    const item = series[i];
+    const item: unknown = series[i];
     if (!isRecord(item)) {
       continue;
     }
@@ -147,14 +147,17 @@ export function lintPlainSectionBareCharts(
   }
   const sections = Array.isArray(index.document.sections) ? index.document.sections : [];
   for (let i = 0; i < sections.length; i++) {
-    const sec = sections[i];
+    const sec: unknown = sections[i];
     if (!isRecord(sec) || asString(sec.container) !== 'plain') {
       continue;
     }
     const comps = Array.isArray(sec.components) ? sec.components : [];
     const bareCharts = comps
-      .filter((c): boolean => isRecord(c) && BARE_CHART_TYPES.has(asString(c.type) ?? ''))
-      .map((c): string => asString((c as JsonObject).type) ?? '');
+      .filter(
+        (c: unknown): c is JsonObject =>
+          isRecord(c) && BARE_CHART_TYPES.has(asString(c.type) ?? ''),
+      )
+      .map((c): string => asString(c.type) ?? '');
     if (bareCharts.length === 0) {
       continue;
     }

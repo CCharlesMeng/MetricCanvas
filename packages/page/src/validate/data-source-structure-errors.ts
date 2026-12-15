@@ -121,7 +121,7 @@ function singleAlternative(error: ErrorObject): boolean {
     return false;
   }
   // AJV reports a referenced schema's local path (#/oneOf), without its definition name.
-  const schema =
+  const schema: unknown =
     error.instancePath === '/source/query' && error.schemaPath === '#/oneOf'
       ? definitions.pageQuery.oneOf
       : pointerValue(pageSchema, error.schemaPath.slice(1));

@@ -117,7 +117,7 @@ export function isConditionValue(value: unknown): value is ConditionValue {
   return (
     Array.isArray(value) &&
     value.every(scalar) &&
-    value.every((item): boolean => typeof item === typeof value[0])
+    value.every((item: unknown): boolean => typeof item === typeof value[0])
   );
 }
 

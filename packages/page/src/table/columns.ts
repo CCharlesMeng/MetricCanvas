@@ -99,7 +99,7 @@ export function columnPropertyPaths(document: unknown, property: string): string
     if (!Array.isArray(value)) {
       return;
     }
-    visitTableColumns(value, path, (column, own): void => {
+    visitTableColumns(value, path, (column: object, own): void => {
       if (Object.hasOwn(column, property)) {
         paths.push(`${own}/${property}`);
       }

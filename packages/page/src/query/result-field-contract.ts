@@ -93,7 +93,7 @@ export function validateContractRows(
     return { ok: false, issues: [{ code: 'ROWS_NOT_ARRAY' }] };
   }
   const issues: RowContractIssue[] = [];
-  rows.forEach((row, rowIndex): void => {
+  rows.forEach((row: unknown, rowIndex): void => {
     if (!isRecord(row)) {
       issues.push({ code: 'ROW_NOT_OBJECT', rowIndex });
       return;
@@ -177,7 +177,7 @@ function recordListViolations(
     ];
   }
   const violations: FieldContractViolation[] = [];
-  value.forEach((item, itemIndex): void => {
+  value.forEach((item: unknown, itemIndex): void => {
     if (!isRecord(item)) {
       violations.push({ code: 'DETAIL_ITEM_NOT_OBJECT', itemIndex });
       return;

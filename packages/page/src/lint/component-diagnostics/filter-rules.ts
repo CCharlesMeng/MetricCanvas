@@ -24,14 +24,14 @@ function collectIocHeaderFilterIds(props: JsonObject): string[] {
     props.filterIds.forEach(add);
   }
   if (Array.isArray(props.filterRows)) {
-    for (const row of props.filterRows) {
+    for (const row of props.filterRows as readonly unknown[]) {
       if (isRecord(row) && Array.isArray(row.filterIds)) {
         row.filterIds.forEach(add);
       }
     }
   }
   if (Array.isArray(props.components)) {
-    for (const ctrl of props.components) {
+    for (const ctrl of props.components as readonly unknown[]) {
       if (isRecord(ctrl) && ctrl.type === 'filterControl' && isRecord(ctrl.props)) {
         add(ctrl.props.filterId);
       }
@@ -88,7 +88,7 @@ function collectFilterRowIds(rows: unknown[]): Set<string> {
   const moved = new Set<string>();
   for (const row of rows) {
     if (isRecord(row) && Array.isArray(row.filterIds)) {
-      for (const id of row.filterIds) {
+      for (const id of row.filterIds as readonly unknown[]) {
         if (typeof id === 'string') {
           moved.add(id);
         }
@@ -104,7 +104,7 @@ function lintIocHeaderFilterRowsPrimary(
 ): void {
   const props = entry.props;
   const declaredIds = Array.isArray(props.filterIds)
-    ? props.filterIds.filter((id): id is string => typeof id === 'string')
+    ? props.filterIds.filter((id: unknown): id is string => typeof id === 'string')
     : [];
   const rows = Array.isArray(props.filterRows) ? props.filterRows : [];
   if (rows.length === 0 || declaredIds.length === 0) {
@@ -202,7 +202,7 @@ function lintIocHeaderFilterOrder(
   warnings: TableLintFinding[],
 ): void {
   const declaredIds = Array.isArray(entry.props.filterIds)
-    ? entry.props.filterIds.filter((id): id is string => typeof id === 'string')
+    ? entry.props.filterIds.filter((id: unknown): id is string => typeof id === 'string')
     : [];
   const rows = Array.isArray(entry.props.filterRows) ? entry.props.filterRows : [];
   const moved = collectFilterRowIds(rows);

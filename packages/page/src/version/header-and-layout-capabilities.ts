@@ -20,7 +20,7 @@ function officeNavigationPaths(document: unknown): string[] {
     if (!Array.isArray(headerProps.components)) {
       return [];
     }
-    return headerProps.components.flatMap((value, index): string[] => {
+    return headerProps.components.flatMap((value: unknown, index): string[] => {
       const control = record(value);
       return control?.type === 'regionFilter' && has(record(control.props), 'officeNavigate')
         ? [`${path}/components/${index}/props/officeNavigate`]
@@ -44,7 +44,7 @@ function sectionColumnTrackPaths(document: unknown): string[] {
   if (!Array.isArray(sections)) {
     return [];
   }
-  return sections.flatMap((candidate, index): string[] =>
+  return sections.flatMap((candidate: unknown, index): string[] =>
     has(record(candidate), 'columnTracks') ? [`/sections/${index}/columnTracks`] : [],
   );
 }
@@ -75,7 +75,9 @@ function collectPresentationNodeKeys(value: unknown, path: string, found: string
 
 function collectPresentationEntries(value: unknown, path: string, found: string[]): void {
   if (Array.isArray(value)) {
-    value.forEach((item, index): void => collectPresentationEntries(item, `${path}/${index}`, found));
+    value.forEach((item: unknown, index): void =>
+      collectPresentationEntries(item, `${path}/${index}`, found),
+    );
     return;
   }
   const obj = record(value);
@@ -102,7 +104,9 @@ function presentationCapabilityPaths(document: unknown): string[] {
   for (const key of ['sections', 'filters', 'sectionGroups']) {
     const nodes = root[key];
     if (Array.isArray(nodes)) {
-      nodes.forEach((node, index): void => collectPresentationNodeKeys(node, `/${key}/${index}`, found));
+      nodes.forEach((node: unknown, index): void =>
+        collectPresentationNodeKeys(node, `/${key}/${index}`, found),
+      );
     }
   }
   walkDocumentComponents(document, (node, path): void => {
@@ -131,7 +135,7 @@ function standardHeaderControlPaths(document: unknown): string[] {
     if (!Array.isArray(headerProps.components)) {
       return [];
     }
-    return headerProps.components.flatMap((value, index): string[] => {
+    return headerProps.components.flatMap((value: unknown, index): string[] => {
       const control = record(value);
       return control?.type === 'periodFilter' || control?.type === 'keyOfficeFilter'
         ? [`${path}/components/${index}/type`]
@@ -240,7 +244,7 @@ export const headerAndLayoutCapabilities = {
         return (
           component.type === 'compositeCard' &&
           Array.isArray(children) &&
-          children.some((child): boolean =>
+          children.some((child: unknown): boolean =>
             ['barChart', 'lineChart', 'mapChart'].includes(String(record(child)?.type)),
           )
         );

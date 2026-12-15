@@ -83,7 +83,7 @@ export function normalizeQueryRows(
     field: QueryFieldDefinition,
     context: WarningContext,
   ): unknown => normalizeNumeric(cell, field, context, warnings);
-  value.forEach((rawRow, rowIndex): void => {
+  value.forEach((rawRow: unknown, rowIndex): void => {
     if (!isRecord(rawRow)) {
       issues.push({ code: 'ROW_NOT_OBJECT', rowIndex });
       return;
@@ -190,7 +190,7 @@ function mapDetailItems(
   }
   const issues: QueryRowNormalizationIssue[] = [];
   const misses = new Set<string>();
-  const items = value.map((rawItem, itemIndex): unknown => {
+  const items = value.map((rawItem: unknown, itemIndex): unknown => {
     if (!isRecord(rawItem)) {
       return rawItem;
     }

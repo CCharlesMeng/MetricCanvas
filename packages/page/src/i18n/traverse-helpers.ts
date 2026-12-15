@@ -152,7 +152,7 @@ export function visitActions(
       : `${overridePath}.openDetail`;
     emitTextValue(item.openDetail, 'title', `${itemOvr}.title`, `${itemJson}/title`, cb);
     if (Array.isArray(item.openDetail.fields)) {
-      item.openDetail.fields.forEach((field, fi): void => {
+      item.openDetail.fields.forEach((field: unknown, fi): void => {
         if (isRecord(field)) {
           emitTextValue(
             field,
@@ -209,7 +209,7 @@ export function visitIocHeaderProps(
       );
     }
     if (Array.isArray(identity.tags)) {
-      identity.tags.forEach((tag, i): void => {
+      identity.tags.forEach((tag: unknown, i): void => {
         if (isRecord(tag)) {
           const tid = typeof tag.id === 'string' ? tag.id : String(i);
           emitTextValue(
@@ -223,7 +223,7 @@ export function visitIocHeaderProps(
       });
     }
     if (Array.isArray(identity.facts)) {
-      identity.facts.forEach((fact, i): void => {
+      identity.facts.forEach((fact: unknown, i): void => {
         if (isRecord(fact)) {
           const fid = typeof fact.id === 'string' ? fact.id : String(i);
           emitTextValue(
@@ -245,7 +245,7 @@ export function visitIocHeaderProps(
     }
   }
   if (Array.isArray(props.filterRows)) {
-    props.filterRows.forEach((row, i): void => {
+    props.filterRows.forEach((row: unknown, i): void => {
       if (isRecord(row)) {
         emitTextValue(
           row,
@@ -258,7 +258,7 @@ export function visitIocHeaderProps(
     });
   }
   if (Array.isArray(props.components)) {
-    props.components.forEach((ctrl, i): void => {
+    props.components.forEach((ctrl: unknown, i): void => {
       if (isRecord(ctrl) && isRecord(ctrl.props)) {
         emitTextValue(
           ctrl.props,
@@ -288,7 +288,7 @@ export function visitTableColumns(
   if (!Array.isArray(columns)) {
     return;
   }
-  columns.forEach((col, i): void => {
+  columns.forEach((col: unknown, i): void => {
     if (!isRecord(col)) {
       return;
     }
@@ -313,7 +313,7 @@ export function visitTableColumns(
         cb,
       );
       if (Array.isArray(col.openDetail.fields)) {
-        col.openDetail.fields.forEach((field, fi): void => {
+        col.openDetail.fields.forEach((field: unknown, fi): void => {
           if (isRecord(field)) {
             emitTextValue(
               field,
@@ -336,7 +336,7 @@ export function visitTableColumns(
       );
     }
     if (Array.isArray(col.enumValues)) {
-      col.enumValues.forEach((ev, ei): void => {
+      col.enumValues.forEach((ev: unknown, ei): void => {
         if (isRecord(ev)) {
           emitTextValue(
             ev,
@@ -381,7 +381,7 @@ export function visitTableToolbar(
       cb,
     );
     if (Array.isArray(toolbar.search.fields)) {
-      toolbar.search.fields.forEach((f, i): void => {
+      toolbar.search.fields.forEach((f: unknown, i): void => {
         if (!isRecord(f)) {
           return;
         }
@@ -403,7 +403,7 @@ export function visitTableToolbar(
       });
     }
     if (Array.isArray(toolbar.search.options)) {
-      toolbar.search.options.forEach((opt, i): void => {
+      toolbar.search.options.forEach((opt: unknown, i): void => {
         if (!isRecord(opt)) {
           return;
         }
@@ -445,7 +445,7 @@ export function visitMetricRows(
   if (!Array.isArray(rows)) {
     return;
   }
-  rows.forEach((row, i): void => {
+  rows.forEach((row: unknown, i): void => {
     if (!isRecord(row)) {
       return;
     }
@@ -456,7 +456,7 @@ export function visitMetricRows(
     emitUnit(row, 'unit', `${rOvr}.unit`, `${rJson}/unit`, cb);
     visitBinding(row.valueField, `${rOvr}.valueField`, `${rJson}/valueField`, cb);
     if (Array.isArray(row.changes)) {
-      row.changes.forEach((chg, ci): void => {
+      row.changes.forEach((chg: unknown, ci): void => {
         if (!isRecord(chg)) {
           return;
         }
@@ -504,7 +504,7 @@ export function visitReportHeaderProps(
     });
   }
   if (Array.isArray(props.metadata)) {
-    props.metadata.forEach((item, i): void => {
+    props.metadata.forEach((item: unknown, i): void => {
       if (isRecord(item)) {
         emitTextValue(
           item,
@@ -517,7 +517,7 @@ export function visitReportHeaderProps(
     });
   }
   if (Array.isArray(props.exportButtons)) {
-    props.exportButtons.forEach((btn, i): void => {
+    props.exportButtons.forEach((btn: unknown, i): void => {
       if (!isRecord(btn)) {
         return;
       }
@@ -564,7 +564,7 @@ function visitChartTooltips(
   cb: LocalizableVisitCallbacks,
 ): void {
   if (Array.isArray(props.tooltipFields)) {
-    props.tooltipFields.forEach((tf, i): void => {
+    props.tooltipFields.forEach((tf: unknown, i): void => {
       if (!isRecord(tf)) {
         return;
       }
@@ -591,7 +591,7 @@ function visitChartTooltips(
     });
   }
   if (Array.isArray(props.tooltipRows)) {
-    props.tooltipRows.forEach((tr, i): void => {
+    props.tooltipRows.forEach((tr: unknown, i): void => {
       if (!isRecord(tr)) {
         return;
       }
@@ -626,7 +626,7 @@ function visitChartTooltips(
     });
   }
   if (isRecord(props.pinnedSummary) && Array.isArray(props.pinnedSummary.fields)) {
-    props.pinnedSummary.fields.forEach((pf, i): void => {
+    props.pinnedSummary.fields.forEach((pf: unknown, i): void => {
       if (!isRecord(pf)) {
         return;
       }
@@ -661,7 +661,7 @@ export function visitChartSeriesAndLegend(
   cb: LocalizableVisitCallbacks,
 ): void {
   if (Array.isArray(props.series)) {
-    props.series.forEach((s, i): void => {
+    props.series.forEach((s: unknown, i): void => {
       if (!isRecord(s)) {
         return;
       }
@@ -682,7 +682,7 @@ export function visitChartSeriesAndLegend(
     });
   }
   if (Array.isArray(props.legendColumns)) {
-    props.legendColumns.forEach((col, i): void => {
+    props.legendColumns.forEach((col: unknown, i): void => {
       if (!isRecord(col)) {
         return;
       }
@@ -725,7 +725,7 @@ export function visitChartSeriesAndLegend(
       cb,
     );
     if (Array.isArray(props.legend.columns)) {
-      props.legend.columns.forEach((col, i): void => {
+      props.legend.columns.forEach((col: unknown, i): void => {
         if (!isRecord(col)) {
           return;
         }
@@ -752,7 +752,7 @@ export function visitChartSeriesAndLegend(
       });
     }
     if (Array.isArray(props.legend.bands)) {
-      props.legend.bands.forEach((b, i): void => {
+      props.legend.bands.forEach((b: unknown, i): void => {
         if (isRecord(b)) {
           emitTextValue(
             b,

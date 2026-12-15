@@ -43,7 +43,7 @@ function checkDimParamRefs(
   { declarations, outsideQueryLayer, allowed, error }: QueryReferenceValidation,
 ): void {
   const dims = Array.isArray(filter?.dims) ? filter.dims : [];
-  dims.forEach((raw, index): void => {
+  dims.forEach((raw: unknown, index): void => {
     const dim = record(raw);
     const ref = record(dim?.dim_value_list);
     if (!ref || !('param' in ref)) {
@@ -73,7 +73,9 @@ function checkDimParamRefs(
       error(path, '同一维度不能同时由原位引用和筛选/旧参数绑定控制');
     }
     if (
-      dims.some((other, i): boolean => i !== index && record(other)?.dim_name === dim?.dim_name)
+      dims.some(
+        (other: unknown, i): boolean => i !== index && record(other)?.dim_name === dim?.dim_name,
+      )
     ) {
       error(path, '原位参数目标不能另有同维度条件');
     }
@@ -126,7 +128,9 @@ function visitUnexpectedParamRefs(
   error: QueryParamErrorFn,
 ): void {
   if (Array.isArray(value)) {
-    value.forEach((v, i): void => visitUnexpectedParamRefs(v, `${path}/${i}`, allowed, error));
+    value.forEach((v: unknown, i): void =>
+      visitUnexpectedParamRefs(v, `${path}/${i}`, allowed, error),
+    );
     return;
   }
   const node = record(value);
@@ -202,7 +206,7 @@ export function hasQueryParamReferences(query: PageQuery): boolean {
   return (
     typeof record(filter?.time)?.param === 'string' ||
     (Array.isArray(filter?.dims) &&
-      filter.dims.some((d): boolean => !!record(record(d)?.dim_value_list)?.param))
+      filter.dims.some((d: unknown): boolean => !!record(record(d)?.dim_value_list)?.param))
   );
 }
 
@@ -231,7 +235,7 @@ export function resolveQueryParamReferences(
     return;
   }
   if (Array.isArray(filter.dims)) {
-    for (const raw of filter.dims) {
+    for (const raw of filter.dims as readonly unknown[]) {
       const dim = record(raw);
       const ref = record(dim?.dim_value_list);
       if (!dim || !ref || typeof ref.param !== 'string') {

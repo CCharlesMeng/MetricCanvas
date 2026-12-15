@@ -62,7 +62,7 @@ function ratioScalePaths(document: unknown): string[] {
     if (!Array.isArray(compute)) {
       return [];
     }
-    return compute.flatMap((operatorCandidate, index): string[] => {
+    return compute.flatMap((operatorCandidate: unknown, index): string[] => {
       const operator = record(operatorCandidate);
       return operator?.op === 'ratio' && has(operator, 'scale')
         ? [`/dataSources/${escapePointer(sourceId)}/compute/${index}/scale`]
@@ -185,7 +185,7 @@ export const queryAndComputeCapabilities = {
       dataSourcePaths(
         document,
         (data): boolean =>
-          Array.isArray(data.compute) && data.compute.some((op): boolean => record(op)?.op === 'distinct'),
+          Array.isArray(data.compute) && data.compute.some((op: unknown): boolean => record(op)?.op === 'distinct'),
       ).map((path): string => `${path}/compute`),
   },
   'data-source-row-filter': {
@@ -277,7 +277,7 @@ export const queryAndComputeCapabilities = {
         (data): boolean =>
           Array.isArray(data.compute) &&
           data.compute.some(
-            (op): boolean =>
+            (op: unknown): boolean =>
               record(op)?.op === 'joinAggregate' && arrayValue(record(op)?.keys)?.length === 0,
           ),
       ),
@@ -338,7 +338,7 @@ export const queryAndComputeCapabilities = {
       dataSourcePaths(
         document,
         (data): boolean =>
-          Array.isArray(data.compute) && data.compute.some((op): boolean => record(op)?.op === 'unionKeys'),
+          Array.isArray(data.compute) && data.compute.some((op: unknown): boolean => record(op)?.op === 'unionKeys'),
       ),
   },
   'paged-union-generated-key': {
@@ -379,7 +379,7 @@ export const queryAndComputeCapabilities = {
         (data): boolean =>
           Array.isArray(data.compute) &&
           data.compute.some(
-            (op): boolean =>
+            (op: unknown): boolean =>
               record(op)?.op === 'sumFields' &&
               (record(op)?.onMissing === 'zero' || arrayValue(record(op)?.fields)?.length === 1),
           ),
@@ -497,7 +497,7 @@ export const queryAndComputeCapabilities = {
         const bindings = record(record(source.source)?.query)?.resultBindings;
         return (
           Array.isArray(bindings) &&
-          bindings.some((binding): boolean => paged.has(String(record(binding)?.source)))
+          bindings.some((binding: unknown): boolean => paged.has(String(record(binding)?.source)))
         );
       });
     },
@@ -508,7 +508,7 @@ export const queryAndComputeCapabilities = {
     usedAt: (document): string[] =>
       dataSourcePaths(document, (source): boolean => {
         const bindings = record(record(source.source)?.query)?.resultBindings;
-        return Array.isArray(bindings) && bindings.some((binding): boolean => has(record(binding), 'where'));
+        return Array.isArray(bindings) && bindings.some((binding: unknown): boolean => has(record(binding), 'where'));
       }),
   },
   'query-result-bindings': {
@@ -528,7 +528,7 @@ export const queryAndComputeCapabilities = {
         (source): boolean =>
           Array.isArray(source.compute) &&
           source.compute.some(
-            (op): boolean =>
+            (op: unknown): boolean =>
               record(op)?.op === 'pivot' &&
               (arrayValue(record(op)?.columns) ?? []).some((column): boolean =>
                 has(record(column), 'valueField'),
@@ -545,7 +545,7 @@ export const queryAndComputeCapabilities = {
         (source): boolean =>
           Array.isArray(source.compute) &&
           source.compute.some(
-            (op): boolean =>
+            (op: unknown): boolean =>
               ['groupSubtotal', 'grandTotal'].includes(String(record(op)?.op)) &&
               has(record(op), 'allMissing'),
           ),
@@ -560,7 +560,7 @@ export const queryAndComputeCapabilities = {
         (source): boolean =>
           record(source.source)?.resultScope !== undefined ||
           (Array.isArray(source.compute) &&
-            source.compute.some((op): boolean =>
+            source.compute.some((op: unknown): boolean =>
               ['joinAggregate', 'sumFields', 'cagr', 'timeFill', 'selectField'].includes(
                 String(record(op)?.op),
               ),

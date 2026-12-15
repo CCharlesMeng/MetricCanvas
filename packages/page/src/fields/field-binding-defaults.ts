@@ -68,7 +68,7 @@ function bindingEntries(document: unknown): BindingEntry[] {
     }
     if (Array.isArray(value) && node.items) {
       const items = node.items;
-      value.forEach((item, index): void => visit(item, items, `${path}/${index}`));
+      value.forEach((item: unknown, index): void => visit(item, items, `${path}/${index}`));
     }
     if (record) {
       visitProperties(record, node, path);

@@ -93,7 +93,7 @@ export function runPageParameterProgram(request: ParameterProgramRequest): Param
         textSlots.push({ id: `text-${textSlots.length + 1}`, path, candidates });
       }
     } else if (Array.isArray(value)) {
-      value.forEach((v, i): void => visit(v, `${path}/${i}`));
+      value.forEach((v: unknown, i): void => visit(v, `${path}/${i}`));
     } else if (value && typeof value === 'object') {
       for (const [key, v] of Object.entries(value)) {
         if (
