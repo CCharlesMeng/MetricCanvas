@@ -33,7 +33,9 @@ import {
   parsePage as __m_parsePage_12,
 } from '../src/validate';
 import { filterGroupOptions } from '../src/filters/filter-group';
-import { dimensionSelectionIssue } from '../src/filters/filter-dependencies';
+import { dimensionSelectionIssue, filterScopeErrors } from '../src/filters/filter-dependencies';
+import { filterOverrideErrors } from '../src/filters/filter-overrides';
+import { versionPolicy } from '../src/version';
 import { independentExclusionFilterIds } from '../src/filters/exclusion-filters';
 import { canonicalLayoutDocument } from '../src/normalize/layout-compatibility';
 import { hierarchyFixture } from '../../engine/runtime/tests/hierarchy-fixture';
@@ -67,6 +69,39 @@ describe('filter-invariants', (): void => {
       expect(validate(missing)).toContainEqual(
         expect.objectContaining({ path: '/filters/0/dependsOn' }),
       );
+    });
+
+    it('跨作用域与覆盖诊断在多条路径指向同一上游时只报告一次', (): void => {
+      const page: Page = {
+        schemaVersion: versionPolicy.current,
+        id: 'scope',
+        dataSources: {},
+        sections: [],
+        detailViews: [{ id: 'detail', mode: 'query', filters: ['shared'], components: [] }],
+        filters: [
+          {
+            id: 'target',
+            type: 'dimension',
+            dimension: 'target',
+            clearOnChangeOf: ['left', 'right', 'missing'],
+          },
+          { id: 'left', type: 'dimension', dimension: 'left', dependsOn: 'shared' },
+          { id: 'right', type: 'dimension', dimension: 'right', dependsOn: 'shared' },
+          { id: 'shared', type: 'dimension', dimension: 'shared', dependsOn: 'toggle' },
+          { id: 'toggle', type: 'boolean', overridesFilters: ['target'], clearOnChangeOf: ['target'] },
+        ],
+      };
+      expect(filterScopeErrors(page).map((error): string => error.path)).toEqual([
+        '/filters/0',
+        '/filters/4',
+      ]);
+      expect(filterOverrideErrors(page)).toEqual([
+        {
+          type: 'SCHEMA_ERROR',
+          path: '/filters/4/overridesFilters',
+          message: '被覆盖筛选不能依赖覆盖它的布尔筛选，以保留原选择',
+        },
+      ]);
     });
 
     it('拒绝未知 defaultLevel', (): void => {

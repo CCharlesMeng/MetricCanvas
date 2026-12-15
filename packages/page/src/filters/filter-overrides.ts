@@ -1,6 +1,6 @@
 import type { TypedError } from '../errors';
 import type { FilterDeclaration } from './filter';
-import { filterDependencies } from './filter-dependencies';
+import { relatedFilterIds } from './filter-dependencies';
 import { IOC_REGION_FILTER_ID, isUnrestrictedIocRegion } from '../ioc/ioc-region-policy';
 import type { Page } from '../page';
 
@@ -50,25 +50,6 @@ export function overriddenFilterIds(
   return ids;
 }
 
-function relatedFilterIds(
-  filter: FilterDeclaration,
-  filters: readonly FilterDeclaration[],
-): Set<string> {
-  const ids = new Set<string>();
-  const queue = filterDependencies(filter);
-  for (const id of queue) {
-    if (ids.has(id)) {
-      continue;
-    }
-    ids.add(id);
-    const parent = filters.find((item): boolean => item.id === id);
-    if (parent) {
-      queue.push(...filterDependencies(parent));
-    }
-  }
-  return ids;
-}
-
 function overrideReferenceErrors(
   page: Page,
   filter: Extract<FilterDeclaration, { type: 'boolean' }>,
@@ -88,8 +69,14 @@ function overrideReferenceErrors(
   if (new Set(ids).size !== ids.length) {
     error('覆盖筛选引用不能重复');
   }
+  const byId = new Map<string, FilterDeclaration>();
+  for (const declaration of filters) {
+    if (!byId.has(declaration.id)) {
+      byId.set(declaration.id, declaration);
+    }
+  }
   for (const id of ids) {
-    const target = filters.find((item): boolean => item.id === id);
+    const target = byId.get(id);
     if (target?.type !== 'dimension') {
       error('覆盖筛选必须引用已声明的维度筛选');
       continue;
@@ -97,7 +84,7 @@ function overrideReferenceErrors(
     if (owner(id) !== owner(filter.id)) {
       error('公共筛选与详情私有筛选不能跨作用域覆盖');
     }
-    if (relatedFilterIds(target, filters).has(filter.id)) {
+    if (relatedFilterIds(target, byId).has(filter.id)) {
       error('被覆盖筛选不能依赖覆盖它的布尔筛选，以保留原选择');
     }
   }

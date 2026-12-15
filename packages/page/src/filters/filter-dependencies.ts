@@ -180,6 +180,25 @@ export function filterExtensionErrors(filters: readonly FilterDeclaration[]): Ty
   return errors;
 }
 
+export function relatedFilterIds(
+  filter: FilterDeclaration,
+  byId: ReadonlyMap<string, FilterDeclaration>,
+): Set<string> {
+  const ids = new Set<string>();
+  let level = filterDependencies(filter);
+  while (level.length > 0) {
+    level = level.flatMap((id): string[] => {
+      if (ids.has(id)) {
+        return [];
+      }
+      ids.add(id);
+      const parent = byId.get(id);
+      return parent === undefined ? [] : filterDependencies(parent);
+    });
+  }
+  return ids;
+}
+
 /** New candidate/clear relationships cannot cross a detail view's private input boundary. */
 export function filterScopeErrors(page: import('../page').Page): TypedError[] {
   const owner = new Map<string, string>();
@@ -195,23 +214,13 @@ export function filterScopeErrors(page: import('../page').Page): TypedError[] {
     if (!filter.clearOnChangeOf && !(filter.type === 'dimension' && filter.candidateContext)) {
       continue;
     }
-    const queue = filterDependencies(filter);
-    const seen = new Set<string>();
-    for (const id of queue) {
-      if (seen.has(id)) {
-        continue;
-      }
-      seen.add(id);
+    for (const id of relatedFilterIds(filter, byId)) {
       if (owner.get(id) !== owner.get(filter.id)) {
         errors.push({
           type: 'SCHEMA_ERROR',
           path: `/filters/${i}`,
           message: '公共筛选与详情私有筛选不能建立跨作用域依赖',
         });
-      }
-      const parent = byId.get(id);
-      if (parent) {
-        queue.push(...filterDependencies(parent));
       }
     }
   }
