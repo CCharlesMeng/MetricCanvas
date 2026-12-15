@@ -73,11 +73,9 @@ async function encodeMultiBlock(input: {
     signal.throwIfAborted();
     const count = Math.min(blockRows, height - top);
     const bitmap = await renderBlockBitmap(capture, top, count, width, scale, signal);
-    if (inflight) {
-      await inflight;
-      inflight = undefined;
-    }
     try {
+      // The next bitmap stays local until the preceding block is acknowledged.
+      if (inflight) await inflight;
       inflight = worker.request({ kind: 'bitmap', bitmap, top }, [bitmap]);
       void inflight.then(
         () => { touch(); },
