@@ -6,6 +6,7 @@ import {
   clearDependentUpdates,
   dependentFilterIds,
 } from '../../src/filters/cascade';
+import { preparationBlocksFilter } from '../../src/surface/preparation-blocked';
 import { applySearchFilters } from '../../src/filters/inline-search';
 
 const declarations: FilterDeclaration[] = [
@@ -32,6 +33,18 @@ describe('筛选器级联', (): void => {
     ).toEqual({
       'sub-industry-level1': ['运营商'],
     });
+  });
+
+  it('多路径级联按层清空且环路不会再次清空起点', (): void => {
+    const filters: FilterDeclaration[] = [
+      { id: 'shared', type: 'dimension', dimension: 'shared', clearOnChangeOf: ['a', 'b'] },
+      { id: 'a', type: 'dimension', dimension: 'a', dependsOn: 'root' },
+      { id: 'b', type: 'dimension', dimension: 'b', dependsOn: 'root' },
+      { id: 'root', type: 'dimension', dimension: 'root', clearOnChangeOf: ['shared', 'missing'] },
+    ];
+    expect(dependentFilterIds(filters, 'root')).toEqual(['a', 'b', 'shared']);
+    expect(preparationBlocksFilter(filters[0], filters, ['missing'])).toBe(true);
+    expect(preparationBlocksFilter(filters[0], filters, ['unrelated'])).toBe(false);
   });
 
   it('上游变化时列出并清空下游', (): void => {

@@ -43,42 +43,68 @@ export function needsClearConfirmation(
   );
 }
 
+function indexDependents(
+  declarations: readonly FilterDeclaration[],
+  dependencies: typeof filterDependencies,
+): Map<string, FilterDeclaration[]> {
+  const children = new Map<string, FilterDeclaration[]>();
+  for (const declaration of declarations) {
+    for (const parent of new Set(dependencies(declaration))) {
+      const siblings = children.get(parent) ?? [];
+      siblings.push(declaration);
+      children.set(parent, siblings);
+    }
+  }
+  return children;
+}
+
 export function invalidateDependents(
   ctx: FilterStoreContext,
   changed: readonly string[],
   normalized: Map<string, FilterValue | null>,
   trusted: boolean,
 ): void {
-  const queue = [...changed];
+  if (changed.length === 0) {
+    return;
+  }
+
+  function invalidate(parent: string, declaration: FilterDeclaration): void {
+    ctx.receipts.delete(declaration.id);
+    if (ctx.exclusions.has(declaration.id)) {
+      return;
+    }
+    if (reconcilesByIntersection(declaration, parent)) {
+      if (!normalized.has(declaration.id)) {
+        ctx.intersections.add(declaration.id);
+      }
+      return;
+    }
+    const interruptedIntersection = ctx.intersections.delete(declaration.id);
+    if (trusted || normalized.has(declaration.id)) {
+      return;
+    }
+    normalized.set(declaration.id, null);
+    if (interruptedIntersection || needsClearConfirmation(ctx, declaration)) {
+      ctx.confirmation.add(declaration.id);
+    }
+  }
+
+  const children = indexDependents(ctx.declarations, filterDependencies);
   const visited = new Set<string>();
-  for (const parent of queue) {
-    for (const declaration of ctx.declarations) {
-      if (!filterDependencies(declaration).includes(parent)) {
-        continue;
-      }
-      if (!visited.has(declaration.id)) {
-        visited.add(declaration.id);
-        queue.push(declaration.id);
-      }
-      ctx.receipts.delete(declaration.id);
-      if (ctx.exclusions.has(declaration.id)) {
-        continue;
-      }
-      if (reconcilesByIntersection(declaration, parent)) {
-        if (!normalized.has(declaration.id)) {
-          ctx.intersections.add(declaration.id);
+  let level = changed;
+  while (level.length > 0) {
+    const next: string[] = [];
+    for (const parent of level) {
+      for (const declaration of children.get(parent) ?? []) {
+        // A shared child propagates once, but each incoming edge can change its reconciliation.
+        if (!visited.has(declaration.id)) {
+          visited.add(declaration.id);
+          next.push(declaration.id);
         }
-        continue;
-      }
-      const interruptedIntersection = ctx.intersections.delete(declaration.id);
-      if (trusted || normalized.has(declaration.id)) {
-        continue;
-      }
-      normalized.set(declaration.id, null);
-      if (interruptedIntersection || needsClearConfirmation(ctx, declaration)) {
-        ctx.confirmation.add(declaration.id);
+        invalidate(parent, declaration);
       }
     }
+    level = next;
   }
 }
 
@@ -113,19 +139,23 @@ export function propagateBlockedFilters(
   overridden: ReadonlySet<string>,
 ): Set<string> {
   const result = new Set([...blocked].filter((id): boolean => !overridden.has(id)));
-  const queue = [...result];
-  for (const parent of queue) {
-    for (const declaration of declarations) {
-      if (
-        overridden.has(declaration.id) ||
-        result.has(declaration.id) ||
-        !filterExecutionDependencies(declaration).includes(parent)
-      ) {
-        continue;
+  if (result.size === 0) {
+    return result;
+  }
+  const children = indexDependents(declarations, filterExecutionDependencies);
+  let level = [...result];
+  while (level.length > 0) {
+    const next: string[] = [];
+    for (const parent of level) {
+      for (const { id } of children.get(parent) ?? []) {
+        if (overridden.has(id) || result.has(id)) {
+          continue;
+        }
+        result.add(id);
+        next.push(id);
       }
-      result.add(declaration.id);
-      queue.push(declaration.id);
     }
+    level = next;
   }
   return result;
 }

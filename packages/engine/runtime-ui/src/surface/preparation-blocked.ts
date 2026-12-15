@@ -42,20 +42,30 @@ export function preparationBlocksFilter(
   filters: readonly FilterDeclaration[],
   pending: readonly string[],
 ): boolean {
-  const queue = filterDependencies(filter);
-  const seen = new Set<string>();
-  for (const id of queue) {
-    if (seen.has(id)) {
-      continue;
+  let level = filterDependencies(filter);
+  if (pending.length === 0 || level.length === 0) {
+    return false;
+  }
+  const waiting = new Set(pending);
+  const byId = new Map<string, FilterDeclaration>();
+  for (const declaration of filters) {
+    if (!byId.has(declaration.id)) {
+      byId.set(declaration.id, declaration);
     }
-    if (pending.includes(id)) {
+  }
+  const seen = new Set<string>();
+  while (level.length > 0) {
+    if (level.some((id): boolean => waiting.has(id))) {
       return true;
     }
-    seen.add(id);
-    const parent = filters.find((item): boolean => item.id === id);
-    if (parent) {
-      queue.push(...filterDependencies(parent));
-    }
+    level = level.flatMap((id): string[] => {
+      if (seen.has(id)) {
+        return [];
+      }
+      seen.add(id);
+      const parent = byId.get(id);
+      return parent === undefined ? [] : filterDependencies(parent);
+    });
   }
   return false;
 }

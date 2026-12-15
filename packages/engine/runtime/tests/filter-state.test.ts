@@ -627,6 +627,41 @@ describe('filter-state-modules', (): void => {
       expect(ctx.confirmation.has('selected-child')).toBe(true);
     });
 
+    it('processes each invalidation edge but propagates a shared child only once', (): void => {
+      const declarations: FilterDeclaration[] = [
+        { id: 'tail', type: 'dimension', dimension: 'tail', dependsOn: 'shared' },
+        {
+          id: 'shared',
+          type: 'dimension',
+          dimension: 'shared',
+          candidateContext: { filterIds: ['left'], reconcile: 'intersection' },
+          clearOnChangeOf: ['right'],
+        },
+        { id: 'left', type: 'dimension', dimension: 'left', dependsOn: 'root' },
+        { id: 'right', type: 'dimension', dimension: 'right', dependsOn: 'root' },
+        {
+          id: 'fallback',
+          type: 'dimension',
+          dimension: 'fallback',
+          defaultWhen: { filter: 'left', part: 'values', op: 'containsAny', values: ['x'] },
+        },
+      ];
+      const ctx = makeContext(declarations, { skipUnrestrictedClearConfirmation: true });
+      const normalized = new Map<string, FilterValue | null>();
+      invalidateDependents(ctx, ['root'], normalized, false);
+      expect([...normalized.keys()]).toEqual(['left', 'right', 'shared', 'tail']);
+      expect([...ctx.intersections]).toEqual([]);
+      expect([...ctx.confirmation]).toEqual(['shared']);
+      expect([...propagateBlockedFilters(new Set(['root']), declarations, new Set())]).toEqual([
+        'root',
+        'left',
+        'right',
+        'shared',
+        'fallback',
+        'tail',
+      ]);
+    });
+
     it('reconciles candidate receipts by keeping surviving values or requesting confirmation on total loss', (): void => {
       const declarations: FilterDeclaration[] = [
         {

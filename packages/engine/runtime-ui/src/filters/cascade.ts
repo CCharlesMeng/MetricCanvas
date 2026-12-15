@@ -46,19 +46,27 @@ export function dependentFilterIds(
   parentId: string,
 ): string[] {
   const result = new Set<string>();
-  const queue = [parentId];
-  for (const parent of queue) {
-    for (const declaration of declarations) {
-      if (
-        !filterDependencies(declaration).includes(parent) ||
-        declaration.id === parentId ||
-        result.has(declaration.id)
-      ) {
-        continue;
-      }
-      result.add(declaration.id);
-      queue.push(declaration.id);
+  const children = new Map<string, string[]>();
+  for (const declaration of declarations) {
+    for (const parent of filterDependencies(declaration)) {
+      const siblings = children.get(parent) ?? [];
+      siblings.push(declaration.id);
+      children.set(parent, siblings);
     }
+  }
+  let level = [parentId];
+  while (level.length > 0) {
+    const next: string[] = [];
+    for (const parent of level) {
+      for (const id of children.get(parent) ?? []) {
+        if (id === parentId || result.has(id)) {
+          continue;
+        }
+        result.add(id);
+        next.push(id);
+      }
+    }
+    level = next;
   }
   return [...result];
 }
