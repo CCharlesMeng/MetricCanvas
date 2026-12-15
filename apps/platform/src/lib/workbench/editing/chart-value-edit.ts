@@ -45,7 +45,7 @@ function positions(type: string, props: Record<string, unknown>): Position[] {
     if (!Array.isArray(entries)) {
       return;
     }
-    entries.forEach((entry, index) => {
+    entries.forEach((entry, index): void => {
       const target = object(entry);
       if (target) {
         result.push({
@@ -143,7 +143,7 @@ export function applyChartValueEdit(
     return appendConstantSeries(document, component, type, props, edit.value);
   }
   const position = positions(type, props).find(
-    (p) => p.scope === edit.scope && p.index === edit.index,
+    (p): boolean => p.scope === edit.scope && p.index === edit.index,
   );
   if (!position) {
     return '取值位置已变化，未修改图表';
@@ -174,9 +174,9 @@ function appendConstantSeries(
     return '无法增加常量系列';
   }
   const series: Record<string, unknown> = { value: 0, label: `常量 ${props.series.length + 1}` };
-  const explicit = props.series.some((item) => object(item)?.axis !== undefined);
+  const explicit = props.series.some((item): boolean => object(item)?.axis !== undefined);
   if (explicit) {
-    const first = props.series.map(object).find((item) => item?.axis === 'primary');
+    const first = props.series.map(object).find((item): boolean => item?.axis === 'primary');
     series.axis = 'primary';
     series.kind = 'bar';
     if (first) {
@@ -209,7 +209,7 @@ function changeSource(
   }
   const fields = mainFields(document, component);
   if (source === 'field') {
-    const candidate = Object.entries(fields).find(([, definition]) =>
+    const candidate = Object.entries(fields).find(([, definition]): boolean =>
       eligibleField(definition, position.scope),
     );
     if (!candidate) {

@@ -76,7 +76,7 @@ const WORKBENCH_MESSAGE_FORMATTERS: Record<
   PlatformErrorKind,
   (info: ClassifiedPlatformError, ctx: MessageFormatContext) => string
 > = {
-  'server-5xx': (info, ctx) => {
+  'server-5xx': (info, ctx): string => {
     const label = serverStatusLabel(info);
     if (ctx.scene === 'load' && !ctx.hasUnsavedWork) {
       return `页面服务暂时异常（${label}），未能加载页面内容。请点击「重新加载」稍后重试；若持续报错请联系系统管理员检查页面资产服务。`;
@@ -86,7 +86,7 @@ const WORKBENCH_MESSAGE_FORMATTERS: Record<
     }
     return `页面服务暂时异常（${label}），当前修改尚未保存到服务器，仍保留在页面中。请稍后点击「重试保存」；若持续报错请联系系统管理员。`;
   },
-  'config-missing': () =>
+  'config-missing': (): string =>
     '宿主系统未注入完整的运行配置（需提供 pageMetadataBaseUrl、authToken、operatorId、workspaceId），无法连接页面与数据服务。请点击「刷新页面」重试，或联系集成开发检查门户 readConfig 配置。',
   'network-timeout': (_info, ctx) => {
     if (ctx.scene === 'load' && !ctx.hasUnsavedWork) {
@@ -94,39 +94,39 @@ const WORKBENCH_MESSAGE_FORMATTERS: Record<
     }
     return '网络连接异常或请求超时，当前修改尚未保存到服务器，仍保留在页面中。请恢复网络连接后点击「重试保存」。';
   },
-  forbidden: (info, ctx) => {
+  forbidden: (info, ctx): string => {
     const suffix = detailSuffix(info);
     if (ctx.scene === 'load') {
       return `当前账号没有该页面的访问权限（403）${suffix}。请联系系统管理员开通页面访问权限，或点击「返回页面管理」打开其他页面。`;
     }
     return `当前账号没有保存或修改该页面的权限（403）${suffix}，当前修改仍保留在页面中。请联系系统管理员开通编辑权限后再保存。`;
   },
-  'ambiguous-resource': () =>
+  'ambiguous-resource': (): string =>
     '同一页面 ID 关联了多条记录，无法直接确定打开哪一条。请点击「返回页面管理」从列表中选择具体记录打开。',
-  conflict: () =>
+  conflict: (): string =>
     '该页面已被他人更新（或在其他窗口有新保存），直接覆盖会导致最新内容丢失。请先点击「加载最新版本」同步后，再重新应用你的修改。',
-  'revision-not-found': () =>
+  'revision-not-found': (): string =>
     '所请求的页面版本已过期或不存在。请点击「加载最新版本」获取服务器当前最新内容。',
   'page-not-found': (_info, ctx) =>
     ctx.scene === 'load'
       ? '未找到该页面记录（页面不存在、已被删除或链接中的页面 ID 有误）。请点击「返回页面管理」重新选择或新建页面。'
       : '服务器端已找不到该页面记录（可能已被删除），当前修改仍保留在页面中。请点击「返回页面管理」核实或新建页面重新保存。',
-  'invalid-input': (info) =>
+  'invalid-input': (info): string =>
     `页面配置未通过校验${detailSuffix(info)}，未能完成当前操作。请按提示检查并修正组件或数据源配置后再试。`,
-  'capability-unavailable': (info) => {
+  'capability-unavailable': (info): string => {
     const detail = meaningfulErrorDetail(info);
     return detail
       ? `当前环境暂未开放该功能（${detail}），目前无需重试；如需启用请联系系统管理员配置对应服务。`
       : '当前环境暂未开放该功能，如需启用请联系系统管理员配置对应服务。';
   },
-  'response-mismatch': (info, ctx) => {
+  'response-mismatch': (info, ctx): string => {
     const suffix = detailSuffix(info);
     if (ctx.scene === 'load' && !ctx.hasUnsavedWork) {
       return `页面服务返回的数据格式或标识不符合预期${suffix}，无法正常打开页面。请点击「重新加载」重试；若持续报错请联系系统管理员核对页面资产接口返回结构。`;
     }
     return `页面数据同步校验异常${suffix}，当前修改仍保留在页面中。请点击「重新加载」核对服务器最新内容后再试。`;
   },
-  'unsaved-blocker': () =>
+  'unsaved-blocker': (): string =>
     '当前页面有未保存的修改，为避免改动丢失已暂停切换或覆盖。请先点击「立即保存」保存草稿后再继续操作。',
   'identity-changed': (_info, ctx) =>
     ctx.hasUnsavedWork || ctx.scene === 'save'
@@ -136,7 +136,7 @@ const WORKBENCH_MESSAGE_FORMATTERS: Record<
     ctx.hasUnsavedWork || ctx.scene === 'save'
       ? '登录状态已失效（401），当前修改尚未保存到服务器，仍保留在页面中。请在宿主系统完成重新登录后，点击「刷新页面」继续操作。'
       : '当前登录状态已失效或未通过鉴权（401），无法读取页面数据。请在宿主系统重新登录（或检查门户鉴权凭据）后，点击「刷新页面」重试。',
-  other: (info, ctx) => {
+  other: (info, ctx): string => {
     const detail = meaningfulErrorDetail(info);
     if (ctx.scene === 'load' && !ctx.hasUnsavedWork) {
       return detail

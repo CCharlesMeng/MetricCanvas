@@ -123,7 +123,7 @@ function adHocFormulasOf(dataSources: Record<string, unknown>): string[] {
 }
 
 function catalogLabel(componentType: string): string {
-  return componentCatalog.find((entry) => entry.type === componentType)?.label ?? componentType;
+  return componentCatalog.find((entry): boolean => entry.type === componentType)?.label ?? componentType;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -9,14 +9,14 @@ declare global {
 }
 let current: Awaited<ReturnType<typeof mountPlatform>> | undefined;
 let queue = Promise.resolve();
-function serial(action: () => Promise<void>) {
+function serial(action: () => Promise<void>): Promise<void> {
   const next = queue.then(action);
-  queue = next.catch(() => {});
+  queue = next.catch((): void => {});
   return next;
 }
-export async function bootstrap() {}
-export function mount(props: Record<string, unknown> & { container: HTMLElement }) {
-  return serial(async () => {
+export async function bootstrap(): Promise<void> {}
+export function mount(props: Record<string, unknown> & { container: HTMLElement }): Promise<void> {
+  return serial(async (): Promise<void> => {
     if (current) {
       throw Error('平台只支持一个活动实例。');
     }
@@ -32,7 +32,7 @@ export function mount(props: Record<string, unknown> & { container: HTMLElement 
       const instance = await mountPlatform(container, connection.props);
       current = {
         ...instance,
-        destroy: async () => {
+        destroy: async (): Promise<void> => {
           try {
             await instance.destroy();
           } finally {
@@ -48,8 +48,8 @@ export function mount(props: Record<string, unknown> & { container: HTMLElement 
     }
   });
 }
-export function unmount() {
-  return serial(async () => {
+export function unmount(): Promise<void> {
+  return serial(async (): Promise<void> => {
     const instance = current;
     current = undefined;
     await instance?.destroy();

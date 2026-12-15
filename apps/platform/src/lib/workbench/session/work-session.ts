@@ -80,10 +80,10 @@ function validateAndMigrateSessionState(
   if (!isValidWorkSessionEnvelope(value)) {
     throw Error();
   }
-  const tasks = value.tasks.map((task) => migrateStoredTask(task, origin, base));
+  const tasks = value.tasks.map((task): WorkTask => migrateStoredTask(task, origin, base));
   const directory = parseSessionUrl(value.directory, origin, base);
-  const uniqueKeys = new Set(tasks.map((task) => task.key)).size === tasks.length;
-  const validCurrent = value.current === null || tasks.some((task) => task.key === value.current);
+  const uniqueKeys = new Set(tasks.map((task): string => task.key)).size === tasks.length;
+  const validCurrent = value.current === null || tasks.some((task): boolean => task.key === value.current);
   if (directory.route.kind !== 'management' || !uniqueKeys || !validCurrent) {
     throw Error();
   }
@@ -195,14 +195,14 @@ class WorkSessionController {
   }
 
   private protect(change: () => void, signal?: AbortSignal): Promise<void> {
-    const result = this.serial.then(() => this.runProtectedChange(change, signal));
-    this.serial = result.catch(() => {});
+    const result = this.serial.then((): Promise<void> => this.runProtectedChange(change, signal));
+    this.serial = result.catch((): void => {});
     return result;
   }
 
   register(key: string, read: RuntimeReader): () => void {
     this.runtimes.set(key, read);
-    return () => {
+    return (): void => {
       if (this.runtimes.get(key) === read) {
         this.runtimes.delete(key);
       }
@@ -210,7 +210,7 @@ class WorkSessionController {
   }
 
   canMutate(asset: { pageId: string; resourceId: string }): boolean {
-    return ![...this.runtimes.values()].some((read) => {
+    return ![...this.runtimes.values()].some((read): boolean => {
       const value = read();
       return (
         value.pageId === asset.pageId &&
@@ -223,7 +223,7 @@ class WorkSessionController {
   subscribe(listener: (value: WorkSessionState) => void): () => void {
     this.listeners.add(listener);
     listener(this.snapshot());
-    return () => {
+    return (): void => {
       this.listeners.delete(listener);
     };
   }
@@ -261,15 +261,15 @@ class WorkSessionController {
     );
     const key = workTaskKey(route);
     if (!key) {
-      const current = this.state.tasks.find((task) => task.key === this.state.current);
+      const current = this.state.tasks.find((task): boolean => task.key === this.state.current);
       return current
         ? mergeQueryIntoTaskUrl(current.url, url, this.origin, this.base)
         : url.pathname + url.search;
     }
     const showPageInfo = route.showPageInfo;
     url.searchParams.delete('info');
-    await this.protect(() => {
-      const existing = this.state.tasks.find((task) => task.key === key);
+    await this.protect((): void => {
+      const existing = this.state.tasks.find((task): boolean => task.key === key);
       if (existing && route.taskId) {
         reconcileLocalTaskBinding(existing.url, route, url, this.origin, this.base);
       }
@@ -283,7 +283,7 @@ class WorkSessionController {
       this.state.current = key;
     }, signal);
     const target = parseTaskAddress(
-      this.state.tasks.find((task) => task.key === key)!.url,
+      this.state.tasks.find((task): boolean => task.key === key)!.url,
       this.origin,
       this.base,
     ).url;
@@ -307,11 +307,11 @@ class WorkSessionController {
     url.searchParams.delete('info');
     const canonical = parseTaskAddress(url, this.origin, this.base).url;
     const target = canonical.pathname + canonical.search;
-    if (this.state.tasks.find((task) => task.key === key)?.url === target) {
+    if (this.state.tasks.find((task): boolean => task.key === key)?.url === target) {
       return target;
     }
-    await this.protect(() => {
-      const task = this.state.tasks.find((item) => item.key === key);
+    await this.protect((): void => {
+      const task = this.state.tasks.find((item): boolean => item.key === key);
       if (task) {
         task.url = target;
       }
@@ -324,7 +324,7 @@ class WorkSessionController {
     if (route.kind !== 'management') {
       throw Error('目录返回目标无效。');
     }
-    await this.protect(() => {
+    await this.protect((): void => {
       this.state.directory = url.pathname + url.search;
       this.state.scroll = Math.max(0, scroll);
       this.state.focus = focus;
@@ -332,15 +332,15 @@ class WorkSessionController {
   }
 
   async forgetAsset(asset: { pageId: string; resourceId: string }): Promise<void> {
-    await this.protect(() => {
-      this.state.tasks = this.state.tasks.filter((task) => {
+    await this.protect((): void => {
+      this.state.tasks = this.state.tasks.filter((task): boolean => {
         const { route } = parseTaskAddress(task.url, this.origin, this.base);
         return (
           route.pageId !== asset.pageId ||
           (!!route.resourceId && route.resourceId !== asset.resourceId)
         );
       });
-      if (!this.state.tasks.some((task) => task.key === this.state.current)) {
+      if (!this.state.tasks.some((task): boolean => task.key === this.state.current)) {
         this.state.current = null;
       }
     });
@@ -357,17 +357,17 @@ class WorkSessionController {
 export function createWorkSession(options: WorkSessionOptions) {
   const controller = new WorkSessionController(options);
   return {
-    snapshot: () => controller.snapshot(),
-    register: (key: string, read: RuntimeReader) => controller.register(key, read),
-    canMutate: (asset: { pageId: string; resourceId: string }) => controller.canMutate(asset),
-    subscribe: (listener: (value: WorkSessionState) => void) => controller.subscribe(listener),
-    restore: () => controller.restore(),
-    open: (input: URL, signal?: AbortSignal) => controller.open(input, signal),
+    snapshot: (): WorkSessionState => controller.snapshot(),
+    register: (key: string, read: RuntimeReader): () => void => controller.register(key, read),
+    canMutate: (asset: { pageId: string; resourceId: string }): boolean => controller.canMutate(asset),
+    subscribe: (listener: (value: WorkSessionState) => void): () => void => controller.subscribe(listener),
+    restore: (): Promise<void> => controller.restore(),
+    open: (input: URL, signal?: AbortSignal): Promise<string> => controller.open(input, signal),
     bind: (taskUrl: URL, pageId: string, resourceId?: string) =>
       controller.bind(taskUrl, pageId, resourceId),
-    rememberDirectory: (input: URL, scroll?: number, focus?: string | null) =>
+    rememberDirectory: (input: URL, scroll?: number, focus?: string | null): Promise<void> =>
       controller.rememberDirectory(input, scroll, focus),
-    forgetAsset: (asset: { pageId: string; resourceId: string }) => controller.forgetAsset(asset),
-    dispose: () => controller.dispose(),
+    forgetAsset: (asset: { pageId: string; resourceId: string }): Promise<void> => controller.forgetAsset(asset),
+    dispose: (): void => controller.dispose(),
   };
 }

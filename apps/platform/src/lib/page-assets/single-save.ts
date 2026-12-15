@@ -46,7 +46,7 @@ export function createSingleSavePort(assets: PageAssets): StableSavePort {
         message: '当前服务不提供原操作查询，未重发保存。',
       };
     },
-    async verifySaved(command, result) {
+    async verifySaved(command, result): Promise<boolean> {
       return (
         !!result.revision &&
         result.revision.isDraft === (command.intent !== 'publish') &&

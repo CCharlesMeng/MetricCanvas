@@ -106,8 +106,8 @@ export function recommendComponents(
     candidate: evaluateCandidate(entry, shape, options.pinned),
   }));
 
-  const allowed = evaluated.filter(({ candidate }) => candidate.ok);
-  const rejected = evaluated.filter(({ candidate }) => !candidate.ok);
+  const allowed = evaluated.filter(({ candidate }): boolean => candidate.ok);
+  const rejected = evaluated.filter(({ candidate }): boolean => !candidate.ok);
 
   const scored = allowed
     .map((item, catalogOrder) => ({
@@ -115,11 +115,11 @@ export function recommendComponents(
       catalogOrder,
       score: candidateScore(item.entry, item.candidate, shape, options.intent),
     }))
-    .sort((a, b) => b.score - a.score || a.catalogOrder - b.catalogOrder);
+    .sort((a, b): number => b.score - a.score || a.catalogOrder - b.catalogOrder);
 
   // 钉住的组件硬闸不通过时，不把推荐让给其他组件（不得自动改写钉住选择）。
   const pinnedBlocked =
-    options.pinned !== undefined && !allowed.some(({ candidate }) => candidate.pinned);
+    options.pinned !== undefined && !allowed.some(({ candidate }): boolean => candidate.pinned);
   const recommendedType =
     pinnedBlocked || scored.length === 0 ? undefined : scored[0]?.candidate.type;
 
@@ -198,7 +198,7 @@ function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): stri
   }
 
   const reasons: string[] = (reading.requiresFieldSemantics ?? []).map(
-    (semantic) =>
+    (semantic): string =>
       `数据形状「${entry.dataShape}」要求「${semantic}」语义，` +
       '结果形状不携带字段语义，且不得从样例值推断',
   );
@@ -234,7 +234,7 @@ function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): stri
   }
   reasons.push(
     ...unfillableRequiredProps(entry).map(
-      (prop) => `必填 props「${prop}」无法由结果字段契约自动补齐`,
+      (prop): string => `必填 props「${prop}」无法由结果字段契约自动补齐`,
     ),
   );
   return reasons;
@@ -246,7 +246,7 @@ function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): stri
  * 其余必填 props（如 mapChart 的 map）无法自动推导，构成硬闸拒绝原因。
  */
 function unfillableRequiredProps(entry: ComponentCatalogEntry): string[] {
-  return entry.requiredProps.filter((path) => {
+  return entry.requiredProps.filter((path): boolean => {
     const leaf = path.split('.').at(-1) ?? path;
     return !(/field$/iu.test(leaf) || leaf === 'label' || leaf === 'title');
   });
@@ -264,7 +264,7 @@ function candidateScore(
   }
   if (intent !== undefined) {
     const catalogText = [entry.purpose, ...entry.chooseWhen].join('；');
-    if (intentKeywords[intent].some((keyword) => catalogText.includes(keyword))) {
+    if (intentKeywords[intent].some((keyword): boolean => catalogText.includes(keyword))) {
       score += 10;
     }
   }

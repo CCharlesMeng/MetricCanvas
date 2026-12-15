@@ -109,7 +109,7 @@ class AuthoringPublicationController {
 
   private releaseCandidateQuietly(candidate: Candidate | null): void {
     if (candidate) {
-      void this.options.port.release(candidate.ref).catch(() => {});
+      void this.options.port.release(candidate.ref).catch((): void => {});
     }
   }
 
@@ -273,7 +273,7 @@ class AuthoringPublicationController {
   subscribe(listener: (value: PublicationSnapshot) => void): () => void {
     this.listeners.add(listener);
     listener(this.snapshot());
-    return () => {
+    return (): void => {
       this.listeners.delete(listener);
     };
   }
@@ -324,7 +324,7 @@ class AuthoringPublicationController {
     this.releaseCandidateQuietly(this.state.candidate);
     this.generation++;
     this.emit({ candidate: null, preview: null });
-    await this.perform((signal, expected) =>
+    await this.perform((signal, expected): Promise<void> =>
       this.submit(
         {
           kind: 'prepare',
@@ -343,7 +343,7 @@ class AuthoringPublicationController {
     if (!candidate || this.pending || this.busy) {
       return;
     }
-    await this.perform(async (signal, expected) => {
+    await this.perform(async (signal, expected): Promise<void> => {
       this.requireCurrent();
       assertValidCorrections(corrections, candidate);
       this.emit({ preview: null });
@@ -371,7 +371,7 @@ class AuthoringPublicationController {
     if (!candidate || this.pending || this.busy) {
       return;
     }
-    await this.perform(async (signal, expected) => {
+    await this.perform(async (signal, expected): Promise<void> => {
       await this.verifyCandidate(candidate, signal);
       const result = await loadExecution(
         {
@@ -417,7 +417,7 @@ class AuthoringPublicationController {
       return;
     }
     const expected = this.generation;
-    await this.perform(async (signal, expectedGeneration) => {
+    await this.perform(async (signal, expectedGeneration): Promise<void> => {
       await this.verifyCandidate(candidate, signal);
       if (!candidate.validation.valid) {
         throw Error('候选存在阻断问题，不能发布。');
@@ -458,7 +458,7 @@ class AuthoringPublicationController {
       this.invalidate();
       return;
     }
-    await this.perform(async (signal, expected) => {
+    await this.perform(async (signal, expected): Promise<void> => {
       const outcome = await this.options.port.lookup(structuredClone(request), signal);
       await this.consume(request, outcome, signal, expected);
     });
@@ -501,16 +501,16 @@ class AuthoringPublicationController {
 export function createAuthoringPublication(options: AuthoringPublicationOptions) {
   const controller = new AuthoringPublicationController(options);
   return {
-    snapshot: () => controller.snapshot(),
-    subscribe: (listener: (value: PublicationSnapshot) => void) => controller.subscribe(listener),
-    invalidate: () => controller.invalidate(),
-    prepare: (retainDimensionValues: boolean) => controller.prepare(retainDimensionValues),
-    revise: (corrections: Corrections) => controller.revise(corrections),
-    clearPreview: () => controller.clearPreview(),
-    preview: (explicitInputs: Record<string, unknown> = {}) => controller.preview(explicitInputs),
-    confirmAndPublish: () => controller.confirmAndPublish(),
-    lookup: () => controller.lookup(),
-    cancel: () => controller.cancel(),
-    dispose: () => controller.dispose(),
+    snapshot: (): PublicationSnapshot => controller.snapshot(),
+    subscribe: (listener: (value: PublicationSnapshot) => void): () => void => controller.subscribe(listener),
+    invalidate: (): void => controller.invalidate(),
+    prepare: (retainDimensionValues: boolean): Promise<void> => controller.prepare(retainDimensionValues),
+    revise: (corrections: Corrections): Promise<void> => controller.revise(corrections),
+    clearPreview: (): void => controller.clearPreview(),
+    preview: (explicitInputs: Record<string, unknown> = {}): Promise<void> => controller.preview(explicitInputs),
+    confirmAndPublish: (): Promise<void> => controller.confirmAndPublish(),
+    lookup: (): Promise<void> => controller.lookup(),
+    cancel: (): Promise<void> => controller.cancel(),
+    dispose: (): void => controller.dispose(),
   };
 }

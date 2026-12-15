@@ -35,14 +35,14 @@ export async function connectPortal(
   adapter?: PlatformDeploymentAdapter<AuthoringIntegration>,
 ) {
   if (!adapter) {
-    return { props: portalConfig(input as unknown as PlatformProps), disconnect: async () => {} };
+    return { props: portalConfig(input as unknown as PlatformProps), disconnect: async (): Promise<void> => {} };
   }
   if (adapter.contractVersion !== '1' || typeof adapter.connect !== 'function') {
     throw Error('不兼容的平台部署 Adapter 契约。');
   }
   const connection = adapter.connect(Object.freeze({ ...input }));
   let cleanup: Promise<void> | undefined;
-  const disconnect = () => (cleanup ??= Promise.resolve().then(() => connection.disconnect?.()));
+  const disconnect = (): Promise<void> => (cleanup ??= Promise.resolve().then(() => connection.disconnect?.()));
   try {
     if (
       !connection ||

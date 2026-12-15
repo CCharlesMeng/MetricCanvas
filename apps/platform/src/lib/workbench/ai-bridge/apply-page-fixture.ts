@@ -12,7 +12,7 @@ export function createApplyPageFixture(target: EventTarget) {
   let fail = false;
   const pageId = 'mock-page-001';
   const read = async (): Promise<PageRevision> => {
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await new Promise((resolve): ReturnType<typeof setTimeout> => setTimeout(resolve, 200));
     if (fail) {
       fail = false;
       throw Error('模拟读取失败，保留当前页面。');
@@ -57,7 +57,7 @@ export function createApplyPageFixture(target: EventTarget) {
     capabilities: confirmedPageAssetCapabilities,
     getLatest: read,
     getRevision: read,
-    async saveRevision() {
+    async saveRevision(): Promise<never> {
       throw Error('模拟入口不提供保存，请刷新入口重置手工修改。');
     },
   };
@@ -70,36 +70,36 @@ export function createApplyPageFixture(target: EventTarget) {
       const confirm = document.createElement('button');
       confirm.textContent = '确认';
       confirm.disabled = true;
-      const dispatch = (id = pageId) =>
+      const dispatch = (id = pageId): boolean =>
         target.dispatchEvent(new CustomEvent(APPLY_PAGE_EVENT, { detail: { pageId: id } }));
-      confirm.onclick = () => {
+      confirm.onclick = (): void => {
         dispatch();
       };
       card.append(description, confirm);
-      const add = (text: string, action: () => void) => {
+      const add = (text: string, action: () => void): void => {
         const button = document.createElement('button');
         button.textContent = text;
         button.onclick = action;
         element.append(button);
       };
       element.append(label);
-      add('生成下一版卡片', () => {
+      add('生成下一版卡片', (): void => {
         version++;
         description.textContent = `本次修改：将页面标题更新为「模拟页面第 ${version} 版」。`;
         confirm.disabled = false;
       });
-      add('模拟读取失败', () => {
+      add('模拟读取失败', (): void => {
         fail = true;
         dispatch();
       });
-      add('模拟其他页面通知', () => {
+      add('模拟其他页面通知', (): void => {
         dispatch('other-page');
       });
-      add('模拟非法通知', () => {
+      add('模拟非法通知', (): void => {
         target.dispatchEvent(new CustomEvent(APPLY_PAGE_EVENT, { detail: { pageId: '' } }));
       });
       element.append(card);
-      return () => element.replaceChildren();
+      return (): void => element.replaceChildren();
     },
   };
   return { port, adapter };

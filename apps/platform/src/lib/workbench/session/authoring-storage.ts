@@ -22,7 +22,7 @@ export class AuthoringStorageConflict extends Error {
     this.name = 'AuthoringStorageConflict';
   }
 }
-const keyOf = (scope: StorageScope) =>
+const keyOf = (scope: StorageScope): string =>
   JSON.stringify([
     scope.actorId,
     scope.workspaceId,
@@ -33,25 +33,25 @@ const keyOf = (scope: StorageScope) =>
     ...(scope.taskId ? [scope.taskId] : []),
   ]);
 export function createIndexedAuthoringStorage<T>(factory?: IDBFactory): AuthoringStorage<T> {
-  function open() {
-    return new Promise<IDBDatabase>((resolve, reject) => {
+  function open(): Promise<IDBDatabase> {
+    return new Promise<IDBDatabase>((resolve, reject): void => {
       const source = factory ?? globalThis.indexedDB;
       if (!source) {
         throw new Error('浏览器未提供创作存储能力。');
       }
       const request = source.open('metriccanvas-authoring', 1);
-      request.onupgradeneeded = () => request.result.createObjectStore('work');
-      request.onsuccess = () => {
+      request.onupgradeneeded = (): IDBObjectStore => request.result.createObjectStore('work');
+      request.onsuccess = (): void => {
         const db = request.result;
-        db.onversionchange = () => {
+        db.onversionchange = (): void => {
           db.close();
         };
         resolve(db);
       };
-      request.onerror = () => {
+      request.onerror = (): void => {
         reject(request.error);
       };
-      request.onblocked = () => {
+      request.onblocked = (): void => {
         reject(new Error('浏览器创作存储升级被其他窗口阻塞。'));
       };
     });
@@ -59,31 +59,31 @@ export function createIndexedAuthoringStorage<T>(factory?: IDBFactory): Authorin
   return {
     async read(scope) {
       const db = await open();
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve, reject): void => {
         const tx = db.transaction('work', 'readonly');
         const request = tx.objectStore('work').get(keyOf(scope));
-        tx.oncomplete = () => {
+        tx.oncomplete = (): void => {
           db.close();
           resolve(request.result ?? null);
         };
-        tx.onabort = () => {
+        tx.onabort = (): void => {
           db.close();
           reject(tx.error ?? new Error('浏览器读取失败。'));
         };
-        tx.onerror = () => {
+        tx.onerror = (): void => {
           db.close();
           reject(tx.error ?? request.error);
         };
       });
     },
-    async write(scope, expectedVersion, value) {
+    async write(scope, expectedVersion, value): Promise<number> {
       const db = await open();
-      return new Promise((resolve, reject) => {
+      return new Promise((resolve, reject): void => {
         const tx = db.transaction('work', 'readwrite');
         const store = tx.objectStore('work');
         const request = store.get(keyOf(scope));
         let conflict = false;
-        request.onsuccess = () => {
+        request.onsuccess = (): void => {
           const record = request.result as StoredRecord<T> | undefined;
           if ((record?.version ?? 0) !== expectedVersion) {
             conflict = true;
@@ -92,17 +92,17 @@ export function createIndexedAuthoringStorage<T>(factory?: IDBFactory): Authorin
           }
           store.put({ version: expectedVersion + 1, value }, keyOf(scope));
         };
-        tx.oncomplete = () => {
+        tx.oncomplete = (): void => {
           db.close();
           resolve(expectedVersion + 1);
         };
-        tx.onabort = () => {
+        tx.onabort = (): void => {
           db.close();
           reject(
             conflict ? new AuthoringStorageConflict() : (tx.error ?? new Error('浏览器保护失败。')),
           );
         };
-        tx.onerror = () => {
+        tx.onerror = (): void => {
           db.close();
           reject(tx.error ?? request.error);
         };

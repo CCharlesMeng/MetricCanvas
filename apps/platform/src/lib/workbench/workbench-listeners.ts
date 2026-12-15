@@ -36,13 +36,13 @@ function setupCloudAgent(
     coordinator: store.coordinator,
     port: cloudPort,
     sessionId: cloudSessionId,
-    flushInput: () => flushWorkbenchActiveInput(store, { trackFlushing: true }),
-    beforeStart: async () => flushWorkbenchActiveInput(store, { trackFlushing: true }),
+    flushInput: (): void => flushWorkbenchActiveInput(store, { trackFlushing: true }),
+    beforeStart: async (): Promise<void> => flushWorkbenchActiveInput(store, { trackFlushing: true }),
     readPage: (pageId, signal) => authoringPort.getLatest(pageId, signal),
   });
-  defer(() => cloudAgent.dispose());
+  defer((): void => cloudAgent.dispose());
   store.cloudAgent = cloudAgent;
-  const unsubscribe = cloudAgent.subscribe((value) => {
+  const unsubscribe = cloudAgent.subscribe((value): void => {
     if (isDisposed()) {
       return;
     }
@@ -57,7 +57,7 @@ function setupCloudAgent(
   defer(unsubscribe);
   store.dialogueContext = {
     sessionId: cloudSessionId,
-    submit: (question) =>
+    submit: (question): Promise<void> =>
       cloudAgent.start(question, store.coordinator.snapshot().draft ? 'adjust' : 'create'),
   };
   return cloudAgent;
@@ -83,12 +83,12 @@ function setupAuthoringLanguage(
       const selected = store.selectedComponent;
       return doc && selected ? { pageId: String(doc.id), componentId: selected.componentId } : null;
     },
-    flushPendingInput: () => flushWorkbenchActiveInput(store, { trackFlushing: true, blur: true }),
+    flushPendingInput: (): void => flushWorkbenchActiveInput(store, { trackFlushing: true, blur: true }),
     identity,
   });
-  defer(() => language.dispose());
+  defer((): void => language.dispose());
   store.language = language;
-  const unsubscribe = language.subscribe((value) => {
+  const unsubscribe = language.subscribe((value): void => {
     if (isDisposed()) {
       return;
     }
@@ -106,19 +106,19 @@ function setupExternalPageListeners(
   const { store, services, dialogueAdapter, languagePort, languageRecoveryPort } = ctx;
   const { coordinator } = store;
   const readConfig = services.session.readConfig;
-  const captureIdentity = () => {
+  const captureIdentity = (): string => {
     const config = readConfig();
     return JSON.stringify([config?.operatorId, config?.workspaceId]);
   };
   const stopSaved =
     languagePort || dialogueAdapter.agent
-      ? () => {}
+      ? (): void => {}
       : listenForSavedDrafts({
           target: window,
           read: coordinator.readSavedDraft,
           captureIdentity,
           captureScope: coordinator.scope,
-          onpage: (draft) => {
+          onpage: (draft): boolean => {
             if (isDisposed()) {
               return false;
             }
@@ -130,7 +130,7 @@ function setupExternalPageListeners(
             }
             return accepted;
           },
-          onerror: (message) => {
+          onerror: (message): void => {
             if (!isDisposed()) {
               store.saveError = message;
             }
@@ -140,7 +140,7 @@ function setupExternalPageListeners(
   const stopApplyPage = listenForApplyPage({
     target: window,
     captureIdentity,
-    onpreview: (previewJson) => {
+    onpreview: (previewJson): Promise<void> | undefined => {
       if (isDisposed() || !ctx.getActive()) {
         return;
       }
@@ -158,7 +158,7 @@ function setupExternalPageListeners(
         store.relocateSelection();
       }
     },
-    onapply: async (pageId) => {
+    onapply: async (pageId): Promise<void> => {
       if (isDisposed() || !ctx.getActive()) {
         return;
       }
@@ -177,7 +177,7 @@ function setupExternalPageListeners(
         store.relocateSelection();
       }
     },
-    onerror: (message) => {
+    onerror: (message): void => {
       if (!isDisposed()) {
         store.saveError = message;
       }

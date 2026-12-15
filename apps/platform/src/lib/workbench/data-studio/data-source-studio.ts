@@ -75,13 +75,13 @@ function collectConsumers(
 ): Array<{ componentId: string; title: string }> {
   const found: Array<{ componentId: string; title: string }> = [];
   const seen = new Set<string>();
-  walkDocumentComponents(doc, (rawComponent) => {
+  walkDocumentComponents(doc, (rawComponent): void => {
     const comp = asObject(rawComponent);
     const data = asObject(comp?.data);
     if (!comp || !data) {
       return;
     }
-    const uses = Object.values(data).some((ref) => slotSourceId(ref) === dataSourceId);
+    const uses = Object.values(data).some((ref): boolean => slotSourceId(ref) === dataSourceId);
     const id = String(comp.id ?? '');
     if (uses && id && !seen.has(id)) {
       seen.add(id);
@@ -96,7 +96,7 @@ function findComponentById(
   componentId: string,
 ): Record<string, unknown> | null {
   let found: Record<string, unknown> | null = null;
-  walkDocumentComponents(doc, (rawComponent) => {
+  walkDocumentComponents(doc, (rawComponent): void => {
     const comp = asObject(rawComponent);
     if (!found && comp?.id === componentId) {
       found = comp;
@@ -126,7 +126,7 @@ export function componentDataSlots(
       continue;
     }
     const sharedWith = collectConsumers(doc, dsId).filter(
-      (c) => c.componentId !== locator.componentId,
+      (c): boolean => c.componentId !== locator.componentId,
     );
     slots.push({
       slot,
@@ -281,7 +281,7 @@ function readFilterItems(
     return [];
   }
   const items: DataSourceFilterItem[] = [];
-  rawList.forEach((raw, index) => {
+  rawList.forEach((raw, index): void => {
     const item = asObject(raw);
     if (!item) {
       return;
@@ -294,7 +294,7 @@ function readFilterItems(
     const isParamRef = Boolean(asObject(rawVals)?.param);
     let values: string[];
     if (Array.isArray(rawVals)) {
-      values = rawVals.map((v) => String(v));
+      values = rawVals.map((v): string => String(v));
     } else if (!isParamRef && item.value !== undefined) {
       values = [String(item.value)];
     } else {
@@ -388,7 +388,7 @@ function readFormulaItems(
     return [];
   }
   const items: DataSourceFormulaItem[] = [];
-  rawCompute.forEach((raw, computeIndex) => {
+  rawCompute.forEach((raw, computeIndex): void => {
     const parsed = parseFormulaItem(raw, computeIndex, fields);
     if (parsed) {
       items.push(parsed);
@@ -449,7 +449,7 @@ function buildQuerySummaryFields(kind: DataSourceKind, dsl: Record<string, unkno
     dimensions: kind === 'metric' ? readStringArray(dsl.output_dims) : [],
     objectFields: kind === 'object' ? readStringArray(dsl.output_fields) : [],
     filterItems,
-    filterConditions: filterItems.map((item) => item.summary),
+    filterConditions: filterItems.map((item): string => item.summary),
   };
 }
 
@@ -567,7 +567,7 @@ export function toggleDataSourceFilterBinding(
   }
 
   const pageFilters = Array.isArray(next.filters) ? next.filters.map(asObject) : [];
-  const pf = pageFilters.find((item) => item?.id === filterId);
+  const pf = pageFilters.find((item): boolean => item?.id === filterId);
   if (!pf) {
     return { ok: false, message: '未找到对应页面筛选器。' };
   }

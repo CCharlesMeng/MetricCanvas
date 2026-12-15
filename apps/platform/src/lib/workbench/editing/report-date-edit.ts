@@ -45,7 +45,7 @@ export function dateBindingChoices(
   if (!parsed.ok) {
     return [];
   }
-  return Object.entries(parsed.page.dataSources).flatMap(([id, source]) =>
+  return Object.entries(parsed.page.dataSources).flatMap(([id, source]): DateBindingChoice[] =>
     dateSourceChoices(id, source, granularity, range, window, period),
   );
 }
@@ -136,7 +136,7 @@ interface MutableReportDocument extends Record<string, unknown> {
 }
 
 function stripFilterFromReportHeader(target: MutableComponentNode, filterId: string): void {
-  const ids = (target.props.filterIds ?? []).filter((id) => id !== filterId);
+  const ids = (target.props.filterIds ?? []).filter((id): boolean => id !== filterId);
   if (ids.length) {
     target.props.filterIds = ids;
   } else {
@@ -150,14 +150,14 @@ function removeReportDateFilter(
   parsedPage: Page,
   filterId: string,
 ): void {
-  document.filters = (document.filters ?? []).filter((f) => f.id !== filterId);
+  document.filters = (document.filters ?? []).filter((f): boolean => f.id !== filterId);
   removeHeaderFilter(ioc, filterId);
-  const allComponents = document.sections.flatMap((section) => section.components);
+  const allComponents = document.sections.flatMap((section): MutableComponentNode[] => section.components);
   for (const component of flattenPageComponents(parsedPage)) {
     if (component.type !== 'reportHeader') {
       continue;
     }
-    const target = allComponents.find((c) => c.id === component.id);
+    const target = allComponents.find((c): boolean => c.id === component.id);
     if (target) {
       stripFilterFromReportHeader(target, filterId);
     }
@@ -173,12 +173,12 @@ function upsertReportDateFilter(
   if (!edit.declaration || !edit.bindings?.length) {
     return '请选择日期形态、初值和至少一个查询目标';
   }
-  if (new Set(edit.bindings.map((b) => b.dataSourceId)).size !== edit.bindings.length) {
+  if (new Set(edit.bindings.map((b): string => b.dataSourceId)).size !== edit.bindings.length) {
     return '同一查询只能选择一个日期目标';
   }
   const declaration = { ...edit.declaration, id: edit.filterId };
   document.filters = [
-    ...(document.filters ?? []).filter((f) => f.id !== edit.filterId),
+    ...(document.filters ?? []).filter((f): boolean => f.id !== edit.filterId),
     declaration,
   ];
   for (const section of document.sections) {
@@ -202,7 +202,7 @@ function updateQueryDateBindings(document: MutableReportDocument, edit: ReportDa
     if (source.source.type !== 'query' || !source.source.query) {
       continue;
     }
-    const binding = edit.remove ? undefined : edit.bindings?.find((b) => b.dataSourceId === id);
+    const binding = edit.remove ? undefined : edit.bindings?.find((b): boolean => b.dataSourceId === id);
     if (editDateQueryBindings(source.source.query, edit.filterId, binding)) {
       delete source.source.initial;
     }
@@ -217,8 +217,8 @@ function validateReportDateEditTarget(
 ): { header?: MutableComponentNode; existing?: FilterDeclaration; error?: string } {
   const header = locator
     ? document.sections
-        .find((s) => s.id === locator.sectionId)
-        ?.components.find((c) => c.id === locator.componentId)
+        .find((s): boolean => s.id === locator.sectionId)
+        ?.components.find((c): boolean => c.id === locator.componentId)
     : undefined;
   if (!locator && parsedPage.layout !== 'dashboard') {
     return { error: '页面级日期配置仅支持 Dashboard' };
@@ -226,12 +226,12 @@ function validateReportDateEditTarget(
   if (locator && header?.type !== 'reportHeader') {
     return { error: '请选择报告页头' };
   }
-  const existing = (document.filters ?? []).find((f) => f.id === edit.filterId);
+  const existing = (document.filters ?? []).find((f): boolean => f.id === edit.filterId);
   if (existing && !['timePoint', 'timeRange'].includes(existing.type)) {
     return { error: '筛选器 ID 已被其他类型占用' };
   }
   const usedByTimeModes = Object.values(parsedPage.dataSources).some(
-    (source) =>
+    (source): boolean =>
       source.source.type === 'query' && source.source.query.timeModes?.filterId === edit.filterId,
   );
   if (usedByTimeModes) {
@@ -273,7 +273,7 @@ export function editReportDate(
 }
 
 /** Remove only the replaced filter's initialization declaration when it has no remaining references. */
-function pruneOwnedTimeParam(document: MutableReportDocument, id: string) {
+function pruneOwnedTimeParam(document: MutableReportDocument, id: string): void {
   function consumes(node: unknown): boolean {
     if (!node || typeof node !== 'object') {
       return false;
@@ -292,13 +292,13 @@ function pruneOwnedTimeParam(document: MutableReportDocument, id: string) {
       obj.sectionGroupParam === id ||
       (obj.source === 'param' && obj.id === id) ||
       Object.hasOwn(paramBindings, id) ||
-      Object.entries(obj).some(([key, value]) => key !== 'params' && consumes(value))
+      Object.entries(obj).some(([key, value]): boolean => key !== 'params' && consumes(value))
     );
   }
   if (consumes(document) || !document.params?.query?.times) {
     return;
   }
-  document.params.query.times = document.params.query.times.filter((p) => p.id !== id);
+  document.params.query.times = document.params.query.times.filter((p): boolean => p.id !== id);
   if (!document.params.query.times.length) {
     delete document.params.query.times;
   }
@@ -314,7 +314,7 @@ function removeHeaderFilter(header: IocHeaderDeclaration | undefined, id: string
   if (!header?.filterIds) {
     return;
   }
-  const ids = header.filterIds.filter((value) => value !== id);
+  const ids = header.filterIds.filter((value): boolean => value !== id);
   if (ids.length) {
     header.filterIds = ids;
   } else {

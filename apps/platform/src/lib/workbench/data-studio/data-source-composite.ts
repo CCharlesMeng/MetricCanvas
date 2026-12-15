@@ -13,12 +13,12 @@ function readCompositeMemberColumns(
   memberObj: Record<string, unknown>,
   fields: DataSourceFieldItem[],
 ): string[] {
-  const labelOf = (fid: string) => fields.find((f) => f.fieldId === fid)?.label ?? fid;
+  const labelOf = (fid: string): string => fields.find((f): boolean => f.fieldId === fid)?.label ?? fid;
   if (source.type === 'pagedJoin') {
     const proj = asObject(source.projection) ?? {};
     return Object.entries(proj)
-      .filter(([, raw]) => asObject(raw)?.member === memberKey)
-      .map(([fid]) => labelOf(fid));
+      .filter(([, raw]): boolean => asObject(raw)?.member === memberKey)
+      .map(([fid]): string => labelOf(fid));
   }
   const memberProj = asObject(memberObj.projection) ?? {};
   return Object.keys(memberProj).map(labelOf);

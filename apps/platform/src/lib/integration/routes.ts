@@ -40,7 +40,7 @@ const invalid = (url: URL, path: string): RouteResult => ({
 });
 function invalidIdentity(query: URLSearchParams, names: string[]): boolean {
   return names.some(
-    (name) => query.getAll(name).length > 1 || (query.has(name) && !query.get(name)!.trim()),
+    (name): boolean => query.getAll(name).length > 1 || (query.has(name) && !query.get(name)!.trim()),
   );
 }
 function createRoute(url: URL, original: URL): RouteResult {

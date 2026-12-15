@@ -77,7 +77,7 @@ export function buildWorkbenchCoordinator(options: {
     manualSave: true,
     localTaskId:
       taskUrl?.searchParams.get('sessionId') ?? taskUrl?.searchParams.get('task') ?? undefined,
-    storageTarget: () => {
+    storageTarget: (): string => {
       const config = readRuntimeConfig();
       return JSON.stringify([config?.pageMetadataBaseUrl, config?.dqeEndpoint]);
     },
@@ -137,7 +137,7 @@ function setupRecoveryAndSync(
   const { coordinator } = store;
   const pageId = (taskUrl ?? services.navigation.current()).searchParams.get('page');
   let syncEnabled = false;
-  const enableSync = () => {
+  const enableSync = (): void => {
     if (syncEnabled || isDisposed()) {
       return;
     }
@@ -147,7 +147,7 @@ function setupRecoveryAndSync(
       port: stableSavePort,
     });
   };
-  const resume = async (targetPageId: string | null) => {
+  const resume = async (targetPageId: string | null): Promise<void> => {
     if (isDisposed()) {
       return;
     }
@@ -166,13 +166,13 @@ function setupRecoveryAndSync(
       coordinator,
       port: languageRecoveryPort,
       identity: readRuntimeIdentity(services.session.readConfig),
-      currentPageId: () => (taskUrl ?? services.navigation.current()).searchParams.get('page'),
+      currentPageId: (): string | null => (taskUrl ?? services.navigation.current()).searchParams.get('page'),
       resume,
       protectSaved: enableSync,
     });
-    defer(() => recovery.dispose());
+    defer((): void => recovery.dispose());
     store.languageRecovery = recovery;
-    const unsubscribeRecovery = recovery.subscribe((value) => {
+    const unsubscribeRecovery = recovery.subscribe((value): void => {
       if (!isDisposed()) {
         store.recoveryState = value;
       }
@@ -184,18 +184,18 @@ function setupRecoveryAndSync(
   }
   const resumed = resume(pageId);
   store.activated = ctx.getActive();
-  store.activateTask = () => {
+  store.activateTask = (): void => {
     if (store.activated || isDisposed()) {
       return;
     }
     store.activated = true;
-    void resumed.then(() => {
+    void resumed.then((): void => {
       if (!isDisposed()) {
         refreshActiveTaskIfIdle(coordinator, taskUrl);
       }
     });
   };
-  defer(() => {
+  defer((): void => {
     store.activateTask = null;
   });
 }
@@ -238,10 +238,10 @@ function setupInstanceAndPublication(
         };
       },
     });
-    defer(() => api.dispose());
+    defer((): void => api.dispose());
     store.parameterInstance = api;
     defer(
-      api.subscribe((value) => {
+      api.subscribe((value): void => {
         if (!isDisposed()) {
           store.instanceState = value;
         }
@@ -257,10 +257,10 @@ function setupInstanceAndPublication(
       synchronizedRef: coordinator.requireSynchronizedRef,
       identity: readRuntimeIdentity(readConfig),
     });
-    defer(() => pub.dispose());
+    defer((): void => pub.dispose());
     store.publication = pub;
     defer(
-      pub.subscribe((value) => {
+      pub.subscribe((value): void => {
         if (!isDisposed()) {
           store.publicationBusy = value.phase === 'busy' || value.phase === 'unknown';
         }
@@ -270,7 +270,7 @@ function setupInstanceAndPublication(
   if (parameterSourcePort) {
     const review = createInlineParameterPublication({
       readVerifiedSource: (baseline) => parameterSourcePort.readVerifiedSource(baseline),
-      sourceKey: () =>
+      sourceKey: (): string =>
         canonicalizeJson({
           ref: coordinator.requireSynchronizedRef(),
           scope: coordinator.scope(),
@@ -286,11 +286,11 @@ function setupInstanceAndPublication(
         return { status: 'queued' };
       },
     });
-    defer(() => review.dispose());
+    defer((): void => review.dispose());
     store.parameterReview = review;
   }
   defer(
-    coordinator.subscribe((snapshot) => {
+    coordinator.subscribe((snapshot): void => {
       if (isDisposed()) {
         return;
       }
@@ -303,9 +303,9 @@ function setupInstanceAndPublication(
 }
 
 export function mountWorkbenchSession(ctx: WorkbenchMountContext): () => void {
-  return installWorkbench((lifetime) => {
+  return installWorkbench((lifetime): void => {
     const { coordinator } = ctx.store;
-    lifetime.defer(() => coordinator.dispose());
+    lifetime.defer((): void => coordinator.dispose());
     registerWorkbenchGuards(ctx, lifetime);
     setupRecoveryAndSync(ctx, lifetime);
     setupInstanceAndPublication(ctx, lifetime);

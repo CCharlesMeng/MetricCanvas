@@ -36,8 +36,8 @@ export function createPanguResourceLoader(load: (url: string) => Promise<void>) 
     }
     selected = url;
     pending ??= Promise.resolve()
-      .then(() => load(url))
-      .catch((error: unknown) => {
+      .then((): Promise<void> => load(url))
+      .catch((error: unknown): never => {
         pending = undefined;
         throw error;
       });
@@ -64,13 +64,13 @@ export function panguResourceUrl(config: PanguDeployment, base: string): string 
 }
 
 const loadResource = createPanguResourceLoader((url: string): Promise<void> => {
-  return new Promise<void>((resolve, reject) => {
+  return new Promise<void>((resolve, reject): void => {
     // Reuse a portal loader only when its exact deployment URL is visible in this document.
     // A global API alone cannot establish which version the portal loaded.
     if (window.pangu) {
       if (
         typeof window.pangu.instance === 'function' &&
-        Array.from(document.scripts).some((script) => script.src === url)
+        Array.from(document.scripts).some((script): boolean => script.src === url)
       ) {
         resolve();
       } else {
@@ -82,14 +82,14 @@ const loadResource = createPanguResourceLoader((url: string): Promise<void> => {
     script.src = url;
     script.async = true;
     let settled = false;
-    const timer = window.setTimeout(() => fail(), 15000);
-    function settle() {
+    const timer = window.setTimeout((): void => fail(), 15000);
+    function settle(): void {
       settled = true;
       clearTimeout(timer);
       script.onerror = null;
       script.onload = null;
     }
-    function fail() {
+    function fail(): void {
       if (settled) {
         return;
       }
@@ -98,7 +98,7 @@ const loadResource = createPanguResourceLoader((url: string): Promise<void> => {
       reject(new Error('盘古静态资源加载失败，当前页面仍保留。'));
     }
     script.onerror = fail;
-    script.onload = () => {
+    script.onload = (): void => {
       if (settled) {
         return;
       }
@@ -132,14 +132,14 @@ function readDeploymentConfig(readDeployment: ReadPanguDeployment): PanguDeploym
 
 /** Keep deployment field mappings outside platform source; share document-wide SDK version protection. */
 export function createPanguDialogueAdapter(
-  readDeployment: ReadPanguDeployment = () => window.__METRICCANVAS_PANGU__,
+  readDeployment: ReadPanguDeployment = (): PanguDeployment | undefined => window.__METRICCANVAS_PANGU__,
 ): DialogueAdapter {
   return {
     async mount(element) {
       const config = readDeploymentConfig(readDeployment);
       await loadResource(panguResourceUrl(config, window.location.href));
       if (!element.isConnected) {
-        return () => {};
+        return (): void => {};
       }
       const api = window.pangu;
       if (typeof api?.instance !== 'function') {
@@ -150,7 +150,7 @@ export function createPanguDialogueAdapter(
       element.id = id;
       let instance: ReturnType<PanguApi['instance']> | undefined;
       let destroyed = false;
-      const destroy = () => {
+      const destroy = (): void => {
         if (destroyed) {
           return;
         }
@@ -189,7 +189,7 @@ export function createPanguDialogueAdapter(
         }
         throw new Error('盘古实例挂载失败，请核对 SDK 版本与适配配置。');
       }
-      return () => {
+      return (): void => {
         // Teardown must not interrupt a replacement adapter or expose SDK diagnostics.
         try {
           destroy();

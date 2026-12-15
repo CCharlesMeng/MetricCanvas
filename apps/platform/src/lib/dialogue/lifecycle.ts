@@ -9,7 +9,7 @@ export function attachDialogue(
 ): () => void {
   let disposed = false;
   let destroy: (() => void) | undefined;
-  void (async () => {
+  void (async (): Promise<void> => {
     try {
       const cleanup = await (context ? adapter.mount(element, context) : adapter.mount(element));
       if (disposed) {
@@ -23,7 +23,7 @@ export function attachDialogue(
       }
     }
   })();
-  return () => {
+  return (): void => {
     if (disposed) {
       return;
     }

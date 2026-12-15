@@ -65,13 +65,13 @@ export interface LanguagePort {
 }
 
 export const unavailableLanguagePort: LanguagePort = {
-  run: async () => {
+  run: async (): Promise<never> => {
     throw Error('CAPABILITY_UNAVAILABLE：语言创作服务尚未接通。');
   },
-  lookup: async () => {
+  lookup: async (): Promise<never> => {
     throw Error('CAPABILITY_UNAVAILABLE：原操作查询尚未接通。');
   },
-  read: async () => {
+  read: async (): Promise<never> => {
     throw Error('CAPABILITY_UNAVAILABLE：可信草稿关联尚未接通。');
   },
 };
@@ -114,7 +114,7 @@ export async function authoringDocumentHash(document: unknown): Promise<string> 
     'SHA-256',
     new TextEncoder().encode(canonicalizeJson(document)),
   );
-  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join(
+  return Array.from(new Uint8Array(digest), (value): string => value.toString(16).padStart(2, '0')).join(
     '',
   );
 }
@@ -149,8 +149,8 @@ export function resolveSelectedComponentId(
   if (!latest || selection?.pageId !== latest.pageId) {
     return null;
   }
-  const exists = latest.document.sections.some((section) =>
-    section.components.some((component) => component.id === selection.componentId),
+  const exists = latest.document.sections.some((section): boolean =>
+    section.components.some((component): boolean => component.id === selection.componentId),
   );
   return exists ? selection.componentId : null;
 }
@@ -192,7 +192,7 @@ function matchesPreparedRequest(
     'mode',
     'access',
   ] as const;
-  const allMatched = keys.every((key) => binding[key] === request[key]);
+  const allMatched = keys.every((key): boolean => binding[key] === request[key]);
   return allMatched && binding.documentSha256 === hash && binding.selectedComponentId === selected;
 }
 
@@ -234,7 +234,7 @@ function hasValidDeliveryRef(draft: SavedDraft, context: LanguageContext): boole
     return false;
   }
   const ids = [draft.ref.pageId, draft.ref.revisionId, draft.ref.resourceId];
-  if (!ids.every((value) => draftIdOf({ draftId: value }))) {
+  if (!ids.every((value): string | null => draftIdOf({ draftId: value }))) {
     return false;
   }
   if (!context.base) {

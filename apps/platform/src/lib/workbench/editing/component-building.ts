@@ -29,13 +29,13 @@ interface LocalComponent {
 
 export function resultShapeOfUnit(unit: Pick<ComponentInput, 'fields' | 'initial'>): ResultShape {
   const scalars = scalarFieldsOf(unit.fields);
-  const dimensions = scalars.filter(({ definition }) => definition.role === 'dimension');
-  const measures = scalars.filter(({ definition }) => definition.role === 'measure');
+  const dimensions = scalars.filter(({ definition }): boolean => definition.role === 'dimension');
+  const measures = scalars.filter(({ definition }): boolean => definition.role === 'measure');
   return {
     dimensionCount: dimensions.length,
     measureCount: measures.length,
     hasTimeDimension: dimensions.some(
-      ({ definition }) => definition.type === 'date' || definition.type === 'datetime',
+      ({ definition }): boolean => definition.type === 'date' || definition.type === 'datetime',
     ),
     ...(unit.initial === undefined
       ? {}
@@ -49,7 +49,7 @@ export function constructComponent(
   type: ComponentCandidate['type'],
 ): { ok: true; component: LocalComponent } | { ok: false; message: string } {
   const candidate = recommendComponents(resultShapeOfUnit(unit), { pinned: type }).find(
-    (item) => item.type === type,
+    (item): boolean => item.type === type,
   );
   if (!candidate?.ok) {
     return { ok: false, message: candidate?.reasons.join(';') ?? '未知组件类型' };
@@ -82,10 +82,10 @@ function labelOf(field: NamedField): string {
 function buildComponent(unit: ComponentInput, candidate: ComponentCandidate): LocalComponent {
   const entry = componentCatalogEntry(candidate.type);
   const scalars = scalarFieldsOf(unit.fields);
-  const dimensions = scalars.filter(({ definition }) => definition.role === 'dimension');
-  const measures = scalars.filter(({ definition }) => definition.role === 'measure');
+  const dimensions = scalars.filter(({ definition }): boolean => definition.role === 'dimension');
+  const measures = scalars.filter(({ definition }): boolean => definition.role === 'measure');
   const timeDimension = dimensions.find(
-    ({ definition }) => definition.type === 'date' || definition.type === 'datetime',
+    ({ definition }): boolean => definition.type === 'date' || definition.type === 'datetime',
   );
   const title =
     entry.title === 'unsupported' || unit.title === undefined ? {} : { title: unit.title };
@@ -193,5 +193,5 @@ function buildComponent(unit: ComponentInput, candidate: ComponentCandidate): Lo
 }
 
 function kebabCase(value: string): string {
-  return value.replaceAll(/[A-Z]/gu, (char) => `-${char.toLowerCase()}`);
+  return value.replaceAll(/[A-Z]/gu, (char): string => `-${char.toLowerCase()}`);
 }

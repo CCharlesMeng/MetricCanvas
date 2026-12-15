@@ -119,8 +119,8 @@ export function stableSerialize(value: unknown): string {
   }
   if (value && typeof value === 'object') {
     const entries = Object.entries(value)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, item]) => `${JSON.stringify(key)}:${stableSerialize(item)}`);
+      .sort(([a], [b]): number => a.localeCompare(b))
+      .map(([key, item]): string => `${JSON.stringify(key)}:${stableSerialize(item)}`);
     return `{${entries.join(',')}}`;
   }
   return JSON.stringify(value);
@@ -365,9 +365,9 @@ export function assertValidTemplatePublication(
   selectedIds: readonly string[],
 ): void {
   const declarations = pageParamDeclarations(document.params);
-  const hasUnknownParam = selectedIds.some((id) => !declarations.some((param) => param.id === id));
+  const hasUnknownParam = selectedIds.some((id): boolean => !declarations.some((param): boolean => param.id === id));
   const hasConcreteParam = declarations.some(
-    (param) =>
+    (param): boolean =>
       selectedIds.includes(param.id) && (param.value !== undefined || param.default !== undefined),
   );
   const hasInitialRows =

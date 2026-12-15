@@ -132,9 +132,9 @@ class AuthoringLanguageRecoveryController {
   }
 
   private waitForProtection(signal: AbortSignal): Promise<void> {
-    return new Promise<void>((resolve, reject) => {
-      let unsubscribe = () => {};
-      const done = (error?: Error) => {
+    return new Promise<void>((resolve, reject): void => {
+      let unsubscribe = (): void => {};
+      const done = (error?: Error): void => {
         unsubscribe();
         signal.removeEventListener('abort', check);
         if (error) {
@@ -143,7 +143,7 @@ class AuthoringLanguageRecoveryController {
           resolve();
         }
       };
-      const check = () => {
+      const check = (): void => {
         const value = this.options.coordinator.snapshot();
         if (signal.aborted || this.disposed) {
           return done(Error('恢复读取已取消。'));
@@ -156,7 +156,7 @@ class AuthoringLanguageRecoveryController {
           done();
         }
       };
-      unsubscribe = this.options.coordinator.subscribe(() => queueMicrotask(check));
+      unsubscribe = this.options.coordinator.subscribe((): void => queueMicrotask(check));
       signal.addEventListener('abort', check, { once: true });
     });
   }
@@ -172,7 +172,7 @@ class AuthoringLanguageRecoveryController {
       this.emit({ phase: 'error', message: formatRecoveryError(error) });
       return;
     }
-    await this.runRequest(async (signal, version) => {
+    await this.runRequest(async (signal, version): Promise<void> => {
       if (!this.isCurrent(signal, version)) {
         return;
       }
@@ -209,7 +209,7 @@ class AuthoringLanguageRecoveryController {
   subscribe(listener: (snapshot: LanguageRecoverySnapshot) => void): () => void {
     this.listeners.add(listener);
     listener(this.snapshot());
-    return () => {
+    return (): void => {
       this.listeners.delete(listener);
     };
   }
@@ -234,7 +234,7 @@ class AuthoringLanguageRecoveryController {
       this.emit({ phase: 'error', message: formatRecoveryError(error) });
       return;
     }
-    await this.runRequest(async (signal, version) => {
+    await this.runRequest(async (signal, version): Promise<void> => {
       if (
         ![expected.actorId, expected.workspaceId].every(isRecoveryText) ||
         (pageId !== null && !isRecoveryText(pageId))
@@ -275,7 +275,7 @@ class AuthoringLanguageRecoveryController {
     if (!summary || summary.status !== 'saved' || !ref || !lease) {
       return;
     }
-    await this.runRequest(async (signal, version) => {
+    await this.runRequest(async (signal, version): Promise<void> => {
       if (!this.isCurrent(signal, version)) {
         return;
       }
@@ -321,14 +321,14 @@ class AuthoringLanguageRecoveryController {
 export function createAuthoringLanguageRecovery(options: AuthoringLanguageRecoveryOptions) {
   const controller = new AuthoringLanguageRecoveryController(options);
   return {
-    snapshot: () => controller.snapshot(),
-    subscribe: (listener: (snapshot: LanguageRecoverySnapshot) => void) =>
+    snapshot: (): LanguageRecoverySnapshot => controller.snapshot(),
+    subscribe: (listener: (snapshot: LanguageRecoverySnapshot) => void): () => void =>
       controller.subscribe(listener),
-    check: (pageId: string | null) => controller.check(pageId),
-    recover: () => controller.recover(),
-    cancel: () => controller.cancel(),
-    retryOriginal: () => controller.retryOriginal(),
-    openSaved: () => controller.openSaved(),
-    dispose: () => controller.dispose(),
+    check: (pageId: string | null): Promise<void> => controller.check(pageId),
+    recover: (): Promise<void> => controller.recover(),
+    cancel: (): Promise<void> => controller.cancel(),
+    retryOriginal: (): Promise<void> => controller.retryOriginal(),
+    openSaved: (): Promise<void> => controller.openSaved(),
+    dispose: (): void => controller.dispose(),
   };
 }

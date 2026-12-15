@@ -11,16 +11,16 @@ function waitForLink(link: HTMLLinkElement, href: string): Promise<void> {
   if (link.sheet) {
     return Promise.resolve();
   }
-  return new Promise<void>((resolve, reject) => {
-    const cleanup = () => {
+  return new Promise<void>((resolve, reject): void => {
+    const cleanup = (): void => {
       link.removeEventListener('load', onLoad);
       link.removeEventListener('error', onError);
     };
-    const onLoad = () => {
+    const onLoad = (): void => {
       cleanup();
       resolve();
     };
-    const onError = () => {
+    const onError = (): void => {
       cleanup();
       reject(new Error(`无法加载 MetricCanvas 工作台样式表：${href}`));
     };
@@ -52,7 +52,7 @@ export async function acquireWorkbenchStylesheet(
   autoLoad: boolean,
 ): Promise<() => void> {
   if (stylesheetUrl === false || typeof document === 'undefined') {
-    return () => {};
+    return (): void => {};
   }
   let href: string | null;
   if (typeof stylesheetUrl === 'string') {
@@ -63,7 +63,7 @@ export async function acquireWorkbenchStylesheet(
     href = null;
   }
   if (!href) {
-    return () => {};
+    return (): void => {};
   }
 
   let entry = activeStylesheets.get(href);
@@ -77,7 +77,7 @@ export async function acquireWorkbenchStylesheet(
       link.dataset.metriccanvasWorkbenchCss = href;
       document.head.appendChild(link);
     }
-    const ready = waitForLink(link, href).catch((error) => {
+    const ready = waitForLink(link, href).catch((error): never => {
       if (owned) {
         link.remove();
       }
@@ -97,7 +97,7 @@ export async function acquireWorkbenchStylesheet(
   }
 
   let released = false;
-  return () => {
+  return (): void => {
     if (released) {
       return;
     }

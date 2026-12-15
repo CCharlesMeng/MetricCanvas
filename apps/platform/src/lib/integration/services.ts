@@ -57,7 +57,7 @@ export function createPlatformServices(
     base: navigation.base,
     origin: location.origin,
   });
-  session.onInvalidate(() => workSession.dispose());
+  session.onInvalidate((): void => workSession.dispose());
   const assets = createPageAssetServices({
     readConfig: session.readConfig,
     fetchImpl: session.fetchImpl,
@@ -74,7 +74,7 @@ export function createPlatformServices(
   const defaultWorkbenchGateway = withWorkbenchQueryCache(
     { ...createWorkbenchDqeGateway(session.fetchImpl, session.readConfig), ...candidates },
     {
-      scopeKey: () => {
+      scopeKey: (): string[] | null => {
         const current = session.readConfig();
         return current
           ? [current.dqeEndpoint, current.authToken, current.operatorId, current.workspaceId]
@@ -82,7 +82,7 @@ export function createPlatformServices(
       },
     },
   );
-  session.onInvalidate(() => defaultWorkbenchGateway.clear());
+  session.onInvalidate((): void => defaultWorkbenchGateway.clear());
   const defaultDataGateway = {
     ...createInjectedDqeGateway(session.fetchImpl, undefined, session.readConfig),
     ...candidates,
@@ -112,7 +112,7 @@ export function createPlatformServices(
     get dataGateway() {
       return runtime.dataGateway;
     },
-    get aiSummary() {
+    get aiSummary(): AiSummaryConfig {
       return runtime.aiSummary;
     },
     embedded: options.embedded,

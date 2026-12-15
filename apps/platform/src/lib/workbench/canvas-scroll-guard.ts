@@ -103,15 +103,15 @@ function handleArrowKeyScroll(event: KeyboardEvent, boundary: HTMLElement): void
 }
 
 export function installCanvasScrollGuard(scrollContainer: HTMLElement): () => void {
-  const onWheel = (event: WheelEvent) => handleWheel(event, scrollContainer);
-  const onClickCapture = (event: MouseEvent) => handleScrollbarClickCapture(event, scrollContainer);
-  const onKeyDown = (event: KeyboardEvent) => handleArrowKeyScroll(event, scrollContainer);
+  const onWheel = (event: WheelEvent): void => handleWheel(event, scrollContainer);
+  const onClickCapture = (event: MouseEvent): void => handleScrollbarClickCapture(event, scrollContainer);
+  const onKeyDown = (event: KeyboardEvent): void => handleArrowKeyScroll(event, scrollContainer);
 
   scrollContainer.addEventListener('wheel', onWheel, { passive: false });
   scrollContainer.addEventListener('click', onClickCapture, true);
   scrollContainer.addEventListener('keydown', onKeyDown);
 
-  return () => {
+  return (): void => {
     scrollContainer.removeEventListener('wheel', onWheel);
     scrollContainer.removeEventListener('click', onClickCapture, true);
     scrollContainer.removeEventListener('keydown', onKeyDown);

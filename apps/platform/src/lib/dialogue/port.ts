@@ -15,7 +15,7 @@ export interface SavedDraft {
   isDraft?: boolean;
 }
 export type ReadSavedDraft = (draftId: string, signal: AbortSignal) => Promise<SavedDraft>;
-export const unavailableDraftReader: ReadSavedDraft = async () => {
+export const unavailableDraftReader: ReadSavedDraft = async (): Promise<never> => {
   throw new Error(
     'CAPABILITY_UNAVAILABLE：当前页面资产接口尚未确认按精确草稿 ID 读取，保留当前页面。',
   );
@@ -66,13 +66,13 @@ export function listenForSavedDrafts(options: {
   onerror(message: string): void;
   captureScope?(): unknown;
   captureIdentity?(): unknown;
-}) {
+}): () => void {
   const state = createAnalysisPageState();
   const seen = new Map<string, { scope: unknown; status: 'pending' | 'accepted' }>();
   let pending: AbortController | null = null;
   let releasePending: (() => void) | null = null;
   let disposed = false;
-  const listener = (event: Event) => {
+  const listener = (event: Event): void => {
     const id = draftIdOf((event as CustomEvent<unknown>).detail);
     if (!id) {
       options.onerror('草稿通知无效：只接受非空的精确草稿 ID。');
@@ -87,7 +87,7 @@ export function listenForSavedDrafts(options: {
     }
     const entry = { scope, status: 'pending' as 'pending' | 'accepted' };
     seen.set(key, entry);
-    const forget = () => {
+    const forget = (): void => {
       if (seen.get(key) === entry) {
         seen.delete(key);
       }
@@ -100,7 +100,7 @@ export function listenForSavedDrafts(options: {
     }
     releasePending?.();
     pending?.abort();
-    releasePending = () => {
+    releasePending = (): void => {
       if (entry.status === 'pending') {
         forget();
       }
@@ -110,7 +110,7 @@ export function listenForSavedDrafts(options: {
     const handle = state.begin();
     void options
       .read(id, controller.signal)
-      .then((draft) => {
+      .then((draft): void => {
         if (disposed || controller.signal.aborted || scope !== options.captureScope?.()) {
           forget();
           return;
@@ -118,7 +118,7 @@ export function listenForSavedDrafts(options: {
         if (
           draft.draftId !== id ||
           !draft.ref ||
-          ![draft.ref.pageId, draft.ref.revisionId, draft.ref.resourceId].every((value) =>
+          ![draft.ref.pageId, draft.ref.revisionId, draft.ref.resourceId].every((value): string | null =>
             draftIdOf({ draftId: value }),
           ) ||
           draft.document.id !== draft.ref.pageId
@@ -141,7 +141,7 @@ export function listenForSavedDrafts(options: {
           }
         }
       })
-      .catch((cause: unknown) => {
+      .catch((cause: unknown): void => {
         if (disposed || controller.signal.aborted || scope !== options.captureScope?.()) {
           forget();
           return;
@@ -152,7 +152,7 @@ export function listenForSavedDrafts(options: {
       });
   };
   options.target.addEventListener(DRAFT_SAVED_EVENT, listener);
-  return () => {
+  return (): void => {
     disposed = true;
     releasePending?.();
     pending?.abort();

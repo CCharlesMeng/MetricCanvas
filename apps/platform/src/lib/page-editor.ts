@@ -94,8 +94,8 @@ export function editComponent(
   edit: ComponentEdit,
 ): PageDocument {
   const next = clonePage(document);
-  const section = next.sections.find((candidate) => candidate.id === locator.sectionId);
-  const component = section?.components.find((candidate) => candidate.id === locator.componentId);
+  const section = next.sections.find((candidate): boolean => candidate.id === locator.sectionId);
+  const component = section?.components.find((candidate): boolean => candidate.id === locator.componentId);
   if (!section || !component) {
     return document;
   }
@@ -119,11 +119,11 @@ export function moveComponent(
   direction: -1 | 1,
 ): PageDocument {
   const next = clonePage(document);
-  const section = next.sections.find((candidate) => candidate.id === locator.sectionId);
+  const section = next.sections.find((candidate): boolean => candidate.id === locator.sectionId);
   if (!section) {
     return document;
   }
-  const index = section.components.findIndex((component) => component.id === locator.componentId);
+  const index = section.components.findIndex((component): boolean => component.id === locator.componentId);
   const target = index + direction;
   if (index < 0 || target < 0 || target >= section.components.length) {
     return document;

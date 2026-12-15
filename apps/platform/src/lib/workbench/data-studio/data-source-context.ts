@@ -287,5 +287,5 @@ export function findCatalogCandidate(
   queryField: string,
 ): DataContextFieldCandidate | undefined {
   const target = queryField.trim();
-  return candidates.find((item) => item.queryField === target);
+  return candidates.find((item): boolean => item.queryField === target);
 }

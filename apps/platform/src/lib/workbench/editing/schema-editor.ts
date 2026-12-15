@@ -110,7 +110,7 @@ function isTextValueRef(node: JsonSchemaNode): boolean {
     return true;
   }
   if (Array.isArray(node.allOf)) {
-    return node.allOf.some((item) => {
+    return node.allOf.some((item): boolean => {
       const ref = asObject(item)?.$ref;
       return ref === '#/definitions/textValue' || ref === '#/definitions/nonEmptyTextValue';
     });
@@ -207,9 +207,9 @@ function locateComponent(
   locator: ComponentLocator,
 ): Record<string, unknown> | null {
   const sections = Array.isArray(document.sections) ? document.sections : [];
-  const section = sections.map(asObject).find((s) => s?.id === locator.sectionId);
+  const section = sections.map(asObject).find((s): boolean => s?.id === locator.sectionId);
   const components = Array.isArray(section?.components) ? section.components : [];
-  return components.map(asObject).find((c) => c?.id === locator.componentId) ?? null;
+  return components.map(asObject).find((c): boolean => c?.id === locator.componentId) ?? null;
 }
 
 /** Atomically writes a single Tier 1 scalar prop without disturbing sibling or Tier 3 complex fields. */
@@ -226,7 +226,7 @@ export function applySchemaScalarEdit(
     return { ok: false, message: '未找到目标组件，未修改页面。' };
   }
   const inspection = inspectComponentSchema(String(component.type), props);
-  if (!inspection.scalars.some((item) => item.key === key)) {
+  if (!inspection.scalars.some((item): boolean => item.key === key)) {
     return { ok: false, message: '该属性不支持直接修改，未修改页面。' };
   }
   if (value === undefined || value === '') {
@@ -378,7 +378,7 @@ export function editIocHeader(
     const existing = Array.isArray(props.components)
       ? props.components.map(asObject).filter(Boolean)
       : [];
-    const nonFilterControls = existing.filter((item) => item?.type !== 'filterControl');
+    const nonFilterControls = existing.filter((item): boolean => item?.type !== 'filterControl');
     const filterControls = patch.filterIds.map((filterId) => ({
       id: `header-filter-${filterId}`,
       type: 'filterControl',

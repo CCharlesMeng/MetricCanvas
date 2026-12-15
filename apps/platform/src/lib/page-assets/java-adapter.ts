@@ -134,7 +134,7 @@ export function createPageAssetsClient({
     if (method === 'DELETE' && response.status === 204) {
       return {};
     }
-    const payload = (await response.json().catch(() => null)) as Record<string, unknown> | null;
+    const payload = (await response.json().catch((): null => null)) as Record<string, unknown> | null;
     if (response.status === 401) {
       throw new DqeGatewayError('DQE_AUTH_REQUIRED', '需要登录后才能访问页面资产(401)');
     }
@@ -194,7 +194,7 @@ export function createPageAssetsClient({
   }
 
   async function findRecord(pageId: string, config: InjectedRuntimeConfig, signal?: AbortSignal) {
-    const matches = (await listRecords(config, signal)).filter((item) => item.page_id === pageId);
+    const matches = (await listRecords(config, signal)).filter((item): boolean => item.page_id === pageId);
     if (matches.length > 1) {
       throw new PageAssetsError(
         'AMBIGUOUS_RESOURCE',
@@ -250,11 +250,11 @@ export function createPageAssetsClient({
       };
     },
 
-    getLatest(pageId: string, signal?: AbortSignal) {
+    getLatest(pageId: string, signal?: AbortSignal): Promise<PageRevision> {
       return readCurrent(pageId, signal);
     },
 
-    async getRevision(pageId: string, revisionId: string, signal?: AbortSignal) {
+    async getRevision(pageId: string, revisionId: string, signal?: AbortSignal): Promise<PageRevision> {
       const revision = await readCurrent(pageId, signal);
       if (revision.revisionId !== revisionId) {
         throw new PageAssetsError(
@@ -301,7 +301,7 @@ export function createPageAssetsClient({
       return revisionOf(payload, command.baseRevisionId, pageId, metadataId);
     },
   };
-  const resourceUrl = (config: InjectedRuntimeConfig, asset: AssetRef) => {
+  const resourceUrl = (config: InjectedRuntimeConfig, asset: AssetRef): string => {
     if (!asset.resourceId || !asset.pageId) {
       throw new PageAssetsError('INVALID_INPUT', '页面资源标识缺失。', 400);
     }
@@ -352,7 +352,7 @@ export function createPageAssetsClient({
       const { metadataId } = await findRecord(pageId, requireConfig(), signal);
       return { pageId, resourceId: metadataId };
     },
-    async read(asset, signal) {
+    async read(asset, signal): Promise<PageRevision> {
       const config = requireConfig();
       const revision = revisionOf(
         await request('GET', resourceUrl(config, asset), config, { signal }),
@@ -364,7 +364,7 @@ export function createPageAssetsClient({
       return revision;
     },
     save(command) {
-      return mutate(async () => {
+      return mutate(async (): Promise<PageRevision> => {
         assertDocument(command.document, 400);
         const pageId =
           command.target.kind === 'new' ? command.target.pageId : command.target.asset.pageId;
@@ -432,7 +432,7 @@ export function createPageAssetsClient({
       });
     },
     restore({ asset, draftVersion }) {
-      return mutate(async () => {
+      return mutate(async (): Promise<PageRevision> => {
         if (!Number.isInteger(draftVersion) || draftVersion < 1) {
           throw new PageAssetsError('INVALID_INPUT', '必须选择草稿版本。', 400);
         }
@@ -450,7 +450,7 @@ export function createPageAssetsClient({
       });
     },
     remove(asset) {
-      return mutate(async () => {
+      return mutate(async (): Promise<void> => {
         const config = requireConfig();
         await request('DELETE', resourceUrl(config, asset), config);
       });
@@ -459,7 +459,7 @@ export function createPageAssetsClient({
   return { ...legacy, ...assets };
 }
 
-function assertDocument(document: PageDocument, status = 200) {
+function assertDocument(document: PageDocument, status = 200): void {
   if (validate(document).length) {
     throw new PageAssetsError(
       status === 400 ? 'INVALID_INPUT' : 'PAGE_ASSETS_RESPONSE_ERROR',

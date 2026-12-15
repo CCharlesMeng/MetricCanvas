@@ -54,7 +54,7 @@ function isValidInstanceRecord(
     record.kind === 'instance' &&
     Number.isFinite(record.expiresAt) &&
     record.expiresAt > nowSeconds;
-  const bindingMatched = BINDING_KEYS.every((key) => record.binding[key] === scope[key]);
+  const bindingMatched = BINDING_KEYS.every((key): boolean => record.binding[key] === scope[key]);
   return validMeta && bindingMatched && record.payload.document.id === scope.pageId;
 }
 
@@ -70,7 +70,7 @@ class ParameterInstanceController {
 
   constructor(options: ParameterInstanceSessionOptions) {
     this.options = options;
-    this.clock = options.clock ?? (() => Date.now() / 1000);
+    this.clock = options.clock ?? ((): number => Date.now() / 1000);
   }
 
   private emit(next: ParameterInstanceState): void {
@@ -93,7 +93,7 @@ class ParameterInstanceController {
   subscribe(listener: (value: ParameterInstanceState) => void): () => void {
     this.listeners.add(listener);
     listener(this.state);
-    return () => {
+    return (): void => {
       this.listeners.delete(listener);
     };
   }
@@ -129,7 +129,7 @@ class ParameterInstanceController {
       }
       this.emit({ document: result.document, error: '', loading: false });
       const ttlMs = Math.min(2147483647, (record.expiresAt - this.clock()) * 1000);
-      this.timer = setTimeout(() => {
+      this.timer = setTimeout((): void => {
         this.clear();
         this.emit({ document: null, error: '运行产物已过期，请重新赋值运行', loading: false });
       }, ttlMs);
@@ -175,11 +175,11 @@ class ParameterInstanceController {
 export function createParameterInstanceSession(options: ParameterInstanceSessionOptions) {
   const controller = new ParameterInstanceController(options);
   return {
-    subscribe: (listener: (value: ParameterInstanceState) => void) =>
+    subscribe: (listener: (value: ParameterInstanceState) => void): () => void =>
       controller.subscribe(listener),
-    open: (instanceRef: string) => controller.open(instanceRef),
-    invalidate: () => controller.invalidate(),
-    close: () => controller.close(),
-    dispose: () => controller.dispose(),
+    open: (instanceRef: string): Promise<void> => controller.open(instanceRef),
+    invalidate: (): void => controller.invalidate(),
+    close: (): void => controller.close(),
+    dispose: (): void => controller.dispose(),
   };
 }

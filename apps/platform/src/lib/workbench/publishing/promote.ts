@@ -104,7 +104,7 @@ export function promoteToDataApp(input: PromoteToDataAppInput): PromoteResult {
           code: 'AD_HOC_DEFINITIONS_NOT_ACCEPTED',
           message:
             '页面含临时指标,沉淀为 Data App 前必须由用户显式接受其无人负责:' +
-            adHocDefinitions.map((usage) => usage.expression).join('、'),
+            adHocDefinitions.map((usage): string => usage.expression).join('、'),
           adHocDefinitions,
         },
       ],
@@ -197,7 +197,7 @@ export function adHocDefinitionsOf(
         dataSourceId,
         alias: typeof entry.alias === 'string' ? entry.alias : null,
         expression,
-        question: formulaTraces.find((trace) => trace.expression === expression)?.question ?? null,
+        question: formulaTraces.find((trace): boolean => trace.expression === expression)?.question ?? null,
       });
     }
   }

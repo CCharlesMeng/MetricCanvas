@@ -18,7 +18,7 @@ async function documentHash(documentJson: string | null) {
     return null;
   }
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(documentJson));
-  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, '0')).join(
+  return Array.from(new Uint8Array(digest), (value): string => value.toString(16).padStart(2, '0')).join(
     '',
   );
 }
@@ -39,13 +39,13 @@ export function createWorkingCopyAgent(options: {
   let updates: Promise<void> = Promise.resolve();
   const listeners = new Set<(state: WorkingAgentState) => void>();
 
-  function emit(phase: WorkingAgentState['phase'], message: string) {
+  function emit(phase: WorkingAgentState['phase'], message: string): void {
     state = { phase, message };
     for (const listener of listeners) {
       listener({ ...state });
     }
   }
-  function finish() {
+  function finish(): void {
     active?.lease.release();
     active = null;
   }
@@ -62,7 +62,7 @@ export function createWorkingCopyAgent(options: {
     result: Awaited<ReturnType<DialogueAgentPort['send']>>,
     requestId: string,
     lease: Lease,
-  ) {
+  ): void {
     if (!lease.current()) {
       emit('failed', '页面身份或工作副本已变化，本轮回执未应用。');
       finish();
@@ -82,7 +82,7 @@ export function createWorkingCopyAgent(options: {
     );
     finish();
   }
-  async function send(question: string, intent: DialoguePageRequest['intent']) {
+  async function send(question: string, intent: DialoguePageRequest['intent']): Promise<void> {
     const preparing = options.coordinator.beginPreparation();
     let sent = false;
     try {
@@ -131,14 +131,14 @@ export function createWorkingCopyAgent(options: {
 
   return {
     snapshot: () => ({ ...state }),
-    subscribe(listener: (value: WorkingAgentState) => void) {
+    subscribe(listener: (value: WorkingAgentState) => void): () => void {
       listeners.add(listener);
       listener({ ...state });
-      return () => {
+      return (): void => {
         listeners.delete(listener);
       };
     },
-    async start(question: string, intent: DialoguePageRequest['intent'] = 'adjust') {
+    async start(question: string, intent: DialoguePageRequest['intent'] = 'adjust'): Promise<void> {
       if (disposed || starting || active || !question.trim()) {
         return;
       }
@@ -157,12 +157,12 @@ export function createWorkingCopyAgent(options: {
         starting = false;
       }
     },
-    applyPreview(value: unknown) {
+    applyPreview(value: unknown): Promise<void> {
       const turn = active;
       if (!turn) {
         return Promise.reject(Error('页面通知不属于正在执行的云宝轮次。'));
       }
-      updates = updates.then(() => {
+      updates = updates.then((): Promise<void> => {
         if (active !== turn || disposed) {
           throw Error('页面通知已过期。');
         }
@@ -170,12 +170,12 @@ export function createWorkingCopyAgent(options: {
       });
       return updates;
     },
-    applyPage(pageId: string) {
+    applyPage(pageId: string): Promise<void> {
       const turn = active;
       if (!turn) {
         return Promise.reject(Error('页面通知不属于正在执行的云宝轮次。'));
       }
-      updates = updates.then(async () => {
+      updates = updates.then(async (): Promise<void> => {
         const revision = await options.readPage(pageId, turn.controller.signal);
         if (active !== turn || disposed) {
           throw Error('页面通知已过期。');
@@ -184,7 +184,7 @@ export function createWorkingCopyAgent(options: {
       });
       return updates;
     },
-    dispose() {
+    dispose(): void {
       disposed = true;
       active?.controller.abort();
       finish();

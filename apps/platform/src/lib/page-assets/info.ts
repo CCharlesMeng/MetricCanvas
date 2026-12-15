@@ -43,10 +43,10 @@ function changedDocument(revision: PageRevision, changes: PageInfoChanges) {
 /** Existing confirmed Java writes support title/description; path mapping is deployment-owned. */
 export function createPageInfoPort(assets: PageAssets): PageInfoPort {
   return {
-    async read(target, signal) {
+    async read(target, signal): Promise<PageInfoRecord> {
       return revisionInfo(await assets.read(target, signal));
     },
-    async update(target, changes) {
+    async update(target, changes): Promise<PageInfoRecord> {
       const revision = await assets.read(target);
       if (revision.revisionId !== target.revisionId) {
         throw Error('页面已发生变化，请重新读取后提交。');

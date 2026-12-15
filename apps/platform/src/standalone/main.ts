@@ -10,9 +10,9 @@ const instance = await mountPlatform(
   {
     routeBase: import.meta.env.BASE_URL.replace(/\/$/, '') || '/',
     readConfig: () => readPageAssetsRuntimeConfig(),
-    subscribeConfig(changed) {
+    subscribeConfig(changed): () => void {
       window.addEventListener('metriccanvas:config-changed', changed);
-      return () => window.removeEventListener('metriccanvas:config-changed', changed);
+      return (): void => window.removeEventListener('metriccanvas:config-changed', changed);
     },
     dialogueAdapter: panguDialogueAdapter,
     authoring: readAuthoringIntegration(),
@@ -20,7 +20,7 @@ const instance = await mountPlatform(
   false,
 );
 if (import.meta.hot) {
-  import.meta.hot.dispose(() => {
+  import.meta.hot.dispose((): void => {
     void instance.destroy();
   });
 }

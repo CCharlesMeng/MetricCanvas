@@ -21,7 +21,7 @@ export interface ConditionFilter {
 export function filterConditionChoices(
   filters: readonly ConditionFilter[],
 ): FilterConditionChoice[] {
-  return filters.flatMap((filter) => {
+  return filters.flatMap((filter): FilterConditionChoice[] => {
     const label = typeof filter.label === 'string' ? filter.label : filter.id;
     let parts: readonly FilterConditionChoice['part'][];
     if (filter.type === 'timeRange') {
@@ -97,7 +97,7 @@ export function basicConditionSelection(
     return null;
   }
   const choice = choices.find(
-    (item) =>
+    (item): boolean =>
       item.filter === condition.filter &&
       item.part === condition.part &&
       (!item.mode || ('value' in condition && item.mode === condition.value)),
@@ -136,10 +136,10 @@ export function conditionSummary(
   filters: readonly ConditionFilter[],
 ): string {
   if ('all' in condition) {
-    return condition.all.map((item) => `（${conditionSummary(item, filters)}）`).join(' 且 ');
+    return condition.all.map((item): string => `（${conditionSummary(item, filters)}）`).join(' 且 ');
   }
   if ('any' in condition) {
-    return condition.any.map((item) => `（${conditionSummary(item, filters)}）`).join(' 或 ');
+    return condition.any.map((item): string => `（${conditionSummary(item, filters)}）`).join(' 或 ');
   }
   if ('not' in condition) {
     return `不满足（${conditionSummary(condition.not, filters)}）`;
@@ -160,14 +160,14 @@ export function conditionSummary(
 function conditionSubject(
   condition: Extract<Condition, { op: string }>,
   filters: readonly ConditionFilter[],
-) {
+): string {
   if ('fact' in condition) {
     return `页面事实「${condition.fact}」`;
   }
   if ('row' in condition) {
     return `当前行「${condition.row}」`;
   }
-  const filter = filters.find((item) => item.id === condition.filter);
+  const filter = filters.find((item): boolean => item.id === condition.filter);
   const label = typeof filter?.label === 'string' ? filter.label : condition.filter;
   const part = {
     level: '层级',
@@ -201,7 +201,7 @@ export function presentationLabel(document: unknown, target: PresentationTarget)
     tableColumn: '表格列',
   };
   if (target.kind === 'component') {
-    return `${name} · ${componentCatalog.find((item) => item.type === node?.type)?.label ?? '组件'}`;
+    return `${name} · ${componentCatalog.find((item): boolean => item.type === node?.type)?.label ?? '组件'}`;
   }
   if (target.kind === 'action') {
     return `${name} · ${{ navigate: '页面跳转', openDetail: '打开明细', writeFilter: '筛选联动' }[target.action]}`;

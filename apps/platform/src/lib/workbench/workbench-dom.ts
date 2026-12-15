@@ -41,7 +41,7 @@ export function scrollComponentIntoView(
   componentId: string,
   options?: { isDisposed?: () => boolean },
 ): void {
-  void tick().then(() => {
+  void tick().then((): void => {
     if (options?.isDisposed?.()) {
       return;
     }
@@ -51,7 +51,7 @@ export function scrollComponentIntoView(
     }
     const cells = store.workbenchElement?.querySelectorAll<HTMLElement>('[data-component]');
     const cell = Array.from(cells ?? []).find(
-      (node) => node.getAttribute('data-component') === `${selected.sectionId}/${componentId}`,
+      (node): boolean => node.getAttribute('data-component') === `${selected.sectionId}/${componentId}`,
     );
     cell?.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
   });

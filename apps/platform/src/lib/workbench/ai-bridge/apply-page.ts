@@ -48,14 +48,14 @@ export function listenForApplyPage(options: {
           return options.onpreview((detail as Record<string, unknown>).previewJson);
         }
       })
-      .catch((error: unknown) => {
+      .catch((error: unknown): void => {
         if (!disposed && identity === options.captureIdentity()) {
           options.onerror(error instanceof Error ? error.message : String(error));
         }
       });
   };
   options.target.addEventListener(APPLY_PAGE_EVENT, listener);
-  return () => {
+  return (): void => {
     disposed = true;
     options.target.removeEventListener(APPLY_PAGE_EVENT, listener);
   };

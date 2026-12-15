@@ -11,7 +11,7 @@ export function createWorkbenchDqeGateway(
       ? createDqeDevDetail({
           environment: 'development',
           sampleRate: Number(import.meta.env.VITE_DQE_DEV_DETAIL_SAMPLE_RATE ?? '1'),
-          sink: (record) => console.debug('[MetricCanvas DQE dev detail]', record),
+          sink: (record): void => console.debug('[MetricCanvas DQE dev detail]', record),
         })
       : undefined;
   return createInjectedDqeGateway(fetchImpl, devDetail, source);

@@ -6,8 +6,8 @@ import type { StorageScope, StoredRecord } from './authoring-storage';
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);
 const text = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
-function keys(value: Record<string, unknown>, allowed: string[]) {
-  return Object.keys(value).every((key) => allowed.includes(key));
+function keys(value: Record<string, unknown>, allowed: string[]): boolean {
+  return Object.keys(value).every((key): boolean => allowed.includes(key));
 }
 function stable(value: unknown): string {
   if (Array.isArray(value)) {
@@ -15,8 +15,8 @@ function stable(value: unknown): string {
   }
   if (record(value)) {
     return `{${Object.entries(value)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([key, child]) => `${JSON.stringify(key)}:${stable(child)}`)
+      .sort(([a], [b]): number => a.localeCompare(b))
+      .map(([key, child]): string => `${JSON.stringify(key)}:${stable(child)}`)
       .join(',')}}`;
   }
   return JSON.stringify(value);

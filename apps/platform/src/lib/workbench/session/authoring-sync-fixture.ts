@@ -17,10 +17,10 @@ export function createStableSaveFixture(mode: () => SyncFixtureMode): StableSave
     stableSave: true,
     save: (command) => request('save', { command, mode: mode() }),
     lookup: (context) => request('lookup', { context }),
-    async verifySaved(command, saved) {
+    async verifySaved(command, saved): Promise<boolean> {
       const bytes = new TextEncoder().encode(JSON.stringify(command.document));
       const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))]
-        .map((value) => value.toString(16).padStart(2, '0'))
+        .map((value): string => value.toString(16).padStart(2, '0'))
         .join('');
       return saved.canonicalization === 'fixture-json/1' && saved.contentHash === hash;
     },

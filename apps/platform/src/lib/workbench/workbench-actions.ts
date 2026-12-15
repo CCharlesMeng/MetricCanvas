@@ -77,11 +77,11 @@ export interface WorkbenchRecordActionContext {
   recordManager: ReturnType<typeof createAssetManagement>;
 }
 
-export function relocateWorkbenchSelection(store: WorkbenchStore) {
+export function relocateWorkbenchSelection(store: WorkbenchStore): void {
   store.relocateSelection();
 }
 
-export function applyWorkbenchDocumentEdit(store: WorkbenchStore, result: DocumentEditResult) {
+export function applyWorkbenchDocumentEdit(store: WorkbenchStore, result: DocumentEditResult): void {
   if (result.ok) {
     if (store.coordinator.replaceDraft(result.draft)) {
       store.relocateSelection();
@@ -92,7 +92,7 @@ export function applyWorkbenchDocumentEdit(store: WorkbenchStore, result: Docume
   }
 }
 
-export function applyWorkbenchDraftResult(store: WorkbenchStore, result: DocumentEditResult) {
+export function applyWorkbenchDraftResult(store: WorkbenchStore, result: DocumentEditResult): void {
   if ((!store.savePending || store.flushingInput) && store.currentDraft) {
     applyWorkbenchDocumentEdit(store, result);
   }
@@ -101,7 +101,7 @@ export function applyWorkbenchDraftResult(store: WorkbenchStore, result: Documen
 export function applyWorkbenchComponentEdit(
   store: WorkbenchStore,
   edit: Parameters<typeof editComponent>[2],
-) {
+): void {
   if (
     (!store.savePending || store.flushingInput) &&
     store.currentDraft &&
@@ -114,7 +114,7 @@ export function applyWorkbenchComponentEdit(
   }
 }
 
-export function applyWorkbenchReportDateEdit(store: WorkbenchStore, edit: ReportDateEdit) {
+export function applyWorkbenchReportDateEdit(store: WorkbenchStore, edit: ReportDateEdit): void {
   const draft = store.currentDraft;
   if (
     draft &&
@@ -137,7 +137,7 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export async function undoWorkbenchEdit(store: WorkbenchStore) {
+export async function undoWorkbenchEdit(store: WorkbenchStore): Promise<void> {
   try {
     await store.coordinator.undo();
     store.relocateSelection();
@@ -147,7 +147,7 @@ export async function undoWorkbenchEdit(store: WorkbenchStore) {
   }
 }
 
-export async function redoWorkbenchEdit(store: WorkbenchStore) {
+export async function redoWorkbenchEdit(store: WorkbenchStore): Promise<void> {
   try {
     await store.coordinator.redo();
     store.relocateSelection();
@@ -157,7 +157,7 @@ export async function redoWorkbenchEdit(store: WorkbenchStore) {
   }
 }
 
-export async function directPublishWorkbench(store: WorkbenchStore) {
+export async function directPublishWorkbench(store: WorkbenchStore): Promise<void> {
   if (!window.confirm('发布当前页面？后续保存编辑会将当前记录改为草稿。')) {
     return;
   }
@@ -203,7 +203,7 @@ export async function readWorkbenchSavedPreview(
   return revision;
 }
 
-export function commitWorkbenchPageTitle(store: WorkbenchStore, value: string) {
+export function commitWorkbenchPageTitle(store: WorkbenchStore, value: string): void {
   const draft = store.currentDraft;
   if (!draft || (store.savePending && !store.flushingInput)) {
     return;
@@ -211,7 +211,7 @@ export function commitWorkbenchPageTitle(store: WorkbenchStore, value: string) {
   applyWorkbenchDocumentEdit(store, editPageTitle(draft, value));
 }
 
-export async function executeWorkbenchSaveRevision(store: WorkbenchStore) {
+export async function executeWorkbenchSaveRevision(store: WorkbenchStore): Promise<void> {
   if (store.cloudAgent) {
     await store.cloudAgent.start('确认保存当前页面元数据。', 'confirm-save');
     return;
@@ -224,7 +224,7 @@ export async function executeWorkbenchSaveRevision(store: WorkbenchStore) {
   await store.coordinator.save();
 }
 
-export async function reloadWorkbenchPage(store: WorkbenchStore, fallbackPageId?: string | null) {
+export async function reloadWorkbenchPage(store: WorkbenchStore, fallbackPageId?: string | null): Promise<void> {
   const snapshot = store.coordinator.snapshot();
   const pageId =
     snapshot.ref?.pageId ?? String(snapshot.draft?.pageDocument.id ?? fallbackPageId ?? '');
@@ -247,7 +247,7 @@ export async function handleWorkbenchNoticeAction(
   kind: NoticeActionKind,
   fallbackPageId?: string | null,
   navigateToManage?: () => unknown,
-) {
+): Promise<void> {
   if (kind === 'save') {
     await executeWorkbenchSaveRevision(store);
   } else if (kind === 'retry-sync') {
@@ -266,7 +266,7 @@ export async function handleWorkbenchNoticeAction(
 }
 
 /** 画布创作意图分发:选中进检查器,重排与标题/宽度编辑走本地文档改写。 */
-export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: AuthoringIntent) {
+export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: AuthoringIntent): void {
   if (intent.type === 'select_component') {
     store.selectedComponent = intent.locator;
     return;
@@ -292,7 +292,7 @@ export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: 
 }
 
 /** 组件形态切换通过浏览器局部构造即时改写工作副本。 */
-export function changeWorkbenchComponentType(store: WorkbenchStore, type: string) {
+export function changeWorkbenchComponentType(store: WorkbenchStore, type: string): void {
   const draft = store.currentDraft;
   const selected = store.selectedComponent;
   if (store.savePending || !draft || !selected || !store.selectedView?.dataSourceId) {
@@ -304,7 +304,7 @@ export function changeWorkbenchComponentType(store: WorkbenchStore, type: string
   );
 }
 
-export function selectWorkbenchComponentFromList(store: WorkbenchStore, componentId: string) {
+export function selectWorkbenchComponentFromList(store: WorkbenchStore, componentId: string): void {
   const canvasDocument = store.canvasDocument;
   if (!canvasDocument) {
     return;
@@ -338,7 +338,7 @@ export function applyWorkbenchPropertyEdit(
 export function moveWorkbenchComponentFromList(
   store: WorkbenchStore,
   intent: Extract<AuthoringIntent, { type: 'move_component' }>,
-) {
+): void {
   const draft = store.currentDraft;
   if (store.savePending || store.previewOpen || store.loading || !draft) {
     return;
@@ -350,7 +350,7 @@ export async function manageWorkbenchPageRecord(
   ctx: WorkbenchRecordActionContext,
   action: 'remove' | 'restore',
   version?: number,
-) {
+): Promise<void> {
   const { coordinator } = ctx.store;
   const ref = coordinator.requireSynchronizedRef();
   const result =

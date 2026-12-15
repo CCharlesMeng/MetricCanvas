@@ -15,8 +15,8 @@ export async function mountPlatform(container: HTMLElement, props: PlatformProps
   let navigation: ReturnType<typeof createPlatformNavigation> | undefined;
   let releaseGuard: (() => void) | undefined;
   let destroyed: Promise<void> | undefined;
-  const destroy = () =>
-    (destroyed ??= (async () => {
+  const destroy = (): Promise<void> =>
+    (destroyed ??= (async (): Promise<void> => {
       const failures: unknown[] = [];
       for (const cleanup of [
         () => session?.destroy(),

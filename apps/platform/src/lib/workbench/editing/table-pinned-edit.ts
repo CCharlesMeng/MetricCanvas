@@ -277,7 +277,7 @@ function resolveCells(
       return undefined;
     }
     const target = columns.find(
-      (column) => JSON.stringify(column.path) === JSON.stringify(cell.path),
+      (column): boolean => JSON.stringify(column.path) === JSON.stringify(cell.path),
     );
     if (!target) {
       return undefined;
@@ -328,7 +328,7 @@ function writePinnedSetting(
   for (const [extraSlot, extraSource] of extraEntries) {
     data[extraSlot] = extraSource;
   }
-  const extraSlots = extraEntries.map(([slot]) => slot);
+  const extraSlots = extraEntries.map(([slot]): string => slot);
   props.pinnedTop = {
     data: setting.slot,
     ...(extraSlots.length > 0 ? { additionalData: extraSlots } : {}),

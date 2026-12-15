@@ -56,7 +56,7 @@ export function formatMetadataJson(
 /** 复制调用只消费抽屉已经展示的字符串，保证展示与剪贴板逐字同源。 */
 export async function copyMetadataJson(
   formattedDocument: string,
-  writeText: ClipboardWriter = (value) => navigator.clipboard.writeText(value),
+  writeText: ClipboardWriter = (value): Promise<void> => navigator.clipboard.writeText(value),
 ): Promise<void> {
   await writeText(formattedDocument);
 }

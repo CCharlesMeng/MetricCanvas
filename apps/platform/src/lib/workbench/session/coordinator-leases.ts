@@ -181,11 +181,11 @@ export function createLanguageLease(
     base: host.state.ref ? structuredClone(host.state.ref) : null,
     retainDimensionValues: host.retainDimensionValues,
     input: host.state.draft ? structuredClone(host.state.draft.pageDocument) : null,
-    current: () => controller.current(),
-    accept: (draft: SavedDraft) => controller.accept(draft),
-    applyDocument: (value: unknown) => controller.applyDocument(value),
-    applyRevision: (revision: PageRevision) => controller.applyRevision(revision),
-    release: () => controller.release(),
+    current: (): boolean => controller.current(),
+    accept: (draft: SavedDraft): boolean => controller.accept(draft),
+    applyDocument: (value: unknown): Promise<void> => controller.applyDocument(value),
+    applyRevision: (revision: PageRevision): Promise<void> => controller.applyRevision(revision),
+    release: (): void => controller.release(),
   };
 }
 
@@ -365,15 +365,15 @@ export function createPreparationLease(
 ): PreparationLease {
   const controller = new PreparationLeaseController(host, token, identity);
   return {
-    current: () => controller.current(),
-    flush: (callback: () => void) => controller.flush(callback),
-    synchronize: () => controller.synchronize(),
+    current: (): boolean => controller.current(),
+    flush: (callback: () => void): void => controller.flush(callback),
+    synchronize: (): Promise<void> => controller.synchronize(),
     protectWorkingCopy: () => controller.protectWorkingCopy(),
-    rebaseTitle: (revision: PageRevision, title: string) => controller.rebaseTitle(revision, title),
-    latest: (signal: AbortSignal) => controller.latest(signal),
-    adoptLatest: (revision: PageRevision) => controller.adoptLatest(revision),
-    acquire: (newPageId?: string, workingCopy = false) =>
+    rebaseTitle: (revision: PageRevision, title: string): Promise<void> => controller.rebaseTitle(revision, title),
+    latest: (signal: AbortSignal): Promise<PageRevision> => controller.latest(signal),
+    adoptLatest: (revision: PageRevision): Promise<void> => controller.adoptLatest(revision),
+    acquire: (newPageId?: string, workingCopy = false): LanguageLease =>
       controller.acquire(newPageId, workingCopy),
-    release: () => controller.release(),
+    release: (): void => controller.release(),
   };
 }

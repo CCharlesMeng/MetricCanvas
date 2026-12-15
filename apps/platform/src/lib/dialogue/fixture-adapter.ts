@@ -13,17 +13,17 @@ export function createDialogueFixture(target: EventTarget): {
         for (const id of ['draft-a', 'draft-b', 'slow', 'failure', 'invalid']) {
           const button = document.createElement('button');
           button.textContent = id;
-          button.onclick = () =>
+          button.onclick = (): boolean =>
             target.dispatchEvent(new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: id } }));
           element.append(button);
         }
-        return () => element.replaceChildren();
+        return (): void => element.replaceChildren();
       },
     },
     async read(draftId) {
       // Deliberately ignore abort to test late provider responses.
       if (draftId === 'slow') {
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await new Promise((resolve): ReturnType<typeof setTimeout> => setTimeout(resolve, 500));
       }
       if (draftId === 'failure') {
         throw new Error('替身读取失败，保留当前页面。');

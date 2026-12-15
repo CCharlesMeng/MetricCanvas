@@ -38,7 +38,7 @@ export function createDialogueSessions(port: DialogueAgentPort) {
       }
       const promise = port
         .openSession(sessionId ? { sessionId: sessionIdOf(sessionId) } : {}, controller.signal)
-        .then((result) => {
+        .then((result): string => {
           controller.signal.throwIfAborted();
           const id = sessionIdOf(result.sessionId);
           if (sessionId && id !== sessionId) {
@@ -58,7 +58,7 @@ export function createDialogueSessions(port: DialogueAgentPort) {
         throw error;
       }
     },
-    dispose() {
+    dispose(): void {
       controller.abort();
       restored.clear();
       openedFrom.clear();

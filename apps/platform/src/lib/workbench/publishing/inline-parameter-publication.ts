@@ -123,7 +123,7 @@ class InlineParameterPublicationController {
   subscribe(listener: (state: InlinePublicationState) => void): () => void {
     this.listeners.add(listener);
     listener(this.snapshot());
-    return () => {
+    return (): void => {
       this.listeners.delete(listener);
     };
   }
@@ -155,8 +155,8 @@ class InlineParameterPublicationController {
         phase: 'review',
         extraction,
         selected: extraction.candidates
-          .filter((candidate) => candidate.defaultSelected)
-          .map((candidate) => candidate.id),
+          .filter((candidate): boolean => candidate.defaultSelected)
+          .map((candidate): string => candidate.id),
         inputs: {},
         document: null,
         previewDocument: null,
@@ -319,18 +319,18 @@ class InlineParameterPublicationController {
 export function createInlineParameterPublication(options: InlineParameterPublicationOptions) {
   const controller = new InlineParameterPublicationController(options);
   return {
-    snapshot: () => controller.snapshot(),
-    subscribe: (listener: (state: InlinePublicationState) => void) =>
+    snapshot: (): InlinePublicationState => controller.snapshot(),
+    subscribe: (listener: (state: InlinePublicationState) => void): () => void =>
       controller.subscribe(listener),
-    prepare: () => controller.prepare(),
-    select: (ids: string[]) => controller.select(ids),
-    setInputs: (inputs: Record<string, unknown>) => controller.setInputs(inputs),
-    setTextReplacements: (replacements: Record<string, TextValue>) =>
+    prepare: (): Promise<void> => controller.prepare(),
+    select: (ids: string[]): void => controller.select(ids),
+    setInputs: (inputs: Record<string, unknown>): void => controller.setInputs(inputs),
+    setTextReplacements: (replacements: Record<string, TextValue>): void =>
       controller.setTextReplacements(replacements),
-    preview: () => controller.preview(),
-    confirmAndPublish: () => controller.confirmAndPublish(),
-    invalidate: () => controller.invalidate(),
-    cancel: () => controller.cancel(),
-    dispose: () => controller.dispose(),
+    preview: (): Promise<void> => controller.preview(),
+    confirmAndPublish: (): Promise<void> => controller.confirmAndPublish(),
+    invalidate: (): void => controller.invalidate(),
+    cancel: (): void => controller.cancel(),
+    dispose: (): void => controller.dispose(),
   };
 }

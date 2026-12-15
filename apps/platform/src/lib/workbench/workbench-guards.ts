@@ -78,7 +78,7 @@ function createLeaveGuard(
     if (!hasUnsavedWorkbenchWork(coordinator)) {
       return true;
     }
-    return (async () => {
+    return (async (): Promise<boolean> => {
       const protectedWork = await coordinator.protect();
       if (isDisposed()) {
         return true;
@@ -101,7 +101,7 @@ export function registerWorkbenchGuards(
     readWorkSessionStatus(coordinator, taskUrl),
   );
   defer(stopWork);
-  const stopInvalidation = services.session.onInvalidate(() => {
+  const stopInvalidation = services.session.onInvalidate((): void => {
     if (!isDisposed()) {
       coordinator.dispose();
     }
@@ -109,25 +109,25 @@ export function registerWorkbenchGuards(
   defer(stopInvalidation);
   const stopGuard = services.navigation.registerGuard(
     createLeaveGuard(ctx, isDisposed),
-    () =>
+    (): boolean =>
       !isDisposed() &&
       hasUnsavedWorkbenchWork(coordinator) &&
       coordinator.snapshot().sync?.protection !== 'protected',
   );
   defer(stopGuard);
   coordinator.setOnline(navigator.onLine);
-  const online = () => {
+  const online = (): void => {
     if (!isDisposed()) {
       coordinator.setOnline(true);
     }
   };
-  const offline = () => {
+  const offline = (): void => {
     if (!isDisposed()) {
       coordinator.setOnline(false);
     }
   };
   window.addEventListener('online', online);
-  defer(() => window.removeEventListener('online', online));
+  defer((): void => window.removeEventListener('online', online));
   window.addEventListener('offline', offline);
-  defer(() => window.removeEventListener('offline', offline));
+  defer((): void => window.removeEventListener('offline', offline));
 }

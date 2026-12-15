@@ -76,7 +76,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   disposed = false;
   private read: AbortController | null = null;
 
-  readSavedDraft: ReadSavedDraft = async (draftId, signal) => {
+  readSavedDraft: ReadSavedDraft = async (draftId, signal): Promise<SavedDraft> => {
     if (this.preparation || this.languageLease || this.languageBlocked()) {
       throw new Error('保存结果未确定或身份已变化，暂不能接收新的草稿。');
     }
@@ -274,7 +274,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 
   bindSyncInstance(active: ReturnType<typeof createAuthoringSync>): void {
     this.sync = active;
-    active.subscribe((value) => {
+    active.subscribe((value): void => {
       if (this.disposed || this.sync !== active) {
         return;
       }
@@ -382,7 +382,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   subscribe(listener: (state: AuthoringSnapshot) => void): () => void {
     this.listeners.add(listener);
     listener(this.snapshot());
-    return () => {
+    return (): void => {
       this.listeners.delete(listener);
     };
   }
@@ -427,7 +427,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
           undefined,
           clearHistory,
         )
-        .catch((error: unknown) => {
+        .catch((error: unknown): void => {
           this.state = { ...this.state, error: coordinatorErrorMessage(error) };
           this.emit();
         });
@@ -461,7 +461,7 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
     };
     this.emit();
     if (this.syncConfig) {
-      void this.attachSync().then(async () => {
+      void this.attachSync().then(async (): Promise<void> => {
         await this.sync?.enqueue(draft, '应用页面工作副本', this.retainDimensionValues, true);
       });
     }
@@ -614,49 +614,49 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
 export function createAuthoringCoordinator(options: AuthoringCoordinatorOptions) {
   const controller = new AuthoringCoordinatorController(options);
   return {
-    snapshot: () => controller.snapshot(),
-    scope: () => controller.scope(),
-    enableAutoSync: (config: SyncConfig) => controller.enableAutoSync(config),
-    setOnline: (value: boolean) => controller.setOnline(value),
-    setRetainDimensionValues: (value: boolean) => controller.setRetainDimensionValues(value),
-    retrySync: () => controller.retrySync(),
-    requireSynchronizedRef: () => controller.requireSynchronizedRef(),
-    beginLanguage: (newPageId?: string, workingCopy = false) =>
+    snapshot: (): AuthoringSnapshot => controller.snapshot(),
+    scope: (): string => controller.scope(),
+    enableAutoSync: (config: SyncConfig): void => controller.enableAutoSync(config),
+    setOnline: (value: boolean): void => controller.setOnline(value),
+    setRetainDimensionValues: (value: boolean): void => controller.setRetainDimensionValues(value),
+    retrySync: (): Promise<void> => controller.retrySync(),
+    requireSynchronizedRef: (): DraftRef => controller.requireSynchronizedRef(),
+    beginLanguage: (newPageId?: string, workingCopy = false): LanguageLease =>
       controller.beginLanguage(newPageId, workingCopy),
-    beginPreparation: () => controller.beginPreparation(),
-    protect: () => controller.protect(),
+    beginPreparation: (): PreparationLease => controller.beginPreparation(),
+    protect: (): Promise<boolean> => controller.protect(),
     capabilities: options.port.capabilities,
-    subscribe: (listener: (state: AuthoringSnapshot) => void) => controller.subscribe(listener),
+    subscribe: (listener: (state: AuthoringSnapshot) => void): () => void => controller.subscribe(listener),
     replaceDraft: (
       draft: CanvasAuthoringDraft,
       description = '手工页面修改',
       forceOperation = false,
-    ) => controller.replaceDraft(draft, description, forceOperation),
-    applyPreview: (previewJson: unknown) => controller.applyPreview(previewJson),
+    ): boolean => controller.replaceDraft(draft, description, forceOperation),
+    applyPreview: (previewJson: unknown): boolean => controller.applyPreview(previewJson),
     load: (
       pageId: string,
       optionsForLoad?: { refreshCurrent?: boolean; resourceId?: string; localOnly?: boolean },
-    ) => controller.load(pageId, optionsForLoad),
+    ): Promise<void> => controller.load(pageId, optionsForLoad),
     readSavedDraft: controller.readSavedDraft,
-    acceptSavedDraft: (draft: SavedDraft, lease?: symbol, newPage = false) =>
+    acceptSavedDraft: (draft: SavedDraft, lease?: symbol, newPage = false): boolean =>
       controller.acceptSavedDraft(draft, lease, newPage),
-    undo: () => controller.undo(),
-    redo: () => controller.redo(),
-    publish: () => controller.publish(),
+    undo: (): Promise<void> => controller.undo(),
+    redo: (): Promise<void> => controller.redo(),
+    publish: (): Promise<void> => controller.publish(),
     publishTemplate: (
       document: PageDocument,
       expectedSource: string,
       selectedIds: readonly string[],
-    ) => controller.publishTemplate(document, expectedSource, selectedIds),
+    ): Promise<void> => controller.publishTemplate(document, expectedSource, selectedIds),
     listHistory: (
       cursor: string | null = null,
       expectedSnapshot?: DraftRef,
       signal?: AbortSignal,
     ) => controller.listHistory(cursor, expectedSnapshot, signal),
-    restoreRevision: (ref: DraftRef, signal?: AbortSignal) =>
+    restoreRevision: (ref: DraftRef, signal?: AbortSignal): Promise<void> =>
       controller.restoreRevision(ref, signal),
-    preview: (ref: DraftRef, signal?: AbortSignal) => controller.preview(ref, signal),
+    preview: (ref: DraftRef, signal?: AbortSignal): Promise<PageRevision> => controller.preview(ref, signal),
     save: (preparationPermit?: symbol) => controller.save(preparationPermit),
-    dispose: () => controller.dispose(),
+    dispose: (): void => controller.dispose(),
   };
 }

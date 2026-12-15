@@ -21,7 +21,7 @@ export function selectRevisionComparison(
   revisions: RevisionAudit[],
   revisionId: string,
 ): RevisionComparison | null {
-  const selected = revisions.find((revision) => revision.revisionId === revisionId);
+  const selected = revisions.find((revision): boolean => revision.revisionId === revisionId);
   if (!selected) {
     return null;
   }
@@ -30,7 +30,7 @@ export function selectRevisionComparison(
     base:
       selected.baseRevisionId === null
         ? null
-        : (revisions.find((revision) => revision.revisionId === selected.baseRevisionId) ?? null),
+        : (revisions.find((revision): boolean => revision.revisionId === selected.baseRevisionId) ?? null),
   };
 }
 
@@ -48,7 +48,7 @@ function sortJson(value: unknown): unknown {
   }
   return Object.fromEntries(
     Object.entries(value as Record<string, unknown>)
-      .sort(([left], [right]) => left.localeCompare(right))
+      .sort(([left], [right]): number => left.localeCompare(right))
       .map(([key, child]) => [key, sortJson(child)]),
   );
 }

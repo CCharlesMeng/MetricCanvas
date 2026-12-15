@@ -50,7 +50,7 @@ export function createDqeDevDetail(config: DqeDevDetailConfig): DqeDevDetail | u
   const sampleRate = clampSampleRate(config.sampleRate ?? 1);
   const random = config.random ?? Math.random;
   return {
-    record(executionId, effectiveItem) {
+    record(executionId, effectiveItem): void {
       if (random() >= sampleRate) {
         return;
       }
@@ -90,11 +90,11 @@ export function sanitizeDqeDevDetailItem(value: JsonValue): JsonValue {
 function sanitizeValue(value: JsonValue, parentKey: string | undefined): JsonValue {
   if (Array.isArray(value)) {
     if (parentKey !== undefined && NAME_LIST_KEYS.has(parentKey)) {
-      return value.map((entry) =>
+      return value.map((entry): JsonValue =>
         typeof entry === 'string' ? entry : sanitizeValue(entry, undefined),
       );
     }
-    return value.map((entry) =>
+    return value.map((entry): JsonValue =>
       typeof entry === 'object' && entry !== null
         ? sanitizeValue(entry, undefined)
         : DQE_DEV_DETAIL_MASK,

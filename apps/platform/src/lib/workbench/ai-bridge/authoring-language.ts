@@ -115,9 +115,9 @@ class AuthoringLanguageController {
   }
 
   private waitForSync(signal: AbortSignal): Promise<void> {
-    return new Promise<void>((resolve, reject) => {
-      let unsubscribe = () => {};
-      const check = () => {
+    return new Promise<void>((resolve, reject): void => {
+      let unsubscribe = (): void => {};
+      const check = (): void => {
         const state = this.options.coordinator.snapshot();
         if (signal.aborted || this.disposed) {
           unsubscribe();
@@ -135,7 +135,7 @@ class AuthoringLanguageController {
           resolve();
         }
       };
-      unsubscribe = this.options.coordinator.subscribe(() => {
+      unsubscribe = this.options.coordinator.subscribe((): void => {
         queueMicrotask(check);
       });
       signal.addEventListener('abort', check, { once: true });
@@ -234,9 +234,9 @@ class AuthoringLanguageController {
     return listenForSavedDrafts({
       target: this.options.target,
       captureScope: this.options.coordinator.scope,
-      captureIdentity: () => JSON.stringify(this.options.identity()),
-      read: (draftId, signal) => this.trustedRead(turn, draftId, signal),
-      onpage: (draft) => {
+      captureIdentity: (): string => JSON.stringify(this.options.identity()),
+      read: (draftId, signal): Promise<SavedDraft> => this.trustedRead(turn, draftId, signal),
+      onpage: (draft): boolean => {
         if (
           !this.isCurrent(turn) ||
           turn.cancelled ||
@@ -251,7 +251,7 @@ class AuthoringLanguageController {
         this.finish(turn);
         return true;
       },
-      onerror: (error) => {
+      onerror: (error): void => {
         if (this.isCurrent(turn) && !turn.cancelled) {
           this.emit({ phase: 'unknown', message: error });
         }
@@ -324,7 +324,7 @@ class AuthoringLanguageController {
   subscribe(listener: (value: LanguageSnapshot) => void): () => void {
     this.listeners.add(listener);
     listener(this.snapshot());
-    return () => {
+    return (): void => {
       this.listeners.delete(listener);
     };
   }
@@ -470,14 +470,14 @@ class AuthoringLanguageController {
 export function createAuthoringLanguage(options: AuthoringLanguageOptions) {
   const controller = new AuthoringLanguageController(options);
   return {
-    snapshot: () => controller.snapshot(),
-    subscribe: (listener: (value: LanguageSnapshot) => void) => controller.subscribe(listener),
+    snapshot: (): LanguageSnapshot => controller.snapshot(),
+    subscribe: (listener: (value: LanguageSnapshot) => void): () => void => controller.subscribe(listener),
     start: (
       prompt: string,
       intent: { mode?: 'new' | 'existing'; access?: 'read' | 'write' } = {},
-    ) => controller.start(prompt, intent),
-    cancel: () => controller.cancel(),
-    lookup: () => controller.lookup(),
-    dispose: () => controller.dispose(),
+    ): Promise<void> => controller.start(prompt, intent),
+    cancel: (): void => controller.cancel(),
+    lookup: (): Promise<void> => controller.lookup(),
+    dispose: (): void => controller.dispose(),
   };
 }

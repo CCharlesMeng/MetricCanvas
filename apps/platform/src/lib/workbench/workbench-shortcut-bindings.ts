@@ -74,7 +74,7 @@ export function registerWorkbenchShortcuts(
   ctx: WorkbenchShortcutBindingContext,
   isDisposed: () => boolean,
 ): () => void {
-  const onKeyDown = (event: KeyboardEvent) => {
+  const onKeyDown = (event: KeyboardEvent): void => {
     if (isDisposed()) {
       return;
     }
@@ -105,5 +105,5 @@ export function registerWorkbenchShortcuts(
     void runHistoryShortcutAction(ctx.store, action, isDisposed);
   };
   window.addEventListener('keydown', onKeyDown);
-  return () => window.removeEventListener('keydown', onKeyDown);
+  return (): void => window.removeEventListener('keydown', onKeyDown);
 }

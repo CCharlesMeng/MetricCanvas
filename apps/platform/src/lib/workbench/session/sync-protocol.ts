@@ -57,7 +57,7 @@ export const unavailableStableSave: StableSavePort = {
   async lookup(context) {
     return { status: 'unknown', operationId: context.operationId };
   },
-  async verifySaved() {
+  async verifySaved(): Promise<false> {
     return false;
   },
 };
@@ -117,7 +117,7 @@ export function canonicalSyncValue(value: unknown): string {
         }
         return 0;
       })
-      .map(([key, child]) => `${JSON.stringify(key)}:${canonicalSyncValue(child)}`);
+      .map(([key, child]): string => `${JSON.stringify(key)}:${canonicalSyncValue(child)}`);
     return `{${entries.join(',')}}`;
   }
   return JSON.stringify(value);
@@ -211,7 +211,7 @@ export function isValidOutcomeEnvelope(
 }
 
 function hasNonEmptyStrings(values: readonly unknown[]): boolean {
-  return values.every((value) => typeof value === 'string' && value.length > 0);
+  return values.every((value): boolean => typeof value === 'string' && value.length > 0);
 }
 
 export function savedReceiptMatches(

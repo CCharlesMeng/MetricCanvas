@@ -38,5 +38,5 @@ export function installWorkbench(install: (lifetime: WorkbenchLifetime) => void)
   } catch (error) {
     close([error]);
   }
-  return () => close([]);
+  return (): void => close([]);
 }

@@ -65,13 +65,13 @@ export function createPageAssetServices(
   const pageAuthoringPort: AuthoringPort = {
     capabilities: { ...confirmedPageAssetCapabilities, currentRead: true },
     assets: pageAssets,
-    async getLatest(pageId, signal, resourceId) {
+    async getLatest(pageId, signal, resourceId): Promise<PageRevision> {
       return pageAssets.read(
         resourceId ? { pageId, resourceId } : await pageAssets.resolve(pageId, signal),
         signal,
       );
     },
-    async getRevision(pageId, revisionId, signal, resourceId) {
+    async getRevision(pageId, revisionId, signal, resourceId): Promise<PageRevision> {
       const value = await this.getLatest(pageId, signal, resourceId);
       if (value.revisionId !== revisionId) {
         throw new PageAssetsError(
@@ -82,7 +82,7 @@ export function createPageAssetServices(
       }
       return value;
     },
-    async saveRevision(pageId, command) {
+    async saveRevision(pageId, command): Promise<PageRevision> {
       const result = await pageAssets.save({
         target:
           command.baseRevisionId === null

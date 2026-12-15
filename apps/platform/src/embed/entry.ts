@@ -62,7 +62,7 @@ function resolveTarget(target: string | HTMLElement): HTMLElement {
   return element;
 }
 
-function assertOptionalFunctions(options: EmbedOptions) {
+function assertOptionalFunctions(options: EmbedOptions): void {
   if (options.subscribeConfig !== undefined && typeof options.subscribeConfig !== 'function') {
     throw Error('无效的配置订阅。');
   }
@@ -118,7 +118,7 @@ export async function mountWorkbench(
 
   const props = normalizeEmbedProps(options);
   mountingContainers.add(container);
-  let releaseStylesheet: () => void = () => {};
+  let releaseStylesheet: () => void = (): void => {};
   let instance: Awaited<ReturnType<typeof mountPlatform>>;
   try {
     releaseStylesheet = await acquireWorkbenchStylesheet(
@@ -138,13 +138,13 @@ export async function mountWorkbench(
   let teardownPromise: Promise<void> | undefined;
 
   const handle: WorkbenchEmbedHandle = {
-    updateRuntime(next: PlatformRuntimeBindings) {
+    updateRuntime(next: PlatformRuntimeBindings): void {
       if (destroyed) {
         throw Error('MetricCanvas 工作台实例已销毁，不能再更新运行绑定。');
       }
       instance.updateRuntime(next);
     },
-    navigate(destination: string, navOptions?: { replaceState?: boolean }) {
+    navigate(destination: string, navOptions?: { replaceState?: boolean }): Promise<boolean> {
       if (destroyed) {
         return Promise.reject(Error('MetricCanvas 工作台实例已销毁，不能再导航。'));
       }
@@ -156,13 +156,13 @@ export async function mountWorkbench(
       }
       return instance.navigation.canLeave();
     },
-    destroy() {
+    destroy(): Promise<void> {
       if (teardownPromise) {
         return teardownPromise;
       }
       destroyed = true;
       mountedContainers.delete(container);
-      teardownPromise = (async () => {
+      teardownPromise = (async (): Promise<void> => {
         try {
           await instance.destroy();
         } finally {

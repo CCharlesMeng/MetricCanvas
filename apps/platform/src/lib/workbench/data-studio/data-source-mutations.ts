@@ -114,7 +114,7 @@ function computeReferencesField(compute: unknown[], fieldId: string, ignoreIndex
     if (Array.isArray(step.measures) && step.measures.includes(fieldId)) {
       return true;
     }
-    if (Array.isArray(step.keys) && step.keys.some((k) => asObject(k)?.local === fieldId)) {
+    if (Array.isArray(step.keys) && step.keys.some((k): boolean => asObject(k)?.local === fieldId)) {
       return true;
     }
   }
@@ -126,13 +126,13 @@ function valueContainsFieldId(value: unknown, fieldId: string): boolean {
     return true;
   }
   if (Array.isArray(value)) {
-    return value.some((item) => valueContainsFieldId(item, fieldId));
+    return value.some((item): boolean => valueContainsFieldId(item, fieldId));
   }
   const obj = asObject(value);
   if (!obj) {
     return false;
   }
-  return Object.values(obj).some((item) => valueContainsFieldId(item, fieldId));
+  return Object.values(obj).some((item): boolean => valueContainsFieldId(item, fieldId));
 }
 
 function componentsReferenceField(
@@ -141,7 +141,7 @@ function componentsReferenceField(
   fieldId: string,
 ): string | null {
   let blocker: string | null = null;
-  walkDocumentComponents(doc, (raw) => {
+  walkDocumentComponents(doc, (raw): void => {
     if (blocker) {
       return;
     }
@@ -151,7 +151,7 @@ function componentsReferenceField(
       return;
     }
     const bound = Object.values(data).some(
-      (ref) => ref === dataSourceId || asObject(ref)?.source === dataSourceId,
+      (ref): boolean => ref === dataSourceId || asObject(ref)?.source === dataSourceId,
     );
     if (!bound) {
       return;
@@ -415,7 +415,7 @@ export function upsertDataSourceFilterCondition(
   condition: FilterConditionEdit,
 ): DocumentEditResult {
   const fieldName = condition.fieldName.trim();
-  const values = condition.values.map((v) => v.trim()).filter(Boolean);
+  const values = condition.values.map((v): string => v.trim()).filter(Boolean);
   if (!fieldName) {
     return { ok: false, message: '请选择或输入过滤字段。' };
   }

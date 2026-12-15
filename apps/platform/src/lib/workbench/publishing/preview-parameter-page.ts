@@ -16,18 +16,18 @@ export async function previewParameterPage(
     throw Error(parsed.errors[0].message);
   }
   const page = initializePageParams(parsed.page, result.effectiveInputs);
-  return new Promise((resolve, reject) => {
-    let stop = () => {};
-    const abort = () => {
+  return new Promise((resolve, reject): void => {
+    let stop = (): void => {};
+    const abort = (): void => {
       stop();
       reject(new Error('预览已取消'));
     };
     signal.addEventListener('abort', abort, { once: true });
-    stop = orchestrate(page, gateway).subscribe((snapshots) => {
-      if ([...snapshots.values()].some((s) => ['idle', 'loading'].includes(s.status))) {
+    stop = orchestrate(page, gateway).subscribe((snapshots): void => {
+      if ([...snapshots.values()].some((s): boolean => ['idle', 'loading'].includes(s.status))) {
         return;
       }
-      queueMicrotask(() => {
+      queueMicrotask((): void => {
         stop();
         signal.removeEventListener('abort', abort);
         const failed = [...snapshots.values()].find((s) => s.status === 'error');

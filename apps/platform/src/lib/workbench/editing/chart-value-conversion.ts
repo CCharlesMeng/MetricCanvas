@@ -10,14 +10,14 @@ const seriesType = (type: string) => type === 'barChart' || type === 'lineChart'
 /** Preserve literal origins across compatible shapes; reject conversions that would discard them. */
 export function retainChartConstants(previous: Props, type: string, next: Props): Result {
   const sources = mainSources(previous);
-  if (!sources?.some((source) => Object.hasOwn(source, 'value'))) {
+  if (!sources?.some((source): boolean => Object.hasOwn(source, 'value'))) {
     return { ok: true, props: next };
   }
   if (seriesType(type)) {
     if (!compatibleLineAxes(previous, type)) {
       return { ok: false, message: '目标折线图不能保留当前主次轴分配，未修改图表' };
     }
-    next.series = sources.map((source) =>
+    next.series = sources.map((source): Props =>
       copyKeys(source, ['field', 'value', 'label', ...presentation]),
     );
     const category = previous.xField ?? previous.categoryField ?? previous.nameField;
@@ -61,7 +61,7 @@ function compatibleLineAxes(props: Props, type: string): boolean {
   if (type !== 'lineChart' || props.dualAxis !== true || !Array.isArray(props.series)) {
     return true;
   }
-  return props.series.every((source, index) => {
+  return props.series.every((source, index): boolean => {
     const axis = object(source)?.axis;
     return axis === undefined || axis === (index === 0 ? 'primary' : 'secondary');
   });
@@ -69,6 +69,6 @@ function compatibleLineAxes(props: Props, type: string): boolean {
 
 function copyKeys(source: Props, keys: string[]): Props {
   return Object.fromEntries(
-    keys.filter((key) => Object.hasOwn(source, key)).map((key) => [key, source[key]]),
+    keys.filter((key): boolean => Object.hasOwn(source, key)).map((key) => [key, source[key]]),
   );
 }

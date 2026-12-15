@@ -29,7 +29,7 @@ export function inferredPeriodPolicy(query: DqeQueryDefinition): PeriodQueryPoli
   const periods = dateQueryLeaves(query).map((leaf) => queryTime(leaf)?.period);
   const period = periods[0];
   return QUERY_PERIODS.includes(period as (typeof QUERY_PERIODS)[number]) &&
-    periods.every((item) => item === period)
+    periods.every((item): boolean => item === period)
     ? { kind: 'fixed', period: period as (typeof QUERY_PERIODS)[number] }
     : undefined;
 }
@@ -38,7 +38,7 @@ export function periodBindable(query: DqeQueryDefinition): boolean {
     return false;
   }
   return dateQueryLeaves(query).every(
-    (leaf) => !!queryTime(leaf) && !isObjectDqeItem(leaf.body?.dsl_list[0]),
+    (leaf): boolean => !!queryTime(leaf) && !isObjectDqeItem(leaf.body?.dsl_list[0]),
   );
 }
 export function dateBindingsForFilter(sources: Record<string, DataSource>, id: string) {
@@ -47,11 +47,11 @@ export function dateBindingsForFilter(sources: Record<string, DataSource>, id: s
       return [];
     }
     const leaves = dateQueryLeaves(source.source.query);
-    const binding = leaves.map((leaf) => leaf.filterBindings?.[id]).find(Boolean);
+    const binding = leaves.map((leaf): DqeFilterBinding | undefined => leaf.filterBindings?.[id]).find(Boolean);
     if (!binding || (binding.target !== 'time' && binding.target !== 'timePoint')) {
       return [];
     }
-    const signatures = leaves.map((leaf) =>
+    const signatures = leaves.map((leaf): string =>
       JSON.stringify([leaf.filterBindings?.[id], queryTime(leaf)?.period]),
     );
     return [
@@ -70,7 +70,7 @@ export function editDateQueryBindings(
   edit: EditableDateBinding | undefined,
 ): boolean {
   return dateQueryLeaves(query)
-    .map((leaf) => editLeaf(leaf, filterId, edit))
+    .map((leaf): boolean => editLeaf(leaf, filterId, edit))
     .some(Boolean);
 }
 function editLeaf(
@@ -119,7 +119,7 @@ function removeBoundDimension(leaf: EditableQueryLeaf, field: string): void {
     Array.isArray(filter.dims)
   ) {
     filter.dims = filter.dims.filter(
-      (dim) => !dim || typeof dim !== 'object' || Array.isArray(dim) || dim.dim_name !== field,
+      (dim): boolean => !dim || typeof dim !== 'object' || Array.isArray(dim) || dim.dim_name !== field,
     );
   }
 }

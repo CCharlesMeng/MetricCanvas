@@ -15,14 +15,14 @@ export function createPlatformSession(options: {
 }) {
   const lifetime = new AbortController();
   const listeners = new Set<() => void>();
-  const key = (value: ReturnType<typeof readPageAssetsRuntimeConfig>) =>
+  const key = (value: ReturnType<typeof readPageAssetsRuntimeConfig>): string =>
     JSON.stringify(
       value && [value.operatorId, value.workspaceId, value.pageMetadataBaseUrl, value.dqeEndpoint],
     );
   const initial = key(readPageAssetsRuntimeConfig(options.readConfig));
   let active = true;
   let unsubscribe: (() => void) | undefined;
-  function invalidate(notify = true) {
+  function invalidate(notify = true): void {
     if (!active) {
       return;
     }
@@ -57,11 +57,11 @@ export function createPlatformSession(options: {
     }
     return value;
   }
-  const fetchImpl: typeof fetch = async (input, init) => {
+  const fetchImpl: typeof fetch = async (input, init): Promise<Response> => {
     if (!readConfig() || !active) {
       throw new Error('平台会话不可用，未发送请求。');
     }
-    return withAbortSignals([lifetime.signal, init?.signal], async (signal) => {
+    return withAbortSignals([lifetime.signal, init?.signal], async (signal): Promise<Response> => {
       const response = await (options.fetchImpl ?? fetch)(input, { ...init, signal });
       if (response.status === 401) {
         options.onEvent?.({ code: 'login-required', message: '需要重新登录。' });
@@ -78,7 +78,7 @@ export function createPlatformSession(options: {
     });
   };
   try {
-    unsubscribe = options.subscribeConfig?.(() => {
+    unsubscribe = options.subscribeConfig?.((): void => {
       readConfig();
     });
   } catch (error) {
@@ -92,17 +92,17 @@ export function createPlatformSession(options: {
     readConfig,
     fetchImpl,
     signal: lifetime.signal,
-    isActive: () => active,
-    onInvalidate(listener: () => void) {
+    isActive: (): boolean => active,
+    onInvalidate(listener: () => void): () => void {
       if (!active) {
         listener();
-        return () => {};
+        return (): void => {};
       }
       listeners.add(listener);
-      return () => {
+      return (): void => {
         listeners.delete(listener);
       };
     },
-    destroy: () => invalidate(false),
+    destroy: (): void => invalidate(false),
   };
 }

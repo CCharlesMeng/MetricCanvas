@@ -7,6 +7,6 @@ export const stubDialogueAdapter: DialogueAdapter = {
     placeholder.setAttribute('role', 'status');
     placeholder.textContent = '对话服务尚未接通。';
     element.appendChild(placeholder);
-    return () => placeholder.remove();
+    return (): void => placeholder.remove();
   },
 };

@@ -63,8 +63,8 @@ export function restoreCanvasAuthoringDraft(value: unknown): DocumentEditResult 
     }
     if (input && typeof input === 'object') {
       return `{${Object.entries(input)
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([key, child]) => `${JSON.stringify(key)}:${stable(child)}`)
+        .sort(([a], [b]): number => a.localeCompare(b))
+        .map(([key, child]): string => `${JSON.stringify(key)}:${stable(child)}`)
         .join(',')}}`;
     }
     return JSON.stringify(input);
@@ -237,7 +237,7 @@ export function deleteComponent(
     return { ok: false, message: '选中的组件不在当前文档里' };
   }
   if (
-    draft.authoringSections.reduce((count, section) => count + section.componentIds.length, 0) <= 1
+    draft.authoringSections.reduce((count, section): number => count + section.componentIds.length, 0) <= 1
   ) {
     return { ok: false, message: '页面至少需要一个组件，无法删除最后一个组件' };
   }
@@ -328,7 +328,7 @@ export function projectCanvasDraft(canvasDocument: Record<string, unknown>): Doc
 
   const pageDocument = jsonClone(canvasDocument);
   if (Array.isArray(pageDocument.sections)) {
-    pageDocument.sections = pageDocument.sections.filter((value) => {
+    pageDocument.sections = pageDocument.sections.filter((value): boolean => {
       const section = recordOf(value);
       return !section || !Array.isArray(section.components) || section.components.length > 0;
     });
@@ -403,8 +403,8 @@ function invalidResult(
   return {
     ok: false,
     message: errors
-      .filter((error) => !isChartOptionError(error))
-      .map((error) => error.message)
+      .filter((error): boolean => !isChartOptionError(error))
+      .map((error): string => error.message)
       .join('、'),
   };
 }
@@ -430,7 +430,7 @@ function findSection(
 
 function componentIndex(section: Record<string, unknown>, componentId: string): number {
   const components = Array.isArray(section.components) ? section.components : [];
-  return components.findIndex((component) => recordOf(component)?.id === componentId);
+  return components.findIndex((component): boolean => recordOf(component)?.id === componentId);
 }
 
 function findComponent(
@@ -468,12 +468,12 @@ function clearBrokenMetricConnections(
   previous: Record<string, unknown>,
   next: Record<string, unknown>,
 ): void {
-  const neighbors = (document: Record<string, unknown>) => {
+  const neighbors = (document: Record<string, unknown>): Map<string, string> => {
     const result = new Map<string, string>();
     for (const value of Array.isArray(document.sections) ? document.sections : []) {
       const section = recordOf(value);
       const components = Array.isArray(section?.components) ? section.components.map(recordOf) : [];
-      components.forEach((component, index) => {
+      components.forEach((component, index): void => {
         if (typeof component?.id === 'string') {
           result.set(component.id, JSON.stringify([section?.id, components[index - 1]?.id]));
         }

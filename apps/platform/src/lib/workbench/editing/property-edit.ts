@@ -118,11 +118,11 @@ function exportButtons(props: Record<string, unknown>): Record<string, unknown>[
 function componentOf(document: Record<string, unknown>, locator: ComponentLocator) {
   const section = (Array.isArray(document.sections) ? document.sections : [])
     .map(object)
-    .find((value) => value?.id === locator.sectionId);
+    .find((value): boolean => value?.id === locator.sectionId);
   return (
     (Array.isArray(section?.components) ? section.components : [])
       .map(object)
-      .find((value) => value?.id === locator.componentId) ?? null
+      .find((value): boolean => value?.id === locator.componentId) ?? null
   );
 }
 export function propertyControls(
@@ -152,7 +152,7 @@ export function propertyControls(
     addExportControls(props);
   }
   if (type === 'barChart' || type === 'lineChart') {
-    (Array.isArray(props.series) ? props.series : []).forEach((series, index) =>
+    (Array.isArray(props.series) ? props.series : []).forEach((series, index): number =>
       controls.push({
         id: `series-${index}`,
         label: `系列 ${index + 1} 标签`,
@@ -164,7 +164,7 @@ export function propertyControls(
   }
   if (type === 'metricCard') {
     for (const rows of ['rows', 'secondaryRows'] as const) {
-      (Array.isArray(props[rows]) ? props[rows] : []).forEach((row, index) => {
+      (Array.isArray(props[rows]) ? props[rows] : []).forEach((row, index): void => {
         for (const field of ['label', 'context', 'unit'] as const) {
           controls.push({
             id: `${rows}-${index}-${field}`,
@@ -179,11 +179,11 @@ export function propertyControls(
   }
   if (type === 'table') {
     controls.push(pinnedTableControl(component));
-    const visit = (columns: unknown, prefix: number[] = []) => {
+    const visit = (columns: unknown, prefix: number[] = []): void => {
       if (!Array.isArray(columns)) {
         return;
       }
-      columns.forEach((column, index) => {
+      columns.forEach((column, index): void => {
         const value = object(column);
         const indices = [...prefix, index];
         if (value?.kind === 'group') {
@@ -196,7 +196,7 @@ export function propertyControls(
         for (const field of ['title', 'width', 'fixed', 'align'] as const) {
           controls.push({
             id: `column-${indices.join('-')}-${field}`,
-            label: `列 ${indices.map((i) => i + 1).join('.')} ${{ title: '标题', width: '宽度', fixed: '固定', align: '对齐' }[field]}`,
+            label: `列 ${indices.map((i): number => i + 1).join('.')} ${{ title: '标题', width: '宽度', fixed: '固定', align: '对齐' }[field]}`,
             kind: columnKind[field],
             target: { kind: 'table-column', indices, field },
             value: value[field],
@@ -216,7 +216,7 @@ export function propertyControls(
   function addExportControls(props: Record<string, unknown>): void {
     const buttons = exportButtons(props);
     for (const format of ['pdf', 'png'] as const) {
-      const button = buttons.find((value) => value.format === format);
+      const button = buttons.find((value): boolean => value.format === format);
       const label = format === 'pdf' ? 'PDF' : 'PNG';
       const target = { kind: 'report-export' as const, format };
       controls.push({
@@ -262,7 +262,7 @@ export function propertyControls(
       const sections = Array.isArray(draft.canvasDocument.sections)
         ? draft.canvasDocument.sections
         : [];
-      const section = sections.map(object).find((value) => value?.id === locator.sectionId);
+      const section = sections.map(object).find((value): boolean => value?.id === locator.sectionId);
       if (
         section &&
         ['plain', 'card'].includes(String(section.container)) &&
@@ -292,7 +292,7 @@ export function propertyControls(
   return [
     ...controls,
     ...presentationControls(draft).filter(
-      (control) =>
+      (control): boolean =>
         control.target.kind === 'presentation' && control.target.target.id === locator.componentId,
     ),
   ];
@@ -357,7 +357,7 @@ function editExistingProperty(
     });
     return result.ok && result.document
       ? projectCanvasDraft(result.document)
-      : { ok: false, message: result.errors.map((error) => error.message).join('；') };
+      : { ok: false, message: result.errors.map((error): string => error.message).join('；') };
   }
 
   const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
@@ -498,7 +498,7 @@ function changeExportButton(
   buttons: Record<string, unknown>[],
   edit: Extract<PropertyEdit, { kind: 'report-export' }>,
 ): boolean {
-  const button = buttons.find((value) => value.format === edit.format);
+  const button = buttons.find((value): boolean => value.format === edit.format);
   if (edit.field === 'enabled') {
     if (edit.value !== undefined && typeof edit.value !== 'boolean') {
       return false;
