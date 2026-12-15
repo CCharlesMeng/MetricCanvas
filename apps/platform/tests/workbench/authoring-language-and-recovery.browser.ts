@@ -200,12 +200,16 @@ test('language lab verifies bound draft delivery, lookup after unknown and rejec
   await expect(canvas.getByText('从页面目录打开页面', { exact: true })).toBeVisible();
 
   const scenario = page.getByLabel('替身语言场景', { exact: true });
+  const status = page.getByTestId('language-status');
   await scenario.fill('create');
   await page.getByRole('button', { name: '执行语言场景', exact: true }).click();
   await expect(canvas.getByText('语言更新第1版 正文内容', { exact: true })).toBeVisible();
+  await expect(status).toContainText('已核对保存结果并更新页面。');
 
   await scenario.fill('text');
   await page.getByRole('button', { name: '执行语言场景', exact: true }).click();
+  // A text-only turn keeps the previous canvas visible while its response is still pending.
+  await expect(status).toContainText('本轮没有保存新修订，当前页面保留。');
   await expect(canvas.getByText('语言更新第1版 正文内容', { exact: true })).toBeVisible();
 
   await scenario.fill('unknown');
@@ -213,6 +217,7 @@ test('language lab verifies bound draft delivery, lookup after unknown and rejec
   await expect(page.getByRole('button', { name: '查询本轮保存结果', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '查询本轮保存结果', exact: true }).click();
   await expect(canvas.getByText('查询恢复第2版 正文内容', { exact: true })).toBeVisible();
+  await expect(status).toContainText('已核对保存结果并更新页面。');
 
   await scenario.fill('mismatch');
   await page.getByRole('button', { name: '执行语言场景', exact: true }).click();
