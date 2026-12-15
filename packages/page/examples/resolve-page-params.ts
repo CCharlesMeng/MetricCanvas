@@ -1,7 +1,7 @@
 /** Run with node --import tsx packages/page/examples/resolve-page-params.ts. No renderer or network. */
 import { readFileSync } from 'node:fs';
 import { resolvePageParams, canonicalizeJson } from '../src/index';
-const template = JSON.parse(
+const template: unknown = JSON.parse(
   readFileSync(
     new URL('../fixtures/contract-valid/inline-params-page.json', import.meta.url),
     'utf8',
@@ -27,5 +27,5 @@ if (source.type !== 'query') {
   throw Error('query expected');
 }
 process.stdout.write(
-  JSON.stringify({ document: supplied.document, dqe: source.query.body }, null, 2) + '\n',
+  `${JSON.stringify({ document: supplied.document, dqe: source.query.body }, null, 2)}\n`,
 );

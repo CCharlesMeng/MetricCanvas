@@ -1,7 +1,8 @@
 /** Development stdin/stdout driver. Production imports the built page/internal entry. */
 import { runPageParameterProgram } from '../src/internal';
 const chunks: Buffer[] = [];
-for await (const chunk of process.stdin) {
+const input: NodeJS.ReadableStream = process.stdin;
+for await (const chunk of input) {
   chunks.push(Buffer.from(chunk));
 }
 try {
