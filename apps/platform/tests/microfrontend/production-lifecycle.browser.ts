@@ -264,6 +264,8 @@ async function verifyHistoryApplyPageModalAndTokenRotation(
   await expect(page.getByTestId('chat-unavailable')).toBeVisible();
   const canvas = page.getByRole('main', { name: '页面画布', exact: true });
   await expect(canvas.getByText('页面内容', { exact: true })).toBeVisible();
+  // Reload can paint the cached draft before the active workbench finishes attaching storage.
+  await expect(page.getByLabel('页面标题', { exact: true })).toBeEnabled();
   state.doc.sections[0].components[0].props.body = '窗口事件已刷新页面';
   state.revision++;
   await page.evaluate(() =>

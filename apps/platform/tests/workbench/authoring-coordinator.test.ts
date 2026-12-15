@@ -1,3 +1,4 @@
+import { classifyPlatformError } from '../../src/lib/page-assets/error-guidance';
 import { setImmediate as flush } from 'node:timers/promises';
 import { describe, expect, it, vi } from 'vitest';
 import { unavailableStableSave } from '../../src/lib/workbench/session/authoring-sync';
@@ -278,6 +279,40 @@ it('retries an ID after workbench rejection, then deduplicates successful delive
 });
 
 describe('工作副本同步挂接', (): void => {
+  it('同步挂接期间拒绝覆盖，保留原稿且不误报身份变化，挂接后允许刷新', async (): Promise<void> => {
+    const { coordinator, port, identity } = setup();
+    await coordinator.load('p');
+    const gate = new AbortController();
+    const release = new Promise<null>((resolve): void => {
+      gate.signal.addEventListener('abort', (): void => resolve(null), { once: true });
+    });
+    coordinator.enableAutoSync({
+      storage: { read: () => release, write: async (): Promise<number> => 1 },
+      port: unavailableStableSave,
+    });
+    try {
+      expect(coordinator.snapshot().loading).toBe(true);
+      await coordinator.load('p', { refreshCurrent: true });
+      expect(port.getLatest).toHaveBeenCalledTimes(1);
+      expect(coordinator.snapshot().ref?.revisionId).toBe('r1');
+      expect(coordinator.snapshot().error).toContain('正在加载');
+      expect(classifyPlatformError(coordinator.snapshot().error).kind).toBe('other');
+      gate.abort();
+      await flush();
+      expect(coordinator.snapshot().loading).toBe(false);
+      await coordinator.load('p', { refreshCurrent: true });
+      expect(port.getLatest).toHaveBeenCalledTimes(2);
+      expect(coordinator.snapshot().error).toBe('');
+      identity();
+      await coordinator.load('p', { refreshCurrent: true });
+      expect(classifyPlatformError(coordinator.snapshot().error).kind).toBe('identity-changed');
+      expect(port.getLatest).toHaveBeenCalledTimes(2);
+    } finally {
+      gate.abort();
+      coordinator.dispose();
+    }
+  });
+
   it.each(['empty', 'failed', 'reused'] as const)(
     '旧读取结束后不得覆盖当前保护状态或重复写入同一版本，场景 %s',
     async (scenario): Promise<void> => {

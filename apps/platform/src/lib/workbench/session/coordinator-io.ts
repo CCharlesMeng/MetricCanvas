@@ -222,11 +222,20 @@ function refreshBlockedReason(
   if (!refresh) {
     return;
   }
-  const identityOrPageMismatch =
-    (host.owner !== null && host.owner !== host.identityKey()) ||
-    (!!host.state.ref && host.state.ref.pageId !== pageId);
-  if (host.workBlocked() || host.state.dirty || identityOrPageMismatch) {
-    return '当前页面有未完成工作、身份已变化或通知属于其他页面，保留当前页面。';
+  if (host.owner !== null && host.owner !== host.identityKey()) {
+    return '身份已变化，保留当前页面。';
+  }
+  if (host.state.ref && host.state.ref.pageId !== pageId) {
+    return '通知属于其他页面，保留当前页面。';
+  }
+  if (host.state.dirty) {
+    return '当前页面有未保存修改，保留当前页面。';
+  }
+  if (host.state.loading) {
+    return '当前页面正在加载，请等待加载完成后再应用更新。';
+  }
+  if (host.workBlocked()) {
+    return '当前操作尚未结束，请稍后再应用更新。';
   }
   if (!host.options.port.capabilities.currentRead) {
     return 'CAPABILITY_UNAVAILABLE：当前页面读取未接通。';

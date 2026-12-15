@@ -100,6 +100,8 @@ it('preserves the page on foreign notifications, failed reads and unsaved edits'
   });
   await coordinator.load('mock-page-001', { refreshCurrent: true });
   await coordinator.load('foreign', { refreshCurrent: true });
+  expect(coordinator.snapshot().error).toContain('通知属于其他页面');
+  expect(coordinator.snapshot().error).not.toContain('身份已变化');
   expect(port.getLatest).toHaveBeenCalledTimes(1);
   port.getLatest = vi.fn(async () => {
     throw Error('network failure');
@@ -111,6 +113,7 @@ it('preserves the page on foreign notifications, failed reads and unsaved edits'
   await coordinator.load('mock-page-001', { refreshCurrent: true });
   expect(port.getLatest).toHaveBeenCalledTimes(1);
   expect(coordinator.snapshot().dirty).toBe(true);
+  expect(coordinator.snapshot().error).toContain('未保存修改');
   coordinator.dispose();
 });
 
