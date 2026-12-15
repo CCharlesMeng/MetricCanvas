@@ -25,21 +25,21 @@ export function ordinaryScreenProgress(
     raw?.status !== 'ready' ||
     !source.compute?.length
   ) {
-    return;
+    return undefined;
   }
   const outputs = progressOutputs(source.compute);
   if (!outputs || !stableRowDomain(source.compute, raw.rows, outputs)) {
-    return;
+    return undefined;
   }
   const dependencies = new Map<string, readonly Row[]>();
   for (const [id, snapshot] of snapshots) {
-    let rows: Row[] | undefined;
+    let currentRows: Row[] | undefined;
     if (snapshot.status === 'ready') {
-      rows = snapshot.rows;
+      currentRows = snapshot.rows;
     } else if (snapshot.status === 'empty') {
-      rows = [];
+      currentRows = [];
     }
-    if (!rows) {
+    if (!currentRows) {
       continue;
     }
     const scalar = source.compute.some(
@@ -49,11 +49,11 @@ export function ordinaryScreenProgress(
       scalar &&
       'totalCount' in snapshot &&
       snapshot.totalCount !== undefined &&
-      snapshot.totalCount !== rows.length
+      snapshot.totalCount !== currentRows.length
     ) {
       continue;
     }
-    dependencies.set(id, rows);
+    dependencies.set(id, currentRows);
   }
   const available = new Set(Object.keys(source.fields).filter((field): boolean => !outputs.has(field)));
   const rows = progressComputation(

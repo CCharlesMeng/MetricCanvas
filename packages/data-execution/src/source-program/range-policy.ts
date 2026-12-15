@@ -255,7 +255,14 @@ export async function fetchComplete(
     }
     const sourceDetails = describeSource?.();
     const location = sourceDetails
-      ? ` [数据源 ${sourceDetails.dataSourceId}；组件 ${sourceDetails.components.map((component): string => `${component.componentTitle ?? component.componentType} (${component.componentId})`).join('、') || '无组件引用'}]`
+      ? ` [数据源 ${sourceDetails.dataSourceId}；组件 ${
+          sourceDetails.components
+            .map(
+              (component): string =>
+                `${component.componentTitle ?? component.componentType} (${component.componentId})`,
+            )
+            .join('、') || '无组件引用'
+        }]`
       : '';
     debugWarn(
       `[MetricCanvas][EXPORT_TOTAL_COUNT_MISMATCH]${location} 导出行数超出结果总数；继续导出已取得的数据，完整性未确认`,

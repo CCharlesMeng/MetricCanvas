@@ -1,17 +1,17 @@
 import type { DataSnapshot } from '@metriccanvas/page/internal';
 
 export type SortOrder =
-  | readonly (string | number)[]
+  | ReadonlyArray<string | number>
   | ((value: string | number) => number | undefined);
 
 export type SortOrders = Readonly<Record<string, SortOrder>>;
 
 const arrayRankCache = new WeakMap<
-  readonly (string | number)[],
+  ReadonlyArray<string | number>,
   ReadonlyMap<string | number, number>
 >();
 
-function arrayRankMap(list: readonly (string | number)[]): ReadonlyMap<string | number, number> {
+function arrayRankMap(list: ReadonlyArray<string | number>): ReadonlyMap<string | number, number> {
   const cached = arrayRankCache.get(list);
   if (cached) {
     return cached;

@@ -107,7 +107,7 @@ function recordTimeRange(
     if (declaration?.type === 'timeRange' && declaration.required) {
       throw rowFailure('必需的审批期间尚未就绪');
     }
-    return;
+    return undefined;
   }
   if (value.type !== 'timeRange' || declaration?.type !== 'timeRange') {
     throw rowFailure('审批期间必须是时间范围');
@@ -124,7 +124,10 @@ function recordTimeRange(
   };
 }
 function assertDateFormat(value: string, format: 'iso' | 'compact' | 'datetime'): void {
-  const date = format === 'compact' ? value.replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : value;
+  const date =
+    format === 'compact'
+      ? value.replace(/^(?<year>\d{4})(?<month>\d{2})(?<day>\d{2})$/, '$<year>-$<month>-$<day>')
+      : value;
   const pattern =
     format === 'datetime'
       ? /^\d{4}-\d{2}-\d{2} (?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$/

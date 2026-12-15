@@ -109,9 +109,9 @@ export async function selectPage(
   let snapshot = await run(pageIndex);
   readyRows(snapshot);
   if (snapshot.status === 'ready' || snapshot.status === 'empty') {
-    const total = snapshot.totalCount;
-    if (total !== undefined && pageIndex > 0 && pageIndex * plan.view.pageSize >= total) {
-      pageIndex = Math.max(0, Math.ceil(total / plan.view.pageSize) - 1);
+    const snapshotTotal = snapshot.totalCount;
+    if (snapshotTotal !== undefined && pageIndex > 0 && pageIndex * plan.view.pageSize >= snapshotTotal) {
+      pageIndex = Math.max(0, Math.ceil(snapshotTotal / plan.view.pageSize) - 1);
       snapshot = await run(pageIndex);
     }
   }
@@ -140,7 +140,7 @@ async function fillMember(
   { id, keys }: MemberSelection,
   warnings: DataWarning[],
   { runner, scope, signal }: PageExecution,
-  accept: (rows: Map<string | number, Row>, keys: readonly (string | number)[]) => void,
+  accept: (rows: Map<string | number, Row>, keys: ReadonlyArray<string | number>) => void,
 ): Promise<Map<string | number, Row>> {
   const pagination = plan.source.source.pagination;
   if (!('batchSize' in pagination)) {
@@ -172,7 +172,7 @@ async function fillMember(
   return index;
 }
 
-export function selectedKeys(plan: PagedJoinPlan, rows: Row[]): (string | number)[] {
+export function selectedKeys(plan: PagedJoinPlan, rows: Row[]): Array<string | number> {
   const selection = pageSelection(plan);
   const member = plan.source.source.members[selection];
   const field = joinMember(plan.members, selection).fields[member.key.field];
@@ -191,7 +191,7 @@ export function selectedKeys(plan: PagedJoinPlan, rows: Row[]): (string | number
   ) {
     throw rowFailure('当前页存在无效关联键');
   }
-  return [...new Set(keys)] as (string | number)[];
+  return [...new Set(keys)] as Array<string | number>;
 }
 
 /** Never reads the next business page or the complete record population. */
@@ -238,7 +238,7 @@ export async function executeQueryPagedJoin(
             { id, keys },
             warnings,
             { runner, scope, signal },
-            (rows, done): void => state.accept(id, rows, done),
+            (batchRows, done): void => state.accept(id, batchRows, done),
           );
         } catch (cause) {
           signal?.throwIfAborted();

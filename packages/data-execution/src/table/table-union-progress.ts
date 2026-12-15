@@ -15,7 +15,7 @@ function readyDependencyRows(
     rows = [];
   }
   if (!rows || !snapshot) {
-    return;
+    return undefined;
   }
   if (
     scalar &&
@@ -23,7 +23,7 @@ function readyDependencyRows(
     snapshot.totalCount !== undefined &&
     snapshot.totalCount !== rows.length
   ) {
-    return;
+    return undefined;
   }
   return rows;
 }
@@ -56,12 +56,12 @@ function partialUnion(
 ): ScreenProgress | undefined {
   const [union, ...operators] = source.compute ?? [];
   if (union?.op !== 'unionKeys') {
-    return;
+    return undefined;
   }
   const dependencies = collectReadyDependencies(union.sources, operators, snapshots);
   const sources = union.sources.filter((id): boolean => dependencies.has(id));
   if (!sources.length) {
-    return;
+    return undefined;
   }
   const pending: string[] = [];
   const ready = operators.filter((op): boolean => {

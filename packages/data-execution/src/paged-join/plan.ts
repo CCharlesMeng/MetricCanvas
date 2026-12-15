@@ -87,7 +87,7 @@ export function compilePagedJoin(
       (rule): boolean =>
         ![
           ...source.source.ordering.sortableFields,
-          ...source.source.ordering.default.map((rule): string => rule.field),
+          ...source.source.ordering.default.map((sortRule): string => sortRule.field),
         ].includes(rule.field),
     )
   ) {
@@ -192,7 +192,7 @@ function queryPagePlan(plan: PagedJoinPlan): PagedJoinPlan {
     [],
     {},
   );
-  const sort: { queryField?: string }[] = view.sort.length
+  const sort: Array<{ queryField?: string }> = view.sort.length
     ? view.sort.map((rule): { queryField: string | undefined } => {
         const field = definition.fields[plan.source.source.projection[rule.field].field];
         return { queryField: hasQueryFieldMapping(field) ? field.queryField : undefined };
@@ -210,11 +210,12 @@ function queryPagePlan(plan: PagedJoinPlan): PagedJoinPlan {
 
 function validateQueryPageSort(
   definition: QueryDataSource,
-  sort: readonly { queryField?: string }[],
+  sort: ReadonlyArray<{ queryField?: string }>,
 ): void {
   for (const rule of sort) {
     const field = Object.values(definition.fields).find(
-      (field): boolean => hasQueryFieldMapping(field) && field.queryField === rule.queryField,
+      (candidate): boolean =>
+        hasQueryFieldMapping(candidate) && candidate.queryField === rule.queryField,
     );
     if (!field) {
       throw pagedJoinUnavailable('排序字段缺少结果字段映射，暂不支持查询分页');

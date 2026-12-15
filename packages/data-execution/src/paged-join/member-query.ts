@@ -53,8 +53,8 @@ export function memberQuery(plan: PagedJoinPlan, id: string, pageIndex?: number)
 export function restrictKeys(
   query: EffectiveQuery,
   queryField: string,
-  keys: readonly (string | number)[],
-): (string | number)[] {
+  keys: ReadonlyArray<string | number>,
+): Array<string | number> {
   let allowed = [...keys];
   const item = query.body.dsl_list[0];
   for (const entry of dqeDimensionConditions(item)) {

@@ -30,7 +30,7 @@ export function requestInterruptionCode(
     return ABORT_SIGNAL_MESSAGE.test(cause) ? 'DQE_CANCELLED' : undefined;
   }
   if (!cause || typeof cause !== 'object') {
-    return;
+    return undefined;
   }
   const direct = interruptionFromObject(cause);
   if (direct) {
@@ -39,7 +39,7 @@ export function requestInterruptionCode(
   if ('cause' in cause && cause.cause && typeof cause.cause === 'object') {
     const visited = seen ?? new Set<object>([cause]);
     if (visited.has(cause.cause)) {
-      return;
+      return undefined;
     }
     visited.add(cause.cause);
     return requestInterruptionCode(cause.cause, visited);
@@ -68,9 +68,10 @@ function extractErrorMessage(cause: unknown): string {
 export function preservedQueryError(cause: unknown, fallbackMessage?: string): QueryError {
   const code = cause && typeof cause === 'object' && 'code' in cause ? cause.code : undefined;
   const rawMessage = extractErrorMessage(cause);
-  const message = rawMessage.trim()
-    ? rawMessage
-    : (fallbackMessage ?? (cause instanceof Error ? cause.message : String(cause)));
+  let message = rawMessage;
+  if (!rawMessage.trim()) {
+    message = fallbackMessage ?? (cause instanceof Error ? cause.message : String(cause));
+  }
   return {
     code: isQueryErrorCode(code) ? code : (requestInterruptionCode(cause) ?? 'UNKNOWN'),
     message,

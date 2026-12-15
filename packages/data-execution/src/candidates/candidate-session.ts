@@ -11,11 +11,11 @@ import type {
 } from '../ports';
 
 type Receipt = Extract<FilterCandidatesResult, { kind: 'values' }>;
-type Flight = {
+interface Flight {
   controller: AbortController;
   promise: Promise<FilterCandidatesResult>;
   consumers: number;
-};
+}
 
 type CandidateRequestPool = {
   read: (
@@ -163,7 +163,7 @@ function candidateRequestPrefix(request: FilterCandidatesRequest): string {
   const read = request.sourceRead;
   const sourceRead =
     read?.kind === 'selection' ? { ...read, values: [...new Set(read.values)].sort() } : read;
-  return canonicalizeJson({ ...request, sourceRead }) + '\n';
+  return `${canonicalizeJson({ ...request, sourceRead })}\n`;
 }
 
 function cacheable(result: FilterCandidatesResult): result is Receipt {

@@ -7,7 +7,10 @@ function entries(value: JsonValue | undefined): JsonObject[] {
   return Array.isArray(value) ? value.map(record) : [];
 }
 type TableFilterPredicate = NonNullable<EffectiveQuery['tableFilters']>[number];
-type ScalarBound = { value: number; strict: boolean };
+interface ScalarBound {
+  value: number;
+  strict: boolean;
+}
 
 function compareBound(
   operator: string,

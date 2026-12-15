@@ -179,7 +179,7 @@ function availabilityDeclaration(
     return decl;
   }
   if (decl.availability?.initial && !initial) {
-    return;
+    return undefined;
   }
   if (!initial) {
     return decl;
@@ -222,13 +222,13 @@ function dimensionInitial(
   decl: Extract<FilterDeclaration, { type: 'dimension' }>,
 ): FilterValue | undefined {
   if (decl.defaultWhen) {
-    return;
+    return undefined;
   }
   if (decl.default && dimensionSelectionIssue(decl, decl.default)) {
     throw new Error('筛选初值不符合已声明选择规则');
   }
   if (!decl.default?.length) {
-    return;
+    return undefined;
   }
   const level = hierarchyLevelOf(decl);
   return {
@@ -250,7 +250,7 @@ function rangeInitial(
     return { type: 'timeRange', ...initialModeRange(decl, decl.defaultMode, now) };
   }
   if (!decl.default || isFinalizationDefault(decl.default)) {
-    return;
+    return undefined;
   }
   if (isPeriodSelection(decl.default)) {
     return {
@@ -286,7 +286,7 @@ function pointInitial(
   now: Date,
 ): FilterValue | undefined {
   if (typeof decl.default !== 'string') {
-    return;
+    return undefined;
   }
   const issue = validateTimePointValue(
     decl.default,

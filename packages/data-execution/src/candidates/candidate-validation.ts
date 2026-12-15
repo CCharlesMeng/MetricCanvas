@@ -42,14 +42,14 @@ type CandidateValidatorContext = {
 };
 
 type DimensionFilter = Extract<FilterDeclaration, { type: 'dimension' }>;
-type ValidatorModel = {
+interface ValidatorModel {
   page: Page;
   declarations: readonly FilterDeclaration[];
   byId: ReadonlyMap<string, FilterDeclaration>;
   localOptions: ReadonlyMap<string, readonly string[]>;
   exclusions: ReadonlySet<string>;
   context: CandidateValidatorContext;
-};
+}
 
 function collectFilterIds(
   model: ValidatorModel,

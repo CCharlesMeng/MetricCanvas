@@ -106,7 +106,7 @@ interface KeyBatch {
 async function rowsForKeys(
   input: BoundSearchRead,
   query: EffectiveQuery,
-  keys: (string | number)[],
+  keys: Array<string | number>,
   { key, size }: KeyBatch,
   budget: SearchBudget,
 ): Promise<Row[]> {
@@ -236,7 +236,8 @@ function exportBinding(input: BoundSearchRead, sourceId: string): TableSlotSearc
     return undefined;
   }
   const option = search.options.find(
-    (option): boolean => typeof option.field !== 'string' && option.field.data !== 'main',
+    (searchOption): boolean =>
+      typeof searchOption.field !== 'string' && searchOption.field.data !== 'main',
   );
   if (!option || typeof option.field === 'string') {
     return undefined;

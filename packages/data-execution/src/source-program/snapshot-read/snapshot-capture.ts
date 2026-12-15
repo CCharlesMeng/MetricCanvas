@@ -51,7 +51,7 @@ function initialIntersection(
     source.source.type !== 'query' ||
     requiresQueryContext(source.source.query, state.page.filters)
   ) {
-    return;
+    return undefined;
   }
   const query = composeEffectiveQuery(
     {

@@ -20,15 +20,15 @@ interface TableKeyUnion {
 
 function keyScopedJoins(source: DataSource, key: string): JoinAggregateOperator[] | undefined {
   if (source.source.type !== 'inline') {
-    return;
+    return undefined;
   }
   const [union, ...rest] = source.compute ?? [];
   if (union?.op !== 'unionKeys' || union.keys.length !== 1 || union.keys[0] !== key) {
-    return;
+    return undefined;
   }
   const joins = rest.filter((op): op is JoinAggregateOperator => op.op === 'joinAggregate');
   if (joins.length !== rest.length) {
-    return;
+    return undefined;
   }
   const valid = joins.every(
     (join): boolean => join.keys.length === 0 || (join.keys.length === 1 && join.keys[0].local === key),

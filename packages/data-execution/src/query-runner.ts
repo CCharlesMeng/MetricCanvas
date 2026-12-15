@@ -15,13 +15,13 @@ import { executeQuery } from './query/effective-query';
 import { candidateKey, validateCandidatePage } from './candidates/column-candidates';
 
 type Result = DataSnapshot | ColumnCandidatesPage;
-type Consumer = {
-  resolve(value: Result): void;
-  reject(cause: unknown): void;
+interface Consumer {
+  resolve: (value: Result) => void;
+  reject: (cause: unknown) => void;
   onProgress?: ColumnCandidateProgress;
-  detach(): void;
-};
-type Request = {
+  detach: () => void;
+}
+interface Request {
   key: string;
   query: EffectiveQuery;
   candidates?: ColumnCandidatesQuery;
@@ -30,7 +30,7 @@ type Request = {
   consumers: Set<Consumer>;
   background: boolean;
   progress?: readonly ColumnCandidate[];
-};
+}
 const cancelled = (): DataSnapshot => ({
   status: 'error',
   error: { code: 'DQE_CANCELLED', message: '查询已取消' },
@@ -133,15 +133,11 @@ function runnerCacheKey(
     ...(query.bindingValues ? { bindingValues: normalizeFilterValues(query.bindingValues) } : {}),
     ...(query.tableFilters ? { tableFilters: normalizeFilterValues(query.tableFilters) } : {}),
   };
-  return (
-    scope +
-    ':' +
-    canonicalizeJson({
-      query: normalized,
-      ...(diagnostics.locale ? { locale: diagnostics.locale } : {}),
-      ...(candidates ? { candidates: { ...candidates, query: normalized } } : {}),
-    })
-  );
+  return `${scope}:${canonicalizeJson({
+    query: normalized,
+    ...(diagnostics.locale ? { locale: diagnostics.locale } : {}),
+    ...(candidates ? { candidates: { ...candidates, query: normalized } } : {}),
+  })}`;
 }
 
 function remember(cache: Map<string, Result>, key: string, result: Result): void {
@@ -263,7 +259,7 @@ export function createQueryRunner({
   }
   function pump(): void {
     while (!disposed && running.size < maxConcurrent && queue.length) {
-      const foreground = queue.findIndex((request): boolean => !request.background);
+      const foreground = queue.findIndex((queued): boolean => !queued.background);
       // Preloads run serially, only after interactive data/candidate reads have settled.
       if (foreground < 0 && running.size) {
         break;
@@ -412,7 +408,7 @@ export function createQueryRunner({
     },
     forgetScope(scope: string): void {
       for (const key of cache.keys()) {
-        if (key.startsWith(scope + ':')) {
+        if (key.startsWith(`${scope}:`)) {
           cache.delete(key);
         }
       }

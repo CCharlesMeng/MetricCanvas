@@ -27,7 +27,7 @@ export function memberRows(
   plan: PagedJoinPlan,
   id: string,
   result: DataSnapshot,
-  keys?: readonly (string | number)[],
+  keys?: ReadonlyArray<string | number>,
   window?: { offset: number; limit: number },
   warnings?: DataWarning[],
 ): Map<string | number, Row> {
@@ -64,7 +64,7 @@ function indexMemberRows(
   plan: PagedJoinPlan,
   id: string,
   rows: Row[],
-  keys?: readonly (string | number)[],
+  keys?: ReadonlyArray<string | number>,
 ): Map<string | number, Row> {
   const result = new Map<string | number, Row>();
   const positions = new Map<string | number, number>();
@@ -90,7 +90,7 @@ function indexMemberRows(
 
 export function projectRows(
   plan: PagedJoinPlan,
-  keys: readonly (string | number)[],
+  keys: ReadonlyArray<string | number>,
   members: ReadonlyMap<string, Map<string | number, Row>>,
 ): Row[] {
   const domain = members.get(plan.source.source.domainMember);

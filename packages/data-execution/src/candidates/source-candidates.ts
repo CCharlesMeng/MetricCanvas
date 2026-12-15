@@ -476,7 +476,7 @@ function hierarchyCandidate(
   }
   const value = scalar(row[spec.valueField]);
   if (value === undefined) {
-    return;
+    return undefined;
   }
   const label = spec.labelField ? (scalar(row[spec.labelField]) ?? value) : value;
   const parentValue = scalar(row[spec.parentField]);
@@ -499,7 +499,7 @@ function hierarchyCandidate(
 
 function scalar(value: unknown): string | undefined {
   if (value === null || value === undefined || value === '') {
-    return;
+    return undefined;
   }
   if (
     typeof value === 'string' ||

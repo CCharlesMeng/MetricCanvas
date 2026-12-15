@@ -86,7 +86,7 @@ export function createSourceCandidateWindowReader(page: Page): SourceCandidateWi
 
 function verificationKey(context: Context, conditions: FilterValues): string | undefined {
   if (context.filterRevision === undefined || !context.now) {
-    return;
+    return undefined;
   }
   return canonicalizeJson([
     context.filterRevision,
@@ -96,14 +96,14 @@ function verificationKey(context: Context, conditions: FilterValues): string | u
   ]);
 }
 
-type WindowContext = {
+interface WindowContext {
   page: Page;
   filterId: string;
   conditions: FilterValues;
   gateway: RuntimeDataGateway;
   signal: AbortSignal;
   context: Context;
-};
+}
 
 async function verifySelection(
   definition: Window,

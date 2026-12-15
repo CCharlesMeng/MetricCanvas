@@ -9,7 +9,11 @@ class MemberFailure extends Error {
     const member = plan.source.source.members[id];
     const path = `/dataSources/${pointer(plan.sourceId)}/source/members/${pointer(id)}/key`;
     super(
-      `无法合并表格数据：${error.message}\n定位详情：组合源 ${JSON.stringify(plan.sourceId)} → 成员 ${JSON.stringify(id)}（数据源 ${JSON.stringify(member.source)}，关联字段 ${JSON.stringify(member.key.field)}，DQE 字段 ${JSON.stringify(member.key.queryField)}）；配置 ${path}`,
+      `无法合并表格数据：${error.message}\n定位详情：组合源 ${JSON.stringify(plan.sourceId)} → 成员 ${JSON.stringify(id)}（数据源 ${
+        JSON.stringify(member.source)
+      }，关联字段 ${JSON.stringify(member.key.field)}，DQE 字段 ${
+        JSON.stringify(member.key.queryField)
+      }）；配置 ${path}`,
     );
     this.code = error.code;
   }

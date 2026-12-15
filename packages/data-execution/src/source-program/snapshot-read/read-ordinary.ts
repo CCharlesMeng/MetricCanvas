@@ -405,8 +405,8 @@ async function runSingleOrdinaryQuery(
   const preserveWindow = preserveBusinessWindow(ctx, id, source);
   if (requiresCompleteRead(ctx, preserveWindow, source, query)) {
     resultLimit = undefined;
-    const snapshot = await completeQuerySnapshot(ctx, id, source, query, diagnostics);
-    return { snapshot, resultLimit };
+    const completeSnapshot = await completeQuerySnapshot(ctx, id, source, query, diagnostics);
+    return { snapshot: completeSnapshot, resultLimit };
   }
   let snapshot = await ctx.execution.run(query, diagnostics, ctx.scope, ctx.request.signal);
   const corrected = correctedPageIndex(query, snapshot);

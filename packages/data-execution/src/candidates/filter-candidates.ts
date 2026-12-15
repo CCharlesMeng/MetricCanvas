@@ -144,7 +144,7 @@ function calendarWindow(
 ): FilterCandidatesRequest['calendarWindow'] {
   const window = declaration.candidateWindow;
   if (!window) {
-    return;
+    return undefined;
   }
   let anchor: string;
   if (window.anchorFact) {

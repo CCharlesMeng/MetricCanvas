@@ -50,7 +50,7 @@ export async function queryJoinCandidates(
       displayInputs: request.displayInputs,
       filterRevision: request.filterRevision,
       now: request.now,
-      page: page,
+      page,
       filters: page.filters,
       dataSource: selected,
     },

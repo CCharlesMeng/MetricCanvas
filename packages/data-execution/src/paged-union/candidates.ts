@@ -103,7 +103,7 @@ async function memberCandidates(
       signal,
     );
     if (result.kind === 'unavailable') {
-      return;
+      return undefined;
     }
     if (result.totalCount > 10000) {
       throw unionError('来源候选超过 10000 项', 'DQE_QUERY_REJECTED');

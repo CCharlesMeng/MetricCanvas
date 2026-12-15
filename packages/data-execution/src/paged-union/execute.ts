@@ -117,14 +117,18 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
     while (progress.position < end) {
       signal.throwIfAborted();
       await Promise.all(
-        progress.cursors.map((cursor): Promise<void> => refill(plan, cursor, runner, scope, signal)),
+        progress.cursors.map((memberCursor): Promise<void> =>
+          refill(plan, memberCursor, runner, scope, signal),
+        ),
       );
       const cursor = first(progress.cursors, plan);
       if (!cursor) {
         throw unionError('合并分页提前结束');
       }
       const row = cursor.rows[cursor.index++];
-      if (progress.position++ >= offset) {
+      const position = progress.position;
+      progress.position = position + 1;
+      if (position >= offset) {
         rows.push(row);
       }
     }
@@ -271,7 +275,9 @@ function validateRowOrder(plan: UnionPlan, cursor: Cursor, row: Row, rowNumber: 
     throw unionMemberError(
       plan,
       cursor.member,
-      `查询返回的第 ${rowNumber - 1} 条和第 ${rowNumber} 条记录顺序不符合表格要求。请检查查询是否按${unionSortLabel(plan)}返回，并把空值放在最后。\n排序定位：offset=${cursor.offset}，排序=${JSON.stringify(plan.view.sort)}`,
+      `查询返回的第 ${rowNumber - 1} 条和第 ${rowNumber} 条记录顺序不符合表格要求。请检查查询是否按${
+        unionSortLabel(plan)
+      }返回，并把空值放在最后。\n排序定位：offset=${cursor.offset}，排序=${JSON.stringify(plan.view.sort)}`,
     );
   }
   cursor.previous = row;

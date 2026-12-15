@@ -140,6 +140,6 @@ function singleDimension(item: Record<string, unknown>, field: string): boolean 
   return (
     window.offset === 0 &&
     window.order_by_field === field &&
-    /^(asc|desc)$/i.test(String(window.type))
+    /^(?:asc|desc)$/i.test(String(window.type))
   );
 }

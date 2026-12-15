@@ -34,7 +34,7 @@ export function autoPageEligible(plan: PagedJoinPlan): boolean {
 function domainField(plan: PagedJoinPlan, field: string): FieldDefinition | undefined {
   const projection = plan.source.source.projection[field];
   if (projection?.member !== plan.source.source.domainMember) {
-    return;
+    return undefined;
   }
   const raw = plan.members.get(projection.member)?.fields[projection.field];
   return raw && hasQueryFieldMapping(raw) ? raw : undefined;

@@ -126,11 +126,11 @@ async function collectRecords(
 export async function supplementRows(
   plan: PagedJoinPlan,
   id: string,
-  keys: (string | number)[],
+  keys: Array<string | number>,
   runner: QueryRunner,
   scope: string,
   budget: RecordBudget,
-  accept?: (rows: Map<string | number, Row>, keys: readonly (string | number)[]) => void,
+  accept?: (rows: Map<string | number, Row>, keys: ReadonlyArray<string | number>) => void,
 ): Promise<Map<string | number, Row>> {
   const index = new Map<string | number, Row>();
   const size = recordConfig(plan).batchSize ?? 10;

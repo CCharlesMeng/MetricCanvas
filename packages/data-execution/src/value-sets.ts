@@ -7,13 +7,13 @@ import {
   type Row,
 } from '@metriccanvas/page/internal';
 
-export type ValueSet = readonly (string | number)[] | ((value: string | number) => boolean);
+export type ValueSet = ReadonlyArray<string | number> | ((value: string | number) => boolean);
 
 export type ValueSets = Readonly<Record<string, ValueSet>>;
 
-const arraySetCache = new WeakMap<readonly (string | number)[], ReadonlySet<string | number>>();
+const arraySetCache = new WeakMap<ReadonlyArray<string | number>, ReadonlySet<string | number>>();
 
-function arrayMembershipSet(list: readonly (string | number)[]): ReadonlySet<string | number> {
+function arrayMembershipSet(list: ReadonlyArray<string | number>): ReadonlySet<string | number> {
   const cached = arraySetCache.get(list);
   if (cached) {
     return cached;
@@ -64,7 +64,7 @@ function foldingRowMarkers(source: DataSource): Array<{ field: string; value: st
 
 function isFoldingSummaryRow(
   row: Row,
-  markers: readonly { field: string; value: string }[],
+  markers: ReadonlyArray<{ field: string; value: string }>,
 ): boolean {
   return markers.some((marker): boolean => row[marker.field] === marker.value);
 }

@@ -85,9 +85,9 @@ function seedTimeRangeFilterDefault(
   }
   const range = { from: value.start, to: value.end };
   if (declaration.display !== 'period') {
-    const error = timeFilterBoundaryError(declaration, { type: 'timeRange', ...range });
-    if (error) {
-      throw new Error(`筛选器 ${declaration.id}: ${error}`);
+    const boundaryError = timeFilterBoundaryError(declaration, { type: 'timeRange', ...range });
+    if (boundaryError) {
+      throw new Error(`筛选器 ${declaration.id}: ${boundaryError}`);
     }
     declaration.default = range;
     return;

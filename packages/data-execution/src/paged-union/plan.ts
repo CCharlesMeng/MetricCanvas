@@ -190,7 +190,7 @@ function compileMember(
   const literals = constants(data, id, member);
   const literalPredicates = view.predicates.filter((p): boolean => Object.hasOwn(literals, p.field));
   if (!filterTableRows([literals], literalPredicates).length) {
-    return;
+    return undefined;
   }
   const predicates = view.predicates
     .filter((p): boolean => !Object.hasOwn(literals, p.field))
@@ -200,12 +200,12 @@ function compileMember(
     .map((rule): TableQueryView['sort'][number] => ({ ...rule, field: mappedField(member, rule.field) }));
   const search = memberSearch(view, member, literals);
   if (search === false) {
-    return;
+    return undefined;
   }
   const query = composeEffectiveQuery(
     {
       now,
-      page: page,
+      page,
       filters: page.filters,
       dataSource: input,
       pagination: { limit: batchSize },

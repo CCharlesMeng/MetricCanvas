@@ -16,7 +16,10 @@ import { rawSnapshot } from '../snapshots';
 import { filterTableRows, searchTableRows, sortTableRows } from '../table/table-view';
 
 type ReadQuery = (query: EffectiveQuery, signal: AbortSignal) => Promise<DataSnapshot>;
-type Accumulator = { row: Row; values: Array<{ value: number; count: number }> };
+interface Accumulator {
+  row: Row;
+  values: Array<{ value: number; count: number }>;
+}
 function invalid(message: string): never {
   throw Object.assign(new Error(message), { code: 'DQE_ROW_CONTRACT_ERROR' });
 }
@@ -26,7 +29,7 @@ export function appliedPeriodAggregation(
 ): PeriodAggregationCase | undefined {
   const config = query.periodAggregation;
   if (!config) {
-    return;
+    return undefined;
   }
   const value = values.get(config.filterId);
   if (value?.type !== 'timeRange' || !value.selection) {
@@ -99,7 +102,7 @@ function addValue(state: Accumulator['values'][number], value: Row[string]): voi
     return;
   }
   if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return invalid('期间聚合的度量不是有限数值');
+    invalid('期间聚合的度量不是有限数值');
   }
   state.count++;
   state.value += value;
@@ -147,10 +150,12 @@ function resultRows(groups: Map<string, Accumulator>, config: PeriodAggregationC
       ...Object.fromEntries(
         config.aggregations.map((entry, index): [string, number | null] => {
           const state = group.values[index];
-          return [
-            entry.field,
-            state.count ? state.value / (entry.aggregate === 'avg' ? state.count : 1) : null,
-          ];
+          const field = entry.field;
+          if (!state.count) {
+            return [field, null];
+          }
+          const divisor = entry.aggregate === 'avg' ? state.count : 1;
+          return [field, state.value / divisor];
         }),
       ),
     }),

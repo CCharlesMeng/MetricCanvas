@@ -162,7 +162,7 @@ async function recoverSupplement(
   plan: PagedJoinPlan,
   context: RecoveryContext,
   id: string,
-  keys: (string | number)[],
+  keys: Array<string | number>,
   { runner, scope, maxResultRows, batchSize }: SupplementExecution,
 ): Promise<Map<string | number, Row>> {
   const index = new Map<string | number, Row>();

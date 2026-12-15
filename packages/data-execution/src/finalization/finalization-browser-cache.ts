@@ -5,7 +5,7 @@ const prefix = 'metriccanvas:finalization:v1:';
 export async function finalizationStorageKey(scope: string): Promise<string | undefined> {
   try {
     if (typeof window === 'undefined' || !window.localStorage || !globalThis.crypto?.subtle) {
-      return;
+      return undefined;
     }
     const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(scope));
     return (
@@ -24,12 +24,12 @@ export function readStoredFinalizations(
   try {
     const raw = window.localStorage.getItem(key);
     if (!raw) {
-      return;
+      return undefined;
     }
     const entry: { day?: string; dates?: unknown } = JSON.parse(raw);
     if (entry.day !== day) {
       removeStoredFinalizations(key);
-      return;
+      return undefined;
     }
     return dateEntries(entry.dates);
   } catch {
@@ -39,7 +39,7 @@ export function readStoredFinalizations(
 
 function dateEntries(value: unknown): ReadonlyMap<string, string> | undefined {
   if (!Array.isArray(value) || !value.length || value.length >= 10000) {
-    return;
+    return undefined;
   }
   const dates = new Map<string, string>();
   const pairs: readonly unknown[] = value;
@@ -50,11 +50,11 @@ function dateEntries(value: unknown): ReadonlyMap<string, string> | undefined {
       typeof pair[0] !== 'string' ||
       !pair[0].trim()
     ) {
-      return;
+      return undefined;
     }
     const date = finalizationDate(pair[1]);
     if (!date || dates.has(pair[0])) {
-      return;
+      return undefined;
     }
     dates.set(pair[0], date);
   }

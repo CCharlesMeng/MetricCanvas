@@ -32,7 +32,8 @@ function defaultSort(input: SlotSearchRead): TableQueryView['sort'] {
   const rules = dqeDefaultSort(input.query.body.dsl_list[0]);
   return rules.map((rule): TableQueryView['sort'][number] => {
     const field = Object.entries(input.query.fieldMappings).find(
-      ([, field]): boolean => hasQueryFieldMapping(field) && field.queryField === rule.queryField,
+      ([, definition]): boolean =>
+        hasQueryFieldMapping(definition) && definition.queryField === rule.queryField,
     )?.[0];
     if (!field) {
       return searchFailure('跨槽搜索默认排序缺少字段映射');
@@ -122,7 +123,8 @@ export function createTableSlotSearchReader(): TableSlotSearchReader {
         throw cause;
       } finally {
         dispose();
-        if (--operation.users === 0) {
+        operation.users--;
+        if (operation.users === 0) {
           scopes.delete(operationKey);
           input.runner.forgetScope(scope);
         }

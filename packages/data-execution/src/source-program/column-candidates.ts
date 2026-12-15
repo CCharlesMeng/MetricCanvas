@@ -261,12 +261,12 @@ async function ordinaryCandidates(
   views.set(request.sourceId, view);
   const offset = request.offset ?? 0;
   const limit = request.pageSize ?? 50;
-  let query: EffectiveQuery = composeEffectiveQuery(
+  const query: EffectiveQuery = composeEffectiveQuery(
     {
       now: request.now,
       displayInputs: request.displayInputs,
       filterRevision: request.filterRevision,
-      page: page,
+      page,
       filters: page.filters,
       dataSource: source as QueryDataSource,
     },

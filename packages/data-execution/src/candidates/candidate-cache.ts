@@ -27,7 +27,7 @@ export function createCandidateCache<T>(count: (result: T) => number): Candidate
     get(key: string): T | undefined {
       const entry = entries.get(key);
       if (!entry) {
-        return;
+        return undefined;
       }
       entries.delete(key);
       entries.set(key, entry);

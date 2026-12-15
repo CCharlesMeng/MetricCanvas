@@ -54,9 +54,9 @@ export async function executeAutoPage(
         try {
           members.set(
             id,
-            await supplementRows(plan, id, keys, runner, scope, budget, (rows, done): void => {
+            await supplementRows(plan, id, keys, runner, scope, budget, (batchRows, done): void => {
               signal.throwIfAborted();
-              state.accept(id, rows, done);
+              state.accept(id, batchRows, done);
             }),
           );
         } catch (cause) {

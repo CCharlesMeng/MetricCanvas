@@ -17,7 +17,7 @@ function projectedQuery(
   const order = dqeRecord(item.order);
   // A declared TopN is a business selection, not a disposable table page.
   if (order.limit !== undefined && order.offset === undefined) {
-    return;
+    return undefined;
   }
   item.output_fields = [request.queryField];
   item.order = {};

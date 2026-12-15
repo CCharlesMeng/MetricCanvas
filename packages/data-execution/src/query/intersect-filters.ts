@@ -1,7 +1,10 @@
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 
 type Predicate = EffectiveQuery['filterValues'][number];
-type Bounds<T> = { from?: T; to?: T };
+interface Bounds<T> {
+  from?: T;
+  to?: T;
+}
 const key = (value: Predicate): string => {
   if (value.target === 'dimension' || value.target === 'dimensionRange') {
     return `${value.target}:${value.queryField}`;
@@ -19,7 +22,7 @@ function stringBounds(left: Bounds<string>, right: Bounds<string>): Bounds<strin
     .at(-1);
   const to = [left.to, right.to].filter((item): item is string => item !== undefined).sort()[0];
   if (from !== undefined && to !== undefined && from > to) {
-    return;
+    return undefined;
   }
   return { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) };
 }
@@ -27,7 +30,7 @@ function numericBounds(left: Bounds<number>, right: Bounds<number>): Bounds<numb
   const from = Math.max(left.from ?? -Infinity, right.from ?? -Infinity);
   const to = Math.min(left.to ?? Infinity, right.to ?? Infinity);
   if (from > to) {
-    return;
+    return undefined;
   }
   return { ...(Number.isFinite(from) ? { from } : {}), ...(Number.isFinite(to) ? { to } : {}) };
 }
@@ -113,28 +116,28 @@ function intersectPredicates(
     }
     const value = merge(merged.get(key(candidate)), structuredClone(candidate));
     if (!value) {
-      return;
+      return undefined;
     }
     merged.set(key(value), value);
   }
   if (!intersectEqualityRanges(merged)) {
-    return;
+    return undefined;
   }
   return [...merged.values()];
 }
 /** Normalize business predicates independently before AND-narrowing with table conditions. */
 export function intersectQueryFilters(query: EffectiveQuery): EffectiveQuery | undefined {
   if (query.matchNone) {
-    return;
+    return undefined;
   }
   const filterValues = intersectPredicates(query.filterValues);
   if (!filterValues) {
-    return;
+    return undefined;
   }
   const bindingValues =
     query.bindingValues === undefined ? undefined : intersectPredicates(query.bindingValues);
   if (query.bindingValues && !bindingValues) {
-    return;
+    return undefined;
   }
   return { ...query, filterValues, ...(bindingValues ? { bindingValues } : {}) };
 }

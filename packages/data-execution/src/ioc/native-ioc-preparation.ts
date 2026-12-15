@@ -20,7 +20,11 @@ import type {
   RuntimeDataGateway,
 } from '../ports';
 
-type MembershipBinding = { target: 'boolean'; queryField: string; whenTrue: string[] };
+interface MembershipBinding {
+  target: 'boolean';
+  queryField: string;
+  whenTrue: string[];
+}
 function unavailable(): Error {
   return Object.assign(new Error('当前授权重点国代完整名单尚未就绪'), { code: 'DQE_CONFIG_ERROR' });
 }

@@ -16,7 +16,7 @@ export function finalizationFilterValue(
 ): Extract<FilterValue, { type: 'timePoint' | 'timeRange' }> | undefined {
   const name = finalizationName(declaration);
   if (!name) {
-    return;
+    return undefined;
   }
   const fallback = localCalendarDate(now);
   const date = resolvedFinalizationDate(name, dates, now) ?? fallback;
@@ -47,7 +47,7 @@ function valueAtDate(
     };
   }
   if (declaration.type !== 'timeRange') {
-    return;
+    return undefined;
   }
   if (isPeriodSelection(declaration.default)) {
     return {
