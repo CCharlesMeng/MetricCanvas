@@ -3,10 +3,12 @@ import { resolve } from 'node:path';
 import type { DataGateway } from '@metriccanvas/engine';
 import { DqeGatewayError } from '@metriccanvas/engine/dqe';
 import { validate } from '@metriccanvas/page';
+import reportFixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json';
 import { describe, expect, it, vi } from 'vitest';
 import type { DataContextSnapshot } from '../../src/lib/integration/contract';
 import {
   extractPageDataContext,
+  findCatalogCandidate,
   resolveDataContextCatalog,
 } from '../../src/lib/workbench/data-studio/data-source-context';
 import {
@@ -29,8 +31,8 @@ import {
   renameDataSourceFieldLabel,
   toggleDataSourceFilterBinding,
 } from '../../src/lib/workbench/data-studio/data-source-studio';
-import { verifyCandidateDraftWithGateway } from '../../src/lib/workbench/data-studio/data-source-verify';
-import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
+import { formatDataPreviewError, verifyCandidateDraftWithGateway } from '../../src/lib/workbench/data-studio/data-source-verify';
+import { createCanvasAuthoringDraft, type CanvasAuthoringDraft, type DocumentEditResult } from '../../src/lib/workbench/editing/document-edit';
 
 const COMMERCIAL_OVERVIEW_PATH = resolve(
   process.cwd(),
@@ -422,5 +424,240 @@ describe('对象字段目录按自有类型名隔离', (): void => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+function requireDataDraft(result: DocumentEditResult): CanvasAuthoringDraft {
+  if (!result.ok) throw new Error(result.message);
+  return result.draft;
+}
+
+describe('数据源编辑对草稿和正式页面的约束', (): void => {
+  const draft = requireDataDraft(createCanvasAuthoringDraft(reportFixture));
+  const overview = requireDataDraft(createCanvasAuthoringDraft(JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'))));
+  const details = requireDataDraft(createCanvasAuthoringDraft(JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'))));
+  const formula = { op: 'ratio', leftFieldId: 'amount', rightFieldId: 'amount', label: '占比' } as const;
+
+  it.each([
+    ['指标名称', addMetricToDataSource, removeMetricFromDataSource, 'amount'],
+    ['维度名称', addDimensionToDataSource, removeDimensionFromDataSource, 'entry'],
+    ['明细列名称', addObjectFieldToDataSource, removeObjectFieldFromDataSource, '项目名称'],
+  ] as const)('拒绝空白、重复和错误来源的%s，保留原稿', (label, add, remove, field): void => {
+    const isObject = field === '项目名称';
+    const source = isObject ? details : draft;
+    const id = isObject ? 'decision-details' : 'sales';
+    const original = structuredClone(source);
+    expect(add(source, id, { queryField: '  ' })).toEqual({ ok: false, message: expect.stringContaining(label) });
+    expect(add(source, id, { queryField: field })).toEqual({ ok: false, message: expect.stringContaining('已在列表') });
+    expect(add(source, 'missing', { queryField: field })).toEqual({ ok: false, message: expect.stringContaining('仅') });
+    expect(remove(source, 'missing', field)).toEqual({ ok: false, message: expect.stringContaining('仅') });
+    expect(source).toEqual(original);
+  });
+
+  it('不能移除最后一个指标、未声明的列或计算依赖', (): void => {
+    expect(removeMetricFromDataSource(draft, 'sales', 'amount')).toMatchObject({ ok: false, message: expect.stringContaining('保留') });
+    expect(removeMetricFromDataSource(overview, 'regions', 'missing')).toMatchObject({ ok: false, message: expect.stringContaining('未找到') });
+    expect(removeDimensionFromDataSource(draft, 'sales', 'missing')).toMatchObject({ ok: false, message: expect.stringContaining('未找到') });
+    expect(removeObjectFieldFromDataSource(details, 'decision-details', 'missing')).toMatchObject({ ok: false, message: expect.stringContaining('未找到') });
+    const usage = { ok: false, message: expect.stringContaining('关联计算') };
+    expect(removeMetricFromDataSource(overview, 'regions', '决策闭环任务总数(投标-商务-合同)')).toMatchObject(usage);
+    expect(removeDimensionFromDataSource(overview, 'regions', '地区部')).toMatchObject(usage);
+    expect(removeDimensionFromDataSource(draft, 'sales', 'entry')).toMatchObject({ ok: false, message: expect.stringContaining('经营明细') });
+  });
+
+  it('字段标识冲突时递增，删除后同时清理排序，不影响原始上限', (): void => {
+    const first = requireDataDraft(addMetricToDataSource(draft, 'sales', { queryField: 'AMOUNT' }));
+    const second = requireDataDraft(addMetricToDataSource(first, 'sales', { queryField: 'Amount!' }));
+    const summary = inspectDataSource(second.pageDocument, 'sales');
+    expect(summary?.fields.slice(-2)).toMatchObject([{ fieldId: 'amount-2' }, { fieldId: 'amount-3' }]);
+    const sorted = requireDataDraft(updateDataSourceSort(second, 'sales', { field: 'Amount!' }));
+    expect(inspectDataSource(sorted.pageDocument, 'sales')?.sortConfig).toEqual({ field: 'Amount!', direction: 'desc', limit: 10 });
+    const removed = requireDataDraft(removeMetricFromDataSource(sorted, 'sales', 'Amount!'));
+    expect(inspectDataSource(removed.pageDocument, 'sales')?.sortConfig).toMatchObject({ field: '', limit: 10 });
+    expect(draft.pageDocument).toEqual(reportFixture);
+  });
+
+  it('固定过滤条件须有字段和值，不能覆盖无对应查询的来源', (): void => {
+    const input = { fieldName: 'entry', operator: '=' as const, values: ['甲'] };
+    expect(upsertDataSourceFilterCondition(draft, 'sales', null, { ...input, fieldName: ' ' })).toMatchObject({ ok: false });
+    expect(upsertDataSourceFilterCondition(draft, 'sales', null, { ...input, values: [' '] })).toMatchObject({ ok: false });
+    expect(upsertDataSourceFilterCondition(draft, 'missing', null, input)).toMatchObject({ ok: false });
+    expect(removeDataSourceFilterCondition(draft, 'missing', 0)).toMatchObject({ ok: false });
+    expect(removeDataSourceFilterCondition(draft, 'sales', 0)).toMatchObject({ ok: false });
+    const added = requireDataDraft(upsertDataSourceFilterCondition(draft, 'sales', null, input));
+    const replaced = requireDataDraft(upsertDataSourceFilterCondition(added, 'sales', 0, { ...input, values: [' 乙 '] }));
+    expect(inspectDataSource(replaced.pageDocument, 'sales')?.filterConditions).toEqual(['entry = 乙']);
+    expect(inspectDataSource(added.pageDocument, 'sales')?.filterConditions).toEqual(['entry = 甲']);
+  });
+
+  it('完整结果禁止局部截断，查询分页可改排序但须保留上限', (): void => {
+    expect(updateDataSourceSort(draft, 'missing', { direction: 'asc' })).toMatchObject({ ok: false });
+    expect(updateDataSourceSort(overview, 'regions', { limit: 1 })).toMatchObject({
+      ok: false, message: expect.stringContaining('不支持单独截断'),
+    });
+    const asc = requireDataDraft(updateDataSourceSort(draft, 'sales', { field: 'amount', direction: 'asc' }));
+    const changed = requireDataDraft(updateDataSourceSort(asc, 'sales', { field: 'entry', limit: 9.5 }));
+    expect(inspectDataSource(changed.pageDocument, 'sales')?.sortConfig).toEqual({ field: 'entry', direction: 'asc', limit: 9 });
+    const cleared = requireDataDraft(updateDataSourceSort(changed, 'sales', { field: '  ' }));
+    expect(inspectDataSource(cleared.pageDocument, 'sales')?.sortConfig).toEqual({ field: '', direction: 'desc', limit: 9 });
+    expect(updateDataSourceSort(changed, 'sales', { limit: null })).toMatchObject({
+      ok: false, message: expect.stringContaining('查询分页要求'),
+    });
+  });
+
+  it('公式列保留依赖关系，删除最后一步时清除空计算清单', (): void => {
+    const current = requireDataDraft(createCanvasAuthoringDraft({ ...reportFixture, schemaVersion: '6.113' }));
+    const ratio = requireDataDraft(addFormulaColumn(current, 'sales', formula));
+    const delta = requireDataDraft(addFormulaColumn(ratio, 'sales', {
+      ...formula,
+      op: 'delta',
+      label: '变化量',
+      format: 'integer',
+      leftFieldId: 'formula',
+    }));
+    expect(inspectDataSource(delta.pageDocument, 'sales')?.fields.slice(-2)).toMatchObject([
+      { fieldId: 'formula', isComputed: true }, { fieldId: 'formula-2', isComputed: true },
+    ]);
+    expect(removeFormulaColumn(delta, 'sales', 0)).toMatchObject({ ok: false, message: expect.stringContaining('公式列') });
+    const last = requireDataDraft(removeFormulaColumn(delta, 'sales', 1));
+    expect(last.pageDocument).toEqual(ratio.pageDocument);
+    expect(requireDataDraft(removeFormulaColumn(last, 'sales', 0)).pageDocument).toEqual(current.pageDocument);
+  });
+
+  it('公式编辑拒绝无效输入和非公式步骤', (): void => {
+    expect(addFormulaColumn(draft, 'sales', { ...formula, label: ' ' })).toMatchObject({ ok: false });
+    expect(addFormulaColumn(draft, 'missing', formula)).toMatchObject({ ok: false });
+    expect(addFormulaColumn(draft, 'sales', { ...formula, rightFieldId: 'missing' })).toMatchObject({ ok: false });
+    expect(addFormulaColumn(draft, 'sales', { ...formula, op: 'sumFields', rightFieldId: 'entry' })).toMatchObject({
+      ok: false, message: expect.stringContaining('类型与单位'),
+    });
+    expect(removeFormulaColumn(overview, 'regions', 0)).toMatchObject({ ok: false, message: expect.stringContaining('仅支持') });
+    expect(removeFormulaColumn(draft, 'sales', 0)).toMatchObject({ ok: false, message: expect.stringContaining('未找到') });
+  });
+
+  it('失效的组件、槽、筛选器及列引用不可写入', (): void => {
+    const absent = { sectionId: 'detail', componentId: 'removed' };
+    expect(componentDataSlots(draft, absent)).toEqual([]);
+    expect(componentDataSlots(draft, null)).toEqual([]);
+    expect(detachDataSourceForComponent(draft, absent, 'main').result).toMatchObject({ ok: false });
+    expect(toggleDataSourceFilterBinding(draft, 'missing', 'period-filter', false)).toMatchObject({ ok: false });
+    expect(toggleDataSourceFilterBinding(draft, 'sales', 'missing', true)).toMatchObject({ ok: false });
+    expect(renameDataSourceFieldLabel(draft, 'sales', 'missing', '项目')).toMatchObject({ ok: false });
+    const renamed = requireDataDraft(renameDataSourceFieldLabel(draft, 'sales', 'entry', '项目'));
+    expect(requireDataDraft(renameDataSourceFieldLabel(renamed, 'sales', 'entry', '  ')).pageDocument).toEqual(draft.pageDocument);
+    expect(inspectDataSource(draft.canvasDocument, 'missing')).toBeNull();
+  });
+});
+
+describe('数据源检查器在草稿不完整时保留已知信息', (): void => {
+  const source = (dsl: object, filterBindings = {}): object => ({
+    source: { type: 'query', query: { body: { dsl_list: [dsl] }, filterBindings } },
+  });
+
+  it('合并来源保留各成员列、排序、层级绑定和首个同名绑定', (): void => {
+    const metrics = source({ output_metrics: ['收入'] }, { region: { levelQueryFields: {} } });
+    const details = source({ query_type: 'object' }, { region: { queryField: '地区' }, team: { target: 'other' } });
+    const members = {
+      a: { source: 'metrics', projection: { income: 'revenue', legacy: 'old' } },
+      b: { source: 'details', projection: { income: 'amount' } },
+      removed: { source: 'missing' },
+    };
+    const ordering = { default: [{ field: 'income', direction: 'asc' }] };
+    const combined = {
+      fields: { income: { label: '收入' } },
+      source: { type: 'pagedUnion', members, ordering, pagination: { pageSize: 12 } },
+    };
+    const filters = [{ id: 'region' }, { id: 'team' }, { id: 'extra' }];
+    const page = { dataSources: { combined, metrics, details }, filters };
+    expect(inspectDataSource(page, 'combined')).toMatchObject({
+      kindLabel: '多表合并',
+      compositePageSize: 12,
+      compositeOrdering: '收入（从低到高）',
+      fields: [{ fieldId: 'income', originLabel: '多表合并列' }],
+      compositeMembers: [
+        { roleLabel: '合并来源', kind: 'metric', columnLabels: ['收入', 'legacy'] },
+        { kind: 'object', columnLabels: ['收入'] },
+        { sourceId: 'missing', columnLabels: [], fieldCount: 0 },
+      ],
+      filterLinks: [
+        { targetDescription: '按区域层级联动' },
+        { targetDescription: '已绑定' },
+        { targetDescription: '未绑定' },
+      ],
+    });
+    expect(inspectDataSource({ dataSources: { empty: { source: { type: 'pagedJoin' } } } }, 'empty')).toMatchObject({
+      compositeMembers: [], compositeOrdering: undefined, compositePageSize: undefined,
+    });
+  });
+
+  it('固定过滤保留原序号，参数引用不当作字面值', (): void => {
+    const dims = [null, {}, { name: '地区', value: '华东' }, { dim_name: '客户', dim_value_list: { param: 'client' } }];
+    const metric = source({ filter: { dims } });
+    const result = inspectDataSource({ dataSources: { metric } }, 'metric');
+    expect(result?.filterItems).toMatchObject([
+      { index: 2, values: ['华东'], summary: '地区 = 华东' },
+      { index: 3, values: [], isParamRef: true, summary: '客户（联动参数）' },
+    ]);
+    const object = source({ query_type: 'object', filter: { fields: [{ field_name: '项目', operator: 'like' }] } });
+    expect(inspectDataSource({ dataSources: { object } }, 'object')?.filterItems).toMatchObject([
+      { fieldName: '项目', operator: 'like', values: [] },
+    ]);
+  });
+
+  it('草稿中空白计算步骤不挪动后续公式的位置，关联列和静态列分开标注', (): void => {
+    const fields = { original: null, joined: {}, expanded: {}, output: {} };
+    const compute = [
+      null, { op: 'joinAggregate', values: [{ field: 'amount' }, { output: 'joined' }] },
+      { op: 'pivot', columns: [null, { output: 'expanded' }] },
+      { op: 'sumFields', fields: ['original', 'joined'], output: 'output' },
+    ];
+    const result = inspectDataSource({ dataSources: { partial: { fields, compute } } }, 'partial');
+    expect(result?.fields).toMatchObject([
+      { originLabel: '静态列' }, { isComputed: true }, { isComputed: true }, { isComputed: true },
+    ]);
+    expect(result?.computeSteps[0]).toMatchObject({ detail: expect.stringContaining('按行') });
+    expect(result?.formulaItems).toMatchObject([{ computeIndex: 3, expressionText: 'original + joined' }]);
+  });
+
+  it('门户读取失败时仅合并页面与本地候选，按查询名去重并补全标签', async (): Promise<void> => {
+    const fields = { status: { queryField: 'status', type: 'boolean' }, missing: null };
+    const metric = { ...source({ output_metrics: [null, ' ', 'revenue'], output_dims: ['status'] }), fields };
+    const document = { dataSources: { metric, partial: null, static: { source: { type: 'inline' } } } };
+    const local = { metrics: [{ queryField: ' revenue ', label: ' 营收 ' }, { queryField: ' ' }] };
+    vi.stubGlobal('window', { __METRICCANVAS_DATA_CONTEXT__: local });
+    try {
+      const catalog = await resolveDataContextCatalog({
+        document, kind: 'metric', dataContextPort: { read(): never { throw new Error('offline'); } },
+      });
+      expect(catalog.source).toBe('page-and-local');
+      expect(findCatalogCandidate(catalog.metrics, ' revenue ')).toMatchObject({ label: '营收', type: 'number' });
+      expect(findCatalogCandidate(catalog.metrics, ' ')).toBeUndefined();
+      expect(findCatalogCandidate(catalog.dimensions, 'status')).toMatchObject({ type: undefined });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('数据源试跑失败归因', (): void => {
+  it.each([
+    ['DQE_FORBIDDEN', '无权限', '403'],
+    ['DQE_CONFIG_ERROR', '缺少配置', '配置'],
+    ['DQE_TIMEOUT', '超时', '重试'],
+    ['DQE_TRANSPORT_ERROR', 'HTTP 503', '重试'],
+  ] as const)('区分 %s 和字段错误，保留未写入说明', async (code, reason, expected): Promise<void> => {
+    const draft = requireDataDraft(createCanvasAuthoringDraft(reportFixture));
+    const cause = new DqeGatewayError(code, reason);
+    const gateway: DataGateway = { fetchData: async (): Promise<never> => { throw cause; } };
+    const result = await verifyCandidateDraftWithGateway(draft, 'sales', '收入', gateway, new AbortController().signal);
+    expect(result).toMatchObject({ ok: false, suggestFormula: false, message: expect.stringContaining(expected) });
+    if (result.ok) throw new Error('失败的查询不应通过试跑');
+    expect(result.message).toContain('未写入页面');
+    expect(formatDataPreviewError(cause)).toContain(expected);
+  });
+
+  it('预览区分登录失效与普通字段提示', (): void => {
+    expect(formatDataPreviewError(new DqeGatewayError('DQE_AUTH_REQUIRED', '未登录'))).toContain('401');
+    expect(formatDataPreviewError(new Error('列不存在'))).toContain('列不存在');
   });
 });

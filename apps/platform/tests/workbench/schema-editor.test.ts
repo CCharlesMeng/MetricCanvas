@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pageSchema } from '@metriccanvas/page';
 import { describe, expect, it } from 'vitest';
+import { versionPolicy } from '@metriccanvas/page/internal';
 import { valueFormatPresets } from '../../src/lib/page-bridge';
 import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
 import { editProperty } from '../../src/lib/workbench/editing/property-edit';
@@ -212,5 +213,54 @@ describe('schema-editor (3-tier adaptive property editor)', () => {
         values: ['商务', '合同'],
       },
     });
+  });
+});
+
+describe('属性编辑器的选择失效和分组列边界', (): void => {
+  const created = createCanvasAuthoringDraft({ ...propertyFixture(), schemaVersion: versionPolicy.current });
+  if (!created.ok) throw new Error(created.message);
+  const draft = created.draft;
+  const table = { sectionId: 's', componentId: 'table' };
+  const bar = { sectionId: 's', componentId: 'bar' };
+
+  it('不允许把失效组件、多值配置或表格专属编辑写到其他类型', (): void => {
+    const original = structuredClone(draft);
+    const missing = { ...bar, sectionId: 'gone' };
+    expect(applySchemaScalarEdit(draft, missing, 'rounded', false)).toMatchObject({ ok: false });
+    expect(applySchemaScalarEdit(draft, bar, 'actions', '')).toMatchObject({ ok: false });
+    expect(editTableColumn(draft, bar, [0], { title: '标题' })).toMatchObject({ ok: false });
+    expect(editIocHeader(draft, bar, { title: '标题' })).toMatchObject({ ok: false });
+    expect(moveTableColumn(draft, bar, 0, 1)).toMatchObject({ ok: false });
+    expect(draft).toEqual(original);
+    const rounded = applySchemaScalarEdit(draft, bar, 'rounded', true);
+    if (!rounded.ok) throw new Error(rounded.message);
+    expect(applySchemaScalarEdit(rounded.draft, bar, 'rounded', undefined)).toEqual({ ok: true, draft });
+  });
+
+  it('错误列位置不移动分组，列设置只接受叶列', (): void => {
+    for (const [from, to] of [[-1, 0], [0, -1], [1, 0], [0, 1], [0, 0]]) {
+      const result = moveTableColumn(draft, table, from, to);
+      if (!result.ok) throw new Error(result.message);
+      expect(result.draft).toBe(draft);
+    }
+    for (const path of [[], [0], [0, 0, 0], [0, -1], [0, 2]]) {
+      expect(editTableColumn(draft, table, path, { align: 'left' })).toEqual({ ok: false, message: '未找到指定表格列。' });
+    }
+    const cleared = editTableColumn(draft, table, [0, 1], { width: undefined });
+    if (!cleared.ok) throw new Error(cleared.message);
+    const restored = editTableColumn(cleared.draft, table, [0, 1], { width: 120, clickMode: 'none' });
+    expect(restored).toEqual({ ok: true, draft });
+  });
+
+  it('属性定义缺失时不创建控件，组合属性保留首个同名声明', (): void => {
+    expect(inspectComponentSchema('missing', {}, {}).scalars).toEqual([]);
+    const props = { oneOf: [
+      null, { properties: { invalid: null, fixed: { const: 'auto' } } },
+      { properties: { fixed: { type: 'number' }, amount: { type: 'integer', minimum: 0 } } },
+    ] };
+    const schema = { definitions: { suiteComponent: { properties: { props } } } };
+    expect(inspectComponentSchema('suite', {}, schema).scalars).toMatchObject([
+      { key: 'fixed', kind: 'choice' }, { key: 'amount', kind: 'number' },
+    ]);
   });
 });
