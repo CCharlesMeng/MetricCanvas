@@ -239,9 +239,21 @@ describe('页面参考手册生成与分发', () => {
     ).toHaveLength(Object.keys(authorMap.branchExceptions ?? {}).length);
     for (const example of index.exampleCoverage) {
       const document = JSON.parse(reference.get(example.file)!);
-      expect(atPointer(document, example.pointer).type).toBe(example.type);
+      const component = atPointer(document, example.pointer);
+      if (!component || typeof component !== 'object' || !('type' in component)) {
+        throw new Error(example.file);
+      }
+      expect(component.type).toBe(example.type);
       if (example.variant !== undefined) {
-        expect(atPointer(document, example.pointer).props.variant).toBe(example.variant);
+        if (
+          !('props' in component) ||
+          !component.props ||
+          typeof component.props !== 'object' ||
+          !('variant' in component.props)
+        ) {
+          throw new Error(example.file);
+        }
+        expect(component.props.variant).toBe(example.variant);
       }
     }
     for (const [file, content] of inputs) {
@@ -412,15 +424,13 @@ it('standalone component examples retain the fixed controls required by their qu
   const component = flattenPageComponents(source).find((c) => c.type === 'mapChart');
   const map = minimalExample(source, component);
   expect(map).toBeDefined();
+  if (!map) {
+    throw new Error('Missing map example');
+  }
   const controls = map.sections
-    .flatMap(
-      (section: { components: Array<{ type: string; props: Record<string, unknown> }> }) =>
-        section.components,
-    )
-    .filter((component: { type: string }) => component.type === 'filterGroup');
-  expect(
-    controls.map((component: { props: { filterId: string } }) => component.props.filterId),
-  ).toEqual(['map-region']);
+    .flatMap((section) => section.components)
+    .filter((component) => component.type === 'filterGroup');
+  expect(controls.map((component) => component.props.filterId)).toEqual(['map-region']);
   expect(validate(map)).toEqual([]);
 });
 
