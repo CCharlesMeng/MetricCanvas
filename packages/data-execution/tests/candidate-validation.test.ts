@@ -102,6 +102,23 @@ it('keeps candidate constraints in breadth-first order and clear dependencies in
   );
 });
 
+it('collects a dependency level larger than the function argument limit', (): void => {
+  const filterIds = Array.from({ length: 150_000 }, (_, index): string => `source-${index}`);
+  const parent: DimensionFilterDeclaration = {
+    id: 'parent',
+    type: 'dimension',
+    dimension: 'parent',
+    candidateContext: { filterIds, reconcile: 'clear' },
+  };
+  const dependencies = candidateDependencyIds(
+    { id: 'root', type: 'dimension', dimension: 'root', dependsOn: 'parent' },
+    [parent],
+  );
+  expect(dependencies.size).toBe(filterIds.length + 1);
+  expect(dependencies.has('parent')).toBe(true);
+  expect(filterIds.every((id): boolean => dependencies.has(id))).toBe(true);
+});
+
 it('validates shared execution dependencies only once after all directly bound filters', async (): Promise<void> => {
   const page = load('ioc-header-unconfigured');
   const declared = (id: string, ...parents: string[]): DimensionFilterDeclaration => ({
