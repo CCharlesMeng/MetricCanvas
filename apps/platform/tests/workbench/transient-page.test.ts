@@ -172,3 +172,25 @@ describe('工作台页面视图模型', () => {
     ]);
   });
 });
+
+it('保留有效组件和临时指标的文档顺序，未知组件不借用相邻标题', (): void => {
+  const sections = [null, {}, { components: [
+    null, {}, { id: 'missing-type' }, { id: 'future', type: 'custom' },
+    { id: 'title', type: 'text', props: { title: '结论' } },
+  ] }];
+  const dsl = [null, {}, { output_metrics: ['项目', {}, { formula: 'a' }, { formula: 'b' }] }];
+  const dataSources = {
+    missing: null,
+    partial: { source: null },
+    pending: { source: { query: { body: {} } } },
+    ready: { source: { query: { body: { dsl_list: dsl } } } },
+  };
+  expect(workbenchPageViewModel({ sections, dataSources })).toMatchObject({
+    components: [
+      { componentId: 'future', componentLabel: 'custom', dataSourceId: null, title: null },
+      { componentId: 'title', title: '结论' },
+    ],
+    adHocFormulas: ['a', 'b'],
+  });
+  expect(workbenchPageViewModel({})).toMatchObject({ components: [], adHocFormulas: [], pageId: '' });
+});
