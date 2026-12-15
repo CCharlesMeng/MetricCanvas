@@ -117,6 +117,16 @@ async function collectSnapshots(
   return outputs;
 }
 
+function pauseFirstQuery(gateway: DataGateway) {
+  const fetchData = vi.fn(gateway.fetchData);
+  fetchData.mockImplementationOnce((_query, _diagnostics, signal) =>
+    new Promise((_resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(signal.reason), { once: true });
+    }),
+  );
+  return fetchData;
+}
+
 describe('source-program read policy: cancellation & failure propagation', () => {
   it('rejects pre-aborted ordinary and combined reads before calling gateway', async () => {
     const fetchData = vi.fn<DataGateway['fetchData']>();
@@ -264,6 +274,83 @@ describe('source-program read policy: cancellation & failure propagation', () =>
       expect(joinSignal?.aborted).toBe(true);
     } finally {
       joinProgram.dispose();
+    }
+  });
+
+  it.each([true, false])(
+    'preserves the original abort reason while selecting a join page (progress enabled: %s)',
+    async (progressEnabled) => {
+      const page = parseFixture(pagedJoinFixture);
+      const root = 'office-overview';
+      const fetchData = pauseFirstQuery(officeGateway());
+      const program = createSourceProgram(page, { gateway: { fetchData } });
+      const controller = new AbortController();
+      const reason = new DOMException('selection superseded', 'AbortError');
+      const onProgress = vi.fn();
+      const request = {
+        roots: [root],
+        conditions: initialFilterValues(page.filters ?? []),
+        views: new Map([
+          [
+            root,
+            {
+              ...defaultSourceView(page, root),
+              sort: [{ field: 'bidding-amount', direction: 'desc' as const }],
+            },
+          ],
+        ]),
+      };
+      try {
+        const stream = program.read({
+          ...request,
+          signal: controller.signal,
+          onProgress: progressEnabled ? onProgress : undefined,
+        });
+        const pending = stream.next();
+        expect(fetchData).toHaveBeenCalledTimes(1);
+        expect(fetchData.mock.calls[0][0].pagination).toEqual({ offset: 0, limit: 3 });
+        controller.abort(reason);
+        await expect(pending).rejects.toBe(reason);
+        expect((await stream.next()).done).toBe(true);
+        expect(fetchData.mock.calls[0][2]?.aborted).toBe(true);
+        expect(onProgress).not.toHaveBeenCalled();
+        expect(fetchData).toHaveBeenCalledTimes(1);
+
+        const recovered = await collectSnapshots(program.read(request));
+        expect(recovered.get(root)).toMatchObject({ status: 'ready' });
+        expect(fetchData.mock.calls[1][0]).toEqual(fetchData.mock.calls[0][0]);
+      } finally {
+        program.dispose();
+      }
+    },
+  );
+
+  it('releases an outstanding query when the consumer closes the stream after an inline result', async () => {
+    const page = ordinaryPage();
+    const fetchData = pauseFirstQuery({
+      async fetchData() {
+        return { rows: [{ region: '华东', amount: 42 }], totalCount: 1 };
+      },
+    });
+    const program = createSourceProgram(page, { gateway: { fetchData } });
+    const conditions = initialFilterValues(page.filters ?? []);
+    try {
+      const stream = program.read({ roots: ['static-rows', 'sales'], conditions });
+      expect(await stream.next()).toMatchObject({ done: false, value: { sourceId: 'static-rows' } });
+      expect(fetchData).toHaveBeenCalledTimes(1);
+      const signal = fetchData.mock.calls[0][2];
+      expect(signal?.aborted).toBe(false);
+      expect((await stream.return(undefined)).done).toBe(true);
+      expect(signal?.aborted).toBe(true);
+
+      const recovered = await collectSnapshots(program.read({ roots: ['sales'], conditions }));
+      expect(fetchData).toHaveBeenCalledTimes(2);
+      expect(recovered.get('sales')).toMatchObject({
+        status: 'ready',
+        rows: [{ region: '华东', amount: 42 }],
+      });
+    } finally {
+      program.dispose();
     }
   });
 

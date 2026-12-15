@@ -308,6 +308,8 @@ function runSourceTask(ctx: ReadContext, id: string): Promise<void> {
   if (!task) {
     task = executeSource(ctx, id).catch((cause) => {
       if (slotSearchFailureMustPropagate(ctx, id)) {
+        // Member reads may wrap cancellation in a query error. Restore the caller's reason.
+        ctx.request.signal.throwIfAborted();
         throw cause;
       }
       ctx.raw.set(id, { status: 'error', error: preservedQueryError(cause) });
