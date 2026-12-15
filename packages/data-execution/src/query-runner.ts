@@ -172,6 +172,51 @@ export type QueryRunner = {
   dispose(): void;
 };
 
+interface RequestSlots {
+  pending: Map<string, Request>;
+  running: Set<Request>;
+  queue: Request[];
+}
+
+// A cancelled gateway may settle after a same-key retry. Only the current owner can free a running slot.
+function release({ pending, running, queue }: RequestSlots, request: Request): boolean {
+  if (pending.get(request.key) !== request) {
+    return false;
+  }
+  pending.delete(request.key);
+  if (running.delete(request)) {
+    return true;
+  }
+  const index = queue.indexOf(request);
+  if (index >= 0) {
+    queue.splice(index, 1);
+  }
+  return false;
+}
+
+function prioritizeForeground(
+  slots: RequestSlots,
+  except: Request,
+  includeInteractiveCandidates: boolean,
+): void {
+  // Abort listeners can submit new work during this pass. Only preempt earlier requests.
+  const active = [...slots.running];
+  for (const request of active) {
+    if (request === except) {
+      continue;
+    }
+    if (!request.background && !(includeInteractiveCandidates && request.candidates)) {
+      continue;
+    }
+    release(slots, request);
+    request.controller.abort();
+    for (const consumer of [...request.consumers]) {
+      consumer.detach();
+      consumer.resolve(cancelled());
+    }
+  }
+}
+
 /** Ready foreground reads dispatch immediately by default; explicit limits and idle preloads remain supported. */
 export function createQueryRunner({
   gateway,
@@ -180,10 +225,9 @@ export function createQueryRunner({
   gateway: DataGateway;
   maxConcurrent?: number;
 }): QueryRunner {
-  const pending = new Map<string, Request>();
+  const slots: RequestSlots = { pending: new Map(), running: new Set(), queue: [] };
+  const { pending, running, queue } = slots;
   const cache = new Map<string, Result>();
-  const queue: Request[] = [];
-  const running = new Set<Request>();
   let disposed = false;
   async function execute(request: Request): Promise<Result> {
     if (request.query.matchNone) {
@@ -196,7 +240,10 @@ export function createQueryRunner({
     }
     const { candidates, diagnostics, controller } = request;
     const progressive =
-      candidates.offset === 0 && [...request.consumers].some((consumer): ColumnCandidateProgress | undefined => consumer.onProgress);
+      candidates.offset === 0 &&
+      [...request.consumers].some(
+        (consumer): ColumnCandidateProgress | undefined => consumer.onProgress,
+      );
     const onProgress = progressive
       ? (values: readonly ColumnCandidate[]): void => publishProgress(request, values)
       : undefined;
@@ -244,44 +291,27 @@ export function createQueryRunner({
           },
         )
         .finally((): void => {
-          if (pending.get(request.key) === request) {
-            pending.delete(request.key);
+          if (release(slots, request)) {
+            pump();
           }
-          running.delete(request);
-          pump();
         });
-    }
-  }
-  function prioritizeForeground(
-    except: Request | undefined,
-    includeInteractiveCandidates: boolean,
-  ): void {
-    for (const request of running) {
-      if (request === except) {
-        continue;
-      }
-      if (!request.background && !(includeInteractiveCandidates && request.candidates)) {
-        continue;
-      }
-      request.controller.abort();
-      if (pending.get(request.key) === request) {
-        pending.delete(request.key);
-      }
-      running.delete(request);
-      for (const consumer of [...request.consumers]) {
-        consumer.detach();
-        consumer.resolve(cancelled());
-      }
     }
   }
   function run(
     query: EffectiveQuery,
     diagnostics: QueryDiagnosticContext,
     scope: string,
-    signal?: AbortSignal,
-    candidates?: ColumnCandidatesQuery,
-    background = false,
-    onProgress?: ColumnCandidateProgress,
+    {
+      signal,
+      candidates,
+      background,
+      onProgress,
+    }: {
+      signal?: AbortSignal;
+      candidates?: ColumnCandidatesQuery;
+      background: boolean;
+      onProgress?: ColumnCandidateProgress;
+    },
   ): Promise<Result> {
     if (disposed || signal?.aborted) {
       return Promise.resolve(cancelled());
@@ -294,12 +324,6 @@ export function createQueryRunner({
       return Promise.resolve(hit);
     }
     let request = pending.get(key);
-    if (!background) {
-      if (request) {
-        request.background = false;
-      }
-      prioritizeForeground(request, candidates === undefined);
-    }
     if (!request) {
       request = {
         key,
@@ -334,21 +358,30 @@ export function createQueryRunner({
         consumer.detach();
         resolve(cancelled());
         if (!current.consumers.size) {
+          const freed = release(slots, current);
           current.controller.abort();
-          if (pending.get(key) === current) {
-            pending.delete(key);
+          // Finish dispatching a shared abort signal before starting another queued request.
+          if (freed && queue.length) {
+            queueMicrotask(pump);
           }
         }
       };
       current.consumers.add(consumer);
       signal?.addEventListener('abort', abort, { once: true });
-      notifyProgress(consumer, current.progress);
+      // A preempted gateway can synchronously start another read from its abort listener.
+      if (!background) {
+        current.background = false;
+        prioritizeForeground(slots, current, candidates === undefined);
+      }
+      if (current.consumers.has(consumer)) {
+        notifyProgress(consumer, current.progress);
+      }
       pump();
     });
   }
   return {
     async run(query, diagnostics, scope, signal, background = false): Promise<DataSnapshot> {
-      const result = await run(query, diagnostics, scope, signal, undefined, background);
+      const result = await run(query, diagnostics, scope, { signal, background });
       if ('status' in result) {
         return result;
       }
@@ -362,15 +395,12 @@ export function createQueryRunner({
       background = false,
       onProgress?: ColumnCandidateProgress,
     ): Promise<ColumnCandidatesPage> {
-      const result = await run(
-        request.query,
-        diagnostics,
-        scope,
+      const result = await run(request.query, diagnostics, scope, {
         signal,
-        request,
+        candidates: request,
         background,
         onProgress,
-      );
+      });
       if ('kind' in result) {
         return result;
       }
@@ -393,6 +423,7 @@ export function createQueryRunner({
         }
       }
       queue.length = 0;
+      running.clear();
       pending.clear();
       cache.clear();
     },

@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises';
 import { expect, it, vi } from 'vitest';
 import type { DataSnapshot, EffectiveQuery } from '@metriccanvas/page/internal';
 import { createQueryRunner } from '../src/query-runner';
@@ -7,7 +8,7 @@ import type {
   ColumnCandidateProgress,
   ColumnCandidatesPage,
 } from '../src/ports';
-import { fixtureValue } from './fixtures/required';
+import { deferred, fixtureValue } from './fixtures/required';
 const query = (id = 1): EffectiveQuery => ({
   language: 'dqe',
   body: { dsl_list: [{ id }] },
@@ -70,6 +71,108 @@ it('shares identical requests; cancellation detaches one consumer and aborts onl
   expect((await fresh).status).toBe('error');
   runner.dispose();
 });
+it('keeps a shared slot until the last cancellation and ignores late completion after same-key retry', async (): Promise<void> => {
+  const old = deferred<DataGatewayResult>();
+  const next = deferred<DataGatewayResult>();
+  const fetchData = vi
+    .fn<DataGateway['fetchData']>()
+    .mockReturnValueOnce(old.promise)
+    .mockReturnValueOnce(next.promise)
+    .mockResolvedValue({ rows: [], totalCount: 0 });
+  const runner = createQueryRunner({ maxConcurrent: 1, gateway: { fetchData } });
+  const a = new AbortController();
+  const b = new AbortController();
+  try {
+    const first = runner.run(query(), {}, 'shared', a.signal);
+    const last = runner.run(query(), {}, 'shared', b.signal);
+    a.abort();
+    expect(await first).toMatchObject({ status: 'error', error: { code: 'DQE_CANCELLED' } });
+    expect(fetchData.mock.calls[0][2]?.aborted).toBe(false);
+    b.abort();
+    expect(await last).toMatchObject({ status: 'error', error: { code: 'DQE_CANCELLED' } });
+    expect(fetchData.mock.calls[0][2]?.aborted).toBe(true);
+    const retry = runner.run(query(), {}, 'shared');
+    const queued = runner.run(query(2), {}, 'shared');
+    expect(fetchData).toHaveBeenCalledTimes(2);
+    old.resolve({ rows: [{ value: 'late' }], totalCount: 1 });
+    await setImmediate();
+    const joined = runner.run(query(), {}, 'shared');
+    expect(fetchData).toHaveBeenCalledTimes(2);
+    expect(fetchData.mock.calls[1][2]?.aborted).toBe(false);
+    next.resolve({ rows: [{ value: 'current' }], totalCount: 1 });
+    expect(await retry).toMatchObject({ status: 'ready', rows: [{ value: 'current' }] });
+    expect(await joined).toEqual(await retry);
+    expect(await queued).toMatchObject({ status: 'empty' });
+    expect(fetchData).toHaveBeenCalledTimes(3);
+  } finally {
+    runner.dispose();
+    old.resolve({ rows: [] });
+    next.resolve({ rows: [] });
+  }
+});
+
+it('drains a cancelled batch before scheduling the next live background read', async (): Promise<void> => {
+  const old = deferred<DataGatewayResult>();
+  const fetchData = vi
+    .fn<DataGateway['fetchData']>()
+    .mockReturnValueOnce(old.promise)
+    .mockResolvedValue({ rows: [], totalCount: 0 });
+  const runner = createQueryRunner({ maxConcurrent: 1, gateway: { fetchData } });
+  const batch = new AbortController();
+  try {
+    const work = Array.from(
+      { length: 9 },
+      (_, id): Promise<DataSnapshot> => runner.run(query(id), {}, 'batch', batch.signal),
+    );
+    const background = runner.run(query(10), {}, 'batch', undefined, true);
+    expect(fetchData).toHaveBeenCalledTimes(1);
+    batch.abort();
+    for (const result of await Promise.all(work)) {
+      expect(result).toMatchObject({ status: 'error', error: { code: 'DQE_CANCELLED' } });
+    }
+    expect(fetchData).toHaveBeenCalledTimes(2);
+    expect(fetchData.mock.calls[1][0].body.dsl_list).toEqual([{ id: 10 }]);
+    expect(await background).toMatchObject({ status: 'empty' });
+  } finally {
+    runner.dispose();
+    old.resolve({ rows: [] });
+  }
+});
+
+it('shares the foreground slot with a same-key read started by a preempted gateway abort listener', async (): Promise<void> => {
+  const old = deferred<DataGatewayResult>();
+  const fetchData = vi.fn<DataGateway['fetchData']>();
+  const runner = createQueryRunner({ maxConcurrent: 1, gateway: { fetchData } });
+  let nested: Promise<DataSnapshot> | undefined;
+  fetchData
+    .mockImplementationOnce((_query, _diagnostics, signal): Promise<DataGatewayResult> => {
+      fixtureValue(signal).addEventListener(
+        'abort',
+        (): void => {
+          nested = runner.run(query(2), {}, 'scope');
+        },
+        { once: true },
+      );
+      return old.promise;
+    })
+    .mockResolvedValue({ rows: [], totalCount: 0 });
+  try {
+    const preload = runner.run(query(1), {}, 'scope', undefined, true);
+    const foreground = runner.run(query(2), {}, 'scope');
+    const queued = runner.run(query(3), {}, 'scope');
+    expect(await preload).toMatchObject({ status: 'error', error: { code: 'DQE_CANCELLED' } });
+    await setImmediate();
+    expect(fetchData.mock.calls.map(([current]): unknown => current.body.dsl_list[0].id)).toEqual([
+      1, 2, 3,
+    ]);
+    expect(await fixtureValue(nested)).toEqual(await foreground);
+    expect(await queued).toMatchObject({ status: 'empty' });
+  } finally {
+    runner.dispose();
+    old.resolve({ rows: [] });
+  }
+});
+
 it('caps global concurrency and removes cancelled queued consumers', async (): Promise<void> => {
   const calls: Array<{ resolve: (result: { rows: []; totalCount: 0 }) => void }> = [];
   const runner = createQueryRunner({

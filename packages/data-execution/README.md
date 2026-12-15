@@ -40,7 +40,7 @@ const filledMetadata = await executor.execute(metadata);
 
 `./runtime` 供同步版本的统一运行时接入[读取程序](src/source-program/README.md)、表格视图和具名算子。普通查询、查询结果绑定、组合查询、Node 和完整导出共用 `SourceProgram.read`。统一运行时管理页面订阅和对外发布的数据快照，`TableSession` 持有已提交视图。数据网关的 [DQE 传输](src/dqe/http-gateway/transport.ts)通过 `./dqe` 提供，`@metriccanvas/engine/dqe` 兼容转出同一实现。
 
-- [查询执行器](src/query-runner.ts)共享在途请求及成功结果。前台查询默认不设并发上限，显式限额仍生效，后台预加载空闲时串行执行。最后一名消费者退出时取消在途请求。
+- [查询执行器](src/query-runner.ts)共享在途请求及成功结果。前台查询默认不设并发上限，显式限额仍生效，后台预加载空闲时串行执行。最后一名消费者退出时，移除排队请求或取消在途请求并释放调度名额。已取消的请求不计入查询并发限额，迟到的回执不能覆盖同键新结果。
 - 读取被外部取消时，`SourceProgram.read` 抛出关联信号的原始取消原因，停止发布进度和后续快照。消费者主动结束迭代时，读取程序释放本次订阅。启用进度回调不改变这些语义。
 - `distinct` 遇到同键多行字段值冲突时，错误快照和日志说明冲突原因，保留数据源定位信息，省略业务键值。
 - [完整读取](src/source-program/range-policy.ts)默认限制为 10,000 行和 5 分钟，可通过 `completeReadMaxRows`、`completeReadTimeoutMs` 调整。统一运行时的导出准备时限为 30 分钟。[表格导出](../engine/runtime-ui/src/table/export/prepare.ts)显式传入 `EXPORT_MAX_ROWS`（`Infinity`），仍受单次请求、业务窗口及组合查询策略的约束。

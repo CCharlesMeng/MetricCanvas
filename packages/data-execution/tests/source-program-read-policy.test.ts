@@ -1,3 +1,4 @@
+import { setImmediate } from 'node:timers/promises';
 import { describe, expect, it, type Mock, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, Page, Row } from '@metriccanvas/page/internal';
@@ -9,6 +10,7 @@ import type { DataGateway, DataGatewayResult } from '../src/ports';
 import { initialFilterValues } from '../src/query/filter-values';
 import { SourceRangeError } from '../src/source-program/range-policy';
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
+import { deferred } from './fixtures/required';
 import { officeGateway } from './fixtures/office-gateway';
 
 function parseFixture(raw: unknown): Page {
@@ -222,6 +224,51 @@ describe('source-program read policy: cancellation & failure propagation', (): v
       program.dispose();
     }
   });
+
+  it.each(['华东', '华南'])(
+    'resumes background reads for %s while a cancelled gateway reply is outstanding',
+    async (region): Promise<void> => {
+      const page = ordinaryPage();
+      const gate = deferred<DataGatewayResult>();
+      const started = deferred<void>();
+      const fetchData = vi
+        .fn<DataGateway['fetchData']>()
+        .mockImplementationOnce((): Promise<DataGatewayResult> => {
+          started.resolve();
+          return gate.promise;
+        })
+        .mockResolvedValue({ rows: [{ region, amount: 200 }], totalCount: 1 });
+      const program = createSourceProgram(page, { gateway: { fetchData } });
+      const controller = new AbortController();
+      const reason = new DOMException('cancelled', 'AbortError');
+      const conditions = initialFilterValues(page.filters ?? []);
+      try {
+        const first = collectSnapshots(
+          program.read({ roots: ['sales'], conditions, signal: controller.signal }),
+        );
+        await started.promise;
+        controller.abort(reason);
+        await expect(first).rejects.toBe(reason);
+        expect(fetchData.mock.calls[0][2]?.aborted).toBe(true);
+        conditions.set('region', { type: 'dimension', dimension: 'region', values: [region] });
+        const retry = collectSnapshots(
+          program.read({ roots: ['sales'], conditions, background: true }),
+        );
+        await setImmediate();
+        const dispatched = fetchData.mock.calls.length;
+        gate.resolve({ rows: [{ region: '华东', amount: 1 }], totalCount: 1 });
+        const snapshots = await retry;
+        expect(dispatched).toBe(2);
+        expect(fetchData).toHaveBeenCalledTimes(2);
+        expect(snapshots.get('sales')).toMatchObject({
+          status: 'ready',
+          rows: [{ region, amount: 200 }],
+        });
+      } finally {
+        program.dispose();
+      }
+    },
+  );
 
   it('aborts in-flight pagedUnion and pagedJoin reads and propagates cancellation', async (): Promise<void> => {
     const unionPage = parseFixture(pagedUnionFixture);
