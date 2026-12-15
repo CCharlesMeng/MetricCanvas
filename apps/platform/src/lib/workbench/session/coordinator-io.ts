@@ -77,34 +77,41 @@ export interface CoordinatorIoHost {
   ): boolean;
 }
 
+interface SyncRecordInput {
+  config: SyncConfig;
+  storageScope: DurableAuthoringState['scope'];
+  prepared?: LocalWorkRecord | null;
+  incoming: boolean;
+  receipt?: PageRevision;
+  undoDraft?: CanvasAuthoringDraft;
+  expected: string;
+}
+
 async function resolveSyncRecord(
   host: CoordinatorIoHost,
-  storageScope: DurableAuthoringState['scope'],
-  prepared: LocalWorkRecord | null | undefined,
-  incoming: boolean,
-  receipt: PageRevision | undefined,
-  undoDraft: CanvasAuthoringDraft | undefined,
-  expected: string,
+  input: SyncRecordInput,
 ): Promise<LocalWorkRecord | null | 'stale'> {
-  const raw = prepared === undefined ? await host.syncConfig!.storage.read(storageScope) : prepared;
-  const stored = raw === null ? null : validateAuthoringRecord(raw, storageScope);
-  if (!host.currentScopeMatches(expected)) {
+  const { config, storageScope, prepared, incoming, receipt, undoDraft, expected } = input;
+  const raw = prepared === undefined ? await config.storage.read(storageScope) : prepared;
+  const draft = host.state.draft;
+  if (!host.currentScopeMatches(expected) || host.syncConfig !== config || !draft) {
     return 'stale';
   }
+  const stored = raw === null ? null : validateAuthoringRecord(raw, storageScope);
   if (!incoming || !stored || stored.value.queue.length > 0) {
     return stored;
   }
   const value = createIncomingSyncState({
-    format: resolveDurableFormat(host.options.manualSave, host.syncConfig?.port.delivery),
+    format: resolveDurableFormat(host.options.manualSave, config.port.delivery),
     manualSave: host.options.manualSave,
     storageScope,
     ref: host.state.ref,
-    draft: host.state.draft!,
+    draft,
     stored,
     receipt,
     undoDraft,
   });
-  const version = await host.syncConfig!.storage.write(
+  const version = await config.storage.write(
     storageScope,
     stored.version,
     structuredClone(value),
@@ -122,7 +129,8 @@ export async function runCoordinatorAttachSync(
   receipt?: PageRevision,
   undoDraft?: CanvasAuthoringDraft,
 ): Promise<void> {
-  if (!host.syncConfig || !host.state.draft) {
+  const config = host.syncConfig;
+  if (!config || !host.state.draft) {
     return;
   }
   host.disposeActiveSync();
@@ -140,16 +148,21 @@ export async function runCoordinatorAttachSync(
   host.emit();
   try {
     assertSyncIdentity(identity);
-    const stored = await resolveSyncRecord(
-      host,
+    const stored = await resolveSyncRecord(host, {
+      config,
       storageScope,
       prepared,
       incoming,
       receipt,
       undoDraft,
       expected,
-    );
-    if (stored === 'stale') {
+    });
+    if (
+      stored === 'stale' ||
+      host.syncConfig !== config ||
+      !host.currentScopeMatches(expected) ||
+      !host.state.draft
+    ) {
       return;
     }
     if (stored) {
@@ -162,17 +175,17 @@ export async function runCoordinatorAttachSync(
     const initial =
       stored?.value ??
       createFreshSyncState({
-        format: resolveDurableFormat(host.options.manualSave, host.syncConfig.port.delivery),
+        format: resolveDurableFormat(host.options.manualSave, config.port.delivery),
         manualSave: host.options.manualSave,
         storageScope,
         ref: host.state.ref,
-        draft: host.state.draft!,
+        draft: host.state.draft,
         receipt,
         undoDraft,
       });
     const active = createAuthoringSync({
       initial,
-      ...host.syncConfig,
+      ...config,
       manualSave: host.options.manualSave,
       identity: host.options.identity,
       restoredVersion: stored?.version,
@@ -183,8 +196,8 @@ export async function runCoordinatorAttachSync(
     host.emit();
     active.start();
   } catch (error) {
-    console.warn('[MetricCanvas][workbench-sync] 本地草稿保护未就绪，已降级为内存编辑：', error);
-    if (host.currentScopeMatches(expected)) {
+    if (host.syncConfig === config && host.currentScopeMatches(expected)) {
+      console.warn('[MetricCanvas][workbench-sync] 本地草稿保护未就绪，已降级为内存编辑：', error);
       host.patchState({
         loading: false,
         sync: {
@@ -251,12 +264,16 @@ function shouldRestoreLocal(
 
 async function readStoredWorkForLoad(
   host: CoordinatorIoHost,
-  pageId: string,
-  resourceId: string | undefined,
-  refreshCurrent: boolean,
-  signal: AbortSignal,
-  expected: string,
+  input: {
+    storage: SyncConfig['storage'];
+    pageId: string;
+    resourceId?: string;
+    refreshCurrent: boolean;
+    signal: AbortSignal;
+    expected: string;
+  },
 ): Promise<LocalWorkRecord | null | 'stale'> {
+  const { storage, pageId, resourceId, refreshCurrent, signal, expected } = input;
   const identity = host.options.identity();
   if (!identity.actorId || !identity.workspaceId) {
     return null;
@@ -269,10 +286,10 @@ async function readStoredWorkForLoad(
     localTaskId: host.options.localTaskId,
   });
   if (resourceId && !host.options.storageTarget) {
-    const legacy = await host.syncConfig!.storage.read({ ...identity, pageId });
+    const legacy = await storage.read({ ...identity, pageId });
     assertLegacyWorkResolved(legacy);
   }
-  const raw = await host.syncConfig!.storage.read(storageScope);
+  const raw = await storage.read(storageScope);
   if (outdatedLoad(host, signal, expected)) {
     return 'stale';
   }
@@ -287,26 +304,24 @@ async function executeLoadBody(
   expected: string,
 ): Promise<void> {
   const refreshCurrent = optionsForLoad.refreshCurrent === true;
-  const shouldResolveAsset =
-    optionsForLoad.resourceId === undefined &&
-    !!host.options.port.assets &&
-    !host.options.localTaskId;
-  const resourceId = shouldResolveAsset
-    ? (await host.options.port.assets!.resolve(pageId, signal)).resourceId
-    : optionsForLoad.resourceId;
+  const assets = host.options.port.assets;
+  const resourceId =
+    optionsForLoad.resourceId === undefined && assets && !host.options.localTaskId
+      ? (await assets.resolve(pageId, signal)).resourceId
+      : optionsForLoad.resourceId;
   if (outdatedLoad(host, signal, expected)) {
     return;
   }
   let stored: LocalWorkRecord | null = null;
   if (host.syncConfig) {
-    const loaded = await readStoredWorkForLoad(
-      host,
+    const loaded = await readStoredWorkForLoad(host, {
+      storage: host.syncConfig.storage,
       pageId,
       resourceId,
       refreshCurrent,
       signal,
       expected,
-    );
+    });
     if (loaded === 'stale') {
       return;
     }

@@ -1,4 +1,6 @@
+import { setImmediate as flush } from 'node:timers/promises';
 import { describe, expect, it, vi } from 'vitest';
+import { unavailableStableSave } from '../../src/lib/workbench/session/authoring-sync';
 import { listenForSavedDrafts, DRAFT_SAVED_EVENT } from '../../src/lib/dialogue/port';
 import {
   createAuthoringCoordinator,
@@ -273,4 +275,54 @@ it('retries an ID after workbench rejection, then deduplicates successful delive
   await settle();
   expect(read).toHaveBeenCalledTimes(2);
   stop();
+});
+
+describe('工作副本同步挂接', (): void => {
+  it.each(['empty', 'failed', 'reused'] as const)(
+    '旧读取结束后不得覆盖当前保护状态或重复写入同一版本，场景 %s',
+    async (scenario): Promise<void> => {
+      const { coordinator } = setup();
+      await coordinator.load('p');
+      const gate = new AbortController();
+      const write = vi.fn(async (): Promise<number> => 1);
+      const released = new Promise<void>((resolve): void => {
+        gate.signal.addEventListener('abort', (): void => resolve(), { once: true });
+      });
+      const oldRead = vi.fn(async (): Promise<null> => {
+        await released;
+        if (scenario === 'failed') {
+          throw new Error('旧存储读取失败');
+        }
+        return null;
+      });
+      const current = {
+        storage: { read: vi.fn(async (): Promise<null> => null), write },
+        port: unavailableStableSave,
+      };
+      const previous = {
+        storage: { read: oldRead, write: vi.fn() },
+        port: unavailableStableSave,
+      };
+      if (scenario === 'reused') {
+        current.storage.read.mockImplementationOnce(oldRead);
+      }
+      try {
+        coordinator.enableAutoSync(scenario === 'reused' ? current : previous);
+        expect(oldRead).toHaveBeenCalledTimes(1);
+        coordinator.enableAutoSync(current);
+        await flush();
+        expect(write).toHaveBeenCalledTimes(1);
+        expect(coordinator.snapshot().sync?.protection).toBe('protected');
+        gate.abort();
+        await flush();
+        expect(previous.storage.write).not.toHaveBeenCalled();
+        expect(write).toHaveBeenCalledTimes(1);
+        expect(coordinator.snapshot().sync?.protection).toBe('protected');
+        expect(coordinator.snapshot().loading).toBe(false);
+      } finally {
+        gate.abort();
+        coordinator.dispose();
+      }
+    },
+  );
 });

@@ -343,18 +343,21 @@ class AuthoringSyncController {
     return false;
   }
 
-  private async ensureCommandFrozen(operation: QueuedOperation): Promise<boolean> {
+  private async freezeCommand(operation: QueuedOperation): Promise<DurableSaveCommand | null> {
     if (operation.command) {
-      return true;
+      return operation.command;
     }
     const protectedCommand = await this.transaction(() => {
       operation.command = buildSaveCommand(this.state, operation);
     });
-    return protectedCommand && !this.disposed && this.identityMatches();
+    if (!protectedCommand || this.disposed || !this.identityMatches()) {
+      return null;
+    }
+    return operation.command ?? null;
   }
 
-  private async sendOperation(operation: QueuedOperation): Promise<boolean> {
-    const command = structuredClone(operation.command!);
+  private async sendOperation(operationId: string, frozen: DurableSaveCommand): Promise<boolean> {
+    const command = structuredClone(frozen);
     this.pause('saving', '正在同步…');
     let outcome: StrongSaveOutcome;
     try {
@@ -362,7 +365,7 @@ class AuthoringSyncController {
     } catch (error) {
       outcome = {
         status: 'unknown',
-        operationId: operation.operationId,
+        operationId,
         message: syncErrorMessage(error),
       };
     }
@@ -391,10 +394,8 @@ class AuthoringSyncController {
         if (operation.outcome) {
           break;
         }
-        if (!(await this.ensureCommandFrozen(operation))) {
-          break;
-        }
-        if (!(await this.sendOperation(operation))) {
+        const command = await this.freezeCommand(operation);
+        if (!command || !(await this.sendOperation(operation.operationId, command))) {
           break;
         }
       }
@@ -662,8 +663,10 @@ class AuthoringSyncController {
     return this.applyHistoryStep('redo', retainDimensionValues);
   }
 
-  private async lookupAndResolveHead(head: QueuedOperation): Promise<boolean> {
-    const command = head.command!;
+  private async lookupAndResolveHead(
+    head: QueuedOperation,
+    command: DurableSaveCommand,
+  ): Promise<boolean> {
     const result = await this.options.port.lookup(command.context);
     if (!this.identityMatches()) {
       this.pause('identity-changed', '身份已变化，已暂停同步。');
@@ -713,7 +716,7 @@ class AuthoringSyncController {
     this.running = true;
     let shouldPump = true;
     try {
-      shouldPump = await this.lookupAndResolveHead(head);
+      shouldPump = await this.lookupAndResolveHead(head, head.command);
     } catch (error) {
       this.pause('unknown', syncErrorMessage(error));
     } finally {

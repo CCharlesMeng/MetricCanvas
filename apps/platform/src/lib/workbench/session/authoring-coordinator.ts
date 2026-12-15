@@ -304,7 +304,8 @@ class AuthoringCoordinatorController implements CoordinatorLeaseHost, Coordinato
   }
 
   enableAutoSync(config: SyncConfig): void {
-    this.syncConfig = config;
+    // 即使调用方复用配置对象，每次启用也要区分上一次尚未结束的读取。
+    this.syncConfig = { storage: config.storage, port: config.port };
     if (this.state.draft) {
       void this.attachSync();
     }
