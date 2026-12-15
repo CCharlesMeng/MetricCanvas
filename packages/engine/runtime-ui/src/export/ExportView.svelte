@@ -74,7 +74,7 @@
   setContext<SourceFilterReader>(SOURCE_FILTER_CONTEXT, (id) => {
     const declaration = exportState.page.filters?.find((filter): boolean => filter.id === id);
     if (declaration?.type !== 'dimension' || !declaration.candidates) {
-      return;
+      return undefined;
     }
     return {
       declaration,

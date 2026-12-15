@@ -12,7 +12,7 @@ export function usableMapProgress(
   progress: ScreenProgress | undefined,
 ): ScreenProgress | undefined {
   if (!props.valueField || !progress?.snapshot.rows.length) {
-    return;
+    return undefined;
   }
   const pending = new Set(progress.pendingFields);
   const locationFields = [props.nameField, props.codeField, props.parentField, props.levelField];

@@ -68,7 +68,7 @@
   $effect((): (() => void) | undefined => {
     displayedIds;
     if (!filters) {
-      return;
+      return undefined;
     }
     const element = filters;
     let active = true;

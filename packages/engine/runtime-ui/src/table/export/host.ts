@@ -114,18 +114,18 @@ function singleDisplaySheet(
   locale?: string,
 ): McExportSheet | undefined {
   if (tableDataWarnings(data).length) {
-    return;
+    return undefined;
   }
   const layout = buildTableColumnLayout(
     exportColumns(component.props.columns, data, displayTitle, locale),
   );
   const capacity = EXCEL_SHEET_ROWS - layout.headerRows.length;
   if ((data.main?.snapshot.rows.length ?? 0) > capacity) {
-    return;
+    return undefined;
   }
   const projected = projectTableRows(data, component.props);
   if (projected.length > capacity) {
-    return;
+    return undefined;
   } // Includes a possible pinned summary.
   const header = headerRows(layout, component, locale).map((row): string[] =>
     row.map((cell): string => (cell ? String(cell.value) : '')),

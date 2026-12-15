@@ -287,24 +287,24 @@ function projectPinnedRow(
   for (const name of slots) {
     const slot = data[name];
     if (!slot || slot.sourceStatus === 'error') {
-      return;
+      return undefined;
     }
     if (slot.sourceStatus === 'loading') {
       if (!showPending) {
-        return;
+        return undefined;
       }
       continue;
     }
     const { snapshot } = slot;
     if (pinnedSnapshotError(snapshot)) {
-      return;
+      return undefined;
     }
     restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);
     bySlot[name] = snapshot.rows[0];
   }
   const main = bySlot[primary];
   if (!main && data[primary]?.sourceStatus !== 'loading') {
-    return;
+    return undefined;
   }
   return { main: main ?? {}, bySlot, kind: 'pinnedTop' };
 }

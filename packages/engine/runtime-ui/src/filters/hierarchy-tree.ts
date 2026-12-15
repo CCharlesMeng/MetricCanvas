@@ -149,13 +149,13 @@ export function hierarchyTreeSelection(
     return { level: currentLevel, values: [] };
   }
   if (keys.length !== 1 || snapshot.status !== 'ready') {
-    return;
+    return undefined;
   }
   const selected = snapshot.candidates.find(
     (candidate): boolean => candidateTreeKey(candidate.level, candidate.value) === keys[0],
   );
   if (!selected?.level || selected.disabled) {
-    return;
+    return undefined;
   }
   return { level: selected.level, values: [selected.value] };
 }
@@ -165,7 +165,7 @@ export function hierarchyTreeStatus(
   locale?: string,
 ): string | undefined {
   if (snapshot.status === 'ready') {
-    return;
+    return undefined;
   }
   const ui = engineUiMessages(locale);
   if (snapshot.status === 'error') {

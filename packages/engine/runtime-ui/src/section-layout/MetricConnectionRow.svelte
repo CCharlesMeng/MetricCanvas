@@ -33,7 +33,7 @@
     const target = box;
     const content = grid;
     if (!target || !content) {
-      return;
+      return undefined;
     }
     const members = item.members;
     const gaps = members.slice(1).map((member): number => metricBefore(member.component)?.gap ?? 8);

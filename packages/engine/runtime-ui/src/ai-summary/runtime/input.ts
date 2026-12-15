@@ -59,7 +59,7 @@ function readySummaryInputs(
   for (const [id, definition] of Object.entries(related)) {
     const snapshot = snapshots.get(definition.source);
     if (!snapshot || snapshot.status === 'loading') {
-      return;
+      return undefined;
     }
     inputs.push([id, definition, snapshot]);
   }
@@ -73,16 +73,16 @@ export function assembleGenerationInput(
   runtime: AiSummaryRuntimeContext,
 ): AiSummaryGenerationInput | undefined {
   if (hasAiSummaryBody(props)) {
-    return;
+    return undefined;
   }
   const region = props.scope ? regionIdentity(runtime.page, componentId) : undefined;
   if (props.scope && !region) {
-    return;
+    return undefined;
   }
   const related = aiSummaryRelatedData(runtime.page, props, runtime.tabs, componentId);
   const inputs = readySummaryInputs(related, snapshots);
   if (!inputs) {
-    return;
+    return undefined;
   }
   const question = `${props.promptTemplate ?? ''}\n\n${outputInstruction(runtime.locale)}`;
   const contextInfo: AiSummaryContextInfo = {

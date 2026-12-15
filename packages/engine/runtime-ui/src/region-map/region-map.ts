@@ -54,7 +54,7 @@ export function regionMapSelection(
   value: FilterValue | undefined,
 ): Readonly<Pick<RegionMapViewportRequest, 'level' | 'value'>> | undefined {
   if (value?.type !== 'dimension' || value.values.length !== 1) {
-    return;
+    return undefined;
   }
   const { level } = value;
   const [selected] = value.values;
@@ -70,7 +70,7 @@ export function regionMapCandidate(
   parent?: { value: unknown },
 ): FilterCandidate | undefined {
   if (snapshot.status !== 'ready' || typeof value !== 'string') {
-    return;
+    return undefined;
   }
   const node = snapshot.candidates.find(
     (candidate): boolean => candidate.level === level && candidate.value === value && !candidate.disabled,
@@ -79,7 +79,7 @@ export function regionMapCandidate(
     !node ||
     (parent && (typeof parent.value !== 'string' || node.parent?.value !== parent.value))
   ) {
-    return;
+    return undefined;
   }
   return node;
 }
@@ -91,7 +91,7 @@ export async function resolveRegionMapViewport(
 ): Promise<MapViewport | undefined> {
   const viewport = await adapter.resolveViewport?.(request, { signal });
   if (!viewport || !Array.isArray(viewport.center) || viewport.center.length !== 2) {
-    return;
+    return undefined;
   }
   const [longitude, latitude] = viewport.center;
   if (
@@ -102,7 +102,7 @@ export async function resolveRegionMapViewport(
     !Number.isFinite(viewport.zoom) ||
     viewport.zoom <= 0
   ) {
-    return;
+    return undefined;
   }
   return { center: [longitude, latitude], zoom: viewport.zoom };
 }

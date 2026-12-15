@@ -16,23 +16,23 @@ export function usableTableProgress(
   view: TableViewState | undefined,
 ): ScreenProgress | undefined {
   if (!progress) {
-    return;
+    return undefined;
   }
   const pending = new Set(progress.pendingFields);
   if (pending.size && component.props.rowVisibleWhen) {
-    return;
+    return undefined;
   }
   if (view?.sort.some((rule): boolean => pending.has(rule.field))) {
-    return;
+    return undefined;
   }
   if (Object.keys(view?.headerFilters ?? {}).some((field): boolean => pending.has(field))) {
-    return;
+    return undefined;
   }
   if (view?.search?.fields.some((field): boolean => pending.has(field))) {
-    return;
+    return undefined;
   }
   if (pending.size && view?.searchQuery && !view.search) {
-    return;
+    return undefined;
   }
   return progress;
 }
@@ -44,13 +44,13 @@ export function progressiveSlotData(
   view: TableViewState | undefined,
 ): NamedDataSlots | undefined {
   if (component.type !== 'table' || !data.main) {
-    return;
+    return undefined;
   }
   if (data.main.progress) {
     return data;
   }
   if (data.main.sourceStatus !== 'ready' && data.main.sourceStatus !== 'empty') {
-    return;
+    return undefined;
   }
   const pinned = new Set(tablePinnedSlots(component.props));
   const waiting = Object.entries(data).filter(
@@ -60,10 +60,10 @@ export function progressiveSlotData(
       (value?.sourceStatus === 'loading' || value?.sourceStatus === 'error'),
   );
   if (!waiting.length || component.props.rowVisibleWhen) {
-    return;
+    return undefined;
   }
   if (view?.searchQuery) {
-    return;
+    return undefined;
   }
   const waitingSlots = new Set(waiting.map(([slot]): string => slot));
   const operated = [
@@ -71,7 +71,7 @@ export function progressiveSlotData(
     ...Object.keys(view?.headerFilters ?? {}),
   ];
   if (operated.some((field): boolean => unresolvedSlotField(component, field, waitingSlots))) {
-    return;
+    return undefined;
   }
   return {
     ...data,

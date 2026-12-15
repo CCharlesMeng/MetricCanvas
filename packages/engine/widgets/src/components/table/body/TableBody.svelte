@@ -102,7 +102,7 @@
 
   $effect((): (() => void) | undefined => {
     if (!chunkedStaticExport || exportRowLimit >= rows.length) {
-      return;
+      return undefined;
     }
     const timer = setTimeout((): void => {
       exportRowLimit = Math.min(rows.length, exportRowLimit + STATIC_EXPORT_ROW_CHUNK);

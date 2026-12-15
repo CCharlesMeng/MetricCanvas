@@ -16,11 +16,11 @@ export interface AuthRequiredEvent {
 /** Only structured HTTP failures qualify; query rejection/permission results do not. */
 function authStatus(cause: unknown): AuthRequiredEvent['status'] | undefined {
   if (!cause || typeof cause !== 'object' || !('detail' in cause)) {
-    return;
+    return undefined;
   }
   const detail = cause.detail;
   if (!detail || typeof detail !== 'object' || !('status' in detail)) {
-    return;
+    return undefined;
   }
   return requiredStatus(detail.status);
 }

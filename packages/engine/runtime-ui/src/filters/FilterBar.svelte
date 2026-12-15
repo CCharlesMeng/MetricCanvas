@@ -193,10 +193,10 @@
 
   function iocEnumName(declaration: FilterDeclaration): string | undefined {
     if (!iocHeader || declaration.type !== 'dimension' || !declaration.options) {
-      return;
+      return undefined;
     }
     if ((declaration.display ?? 'select') !== 'select' || declaration.selection?.mode === 'single') {
-      return;
+      return undefined;
     }
     return declaration.label;
   }
@@ -208,7 +208,7 @@
       declaration.options ||
       !(declaration.candidates || declaration.candidateContext || declaration.candidateWindow)
     ) {
-      return;
+      return undefined;
     }
     const source = sourceFilters?.(declaration.id);
     if (source) {

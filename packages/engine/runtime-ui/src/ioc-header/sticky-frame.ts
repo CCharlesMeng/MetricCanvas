@@ -36,12 +36,12 @@ function nativeStickySection(
 ): HTMLElement | undefined {
   const section = anchor.closest<HTMLElement>('[data-ioc-dedicated-header]');
   if (!section || scrollBoundary(section) !== boundary) {
-    return;
+    return undefined;
   }
   // A hidden overflow box is a CSS scroll container even when it cannot follow the host scroll.
   for (let node = composedParent(section); node && node !== boundary; node = composedParent(node)) {
     if (getComputedStyle(node).overflowY === 'hidden') {
-      return;
+      return undefined;
     }
   }
   return section;

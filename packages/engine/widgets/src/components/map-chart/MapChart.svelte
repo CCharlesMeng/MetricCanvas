@@ -187,7 +187,7 @@
   $effect((): (() => void) | undefined => {
     const element = host;
     if (!element) {
-      return;
+      return undefined;
     }
 
     let active = true;

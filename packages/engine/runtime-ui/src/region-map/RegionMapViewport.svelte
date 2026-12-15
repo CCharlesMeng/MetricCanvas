@@ -42,7 +42,7 @@
   $effect((): (() => void) | undefined => {
     applied = undefined;
     if (!adapter?.resolveViewport || !level || !value) {
-      return;
+      return undefined;
     }
     const current = { key, adapter };
     const controller = new AbortController();

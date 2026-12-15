@@ -152,7 +152,7 @@
 
   $effect((): (() => void) | undefined => {
     if (!sectionGrid) {
-      return;
+      return undefined;
     }
     return installRowAlignment(sectionGrid);
   });
@@ -213,7 +213,7 @@
     void backdropId;
     if (!grid || backdropId === undefined) {
       safeArea = null;
-      return;
+      return undefined;
     }
 
     let active = true;

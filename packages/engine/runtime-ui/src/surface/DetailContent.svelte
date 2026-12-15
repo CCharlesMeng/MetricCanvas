@@ -190,7 +190,7 @@
   }
   function table(component: Component): TableRenderBinding | undefined {
     if (component.type !== 'table') {
-      return;
+      return undefined;
     }
     void revision;
     const source = resolvedSnapshot(component.data.main);

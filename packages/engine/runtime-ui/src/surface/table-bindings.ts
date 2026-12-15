@@ -213,12 +213,12 @@ export class SurfaceTableBindings {
 
   tableDefaultExpansion(loaded: Page, table: TableComponent, snapshot: DataSnapshot | undefined) {
     if (snapshot?.status !== 'ready') {
-      return;
+      return undefined;
     }
     const pagination = this.resolvedTablePagination(table, snapshot);
     const remote = remoteTableSearch(loaded.dataSources[table.data.main]);
     if ((remote || pagination?.mode === 'query') && snapshot.totalCount !== snapshot.rows.length) {
-      return;
+      return undefined;
     }
     let rows: Row[];
     if (pagination?.mode === 'query') {

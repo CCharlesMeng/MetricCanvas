@@ -63,7 +63,7 @@ function lookup(
 const validated = new WeakMap<Entry, Entry>();
 function validatedEntry(raw: Entry): Entry | undefined {
   if (typeof raw !== 'object' || !raw) {
-    return;
+    return undefined;
   }
   const cached = validated.get(raw);
   if (cached) {
@@ -112,7 +112,7 @@ function organizationDisplayName(
   value: string,
 ): string | undefined {
   if (!value) {
-    return;
+    return undefined;
   }
   const name = names && Object.hasOwn(names, value) ? names[value] : undefined;
   return typeof name === 'string' ? name.trim() || undefined : undefined;

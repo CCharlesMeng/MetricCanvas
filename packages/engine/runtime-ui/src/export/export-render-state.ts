@@ -175,7 +175,7 @@ export function exportComponentMap(
   component: Component,
 ): 'china' | 'world' | undefined {
   if (component.type !== 'mapChart') {
-    return;
+    return undefined;
   }
   const declaration = state.page.filters?.find((f): boolean => f.id === component.props.hierarchyFilter);
   return resolveMapBasemap(
@@ -191,14 +191,14 @@ function exportSlotSnapshot(
   snapshot: DataSnapshot | undefined,
 ): DataSnapshot | undefined {
   if (!snapshot) {
-    return;
+    return undefined;
   }
   if (
     component.type === 'table' &&
     tablePinnedSlots(component.props).includes(slot) &&
     pinnedSnapshotError(snapshot)
   ) {
-    return;
+    return undefined;
   }
   if (snapshot.status === 'ready') {
     restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);

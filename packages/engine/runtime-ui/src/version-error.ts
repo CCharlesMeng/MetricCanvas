@@ -7,14 +7,14 @@ export function runtimeVersionError(
   document: unknown,
 ): Extract<RuntimeViewEvent, { type: 'version-error' }> | undefined {
   if (typeof document !== 'object' || document === null || Array.isArray(document)) {
-    return;
+    return undefined;
   }
   const declared = (document as { schemaVersion?: unknown }).schemaVersion;
   if (typeof declared !== 'string' || !/^\d+\.\d+$/.test(declared)) {
-    return;
+    return undefined;
   }
   if (versionErrors(document).length === 0) {
-    return;
+    return undefined;
   }
   const supported = supportedVersions();
   return {

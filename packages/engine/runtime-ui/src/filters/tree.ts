@@ -123,7 +123,7 @@ function buildExplicitTree(
   function parentNode(value: string): FilterTreeNode | undefined {
     const parent = parents.get(value);
     if (parent === undefined) {
-      return;
+      return undefined;
     }
     const owner = nodes.get(parent);
     if (!owner) {

@@ -41,7 +41,7 @@ export function polygonBounds(polygons: Point[][][]): Bounds {
 function fit(bounds: Bounds): MapFocus | undefined {
   const [[west, south], [east, north]] = bounds;
   if (!Number.isFinite(west)) {
-    return;
+    return undefined;
   }
   const width = east - west;
   const height = north - south;

@@ -46,7 +46,7 @@
 
   $effect((): (() => void) | undefined => {
     if (!componentId || !capture) {
-      return;
+      return undefined;
     }
     const id = componentId;
     capture.set(id, (): AiSummarySnapshot => data);

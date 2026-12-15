@@ -41,7 +41,7 @@
 
   $effect((): (() => void) | undefined => {
     if (!root) {
-      return;
+      return undefined;
     }
     alignment = publishRowAlignment({
       anchor: root,

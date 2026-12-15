@@ -31,7 +31,7 @@ function dataShape(component: Component, data: NamedDataSlots): string {
 
 function frozenTable(table: TableRenderBinding | undefined): TablePresentation | undefined {
   if (!table) {
-    return;
+    return undefined;
   }
   return JSON.parse(
     JSON.stringify({

@@ -41,7 +41,7 @@
     const element = panel;
     const trigger = anchor;
     if (!element) {
-      return;
+      return undefined;
     }
     const doc = trigger.ownerDocument;
     const root = trigger.getRootNode();

@@ -112,7 +112,7 @@ export function sourceFilterPagination(
   const { declaration, declarations, filterValues, candidateContext, activeGateway } = input;
   const window = candidateContext.page && sourceCandidateWindow(candidateContext.page, declaration);
   if (!window) {
-    return;
+    return undefined;
   }
   const request = filterCandidatesRequest(
     declaration,

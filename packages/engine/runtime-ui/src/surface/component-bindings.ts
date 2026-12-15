@@ -290,7 +290,7 @@ export class SurfaceComponentBindings {
       usable = usableMapProgress(component.props, rawProgress);
     }
     if (!usable) {
-      return;
+      return undefined;
     }
     const lifecycle = this.deps.getLifecycleState();
     if (lifecycle.pageState.phase !== 'ready') {
@@ -303,11 +303,11 @@ export class SurfaceComponentBindings {
     }
     const pending = new Set(usable.pendingFields);
     if (rules.some((rule): boolean => pending.has(rule.field))) {
-      return;
+      return undefined;
     }
     const filtered = this.resolveSourceSnapshot(lifecycle, sourceId, usable.snapshot);
     if (filtered.status !== 'ready') {
-      return;
+      return undefined;
     }
     return { ...usable, snapshot: filtered };
   }
@@ -319,7 +319,7 @@ export class SurfaceComponentBindings {
     snapshot: DataSnapshot | undefined,
   ): DataSnapshot | undefined {
     if (!snapshot) {
-      return;
+      return undefined;
     }
     if (
       component.type === 'table' &&
@@ -327,7 +327,7 @@ export class SurfaceComponentBindings {
       pinnedSnapshotError(snapshot)
     ) {
       this.reportPinnedIssue(component, sourceId, snapshot);
-      return;
+      return undefined;
     }
     if (snapshot.status === 'ready') {
       restoreCellFallbacks(snapshot.rows, snapshot.cellFallbacks);

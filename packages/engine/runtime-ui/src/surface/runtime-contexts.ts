@@ -127,7 +127,7 @@ export function registerSurfaceContexts(wiring: SurfaceContextWiring): void {
     const state = wiring.getLifecycleState();
     const declaration = state.declarations.find((filter): boolean => filter.id === id);
     if (declaration?.type !== 'dimension' || !declaration.candidates) {
-      return;
+      return undefined;
     }
     return {
       declaration,
