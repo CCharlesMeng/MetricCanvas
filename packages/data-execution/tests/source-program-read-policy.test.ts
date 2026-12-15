@@ -514,3 +514,61 @@ describe('source-program read policy: cancellation & failure propagation', () =>
     }
   });
 });
+
+describe('computed source publication after a suspended read', () => {
+  function computedPage(roots: string[]): Page {
+    const source = {
+      source: { type: 'inline', rows: [{ region: 'east' }, { region: 'east' }] },
+      fields: { region: { type: 'string', role: 'dimension', label: '区域' } },
+      compute: [{ op: 'distinct', keys: ['region'] }],
+    };
+    return parseFixture({
+      schemaVersion: '6.152',
+      id: 'publication',
+      meta: { title: '快照发布' },
+      layout: 'dashboard',
+      dataSources: Object.fromEntries(roots.map(id => [id, source])),
+      sections: [{
+        id: 'main',
+        components: roots.map(id => ({
+          type: 'table',
+          id: `table-${id}`,
+          layout: { span: 12 },
+          data: { main: id },
+          props: { columns: [{ field: 'region', title: '区域' }] },
+        })),
+      }],
+    });
+  }
+
+  it.each([
+    { roots: ['first'], received: ['first'] },
+    { roots: ['first', 'second'], received: ['first', 'second', 'first'] },
+  ])('stops on abort after $received and releases the read for reuse', async ({ roots, received }) => {
+    const fetchData = vi.fn<DataGateway['fetchData']>();
+    const program = createSourceProgram(computedPage(roots), { gateway: { fetchData } });
+    const controller = new AbortController();
+    const request = { roots, conditions: new Map() };
+    const stream = program.read({ ...request, signal: controller.signal });
+    try {
+      for (const sourceId of received) {
+        expect(await stream.next()).toMatchObject({
+          done: false, value: { sourceId, snapshot: { status: 'ready', rows: [{ region: 'east' }] } },
+        });
+      }
+      const reason = new DOMException('cancel after yield', 'AbortError');
+      controller.abort(reason);
+      await expect(stream.next()).rejects.toBe(reason);
+      expect((await stream.next()).done).toBe(true);
+      const updates = [];
+      for await (const { sourceId, snapshot } of program.read(request)) {
+        updates.push(sourceId);
+        expect(snapshot).toMatchObject({ status: 'ready', rows: [{ region: 'east' }] });
+      }
+      expect(updates).toEqual([...roots, ...roots]);
+      expect(fetchData).not.toHaveBeenCalled();
+    } finally {
+      program.dispose();
+    }
+  });
+});

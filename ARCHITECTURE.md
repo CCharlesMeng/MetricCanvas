@@ -20,7 +20,7 @@ flowchart TB
     rui["engine/runtime-ui<br/>RuntimeView / 分区布局 / 状态装配 / AI 总结"]
     widgets["engine/widgets<br/>20 类纯渲染组件"]
     runtime["engine/runtime<br/>筛选状态 / 数据编排 / 导航意图"]
-    gw["engine/data-gateway<br/>浏览器 DQE 适配与诊断"]
+    gw["engine/data-gateway<br/>兼容导出"]
   end
 
   subgraph foundation["共享基础层与领域核心"]
@@ -61,7 +61,7 @@ flowchart TB
 | `packages/data-execution` (`@metriccanvas/data-execution`) | 对外交付物 | 跨浏览器与 Node 共享的取数编排、条件/定稿/候选准备、`pagedJoin`/`pagedUnion`、`compute` 算子与 DQE 协议执行 | Svelte/DOM、组件呈现、应用路由 |
 | `packages/ui` (`@metriccanvas/ui`) | 共享基础库 | 通用无领域 UI 原语组件（输入、弹层、选择、滚动等） | 页面协议、数据快照、业务查询 |
 | `packages/engine/runtime` (`@metriccanvas/engine`) | 对外交付物 | 筛选状态与 URL 同步、按需取数与条件裁剪、数据快照存储、导航意图解析 | 具体框架壳、DOM 渲染、HTTP 传输细节 |
-| `packages/engine/data-gateway` (`@metriccanvas/engine`) | 对外交付物 | 浏览器 DQE 执行适配、独立/批量调度、超时与脱值诊断 | 组件状态、页面导航、资产管理 |
+| `packages/engine/data-gateway` (`@metriccanvas/engine`) | 对外交付物 | 兼容转出 `@metriccanvas/data-execution/dqe`。实际调度、HTTP 与诊断见 [dqe](packages/data-execution/src/dqe/index.ts) | 组件状态、页面导航、资产管理 |
 | `packages/engine/widgets` (`@metriccanvas/engine`) | 对外交付物 | 20 类纯渲染组件、格式化展示与受控语义 HTML 解析渲染 | 发起查询、直接读筛选状态、路由跳转 |
 | `packages/engine/runtime-ui` (`@metriccanvas/engine`) | 对外交付物 | `RuntimeView` 正式入口、内容分区网格、筛选控件、详情视图、导出与 AI 总结垂直 Module | 资产持久化、发布治理、NL2DQE |
 | `packages/metric-canvas` (`@metriccanvas/metric-canvas`) | 对外交付物 | 叠在 `RuntimeView` 渲染主体上的搭建画布选框、拖拽与编辑意图回传 | 持有持久化文档、属性面板、第二套渲染器 |
@@ -105,7 +105,7 @@ flowchart TB
 2. **改 DQE 请求/响应编码、筛选/定稿/候选异步准备、`pagedJoin` / `pagedUnion`、表格远程视图求值或 `compute` 算子？**
    → 落 `packages/data-execution/src/`（浏览器与 Node 共享，不引入 DOM 或 Svelte）。
 3. **改筛选状态机、URL 参数解析/清理、按需取数裁剪、数据源编排、缓存/竞态或导航意图解析？**
-   → 落 `packages/engine/runtime/src/`（若仅涉及浏览器 HTTP 传输或网关诊断，落 `packages/engine/data-gateway/src/`）。
+   → 落 `packages/engine/runtime/src/`（HTTP 传输与网关诊断分别见 [transport.ts](packages/data-execution/src/dqe/transport.ts) 和 [diagnostics.ts](packages/data-execution/src/dqe/diagnostics.ts)）。
 4. **改单个组件（表格、图表、指标卡、地图等）的纯展示、格式化、受控语义 HTML 或交互事件上抛？**
    → 落 `packages/engine/widgets/src/`；若为跨组件通用的无领域基础控件，落 `packages/ui/src/`。
 5. **改 `RuntimeView` 挂载装配、分区网格/吸顶布局、筛选控件连接、详情浮层、表格/报告导出或 AI 总结垂直 Module？**

@@ -28,7 +28,7 @@ flowchart TB
 | **协议与规范化层** | `packages/page/src/` | Zod/JSON Schema 校验、语义不变式检查、`version-bounds.ts` 唯一版本真源、`normalize/compatibility.ts` 反腐败归一化 | 网络请求、Svelte/DOM、状态管理 |
 | **共享取数内核** | `packages/data-execution/src/` | 跨浏览器与 Node 共享的 `SourceProgram`、条件/定稿/候选异步准备、`pagedJoin`/`pagedUnion`、远程表格求值、`compute` 算子与 DQE 协议编解码 | Svelte/DOM、组件呈现、路由跳转 |
 | **运行时状态层** | `packages/engine/runtime/src/` | 筛选状态总线（`filter-state/`）、页面编排器（`orchestrator/`）、表格查询会话与子表编排（`table/`）、条件显隐投影（`presentation.ts`）、导航意图解析（`navigate.ts`） | DOM 渲染、HTTP 传输实现、页面资产保存 |
-| **浏览器数据网关** | `packages/engine/data-gateway/src/` | 浏览器侧 DQE 执行适配器、微任务合批、超时与 `AbortSignal` 取消、脱值查询诊断（`DqeDiagnosticRecord`） | 组件状态、页面导航、资产管理 |
+| **浏览器数据网关** | `packages/data-execution/src/dqe/`（`engine/data-gateway` 保留兼容导出） | 浏览器侧 DQE 执行适配器、微任务合批、超时与 `AbortSignal` 取消、脱值查询诊断（`DqeDiagnosticRecord`） | 组件状态、页面导航、资产管理 |
 | **运行时交互挂载面** | `packages/engine/runtime-ui/src/` | `RuntimeView` / `RuntimeSurface` 挂载装配、12 列分区与吸顶页头、三层编译期穷尽派发、`WidgetHost` 状态封装、详情浮层、Excel/PDF/PNG 导出、AI 总结 | 资产持久化、发布治理、NL2DQE |
 | **纯渲染组件层** | `packages/engine/widgets/src/` | 20 类纯渲染组件、数值/货币/时间格式化、ECharts 封装与受控语义 HTML 渲染 | 发起查询、直读筛选总线、路由跳转 |
 | **浏览器嵌入封装** | `packages/embed/src/` | Shadow DOM 隔离、ES/global 双入口、`mount/update/destroy` 生命周期与分包产物（单 JS ≤ 1,000,000 字节） | 集成应用路由栈、鉴权实现、资产存储 |

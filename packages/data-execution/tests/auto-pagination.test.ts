@@ -154,3 +154,23 @@ it('enforces projected page bytes before publishing progressive rows',async()=>{
     expect(progress).toEqual([]);expect(test.calls).toHaveLength(1);
   }finally{test.program.dispose();}
 });
+
+it('propagates cancellation from a progress callback without publishing later progress or results', async () => {
+  const session = setup(20);
+  const controller = new AbortController();
+  const reason = new DOMException('stop at progress', 'AbortError');
+  const notifications: string[] = [];
+  try {
+    await expect(session.read({}, {
+      signal: controller.signal,
+      onProgress(id): void {
+        notifications.push(id);
+        controller.abort(reason);
+      },
+    })).rejects.toBe(reason);
+    expect(notifications).toEqual([root]);
+    expect(await session.read({}, { freshness: 'refresh' })).toMatchObject({ status: 'ready', totalCount: 20 });
+  } finally {
+    session.program.dispose();
+  }
+});

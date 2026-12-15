@@ -100,6 +100,24 @@ function computeContext(request: FrozenReadRequest) {
   };
 }
 
+function requiredSnapshot(snapshots: ReadonlyMap<string, DataSnapshot>, id: string): DataSnapshot {
+  const snapshot = snapshots.get(id);
+  if (!snapshot) throw new Error(`Missing completed source snapshot: ${id}`);
+  return snapshot;
+}
+
+function guardedProgress(
+  notify: SourceRead['onProgress'],
+  signal: AbortSignal,
+): SourceRead['onProgress'] {
+  if (!notify) return undefined;
+  return (id, progress): void => {
+    if (signal.aborted) return;
+    notify(id, progress);
+    signal.throwIfAborted();
+  };
+}
+
 function reportError(ctx: ReadContext, id: string, snapshot: DataSnapshot): void {
   if (snapshot.status !== 'error' || snapshot.error.code === 'DQE_CANCELLED') return;
   const fingerprint = `${snapshot.error.code}\n${snapshot.error.message}`;
@@ -111,6 +129,7 @@ function reportError(ctx: ReadContext, id: string, snapshot: DataSnapshot): void
     ...describeExportSource(ctx.state.page, id),
     ...snapshot.error,
   });
+  ctx.request.signal.throwIfAborted();
 }
 
 function reportSourceState(
@@ -118,10 +137,10 @@ function reportSourceState(
   id: string,
   snapshots: ReadonlyMap<string, DataSnapshot>,
 ): void {
-  reportError(ctx, id, ctx.raw.get(id)!);
+  reportError(ctx, id, requiredSnapshot(ctx.raw, id));
   const deps = [...executionSourceIds(ctx.state.page, [id], ctx.sources)];
   if (deps.every((dependency) => ctx.raw.has(dependency))) {
-    reportError(ctx, id, snapshots.get(id) ?? ctx.raw.get(id)!);
+    reportError(ctx, id, snapshots.get(id) ?? requiredSnapshot(ctx.raw, id));
   }
 }
 
@@ -305,7 +324,7 @@ function sourceProjection(
 ): DataSnapshot {
   const deps = [...executionSourceIds(ctx.state.page, [id], ctx.sources)];
   return deps.every((dependency) => ctx.raw.has(dependency))
-    ? (snapshots.get(id) ?? ctx.raw.get(id)!)
+    ? (snapshots.get(id) ?? requiredSnapshot(ctx.raw, id))
     : { status: 'loading' };
 }
 
@@ -410,7 +429,11 @@ export async function* readSourceProgram(
   });
   const scope = state.sourceReadScope(frozen.freshness, frozenInputs);
   const linked = linkAbortSignals([...signals, candidateScope.signal]);
-  const request: FrozenReadRequest = { ...frozen, signal: linked.signal };
+  const request: FrozenReadRequest = {
+    ...frozen,
+    signal: linked.signal,
+    onProgress: guardedProgress(frozen.onProgress, linked.signal),
+  };
   try {
     const ctx = createReadContext(
       state,
@@ -427,6 +450,8 @@ export async function* readSourceProgram(
     const pending = new Map([...ctx.ids].map((id) => [id, runSourceTask(ctx, id).then(() => id)]));
     void Promise.allSettled(pending.values());
     while (pending.size) {
+      // On resume, check cancellation before waiting for another task.
+      request.signal.throwIfAborted();
       const id = await Promise.race(pending.values());
       pending.delete(id);
       request.signal.throwIfAborted();
@@ -440,16 +465,18 @@ export async function* readSourceProgram(
       });
       publishOrdinaryProgress(ctx, snapshots);
       reportSourceState(ctx, id, snapshots);
+      request.signal.throwIfAborted();
       yield {
         ...candidateMarker(ctx, id),
         sourceId: id,
         snapshot: sourceProjection(ctx, id, snapshots),
-        raw: ctx.raw.get(id)!,
+        raw: requiredSnapshot(ctx.raw, id),
         initial: ctx.initials.get(id),
         viewCorrection: ctx.corrections.get(id),
         query: ctx.queries.get(id),
       };
     }
+    request.signal.throwIfAborted();
     // Raw success can precede compute dependencies. Publish final projections after all settle.
     const finalSources = new Map(
       [...ctx.sources].filter(([id]) => ctx.ids.has(id) || ctx.raw.has(id)),
@@ -459,12 +486,14 @@ export async function* readSourceProgram(
     });
     for (const id of ctx.ids) {
       if (state.compiled.sources.get(id)?.compute?.length) {
-        reportError(ctx, id, final.get(id)!);
+        request.signal.throwIfAborted();
+        const snapshot = requiredSnapshot(final, id);
+        reportError(ctx, id, snapshot);
         yield {
           ...candidateMarker(ctx, id),
           sourceId: id,
-          snapshot: final.get(id)!,
-          raw: ctx.raw.get(id)!,
+          snapshot,
+          raw: requiredSnapshot(ctx.raw, id),
         };
       }
     }
