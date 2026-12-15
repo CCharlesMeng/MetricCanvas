@@ -311,7 +311,24 @@ it('detects actual secondary binding overrides and row-expansion private fields'
   expect(inspectAuthoringPresentation(parsed.page).findings.map((f): string => f.path)).toEqual([
     '/sections/0/components/1/props/columns/0/secondaryField',
   ]);
-  const expansion = JSON.parse(
+  interface ExpansionDocument {
+    dataSources: {
+      customers: {
+        fields: {
+          orders: { items: { fields: { amount: { type: string; defaultFormat?: string } } } };
+        };
+      };
+    };
+    sections: Array<{
+      components: Array<{
+        props: {
+          rowExpansion?: { table: { columns: [object, object, { field: { format?: string } }] } };
+        };
+      }>;
+    }>;
+  }
+
+  const expansion: ExpansionDocument = JSON.parse(
     readFileSync(
       'tools/fixtures/local-authoring-data/frozen-pages/table-row-expansion-inline.json',
       'utf8',
@@ -359,9 +376,8 @@ it('component moves and JSON object key order keep existing numeric settings sta
 });
 
 it('shares declaration and recommendation boundary vectors with the Python authoring profile', async (): Promise<void> => {
-  const vectors = JSON.parse(
-    readFileSync('metriccanvas-authoring/core/presentation/conformance.json', 'utf8'),
-  );
+  const vectors: typeof import('../metriccanvas-authoring/core/presentation/conformance.json') =
+    JSON.parse(readFileSync('metriccanvas-authoring/core/presentation/conformance.json', 'utf8'));
   const { formatApplicability } = await import('../metriccanvas-authoring/core/presentation/audit');
   for (const vector of vectors) {
     expect(

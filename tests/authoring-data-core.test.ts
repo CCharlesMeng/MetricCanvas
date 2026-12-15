@@ -12,12 +12,13 @@ import {
 } from '../tools/scripts/local-authoring/local-authoring-data-analysis';
 import { scopePageData as legacyScope } from '../tools/scripts/local-authoring/local-authoring-data-scope';
 
-const schema = JSON.parse(
-  readFileSync(
-    'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json',
-    'utf8',
-  ),
-);
+const schema: typeof import('../metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json') =
+  JSON.parse(
+    readFileSync(
+      'metriccanvas-authoring/skill/metriccanvas-local-authoring/references/page-metadata/schema.json',
+      'utf8',
+    ),
+  );
 interface ScanVector {
   page: string;
   document?: Record<string, unknown>;
@@ -41,7 +42,8 @@ afterAll((): void => rmSync(isolated, { recursive: true, force: true }));
 
 describe('product authoring scan/scope preserve the frozen CLI behavior', (): void => {
   it.each(parity.cases)('complete ordered output and unchanged inputs: $page', (vector): void => {
-    const page = vector.document ?? JSON.parse(readFileSync(vector.page, 'utf8'));
+    const page: NonNullable<ScanVector['document']> =
+      vector.document ?? JSON.parse(readFileSync(vector.page, 'utf8'));
     const before = JSON.stringify({ page, schema });
     const scan = scanPageData(page, schema);
     expect(hashBytes(JSON.stringify(scan))).toBe(vector.scanSha256);
@@ -101,12 +103,13 @@ describe('product authoring scan/scope preserve the frozen CLI behavior', (): vo
 });
 
 it('includes source-candidate outputs in complete scans and component reading closures', (): void => {
-  const page = JSON.parse(
-    readFileSync(
-      'pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',
-      'utf8',
-    ),
-  );
+  const page: typeof import('../pages/capabilities/filters/filters-controls-exclusions-and-visibility.json') =
+    JSON.parse(
+      readFileSync(
+        'pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',
+        'utf8',
+      ),
+    );
   const scan = scanPageData(page, schema);
   expect(
     scan.uses

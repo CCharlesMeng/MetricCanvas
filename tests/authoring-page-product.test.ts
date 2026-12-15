@@ -4,6 +4,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { JsonObject } from '../packages/page/src/query';
 import { parsePage } from '../packages/page/src/validate';
 import { upgradePageDocument } from '../packages/page/src/upgrade/upgrade-document';
 import { runPageParameterProgram } from '../packages/page/src/params/parameter-program';
@@ -14,19 +15,31 @@ import { OPERATIONS, SELF_TESTS } from '../metriccanvas-authoring/core/page/prod
 import { scanPageData } from '../metriccanvas-authoring/core/page/data-scan';
 import { pageSchema } from '../packages/page/src/schema';
 
-const { Ajv } = createRequire(path.resolve('packages/page/package.json'))('ajv');
+const { Ajv }: typeof import('ajv') = createRequire(path.resolve('packages/page/package.json'))(
+  'ajv',
+);
 const root = mkdtempSync(path.join(tmpdir(), 'authoring-page-product-'));
 const program = path.join(root, 'scripts/authoring-page-program.mjs');
-const vector = JSON.parse(
+interface ParameterFixture {
+  input: JsonObject;
+  context: Extract<Parameters<typeof runPageParameterProgram>[0], { context: object }>['context'];
+  selectedIds: string[];
+  template: JsonObject;
+  candidates: JsonObject[];
+  originalValues: Record<string, string[] | { start: string; end: string }>;
+  filled: JsonObject;
+  execution: JsonObject;
+}
+
+const vector: ParameterFixture = JSON.parse(
   readFileSync(
     'metriccanvas-authoring/contract-snapshot/page/conformance/parameter-extraction.json',
     'utf8',
   ),
 );
 const evaluation = { instant: '2026-11-03T00:00:00Z', timeZone: 'Asia/Shanghai' };
-const document = JSON.parse(
-  readFileSync('packages/page/fixtures/contract-valid/query-dashboard.json', 'utf8'),
-);
+const document: typeof import('../packages/page/fixtures/contract-valid/query-dashboard.json') =
+  JSON.parse(readFileSync('packages/page/fixtures/contract-valid/query-dashboard.json', 'utf8'));
 
 beforeAll(async (): Promise<void> => {
   for (const [file, content] of await authoringPageProgramOutputs(process.cwd())) {
@@ -62,7 +75,7 @@ function invoke(operation: string, input: unknown): PageReceipt {
     },
   );
   expect(child.stderr).toBe('');
-  const receipt = JSON.parse(child.stdout);
+  const receipt: PageReceipt = JSON.parse(child.stdout);
   expect(child.status).toBe(receipt.status === 'error' ? 2 : 0);
   if (receipt.status !== 'error') {
     const schema = OPERATIONS[operation as keyof typeof OPERATIONS].outputSchema;
@@ -190,7 +203,9 @@ describe('standalone deterministic authoring program', (): void => {
     for (const [file, content] of twice) {
       expect(readFileSync(path.join(root, file), 'utf8')).toBe(content);
     }
-    const published = JSON.parse(readFileSync(path.join(root, 'operations.json'), 'utf8'));
+    const published: Record<string, (typeof OPERATIONS)[keyof typeof OPERATIONS]> = JSON.parse(
+      readFileSync(path.join(root, 'operations.json'), 'utf8'),
+    );
     for (const [id, contract] of Object.entries(OPERATIONS)) {
       expect(published[id]).toEqual(contract);
     }

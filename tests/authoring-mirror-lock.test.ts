@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  type AuthoringMirrorsLock,
   buildAuthoringMirrorsLock,
   computeTreeFingerprint,
   selectSubtree,
@@ -30,7 +31,7 @@ describe('authoring-mirror-lock', (): void => {
     });
 
     expect(first).toBe(second);
-    const parsed = JSON.parse(first);
+    const parsed: AuthoringMirrorsLock = JSON.parse(first);
     expect(parsed.lockVersion).toBe(1);
     expect(parsed.productContractVersion).toBe('0.1.0');
     expect(parsed.pageSchemaVersion).toBe('6.142');

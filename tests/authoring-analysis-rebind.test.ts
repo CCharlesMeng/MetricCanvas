@@ -25,6 +25,7 @@ import { extensionSelfTests } from '../tools/scripts/authoring-extension-self-te
 import { pageSchema } from '../packages/page/src/schema';
 import {
   type MutableResult,
+  type MutableSalesPage,
   ordinaryPage,
   rawInput,
   linkedFixture,
@@ -33,20 +34,39 @@ import {
   dependentFixture,
 } from './authoring-association-fixtures';
 
-const parity = JSON.parse(
-  readFileSync('tools/fixtures/local-authoring-data/analysis-parity.json', 'utf8'),
-);
+type KnowledgeDemo = typeof import('../tools/fixtures/local-authoring-data/frozen-pages/local-authoring-knowledge-demo.json');
+type OriginalFields = ReturnType<typeof ordinaryPage>['dataSources']['sales']['fields'];
+interface RegroupedPage {
+  sections: ReturnType<typeof ordinaryPage>['sections'];
+  dataSources: {
+    sales: {
+      fields:
+        | OriginalFields
+        | {
+            dimensions: { region: Omit<OriginalFields['region'], 'role'> };
+            measures: { value: Omit<OriginalFields['value'], 'role'> };
+          };
+    };
+  };
+}
+
+const parity: typeof import('../tools/fixtures/local-authoring-data/analysis-parity.json') =
+  JSON.parse(readFileSync('tools/fixtures/local-authoring-data/analysis-parity.json', 'utf8'));
 const frozenSchemaText = readFileSync(
   'tools/fixtures/local-authoring-data/analysis-schema-6.82.json',
   'utf8',
 );
-const frozenSchema = JSON.parse(frozenSchemaText);
-const frozenSchemaProvenance = JSON.parse(
-  readFileSync('tools/fixtures/local-authoring-data/analysis-schema-6.82.provenance.json', 'utf8'),
-);
-const adopted = JSON.parse(
-  readFileSync('tests/fixtures/authoring-first-release-page-operations.json', 'utf8'),
-);
+const frozenSchema: typeof import('../tools/fixtures/local-authoring-data/analysis-schema-6.82.json') =
+  JSON.parse(frozenSchemaText);
+const frozenSchemaProvenance: typeof import('../tools/fixtures/local-authoring-data/analysis-schema-6.82.provenance.json') =
+  JSON.parse(
+    readFileSync(
+      'tools/fixtures/local-authoring-data/analysis-schema-6.82.provenance.json',
+      'utf8',
+    ),
+  );
+const adopted: typeof import('./fixtures/authoring-first-release-page-operations.json') =
+  JSON.parse(readFileSync('tests/fixtures/authoring-first-release-page-operations.json', 'utf8'));
 const root = mkdtempSync(path.join(tmpdir(), 'authoring-association-'));
 beforeAll(async (): Promise<void> => {
   for (const [file, text] of [
@@ -87,7 +107,7 @@ function invoke(
     },
   );
   expect(run.stderr).toBe('');
-  const receipt = JSON.parse(run.stdout);
+  const receipt: ReturnType<typeof invoke> = JSON.parse(run.stdout);
   expect(run.status).toBe(receipt.status === 'error' ? 2 : 0);
   return receipt;
 }
@@ -116,7 +136,7 @@ function rebind(input: unknown): TestReceipt<ReturnType<typeof rebindPageSource>
 describe('report core and exact baseline identity', (): void => {
   it('preserves the frozen draft bytes and full ordered legacy rejection list', (): void => {
     const pageText = readFileSync(parity.page, 'utf8');
-    const page = JSON.parse(pageText);
+    const page: KnowledgeDemo = JSON.parse(pageText);
     const schema = frozenSchema;
     const md = readFileSync(parity.md, 'utf8');
     expect(hashBytes(frozenSchemaText)).toBe(frozenSchemaProvenance.fileSha256);
@@ -130,7 +150,7 @@ describe('report core and exact baseline identity', (): void => {
 
   it('uses the current product Schema identity while preserving the legacy draft semantics', (): void => {
     const pageText = readFileSync(parity.page, 'utf8');
-    const page = JSON.parse(pageText);
+    const page: KnowledgeDemo = JSON.parse(pageText);
     const md = readFileSync(parity.md, 'utf8');
     const frozen = draftAnalysis(page, frozenSchema, hashBytes(pageText), md);
     const current = draftAnalysis(page, pageSchema, hashBytes(pageText), md);
@@ -344,7 +364,7 @@ describe('atomic ordinary source replacement', (): void => {
     );
     const output = rebind(fixture.rebind);
     expect(output.status).toBe('ok');
-    const original = JSON.parse(fixture.input.documentJson);
+    const original: MutableSalesPage = JSON.parse(fixture.input.documentJson);
     assert.isNotNull(output.data.document);
     expect(output.data.document.dataSources.dependent.source.query).toEqual(
       original.dataSources.dependent.source.query,
@@ -356,7 +376,7 @@ describe('atomic ordinary source replacement', (): void => {
 
   it('refuses an affected computed consumer without shrinking the dependency closure', (): void => {
     const fixture = dependentFixture();
-    const document = JSON.parse(fixture.input.documentJson);
+    const document: MutableSalesPage = JSON.parse(fixture.input.documentJson);
     document.dataSources.dependent.compute = [
       { op: 'sumFields', fields: ['value'], output: 'sum', onMissing: 'zero' },
     ];
@@ -375,7 +395,7 @@ describe('atomic ordinary source replacement', (): void => {
     const before = JSON.stringify(fixture.rebind);
     const output = rebind(fixture.rebind);
     expect(output.status).toBe('ok');
-    const old = JSON.parse(fixture.input.documentJson);
+    const old: ReturnType<typeof ordinaryPage> = JSON.parse(fixture.input.documentJson);
     const document = output.data.document;
     assert.isNotNull(document);
     expect(document.sections).toEqual(old.sections);
@@ -480,8 +500,11 @@ describe('atomic ordinary source replacement', (): void => {
 
   it('preserves grouped field declarations while mapping every stable field through the shared product projection', (): void => {
     const fixture = linkedFixture();
-    const document = JSON.parse(fixture.input.documentJson);
+    const document: RegroupedPage = JSON.parse(fixture.input.documentJson);
     const old = document.dataSources.sales.fields;
+    if (!('region' in old)) {
+      throw new Error('Missing flat sales fields');
+    }
     const { role: dimensionRole, ...dimension } = old.region;
     const { role: measureRole, ...measure } = old.value;
     document.dataSources.sales.fields = {
@@ -506,7 +529,7 @@ describe('atomic ordinary source replacement', (): void => {
 
   it('keeps declared filter consumers and interactions while checking their exact query bindings', (): void => {
     const fixture = linkedFixture();
-    const document = JSON.parse(fixture.input.documentJson);
+    const document: MutableSalesPage = JSON.parse(fixture.input.documentJson);
     const record: MutableResult = structuredClone(fixture.record);
     const binding = { 'region-filter': { target: 'dimension', queryField: '地区' } };
     document.filters = [{ id: 'region-filter', type: 'dimension', dimension: 'region' }];
@@ -656,7 +679,7 @@ describe('atomic ordinary source replacement', (): void => {
 
   it('does not treat the same pageId or stable uses as permission to adopt a stale report', (): void => {
     const fixture = linkedFixture();
-    const changed = JSON.parse(fixture.input.documentJson);
+    const changed: ReturnType<typeof ordinaryPage> = JSON.parse(fixture.input.documentJson);
     changed.meta.title = '未保存修改';
     const input = { ...fixture.rebind, ...rawInput(changed) };
     expect(codes(rebind(input))).toContain('ANALYSIS_BASELINE_STALE');
@@ -676,7 +699,16 @@ describe('atomic ordinary source replacement', (): void => {
 
   it('requires attributed baseline scope for inline conversion and never overrides observable query scope', (): void => {
     const fixture = linkedFixture();
-    const document = JSON.parse(fixture.input.documentJson);
+    const document: {
+      dataSources: {
+        sales: {
+          source:
+            | ReturnType<typeof ordinaryPage>['dataSources']['sales']['source']
+            | { type: 'inline'; rows: Array<{ region: string; value: number }> };
+          fields: OriginalFields;
+        };
+      };
+    } = JSON.parse(fixture.input.documentJson);
     document.dataSources.sales.source = { type: 'inline', rows: [{ region: 'CN', value: 10 }] };
     for (const definition of Object.values(document.dataSources.sales.fields) as Array<{
       queryField?: string;

@@ -17,10 +17,15 @@ import { parsePage } from '../packages/page/src/validate';
 import { runAuthoringPageOperation } from '../metriccanvas-authoring/core/page/product';
 
 const root = mkdtempSync(path.join(tmpdir(), 'authoring-temporal-'));
-const source = JSON.parse(
+const source: BoundaryDocument = JSON.parse(
   readFileSync('packages/page/fixtures/contract-valid/time-point-no-future.json', 'utf8'),
 );
-const parameter = JSON.parse(
+interface ParameterFixture {
+  template: { filters: Array<{ id: string; disableFuture?: boolean }> };
+  originalValues: Record<string, string[] | { start: string; end: string }>;
+}
+
+const parameter: ParameterFixture = JSON.parse(
   readFileSync(
     'metriccanvas-authoring/contract-snapshot/page/conformance/parameter-extraction.json',
     'utf8',
@@ -61,7 +66,7 @@ function invoke(operation: string, input: unknown, TZ: string): TemporalReceipt 
     },
   );
   expect(child.stderr).toBe('');
-  const receipt = JSON.parse(child.stdout);
+  const receipt: TemporalReceipt = JSON.parse(child.stdout);
   expect(child.status).toBe(receipt.status === 'error' ? 2 : 0);
   return receipt;
 }

@@ -347,9 +347,51 @@ export interface MutableResult {
   };
 }
 
+type SalesDsl = SalesQuery['body']['dsl_list'][number];
+type EditableSource = {
+  fields: Partial<SalesSource['fields']> & {
+    value: SalesSource['fields']['value'];
+    sum?: { type: string; role: string; unit: string };
+  };
+  compute?: Array<{ op: string; fields: string[]; output: string; onMissing: string }>;
+  source: {
+    resultScope?: string;
+    query: {
+      body: { dsl_list: Array<Omit<SalesDsl, 'order'> & { order: Partial<SalesDsl['order']> }> };
+      filterBindings?: Record<string, { target: string; queryField: string }>;
+      resultBindings?: Array<{
+        source: string;
+        field: string;
+        target: string;
+        queryField: string;
+        maxValues: number;
+      }>;
+    };
+    initial: { rows: Array<{ 地区?: string; 金额: number }>; totalCount: number };
+  };
+};
+interface EditableComponent {
+  id: string;
+  data: Record<string, string>;
+  props: {
+    pinnedTop?: { data: string };
+    actions?: Array<{ on: string; writeFilter: string; field: string }>;
+    columns: Array<{
+      field: string | { data: string; field: string; format?: string };
+      title?: string;
+      pinnedTop?: { text: string } | { field: { data: string; field: string } };
+    }>;
+  };
+}
+export interface MutableSalesPage {
+  dataSources: Record<string, EditableSource>;
+  filters?: Array<{ id: string; type: string; dimension: string }>;
+  sections: Array<{ components: EditableComponent[] }>;
+}
+
 export function auxiliaryFixture(): LinkedFixture {
   const fixture = linkedFixture();
-  const document = JSON.parse(fixture.input.documentJson);
+  const document: MutableSalesPage = JSON.parse(fixture.input.documentJson);
   document.dataSources.previous = structuredClone(document.dataSources.sales);
   for (const component of document.sections[0].components.slice(0, 2)) {
     component.data.previous = 'previous';
@@ -380,7 +422,7 @@ export function auxiliaryFixture(): LinkedFixture {
 
 export function dependentFixture(): LinkedFixture<MutableResult> {
   const fixture = linkedFixture();
-  const document = JSON.parse(fixture.input.documentJson);
+  const document: MutableSalesPage = JSON.parse(fixture.input.documentJson);
   const record: MutableResult = structuredClone(fixture.record);
   document.dataSources.sales.source.resultScope = 'complete';
   document.dataSources.sales.source.query.body.dsl_list[0].order = {};
@@ -415,7 +457,7 @@ export function dependentFixture(): LinkedFixture<MutableResult> {
 
 export function pinnedFixture(): LinkedFixture<MutableResult, { value: string }> {
   const fixture = linkedFixture();
-  const document = JSON.parse(fixture.input.documentJson);
+  const document: MutableSalesPage = JSON.parse(fixture.input.documentJson);
   const record: MutableResult = structuredClone(fixture.record);
   const summary = structuredClone(document.dataSources.sales);
   delete summary.fields.region;
