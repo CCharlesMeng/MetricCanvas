@@ -22,7 +22,7 @@ function selected(result, rule) {
   return rows.map(({ line, col, detail }) => [line, col, detail]);
 }
 
-export function registerBoundaryCases(projectFixture) {
+function registerNodeCases(projectFixture) {
   test('v18 Node input review requires real signatures, follows constants and keeps distinct argument roles', (t) => {
     const rows = nodeFixture(projectFixture, t, [
       'import { exec as run, execFileSync } from "node:child_process";',
@@ -110,7 +110,7 @@ export function registerBoundaryCases(projectFixture) {
   });
 }
 
-export function registerDisclosureCases(projectFixture) {
+function registerDisclosureCases(projectFixture) {
   test('v19 distinguishes raw typed inputs from credentials and never includes raw arguments', (t) => {
     const result = nodeFixture(projectFixture, t, [
       'import type { IncomingMessage } from "node:http";',
@@ -214,7 +214,7 @@ export function registerDisclosureCases(projectFixture) {
   });
 }
 
-export function registerBrowserCases(projectFixture) {
+function registerBrowserCases(projectFixture) {
   test('v20 follows standard storage, session reads and database values while excluding custom receivers', (t) => {
     const { run } = projectFixture(t, {
       'main.ts': [
@@ -281,4 +281,33 @@ export function registerBrowserCases(projectFixture) {
       [5, 40, 'insertAdjacentHTML'],
     ]);
   });
+}
+
+function registerTemplateCases(projectFixture) {
+  test('v21 G.EDV.05 resolves the component template compiler, distinct from data and module compilation', (t) => {
+    const result = nodeFixture(projectFixture, t, [
+      'import { compile as template, compileModule } from "svelte/compiler";',
+      'declare const field: HTMLTextAreaElement;',
+      'const input = process.argv[2];',
+      'template(input, {});',
+      'template(field.value, {});',
+      'template("static", { filename: input });',
+      'compileModule(input, {});',
+      'function compile(input: string) { return input; }',
+      'compile(input);',
+      'function prepare(value: string) { return value.trim(); }',
+      'template(prepare(input), {});',
+    ]);
+    assert.deepEqual(selected(result, 'template-input'), [
+      [4, 10, 'argv/direct'],
+      [5, 10, 'control/direct'],
+    ]);
+  });
+}
+
+export function registerBoundaryCases(projectFixture) {
+  registerNodeCases(projectFixture);
+  registerDisclosureCases(projectFixture);
+  registerBrowserCases(projectFixture);
+  registerTemplateCases(projectFixture);
 }

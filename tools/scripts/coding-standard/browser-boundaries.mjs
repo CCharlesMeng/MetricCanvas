@@ -3,6 +3,7 @@ import { sensitiveInput } from './disclosure.mjs';
 import { traceInput } from './node-boundaries.mjs';
 
 export const BROWSER_MESSAGES = {
+  'template-input': 'G.EDV.05 外部输入参与组件模板编译，核实来源与允许的模板范围',
   'storage-sensitive-source': 'G.WST.01 网页存储的值来自需复核的来源，核对授权、脱敏和保存期限',
   'session-persistence': 'G.WST.02 会话存储值写入持久存储，核实清理策略和用户意愿',
   'database-sensitive-source': 'G.WSQ.01 浏览器数据库写入需复核的值，核实离线需求与字段分级',
@@ -115,6 +116,7 @@ export function browserWrite(node, ctx) {
 }
 
 export function browserCall(call, ctx, member) {
+  compilerInput(call, ctx);
   const ref = call.expression;
   if (!ts.isPropertyAccessExpression(ref)) {
     return;
@@ -126,5 +128,25 @@ export function browserCall(call, ctx, member) {
     database(call, ctx);
   } else if (name === 'insertAdjacentHTML') {
     htmlValue(ref.name, call.arguments[1], ctx);
+  }
+}
+
+function compilerInput(call, ctx) {
+  const declaration = ctx.checker.getResolvedSignature(call)?.getDeclaration();
+  if (declaration?.name?.text !== 'compile' || !ts.isFunctionDeclaration(declaration)) {
+    return;
+  }
+  const source = declaration.getSourceFile();
+  const path = source.fileName.replaceAll('\\', '/');
+  if (!source.isDeclarationFile || !path.endsWith('/node_modules/svelte/types/index.d.ts')) {
+    return;
+  }
+  if (ts.findAncestor(declaration, ts.isModuleDeclaration)?.name.text !== 'svelte/compiler') {
+    return;
+  }
+  const argument = call.arguments[0];
+  const input = argument && (traceInput(argument, ctx) ?? traceInput(argument, ctx, inputValue));
+  if (input) {
+    ctx.report('template-input', argument, `${input.source}/${input.mode}`);
   }
 }

@@ -11,6 +11,7 @@ const EXTRA_BINDINGS = new Set([
 ]);
 const CONFIG = /^[^.].*\.config\.[cm]?[jt]s$/;
 export const MODULE_MESSAGES = {
+  'distribution-options': 'P.11 分发构建显式配置调试选项，核对生效模式及制品清单',
   'doc-parameter': 'P.02 文档参数未在具名函数的形参中找到，复核注释是否过时',
   'export-function-style': 'P.05 同模块具名导出的函数写法混用，核实提升与绑定差异',
   'dynamic-config': 'G.PRJ.04 配置脚本存在动态行为，核实工具支持和环境依赖',
@@ -168,6 +169,9 @@ function dynamicKey(node) {
 }
 
 function configReview(node, ctx) {
+  if (ts.isPropertyAssignment(node)) {
+    distributionOption(node, ctx);
+  }
   if (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) {
     environment(node, ctx);
   } else if (ts.isConditionalExpression(node)) {
@@ -188,4 +192,74 @@ export function configVisitor(ctx) {
     return (node) => configReview(node, ctx);
   }
   return undefined;
+}
+
+// Only the two Vite entry points listed by the distribution review are in scope.
+const PLATFORM = 'apps/platform/vite.config.ts';
+const EMBED = 'packages/embed/vite.config.ts';
+
+function buildObject(node, file) {
+  if (!ts.isObjectLiteralExpression(node)) {
+    return false;
+  }
+  const owner = node.parent;
+  if (ts.isPropertyAssignment(owner) && owner.name.text === 'build') {
+    const call = owner.parent.parent;
+    return (
+      ts.isCallExpression(call) &&
+      ts.isIdentifier(call.expression) &&
+      call.expression.text === 'defineConfig'
+    );
+  }
+  if (file !== PLATFORM || !ts.isReturnStatement(owner)) {
+    return false;
+  }
+  const builder = ts.findAncestor(owner, ts.isFunctionLike);
+  return builder?.name?.text === 'resolveBuildConfig';
+}
+
+function optionContext(object, file) {
+  if (buildObject(object, file)) {
+    return 'build';
+  }
+  const condition = object.parent;
+  if (!ts.isConditionalExpression(condition) || condition.condition === object) {
+    return undefined;
+  }
+  let node = condition;
+  while (ts.isParenthesizedExpression(node.parent)) {
+    node = node.parent;
+  }
+  if (ts.isSpreadAssignment(node.parent) && buildObject(node.parent.parent, file)) {
+    return 'conditional';
+  }
+  return undefined;
+}
+
+function setting(name, value) {
+  if (name === 'minify' && value.kind === S.FalseKeyword) {
+    return 'minify-off';
+  }
+  if (name !== 'sourcemap') {
+    return undefined;
+  }
+  if (value.kind === S.TrueKeyword) {
+    return 'map-on';
+  }
+  if (ts.isStringLiteralLike(value) && ['inline', 'hidden'].includes(value.text)) {
+    return `map-${value.text}`;
+  }
+  return undefined;
+}
+
+function distributionOption(node, ctx) {
+  const file = ctx.ast.fileName;
+  if (file !== PLATFORM && file !== EMBED) {
+    return;
+  }
+  const option = setting(node.name.text, ts.skipOuterExpressions(node.initializer));
+  const context = option && optionContext(node.parent, file);
+  if (context) {
+    ctx.report('distribution-options', node.name.getStart(ctx.ast), `${context}/${option}`);
+  }
 }

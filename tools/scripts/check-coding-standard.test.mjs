@@ -22,7 +22,7 @@ import {
   RULESET_VERSION,
   scan,
 } from './check-coding-standard.mjs';
-import { registerBoundaryCases, registerBrowserCases, registerDisclosureCases } from './coding-standard/boundary-cases.mjs';
+import { registerBoundaryCases } from './coding-standard/boundary-cases.mjs';
 import { registerEffectCases } from './coding-standard/effect-cases.mjs';
 import { reviewProject } from './coding-standard/project.mjs';
 import { registerProjectCases } from './coding-standard/project-cases.mjs';
@@ -1990,5 +1990,3 @@ test('v13 类型查询不算实际读取，简写属性引用按值绑定追踪�
 registerProjectCases(projectFixture);
 registerEffectCases(projectFixture);
 registerBoundaryCases(projectFixture);
-registerDisclosureCases(projectFixture);
-registerBrowserCases(projectFixture);

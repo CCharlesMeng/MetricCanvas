@@ -173,3 +173,41 @@ export function verifyModuleCli(run, cwd) {
   );
   rmSync(config);
 }
+
+test('v21 P.11 lists deployment build options separately from conditional debug choices', () => {
+  const direct = [
+    'export default defineConfig({',
+    '  build: { minify: false, sourcemap: "hidden" },',
+    '  test: { minify: false, sourcemap: true },',
+    '});',
+  ].join('\n');
+  assert.deepEqual(positions('distribution-options', direct, 'packages/embed/vite.config.ts'), [
+    [2, 12, 'build/minify-off'],
+    [2, 27, 'build/map-hidden'],
+  ]);
+  const guarded = [
+    'function resolveBuildConfig(debug: boolean) {',
+    '  return {',
+    '    outDir: "distribution",',
+    '    ...(debug ? { minify: false, sourcemap: true } : {}),',
+    '  };',
+    '}',
+  ].join('\n');
+  assert.deepEqual(positions('distribution-options', guarded, 'apps/platform/vite.config.ts'), [
+    [4, 19, 'conditional/minify-off'],
+    [4, 34, 'conditional/map-on'],
+  ]);
+  for (const file of ['apps/playground/vite.config.ts', 'tools/build/vite.config.ts']) {
+    assert.deepEqual(positions('distribution-options', direct, file), []);
+  }
+  const normal = 'export default defineConfig({ build: { minify: true, sourcemap: false } });';
+  assert.deepEqual(positions('distribution-options', normal, 'packages/embed/vite.config.ts'), []);
+});
+
+test('v21 P.11 does not treat unrelated return objects or plugin options as distribution switches', () => {
+  const source = [
+    'function other() { return {outDir: "tmp", minify: false}; }',
+    'export default defineConfig({ plugins: [{ minify: false, sourcemap: "inline" }] });',
+  ].join('\n');
+  assert.deepEqual(positions('distribution-options', source, 'apps/platform/vite.config.ts'), []);
+});

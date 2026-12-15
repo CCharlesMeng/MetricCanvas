@@ -1,6 +1,6 @@
 # R10 编码规范（增量检查）
 
-规则集 `r10-v20` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
+规则集 `r10-v21` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
 
 ## 命令
 
@@ -246,6 +246,24 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 | G.WST.02 | `session-persistence` 检视从 sessionStorage.getItem 到 localStorage.setItem 的值传递，含常量和空值合并的左项。 | 确认是否允许跨会话保留，核实离线需求、恢复和清除策略。 |
 | G.WSQ.01 | `database-sensitive-source` 仅检查标准 IDBObjectStore 的 put 和 add 值参数，不把单独的键当作值。 | 核实数据库封装、离线缓存授权及结构化对象字段，其他数据库接口另查。 |
 | G.EDV.03 | `control-html-output` 检视标准输入框、多行文本框的 value 进入 innerHTML、outerHTML 的直接赋值或 insertAdjacentHTML 的第二个参数。 | 确认内容来源、实际接收上下文和批准的转换过程。纯文本写入、静态模板和未知函数调用不在此子项内，属性、脚本、样式及框架模板须分别核验。 |
+
+## v21 分发构建与模板编译检视
+
+### P.11 分发范围
+
+Git 提示 `distribution-options` 只定位下表两个构建入口的显式选项。识别直接 defineConfig 对象的 build 属性，以及平台 resolveBuildConfig 的直接返回对象。检视关闭压缩和开启源码映射的字面量，区分直接设置与条件表达式展开。复核时以实际生效模式、打包命令和交付制品为准。插件选项、变量及后续合并可能改变最终设置。
+
+| 构建入口 | 应核对的分发边界 |
+|---|---|
+| [平台](../../apps/platform/package.json) 的 [Vite 配置](../../apps/platform/vite.config.ts) | 分开核对平台默认构建、微前端和工作台集成的正式与调试模式。确认各自的输出目录、打包参数、发布范围和诊断资料读取权限。 |
+| [Embed](../../packages/embed/package.json) 的 [Vite 配置](../../packages/embed/vite.config.ts) | 按 [Embed 分发基线](embed-distribution.md) 核实公开入口及分块，并核对 check:dist 和实际打包清单。 |
+| [库包发布流程](../../tools/package-build/README.md) | 独立核实 publishConfig、打包后的公开导出、类型声明和文件列表。不将其他库包、测试配置及页面试验场当作上述 Vite 入口。 |
+
+压缩、源码映射和混淆是三个不同的问题。当前检查没有可据以裁决混淆要求的批准清单。调试分支本身不构成违规。交付时须对照各产物已批准的要求并保留调试用途、许可及例外证据，不从源码选项推定制品状态。
+
+### G.EDV.05 模板源码
+
+项目提示 `template-input` 仅在编译签名来自已安装 Svelte 的 `svelte/compiler` 模块时检视 compile 首个参数。沿用 v18 的外部输入范围及 v20 的控件值。选项数据、同名业务方法、模块编译及未知转换函数不触发。手检须核实动态输入是否作为模板源码使用、实际来源是否受控，以及包装内是否已转换为静态模板的数据。其他编译器和跨文件传播另查。
 
 ## Git 比较口径
 
