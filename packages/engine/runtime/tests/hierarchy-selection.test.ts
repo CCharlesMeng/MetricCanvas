@@ -17,6 +17,72 @@ import { type Row, flattenPageComponents, type TableComponent } from '@metriccan
 import { type DataGatewayResult, type FilterValues, type RuntimeDataGateway } from '../src';
 import { requiredFixture } from './required-fixture';
 
+function parseLegacyHierarchy(
+  input: ReturnType<typeof hierarchyFixture>['document'],
+): ReturnType<typeof parsePage> {
+  const { iocHeader: _header, ...document } = input;
+  const { 'office-region-lookup': _lookup, ...sources } = document.dataSources;
+  const summary = sources['region-summary'];
+  const detail = sources['office-detail'];
+  const { resultScope: _scope, ...source } = summary.source;
+  source.query.body.dsl_list[0].order = { offset: 0, limit: 2 };
+  const {
+    year: _year,
+    product: _product,
+    'detail-office': _office,
+    ...detailBindings
+  } = detail.source.query.filterBindings;
+
+  const section = document.sections[0];
+  const components = section.components.filter((component): boolean => component.type !== 'iocHeader');
+  const table = requiredFixture(
+    components.find((component): boolean => component.type === 'table'),
+    'legacy hierarchy table',
+  );
+  const { rowExpansion, toolbar } = table.props;
+  const { selection: _selection, ...expansion } = rowExpansion;
+  const { export: _export, ...legacyToolbar } = toolbar;
+  const { 'detail-office': _binding, ...bindings } = expansion.data.bindings;
+  const props = {
+    ...table.props,
+    pagination: { mode: 'query' },
+    toolbar: legacyToolbar,
+    rowExpansion: {
+      ...expansion,
+      data: { ...expansion.data, filters: ['detail-region'], bindings },
+    },
+  };
+  const legacyTable = { ...table, props };
+  return parsePage({
+    ...document,
+    schemaVersion: '6.44',
+    filters: document.filters.filter((filter): boolean => filter.id === 'detail-region'),
+    dataSources: {
+      ...sources,
+      'region-summary': {
+        ...summary,
+        source: { ...source, query: { ...source.query, filterBindings: {} } },
+      },
+      'office-detail': {
+        ...detail,
+        source: {
+          ...detail.source,
+          query: { ...detail.source.query, filterBindings: detailBindings },
+        },
+      },
+    },
+    sections: [
+      {
+        ...section,
+        components: components.map((component): typeof table | typeof legacyTable =>
+          component === table ? legacyTable : component,
+        ),
+      },
+      ...document.sections.slice(1),
+    ],
+  });
+}
+
 describe('hierarchy-selection', (): void => {
   const parent = { 'row-id': 1, 'region-id': 'R01', 'region-name': '华东', amount: 1200 };
   it('rejects stale child inputs when the table loses its expansion or selection', (): void => {
@@ -527,34 +593,9 @@ describe('hierarchy-selection', (): void => {
     }
   });
   it('keeps a 6.44 numeric-keyed query-paginated parent working without lookup requests', async (): Promise<void> => {
-    const { parsePage } = await import('@metriccanvas/page');
     const { document } = hierarchyFixture();
     const sim = await hierarchySim();
-    document.schemaVersion = '6.44';
-    delete document.iocHeader;
-    delete document.dataSources['office-region-lookup'];
-    document.filters = document.filters.filter(
-      (f: { id: string }): boolean => f.id === 'detail-region',
-    );
-    document.sections[0].components = document.sections[0].components.filter(
-      (component: { type: string }): boolean => component.type !== 'iocHeader',
-    );
-    const props = document.sections[0].components.find(
-      (component: { type: string }): boolean => component.type === 'table',
-    ).props;
-    delete props.rowExpansion.selection;
-    delete props.toolbar.export;
-    props.pagination = { mode: 'query' };
-    props.rowExpansion.data.filters = ['detail-region'];
-    delete props.rowExpansion.data.bindings['detail-office'];
-    const source = document.dataSources['region-summary'].source;
-    delete source.resultScope;
-    source.query.filterBindings = {};
-    source.query.body.dsl_list[0].order = { offset: 0, limit: 2 };
-    delete document.dataSources['office-detail'].source.query.filterBindings.year;
-    delete document.dataSources['office-detail'].source.query.filterBindings.product;
-    delete document.dataSources['office-detail'].source.query.filterBindings['detail-office'];
-    const parsed = parsePage(document);
+    const parsed = parseLegacyHierarchy(document);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }

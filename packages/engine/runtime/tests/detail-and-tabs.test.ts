@@ -11,11 +11,11 @@ import {
 import { detailViewInput, scopedFilterValues } from '../src/detail-view';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { createFilterState, initialFilterValues } from '../src/filter-state';
-import fixture from '../../../page/fixtures/contract-valid/tab-mixed-content.json';
+import tabDocument from '../../../page/fixtures/contract-valid/tab-mixed-content.json';
 import { type DataGatewayResult, createPageDataExecutor } from '@metriccanvas/data-execution';
 import { type DataGateway } from '../src/ports';
 import { prepareExportSnapshots } from '../src/export-snapshots';
-import __m_fixture_2 from '../../../page/fixtures/contract-valid/report-date-filters-page.json';
+import reportDocument from '../../../page/fixtures/contract-valid/report-date-filters-page.json';
 import { initializePageParams, resolvePageParams } from '../src/page-params';
 import type { FilterValues } from '@metriccanvas/data-execution/runtime';
 import { requiredFixture } from './required-fixture';
@@ -340,7 +340,7 @@ describe('detail-view', (): void => {
 
 describe('tab-activation', (): void => {
   function loaded(): Page {
-    const result = parsePage(fixture);
+    const result = parsePage(tabDocument);
     if (!result.ok) {
       throw Error(JSON.stringify(result.errors));
     }
@@ -403,7 +403,7 @@ describe('tab-activation', (): void => {
         return { rows: [{ category: '类别', value: 7 }], totalCount: 1 };
       },
     };
-    const metadata = normalizePageDocument(fixture);
+    const metadata = normalizePageDocument(tabDocument);
     if (!metadata.ok) {
       throw Error('fixture');
     }
@@ -519,9 +519,8 @@ describe('tab-activation', (): void => {
 describe('report-export', (): void => {
   type Entry = { entry: string; amount: number };
   type EntryPage = { rows: Entry[]; totalCount: number };
-  const fixture = __m_fixture_2;
   function loaded(): Page {
-    const parsed = parsePage(fixture);
+    const parsed = parsePage(reportDocument);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
@@ -834,8 +833,8 @@ describe('report-export', (): void => {
     off();
   });
   it('explicit time-point windows share a mutable base without changing immutable parameters', async (): Promise<void> => {
-    const raw = structuredClone(fixture) as unknown as Omit<
-      typeof fixture,
+    const raw = structuredClone(reportDocument) as unknown as Omit<
+      typeof reportDocument,
       'filters' | 'dataSources'
     > & {
       filters: Array<Record<string, unknown>>;

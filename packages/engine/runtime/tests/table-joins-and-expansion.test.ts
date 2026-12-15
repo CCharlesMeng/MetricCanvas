@@ -1,5 +1,5 @@
 import { type Mock, expect, it, beforeAll, afterAll, describe, vi } from 'vitest';
-import fixture from '../../../page/fixtures/contract-valid/paged-join-page.json';
+import pagedJoinDocument from '../../../page/fixtures/contract-valid/paged-join-page.json';
 import { officeGateway } from '../../../data-execution/tests/fixtures/office-gateway';
 import { parsePage, resolvePageParams, type Page as __m_Page_2 } from '@metriccanvas/page';
 import {
@@ -47,7 +47,7 @@ describe('paged-join-session', (): void => {
   const root = 'office-overview';
   const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   function page(): Page {
-    const p = parsePage(fixture);
+    const p = parsePage(pagedJoinDocument);
     if (!p.ok) {
       throw Error(JSON.stringify(p.errors));
     }
@@ -132,7 +132,7 @@ describe('paged-join-session', (): void => {
     stop();
   });
   it('matching combination initial is consumed even if ordinary member initial is missing', async (): Promise<void> => {
-    const resolved = resolvePageParams(fixture);
+    const resolved = resolvePageParams(pagedJoinDocument);
     if (!resolved.ok) {
       throw Error('fixture');
     }
