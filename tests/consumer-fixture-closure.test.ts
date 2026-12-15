@@ -3,9 +3,10 @@ import { createServer, type Server } from 'node:net';
 import { mkdtemp, mkdir, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import ts from 'typescript';
 import { expect, it } from 'vitest';
 import { requiredFixture } from './fixtures/required-fixture';
-import { copyConsumerFixtures } from '../tools/package-build/consumer-fixtures.mjs';
+import { copyConsumerFixtures, copyUiBrowserFixtures } from '../tools/package-build/consumer-fixtures.mjs';
 
 it('the actual isolated content service starts and serves IOC region candidates without workspace files', async (): Promise<void> => {
   const temporary = await mkdtemp(join(tmpdir(), 'metriccanvas-consumer-closure-'));
@@ -77,3 +78,29 @@ it('the actual isolated content service starts and serves IOC region candidates 
     await rm(temporary, { recursive: true, force: true });
   }
 }, 15000);
+
+it('keeps the shared browser helper reachable inside both isolated consumers', async (): Promise<void> => {
+  const source = resolve(import.meta.dirname, '..');
+  const temporary = await mkdtemp(join(tmpdir(), 'metriccanvas-browser-closure-'));
+  try {
+    const consumer = join(temporary, 'consumer');
+    const ui = join(temporary, 'ui-only');
+    copyConsumerFixtures(source, consumer);
+    const expected = await readFile(join(source, 'tests/fixtures/required-fixture.ts'), 'utf8');
+    const checkSpec = async (root: string, file: string): Promise<void> => {
+      const spec = await readFile(join(root, file), 'utf8');
+      const imports = ts.preProcessFile(spec).importedFiles;
+      const helper = imports.find((item): boolean => item.fileName.endsWith('/required-fixture'));
+      const relative = requiredFixture(helper, file).fileName;
+      const resolved = resolve(root, file, '..', `${relative}.ts`);
+      expect(resolved).toBe(join(root, 'tests/fixtures/required-fixture.ts'));
+      expect(await readFile(resolved, 'utf8')).toBe(expected);
+    };
+    await checkSpec(consumer, 'packages/metric-canvas/tests/browser/metric-canvas.spec.ts');
+    await checkSpec(consumer, 'packages/embed/tests/browser/detail-overlay.spec.ts');
+    await checkSpec(consumer, 'packages/embed/tests/browser/ioc-header-mount.spec.ts');
+    await checkSpec(ui, copyUiBrowserFixtures(source, ui));
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+});

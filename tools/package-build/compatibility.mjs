@@ -16,7 +16,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { copyConsumerFixtures } from './consumer-fixtures.mjs';
+import { copyConsumerFixtures, copyUiBrowserFixtures } from './consumer-fixtures.mjs';
 import { prepareSourceHistory, sourceCheckCommands } from './compatibility-profile.mjs';
 
 const root = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
@@ -337,18 +337,15 @@ for (const version of versions) {
   );
   run(bin('tsc'), ['--noEmit', '-p', 'tsconfig.json'], consumer, join(logs, 'consumer-types.log'));
   run(bin('vite'), ['build'], consumer, join(logs, 'consumer-build.log'));
-  cpSync(
-    join(source, 'packages/ui/tests/browser/components.spec.ts'),
-    join(uiOnly, 'components.spec.ts'),
-  );
+  const uiSpec = join(uiOnly, copyUiBrowserFixtures(source, uiOnly));
   writeFileSync(
     join(uiOnly, 'playwright.config.mjs'),
     `import {defineConfig} from '${consumer.replaceAll('\\', '/')}/node_modules/@playwright/test/index.mjs';export default defineConfig({testDir:'.',testMatch:'components.spec.ts',workers:1,use:{baseURL:'http://127.0.0.1:4183',channel:'chrome',headless:true,viewport:{width:1440,height:900}},webServer:{command:'node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port 4183 --strictPort',url:'http://127.0.0.1:4183',reuseExistingServer:false}});`,
   );
   // Browser runner is a test tool from the combined fixture, never a UI runtime dependency.
   writeFileSync(
-    join(uiOnly, 'components.spec.ts'),
-    readFileSync(join(uiOnly, 'components.spec.ts'), 'utf8')
+    uiSpec,
+    readFileSync(uiSpec, 'utf8')
       .replace(
         "from '@playwright/test'",
         `from '${consumer.replaceAll('\\', '/')}/node_modules/@playwright/test/index.mjs'`,

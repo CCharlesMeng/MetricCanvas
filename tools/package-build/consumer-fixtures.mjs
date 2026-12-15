@@ -1,7 +1,11 @@
 import { cpSync } from 'node:fs';
 import { join } from 'node:path';
 
+const browserHelper = 'tests/fixtures/required-fixture.ts';
+const uiSpec = 'packages/ui/tests/browser/components.spec.ts';
+
 export const consumerFixturePaths = [
+  browserHelper,
   'tools/scripts/page-files.mjs',
   'tools/scripts/page-files.d.mts',
   'packages/metric-canvas/tests/browser',
@@ -38,4 +42,12 @@ export function copyConsumerFixtures(source, consumer) {
   for (const path of consumerFixturePaths) {
     cpSync(join(source, path), join(consumer, path), { recursive: true });
   }
+}
+
+/** Keep the same relative imports when only the UI package is installed. */
+export function copyUiBrowserFixtures(source, uiOnly) {
+  for (const path of [browserHelper, uiSpec]) {
+    cpSync(join(source, path), join(uiOnly, path));
+  }
+  return uiSpec;
 }
