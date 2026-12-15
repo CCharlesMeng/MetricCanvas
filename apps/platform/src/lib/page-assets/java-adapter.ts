@@ -28,6 +28,11 @@ interface ProviderListResponse extends Record<string, unknown> {
 }
 
 /** Optional directory projection: malformed summaries must not hide valid assets. */
+function draftState(flag: unknown): 'draft' | 'published' | 'unknown' {
+  if (flag === true) return 'draft';
+  return flag === false ? 'published' : 'unknown';
+}
+
 function supportedFieldsOf(value:unknown):{metrics:string[];dimensions:string[]}|null {
   if(typeof value!=='string'||!value.trim())return null;
   try{
@@ -38,13 +43,21 @@ function supportedFieldsOf(value:unknown):{metrics:string[];dimensions:string[]}
       if(!Array.isArray(items))return null;
       const result:string[]=[];
       for(const item of items){
-        const label=typeof item==='string'?item:item&&typeof item==='object'?(item.label??item.name??item.id):null;
+        let label: unknown;
+        if (typeof item==='string') {
+          label = item;
+        } else if (item&&typeof item==='object') {
+          label = (item.label??item.name??item.id);
+        } else {
+          label = null;
+        }
         if(typeof label!=='string'||!label.trim())return null;
         result.push(label.trim());
       }
       return [...new Set(result)];
     };
-    const metrics=labels(record.metrics),dimensions=labels(record.dimensions);
+    const metrics=labels(record.metrics);
+    const dimensions=labels(record.dimensions);
     return metrics&&dimensions?{metrics,dimensions}:null;
   }catch{return null;}
 }
@@ -246,7 +259,7 @@ export function createPageAssetsClient({
       return { total: Number(value.total), items: value.page_metadata_list.map((item: Record<string, unknown>) => ({
         resourceId: requiredString(item.page_metadata_id,'page_metadata_id'), pageId:requiredString(item.page_id,'page_id'),
         revisionId:requiredString(item.revision_id,'revision_id'), revisionNumber:providerRevisionNumber(item),
-        state: item.is_draft === true ? 'draft' as const : item.is_draft === false ? 'published' as const : 'unknown' as const,
+        state: draftState(item.is_draft),
         description: typeof item.description === 'string' ? item.description : '', updatedAt: typeof item.updated_at === 'string' ? item.updated_at : '',
         createdAt:typeof item.created_at==='string'?item.created_at:'',supportedFields:supportedFieldsOf(item.supported_fields)
       })) };
@@ -366,14 +379,22 @@ function requiredString(value: unknown, field: string): string {
 }
 
 function providerError(payload: Record<string, unknown> | null, status: number): PageAssetsError {
-  const code = typeof payload?.code === 'string'
-    ? payload.code
-    : typeof payload?.retCode === 'string' ? payload.retCode : 'PAGE_ASSETS_HTTP_ERROR';
-  const message = typeof payload?.message === 'string'
-    ? payload.message
-    : typeof payload?.retDesc === 'string' && payload.retDesc
-      ? payload.retDesc
-      : `页面资产请求失败:HTTP ${status}`;
+  let code: string;
+  if (typeof payload?.code === 'string') {
+    code = payload.code;
+  } else if (typeof payload?.retCode === 'string') {
+    code = payload.retCode;
+  } else {
+    code = 'PAGE_ASSETS_HTTP_ERROR';
+  }
+  let message: string;
+  if (typeof payload?.message === 'string') {
+    message = payload.message;
+  } else if (typeof payload?.retDesc === 'string' && payload.retDesc) {
+    message = payload.retDesc;
+  } else {
+    message = `页面资产请求失败:HTTP ${status}`;
+  }
   const details = payload?.details as { errors?: unknown } | undefined;
   return new PageAssetsError(code, message, status, Array.isArray(details?.errors) ? details.errors : []);
 }

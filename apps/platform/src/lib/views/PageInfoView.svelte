@@ -10,8 +10,12 @@
   import {infoChanges,validateInfo} from '../page-assets/info-edit';
   const services=usePlatformServices();
   let {pageId,resourceId}:{pageId:string;resourceId:string|null}=$props();
-  let original=$state.raw<PageInfoRecord|null>(null),value=$state.raw<PageInfoRecord|null>(null);
-  let loading=$state(true),busy=$state(false),error=$state(''),replace=$state(false);
+  let original=$state.raw<PageInfoRecord|null>(null);
+  let value=$state.raw<PageInfoRecord|null>(null);
+  let loading=$state(true);
+  let busy=$state(false);
+  let error=$state('');
+  let replace=$state(false);
   const controller=new AbortController();
   onMount(()=>{void load();return()=>controller.abort();});
   async function load(){try{const target=resourceId?{pageId,resourceId}:await services.pageAssets.resolve(pageId,controller.signal);const result=await services.pageInfo.read(target,controller.signal);if(!controller.signal.aborted){original=result;value=structuredClone(result);}}catch(cause){if(!controller.signal.aborted)error=formatAssetViewError(cause,'info-read');}finally{loading=false;}}

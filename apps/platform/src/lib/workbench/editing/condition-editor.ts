@@ -15,11 +15,20 @@ export interface ConditionFilter {id: string; label?: unknown; type: string; dis
 export function filterConditionChoices(filters: readonly ConditionFilter[]): FilterConditionChoice[] {
   return filters.flatMap(filter => {
     const label = typeof filter.label === 'string' ? filter.label : filter.id;
-    const parts = filter.type === 'timeRange' ? ['from', 'to'] as const
-      : filter.type === 'timePoint' ? ['value'] as const : ['values'] as const;
-    const choices:FilterConditionChoice[]=parts.map(part => ({value: `${filter.id}:${part}`, filter: filter.id, part,
-      label: part === 'from' ? `${label} · 开始` : part === 'to' ? `${label} · 结束` : label,
-      collection: part === 'values'}));
+    let parts: readonly FilterConditionChoice['part'][];
+    if (filter.type === 'timeRange') {
+      parts = ['from', 'to'] as const;
+    } else if (filter.type === 'timePoint') {
+      parts = ['value'] as const;
+    } else {
+      parts = ['values'] as const;
+    }
+    const choices:FilterConditionChoice[]=parts.map(part => {
+      let partLabel = label;
+      if (part === 'from') partLabel += ' · 开始';
+      if (part === 'to') partLabel += ' · 结束';
+      return { value: `${filter.id}:${part}`, filter: filter.id, part, label: partLabel, collection: part === 'values' };
+    });
     return [...choices,...periodConditionChoices(filter,label)];
   });
 }
@@ -31,7 +40,18 @@ function periodConditionChoices(filter:ConditionFilter,label:string):FilterCondi
 
 export function basicFilterCondition(choice: FilterConditionChoice, selected: boolean): Condition {
   if(choice.mode)return {filter:choice.filter,part:'mode',op:selected?'eq':'ne',value:choice.mode};
-  const op = choice.collection ? (selected ? 'isNotEmpty' : 'isEmpty') : (selected ? 'isNotNull' : 'isNull');
+  let op: 'isEmpty' | 'isNotEmpty' | 'isNull' | 'isNotNull';
+  if (choice.collection) {
+    if (selected) {
+      op = 'isNotEmpty';
+    } else {
+      op = 'isEmpty';
+    }
+  } else if (selected) {
+    op = 'isNotNull';
+  } else {
+    op = 'isNull';
+  }
   return {filter: choice.filter, part: choice.part, op};
 }
 

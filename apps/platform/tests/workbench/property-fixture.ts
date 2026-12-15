@@ -1,5 +1,6 @@
 export function propertyFixture() {
-  const data = { main: 'data' }, layout = { span: 12 };
+  const data = { main: 'data' };
+  const layout = { span: 12 };
   const actions = [{ on: 'click', navigate: { href: 'https://example.com/details' } }];
   return {
     schemaVersion: '6.5', id: 'properties-page', layout: 'report',

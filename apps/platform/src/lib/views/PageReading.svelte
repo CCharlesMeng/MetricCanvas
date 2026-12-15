@@ -4,15 +4,22 @@
  import ReadingHeader from '../ReadingHeader.svelte';import ToolAction from '../ToolAction.svelte';import {parseRuntimePage,pageListEntry} from '../page-bridge';import {onMount} from 'svelte';import {usePlatformServices} from '../integration/services';import type {PageRevision} from '../page-assets/contract';import {formatAssetViewError} from '../page-assets/error-guidance';import RevisionPreview from '../RevisionPreview.svelte';
  const services=usePlatformServices();const {pageAssets}=services;const {navigate}=services.navigation;
  const runtimeNavigation=createReadingRuntimeNavigation(services);let inputSearch=$state('');
- let {pageId,resourceId,editable=true}:{pageId:string;resourceId:string|null;editable?:boolean}=$props();let revision=$state<PageRevision|null>(null);let loading=$state(true),error=$state('');const controller=new AbortController();
+ let {pageId,resourceId,editable=true}:{pageId:string;resourceId:string|null;editable?:boolean}=$props();let revision=$state<PageRevision|null>(null);let loading=$state(true);
+ let error=$state('');const controller=new AbortController();
  const parsed=$derived.by(()=>{if(!revision)return null;const result=parseRuntimePage(revision.document);return result.ok?result.page:null;});
  const title=$derived(parsed?pageListEntry(parsed).title:pageId);
  const isDashboard=$derived(parsed?.layout==='dashboard');
  onMount(()=>{const stop=services.navigation.subscribe(url=>{const query=new URLSearchParams(url.search);query.delete('resource');inputSearch=query.toString();});void load();return()=>{stop();controller.abort();};});
  async function load(){loading=true;error='';try{const value=await pageAssets.read(resourceId?{pageId,resourceId}:await pageAssets.resolve(pageId,controller.signal),controller.signal);if(!controller.signal.aborted)revision=value;}catch(cause){if(!controller.signal.aborted)error=formatAssetViewError(cause,'reading');}finally{if(!controller.signal.aborted)loading=false;}}
+
+  const revisionStatus = $derived.by((): '草稿' | '已发布' | '状态待核实' | undefined => {
+    if (!revision) return undefined;
+    if (revision.isDraft === false) return '已发布';
+    return revision.isDraft === true ? '草稿' : '状态待核实';
+  });
 </script>
 <section class="reading">
-<ReadingHeader {title} source="已保存内容" revision={revision?.revisionNumber} status={revision?(revision.isDraft===false?'已发布':revision.isDraft===true?'草稿':'状态待核实'):undefined} backLabel="返回页面管理" onback={()=>navigate(services.workSession.snapshot().directory)}>
+<ReadingHeader {title} source="已保存内容" revision={revision?.revisionNumber} status={revisionStatus} backLabel="返回页面管理" onback={()=>navigate(services.workSession.snapshot().directory)}>
   {#if revision&&editable}<a class="edit-link" aria-label="进入编辑" href={createHref(services.navigation.base,{pageId,resourceId:revision.resourceId!})}>编辑</a>{/if}
 </ReadingHeader>
 <div class="reading-content" class:dashboard-layout={isDashboard}>

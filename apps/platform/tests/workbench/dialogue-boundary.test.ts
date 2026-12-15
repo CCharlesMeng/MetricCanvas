@@ -32,7 +32,8 @@ describe('global draft reference boundary v1', () => {
   });
   it('rejects mismatched references and stale scope, cleans up pending reads on unmount/remount', async () => {
     const target = new EventTarget(); let resolve!: (value: SavedDraft) => void; let scope = 'alice';
-    const onpage = vi.fn(), onerror = vi.fn();
+    const onpage = vi.fn();
+    const onerror = vi.fn();
     const stop = listenForSavedDrafts({ target, onpage, onerror, captureScope: () => scope,
       read: async () => new Promise<SavedDraft>((done) => { resolve = done; }) });
     emit(target, 'a'); scope = 'bob'; resolve(draft('a')); await flush(); expect(onpage).not.toHaveBeenCalled();
@@ -55,7 +56,8 @@ describe('notification retry and SDK document lifetime', () => {
     const target = new EventTarget(); let identity = 'alice'; let scope = 0;
     let complete!: (value: SavedDraft) => void;
     const read = vi.fn().mockRejectedValueOnce(Error('offline')).mockImplementationOnce(() => new Promise<SavedDraft>((resolve) => { complete = resolve; })).mockResolvedValue(draft('a'));
-    const onpage = vi.fn(), onerror = vi.fn();
+    const onpage = vi.fn();
+    const onerror = vi.fn();
     const stop = listenForSavedDrafts({ target, read, onpage, onerror, captureScope: () => scope, captureIdentity: () => identity });
     emit(target, 'a'); await flush(); emit(target, 'a'); emit(target, 'a'); expect(read).toHaveBeenCalledTimes(2);
     identity = 'bob'; scope++; emit(target, 'a'); await flush(); complete(draft('a')); await flush();

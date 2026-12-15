@@ -13,7 +13,9 @@ afterEach(()=>{for(const path of paths.splice(0))rmSync(path,{recursive:true,for
 const hash=(text:string)=>createHash('sha256').update(text).digest('hex');
 function fixture(){
  const dir=mkdtempSync(join(tmpdir(),'platform-deployment-'));paths.push(dir);
- const platform=join(dir,'platform'),adapter=join(dir,'adapter.js'),output=join(dir,'output');mkdirSync(platform);
+ const platform=join(dir,'platform');
+ const adapter=join(dir,'adapter.js');
+ const output=join(dir,'output');mkdirSync(platform);
  const html='<div data-metriccanvas-root></div><script src="./assets/platform.umd.js"></script>';
  writeFileSync(join(platform,'index.html'),html);
  writeFileSync(join(platform,'release.json'),JSON.stringify({version:'1.0.0',deploymentContractVersion:'1',files:{'index.html':hash(html)}}));
@@ -43,13 +45,15 @@ describe('static deployment composition',()=>{
   expect(manifest.deployment.targetPortal).toBe('NOT_RUN');
  });
  it.each(['.tar.gz','.tar.gz.sha256'])('rejects an existing %s before composing',suffix=>{
-  const input=fixture(),existing=input.output+suffix;writeFileSync(existing,'preserve');
+  const input=fixture();
+  const existing=input.output+suffix;writeFileSync(existing,'preserve');
   expect(()=>packDeployment(input)).toThrow('must not already exist');
   expect(readFileSync(existing,'utf8')).toBe('preserve');
   expect(existsSync(input.output)).toBe(false);
  });
  it('preserves upstream files and records separate adapter provenance',()=>{
-  const input=fixture(),before=readFileSync(join(input.platform,'index.html'),'utf8');
+  const input=fixture();
+  const before=readFileSync(join(input.platform,'index.html'),'utf8');
   const result=composeDeployment(input);
   expect(readFileSync(join(input.platform,'index.html'),'utf8')).toBe(before);
   const html=readFileSync(join(input.output,'index.html'),'utf8');

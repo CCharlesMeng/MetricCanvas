@@ -55,6 +55,12 @@ function componentDisplayTitle(comp: Record<string, unknown>): string {
   return String(comp.id ?? '');
 }
 
+function slotSourceId(ref: unknown): string | undefined {
+  if (typeof ref === 'string') return ref;
+  const source = asObject(ref)?.source;
+  return typeof source === 'string' ? source : undefined;
+}
+
 function collectConsumers(doc: Record<string, unknown>, dataSourceId: string): Array<{ componentId: string; title: string }> {
   const found: Array<{ componentId: string; title: string }> = [];
   const seen = new Set<string>();
@@ -62,7 +68,7 @@ function collectConsumers(doc: Record<string, unknown>, dataSourceId: string): A
     const comp = asObject(rawComponent);
     const data = asObject(comp?.data);
     if (!comp || !data) return;
-    const uses = Object.values(data).some((ref) => ref === dataSourceId || asObject(ref)?.source === dataSourceId);
+    const uses = Object.values(data).some((ref) => slotSourceId(ref) === dataSourceId);
     const id = String(comp.id ?? '');
     if (uses && id && !seen.has(id)) {
       seen.add(id);
@@ -98,7 +104,7 @@ export function componentDataSlots(
   if (!data) return [];
   const slots: ComponentDataSlotInfo[] = [];
   for (const [slot, ref] of Object.entries(data)) {
-    const dsId = typeof ref === 'string' ? ref : typeof asObject(ref)?.source === 'string' ? String(asObject(ref)?.source) : '';
+    const dsId = slotSourceId(ref);
     if (!dsId) continue;
     const sharedWith = collectConsumers(doc, dsId).filter((c) => c.componentId !== locator.componentId);
     slots.push({
@@ -219,11 +225,14 @@ function readFilterItems(dsl: Record<string, unknown>, isObjectQuery: boolean): 
     if (!fieldName) return;
     const rawVals = isObjectQuery ? item.value_list : item.dim_value_list;
     const isParamRef = Boolean(asObject(rawVals)?.param);
-    const values = Array.isArray(rawVals)
-      ? rawVals.map((v) => String(v))
-      : !isParamRef && item.value !== undefined
-        ? [String(item.value)]
-        : [];
+    let values: string[];
+    if (Array.isArray(rawVals)) {
+      values = rawVals.map((v) => String(v));
+    } else if (!isParamRef && item.value !== undefined) {
+      values = [String(item.value)];
+    } else {
+      values = [];
+    }
     const operator = normalizeFilterOperator(item.operator);
     const summary = isParamRef
       ? `${fieldName}（联动参数）`
@@ -407,7 +416,7 @@ export function detachDataSourceForComponent(
   const target = findComponentById(next, locator.componentId);
   const data = asObject(target?.data);
   const oldRef = data?.[slot];
-  const oldId = typeof oldRef === 'string' ? oldRef : typeof asObject(oldRef)?.source === 'string' ? String(asObject(oldRef)?.source) : '';
+  const oldId = slotSourceId(oldRef);
   if (!oldId || !dataSources[oldId]) {
     return { result: { ok: false, message: '未找到要拆分的原数据源。' } };
   }

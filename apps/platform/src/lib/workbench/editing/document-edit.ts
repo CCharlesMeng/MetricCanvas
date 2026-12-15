@@ -402,11 +402,13 @@ function clearBrokenMetricConnections(previous: Record<string, unknown>, next: R
     }
     return result;
   };
-  const oldNeighbors = neighbors(previous), newNeighbors = neighbors(next);
+  const oldNeighbors = neighbors(previous);
+  const newNeighbors = neighbors(next);
   for (const value of Array.isArray(next.sections) ? next.sections : []) {
     const section = recordOf(value);
     for (const value of Array.isArray(section?.components) ? section.components : []) {
-      const component = recordOf(value), layout = recordOf(component?.layout);
+      const component = recordOf(value);
+      const layout = recordOf(component?.layout);
       if (component?.type === 'metricCard' && layout?.before !== undefined &&
           oldNeighbors.get(String(component.id)) !== newNeighbors.get(String(component.id))) delete layout.before;
     }

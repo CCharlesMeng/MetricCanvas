@@ -48,12 +48,14 @@ export async function acquireWorkbenchStylesheet(
   autoLoad: boolean,
 ): Promise<() => void> {
   if (stylesheetUrl === false || typeof document === 'undefined') return () => {};
-  const href =
-    typeof stylesheetUrl === 'string'
-      ? new URL(stylesheetUrl, document.baseURI).href
-      : autoLoad
-        ? resolveDefaultStylesheetUrl(moduleUrl)
-        : null;
+  let href: string | null;
+  if (typeof stylesheetUrl === 'string') {
+    href = new URL(stylesheetUrl, document.baseURI).href;
+  } else if (autoLoad) {
+    href = resolveDefaultStylesheetUrl(moduleUrl);
+  } else {
+    href = null;
+  }
   if (!href) return () => {};
 
   let entry = activeStylesheets.get(href);

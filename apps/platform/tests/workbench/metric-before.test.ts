@@ -24,7 +24,8 @@ it('布局入口修改前置文字和间距，保存重开保留，数据源不�
   expect(removed.ok).toBe(true);if(removed.ok)expect(components(removed.draft.pageDocument)[1].layout).not.toHaveProperty('before');
 });
 it('移动后只清理失效相邻边，保留原草稿供撤销',()=>{
-  const draft=setup(), original=structuredClone(draft);
+  const draft=setup();
+  const original=structuredClone(draft);
   const moved=moveComponent(draft,locator,{sectionId:'equation',index:3});
   expect(moved.ok).toBe(true);if(!moved.ok)return;
   expect(components(moved.draft.pageDocument).map(c=>c.id)).toEqual(['total-card','service-card','product-card','other-card']);

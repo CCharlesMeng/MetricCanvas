@@ -7,8 +7,8 @@ const cleanups: (() => void)[] = [];
 afterEach(() => cleanups.splice(0).forEach((f) => f()));
 function setup() {
   const fixture = createPublicationFixture();
-  let scope = '1',
-    identity = { ...fixture.identity };
+  let scope = '1';
+  let identity = { ...fixture.identity };
   const api = createAuthoringPublication({
     port: fixture.port,
     human: fixture.human,
@@ -216,15 +216,21 @@ for (const mutation of ['change', 'delete', 'add'] as const)
         else params.push({ id: 'extra', type: 'string', required: false, default: 'new' });
         if (mutation !== 'change') {
           const replace = (value: any): any =>
-            Array.isArray(value)
-              ? value.map(replace)
-              : value && typeof value === 'object'
-                ? value.param === 'heading'
-                  ? mutation === 'delete'
-                    ? 'Regional sales'
-                    : { param: 'extra' }
-                  : Object.fromEntries(Object.entries(value).map(([k, v]) => [k, replace(v)]))
-                : value;
+            {
+            if (Array.isArray(value)) {
+              return value.map(replace);
+            }
+            if (value && typeof value === 'object') {
+              if (value.param === 'heading') {
+                if (mutation === 'delete') {
+                  return 'Regional sales';
+                }
+                return { param: 'extra' };
+              }
+              return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, replace(v)]));
+            }
+            return value;
+          };
           result.candidate.document.sections = replace(result.candidate.document.sections);
         }
         expect(validate(result.candidate.document)).toEqual([]);
@@ -316,7 +322,8 @@ for (const operation of ['confirm', 'cancel'] as const)
     const f = setup();
     await f.api.prepare(true);
     await f.api.preview();
-    let rejectRelease!: (reason: Error) => void, started!: () => void;
+    let rejectRelease!: (reason: Error) => void;
+    let started!: () => void;
     const releasing = new Promise<void>((resolve) => (started = resolve));
     f.port.release = async () => {
       started();

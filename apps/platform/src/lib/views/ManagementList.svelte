@@ -203,7 +203,7 @@
           </span>
         {:else if column.key === 'state'}
           <Tag type={page.state === 'published' ? 'success' : 'info'}>
-            {page.state === 'published' ? '已发布' : page.state === 'draft' ? '草稿' : '状态待核实'}
+            {#if page.state === 'published'}已发布{:else if page.state === 'draft'}草稿{:else}状态待核实{/if}
           </Tag>
         {:else if column.key === 'updated'}
           <time datetime={page.updatedAt}>{displayDate(page.updatedAt)}</time>

@@ -25,7 +25,9 @@ function draft(title: string) {
   if (!parsed.ok) throw Error(parsed.message); return parsed.draft;
 }
 function setup() {
-  let value: DurableAuthoringState = { format: 1, scope, base: ref, draft: draft('original'), queue: [] }, version = 1, count = 1;
+  let value: DurableAuthoringState = { format: 1, scope, base: ref, draft: draft('original'), queue: [] };
+  let version = 1;
+  let count = 1;
   const storage: AuthoringStorage<DurableAuthoringState> = { read: async () => ({ value: structuredClone(value), version }), write: vi.fn(async (_scope, _version, next) => { value = structuredClone(next); return ++version; }) };
   const port: StableSavePort = { stableSave: true, save: vi.fn<StableSavePort['save']>(async (command) => ({ status: 'saved', operationId: command.context.operationId, base: command.base, ref: { ...ref, revisionId: `r${++count}` }, revisionNumber: count, contentHash: 'hash', canonicalization: 'test', })), lookup: vi.fn<StableSavePort['lookup']>(async (context) => ({ status: 'unknown', operationId: context.operationId })), verifySaved: async () => true };
   return { storage, port, stored: () => ({ value, version }) };

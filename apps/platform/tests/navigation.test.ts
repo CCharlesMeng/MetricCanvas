@@ -3,7 +3,8 @@ import {createPlatformNavigation} from '../src/lib/integration/navigation';
 function browser(path='/create'){
   const origin='https://portal.test';
   const location={href:new URL(path,origin).href};
-  const events=new EventTarget(),container=new EventTarget();
+  const events=new EventTarget();
+  const container=new EventTarget();
   const entries:{url:string;state:unknown}[]=[{url:location.href,state:null}];let position=0;
   const history={
     get state(){return entries[position].state;},
@@ -26,20 +27,25 @@ describe('navigation transactions',()=>{
     await navigation.navigate('/manage/');expect(navigation.current().pathname).toBe('/manage');navigation.destroy();
   });
   it('serializes guards and lets a newer intent supersede an older pending navigation',async()=>{
-    const {navigation,entries}=browser(),waiting=deferred();let calls=0;
+    const {navigation,entries}=browser();
+    const waiting=deferred();let calls=0;
     navigation.registerGuard(()=>++calls===1?waiting.promise:true);
     const old=navigation.navigate('/manage');await flush();const latest=navigation.navigate('/manage/pages/p');
     waiting.resolve(true);expect(await old).toBe(false);expect(await latest).toBe(true);
     expect(entries).toHaveLength(2);expect(navigation.current().pathname).toBe('/manage/pages/p');navigation.destroy();
   });
   it('does not commit a cancelled asynchronous normalization',async()=>{
-    const {navigation,entries}=browser(),waiting=deferred(),controller=new AbortController();
+    const {navigation,entries}=browser();
+    const waiting=deferred();
+    const controller=new AbortController();
     navigation.registerGuard(()=>waiting.promise);
     const pending=navigation.navigate('/create?task=t',{replaceState:true,signal:controller.signal,from:navigation.checkpoint()});await flush();controller.abort();waiting.resolve(true);
     expect(await pending).toBe(false);expect(entries[0].url).toBe('https://portal.test/create');navigation.destroy();
   });
   it('does not let late task resolution supersede a user navigation still waiting on its guard',async()=>{
-    const {navigation}=browser(),from=navigation.checkpoint(),waiting=deferred();
+    const {navigation}=browser();
+    const from=navigation.checkpoint();
+    const waiting=deferred();
     navigation.registerGuard(()=>waiting.promise);
     const user=navigation.navigate('/manage');await flush();
     expect(await navigation.navigate('/create?task=t',{replaceState:true,from})).toBe(false);
@@ -54,7 +60,8 @@ describe('navigation transactions',()=>{
   });
   it('restores cancelled back navigation once and retains the original history position',async()=>{
     const {navigation,pop,position,location}=browser();await navigation.navigate('/manage');await navigation.navigate('/manage/pages/p');
-    const guard=vi.fn(()=>false),off=navigation.registerGuard(guard);
+    const guard=vi.fn(()=>false);
+    const off=navigation.registerGuard(guard);
     pop(-1);await flush();expect(position()).toBe(2);expect(location.href).toBe(navigation.current().href);expect(guard).toHaveBeenCalledTimes(1);
     off();await navigation.navigate('/create');expect(position()).toBe(3);pop(-1);await flush();expect(navigation.current().pathname).toBe('/manage/pages/p');navigation.destroy();
   });
@@ -65,7 +72,8 @@ describe('navigation transactions',()=>{
     expect(position()).toBe(2);expect(entries).toHaveLength(3);expect(location.href).toBe(navigation.current().href);navigation.destroy();
   });
   it('does not change location when destroyed while guards are pending',async()=>{
-    const {navigation,location}=browser(),waiting=deferred();navigation.registerGuard(()=>waiting.promise);
+    const {navigation,location}=browser();
+    const waiting=deferred();navigation.registerGuard(()=>waiting.promise);
     const pending=navigation.navigate('/manage');await flush();navigation.destroy();waiting.resolve(true);expect(await pending).toBe(false);expect(location.href).toBe('https://portal.test/create');
   });
   it('a failed protection guard restores the history position without a second guard invocation',async()=>{
@@ -74,7 +82,8 @@ describe('navigation transactions',()=>{
     pop(-1);await flush();expect(position()).toBe(1);expect(location.href).toBe(navigation.current().href);expect(guard).toHaveBeenCalledTimes(1);navigation.destroy();
   });
   it('selecting the current address cancels an older pending destination',async()=>{
-    const {navigation,entries}=browser(),waiting=deferred();navigation.registerGuard(()=>waiting.promise);
+    const {navigation,entries}=browser();
+    const waiting=deferred();navigation.registerGuard(()=>waiting.promise);
     const older=navigation.navigate('/manage');await flush();const current=navigation.navigate('/create');waiting.resolve(true);
     expect(await older).toBe(false);expect(await current).toBe(false);expect(entries).toHaveLength(1);navigation.destroy();
   });

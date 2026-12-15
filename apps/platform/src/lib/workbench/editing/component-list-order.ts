@@ -12,7 +12,8 @@ function positionOf(sections: readonly AuthoringDraftSection[], componentId: str
 export function componentListMove(
   sections: readonly AuthoringDraftSection[], sourceId: string, targetId: string, after: boolean
 ): Extract<AuthoringIntent, {type: 'move_component'}> | null {
-  const source = positionOf(sections, sourceId), target = positionOf(sections, targetId);
+  const source = positionOf(sections, sourceId);
+  const target = positionOf(sections, targetId);
   if (!source || !target) return null;
   const destination = {sectionId: target.sectionId, index: target.index + Number(after)};
   if (normalizeAuthoringDropTarget(source, destination, target.count).kind !== 'move') return null;

@@ -7,7 +7,9 @@ const hash = data => createHash('sha256').update(data).digest('hex');
 const inside = (parent, child) => child === parent || child.startsWith(parent + sep);
 /** Compose an independently built deployment adapter with an immutable platform release. */
 export function composeDeployment({platform, adapter, output}) {
-  const source = resolve(platform), script = resolve(adapter), target = resolve(output);
+  const source = resolve(platform);
+  const script = resolve(adapter);
+  const target = resolve(output);
   if (existsSync(target)) throw Error('Deployment output must not already exist.');
   if (inside(source, target) || inside(target, source) || inside(target, script)) throw Error('Deployment output must be separate from its inputs.');
   const raw = readFileSync(resolve(source, 'release.json'));

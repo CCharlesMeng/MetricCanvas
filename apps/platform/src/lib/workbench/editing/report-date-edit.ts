@@ -18,7 +18,8 @@ function dateSourceChoices(id:string,source:DataSource,granularity:'month'|'date
     const query=source.source.query;
     if(period)return periodChoices(id,query);
     if(query.timeModes||!query.body)return [];
-    const choices:DateBindingChoice[]=[],time=queryTime(query);
+    const choices:DateBindingChoice[]=[];
+    const time=queryTime(query);
     if(time?.period===(granularity==='month'?'month':'day'))choices.push({id:`${id}:time`,dataSourceId:id,label:`${id} · 查询时间`,binding:range?{target:'time'}:{target:'time',window}});
     if(!range)for(const field of Object.values(source.fields))if('queryField' in field&&typeof field.queryField==='string'&&field.role==='dimension')choices.push({id:`${id}:${field.queryField}`,dataSourceId:id,label:`${id} · ${field.queryField}`,binding:{target:'timePoint',queryField:field.queryField,valueFormat:'iso'}});
     return choices;

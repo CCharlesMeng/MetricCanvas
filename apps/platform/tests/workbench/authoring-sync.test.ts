@@ -16,7 +16,8 @@ function setup(manualSave = false) {
   const storage: AuthoringStorage<DurableAuthoringState> = {
     async read() { return null; }, async write(_scope, version, value) { if (failStorage) throw Error('quota'); writes.push(structuredClone(value)); return version + 1; }
   };
-  let count = 1, operation = 0;
+  let count = 1;
+  let operation = 0;
   const port: StableSavePort = {
     stableSave: true, save: vi.fn(async (command) => saved(command, ++count)),
     lookup: vi.fn<StableSavePort['lookup']>(async (context) => ({ status: 'unknown', operationId: context.operationId })),

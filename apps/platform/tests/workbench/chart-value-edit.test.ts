@@ -13,7 +13,8 @@ function componentProps(document: Record<string, unknown>, id: string): Record<s
   return sections[0].components.find(c => c.id === id)!.props;
 }
 it('switches field and constant sources atomically while keeping data sources unchanged', () => {
-  const original = draft(), before = structuredClone(original);
+  const original = draft();
+  const before = structuredClone(original);
   const locator = {sectionId: 'charts', componentId: 'line'};
   const result = editProperty(original, locator, {kind: 'chart-value', scope: 'series', index: 0, key: 'source', value: 'constant'});
   expect(result.ok).toBe(true); expect(original).toEqual(before);
@@ -27,14 +28,16 @@ it('switches field and constant sources atomically while keeping data sources un
   expect((componentProps(restored.draft.pageDocument, 'line').series as Record<string, unknown>[])[0]).not.toHaveProperty('value');
 });
 it('adds an ordinary constant series and exposes shared source controls', () => {
-  const original = draft(), locator = {sectionId: 'charts', componentId: 'line'};
+  const original = draft();
+  const locator = {sectionId: 'charts', componentId: 'line'};
   expect(propertyControls(original, locator).map(c => c.id)).toContain('chart-series-1-source');
   const result = editProperty(original, locator, {kind: 'chart-series-add', value: 'constant'});
   expect(result.ok).toBe(true);
   if (result.ok) expect(componentProps(result.draft.pageDocument, 'line').series).toHaveLength(3);
 });
 it('edits map tooltip constants and the chart-level empty policy', () => {
-  const original = draft(), locator = {sectionId: 'charts', componentId: 'map'};
+  const original = draft();
+  const locator = {sectionId: 'charts', componentId: 'map'};
   const result = editProperty(original, locator, {kind: 'chart-value', scope: 'tooltip', index: 0, key: 'value', value: 4});
   expect(result.ok).toBe(true);
   if (result.ok) expect(componentProps(result.draft.pageDocument, 'map').tooltipFields).toEqual(expect.arrayContaining([expect.objectContaining({value: 4})]));
@@ -43,7 +46,8 @@ it('edits map tooltip constants and the chart-level empty policy', () => {
   if (empty.ok) expect(componentProps(empty.draft.pageDocument, 'map').emptyBehavior).toBe('showConstants');
 });
 it('rejects invalid values, stale indices and a missing field slot without altering the draft', () => {
-  const original = draft(), before = structuredClone(original);
+  const original = draft();
+  const before = structuredClone(original);
   for (const index of [0, 99]) {
     expect(editProperty(original, {sectionId: 'charts', componentId: 'line'},
       {kind: 'chart-value', scope: 'series', index, key: 'value', value: 'bad'}).ok).toBe(false);

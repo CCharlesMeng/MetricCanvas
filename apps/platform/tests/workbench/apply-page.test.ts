@@ -8,7 +8,9 @@ import type { StoredRecord } from '../../src/lib/workbench/session/authoring-sto
 it('validates event payloads and removes the listener on disposal', async () => {
   for (const detail of [null, [], {}, { pageId: '' }, { pageId: ' x' }, { pageId: 'x\n' }, { pageId: 'x'.repeat(513) }, { pageId: 'p', extra: true }]) expect(pageIdOf(detail)).toBeNull();
   expect(pageIdOf({ pageId: 'p' })).toBe('p');
-  const target = new EventTarget(), onapply = vi.fn(async () => {}), onerror = vi.fn();
+  const target = new EventTarget();
+  const onapply = vi.fn(async () => {});
+  const onerror = vi.fn();
   let identity = 'a';
   const stop = listenForApplyPage({ target, onapply, onpreview: vi.fn(), onerror, captureIdentity: () => identity });
   const send = () => target.dispatchEvent(new CustomEvent(APPLY_PAGE_EVENT, { detail: { pageId: 'p' } }));
@@ -68,7 +70,8 @@ it('applies previewJson without reading or saving and gives it precedence over p
   const { document } = await port.getLatest('mock-page-001');
   port.getLatest = vi.fn(); port.saveRevision = vi.fn();
   const coordinator = createAuthoringCoordinator({ port, identity: () => ({ actorId: 'a', workspaceId: 'w' }) });
-  const onapply = vi.fn(async () => {}), onerror = vi.fn();
+  const onapply = vi.fn(async () => {});
+  const onerror = vi.fn();
   const stop = listenForApplyPage({ target, onapply, onpreview: value => { coordinator.applyPreview(value); }, onerror, captureIdentity: () => 'a' });
   for (const previewJson of [document, JSON.stringify(document)]) {
     target.dispatchEvent(new CustomEvent(APPLY_PAGE_EVENT, { detail: { pageId: 'ignored', previewJson } }));

@@ -34,8 +34,10 @@
     renderedDocument = null;
     error = '';
     execution = undefined;
-    const expectedPageId = pageId, expectedRevisionId = revisionId;
-    const reader = readRevision, executor = executeRevision;
+    const expectedPageId = pageId;
+    const expectedRevisionId = revisionId;
+    const reader = readRevision;
+    const executor = executeRevision;
     void (async () => {
       try {
         const loaded = await reader(expectedPageId, expectedRevisionId, controller.signal);

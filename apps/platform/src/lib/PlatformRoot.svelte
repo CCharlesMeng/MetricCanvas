@@ -34,7 +34,9 @@
     const currentRoute=untrack(()=>route);
     if(currentRoute.kind!=='create')return;
     workError='';opening=true;
-    const next=untrack(()=>new URL(url)),from=services.navigation.checkpoint(),controller=new AbortController();
+    const next=untrack(()=>new URL(url));
+    const from=services.navigation.checkpoint();
+    const controller=new AbortController();
     void (async()=>{
       if(services.dialogueSessions){
         const id=await services.dialogueSessions.open(currentRoute.sessionId,next.href);

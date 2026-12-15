@@ -85,23 +85,27 @@
         }).catch((error) => { store.editError = error instanceof Error ? error.message : String(error); });
     }
   });
-  const publishDisabled = $derived(
-    store.cloudAgent
-      ? store.saveBlocked
-      : publicationPort.available
-        ? !store.authoring.ref || store.authoring.languageLocked
-        : !store.authoring.ref ||
+  const publishDisabled = $derived.by(() => {
+    if (store.cloudAgent) {
+      return store.saveBlocked;
+    }
+    if (publicationPort.available) {
+      return !store.authoring.ref || store.authoring.languageLocked;
+    }
+    return !store.authoring.ref ||
           store.authoring.dirty ||
           store.saveBlocked ||
-          store.authoring.sync?.phase === 'saving',
-  );
-  const publishTooltip = $derived(
-    !store.authoring.ref && !store.cloudAgent
-      ? '请先保存草稿后再发布'
-      : store.authoring.dirty && !store.cloudAgent && !publicationPort.available
-        ? '请先保存草稿后再发布'
-        : '发布页面',
-  );
+          store.authoring.sync?.phase === 'saving';
+  });
+  const publishTooltip = $derived.by(() => {
+    if (!store.authoring.ref && !store.cloudAgent) {
+      return '请先保存草稿后再发布';
+    }
+    if (store.authoring.dirty && !store.cloudAgent && !publicationPort.available) {
+      return '请先保存草稿后再发布';
+    }
+    return '发布页面';
+  });
   function triggerTopbarPublish() {
     if (store.cloudAgent) {
       void store.cloudAgent.start('请发布当前页面元数据。', 'publish');

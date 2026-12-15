@@ -129,7 +129,7 @@
     />
   {:else}
     <div class="empty">
-      <h2>{loading ? '正在加载页面文档…' : hasCloudAgent ? '描述需求，开始创建页面' : '从页面目录打开页面'}</h2>
+      <h2>{#if loading}正在加载页面文档…{:else if hasCloudAgent}描述需求，开始创建页面{:else}从页面目录打开页面{/if}</h2>
       <p>
         {hasCloudAgent
           ? '在左侧对话中描述需求，生成后可在画布继续调整。'

@@ -64,7 +64,8 @@ async function body(request: IncomingMessage): Promise<Record<string, unknown>> 
 }
 function summary(record: RecordValue) {
   const {page_metadata_definition: _, ...value} = record;
-  const metrics=new Set<string>(),dimensions=new Set<string>();
+  const metrics=new Set<string>();
+  const dimensions=new Set<string>();
   for(const source of Object.values(record.page_metadata_definition.dataSources)){
     for(const [id,field] of Object.entries(source.fields??{})){
       const name=typeof field.label==='string'?field.label:id;

@@ -22,9 +22,15 @@
 
   const sources = $derived(metadataInitialSources(document));
   const formatted = $derived(formatMetadataJson(document, new Set(includedInitialSourceIds)));
-  const copyLabel = $derived(
-    copyState === 'copied' ? '已复制' : copyState === 'error' ? '复制失败' : '复制 JSON'
-  );
+  const copyLabel = $derived.by(() => {
+    if (copyState === 'copied') {
+      return '已复制';
+    }
+    if (copyState === 'error') {
+      return '复制失败';
+    }
+    return '复制 JSON';
+  });
 
   onMount(() => () => {
     active = false;

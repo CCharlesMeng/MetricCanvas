@@ -108,13 +108,16 @@ describe('Pangu resource and instance boundary', () => {
   it('shares one load, confines independent instances, restores only owned container IDs', async () => {
     const env = environment();
     const { panguDialogueAdapter: adapter } = await import('../../src/lib/dialogue/runtime');
-    const left = env.host('left'), right = env.host('right');
-    const a = adapter.mount(left), b = adapter.mount(right);
+    const left = env.host('left');
+    const right = env.host('right');
+    const a = adapter.mount(left);
+    const b = adapter.mount(right);
     await tick();
     expect(env.scripts).toHaveLength(1);
     expect(env.scripts[0].src).toBe('https://platform.test/sdk.js?v=1');
     env.complete(0);
-    const stopA = await a, stopB = await b;
+    const stopA = await a;
+    const stopB = await b;
     expect(left.id).not.toBe(right.id);
     expect(env.instance).toHaveBeenCalledTimes(2);
     const first = env.instance.mock.results[0].value;

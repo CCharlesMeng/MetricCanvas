@@ -64,7 +64,8 @@ function positionControls(position: Position): PropertyControl[] {
 
 /** Mutates only the caller's cloned document; whole-document projection commits atomically. */
 export function applyChartValueEdit(document: Record<string, unknown>, component: Record<string, unknown>, edit: ChartValueTarget & {value: unknown}): string | undefined {
-  const props = object(component.props), type = String(component.type);
+  const props = object(component.props);
+  const type = String(component.type);
   if (!props || !chartTypes.has(type)) return '当前组件不支持图表取值编辑';
   if (edit.kind === 'chart-empty') {
     props.emptyBehavior = edit.value === true ? 'showConstants' : 'default';

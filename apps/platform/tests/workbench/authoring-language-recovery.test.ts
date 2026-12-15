@@ -13,7 +13,9 @@ const saved: RecoverySummary = { ...pending, status: 'saved', ref };
 const cleanups: (() => void)[] = [];
 afterEach(() => cleanups.splice(0).forEach(cleanup => cleanup()));
 function setup(initial: RecoverySummary | null = pending, pageId: string | null = 'p') {
-  let identity = { actorId: 'actor', workspaceId: 'workspace' }, currentPage = pageId, serial = 0;
+  let identity = { actorId: 'actor', workspaceId: 'workspace' };
+  let currentPage = pageId;
+  let serial = 0;
   const authoringPort: AuthoringPort = { capabilities: confirmedPageAssetCapabilities,
     getLatest: vi.fn(async () => ({ ...ref, document, revisionNumber: 2, baseRevisionId: null, contentHash: '', dataContextVersion: null, createdAt: '', createdBy: '' })),
     getRevision: vi.fn(), saveRevision: vi.fn() };

@@ -9,9 +9,16 @@
   let {asset,disabled=false,allowMutation=true,onaction}:{asset:AssetRef;disabled?:boolean;allowMutation?:boolean;onaction:(action:'remove'|'restore',version?:number)=>Promise<void>}=$props();
   const {pageAssets}=usePlatformServices();
   const controller=new AbortController();
-  let revision=$state<PageRevision|null>(null),history=$state<DraftHistoryEntry[]>([]);
-  let error=$state(''),historyError=$state(''),loading=$state(true),historyLoading=$state(false),historyLoaded=$state(false),busy=$state(false);
-  let confirmation=$state<'remove'|'restore'|null>(null),restoreVersion=$state(0);
+  let revision=$state<PageRevision|null>(null);
+  let history=$state<DraftHistoryEntry[]>([]);
+  let error=$state('');
+  let historyError=$state('');
+  let loading=$state(true);
+  let historyLoading=$state(false);
+  let historyLoaded=$state(false);
+  let busy=$state(false);
+  let confirmation=$state<'remove'|'restore'|null>(null);
+  let restoreVersion=$state(0);
   async function read(){loading=true;error='';try{const value=await pageAssets.read(asset,controller.signal);if(!controller.signal.aborted)revision=value;}catch(cause){if(!controller.signal.aborted)error=formatAssetViewError(cause,'info-read');}finally{if(!controller.signal.aborted)loading=false;}}
   async function readHistory(){if(historyLoaded||historyLoading)return;historyLoading=true;historyError='';try{const value=await pageAssets.history(asset,controller.signal);if(!controller.signal.aborted){history=value;historyLoaded=true;}}catch(cause){if(!controller.signal.aborted)historyError=formatAssetViewError(cause,'info-read');}finally{if(!controller.signal.aborted)historyLoading=false;}}
   async function confirm(){if(disabled||busy||!confirmation)return;busy=true;error='';try{await onaction(confirmation,restoreVersion);confirmation=null;if(!controller.signal.aborted){historyLoaded=false;await read();}}catch(cause){if(!controller.signal.aborted)error=formatAssetViewError(cause,'info-save');}finally{busy=false;}}
@@ -23,7 +30,7 @@
   {#if loading}<p role="status">正在读取页面信息…</p>{:else if revision}
     <dl>
       <dt>当前版本</dt><dd>R{revision.revisionNumber}</dd>
-      <dt>发布状态</dt><dd><Tag type={revision.isDraft===false?'success':'info'}>{revision.isDraft===false?'已发布':revision.isDraft===true?'草稿':'状态待核实'}</Tag></dd>
+      <dt>发布状态</dt><dd><Tag type={revision.isDraft===false?'success':'info'}>{#if revision.isDraft===false}已发布{:else if revision.isDraft===true}草稿{:else}状态待核实{/if}</Tag></dd>
     </dl>
     <details class="tech-ids"><summary>技术标识</summary>
       <dl><dt>页面 ID</dt><dd><code>{asset.pageId}</code></dd><dt>资源 ID</dt><dd><code>{asset.resourceId}</code></dd></dl>

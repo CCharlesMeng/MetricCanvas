@@ -25,7 +25,8 @@ export function createWorkingCopyAgent(options: {
   readPage(pageId: string, signal: AbortSignal): Promise<PageRevision>;
 }) {
   let state: WorkingAgentState = {phase: 'idle', message: ''};
-  let disposed = false, starting = false;
+  let disposed = false;
+  let starting = false;
   let active: {lease: Lease; controller: AbortController; requestId: string} | null = null;
   let updates: Promise<void> = Promise.resolve();
   const listeners = new Set<(state: WorkingAgentState) => void>();
@@ -68,7 +69,8 @@ export function createWorkingCopyAgent(options: {
       preparing.flush(options.flushInput);
       await preparing.protectWorkingCopy();
       const lease = preparing.acquire(undefined, true);
-      const controller = new AbortController(), requestId = crypto.randomUUID();
+      const controller = new AbortController();
+      const requestId = crypto.randomUUID();
       active = {lease, controller, requestId};
       updates = Promise.resolve();
       const input = await inputOf(lease);

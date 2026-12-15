@@ -14,7 +14,12 @@
  let candidateKey='';
  onMount(()=>publication.subscribe(value=>{view=value;const key=value.candidate?.reviewHash??'';if(key!==candidateKey){candidateKey=key;acknowledged=false;previewInputs={};retain=value.candidate?.retainDimensionValues??true;}}));
  const busy=$derived(view.phase==='busy'||view.phase==='unknown');
- function inputs(){return Object.fromEntries((view.candidate?.parameterSummary??[]).filter(p=>p.selected&&previewInputs[p.parameterId]).map(p=>[p.parameterId,p.valueType==='timeRange'?JSON.parse(previewInputs[p.parameterId]):p.valueType==='string[]'?previewInputs[p.parameterId].split(',').map(v=>v.trim()):previewInputs[p.parameterId]]));}
+ function inputs(){return Object.fromEntries((view.candidate?.parameterSummary??[]).filter(p=>p.selected&&previewInputs[p.parameterId]).map(p => {
+   const value = previewInputs[p.parameterId];
+   if (p.valueType === 'timeRange') return [p.parameterId, JSON.parse(value)];
+   if (p.valueType === 'string[]') return [p.parameterId, value.split(',').map(v => v.trim())];
+   return [p.parameterId, value];
+ }));}
  function preview(){acknowledged=false;publication.clearPreview();try{const values=inputs();inputError='';void publication.preview(values);}catch{inputError='时间区间须填写合法 JSON，包含 start、end、granularity。';}}
 </script>
 <section aria-label="发布候选评审" class="review">
@@ -31,7 +36,7 @@
    {#each candidate.parameterSummary as p}<tr>
     <td><input type="checkbox" aria-label={`选择参数 ${p.label}`} checked={p.selected} disabled={busy||p.extractionKind===null} onchange={event=>publication.revise({parameterSelections:[{parameterId:p.parameterId,selected:event.currentTarget.checked}]})}/></td>
     <td>{p.label} · {p.valueType} · {p.required?'必填':'可选'}<small>{p.targets.map(t=>`${t.dataSourceId}.${t.queryField}`).join('、')||'页面内参数消费者'}</small></td>
-    <td>{p.valueState==='retained'?JSON.stringify(p.defaultValue):p.valueState==='missing'?'缺少默认取值':'未选择'}</td>
+    <td>{#if p.valueState==='retained'}{JSON.stringify(p.defaultValue)}{:else if p.valueState==='missing'}缺少默认取值{:else}未选择{/if}</td>
     <td>{#if p.selected}<input aria-label={`预览取值 ${p.label}`} bind:value={previewInputs[p.parameterId]} placeholder={p.valueType==='string[]'?'多个值用逗号分隔':'本次预览取值'} disabled={busy} oninput={()=>{acknowledged=false;publication.clearPreview();}}/>{/if}</td>
    </tr>{/each}
   </tbody></table>

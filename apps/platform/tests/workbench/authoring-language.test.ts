@@ -9,7 +9,8 @@ const flush = () => new Promise((resolve) => setTimeout(resolve, 10));
 const cleanups: (() => void)[] = [];
 afterEach(() => cleanups.splice(0).forEach((f) => f()));
 async function setup(empty = false, manualSave = false) {
-  let identity = { actorId: 'alice', workspaceId: 'work' }, serial = 0;
+  let identity = { actorId: 'alice', workspaceId: 'work' };
+  let serial = 0;
   const revision: PageRevision = { ...base, document, revisionNumber: 1, baseRevisionId: null, contentHash: '', createdAt: '', createdBy: '', dataContextVersion: null };
   const authoringPort: AuthoringPort = { capabilities: { ...confirmedPageAssetCapabilities, latestRead: true }, getLatest: async () => revision, getRevision: async () => revision, saveRevision: async (_pageId, command) => ({ ...revision, document: command.document as PageRevision['document'] }) };
   const coordinator = createAuthoringCoordinator({ port: authoringPort, identity: () => identity, manualSave });

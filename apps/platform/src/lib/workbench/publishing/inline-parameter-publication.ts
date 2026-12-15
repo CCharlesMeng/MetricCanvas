@@ -46,14 +46,22 @@ function isPlainRecord(value: unknown): boolean {
 }
 
 function projectSaveReceipt(result: InlineSaveReceipt): Pick<InlinePublicationState, 'phase' | 'message'> {
-  const phase =
-    result.status === 'confirmed' ? 'published' : result.status === 'rejected' ? 'error' : result.status;
-  const fallbackMessage =
-    result.status === 'queued'
-      ? '已加入现有保存队列，等待提供方回执。'
-      : result.status === 'confirmed'
-        ? '提供方已确认保存。'
-        : '保存结果未确认，请核实原操作。';
+  let phase: InlinePublicationState['phase'];
+  if (result.status === 'confirmed') {
+    phase = 'published';
+  } else if (result.status === 'rejected') {
+    phase = 'error';
+  } else {
+    phase = result.status;
+  }
+  let fallbackMessage: string;
+  if (result.status === 'queued') {
+    fallbackMessage = '已加入现有保存队列，等待提供方回执。';
+  } else if (result.status === 'confirmed') {
+    fallbackMessage = '提供方已确认保存。';
+  } else {
+    fallbackMessage = '保存结果未确认，请核实原操作。';
+  }
   return { phase, message: result.message ?? fallbackMessage };
 }
 

@@ -7,8 +7,12 @@
     list: (cursor: string | null, snapshot?: DraftRef, signal?: AbortSignal) => Promise<RevisionHistoryPage>;
     restore: (ref: DraftRef, signal?: AbortSignal) => Promise<void>;
   } = $props();
-  let entries = $state<RevisionHistoryEntry[]>([]), next = $state<string | null>(null);
-  let snapshot = $state<DraftRef | undefined>(), error = $state(''), notice = $state(''), busy = $state(false);
+  let entries = $state<RevisionHistoryEntry[]>([]);
+  let next = $state<string | null>(null);
+  let snapshot = $state<DraftRef | undefined>();
+  let error = $state('');
+  let notice = $state('');
+  let busy = $state(false);
   const controller = new AbortController();
   const cursors = new Set<string>();
   async function load() {

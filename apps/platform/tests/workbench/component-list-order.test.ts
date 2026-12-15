@@ -16,7 +16,8 @@ describe('检查器列表复用画布移动语义', () => {
     ['first', 'third', true, [['second'], ['third', 'first']]],
     ['third', 'first', false, [['third', 'first', 'second'], []]]
   ] as const)('将 %s 拖到 %s 的相邻插槽', (source, target, after, expected) => {
-    const current = draft(), before = structuredClone(current);
+    const current = draft();
+    const before = structuredClone(current);
     const intent = componentListMove(current.authoringSections, source, target, after);
     expect(intent).not.toBeNull();
     if (!intent) return;

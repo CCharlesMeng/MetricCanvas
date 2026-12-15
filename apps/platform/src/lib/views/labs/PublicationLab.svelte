@@ -19,7 +19,8 @@
  onMount(()=>{
   if(!dev)return;
   if(new URLSearchParams(location.search).has('inline')){void import('$lib/workbench/publishing/InlineParameterFixture.svelte').then(module=>{inlineFixture=module.default;});return;}
-  let disposed=false,cleanup=()=>{};
+  let disposed=false;
+  let cleanup=()=>{};
   void import('../../../../tests/fixtures/publication-fixture').then(({createPublicationFixture})=>{
    if(disposed)return;const fixture=createPublicationFixture();fixtureRef=fixture;let scope='1';
    const revision:PageRevision={...fixture.ref,document:fixture.document,revisionNumber:1,baseRevisionId:null,contentHash:'fixture',createdAt:'',createdBy:'',dataContextVersion:null};

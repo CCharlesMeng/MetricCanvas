@@ -105,12 +105,14 @@
 
   function addCatalogItem(kind: 'metric' | 'dimension' | 'objectField', queryField: string) {
     if (!queryField) return;
-    const list =
-      kind === 'metric'
-        ? catalog.metrics
-        : kind === 'dimension'
-          ? catalog.dimensions
-          : catalog.objectFields;
+    let list;
+    if (kind === 'metric') {
+      list = catalog.metrics;
+    } else if (kind === 'dimension') {
+      list = catalog.dimensions;
+    } else {
+      list = catalog.objectFields;
+    }
     const candidate = findCatalogCandidate(list, queryField) ?? { queryField };
     applyResult(buildAddEdit(kind, candidate), `已添加「${candidate.label ?? queryField}」`);
   }

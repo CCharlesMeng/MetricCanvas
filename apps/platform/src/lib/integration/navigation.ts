@@ -16,11 +16,17 @@ function clickNavigationTarget(event:MouseEvent,currentUrl:URL,base:string):URL|
 /** Own only prefix URLs in browser mode, or keep navigation in-memory without touching window.history. */
 export function createPlatformNavigation(container:HTMLElement,routeBase:string,options?:PlatformNavigationOptions){
   if(options?.mode==='memory')return createMemoryPlatformNavigation(container,routeBase,options.initialPath);
-  const base=normalizeRouteBase(routeBase),stateKey='__metriccanvasNavigation',instance=crypto.randomUUID();
-  let index=0,url=navigationTarget(new URL(location.href),base),destroyed=false,revision=0;
+  const base=normalizeRouteBase(routeBase);
+  const stateKey='__metriccanvasNavigation';
+  const instance=crypto.randomUUID();
+  let index=0;
+  let url=navigationTarget(new URL(location.href),base);
+  let destroyed=false;
+  let revision=0;
   let queue:Promise<unknown>=Promise.resolve();
   let restoration:{href:string;index:number;done:()=>void;promise:Promise<void>}|undefined;
-  const guards=new Map<LeaveGuard,()=>boolean>(),listeners=new Set<(url:URL)=>void>();
+  const guards=new Map<LeaveGuard,()=>boolean>();
+  const listeners=new Set<(url:URL)=>void>();
   const state=()=>({...history.state,[stateKey]:{instance,index}});
   preserveNavigationEntry(()=>history.replaceState(state(),'',url));
   const canLeave=(destination?:URL)=>runLeaveGuards(guards.keys(),destination);
@@ -57,7 +63,8 @@ export function createPlatformNavigation(container:HTMLElement,routeBase:string,
   };
   const pop=()=>{
     if(destroyed)return;
-    const input=new URL(location.href),entry=history.state?.[stateKey];
+    const input=new URL(location.href);
+    const entry=history.state?.[stateKey];
     if(restoration){
       const expected=input.href===restoration.href&&entry?.instance===instance&&entry.index===restoration.index;
       restoration.done();restoration=undefined;

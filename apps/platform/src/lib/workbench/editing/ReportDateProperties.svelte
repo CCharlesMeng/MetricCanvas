@@ -33,9 +33,25 @@
       label:typeof def?.label==='string'&&def.label?`${def.label}（${id}）`:id
     }));
   });
-  const granularity=$derived(form==='period'?periodPrecision:form.startsWith('month')?'month' as const:'date' as const);
+  const granularity=$derived.by(() => {
+    if (form==='period') {
+      return periodPrecision;
+    }
+    if (form.startsWith('month')) {
+      return 'month' as const;
+    }
+    return 'date' as const;
+  });
   const range=$derived(form==='period'||form.endsWith('Range'));
-  const window=$derived(windowKind==='period'?{kind:'period' as const,unit:granularity==='month'?'month' as const:'day' as const}:windowKind==='lastN'?{kind:'lastN' as const,unit:granularity==='month'?'month' as const:'day' as const,n}:{kind:'yearToDate' as const});
+  const window=$derived.by(() => {
+    if (windowKind==='period') {
+      return {kind:'period' as const,unit:granularity==='month'?'month' as const:'day' as const};
+    }
+    if (windowKind==='lastN') {
+      return {kind:'lastN' as const,unit:granularity==='month'?'month' as const:'day' as const,n};
+    }
+    return {kind:'yearToDate' as const};
+  });
   const choices=$derived(dateBindingChoices(draft,granularity,range,window,form==='period'));
   const incompletePeriod=$derived(form==='period'&&choices.some(choice=>selected.includes(choice.id)&&periodChoiceIncomplete(choice)));
   function periodChoiceIncomplete(choice:typeof choices[number]){const current=policies[choice.id]??periodPolicyChoice(choice.binding,false);return !current||(current==='selection'&&!supported[choice.id]?.length);}
@@ -89,7 +105,10 @@
         return {dataSourceId:c.dataSourceId,binding:policy?{target:'time' as const,periodPolicy:policy}:original??c.binding,preserve:preservePeriodBinding(choice,!!original,!!policyChanged[c.id])};
       }
       const binding=original?.target===c.binding.target&&!(original.target==='time'&&range&&original.window)?original:c.binding;
-      return {dataSourceId:c.dataSourceId,binding:binding.target==='timePoint'?{...binding,...(formatChanged?{valueFormat}:{})}:windowChanged?c.binding:binding};
+      if (binding.target === 'timePoint') {
+        return { dataSourceId: c.dataSourceId, binding: { ...binding, ...(formatChanged ? { valueFormat } : {}) } };
+      }
+      return { dataSourceId: c.dataSourceId, binding: windowChanged ? c.binding : binding };
     });
     dirty=false;
     onEdit({filterId,declaration,bindings});
@@ -136,7 +155,7 @@
       {#if current==='selection'}
         <span class="sub-label">此查询支持的粒度</span>
         <div class="granularity-row">
-          {#each ['month','quarter','year'] as period}<label class="binding"><input type="checkbox" value={period} bind:group={supported[choice.id]} onchange={()=>{policyChanged[choice.id]=true;dirty=true;}}/>{period==='month'?'月':period==='quarter'?'季':'年'}</label>{/each}
+          {#each ['month','quarter','year'] as period}<label class="binding"><input type="checkbox" value={period} bind:group={supported[choice.id]} onchange={()=>{policyChanged[choice.id]=true;dirty=true;}}/>{#if period==='month'}月{:else if period==='quarter'}季{:else}年{/if}</label>{/each}
         </div>
       {/if}
       <p class="hint">{current==='preserve'?'各分支保留各自配置；选择新策略后统一转换。':periodPolicyPreview(periodMode,from,policyFromChoice(current,supported[choice.id]??[]),previewNow)}</p>

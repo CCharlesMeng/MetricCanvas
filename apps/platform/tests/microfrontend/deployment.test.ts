@@ -14,7 +14,8 @@ describe('independent deployment adapter', () => {
   });
   it('handles host replacement of props without relying on the discarded standard config', async () => {
     const app: {props: Record<string, unknown>} = {props};
-    const appList = [{appUrl:'/metrics'}], roleList = ['reader'];
+    const appList = [{appUrl:'/metrics'}];
+    const roleList = ['reader'];
     app.props = {appList, roleList};
     await expect(connectPortal(app.props)).rejects.toThrow('readConfig');
     let config = {authToken:'initial-token'};

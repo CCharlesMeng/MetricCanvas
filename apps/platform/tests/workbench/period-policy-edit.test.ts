@@ -25,7 +25,8 @@ it('removes a legacy binding from every timeModes leaf',()=>{
   expect(dateQueryLeaves(q).every(leaf=>!leaf.filterBindings)).toBe(true);
 });
 it('preserves different per-case legacy declarations until explicit migration',()=>{
-  const q=query('queryModes'),leaves=dateQueryLeaves(q);
+  const q=query('queryModes');
+  const leaves=dateQueryLeaves(q);
   leaves[1].body!.dsl_list[0]={filter:{time:{period:'day',is_aggregate:false}}};
   const before=structuredClone(q);
   expect(dateBindingsForFilter({test:{fields:{},source:{type:'query',query:q}}},'period')[0].mixed).toBe(true);

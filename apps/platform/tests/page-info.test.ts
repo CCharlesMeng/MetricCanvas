@@ -17,7 +17,8 @@ it('direct title updates preserve published state and do not submit unsaved canv
   await coordinator.load('p');
   const local=structuredClone(document);const component=local.sections[0].components[0];if(component.type!=='text')throw Error('fixture');component.props.body='尚未保存的正文';
   const parsed=createCanvasAuthoringDraft({...local});if(!parsed.ok)throw Error(parsed.message);coordinator.replaceDraft(parsed.draft);
-  const info=createPageInfoPort(assets),current=await info.read({pageId:'p',resourceId:'r'});
+  const info=createPageInfoPort(assets);
+  const current=await info.read({pageId:'p',resourceId:'r'});
   await info.update(current,{title:'新页名'});
   const preparation=coordinator.beginPreparation();await preparation.rebaseTitle(await assets.read(current),'新页名');preparation.release();
   expect(writes).toHaveLength(1);expect(JSON.stringify(document)).toContain('服务端正文');expect(JSON.stringify(document)).not.toContain('尚未保存的正文');

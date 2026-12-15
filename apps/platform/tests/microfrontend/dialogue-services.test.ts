@@ -27,7 +27,8 @@ describe('platform dialogue assembly', () => {
   }
 
   it('mounts the configured SDK when the portal omits an adapter, and releases only its instance', async () => {
-    const destroy = vi.fn(), renderChat = vi.fn();
+    const destroy = vi.fn();
+    const renderChat = vi.fn();
     const instance = vi.fn(() => ({ renderChat, destroy }));
     vi.stubGlobal('window', {
       __METRICCANVAS_PANGU__: { resourceUrl: '/sdk.js', version: '1' },
@@ -95,7 +96,8 @@ it('shares the trusted candidate port with reading and workbench preview gateway
   const session=createPlatformSession({readConfig:()=>({operatorId:'actor',workspaceId:'workspace',dqeEndpoint:'https://platform.test/dqe',pageMetadataBaseUrl:'https://platform.test/pages',authToken:'token'})});
   const fetchFilterCandidates=vi.fn(async()=>({kind:'unconfigured' as const}));
   const services=createPlatformServices(session,navigation(),{embedded:true,filterCandidates:{fetchFilterCandidates}});
-  const request={filterId:'model',dimension:'model',constraints:{dimensions:{},times:{}}},signal=new AbortController().signal;
+  const request={filterId:'model',dimension:'model',constraints:{dimensions:{},times:{}}};
+  const signal=new AbortController().signal;
   await services.dataGateway.fetchFilterCandidates!(request,{signal});
   await services.workbenchGateway.fetchFilterCandidates!(request,{signal});
   expect(fetchFilterCandidates).toHaveBeenCalledTimes(2);session.destroy();

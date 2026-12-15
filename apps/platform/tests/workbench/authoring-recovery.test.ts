@@ -96,7 +96,8 @@ it('coordinator restores local work before any remote read and scopes each user 
   expect(second.snapshot().draft).toBeNull(); expect(f.storage.read).toHaveBeenLastCalledWith({ actorId: 'bob', workspaceId: 'w', pageId: 'p' });
 });
 it('a delayed local read cannot restore old user content after identity changes', async () => {
-  const f = fixture(); let resolve!: (value: StoredRecord<DurableAuthoringState>) => void, actorId = 'alice';
+  const f = fixture(); let resolve!: (value: StoredRecord<DurableAuthoringState>) => void;
+  let actorId = 'alice';
   f.storage.read = () => new Promise((done) => { resolve = done; });
   const port: AuthoringPort = { capabilities: confirmedPageAssetCapabilities, getLatest: vi.fn(), getRevision: vi.fn(), saveRevision: vi.fn() };
   const coordinator = createAuthoringCoordinator({ port, identity: () => ({ actorId, workspaceId: 'w' }) }); cleanups.push(() => coordinator.dispose());

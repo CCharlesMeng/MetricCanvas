@@ -149,8 +149,14 @@ function countRangeReason(
   if (bounds === undefined) return null;
   const { min, max } = bounds;
   if (actual >= min && (max === undefined || actual <= max)) return null;
-  const expected =
-    max === undefined ? `至少 ${min}` : min === max ? `恰好 ${min}` : `${min}–${max}`;
+  let expected: string;
+  if (max === undefined) {
+    expected = `至少 ${min}`;
+  } else if (min === max) {
+    expected = `恰好 ${min}`;
+  } else {
+    expected = `${min}–${max}`;
+  }
   return `数据形状「${dataShape}」不满足：结果形状含 ${actual} 个${kindLabel}，要求 ${expected} 个`;
 }
 

@@ -17,8 +17,12 @@ if(!interaction.ok)throw Error(JSON.stringify(interaction.errors));
 records.set(interaction.document.id,{document:interaction.document,number:1,isDraft:true,path:'/reports/audit?pageId='+interaction.document.id});
 const conversations=new Map<string,ReturnType<typeof writable<string[]>>>();
 function messagesFor(sessionId:string){let messages=conversations.get(sessionId);if(!messages){messages=writable<string[]>([]);conversations.set(sessionId,messages);}return messages;}
-let sessions=0,sendCount=0,infoWrites=0,assetWrites=0;
-let lastInput:string|null=null,lastIntent:string|null=null;
+let sessions=0;
+let sendCount=0;
+let infoWrites=0;
+let assetWrites=0;
+let lastInput:string|null=null;
+let lastIntent:string|null=null;
 const openings:string[]=[];
 let finishSession=()=>{};
 let finishTurn=()=>{};

@@ -8,7 +8,8 @@ it('creates once during repeated mounting and creates a new session after the UR
   const openSession=vi.fn(()=>new Promise<{sessionId:string}>(resolve=>complete=resolve));
   const port:DialogueAgentPort={openSession,send:vi.fn()};
   const sessions=createDialogueSessions(port);
-  const first=sessions.open(null,'page=p'),same=sessions.open(null,'page=p');
+  const first=sessions.open(null,'page=p');
+  const same=sessions.open(null,'page=p');
   expect(openSession).toHaveBeenCalledTimes(1);complete({sessionId:'s1'});
   expect(await first).toBe('s1');expect(await same).toBe('s1');
   expect(await sessions.open('s1','page=p&sessionId=s1')).toBe('s1');
@@ -39,7 +40,9 @@ it('reuses each pending opening when route preparation switches away and back',a
   const complete:Array<(value:{sessionId:string})=>void>=[];
   const openSession=vi.fn<DialogueAgentPort['openSession']>(()=>new Promise(resolve=>complete.push(resolve)));
   const sessions=createDialogueSessions({openSession,send:vi.fn()});
-  const first=sessions.open(null,'page=a'),other=sessions.open(null,'page=b'),back=sessions.open(null,'page=a');
+  const first=sessions.open(null,'page=a');
+  const other=sessions.open(null,'page=b');
+  const back=sessions.open(null,'page=a');
   expect(openSession).toHaveBeenCalledTimes(2);
   complete[1]({sessionId:'b'});expect(await other).toBe('b');await sessions.open('b','page=b&sessionId=b');
   complete[0]({sessionId:'a'});expect(await first).toBe('a');expect(await back).toBe('a');

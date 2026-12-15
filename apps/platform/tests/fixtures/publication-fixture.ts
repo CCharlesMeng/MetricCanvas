@@ -13,8 +13,8 @@ import type {
   PublicationPort,
 } from '../../src/lib/workbench/publishing/authoring-publication';
 
-const clone = <T>(v: T): T => structuredClone(v),
-  hash = (v: unknown) => canonicalizeJson(v);
+const clone = <T>(v: T): T => structuredClone(v);
+const hash = (v: unknown) => canonicalizeJson(v);
 
 function applyParameterSelection(
   candidate: Candidate,
@@ -72,15 +72,15 @@ export function publicationExample(id = 'candidate-dimension-bindings'): Candida
   return clone(vectors.cases.find((v) => v.id === id)!.input) as Candidate;
 }
 export function createPublicationFixture() {
-  let candidate = publicationExample(),
-    version = 0,
-    token = 0,
-    mode = 'success';
+  let candidate = publicationExample();
+  let version = 0;
+  let token = 0;
+  let mode = 'success';
   let latest = clone(candidate.ref.source);
   const original = clone(candidate.document);
   const identity = { actorId: 'developer-1', workspaceId: 'local' };
-  const proofs = new Map<string, Confirmation>(),
-    results = new Map<string, { request: MutationRequest; result: LookupOutcome }>();
+  const proofs = new Map<string, Confirmation>();
+  const results = new Map<string, { request: MutationRequest; result: LookupOutcome }>();
   const counts = { prepare: 0, revise: 0, publish: 0, human: 0, lookup: 0, release: 0 };
   function seal(c: Candidate) {
     c.contentHash = hash(c.document);

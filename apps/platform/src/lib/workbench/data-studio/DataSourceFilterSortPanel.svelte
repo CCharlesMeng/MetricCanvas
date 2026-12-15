@@ -81,6 +81,11 @@
       }),
     );
   }
+
+  function displayOperator(operator: string): string {
+    if (operator === 'in') return '=';
+    return operator === 'not in' ? '!=' : operator;
+  }
 </script>
 
 <div class="group-card">
@@ -129,7 +134,7 @@
         {/if}
         <Select
           label={`过滤关系 ${item.index + 1}`}
-          value={item.operator === 'in' ? '=' : item.operator === 'not in' ? '!=' : item.operator}
+          value={displayOperator(item.operator)}
           disabled={busy}
           options={OP_OPTIONS}
           onchange={(v) =>

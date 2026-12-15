@@ -15,7 +15,9 @@ describe('platform instance boundary',()=>{
   expect(headers).toEqual(['token-1','token-2','token-b']);expect(a.isActive()).toBe(true);a.destroy();b.destroy();
  });
  it.each(['operatorId','workspaceId','pageMetadataBaseUrl','dqeEndpoint'] as const)('invalidates on %s before any new send and unsubscribes once',async field=>{
-  let current={...config};let changed=()=>{};const off=vi.fn(),event=vi.fn(),fetchImpl=vi.fn();
+  let current={...config};let changed=()=>{};const off=vi.fn();
+  const event=vi.fn();
+  const fetchImpl=vi.fn();
   const session=createPlatformSession({readConfig:()=>current,fetchImpl,onEvent:event,subscribeConfig:fn=>{changed=fn;return off;}});
   current={...current,[field]:'changed'};changed();
   await expect(session.fetchImpl('/test')).rejects.toThrow('会话不可用');

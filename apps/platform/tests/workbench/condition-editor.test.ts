@@ -46,7 +46,8 @@ it('summarizes complete existing conditions without discarding nested rules or t
 it('uses business labels and validates condition updates atomically through the existing page operation',()=>{
   const parsed=createCanvasAuthoringDraft(scenario);
   if(!parsed.ok)throw Error(parsed.message);
-  const draft=parsed.draft,before=structuredClone(draft);
+  const draft=parsed.draft;
+  const before=structuredClone(draft);
   expect(presentationLabel(draft.canvasDocument,{kind:'component',id:'first'})).toBe('经营概况 · 文本');
   const control=presentationControls(draft).find(item=>item.target.kind==='presentation'&&item.target.target.id==='first');
   if(!control)throw Error('missing condition control');

@@ -103,6 +103,11 @@
       replacementError = '请输入以提示的文本路径为键、文本或参数引用为值的 JSON 对象。';
     }
   }
+
+  const messageType = $derived.by((): 'success' | 'warning' | 'info' => {
+    if (view.phase === 'published') return 'success';
+    return view.phase === 'unknown' ? 'warning' : 'info';
+  });
 </script>
 
 <section aria-label="页面参数模板评审" class="inline-review">
@@ -116,7 +121,7 @@
 
   {#if view.message}
     <Alert
-      type={view.phase === 'published' ? 'success' : view.phase === 'unknown' ? 'warning' : 'info'}
+      type={messageType}
       compact
       role="status"
     >

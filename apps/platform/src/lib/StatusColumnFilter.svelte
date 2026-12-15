@@ -5,11 +5,17 @@
   const descriptionId=untrack(()=>`status-filter-${crypto.randomUUID()}`);
   let trigger:HTMLButtonElement;
   let panel:HTMLDivElement;
-  let open=$state(false),left=$state(0),top=$state(0);
+  let open=$state(false);
+  let left=$state(0);
+  let top=$state(0);
   function close(restoreFocus=false){panel.hidePopover();open=false;if(restoreFocus)trigger.focus();}
   function place(){
-    const rect=trigger.getBoundingClientRect(),viewport=window.visualViewport;
-    const x=viewport?.offsetLeft??0,y=viewport?.offsetTop??0,width=viewport?.width??innerWidth,height=viewport?.height??innerHeight;
+    const rect=trigger.getBoundingClientRect();
+    const viewport=window.visualViewport;
+    const x=viewport?.offsetLeft??0;
+    const y=viewport?.offsetTop??0;
+    const width=viewport?.width??innerWidth;
+    const height=viewport?.height??innerHeight;
     const size=panel.getBoundingClientRect();
     left=Math.max(x+8,Math.min(rect.left,x+width-size.width-8));
     top=rect.bottom+4+size.height<=y+height-8?rect.bottom+4:Math.max(y+8,rect.top-size.height-4);
@@ -25,12 +31,20 @@
     if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;
     event.preventDefault();const items=[...panel.querySelectorAll<HTMLButtonElement>('button')];
     const current=items.indexOf(event.target as HTMLButtonElement);
-    const index=event.key==='Home'?0:event.key==='End'?items.length-1:(current+(event.key==='ArrowDown'?1:-1)+items.length)%items.length;
+    let index;
+    if (event.key==='Home') {
+      index = 0;
+    } else if (event.key==='End') {
+      index = items.length-1;
+    } else {
+      index = (current+(event.key==='ArrowDown'?1:-1)+items.length)%items.length;
+    }
     items[index]?.focus();
   }
   $effect(()=>{
     if(!open)return;
-    const controller=new AbortController(),settings={signal:controller.signal};
+    const controller=new AbortController();
+    const settings={signal:controller.signal};
     document.addEventListener('scroll',place,{...settings,capture:true});window.addEventListener('resize',place,settings);
     window.visualViewport?.addEventListener('resize',place,settings);window.visualViewport?.addEventListener('scroll',place,settings);
     return()=>controller.abort();

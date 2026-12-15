@@ -12,14 +12,17 @@ describe('instance work session',()=>{
 
 describe('route recovery and redirect convergence',()=>{
  it('migrates old URLs without changing task keys, current pointer or directory context',async()=>{
-  const port=storage(),key=JSON.stringify(['p','r']);
+  const port=storage();
+  const key=JSON.stringify(['p','r']);
   await port.write(scope,0,{format:1,current:key,tasks:[{key,url:'/mc/?page=p&resource=r'}],directory:'/mc/manage/?state=draft&page=3',scroll:250,focus:'r'});
   const session=createWorkSession({scope,storage:port,base:'/mc',origin:'https://portal.test'});await session.restore();
   expect(session.snapshot()).toEqual({format:1,current:key,tasks:[{key,url:'/mc/create?page=p&resource=r'}],directory:'/mc/manage?page=3&state=draft',scroll:250,focus:'r'});
   const stored=await port.read(scope);await session.restore();expect(await port.read(scope)).toEqual(stored);
  });
  it('rejects mutually redirecting task identities and preserves the original record',async()=>{
-  const port=storage(),one=JSON.stringify(['p','r1']),two=JSON.stringify(['p','r2']);
+  const port=storage();
+  const one=JSON.stringify(['p','r1']);
+  const two=JSON.stringify(['p','r2']);
   const record:WorkSessionState={format:1,current:one,tasks:[{key:one,url:'/?page=p&resource=r2'},{key:two,url:'/?page=p&resource=r1'}],directory:'/manage',scroll:0,focus:null};
   await port.write(scope,0,record);const stored=await port.read(scope);
   const session=createWorkSession({scope,storage:port,base:'',origin:'https://portal.test'});
@@ -37,7 +40,8 @@ describe('route recovery and redirect convergence',()=>{
   expect(url(canonical).searchParams.get('page')).toBe('p');expect(url(canonical).searchParams.get('resource')).toBe('r');expect(await session.open(url(canonical))).toBe(canonical);expect(session.snapshot().tasks).toHaveLength(1);
  });
  it('does not open or persist an already-cancelled task request',async()=>{
-  const port=storage(),session=createWorkSession({scope,storage:port,base:'',origin:'https://portal.test'});await session.restore();
+  const port=storage();
+  const session=createWorkSession({scope,storage:port,base:'',origin:'https://portal.test'});await session.restore();
   const controller=new AbortController();controller.abort();await expect(session.open(url('/create?new=1'),controller.signal)).rejects.toThrow();
   expect(session.snapshot().tasks).toHaveLength(0);expect(await port.read(scope)).toBeNull();
  });

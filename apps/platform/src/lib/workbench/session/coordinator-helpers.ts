@@ -199,11 +199,14 @@ export function createIncomingSyncState(params: {
   receipt?: PageRevision;
   undoDraft?: CanvasAuthoringDraft;
 }): DurableAuthoringState {
-  const confirmed = params.receipt
-    ? { confirmed: params.receipt }
-    : params.stored.value.confirmed?.revisionId === params.ref?.revisionId
-      ? { confirmed: params.stored.value.confirmed }
-      : {};
+  let confirmed: { confirmed?: PageRevision };
+  if (params.receipt) {
+    confirmed = { confirmed: params.receipt };
+  } else if (params.stored.value.confirmed?.revisionId === params.ref?.revisionId) {
+    confirmed = { confirmed: params.stored.value.confirmed };
+  } else {
+    confirmed = {};
+  }
   return {
     format: params.format,
     ...(params.manualSave ? { localDirty: false } : {}),

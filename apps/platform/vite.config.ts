@@ -85,7 +85,8 @@ export default defineConfig((config) => {
   const libraryBuild = micro || embed;
   const localPreview = config.command === 'serve' && mode === 'local-preview';
   const cloudIoc = localPreview ? undefined : readCloudIocDevConfig(config, appRoot, 'platform');
-  const plugins = [svelte(), ...(micro ? [htmlEntry()] : localPreview || embed ? [] : [basicSsl()])];
+  const sslPlugins = micro || localPreview || embed ? [] : [basicSsl()];
+  const plugins = [svelte(), ...(micro ? [htmlEntry()] : sslPlugins)];
   return {
     // Library mode intentionally leaves NODE_ENV untouched unless explicitly defined.
     define: libraryBuild

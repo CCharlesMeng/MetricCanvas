@@ -62,7 +62,8 @@ it('property edits preserve empty authoring sections outside the formal projecti
 });
 
 it('报告图片导出启用、倍率和文件名保存重开，保持已有PDF和文本引用', () => {
-  const draft = setup(), locator = {sectionId:'s',componentId:'header'};
+  const draft = setup();
+  const locator = {sectionId:'s',componentId:'header'};
   const enabled = editProperty(draft, locator, {kind:'report-export',format:'png',field:'enabled',value:true});
   expect(enabled.ok).toBe(true); if(!enabled.ok)return;
   expect(enabled.draft.pageDocument.schemaVersion).toBe(versionPolicy.current);
@@ -85,7 +86,8 @@ it('报告图片导出启用、倍率和文件名保存重开，保持已有PDF�
 });
 
 it('同一种导出按钮配置支持 PDF 和 PNG 不同名称和倍率，编辑旧字段时迁移且保留配置', () => {
-  const draft=setup(), locator={sectionId:'s',componentId:'header'};
+  const draft=setup();
+  const locator={sectionId:'s',componentId:'header'};
   const props=(draft.canvasDocument.sections as {components:{props:Record<string,unknown>}[]}[])[0].components[0].props;
   props.pdfExport={label:'旧 PDF',filename:'旧文件'};
   const result=editProperty(draft,locator,{kind:'report-export',format:'png',field:'enabled',value:true});

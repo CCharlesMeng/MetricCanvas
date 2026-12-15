@@ -26,7 +26,8 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
   return Response.json({...receipt,page_id:tokensSource.id,revision_id:'r1',revision_number:1,page_metadata_definition:JSON.stringify(tokensSource)});
  }});
  const coordinator=createAuthoringCoordinator({port:{capabilities:confirmedPageAssetCapabilities,assets:api,getLatest:async()=>api.read({...asset,pageId:tokensSource.id}),getRevision:async()=>api.read({...asset,pageId:tokensSource.id}),saveRevision:async()=>{throw Error('legacy save must not be called');}},identity:()=>({actorId:'user',workspaceId:'ws'})});
- let stored:DurableAuthoringState|undefined,version=0;
+ let stored:DurableAuthoringState|undefined;
+ let version=0;
  coordinator.enableAutoSync({storage:{read:async()=>stored?{version,value:structuredClone(stored)}:null,write:async(_scope,_version,value)=>{stored=structuredClone(value);return ++version;}},port:createSingleSavePort(api)});
  await coordinator.load(tokensSource.id,{resourceId:asset.resourceId});expect(coordinator.snapshot().error).toBe('');await vi.waitFor(()=>expect(coordinator.snapshot().sync?.protection).toBe('protected'));
  const baseline=canonicalizeJson({ref:coordinator.requireSynchronizedRef(),scope:coordinator.scope()});
@@ -131,7 +132,8 @@ it('keeps uncertain management operations stopped across a new controller',async
  const {createAssetManagement}=await import('../src/lib/page-assets/management');
  type Action=import('../src/lib/page-assets/management').ActionRecord;
  installRuntimeConfig(config);
- let saved:Action|undefined,version=0;
+ let saved:Action|undefined;
+ let version=0;
  const records={read:async()=>saved?{version,value:saved}:null,write:async(_scope:unknown,_v:number,value:Action)=>{saved=value;return ++version;}};
  const drafts={read:async()=>null,write:async()=>1};
  const api=createPageAssetsClient({fetchImpl:async()=>{throw Error('timeout');}});

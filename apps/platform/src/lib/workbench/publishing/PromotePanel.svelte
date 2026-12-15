@@ -211,11 +211,7 @@
   {#snippet footer()}
     <Button onclick={onclose}>取消</Button>
     <PrimaryAction disabled={!ready || saving} onclick={promote}>
-      {saving
-        ? '保存中…'
-        : direction === 'dataApp'
-          ? '确认沉淀为 Data App'
-          : '确认沉淀为报告'}
+      {#if saving}保存中…{:else if direction === 'dataApp'}确认沉淀为 Data App{:else}确认沉淀为报告{/if}
     </PrimaryAction>
   {/snippet}
 </Dialog>

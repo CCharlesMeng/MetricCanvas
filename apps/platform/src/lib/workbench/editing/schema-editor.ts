@@ -67,11 +67,14 @@ function collectPropsProperties(
       if (obj) result[k] = obj;
     }
   }
-  const branches = Array.isArray(resolved.anyOf)
-    ? resolved.anyOf
-    : Array.isArray(resolved.oneOf)
-      ? resolved.oneOf
-      : [];
+  let branches: unknown[];
+  if (Array.isArray(resolved.anyOf)) {
+    branches = resolved.anyOf;
+  } else if (Array.isArray(resolved.oneOf)) {
+    branches = resolved.oneOf;
+  } else {
+    branches = [];
+  }
   for (const branch of branches) {
     const nested = collectPropsProperties(asObject(branch), defs);
     for (const [k, v] of Object.entries(nested)) {

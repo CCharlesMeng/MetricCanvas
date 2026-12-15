@@ -44,12 +44,16 @@ function readCompositeMembers(
     const childKind = resolveDataSourceKind(String(childSource?.type ?? 'inline'), childDsl);
     const keyObj = asObject(m.key);
     const joinKey = typeof keyObj?.queryField === 'string' ? keyObj.queryField : undefined;
-    const roleLabel =
-      source.type === 'pagedJoin'
-        ? memberKey === source.domainMember
-          ? '主表'
-          : '关联表'
-        : '合并来源';
+    let roleLabel: string;
+    if (source.type === 'pagedJoin') {
+      if (memberKey === source.domainMember) {
+        roleLabel = '主表';
+      } else {
+        roleLabel = '关联表';
+      }
+    } else {
+      roleLabel = '合并来源';
+    }
     const columnLabels = readCompositeMemberColumns(source, memberKey, m, fields);
     return {
       memberKey,

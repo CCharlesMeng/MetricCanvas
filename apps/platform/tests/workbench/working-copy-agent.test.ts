@@ -9,7 +9,8 @@ import type {PageRevision} from '../../src/lib/page-assets/contract';
 const document:PageDocument={schemaVersion:'6.5',id:'p',layout:'dashboard',dataSources:{},sections:[{id:'s',components:[{id:'t',type:'text',layout:{span:12},props:{title:'服务端旧标题',body:'内容'}}]}]};
 function fixture(){
   const revision:PageRevision={pageId:'p',resourceId:'r',revisionId:'v1',revisionNumber:1,isDraft:true,document};
-  const getLatest=vi.fn(async()=>revision),saveRevision=vi.fn(async()=>revision);
+  const getLatest=vi.fn(async()=>revision);
+  const saveRevision=vi.fn(async()=>revision);
   const identity={actorId:'a',workspaceId:'w'};
   const coordinator=createAuthoringCoordinator({manualSave:true,identity:()=>identity,port:{capabilities:confirmedPageAssetCapabilities,getLatest,getRevision:getLatest,saveRevision}});
   return {revision,coordinator,getLatest,saveRevision,identity};
@@ -80,7 +81,8 @@ it.each(['unknown','mismatch','network'] as const)('keeps the lock and never res
 it('aborts on disposal and rejects the stale component and send receipts',async()=>{
   const f=fixture();await f.coordinator.load('p');
   let finish!:(value:{requestId:string;status:'completed'})=>void;
-  let captured:DialoguePageRequest|undefined,cancel:AbortSignal|undefined;
+  let captured:DialoguePageRequest|undefined;
+  let cancel:AbortSignal|undefined;
   const send=vi.fn((request:DialoguePageRequest,signal:AbortSignal)=>{captured=request;cancel=signal;return new Promise<{requestId:string;status:'completed'}>(resolve=>finish=resolve);});
   const agent=createWorkingCopyAgent({coordinator:f.coordinator,port:{openSession:vi.fn(),send},sessionId:'s',flushInput:()=>{},readPage:f.getLatest});
   const pending=agent.start('调整');await vi.waitFor(()=>expect(send).toHaveBeenCalledOnce());

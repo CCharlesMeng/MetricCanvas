@@ -27,12 +27,16 @@ function createRoute(url:URL,original:URL):RouteResult {
     if(query.has('page')&&query.get('page')!==query.get('pageId'))return invalid(original,CREATE_PATH);
     query.set('page',query.get('pageId')!);query.delete('pageId');
   }
-  const pageId=query.get('page'),resourceId=query.get('resource'),taskId=query.get('task'),sessionId=query.get('sessionId');
+  const pageId=query.get('page');
+  const resourceId=query.get('resource');
+  const taskId=query.get('task');
+  const sessionId=query.get('sessionId');
   if(resourceId&&!pageId)return invalid(original,CREATE_PATH);
   if(query.has('new')&&query.get('new')!=='1')return invalid(original,CREATE_PATH);
   if(query.get('new')==='1'&&!taskId&&pageId)return invalid(original,CREATE_PATH);
   if(taskId)query.delete('new');
-  const newTask=query.get('new')==='1',showPageInfo=query.get('info')==='1';
+  const newTask=query.get('new')==='1';
+  const showPageInfo=query.get('info')==='1';
   if(!showPageInfo)query.delete('info');
   query.delete('reading');query.sort();
   return {url,route:{kind:'create',path:CREATE_PATH,pageId,resourceId,taskId,sessionId,newTask,showPageInfo}};
@@ -40,7 +44,8 @@ function createRoute(url:URL,original:URL):RouteResult {
 function managementRoute(url:URL,original:URL):RouteResult {
   const query=url.searchParams;
   if(query.getAll('page').length>1||query.getAll('state').length>1)return invalid(original,'/manage');
-  const page=Number(query.get('page')??1),state=query.get('state')??'';
+  const page=Number(query.get('page')??1);
+  const state=query.get('state')??'';
   if(!Number.isSafeInteger(page)||page<1||!['','draft','published'].includes(state))return invalid(original,'/manage');
   if(query.has('page'))query.set('page',String(page));
   if(!state)query.delete('state');query.sort();
@@ -54,7 +59,8 @@ function detailRoute(url:URL,original:URL,encoded:string,settings:boolean):Route
 }
 /** Compatibility and canonicalization have one owner; applying this twice is a no-op. */
 export function resolvePlatformRoute(input:URL,base:string):RouteResult {
-  const url=new URL(input),original=new URL(input);
+  const url=new URL(input);
+  const original=new URL(input);
   if(!isPlatformPath(url.pathname,base))return {url,route:{kind:'not-found',path:url.pathname}};
   let path=(url.pathname.slice(base.length)||'/').replace(/\/+$/,'')||'/';
   if(path==='/'||path==='/ask')path=CREATE_PATH;
@@ -83,7 +89,13 @@ export function createHref(base:string,input:{pageId?:string;resourceId?:string;
 
 export function workTaskKey(route:Extract<PlatformRoute,{kind:'create'}>):string|null {
   if(route.sessionId)return 'session:'+route.sessionId;
-  return route.taskId?`new:${route.taskId}`:route.pageId?JSON.stringify([route.pageId,route.resourceId]):null;
+  if (route.taskId) {
+    return `new:${route.taskId}`;
+  }
+  if (route.pageId) {
+    return JSON.stringify([route.pageId,route.resourceId]);
+  }
+  return null;
 }
 
 /** Allocate an explicit new-task command once, before publishing an address or awaiting guards. */

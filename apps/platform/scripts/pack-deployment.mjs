@@ -9,7 +9,8 @@ import {composeDeployment} from './compose-deployment.mjs';
 /** Run from a downloaded release; no repository, package manager or build runtime required. */
 export function packDeployment({platform, adapter, output}) {
   const directory = resolve(output);
-  const archive = `${directory}.tar.gz`, checksum = `${archive}.sha256`;
+  const archive = `${directory}.tar.gz`;
+  const checksum = `${archive}.sha256`;
   if (existsSync(archive) || existsSync(checksum)) throw Error('Deployment archive and checksum must not already exist.');
   const manifest = composeDeployment({platform, adapter, output: directory});
   const temporary = mkdtempSync(join(tmpdir(), 'metriccanvas-pack-'));

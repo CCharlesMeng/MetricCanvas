@@ -16,6 +16,13 @@ export type PropertyTarget = ChartValueTarget
   | { kind: 'table-column'; indices: number[]; field: 'title' | 'width' | 'fixed' | 'align' };
 export type PropertyEdit = PropertyTarget & { value: unknown };
 export interface PropertyControl { id: string; label: string; kind: 'text' | 'tags' | 'boolean' | 'number' | 'choice' | 'json'; target: PropertyTarget; value: unknown; choices?: string[] }
+function propertyKind(name: PropertyName): PropertyControl['kind'] {
+  if (name === 'tags' || name === 'filterIds') return 'tags';
+  if (name === 'fit') return 'choice';
+  return ['subtitle', 'badge', 'ring'].includes(name) ? 'text' : 'boolean';
+}
+
+const columnKind = { width: 'number', title: 'text', fixed: 'choice', align: 'choice' } as const;
 const names: Record<string, readonly PropertyName[]> = {
   reportHeader: ['subtitle', 'badge', 'tags', 'filterIds'], metricCard: ['showTrendArrows'],
   barChart: ['horizontal', 'stacked', 'rounded', 'showSegmentLabels', 'showStackTotalLabels'],
@@ -38,9 +45,11 @@ function componentOf(document: Record<string, unknown>, locator: ComponentLocato
 }
 export function propertyControls(draft: CanvasAuthoringDraft | null, locator: ComponentLocator | null): PropertyControl[] {
   if (!draft || !locator) return [];
-  const component = componentOf(draft.canvasDocument, locator), props = object(component?.props), type = String(component?.type);
+  const component = componentOf(draft.canvasDocument, locator);
+  const props = object(component?.props);
+  const type = String(component?.type);
   if (!props) return [];
-  const controls: PropertyControl[] = (names[type] ?? []).map((name) => ({ id: name, label: labels[name], target: { kind: 'property', name }, value: props[name], kind: ['tags', 'filterIds'].includes(name) ? 'tags' : name === 'fit' ? 'choice' : ['subtitle', 'badge', 'ring'].includes(name) ? 'text' : 'boolean', ...(name === 'fit' ? { choices: ['content', 'container'] } : {}) }));
+  const controls: PropertyControl[] = (names[type] ?? []).map((name) => ({ id: name, label: labels[name], target: { kind: 'property', name }, value: props[name], kind: propertyKind(name), ...(name === 'fit' ? { choices: ['content', 'container'] } : {}) }));
   controls.push(...chartValueControls(type, props));
   addMetricBeforeControls(draft, locator);
   if (isReportHeader(type, draft)) addExportControls(props);
@@ -53,10 +62,11 @@ export function propertyControls(draft: CanvasAuthoringDraft | null, locator: Co
     const visit = (columns: unknown, prefix: number[] = []) => {
       if (!Array.isArray(columns)) return;
       columns.forEach((column, index) => {
-        const value = object(column), indices = [...prefix, index];
+        const value = object(column);
+        const indices = [...prefix, index];
         if (value?.kind === 'group') { visit(value.children, indices); return; }
         if (!value) return;
-        for (const field of ['title', 'width', 'fixed', 'align'] as const) controls.push({ id: `column-${indices.join('-')}-${field}`, label: `列 ${indices.map((i) => i + 1).join('.')} ${{ title: '标题', width: '宽度', fixed: '固定', align: '对齐' }[field]}`, kind: field === 'width' ? 'number' : field === 'title' ? 'text' : 'choice', target: { kind: 'table-column', indices, field }, value: value[field], ...(['fixed', 'align'].includes(field) ? { choices: ['left', 'right'] } : {}) });
+        for (const field of ['title', 'width', 'fixed', 'align'] as const) controls.push({ id: `column-${indices.join('-')}-${field}`, label: `列 ${indices.map((i) => i + 1).join('.')} ${{ title: '标题', width: '宽度', fixed: '固定', align: '对齐' }[field]}`, kind: columnKind[field], target: { kind: 'table-column', indices, field }, value: value[field], ...(['fixed', 'align'].includes(field) ? { choices: ['left', 'right'] } : {}) });
       });
     }; visit(props.columns);
   }
@@ -67,7 +77,8 @@ export function propertyControls(draft: CanvasAuthoringDraft | null, locator: Co
 
     const buttons = exportButtons(props);
     for (const format of ['pdf', 'png'] as const) {
-      const button = buttons.find(value => value.format === format), label = format === 'pdf' ? 'PDF' : 'PNG';
+      const button = buttons.find(value => value.format === format);
+      const label = format === 'pdf' ? 'PDF' : 'PNG';
       const target = { kind: 'report-export' as const, format };
       controls.push({ id: `export-${format}-enabled`, label: `导出 ${label}`, kind: 'boolean', target: { ...target, field: 'enabled' }, value: !!button });
       if (button) controls.push(
@@ -123,7 +134,9 @@ function editExistingProperty(draft: CanvasAuthoringDraft, locator: ComponentLoc
   }
 
   const next = JSON.parse(JSON.stringify(draft.canvasDocument)) as Record<string, unknown>;
-  const component = componentOf(next, locator), props = object(component?.props), type = String(component?.type);
+  const component = componentOf(next, locator);
+  const props = object(component?.props);
+  const type = String(component?.type);
   if (!props || !names[type]) return invalidProperty();
   const special = editSpecialProperty(next, component, props, type, edit);
   if (special) return special;
@@ -163,7 +176,8 @@ function metricRowTarget(type: string, props: Record<string, unknown>, edit: Ext
 
 function columnTarget(type: string, props: Record<string, unknown>, edit: Extract<PropertyEdit, { kind: 'table-column' }>): ResolvedProperty | null {
   if (type !== 'table' || !['title', 'width', 'fixed', 'align'].includes(edit.field) || !Array.isArray(edit.indices) || !edit.indices.length) return null;
-  let columns = props.columns, target: Record<string, unknown> | null = null;
+  let columns = props.columns;
+  let target: Record<string, unknown> | null = null;
   for (const [offset, index] of edit.indices.entries()) {
     if (!Number.isInteger(index) || index < 0 || !Array.isArray(columns)) return null;
     target = object(columns[index]);
@@ -194,7 +208,16 @@ function changeExportButton(buttons: Record<string, unknown>[], edit: Extract<Pr
   } else {
     if (!button) return false;
     const allowed = edit.format === 'pdf' ? [2, 3, 4, '2', '3', '4'] : [3, 4, '3', '4'];
-    const value = edit.field === 'scale' ? (allowed.includes(edit.value as number) ? Number(edit.value) : undefined) : edit.value;
+    let value: typeof edit.value;
+    if (edit.field === 'scale') {
+      if (allowed.includes(edit.value as number)) {
+        value = Number(edit.value);
+      } else {
+        value = undefined;
+      }
+    } else {
+      value = edit.value;
+    }
     if (value === undefined || value === '') delete button[edit.field];
     else button[edit.field] = structuredClone(value);
   }

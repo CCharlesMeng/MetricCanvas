@@ -21,14 +21,16 @@ export function createReadingRuntimeNavigation(services:Pick<PlatformServices,'n
   resolveHref,
   async resolveTargetInputs(href,{signal}){
    const found=target(href);if(!found)return;
-   const ref=await pageAssets.resolve(found.pageId,signal),revision=await pageAssets.read(ref,signal);
+   const ref=await pageAssets.resolve(found.pageId,signal);
+   const revision=await pageAssets.read(ref,signal);
    if(signal.aborted||revision.pageId!==found.pageId)return;
    const projection=projectNavigationInputs(revision.document);
    return projection.pageId===found.pageId?projection:undefined;
   },
   navigate({href,replace}){if(!target(href))return false;void navigation.navigate(resolveHref(href),{replaceState:replace}).catch(error=>console.warn('[MetricCanvas][NAVIGATION_ERROR]',error));return true;},
   replaceSearch(search,context){
-   const next=new URLSearchParams(search),current=navigation.current().searchParams;
+   const next=new URLSearchParams(search);
+   const current=navigation.current().searchParams;
    const managed=new Set(context?.managedKeys??[]);
    for(const key of new Set(current.keys())){
     if(managed.has(key)||next.has(key))continue;
