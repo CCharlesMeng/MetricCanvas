@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { dimensionValuesFor } from '../src/dimension-value-surface';
 
-describe('DQE Sim 维度候选值闭集', () => {
-  it('IOC 五维不扩入问数语义面，仍由候选值专用闭集确定性返回', () => {
+describe('DQE Sim 维度候选值闭集', (): void => {
+  it('IOC 五维不扩入问数语义面，仍由候选值专用闭集确定性返回', (): void => {
     expect(dimensionValuesFor('cloud-class')).toEqual([{ value: '公有云', label: '公有云' }]);
     expect(dimensionValuesFor('project-initiation-level')).toEqual(
-      ['L1', 'L2', 'L3', 'L4'].map((value) => ({ value, label: value })),
+      ['L1', 'L2', 'L3', 'L4'].map((value): { value: string; label: string } => ({
+        value,
+        label: value,
+      })),
     );
     expect(dimensionValuesFor('geo-pc-code')).toEqual([
       { value: 'R05', label: '欧洲' },
@@ -42,38 +45,45 @@ describe('DQE Sim 维度候选值闭集', () => {
     ]);
   });
 
-  it('机会点清单的业务维度编码即名称，取值域与清单夹具自洽', () => {
+  it('机会点清单的业务维度编码即名称，取值域与清单夹具自洽', (): void => {
     expect(dimensionValuesFor('overdue-status')).toEqual(
-      ['正常', '超期'].map((value) => ({ value, label: value })),
+      ['正常', '超期'].map((value): { value: string; label: string } => ({ value, label: value })),
     );
     expect(dimensionValuesFor('opportunity-step')).toEqual(
-      ['初步接洽', '需求确认', '技术方案', '商务谈判'].map((value) => ({
-        value,
-        label: value,
-      })),
+      ['初步接洽', '需求确认', '技术方案', '商务谈判'].map(
+        (value): { value: string; label: string } => ({
+          value,
+          label: value,
+        }),
+      ),
     );
-    expect(dimensionValuesFor('public-cloud-na-level')?.map((c) => c.value)).toEqual([
+    expect(dimensionValuesFor('public-cloud-na-level')?.map((c): string => c.value)).toEqual([
       '战略客户',
       '重要客户',
       '普通客户',
     ]);
   });
 
-  it('语义面同名维度按声明顺序并集去重', () => {
+  it('语义面同名维度按声明顺序并集去重', (): void => {
     expect(dimensionValuesFor('区域')).toEqual(
-      ['华东', '华南', '华北', '西南', '华中', '东北', '西北'].map((value) => ({
+      ['华东', '华南', '华北', '西南', '华中', '东北', '西北'].map(
+        (value): { value: string; label: string } => ({
+          value,
+          label: value,
+        }),
+      ),
+    );
+    expect(dimensionValuesFor('客户级别')).toEqual(
+      ['卓越', '战略', '核心', '成长'].map((value): { value: string; label: string } => ({
         value,
         label: value,
       })),
     );
-    expect(dimensionValuesFor('客户级别')).toEqual(
-      ['卓越', '战略', '核心', '成长'].map((value) => ({ value, label: value })),
-    );
   });
 
-  it('未知维度和对象原型属性名均失败关闭，不读取继承属性', () => {
+  it('未知维度和对象原型属性名均失败关闭，不读取继承属性', (): void => {
     for (const name of ['仿真面外维度', 'toString', 'constructor', '__proto__']) {
-      expect(() => dimensionValuesFor(name)).not.toThrow();
+      expect((): ReturnType<typeof dimensionValuesFor> => dimensionValuesFor(name)).not.toThrow();
       expect(dimensionValuesFor(name)).toBeUndefined();
     }
   });

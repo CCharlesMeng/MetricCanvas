@@ -22,7 +22,7 @@ function result(valid: boolean, rows: RecordValue[]): DqeSimItemResult {
 }
 function tableFor(item: RecordValue): DemoTable | undefined {
   return Object.values(tables).find(
-    (table) => JSON.stringify(item.output_metrics) === JSON.stringify([table.metric]),
+    (table): boolean => JSON.stringify(item.output_metrics) === JSON.stringify([table.metric]),
   );
 }
 function narrowedRows(table: DemoTable, dims: unknown): RecordValue[] | undefined {
@@ -38,11 +38,11 @@ function narrowedRows(table: DemoTable, dims: unknown): RecordValue[] | undefine
     if (
       !Array.isArray(values) ||
       !values.length ||
-      values.some((value) => !['east', 'south'].includes(value))
+      values.some((value): boolean => !['east', 'south'].includes(value))
     ) {
       return;
     }
-    rows = rows.filter((row) => values.includes(row[table.regionField]));
+    rows = rows.filter((row): boolean => values.includes(row[table.regionField]));
   }
   return rows;
 }
@@ -76,11 +76,14 @@ export function executeQueryModes(value: unknown): DqeSimItemResult | undefined 
   }
   if (summary) {
     return result(true, [
-      { [table.metric]: rows.reduce((total, row) => total + Number(row[table.metric]), 0) },
+      { [table.metric]: rows.reduce((total, row): number => total + Number(row[table.metric]), 0) },
     ]);
   }
   return result(
     true,
-    rows.map((row) => ({ 月份: row['月份'], [table.metric]: row[table.metric] })),
+    rows.map((row): { [x: string]: unknown; 月份: unknown } => ({
+      月份: row['月份'],
+      [table.metric]: row[table.metric],
+    })),
   );
 }

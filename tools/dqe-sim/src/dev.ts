@@ -13,7 +13,7 @@ const server = createDqeSimServer();
 let playground: ChildProcess | undefined;
 let stopping = false;
 
-server.listen(port, host, () => {
+server.listen(port, host, (): void => {
   console.log(`DQE Sim 已就绪:${endpoint}`);
   const invocation = playgroundInvocation();
   playground = spawn(invocation.command, invocation.args, {
@@ -21,11 +21,11 @@ server.listen(port, host, () => {
     shell: false,
     env: process.env,
   });
-  playground.once('error', (error) => {
+  playground.once('error', (error): void => {
     console.error(`页面试验场启动失败:${error.message}`);
     shutdown('SIGTERM', 1);
   });
-  playground.once('exit', (code, signal) => {
+  playground.once('exit', (code, signal): void => {
     if (stopping) {
       return;
     }
@@ -34,8 +34,8 @@ server.listen(port, host, () => {
   });
 });
 
-process.once('SIGINT', () => shutdown('SIGINT', 0));
-process.once('SIGTERM', () => shutdown('SIGTERM', 0));
+process.once('SIGINT', (): void => shutdown('SIGINT', 0));
+process.once('SIGTERM', (): void => shutdown('SIGTERM', 0));
 
 function playgroundInvocation(): { command: string; args: string[] } {
   const pnpmEntry = process.env.npm_execpath;
@@ -65,7 +65,7 @@ function shutdown(signal: NodeJS.Signals, exitCode: number): void {
   if (playground && !playground.killed) {
     playground.kill(signal);
   }
-  server.close(() => {
+  server.close((): void => {
     process.exitCode = exitCode;
   });
 }

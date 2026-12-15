@@ -136,7 +136,7 @@ const inspectionDetailDimensions = ['客户名称', '代表处', '客户责任�
 const customerActivityKeys: CustomerActivityKey[] = ['inspection', 'visit', 'summit', 'inactive'];
 const customerActivityOffices = Array.from(
   { length: 153 },
-  (_, index) => `XX代表处${String(index + 1).padStart(2, '0')}`,
+  (_, index): string => `XX代表处${String(index + 1).padStart(2, '0')}`,
 );
 const customerActivityLevels = ['卓越', '战略', '核心'];
 const customerActivityDetailDimensions = [
@@ -239,7 +239,7 @@ function executeExactScenarios(item: unknown): DqeSimItemResult {
     return iocOpportunityResult;
   }
   const fixture = customerActivityRiskFixtures.find(
-    (candidate) =>
+    (candidate): boolean =>
       equalJson(item.output_metrics, candidate.query.output_metrics) &&
       equalStrings(item.output_dims, candidate.query.output_dims),
   );
@@ -287,17 +287,17 @@ function executeExactScenarios(item: unknown): DqeSimItemResult {
   }
   const rows = new Map(
     fixture.rows
-      .filter((row) => typeof row.客户级别 === 'string')
-      .map((row) => [row.客户级别 as string, row]),
+      .filter((row): boolean => typeof row.客户级别 === 'string')
+      .map((row): [string, JsonRecord] => [row.客户级别 as string, row]),
   );
-  const unknown = levels.find((level) => !rows.has(level));
+  const unknown = levels.find((level): boolean => !rows.has(level));
   if (unknown) {
     return unsupported(`不支持的客户级别:${unknown}`);
   }
 
   return successResult(
     item,
-    levels.map((level) => ({ ...rows.get(level)! })),
+    levels.map((level): { [x: string]: unknown } => ({ ...rows.get(level) })),
     metadata(fixture),
   );
 }
@@ -317,7 +317,7 @@ function executeDimensionValuesQuery(item: JsonRecord): DqeSimItemResult | undef
   if (!dimensions || dimensions.length !== 1 || !metrics || metrics.length !== 0) {
     return undefined;
   }
-  const name = dimensions[0]!;
+  const name = dimensions[0];
   const values = dimensionValuesFor(name);
   if (!values) {
     return undefined;
@@ -345,7 +345,7 @@ function executeDimensionValuesQuery(item: JsonRecord): DqeSimItemResult | undef
   }
   return successResult(
     item,
-    narrowed.values.map((candidate) => ({
+    narrowed.values.map((candidate): { [x: string]: string } => ({
       [name]: candidate.value,
       [`${name}__label`]: candidate.label,
     })),
@@ -383,10 +383,10 @@ function applyMetricRangeFilters(
     return { error: unsupported('filter.metrics 必须是数组') };
   }
   const compare: Record<string, (left: number, right: number) => boolean> = {
-    '>=': (left, right) => left >= right,
-    '<=': (left, right) => left <= right,
-    '>': (left, right) => left > right,
-    '<': (left, right) => left < right,
+    '>=': (left, right): boolean => left >= right,
+    '<=': (left, right): boolean => left <= right,
+    '>': (left, right): boolean => left > right,
+    '<': (left, right): boolean => left < right,
   };
   let filtered = rows;
   for (const entry of metrics) {
@@ -405,7 +405,7 @@ function applyMetricRangeFilters(
       return { error: unsupported(`指标筛选 ${entry.metric_name} 需要单个数值端点`) };
     }
     const bound = bounds[0];
-    filtered = filtered.filter((row) => {
+    filtered = filtered.filter((row): boolean => {
       const value = row[entry.metric_name as string];
       return typeof value === 'number' && operator(value, bound);
     });
@@ -465,7 +465,7 @@ function narrowDimensionValues(
 
 function executeFlowAnalysisReport(item: JsonRecord): DqeSimItemResult | undefined {
   const query = Object.values(flowAnalysisReportFixture.queries).find(
-    (candidate) =>
+    (candidate): boolean =>
       equalStrings(item.output_dims, candidate.output_dims) &&
       equalStrings(item.output_metrics, candidate.output_metrics),
   );
@@ -492,7 +492,7 @@ function executeFlowAnalysisReport(item: JsonRecord): DqeSimItemResult | undefin
     dims.length === 1 &&
     isRecord(dims[0]) &&
     dims[0].dim_name === '代表处' &&
-    Object.keys(dims[0]).every((k) => ['dim_name', 'dim_value_list'].includes(k)) &&
+    Object.keys(dims[0]).every((k): boolean => ['dim_name', 'dim_value_list'].includes(k)) &&
     Array.isArray(dims[0].dim_value_list) &&
     dims[0].dim_value_list.length === 1 &&
     typeof dims[0].dim_value_list[0] === 'string' &&
@@ -515,7 +515,7 @@ function executeFlowAnalysisReport(item: JsonRecord): DqeSimItemResult | undefin
     if (query.order ? !equalJson(item.order, query.order) : !validOrder(item.order)) {
       return unsupported('流水分析报告排序与已验证查询不一致');
     }
-    const normalizeMonth = (v: string) =>
+    const normalizeMonth = (v: string): string =>
       /^\d{6}$/.test(v) ? `${v.slice(0, 4)}-${v.slice(4)}` : v;
     const hasSample =
       office === '北京代表处' &&
@@ -525,7 +525,7 @@ function executeFlowAnalysisReport(item: JsonRecord): DqeSimItemResult | undefin
     // 非聚合趋势按显式年月筛选已有行；跨年和缺失月份不补造、不换期。
     let rows: typeof query.rows;
     if (office === '北京代表处' && query.time.is_aggregate === false && query.rowMonths) {
-      rows = query.rows.filter((_, index) => {
+      rows = query.rows.filter((_, index): boolean => {
         const rowMonth = query.rowMonths?.[index];
         return rowMonth !== undefined && rowMonth >= start && rowMonth <= end;
       });
@@ -536,7 +536,7 @@ function executeFlowAnalysisReport(item: JsonRecord): DqeSimItemResult | undefin
     }
     return successResult(
       item,
-      rows.map((row) => ({ ...row })),
+      rows.map((row): { [x: string]: unknown } => ({ ...row })),
       flowAnalysisMetadata(query),
     );
   }
@@ -551,7 +551,7 @@ function executeFlowAnalysisReport(item: JsonRecord): DqeSimItemResult | undefin
   }
   return successResult(
     item,
-    query.rows.map((row) => ({ ...row })),
+    query.rows.map((row): { [x: string]: unknown } => ({ ...row })),
     flowAnalysisMetadata(query),
   );
 }
@@ -566,7 +566,7 @@ function executeFlowAnalysisReport(item: JsonRecord): DqeSimItemResult | undefin
  */
 function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefined {
   const fixture = iocDatasets.find(
-    (candidate) =>
+    (candidate): boolean =>
       equalStrings(item.output_dims, candidate.output_dims) &&
       equalStrings(item.output_metrics, candidate.output_metrics),
   );
@@ -604,22 +604,22 @@ function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefin
       if (values.length !== 1) {
         return unsupported(`维度区间筛选 ${name} 需要单个端点`);
       }
-      const bound = values[0]!;
+      const bound = values[0];
       let passes: ((value: string) => boolean) | undefined;
       if (entry.operator === '>=') {
-        passes = (value: string) => value >= bound;
+        passes = (value: string): boolean => value >= bound;
       } else if (entry.operator === '<=') {
-        passes = (value: string) => value <= bound;
+        passes = (value: string): boolean => value <= bound;
       } else {
         passes = undefined;
       }
       if (!passes) {
         return unsupported(`不支持的维度比较算子:${String(entry.operator)}`);
       }
-      rows = rows.filter((row) => passes(String(row[name] ?? '')));
+      rows = rows.filter((row): boolean => passes(String(row[name] ?? '')));
       continue;
     }
-    rows = rows.filter((row) => values.includes(String(row[name] ?? '')));
+    rows = rows.filter((row): boolean => values.includes(String(row[name] ?? '')));
   }
   const sorted = sortDqeRows(rows, item.order, [...fixture.output_dims, ...fixture.output_metrics]);
   if (!sorted) {
@@ -635,9 +635,9 @@ function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefin
     return metricFiltered.error;
   }
   rows = metricFiltered.rows;
-  const projected = rows.map((row) =>
+  const projected = rows.map((row): { [k: string]: {} | null } =>
     Object.fromEntries(
-      [...fixture.output_dims, ...fixture.output_metrics].map((field) => [
+      [...fixture.output_dims, ...fixture.output_metrics].map((field): [string, {} | null] => [
         field,
         row[field] ?? null,
       ]),
@@ -645,18 +645,22 @@ function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefin
   );
   return successResult(item, projected, {
     columns: [
-      ...fixture.output_dims.map((caption) => ({
-        id: `dqe-sim.${caption}`,
-        caption,
-        data_type: 'STRING' as const,
-        type: 'dimension' as const,
-      })),
-      ...fixture.output_metrics.map((caption) => ({
-        id: `dqe-sim.${caption}`,
-        caption,
-        data_type: 'NUMBER' as const,
-        type: 'metric' as const,
-      })),
+      ...fixture.output_dims.map(
+        (caption): { id: string; caption: string; data_type: 'STRING'; type: 'dimension' } => ({
+          id: `dqe-sim.${caption}`,
+          caption,
+          data_type: 'STRING' as const,
+          type: 'dimension' as const,
+        }),
+      ),
+      ...fixture.output_metrics.map(
+        (caption): { id: string; caption: string; data_type: 'NUMBER'; type: 'metric' } => ({
+          id: `dqe-sim.${caption}`,
+          caption,
+          data_type: 'NUMBER' as const,
+          type: 'metric' as const,
+        }),
+      ),
     ],
     orders: [],
     limit: -1,
@@ -668,20 +672,26 @@ function executeIocOpportunityList(item: JsonRecord): DqeSimItemResult | undefin
 function flowAnalysisMetadata(query: FlowAnalysisQueryFixture): DqeSimItemResult['dqe'] {
   return {
     columns: [
-      ...query.output_dims.map((caption) => ({
-        id: `dqe-sim.${caption}`,
-        caption,
-        data_type: 'STRING' as const,
-        type: 'dimension' as const,
-      })),
-      ...query.output_metrics.map((caption) => ({
-        id: `dqe-sim.${caption}`,
-        caption,
-        data_type: query.rows.some((row) => typeof row[caption] === 'string')
-          ? ('STRING' as const)
-          : ('NUMBER' as const),
-        type: 'metric' as const,
-      })),
+      ...query.output_dims.map(
+        (caption): { id: string; caption: string; data_type: 'STRING'; type: 'dimension' } => ({
+          id: `dqe-sim.${caption}`,
+          caption,
+          data_type: 'STRING' as const,
+          type: 'dimension' as const,
+        }),
+      ),
+      ...query.output_metrics.map(
+        (
+          caption,
+        ): { id: string; caption: string; data_type: 'STRING' | 'NUMBER'; type: 'metric' } => ({
+          id: `dqe-sim.${caption}`,
+          caption,
+          data_type: query.rows.some((row): boolean => typeof row[caption] === 'string')
+            ? ('STRING' as const)
+            : ('NUMBER' as const),
+          type: 'metric' as const,
+        }),
+      ),
     ],
     orders: [],
     limit: -1,
@@ -734,7 +744,7 @@ function executeInspectionProgress(item: JsonRecord): DqeSimItemResult {
     return unsupported('公司考察进展仅支持活动类型=公司考察');
   }
   const top100 = dimensionValues(dimensions, '是否TOP100项目客户');
-  if (!top100 || top100.length !== 1 || !['是', '否'].includes(top100[0]!)) {
+  if (!top100 || top100.length !== 1 || !['是', '否'].includes(top100[0])) {
     return unsupported('是否TOP100项目客户必须为是或否');
   }
   const rows =
@@ -743,7 +753,7 @@ function executeInspectionProgress(item: JsonRecord): DqeSimItemResult {
       : customerActivityInspectionFixture.nonTopRows;
   return successResult(
     item,
-    rows.map((row) => ({ ...row })),
+    rows.map((row): { [x: string]: unknown } => ({ ...row })),
     inspectionMetadata(),
   );
 }
@@ -772,7 +782,9 @@ function executeInspectionDetail(item: JsonRecord): DqeSimItemResult {
   const office = dimensionValues(dimensions, '代表处')?.[0];
   const top100 = dimensionValues(dimensions, '是否TOP100项目客户')?.[0];
   const cutoff = dimensionValues(dimensions, '最近一次公司考察时间')?.[0];
-  const cutoffFilter = dimensions.find((entry) => entry.dim_name === '最近一次公司考察时间');
+  const cutoffFilter = dimensions.find(
+    (entry): boolean => entry.dim_name === '最近一次公司考察时间',
+  );
   if (!office || !['是', '否'].includes(top100 ?? '')) {
     return unsupported('公司考察明细的代表处和TOP100标记无效');
   }
@@ -783,18 +795,29 @@ function executeInspectionDetail(item: JsonRecord): DqeSimItemResult {
     top100 === '是'
       ? customerActivityInspectionFixture.top100Rows
       : customerActivityInspectionFixture.nonTopRows;
-  const progress = progressRows.find((row) => row.代表处 === office);
+  const progress = progressRows.find((row): boolean => row.代表处 === office);
   const countField = cutoff === '2024-01-01' ? '无公司考察客户数' : '当年未公司考察客户数';
   const count = typeof progress?.[countField] === 'number' ? Number(progress[countField]) : 0;
-  const rows = Array.from({ length: count }, (_, index) => ({
-    客户名称: `${office}客户${String(index + 1).padStart(3, '0')}`,
-    代表处: office,
-    客户责任人: `客户责任人${(index % 8) + 1} ${String(10900001 + index)}`,
-    最近一次公司考察时间:
-      index % 4 === 3
-        ? null
-        : `${cutoff === '2024-01-01' ? '2023' : '2025'}-${String((index % 12) + 1).padStart(2, '0')}-01`,
-  }));
+  const rows = Array.from(
+    { length: count },
+    (
+      _,
+      index,
+    ): {
+      客户名称: string;
+      代表处: string;
+      客户责任人: string;
+      最近一次公司考察时间: string | null;
+    } => ({
+      客户名称: `${office}客户${String(index + 1).padStart(3, '0')}`,
+      代表处: office,
+      客户责任人: `客户责任人${(index % 8) + 1} ${String(10900001 + index)}`,
+      最近一次公司考察时间:
+        index % 4 === 3
+          ? null
+          : `${cutoff === '2024-01-01' ? '2023' : '2025'}-${String((index % 12) + 1).padStart(2, '0')}-01`,
+    }),
+  );
   return successResult(item, rows, inspectionDetailMetadata());
 }
 
@@ -807,12 +830,16 @@ function inspectionMetadata(): DqeSimItemResult['dqe'] {
         data_type: 'STRING',
         type: 'dimension',
       },
-      ...inspectionProgressMetrics.map((caption) => ({
-        id: `dqe-sim.${caption}`,
-        caption,
-        data_type: caption.includes('占比') ? ('STRING' as const) : ('NUMBER' as const),
-        type: 'metric' as const,
-      })),
+      ...inspectionProgressMetrics.map(
+        (
+          caption,
+        ): { id: string; caption: string; data_type: 'STRING' | 'NUMBER'; type: 'metric' } => ({
+          id: `dqe-sim.${caption}`,
+          caption,
+          data_type: caption.includes('占比') ? ('STRING' as const) : ('NUMBER' as const),
+          type: 'metric' as const,
+        }),
+      ),
     ],
     orders: [],
     limit: -1,
@@ -823,12 +850,14 @@ function inspectionMetadata(): DqeSimItemResult['dqe'] {
 
 function inspectionDetailMetadata(): DqeSimItemResult['dqe'] {
   return {
-    columns: inspectionDetailDimensions.map((caption) => ({
-      id: `dqe-sim.${caption}`,
-      caption,
-      data_type: 'STRING' as const,
-      type: 'dimension' as const,
-    })),
+    columns: inspectionDetailDimensions.map(
+      (caption): { id: string; caption: string; data_type: 'STRING'; type: 'dimension' } => ({
+        id: `dqe-sim.${caption}`,
+        caption,
+        data_type: 'STRING' as const,
+        type: 'dimension' as const,
+      }),
+    ),
     orders: [],
     limit: -1,
     offset: -1,
@@ -844,7 +873,7 @@ function executeCustomerActivityRisk(item: JsonRecord): DqeSimItemResult | undef
   }
 
   const annualKey = customerActivityKeys.find(
-    (key) =>
+    (key): boolean =>
       key !== 'inactive' &&
       equalStrings(dimensions, []) &&
       equalStrings(metrics, [
@@ -868,7 +897,7 @@ function executeCustomerActivityRisk(item: JsonRecord): DqeSimItemResult | undef
   }
 
   const progressKey = customerActivityKeys.find(
-    (key) =>
+    (key): boolean =>
       equalStrings(dimensions, ['representative-office']) &&
       equalStrings(metrics, progressMetrics(key)),
   );
@@ -881,7 +910,7 @@ function executeCustomerActivityRisk(item: JsonRecord): DqeSimItemResult | undef
   }
 
   const detailKey = customerActivityKeys.find(
-    (key) =>
+    (key): boolean =>
       equalStrings(dimensions, customerActivityDetailDimensions) &&
       equalStrings(metrics, [`${key}-detail-row`]),
   );
@@ -890,13 +919,13 @@ function executeCustomerActivityRisk(item: JsonRecord): DqeSimItemResult | undef
     if ('error' in filters) {
       return filters.error;
     }
-    const office = filters.values['representative-office']?.[0] ?? customerActivityOffices[0]!;
+    const office = filters.values['representative-office']?.[0] ?? customerActivityOffices[0];
     const scope = filters.values['customer-scope']?.[0] ?? 'NA';
-    return customerActivitySuccess(item, detailRows(detailKey, metrics[0]!, office, scope));
+    return customerActivitySuccess(item, detailRows(detailKey, metrics[0], office, scope));
   }
 
   const topKey = customerActivityKeys.find(
-    (key) =>
+    (key): boolean =>
       equalStrings(dimensions, customerActivityDetailDimensions) &&
       (equalStrings(metrics, [`${key}-na-top-row`]) ||
         equalStrings(metrics, [`${key}-project-top-row`])),
@@ -906,13 +935,13 @@ function executeCustomerActivityRisk(item: JsonRecord): DqeSimItemResult | undef
     if (rejected) {
       return rejected;
     }
-    const project = metrics[0]!.endsWith('-project-top-row');
+    const project = metrics[0].endsWith('-project-top-row');
     return customerActivitySuccess(
       item,
       detailRows(
         topKey,
-        metrics[0]!,
-        project ? customerActivityOffices[2]! : customerActivityOffices[1]!,
+        metrics[0],
+        project ? customerActivityOffices[2] : customerActivityOffices[1],
         project ? 'TOP100' : 'NA',
       ).slice(0, 10),
     );
@@ -938,27 +967,29 @@ function progressMetrics(key: CustomerActivityKey): string[] {
 
 function progressRows(key: CustomerActivityKey): JsonRecord[] {
   const activityOffset = customerActivityKeys.indexOf(key) * 7;
-  return customerActivityOffices.map((office, index) => {
-    const naTotal = 1320 + ((index * 37 + activityOffset) % 780);
-    const naMissing = 180 + ((index * 29 + activityOffset) % 540);
-    const naYearMissing = 90 + ((index * 17 + activityOffset) % 320);
-    const topTotal = 640 + ((index * 23 + activityOffset) % 480);
-    const topMissing = 80 + ((index * 19 + activityOffset) % 260);
-    const topYearMissing = 40 + ((index * 13 + activityOffset) % 180);
-    return {
-      'representative-office': office,
-      [`${key}-na-total`]: naTotal,
-      [`${key}-na-missing`]: naMissing,
-      [`${key}-na-missing-rate`]: Number(((naMissing / naTotal) * 100).toFixed(1)),
-      [`${key}-na-year-missing`]: naYearMissing,
-      [`${key}-na-year-missing-rate`]: Number(((naYearMissing / naTotal) * 100).toFixed(1)),
-      [`${key}-top-total`]: topTotal,
-      [`${key}-top-missing`]: topMissing,
-      [`${key}-top-missing-rate`]: Number(((topMissing / topTotal) * 100).toFixed(1)),
-      [`${key}-top-year-missing`]: topYearMissing,
-      [`${key}-top-year-missing-rate`]: Number(((topYearMissing / topTotal) * 100).toFixed(1)),
-    };
-  });
+  return customerActivityOffices.map(
+    (office, index): { [x: string]: string | number; 'representative-office': string } => {
+      const naTotal = 1320 + ((index * 37 + activityOffset) % 780);
+      const naMissing = 180 + ((index * 29 + activityOffset) % 540);
+      const naYearMissing = 90 + ((index * 17 + activityOffset) % 320);
+      const topTotal = 640 + ((index * 23 + activityOffset) % 480);
+      const topMissing = 80 + ((index * 19 + activityOffset) % 260);
+      const topYearMissing = 40 + ((index * 13 + activityOffset) % 180);
+      return {
+        'representative-office': office,
+        [`${key}-na-total`]: naTotal,
+        [`${key}-na-missing`]: naMissing,
+        [`${key}-na-missing-rate`]: Number(((naMissing / naTotal) * 100).toFixed(1)),
+        [`${key}-na-year-missing`]: naYearMissing,
+        [`${key}-na-year-missing-rate`]: Number(((naYearMissing / naTotal) * 100).toFixed(1)),
+        [`${key}-top-total`]: topTotal,
+        [`${key}-top-missing`]: topMissing,
+        [`${key}-top-missing-rate`]: Number(((topMissing / topTotal) * 100).toFixed(1)),
+        [`${key}-top-year-missing`]: topYearMissing,
+        [`${key}-top-year-missing-rate`]: Number(((topYearMissing / topTotal) * 100).toFixed(1)),
+      };
+    },
+  );
 }
 
 function detailRows(
@@ -967,12 +998,24 @@ function detailRows(
   office: string,
   scope: string,
 ): JsonRecord[] {
-  return Array.from({ length: 153 }, (_, index) => {
+  type InspectionRow = {
+    [x: string]: string | number;
+    'customer-name': string;
+    'customer-level': string;
+    'representative-office': string;
+    'customer-scope': string;
+    'owner-name': string;
+    'owner-id': string;
+    'last-inspection': string;
+    'last-visit': string;
+    'last-summit': string;
+  };
+  return Array.from({ length: 153 }, (_, index): InspectionRow => {
     const sequence = index + 1;
     return {
       [metric]: sequence,
       'customer-name': `XX客户名称${String(sequence).padStart(3, '0')}`,
-      'customer-level': customerActivityLevels[index % customerActivityLevels.length]!,
+      'customer-level': customerActivityLevels[index % customerActivityLevels.length],
       'representative-office': office,
       'customer-scope': scope,
       'owner-name': '李四',
@@ -1033,18 +1076,22 @@ function customerActivitySuccess(item: JsonRecord, data: JsonRecord[]): DqeSimIt
   const metrics = stringArray(item.output_metrics) ?? [];
   return successResult(item, data, {
     columns: [
-      ...dimensions.map((caption) => ({
-        id: `dqe-sim.${caption}`,
-        caption,
-        data_type: 'STRING' as const,
-        type: 'dimension' as const,
-      })),
-      ...metrics.map((caption) => ({
-        id: `dqe-sim.${caption}`,
-        caption,
-        data_type: 'NUMBER' as const,
-        type: 'metric' as const,
-      })),
+      ...dimensions.map(
+        (caption): { id: string; caption: string; data_type: 'STRING'; type: 'dimension' } => ({
+          id: `dqe-sim.${caption}`,
+          caption,
+          data_type: 'STRING' as const,
+          type: 'dimension' as const,
+        }),
+      ),
+      ...metrics.map(
+        (caption): { id: string; caption: string; data_type: 'NUMBER'; type: 'metric' } => ({
+          id: `dqe-sim.${caption}`,
+          caption,
+          data_type: 'NUMBER' as const,
+          type: 'metric' as const,
+        }),
+      ),
     ],
     orders: [],
     limit: -1,
@@ -1056,7 +1103,7 @@ function customerActivitySuccess(item: JsonRecord, data: JsonRecord[]): DqeSimIt
 function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
   const dimensions = stringArray(item.output_dims);
   const rawMetrics = Array.isArray(item.output_metrics) ? item.output_metrics : undefined;
-  const metrics = rawMetrics?.flatMap((metric) => {
+  const metrics = rawMetrics?.flatMap((metric): string[] => {
     const name = outputMetricName(metric);
     return name ? [name] : [];
   });
@@ -1066,8 +1113,8 @@ function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
     !dimensions ||
     !metrics ||
     rawMetrics?.length !== metrics.length ||
-    dimensions.some((field) => !supportedDimensions.has(field)) ||
-    metrics.some((field) => !supportedMetrics.has(field))
+    dimensions.some((field): boolean => !supportedDimensions.has(field)) ||
+    metrics.some((field): boolean => !supportedMetrics.has(field))
   ) {
     return unsupported('不支持的 output_metrics/output_dims 组合');
   }
@@ -1087,12 +1134,12 @@ function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
     if (!values) {
       return unsupported(`维度筛选 ${dimensionName} 必须是字符串数组`);
     }
-    rows = rows.filter((row) => values.includes(String(row[dimensionName] ?? '')));
+    rows = rows.filter((row): boolean => values.includes(String(row[dimensionName] ?? '')));
   }
   if (isRecord(item.filter.time)) {
     const start = typeof item.filter.time.start === 'string' ? item.filter.time.start : '';
     const end = typeof item.filter.time.end === 'string' ? item.filter.time.end : '';
-    rows = rows.filter((row) => {
+    rows = rows.filter((row): boolean => {
       const value = String(row.mtime ?? '');
       return (!start || value >= start) && (!end || value <= end);
     });
@@ -1100,9 +1147,10 @@ function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
 
   const grouped = new Map<string, JsonRecord>();
   for (const row of rows) {
-    const key = JSON.stringify(dimensions.map((field) => row[field]));
+    const key = JSON.stringify(dimensions.map((field): unknown => row[field]));
     const target =
-      grouped.get(key) ?? Object.fromEntries(dimensions.map((field) => [field, row[field]]));
+      grouped.get(key) ??
+      Object.fromEntries(dimensions.map((field): [string, unknown] => [field, row[field]]));
     for (const metric of metrics) {
       target[metric] = Number(target[metric] ?? 0) + Number(row[metric] ?? 0);
     }
@@ -1111,18 +1159,22 @@ function executeSalesAnalytics(item: JsonRecord): DqeSimItemResult {
   const data = [...grouped.values()];
   return successResult(item, data, {
     columns: [
-      ...dimensions.map((caption) => ({
-        id: `dqe-sim.${caption}`,
-        caption,
-        data_type: 'STRING' as const,
-        type: 'dimension' as const,
-      })),
-      ...metrics.map((caption) => ({
-        id: `dqe-sim.${caption}`,
-        caption,
-        data_type: 'NUMBER' as const,
-        type: 'metric' as const,
-      })),
+      ...dimensions.map(
+        (caption): { id: string; caption: string; data_type: 'STRING'; type: 'dimension' } => ({
+          id: `dqe-sim.${caption}`,
+          caption,
+          data_type: 'STRING' as const,
+          type: 'dimension' as const,
+        }),
+      ),
+      ...metrics.map(
+        (caption): { id: string; caption: string; data_type: 'NUMBER'; type: 'metric' } => ({
+          id: `dqe-sim.${caption}`,
+          caption,
+          data_type: 'NUMBER' as const,
+          type: 'metric' as const,
+        }),
+      ),
     ],
     orders: [],
     limit: -1,
@@ -1197,25 +1249,29 @@ function pageOrder(
 function metadata(fixture: CustomerActivityRiskFixture): DqeSimItemResult['dqe'] {
   return {
     columns: [
-      ...fixture.query.output_dims.map((caption) => ({
-        id: `dqe-sim.${caption}`,
-        caption,
-        data_type: 'STRING' as const,
-        type: 'dimension' as const,
-      })),
-      ...fixture.query.output_metrics.flatMap((metric) => {
-        const caption = outputMetricName(metric);
-        return caption === undefined
-          ? []
-          : [
-              {
-                id: `dqe-sim.${caption}`,
-                caption,
-                data_type: 'NUMBER' as const,
-                type: 'metric' as const,
-              },
-            ];
-      }),
+      ...fixture.query.output_dims.map(
+        (caption): { id: string; caption: string; data_type: 'STRING'; type: 'dimension' } => ({
+          id: `dqe-sim.${caption}`,
+          caption,
+          data_type: 'STRING' as const,
+          type: 'dimension' as const,
+        }),
+      ),
+      ...fixture.query.output_metrics.flatMap(
+        (metric): Array<{ id: string; caption: string; data_type: 'NUMBER'; type: 'metric' }> => {
+          const caption = outputMetricName(metric);
+          return caption === undefined
+            ? []
+            : [
+                {
+                  id: `dqe-sim.${caption}`,
+                  caption,
+                  data_type: 'NUMBER' as const,
+                  type: 'metric' as const,
+                },
+              ];
+        },
+      ),
     ],
     orders: [],
     limit: -1,
@@ -1241,7 +1297,7 @@ function outputMetricName(metric: unknown): string | undefined {
   return isRecord(metric) && typeof metric.alias === 'string' ? metric.alias : undefined;
 }
 
-function matchesTime(value: unknown, expected: DqeTimeRange) {
+function matchesTime(value: unknown, expected: DqeTimeRange): boolean {
   return (
     isRecord(value) &&
     value.period === expected.period &&
@@ -1254,7 +1310,7 @@ function matchesTime(value: unknown, expected: DqeTimeRange) {
 }
 
 function dimensionValues(dimensions: JsonRecord[], name: string): string[] | undefined {
-  const dimension = dimensions.find((entry) => entry.dim_name === name);
+  const dimension = dimensions.find((entry): boolean => entry.dim_name === name);
   return dimension ? stringArray(dimension.dim_value_list) : undefined;
 }
 
@@ -1263,7 +1319,7 @@ function equalStrings(value: unknown, expected: string[]): boolean {
   return (
     actual !== undefined &&
     actual.length === expected.length &&
-    actual.every((entry, index) => entry === expected[index])
+    actual.every((entry, index): boolean => entry === expected[index])
   );
 }
 
@@ -1273,7 +1329,8 @@ function equalJson(left: unknown, right: unknown): boolean {
   }
   if (Array.isArray(left) && Array.isArray(right)) {
     return (
-      left.length === right.length && left.every((entry, index) => equalJson(entry, right[index]))
+      left.length === right.length &&
+      left.every((entry, index): boolean => equalJson(entry, right[index]))
     );
   }
   if (isRecord(left) && isRecord(right)) {
@@ -1281,7 +1338,9 @@ function equalJson(left: unknown, right: unknown): boolean {
     const rightKeys = Object.keys(right);
     return (
       leftKeys.length === rightKeys.length &&
-      leftKeys.every((key) => Object.hasOwn(right, key) && equalJson(left[key], right[key]))
+      leftKeys.every(
+        (key): boolean => Object.hasOwn(right, key) && equalJson(left[key], right[key]),
+      )
     );
   }
   return false;

@@ -11,10 +11,10 @@ const normalizeMonth = (value: unknown): string | undefined => {
   }
   return value.replace('-', '');
 };
-const same = (actual: unknown, expected: string[]) =>
+const same = (actual: unknown, expected: string[]): boolean =>
   Array.isArray(actual) &&
   actual.length === expected.length &&
-  expected.every((value) => actual.includes(value));
+  expected.every((value): boolean => actual.includes(value));
 
 /** Normal DQE requests only; the simulator never executes cascade or compute. */
 export function executeBusinessSdt(
@@ -45,7 +45,7 @@ export function executeBusinessSdt(
     return reject();
   }
   const month = normalizeMonth(value.filter.time.start);
-  const fixture = [september, october].find((candidate) => candidate.month === month);
+  const fixture = [september, october].find((candidate): boolean => candidate.month === month);
   if (!fixture) {
     return reject();
   }
@@ -80,7 +80,7 @@ export function executeBusinessSdt(
     }
     const direction = value.order.type === 'asc' ? 1 : -1;
     rows = [...fixture.projects]
-      .sort((a, b) => direction * (a['SDT成员决策时长'] - b['SDT成员决策时长']))
+      .sort((a, b): number => direction * (a['SDT成员决策时长'] - b['SDT成员决策时长']))
       .slice(0, 5);
     if (scenario === 'main-error') {
       return reject();
@@ -104,10 +104,14 @@ export function executeBusinessSdt(
       return reject();
     }
     const ids = dim.dim_value_list;
-    if (!ids.every((id) => fixture.projects.some((project) => project['商务编号'] === id))) {
+    if (
+      !ids.every((id): boolean =>
+        fixture.projects.some((project): boolean => project['商务编号'] === id),
+      )
+    ) {
       return reject();
     }
-    rows = fixture.stages.filter((row) => ids.includes(row['商务编号']));
+    rows = fixture.stages.filter((row): boolean => ids.includes(row['商务编号']));
     if (scenario === 'detail-error') {
       return reject();
     }
@@ -120,18 +124,22 @@ export function executeBusinessSdt(
     total_count: rows.length,
     dqe: {
       columns: [
-        ...(value.output_dims as string[]).map((caption) => ({
-          id: caption,
-          caption,
-          data_type: 'STRING' as const,
-          type: 'dimension' as const,
-        })),
-        ...(value.output_metrics as string[]).map((caption) => ({
-          id: caption,
-          caption,
-          data_type: 'NUMBER' as const,
-          type: 'metric' as const,
-        })),
+        ...(value.output_dims as string[]).map(
+          (caption): { id: string; caption: string; data_type: 'STRING'; type: 'dimension' } => ({
+            id: caption,
+            caption,
+            data_type: 'STRING' as const,
+            type: 'dimension' as const,
+          }),
+        ),
+        ...(value.output_metrics as string[]).map(
+          (caption): { id: string; caption: string; data_type: 'NUMBER'; type: 'metric' } => ({
+            id: caption,
+            caption,
+            data_type: 'NUMBER' as const,
+            type: 'metric' as const,
+          }),
+        ),
       ],
       orders: [],
       limit: -1,

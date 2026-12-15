@@ -34,7 +34,7 @@ export function executeObjectQuery(
   if (input.object_type !== 'Demo/Approval Details' || !Array.isArray(input.output_fields)) {
     return failure();
   }
-  if (input.output_fields.some((field) => !Object.hasOwn(fixture[0], String(field)))) {
+  if (input.output_fields.some((field): boolean => !Object.hasOwn(fixture[0], String(field)))) {
     return failure();
   }
   try {
@@ -43,7 +43,9 @@ export function executeObjectQuery(
     if (!Array.isArray(fields)) {
       return failure();
     }
-    const rows: Row[] = fixture.filter((row) => fields.every((field) => matches(row, field)));
+    const rows: Row[] = fixture.filter((row): boolean =>
+      fields.every((field): boolean => matches(row, field)),
+    );
     return windowResult(input, rows, input.output_fields.map(String));
   } catch {
     return failure();
@@ -64,7 +66,7 @@ function matches(row: Row, raw: unknown): boolean {
   if (operator === '=') {
     accepted = bounds.includes(value);
   } else if (operator === 'contains') {
-    accepted = bounds.some((bound) => String(value).includes(String(bound)));
+    accepted = bounds.some((bound): boolean => String(value).includes(String(bound)));
   } else if (operator === '!=') {
     accepted = !bounds.includes(value);
   } else {
@@ -117,23 +119,27 @@ function windowResult(
     },
     data: rows
       .slice(offset, offset + limit)
-      .map((row) => Object.fromEntries(fields.map((field) => [field, row[field]]))),
+      .map((row): { [k: string]: string | number } =>
+        Object.fromEntries(fields.map((field): [string, string | number] => [field, row[field]])),
+      ),
     total_count: rows.length,
   };
 }
 function metricRows(input: Record<string, unknown>): DqeSimItemResult {
   const filter = record(input.filter) ? input.filter : {};
   const dims = Array.isArray(filter.dims) ? filter.dims : [];
-  let rows: Row[] = [...new Set(fixture.map((row) => row['商务编号']))].map((business, index) => ({
-    商务编号: business,
-    示例合同金额: (index + 1) * 1000,
-  }));
+  let rows: Row[] = [...new Set(fixture.map((row): string => row['商务编号']))].map(
+    (business, index): { 商务编号: string; 示例合同金额: number } => ({
+      商务编号: business,
+      示例合同金额: (index + 1) * 1000,
+    }),
+  );
   for (const raw of dims) {
     if (!record(raw) || raw.dim_name !== '商务编号' || !Array.isArray(raw.dim_value_list)) {
       return failure();
     }
     const values = raw.dim_value_list;
-    rows = rows.filter((row) => values.includes(row['商务编号']));
+    rows = rows.filter((row): boolean => values.includes(row['商务编号']));
   }
   return windowResult(input, rows, ['商务编号', '示例合同金额']);
 }

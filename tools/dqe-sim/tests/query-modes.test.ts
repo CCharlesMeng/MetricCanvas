@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import type { DataSnapshot } from '../../../packages/page/src/internal';
 import { expect, it } from 'vitest';
 import { parsePage } from '../../../packages/page/src';
 import { createDqeGateway } from '../../../packages/data-execution/src/dqe';
@@ -8,7 +9,7 @@ import {
 } from '../../../packages/data-execution/src/runtime';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
 
-it('ordinary demo metrics use native names, never unsupported name/alias objects', () => {
+it('ordinary demo metrics use native names, never unsupported name/alias objects', (): void => {
   const page = JSON.parse(
     readFileSync(
       'pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',
@@ -23,7 +24,7 @@ it('ordinary demo metrics use native names, never unsupported name/alias objects
   }
 });
 
-it('the actual demo normalizes native HTTP response keys and exports the selected synthetic branch', async () => {
+it('the actual demo normalizes native HTTP response keys and exports the selected synthetic branch', async (): Promise<void> => {
   const parsed = parsePage(
     JSON.parse(
       readFileSync(
@@ -36,7 +37,7 @@ it('the actual demo normalizes native HTTP response keys and exports the selecte
     throw Error(JSON.stringify(parsed.errors));
   }
   const server = createDqeSimServer({ logger: false });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') {
     throw Error('server');
@@ -50,7 +51,7 @@ it('the actual demo normalizes native HTTP response keys and exports the selecte
   const program = createSourceProgram(page, {
     gateway: createDqeGateway({
       endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
-      fetchImpl: async (input, init) => {
+      fetchImpl: async (input, init): Promise<Response> => {
         const response = await fetch(input, init);
         exchanges.push({
           request: JSON.parse(String(init!.body)),
@@ -60,8 +61,10 @@ it('the actual demo normalizes native HTTP response keys and exports the selecte
       },
     }),
   });
-  async function read(purpose: 'screen' | 'complete' = 'screen') {
-    const snapshots = new Map();
+  async function read(
+    purpose: 'screen' | 'complete' = 'screen',
+  ): Promise<Map<string, DataSnapshot>> {
+    const snapshots = new Map<string, DataSnapshot>();
     for await (const update of program.read({
       roots: ['amount-trend', 'amount-total'],
       conditions: values,
@@ -134,8 +137,8 @@ it('the actual demo normalizes native HTTP response keys and exports the selecte
     }
   } finally {
     program.dispose();
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
+    await new Promise<void>((resolve, reject): typeof server =>
+      server.close((error): void => (error ? reject(error) : resolve())),
     );
   }
 });

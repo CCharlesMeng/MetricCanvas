@@ -2,9 +2,10 @@ import { expect, it } from 'vitest';
 import document from '../../../pages/business/dashboard/ioc/commercial/business-decision-all-details.json';
 import { executeDqeItem } from '../src/execute';
 
-const main = () =>
-  structuredClone(document.dataSources['decision-details'].source.query.body.dsl_list[0]);
-it('filters the actual business object by approver and period before counting', () => {
+const main =
+  (): (typeof document.dataSources)['decision-details']['source']['query']['body']['dsl_list'][number] =>
+    structuredClone(document.dataSources['decision-details'].source.query.body.dsl_list[0]);
+it('filters the actual business object by approver and period before counting', (): void => {
   const query = {
     ...main(),
     filter: {
@@ -20,7 +21,7 @@ it('filters the actual business object by approver and period before counting', 
   const result = executeDqeItem(query);
   expect(result).toMatchObject({ code: 'SUCCESS', total_count: 24 });
   expect(result.data).toHaveLength(10);
-  expect(result.data.every((row) => row['审批人姓名'] === '合成审批人甲')).toBe(true);
+  expect(result.data.every((row): boolean => row['审批人姓名'] === '合成审批人甲')).toBe(true);
   expect(query).toEqual(before);
   expect(
     executeDqeItem({
@@ -31,7 +32,7 @@ it('filters the actual business object by approver and period before counting', 
     }),
   ).toMatchObject({ code: 'SUCCESS', total_count: 6 });
 });
-it('only supplements requested business keys and rejects unknown predicates', () => {
+it('only supplements requested business keys and rejects unknown predicates', (): void => {
   const query = document.dataSources['business-basic'].source.query.body.dsl_list[0];
   expect(
     executeDqeItem({

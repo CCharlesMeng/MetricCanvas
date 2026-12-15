@@ -29,7 +29,25 @@ const failure = (): DqeSimItemResult => ({
 
 /** Synthetic only: 1205 September approvals, 8 October approvals, one missing basic match. */
 export function rejectionSimRows(): Row[] {
-  return Array.from({ length: 1213 }, (_, index) => {
+  type ApprovalRow = {
+    商务ID: string;
+    商务编码: string;
+    geo_pc_code: string;
+    region_dept_code: string;
+    rep_office_code: string;
+    地区部: string;
+    代表处: string;
+    审批完成时间: string;
+    审批时间: string;
+    审批结果: string;
+    审批意见: string;
+    审批人姓名: string;
+    审批人名称: string;
+    阶段名称: string;
+    责任人名称: string;
+    商务状态: string;
+  };
+  return Array.from({ length: 1213 }, (_, index): ApprovalRow => {
     const october = index >= 1205;
     const local = october ? index - 1205 : index;
     const business = (october ? 10000 : 0) + Math.floor(local / 2);
@@ -56,9 +74,9 @@ export function rejectionSimRows(): Row[] {
   });
 }
 const approvals = rejectionSimRows();
-const basics = [...new Map(approvals.map((row) => [row['商务ID'], row])).values()].filter(
-  (row) => row['商务ID'] !== 'SIM-00000',
-);
+const basics = [
+  ...new Map(approvals.map((row): [string | null, Row] => [row['商务ID'], row])).values(),
+].filter((row): boolean => row['商务ID'] !== 'SIM-00000');
 
 function isBasicQuery(input: RecordValue): boolean {
   const dims = input.output_dims;
@@ -67,7 +85,7 @@ function isBasicQuery(input: RecordValue): boolean {
     input.query_type === undefined &&
     Array.isArray(dims) &&
     dims.length === 3 &&
-    basicFields.every((field) => dims.includes(field)) &&
+    basicFields.every((field): boolean => dims.includes(field)) &&
     Array.isArray(metrics) &&
     metrics.length === 0
   );
@@ -77,7 +95,9 @@ function outputFields(input: RecordValue, object: boolean): string[] {
   if (
     !Array.isArray(output) ||
     !output.length ||
-    output.some((field) => typeof field !== 'string' || !Object.hasOwn(approvals[0], field))
+    output.some(
+      (field): boolean => typeof field !== 'string' || !Object.hasOwn(approvals[0], field),
+    )
   ) {
     throw Error('output');
   }
@@ -104,8 +124,8 @@ export function executeRejectionDetails(input: unknown): DqeSimItemResult | unde
     if (!Array.isArray(conditions)) {
       return failure();
     }
-    const rows = (object ? approvals : basics).filter((row) =>
-      conditions.every((condition) => matches(row, condition, object)),
+    const rows = (object ? approvals : basics).filter((row): boolean =>
+      conditions.every((condition): boolean => matches(row, condition, object)),
     );
     return windowResult(input, rows, output);
   } catch {
@@ -155,7 +175,9 @@ function windowResult(input: RecordValue, rows: Row[], output: string[]): DqeSim
     code: 'SUCCESS',
     data: sorted
       .slice(offset, offset + limit)
-      .map((row) => Object.fromEntries(output.map((field) => [field, row[field]]))),
+      .map((row): { [k: string]: string | null } =>
+        Object.fromEntries(output.map((field): [string, string | null] => [field, row[field]])),
+      ),
     total_count: rows.length,
     dqe: {
       columns: [],

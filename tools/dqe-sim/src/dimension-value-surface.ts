@@ -29,10 +29,14 @@ const iocFixture = iocDimensionValuesJson as IocDimensionValuesFixture;
 
 const iocDimensionValues: Readonly<Record<string, readonly DimensionValueCandidate[]>> =
   Object.fromEntries(
-    Object.entries(iocFixture.dimensions).map(([name, declaration]) => [
-      name,
-      declaration.values.map((entry) => candidate(entry.value, entry.label ?? entry.value)),
-    ]),
+    Object.entries(iocFixture.dimensions).map(
+      ([name, declaration]): [string, DimensionValueCandidate[]] => [
+        name,
+        declaration.values.map(
+          (entry): DimensionValueCandidate => candidate(entry.value, entry.label ?? entry.value),
+        ),
+      ],
+    ),
   );
 
 /** 该下游维度声明的上游维度;没有级联关系时返回 undefined。 */
@@ -58,18 +62,22 @@ export function narrowByParent(
     (Object.hasOwn(iocFixture.dimensions, name)
       ? (iocFixture.dimensions[name]?.values ?? [])
       : []
-    ).flatMap((entry) => (entry.of === undefined ? [] : [[entry.value, entry.of] as const])),
+    ).flatMap((entry): [] | [readonly [string, string]] =>
+      entry.of === undefined ? [] : [[entry.value, entry.of] as const],
+    ),
   );
   const allowed = new Set(parentValues);
-  return candidates.filter((item) => {
+  return candidates.filter((item): boolean => {
     const owner = owners.get(item.value);
     return owner !== undefined && allowed.has(owner);
   });
 }
 
 export function dimensionValuesFor(name: string): readonly DimensionValueCandidate[] | undefined {
-  const semanticValues = semanticSurface.flatMap((domain) =>
-    (findDimension(domain, name)?.values ?? []).map((value) => candidate(value)),
+  const semanticValues = semanticSurface.flatMap((domain): DimensionValueCandidate[] =>
+    (findDimension(domain, name)?.values ?? []).map(
+      (value): DimensionValueCandidate => candidate(value),
+    ),
   );
   const iocValues = Object.hasOwn(iocDimensionValues, name) ? (iocDimensionValues[name] ?? []) : [];
   const values = new Map<string, DimensionValueCandidate>();

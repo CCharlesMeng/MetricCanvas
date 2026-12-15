@@ -7,10 +7,12 @@ const record = (v: unknown): v is RecordValue =>
 const columns = [...Object.keys(fixture[0]), 'bidding_rank'];
 // Business rank belongs to the full month domain, before table filters or paging.
 const rankedOffices = [...fixture].sort(
-  (a, b) =>
+  (a, b): number =>
     b.bidding_amount - a.bidding_amount || a.rep_office_code.localeCompare(b.rep_office_code),
 );
-const biddingRanks = new Map(rankedOffices.map((row, index) => [row.rep_office_code, index + 1]));
+const biddingRanks = new Map(
+  rankedOffices.map((row, index): [string, number] => [row.rep_office_code, index + 1]),
+);
 const reject = (): DqeSimItemResult => ({
   code: 'DQE_SIM_UNSUPPORTED_QUERY',
   retDesc: '多查询表格仿真只接受声明字段、202609期间和已知编码集合',
@@ -35,7 +37,7 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
   }
   const dims = item.output_dims;
   const metrics = item.output_metrics;
-  const same = (value: unknown, expected: string[]) =>
+  const same = (value: unknown, expected: string[]): boolean =>
     Array.isArray(value) && JSON.stringify(value) === JSON.stringify(expected);
   const domain =
     same(dims, ['rep_office_code', 'rep_office_name', 'region_dept_name']) && same(metrics, []);
@@ -57,9 +59,11 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
     return;
   }
   if (
-    !dims.every((v) => ['rep_office_code', 'rep_office_name', 'region_dept_name'].includes(v)) ||
+    !dims.every((v): boolean =>
+      ['rep_office_code', 'rep_office_name', 'region_dept_name'].includes(v),
+    ) ||
     !Array.isArray(metrics) ||
-    !metrics.every((v) => columns.includes(v)) ||
+    !metrics.every((v): boolean => columns.includes(v)) ||
     !record(item.filter) ||
     !record(item.filter.time) ||
     String(item.filter.time.start).replaceAll('-', '') !== '202609' ||
@@ -70,7 +74,7 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
   ) {
     return reject();
   }
-  let rows: RecordValue[] = fixture.map((row) => ({
+  let rows: RecordValue[] = fixture.map((row): typeof row & { bidding_rank: number } => ({
     ...row,
     bidding_rank: biddingRanks.get(row.rep_office_code)!,
   }));
@@ -80,11 +84,15 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
       f.dim_name !== 'rep_office_code' ||
       !Array.isArray(f.dim_value_list) ||
       !f.dim_value_list.length ||
-      !f.dim_value_list.every((v) => fixture.some((row) => row.rep_office_code === v))
+      !f.dim_value_list.every((v): boolean =>
+        fixture.some((row): boolean => row.rep_office_code === v),
+      )
     ) {
       return reject();
     }
-    rows = rows.filter((row) => (f.dim_value_list as unknown[]).includes(row.rep_office_code));
+    rows = rows.filter((row): boolean =>
+      (f.dim_value_list as unknown[]).includes(row.rep_office_code),
+    );
   }
   for (const f of item.filter.metrics) {
     if (
@@ -98,7 +106,7 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
       return reject();
     }
     rows = rows.filter(
-      (row) =>
+      (row): boolean =>
         typeof row[String(f.metric_name)] === 'number' &&
         (f.operator === '>='
           ? Number(row[String(f.metric_name)]) >= Number((f.metric_value_list as number[])[0])
@@ -126,22 +134,29 @@ export function executeMultiQueryTable(item: unknown): DqeSimItemResult | undefi
   }
   return {
     code: 'SUCCESS',
-    data: rows.map((row) => Object.fromEntries([...dims, ...metrics].map((v) => [v, row[v]]))),
+    data: rows.map(
+      (row): RecordValue =>
+        Object.fromEntries([...dims, ...metrics].map((v): [string, unknown] => [v, row[v]])),
+    ),
     total_count: total,
     dqe: {
       columns: [
-        ...dims.map((id) => ({
-          id,
-          caption: id,
-          data_type: 'STRING' as const,
-          type: 'dimension' as const,
-        })),
-        ...metrics.map((id) => ({
-          id,
-          caption: id,
-          data_type: 'NUMBER' as const,
-          type: 'metric' as const,
-        })),
+        ...dims.map(
+          (id): { id: string; caption: string; data_type: 'STRING'; type: 'dimension' } => ({
+            id,
+            caption: id,
+            data_type: 'STRING' as const,
+            type: 'dimension' as const,
+          }),
+        ),
+        ...metrics.map(
+          (id): { id: string; caption: string; data_type: 'NUMBER'; type: 'metric' } => ({
+            id,
+            caption: id,
+            data_type: 'NUMBER' as const,
+            type: 'metric' as const,
+          }),
+        ),
       ],
       orders: [],
       limit: limit === undefined ? -1 : Number(limit),

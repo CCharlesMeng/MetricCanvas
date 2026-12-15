@@ -7,7 +7,7 @@ function value(item: RecordValue, field: string): string | undefined {
   if (!record(item.filter) || !Array.isArray(item.filter.dims)) {
     return;
   }
-  const predicate = item.filter.dims.find((p) => record(p) && p.dim_name === field);
+  const predicate = item.filter.dims.find((p): boolean => record(p) && p.dim_name === field);
   return record(predicate) && Array.isArray(predicate.dim_value_list)
     ? String(predicate.dim_value_list[0])
     : undefined;
@@ -26,13 +26,13 @@ function matching(rows: RecordValue[], item: RecordValue): RecordValue[] {
       continue;
     }
     if (p.operator === 'contains') {
-      rows = rows.filter((r) => String(r[field]).includes(String(values[0])));
+      rows = rows.filter((r): boolean => String(r[field]).includes(String(values[0])));
       continue;
     }
     if (p.operator !== undefined) {
       throw Error('operator');
     }
-    rows = rows.filter((r) => values.includes(r[field]));
+    rows = rows.filter((r): boolean => values.includes(r[field]));
   }
   return rows;
 }
@@ -51,21 +51,26 @@ function scenarioRows(item: RecordValue, kind: string): RecordValue[] {
         { h_office: office, h_parent: 'R02' },
       ];
     }
-    return fixture.lookup.filter((r) => r.h_office === office);
+    return fixture.lookup.filter((r): boolean => r.h_office === office);
   }
   const factor =
     (value(item, 'h_year') === '2025' ? 0.8 : 1) * (value(item, 'h_product') === 'cloud' ? 0.5 : 1);
   if (kind === 'h_row_id') {
-    return fixture.parents.map((r) => ({ ...r, h_parent_amount: r.h_parent_amount * factor }));
+    return fixture.parents.map((r): typeof r => ({
+      ...r,
+      h_parent_amount: r.h_parent_amount * factor,
+    }));
   }
   if (!value(item, 'h_region')) {
     throw Error('child parent input');
   }
-  return fixture.children.map((r) => ({
-    ...r,
-    h_region: fixture.lookup.find((l) => l.h_office === r.h_office)!.h_parent,
-    h_child_amount: r.h_child_amount * factor,
-  }));
+  return fixture.children.map(
+    (r): { h_region: string; h_child_amount: number; h_office: string; h_office_name: string } => ({
+      ...r,
+      h_region: fixture.lookup.find((l): boolean => l.h_office === r.h_office)!.h_parent,
+      h_child_amount: r.h_child_amount * factor,
+    }),
+  );
 }
 /** Synthetic signatures only; child responses deliberately omit the parent field. */
 export function executeHierarchySelection(input: unknown): DqeSimItemResult | undefined {
@@ -94,7 +99,9 @@ export function executeHierarchySelection(input: unknown): DqeSimItemResult | un
     const limit = Number(input.order.limit ?? rows.length);
     const data = sorted
       .slice(offset, offset + limit)
-      .map((row) => Object.fromEntries(fields.map((f) => [f, row[f]])));
+      .map((row): { [k: string]: unknown } =>
+        Object.fromEntries(fields.map((f): [string, unknown] => [f, row[f]])),
+      );
     return {
       code: 'SUCCESS',
       data,

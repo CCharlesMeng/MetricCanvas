@@ -1,3 +1,4 @@
+import type { FieldValue } from '../../../packages/page/src/internal';
 import { readFileSync, writeFileSync } from 'node:fs';
 import type { AddressInfo } from 'node:net';
 import { expect, it } from 'vitest';
@@ -15,7 +16,7 @@ import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
 
 it.each([fixture, october])(
   'HTTP accepts ISO and compact $month identically for Top5 and stages',
-  async (dataset) => {
+  async (dataset): Promise<void> => {
     const document = JSON.parse(
       readFileSync(
         new URL(
@@ -25,20 +26,19 @@ it.each([fixture, october])(
         'utf8',
       ),
     );
-    const server = createDqeSimServer({ logger: () => {} });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const server = createDqeSimServer({ logger: (): void => {} });
+    await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
     const endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}${DQE_EXECUTE_PATH}`;
     try {
       for (const suffix of ['', '-stages']) {
         const item = structuredClone(
-          document.dataSources[`project-efficiency-bottom5${suffix}`].source.query.body!
-            .dsl_list[0],
+          document.dataSources[`project-efficiency-bottom5${suffix}`].source.query.body.dsl_list[0],
         );
         if (suffix) {
           item.filter.dims = [
             {
               dim_name: '商务编号',
-              dim_value_list: dataset.projects.slice(0, 5).map((row) => row['商务编号']),
+              dim_value_list: dataset.projects.slice(0, 5).map((row): string => row['商务编号']),
             },
           ];
         }
@@ -66,8 +66,8 @@ it.each([fixture, october])(
       }
     } finally {
       server.closeAllConnections();
-      await new Promise<void>((resolve, reject) =>
-        server.close((error) => (error ? reject(error) : resolve())),
+      await new Promise<void>((resolve, reject): typeof server =>
+        server.close((error): void => (error ? reject(error) : resolve())),
       );
     }
   },
@@ -75,7 +75,7 @@ it.each([fixture, october])(
 
 it.each([fixture, october])(
   'real local HTTP: $month uses its own identifiers in both Top5 tables and export',
-  async (dataset) => {
+  async (dataset): Promise<void> => {
     const document = JSON.parse(
       readFileSync(
         new URL(
@@ -88,7 +88,7 @@ it.each([fixture, october])(
     for (const rank of ['bottom5', 'top5']) {
       for (const suffix of ['', '-stages']) {
         const time =
-          document.dataSources[`project-efficiency-${rank}${suffix}`].source.query.body!.dsl_list[0]
+          document.dataSources[`project-efficiency-${rank}${suffix}`].source.query.body.dsl_list[0]
             .filter.time;
         time.start = dataset.month;
         time.end = dataset.month;
@@ -108,35 +108,54 @@ it.each([fixture, october])(
     ]);
     const scenarioPage = {
       ...parsed.page,
-      sections: parsed.page.sections.filter((section) => sdtSections.has(section.id)),
+      sections: parsed.page.sections.filter((section): boolean => sdtSections.has(section.id)),
     };
     const exchanges: Array<{
       request: { dsl_list: Array<Record<string, unknown>> };
       response: unknown;
     }> = [];
     const server = createDqeSimServer({
-      logger: (message) => exchanges.push(JSON.parse(message.slice(message.indexOf('\n') + 1))),
+      logger: (message): number =>
+        exchanges.push(JSON.parse(message.slice(message.indexOf('\n') + 1))),
     });
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
     const gateway = createDqeGateway({
       endpoint: `http://127.0.0.1:${(server.address() as AddressInfo).port}${DQE_EXECUTE_PATH}`,
     });
     const stream = orchestrate(scenarioPage, gateway);
     let snapshots: PageDataSnapshots = new Map();
-    const stop = stream.subscribe((value) => (snapshots = value));
+    const stop = stream.subscribe((value): PageDataSnapshots => (snapshots = value));
     try {
-      await expect.poll(() => snapshots.get('project-efficiency-bottom5')?.status).toBe('ready');
-      await expect.poll(() => snapshots.get('project-efficiency-top5')?.status).toBe('ready');
+      await expect
+        .poll(
+          (): 'error' | 'ready' | 'loading' | 'empty' | undefined =>
+            snapshots.get('project-efficiency-bottom5')?.status,
+        )
+        .toBe('ready');
+      await expect
+        .poll(
+          (): 'error' | 'ready' | 'loading' | 'empty' | undefined =>
+            snapshots.get('project-efficiency-top5')?.status,
+        )
+        .toBe('ready');
       expect(exchanges).toHaveLength(4);
-      expect(exchanges.every((exchange) => exchange.request.dsl_list.length === 1)).toBe(true);
-      const first = exchanges.slice(0, 2).flatMap((exchange) => exchange.request.dsl_list);
-      expect(first).toHaveLength(2);
-      expect(first.every((item) => (item.output_dims as string[]).includes('客户名称'))).toBe(true);
-      const second = exchanges.slice(2).flatMap((exchange) => exchange.request.dsl_list);
-      expect(second).toHaveLength(2);
-      expect(second.every((item) => (item.output_dims as string[]).includes('阶段名称'))).toBe(
+      expect(exchanges.every((exchange): boolean => exchange.request.dsl_list.length === 1)).toBe(
         true,
       );
+      const first = exchanges
+        .slice(0, 2)
+        .flatMap((exchange): Record<string, unknown>[] => exchange.request.dsl_list);
+      expect(first).toHaveLength(2);
+      expect(
+        first.every((item): boolean => (item.output_dims as string[]).includes('客户名称')),
+      ).toBe(true);
+      const second = exchanges
+        .slice(2)
+        .flatMap((exchange): Record<string, unknown>[] => exchange.request.dsl_list);
+      expect(second).toHaveLength(2);
+      expect(
+        second.every((item): boolean => (item.output_dims as string[]).includes('阶段名称')),
+      ).toBe(true);
       for (const rank of ['bottom5', 'top5']) {
         const id = `project-efficiency-${rank}`;
         const snapshot = snapshots.get(id)!;
@@ -144,10 +163,12 @@ it.each([fixture, october])(
           throw new Error('ready');
         }
         expect(snapshot.rows).toHaveLength(5);
-        const ids = snapshot.rows.map((row) => row['commerce-id']);
-        const request = second.find((item) => {
+        const ids = snapshot.rows.map((row): FieldValue => row['commerce-id']);
+        const request = second.find((item): boolean => {
           const filter = item.filter as { dims: Array<{ dim_value_list: string[] }> };
-          return ids.every((value) => filter.dims[0].dim_value_list.includes(String(value)));
+          return ids.every((value): boolean =>
+            filter.dims[0].dim_value_list.includes(String(value)),
+          );
         });
         expect(request).toBeDefined();
         expect(
@@ -160,7 +181,8 @@ it.each([fixture, october])(
             ['华为云计算SDT', 'cloud'],
           ]) {
             const stage = dataset.stages.find(
-              (value) => value['商务编号'] === row['commerce-id'] && value['阶段名称'] === category,
+              (value): boolean =>
+                value['商务编号'] === row['commerce-id'] && value['阶段名称'] === category,
             );
             expect(row[`${prefix}-time`]).toBe(stage?.['SDT成员决策时长'] ?? null);
             expect(row[`${prefix}-count`]).toBe(stage?.['SDT成员决策次数'] ?? null);
@@ -170,7 +192,7 @@ it.each([fixture, october])(
       const exportPage = {
         ...parsed.page,
         sections: parsed.page.sections.filter(
-          (section) => section.id === 'project-efficiency-section',
+          (section): boolean => section.id === 'project-efficiency-section',
         ),
       };
       const exported = await prepareExportSnapshots(
@@ -207,14 +229,14 @@ it.each([fixture, october])(
     } finally {
       stop();
       server.closeAllConnections();
-      await new Promise<void>((resolve, reject) =>
-        server.close((error) => (error ? reject(error) : resolve())),
+      await new Promise<void>((resolve, reject): typeof server =>
+        server.close((error): void => (error ? reject(error) : resolve())),
       );
     }
   },
 );
 
-it('simulator rejects empty or unknown detail sets rather than executing an unfiltered query', () => {
+it('simulator rejects empty or unknown detail sets rather than executing an unfiltered query', (): void => {
   for (const ids of [[], ['UNKNOWN']]) {
     expect(
       executeBusinessSdt({

@@ -2,8 +2,9 @@ import { expect, it } from 'vitest';
 import document from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { executeDqeItem } from '../src/execute';
 
-const main = () => structuredClone(document.dataSources.decisions.source.query.body.dsl_list[0]);
-it('serves the actual page object query with complete count, ordering and windows', () => {
+const main = (): (typeof document.dataSources.decisions.source.query.body.dsl_list)[number] =>
+  structuredClone(document.dataSources.decisions.source.query.body.dsl_list[0]);
+it('serves the actual page object query with complete count, ordering and windows', (): void => {
   const query = {
     ...main(),
     filter: { fields: [{ field_name: '审批人姓名', value_list: ['合成审批人甲'], operator: '=' }] },
@@ -20,7 +21,7 @@ it('serves the actual page object query with complete count, ordering and window
     data: [{ 审批记录ID: 'A-4' }],
   });
 });
-it('handles supplemental keys and member-local owner conditions as ordinary DQE', () => {
+it('handles supplemental keys and member-local owner conditions as ordinary DQE', (): void => {
   const query = document.dataSources.basics.source.query.body.dsl_list[0];
   expect(
     executeDqeItem({
@@ -33,7 +34,7 @@ it('handles supplemental keys and member-local owner conditions as ordinary DQE'
     data: [{ 商务ID: 'B-1', 责任人名称: '合成责任人甲' }],
   });
 });
-it('does not widen unsupported object predicates or query signatures', () => {
+it('does not widen unsupported object predicates or query signatures', (): void => {
   expect(
     executeDqeItem({
       ...main(),
@@ -54,7 +55,7 @@ it('does not widen unsupported object predicates or query signatures', () => {
     }).code,
   ).toBe('DQE_SIM_UNSUPPORTED_QUERY');
 });
-it('returns empty matches and multiple requested names without changing the input', () => {
+it('returns empty matches and multiple requested names without changing the input', (): void => {
   const query = {
     ...main(),
     filter: { fields: [{ field_name: '审批人姓名', value_list: ['没有匹配记录'], operator: '=' }] },

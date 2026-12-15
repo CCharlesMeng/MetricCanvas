@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { executeDqeItem } from '../src/execute';
 
-it('serves the actual period page and keeps the unbound comparison independent', () => {
+it('serves the actual period page and keeps the unbound comparison independent', (): void => {
   const page = JSON.parse(
     readFileSync('pages/capabilities/filters/filters-period-and-finalization.json', 'utf8'),
   );

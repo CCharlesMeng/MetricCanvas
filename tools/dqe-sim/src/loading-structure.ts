@@ -3,15 +3,24 @@ import type { DqeSimItemResult } from './execute';
 import galleryRows from '../fixtures/loading-structure-gallery.json';
 
 type Row = Record<string, unknown>;
+type DemoRow = {
+  chart_demo_region: string;
+  chart_demo_category: string;
+  chart_demo_orders: number;
+  chart_demo_revenue: number;
+};
 const record = (value: unknown): value is Row =>
   !!value && typeof value === 'object' && !Array.isArray(value);
-const rows: Row[] = ['CN', 'OVERSEAS'].flatMap((region, regionIndex) =>
-  Array.from({ length: 4 }, (_, index) => ({
-    chart_demo_region: region,
-    chart_demo_category: `合成类别${index + 1}`,
-    chart_demo_orders: (index + 1) * 10 * (regionIndex + 1),
-    chart_demo_revenue: (index + 1) * 100 * (regionIndex + 1),
-  })),
+const rows: Row[] = ['CN', 'OVERSEAS'].flatMap((region, regionIndex): DemoRow[] =>
+  Array.from(
+    { length: 4 },
+    (_, index): DemoRow => ({
+      chart_demo_region: region,
+      chart_demo_category: `合成类别${index + 1}`,
+      chart_demo_orders: (index + 1) * 10 * (regionIndex + 1),
+      chart_demo_revenue: (index + 1) * 100 * (regionIndex + 1),
+    }),
+  ),
 );
 const galleryDimensions = [
   'preview_category',
@@ -39,15 +48,15 @@ const rejected = (): DqeSimItemResult => ({
   },
 });
 
-function queryFixture(item: Row) {
+function queryFixture(item: Row): (typeof fixtures)[number] | undefined {
   return fixtures.find(
-    (fixture) =>
+    (fixture): boolean =>
       JSON.stringify(item.output_dims) === JSON.stringify(fixture.dimensions) &&
       JSON.stringify(item.output_metrics) === JSON.stringify(fixture.metrics),
   );
 }
 
-function dimensionInput(dimension: unknown) {
+function dimensionInput(dimension: unknown): { values: unknown[]; field: string } | undefined {
   if (
     !record(dimension) ||
     !['chart_demo_region', 'chart_demo_category', 'loading_demo_round'].includes(
@@ -60,7 +69,7 @@ function dimensionInput(dimension: unknown) {
   }
   const values = dimension.dim_value_list;
   const field = String(dimension.dim_name);
-  if (values.some((value) => typeof value !== 'string')) {
+  if (values.some((value): boolean => typeof value !== 'string')) {
     return;
   }
   if (
@@ -92,12 +101,12 @@ function filteredRows(filter: unknown, source: Row[]): Row[] | undefined {
     if (input.field === 'loading_demo_round') {
       continue;
     }
-    result = result.filter((row) => input.values.includes(row[input.field]));
+    result = result.filter((row): boolean => input.values.includes(row[input.field]));
   }
   return result;
 }
 
-function queryWindow(order: Row, count: number) {
+function queryWindow(order: Row, count: number): { offset: number; limit: number } | undefined {
   const offset = order.offset ?? 0;
   const limit = order.limit ?? (count || 1);
   if (
@@ -138,7 +147,9 @@ export function executeLoadingStructure(item: unknown): DqeSimItemResult | undef
     total_count: sorted.length,
     data: sorted
       .slice(window.offset, window.offset + window.limit)
-      .map((row) => Object.fromEntries(fields.map((field) => [field, row[field]]))),
+      .map((row): { [k: string]: unknown } =>
+        Object.fromEntries(fields.map((field): [string, unknown] => [field, row[field]])),
+      ),
     dqe: {
       columns: [],
       orders: [],

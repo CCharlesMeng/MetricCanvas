@@ -8,7 +8,7 @@ export function executeChartLocalFilter(input: unknown): DqeSimItemResult | unde
   }
   const item = input as Record<string, unknown>;
   const fixture = fixtures.find(
-    (f) =>
+    (f): boolean =>
       JSON.stringify(item.output_dims) === JSON.stringify(f.output_dims) &&
       JSON.stringify(item.output_metrics) === JSON.stringify(f.output_metrics),
   );
@@ -56,7 +56,7 @@ export function executeChartLocalFilter(input: unknown): DqeSimItemResult | unde
       return result(false, []);
     }
     if (dimension.dim_value_list.length) {
-      rows = rows.filter((row) =>
+      rows = rows.filter((row): boolean =>
         dimension.dim_value_list.includes(String(row[dimension.dim_name])),
       );
     }
@@ -64,8 +64,10 @@ export function executeChartLocalFilter(input: unknown): DqeSimItemResult | unde
   const outputs = [...fixture.output_dims, ...fixture.output_metrics];
   return result(
     true,
-    rows.map((row) =>
-      Object.fromEntries(outputs.map((field) => [field, (row as Record<string, unknown>)[field]])),
+    rows.map((row): { [k: string]: unknown } =>
+      Object.fromEntries(
+        outputs.map((field): [string, unknown] => [field, (row as Record<string, unknown>)[field]]),
+      ),
     ),
   );
 }

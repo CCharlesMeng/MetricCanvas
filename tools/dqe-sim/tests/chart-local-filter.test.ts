@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { executeDqeItem } from '../src/execute';
 
-it('serves the actual acceptance page and refuses unknown demo predicates', () => {
+it('serves the actual acceptance page and refuses unknown demo predicates', (): void => {
   const page = JSON.parse(
     readFileSync(
       new URL(
@@ -14,13 +14,14 @@ it('serves the actual acceptance page and refuses unknown demo predicates', () =
   );
   for (const id of ['orders-data', 'revenue-data', 'share-data', 'map-data'] as const) {
     const source = page.dataSources[id];
-    const item = structuredClone(source.source.query.body!.dsl_list[0]);
+    const item = structuredClone(source.source.query.body.dsl_list[0]);
     const filterId = Object.keys(source.source.query.filterBindings ?? {})[0];
     if (filterId) {
       item.filter.dims = [
         {
           dim_name: 'chart_demo_region',
-          dim_value_list: page.filters.find((f: { id: string }) => f.id === filterId).default,
+          dim_value_list: page.filters.find((f: { id: string }): boolean => f.id === filterId)
+            .default,
         },
       ];
     }
@@ -32,7 +33,7 @@ it('serves the actual acceptance page and refuses unknown demo predicates', () =
   }
 });
 
-it('serves both toolbar predicates and an independently totaled summary', () => {
+it('serves both toolbar predicates and an independently totaled summary', (): void => {
   const page = JSON.parse(
     readFileSync(
       new URL(
@@ -61,13 +62,15 @@ it('serves both toolbar predicates and an independently totaled summary', () => 
     const result = executeDqeItem(trend);
     expect(result.code).toBe('SUCCESS');
     expect(result.data).toHaveLength(6);
-    expect(result.data.reduce((sum: number, row) => {
-      const value = row.toolbar_value;
-      if (typeof value !== 'number') {
-        throw new Error('Expected a numeric toolbar value');
-      }
-      return sum + value;
-    }, 0)).toBe(total);
+    expect(
+      result.data.reduce((sum: number, row): number => {
+        const value = row.toolbar_value;
+        if (typeof value !== 'number') {
+          throw new Error('Expected a numeric toolbar value');
+        }
+        return sum + value;
+      }, 0),
+    ).toBe(total);
     expect(executeDqeItem(summary)).toMatchObject({
       code: 'SUCCESS',
       data: [{ toolbar_total: total }],
@@ -75,7 +78,7 @@ it('serves both toolbar predicates and an independently totaled summary', () => 
   }
 });
 
-it('serves four connected metrics from the declared synthetic region and rejects unknown predicates', () => {
+it('serves four connected metrics from the declared synthetic region and rejects unknown predicates', (): void => {
   const page = JSON.parse(
     readFileSync(
       new URL(

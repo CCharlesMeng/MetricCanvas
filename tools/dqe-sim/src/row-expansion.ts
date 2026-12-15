@@ -60,7 +60,7 @@ export function executeRowExpansion(item: unknown): DqeSimItemResult | undefined
   }
   const customer = (parent.dim_value_list as unknown[])[0];
   const rows = sortDqeRows(
-    fixture.filter((row) => row.row_customer === customer),
+    fixture.filter((row): boolean => row.row_customer === customer),
     order,
     fields,
   );
@@ -73,12 +73,14 @@ export function executeRowExpansion(item: unknown): DqeSimItemResult | undefined
     total_count: rows.length,
     dqe: {
       columns: [
-        ...dimensions.map((id) => ({
-          id,
-          caption: id,
-          data_type: 'STRING' as const,
-          type: 'dimension' as const,
-        })),
+        ...dimensions.map(
+          (id): { id: string; caption: string; data_type: 'STRING'; type: 'dimension' } => ({
+            id,
+            caption: id,
+            data_type: 'STRING' as const,
+            type: 'dimension' as const,
+          }),
+        ),
         { id: 'row_amount', caption: 'row_amount', data_type: 'NUMBER', type: 'metric' },
       ],
       orders: [],

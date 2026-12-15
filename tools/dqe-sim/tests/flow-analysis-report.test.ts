@@ -8,7 +8,7 @@ import {
   resolvePageParams,
 } from '../../../packages/engine/runtime/src/page-params';
 
-it('参数报告接受代表处与时间条件；未配置样本的期间返回空结果且不回退', () => {
+it('参数报告接受代表处与时间条件；未配置样本的期间返回空结果且不回退', (): void => {
   const parsed = parsePage(
     JSON.parse(
       readFileSync('packages/page/fixtures/compat/flow-analysis-report-params.json', 'utf8'),
@@ -24,18 +24,20 @@ it('参数报告接受代表处与时间条件；未配置样本的期间返回�
   ] as const) {
     const values = resolvePageParams(search, parsed.page.params ?? []).values;
     const page = initializePageParams(parsed.page, values);
-    const results = Object.values(page.dataSources).map((source) => {
-      if (source.source.type !== 'query') {
-        throw new Error('expected query');
-      }
-      return executeDqeItem(source.source.query.body!.dsl_list[0]);
-    });
-    expect(results.every((r) => r.code === 'SUCCESS')).toBe(true);
-    expect(results.filter((r) => r.data.length > 0)).toHaveLength(nonempty);
+    const results = Object.values(page.dataSources).map(
+      (source): ReturnType<typeof executeDqeItem> => {
+        if (source.source.type !== 'query') {
+          throw new Error('expected query');
+        }
+        return executeDqeItem(source.source.query.body!.dsl_list[0]);
+      },
+    );
+    expect(results.every((r): boolean => r.code === 'SUCCESS')).toBe(true);
+    expect(results.filter((r): boolean => r.data.length > 0)).toHaveLength(nonempty);
   }
 });
 
-it('时间范围趋势返回范围内已有月份，不要求与全年样本范围完全相等', () => {
+it('时间范围趋势返回范围内已有月份，不要求与全年样本范围完全相等', (): void => {
   const parsed = parsePage(
     JSON.parse(
       readFileSync('packages/page/fixtures/compat/flow-analysis-report-params.json', 'utf8'),
@@ -60,7 +62,7 @@ it('时间范围趋势返回范围内已有月份，不要求与全年样本范�
     const result = executeDqeItem(source.query.body!.dsl_list[0]);
     expect(result.code).toBe('SUCCESS');
     expect(
-      result.data.map((row) => row.month),
+      result.data.map((row): unknown => row.month),
       id,
     ).toEqual(months);
   }
@@ -100,8 +102,8 @@ const expectedQueryIds = [
   'industry-analysis',
 ];
 
-describe('流水分析报告 DQE fixture', () => {
-  it('九类查询严格匹配并返回全部声明字段', () => {
+describe('流水分析报告 DQE fixture', (): void => {
+  it('九类查询严格匹配并返回全部声明字段', (): void => {
     expect(Object.keys(fixture.queries)).toEqual(expectedQueryIds);
 
     for (const [id, query] of Object.entries(fixture.queries)) {
@@ -116,13 +118,13 @@ describe('流水分析报告 DQE fixture', () => {
     }
   });
 
-  it('两张趋势固定十二行，分别使用 1.x 亿与千亿级并保持 actual/forecast 互斥', () => {
-    const overall = fixture.queries['overall-monthly-trend']!.rows;
-    const region = fixture.queries['region-monthly-trend']!.rows;
+  it('两张趋势固定十二行，分别使用 1.x 亿与千亿级并保持 actual/forecast 互斥', (): void => {
+    const overall = fixture.queries['overall-monthly-trend'].rows;
+    const region = fixture.queries['region-monthly-trend'].rows;
 
     expect(overall).toHaveLength(12);
     expect(region).toHaveLength(12);
-    overall.forEach((row, index) => {
+    overall.forEach((row, index): void => {
       const month = index + 1;
       expect(row.month).toBe(`${month}月`);
       expect(row['core-actual']).toBe(month <= 2 ? 120_000_000 + month * 2_000_000 : null);
@@ -132,7 +134,7 @@ describe('流水分析报告 DQE fixture', () => {
         month >= 3 ? 105_000_000 + month * 1_000_000 : null,
       );
     });
-    region.forEach((row, index) => {
+    region.forEach((row, index): void => {
       const month = index + 1;
       expect(row['stable-actual']).toBe(
         month <= 2 ? 115_000_000_000 + month * 1_500_000_000 : null,
@@ -149,7 +151,7 @@ describe('流水分析报告 DQE fixture', () => {
     });
   });
 
-  it('所有非空金额均为元的有限数字，客户排行符合各自查询顺序', () => {
+  it('所有非空金额均为元的有限数字，客户排行符合各自查询顺序', (): void => {
     const amountFields = new Set([
       'annual-total',
       'current-month',
@@ -192,11 +194,11 @@ describe('流水分析报告 DQE fixture', () => {
       'customer-yoy-drop-top',
       'customer-risk-top',
     ]) {
-      const rows = fixture.queries[id]!.rows;
+      const rows = fixture.queries[id].rows;
       const values =
         id === 'customer-yoy-drop-top'
-          ? rows.map((row) => embeddedNumbers(String(row.reason))[0] ?? Number.NaN)
-          : rows.map((row) => {
+          ? rows.map((row): number => embeddedNumbers(String(row.reason))[0] ?? Number.NaN)
+          : rows.map((row): number => {
               if (id === 'customer-decline-top') {
                 return Number(row['公有云流水月变化']);
               }
@@ -204,21 +206,21 @@ describe('流水分析报告 DQE fixture', () => {
             });
       expect(
         values.every(
-          (value, index) =>
+          (value, index): boolean =>
             index === 0 ||
             (id === 'customer-decline-top' || id === 'customer-yoy-drop-top'
-              ? values[index - 1]! < value
-              : values[index - 1]! > value),
+              ? values[index - 1] < value
+              : values[index - 1] > value),
         ),
         id,
       ).toBe(true);
     }
   });
 
-  it('下降客户保留真实 Top10，并以语义 HTML 承载完整归因明细', () => {
-    const query = fixture.queries['customer-decline-top']!;
+  it('下降客户保留真实 Top10，并以语义 HTML 承载完整归因明细', (): void => {
+    const query = fixture.queries['customer-decline-top'];
     const result = executeDqeItem(dqeItem(query));
-    const detailLengths = result.data.map((row) => {
+    const detailLengths = result.data.map((row): number => {
       const details = row['云服务流水归因明细'];
       expect(typeof details).toBe('string');
       if (typeof details !== 'string') {
@@ -232,21 +234,21 @@ describe('流水分析报告 DQE fixture', () => {
     expect(result.data).toHaveLength(10);
     expect(result.total_count).toBe(10);
     expect(detailLengths).toEqual([7, 1, 2, 1, 6, 1, 2, 1, 1, 1]);
-    expect(detailLengths.reduce((total, count) => total + count, 0)).toBe(23);
-    expect(detailLengths.every((count) => count > 0)).toBe(true);
+    expect(detailLengths.reduce((total, count): number => total + count, 0)).toBe(23);
+    expect(detailLengths.every((count): boolean => count > 0)).toBe(true);
     expect(result.data[0]?.['云服务流水归因明细']).toContain('tone-negative');
     expect(result.data[0]?.['云服务流水归因明细']).toContain('tone-positive');
   });
 
-  it('增长客户补齐 Top10，保持金额降序且每行以语义 HTML 承载增长明细', () => {
-    const query = fixture.queries['customer-growth-top']!;
+  it('增长客户补齐 Top10，保持金额降序且每行以语义 HTML 承载增长明细', (): void => {
+    const query = fixture.queries['customer-growth-top'];
     const result = executeDqeItem(dqeItem(query));
 
     expect(result.code).toBe('SUCCESS');
     expect(result.data).toHaveLength(10);
     expect(result.total_count).toBe(10);
-    expect(result.data.map((row) => row['customer-name'])).toEqual(
-      Array.from({ length: 10 }, (_, index) => `客户${String.fromCharCode(65 + index)}`),
+    expect(result.data.map((row): unknown => row['customer-name'])).toEqual(
+      Array.from({ length: 10 }, (_, index): string => `客户${String.fromCharCode(65 + index)}`),
     );
     for (const row of result.data) {
       const details = row['growth-description'];
@@ -261,8 +263,8 @@ describe('流水分析报告 DQE fixture', () => {
     }
   });
 
-  it('同比掉量查询只用 reason 承载负掉量与正月均流水差值', () => {
-    const query = fixture.queries['customer-yoy-drop-top']!;
+  it('同比掉量查询只用 reason 承载负掉量与正月均流水差值', (): void => {
+    const query = fixture.queries['customer-yoy-drop-top'];
     const rows = query.rows;
 
     expect(query.output_metrics).toEqual([]);
@@ -283,8 +285,8 @@ describe('流水分析报告 DQE fixture', () => {
     }
   });
 
-  it('风险分类返回本月相对 1 月和上月的有符号差值', () => {
-    const rows = fixture.queries['customer-risk-top']!.rows;
+  it('风险分类返回本月相对 1 月和上月的有符号差值', (): void => {
+    const rows = fixture.queries['customer-risk-top'].rows;
 
     for (const row of rows) {
       const riskType = row['risk-type'];
@@ -300,8 +302,8 @@ describe('流水分析报告 DQE fixture', () => {
     }
   });
 
-  it('严格拒绝同字段但时间范围不匹配的查询', () => {
-    const query = fixture.queries['flow-kpis']!;
+  it('严格拒绝同字段但时间范围不匹配的查询', (): void => {
+    const query = fixture.queries['flow-kpis'];
     const item = dqeItem(query);
     item.filter.time.end = '2026-03';
 
@@ -312,7 +314,12 @@ describe('流水分析报告 DQE fixture', () => {
   });
 });
 
-function dqeItem(query: FlowQueryFixture) {
+function dqeItem(query: FlowQueryFixture): {
+  output_dims: string[];
+  output_metrics: string[];
+  filter: FlowQueryFixture['filter'] & { time: FlowQueryFixture['time'] };
+  order: Record<string, unknown>;
+} {
   return {
     output_dims: query.output_dims,
     output_metrics: query.output_metrics,
@@ -330,7 +337,8 @@ function dqeItem(query: FlowQueryFixture) {
 }
 
 function embeddedNumbers(source: string): number[] {
-  return Array.from(source.matchAll(/<data>([+-]?(?:0|[1-9]\d*)(?:\.\d+)?)<\/data>/gu), (match) =>
-    Number(match[1]),
+  return Array.from(
+    source.matchAll(/<data>([+-]?(?:0|[1-9]\d*)(?:\.\d+)?)<\/data>/gu),
+    (match): number => Number(match[1]),
   );
 }

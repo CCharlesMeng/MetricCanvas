@@ -1,3 +1,4 @@
+import type { JsonObject } from '../../../packages/page/src/internal';
 import { describe, expect, it } from 'vitest';
 import { parsePage } from '../../../packages/page/src';
 import {
@@ -35,21 +36,23 @@ const flowAnalysisReportSources = requireQueryDataSources(
   parsedFlowAnalysisReport.page.dataSources,
 );
 
-describe('正式页面 DQE 场景', () => {
-  it('客户活动风险页的每条查询都能返回非空结果', () => {
+describe('正式页面 DQE 场景', (): void => {
+  it('客户活动风险页的每条查询都能返回非空结果', (): void => {
     const sources = Object.values(customerActivityRiskSources);
-    const items = sources.flatMap((dataSource) => dataSource.source.query.body!.dsl_list);
+    const items = sources.flatMap(
+      (dataSource): [JsonObject] => dataSource.source.query.body!.dsl_list,
+    );
     const results = items.map(executeDqeItem);
 
     expect(results).toHaveLength(22);
-    expect(results.map((result) => result.code)).toEqual(
-      Array.from({ length: 22 }, () => 'SUCCESS'),
+    expect(results.map((result): 'SUCCESS' | 'DQE_SIM_UNSUPPORTED_QUERY' => result.code)).toEqual(
+      Array.from({ length: 22 }, (): string => 'SUCCESS'),
     );
-    expect(results.every((result) => result.data.length > 0)).toBe(true);
+    expect(results.every((result): boolean => result.data.length > 0)).toBe(true);
 
-    results.forEach((result, index) => {
-      const firstRow = result.data[0]!;
-      for (const field of Object.values(sources[index]!.fields)) {
+    results.forEach((result, index): void => {
+      const firstRow = result.data[0];
+      for (const field of Object.values(sources[index].fields)) {
         if (!hasQueryFieldMapping(field)) {
           continue;
         }
@@ -58,9 +61,9 @@ describe('正式页面 DQE 场景', () => {
     });
   });
 
-  it('按页面筛选绑定过滤客户明细', () => {
+  it('按页面筛选绑定过滤客户明细', (): void => {
     const item = structuredClone(
-      customerActivityRiskSources['inspection-detail']!.source.query.body!.dsl_list[0],
+      customerActivityRiskSources['inspection-detail'].source.query.body!.dsl_list[0],
     ) as {
       filter: {
         dims: Array<{ dim_name: string; dim_value_list: string[]; operator?: string }>;
@@ -94,7 +97,7 @@ describe('正式页面 DQE 场景', () => {
     expect(result.data[0]?.['客户名称']).toBe('北京代表处客户011');
     expect(
       result.data.every(
-        (row) =>
+        (row): boolean =>
           row['代表处'] === '北京代表处' &&
           (row['最近一次公司考察时间'] === null ||
             String(row['最近一次公司考察时间']) < '2026-01-01'),
@@ -102,15 +105,18 @@ describe('正式页面 DQE 场景', () => {
     ).toBe(true);
   });
 
-  it('流水分析报告的每条查询均按迁移后的结果字段契约返回', () => {
+  it('流水分析报告的每条查询均按迁移后的结果字段契约返回', (): void => {
     const sources = Object.values(flowAnalysisReportSources);
-    const results = sources.map((source) => executeDqeItem(source.source.query.body!.dsl_list[0]));
+    const results = sources.map(
+      (source): ReturnType<typeof executeDqeItem> =>
+        executeDqeItem(source.source.query.body!.dsl_list[0]),
+    );
 
     expect(results).toHaveLength(9);
-    expect(results.every((result) => result.code === 'SUCCESS')).toBe(true);
-    results.forEach((result, index) => {
+    expect(results.every((result): boolean => result.code === 'SUCCESS')).toBe(true);
+    results.forEach((result, index): void => {
       expect(result.data.length).toBeGreaterThan(0);
-      for (const field of Object.values(sources[index]!.fields)) {
+      for (const field of Object.values(sources[index].fields)) {
         if (!hasQueryFieldMapping(field)) {
           continue;
         }

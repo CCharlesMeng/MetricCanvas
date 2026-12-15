@@ -48,7 +48,9 @@ export function executeBusinessDecisionDetails(input: unknown): DqeSimItemResult
     const rows: Row[] = object ? fixture.approvals : fixture.basics;
     return windowResult(
       input,
-      rows.filter((row) => conditions.every((condition) => matches(row, condition, object))),
+      rows.filter((row): boolean =>
+        conditions.every((condition): boolean => matches(row, condition, object)),
+      ),
       fields,
     );
   } catch {
@@ -64,7 +66,7 @@ function outputFields(input: Item, object: boolean): string[] {
   if (
     !Array.isArray(fields) ||
     !fields.length ||
-    fields.some((field) => typeof field !== 'string' || !allowed.includes(field))
+    fields.some((field): boolean => typeof field !== 'string' || !allowed.includes(field))
   ) {
     throw Error('fields');
   }
@@ -115,7 +117,9 @@ function windowResult(input: Item, rows: Row[], fields: string[]): DqeSimItemRes
     code: 'SUCCESS',
     data: sorted
       .slice(offset, offset + limit)
-      .map((row) => Object.fromEntries(fields.map((field) => [field, row[field]]))),
+      .map((row): { [k: string]: string } =>
+        Object.fromEntries(fields.map((field): [string, string] => [field, row[field]])),
+      ),
     total_count: rows.length,
     dqe: {
       columns: [],

@@ -49,8 +49,8 @@ export function executeRecordQueryParams(input: unknown): DqeSimItemResult | und
       return failure();
     }
     const source: RawRow[] = object ? fixture.approvals : fixture.basics;
-    const rows = source.filter((row) =>
-      conditions.every((condition) => matches(row, condition, fields, object)),
+    const rows = source.filter((row): boolean =>
+      conditions.every((condition): boolean => matches(row, condition, fields, object)),
     );
     return windowResult(input, rows, fields);
   } catch {
@@ -63,7 +63,7 @@ function outputFields(input: RecordValue, object: boolean): string[] {
   if (
     !Array.isArray(fields) ||
     !fields.length ||
-    fields.some((field) => typeof field !== 'string' || !allowed.includes(field))
+    fields.some((field): boolean => typeof field !== 'string' || !allowed.includes(field))
   ) {
     throw new Error('fields');
   }
@@ -104,7 +104,9 @@ function windowResult(input: RecordValue, rows: RawRow[], fields: string[]): Dqe
     code: 'SUCCESS',
     data: sorted
       .slice(offset, offset + limit)
-      .map((row) => Object.fromEntries(fields.map((field) => [field, row[field]]))),
+      .map((row): { [k: string]: string | number } =>
+        Object.fromEntries(fields.map((field): [string, string | number] => [field, row[field]])),
+      ),
     total_count: rows.length,
     dqe: {
       columns: [],

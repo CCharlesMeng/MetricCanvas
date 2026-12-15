@@ -14,9 +14,9 @@ const samples: RecordValue[] = [
 const regions = ['华东', '华南', '华北', '西南', '西北', '东北'];
 function selected(item: RecordValue, name: string): string | undefined {
   const filter = item.filter as
-    | { dims?: { dim_name: string; dim_value_list: string[] }[] }
+    | { dims?: Array<{ dim_name: string; dim_value_list: string[] }> }
     | undefined;
-  return filter?.dims?.find((dim) => dim.dim_name === name)?.dim_value_list[0];
+  return filter?.dims?.find((dim): boolean => dim.dim_name === name)?.dim_value_list[0];
 }
 function factor(item: RecordValue): number {
   const filter = item.filter as { time?: { start?: string } } | undefined;
@@ -25,15 +25,24 @@ function factor(item: RecordValue): number {
 }
 function regionalRows(item: RecordValue): RecordValue[] {
   const scale = factor(item);
-  const rows = regions.map((name, index) => ({
-    region_code: 'region-' + (index + 1),
-    region_name: name + '地区部',
-    regional_target: (index + 1) * 100000 * scale,
-    regional_actual: (index + 1) * 80000 * scale,
-    regional_rate: 80,
-  }));
+  type RegionalRow = {
+    region_code: string;
+    region_name: string;
+    regional_target: number;
+    regional_actual: number;
+    regional_rate: number;
+  };
+  const rows = regions.map(
+    (name, index): RegionalRow => ({
+      region_code: 'region-' + (index + 1),
+      region_name: name + '地区部',
+      regional_target: (index + 1) * 100000 * scale,
+      regional_actual: (index + 1) * 80000 * scale,
+      regional_rate: 80,
+    }),
+  );
   const region = selected(item, 'region_code');
-  return region ? rows.filter((row) => row.region_code === region) : rows;
+  return region ? rows.filter((row): boolean => row.region_code === region) : rows;
 }
 function summaryRows(item: RecordValue): RecordValue[] {
   const mode = selected(item, 'summary_mode');
@@ -50,10 +59,10 @@ function summaryRows(item: RecordValue): RecordValue[] {
 }
 function result(rows: RecordValue[], item: RecordValue, failed = false): DqeSimItemResult {
   const order = item.order as { offset?: number; limit?: number } | undefined;
-  const fields = [item.output_dims, item.output_metrics].flatMap((value) =>
+  const fields = [item.output_dims, item.output_metrics].flatMap((value): string[] =>
     Array.isArray(value) ? value.map(String) : [],
   );
-  const sorted = sortDqeRows(rows, item.order, fields, (a, b) => a.localeCompare(b));
+  const sorted = sortDqeRows(rows, item.order, fields, (a, b): number => a.localeCompare(b));
   failed ||= sorted === undefined;
   let ordered = sorted ?? [];
   const offset = order?.offset ?? 0;
@@ -122,18 +131,18 @@ function filterUnionDemoRows(rows: RecordValue[], item: RecordValue): RecordValu
   const dims =
     (
       item.filter as
-        | { dims?: { dim_name: string; operator?: string; dim_value_list?: unknown[] }[] }
+        | { dims?: Array<{ dim_name: string; operator?: string; dim_value_list?: unknown[] }> }
         | undefined
     )?.dims ?? [];
-  return rows.filter((row) =>
-    dims.every((dim) => {
+  return rows.filter((row): boolean =>
+    dims.every((dim): boolean => {
       const val = row[dim.dim_name];
       const list = dim.dim_value_list ?? [];
       if (!list.length) {
         return true;
       }
       if (dim.operator === 'contains') {
-        return list.some((q) => String(val ?? '').includes(String(q)));
+        return list.some((q): boolean => String(val ?? '').includes(String(q)));
       }
       return list.includes(val);
     }),
@@ -148,8 +157,8 @@ function summarizeUnionDemo(
   if (!rows.length) {
     return [];
   }
-  const total = rows.reduce((acc, row) => acc + Number(row[totalKey] ?? 0), 0);
-  const valid = rows.reduce((acc, row) => acc + Number(row[validKey] ?? 0), 0);
+  const total = rows.reduce((acc, row): number => acc + Number(row[totalKey] ?? 0), 0);
+  const valid = rows.reduce((acc, row): number => acc + Number(row[validKey] ?? 0), 0);
   return [
     { [totalKey]: total, [validKey]: valid, [rateKey]: total > 0 ? (valid / total) * 100 : null },
   ];

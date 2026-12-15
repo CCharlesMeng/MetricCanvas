@@ -24,7 +24,9 @@ function filteredRows(dims: unknown): JsonRecord[] | undefined {
       return;
     }
     if (values.length) {
-      rows = rows.filter((row) => values.some((value) => value === row['存量区域']));
+      rows = rows.filter((row): boolean =>
+        values.some((value): boolean => value === row['存量区域']),
+      );
     }
   }
   return rows;

@@ -2,21 +2,27 @@ import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { executeRejectionDetails, rejectionSimRows } from '../src/rejection-details';
 
-const query = () => ({
+const query = (): {
+  query_type: string;
+  object_type: string;
+  output_fields: string[];
+  filter: { fields: unknown[] };
+  order: { order_by_field: string; type: string; limit: number; offset: number };
+} => ({
   query_type: 'object',
   object_type: 'Business/Commercial Review Rejection Details',
   output_fields: ['商务ID', '审批完成时间', '阶段名称'],
   filter: { fields: [] as unknown[] },
   order: { order_by_field: '商务ID', type: 'asc', limit: 500, offset: 0 },
 });
-it('keeps this synthetic surface limited to the exact object and basic query signatures', () => {
+it('keeps this synthetic surface limited to the exact object and basic query signatures', (): void => {
   expect(executeRejectionDetails({ query_type: 'object', object_type: 'Other' })).toBeUndefined();
   expect(executeRejectionDetails({ output_dims: ['商务ID'], output_metrics: [] })).toBeUndefined();
   expect(executeRejectionDetails({ ...query(), output_fields: ['未知字段'] })).toMatchObject({
     code: 'DQE_SIM_UNSUPPORTED_QUERY',
   });
 });
-it('returns complete count and paged raw records without collapsing repeated business IDs', () => {
+it('returns complete count and paged raw records without collapsing repeated business IDs', (): void => {
   expect(rejectionSimRows()).toHaveLength(1213);
   const result = executeRejectionDetails(query());
   expect(result).toMatchObject({ code: 'SUCCESS', total_count: 1213 });
@@ -25,14 +31,14 @@ it('returns complete count and paged raw records without collapsing repeated bus
   const next = executeRejectionDetails({ ...query(), order: { ...query().order, offset: 1000 } });
   expect(next?.data).toHaveLength(213);
 });
-it('rejects unknown predicates and unsupported operators rather than broadening the mock scope', () => {
+it('rejects unknown predicates and unsupported operators rather than broadening the mock scope', (): void => {
   const input = query();
   input.filter.fields = [{ field_name: '未知字段', value_list: ['x'] }];
   expect(executeRejectionDetails(input)).toMatchObject({ code: 'DQE_SIM_UNSUPPORTED_QUERY' });
   input.filter.fields = [{ field_name: '商务ID', operator: 'contains', value_list: ['SIM'] }];
   expect(executeRejectionDetails(input)).toMatchObject({ code: 'DQE_SIM_UNSUPPORTED_QUERY' });
 });
-it('serves the exact ten-row Playground page fields and keeps time filtering in both windows', () => {
+it('serves the exact ten-row Playground page fields and keeps time filtering in both windows', (): void => {
   const page = JSON.parse(
     readFileSync(
       'packages/data-execution/fixtures/business-rejection-details-pagination-10.json',

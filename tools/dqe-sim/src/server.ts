@@ -31,13 +31,15 @@ interface RouteResult {
   requestBody?: unknown;
 }
 
-export function createDqeSimServer(options: DqeSimServerOptions = {}) {
+export function createDqeSimServer(
+  options: DqeSimServerOptions = {},
+): ReturnType<typeof createServer> {
   const logger = options.logger === false ? undefined : (options.logger ?? console.log);
   const now = options.now ?? Date.now;
   let requestSequence = 0;
-  const createRequestId = options.createRequestId ?? (() => `dqe-sim-${++requestSequence}`);
+  const createRequestId = options.createRequestId ?? ((): string => `dqe-sim-${++requestSequence}`);
 
-  return createServer((request, response) => {
+  return createServer((request, response): void => {
     const startedAt = now();
     const requestId = createRequestId();
     const url = new URL(request.url ?? '/', 'http://dqe-sim');
@@ -47,10 +49,10 @@ export function createDqeSimServer(options: DqeSimServerOptions = {}) {
         text: options.aiSummaryText,
         characterIntervalMs: options.aiSummaryCharacterIntervalMs ?? 35,
       }).then(
-        (result) => {
+        (result): void => {
           logExchange(logger, requestId, request, result, now() - startedAt);
         },
-        (cause) => {
+        (cause): void => {
           const result: RouteResult = {
             status: 500,
             body: {
@@ -69,11 +71,11 @@ export function createDqeSimServer(options: DqeSimServerOptions = {}) {
       return;
     }
     void route(request).then(
-      (result) => {
+      (result): void => {
         writeResponse(response, result.status, result.body, requestId, request);
         logExchange(logger, requestId, request, result, now() - startedAt);
       },
-      (cause) => {
+      (cause): void => {
         const result: RouteResult = {
           status: 500,
           body: {
@@ -129,7 +131,7 @@ async function route(request: IncomingMessage): Promise<RouteResult> {
   if (
     loadingDemoDelayMs > 0 &&
     parsed.value.dsl_list.some(
-      (item) => isRecord(item) && item.schema_id === 'MC_LOADING_STRUCTURE_DEMO',
+      (item): boolean => isRecord(item) && item.schema_id === 'MC_LOADING_STRUCTURE_DEMO',
     )
   ) {
     await delay(loadingDemoDelayMs);
@@ -139,13 +141,18 @@ async function route(request: IncomingMessage): Promise<RouteResult> {
     body: {
       retCode: 'CBC.0000',
       retDesc: null,
-      results: parsed.value.dsl_list.map((item) => executeHttpItem(item, url)),
+      results: parsed.value.dsl_list.map(
+        (item): ReturnType<typeof executeHttpItem> => executeHttpItem(item, url),
+      ),
     },
     requestBody: parsed.value,
   };
 }
 
-function executeHttpItem(item: unknown, url: URL) {
+function executeHttpItem(
+  item: unknown,
+  url: URL,
+): ReturnType<typeof executePartnerHealth> | ReturnType<typeof executeDqeItem> {
   if (url.searchParams.get('fixture') === 'partner-health') {
     return executePartnerHealth(item, url.searchParams.get('state') ?? 'ready');
   }
@@ -256,7 +263,7 @@ async function streamAiSummary(
 }
 
 function delay(durationMs: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, durationMs));
+  return new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, durationMs));
 }
 
 function logExchange(
@@ -303,7 +310,7 @@ function isRecord(value: unknown): value is JsonRecord {
 if (process.argv[1]?.endsWith('server.ts')) {
   const port = Number(process.env.DQE_SIM_PORT ?? DEFAULT_DQE_SIM_PORT);
   const host = process.env.DQE_SIM_HOST ?? DEFAULT_DQE_SIM_HOST;
-  createDqeSimServer().listen(port, host, () => {
+  createDqeSimServer().listen(port, host, (): void => {
     console.log(`DQE Sim 已启动:http://${host}:${port}${DQE_EXECUTE_PATH}(Ctrl+C 停止)`);
   });
 }

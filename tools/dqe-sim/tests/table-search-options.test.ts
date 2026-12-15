@@ -5,7 +5,7 @@ import { executeDqeItem } from '../src/execute';
 import { composeEffectiveQuery } from '../../../packages/data-execution/src/query/effective-query';
 import { parsePage } from '../../../packages/page/src/validate';
 
-it('encodes contains, preserves same-field AND, filters before pagination and keeps the source immutable', () => {
+it('encodes contains, preserves same-field AND, filters before pagination and keeps the source immutable', (): void => {
   const parsed = parsePage(
     JSON.parse(
       readFileSync(
@@ -76,5 +76,5 @@ it('encodes contains, preserves same-field AND, filters before pagination and ke
   expect(executeDqeItem(malformed).code).toBe('DQE_SIM_UNSUPPORTED_QUERY');
   const multiple = structuredClone(base);
   multiple.search!.queryFields.push('search_demo_name');
-  expect(() => effectiveDqeItem(multiple)).toThrow(/OR 匹配/);
+  expect((): ReturnType<typeof effectiveDqeItem> => effectiveDqeItem(multiple)).toThrow(/OR 匹配/);
 });

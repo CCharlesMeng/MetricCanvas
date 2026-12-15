@@ -20,7 +20,7 @@ const metricSets = [
   mainMetrics,
   detailMetrics,
   [netDiscount],
-  ...[...discountComparisonPeriods.keys()].map((metric) => [metric]),
+  ...[...discountComparisonPeriods.keys()].map((metric): string[] => [metric]),
   [closure],
   ['净商务折扣', '净商务折扣均值'],
   ['净商务折扣'],
@@ -29,8 +29,8 @@ const metricSets = [
   ['风险合同率', '风险合同数', '合同总数'],
 ];
 const signatures = new Set(
-  metricSets.flatMap((metrics) =>
-    dimensionsFor(metrics).map((dims) => JSON.stringify([dims, metrics])),
+  metricSets.flatMap((metrics): string[] =>
+    dimensionsFor(metrics).map((dims): string => JSON.stringify([dims, metrics])),
   ),
 );
 const failure = (): DqeSimItemResult => ({
@@ -54,7 +54,7 @@ const customerClasses = ['卓越NA', '战略NA', '核心NA'];
 const businessCustomerClasses = [...customerClasses, '商业客户'];
 const businessCustomerClass = new Map(
   [...fixture.organizations, ...fixture.europePreviewOrganizations].map(
-    (organization, index) =>
+    (organization, index): readonly [typeof organization, string] =>
       [organization, businessCustomerClasses[index % businessCustomerClasses.length]] as const,
   ),
 );
@@ -64,7 +64,8 @@ const cloudTypeValues: Record<string, string> = {
 };
 const businessCloudService = new Map(
   fixture.organizations.map(
-    (organization, index) => [organization, cloudServiceName(index * 5)] as const,
+    (organization, index): readonly [typeof organization, string] =>
+      [organization, cloudServiceName(index * 5)] as const,
   ),
 );
 
@@ -72,10 +73,12 @@ function cloudServiceName(index: number): string {
   return `模拟云服务 ${String(index + 1).padStart(2, '0')}`;
 }
 
+type CloudService = Organization & { 云服务: string; 客户级别: string };
+
 /** 各组织组共用模拟服务目录，相邻组织的候选有重叠。 */
-function organizationCloudServices(organizations: readonly Organization[]) {
-  return organizations.flatMap((organization, index) =>
-    Array.from({ length: 25 }, (_, item) => {
+function organizationCloudServices(organizations: readonly Organization[]): CloudService[] {
+  return organizations.flatMap((organization, index): CloudService[] =>
+    Array.from({ length: 25 }, (_, item): CloudService => {
       const number = index * 5 + item;
       return {
         ...organization,
@@ -141,11 +144,11 @@ export function executeBusinessResultMetrics(input: unknown): DqeSimItemResult |
     const predicates = filter.dims;
     // Validate every predicate even when another predicate yields no organizations.
     predicates.forEach(validatePredicate);
-    const selected = businessOrganizations(predicates).filter((row) =>
-      predicates.every((predicate) => matches(row, predicate)),
+    const selected = businessOrganizations(predicates).filter((row): boolean =>
+      predicates.every((predicate): boolean => matches(row, predicate)),
     );
     const business = predicates.find(
-      (predicate) => (predicate as ObjectValue).dim_name === '决策业务类型',
+      (predicate): boolean => (predicate as ObjectValue).dim_name === '决策业务类型',
     ) as ObjectValue | undefined;
     const categories = business ? (business.dim_value_list as string[]) : ['商务', '合同'];
     const data = aggregateRows(selected, dims, metrics, filter.time, categories);
@@ -163,7 +166,7 @@ function scalarResultSupported(metrics: string[], time: ObjectValue): boolean {
 
 function businessOrganizations(predicates: ObjectValue[]): Organization[] {
   const europeSelected = predicates.some(
-    (predicate) =>
+    (predicate): boolean =>
       predicate.dim_name === 'geo_pc_code' &&
       (predicate.dim_value_list as string[]).includes('R05'),
   );
@@ -189,10 +192,12 @@ function cloudCandidates(input: ObjectValue, includePayment: boolean): DqeSimIte
   const predicates = filter.dims as ObjectValue[];
   const values = new Set(
     cloudServices
-      .filter((row) => predicates.every((predicate) => matchesCloud(row, predicate)))
-      .map((row) => row[cloudField]),
+      .filter((row): boolean =>
+        predicates.every((predicate): boolean => matchesCloud(row, predicate)),
+      )
+      .map((row): string => row[cloudField]),
   );
-  const candidates = [...values].map((value) => {
+  const candidates = [...values].map((value): Row => {
     const row: Row = { [cloudField]: value };
     if (includePayment) {
       row[netPayment] = 100;
@@ -322,12 +327,12 @@ function validatePredicate(predicate: unknown): asserts predicate is ObjectValue
   ) {
     throw Error('operator');
   }
-  if (values.some((value) => typeof value !== 'string')) {
+  if (values.some((value): boolean => typeof value !== 'string')) {
     throw Error('value');
   }
   if (
     dimension === '决策业务类型' &&
-    values.some((value) => !['商务', '合同'].includes(String(value)))
+    values.some((value): boolean => !['商务', '合同'].includes(String(value)))
   ) {
     throw Error('business type');
   }
@@ -360,16 +365,18 @@ function aggregateRows(
   categories: string[],
 ): Row[] {
   const groups = new Map<string, Organization[]>();
-  const keys = dims.filter((dim) => dim !== '决策业务类型');
+  const keys = dims.filter((dim): boolean => dim !== '决策业务类型');
   for (const row of organizations) {
-    const key = JSON.stringify(keys.map((field) => row[field as keyof Organization]));
+    const key = JSON.stringify(
+      keys.map((field): string | number => row[field as keyof Organization]),
+    );
     const group = groups.get(key) ?? [];
     group.push(row);
     groups.set(key, group);
   }
-  return [...groups.values()].flatMap((group) => {
+  return [...groups.values()].flatMap((group): Row[] => {
     const types = dims.includes('决策业务类型') ? categories : categories.slice(0, 1);
-    return types.map((category) => project(group, dims, metrics, time, category));
+    return types.map((category): Row => project(group, dims, metrics, time, category));
   });
 }
 
@@ -415,8 +422,8 @@ function discountChange(
 }
 
 function weighted(group: Organization[], field: keyof Organization): number {
-  const weight = group.reduce((total, row) => total + row.weight, 0);
-  return group.reduce((total, row) => total + Number(row[field]) * row.weight, 0) / weight;
+  const weight = group.reduce((total, row): number => total + row.weight, 0);
+  return group.reduce((total, row): number => total + Number(row[field]) * row.weight, 0) / weight;
 }
 
 function metricValue(
@@ -445,7 +452,7 @@ function metricValue(
     const value = weighted(group, fields[metric]);
     return mainMetrics.includes(metric) ? value / 100 : value;
   }
-  const weight = group.reduce((total, row) => total + row.weight, 0);
+  const weight = group.reduce((total, row): number => total + row.weight, 0);
   const amounts: Record<string, number> = {
     框架目标消费金额: 100000,
     框架已达成金额: 1000 * weighted(group, 'framework'),

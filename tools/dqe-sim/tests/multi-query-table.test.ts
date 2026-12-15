@@ -1,3 +1,4 @@
+import type { DataSnapshot } from '../../../packages/page/src/internal';
 import { expect, it } from 'vitest';
 import fixture from '../../../pages/capabilities/table/table-joins-union-and-recovery.json';
 import { parsePage } from '../../../packages/page/src';
@@ -8,9 +9,9 @@ import {
   initialFilterValues,
 } from '../../../packages/data-execution/src/runtime';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
-it('executes selection/fill, complete cross-source filters and complete export through HTTP DQE encoding', async () => {
+it('executes selection/fill, complete cross-source filters and complete export through HTTP DQE encoding', async (): Promise<void> => {
   const server = createDqeSimServer({ logger: false });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') {
     throw Error('server');
@@ -25,8 +26,10 @@ it('executes selection/fill, complete cross-source filters and complete export t
     gateway: createDqeGateway({ endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}` }),
   });
   let view = defaultSourceView(page, root);
-  async function read(purpose: 'screen' | 'complete' = 'screen') {
-    let result: import('../../../packages/page/src/internal').DataSnapshot | undefined;
+  async function read(
+    purpose: 'screen' | 'complete' = 'screen',
+  ): Promise<DataSnapshot | undefined> {
+    let result: DataSnapshot | undefined;
     for await (const update of program.read({
       roots: [root],
       conditions: initialFilterValues(page.filters ?? []),
@@ -111,15 +114,17 @@ it('executes selection/fill, complete cross-source filters and complete export t
   } finally {
     program.dispose();
     server.closeAllConnections();
-    await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
+    await new Promise<void>((resolve, reject): typeof server =>
+      server.close((e): void => (e ? reject(e) : resolve())),
+    );
   }
 });
 
-it('the copy-ready real-acceptance CLI mechanics run against Sim without claiming real evidence', async () => {
+it('the copy-ready real-acceptance CLI mechanics run against Sim without claiming real evidence', async (): Promise<void> => {
   const { execFile } = await import('node:child_process');
   const { promisify } = await import('node:util');
   const server = createDqeSimServer({ logger: false });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') {
     throw Error('server');
@@ -147,10 +152,12 @@ it('the copy-ready real-acceptance CLI mechanics run against Sim without claimin
     expect(receipt.status).toBe('PASS');
     expect(receipt.domainRows).toBe(8);
     expect(
-      receipt.results.find((v: { case: string }) => v.case === 'complete-export'),
+      receipt.results.find((v: { case: string }): boolean => v.case === 'complete-export'),
     ).toMatchObject({ rows: 8, passed: true });
   } finally {
     server.closeAllConnections();
-    await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
+    await new Promise<void>((resolve, reject): typeof server =>
+      server.close((e): void => (e ? reject(e) : resolve())),
+    );
   }
 });

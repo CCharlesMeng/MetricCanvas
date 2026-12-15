@@ -211,10 +211,10 @@ export const semanticSurface: readonly BusinessDomain[] = [
 
 /** 在某个业务域内查找指标声明。 */
 export function findMetric(domain: BusinessDomain, name: string): SurfaceMetric | undefined {
-  return domain.metrics.find((metric) => metric.name === name);
+  return domain.metrics.find((metric): boolean => metric.name === name);
 }
 
 /** 在某个业务域内查找维度声明(不含时间维度)。 */
 export function findDimension(domain: BusinessDomain, name: string): SurfaceDimension | undefined {
-  return domain.dimensions.find((dimension) => dimension.name === name);
+  return domain.dimensions.find((dimension): boolean => dimension.name === name);
 }

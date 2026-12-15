@@ -10,7 +10,7 @@ import type { DataSnapshot } from '../../../packages/page/src/internal';
 import { barOption } from '../../../packages/engine/widgets/src/components/bar-chart/options';
 import { createDqeSimServer, DQE_EXECUTE_PATH } from '../src/server';
 
-it('实际页面通过 HTTP 返回现成计数，筛选和完整读取不改写查询或聚合', async () => {
+it('实际页面通过 HTTP 返回现成计数，筛选和完整读取不改写查询或聚合', async (): Promise<void> => {
   const document = JSON.parse(
     readFileSync('pages/capabilities/query/query-execution-and-objects.json', 'utf8'),
   );
@@ -19,7 +19,7 @@ it('实际页面通过 HTTP 返回现成计数，筛选和完整读取不改写�
     throw new Error(JSON.stringify(parsed.errors));
   }
   const server = createDqeSimServer({ logger: false });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') {
     throw new Error('server address');
@@ -29,14 +29,17 @@ it('实际页面通过 HTTP 返回现成计数，筛选和完整读取不改写�
   }> = [];
   const gateway = createDqeGateway({
     endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
-    fetchImpl: async (url, options) => {
+    fetchImpl: async (url, options): Promise<Response> => {
       requests.push(JSON.parse(String(options?.body)));
       return fetch(url, options);
     },
   });
   const program = createSourceProgram(parsed.page, { gateway });
   const conditions = initialFilterValues(parsed.page.filters ?? []);
-  async function read(purpose: 'screen' | 'complete', freshness: 'reuse' | 'refresh' = 'reuse') {
+  async function read(
+    purpose: 'screen' | 'complete',
+    freshness: 'reuse' | 'refresh' = 'reuse',
+  ): Promise<DataSnapshot | undefined> {
     let snapshot: DataSnapshot | undefined;
     for await (const update of program.read({
       roots: ['counts'],
@@ -61,7 +64,7 @@ it('实际页面通过 HTTP 返回现成计数，筛选和完整读取不改写�
     const result = await read('screen', 'refresh');
     expect(requests.length).toBeGreaterThan(beforeRefresh);
     expect(result).toMatchObject({ status: 'ready', rows: initial?.rows });
-    const chart = parsed.page.sections.find((section) => section.id === 'scm-overview')!
+    const chart = parsed.page.sections.find((section): boolean => section.id === 'scm-overview')!
       .components[0];
     if (chart.type !== 'barChart' || result?.status !== 'ready') {
       throw new Error('chart snapshot');
@@ -98,8 +101,8 @@ it('实际页面通过 HTTP 返回现成计数，筛选和完整读取不改写�
     ]);
   } finally {
     program.dispose();
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
+    await new Promise<void>((resolve, reject): typeof server =>
+      server.close((error): void => (error ? reject(error) : resolve())),
     );
   }
 });

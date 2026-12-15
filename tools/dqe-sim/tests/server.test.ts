@@ -10,22 +10,22 @@ import flowFixtureJson from '../fixtures/flow-analysis-report.json';
 
 const servers: ReturnType<typeof createDqeSimServer>[] = [];
 
-afterEach(async () => {
+afterEach(async (): Promise<void> => {
   await Promise.all(
     servers
       .splice(0)
-      .filter((server) => server.listening)
+      .filter((server): boolean => server.listening)
       .map(
-        (server) =>
-          new Promise<void>((resolve, reject) => {
-            server.close((error) => (error ? reject(error) : resolve()));
+        (server): Promise<void> =>
+          new Promise<void>((resolve, reject): void => {
+            server.close((error): void => (error ? reject(error) : resolve()));
           }),
       ),
   );
 });
 
-describe('DQE Sim HTTP 契约', () => {
-  it('提供健康检查、CORS 预检和目标执行接口', async () => {
+describe('DQE Sim HTTP 契约', (): void => {
+  it('提供健康检查、CORS 预检和目标执行接口', async (): Promise<void> => {
     const baseUrl = await listen();
     const health = await fetch(`${baseUrl}/__health`);
     expect(await health.json()).toEqual({ status: 'ok', service: 'dqe-sim' });
@@ -59,7 +59,7 @@ describe('DQE Sim HTTP 契约', () => {
     });
   });
 
-  it('按请求顺序返回子集，并隔离批量请求中的不支持项', async () => {
+  it('按请求顺序返回子集，并隔离批量请求中的不支持项', async (): Promise<void> => {
     const baseUrl = await listen();
     const response = await fetch(`${baseUrl}${DQE_EXECUTE_PATH}`, {
       method: 'POST',
@@ -87,7 +87,7 @@ describe('DQE Sim HTTP 契约', () => {
     });
   });
 
-  it('严格匹配 Top100 概况 DSL，并按页面需要返回三个客户级别', async () => {
+  it('严格匹配 Top100 概况 DSL，并按页面需要返回三个客户级别', async (): Promise<void> => {
     const baseUrl = await listen();
     const response = await execute(baseUrl, top100DqeItem());
 
@@ -112,7 +112,7 @@ describe('DQE Sim HTTP 契约', () => {
     });
   });
 
-  it('按字符和真实时间间隔返回开发用 AI Summary SSE', async () => {
+  it('按字符和真实时间间隔返回开发用 AI Summary SSE', async (): Promise<void> => {
     const baseUrl = await listen({
       aiSummaryText: '流式总结',
       aiSummaryCharacterIntervalMs: 25,
@@ -132,17 +132,17 @@ describe('DQE Sim HTTP 契约', () => {
     expect(response.headers.get('access-control-allow-credentials')).toBe('true');
 
     const events = await readSseEvents(response);
-    expect(events.map(({ payload }) => payload)).toEqual([
+    expect(events.map(({ payload }): unknown => payload)).toEqual([
       { event: 'generate', content: '流' },
       { event: 'generate', content: '式' },
       { event: 'generate', content: '总' },
       { event: 'generate', content: '结' },
       { event: 'finish', content: {} },
     ]);
-    expect(events[3]!.receivedAt - events[0]!.receivedAt).toBeGreaterThanOrEqual(50);
+    expect(events[3].receivedAt - events[0].receivedAt).toBeGreaterThanOrEqual(50);
   });
 
-  it('九类流水查询通过 HTTP 批量返回 CBC.0000 与声明字段', async () => {
+  it('九类流水查询通过 HTTP 批量返回 CBC.0000 与声明字段', async (): Promise<void> => {
     const baseUrl = await listen();
     const queries = Object.values(flowFixtureJson.queries);
     const response = await fetch(`${baseUrl}${DQE_EXECUTE_PATH}`, {
@@ -167,8 +167,8 @@ describe('DQE Sim HTTP 契约', () => {
 
     expect(body.retCode).toBe('CBC.0000');
     expect(body.results).toHaveLength(9);
-    body.results.forEach((result, index) => {
-      const query = queries[index]!;
+    body.results.forEach((result, index): void => {
+      const query = queries[index];
       expect(result.code).toBe('SUCCESS');
       expect(Object.keys(result.data[0] ?? {}).sort()).toEqual(
         [...query.output_dims, ...query.output_metrics].sort(),
@@ -176,7 +176,7 @@ describe('DQE Sim HTTP 契约', () => {
     });
   });
 
-  it('在同一个 dsl_list 中保持 NA 与 Top100 查询项和结果项对位', async () => {
+  it('在同一个 dsl_list 中保持 NA 与 Top100 查询项和结果项对位', async (): Promise<void> => {
     const baseUrl = await listen();
     const response = await fetch(`${baseUrl}${DQE_EXECUTE_PATH}`, {
       method: 'POST',
@@ -207,7 +207,7 @@ describe('DQE Sim HTTP 契约', () => {
     });
   });
 
-  it('维度候选值查询确定性返回语义面取值域,面外维度保留拒答(issue #54)', async () => {
+  it('维度候选值查询确定性返回语义面取值域,面外维度保留拒答(issue #54)', async (): Promise<void> => {
     const baseUrl = await listen();
     const item = {
       output_dims: ['行业'],
@@ -243,7 +243,7 @@ describe('DQE Sim HTTP 契约', () => {
     });
   });
 
-  it('拒绝非法 JSON、缺少 dsl_list 和未知路径', async () => {
+  it('拒绝非法 JSON、缺少 dsl_list 和未知路径', async (): Promise<void> => {
     const baseUrl = await listen();
     const invalidJson = await fetch(`${baseUrl}${DQE_EXECUTE_PATH}`, {
       method: 'POST',
@@ -270,7 +270,7 @@ describe('DQE Sim HTTP 契约', () => {
 async function listen(options: DqeSimServerOptions = {}): Promise<string> {
   const server = createDqeSimServer({ logger: false, ...options });
   servers.push(server);
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
   const address = server.address() as AddressInfo;
   return `http://127.0.0.1:${address.port}`;
 }
@@ -296,7 +296,7 @@ async function readSseEvents(
     for (const frame of frames) {
       const data = frame
         .split('\n')
-        .find((line) => line.startsWith('data: '))
+        .find((line): boolean => line.startsWith('data: '))
         ?.slice('data: '.length);
       if (data) {
         events.push({ payload: JSON.parse(data), receivedAt: Date.now() });

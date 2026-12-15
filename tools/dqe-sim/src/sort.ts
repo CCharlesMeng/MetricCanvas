@@ -27,7 +27,7 @@ export function sortDqeRows<T extends Row>(
   }
   const field = order.order_by_field;
   const direction = order.type === 'asc' ? 1 : -1;
-  return [...rows].sort((left, right) =>
+  return [...rows].sort((left, right): number =>
     compare(left[field], right[field], direction, compareStrings),
   );
 }

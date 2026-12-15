@@ -1,5 +1,5 @@
 import { parsePage } from '../../../packages/page/src';
-import { isQueryDataSource } from '../../../packages/page/src/internal';
+import { isQueryDataSource, type JsonValue } from '../../../packages/page/src/internal';
 import { dqeDimensionConditions, dqeRecord } from '../../../packages/page/src/query/dqe-object';
 import document from '../../../apps/playground/fixtures/organization-union/partner-health-union-null-probe.json';
 import mock from '../../../apps/playground/fixtures/organization-union/mock.json';
@@ -11,7 +11,7 @@ const parsed = parsePage(document);
 if (!parsed.ok) {
   throw new Error('伙伴健康度 Mock 页面无效');
 }
-const sources = Object.entries(parsed.page.dataSources).filter(([, source]) =>
+const sources = Object.entries(parsed.page.dataSources).filter(([, source]): boolean =>
   isQueryDataSource(source),
 );
 const fixtures: Record<string, Row[]> = mock.sources;
@@ -29,18 +29,18 @@ function signature(item: RecordValue): string {
       'output_fields',
       'output_dims',
       'output_metrics',
-    ].map((key) => item[key]),
+    ].map((key): unknown => item[key]),
   );
 }
 
 function overviewRows(item: RecordValue, prefix: string, state: string): Row[] {
   const dims = dqeDimensionConditions(dqeRecord(item));
-  const selection = dims.find((dim) => record(dim) && dim.dim_name === '国内或海外');
+  const selection = dims.find((dim): boolean => record(dim) && dim.dim_name === '国内或海外');
   const values =
     record(selection) && Array.isArray(selection.dim_value_list) ? selection.dim_value_list : [];
   return values
-    .filter((value) => Object.hasOwn(scopes, String(value)))
-    .map((value) => {
+    .filter((value): boolean => Object.hasOwn(scopes, String(value)))
+    .map((value): { region: string; value: string | number | null } => {
       const region = String(value);
       if (state === 'overviewMissing') {
         return { region, value: null };
@@ -66,19 +66,22 @@ function selectedRows(id: string, item: RecordValue, state: string): Row[] {
 }
 
 /** Explicit HTTP fixture selector keeps synthetic receipts out of ordinary DQE requests. */
-export function executePartnerHealth(item: unknown, state: string) {
+export function executePartnerHealth(
+  item: unknown,
+  state: string,
+): { code: string; data: RecordValue[]; total_count: number } {
   const match =
     record(item) &&
-    sources.find(([, source]) => {
+    sources.find(([, source]): boolean => {
       if (!isQueryDataSource(source)) {
         return false;
       }
       const query = source.source.query;
       const bodies = [
         query.body,
-        ...Object.values(query.queryModes?.cases ?? {}).map((mode) => mode.body),
+        ...Object.values(query.queryModes?.cases ?? {}).map((mode): typeof mode.body => mode.body),
       ];
-      return bodies.some((body) => {
+      return bodies.some((body): boolean => {
         const dsl = body?.dsl_list[0];
         return record(dsl) && signature(dsl) === signature(item);
       });
@@ -91,24 +94,25 @@ export function executePartnerHealth(item: unknown, state: string) {
     return { code: 'MOCK_QUERY_FAILED', data: [], total_count: 0 };
   }
   const scopeValues = dqeDimensionConditions(dqeRecord(item)).find(
-    (field) => field.dim_name === '国内或海外',
+    (field): boolean => field.dim_name === '国内或海外',
   )?.dim_value_list;
   const scope = Array.isArray(scopeValues) ? scopeValues[0] : null;
-  const data = selectedRows(id, item, state).map((row) =>
-    Object.fromEntries(
-      Object.entries(source.fields).flatMap(([field, mapping]) => {
-        if (!('queryField' in mapping)) {
-          return [];
-        }
-        if (field === 'domestic-overseas') {
-          return [[mapping.queryField, scope]];
-        }
-        if (field === 'region' || field === 'china-overseas') {
-          return [[mapping.queryField, row.region]];
-        }
-        return [[mapping.queryField, row.value]];
-      }),
-    ),
+  const data = selectedRows(id, item, state).map(
+    (row): RecordValue =>
+      Object.fromEntries(
+        Object.entries(source.fields).flatMap(([field, mapping]): [] | [[unknown, JsonValue]] => {
+          if (!('queryField' in mapping)) {
+            return [];
+          }
+          if (field === 'domestic-overseas') {
+            return [[mapping.queryField, scope]];
+          }
+          if (field === 'region' || field === 'china-overseas') {
+            return [[mapping.queryField, row.region]];
+          }
+          return [[mapping.queryField, row.value]];
+        }),
+      ),
   );
   const total = state === 'truncated' && id.startsWith('voice-closure-score') ? 15 : data.length;
   return { code: 'SUCCESS', data, total_count: state === 'zeroTotal' ? 0 : total };

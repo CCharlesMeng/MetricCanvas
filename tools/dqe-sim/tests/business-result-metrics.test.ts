@@ -1,7 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { parsePage } from '../../../packages/page/src/index';
-import type { DataSnapshot, JsonObject } from '../../../packages/page/src/internal';
+import type {
+  DataSnapshot,
+  FieldValue,
+  JsonObject,
+  JsonValue,
+  Row,
+} from '../../../packages/page/src/internal';
 import { resolvePeriodSelection } from '../../../packages/page/src/internal';
 import { createDqeGateway } from '../../../packages/data-execution/src/dqe/dqe';
 import {
@@ -21,23 +27,31 @@ if (!parsed.ok) {
 const page = parsed.page;
 const server = createDqeSimServer({ logger: false });
 let endpoint = '';
-beforeAll(async () => {
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+beforeAll(async (): Promise<void> => {
+  await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') {
     throw Error('address');
   }
   endpoint = `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`;
 });
-afterAll(async () => {
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+afterAll(async (): Promise<void> => {
+  await new Promise<void>((resolve): typeof server => server.close((): void => resolve()));
 });
 
-function setup() {
+type Setup = {
+  program: ReturnType<typeof createSourceProgram>;
+  conditions: ReturnType<typeof initialFilterValues>;
+  requests: JsonObject[];
+  read: (roots: string[]) => Promise<void>;
+  rows: (id: string) => Row[];
+};
+
+function setup(): Setup {
   const requests: JsonObject[] = [];
   const gateway = createDqeGateway({
     endpoint,
-    fetchImpl: async (url, init) => {
+    fetchImpl: async (url, init): Promise<Response> => {
       requests.push(...JSON.parse(String(init?.body)).dsl_list);
       const response = await fetch(url, init);
       expect(response.headers.get('x-request-id')).toMatch(/^dqe-sim-/);
@@ -48,12 +62,12 @@ function setup() {
   const conditions = initialFilterValues(page.filters ?? [], now);
   const program = createSourceProgram(page, { gateway, now });
   const snapshots = new Map<string, DataSnapshot>();
-  async function read(roots: string[]) {
+  async function read(roots: string[]): Promise<void> {
     for await (const update of program.read({ roots, conditions, useInitial: false })) {
       snapshots.set(update.sourceId, update.snapshot);
     }
   }
-  function rows(id: string) {
+  function rows(id: string): Row[] {
     const snapshot = snapshots.get(id);
     if (snapshot?.status !== 'ready') {
       throw Error(JSON.stringify({ id, snapshot }));
@@ -69,7 +83,7 @@ function setup() {
   };
 }
 
-it('uses actual HTTP and page computations for positive, negative and zero YoY, plus independent summaries', async () => {
+it('uses actual HTTP and page computations for positive, negative and zero YoY, plus independent summaries', async (): Promise<void> => {
   const test = setup();
   try {
     await test.read(Object.keys(page.dataSources));
@@ -113,21 +127,25 @@ it('uses actual HTTP and page computations for positive, negative and zero YoY, 
         }),
       ]),
     );
-    const summaries = test.requests.filter((item) => JSON.stringify(item.output_dims) === '[]');
+    const summaries = test.requests.filter(
+      (item): boolean => JSON.stringify(item.output_dims) === '[]',
+    );
     // Identical global queries from both tables share the same HTTP request.
     expect(summaries).toHaveLength(5);
     for (const query of summaries) {
       expect(query.order).toEqual({});
       expect((query.filter as JsonObject).time).toMatchObject({ is_aggregate: true });
     }
-    const historical = test.requests.filter((item) => JSON.stringify(item).includes('2025-11'));
+    const historical = test.requests.filter((item): boolean =>
+      JSON.stringify(item).includes('2025-11'),
+    );
     expect(historical).toHaveLength(4);
   } finally {
     test.program.dispose();
   }
 });
 
-it('keeps department summaries global and narrows office summaries to the selected department', async () => {
+it('keeps department summaries global and narrows office summaries to the selected department', async (): Promise<void> => {
   const test = setup();
   try {
     const roots = [
@@ -173,7 +191,7 @@ function query(source: string): JsonObject {
   return item;
 }
 
-it('sorts and deduplicates business cloud candidates before paging through the match count', () => {
+it('sorts and deduplicates business cloud candidates before paging through the match count', (): void => {
   const item = {
     output_dims: ['云服务'],
     output_metrics: [],
@@ -205,7 +223,7 @@ it('sorts and deduplicates business cloud candidates before paging through the m
   ).toMatchObject({ code: 'SUCCESS', total_count: 1, data: [{ 云服务: '模拟云服务 25' }] });
 });
 
-it('rejects unsupported predicates even after an empty match and refuses windowed summaries', () => {
+it('rejects unsupported predicates even after an empty match and refuses windowed summaries', (): void => {
   const main = query('region-dept-summary');
   expect(executeDqeItem({ ...main, order: { limit: 1, offset: 0 } }).code).toBe(
     'DQE_SIM_UNSUPPORTED_QUERY',
@@ -243,7 +261,7 @@ it('rejects unsupported predicates even after an empty match and refuses windowe
   ).toBe('DQE_SIM_UNSUPPORTED_QUERY');
 });
 
-it('queries the selected parent department grain independently for all office pinned slots and periods', async () => {
+it('queries the selected parent department grain independently for all office pinned slots and periods', async (): Promise<void> => {
   const test = setup();
   try {
     test.conditions.set('region', {
@@ -260,11 +278,13 @@ it('queries the selected parent department grain independently for all office pi
     ];
     await test.read(roots);
     const businessRequests = test.requests.filter(
-      (item) => (item.output_metrics as string[]).length > 0,
+      (item): boolean => (item.output_metrics as string[]).length > 0,
     );
     expect(businessRequests).toHaveLength(5);
     expect(
-      test.requests.some((item) => JSON.stringify(item.output_dims) === '["region-dept-code"]'),
+      test.requests.some(
+        (item): boolean => JSON.stringify(item.output_dims) === '["region-dept-code"]',
+      ),
     ).toBe(true);
     for (const item of businessRequests) {
       expect(item.output_dims).toEqual(['地区部']);
@@ -285,9 +305,13 @@ it('queries the selected parent department grain independently for all office pi
     });
     await test.read(roots);
     expect(
-      test.requests.slice(count).filter((item) => (item.output_metrics as string[]).length > 0),
+      test.requests
+        .slice(count)
+        .filter((item): boolean => (item.output_metrics as string[]).length > 0),
     ).toHaveLength(5);
-    expect(test.requests.slice(count).map((item) => (item.filter as JsonObject).time)).toEqual(
+    expect(
+      test.requests.slice(count).map((item): JsonValue => (item.filter as JsonObject).time),
+    ).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ start: '2026-10', end: '2026-10' }),
         expect.objectContaining({ start: '2025-10', end: '2025-10' }),
@@ -298,7 +322,7 @@ it('queries the selected parent department grain independently for all office pi
   }
 });
 
-it('normalizes the supplied intranet ratio scales once while keeping already scaled closure percentages', async () => {
+it('normalizes the supplied intranet ratio scales once while keeping already scaled closure percentages', async (): Promise<void> => {
   // Only the metric values and response envelope from the supplied receipts are retained.
   const actual = {
     框架执行率: 0.9445598678212055,
@@ -308,28 +332,41 @@ it('normalizes the supplied intranet ratio scales once while keeping already sca
   };
   const gateway = createDqeGateway({
     endpoint: 'https://intranet.invalid/execute',
-    fetchImpl: async (_url, init) => {
+    fetchImpl: async (_url, init): Promise<Response> => {
       const items = JSON.parse(String(init?.body)).dsl_list as JsonObject[];
-      const results = items.map((item) => {
-        const filter = item.filter as JsonObject;
-        const time = filter.time as JsonObject;
-        const dims = filter.dims as JsonObject[];
-        const contract = dims.some((dim) => JSON.stringify(dim.dim_value_list) === '["合同"]');
-        const metrics = item.output_metrics as string[];
-        const data = metrics.includes('决策闭环任务总体闭环率(投标-商务-合同)')
-          ? {
-              '决策闭环任务总体闭环率(投标-商务-合同)': contract
-                ? 105.88235294117648
-                : 148.38709677419354,
-            }
-          : Object.fromEntries(
-              metrics.map((metric) => [
-                metric,
-                String(time.start).startsWith('2025') ? 0.2 : actual[metric as keyof typeof actual],
-              ]),
-            );
-        return { code: 'SUCCESS', data: [data], total_count: 1, update_date: null };
-      });
+      const results = items.map(
+        (
+          item,
+        ): {
+          code: string;
+          data: Array<Record<string, number>>;
+          total_count: number;
+          update_date: null;
+        } => {
+          const filter = item.filter as JsonObject;
+          const time = filter.time as JsonObject;
+          const dims = filter.dims as JsonObject[];
+          const contract = dims.some(
+            (dim): boolean => JSON.stringify(dim.dim_value_list) === '["合同"]',
+          );
+          const metrics = item.output_metrics as string[];
+          const data = metrics.includes('决策闭环任务总体闭环率(投标-商务-合同)')
+            ? {
+                '决策闭环任务总体闭环率(投标-商务-合同)': contract
+                  ? 105.88235294117648
+                  : 148.38709677419354,
+              }
+            : Object.fromEntries(
+                metrics.map((metric): [string, number] => [
+                  metric,
+                  String(time.start).startsWith('2025')
+                    ? 0.2
+                    : actual[metric as keyof typeof actual],
+                ]),
+              );
+          return { code: 'SUCCESS', data: [data], total_count: 1, update_date: null };
+        },
+      );
       return Response.json({ retCode: 'CBC.0000', retDesc: null, results });
     },
   });
@@ -354,7 +391,7 @@ it('normalizes the supplied intranet ratio scales once while keeping already sca
     })) {
       snapshots.set(update.sourceId, update.snapshot);
     }
-    function value(id: string, field: string) {
+    function value(id: string, field: string): FieldValue {
       const snapshot = snapshots.get(id);
       if (snapshot?.status !== 'ready') {
         throw Error(JSON.stringify(snapshot));
@@ -382,7 +419,7 @@ it('normalizes the supplied intranet ratio scales once while keeping already sca
   }
 });
 
-it('returns signed October changes and a single discount benchmark for the Europe preview', () => {
+it('returns signed October changes and a single discount benchmark for the Europe preview', (): void => {
   const currentMetric = '净商务折扣（原价）';
   const changeMetric = currentMetric + '月变化';
   const filter = {
@@ -416,7 +453,7 @@ it('returns signed October changes and a single discount benchmark for the Europ
   ).toMatchObject({ code: 'SUCCESS', data: [{ [currentMetric]: expect.closeTo(0.273333) }] });
 });
 
-it('pages descending cloud candidates with the auxiliary net payment measure', () => {
+it('pages descending cloud candidates with the auxiliary net payment measure', (): void => {
   const item = {
     output_dims: ['云服务'],
     output_metrics: ['净付费金额'],

@@ -8,7 +8,7 @@ const record = (value: unknown): value is RecordValue =>
 const dimensions = ['search_demo_code', 'search_demo_name', 'search_demo_owner'];
 const metrics = ['search_demo_amount'];
 
-function searchPredicate(input: unknown) {
+function searchPredicate(input: unknown): ((row: RecordValue) => boolean) | undefined {
   if (!record(input) || !dimensions.includes(String(input.dim_name))) {
     return;
   }
@@ -19,22 +19,22 @@ function searchPredicate(input: unknown) {
   if (
     !Array.isArray(values) ||
     !values.length ||
-    values.some((value) => typeof value !== 'string')
+    values.some((value): boolean => typeof value !== 'string')
   ) {
     return;
   }
   const field = String(input.dim_name);
   if (operator === 'contains') {
-    const terms = values.map((value) => value.toLowerCase());
-    return (row: RecordValue) => {
+    const terms = values.map((value): string => value.toLowerCase());
+    return (row: RecordValue): boolean => {
       const value = String(row[field]).toLowerCase();
-      return terms.some((term) => value.includes(term));
+      return terms.some((term): boolean => value.includes(term));
     };
   }
-  return (row: RecordValue) => values.includes(row[field]);
+  return (row: RecordValue): boolean => values.includes(row[field]);
 }
 
-function pageWindow(order: RecordValue) {
+function pageWindow(order: RecordValue): { offset: number; end: number | undefined } | undefined {
   const offset = order.offset ?? 0;
   const limit = order.limit;
   if (!Number.isSafeInteger(offset) || Number(offset) < 0) {

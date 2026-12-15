@@ -49,10 +49,12 @@ export function projectDomainFields(domain: BusinessDomain): MetadataField[] {
 /** 业务域在 Schema 元数据中应声明的指标条目清单。 */
 export function projectDomainMetrics(domain: BusinessDomain): MetadataMetricEntry[] {
   const dimensions = [
-    ...domain.dimensions.map((dimension) => dimension.name),
+    ...domain.dimensions.map((dimension): string => dimension.name),
     domain.timeDimension.name,
   ];
-  return domain.metrics.map((metric) => projectMetricEntry(metric, dimensions));
+  return domain.metrics.map(
+    (metric): MetadataMetricEntry => projectMetricEntry(metric, dimensions),
+  );
 }
 
 function projectDimensionField(dimension: SurfaceDimension): MetadataField {

@@ -187,8 +187,8 @@ export function executeAuthorizationNorms(
   const outputFields = Array.isArray(input.output_fields) ? input.output_fields.map(String) : [];
   const filter = record(input.filter) ? input.filter : {};
   const predicates = Array.isArray(filter.fields) ? filter.fields : [];
-  const filtered = WIDE_ROWS.filter((row) =>
-    predicates.every((predicate) => matchesField(row, predicate)),
+  const filtered = WIDE_ROWS.filter((row): boolean =>
+    predicates.every((predicate): boolean => matchesField(row, predicate)),
   );
   const order = record(input.order) ? input.order : {};
   const sorted = sortDqeRows(filtered, order, outputFields) ?? filtered;
@@ -196,7 +196,9 @@ export function executeAuthorizationNorms(
   const limit = Number(order.limit ?? (sorted.length || 1));
   const data = sorted
     .slice(offset, offset + limit)
-    .map((row) => Object.fromEntries(outputFields.map((field) => [field, row[field] ?? ''])));
+    .map((row): { [k: string]: string } =>
+      Object.fromEntries(outputFields.map((field): [string, string] => [field, row[field] ?? ''])),
+    );
   return {
     code: 'SUCCESS',
     columns: null,

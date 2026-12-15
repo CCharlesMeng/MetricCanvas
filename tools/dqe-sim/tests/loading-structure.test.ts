@@ -11,7 +11,7 @@ const page = JSON.parse(
 );
 const loadingIds = ['lsd-summary', 'lsd-entries', 'secondary', 'children', 'lsd-gallery'] as const;
 
-it('covers every product component across the two legal review surfaces', () => {
+it('covers every product component across the two legal review surfaces', (): void => {
   const report = JSON.parse(
     readFileSync(
       new URL(
@@ -23,14 +23,16 @@ it('covers every product component across the two legal review surfaces', () => 
   );
   const types = new Set(
     [...flattenPageComponents(page), ...flattenPageComponents(report)].map(
-      (component) => component.type,
+      (component): string => component.type,
     ),
   );
-  expect([...types].sort()).toEqual(componentCatalog.map((component) => component.type).sort());
+  expect([...types].sort()).toEqual(
+    componentCatalog.map((component): typeof component.type => component.type).sort(),
+  );
   expect(page.sections[0].components[0].type).toBe('iocHeader');
 });
 
-it('replays all declared query sources with a new review-round identity', () => {
+it('replays all declared query sources with a new review-round identity', (): void => {
   for (const id of loadingIds) {
     const source = page.dataSources[id];
     const item = structuredClone(source.source.query.body.dsl_list[0]);
@@ -40,7 +42,7 @@ it('replays all declared query sources with a new review-round identity', () => 
     expect(executeDqeItem(item).code).toBe('DQE_SIM_UNSUPPORTED_QUERY');
   }
 });
-it('executes every query declared by the loading demo, including its paginated child', () => {
+it('executes every query declared by the loading demo, including its paginated child', (): void => {
   for (const id of loadingIds) {
     const source = page.dataSources[id];
     const item = structuredClone(source.source.query.body.dsl_list[0]);
@@ -61,7 +63,7 @@ it('executes every query declared by the loading demo, including its paginated c
   }
 });
 
-it('rejects unknown predicates in the named synthetic scope', () => {
+it('rejects unknown predicates in the named synthetic scope', (): void => {
   const item = structuredClone(page.dataSources['lsd-entries'].source.query.body.dsl_list[0]);
   item.filter.dims = [{ dim_name: 'unknown', dim_value_list: ['CN'] }];
   expect(executeDqeItem(item).code).toBe('DQE_SIM_UNSUPPORTED_QUERY');

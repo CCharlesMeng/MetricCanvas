@@ -4,10 +4,10 @@ import type { DqeSimItemResult } from './execute';
 type RecordValue = Record<string, unknown>;
 const record = (value: unknown): value is RecordValue =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-const same = (value: unknown, expected: string[]) =>
+const same = (value: unknown, expected: string[]): boolean =>
   Array.isArray(value) &&
   value.length === expected.length &&
-  expected.every((v, i) => v === value[i]);
+  expected.every((v, i): boolean => v === value[i]);
 const reject = (): DqeSimItemResult => ({
   code: 'DQE_SIM_UNSUPPORTED_QUERY',
   retDesc: '分页级联示例只接受已声明字段、202610期间及已知项目编号集合',
@@ -51,7 +51,9 @@ export function executeQueryResultWhere(value: unknown): DqeSimItemResult | unde
     ? ['项目编号', '项目名称', '状态', '启用', '日期', '采集时间', '金额', '时长']
     : ['项目编号', '项目名称', '金额', '得分'];
   if (
-    Object.keys(order).some((key) => !['order_by_field', 'type', 'limit', 'offset'].includes(key))
+    Object.keys(order).some(
+      (key): boolean => !['order_by_field', 'type', 'limit', 'offset'].includes(key),
+    )
   ) {
     return reject();
   }
@@ -85,12 +87,14 @@ export function executeQueryResultWhere(value: unknown): DqeSimItemResult | unde
       return reject();
     }
     const ids = dim.dim_value_list;
-    if (!ids.every((id) => fixture.projects.some((row) => row['项目编号'] === id))) {
+    if (
+      !ids.every((id): boolean => fixture.projects.some((row): boolean => row['项目编号'] === id))
+    ) {
       return reject();
     }
-    rows = fixture.details.filter((row) => ids.includes(row['项目编号']));
+    rows = fixture.details.filter((row): boolean => ids.includes(row['项目编号']));
   }
-  const sorted = sortDqeRows(rows, order, allowed, (a, b) => a.localeCompare(b, 'zh-CN'));
+  const sorted = sortDqeRows(rows, order, allowed, (a, b): number => a.localeCompare(b, 'zh-CN'));
   if (!sorted) {
     return reject();
   }
@@ -101,24 +105,26 @@ export function executeQueryResultWhere(value: unknown): DqeSimItemResult | unde
   }
   return {
     code: 'SUCCESS',
-    data: rows.map((row) => ({ ...row })),
+    data: rows.map((row): { [x: string]: unknown } => ({ ...row })),
     total_count: total,
     dqe: {
       columns: [
         ...['项目编号', '项目名称', '状态', '启用', '日期', '采集时间']
-          .filter((name) => main || ['项目编号', '项目名称'].includes(name))
-          .map((name) => ({
+          .filter((name): boolean => main || ['项目编号', '项目名称'].includes(name))
+          .map((name): { id: string; caption: string; data_type: 'STRING'; type: 'dimension' } => ({
             id: name,
             caption: name,
             data_type: 'STRING' as const,
             type: 'dimension' as const,
           })),
-        ...(main ? ['金额', '时长'] : ['得分', '金额']).map((name) => ({
-          id: name,
-          caption: name,
-          data_type: 'NUMBER' as const,
-          type: 'metric' as const,
-        })),
+        ...(main ? ['金额', '时长'] : ['得分', '金额']).map(
+          (name): { id: string; caption: string; data_type: 'NUMBER'; type: 'metric' } => ({
+            id: name,
+            caption: name,
+            data_type: 'NUMBER' as const,
+            type: 'metric' as const,
+          }),
+        ),
       ],
       orders: [],
       limit: limit === undefined ? -1 : Number(limit),
@@ -134,6 +140,6 @@ function fixtureTime(value: unknown): boolean {
   }
   const canonical = fixture.month.replace(/^(\d{4})(\d{2})$/, '$1-$2');
   return [value.start, value.end].every(
-    (endpoint) => endpoint === fixture.month || endpoint === canonical,
+    (endpoint): boolean => endpoint === fixture.month || endpoint === canonical,
   );
 }
