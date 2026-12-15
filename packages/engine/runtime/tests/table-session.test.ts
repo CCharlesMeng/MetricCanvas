@@ -3,6 +3,7 @@ import { createTableSession } from '../src/table/session';
 import { normalizeHeaderDraft, createTableController } from '../../runtime-ui/src/table/controller';
 import { type Page, parsePage } from '@metriccanvas/page';
 import {
+  type DataSnapshot,
   type EffectiveQuery,
   type TableComponent,
   type TableQueryView,
@@ -707,7 +708,7 @@ describe('child-row-key-optional', (): void => {
       });
       requiredFixture(instance.stream, 'instance.stream').setQueryPage('office-detail', 1);
       await expect
-        .poll(() => instance.snapshots.get('office-detail'))
+        .poll((): DataSnapshot | undefined => instance.snapshots.get('office-detail'))
         .toMatchObject({
           status: 'ready',
           rows: [{ 'office-id': 'O102' }, { 'office-id': 'O103' }],

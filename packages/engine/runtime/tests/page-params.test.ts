@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  type ExecutionBootstrap,
   resolvePageParams,
   pageParamSearch,
   parseFilterSearch,
@@ -14,13 +15,14 @@ import {
 import { readFileSync } from 'node:fs';
 import { effectiveDqeItem } from '@metriccanvas/data-execution/dqe';
 import { parsePage, resolvePageParams as resolveDocument } from '@metriccanvas/page';
-import { type EffectiveQuery } from '@metriccanvas/page/internal';
+import { type JsonValue, type Page, type EffectiveQuery } from '@metriccanvas/page/internal';
 import legacy from '../../../page/fixtures/contract-valid/dimension-params-page.json';
 import fixture from '../../../page/fixtures/contract-valid/inline-params-page.json';
 import {
   initializePageParams as __m_initializePageParams_2,
   resolvePageParams as __m_resolvePageParams_2,
 } from '../src/page-params';
+import { requiredFixture } from './required-fixture';
 
 describe('page-params', (): void => {
   const declarations = [
@@ -213,7 +215,7 @@ describe('grouped-params', (): void => {
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/grouped-params-page.json', 'utf8'),
     );
-  function parse(raw: unknown) {
+  function parse(raw: unknown): Page {
     const result = parsePage(raw);
     if (!result.ok) {
       throw new Error(JSON.stringify(result.errors));
@@ -253,7 +255,7 @@ describe('grouped-params', (): void => {
     try {
       // 7 个数据源、5 个请求:to-date 与 legacy-to-date 在 2026-06 上与 current 同区间，被去重。
       await vi.waitFor((): void => expect(requests).toHaveLength(5));
-      const filters = requests.map(effectiveDqeItem).map((item) => item.filter);
+      const filters = requests.map(effectiveDqeItem).map((item): JsonValue => item.filter);
       for (const time of [
         { period: 'month', is_aggregate: true, start: '2026-01', end: '2026-06' }, // 区间原样用
         { period: 'month', is_aggregate: false, start: '2025-07', end: '2026-06' }, // lastN 12 个月
@@ -365,14 +367,14 @@ describe('grouped-params', (): void => {
       undefined,
       bootstrap,
     ).subscribe((): void => {});
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
     expect(fetchData).not.toHaveBeenCalled();
     stop();
     const missing = {
       ...response,
       appliedInputs: { region: actual.region, 'report-period': actual['report-period'] },
     };
-    expect(() => prepareExecution(request, missing)).toThrow();
+    expect((): ExecutionBootstrap => prepareExecution(request, missing)).toThrow();
   });
 });
 
@@ -409,7 +411,7 @@ describe('param-initialization', (): void => {
     const dispose = stream.subscribe((s): void => {
       snapshots = s;
     });
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r): NodeJS.Timeout => setTimeout(r, 0));
     expect(queries).toHaveLength(3);
     expect(
       queries.some(
@@ -419,10 +421,10 @@ describe('param-initialization', (): void => {
       ),
     ).toBe(true);
     filters.write('region-filter', { type: 'dimension', dimension: 'region', values: ['APAC'] });
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r): NodeJS.Timeout => setTimeout(r, 0));
     expect(queries.at(-1)?.filter.dims).toEqual([{ dim_name: 'region', dim_value_list: ['APAC'] }]);
     filters.write('region-filter', null);
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r): NodeJS.Timeout => setTimeout(r, 0));
     const sales = snapshots.get('sales');
     if (sales?.status !== 'ready') {
       throw Error('expected ready sales snapshot');
@@ -454,7 +456,7 @@ describe('param-initialization', (): void => {
     }
     const params = resolvePageParams('?regions=EU&regions=NA', parsed.page.params ?? []);
     const page = initializePageParams(parsed.page, params.values);
-    const declaration = page.filters![0];
+    const declaration = requiredFixture(page.filters, 'filter declarations')[0];
     if (declaration.type !== 'dimension') {
       throw new Error('dimension');
     }
@@ -470,7 +472,7 @@ describe('param-initialization', (): void => {
     let snapshots: import('../src').PageDataSnapshots = new Map();
     const dispose = stream.subscribe((value) => (snapshots = value));
     try {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       expect(snapshots.get('sales')).toMatchObject({
         status: 'ready',
         rows: [{ region: 'EU|NA' }],
@@ -502,7 +504,7 @@ describe('inline-param-initialization', (): void => {
     if (!parsed.ok) {
       throw Error('fixture');
     }
-    expect(() => initializePageParams(parsed.page, new Map())).toThrow();
+    expect((): Page => initializePageParams(parsed.page, new Map())).toThrow();
     const tokenSource = parsed.page.dataSources.tokens.source;
     if (tokenSource.type !== 'query') {
       throw Error('query');
@@ -526,7 +528,11 @@ describe('inline-param-initialization', (): void => {
       throw Error('query');
     }
     expect(
-      (sharedSource.query.body!.dsl_list[0] as { filter: { dims: unknown[] } }).filter.dims,
+      (
+        requiredFixture(sharedSource.query.body, 'query body').dsl_list[0] as {
+          filter: { dims: unknown[] };
+        }
+      ).filter.dims,
     ).toEqual([{ dim_name: 'region', dim_value_list: ['APAC'] }]);
   });
   it('rejects a query target owned by both an inline parameter and a filter', (): void => {

@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { expect, it, vi, describe } from 'vitest';
 import { parsePage, type Page, validate } from '@metriccanvas/page';
 import {
+  type ExecutionBootstrap,
   createFilterState,
   initializePageParams,
   loadExecution,
@@ -26,6 +27,7 @@ import inlineReportDocument from '../../../page/fixtures/contract-valid/inline-r
 import mixedPageDocument from '../../../page/fixtures/contract-valid/mixed-page.json';
 import queryDashboardDocument from '../../../page/fixtures/contract-valid/query-dashboard.json';
 import tokensReportDocument from '../../../../pages/business/report/tokens/tokens-report.json';
+import { requiredFixture } from './required-fixture';
 
 describe('execution', (): void => {
   const fixtures = JSON.parse(
@@ -39,7 +41,7 @@ describe('execution', (): void => {
     }
     return scenario;
   };
-  const flush = () => new Promise((r) => setTimeout(r, 0));
+  const flush = (): Promise<unknown> => new Promise((r): NodeJS.Timeout => setTimeout(r, 0));
   it('accepts an executable snapshot whose document understates a used capability', (): void => {
     const { request, response } = scenario('execute-success');
     response.document.sections[0].components[0].props.rows[0].showDefinition = false;
@@ -58,7 +60,7 @@ describe('execution', (): void => {
     it(`消费T04 ${id}`, async (): Promise<void> => {
       const { request, response, expected } = scenario(id);
       if (expected.decision === 'reject') {
-        expect(() => prepareExecution(request, response)).toThrow();
+        expect((): ExecutionBootstrap => prepareExecution(request, response)).toThrow();
         return;
       }
       const bootstrap = prepareExecution(request, response);
@@ -108,7 +110,7 @@ describe('execution', (): void => {
       if (field === 'extra-source') {
         response.dataSources.extra = response.dataSources.gmv;
       }
-      expect(() => prepareExecution(request, response)).toThrow(
+      expect((): ExecutionBootstrap => prepareExecution(request, response)).toThrow(
         expect.objectContaining({ code: 'RESPONSE_MISMATCH' }),
       );
     },
@@ -116,7 +118,10 @@ describe('execution', (): void => {
   it('raw queryField映射保留缺失数值，维度失败及全失败沿用快照错误，原文不变', (): void => {
     const { request, response } = scenario('execute-success');
     response.document.dataSources.gmv.fields.gmv.queryField = 'income';
-    response.document.dataSources.gmv.source.query.body!.dsl_list[0].output_metrics = ['income'];
+    requiredFixture(
+      response.document.dataSources.gmv.source.query.body,
+      'query body',
+    ).dsl_list[0].output_metrics = ['income'];
     response.dataSources.gmv.rowFormat = 'query';
     response.dataSources.gmv.rows = [{ income: 42 }];
     const original = JSON.stringify(response);
@@ -135,7 +140,10 @@ describe('execution', (): void => {
       role: 'dimension',
       queryField: 'region',
     };
-    response.document.dataSources.gmv.source.query.body!.dsl_list[0].output_dims = ['region'];
+    requiredFixture(
+      response.document.dataSources.gmv.source.query.body,
+      'query body',
+    ).dsl_list[0].output_dims = ['region'];
     expect(prepareExecution(request, response).snapshots.get('gmv')).toMatchObject({
       status: 'error',
       error: { code: 'DQE_FIELD_MAPPING_ERROR' },
@@ -163,7 +171,7 @@ describe('execution', (): void => {
     const promise = loadExecution(
       request,
       {
-        execute: () =>
+        execute: (): Promise<unknown> =>
           new Promise((r): void => {
             resolve = r;
           }),
@@ -262,7 +270,7 @@ describe('execution', (): void => {
       stop();
       const mismatch = structuredClone(response);
       mismatch.filterValues['region-filter'].values = ['OTHER'];
-      expect(() => prepareExecution(request, mismatch)).toThrow(
+      expect((): ExecutionBootstrap => prepareExecution(request, mismatch)).toThrow(
         expect.objectContaining({ code: 'RESPONSE_MISMATCH' }),
       );
     },
@@ -277,7 +285,7 @@ describe('execution', (): void => {
     response.target = structuredClone(request.target);
     expect(prepareExecution(request, response).target).toEqual(request.target);
     delete request.target.ref.source;
-    expect(() => prepareExecution(request, response)).toThrow(
+    expect((): ExecutionBootstrap => prepareExecution(request, response)).toThrow(
       expect.objectContaining({ code: 'RESPONSE_MISMATCH' }),
     );
   });
@@ -309,7 +317,7 @@ describe('execution', (): void => {
     if (changed.dataSources.gmv.source.type !== 'query') {
       throw new Error('expected query');
     }
-    changed.dataSources.gmv.source.query.body!.dsl_list[0].filter = {
+    requiredFixture(changed.dataSources.gmv.source.query.body, 'query body').dsl_list[0].filter = {
       dims: [{ field: 'region', op: 'in', value: ['EU'] }],
     };
     const parsed = parsePage(changed);
@@ -350,7 +358,7 @@ describe('execution', (): void => {
       region: ['中国区'],
       'report-period': { start: '2026-01', end: '2026-06' },
     };
-    expect(() => prepareExecution(request, response)).toThrow('回执未使用本次明确输入');
+    expect((): ExecutionBootstrap => prepareExecution(request, response)).toThrow('回执未使用本次明确输入');
   });
 
   it.each(['execution', 'document'])(
@@ -530,7 +538,7 @@ describe('execution', (): void => {
 
 describe('dialect-neutrality', (): void => {
   const orchestrate = __m_orchestrate_2;
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
   /**
    * 编排器方言无关性(ADR-0034/issue #79):统一运行时不知道查询定义背后是
@@ -674,7 +682,7 @@ describe('dialect-neutrality', (): void => {
 
 describe('page-contract-integration', (): void => {
   const orchestrate = __m_orchestrate_3;
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
   function page(document: unknown): Page {
     expect(validate(document)).toEqual([]);
@@ -692,12 +700,15 @@ describe('page-contract-integration', (): void => {
     return { gateway, received };
   }
 
-  function subscribe(document: Page, gateway: DataGateway) {
+  function subscribe(document: Page, gateway: DataGateway): {
+    pushes: PageDataSnapshots[];
+    latest: () => PageDataSnapshots;
+  } {
     const pushes: PageDataSnapshots[] = [];
     orchestrate(document, gateway).subscribe((snapshots): number => pushes.push(snapshots));
     return {
       pushes,
-      latest: (): PageDataSnapshots => pushes.at(-1)!,
+      latest: (): PageDataSnapshots => requiredFixture(pushes.at(-1), 'latest snapshots'),
     };
   }
 

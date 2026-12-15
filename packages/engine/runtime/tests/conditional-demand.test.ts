@@ -2,6 +2,8 @@ import { expect, it, describe } from 'vitest';
 import example from '../../../page/fixtures/contract-valid/conditional-query-demand.json';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type FilterDeclaration,
+  type JsonValue,
   type DataSnapshot,
   type DisplaySnapshot,
   type EffectiveQuery,
@@ -51,7 +53,7 @@ describe('conditional-query-demand', (): void => {
     }
     return parsed.page;
   }
-  function state(shown = true) {
+  function state(shown = true): ReturnType<typeof createFilterState> {
     return createFilterState(
       new Map<string, FilterValue>([
         ['show-detail', { type: 'boolean', value: shown }],
@@ -59,7 +61,10 @@ describe('conditional-query-demand', (): void => {
       ]),
     );
   }
-  function context(filters: ReturnType<typeof state>, page: Page) {
+  function context(
+    filters: ReturnType<typeof state>,
+    page: Page,
+  ): { declarations: FilterDeclaration[]; filters: Map<string, FilterValue> } {
     let values = new Map<string, FilterValue>();
     filters.subscribe((next): Map<string, FilterValue> => (values = new Map(next)))();
     return { declarations: page.filters ?? [], filters: values };
@@ -565,7 +570,7 @@ describe('conditional-compute-demand', (): void => {
     }
     return parsed.page;
   }
-  function state(page: Page) {
+  function state(page: Page): ReturnType<typeof createFilterState> {
     return createFilterState(initialFilterValues(page.filters ?? [], now));
   }
   function period(mode: 'month' | 'quarter' | 'year') {
@@ -603,9 +608,9 @@ describe('conditional-compute-demand', (): void => {
       },
     };
   }
-  function outputs(requests: EffectiveQuery[]) {
-    return requests.flatMap((query) =>
-      query.body.dsl_list.flatMap((item) => item.output_metrics ?? []),
+  function outputs(requests: EffectiveQuery[]): JsonValue[] {
+    return requests.flatMap((query): JsonValue[] =>
+      query.body.dsl_list.flatMap((item): NonNullable<JsonValue> => item.output_metrics ?? []),
     );
   }
 
@@ -985,7 +990,7 @@ describe('optional-region-startup', (): void => {
     const stop = orchestrate(page, gateway, state).subscribe((): void => {});
     try {
       await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
-      const dimensions = calls.map((query) => query.body.dsl_list[0].output_dims);
+      const dimensions = calls.map((query): JsonValue => query.body.dsl_list[0].output_dims);
       expect(dimensions).toContainEqual(['地区部']);
       expect(dimensions).toContainEqual(['代表处']);
     } finally {

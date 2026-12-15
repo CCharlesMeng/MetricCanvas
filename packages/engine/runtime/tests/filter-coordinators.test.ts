@@ -53,6 +53,7 @@ import {
 } from '../../../page/src/filters/filter';
 import document from '../../../../pages/capabilities/filters/filters-region-url-and-back-hidden.json';
 import { resolveNavigationTarget } from '../src/navigate';
+import { requiredFixture } from './required-fixture';
 
 describe('filter-coordinator', (): void => {
   const declarations: FilterDeclaration[] = [
@@ -104,7 +105,7 @@ describe('filter-coordinator', (): void => {
       }
       expect(push).toHaveBeenCalledTimes(1);
       expect(state.commit({ type: 'clear', filterId: 'month' }).ok).toBe(false);
-      expect(() =>
+      expect((): ReturnType<typeof createFilterState> =>
         createFilterState(
           new Map([['flag', { type: 'boolean', value: 'bad' } as unknown as FilterValue]]),
           declarations,
@@ -173,7 +174,7 @@ describe('filter-coordinator', (): void => {
 });
 
 describe('filter-execution-gate', (): void => {
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   it('the acceptance page gates selected candidates and downstream sources, leaving unrelated requests live', async (): Promise<void> => {
     const parsed = parsePage(
       JSON.parse(
@@ -302,7 +303,10 @@ describe('business-filter-coordinator', (): void => {
       state.write('choice', null);
       state.write('choice', dim('kind', '1', '0'));
       expect(calls).toBe(1);
-      expect(() => createFilterState(new Map([['choice', dim('kind', '0')]]), defs)).toThrow();
+      expect(
+        (): ReturnType<typeof createFilterState> =>
+          createFilterState(new Map([['choice', dim('kind', '0')]]), defs),
+      ).toThrow();
     });
     it('intersects only a current complete ready receipt; empty intersection stays gated until explicit clear', (): void => {
       const defs: FilterDeclaration[] = [
@@ -590,8 +594,8 @@ describe('currency-coordinator', (): void => {
     });
     it('allows independent period edits while required currency waits without a value', (): void => {
       const page = load();
-      const filters = page.filters!.map((f): FilterDeclaration =>
-        f.id === 'currency' ? { ...f, default: undefined } : f,
+      const filters = requiredFixture(page.filters, 'filter declarations').map(
+        (f): FilterDeclaration => (f.id === 'currency' ? { ...f, default: undefined } : f),
       );
       const state = createFilterState(initialFilterValues(filters), filters);
       expect(
@@ -680,7 +684,7 @@ describe('exclusion-candidates', (): void => {
     };
     return result;
   }
-  function stateFor(document: Page, selected = false) {
+  function stateFor(document: Page, selected = false): ReturnType<typeof createFilterState> {
     const values = initialFilterValues(document.filters ?? []);
     if (selected) {
       values.set('service', { type: 'dimension', dimension: 'service', values: ['甲云服务01'] });
@@ -759,18 +763,19 @@ describe('exclusion-candidates', (): void => {
           ),
         ).toBe(true),
       );
-      const query = gateway.fetchData.mock.calls.at(-1)![0];
+      const query = requiredFixture(gateway.fetchData.mock.calls.at(-1), 'latest request')[0];
       expect(query.filterValues).toContainEqual(
         expect.objectContaining({ queryField: '云服务', operator: '!=', values: ['甲云服务01'] }),
       );
       state.write('service', null);
       await vi.waitFor((): void =>
         expect(
-          gateway.fetchData.mock.calls
-            .at(-1)![0]
-            .filterValues.some(
-              (item): boolean => item.target === 'dimension' && item.queryField === '云服务',
-            ),
+          requiredFixture(
+            gateway.fetchData.mock.calls.at(-1),
+            'latest request',
+          )[0].filterValues.some(
+            (item): boolean => item.target === 'dimension' && item.queryField === '云服务',
+          ),
         ).toBe(false),
       );
     } finally {
@@ -805,7 +810,7 @@ describe('exclusion-candidates', (): void => {
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
-    return parsed.page.filters!;
+    return requiredFixture(parsed.page.filters, 'filter declarations');
   }
 
   it.each([
@@ -877,7 +882,10 @@ describe('dimension-selection', (): void => {
   const multi = { type: 'dimension' as const, dimension: 'region', values: ['SZ', 'BJ'] };
   describe('single cardinality across state entry points', (): void => {
     it('rejects initial/write/writeMany and does not notify on illegal writes', (): void => {
-      expect(() => createFilterState(new Map([['region', multi]]), declarations)).toThrow();
+      expect(
+        (): ReturnType<typeof createFilterState> =>
+          createFilterState(new Map([['region', multi]]), declarations),
+      ).toThrow();
       const state = createFilterState(initialFilterValues(declarations), declarations);
       let calls = 0;
       state.subscribe((): number => calls++);
@@ -902,7 +910,7 @@ describe('dimension-selection', (): void => {
   });
 
   it('empty single initial value is a legitimate no-filter state', (): void => {
-    expect(() =>
+    expect((): ReturnType<typeof createFilterState> =>
       createFilterState(
         new Map([['region', { type: 'dimension', dimension: 'region', values: [] }]]),
         declarations,
@@ -935,8 +943,10 @@ describe('dimension-selection', (): void => {
           id: 'detail',
           mode: 'query' as const,
           filters: ['region'],
-          components: result.page.sections.find((section): boolean => section.id === 'ioc-header-selection')!
-            .components,
+          components: requiredFixture(
+            result.page.sections.find((section): boolean => section.id === 'ioc-header-selection'),
+            'page section',
+          ).components,
         },
       ],
     };
@@ -948,7 +958,7 @@ describe('dimension-selection', (): void => {
         bindings: { region: { source: 'filter', id: 'upstream' } },
       },
     };
-    expect(() =>
+    expect((): { page: Page; filters: FilterValues } =>
       detailViewInput(view, action, {}, new Map([['upstream', multi]]), new Map()),
     ).toThrow();
   });
@@ -974,13 +984,15 @@ describe('key-office-filter', (): void => {
   }
   const inputs = projectNavigationInputs(raw);
   const page = parsed.page;
-  const filters = page.filters!;
+  const filters = requiredFixture(page.filters, 'filter declarations');
   const office = filters.find((f): boolean => f.id === 'region') as DimensionFilterDeclaration;
   const key = (value: boolean): Map<string, FilterValue> =>
     new Map<string, import('../src/filter-state').FilterValue>([
       ['focus-only', { type: 'boolean', value }],
     ]);
-  const dimension = (values: string[]) => ({
+  const dimension = (
+    values: string[],
+  ): { type: 'dimension'; dimension: string; level: string; values: string[] } => ({
     type: 'dimension' as const,
     dimension: 'demo_office',
     level: 'office',
@@ -1058,7 +1070,7 @@ describe('key-office-filter', (): void => {
   });
 
   describe('candidate reconciliation and legality gate', (): void => {
-    function state(selected?: string[]) {
+    function state(selected?: string[]): ReturnType<typeof createFilterState> {
       const input = key(false);
       if (selected) {
         input.set('region', dimension(selected));
@@ -1141,7 +1153,7 @@ describe('key-office-filter', (): void => {
     loader.subscribe((value): DimensionValuesSnapshot | undefined => (latest = [...value.values()].at(-1)));
     loader.loadFilter(filterCandidatesRequest(office, filters, key(true)), 'true');
     loader.loadFilter(filterCandidatesRequest(office, filters, key(false)), 'false');
-    expect(pending.map((p) => p.request.constraints.booleans)).toEqual([
+    expect(pending.map((p): Readonly<Record<string, boolean>> | undefined => p.request.constraints.booleans)).toEqual([
       { 'focus-only': true },
       { 'focus-only': false },
     ]);
@@ -1202,7 +1214,7 @@ describe('key-office-filter', (): void => {
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
-    const declarations = parsed.page.filters!;
+    const declarations = requiredFixture(parsed.page.filters, 'filter declarations');
     const region = declarations[0] as DimensionFilterDeclaration;
     const gateway = createKeyOfficeGateway();
     const controller = new AbortController();
@@ -1213,7 +1225,10 @@ describe('key-office-filter', (): void => {
         new Map([['key-office', { type: 'boolean', value }]]),
       );
       expect(request.constraints.booleans).toBeUndefined();
-      const result = await gateway.fetchFilterCandidates!(request, { signal: controller.signal });
+      if (!gateway.fetchFilterCandidates) {
+        throw new Error('Missing filter candidate gateway');
+      }
+      const result = await gateway.fetchFilterCandidates(request, { signal: controller.signal });
       expect(result.kind === 'values' && result.candidates.map((c): string => c.value)).toEqual([
         'A',
         'B',

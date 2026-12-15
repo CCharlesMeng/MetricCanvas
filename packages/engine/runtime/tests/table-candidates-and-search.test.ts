@@ -12,6 +12,7 @@ import {
   type PageDocument,
 } from '@metriccanvas/page';
 import {
+  type FieldValue,
   type EffectiveQuery,
   type Row,
   tableSearchValue,
@@ -26,6 +27,7 @@ import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { effectiveDqeItem, createDqeGateway } from '@metriccanvas/data-execution/dqe';
 import { readFileSync } from 'node:fs';
 import {
+  type FilterValue,
   tableColumnPresentation,
   initialFilterValues,
   initializePageParams,
@@ -36,6 +38,7 @@ import { createTableController } from '../../runtime-ui/src/table/controller';
 import { createTableSession } from '../src/table/session';
 import { executionSourceKey } from '../src/execution';
 import { resolvePageParams } from '../src/page-params';
+import { requiredFixture } from './required-fixture';
 
 describe('column-candidates', (): void => {
   it('ignores old successes and failures when an adapter ignores abort, and keeps search separate', async (): Promise<void> => {
@@ -147,14 +150,22 @@ describe('column-candidates', (): void => {
 });
 
 describe('candidate-preload', (): void => {
-  function setup() {
+  interface PendingRequest {
+    field: string;
+    signal: AbortSignal;
+    resolve(page: ColumnCandidatesPage): void;
+    reject(cause: unknown): void;
+  }
+
+  function setup(): {
+    session: ReturnType<typeof createColumnCandidatesSession>;
+    calls: PendingRequest[];
+    idle: Set<() => void>;
+    context(value: string): void;
+    runIdle(): void;
+  } {
     const idle = new Set<() => void>();
-    const calls: Array<{
-      field: string;
-      signal: AbortSignal;
-      resolve(page: ColumnCandidatesPage): void;
-      reject(cause: unknown): void;
-    }> = [];
+    const calls: PendingRequest[] = [];
     let context = 'one';
     const session = createColumnCandidatesSession(
       (field, _search, _offset, signal): Promise<ColumnCandidatesPage> =>
@@ -201,14 +212,14 @@ describe('candidate-preload', (): void => {
         candidates: [{ value: 'A', label: 'A' }],
         totalCount: 1,
       });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       test.session.close('office');
       test.session.open('office');
       expect(test.calls).toHaveLength(1);
       test.runIdle();
       expect(test.calls[1].field).toBe('region');
       test.calls[1].resolve({ kind: 'values', candidates: [], totalCount: 0 });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       expect(test.idle.size).toBe(0);
     } finally {
       test.session.dispose();
@@ -234,7 +245,7 @@ describe('candidate-preload', (): void => {
       test.session.preloadVisible(true);
       test.runIdle();
       test.calls[1].reject(Error('failed'));
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       expect(test.session.snapshots().office.status).toBe('error');
       test.runIdle();
       expect(test.calls[2].field).toBe('region');
@@ -251,7 +262,7 @@ describe('candidate-preload', (): void => {
       test.session.preloadVisible(true);
       test.runIdle();
       test.calls[0].reject(Object.assign(new Error('preempted'), { code: 'DQE_CANCELLED' }));
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       expect(test.session.snapshots().office.status).toBe('idle');
       test.runIdle();
       expect(test.calls[1].field).toBe('office');
@@ -379,7 +390,7 @@ describe('空闲预热执行前的表列变化', (): void => {
 });
 
 describe('table-search', (): void => {
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   const fixture = (): Page => ({
     schemaVersion: '6.21',
     id: 'query-search',
@@ -426,7 +437,7 @@ describe('table-search', (): void => {
     ],
   });
   it('searches beyond the current page, resets offset, captures scope and restores paging on clear', async (): Promise<void> => {
-    const rows: Row[] = Array.from({ length: 35 }, (_, index) => ({
+    const rows: Row[] = Array.from({ length: 35 }, (_, index): { name: string; value: number } => ({
       name: `客户${index + 1}`,
       value: index + 1,
     }));
@@ -435,10 +446,11 @@ describe('table-search', (): void => {
     const page = fixture();
     const before = JSON.stringify(page);
     const stream = orchestrate(page, {
-      async fetchData(query) {
+      async fetchData(query): Promise<{ rows: Row[]; totalCount: number }> {
         calls.push(query);
-        const matching = query.search
-          ? rows.filter((row): boolean => String(row.name).includes(query.search!.query))
+        const { search } = query;
+        const matching = search
+          ? rows.filter((row): boolean => String(row.name).includes(search.query))
           : rows;
         return {
           rows: matching.slice(
@@ -538,7 +550,7 @@ describe('table-slot-search', (): void => {
 });
 
 describe('table-header-defaults', (): void => {
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   function fixture(remote = false): { page: Page; table: TableComponent } {
     const raw = JSON.parse(JSON.stringify(sample));
     if (remote) {
@@ -596,9 +608,9 @@ describe('table-header-defaults', (): void => {
       page,
       (): null => null,
       (): void => {},
-      () => initialFilterValues(page.filters ?? []),
+      (): Map<string, FilterValue> => initialFilterValues(page.filters ?? []),
     );
-    expect(controller.present(table, source.rows, true).rows.map((row) => row.id)).toEqual([
+    expect(controller.present(table, source.rows, true).rows.map((row): FieldValue => row.id)).toEqual([
       'A001',
       'A002',
       'A003',
@@ -612,7 +624,7 @@ describe('table-header-defaults', (): void => {
       page,
       (): null => null,
       (): void => {},
-      () =>
+      (): Map<string, { type: 'dimension'; dimension: string; values: string[] }> =>
         new Map([
           [
             'show-status',
@@ -927,7 +939,7 @@ describe('table-header-defaults', (): void => {
       page,
       (): null => null,
       (): void => {},
-      () =>
+      (): Map<string, { type: 'dimension'; dimension: string; values: string[] }> =>
         new Map([
           ['show-status', { type: 'dimension', dimension: 'column-visibility', values: ['show'] }],
         ]),
@@ -945,8 +957,8 @@ describe('table-header-defaults', (): void => {
 
 describe('table-header-params', (): void => {
   type Page = __m_Page_2;
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-  function document(remote = false) {
+  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
+  function document(remote = false): typeof sample {
     const raw = structuredClone(sample);
     raw.sections = raw.sections.filter((section): boolean => section.id === 'parameter-initialization');
     delete (raw as Partial<typeof raw>).filters;
@@ -1067,7 +1079,7 @@ describe('table-header-params', (): void => {
     await flush();
     const views = stream.captureViews();
     expect(views.get('decisions')?.predicates).toEqual([]);
-    for await (const _ of stream.getSourceProgram()!.read({
+    for await (const _ of requiredFixture(stream.getSourceProgram(), 'source program').read({
       roots: ['decisions'],
       conditions: new Map(),
       views,

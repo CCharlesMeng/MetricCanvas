@@ -3,6 +3,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { parsePage, type Page } from '@metriccanvas/page';
 import {
+  type Component,
+  type FieldValue,
+  type TableColumnNode,
   requiredMinorVersion,
   sectionBackdrop,
   flattenPageComponents,
@@ -27,6 +30,7 @@ import { resolvePageParams as __m_resolvePageParams_2 } from '../src/page-params
 import { applyComputation } from '@metriccanvas/data-execution/runtime';
 import { formatValue } from '../../widgets/src/shared/formatting/value-format';
 import { pageFilesById } from '../../../../tools/scripts/page-files.mjs';
+import { requiredFixture } from './required-fixture';
 
 describe('ioc-project-overview', (): void => {
   const document = JSON.parse(
@@ -126,7 +130,7 @@ describe('ioc-project-overview', (): void => {
       const page = loadPage();
       expect(page.layout).toBe('dashboard');
       expect(page.meta?.title).toBe('全球/区域作战地图');
-      expect(page.sections.flatMap((section) => section.components)).not.toEqual(
+      expect(page.sections.flatMap((section): Component[] => section.components)).not.toEqual(
         expect.arrayContaining([expect.objectContaining({ type: 'reportHeader' })]),
       );
 
@@ -535,8 +539,8 @@ describe('ioc-project-overview', (): void => {
       }
       const overviewRows = overviewSource.source.initial?.rows ?? [];
       expect(overviewRows).toHaveLength(8);
-      expect(overviewRows.map((row) => row.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
-      const officeCodes = overviewRows.map((row) => row['rep-office-code']);
+      expect(overviewRows.map((row): FieldValue => row.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+      const officeCodes = overviewRows.map((row): FieldValue => row['rep-office-code']);
       expect(new Set(officeCodes).size).toBe(8);
       expect(officeCodes).toEqual([
         'SH-01',
@@ -798,7 +802,7 @@ describe('ioc-project-detail', (): void => {
     it('销售预测表按业务类型产出小计行，并在末尾产出全局合计行', (): void => {
       const rows = readyRows(snapshotsOf(loadPage('')), 'sales-forecast');
 
-      expect(rows.map((row) => [row['business-type'], row['row-kind']])).toEqual([
+      expect(rows.map((row): FieldValue[] => [row['business-type'], row['row-kind']])).toEqual([
         ['CORE', null],
         ['CORE', null],
         ['CORE', null],
@@ -813,7 +817,7 @@ describe('ioc-project-detail', (): void => {
       ]);
 
       const details = rows.filter((row): boolean => row['row-kind'] === null);
-      const total = rows.at(-1)!;
+      const total = requiredFixture(rows.at(-1), 'last row');
       expect(total['object-forecast-jan']).toBe(
         details.reduce((sum, row): number => sum + Number(row['object-forecast-jan']), 0),
       );
@@ -910,7 +914,7 @@ describe('ioc-project-forecast', (): void => {
           ['object', 'lift', 'total'].map((prefix): string => `${prefix}-forecast-${months[index]}`),
         );
       }
-      expect(groups.flatMap((group) => group.children)).toHaveLength(36);
+      expect(groups.flatMap((group): TableColumnNode[] => group.children)).toHaveLength(36);
     });
 
     it.each(months)('%s 小计和总计不重复累加，零值、负值及缺失明细保留', (month): void => {
@@ -959,7 +963,7 @@ describe('ioc-project-forecast', (): void => {
       ]);
       expect(rows[0]?.['object-forecast-jan']).toBeNull();
       expect(
-        rows.filter((row): boolean => row['row-kind'] != null).map((row) => row['object-forecast-jan']),
+        rows.filter((row): boolean => row['row-kind'] != null).map((row): FieldValue => row['object-forecast-jan']),
       ).toEqual([0, 0]);
     });
   });

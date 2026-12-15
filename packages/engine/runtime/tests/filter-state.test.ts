@@ -51,6 +51,8 @@ import { build } from 'esbuild';
 import { render } from 'svelte/server';
 import { type Component } from 'svelte';
 import { compilePresentation } from '../src/presentation';
+import type { Presentation } from '../src/internal';
+import { requiredFixture } from './required-fixture';
 
 describe('filter-state', (): void => {
   const region: FilterValue = { type: 'dimension', dimension: 'region', values: ['华东', '华南'] };
@@ -455,7 +457,7 @@ describe('filter-state-modules', (): void => {
     declarations: readonly FilterDeclaration[],
     overrides: Partial<FilterStoreContext> = {},
   ): FilterStoreContext {
-    const byId = new Map(declarations.map((declaration) => [declaration.id, declaration]));
+    const byId = new Map(declarations.map((declaration): [string, FilterDeclaration] => [declaration.id, declaration]));
     return {
       declarations,
       byId,
@@ -562,7 +564,7 @@ describe('filter-state-modules', (): void => {
       const declarations: FilterDeclaration[] = [
         { id: 'region', type: 'dimension', dimension: 'region' },
       ];
-      const byId = new Map(declarations.map((d) => [d.id, d]));
+      const byId = new Map(declarations.map((d): [string, FilterDeclaration] => [d.id, d]));
 
       expect((): Map<string, __m_FilterValue_2> =>
         initializeFilterValues(
@@ -652,7 +654,7 @@ describe('filter-state-modules', (): void => {
       expect(ctx.confirmation.has('team')).toBe(true);
       expect(ctx.revision).toBe(1);
 
-      ctx.current = partial!;
+      ctx.current = requiredFixture(partial, 'partial state');
       const lost = reconcileCandidateReceipt(ctx, 'office', ['O9']);
       expect(lost?.has('office')).toBe(false);
       expect(ctx.confirmation.has('office')).toBe(true);
@@ -822,7 +824,7 @@ describe('filter-history', (): void => {
     targetMetadata: 'metadata',
     clientId: 'instance-a',
   };
-  const flush = () => new Promise((r) => setTimeout(r, 0));
+  const flush = (): Promise<unknown> => new Promise((r): NodeJS.Timeout => setTimeout(r, 0));
   it('每次变更记录固定归属/独立操作键，乱序回执不覆盖最新状态，失败不改筛选', async (): Promise<void> => {
     const requests: LastFilterRequest[] = [];
     const status: LastFilterStatus[] = [];
@@ -830,7 +832,7 @@ describe('filter-history', (): void => {
     const recorder = createLastFilterRecorder(
       context,
       {
-        recordLastFilters: (r) => {
+        recordLastFilters: (r): Promise<unknown> => {
           requests.push(r);
           return new Promise((resolve): number => pending.push(resolve));
         },
@@ -868,9 +870,9 @@ describe('filter-history', (): void => {
     const old = createLastFilterRecorder(
       context,
       {
-        recordLastFilters: (r, signal) => {
+        recordLastFilters: (r, signal): Promise<unknown> => {
           requests.push(r);
-          signals.push(signal!);
+          signals.push(requiredFixture(signal, 'abort signal'));
           return new Promise((done): void => {
             resolve = done;
           });
@@ -985,7 +987,7 @@ describe('filter-group-export', (): void => {
         {
           name: 'svelte-server',
           setup(plugin): void {
-            plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
+            plugin.onLoad({ filter: /\.svelte$/ }, (args): { contents: string; loader: 'js' } => ({
               contents: compile(readFileSync(args.path, 'utf8'), {
                 generate: 'server',
                 filename: args.path,
@@ -1089,7 +1091,7 @@ describe('filter-group-presentation', (): void => {
     let filters: FilterValues = initialFilterValues(p.filters ?? []);
     const stop = state.subscribe((value): FilterValues => (filters = value));
     const program = compilePresentation(p);
-    const current = () => program.evaluate({ filters });
+    const current = (): Presentation => program.evaluate({ filters });
     state.write('fgs-channel', {
       type: 'dimension',
       dimension: 'chart_demo_region',
@@ -1107,12 +1109,17 @@ describe('filter-group-presentation', (): void => {
   });
   it('combines declaration and component gates, and lets an ancestor hide the nested control', (): void => {
     const p = page();
-    p.filters!.find((filter): boolean => filter.id === 'fgs-channel')!.visible = false;
+    const declarations = requiredFixture(p.filters, 'filter declarations');
+    const channel = declarations.find((filter): boolean => filter.id === 'fgs-channel');
+    requiredFixture(channel, 'channel filter').visible = false;
     const filters = initialFilterValues(p.filters ?? []);
     expect(compilePresentation(p).evaluate({ filters }).component('channel-filter').eligible).toBe(
       false,
     );
-    const card = p.sections.find((section): boolean => section.id === 'nested')!.components[0];
+    const card = requiredFixture(
+      p.sections.find((section): boolean => section.id === 'nested'),
+      'page section',
+    ).components[0];
     card.visibleWhen = { permission: 'card' };
     expect(compilePresentation(p).evaluate({ filters }).component('card-filter').eligible).toBe(
       false,

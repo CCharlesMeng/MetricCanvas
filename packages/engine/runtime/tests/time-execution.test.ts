@@ -1,6 +1,8 @@
 import { type ComputationContext, applyComputation } from '@metriccanvas/data-execution/runtime';
 import { type Page, parsePage } from '@metriccanvas/page';
 import {
+  type DisplaySnapshot,
+  type FieldValue,
   type ComputeOperator,
   type DataRow,
   type TimeFillOperator,
@@ -21,6 +23,7 @@ import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { readFileSync } from 'node:fs';
 import { effectiveDqeItem } from '@metriccanvas/data-execution/dqe';
 import {
+  type ExecutionBootstrap,
   createFilterState as __m_createFilterState_2,
   initializePageParams,
   orchestrate as __m_orchestrate_2,
@@ -28,6 +31,7 @@ import {
   resolvePageParams,
 } from '../src';
 import { prepareExecution, type ExecutionRequest } from '../src/execution';
+import { requiredFixture } from './required-fixture';
 
 describe('time-computation', (): void => {
   const context: ComputationContext = { currentYear: 2026, modes: new Map(), ranges: new Map() };
@@ -73,10 +77,10 @@ describe('time-computation', (): void => {
         granularity: 'day',
         range: { from: '20240228', to: '20240301' },
       };
-      expect(run(op, []).map((r) => r.month)).toEqual(['20240228', '20240229', '20240301']);
+      expect(run(op, []).map((r): FieldValue => r.month)).toEqual(['20240228', '20240229', '20240301']);
       expect(
         run({ ...op, format: 'iso', range: { from: '2025-12-31', to: '2026-01-01' } }, []).map(
-          (r) => r.month,
+          (r): FieldValue => r.month,
         ),
       ).toEqual(['2025-12-31', '2026-01-01']);
     });
@@ -106,7 +110,7 @@ describe('time-computation', (): void => {
         ...context,
         ranges: new Map([['period', { from: '2025-01-01', to: '2025-03-31' }]]),
       };
-      expect(run({ ...fill, range: { filter: 'period' } }, [], ctx).map((r) => r.month)).toEqual([
+      expect(run({ ...fill, range: { filter: 'period' } }, [], ctx).map((r): FieldValue => r.month)).toEqual([
         '202501',
         '202502',
         '202503',
@@ -140,10 +144,12 @@ describe('time-computation', (): void => {
         dataSources: {
           data: {
             fields: Object.fromEntries(
-              ['current', 'seven', 'thirty', 'previous', 'gap', 'rate'].map((id) => [
-                id,
-                { type: 'number', role: 'measure' },
-              ]),
+              ['current', 'seven', 'thirty', 'previous', 'gap', 'rate'].map(
+                (id): [string, { type: 'number'; role: 'measure' }] => [
+                  id,
+                  { type: 'number', role: 'measure' },
+                ],
+              ),
             ),
             source: { type: 'inline', rows: [{ current: 150, seven: 120, thirty: 100 }] },
             compute: [
@@ -274,7 +280,7 @@ describe('time-coordinator', (): void => {
       initialFilterValues(page.filters ?? [], new Date(), snapshot),
       page.filters,
       new Map(),
-      { displayInputs: () => snapshot },
+      { displayInputs: (): DisplaySnapshot => snapshot },
     );
     expect([...state.blocked()]).toContain('month');
     snapshot = {
@@ -317,14 +323,14 @@ describe('time-coordinator', (): void => {
       initialFilterValues(page.filters ?? [], new Date(), snapshot),
       page.filters,
       new Map(),
-      { displayInputs: () => snapshot },
+      { displayInputs: (): DisplaySnapshot => snapshot },
     );
     const stream = orchestrate(page, { fetchData }, state, undefined, undefined, {
-      displayInputs: () => snapshot,
+      displayInputs: (): DisplaySnapshot => snapshot,
       filterRevision: (): number => state.revision,
     });
     const stop = stream.subscribe((): void => {});
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r): NodeJS.Timeout => setTimeout(r, 0));
     expect(fetchData).toHaveBeenCalledTimes(2);
     snapshot = {
       ...snapshot,
@@ -338,7 +344,7 @@ describe('time-coordinator', (): void => {
       },
     };
     state.refreshContext();
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r): NodeJS.Timeout => setTimeout(r, 0));
     expect(fetchData).toHaveBeenCalledTimes(3);
     expect(fetchData.mock.calls.at(-1)?.[1]).toMatchObject({ dataSourceIds: ['bound'] });
     stop();
@@ -361,11 +367,11 @@ describe('time-coordinator', (): void => {
     };
     const fetchData = vi.fn(async (..._args: unknown[]) => ({ rows: [], totalCount: 0 }));
     const stream = orchestrate(page, { fetchData }, undefined, undefined, undefined, {
-      displayInputs: () => snapshot,
+      displayInputs: (): DisplaySnapshot => snapshot,
       now: new Date(2026, 9, 19),
     });
     const stop = stream.subscribe((): void => {});
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r): NodeJS.Timeout => setTimeout(r, 0));
     expect(fetchData).toHaveBeenCalledTimes(2);
     expect(
       fetchData.mock.calls.find((args): boolean =>
@@ -379,7 +385,7 @@ describe('time-coordinator', (): void => {
 });
 
 describe('time-filter-default-boundary', (): void => {
-  const point = (value: string) => ({
+  const point = (value: string): { type: 'timePoint'; granularity: 'month'; value: string } => ({
     type: 'timePoint' as const,
     granularity: 'month' as const,
     value,
@@ -412,7 +418,7 @@ describe('time-filter-default-boundary', (): void => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 4, 15, 12, 30));
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach((): typeof vi => vi.useRealTimers());
   it('omitted disableFuture rejects future point, date and datetime writes without publishing or querying', (): void => {
     const state = createFilterState(initialFilterValues(declarations), declarations);
     let pushes = 0;
@@ -481,9 +487,10 @@ describe('time-filter-default-boundary', (): void => {
         { id: 'month', type: 'timePoint', granularity: 'month', default: '2026-06' },
       ]),
     ).toThrow('不得晚于');
-    expect(() => createFilterState(new Map([['month', point('2026-06')]]), declarations)).toThrow(
-      '初值',
-    );
+    expect(
+      (): ReturnType<typeof createFilterState> =>
+        createFilterState(new Map([['month', point('2026-06')]]), declarations),
+    ).toThrow('初值');
     const state = createFilterState(initialFilterValues(declarations), declarations);
     vi.setSystemTime(new Date(2026, 5, 1));
     state.write('month', point('2026-06'));
@@ -566,8 +573,11 @@ describe('time-param-initialization', (): void => {
         );
         const items = queries.map(effectiveDqeItem);
         const times = items
-          .map((item) => item.filter as { time: { start: string; end: string } })
-          .map((f) => f.time);
+          .map(
+            (item): { time: { start: string; end: string } } =>
+              item.filter as { time: { start: string; end: string } },
+          )
+          .map((f): { start: string; end: string } => f.time);
         expect(
           times.filter((t): boolean => t.start === month && t.end === month).length,
         ).toBeGreaterThanOrEqual(7);
@@ -585,7 +595,9 @@ describe('time-param-initialization', (): void => {
           if (source.type !== 'query') {
             throw new Error('expected query');
           }
-          expect(source.query.body!.dsl_list[0].filter).toMatchObject({ time: { start, end } });
+          expect(requiredFixture(source.query.body, 'query body').dsl_list[0].filter).toMatchObject(
+            { time: { start, end } },
+          );
           expect(times).toContainEqual(expect.objectContaining({ start, end }));
         }
         for (const item of items) {
@@ -681,7 +693,7 @@ describe('time-point-min-execution', (): void => {
         'report-date': { type: 'timePoint', granularity: 'date', value: '2020-06-15' },
       },
     };
-    expect(() => prepareExecution(request, response)).toThrow(
+    expect((): ExecutionBootstrap => prepareExecution(request, response)).toThrow(
       expect.objectContaining({ code: 'RESPONSE_MISMATCH' }),
     );
     response.filterValues['report-month'].value = '2020-06';
@@ -689,7 +701,7 @@ describe('time-point-min-execution', (): void => {
       value: '2020-06',
     });
     response.filterValues['report-date'].value = '2020-06-14';
-    expect(() => prepareExecution(request, response)).toThrow(
+    expect((): ExecutionBootstrap => prepareExecution(request, response)).toThrow(
       expect.objectContaining({ code: 'RESPONSE_MISMATCH' }),
     );
   });
@@ -703,7 +715,7 @@ describe('time-point-no-future', (): void => {
         'utf8',
       ),
     );
-  const point = (value: string) => ({
+  const point = (value: string): { type: 'timePoint'; granularity: 'month'; value: string } => ({
     type: 'timePoint' as const,
     granularity: 'month' as const,
     value,
@@ -712,7 +724,7 @@ describe('time-point-no-future', (): void => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 15, 12));
   });
-  afterEach(() => vi.useRealTimers());
+  afterEach((): typeof vi => vi.useRealTimers());
 
   it('未来写入、批量写入及URL不能更新已应用月份，合法历史月份可用', (): void => {
     const declarations: FilterDeclaration[] = page().filters;
@@ -731,7 +743,7 @@ describe('time-point-no-future', (): void => {
 
   it('外部初值不能越界，跨月后新月份可正常写入', (): void => {
     const declarations = page().filters;
-    expect(() =>
+    expect((): ReturnType<typeof createFilterState> =>
       createFilterState(new Map([['report-month', point('2026-11')]]), declarations),
     ).toThrow('初值');
     const state = createFilterState(initialFilterValues(declarations), declarations);

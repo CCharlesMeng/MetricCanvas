@@ -1,5 +1,6 @@
 import { applyComputation } from '@metriccanvas/data-execution/runtime';
 import {
+  type FieldValue,
   type ComputeOperator,
   type DataRow,
   type RatioScale,
@@ -33,7 +34,7 @@ describe('compute', (): void => {
         onZeroDenominator: 'null',
       };
 
-      expect(applyComputation([operator], rows).map((row) => row.rate)).toEqual([
+      expect(applyComputation([operator], rows).map((row): FieldValue => row.rate)).toEqual([
         100 / 150,
         null,
         null,
@@ -50,7 +51,7 @@ describe('compute', (): void => {
         onZeroDenominator: 'zero',
       };
 
-      expect(applyComputation([operator], rows).map((row) => row.rate)).toEqual([
+      expect(applyComputation([operator], rows).map((row): FieldValue => row.rate)).toEqual([
         100 / 150,
         0,
         0,
@@ -86,8 +87,8 @@ describe('compute', (): void => {
             scale,
           };
 
-    const rates = (operator: ComputeOperator) =>
-      applyComputation([operator], rows).map((row) => row.rate);
+    const rates = (operator: ComputeOperator): FieldValue[] =>
+      applyComputation([operator], rows).map((row): FieldValue => row.rate);
 
     it('声明 scale: 100 时逐值是未声明时的 100 倍', (): void => {
       for (const onZeroDenominator of ['null', 'zero'] as const) {
@@ -135,7 +136,7 @@ describe('compute', (): void => {
             { current: 350, last: null },
             { current: null, last: 320 },
           ],
-        ).map((row) => row.mom),
+        ).map((row): FieldValue => row.mom),
       ).toEqual([30, null, null]);
     });
   });
@@ -157,7 +158,7 @@ describe('compute', (): void => {
     it('每组明细原序保留，其后追加一行小计', (): void => {
       const result = applyComputation([operator], rows);
 
-      expect(result.map((row) => [row.type, row.sub, row.kind])).toEqual([
+      expect(result.map((row): FieldValue[] => [row.type, row.sub, row.kind])).toEqual([
         ['类型A', '子类1', null],
         ['类型A', '子类2', null],
         ['类型A合计', null, 'subtotal'],
@@ -204,7 +205,7 @@ describe('compute', (): void => {
         ],
       );
 
-      expect(result.map((row) => [row.type, row.jan, row.kind])).toEqual([
+      expect(result.map((row): FieldValue[] => [row.type, row.jan, row.kind])).toEqual([
         ['类型A', 100, null],
         ['类型A', 200, null],
         ['类型A合计', 300, 'subtotal'],
@@ -316,7 +317,7 @@ describe('compute', (): void => {
             { current: 100, last: 0 },
             { current: 100, last: 80 },
           ],
-        ).map((row) => row.delta),
+        ).map((row): FieldValue => row.delta),
       ).toEqual([null, null, 100, 20]);
     });
 
@@ -335,7 +336,7 @@ describe('compute', (): void => {
             { a: -1200, b: 100 },
             { a: 1e308, b: 1e-308 },
           ],
-        ).map((r) => r.rate),
+        ).map((r): FieldValue => r.rate),
       ).toEqual([-12, null]);
       expect(
         applyComputation(
@@ -360,8 +361,8 @@ describe('compute', (): void => {
         output: 'total',
         onMissing: 'null',
       };
-      expect(applyComputation([op], rows).map((r) => r.total)).toEqual([10000, null, -1200, null]);
-      expect(applyComputation([{ ...op, onMissing: 'ignore' }], rows).map((r) => r.total)).toEqual([
+      expect(applyComputation([op], rows).map((r): FieldValue => r.total)).toEqual([10000, null, -1200, null]);
+      expect(applyComputation([{ ...op, onMissing: 'ignore' }], rows).map((r): FieldValue => r.total)).toEqual([
         10000,
         null,
         -1200,
@@ -388,7 +389,7 @@ describe('compute', (): void => {
         ],
       );
       expect(result[0].rate).toBeCloseTo(12.2462, 4);
-      expect(result.slice(1).map((r) => r.rate)).toEqual([null, null, -100, null]);
+      expect(result.slice(1).map((r): FieldValue => r.rate)).toEqual([null, null, -100, null]);
     });
   });
 
@@ -412,8 +413,8 @@ describe('compute', (): void => {
       for (const policy of [undefined, 'null', 'zero'] as const) {
         const configured = operators.map((op) => ({ ...op, allMissing: policy }));
         const result = applyComputation(configured, input);
-        expect(result.slice(0, 2).map((row) => row.amount)).toEqual([null, undefined]);
-        expect(result.slice(2).map((row) => row.amount)).toEqual(
+        expect(result.slice(0, 2).map((row): FieldValue => row.amount)).toEqual([null, undefined]);
+        expect(result.slice(2).map((row): FieldValue => row.amount)).toEqual(
           policy === 'zero' ? [0, 0] : [null, null],
         );
         expect(applyComputation(configured, [])).toEqual([]);
@@ -736,10 +737,10 @@ describe('compute-orchestration', (): void => {
     },
   ];
 
-  const rowKinds = (snapshots: PageDataSnapshots, sourceId: string) => {
+  const rowKinds = (snapshots: PageDataSnapshots, sourceId: string): FieldValue[][] => {
     const snapshot = snapshots.get(sourceId);
     return snapshot?.status === 'ready'
-      ? snapshot.rows.map((row) => [row.type, row.amount, row['row-kind']])
+      ? snapshot.rows.map((row): FieldValue[] => [row.type, row.amount, row['row-kind']])
       : [];
   };
 

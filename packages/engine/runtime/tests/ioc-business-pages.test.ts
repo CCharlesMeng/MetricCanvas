@@ -12,6 +12,7 @@ import {
   type PageDataSnapshots,
 } from '../src';
 import {
+  type Component,
   flattenPageComponents,
   iocHeaderDeclaration,
   requiredMinorVersion,
@@ -55,7 +56,7 @@ describe('ioc-opportunity-list', (): void => {
       expect(page.sections.map((section): string => section.id)).toEqual(['page-header-section', 'list']);
       expect(
         page.sections
-          .flatMap((section) => section.components)
+          .flatMap((section): Component[] => section.components)
           .some((component) => component.type === 'reportHeader'),
       ).toBe(false);
     });
@@ -74,7 +75,7 @@ describe('ioc-opportunity-list', (): void => {
       expect(page.schemaVersion).toBe('6.152');
       expect(page.filters).toHaveLength(10);
       const table = page.sections
-        .flatMap((section) => section.components)
+        .flatMap((section): Component[] => section.components)
         .find((component) => component.type === 'table');
       if (!table || table.type !== 'table') {
         throw new Error('缺少清单表格');

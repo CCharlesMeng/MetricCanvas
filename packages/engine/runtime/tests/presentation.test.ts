@@ -2,6 +2,9 @@ import { readFileSync } from 'node:fs';
 import { projectChartSeries } from '@metriccanvas/data-execution/runtime';
 import { parsePage, validate } from '@metriccanvas/page';
 import {
+  type Component,
+  type FieldValue,
+  type Page,
   type BarChartComponent,
   type BarChartProps,
   type ConditionContext,
@@ -16,6 +19,8 @@ import { lineOption } from '../../widgets/src/components/line-chart/options';
 import { cartesianChartSource } from '../../widgets/src/shared/charts/chart-series-presentation';
 import { type MainDataSlots } from '../../widgets/src/shared/component-data';
 import { compilePresentation, resolvePresentationRow } from '../src/presentation';
+import type { EChartsOption } from 'echarts';
+import { requiredFixture } from './required-fixture';
 
 describe('presentation', (): void => {
   const parsed = parsePage(
@@ -43,11 +48,11 @@ describe('presentation', (): void => {
     expect(retained?.components).toEqual([]);
     expect(page.sections.find((s): boolean => s.id === 'retained-container')?.components).toHaveLength(1);
     const tabs = presentation.sections
-      .flatMap((s) => s.components)
+      .flatMap((s): Component[] => s.components)
       .find((c) => c.type === 'tabContainer');
     expect(tabs?.props.tabs.map((t): string => t.id)).toEqual(['office']);
     const table = page.sections
-      .flatMap((s) => s.components)
+      .flatMap((s): Component[] => s.components)
       .find((c): boolean => c.type === 'table' && c.id === 'projected-table');
     if (!table || table.type !== 'table') {
       throw Error('missing fixture table');
@@ -56,15 +61,17 @@ describe('presentation', (): void => {
     if (source.source.type !== 'inline') {
       throw Error('missing inline source');
     }
-    expect(presentation.rows(table, source.source.rows).map((r) => r.id)).toEqual(['a', 'b']);
+    expect(presentation.rows(table, source.source.rows).map((r): FieldValue => r.id)).toEqual(['a', 'b']);
   });
   it('preserves the parent even when all tab conditions deny', (): void => {
     const copy = structuredClone(page);
-    const tabs = copy.sections.flatMap((s) => s.components).find((c) => c.type === 'tabContainer');
+    const tabs = copy.sections.flatMap((s): Component[] => s.components).find((c) => c.type === 'tabContainer');
     if (!tabs || tabs.type !== 'tabContainer') {
       throw Error('missing tabs');
     }
-    tabs.props.tabs.forEach((tab) => (tab.visibleWhen = { permission: 'no' }));
+    tabs.props.tabs.forEach(
+      (tab): { permission: string } => (tab.visibleWhen = { permission: 'no' }),
+    );
     const result = compilePresentation(copy).evaluate({
       filters: new Map(),
       displaySnapshot: {
@@ -74,7 +81,7 @@ describe('presentation', (): void => {
       },
     });
     const render = result.sections
-      .flatMap((s) => s.components)
+      .flatMap((s): Component[] => s.components)
       .find((c) => c.type === 'tabContainer');
     expect(render?.props.tabs).toEqual([]);
   });
@@ -93,7 +100,7 @@ describe('presentation', (): void => {
   it('hides a standalone button when its sole action is ineligible', (): void => {
     const copy = structuredClone(page);
     const button = copy.sections
-      .flatMap((section) => section.components)
+      .flatMap((section): Component[] => section.components)
       .find((component) => component.type === 'button');
     if (!button || button.type !== 'button') {
       throw Error('missing button');
@@ -102,7 +109,7 @@ describe('presentation', (): void => {
     const result = compilePresentation(copy).evaluate({ filters: new Map() });
     expect(
       result.sections
-        .flatMap((section) => section.components)
+        .flatMap((section): Component[] => section.components)
         .some((component): boolean => component.id === button.id),
     ).toBe(false);
     expect(result.component(button.id)).toMatchObject({ eligible: false, enabled: false });
@@ -110,7 +117,7 @@ describe('presentation', (): void => {
 
   it('re-resolves callback rows and rejects removed, missing or ambiguous identities', (): void => {
     const table = page.sections
-      .flatMap((section) => section.components)
+      .flatMap((section): Component[] => section.components)
       .find((component): boolean => component.id === 'projected-table');
     if (!table || table.type !== 'table') {
       throw Error('missing table');
@@ -153,17 +160,20 @@ describe('presentation', (): void => {
       throw Error(JSON.stringify(parsed.errors));
     }
     const program = compilePresentation(parsed.page);
-    const evaluate = (value: boolean) =>
-      program
-        .evaluate({
-          filters: new Map(),
-          displaySnapshot: {
-            permissionRevision: 'a',
-            values: {},
-            permissions: { read: { status: 'ready', value } },
-          },
-        })
-        .sections.find((section): boolean => section.id === 'equation')!.components;
+    const evaluate = (value: boolean): Component[] =>
+      requiredFixture(
+        program
+          .evaluate({
+            filters: new Map(),
+            displaySnapshot: {
+              permissionRevision: 'a',
+              values: {},
+              permissions: { read: { status: 'ready', value } },
+            },
+          })
+          .sections.find((section): boolean => section.id === 'equation'),
+        'page section',
+      ).components;
     const hidden = evaluate(false);
     expect(
       metricConnectionItems(hidden).map((item): string[] =>
@@ -171,14 +181,17 @@ describe('presentation', (): void => {
       ),
     ).toEqual([[section.components[0].id], [section.components[2].id, section.components[3].id]]);
     expect(
-      parsed.page.sections.find((section): boolean => section.id === 'equation')!.components[2].layout,
+      requiredFixture(
+        parsed.page.sections.find((section): boolean => section.id === 'equation'),
+        'page section',
+      ).components[2].layout,
     ).toHaveProperty('before');
     expect(metricConnectionItems(evaluate(true))).toHaveLength(1);
   });
 });
 
 describe('chart-series-visibility', (): void => {
-  function fixture() {
+  function fixture(): { page: Page; data: MainDataSlots } {
     const parsed = parsePage(structuredClone(sample));
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -200,15 +213,15 @@ describe('chart-series-visibility', (): void => {
       ]),
     };
   }
-  function mixed(props: BarChartProps, data: MainDataSlots) {
+  function mixed(props: BarChartProps, data: MainDataSlots): EChartsOption {
     const source = cartesianChartSource(
-      () => barOption(data, props),
+      (): EChartsOption => barOption(data, props),
       props,
       { componentId: 'mixed', componentType: 'barChart', path: '/props/echartsOption' },
       barSeriesOrder(props),
     );
     expect(source.failure).toBeUndefined();
-    return (source.extended ?? source.base)!;
+    return requiredFixture(source.extended ?? source.base, 'series source');
   }
   function seriesOf(option: ReturnType<typeof mixed>) {
     return (Array.isArray(option.series) ? option.series : []) as Array<
@@ -290,7 +303,7 @@ describe('chart-series-visibility', (): void => {
     expect(rendered.props.title).toBe('单系列对照：隐藏后保留标题');
     expect(rendered.props.series).toEqual([]);
     const result = cartesianChartSource(
-      () => lineOption(data, rendered.props),
+      (): EChartsOption => lineOption(data, rendered.props),
       rendered.props,
       { componentId: rendered.id, componentType: 'lineChart', path: '/props/echartsOption' },
       [],
@@ -332,15 +345,17 @@ describe('chart-series-visibility', (): void => {
     };
     const props = projectChartSeries(original, (series): boolean => !series.visibleWhen);
     const result = cartesianChartSource(
-      () => lineOption(data, props),
+      (): EChartsOption => lineOption(data, props),
       props,
       { componentId: 'lines', componentType: 'lineChart', path: '/props/echartsOption' },
       [0, 1],
     );
     expect(
-      seriesOf(result.base!).map((series): number | undefined => ('yAxisIndex' in series ? series.yAxisIndex : 0)),
+      seriesOf(requiredFixture(result.base, 'base series')).map((series): number | undefined =>
+        'yAxisIndex' in series ? series.yAxisIndex : 0,
+      ),
     ).toEqual([1, 1]);
-    const axes = result.base!.yAxis;
+    const axes = requiredFixture(result.base, 'base series').yAxis;
     expect(axes).toEqual([
       expect.objectContaining({ show: false }),
       expect.objectContaining({ alignTicks: false, splitLine: { show: true } }),
@@ -348,7 +363,7 @@ describe('chart-series-visibility', (): void => {
     if (!Array.isArray(axes)) {
       throw Error('expected dual axes');
     }
-    const formatter = axes[1].axisLabel!.formatter;
+    const formatter = requiredFixture(axes[1].axisLabel, 'axis label').formatter;
     expect(formatter).toBeTypeOf('function');
     expect(axes[1].name).toBeUndefined();
     expect((formatter as (value: number) => string)(25)).toBe('25%');
@@ -525,7 +540,10 @@ describe('pending-period-and-slot-reservation', (): void => {
       },
       new Map([['mtime', 'month']]),
     );
-    const overview = result.sections.find((s): boolean => s.id === 'overview-content')!;
+    const overview = requiredFixture(
+      result.sections.find((s): boolean => s.id === 'overview-content'),
+      'page section',
+    );
     const nonMetrics = overview.components.filter((c) => c.type !== 'metricCard');
     expect(nonMetrics.map((c): string => `${c.type}:${c.id}`)).toEqual([
       'mapChart:world-map',
@@ -578,10 +596,13 @@ describe('pending-period-and-slot-reservation', (): void => {
       },
       new Map([['mtime', 'month']]),
     );
-    const overview = result.sections.find((s): boolean => s.id === 'overview-content')!;
-    expect(overview.components.filter((c) => c.type !== 'metricCard').map((c): string => c.id)).toEqual([
-      'office-overview-table',
-    ]);
+    const overview = requiredFixture(
+      result.sections.find((s): boolean => s.id === 'overview-content'),
+      'page section',
+    );
+    expect(
+      overview.components.filter((c) => c.type !== 'metricCard').map((c): string => c.id),
+    ).toEqual(['office-overview-table']);
     expect(result.pendingSlots.get('overview-content')).toEqual([
       {
         id: 'overview-content:pending:office-overview-table:0',

@@ -2,13 +2,19 @@ import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi, describe } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type DisplaySnapshot,
+  type Page,
   resolvePeriodSelection,
   type DisplayInputsSnapshot,
   type DataSnapshot,
   type FilterDeclaration,
   type EffectiveQuery,
 } from '@metriccanvas/page/internal';
-import { initialFilterValues, createSourceProgram } from '@metriccanvas/data-execution/runtime';
+import {
+  type FilterValue,
+  initialFilterValues,
+  createSourceProgram,
+} from '@metriccanvas/data-execution/runtime';
 import {
   createFilterState,
   parseFilterSearch,
@@ -23,9 +29,11 @@ import {
 } from '../../../../apps/playground/fixtures/period-comparison';
 import { createQueryComparisonPreview } from '../../../../apps/playground/fixtures/query-comparison-gateway';
 import { executionSourceKey } from '../src/execution';
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
+import { requiredFixture } from './required-fixture';
 
 describe('period-execution', (): void => {
-  function page() {
+  function page(): Page {
     const parsed = parsePage(
       JSON.parse(
         readFileSync(
@@ -50,7 +58,7 @@ describe('period-execution', (): void => {
       })),
     };
   }
-  afterEach(() => vi.useRealTimers());
+  afterEach((): typeof vi => vi.useRealTimers());
   it('mode changes refetch a different grain for the same window and leave the unbound query cached', async (): Promise<void> => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2025, 11, 15));
@@ -74,7 +82,7 @@ describe('period-execution', (): void => {
       g.fetchData.mock.calls.filter(([query]): boolean => query.filterValues.length === 0),
     ).toHaveLength(1);
     let selection: unknown;
-    state.subscribe((v) => (selection = v.get('period-filter')))();
+    state.subscribe((v): FilterValue | undefined => (selection = v.get('period-filter')))();
     expect(selection).toMatchObject({ selection: { mode: 'last12Months' } });
     off();
   });
@@ -172,7 +180,7 @@ describe('period-execution', (): void => {
 
 describe('period-comparison', (): void => {
   const now = new Date(2026, 9, 29);
-  function fixture() {
+  function fixture(): Page {
     const p = parsePage(
       JSON.parse(
         readFileSync(
@@ -216,11 +224,11 @@ describe('period-comparison', (): void => {
       return { rows: [{ customer: 'x', sales: 200, rate: 50 }], totalCount: 1 };
     });
     const state = createFilterState(conditions(), page.filters, new Map(), {
-      displayInputs: () => inputs,
+      displayInputs: (): DisplaySnapshot => inputs,
       now: (): Date => now,
     });
     const stream = orchestrate(page, { fetchData }, state, undefined, undefined, {
-      displayInputs: () => inputs,
+      displayInputs: (): DisplaySnapshot => inputs,
       now,
     });
     let snapshot: DataSnapshot | undefined;
@@ -238,7 +246,7 @@ describe('period-comparison', (): void => {
       expect(snapshot).toMatchObject({ status: 'ready', rows: [{ 'current-sales': 200 }] }),
     );
     release();
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
     expect(snapshot).toMatchObject({ status: 'ready', rows: [{ 'current-sales': 200 }] });
     stop();
   });
@@ -246,7 +254,7 @@ describe('period-comparison', (): void => {
     const page = fixture();
     let aborted = false;
     const fetchData = vi.fn<DataGateway['fetchData']>(
-      (_query, _context, signal) =>
+      (_query, _context, signal): Promise<DataGatewayResult> =>
         new Promise((_resolve, reject): void => {
           signal?.addEventListener(
             'abort',
@@ -264,7 +272,7 @@ describe('period-comparison', (): void => {
       createFilterState(conditions(), page.filters),
       undefined,
       undefined,
-      { displayInputs: () => comparisonInputs, now },
+      { displayInputs: (): DisplaySnapshot => comparisonInputs, now },
     );
     const stop = stream.subscribe((): void => {});
     await vi.waitFor((): void => expect(fetchData).toHaveBeenCalled());
@@ -308,7 +316,7 @@ describe('period-comparison', (): void => {
 
 describe('period-comparison-query-page', (): void => {
   const now = new Date(2026, 9, 30);
-  function fixture() {
+  function fixture(): Page {
     const result = parsePage(
       JSON.parse(
         readFileSync(
@@ -351,7 +359,7 @@ describe('period-comparison-query-page', (): void => {
     const pending = new Promise<void>((resolve): void => {
       release = resolve;
     });
-    const fetchData = vi.fn<DataGateway['fetchData']>(async (query, context, signal) => {
+    const fetchData = vi.fn<DataGateway['fetchData']>(async (query, context, signal): Promise<DataGatewayResult> => {
       if (first) {
         first = false;
         signal?.addEventListener('abort', (): void => {
@@ -364,7 +372,7 @@ describe('period-comparison-query-page', (): void => {
     });
     const state = createFilterState(conditions(), page.filters);
     const stream = orchestrate(page, { fetchData }, state, undefined, undefined, {
-      displayInputs: () => comparisonInputs,
+      displayInputs: (): DisplaySnapshot => comparisonInputs,
       now,
     });
     let snapshot: DataSnapshot | undefined;
@@ -376,7 +384,7 @@ describe('period-comparison-query-page', (): void => {
       stream.setQueryPage('comparison', 1);
       await vi.waitFor((): void => expectFirst(snapshot, 'C000013'));
       release();
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
       expect(aborted).toBe(true);
       expectFirst(snapshot, 'C000013');
     } finally {
@@ -389,11 +397,11 @@ describe('period-comparison-query-page', (): void => {
     const preview = createQueryComparisonPreview();
     let inputs: DisplayInputsSnapshot = structuredClone(comparisonInputs);
     const state = createFilterState(conditions(), page.filters, new Map(), {
-      displayInputs: () => inputs,
+      displayInputs: (): DisplaySnapshot => inputs,
       now: (): Date => now,
     });
     const stream = orchestrate(page, preview.dataGateway, state, undefined, undefined, {
-      displayInputs: () => inputs,
+      displayInputs: (): DisplaySnapshot => inputs,
       now,
     });
     let snapshot: DataSnapshot | undefined;
@@ -475,7 +483,7 @@ describe('period-filter', (): void => {
       default: { mode: 'month' },
     },
   ];
-  afterEach(() => vi.useRealTimers());
+  afterEach((): typeof vi => vi.useRealTimers());
   it('restores relative intent with the new month and keeps malformed URLs from clearing required state', (): void => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 15));
@@ -601,7 +609,7 @@ describe('ioc-period-default', (): void => {
       }
       const page = parsed.page;
       const now = new Date(2026, 9, 15);
-      const values = initialFilterValues(page.filters!, now);
+      const values = initialFilterValues(requiredFixture(page.filters, 'filter declarations'), now);
       const execution = {
         filters: values,
         snapshots: new Map<string, DataSnapshot>([
@@ -671,7 +679,13 @@ describe('ioc-period-default', (): void => {
           });
         },
       },
-      createFilterState(initialFilterValues(page.filters!, new Date(2026, 9, 15)), page.filters),
+      createFilterState(
+        initialFilterValues(
+          requiredFixture(page.filters, 'filter declarations'),
+          new Date(2026, 9, 15),
+        ),
+        page.filters,
+      ),
     );
     let snapshot: DataSnapshot | undefined;
     const stop = stream.subscribe((values): DataSnapshot | undefined => (snapshot = values.get('quarter-query')));

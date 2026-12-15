@@ -13,7 +13,7 @@ import { createFilterState } from '../src/filter-state';
 import { initialQuerySourceIds } from '../../../data-execution/src/query/source-scope';
 import { readFileSync } from 'node:fs';
 import { parsePage } from '@metriccanvas/page';
-import { flattenPageComponents, type TableComponent } from '@metriccanvas/page/internal';
+import { type Row, flattenPageComponents, type TableComponent } from '@metriccanvas/page/internal';
 import { type DataGatewayResult, type FilterValues, type RuntimeDataGateway } from '../src';
 import { requiredFixture } from './required-fixture';
 
@@ -38,11 +38,11 @@ describe('hierarchy-selection', (): void => {
     try {
       delete expansion.selection;
       expect((): void => session.sync(context)).toThrow('私有选择输入无效');
-      expect(() => rowExpansionFilters(page, table, parent, context, choice)).toThrow(
+      expect((): FilterValues => rowExpansionFilters(page, table, parent, context, choice)).toThrow(
         '子级归属与当前父行不匹配',
       );
       delete table.props.rowExpansion;
-      expect(() => rowExpansionFilters(page, table, parent, context, choice)).toThrow(
+      expect((): FilterValues => rowExpansionFilters(page, table, parent, context, choice)).toThrow(
         '私有选择输入无效',
       );
       expect(fetchData).not.toHaveBeenCalled();
@@ -134,10 +134,10 @@ describe('hierarchy-selection', (): void => {
       const values = rowExpansionFilters(page, table, parent, context, receipt);
       expect(values.get('detail-office')).toMatchObject({ values: ['O101'] });
       expect(selected.has('detail-office')).toBe(false);
-      expect(() => hierarchyRows(table, [parent, { ...parent, 'row-id': 99 }], receipt)).toThrow(
+      expect((): Row[] => hierarchyRows(table, [parent, { ...parent, 'row-id': 99 }], receipt)).toThrow(
         '多行',
       );
-      expect(() =>
+      expect((): FilterValues =>
         rowExpansionFilters(page, table, { 'region-id': 'R02' }, context, receipt),
       ).toThrow('不匹配');
     } finally {
@@ -333,7 +333,7 @@ describe('hierarchy-selection', (): void => {
     const pending: Array<() => void> = [];
     const gateway = {
       ...sim.gateway,
-      async fetchData(...args: Parameters<typeof sim.gateway.fetchData>) {
+      async fetchData(...args: Parameters<typeof sim.gateway.fetchData>): Promise<DataGatewayResult> {
         calls++;
         await new Promise<void>((resolve): number => pending.push(resolve));
         return sim.gateway.fetchData(...args);
@@ -436,7 +436,7 @@ describe('hierarchy-selection', (): void => {
     const pending: Array<{ signal?: AbortSignal; finish: (v: Result) => void }> = [];
     const gateway = {
       ...sim.gateway,
-      fetchData: ((_q, _c, signal) =>
+      fetchData: ((_q, _c, signal): Promise<DataGatewayResult> =>
         new Promise<Result>((finish): number =>
           pending.push({ signal, finish }),
         )) as typeof sim.gateway.fetchData,
@@ -623,7 +623,7 @@ describe('hierarchy-selection', (): void => {
     let calls = 0;
     const gateway = {
       ...sim.gateway,
-      async fetchData(...args: Parameters<typeof sim.gateway.fetchData>) {
+      async fetchData(...args: Parameters<typeof sim.gateway.fetchData>): Promise<DataGatewayResult> {
         calls++;
         return sim.gateway.fetchData(...args);
       },

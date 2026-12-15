@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
 import { parsePage, normalizePageDocument } from '@metriccanvas/page';
 import {
+  type Page,
   type OpenDetailAction,
   tabChildren,
   type EffectiveQuery,
@@ -11,14 +12,18 @@ import { detailViewInput, scopedFilterValues } from '../src/detail-view';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { createFilterState, initialFilterValues } from '../src/filter-state';
 import fixture from '../../../page/fixtures/contract-valid/tab-mixed-content.json';
-import { createPageDataExecutor } from '@metriccanvas/data-execution';
+import { type DataGatewayResult, createPageDataExecutor } from '@metriccanvas/data-execution';
 import { type DataGateway } from '../src/ports';
 import { prepareExportSnapshots } from '../src/export-snapshots';
 import __m_fixture_2 from '../../../page/fixtures/contract-valid/report-date-filters-page.json';
 import { initializePageParams, resolvePageParams } from '../src/page-params';
+import type { FilterValues } from '@metriccanvas/data-execution/runtime';
+import { requiredFixture } from './required-fixture';
+
+type CategoryPage = { rows: Array<{ category: string; value: number }>; totalCount: number };
 
 describe('detail-view', (): void => {
-  function fixture() {
+  function fixture(): Page {
     const result = parsePage(
       JSON.parse(
         readFileSync(
@@ -45,7 +50,7 @@ describe('detail-view', (): void => {
       const page = fixture();
       let calls = 0;
       const stop = orchestrate(page, {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           calls++;
           return { rows: [] };
         },
@@ -56,12 +61,14 @@ describe('detail-view', (): void => {
       expect(input.filters.get('detail-customer')).toMatchObject({ values: ['A'] });
       expect(filters.size).toBe(0);
       expect(input.page.sections[0].components[0].id).toBe('detail-table');
-      expect(() => detailViewInput(page, action, {}, filters, new Map())).toThrow('缺失');
+      expect((): { page: Page; filters: FilterValues } =>
+        detailViewInput(page, action, {}, filters, new Map()),
+      ).toThrow('缺失');
       stop();
     });
     it('projects a private currency after row bindings rather than the page default', (): void => {
       const page = fixture();
-      page.filters!.push({
+      requiredFixture(page.filters, 'filter declarations').push({
         id: 'currency',
         type: 'dimension',
         dimension: 'currency_code',
@@ -72,7 +79,8 @@ describe('detail-view', (): void => {
         ],
         default: ['RMB'],
       });
-      const table = page.detailViews![0].components[0];
+      const view = requiredFixture(page.detailViews, 'detail views')[0];
+      const table = view.components[0];
       if (table.type !== 'table') {
         throw Error();
       }
@@ -81,7 +89,7 @@ describe('detail-view', (): void => {
         throw Error();
       }
       column.field = { byFilter: { filterId: 'currency', cases: { RMB: 'rmb', USD: 'usd' } } };
-      page.detailViews![0].filters!.push('currency');
+      requiredFixture(view.filters, 'detail filters').push('currency');
       const scopedAction: OpenDetailAction = {
         on: 'click',
         openDetail: {
@@ -121,7 +129,7 @@ describe('detail-view', (): void => {
       const stop = orchestrate(
         input.page,
         {
-          fetchData(_query, _context, abort) {
+          fetchData(_query, _context, abort): Promise<DataGatewayResult> {
             signal = abort;
             return new Promise((resolve): void => {
               finish = resolve;
@@ -137,7 +145,7 @@ describe('detail-view', (): void => {
       stop();
       expect(signal?.aborted).toBe(true);
       finish?.({ rows: [{ period: 'late', value: 999 }] });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       expect(ready).toBe(0);
     });
   });
@@ -145,24 +153,26 @@ describe('detail-view', (): void => {
   describe('scopedFilterValues 边界行为', (): void => {
     it('缺少 binding 或筛选声明时抛出 详情参数不完整', (): void => {
       const page = fixture();
-      expect(() =>
-        scopedFilterValues(page, ['detail-customer'], {}, { name: 'A' }, new Map(), new Map()),
+      expect(
+        (): FilterValues =>
+          scopedFilterValues(page, ['detail-customer'], {}, { name: 'A' }, new Map(), new Map()),
       ).toThrow('详情参数不完整');
-      expect(() =>
-        scopedFilterValues(
-          page,
-          ['missing-filter'],
-          { 'missing-filter': { source: 'row', field: 'x' } },
-          { x: '1' },
-          new Map(),
-          new Map(),
-        ),
+      expect(
+        (): FilterValues =>
+          scopedFilterValues(
+            page,
+            ['missing-filter'],
+            { 'missing-filter': { source: 'row', field: 'x' } },
+            { x: '1' },
+            new Map(),
+            new Map(),
+          ),
       ).toThrow('详情参数不完整');
     });
 
     it('从 param 解包标量时间点与时间区间', (): void => {
       const page = fixture();
-      page.filters!.push(
+      requiredFixture(page.filters, 'filter declarations').push(
         { id: 'tp', type: 'timePoint', granularity: 'month', disableFuture: false },
         { id: 'tr', type: 'timeRange', disableFuture: false },
       );
@@ -184,21 +194,22 @@ describe('detail-view', (): void => {
       });
       expect(singlePoint.get('tr')).toEqual({ type: 'timeRange', from: '2026-01', to: '2026-06' });
 
-      expect(() =>
-        scopedFilterValues(
-          page,
-          ['tp'],
-          { tp: { source: 'param', id: 'pRange' } },
-          {},
-          new Map(),
-          new Map([['pRange', { start: '2026-01', end: '2026-06' }]]),
-        ),
+      expect(
+        (): FilterValues =>
+          scopedFilterValues(
+            page,
+            ['tp'],
+            { tp: { source: 'param', id: 'pRange' } },
+            {},
+            new Map(),
+            new Map([['pRange', { start: '2026-01', end: '2026-06' }]]),
+          ),
       ).toThrow('详情日期参数无效');
     });
 
     it('从 filter 按 part 读取时间区间、维度值/层级和标量值', (): void => {
       const page = fixture();
-      page.filters!.push(
+      requiredFixture(page.filters, 'filter declarations').push(
         { id: 'tp', type: 'timePoint', granularity: 'month', disableFuture: false },
         { id: 'tr', type: 'timeRange', disableFuture: false },
         { id: 'lvl', type: 'dimension', dimension: 'geo' },
@@ -248,7 +259,7 @@ describe('detail-view', (): void => {
 
     it('拒绝合法性失败的维度、日期、时间范围及不支持的筛选类型', (): void => {
       const page = fixture();
-      page.filters!.push(
+      requiredFixture(page.filters, 'filter declarations').push(
         { id: 'dNum', type: 'dimension', dimension: 'code' },
         { id: 'dSingle', type: 'dimension', dimension: 'reg', selection: { mode: 'single' } },
         { id: 'tr', type: 'timeRange', disableFuture: false },
@@ -268,62 +279,67 @@ describe('detail-view', (): void => {
         values: ['101', '202'],
       });
 
-      expect(() =>
-        scopedFilterValues(
-          page,
-          ['dNum'],
-          { dNum: { source: 'row', field: 'codes' } },
-          { codes: [] },
-          new Map(),
-          new Map(),
-        ),
+      expect(
+        (): FilterValues =>
+          scopedFilterValues(
+            page,
+            ['dNum'],
+            { dNum: { source: 'row', field: 'codes' } },
+            { codes: [] },
+            new Map(),
+            new Map(),
+          ),
       ).toThrow('详情维度参数缺失');
-      expect(() =>
-        scopedFilterValues(
-          page,
-          ['dNum'],
-          { dNum: { source: 'row', field: 'codes' } },
-          { codes: Number.NaN },
-          new Map(),
-          new Map(),
-        ),
+      expect(
+        (): FilterValues =>
+          scopedFilterValues(
+            page,
+            ['dNum'],
+            { dNum: { source: 'row', field: 'codes' } },
+            { codes: Number.NaN },
+            new Map(),
+            new Map(),
+          ),
       ).toThrow('详情维度参数缺失');
-      expect(() =>
-        scopedFilterValues(
-          page,
-          ['dSingle'],
-          { dSingle: { source: 'row', field: 'regs' } },
-          { regs: ['CN', 'US'] } as never,
-          new Map(),
-          new Map(),
-        ),
+      expect(
+        (): FilterValues =>
+          scopedFilterValues(
+            page,
+            ['dSingle'],
+            { dSingle: { source: 'row', field: 'regs' } },
+            { regs: ['CN', 'US'] } as never,
+            new Map(),
+            new Map(),
+          ),
       ).toThrow('详情维度参数不符合选择规则');
-      expect(() =>
-        scopedFilterValues(
-          page,
-          ['tr'],
-          { tr: { source: 'param', id: 'badRange' } },
-          {},
-          new Map(),
-          new Map([['badRange', { start: '2026-06', end: '2026-01' }]]),
-        ),
+      expect(
+        (): FilterValues =>
+          scopedFilterValues(
+            page,
+            ['tr'],
+            { tr: { source: 'param', id: 'badRange' } },
+            {},
+            new Map(),
+            new Map([['badRange', { start: '2026-06', end: '2026-01' }]]),
+          ),
       ).toThrow('详情时间范围无效');
-      expect(() =>
-        scopedFilterValues(
-          page,
-          ['qSearch'],
-          { qSearch: { source: 'row', field: 'kw' } },
-          { kw: 'abc' },
-          new Map(),
-          new Map(),
-        ),
+      expect(
+        (): FilterValues =>
+          scopedFilterValues(
+            page,
+            ['qSearch'],
+            { qSearch: { source: 'row', field: 'kw' } },
+            { kw: 'abc' },
+            new Map(),
+            new Map(),
+          ),
       ).toThrow('详情参数类型不支持');
     });
   });
 });
 
 describe('tab-activation', (): void => {
-  function loaded() {
+  function loaded(): Page {
     const result = parsePage(fixture);
     if (!result.ok) {
       throw Error(JSON.stringify(result.errors));
@@ -335,7 +351,7 @@ describe('tab-activation', (): void => {
     const filters = createFilterState(initialFilterValues(page.filters ?? []), page.filters);
     const requests: EffectiveQuery[] = [];
     const gateway: DataGateway = {
-      async fetchData(query) {
+      async fetchData(query): Promise<CategoryPage> {
         requests.push(query);
         return { rows: [{ category: '类别', value: 10 }], totalCount: 1 };
       },
@@ -382,7 +398,7 @@ describe('tab-activation', (): void => {
   it('shared one-shot execution follows the default Tab; Report complete reads still expand all Tabs', async (): Promise<void> => {
     const calls: EffectiveQuery[] = [];
     const gateway: DataGateway = {
-      async fetchData(query) {
+      async fetchData(query): Promise<CategoryPage> {
         calls.push(query);
         return { rows: [{ category: '类别', value: 7 }], totalCount: 1 };
       },
@@ -422,7 +438,9 @@ describe('tab-activation', (): void => {
     }
     chart.data.main = 'orders-data';
 
-    const fetchData = vi.fn<DataGateway['fetchData']>(() => new Promise((): void => {}));
+    const fetchData = vi.fn<DataGateway['fetchData']>(
+      (): Promise<DataGatewayResult> => new Promise((): void => {}),
+    );
     const stream = orchestrate(page, { fetchData });
     const stop = stream.subscribe((): void => {});
     try {
@@ -438,11 +456,9 @@ describe('tab-activation', (): void => {
   it('an obsolete hidden response cannot overwrite the new filter generation', async (): Promise<void> => {
     const page = loaded();
     const filters = createFilterState(initialFilterValues(page.filters ?? []));
-    let release:
-      | ((value: { rows: { category: string; value: number }[]; totalCount: number }) => void)
-      | undefined;
+    let release: ((value: CategoryPage) => void) | undefined;
     const gateway: DataGateway = {
-      fetchData(query) {
+      fetchData(query): Promise<DataGatewayResult> {
         if (JSON.stringify(query.body.dsl_list[0].output_metrics).includes('chart_demo_revenue')) {
           return new Promise((resolve) => (release = resolve));
         }
@@ -457,8 +473,11 @@ describe('tab-activation', (): void => {
       await vi.waitFor((): void => expect(release).toBeDefined());
       stream.setActiveTabs({ analysis: 'overview' });
       filters.write('domestic', { type: 'boolean', value: true });
-      release!({ rows: [{ category: '迟到旧数据', value: 999 }], totalCount: 1 });
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      requiredFixture(
+        release,
+        'pending request resolver',
+      )({ rows: [{ category: '迟到旧数据', value: 999 }], totalCount: 1 });
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       expect(snapshots.get('revenue-data')?.status).toBe('loading');
       stream.setActiveTabs({ analysis: 'details' });
       await vi.waitFor((): void => expect(snapshots.get('revenue-data')?.status).toBe('empty'));
@@ -483,7 +502,7 @@ describe('tab-activation', (): void => {
       rows: [{ chart_demo_category: '旧海外结果', chart_demo_revenue: 999 }],
     };
     const gateway: DataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<{ rows: never[] }> {
         return { rows: [] };
       },
     };
@@ -498,8 +517,10 @@ describe('tab-activation', (): void => {
 });
 
 describe('report-export', (): void => {
+  type Entry = { entry: string; amount: number };
+  type EntryPage = { rows: Entry[]; totalCount: number };
   const fixture = __m_fixture_2;
-  function loaded() {
+  function loaded(): Page {
     const parsed = parsePage(fixture);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -507,7 +528,12 @@ describe('report-export', (): void => {
     const params = resolvePageParams('', parsed.page.params ?? []);
     return initializePageParams(parsed.page, params.values);
   }
-  function setup(gateway: DataGateway) {
+  function setup(gateway: DataGateway): {
+    page: Page;
+    filters: ReturnType<typeof createFilterState>;
+    stream: ReturnType<typeof orchestrate>;
+    unsubscribe: () => void;
+  } {
     const page = loaded();
     const filters = createFilterState(initialFilterValues(page.filters ?? []));
     const stream = orchestrate(page, gateway, filters);
@@ -517,14 +543,17 @@ describe('report-export', (): void => {
   it('exports all matching pages, captures filters/sort/header filters before subsequent interaction', async (): Promise<void> => {
     const requests: EffectiveQuery[] = [];
     const gateway: DataGateway = {
-      async fetchData(query) {
+      async fetchData(query): Promise<EntryPage> {
         requests.push(query);
         return {
           rows: Array.from(
             {
               length: Math.min(query.pagination?.limit ?? 10, 53 - (query.pagination?.offset ?? 0)),
             },
-            (_, i) => ({ entry: `row-${i + (query.pagination?.offset ?? 0)}`, amount: i }),
+            (_, i): { entry: string; amount: number } => ({
+              entry: `row-${i + (query.pagination?.offset ?? 0)}`,
+              amount: i,
+            }),
           ),
           totalCount: 53,
         };
@@ -545,7 +574,9 @@ describe('report-export', (): void => {
     );
     const snapshot = result.get('sales');
     expect(snapshot?.status === 'ready' && snapshot.rows.length).toBe(53);
-    expect(requests.map((r): number | undefined => r.pagination?.offset)).toEqual([0, 10, 20, 30, 40, 50]);
+    expect(requests.map((r): number | undefined => r.pagination?.offset)).toEqual([
+      0, 10, 20, 30, 40, 50,
+    ]);
     for (const query of requests) {
       expect(query.filterValues).toContainEqual({
         target: 'time',
@@ -563,13 +594,16 @@ describe('report-export', (): void => {
   it('fails over the row limit, on incomplete pagination and when total changes', async (): Promise<void> => {
     for (const mode of ['limit', 'incomplete', 'changed']) {
       const gateway: DataGateway = {
-        async fetchData(query) {
+        async fetchData(query): Promise<EntryPage> {
           const currentTotal = mode === 'changed' && query.pagination?.offset ? 51 : 53;
           return {
             rows:
               mode === 'incomplete'
                 ? []
-                : Array.from({ length: 10 }, (_, i) => ({ entry: String(i), amount: i })),
+                : Array.from({ length: 10 }, (_, i): { entry: string; amount: number } => ({
+                    entry: String(i),
+                    amount: i,
+                  })),
             totalCount: mode === 'limit' ? 10001 : currentTotal,
           };
         },
@@ -610,89 +644,97 @@ describe('report-export', (): void => {
       exportedRows: 1,
       offsets: [undefined],
     },
-  ])('warns and exports received rows when the total is understated: %j', async (scenario): Promise<void> => {
-    const page = loaded();
-    if (!scenario.paged) {
-      const source = page.dataSources.sales.source;
-      if (source.type !== 'query') {
-        throw Error('fixture');
+  ])(
+    'warns and exports received rows when the total is understated: %j',
+    async (scenario): Promise<void> => {
+      const page = loaded();
+      if (!scenario.paged) {
+        const source = page.dataSources.sales.source;
+        if (source.type !== 'query') {
+          throw Error('fixture');
+        }
+        delete requiredFixture(source.query.body, 'query body').dsl_list[0].order;
+        const table = page.sections[1].components[0];
+        if (table.type === 'table') {
+          table.props.pagination = { mode: 'none' };
+        }
       }
-      delete source.query.body!.dsl_list[0].order;
-      const table = page.sections[1].components[0];
-      if (table.type === 'table') {
-        table.props.pagination = { mode: 'none' };
-      }
-    }
-    const requests: EffectiveQuery[] = [];
-    const gateway: DataGateway = {
-      async fetchData(query) {
-        requests.push(query);
-        return {
-          rows: Array.from({ length: scenario.pageRows }, (_, i) => ({
-            entry: `private-entry-${i}`,
-            amount: i,
-          })),
-          totalCount: scenario.totalCount,
-        };
-      },
-    };
-    const warning = vi.spyOn(console, 'warn').mockImplementation((): void => {});
-    try {
-      const result = await prepareExportSnapshots(
-        page,
-        gateway,
-        new Map(),
-        initialFilterValues(page.filters ?? []),
-        new AbortController().signal,
-        { pageRevisionId: 'revision-for-export' },
-      );
-      const snapshot = result.get('sales');
-      expect(snapshot?.status).toBe('ready');
-      if (snapshot?.status !== 'ready') {
-        throw Error('export did not retain received rows');
-      }
-      expect(snapshot.rows).toHaveLength(scenario.exportedRows);
-      expect(snapshot.rows.at(-1)).toEqual({
-        entry: `private-entry-${scenario.pageRows - 1}`,
-        amount: scenario.pageRows - 1,
-      });
-      expect(snapshot.totalCount).toBe(scenario.exportedRows);
-      expect(requests.map((query): number | undefined => query.pagination?.offset)).toEqual(scenario.offsets);
-      expect(warning).toHaveBeenCalledExactlyOnceWith(
-        expect.stringContaining('EXPORT_TOTAL_COUNT_MISMATCH'),
-        {
-          code: 'EXPORT_TOTAL_COUNT_MISMATCH',
-          pageId: page.id,
-          pageRevisionId: 'revision-for-export',
-          dataSourceIds: ['sales'],
-          dataSourceId: 'sales',
-          dataSourcePath: '/dataSources/sales',
-          components: [
-            {
-              componentId: 'sales-table',
-              componentType: 'table',
-              componentTitle: '经营明细',
-              componentPath: '/sections/1/components/0',
-              sectionId: 'detail',
-              sectionTitle: '经营明细',
-              bindingPath: '/sections/1/components/0/data/main',
-              boundSourceId: 'sales',
-              relation: 'direct',
-            },
-          ],
-          expectedTotalCount: scenario.totalCount,
-          accumulatedRowCount: scenario.exportedRows,
-          pageRowCount: scenario.pageRows,
-          pagination: scenario.paged ? { offset: scenario.offsets.at(-1), limit: 10 } : undefined,
-          completeness: 'unverified',
+      const requests: EffectiveQuery[] = [];
+      const gateway: DataGateway = {
+        async fetchData(query): Promise<EntryPage> {
+          requests.push(query);
+          return {
+            rows: Array.from(
+              { length: scenario.pageRows },
+              (_, i): { entry: string; amount: number } => ({
+                entry: `private-entry-${i}`,
+                amount: i,
+              }),
+            ),
+            totalCount: scenario.totalCount,
+          };
         },
-      );
-      expect(JSON.stringify(warning.mock.calls)).not.toContain('private-entry');
-      expect(JSON.stringify(warning.mock.calls)).not.toContain('filterValues');
-    } finally {
-      warning.mockRestore();
-    }
-  });
+      };
+      const warning = vi.spyOn(console, 'warn').mockImplementation((): void => {});
+      try {
+        const result = await prepareExportSnapshots(
+          page,
+          gateway,
+          new Map(),
+          initialFilterValues(page.filters ?? []),
+          new AbortController().signal,
+          { pageRevisionId: 'revision-for-export' },
+        );
+        const snapshot = result.get('sales');
+        expect(snapshot?.status).toBe('ready');
+        if (snapshot?.status !== 'ready') {
+          throw Error('export did not retain received rows');
+        }
+        expect(snapshot.rows).toHaveLength(scenario.exportedRows);
+        expect(snapshot.rows.at(-1)).toEqual({
+          entry: `private-entry-${scenario.pageRows - 1}`,
+          amount: scenario.pageRows - 1,
+        });
+        expect(snapshot.totalCount).toBe(scenario.exportedRows);
+        expect(requests.map((query): number | undefined => query.pagination?.offset)).toEqual(
+          scenario.offsets,
+        );
+        expect(warning).toHaveBeenCalledExactlyOnceWith(
+          expect.stringContaining('EXPORT_TOTAL_COUNT_MISMATCH'),
+          {
+            code: 'EXPORT_TOTAL_COUNT_MISMATCH',
+            pageId: page.id,
+            pageRevisionId: 'revision-for-export',
+            dataSourceIds: ['sales'],
+            dataSourceId: 'sales',
+            dataSourcePath: '/dataSources/sales',
+            components: [
+              {
+                componentId: 'sales-table',
+                componentType: 'table',
+                componentTitle: '经营明细',
+                componentPath: '/sections/1/components/0',
+                sectionId: 'detail',
+                sectionTitle: '经营明细',
+                bindingPath: '/sections/1/components/0/data/main',
+                boundSourceId: 'sales',
+                relation: 'direct',
+              },
+            ],
+            expectedTotalCount: scenario.totalCount,
+            accumulatedRowCount: scenario.exportedRows,
+            pageRowCount: scenario.pageRows,
+            pagination: scenario.paged ? { offset: scenario.offsets.at(-1), limit: 10 } : undefined,
+            completeness: 'unverified',
+          },
+        );
+        expect(JSON.stringify(warning.mock.calls)).not.toContain('private-entry');
+        expect(JSON.stringify(warning.mock.calls)).not.toContain('filterValues');
+      } finally {
+        warning.mockRestore();
+      }
+    },
+  );
   it('identifies every shared-source consumer including nested Tab tables in the warning', async (): Promise<void> => {
     const page = loaded();
     const table = page.sections[1].components[0];
@@ -720,7 +762,7 @@ describe('report-export', (): void => {
     const warning = vi.spyOn(console, 'warn').mockImplementation((): void => {});
     try {
       const gateway: DataGateway = {
-        async fetchData() {
+        async fetchData(): Promise<EntryPage> {
           return { rows: [{ entry: 'private-entry', amount: 1 }], totalCount: 0 };
         },
       };
@@ -769,7 +811,7 @@ describe('report-export', (): void => {
     };
     const calls: EffectiveQuery[] = [];
     const gateway: DataGateway = {
-      async fetchData(query) {
+      async fetchData(query): Promise<EntryPage> {
         calls.push(query);
         return { rows: [{ entry: 'fresh', amount: 1 }], totalCount: 1 };
       },
@@ -821,7 +863,7 @@ describe('report-export', (): void => {
     const stream = orchestrate(
       page,
       {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[]; totalCount: number }> {
           return { rows: [], totalCount: 0 };
         },
       },
@@ -847,14 +889,15 @@ describe('report-export', (): void => {
     if (source.type !== 'query') {
       throw Error('fixture');
     }
-    delete (source.query.body!.dsl_list[0] as { order?: unknown }).order;
+    delete (requiredFixture(source.query.body, 'query body').dsl_list[0] as { order?: unknown })
+      .order;
     const table = page.sections[1].components[0];
     if (table.type === 'table') {
       table.props.pagination = { mode: 'none' };
     }
     const filters = createFilterState(initialFilterValues(page.filters ?? []));
     const gateway: DataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<{ rows: Entry[] }> {
         return { rows: [{ entry: 'only visible', amount: 1 }] };
       },
     };
@@ -890,17 +933,20 @@ describe('report-export', (): void => {
     if (source.type !== 'query') {
       throw Error('query');
     }
-    source.query.body!.dsl_list[0].order = { limit: 5 };
+    requiredFixture(source.query.body, 'query body').dsl_list[0].order = { limit: 5 };
     const table = page.sections[1].components[0];
     if (table.type === 'table') {
       table.props.pagination = { mode: 'none' };
     }
     const calls: EffectiveQuery[] = [];
     const gateway: DataGateway = {
-      async fetchData(query) {
+      async fetchData(query): Promise<EntryPage> {
         calls.push(query);
         return {
-          rows: Array.from({ length: 5 }, (_, i) => ({ entry: String(i), amount: i })),
+          rows: Array.from({ length: 5 }, (_, i): { entry: string; amount: number } => ({
+            entry: String(i),
+            amount: i,
+          })),
           totalCount: 100,
         };
       },
@@ -921,7 +967,10 @@ describe('report-export', (): void => {
     off();
   });
 
-  function availableExport(page: ReturnType<typeof loaded>, gateway: DataGateway) {
+  function availableExport(
+    page: ReturnType<typeof loaded>,
+    gateway: DataGateway,
+  ): Promise<Map<string, DataSnapshot>> {
     return prepareExportSnapshots(
       page,
       gateway,
@@ -943,13 +992,15 @@ describe('report-export', (): void => {
     if (failed.type !== 'query') {
       throw Error('fixture');
     }
-    failed.query.body!.dsl_list[0].filter = { time: { period: 'month', is_aggregate: true } };
+    requiredFixture(failed.query.body, 'query body').dsl_list[0].filter = {
+      time: { period: 'month', is_aggregate: true },
+    };
     const table = structuredClone(page.sections[1].components[0]);
     table.id = 'failed-table';
     table.data = { main: 'failed' };
     page.sections[1].components.push(table);
     const result = await availableExport(page, {
-      async fetchData(_query, context) {
+      async fetchData(_query, context): Promise<EntryPage> {
         if (context?.dataSourceIds?.includes('failed')) {
           throw new Error('unavailable');
         }
@@ -965,12 +1016,15 @@ describe('report-export', (): void => {
   it('keeps downloaded pages when a later page fails and leaves strict exports strict', async (): Promise<void> => {
     const page = loaded();
     const gateway: DataGateway = {
-      async fetchData(query) {
+      async fetchData(query): Promise<EntryPage> {
         if (query.pagination?.offset) {
           throw new Error('later page failed');
         }
         return {
-          rows: Array.from({ length: 10 }, (_, i) => ({ entry: String(i), amount: i })),
+          rows: Array.from({ length: 10 }, (_, i): { entry: string; amount: number } => ({
+            entry: String(i),
+            amount: i,
+          })),
           totalCount: 23,
         };
       },
@@ -978,7 +1032,10 @@ describe('report-export', (): void => {
     const result = await availableExport(page, gateway);
     expect(result.get('sales')).toMatchObject({
       status: 'ready',
-      rows: Array.from({ length: 10 }, (_, i) => ({ entry: String(i), amount: i })),
+      rows: Array.from({ length: 10 }, (_, i): { entry: string; amount: number } => ({
+        entry: String(i),
+        amount: i,
+      })),
       totalCount: 10,
     });
     await expect(

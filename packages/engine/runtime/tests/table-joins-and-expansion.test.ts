@@ -1,17 +1,19 @@
-import { expect, it, beforeAll, afterAll, describe, vi } from 'vitest';
+import { type Mock, expect, it, beforeAll, afterAll, describe, vi } from 'vitest';
 import fixture from '../../../page/fixtures/contract-valid/paged-join-page.json';
 import { officeGateway } from '../../../data-execution/tests/fixtures/office-gateway';
 import { parsePage, resolvePageParams, type Page as __m_Page_2 } from '@metriccanvas/page';
 import {
+  type FieldValue,
   type DataSnapshot,
   type EffectiveQuery,
   type Page,
   type Row,
   type JsonObject,
   type TableComponent,
+  type TableQueryView,
 } from '@metriccanvas/page/internal';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
-import { createPageDataExecutor } from '@metriccanvas/data-execution';
+import { type DataGatewayResult, createPageDataExecutor } from '@metriccanvas/data-execution';
 import fs from 'node:fs';
 import { readFileSync } from 'node:fs';
 import { createFilterState } from '../src/filter-state';
@@ -29,16 +31,21 @@ import {
   orchestrate as __m_orchestrate_2,
   type PageDataSnapshots as __m_PageDataSnapshots_2,
 } from '../src';
-import { createRowExpansionController, singleExpandableParent } from '../src/table/expansion';
+import {
+  type RowTableInstance,
+  createRowExpansionController,
+  singleExpandableParent,
+} from '../src/table/expansion';
 import { initialQuerySourceIds } from '../../../data-execution/src/query/source-scope';
 import { resolveNavigationTarget } from '../src/navigate';
 import { compilePresentation, resolvePresentationRow } from '../src/presentation';
 import { alignTableRows } from '../../widgets/src/components/table/model/rows';
 import { type NamedDataSlots } from '../../widgets/src/shared/component-data';
+import { requiredFixture } from './required-fixture';
 
 describe('paged-join-session', (): void => {
   const root = 'office-overview';
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   function page(): Page {
     const p = parsePage(fixture);
     if (!p.ok) {
@@ -46,8 +53,8 @@ describe('paged-join-session', (): void => {
     }
     return p.page;
   }
-  function keys(s: DataSnapshot | undefined) {
-    return s?.status === 'ready' ? s.rows.map((row) => row['rep-office-code']) : [];
+  function keys(s: DataSnapshot | undefined): FieldValue[] {
+    return s?.status === 'ready' ? s.rows.map((row): FieldValue => row['rep-office-code']) : [];
   }
   it('two tables share definitions and requests but commit independent views; ordinary graph stays complete', async (): Promise<void> => {
     const p = page();
@@ -95,7 +102,11 @@ describe('paged-join-session', (): void => {
     let resolveOld: (result: { rows: Row[]; totalCount: number }) => void = (): void => {};
     let oldSignal: AbortSignal | undefined;
     const slow = {
-      fetchData(query: EffectiveQuery, _context: unknown, signal?: AbortSignal) {
+      fetchData(
+        query: EffectiveQuery,
+        _context: unknown,
+        signal?: AbortSignal,
+      ): Promise<DataGatewayResult> | Promise<{ rows: Row[]; totalCount: number }> {
         if (query.pagination && 'bidding-amount' in query.fieldMappings) {
           oldSignal = signal;
           return new Promise<{ rows: Row[]; totalCount: number }>(
@@ -156,7 +167,7 @@ describe('record-join-session', (): void => {
       'utf8',
     ),
   );
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   it('invalidates the record source and resets paging when only a local time filter changes', async (): Promise<void> => {
     const parsed = parsePage(original);
     if (!parsed.ok) {
@@ -199,7 +210,7 @@ describe('record-join-query-params', (): void => {
   const server = createDqeSimServer({ logger: false });
   let endpoint = '';
   beforeAll(async (): Promise<void> => {
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
     const address = server.address();
     if (!address || typeof address === 'string') {
       throw new Error('Sim HTTP address');
@@ -207,7 +218,7 @@ describe('record-join-query-params', (): void => {
     endpoint = 'http://127.0.0.1:' + address.port + DQE_EXECUTE_PATH;
   });
   afterAll(async (): Promise<void> => {
-    await new Promise<void>((resolve) => server.close((): void => resolve()));
+    await new Promise<void>((resolve): typeof server => server.close((): void => resolve()));
   });
 
   function load(search: string, raw: unknown = document): __m_Page_2 {
@@ -223,7 +234,18 @@ describe('record-join-query-params', (): void => {
     }
     return initializePageParams(parsed.page, inputs.values);
   }
-  function start(search: string, state = 'ready', raw: unknown = document) {
+  interface RecordJoinRun {
+    page: Page;
+    preview: { calls: EffectiveQuery[] };
+    items: JsonObject[];
+    candidates: Mock<ReturnType<typeof createDqeGateway>['fetchDimensionValues']>;
+    filters: ReturnType<typeof createFilterState>;
+    stream: ReturnType<typeof orchestrate>;
+    stop: () => void;
+    snapshot: () => DataSnapshot | undefined;
+  }
+
+  function start(search: string, state = 'ready', raw: unknown = document): RecordJoinRun {
     const loaded = load(search, raw);
     const target = loaded.sections.find((section): boolean => section.id === 'record-join-query-params');
     const page = target
@@ -239,7 +261,7 @@ describe('record-join-query-params', (): void => {
       },
     });
     const fetchData = dataGateway.fetchData.bind(dataGateway);
-    vi.spyOn(dataGateway, 'fetchData').mockImplementation((query, context, signal) => {
+    vi.spyOn(dataGateway, 'fetchData').mockImplementation((query, context, signal): Promise<DataGatewayResult> => {
       calls.push(structuredClone(query));
       return fetchData(query, context, signal);
     });
@@ -440,7 +462,12 @@ describe('record-join-query-params', (): void => {
             ),
           },
         },
-        sections: [document.sections.find((section): boolean => section.id === 'record-join-query-params')!],
+        sections: [
+          requiredFixture(
+            document.sections.find((section): boolean => section.id === 'record-join-query-params'),
+            'page section',
+          ),
+        ],
         dataSources: {
           decisions: document.dataSources.decisions,
           basics: document.dataSources.basics,
@@ -481,8 +508,25 @@ describe('record-join-query-params', (): void => {
 });
 
 describe('row-expansion', (): void => {
+  function expandedView(instance: RowTableInstance | undefined, id: string): TableQueryView {
+    const row = requiredFixture(instance, 'expanded row');
+    const stream = requiredFixture(row.stream, 'expanded row stream');
+    return requiredFixture(stream.getQueryView(id), 'expanded table view');
+  }
+
+  type Order = {
+    'customer-id': string;
+    'order-id': string;
+    product: string;
+    amount: number;
+  };
+  interface OrderPage {
+    rows: Order[];
+    totalCount: number;
+  }
+
   type Page = __m_Page_2;
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   function fixture(kind = 'query'): { page: Page; table: TableComponent; rows: Row[] } {
     const parsed = parsePage(
       JSON.parse(
@@ -506,23 +550,22 @@ describe('row-expansion', (): void => {
     }
     return { page, table, rows: source.source.rows };
   }
-  function result(query: EffectiveQuery) {
+  function result(query: EffectiveQuery): OrderPage {
     const id = query.filterValues.find((value) => value.target === 'dimension');
     const customer = id?.target === 'dimension' ? id.values[0] : 'none';
-    const all = Array.from({ length: 25 }, (_, index) => ({
+    const all = Array.from({ length: 25 }, (_, index): Order => ({
       'customer-id': String(customer),
       'order-id': `${customer}-${index}`,
       product: `产品${index}`,
       amount: index,
     }));
-    const matching = query.search
-      ? all.filter((row): boolean => row.product.includes(query.search!.query))
+    const { search } = query;
+    const matching = search
+      ? all.filter((row): boolean => row.product.includes(search.query))
       : all;
+    const { offset, limit } = requiredFixture(query.pagination, 'expanded query pagination');
     return {
-      rows: matching.slice(
-        query.pagination!.offset,
-        query.pagination!.offset + query.pagination!.limit,
-      ),
+      rows: matching.slice(offset, offset + limit),
       totalCount: matching.length,
     };
   }
@@ -546,7 +589,7 @@ describe('row-expansion', (): void => {
       let calls = 0;
       expect(initialQuerySourceIds(page)).toEqual([]);
       const stop = orchestrate(page, {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           calls++;
           return { rows: [] };
         },
@@ -563,7 +606,7 @@ describe('row-expansion', (): void => {
         page,
         table,
         {
-          async fetchData(query) {
+          async fetchData(query): Promise<OrderPage> {
             received.push(query);
             return result(query);
           },
@@ -578,25 +621,41 @@ describe('row-expansion', (): void => {
       expect(received).toHaveLength(2);
       expect(filters.size).toBe(0);
       expect(received[0].sort).toEqual([{ queryField: 'row_order_id', direction: 'asc' }]);
-      const first = controller.get(rows[0])!;
-      const second = controller.get(rows[1])!;
-      first.stream!.setQueryPage(first.table.data.main, 1);
+      const first = requiredFixture(controller.get(rows[0]), 'expanded row');
+      const second = requiredFixture(controller.get(rows[1]), 'expanded row');
+      requiredFixture(first.stream, 'expanded row stream').setQueryPage(first.table.data.main, 1);
       await flush();
-      expect(received.at(-1)!.pagination).toEqual({ offset: 10, limit: 10 });
-      expect(second.stream!.getQueryView(second.table.data.main)!.pageIndex).toBe(0);
-      first.stream!.setQuerySort(first.table.data.main, [{ field: 'product', direction: 'desc' }]);
+      expect(requiredFixture(received.at(-1), 'latest query').pagination).toEqual({
+        offset: 10,
+        limit: 10,
+      });
+      expect(expandedView(second, second.table.data.main).pageIndex).toBe(0);
+      requiredFixture(first.stream, 'expanded row stream').setQuerySort(first.table.data.main, [
+        { field: 'product', direction: 'desc' },
+      ]);
       await flush();
-      expect(received.at(-1)!.sort).toEqual([{ queryField: 'row_product', direction: 'desc' }]);
-      first.stream!.setQuerySearch(first.table.data.main, { fields: ['product'], query: '产品24' });
+      expect(requiredFixture(received.at(-1), 'latest query').sort).toEqual([
+        { queryField: 'row_product', direction: 'desc' },
+      ]);
+      requiredFixture(first.stream, 'expanded row stream').setQuerySearch(first.table.data.main, {
+        fields: ['product'],
+        query: '产品24',
+      });
       await flush();
       expect(first.snapshots.get(first.table.data.main)).toMatchObject({
         status: 'ready',
         totalCount: 1,
       });
-      expect(second.stream!.getQueryView(second.table.data.main)!.search).toBeUndefined();
-      first.stream!.setQueryPageSize(first.table.data.main, 20);
+      expect(expandedView(second, second.table.data.main).search).toBeUndefined();
+      requiredFixture(first.stream, 'expanded row stream').setQueryPageSize(
+        first.table.data.main,
+        20,
+      );
       await flush();
-      expect(received.at(-1)!.pagination).toEqual({ offset: 0, limit: 20 });
+      expect(requiredFixture(received.at(-1), 'latest query').pagination).toEqual({
+        offset: 0,
+        limit: 20,
+      });
       controller.dispose();
     });
     it('cancels folded instances, discards ignored-abort late responses and starts afresh', async (): Promise<void> => {
@@ -610,7 +669,7 @@ describe('row-expansion', (): void => {
         page,
         table,
         {
-          fetchData(query, _context, signal) {
+          fetchData(query, _context, signal): Promise<DataGatewayResult> {
             return new Promise((finish): number => pending.push({ query, signal, finish }));
           },
         },
@@ -620,18 +679,21 @@ describe('row-expansion', (): void => {
       );
       controller.toggle(rows[0]);
       await flush();
-      const old = controller.get(rows[0])!;
+      const old = requiredFixture(controller.get(rows[0]), 'expanded row');
       controller.toggle(rows[0]);
-      expect(pending[0].signal!.aborted).toBe(true);
+      expect(requiredFixture(pending[0].signal, 'abort signal').aborted).toBe(true);
       controller.toggle(rows[0]);
       await flush();
       pending[0].finish(result(pending[0].query));
       await flush();
       expect(controller.get(rows[0])).not.toBe(old);
-      expect(controller.get(rows[0])!.snapshots.get(old.table.data.main)?.status).toBe('loading');
+      expect(
+        requiredFixture(controller.get(rows[0]), 'expanded row').snapshots.get(old.table.data.main)
+          ?.status,
+      ).toBe('loading');
       pending[1].finish(result(pending[1].query));
       await flush();
-      expect(controller.get(rows[0])!.stream!.getQueryView(old.table.data.main)!.pageIndex).toBe(
+      expect(expandedView(controller.get(rows[0]), old.table.data.main).pageIndex).toBe(
         0,
       );
       controller.dispose();
@@ -644,7 +706,7 @@ describe('row-expansion', (): void => {
         page,
         table,
         {
-          async fetchData(query) {
+          async fetchData(query): Promise<OrderPage> {
             calls++;
             if (fail) {
               throw Error('temporary');
@@ -657,7 +719,7 @@ describe('row-expansion', (): void => {
         (): void => {},
       );
       // Valid instance identity with a missing bound input must not query.
-      const binding = table.props.rowExpansion!.data;
+      const binding = requiredFixture(table.props.rowExpansion, 'row expansion').data;
       if (binding.type !== 'query') {
         throw Error('fixture');
       }
@@ -666,21 +728,26 @@ describe('row-expansion', (): void => {
       await flush();
       expect(calls).toBe(0);
       expect(
-        controller.get({ 'customer-id': 'missing' })!.snapshots.get('orders-default')?.status,
+        requiredFixture(controller.get({ 'customer-id': 'missing' }), 'expanded row').snapshots.get(
+          'orders-default',
+        )?.status,
       ).toBe('error');
       controller.clear();
       binding.bindings['customer-default'] = { source: 'row', field: 'customer-id' };
       controller.toggle(rows[0]);
       await flush();
-      const instance = controller.get(rows[0])!;
+      const instance = requiredFixture(controller.get(rows[0]), 'expanded row');
       fail = true;
-      instance.stream!.setQueryPage(instance.table.data.main, 1);
+      requiredFixture(instance.stream, 'expanded row stream').setQueryPage(
+        instance.table.data.main,
+        1,
+      );
       await flush();
       expect(instance.snapshots.get(instance.table.data.main)?.status).toBe('error');
       fail = false;
       controller.retry(rows[0]);
       await flush();
-      expect(instance.stream!.getQueryView(instance.table.data.main)!.pageIndex).toBe(1);
+      expect(expandedView(instance, instance.table.data.main).pageIndex).toBe(1);
       expect(instance.snapshots.get(instance.table.data.main)?.status).toBe('ready');
       controller.dispose();
       const nested = fixture('inline');
@@ -703,9 +770,8 @@ describe('row-expansion', (): void => {
         (): void => {},
       );
       local.toggle(duplicate);
-      expect(
-        local.get(duplicate)!.snapshots.get(local.get(duplicate)!.table.data.main)?.status,
-      ).toBe('error');
+      const duplicateChild = requiredFixture(local.get(duplicate), 'duplicate child row');
+      expect(duplicateChild.snapshots.get(duplicateChild.table.data.main)?.status).toBe('error');
       local.dispose();
     });
     it('bounds concurrent scopes and removes a folded request from the queue', async (): Promise<void> => {
@@ -718,7 +784,7 @@ describe('row-expansion', (): void => {
         page,
         table,
         {
-          fetchData(query) {
+          fetchData(query): Promise<DataGatewayResult> {
             return new Promise((finish): number => pending.push({ query, finish }));
           },
         },
@@ -726,7 +792,9 @@ describe('row-expansion', (): void => {
         new Map(),
         (): void => {},
       );
-      const parents = Array.from({ length: 6 }, (_, i) => ({ 'customer-id': `C${i}` }));
+      const parents = Array.from({ length: 6 }, (_, i): { 'customer-id': string } => ({
+        'customer-id': `C${i}`,
+      }));
       for (const parent of parents) {
         controller.toggle(parent);
       }
@@ -757,7 +825,7 @@ describe('row-expansion', (): void => {
         page,
         table,
         {
-          async fetchData(query) {
+          async fetchData(query): Promise<OrderPage> {
             calls++;
             return result(query);
           },
@@ -769,8 +837,8 @@ describe('row-expansion', (): void => {
       try {
         control.toggle(rows[0]);
         await flush();
-        const child = control.get(rows[0])!;
-        child.stream!.setQueryPage(child.table.data.main, 1);
+        const child = requiredFixture(control.get(rows[0]), 'expanded row');
+        requiredFixture(child.stream, 'expanded row stream').setQueryPage(child.table.data.main, 1);
         await flush();
         expect(calls).toBe(2);
         control.toggle(rows[0]);
@@ -778,10 +846,12 @@ describe('row-expansion', (): void => {
         control.toggle(rows[0]);
         await flush();
         expect(calls).toBe(2);
-        expect(control.get(rows[0])!.stream!.getQueryView(child.table.data.main)!.pageIndex).toBe(
-          1,
-        );
-        expect(control.get(rows[0])!.snapshots.get(child.table.data.main)).toMatchObject({
+        expect(expandedView(control.get(rows[0]), child.table.data.main).pageIndex).toBe(1);
+        expect(
+          requiredFixture(control.get(rows[0]), 'expanded row').snapshots.get(
+            child.table.data.main,
+          ),
+        ).toMatchObject({
           status: 'ready',
           rows: [
             expect.objectContaining({ 'order-id': 'C01-10' }),
@@ -800,7 +870,7 @@ describe('row-expansion', (): void => {
         page,
         table,
         {
-          async fetchData(query) {
+          async fetchData(query): Promise<OrderPage> {
             calls++;
             return result(query);
           },
@@ -841,7 +911,7 @@ describe('row-expansion', (): void => {
         page,
         table,
         {
-          async fetchData(query) {
+          async fetchData(query): Promise<OrderPage> {
             calls++;
             return result(query);
           },
@@ -900,7 +970,7 @@ describe('row-expansion', (): void => {
         page,
         table,
         {
-          async fetchData() {
+          async fetchData(): Promise<{ rows: never[]; totalCount: number }> {
             calls++;
             if (calls === 1) {
               throw Error('failed');
@@ -915,7 +985,10 @@ describe('row-expansion', (): void => {
       try {
         control.toggle(rows[0]);
         await flush();
-        expect(control.get(rows[0])!.snapshots.get('orders-default')?.status).toBe('error');
+        expect(
+          requiredFixture(control.get(rows[0]), 'expanded row').snapshots.get('orders-default')
+            ?.status,
+        ).toBe('error');
         control.toggle(rows[0]);
         control.toggle(rows[0]);
         await flush();
@@ -924,7 +997,9 @@ describe('row-expansion', (): void => {
         control.toggle(rows[0]);
         await flush();
         expect(calls).toBe(2);
-        expect(control.get(rows[0])!.snapshots.get('orders-default')).toMatchObject({
+        expect(
+          requiredFixture(control.get(rows[0]), 'expanded row').snapshots.get('orders-default'),
+        ).toMatchObject({
           status: 'empty',
           totalCount: 0,
         });
@@ -936,12 +1011,14 @@ describe('row-expansion', (): void => {
     it('bounds retained closed parents to twenty and disposes on page teardown', async (): Promise<void> => {
       const { page, table } = fixture();
       let calls = 0;
-      const parents = Array.from({ length: 21 }, (_, i) => ({ 'customer-id': `P${i}` }));
+      const parents = Array.from({ length: 21 }, (_, i): { 'customer-id': string } => ({
+        'customer-id': `P${i}`,
+      }));
       const control = createRowExpansionController(
         page,
         table,
         {
-          async fetchData(query) {
+          async fetchData(query): Promise<OrderPage> {
             calls++;
             return result(query);
           },

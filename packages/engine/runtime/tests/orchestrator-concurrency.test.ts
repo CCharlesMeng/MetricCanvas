@@ -4,6 +4,7 @@ import { type EffectiveQuery, type Row } from '@metriccanvas/page/internal';
 import { createFilterState } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway } from '../src/ports';
+import type { DataGatewayResult } from '@metriccanvas/data-execution';
 
 describe('cancel-stale-queries', (): void => {
   const flush = (): Promise<unknown> =>
@@ -20,7 +21,7 @@ describe('cancel-stale-queries', (): void => {
   function controllableGateway(): { gateway: DataGateway; calls: GatewayCall[] } {
     const calls: GatewayCall[] = [];
     const gateway: DataGateway = {
-      fetchData(query, _diagnosticContext, signal) {
+      fetchData(query, _diagnosticContext, signal): Promise<DataGatewayResult> {
         return new Promise((resolve, reject): void => {
           calls.push({ query, signal, resolve, reject });
         });

@@ -17,7 +17,7 @@ import { createDqeGateway } from '@metriccanvas/data-execution/dqe';
 import example from '../../../../pages/capabilities/query/query-execution-and-objects.json';
 
 describe('orchestrator', (): void => {
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
   function page(): Page {
     return {
@@ -173,10 +173,16 @@ describe('orchestrator', (): void => {
       }
       source.initial = {
         capturedAt: '2026-09-30T00:00:00Z',
-        rows: Array.from({ length: 20 }, (_, i) => ({ region: `区域${i}`, revenue: i })),
+        rows: Array.from({ length: 20 }, (_, i): { region: string; revenue: number } => ({
+          region: `区域${i}`,
+          revenue: i,
+        })),
         totalCount: 714,
       };
-      const rows = Array.from({ length: 714 }, (_, i) => ({ region: `区域${i}`, revenue: i }));
+      const rows = Array.from({ length: 714 }, (_, i): { region: string; revenue: number } => ({
+        region: `区域${i}`,
+        revenue: i,
+      }));
       let calls = 0;
       const gateway: DataGateway = {
         async fetchData() {
@@ -236,10 +242,13 @@ describe('orchestrator', (): void => {
         source.source.initial = {
           capturedAt: '2026-10-08T00:00:00Z',
           totalCount,
-          rows: Array.from({ length: Math.min(20, totalCount) }, (_, revenue) => ({
-            region: '首屏',
-            revenue,
-          })),
+          rows: Array.from(
+            { length: Math.min(20, totalCount) },
+            (_, revenue): { region: string; revenue: number } => ({
+              region: '首屏',
+              revenue,
+            }),
+          ),
         };
         document.dataSources[id] = source;
         document.sections[0].components.push({
@@ -653,7 +662,7 @@ describe('orchestrator-helpers', (): void => {
 });
 
 describe('section-request-order', (): void => {
-  const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const turn = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
   function fixture(): Page {
     const document = structuredClone(example);
