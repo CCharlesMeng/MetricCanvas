@@ -56,6 +56,6 @@
 
 - `packages/data-execution/tests/source-program-read-policy.test.ts`（取消、失败传播与快照捕获冻结）
 - `packages/data-execution/tests/source-candidate-window.test.ts`、`packages/data-execution/tests/source-candidates.test.ts`
-- `packages/data-execution/tests/table-slot-search.test.ts`、`packages/data-execution/tests/table-slot-search-batches.test.ts`
+- `packages/data-execution/tests/table/table-slot-search.test.ts`、`packages/data-execution/tests/table/table-slot-search-batches.test.ts`
 - `packages/data-execution/tests/export-diagnostics.test.ts`、`packages/data-execution/tests/ordinary-screen-progress.test.ts`
-- `packages/data-execution/tests/paged-join.test.ts`、`packages/data-execution/tests/paged-union.test.ts`
+- `packages/data-execution/tests/paged-join/paged-join.test.ts`、`packages/data-execution/tests/paged-union/paged-union.test.ts`
