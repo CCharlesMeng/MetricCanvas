@@ -264,6 +264,12 @@ describe('flow-report-components', (): void => {
 });
 
 describe('ai-summary', (): void => {
+  type SummaryFixture = {
+    sections: Array<{
+      components: Array<{ data?: { main: string }; props: { promptTemplate?: string } }>;
+    }>;
+  };
+
   function document(): Page {
     return {
       schemaVersion: '6.5',
@@ -317,7 +323,7 @@ describe('ai-summary', (): void => {
     });
 
     it('拒绝 data 槽和空 promptTemplate', (): void => {
-      const withData = structuredClone(document()) as unknown as Record<string, any>;
+      const withData = structuredClone(document()) as SummaryFixture;
       withData.sections[0].components[0].data = { main: 'risks' };
       expect(validate(withData)).toEqual(
         expect.arrayContaining([
@@ -328,7 +334,7 @@ describe('ai-summary', (): void => {
         ]),
       );
 
-      const emptyPrompt = structuredClone(document()) as unknown as Record<string, any>;
+      const emptyPrompt = structuredClone(document()) as SummaryFixture;
       emptyPrompt.sections[0].components[0].props.promptTemplate = '';
       expect(validate(emptyPrompt)).toEqual(
         expect.arrayContaining([

@@ -48,6 +48,7 @@ import tabContentTable from '../fixtures/contract-valid/tab-content-table.json';
 import { rowExpansionErrors } from '../src/table/validate-expansion';
 import { presentationPolicyErrors } from '../src/edit/presentation-policy';
 import { validate } from '../src/validate';
+import type { Page } from '../src/page';
 import { hotspotCases } from './fixtures/complexity-hotspot-cases';
 import expected from './fixtures/complexity-hotspot-errors.json';
 import dateFixture from '../fixtures/contract-valid/report-date-filters-page.json';
@@ -828,8 +829,8 @@ describe('complexity-hotspot-parity', (): void => {
     it.each(Object.entries(hotspotCases()))('%s', (name, page): void => {
       const original = structuredClone(page);
       const result = {
-        expansion: rowExpansionErrors(page, validate),
-        policy: presentationPolicyErrors(page),
+        expansion: rowExpansionErrors(page as Page, validate),
+        policy: presentationPolicyErrors(page as Page),
       };
       expect(JSON.parse(JSON.stringify(result))).toEqual(expected[name as keyof typeof expected]);
       expect(page).toEqual(original);

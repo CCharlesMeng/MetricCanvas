@@ -277,7 +277,19 @@ describe('i18n', (): void => {
           },
         },
       });
-      const localized = localizePageDocument(doc, 'en-US') as Record<string, any>;
+      type OfficeTable = {
+        columns: Array<{
+          pinnedTop: { text: string };
+          openDetail: { title: string; fields: Array<{ label: string }> };
+        }>;
+        rowExpansion: { table: { columns: unknown[] } };
+      };
+      const localized = localizePageDocument(doc, 'en-US') as typeof doc & {
+        filters: Array<{ hierarchy: Array<{ label: string }> }>;
+        sections: Array<{
+          components: [{ props: { filterRows: Array<{ title: string }> } }, { props: OfficeTable }];
+        }>;
+      };
       expect(localized.filters[0].hierarchy.map((h: { label: string }): string => h.label)).toEqual([
         'Region Dept',
         'Rep Office',
@@ -1184,7 +1196,9 @@ describe('i18n', (): void => {
           },
         },
       });
-      const localized = localizePageDocument(doc, 'en-US') as Record<string, any>;
+      const localized = localizePageDocument(doc, 'en-US') as typeof doc & {
+        filters: [{ label: string }, { dimension: string; options: unknown[] }];
+      };
       expect(localized.meta.title).toBe('Execution Efficiency - Rep Office');
       // Built-in glossary covers 统计期间 without repeating in page.i18n
       expect(localized.filters[0].label).toBe('Period');

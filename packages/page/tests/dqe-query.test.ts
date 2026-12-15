@@ -559,7 +559,7 @@ describe('dqe-object-query', (): void => {
       }
       const resolved = initializeQueryParams(
         query,
-        new Map<string, any>([
+        new Map<string, string[] | { start: string; end: string }>([
           ['business-input', ['B002']],
           ['period-input', { start: '2024-02', end: '2024-02' }],
         ]),

@@ -19,6 +19,10 @@ import {
   type TableLintReport,
 } from '../src/lint/table-linter';
 
+type WithComponents<T> = { sections: Array<{ components: T[] }> };
+type MetricFixture = { props: { rows: Array<{ valueField: unknown }> } };
+type ContainerFixture<T> = WithComponents<{ props: T; data?: { main: string } }>;
+
 describe('structured-diagnostics', (): void => {
   function cloneDoc<T>(doc: T): T {
     return structuredClone(doc);
@@ -100,7 +104,7 @@ describe('structured-diagnostics', (): void => {
         }),
       ]);
 
-      const badSpanDoc = cloneDoc(inlineReport) as Record<string, any>;
+      const badSpanDoc = cloneDoc(inlineReport);
       badSpanDoc.sections[0].components[1].layout.span = 99;
       expect(parsePage(badSpanDoc).errors).toEqual([
         expect.objectContaining({
@@ -112,7 +116,7 @@ describe('structured-diagnostics', (): void => {
         }),
       ]);
 
-      const badTypeDoc = cloneDoc(inlineReport) as Record<string, any>;
+      const badTypeDoc = cloneDoc(inlineReport) as WithComponents<{ layout: { span: unknown } }>;
       badTypeDoc.sections[0].components[1].layout.span = 'twelve';
       expect(parsePage(badTypeDoc).errors).toEqual([
         expect.objectContaining({
@@ -144,7 +148,7 @@ describe('structured-diagnostics', (): void => {
 
   describe('判别联合与形状联合收敛 (component / filterDeclaration / pageParam / fieldBinding)', (): void => {
     it('component 未知判别值输出单条 INVALID_DISCRIMINATOR 且无 sibling 噪声', (): void => {
-      const doc = cloneDoc(inlineReport) as Record<string, any>;
+      const doc = cloneDoc(inlineReport);
       doc.sections[0].components[1].type = 'metricCardTypo';
       const before = JSON.stringify(doc);
 
@@ -169,7 +173,7 @@ describe('structured-diagnostics', (): void => {
     });
 
     it('component 已知类型内字段拼写错误或缺失必填项仅报该分支错误（含 detailViews）', (): void => {
-      const doc = cloneDoc(inlineReport) as Record<string, any>;
+      const doc = cloneDoc(inlineReport) as WithComponents<{ props: Record<string, unknown> }>;
       doc.sections[0].components[1].props.unknownMetricProp = true;
       const errors = parsePage(doc).errors;
       expect(errors).toEqual([
@@ -181,7 +185,7 @@ describe('structured-diagnostics', (): void => {
       ]);
       assertNoUnionNoise(errors);
 
-      const detailDoc = cloneDoc(inlineReport) as Record<string, any>;
+      const detailDoc = cloneDoc(inlineReport) as typeof inlineReport & { detailViews?: unknown[] };
       detailDoc.detailViews = [
         {
           id: 'detail-view',
@@ -209,7 +213,7 @@ describe('structured-diagnostics', (): void => {
     });
 
     it('filterDeclaration 未知类型与已知类型内字段错误均无 sibling 噪声', (): void => {
-      const unknownFilterDoc = cloneDoc(queryDashboard) as Record<string, any>;
+      const unknownFilterDoc = cloneDoc(queryDashboard);
       unknownFilterDoc.filters[0].type = 'dropdown';
       const unknownErrors = parsePage(unknownFilterDoc).errors;
       expect(unknownErrors).toHaveLength(1);
@@ -229,7 +233,7 @@ describe('structured-diagnostics', (): void => {
       );
       assertNoUnionNoise(unknownErrors);
 
-      const badPropDoc = cloneDoc(queryDashboard) as Record<string, any>;
+      const badPropDoc = cloneDoc(queryDashboard) as { filters: Record<string, unknown>[] };
       badPropDoc.filters[0].typoOption = true;
       const badPropErrors = parsePage(badPropDoc).errors;
       expect(badPropErrors).toEqual([
@@ -282,7 +286,9 @@ describe('structured-diagnostics', (): void => {
     });
 
     it('pageParam 分组形态（query.dimensions / query.times / display）错误无 params anyOf 噪声', (): void => {
-      const dimTypoDoc = cloneDoc(groupedParamsPage) as Record<string, any>;
+      const dimTypoDoc = cloneDoc(groupedParamsPage) as {
+        params: { query: { dimensions: Record<string, unknown>[] } };
+      };
       dimTypoDoc.params.query.dimensions[0].dimName = '区域';
       const dimErrors = parsePage(dimTypoDoc).errors;
       expect(dimErrors).toEqual([
@@ -293,7 +299,9 @@ describe('structured-diagnostics', (): void => {
       ]);
       assertNoUnionNoise(dimErrors);
 
-      const timeMissingDoc = cloneDoc(groupedParamsPage) as Record<string, any>;
+      const timeMissingDoc = cloneDoc(groupedParamsPage) as {
+        params: { query: { times: { granularity?: string }[] } };
+      };
       delete timeMissingDoc.params.query.times[0].granularity;
       const timeErrors = parsePage(timeMissingDoc).errors;
       expect(timeErrors).toEqual([
@@ -304,7 +312,9 @@ describe('structured-diagnostics', (): void => {
       ]);
       assertNoUnionNoise(timeErrors);
 
-      const displayBadTypeDoc = cloneDoc(groupedParamsPage) as Record<string, any>;
+      const displayBadTypeDoc = cloneDoc(groupedParamsPage) as {
+        params: { display?: { id: string; type: string }[] };
+      };
       displayBadTypeDoc.params.display = [{ id: 'note', type: 'date' }];
       const displayErrors = parsePage(displayBadTypeDoc).errors;
       expect(displayErrors).toEqual([
@@ -318,7 +328,7 @@ describe('structured-diagnostics', (): void => {
     });
 
     it('fieldBinding 按运行时形态收敛（string / static object / byFilter / 非法类型）', (): void => {
-      const badStringDoc = cloneDoc(inlineReport) as Record<string, any>;
+      const badStringDoc = cloneDoc(inlineReport) as WithComponents<MetricFixture>;
       badStringDoc.sections[0].components[1].props.rows[0].valueField = '123bad';
       const stringErrors = parsePage(badStringDoc).errors;
       expect(stringErrors).toEqual([
@@ -329,7 +339,7 @@ describe('structured-diagnostics', (): void => {
       ]);
       assertNoUnionNoise(stringErrors);
 
-      const badStaticDoc = cloneDoc(inlineReport) as Record<string, any>;
+      const badStaticDoc = cloneDoc(inlineReport) as WithComponents<MetricFixture>;
       badStaticDoc.sections[0].components[1].props.rows[0].valueField = {
         field: 'gmv',
         badBindingProp: true,
@@ -343,7 +353,7 @@ describe('structured-diagnostics', (): void => {
       ]);
       assertNoUnionNoise(staticErrors);
 
-      const badFormatDoc = cloneDoc(inlineReport) as Record<string, any>;
+      const badFormatDoc = cloneDoc(inlineReport) as WithComponents<MetricFixture>;
       badFormatDoc.sections[0].components[1].props.rows[0].valueField = {
         field: 'gmv',
         format: 'number-99',
@@ -357,7 +367,7 @@ describe('structured-diagnostics', (): void => {
       ]);
       assertNoUnionNoise(formatErrors);
 
-      const badByFilterDoc = cloneDoc(inlineReport) as Record<string, any>;
+      const badByFilterDoc = cloneDoc(inlineReport) as WithComponents<MetricFixture>;
       badByFilterDoc.sections[0].components[1].props.rows[0].valueField = {
         byFilter: {
           filterId: 'INVALID!',
@@ -379,7 +389,7 @@ describe('structured-diagnostics', (): void => {
       ]);
       assertNoUnionNoise(byFilterErrors);
 
-      const badTypeDoc = cloneDoc(inlineReport) as Record<string, any>;
+      const badTypeDoc = cloneDoc(inlineReport) as WithComponents<MetricFixture>;
       badTypeDoc.sections[0].components[1].props.rows[0].valueField = 123;
       const typeErrors = parsePage(badTypeDoc).errors;
       expect(typeErrors).toEqual([
@@ -395,7 +405,7 @@ describe('structured-diagnostics', (): void => {
 
   describe('嵌套容器子组件收敛与既有引导错误保持', (): void => {
     it('tabContainer（components[] 与旧 component）子组件错误无 tabItem/tabContent 噪声且保留引导错误', (): void => {
-      const multiDoc = cloneDoc(inlineReport) as Record<string, any>;
+      const multiDoc = cloneDoc(inlineReport) as WithComponents<Record<string, unknown>>;
       multiDoc.sections[0].components[1] = {
         id: 'tabs-main',
         type: 'tabContainer',
@@ -427,7 +437,7 @@ describe('structured-diagnostics', (): void => {
       ]);
       assertNoUnionNoise(multiErrors);
 
-      const legacySingleDoc = cloneDoc(inlineReport) as Record<string, any>;
+      const legacySingleDoc = cloneDoc(inlineReport) as WithComponents<Record<string, unknown>>;
       legacySingleDoc.sections[0].components[1] = {
         id: 'tabs-legacy',
         type: 'tabContainer',
@@ -457,7 +467,9 @@ describe('structured-diagnostics', (): void => {
       ]);
       assertNoUnionNoise(legacyErrors);
 
-      const guidedTabDoc = cloneDoc(multiDoc);
+      const guidedTabDoc = cloneDoc(multiDoc) as ContainerFixture<{
+        tabs: Array<{ components: unknown[] }>;
+      }>;
       guidedTabDoc.sections[0].components[1].props.tabs[0].components[0] = {
         id: 'bad-header',
         type: 'reportHeader',
@@ -473,7 +485,7 @@ describe('structured-diagnostics', (): void => {
     });
 
     it('compositeCard 子组件错误无 compositeCardChild 噪声且保留白名单/纯容器引导错误', (): void => {
-      const validTypeBadProp = cloneDoc(inlineReport) as Record<string, any>;
+      const validTypeBadProp = cloneDoc(inlineReport) as WithComponents<Record<string, unknown>>;
       validTypeBadProp.sections[0].components[1] = {
         id: 'card-group',
         type: 'compositeCard',
@@ -499,7 +511,9 @@ describe('structured-diagnostics', (): void => {
       ]);
       assertNoUnionNoise(childErrors);
 
-      const disallowedChild = cloneDoc(validTypeBadProp);
+      const disallowedChild = cloneDoc(validTypeBadProp) as ContainerFixture<{
+        components: unknown[];
+      }>;
       disallowedChild.sections[0].components[1].data = { main: 'overview' };
       disallowedChild.sections[0].components[1].props.components[0] = {
         id: 'inner-table',
@@ -582,7 +596,9 @@ describe('error-types', (): void => {
     });
 
     it('inline 数据行违背结果字段契约时发射 FIELD_CONTRACT_ERROR', (): void => {
-      const document = structuredClone(inlineReport) as Record<string, any>;
+      const document = structuredClone(inlineReport) as {
+        dataSources: { overview: { source: { rows: unknown[] } } };
+      };
       document.dataSources.overview.source.rows = [
         { gmv: 'not-number', unexpected: 1 },
         {},
@@ -613,7 +629,9 @@ describe('error-types', (): void => {
     });
 
     it('query 内嵌初始行缺少映射字段时发射 FIELD_CONTRACT_ERROR', (): void => {
-      const document = structuredClone(queryDashboard) as Record<string, any>;
+      const document = structuredClone(queryDashboard) as {
+        dataSources: { sales: { source: { initial?: unknown } } };
+      };
       document.dataSources.sales.source.initial = {
         capturedAt: '2026-08-05T00:00:00+08:00',
         rows: [{ gmv: 100 }],
@@ -636,7 +654,7 @@ describe('error-types', (): void => {
       );
 
       // QUERY_MAPPING_ERROR
-      const badMapping = structuredClone(queryDashboard) as Record<string, any>;
+      const badMapping = structuredClone(queryDashboard);
       badMapping.dataSources.sales.fields.region.queryField = 'nonexistent_output';
       expect(validate(badMapping)).toContainEqual(
         expect.objectContaining({
@@ -646,7 +664,9 @@ describe('error-types', (): void => {
       );
 
       // FILTER_BINDING_ERROR
-      const badFilter = structuredClone(queryDashboard) as Record<string, any>;
+      const badFilter = structuredClone(queryDashboard) as {
+        dataSources: { sales: { source: { query: { filterBindings: Record<string, unknown> } } } };
+      };
       badFilter.dataSources.sales.source.query.filterBindings = {
         'unknown-filter': { target: 'dimension', queryField: 'region' },
       };
@@ -658,7 +678,9 @@ describe('error-types', (): void => {
       );
 
       // CHART_OPTION_ERROR
-      const badChart = structuredClone(inlineReport) as Record<string, any>;
+      const badChart = structuredClone(inlineReport) as WithComponents<Record<string, unknown>> & {
+        schemaVersion: string;
+      };
       badChart.schemaVersion = '6.32';
       badChart.sections[0].components.push({
         id: 'trend',

@@ -545,7 +545,22 @@ describe('composite-card', (): void => {
 });
 
 describe('component-title', (): void => {
-  function textDocument(): Record<string, any> {
+  type TitleDocument = {
+    schemaVersion: string;
+    id: string;
+    dataSources: Record<string, never>;
+    sections: Array<{
+      id: string;
+      components: Array<{
+        id: string;
+        type: string;
+        layout: { span: number };
+        props: Record<string, string>;
+      }>;
+    }>;
+  };
+
+  function textDocument(): TitleDocument {
     return {
       schemaVersion: '6.5',
       id: 'text-title',
@@ -566,7 +581,7 @@ describe('component-title', (): void => {
     };
   }
 
-  function reportHeaderDocument(): Record<string, any> {
+  function reportHeaderDocument(): TitleDocument {
     return {
       schemaVersion: '6.5',
       id: 'report-header-title',
