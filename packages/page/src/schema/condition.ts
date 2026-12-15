@@ -32,14 +32,18 @@ const refs = [
   { fact: z.string().min(1) },
   { row: z.string().min(1) },
 ];
+type ConditionLeafSchema = z.ZodType<ConditionRef & ConditionTest>;
+
 export const conditionZ: z.ZodType<Condition> = z
-  .lazy(() =>
+  .lazy((): z.ZodType<Condition> =>
     z.union([
       z.object({ all: z.array(conditionZ).min(1).max(64) }).strict(),
       z.object({ any: z.array(conditionZ).min(1).max(64) }).strict(),
       z.object({ not: conditionZ }).strict(),
       z.object({ permission: z.string().min(1) }).strict(),
-      ...refs.flatMap((ref) => tests.map((test) => z.object({ ...ref, ...test }).strict())),
+      ...refs.flatMap((ref): ConditionLeafSchema[] =>
+        tests.map((test): ConditionLeafSchema => z.object({ ...ref, ...test }).strict()),
+      ),
     ]),
   )
   .meta({ id: 'condition' }) as z.ZodType<Condition>;

@@ -32,7 +32,7 @@ const compositeCardChildSchemas = [
 ] as const;
 
 export const compositeCardChildTypes: readonly string[] = compositeCardChildSchemas.map(
-  (schema) => schema.shape.type.value,
+  (schema): typeof schema.shape.type.value => schema.shape.type.value,
 );
 
 export const compositeCardChildZ = z

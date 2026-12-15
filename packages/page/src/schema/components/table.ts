@@ -216,7 +216,7 @@ const tableColumnZ: z.ZodType<TableColumn> = z
   .strict()
   .meta({ id: 'tableColumn' });
 
-const tableColumnGroupZ: z.ZodType<TableColumnGroup> = z.lazy(() =>
+const tableColumnGroupZ: z.ZodType<TableColumnGroup> = z.lazy((): z.ZodType<TableColumnGroup> =>
   z
     .object({
       ...visibilityShape,

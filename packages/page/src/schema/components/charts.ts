@@ -24,7 +24,7 @@ import { tableSortZ } from '../../table/query-view';
 import { categoryLabelsZ, colorRuleZ, markerColorRuleZ } from '../presentation';
 
 const chartOptionValueZ: z.ZodType<JsonValue> = z
-  .lazy(() =>
+  .lazy((): z.ZodType<JsonValue> =>
     z.union([
       z.string(),
       z.number(),
