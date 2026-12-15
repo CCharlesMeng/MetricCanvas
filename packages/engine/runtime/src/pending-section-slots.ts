@@ -32,6 +32,7 @@ type PendingKey =
   | { readonly kind: 'fact'; readonly id: string; readonly tests: FactLeaf[] };
 
 type WitnessEntry = readonly [PendingKey, ConditionValue];
+type ExtendedWorld = [...WitnessEntry[], [PendingKey, ConditionValue]];
 
 const ALL_PERIOD_MODES: readonly PeriodMode[] = ['year', 'quarter', 'month', 'last12Months'];
 const MAX_PENDING_KEYS = 3;
@@ -195,7 +196,9 @@ function buildWitnessWorlds(
     if (domain.length === 0 || worlds.length * domain.length > MAX_WITNESS_WORLDS) {
       return null;
     }
-    worlds = worlds.flatMap((world) => domain.map((value) => [...world, [key, value] as const]));
+    worlds = worlds.flatMap((world): ExtendedWorld[] =>
+      domain.map((value): ExtendedWorld => [...world, [key, value] as const]),
+    );
   }
   return worlds;
 }
@@ -289,7 +292,7 @@ function resolveGapSlots(
     return [];
   }
   const anchor = beforeComponentId ?? 'end';
-  return baseline.map((slot, index) => ({
+  return baseline.map((slot, index): PendingSectionSlot => ({
     id: `${sectionId}:pending:${anchor}:${index}`,
     ...(beforeComponentId ? { beforeComponentId } : {}),
     span: slot.span,

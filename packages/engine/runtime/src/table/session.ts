@@ -32,7 +32,7 @@ export function createTableSession(
   changed: (view: TableQueryView, previous: TableQueryView) => void = (): void => {},
   prepare: (view: TableQueryView, field?: string, previous?: TableQueryView) => TableQueryView = (
     view,
-  ) => view,
+  ): TableQueryView => view,
   declaredDefault: TableQueryView = initial,
 ): TableSession {
   let view = structuredClone(initial);

@@ -8,6 +8,7 @@ import type { Subscribable } from './orchestrator';
 import type {
   DimensionValueCandidate,
   DimensionValuesGateway,
+  DimensionValuesResult,
   FilterCandidate,
   FilterCandidatesRequest,
   FilterCandidatesResult,
@@ -102,7 +103,7 @@ function candidateReader(
   if (!read) {
     return;
   }
-  return (signal) =>
+  return (signal): Promise<DimensionValuesResult> =>
     read(dimension, {
       signal,
       constraints,
@@ -389,7 +390,10 @@ export function createDimensionValuesLoader(
           times: Object.fromEntries(
             Object.keys(request.constraints.times)
               .sort()
-              .map((id) => [id, request.constraints.times[id]]),
+              .map((id): [string, FilterCandidatesRequest['constraints']['times'][string]] => [
+                id,
+                request.constraints.times[id],
+              ]),
           ),
         },
       };

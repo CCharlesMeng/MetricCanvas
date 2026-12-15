@@ -4,6 +4,7 @@ import {
   projectFieldSelections,
   validateCalendarTimeRange,
   validateTimePointValue,
+  type DataSource,
   type NavigationBinding,
   type OpenDetailAction,
   type Row,
@@ -36,7 +37,7 @@ export function detailViewInput(
     params,
   );
   const dataSources = Object.fromEntries(
-    Object.entries(page.dataSources).map(([id, source]) => [
+    Object.entries(page.dataSources).map(([id, source]): [string, DataSource] => [
       id,
       view.mode === 'query' && source.source.type === 'query'
         ? { ...source, source: { ...source.source, initial: undefined } }

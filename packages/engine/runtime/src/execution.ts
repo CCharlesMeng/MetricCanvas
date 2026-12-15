@@ -9,6 +9,8 @@ import {
   normalizeQueryRows,
   parseRuntimePage,
   type DataSnapshot,
+  type PageParamDeclaration,
+  type QueryScalarFieldDefinition,
   type QueryDataSourceFieldDefinition,
 } from '@metriccanvas/page/internal';
 import {
@@ -201,7 +203,7 @@ function executionParams(
   applied: Record<string, unknown>,
 ): PageParamValues {
   const params = new Map<string, import('@metriccanvas/page/internal').PageParamValue>();
-  const declarations = new Map((page.params ?? []).map((p) => [p.id, p]));
+  const declarations = new Map((page.params ?? []).map((p): [string, PageParamDeclaration] => [p.id, p]));
   for (const [id, value] of Object.entries(applied)) {
     const declaration = declarations.get(id);
     if (!declaration || !matchesParamDeclaration(value, declaration)) {
@@ -390,7 +392,7 @@ function pageFieldMappings(
   fields: Record<string, QueryDataSourceFieldDefinition>,
 ): Record<string, QueryDataSourceFieldDefinition> {
   return Object.fromEntries(
-    Object.entries(fields).map(([id, field]) => {
+    Object.entries(fields).map(([id, field]): [string, QueryDataSourceFieldDefinition] => {
       if (!hasQueryFieldMapping(field)) {
         return [id, field];
       }
@@ -405,7 +407,7 @@ function pageFieldMappings(
           items: {
             ...field.items,
             fields: Object.fromEntries(
-              Object.entries(field.items.fields).map(([key, value]) => [
+              Object.entries(field.items.fields).map(([key, value]): [string, QueryScalarFieldDefinition] => [
                 key,
                 { ...value, queryField: key },
               ]),

@@ -3,10 +3,12 @@ import {
   createTableUnionProgress,
   defaultSourceView,
   initialTableViews,
+  type ScreenProgress,
   remoteHeaderDefaultSources,
 } from '@metriccanvas/data-execution/runtime';
 import {
   type DataSnapshot,
+  type EffectiveQuery,
   affectedSourceIds,
   type TableQueryView,
 } from '@metriccanvas/page/internal';
@@ -64,7 +66,7 @@ function attachTableSessions(ctx: OrchestratorSessionContext): void {
           }
           refetchSources(ctx, targets);
         },
-        (view, field, previous) => ctx.program.prepareView(id, ctx.values, view, field, previous),
+        (view, field, previous): TableQueryView => ctx.program.prepareView(id, ctx.values, view, field, previous),
         ctx.initialization.defaults.get(id),
       ),
     );
@@ -221,13 +223,13 @@ export function startOrchestratorSession(options: OrchestratorOptions): Orchestr
     syncLocalTableView: (id: string, view: TableQueryView): void => syncLocalTableView(ctx, id, view),
     program: ctx.program,
     tables: ctx.tables,
-    views: () => captureTableViews(ctx),
+    views: (): Map<string, TableQueryView> => captureTableViews(ctx),
     year: ctx.year,
     current: (): Map<string, DataSnapshot> => ctx.snapshots,
     raw: (): Map<string, DataSnapshot> => new Map(ctx.raw),
-    progress: () => new Map(ctx.progress),
-    screen: (id: string) => ctx.progress.get(id),
-    queries: () =>
+    progress: (): Map<string, ScreenProgress> => new Map(ctx.progress),
+    screen: (id: string): ScreenProgress | undefined => ctx.progress.get(id),
+    queries: (): ReadonlyMap<string, EffectiveQuery> =>
       ctx.program.captureQueries(
         ctx.values,
         captureTableViews(ctx),

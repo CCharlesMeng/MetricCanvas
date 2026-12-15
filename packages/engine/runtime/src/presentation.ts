@@ -103,7 +103,7 @@ export function compilePresentation(page: Page): {
   ): Presentation;
 } {
   return {
-    evaluate(input, periodModes) {
+    evaluate(input, periodModes): Presentation {
       const context: ConditionContext = {
         ...input,
         declarations: page.filters ?? [],
@@ -146,7 +146,7 @@ export function compilePresentation(page: Page): {
                   return [];
                 }
                 const projected = tabChildren(tab).flatMap(
-                  (child) => component(child, tabGate) ?? [],
+                  (child): Component | never[] => component(child, tabGate) ?? [],
                 ) as TabContentComponent[];
                 // Empty content is permitted in the render projection; the declared tab remains available.
                 return [{ ...tab, components: projected } as TabItem];
@@ -160,7 +160,7 @@ export function compilePresentation(page: Page): {
             props: {
               ...node.props,
               components: node.props.components.flatMap(
-                (child) => component(child, gate) ?? [],
+                (child): Component | never[] => component(child, gate) ?? [],
               ) as typeof node.props.components,
             },
           };
@@ -182,7 +182,7 @@ export function compilePresentation(page: Page): {
         }
         return node;
       }
-      const renderSections: PageSection[] = page.sections.flatMap((section) => {
+      const renderSections: PageSection[] = page.sections.flatMap((section): PageSection[] => {
         const group = page.sectionGroups?.find((group): boolean => group.sectionIds.includes(section.id));
         const gate = policyGate(section, context, group ? groups.get(group.id) : allowed);
         sections.set(section.id, gate);
@@ -191,7 +191,7 @@ export function compilePresentation(page: Page): {
         }
         const eligibleIds = new Set<string>();
         const pendingIds = new Set<string>();
-        const children = section.components.flatMap((child, index) => {
+        const children = section.components.flatMap((child, index): Component[] => {
           const projected = component(child, gate);
           if (!projected) {
             if (components.get(child.id)?.reason === 'CONDITION_INPUT_PENDING') {

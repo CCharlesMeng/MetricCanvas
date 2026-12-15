@@ -1,7 +1,7 @@
 export type IdleSchedule = (work: () => void) => () => void;
 
 /** No timeout: prefetch waits for spare browser time; a menu click remains immediate. */
-export const scheduleCandidateIdle: IdleSchedule = work => {
+export const scheduleCandidateIdle: IdleSchedule = (work): () => void => {
   if (typeof globalThis.requestIdleCallback === 'function') {
     const id = globalThis.requestIdleCallback(work);
     return (): void => globalThis.cancelIdleCallback(id);

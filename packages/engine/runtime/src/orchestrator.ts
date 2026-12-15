@@ -1,9 +1,17 @@
 import {
   compileSources,
+  type ScreenProgress,
+  type SourceProgram,
   supportsMembershipCandidates,
   visibleSourceIds,
 } from '@metriccanvas/data-execution/runtime';
-import type { Page, TabSelections, TableQueryView } from '@metriccanvas/page/internal';
+import type {
+  DataSnapshot,
+  EffectiveQuery,
+  Page,
+  TabSelections,
+  TableQueryView,
+} from '@metriccanvas/page/internal';
 import { type FilterState, initialFilterValues } from './filter-state';
 import {
   canSetQueryPageSize,
@@ -64,8 +72,8 @@ export function orchestrate(
   let active: OrchestratorSession | undefined;
 
   return {
-    captureProgress: () => active?.progress() ?? new Map(),
-    getScreenProgress: (id: string) => active?.screen(id),
+    captureProgress: (): Map<string, ScreenProgress> => active?.progress() ?? new Map(),
+    getScreenProgress: (id: string): ScreenProgress | undefined => active?.screen(id),
     syncPresentation(): void {
       active?.syncPresentation();
     },
@@ -93,12 +101,12 @@ export function orchestrate(
         previous?.dispose();
       };
     },
-    captureRawSnapshots: () => active?.raw() ?? new Map(),
-    captureQueries: () => active?.queries() ?? new Map(),
-    captureViews: () => active?.views() ?? new Map(),
+    captureRawSnapshots: (): Map<string, DataSnapshot> => active?.raw() ?? new Map(),
+    captureQueries: (): ReadonlyMap<string, EffectiveQuery> => active?.queries() ?? new Map(),
+    captureViews: (): Map<string, TableQueryView> => active?.views() ?? new Map(),
     captureComputeYear: (): number => active?.year ?? new Date().getFullYear(),
-    getSourceProgram: () => active?.program,
-    getQueryView: (id) => active?.tables.get(id)?.snapshot(),
+    getSourceProgram: (): SourceProgram | undefined => active?.program,
+    getQueryView: (id): TableQueryView | undefined => active?.tables.get(id)?.snapshot(),
     getQueryPageSize: (id): number | undefined => active?.pageSize(id),
     refreshQuery(id): void {
       if (active?.tables.has(id)) {

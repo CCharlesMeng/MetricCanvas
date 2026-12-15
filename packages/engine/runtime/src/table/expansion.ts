@@ -134,7 +134,9 @@ function limitedGateway(gateway: DataGateway): DataGateway {
 
 function firstPageViews(stream?: PageSnapshotStream): Map<string, TableQueryView> | undefined {
   const views = stream?.captureViews();
-  return views && new Map([...views].map(([id, view]) => [id, { ...view, pageIndex: 0 }]));
+  return views && new Map(
+    [...views].map(([id, view]): [string, TableQueryView] => [id, { ...view, pageIndex: 0 }]),
+  );
 }
 
 function movedChildViews(

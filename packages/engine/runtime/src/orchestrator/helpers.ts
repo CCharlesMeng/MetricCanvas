@@ -129,14 +129,14 @@ export function buildTableContext(ctx: OrchestratorSessionContext): ConditionCon
 }
 
 export function captureTableViews(ctx: OrchestratorSessionContext): Map<string, TableQueryView> {
-  return new Map([...ctx.tables].map(([id, session]) => [id, session.snapshot()]));
+  return new Map([...ctx.tables].map(([id, session]): [string, TableQueryView] => [id, session.snapshot()]));
 }
 
 export function captureLocalTableViews(
   ctx: OrchestratorSessionContext,
 ): Map<string, TableQueryView> | undefined {
   return ctx.localTableViews.size
-    ? new Map([...ctx.localTableViews].map(([id, view]) => [id, structuredClone(view)]))
+    ? new Map([...ctx.localTableViews].map(([id, view]): [string, TableQueryView] => [id, structuredClone(view)]))
     : undefined;
 }
 
@@ -204,6 +204,8 @@ export function computeProjectionKeys(
   );
 }
 
+type TimeRangeEntry = readonly [string, { readonly from: string; readonly to: string }];
+
 export function buildComputeContext(ctx: OrchestratorSessionContext): {
   currentYear: number;
   modes: Map<string, string[]>;
@@ -217,7 +219,7 @@ export function buildComputeContext(ctx: OrchestratorSessionContext): {
       ),
     ),
     ranges: new Map(
-      [...ctx.values].flatMap(([id, value]) =>
+      [...ctx.values].flatMap(([id, value]): [] | readonly [TimeRangeEntry] =>
         value.type === 'timeRange' ? ([[id, { from: value.from, to: value.to }]] as const) : [],
       ),
     ),
