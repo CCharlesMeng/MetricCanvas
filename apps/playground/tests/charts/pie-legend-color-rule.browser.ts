@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 import example from '../../../../packages/page/fixtures/contract-valid/pie-legend-color-rule.json' with { type: 'json' };
 
-const route = '/pages/charts-presentation-and-series#pie-legend-color-rule';
+const route = '/pages/charts-presentation-and-series?section=pie-legend-color-rule#pie-legend-color-rule';
 const green = 'var(--mc-color-positive, #52c41a)';
 const red = 'var(--mc-color-negative, #f5222d)';
 const colors = [
