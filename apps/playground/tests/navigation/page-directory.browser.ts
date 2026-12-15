@@ -94,9 +94,17 @@ test('folder dropdown, path search, JSON download, mobile directory and all page
   await expect(page.locator('.page-card')).toHaveCount(subtreeCount('business/dashboard/ioc/opportunity'));
   await page.getByRole('searchbox', { name: '搜索页面', exact: true }).fill('');
 
+  const pageDoc = page.getByRole('complementary', { name: '页面 JSON' });
   for (const entry of entries) {
-    await page.goto(`/pages/${entry.id}`, { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('complementary', { name: '页面 JSON' })).toBeVisible();
+    await page.evaluate(href => {
+      const link = document.createElement('a');
+      link.href = href;
+      document.body.append(link);
+      link.click();
+      link.remove();
+    }, `/pages/${entry.id}`);
+    await expect(pageDoc).toHaveAttribute('data-page-id', entry.id);
+    await expect(pageDoc).toBeVisible();
     await expect(page.locator('.page-frame > .error-page'), entry.id).toHaveCount(0);
   }
 

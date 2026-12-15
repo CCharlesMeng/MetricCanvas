@@ -90,7 +90,7 @@ test('a table title is bold and centered with its search field selector', async 
 });
 
 test('chart titles use the same bold type as table headings', async ({ page }) => {
-  await page.goto('/pages/charts-presentation-and-series#axis-charts');
+  await page.goto('/pages/charts-presentation-and-series?section=axis-charts#axis-charts');
   for (const title of ['普通数字：轴顶单位与刻度右对齐', '自适应计数：整轴统一万人']) {
     const heading = page.getByRole('heading', { name: title, exact: true });
     await expect(heading).toHaveCSS('font-weight', '600');

@@ -72,7 +72,7 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
   });
   await page.clock.install({ time: new Date('2026-11-09T04:00:00Z') });
   await page.setViewportSize({ width: 1440, height: 1100 });
-  await page.goto(`/pages/${fixture.id}#efficiency`);
+  await page.goto(`/pages/${fixture.id}?section=efficiency#efficiency`);
   await expectPair(page, '合成代表处甲', 120, 90);
   await expectPair(page, '合成代表处乙', 60, 90);
   await expectPair(page, '合成代表处丙', null, 90);
@@ -102,14 +102,14 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
   await page.mouse.move(0, 0);
   await chart.screenshot({ path: info.outputPath('chart-paired-average-narrow.png') });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.goto(`/pages/${fixture.id}?state=missing`);
+  await page.goto(`/pages/${fixture.id}?section=efficiency&state=missing`);
   await expectPair(page, '合成代表处乙', 55, 87.5);
-  await page.goto(`/pages/${fixture.id}?state=truncated`);
+  await page.goto(`/pages/${fixture.id}?section=efficiency&state=truncated`);
   await expect(table.getByRole('columnheader', { name: '代表处', exact: true })).toBeVisible();
   await expect(table).not.toContainText('合成代表处甲');
   await expect(chart.locator('.chart-semantics')).not.toContainText('合成代表处甲');
 
-  await page.goto(`/pages/${fixture.id}#efficiency`);
+  await page.goto(`/pages/${fixture.id}?section=efficiency#efficiency`);
   const downloaded = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
@@ -122,7 +122,7 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
 });
 
 test('global benchmark stays invariant under regional filtering and degrades cleanly on error states', async ({ page }) => {
-  await page.goto('/pages/charts-presentation-and-series#bench-comparison');
+  await page.goto('/pages/charts-presentation-and-series?section=bench-comparison#bench-comparison');
   const section = page.locator('[data-section-id="bench-comparison"]');
   const rows = section.locator('tbody tr');
   const expectAverage = async (expected: string, count: number) => {
@@ -145,11 +145,11 @@ test('global benchmark stays invariant under regional filtering and degrades cle
   await expectAverage('21%', 2);
   await expect(rows.first().locator('td').nth(1)).toHaveText('26%');
   for (const [state, expected] of [['zero', '0%'], ['empty', '—']] as const) {
-    await page.goto(`/pages/charts-presentation-and-series?state=${state}#bench-comparison`);
+    await page.goto(`/pages/charts-presentation-and-series?section=bench-comparison&state=${state}#bench-comparison`);
     await expectAverage(expected, 3);
   }
   for (const state of ['duplicate', 'error']) {
-    await page.goto(`/pages/charts-presentation-and-series?state=${state}#bench-comparison`);
+    await page.goto(`/pages/charts-presentation-and-series?section=bench-comparison&state=${state}#bench-comparison`);
     await expect(section.locator('tbody')).toContainText('暂无数据');
     await expect(section.locator('tbody')).not.toContainText('15%');
   }

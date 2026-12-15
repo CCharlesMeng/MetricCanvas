@@ -28,7 +28,7 @@ test('query default direction is visible before clicking, with constant baseline
     };
   });
   await page.setViewportSize({ width: 1440, height: 1100 });
-  await page.goto(`/pages/${fixture.id}#sorted`);
+  await page.goto(`/pages/${fixture.id}?section=sorted#sorted`);
   const table = page.locator('[data-component="sorted/duration-table"]');
   const duration = table.getByRole('button', { name: /平均决策时长/ });
   await expect(duration.locator('.sort-state')).toHaveAttribute('aria-label', '排序:desc');

@@ -28,7 +28,7 @@ test('period joins follow visible consumers in charts, tables and Excel', async 
       ...Object.fromEntries((item.output_metrics ?? []).map(field => [field,10]))
     }]}))}});
   });
-  await page.goto('/pages/data-formats-and-compute#content');
+  await page.goto('/pages/data-formats-and-compute?section=content#content');
   const section = page.locator('[data-section-id="content"]');
   const chart = section.getByRole('article').filter({has:page.getByRole('heading',{name:'期间变化与全局均值',exact:true})}).locator('.echart');
   await expect(chart).toHaveAttribute('_echarts_instance_',/.+/);
@@ -73,7 +73,7 @@ test('visible dependency failures remain errors, while period changes and empty 
       return {code:'SUCCESS',total_count:empty ? 0 : 1,data:empty ? [] : [{name:'合成组织',...Object.fromEntries((item.output_metrics ?? []).map(field => [field,10]))}]};
     })}});
   });
-  await page.goto('/pages/data-formats-and-compute#content');
+  await page.goto('/pages/data-formats-and-compute?section=content#content');
   const chart = page.locator('[data-component="content/trend-chart"] .bar-chart');
   await expect.poll(() => diagnostics.some(message => message.includes('依赖数据源执行或计算失败'))).toBe(true);
   await expect(chart).toHaveAttribute('data-month-count','0');

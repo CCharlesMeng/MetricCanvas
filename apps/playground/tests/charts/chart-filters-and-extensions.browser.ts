@@ -11,7 +11,7 @@ test('图表局部筛选器按组件隔离刷新，并保留已应用口径与 U
     requests.push(...items);
     await route.continue();
   });
-  await page.goto('/pages/charts-presentation-and-series#localf-charts');
+  await page.goto('/pages/charts-presentation-and-series?section=localf-charts#localf-charts');
   const section = page.locator('[data-section-id="localf-charts"]');
   const orders = section.getByRole('group', { name: '订单对比区域', exact: true });
   await expectPressed(orders, 'CN');
