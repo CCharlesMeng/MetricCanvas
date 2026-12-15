@@ -13,7 +13,12 @@ const discountMetric = '净商务折扣（原价）';
 const closureMetric = '决策闭环任务总体闭环率(投标-商务-合同)';
 
 function aggregateQueries(requests: Query[]): Query[] {
-  return requests.filter(query => query.output_dims.length === 0 && query.filter.time?.is_aggregate === true);
+  return requests.filter(
+    query =>
+      query.output_dims.length === 0 &&
+      query.filter.time?.is_aggregate === true &&
+      !query.filter.dims.some(dim => dim.dim_name === '国内或海外'),
+  );
 }
 
 function isDiscountAggregate(query: Query): boolean {
@@ -22,29 +27,36 @@ function isDiscountAggregate(query: Query): boolean {
 
 const chartSelector = '[data-component="net-discount-chart/net-discount-card"] .bar-chart .echart';
 
-test('shows each pinned total row while its DQE response is pending', async ({page}) => {
-  let release!: () => void;
-  const response = new Promise<void>(resolve => { release = resolve; });
-  await page.route('**/dsl/execute', async route => {
-    await response;
-    await route.continue();
-  });
-  const totals = page.locator('tr[data-pinned-top]');
-  try {
-    await page.goto('/pages/business-result-metrics?region=&mtime=month:2026-10');
-    await expect(totals).toHaveCount(2);
-    for (const row of await totals.all()) {
-      await expect(row).toContainText('合计');
-      await expect(row.locator('.skeleton').first()).toBeVisible();
-      await expect(row.locator('td[data-row-number]')).toHaveText('');
+test('shows each pinned total row while its DQE response is pending', async ({context}) => {
+  for (const url of [
+    '/pages/business-result-metrics?region=&mtime=month:2026-10',
+    '/pages/business-result-metrics?region=CN-EAST&region.level=region-dept&mtime=month:2026-10'
+  ]) {
+    const page = await context.newPage();
+    let release!: () => void;
+    const response = new Promise<void>(resolve => { release = resolve; });
+    await page.route('**/dsl/execute', async route => {
+      await response;
+      await route.continue();
+    });
+    const totals = page.locator('tr[data-pinned-top]');
+    try {
+      await page.goto(url);
+      await expect(totals).toHaveCount(1);
+      for (const row of await totals.all()) {
+        await expect(row).toContainText('合计');
+        await expect(row.locator('.skeleton').first()).toBeVisible();
+        await expect(row.locator('td[data-row-number]')).toHaveText('');
+      }
+    } finally {
+      release();
     }
-  } finally {
-    release();
-  }
-  await expect(totals).toHaveCount(2);
-  for (const row of await totals.all()) {
-    await expect(row).toContainText('%');
-    await expect(row.locator('.skeleton')).toHaveCount(0);
+    await expect(totals).toHaveCount(1);
+    for (const row of await totals.all()) {
+      await expect(row).toContainText('%');
+      await expect(row.locator('.skeleton')).toHaveCount(0);
+    }
+    await page.close();
   }
 });
 
@@ -57,7 +69,7 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
   });
   await page.goto('/pages/business-result-metrics?region=&mtime=month:2026-10');
   const group = page.locator('tr[data-pinned-top]');
-  await expect(group).toHaveCount(2);
+  await expect(group).toHaveCount(1);
   for (const row of await group.all()) {
     await expect(row.getByRole('cell',{name:'合计',exact:true})).toBeVisible();
     await expect(row).not.toContainText('—');
@@ -80,6 +92,20 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
     if (query.output_metrics.includes(closureMetric)) expect(query.filter.dims.map(dim => dim.dim_name)).toEqual(['决策业务类型']);
     if (!query.output_metrics.includes(closureMetric) && !isDiscountAggregate(query)) expect(query.filter.dims).toEqual([]);
     expect(query.order).toEqual({});
+  }
+
+  requests.length = 0;
+  const header = page.locator('[data-ioc-header]');
+  await header.getByRole('button',{name:'区域',exact:true}).click();
+  await header.getByRole('tree').getByRole('button',{name:'华东地区部',exact:true}).click();
+  await expect(page.locator('[data-component$="/rep-office-metrics-table"]')).toBeVisible();
+  await expect(page.locator('[data-component$="/region-dept-metrics-table"]')).toHaveCount(0);
+  await expect(group).toHaveCount(1);
+  await expect(group.first().getByRole('cell',{name:'合计',exact:true})).toBeVisible();
+  await expect(group.first()).not.toContainText('—');
+  await expect.poll(() => aggregateQueries(requests).length).toBeGreaterThanOrEqual(5);
+  for (const query of aggregateQueries(requests)) {
+    expect(query.filter.dims).toContainEqual(expect.objectContaining({dim_name:'地区部',dim_value_list:['CN-EAST']}));
   }
 
   await page.locator(chartSelector).scrollIntoViewIfNeeded();
@@ -116,7 +142,7 @@ test('refreshes just the discount totals for discount filters and all totals for
   await page.goto('/pages/business-result-metrics?region=&mtime=month:2026-10');
   const header = page.locator('[data-ioc-header]');
   const pinned = page.locator('tr[data-pinned-top]');
-  await expect(pinned).toHaveCount(2);
+  await expect(pinned).toHaveCount(1);
   const summaryCells = 'td:not([data-row-number])';
   const original = await pinned.first().locator(summaryCells).allTextContents();
 
@@ -130,7 +156,7 @@ test('refreshes just the discount totals for discount filters and all totals for
       dim_name:'业务类型编码',dim_value_list:['SERVICE_TYPE_HUAWEI_PUBLIC_CLOUD_CORE']
     }));
   }
-  await expect(pinned).toHaveCount(2);
+  await expect(pinned).toHaveCount(1);
 
   requests.length = 0;
   const service = '模拟云服务 16';
@@ -145,7 +171,7 @@ test('refreshes just the discount totals for discount filters and all totals for
       dim_name:'云服务',is_exclude:true,dim_value_list:expect.arrayContaining([service])
     }));
   }
-  await expect(pinned).toHaveCount(2);
+  await expect(pinned).toHaveCount(1);
   for (const row of await pinned.all()) {
     await expect(row.locator(summaryCells).nth(1)).not.toHaveText(original[1]!);
     expect((await row.locator(summaryCells).allTextContents()).slice(3)).toEqual(original.slice(3));
@@ -159,7 +185,7 @@ test('refreshes just the discount totals for discount filters and all totals for
   for (const query of aggregateQueries(requests)) {
     expect(query.filter.dims).toContainEqual(expect.objectContaining({dim_name:'客户级别',dim_value_list:['核心NA']}));
   }
-  await expect(pinned).toHaveCount(2);
+  await expect(pinned).toHaveCount(1);
 
   requests.length = 0;
   await header.getByRole('button',{name:'区域',exact:true}).click();
@@ -171,6 +197,8 @@ test('refreshes just the discount totals for discount filters and all totals for
       expect.objectContaining({dim_name:'地区部',dim_value_list:['CN-EAST']}),
     ]));
   }
+  await expect(page.locator('[data-component$="/rep-office-metrics-table"]')).toBeVisible();
+  await expect(page.locator('[data-component$="/region-dept-metrics-table"]')).toHaveCount(0);
   await expect(pinned).toHaveCount(1);
   await expect(pinned).not.toContainText('—');
 });
