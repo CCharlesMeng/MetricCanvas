@@ -7,12 +7,13 @@ import groupedFieldsPage from '../fixtures/contract-valid/grouped-fields-page.js
 import groupedParamsPage from '../fixtures/contract-valid/grouped-params-page.json';
 import inlineReport from '../fixtures/contract-valid/inline-report.json';
 import queryDashboard from '../fixtures/contract-valid/query-dashboard.json';
+import reportSummary from '../fixtures/contract-valid/report-ai-summary.json';
 import childTablePage from '../fixtures/contract-valid/table-child-keyless.json';
 import { parsePage } from '../src/validate';
 import { runValidateCli, type ValidateJsonOutput } from '../src/validate-cli';
 import { validate } from '../src';
 import { ERROR_TYPES } from '../src/errors';
-import { lintPageTables } from '../src/lint/table-linter';
+import { lintPageTables, type TableLintFinding, type TableLintReport } from '../src/lint/table-linter';
 
 describe('structured-diagnostics', () => {
 function cloneDoc<T>(doc: T): T {
@@ -1289,5 +1290,335 @@ describe('unvalidated page diagnostics', (): void => {
       '/sections/0/components/0/props/swatches',
       '/detailViews/1/components/0/props/swatches',
     ]);
+  });
+});
+
+describe('page lint rule applicability', (): void => {
+  const data = { main: 'joined' };
+  const joined = {
+    source: {
+      type: 'pagedJoin',
+      ordering: { sortableFields: ['id'] },
+      members: { base: { source: 'orders', canSelectPage: false } },
+      projection: { name: { member: 'base', field: 'name' } },
+    },
+  };
+  const leaf = { filter: 'absent', part: 'value', op: 'eq', value: true };
+  const nested = { all: [{ permission: 'read' }, { any: [{ not: leaf }] }] };
+  const group = (children: unknown[]): object => ({ kind: 'group', id: 'g', title: '分组', children });
+  const root = '/sections/0/components/0';
+
+  it('checks authored summary references even when nonblank body bypasses generation at parse time', (): void => {
+    const document = structuredClone(reportSummary);
+    const summary = document.sections[1]?.components[0];
+    if (summary?.type !== 'aiSummary') throw new Error('Expected the provided summary fixture');
+    Object.assign(summary.props, {
+      body: '已有正文',
+      promptTemplate: '总结',
+      relatedDataSources: ['missing'],
+      relatedSections: ['unknown'],
+    });
+    const props = '/sections/1/components/0/props';
+    const warnings = [
+      { code: 'AI_SUMMARY_RELATED_SOURCE_MISSING', path: `${props}/relatedDataSources/0` },
+      { code: 'AI_SUMMARY_RELATED_SECTION_MISSING', path: `${props}/relatedSections/0` },
+    ];
+    expect(parsePage(document).errors).toEqual([]);
+    expect(lintPageTables(document).warnings).toMatchObject(warnings);
+
+    Object.assign(summary.props, { body: '  \n ' });
+    expect(parsePage(document).errors.map((item): string => item.path)).toEqual(warnings.map((item): string => item.path));
+    expect(lintPageTables(document).warnings).toMatchObject(warnings);
+  });
+
+  it('uses the same nested leaf path in ordering, member and repair diagnostics', (): void => {
+    const columns = [group([null, group([{ field: { field: 'name' }, sortable: true }])])];
+    const table = { type: 'table', data, props: { columns } };
+    const doc = { dataSources: { joined }, sections: [{ components: [table] }] };
+    const path = `${root}/props/columns/0/children/1/children/0/sortable`;
+    const report = lintPageTables(doc);
+    expect(report.warnings).toMatchObject([
+      {
+        code: 'TABLE_SORTABLE_NOT_IN_ORDERING',
+        path,
+        fixOptions: [expect.stringContaining('sortableFields'), expect.stringContaining(path)],
+      },
+      {
+        code: 'TABLE_SORTABLE_NON_PAGE_SELECTING_MEMBER',
+        path,
+        relatedPaths: ['/dataSources/joined/source/members/base/canSelectPage'],
+      },
+    ]);
+    expect(report.runtimePreconditions).toMatchObject([
+      { code: 'DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED', path: `${root}/props/pagination` },
+    ]);
+  });
+
+  it('checks grouped conditions without applying parent ordering to expanded child columns', (): void => {
+    const child = group([{ field: 'name', sortable: true, visibleWhen: leaf }]);
+    const rowExpansion = { table: { columns: [child] } };
+    const columns = [{ ...group([{ field: 'id', visibleWhen: nested }]), visibleWhen: leaf }];
+    const table = { type: 'table', data, props: { columns, rowExpansion } };
+    const report = lintPageTables({ dataSources: { joined }, sections: [{ components: [table] }] });
+    expect(report.warnings).toMatchObject([
+      'columns/0/visibleWhen/filter',
+      'columns/0/children/0/visibleWhen/all/1/any/0/not/filter',
+      'rowExpansion/table/columns/0/children/0/visibleWhen/filter',
+    ].map((path): Partial<TableLintFinding> => ({
+      code: 'TABLE_COLUMN_CONDITIONAL_MISSING_FILTER',
+      path: `${root}/props/${path}`,
+      relatedPaths: ['/filters'],
+      fixOptions: [expect.stringContaining(path.endsWith('visibleWhen/filter') ? 'visibleWhen.filter' : path)],
+    })));
+  });
+
+  it('only resolves visibility references supplied by a bound IOC header or explicit filters', (): void => {
+    const components = ['regionFilter', 'periodFilter', 'keyOfficeFilter'].map((type): object => ({ type, props: {} }));
+    const header = { type: 'iocHeader', props: { components } };
+    const keys = ['region', 'mtime', 'key-national-only', 'missing'];
+    const visibleWhen = { any: keys.map((filter): typeof leaf => ({ ...leaf, filter })) };
+    const text = { type: 'text', props: {}, visibleWhen };
+    const columns = [group([{ field: 'id', visibleWhen: { filter: 'region' } }])];
+    const table = { type: 'table', props: { columns } };
+    const changes = [{ visibleWhen: { filter: 'mtime' } }];
+    const card = { type: 'metricCard', props: { rows: [{ changes }] } };
+    const doc = { sections: [{ components: [header, text, table, card] }] };
+    const snapshot = structuredClone(doc);
+    expect(lintPageTables(doc).warnings).toMatchObject([{
+      code: 'CONDITION_MISSING_FILTER_REF',
+      path: '/sections/0/components/1/visibleWhen/any/3/filter',
+    }]);
+    expect(doc).toEqual(snapshot);
+    const misplaced = { sections: [{ components: [text, header] }] };
+    expect(lintPageTables(misplaced).warnings).toMatchObject([
+      ...keys.map((_, i): Partial<TableLintFinding> => ({
+        code: 'CONDITION_MISSING_FILTER_REF',
+        path: `${root}/visibleWhen/any/${i}/filter`,
+      })),
+      { code: 'IOC_HEADER_POSITION_NOT_FIRST', path: '/sections/0/components/1' },
+    ]);
+  });
+
+  it('keeps distinct missing condition paths in source order across tabs and detail views', (): void => {
+    const visibleWhen = { any: [nested, null, { filter: 'known' }, leaf] };
+    const text = { type: 'text', props: { body: '内容' }, visibleWhen };
+    const tabs = { type: 'tabContainer', props: { tabs: [{ components: [text] }] } };
+    const report = lintPageTables({
+      filters: [{ id: 'known' }],
+      sections: [{ components: [tabs] }],
+      detailViews: [{ components: [text] }],
+    });
+    const paths = [`${root}/props/tabs/0/components/0`, '/detailViews/0/components/0'];
+    expect(report.warnings).toMatchObject(paths.flatMap((prefix): Partial<TableLintFinding>[] =>
+      ['0/all/1/any/0/not', '3'].map((suffix): Partial<TableLintFinding> => ({
+        code: 'CONDITION_MISSING_FILTER_REF',
+        path: `${prefix}/visibleWhen/any/${suffix}/filter`,
+        relatedPaths: ['/filters'],
+        fixOptions: [expect.stringContaining(`${prefix}/visibleWhen/any/${suffix}/filter`)],
+      })),
+    ));
+  });
+});
+
+describe('page diagnostics on partial input', (): void => {
+  const data = { main: 'sales' };
+  const root = '/sections/0/components/0';
+  const query = { type: 'query' };
+  const dashboard = (sales: object, ...components: object[]): object => ({
+    layout: 'dashboard',
+    dataSources: { sales },
+    sections: [{ components }],
+  });
+
+  it('keeps inherited object keys out of named set suggestions without hiding recognized aliases', (): void => {
+    const ids = ['constructor', 'toString', '__proto__'];
+    const rowFilter = [...ids, 'region-dep'].map((id): { in: string } => ({ in: id }));
+    const defaultSort = [{ order: 'constructor' }, { order: 'region-dep' }];
+    const table = { type: 'table', data, props: { defaultSort } };
+    const { warnings } = lintPageTables(dashboard({ rowFilter }, table));
+    expect(warnings).toMatchObject([
+      ...ids.map((id, i): Partial<TableLintFinding> => ({
+        code: 'DATASOURCE_ROW_FILTER_CUSTOM_NAMED_SET',
+        path: `/dataSources/sales/rowFilter/${i}/in`,
+        fixOptions: [expect.any(String), expect.stringContaining(`valueSets["${id}"]`)],
+      })),
+      {
+        code: 'DATASOURCE_ROW_FILTER_TYPO_SET_ID',
+        path: '/dataSources/sales/rowFilter/3/in',
+        fixOptions: [expect.stringContaining('region-dept')],
+      },
+      {
+        code: 'TABLE_DEFAULT_SORT_TYPO_SET_ID',
+        path: `${root}/props/defaultSort/1/order`,
+        fixOptions: [expect.stringContaining('region-dept')],
+      },
+    ]);
+    expect(JSON.stringify(warnings)).not.toMatch(/\[native code\]|\[object Object\]/);
+  });
+
+  it.each([
+    { reason: 'missing projection', members: {}, projection: null },
+    { reason: 'missing member map', members: null, projection: {} },
+    { reason: 'absent field', members: {}, projection: {} },
+    { reason: 'absent member', members: { base: null }, projection: { name: { member: 'base', field: 'name' } } },
+    { reason: 'incomplete member', members: { base: {} }, projection: { name: { member: 'base', field: 'name' } } },
+    { reason: 'incomplete mapping', members: { base: { source: 'q' } }, projection: { name: { member: 'base' } } },
+  ])('keeps search and pagination findings distinct for a pagedJoin with $reason', ({ members, projection }): void => {
+    const sales = { source: { type: 'pagedJoin', members, projection } };
+    const props = { toolbar: { search: { fields: ['name'] } } };
+    const report = lintPageTables(dashboard(sales, { type: 'table', data, props }));
+    expect(report.warnings).toMatchObject([{
+      code: 'TABLE_SEARCH_FIELD_MISSING_QUERY_FIELD',
+      path: `${root}/props/toolbar/search/fields`,
+      relatedPaths: ['/dataSources/sales/fields/name'],
+    }]);
+    expect(report.runtimePreconditions).toMatchObject([{
+      code: 'DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED',
+      path: `${root}/props/pagination`,
+    }]);
+  });
+
+  it('checks only named sortable columns and does not infer the page-selecting member', (): void => {
+    const sales = { source: { type: 'pagedJoin', members: { other: {} } } };
+    const columns = [{ sortable: true }, { field: {}, sortable: true }, { field: 'name', sortable: true }];
+    const document = dashboard(sales, { type: 'table', data, props: { columns } });
+    expect(lintPageTables(document).warnings).toMatchObject([{
+      code: 'TABLE_SORTABLE_NOT_IN_ORDERING',
+      path: `${root}/props/columns/2/sortable`,
+    }]);
+  });
+
+  it.each([
+    { dimension: { type: 'date' }, trend: true },
+    { dimension: { type: 'string', queryField: '账务(month)' }, trend: true },
+    { dimension: { type: 'string', label: '统计周期' }, trend: true },
+    { dimension: { type: 'string' }, trend: false },
+  ])('distinguishes time and ordinary dimensions in report tables ($dimension)', ({ dimension, trend }): void => {
+    const fields = { key: { role: 'dimension', ...dimension }, value: { type: 'number', role: 'measure' } };
+    const source = { type: 'inline', rows: [1, 2, 3, 4].map((value): { key: string; value: number } => ({ key: `2026-01-0${value}`, value })) };
+    const columns = [{ kind: 'group', children: [{ field: 'key' }, { field: 'value' }] }];
+    const table = { type: 'table', data, props: { columns } };
+    const chart = { type: 'lineChart', data, props: { xField: 'key' } };
+    const sales = { source, fields };
+    const report = (components: object[]): TableLintReport => lintPageTables({ ...dashboard(sales, ...components), layout: 'report' });
+    expect(report([table]).warnings.map((item): string => item.code)).toEqual(trend ? ['TABLE_TIME_SERIES_WITHOUT_CHART'] : []);
+    expect(report([table, chart]).warnings).toEqual([]);
+    expect(report([{ ...table, props: { columns, variant: 'forecastMatrix' } }]).warnings).toEqual([]);
+  });
+
+  it('preserves the exact positions of later records and legend fields after incomplete chart inputs', (): void => {
+    const fields = { dimensions: { key: { type: 'string', queryField: 'city' }, unused: null } };
+    const sales = { fields, source: { ...query, initial: { rows: [null, { city: 'A' }, { city: 'A' }] } } };
+    const series = [null, { field: {} }, { field: 'unknown' }, { field: 'key' }];
+    const bar = { type: 'barChart', data, props: { categoryField: 'key', dualAxis: true, series } };
+    const pie = { type: 'pieChart', data, props: { legend: { type: 'table', columns: [null, { field: 'missing' }] } } };
+    const report = lintPageTables(dashboard(sales, bar, pie));
+    expect(report.warnings).toMatchObject([
+      { code: 'CHART_DUAL_AXIS_MISSING_UNIT', path: `${root}/props/series/3` },
+      { code: 'CHART_DUPLICATE_CATEGORY_WITHOUT_SERIES_FIELD', path: `${root}/props/categoryField` },
+      { code: 'PIE_LEGEND_TABLE_MISSING_FIELD', path: '/sections/0/components/1/props/legend/columns/1/field' },
+    ]);
+  });
+
+  it('pairs swatches only on matching source and field, without requiring chart data', (): void => {
+    const breakdown = { type: 'categoryBreakdown', data, props: { swatches: true, categoryField: 'city' } };
+    const pie = { type: 'pieChart', data, props: { categoryField: { field: 'city' } } };
+    const other = { ...pie, data: { main: 'other' } };
+    const missing = { ...pie, props: {} };
+    const doc = dashboard({}, breakdown, other, missing);
+    expect(lintPageTables(doc).warnings).toMatchObject([{ code: 'CATEGORY_BREAKDOWN_SWATCHES_WITHOUT_PIE' }]);
+    expect(lintPageTables(dashboard({}, breakdown, other, missing, pie)).warnings).toEqual([]);
+  });
+
+  it('preserves change format diagnostics without classifying a card containing its own changes twice', (): void => {
+    const sales = { fields: { growth: { defaultFormat: 'yoy-p-signed' } } };
+    const change = { valueField: 'growth' };
+    const primary = { ...change, changes: [null, change] };
+    const card = (props: object): object => ({ type: 'metricCard', data, props });
+    const detail = card({ variant: 'primaryDetail', secondaryRows: [null, primary, change] });
+    const report = lintPageTables(dashboard(sales, detail, card({ rows: [change] }), card({ rows: [primary] })));
+    expect(report.warnings).toMatchObject([
+      { code: 'METRIC_SECONDARY_ROW_CHANGE_FIELD', path: `${root}/props/secondaryRows/2` },
+      { code: 'METRIC_BARE_CHANGE_CARD', path: '/sections/0/components/1/props/rows/0' },
+    ]);
+  });
+
+  it('reports only the scalar mismatch when a numeric mapping is absent and sibling sources are incomplete', (): void => {
+    const source = { ...query, initial: { rows: [{ state: 'unknown' }] } };
+    const fields = {
+      status: { type: 'boolean', role: 'dimension', queryField: 'state' },
+      amount: { type: 'number', role: 'measure', queryField: 'revenue' },
+    };
+    const dataSources = { empty: { source }, sales: { fields, source } };
+    const report = lintPageTables({ layout: 'dashboard', dataSources });
+    expect(report.warnings).toMatchObject([{
+      code: 'INITIAL_ROW_SCALAR_TYPE_MISMATCH',
+      path: '/dataSources/sales/source/initial/rows',
+      relatedPaths: ['/dataSources/sales/fields/status'],
+      fixOptions: [expect.stringContaining('status/type'), expect.stringContaining('state')],
+    }]);
+  });
+
+  it('keeps a partial second filter row separate from the stacked header label rule', (): void => {
+    const ids = ['city', 'status'];
+    const filters = ids.map((id): object => ({ id, type: 'dimension', options: [{ value: 'A', label: '甲' }] }));
+    const props = {
+      filterIds: ids,
+      filterRows: [null, { filterIds: [null, 'status'] }],
+      presentation: { layout: 'stacked' },
+    };
+    const sales = { source: { ...query, query: { filterBindings: { city: {}, status: {} } } } };
+    const document = { ...dashboard(sales, { type: 'iocHeader', props }), filters: [null, ...filters] };
+    expect(lintPageTables(document).warnings).toEqual([]);
+    props.presentation.layout = 'inline';
+    expect(lintPageTables(document).warnings).toMatchObject([{
+      code: 'IOC_HEADER_AMBIGUOUS_SELECT_LABELS',
+      path: `${root}/props/filterIds`,
+    }]);
+  });
+
+  it('does not invent chart bindings while flagging a bare chart in an incomplete section', (): void => {
+    const components = [
+      {},
+      { type: 'categoryBreakdown', props: { swatches: true } },
+      { type: 'lineChart', props: { dualAxis: true } },
+      { type: 'barChart', data, props: {} },
+    ];
+    const dataSources = { sales: { source: { type: 'inline', rows: [{}, {}] } } };
+    const sections = [{ container: 'plain' }, { container: 'plain', components }];
+    expect(lintPageTables({ layout: 'dashboard', dataSources, sections }).warnings).toMatchObject([{
+      code: 'PLAIN_SECTION_BARE_CHART',
+      path: '/sections/1/container',
+      message: expect.stringContaining('lineChart, barChart'),
+    }]);
+  });
+
+  it('keeps table findings on their original component when a report has incomplete data slots', (): void => {
+    const table = { type: 'table', props: { columns: [{ field: 'name' }] } };
+    const components = [table, { ...table, data: { main: 'missing' } }, { ...table, data }];
+    const sales = { source: { type: 'inline', rows: [{ name: 'first' }] } };
+    const document = { ...dashboard(sales, ...components), layout: 'report' };
+    expect(lintPageTables(document).warnings).toMatchObject([{
+      code: 'TABLE_SINGLE_ROW_SNAPSHOT',
+      path: '/sections/0/components/2',
+    }]);
+    sales.source.rows.push({ name: 'next' });
+    expect(lintPageTables(document).warnings).toMatchObject([{
+      code: 'TABLE_TINY_NARROW_SNAPSHOT',
+      path: '/sections/0/components/2',
+    }]);
+  });
+
+  it('isolates query mode bindings from incomplete sibling cases and retains each case path', (): void => {
+    const region = { target: 'dimension', queryField: 'area' };
+    const cases = { partial: null, empty: {}, active: { filterBindings: { region } } };
+    const sales = { source: { ...query, query: { queryModes: { filterId: 'mode', cases } } } };
+    const map = { type: 'mapChart', props: { hierarchyFilter: 'region' } };
+    const mode = { type: 'filterGroup', props: { filterId: 'mode' } };
+    const filters = [{ id: 'mode' }, { id: 'region', type: 'dimension', hierarchy: [{ id: 'a' }, { id: 'b' }] }];
+    expect(lintPageTables({ ...dashboard(sales, map, mode), filters }).warnings).toMatchObject([{
+      code: 'HIERARCHY_FILTER_MISSING_LEVEL_BINDING',
+      path: '/dataSources/sales/source/query/queryModes/cases/active/filterBindings/region',
+    }]);
   });
 });

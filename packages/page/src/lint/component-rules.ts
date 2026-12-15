@@ -5,7 +5,7 @@
 import {
   asString,
   bindingFieldName,
-  collectConditionFilterRefs,
+  conditionFilterRefs,
   getDataSourceFields,
   isRecord,
   type IndexedComponent,
@@ -116,13 +116,11 @@ function isChangeLikeMetricRow(
 function checkChangeVisibleWhenFilters(
   change: JsonObject,
   changePath: string,
-  filterMap: Map<string, JsonObject>,
+  visibilityFilters: ReadonlyMap<string, JsonObject>,
   warnings: TableLintFinding[],
 ): void {
-  const filterRefs: string[] = [];
-  collectConditionFilterRefs(change.visibleWhen, filterRefs);
-  for (const filterId of filterRefs) {
-    if (filterMap.has(filterId)) continue;
+  for (const { filterId } of conditionFilterRefs(change.visibleWhen)) {
+    if (visibilityFilters.has(filterId)) continue;
     warnings.push({
       severity: 'warning',
       code: 'METRIC_CHANGE_CONDITIONAL_MISSING_FILTER',
@@ -151,7 +149,7 @@ function lintMetricCardRowActionsAndVisibility(
         if (!isRecord(change)) continue;
         const changePath = `${entry.path}/props/${key}/${i}/changes/${j}`;
         checkScrollToAmbiguity(change.action, `${changePath}/action`, index, warnings);
-        checkChangeVisibleWhenFilters(change, changePath, index.filterMap, warnings);
+        checkChangeVisibleWhenFilters(change, changePath, index.visibilityFilters, warnings);
       }
     }
   }

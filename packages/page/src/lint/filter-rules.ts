@@ -3,6 +3,7 @@
  */
 import {
   asString,
+  conditionFilterRefs,
   isRecord,
   type IndexedComponent,
   type JsonObject,
@@ -203,16 +204,17 @@ export function lintComponentVisibility(
   index: PageLintIndex,
   warnings: TableLintFinding[],
 ): void {
-  const cond = isRecord(entry.component.visibleWhen) ? entry.component.visibleWhen : undefined;
-  const filterId = cond ? asString(cond.filter) : undefined;
-  if (filterId && !index.filterMap.has(filterId)) {
+  const conditionPath = `${entry.path}/visibleWhen`;
+  for (const { filterId, path } of conditionFilterRefs(entry.component.visibleWhen, conditionPath)) {
+    if (index.visibilityFilters.has(filterId)) continue;
+    const target = path === `${conditionPath}/filter` ? 'visibleWhen.filter' : path;
     warnings.push({
       severity: 'warning',
       code: 'CONDITION_MISSING_FILTER_REF',
-      path: `${entry.path}/visibleWhen/filter`,
+      path,
       relatedPaths: ['/filters'],
       message: `组件 visibleWhen 引用了未在顶层 filters[] 声明的筛选器 "${filterId}"。`,
-      fixOptions: [`在顶层 /filters 声明 "${filterId}"，或修正 visibleWhen.filter`],
+      fixOptions: [`在顶层 /filters 声明 "${filterId}"，或修正 ${target}`],
     });
   }
 }

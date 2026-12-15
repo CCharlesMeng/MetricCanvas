@@ -2,6 +2,7 @@
  * Shared types, JSON helpers, and single-pass cross-node index for page linting.
  */
 import { walkDocumentComponents } from '../components/component-walk';
+import { expandIocHeaderRegion } from '../ioc/ioc-header-normalization';
 
 export type TableLintSeverity = 'warning' | 'precondition';
 
@@ -40,6 +41,7 @@ export interface PageLintIndex {
   document: JsonObject;
   dataSources: JsonObject;
   filterMap: Map<string, JsonObject>;
+  visibilityFilters: ReadonlyMap<string, JsonObject>;
   sectionPaths: Map<string, string>;
   sectionIds: Set<string>;
   components: IndexedComponent[];
@@ -198,15 +200,22 @@ function walkFilterRefs(node: unknown, out: Set<string>): void {
   }
 }
 
-export function collectConditionFilterRefs(cond: unknown, out: string[]): void {
-  if (!isRecord(cond)) return;
-  const filterId = asString(cond.filter);
-  if (filterId) out.push(filterId);
+// Walk only condition operators. Literal values and unrelated objects are not references.
+export function* conditionFilterRefs(
+  condition: unknown,
+  path = '',
+): Generator<{ filterId: string; path: string }> {
+  if (!isRecord(condition)) return;
+  const filterId = asString(condition.filter);
+  if (filterId) yield { filterId, path: `${path}/filter` };
   for (const key of ['all', 'any'] as const) {
-    if (!Array.isArray(cond[key])) continue;
-    for (const child of cond[key]) collectConditionFilterRefs(child, out);
+    const children = condition[key];
+    if (!Array.isArray(children)) continue;
+    for (const [index, child] of children.entries()) {
+      yield* conditionFilterRefs(child, `${path}/${key}/${index}`);
+    }
   }
-  if (cond.not !== undefined) collectConditionFilterRefs(cond.not, out);
+  if (condition.not !== undefined) yield* conditionFilterRefs(condition.not, `${path}/not`);
 }
 
 interface QueryFilterRefs {
@@ -219,7 +228,7 @@ function collectBindings(bindings: unknown, refs: QueryFilterRefs): void {
   for (const [id, binding] of Object.entries(bindings)) {
     refs.bound.add(id);
     if (isRecord(binding) && binding.target === 'dimension') {
-      collectConditionFilterRefs(binding.when, refs.conditions);
+      for (const { filterId } of conditionFilterRefs(binding.when)) refs.conditions.push(filterId);
     }
   }
 }
@@ -275,6 +284,9 @@ function hasIocRegionHeaderControl(
 export function createPageLintIndex(document: JsonObject): PageLintIndex {
   const dataSources = isRecord(document.dataSources) ? document.dataSources : {};
   const filterMap = indexFilters(document);
+  // Conditions see injected header controls. Declaration and ordering rules still read the authored filters.
+  const projected = expandIocHeaderRegion(document);
+  const visibilityFilters = projected !== document && isRecord(projected) ? indexFilters(projected) : filterMap;
   const sectionPaths = indexSectionPaths(document);
   const sectionIds = new Set(sectionPaths.keys());
   const { components, mainComponents, tables } = indexComponents(document);
@@ -289,6 +301,7 @@ export function createPageLintIndex(document: JsonObject): PageLintIndex {
     document,
     dataSources,
     filterMap,
+    visibilityFilters,
     sectionPaths,
     sectionIds,
     components,

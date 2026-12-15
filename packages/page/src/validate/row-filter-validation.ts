@@ -60,8 +60,7 @@ function editDistanceAtMostTwo(a: string, b: string): number {
 /** Detect non-canonical aliases or near-misspellings of built-in IOC named sets. */
 export function suggestBuiltinNamedSetId(id: string): BuiltinIocNamedSetId | undefined {
   if (isBuiltinIocNamedSetId(id)) return undefined;
-  const alias = BUILTIN_NAMED_SET_ALIASES[id];
-  if (alias) return alias;
+  if (Object.hasOwn(BUILTIN_NAMED_SET_ALIASES, id)) return BUILTIN_NAMED_SET_ALIASES[id];
   if (id.length < 5) return undefined;
   let best: BuiltinIocNamedSetId | undefined;
   let bestDistance = 3;

@@ -4,10 +4,12 @@
  * report table restraint, defaultSort named-set typos).
  */
 import { tableColumnNodeZ } from '../schema/components/table';
-import { columnMainFields } from '../table/columns';
+import { columnMainFields, visitTableColumns } from '../table/columns';
 import { suggestBuiltinNamedSetId } from '../validate/row-filter-validation';
 import {
   asString,
+  bindingFieldName,
+  conditionFilterRefs,
   expandQueryFieldsForLint,
   getDataSourceFields,
   hasRowReshapingCompute,
@@ -57,10 +59,15 @@ const TABLE_COMPANION_VISUAL_TYPES = new Set([
 ]);
 const TREND_COMPANION_CHART_TYPES = new Set(['lineChart', 'barChart']);
 
-function columnFieldName(column: JsonObject): string | undefined {
-  if (typeof column.field === 'string') return column.field;
-  if (isRecord(column.field) && typeof column.field.field === 'string') return column.field.field;
-  return undefined;
+function visitRawColumns(
+  columns: unknown,
+  path: string,
+  visit: (column: JsonObject, path: string) => void,
+): void {
+  if (!Array.isArray(columns)) return;
+  visitTableColumns(columns, path, (column, own): void => {
+    if (isRecord(column)) visit(column, own);
+  });
 }
 
 function isRemoteTablePagination(props: JsonObject, sourceType: string | undefined): boolean {
@@ -97,8 +104,7 @@ interface SortableSourceMeta {
 }
 
 function checkSingleSortableColumn(
-  tablePath: string,
-  index: number,
+  columnPath: string,
   field: string,
   meta: SortableSourceMeta,
   warnings: TableLintFinding[],
@@ -107,12 +113,12 @@ function checkSingleSortableColumn(
     warnings.push({
       severity: 'warning',
       code: 'TABLE_SORTABLE_NOT_IN_ORDERING',
-      path: `${tablePath}/props/columns/${index}/sortable`,
+      path: `${columnPath}/sortable`,
       relatedPaths: [`/dataSources/${meta.sourceId}/source/ordering/sortableFields`],
       message: `列 "${field}" 声明了 sortable:true，但未列入 ${meta.sourceType} 的 ordering.sortableFields。`,
       fixOptions: [
         `将 "${field}" 加入 /dataSources/${meta.sourceId}/source/ordering/sortableFields`,
-        `或移除 ${tablePath}/props/columns/${index}/sortable`,
+        `或移除 ${columnPath}/sortable`,
       ],
     });
   }
@@ -124,7 +130,7 @@ function checkSingleSortableColumn(
     warnings.push({
       severity: 'warning',
       code: 'TABLE_SORTABLE_NON_PAGE_SELECTING_MEMBER',
-      path: `${tablePath}/props/columns/${index}/sortable`,
+      path: `${columnPath}/sortable`,
       relatedPaths: [`/dataSources/${meta.sourceId}/source/members/${memberKey}/canSelectPage`],
       message: `列 "${field}" 来自补列成员 "${memberKey}"（canSelectPage !== true），无法承担后端分页排序。`,
       fixOptions: [
@@ -137,7 +143,6 @@ function checkSingleSortableColumn(
 
 function checkSortableColumns(
   ctx: TableCapabilityContext,
-  columns: unknown[],
   warnings: TableLintFinding[],
 ): void {
   if (ctx.sourceType !== 'pagedJoin' && ctx.sourceType !== 'pagedUnion') return;
@@ -155,13 +160,11 @@ function checkSortableColumns(
     projection: isRecord(ctx.source.projection) ? ctx.source.projection : {},
   };
 
-  for (let i = 0; i < columns.length; i++) {
-    const col = columns[i];
-    if (!isRecord(col) || col.sortable !== true) continue;
-    const field = columnFieldName(col);
-    if (!field) continue;
-    checkSingleSortableColumn(ctx.tablePath, i, field, meta, warnings);
-  }
+  visitRawColumns(ctx.props.columns, `${ctx.tablePath}/props/columns`, (column, path): void => {
+    if (column.kind === 'group' || column.sortable !== true) return;
+    const field = bindingFieldName(column.field);
+    if (field) checkSingleSortableColumn(path, field, meta, warnings);
+  });
 }
 
 function hasQueryField(dataSources: JsonObject, sourceId: string, fieldName: string): boolean {
@@ -310,7 +313,6 @@ export function lintTableCapabilities(
     if (!sourceId || !isRecord(index.dataSources[sourceId])) continue;
     const ds = index.dataSources[sourceId] as JsonObject;
     const source = isRecord(ds.source) ? ds.source : {};
-    const columns = Array.isArray(props.columns) ? props.columns : [];
     const ctx: TableCapabilityContext = {
       tablePath: path,
       props,
@@ -320,7 +322,7 @@ export function lintTableCapabilities(
     };
 
     checkDefaultSortVsPagination(ctx, warnings);
-    checkSortableColumns(ctx, columns, warnings);
+    checkSortableColumns(ctx, warnings);
     checkSearchCapability(ctx, index.dataSources, warnings, runtimePreconditions);
     checkPagedJoinFilters(ctx, index.dataSources, warnings, runtimePreconditions);
     checkRemotePreconditions(ctx, runtimePreconditions);
@@ -380,34 +382,37 @@ function lintTableRowExpansion(
 
 function lintTableConditionalColumns(
   entry: IndexedComponent,
-  filterMap: Map<string, JsonObject>,
+  visibilityFilters: ReadonlyMap<string, JsonObject>,
   warnings: TableLintFinding[],
 ): void {
-  const columns = Array.isArray(entry.props.columns) ? entry.props.columns : [];
-  for (let i = 0; i < columns.length; i++) {
-    const col = columns[i];
-    const cond = isRecord(col) && isRecord(col.visibleWhen) ? col.visibleWhen : undefined;
-    const filterId = cond ? asString(cond.filter) : undefined;
-    if (filterId && !filterMap.has(filterId)) {
+  function check(column: JsonObject, columnPath: string): void {
+    const conditionPath = `${columnPath}/visibleWhen`;
+    for (const { filterId, path } of conditionFilterRefs(column.visibleWhen, conditionPath)) {
+      if (visibilityFilters.has(filterId)) continue;
+      const target = path === `${conditionPath}/filter` ? 'visibleWhen.filter' : path;
       warnings.push({
         severity: 'warning',
         code: 'TABLE_COLUMN_CONDITIONAL_MISSING_FILTER',
-        path: `${entry.path}/props/columns/${i}/visibleWhen/filter`,
+        path,
         relatedPaths: ['/filters'],
         message: `表格列条件显隐引用了未声明的筛选器 "${filterId}"。`,
-        fixOptions: [`在顶层 /filters 声明 "${filterId}"，或修正列 visibleWhen.filter`],
+        fixOptions: [`在顶层 /filters 声明 "${filterId}"，或修正列 ${target}`],
       });
     }
+  }
+
+  visitRawColumns(entry.props.columns, `${entry.path}/props/columns`, check);
+  const expansion = entry.props.rowExpansion;
+  if (isRecord(expansion) && isRecord(expansion.table)) {
+    visitRawColumns(expansion.table.columns, `${entry.path}/props/rowExpansion/table/columns`, check);
   }
 }
 
 function countLeafColumns(columns: unknown): number {
-  if (!Array.isArray(columns)) return 0;
   let total = 0;
-  for (const col of columns) {
-    if (!isRecord(col)) continue;
-    total += col.kind === 'group' ? countLeafColumns(col.children) : 1;
-  }
+  visitRawColumns(columns, '', (column): void => {
+    if (column.kind !== 'group') total++;
+  });
   return total;
 }
 
@@ -573,7 +578,7 @@ export function lintTableComponentRules(
   warnings: TableLintFinding[],
 ): void {
   lintTableRowExpansion(entry, index.dataSources, warnings);
-  lintTableConditionalColumns(entry, index.filterMap, warnings);
+  lintTableConditionalColumns(entry, index.visibilityFilters, warnings);
   if (!entry.detailViewPath) lintReportTableRestraint(entry, index, warnings);
   lintTableDefaultSortOrders(entry, warnings);
 }
