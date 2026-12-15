@@ -754,7 +754,35 @@ describe('local-authoring-finish-edit', (): void => {
   const target = path.join(root, 'data-formats-and-compute.json');
   const snapshots: string[] = [];
   const fieldAt = '/sections/10/components/2/props/columns/1/field';
-  function cli(command: string, args: string[]) {
+  type EditSnapshot = { file: string; folder: string; sha256: string };
+  type EditReceipts = {
+    snapshot: EditSnapshot;
+    'finish-edit': {
+      snapshot: EditSnapshot;
+      scope: {
+        ok: boolean;
+        unexpectedCount: number;
+        unexpectedPaths: string[];
+        changedPaths: string[];
+      };
+      validation: { exitCode: number; receipt: { ok: boolean; errors: object[] } };
+      error?: string;
+    };
+  };
+  type EditedPage = {
+    dataSources: { 'numv-sample': { source: { rows: Array<{ amount: number | boolean }> } } };
+    meta: { title: string };
+    sections: Array<{
+      components: Array<{
+        props: { columns: Array<{ field: { format: string; data?: string; field?: string } }> };
+      }>;
+    }>;
+  };
+
+  function cli<K extends keyof EditReceipts>(
+    command: K,
+    args: string[],
+  ): { code: number | null; receipt: EditReceipts[K] } {
     const result = spawnSync(
       process.execPath,
       [path.join(skill, 'scripts/cli.mjs'), command, ...args],
@@ -766,19 +794,22 @@ describe('local-authoring-finish-edit', (): void => {
     }
     return { code: result.status, receipt };
   }
-  function baseline() {
+  function baseline(): EditSnapshot {
     cpSync('pages/capabilities/data/data-formats-and-compute.json', target);
     const result = cli('snapshot', [target]).receipt;
     snapshots.push(result.folder);
     return result;
   }
-  function edit() {
+  function edit(): EditedPage {
     const page = JSON.parse(readFileSync(target, 'utf8'));
     page.sections[10].components[2].props.columns[1].field.format = 'number-1';
     writeFileSync(target, JSON.stringify(page, null, 2));
     return page;
   }
-  function finish(base: { file: string; sha256: string }, more: string[] = []) {
+  function finish(
+    base: { file: string; sha256: string },
+    more: string[] = [],
+  ): ReturnType<typeof cli<'finish-edit'>> {
     return cli('finish-edit', [
       '--page',
       target,

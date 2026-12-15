@@ -57,14 +57,44 @@ describe('local-authoring-tools', (): void => {
   beforeAll((): void => cpSync(source, path.join(isolated, 'skill'), { recursive: true }));
   afterAll((): void => rmSync(isolated, { recursive: true, force: true }));
 
-  const scopedPage = () =>
+  type ScopedComponent = {
+    id: string;
+    type: string;
+    visibleWhen?: { filter: string; op: string; value: string };
+    props: Record<string, unknown>;
+  };
+  type ScopedSection = { id: string; components: ScopedComponent[] };
+  type ScopedPage = {
+    sections: ScopedSection[];
+    detailViews?: ScopedSection[];
+    filters?: Array<{ id: string; type: string; dimension: string }>;
+    params?: Array<{ id: string; value: number }>;
+    dataSources: Record<
+      string,
+      {
+        fields: Record<string, object>;
+        compute?: Array<{ op: string; source: string }>;
+        source: {
+          type: string;
+          rows?: object[];
+          query?: object;
+          members?: Record<string, { source: string }>;
+        };
+      }
+    >;
+  };
+
+  const scopedPage = (): ScopedPage =>
     JSON.parse(
       readFileSync(
         'tools/fixtures/local-authoring-data/frozen-pages/local-authoring-scoped-data-demo.json',
         'utf8',
       ),
     );
-  const scopedScan = (document: Parameters<typeof scanPageData>[0], ids: string[]) =>
+  const scopedScan = (
+    document: Parameters<typeof scanPageData>[0],
+    ids: string[],
+  ): ReturnType<typeof scopePageData> =>
     scopePageData(document, scanPageData(document, model.schema), ids);
 
   describe('局部读取保持共享消费者与完整验收边界', (): void => {
@@ -164,9 +194,11 @@ describe('local-authoring-tools', (): void => {
     });
     it('未知或重复组件身份明确失败，不能返回假成功的空范围', (): void => {
       const document = scopedPage();
-      expect(() => scopedScan(document, ['missing'])).toThrow('expected one component, found 0');
+      expect((): ReturnType<typeof scopedScan> => scopedScan(document, ['missing'])).toThrow(
+        'expected one component, found 0',
+      );
       document.sections[0].components[1].id = 'region-table';
-      expect(() => scopedScan(document, ['region-table'])).toThrow(
+      expect((): ReturnType<typeof scopedScan> => scopedScan(document, ['region-table'])).toThrow(
         'expected one component, found 2',
       );
     });
@@ -386,7 +418,7 @@ describe('local-authoring-tools', (): void => {
       expect(scan.diagnostics).toEqual([]);
       const filterIds = scan.uses
         .filter((use): boolean => use.componentType === 'filterGroup')
-        .map((use) => use.declaration?.filterId);
+        .map((use): string | undefined => use.declaration?.filterId);
       expect(filterIds).toContain('fgs-channel');
       expect(filterIds).toContain('card-region');
     });
@@ -608,7 +640,33 @@ describe('local-authoring-row-expansion', (): void => {
       'utf8',
     ),
   );
-  const fixture = (kind: string) =>
+  type ExpansionPage = MutableCustomerPage & {
+    dataSources: {
+      customers: {
+        fields: { orders: { items: { fields: Record<string, Record<string, unknown>> } } };
+      };
+    };
+    sections: Array<{
+      components: Array<{
+        props: {
+          rowExpansion: {
+            data: { type: string; bindings?: Record<string, { source: string; id: string }> };
+            table: { columns: object[] };
+          };
+        };
+      }>;
+    }>;
+  };
+  type PrepareResult = {
+    status: number | null;
+    receipt: {
+      errors: string[];
+      execution: string;
+      dataSources: { customers: MutableCustomerSource };
+    };
+  };
+
+  const fixture = (kind: string): ExpansionPage =>
     JSON.parse(
       readFileSync(
         `tools/fixtures/local-authoring-data/frozen-pages/table-row-expansion-${kind}.json`,
@@ -670,7 +728,7 @@ describe('local-authoring-row-expansion', (): void => {
     missing: string[];
   };
 
-  function matchedReport(page: ReturnType<typeof fixture>) {
+  function matchedReport(page: MutableCustomerPage): ReturnType<typeof draftAnalysis> {
     const report = draftAnalysis(page, schema, hashBytes(JSON.stringify(page)), mappingText);
     for (const entry of report.entries as AnalysisEntry[]) {
       const alias =
@@ -691,7 +749,7 @@ describe('local-authoring-row-expansion', (): void => {
     return report;
   }
 
-  function queryCandidate(page: MutableCustomerPage) {
+  function queryCandidate(page: MutableCustomerPage): MutableCustomerSource {
     const candidate = structuredClone(page.dataSources.customers);
     for (const id of Object.keys(candidate.fields)) {
       candidate.fields[id].queryField = aliases[id];
@@ -719,7 +777,7 @@ describe('local-authoring-row-expansion', (): void => {
     return candidate;
   }
 
-  function runPrepare(page: MutableCustomerPage, definition: ReturnType<typeof queryCandidate>) {
+  function runPrepare(page: MutableCustomerPage, definition: ReturnType<typeof queryCandidate>): PrepareResult {
     const directory = mkdtempSync(path.join(isolated, 'case-'));
     const pageFile = path.join(directory, `${page.id}.json`);
     const mdFile = path.join(directory, 'metrics.md');
@@ -887,6 +945,9 @@ describe('local-authoring-row-expansion', (): void => {
     it('查询展开的筛选和参数输入保留引用，不把来源类别当页面数据源', (): void => {
       const page = fixture('query');
       const input = page.sections[0].components[0].props.rowExpansion.data;
+      if (!input.bindings) {
+        throw new Error('Missing query expansion bindings');
+      }
       input.bindings.region = { source: 'filter', id: 'region' };
       input.bindings.year = { source: 'param', id: 'year' };
       const scan = scanPageData(page, schema);
@@ -997,7 +1058,7 @@ describe('local-authoring-row-expansion', (): void => {
     });
 
     it('仓外 prepare 接受产品兼容的分组字段声明，并保留原候选写法', (): void => {
-      const page = fixture('inline');
+      const page: MutableCustomerPage = fixture('inline');
       const candidate = queryCandidate(page);
       for (const section of page.sections) {
         for (const component of section.components) {

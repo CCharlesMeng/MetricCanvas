@@ -226,7 +226,7 @@ describe('local-authoring-skill', (): void => {
         };
         visit(pattern.sections);
         expect(types).toEqual(
-          flattenPageComponents(parsed.page).map((component) => component.type),
+          flattenPageComponents(parsed.page).map((component): typeof component.type => component.type),
         );
       }
       const detail = JSON.parse(requiredFixture(files.get('references/page-patterns/dashboard-detail.json'), 'dashboard-detail.json'));
@@ -563,11 +563,17 @@ describe('local-authoring-skill', (): void => {
         'contracts/metriccanvas/page/conformance/valid',
         'contracts/metriccanvas/page/conformance/invalid',
       ];
+      type ContractVector = {
+        prefix: string;
+        name: string;
+        value: { id?: string; input?: { id?: string } };
+      };
+
       const batches = await Promise.all(
-        folders.map(async (prefix) => {
+        folders.map(async (prefix): Promise<ContractVector[]> => {
           const names = (await readdir(prefix)).filter((name): boolean => name.endsWith('.json'));
           return Promise.all(
-            names.map(async (name) => ({
+            names.map(async (name): Promise<ContractVector> => ({
               prefix,
               name,
               value: JSON.parse(await readFile(path.join(prefix, name), 'utf8')),
@@ -577,6 +583,9 @@ describe('local-authoring-skill', (): void => {
       );
       for (const { prefix, name, value } of batches.flat()) {
         const document = prefix.endsWith('/invalid') ? value.input : value;
+        if (!document) {
+          throw new Error(`Missing contract vector input in ${prefix}/${name}`);
+        }
         const fileName = `${document.id ?? 'invalid'}.json`;
         const parsed = parsePage(document);
         vectors.push({

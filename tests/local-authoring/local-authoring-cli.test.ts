@@ -96,14 +96,28 @@ describe('local-authoring-context-cli', (): void => {
       },
     );
   }
-  function read(args: string[]) {
+  type ContextResponse = {
+    kind: string;
+    documentContext: { status: string; documentAt: string };
+    items: Array<{ id: string; owner: string; documentAt?: string; title?: string }>;
+    contextRules?: Array<{ id: string }>;
+    path?: string;
+    id?: string;
+    needs?: object[];
+    total: number;
+    next: string;
+    offset: number;
+    scope?: string;
+  };
+
+  function read(args: string[]): ContextResponse {
     const result = execute(args);
     expect(result.status, result.stderr).toBe(0);
     expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(args[0] === 'find' ? 1024 : 2048);
     expect(result.stdout).not.toMatch(/PRIVATE_ROWS|RAW_QUERY/u);
     return JSON.parse(result.stdout);
   }
-  function find(value: unknown, at: string, extra: string[] = []) {
+  function find(value: unknown, at: string, extra: string[] = []): ContextResponse {
     return read(['find', '--document', target(value), '--at', at, ...extra]);
   }
   function invokeBridge(input: unknown): SpawnSyncReturns<string> {
@@ -401,7 +415,7 @@ describe('local-authoring-continuation-cli', (): void => {
       timeout: 15_000,
     });
   }
-  function read(args: string[]) {
+  function read(args: string[]): { next: string; items: object[] } {
     const result = execute(args);
     expect(result.status, result.stderr).toBe(0);
     expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(8192);
@@ -527,7 +541,12 @@ describe('local-authoring-contract-cli', (): void => {
       },
     );
   }
-  function resolve(extra: string[] = []) {
+  function resolve(extra: string[] = []): {
+    kind: string;
+    coverage: string;
+    items: object[];
+    next?: string;
+  } {
     const result = execute([
       'resolve',
       '--document',
@@ -553,7 +572,12 @@ describe('local-authoring-contract-cli', (): void => {
     } while (next);
     return items;
   }
-  function original() {
+  type ContractPage = {
+    sections: Array<{ components: Array<{ props: { toolbar?: { export: { format: string } } } }> }>;
+    dataSources: Record<string, { source: { type: string; rows: Array<{ payload: string }> } }>;
+  };
+
+  function original(): ContractPage {
     return JSON.parse(
       readFileSync('pages/capabilities/data/data-formats-and-compute.json', 'utf8'),
     );
@@ -603,6 +627,9 @@ describe('local-authoring-contract-cli', (): void => {
       expect(allItems('1')).toEqual(full);
       const first = resolve(['--limit', '1']);
       expect(first.next).toEqual(expect.any(String));
+      if (!first.next) {
+        throw new Error('Missing first contract cursor');
+      }
       page.dataSources.unrelated = {
         source: { type: 'inline', rows: [{ payload: 'PRIVATE_UNRELATED_'.repeat(20_000) }] },
       };
@@ -683,7 +710,32 @@ describe('local-authoring-query-cli', (): void => {
       timeout: 15_000,
       env: { PATH: process.env.PATH },
     });
-  function read(args: string[]) {
+  type KnowledgeViews = {
+    outline: { items: Array<{ type: string; path: string }> };
+    snippet: {
+      value: { field: { format: { type: string; pattern: string } } };
+      contextRules: Array<{ id: string }>;
+    };
+    dependencies: {
+      items: Array<{ kind: string; field: string }>;
+      complete: boolean;
+      dependenciesResolved: string;
+    };
+    placement: { path: string; parentRequired: string[]; contextRules: Array<{ id: string }> };
+    shape: { items: Array<{ kind: string }> };
+    text: { items: Array<{ text: string }> };
+  };
+  type KnowledgeResponse<A extends string[]> = A extends ['find', '--kind', 'schema', ...string[]]
+    ? { items: Array<{ id: string; path: string; owner: string }> }
+    : A extends ['find', ...string[]]
+      ? { items: Array<{ id: string }> }
+      : A extends ['show', '--id', string, '--select', infer V extends keyof KnowledgeViews, ...string[]]
+        ? KnowledgeViews[V]
+        : A extends ['show', '--id', string, '--owner', string, '--select', infer V extends keyof KnowledgeViews]
+          ? KnowledgeViews[V]
+          : never;
+
+  function read<const A extends string[]>(args: A): KnowledgeResponse<A> {
     const result = execute(args);
     expect(result.status, result.stderr).toBe(0);
     expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(args[0] === 'find' ? 1024 : 2048);
@@ -698,6 +750,9 @@ describe('local-authoring-query-cli', (): void => {
       const id = result.items[0].id;
       const outline = read(['show', '--id', id, '--select', 'outline']);
       const table = outline.items.find((item: { type: string }): boolean => item.type === 'table');
+      if (!table) {
+        throw new Error('Missing table in example outline');
+      }
       const at = table.path + '/props/columns/1';
       const snippet = read(['show', '--id', id, '--select', 'snippet', '--at', at]);
       expect(snippet.value.field.format).toEqual({ type: 'time', pattern: 'YYYY-MM-DD HH:mm:ss' });
@@ -731,6 +786,9 @@ describe('local-authoring-query-cli', (): void => {
         (item: { path: string }): boolean => item.path === 'tableColumn.field.format',
       );
       expect(field).toBeDefined();
+      if (!field) {
+        throw new Error('Missing tableColumn.field.format in schema search');
+      }
       const placement = read([
         'show',
         '--id',

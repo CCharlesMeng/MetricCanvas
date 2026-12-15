@@ -166,7 +166,7 @@ describe('local-authoring-data-read', (): void => {
     it('重名id不能猜，实际路径和子配置不受重排影响', (): void => {
       const document = page();
       document.sections[0].components[1].id = 'same';
-      expect(() =>
+      expect((): ReturnType<typeof readLocalPage> =>
         readLocalPage(
           document,
           schema,
@@ -243,11 +243,17 @@ describe('local-authoring-data-read', (): void => {
     });
     it('超预算列目录包含有限身份，不必逐列读取正文才能定位', (): void => {
       const document = page();
-      document.sections[0].components[0].props.columns = Array.from({ length: 30 }, (_, index) => ({
-        title: `列${index}`,
-        field: { data: 'main', field: 'amount' },
-        description: 'PRIVATE_COLUMN_BODY'.repeat(200),
-      }));
+      document.sections[0].components[0].props.columns = Array.from(
+        { length: 30 },
+        (
+          _,
+          index,
+        ): { title: string; field: { data: string; field: string }; description: string } => ({
+          title: `列${index}`,
+          field: { data: 'main', field: 'amount' },
+          description: 'PRIVATE_COLUMN_BODY'.repeat(200),
+        }),
+      );
       const result = facet(document, 'config', { '--at': [`${tableAt}/props/columns`] });
       expect(result.status).toBe('needs-expand');
       expect(result.items[0]).toMatchObject({
@@ -275,7 +281,7 @@ describe('local-authoring-data-read', (): void => {
       expect((): ReadResponse =>
         facet(page(), 'bindings', { '--limit': ['1'], '--cursor': [first.next] }),
       ).toThrow('Stale');
-      expect(() =>
+      expect((): ReturnType<typeof readLocalPage> =>
         readLocalPage(
           page(),
           schema,

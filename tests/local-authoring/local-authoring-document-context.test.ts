@@ -415,7 +415,13 @@ describe('local-authoring-document-context', (): void => {
   });
 
   describe('通过真实已有属性排除禁止该属性的联合分支', (): void => {
-    function chart(series: Record<string, unknown>) {
+    function chart(
+      series: Record<string, unknown>,
+    ): RepairPage<{
+      type: string;
+      id: string;
+      props: { categoryField: string; series: Array<typeof series> };
+    }> {
       return page({
         type: 'barChart',
         id: 'chart',
@@ -760,7 +766,42 @@ describe('local-authoring-document-components', (): void => {
 });
 
 describe('local-authoring-metric-tips', (): void => {
-  const businessResult = () =>
+  type BusinessField = {
+    type?: string;
+    role?: string;
+    queryField?: string;
+    metricCode?: string;
+    frameworkExecution?: BusinessField;
+  };
+  type BusinessRow = { label: string; showDefinition?: boolean };
+  type BusinessPage = {
+    schemaVersion: string;
+    dataSources: Record<
+      string,
+      {
+        fields: Record<string, BusinessField>;
+        source: {
+          type: string;
+          query?: { body: { dsl_list: Array<{ output_metrics: string[] }> } };
+          rows?: Array<{ metricCode: string }>;
+        };
+      }
+    >;
+    sections: Array<{
+      components: Array<{
+        id: string;
+        data: { main: string };
+        props: { rows: BusinessRow[]; secondaryRows: BusinessRow[]; tipCode?: string };
+      }>;
+    }>;
+  };
+  type CatalogItem = {
+    code: string;
+    source: string;
+    queries: Array<{ queryField: string; dimensions: Record<string, string[]> | undefined }>;
+  };
+
+  const businessResult = (): BusinessPage =>
     JSON.parse(
       readFileSync('pages/business/dashboard/ioc/approval/rep-business-result.json', 'utf8'),
     );
@@ -769,7 +810,7 @@ describe('local-authoring-metric-tips', (): void => {
     code: string,
     queryField: string,
     dimensions?: Record<string, string[]>,
-  ) => ({
+  ): CatalogItem => ({
     code,
     source: '合成目录',
     queries: [{ queryField, dimensions }],
@@ -851,6 +892,9 @@ describe('local-authoring-metric-tips', (): void => {
       ];
       const source = document.dataSources['framework-execution'];
       source.fields.other = { type: 'number', role: 'measure', queryField: '其他指标' };
+      if (!source.source.query) {
+        throw new Error('Missing framework-execution query');
+      }
       source.source.query.body.dsl_list[0].output_metrics.push('其他指标');
       const catalog = indexMetricDirectory({
         metrics: [

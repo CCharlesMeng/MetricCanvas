@@ -1037,7 +1037,7 @@ describe('local-authoring-query-budget', (): void => {
         live,
         'find',
         { kind: 'example', query: 'rowFilter' },
-        () => ({}),
+        (): Record<string, never> => ({}),
       ).items as Array<{ id: string }>;
       expect(exampleMatches.some((item): boolean => item.id === 'example:data-source-row-filter')).toBe(
         true,
@@ -1046,7 +1046,7 @@ describe('local-authoring-query-budget', (): void => {
         live,
         'find',
         { kind: 'example', query: '地区部 行过滤' },
-        () => ({}),
+        (): Record<string, never> => ({}),
       ).items as Array<{ id: string }>;
       expect(
         exampleRegionMatches.some((item): boolean => item.id === 'example:data-source-row-filter'),

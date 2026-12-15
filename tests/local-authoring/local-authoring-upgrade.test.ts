@@ -11,9 +11,50 @@ import { canonicalizeJson } from '../../packages/page/src/canonical-json';
 import { versionPolicy } from '../../packages/page/src/version';
 import { walkDocumentComponents } from '../../packages/page/src/components/component-walk';
 
-const fixture = (name: string) =>
+type UpgradeComponent = {
+  id: string;
+  type: string;
+  unknown?: boolean;
+  layout: { span: number; before?: { text: string } };
+  visibleWhen?: { filter: string; part: string; op: string; values: string[] };
+  props: {
+    title?: string | { param: string };
+    filter?: { unknown?: boolean };
+    filterIds?: string[];
+    components?: UpgradeComponent[];
+    body?: string;
+    actions?: Array<{
+      on: string;
+      navigate: { page: string; setParams: Record<string, string> };
+    }>;
+  };
+};
+type UpgradeFixture = {
+  schemaVersion: string;
+  layout?: string;
+  layoutForm?: string;
+  meta: { title: string };
+  filters: Array<{ id: string }>;
+  dataSources: Record<string, object>;
+  sections: Array<{ components: UpgradeComponent[] }>;
+};
+
+const fixture = <T extends string>(name: T): T extends 'schema-upgrade-demo' ? UpgradeDemo : UpgradeFixture =>
   JSON.parse(readFileSync(`tools/fixtures/local-authoring-upgrade/${name}.json`, 'utf8'));
-const base = () => fixture('schema-upgrade-demo');
+type UpgradeDemo = UpgradeFixture & {
+  sections: Array<{
+    components: Array<{
+      props: {
+        columns: Array<{
+          unit?: string;
+          filterable?: { mode: string; showSelectAll: boolean };
+          arrowRule?: { mode: string; positive: string; negative: string };
+        }>;
+      };
+    }>;
+  }>;
+};
+const base = (): UpgradeDemo => fixture('schema-upgrade-demo');
 
 describe('旧页面的显式创作期升级', (): void => {
   it('Playground 文件来自同一旧页面，升级后仅继续修改要求的标题', (): void => {
@@ -180,6 +221,9 @@ describe('旧页面的显式创作期升级', (): void => {
       errors: [expect.objectContaining({ path: expect.stringContaining('/props/filter') })],
     });
     const invalid = fixture('chart-filter');
+    if (!invalid.sections[0].components[0].props.filter) {
+      throw new Error('Missing legacy chart filter');
+    }
     invalid.sections[0].components[0].props.filter.unknown = true;
     expect(upgradePageDocument(invalid).ok).toBe(false);
     const unknown = fixture('chart-filter');

@@ -34,7 +34,15 @@ import {
 import { queryKnowledge } from '../../tools/scripts/local-authoring/local-authoring-query';
 
 describe('local-authoring-guide-query', (): void => {
-  function fixture(repeats = 1) {
+  type GuideFixture = {
+    model: QueryKnowledge;
+    guide: NonNullable<KnowledgeExample['guides']>[number];
+    index: ReturnType<typeof buildExampleGuides>;
+    read: () => string;
+    reads: () => number;
+  };
+
+  function fixture(repeats = 1): GuideFixture {
     const content = JSON.stringify({
       schemaVersion: '6.107',
       id: 'sample',
@@ -255,10 +263,13 @@ describe('local-authoring-guide-query', (): void => {
 
     it('多个指南卡经 find 预算可继续分页，不用裁剪正文或遗漏指南', (): void => {
       const { model, guide } = fixture();
-      requiredFixture(model.examples, 'examples')[0].guides = Array.from({ length: 30 }, (_, index) => ({
-        ...guide,
-        id: `guide:sample:task-${index}`,
-      }));
+      requiredFixture(model.examples, 'examples')[0].guides = Array.from(
+        { length: 30 },
+        (_, index): typeof guide => ({
+          ...guide,
+          id: `guide:sample:task-${index}`,
+        }),
+      );
       const response: QueryResult = findGuides(model, {});
       const ids: string[] = [];
       let cursor: string | undefined;
@@ -274,7 +285,54 @@ describe('local-authoring-guide-query', (): void => {
 });
 
 describe('local-authoring-example-query', (): void => {
-  function examplePage(payloadSize = 0) {
+  type ExamplePage = {
+    schemaVersion: string;
+    id: string;
+    layout: string;
+    meta: { title: string };
+    dataSources: {
+      records: {
+        fields: { createdAt: { type: string; role: string } };
+        source: { type: string; rows: Array<{ createdAt: string; privatePayload: string }> };
+      };
+      unrelated: {
+        fields: Record<string, never>;
+        source: { type: string; query: { body: { dsl_list: Array<{ hidden: string }> } } };
+      };
+    };
+    sections: Array<{
+      id: string;
+      components: Array<{
+        id: string;
+        type: string;
+        props: {
+          tabs: Array<{
+            id: string;
+            label: string;
+            component: {
+              id: string;
+              type: string;
+              data: { main: string };
+              props: {
+                columns: Array<{
+                  title: string;
+                  field: { data: string; field: string; format: { type: string; pattern: string } };
+                }>;
+              };
+            };
+          }>;
+        };
+      }>;
+    }>;
+  };
+  type ExampleFixture = {
+    page: ExamplePage;
+    content: string;
+    model: QueryKnowledge;
+    read: (options: KnowledgeQuery) => QueryResult;
+  };
+
+  function examplePage(payloadSize = 0): ExamplePage {
     return {
       schemaVersion: '6.107',
       id: 'time-example',
@@ -339,7 +397,7 @@ describe('local-authoring-example-query', (): void => {
 
   const tableAt = '/sections/0/components/0/props/tabs/0/component';
   const columnAt = `${tableAt}/props/columns/0`;
-  function fixture(payloadSize = 0) {
+  function fixture(payloadSize = 0): ExampleFixture {
     const page = examplePage(payloadSize);
     const content = JSON.stringify(page);
     const examples = buildExampleIndex(
@@ -357,7 +415,7 @@ describe('local-authoring-example-query', (): void => {
       examples,
     };
     const read = (options: KnowledgeQuery): QueryResult =>
-      showExample(model, { id: 'example:time-example', ...options }, () => page);
+      showExample(model, { id: 'example:time-example', ...options }, (): typeof page => page);
     return { page, content, model, read };
   }
 
@@ -530,7 +588,12 @@ describe('local-authoring-example-query', (): void => {
         examples,
       };
       const read = (at: string): QueryResult =>
-        showExample(model, { id: 'example:table-time-format', select: 'snippet', at }, () => page);
+        showExample(
+          model,
+          { id: 'example:table-time-format', select: 'snippet', at },
+          (): typeof import('../../packages/page/fixtures/contract-valid/table-time-format.json') =>
+            page,
+        );
       expect(read('/dataSources/records/source/type')).toMatchObject({
         complete: true,
         value: 'inline',
@@ -693,7 +756,7 @@ describe('local-authoring-example-query', (): void => {
         showExample(
           model,
           Object.assign({ id: 'example:time-example' }, { unknown: 'x' }),
-          () => page,
+          (): typeof page => page,
         ),
       ).toThrow('Unsupported example show option: unknown');
       expect((): QueryResult => findExamples(model, { select: 'snippet' })).toThrow(
@@ -716,11 +779,11 @@ describe('local-authoring-example-query', (): void => {
       expect((): QueryResult => read({ select: 'snippet', at: '/constructor' })).toThrow(
         'Unknown example position',
       );
-      expect((): QueryResult => showExample(model, { id: 'example:missing' }, () => page)).toThrow(
+      expect((): QueryResult => showExample(model, { id: 'example:missing' }, (): typeof page => page)).toThrow(
         'Unknown example',
       );
       expect((): QueryResult =>
-        showExample(model, { id: 'example:time-example', select: 'outline' }, () => ({
+        showExample(model, { id: 'example:time-example', select: 'outline' }, (): typeof page => ({
           ...page,
           id: 'wrong',
         })),
@@ -836,7 +899,7 @@ describe('local-authoring-example-query', (): void => {
         showExample(
           model,
           { id: 'example:escaped', select: 'snippet', at: '/meta/a~1b~0c' },
-          () => page,
+          (): typeof page => page,
         ).value,
       ).toBe('escaped');
     });
@@ -1014,7 +1077,16 @@ describe('local-authoring-example-guides', (): void => {
     return JSON.stringify({
       id,
       sections: [
-        { id: 'main', components: components.map((id) => ({ id, type: 'table', props: {} })) },
+        {
+          id: 'main',
+          components: components.map(
+            (id): { id: string; type: string; props: Record<string, never> } => ({
+              id,
+              type: 'table',
+              props: {},
+            }),
+          ),
+        },
       ],
     });
   }
