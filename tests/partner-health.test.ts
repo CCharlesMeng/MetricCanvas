@@ -106,11 +106,15 @@ describe('partner-health-current-page', (): void => {
       const bodies: unknown[] = [];
       const gateway = createDqeGateway({
         fetchImpl: async (_input, init): Promise<Response> => {
-          const body = JSON.parse(String(init?.body));
+          const body: { dsl_list: Array<Parameters<typeof currentHealthResult>[0]> } = JSON.parse(
+            String(init?.body),
+          );
           bodies.push(body);
           return Response.json({
             retCode: 'CBC.0000',
-            results: body.dsl_list.map(currentHealthResult),
+            results: body.dsl_list.map(
+              (query): ReturnType<typeof currentHealthResult> => currentHealthResult(query),
+            ),
           });
         },
       });

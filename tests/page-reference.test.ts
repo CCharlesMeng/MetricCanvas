@@ -456,7 +456,7 @@ it('missing-constant branch witnesses do not become the default component exampl
     const example = JSON.parse(requiredFixture(reference.get(`examples/component-${type}.json`), 'reference entry'));
     const component = requiredFixture(flattenPageComponents<{ type: string; props: Record<string, unknown> }>(
       example,
-    ).find((c): boolean => c.type === type), example);
+    ).find((c): boolean => c.type === type), `component-${type} example`);
     const props = component.props as Record<string, unknown>;
     if (Object.hasOwn(props, 'value')) {
       expect(props.value).not.toBeNull();
