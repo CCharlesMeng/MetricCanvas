@@ -159,31 +159,36 @@ function barSeriesRoleColors(
   return { roleColor, forecastColor };
 }
 
+type BarItemStyle = NonNullable<BarSeriesOption['itemStyle']>;
+
 function buildBarItemStyle(
   entry: BarSeriesEntry,
   ctx: BarSeriesRenderContext,
   roleColor: string | undefined,
   forecastColor: string | undefined,
-): Record<string, unknown> {
+): BarItemStyle {
   const { series, originalIndex } = entry;
   const isTopSeries =
     !ctx.props.stacked || ctx.topEntryByGroup.get(series.role ?? 'default') === entry;
-  return {
+  const style: BarItemStyle = {
     color: ctx.grouped ? undefined : chartSeriesColor(ctx.props, originalIndex, ctx.palette),
-    ...(ctx.props.rounded
-      ? { borderRadius: isTopSeries ? roundedCorners(ctx.props) : [0, 0, 0, 0] }
-      : {}),
-    ...(series.role === 'actual' ? { color: roleColor } : {}),
-    ...(series.role === 'forecast'
-      ? {
-          color: forecastColor,
-          ...(!ctx.reportForecast ? { opacity: 0.35 } : {}),
-          borderColor: roleColor,
-          borderType: 'dashed' as const,
-          borderWidth: 1,
-        }
-      : {}),
   };
+  if (ctx.props.rounded) {
+    style.borderRadius = isTopSeries ? roundedCorners(ctx.props) : [0, 0, 0, 0];
+  }
+  if (series.role === 'actual') {
+    style.color = roleColor;
+  }
+  if (series.role === 'forecast') {
+    style.color = forecastColor;
+    if (!ctx.reportForecast) {
+      style.opacity = 0.35;
+    }
+    style.borderColor = roleColor;
+    style.borderType = 'dashed';
+    style.borderWidth = 1;
+  }
+  return style;
 }
 
 function barLabelPosition(
@@ -230,6 +235,13 @@ function buildBarDisplayedValues(
   });
 }
 
+function segmentLabelColor(
+  series: BarSeriesEntry['series'],
+  roleColor: string | undefined,
+): string | undefined {
+  return series.role === 'forecast' ? roleColor : '#fff';
+}
+
 function buildBarSeriesItem(entry: BarSeriesEntry, ctx: BarSeriesRenderContext): BarSeriesOption {
   const { series, originalIndex, roleIndex, field, values } = entry;
   const { roleColor, forecastColor } = barSeriesRoleColors(
@@ -271,7 +283,7 @@ function buildBarSeriesItem(entry: BarSeriesEntry, ctx: BarSeriesRenderContext):
           label: {
             show: true,
             position: 'inside' as const,
-            color: series.role === 'forecast' ? roleColor : '#fff',
+            color: segmentLabelColor(series, roleColor),
             fontSize: 12,
             formatter: segmentLabelFormatter,
           },
@@ -654,6 +666,21 @@ type MixedSeries = {
   data: MixedPoint[];
 } & ({ connectNulls: false } | { barWidth: number });
 
+function mixedValueLabels(
+  series: BarSeriesEntry['series'],
+  field: BarSeriesEntry['field'],
+  rows: readonly Row[],
+): Pick<MixedSeries, 'label' | 'labelLayout' | 'showAllSymbol'> {
+  return {
+    label: pointValueLabel(field.format, field.missingText, field.unit, series.unit),
+    labelLayout: valueLabelLayout(
+      rows.map((row): number | undefined => finiteNumber(field.read(row))),
+      series.kind === 'line',
+    ),
+    ...(series.kind === 'line' ? { showAllSymbol: true } : {}),
+  };
+}
+
 /** 显式系列只翻译封闭角色和轴声明；不接受外部 ECharts option。 */
 function mixedOption(
   data: MainDataSlots,
@@ -696,16 +723,7 @@ function mixedOption(
         itemStyle: { color: chartSeriesColor(props, index, palette) },
         ...(series.kind === 'line' ? { connectNulls: false } : { barWidth: DEFAULT_BAR_WIDTH }),
         ...(markerColorRule ? { symbol: 'circle', showSymbol: true, showAllSymbol: true } : {}),
-        ...(props.showValueLabels
-          ? {
-              label: pointValueLabel(field.format, field.missingText, field.unit, series.unit),
-              labelLayout: valueLabelLayout(
-                rows.map((row): number | undefined => finiteNumber(field.read(row))),
-                series.kind === 'line',
-              ),
-              ...(series.kind === 'line' ? { showAllSymbol: true } : {}),
-            }
-          : {}),
+        ...(props.showValueLabels ? mixedValueLabels(series, field, rows) : {}),
         tooltip: {
           valueFormatter: (value: unknown): string => seriesTooltipValue(entry, value, activeLocale),
         },
@@ -718,9 +736,10 @@ function mixedOption(
             const color = markerColorRule[value < 0 ? 'negative' : 'nonNegative'];
             return { value, itemStyle: { color: MARKER_COLORS[color] } };
           }
-          return props.showValueLabels && series.kind !== 'line'
-            ? { value, label: { position: value < 0 ? ('bottom' as const) : ('top' as const) } }
-            : value;
+          if (props.showValueLabels && series.kind !== 'line') {
+            return { value, label: { position: value < 0 ? 'bottom' : 'top' } };
+          }
+          return value;
         }),
       };
     }),

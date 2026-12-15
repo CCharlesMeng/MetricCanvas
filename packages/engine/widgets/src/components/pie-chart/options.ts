@@ -92,6 +92,19 @@ function pieGeometry(
   return { radius: [props.ring, '72%'] };
 }
 
+function pieLabelLayout(total: number): Pick<
+  NonNullable<PieSeriesOption['label']>,
+  'edgeDistance' | 'bleedMargin' | 'overflow' | 'lineHeight' | 'alignTo'
+> {
+  return {
+    edgeDistance: 6,
+    bleedMargin: 6,
+    overflow: 'break',
+    lineHeight: 16,
+    ...(total === 0 ? { alignTo: 'edge' as const } : {}),
+  };
+}
+
 /**
  * 已解析命名数据槽 + 饼图 props → ECharts option 的纯翻译。
  * 标签继承字段契约;最终格式由组件字段绑定覆盖 defaultFormat 展示建议。
@@ -141,15 +154,7 @@ export function pieOption(
         ...pieGeometry(props, showLabelLine, tableGeometry),
         label: {
           show: compactRing ? false : showLabelLine,
-          ...(!compactRing && showLabelLine
-            ? {
-                edgeDistance: 6,
-                bleedMargin: 6,
-                overflow: 'break' as const,
-                lineHeight: 16,
-                ...(total === 0 ? { alignTo: 'edge' as const } : {}),
-              }
-            : {}),
+          ...(!compactRing && showLabelLine ? pieLabelLayout(total) : {}),
           formatter: (params: DefaultLabelFormatterCallbackParams): string =>
             `${params.name}: ${formatChartNumber(
               piePercentage(formatterValue(params.value), total),

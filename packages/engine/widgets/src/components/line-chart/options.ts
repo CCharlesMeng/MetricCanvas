@@ -163,7 +163,7 @@ export function lineOption(
         yAxisIndex: grouped ? 0 : chartSeriesAxis(props, i),
         itemStyle: { color: grouped ? undefined : chartSeriesColor(props, i, palette) },
         ...(props.areaGradient
-          ? { areaStyle: gradientArea(grouped ? i : chartSeriesIndex(props, i), palette) }
+          ? { areaStyle: gradientArea(props, i, grouped, palette) }
           : {}),
         ...(props.showPointLabels
           ? {
@@ -197,7 +197,13 @@ export function lineOption(
  * 面积渐变:按系列色从 35% 不透明度渐隐到底部。
  * 系列色跟着形态色板走,缺席时取包内 `CHART_PALETTE`(真源在 shared/chart-option.ts)。
  */
-function gradientArea(seriesIndex: number, palette?: ColorList): GradientArea {
+function gradientArea(
+  props: LineChartProps,
+  index: number,
+  grouped?: GroupedChartRows,
+  palette?: ColorList,
+): GradientArea {
+  const seriesIndex = grouped ? index : chartSeriesIndex(props, index);
   const color =
     serialColor(palette, seriesIndex) ?? CHART_PALETTE[seriesIndex % CHART_PALETTE.length];
   return {

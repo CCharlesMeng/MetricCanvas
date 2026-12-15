@@ -149,17 +149,19 @@ export function mapOption(
     const rawName = String(rowFieldRawValue(row, name.field) ?? '');
     const pinned =
       pinnedMatch !== undefined && row[pinnedMatch.field] === props.pinnedSummary?.matchValue;
+    const datum: MapPointDatum = {
+      name: rawName,
+      value: [...cp, pendingValue ? null : (finiteNumber(value.read(row)) ?? 0)],
+    };
+    if (!pinned) {
+      return [datum];
+    }
     return [
       {
-        name: rawName,
-        value: [...cp, pendingValue ? null : (finiteNumber(value.read(row)) ?? 0)],
-        ...(pinned
-          ? {
-              label: { show: false },
-              emphasis: { label: { show: false } },
-              ...(inlinePin ? mapScatterSymbol(true, inlinePin) : {}),
-            }
-          : {}),
+        ...datum,
+        label: { show: false },
+        emphasis: { label: { show: false } },
+        ...(inlinePin ? mapScatterSymbol(true, inlinePin) : {}),
       },
     ];
   });
@@ -195,7 +197,7 @@ export function mapOption(
       ...(props.scatter
         ? [
             {
-              type: props.scatter === 'effect' ? ('effectScatter' as const) : ('scatter' as const),
+              type: mapScatterType(props.scatter),
               coordinateSystem: 'geo' as const,
               // [longitude, latitude, metric]
               encode: { tooltip: [2] },
@@ -236,39 +238,42 @@ function mapGeo(map: MapChartProps['map'], projection?: MapProjectionRect): GeoC
   };
 }
 
+function mapScatterType(scatter: MapChartProps['scatter']): 'effectScatter' | 'scatter' {
+  return scatter === 'effect' ? 'effectScatter' : 'scatter';
+}
+
 function scatterLabels(
   pointLabel: ReturnType<typeof mapPointLabel>,
   regionalOverview: boolean,
   compact: boolean,
   inlinePin?: string,
 ): Pick<ScatterSeriesOption, 'label' | 'emphasis'> {
+  if (!regionalOverview) {
+    return { label: { show: !compact, ...pointLabel, position: 'top' }, emphasis: undefined };
+  }
   return {
-    label: regionalOverview
-      ? {
-          show: true,
-          ...pointLabel,
-          position: inlinePin ? 'inside' : 'top',
-          distance: 2,
-          padding: [2, 8],
-          color: '#191919',
-          fontSize: 12,
-          lineHeight: 18,
-          backgroundColor: '#fff',
-          borderColor: 'rgba(97, 119, 228, 0.35)',
-          borderWidth: 1,
-          borderRadius: 11,
-        }
-      : { show: !compact, ...pointLabel, position: 'top' },
-    emphasis: regionalOverview
-      ? {
-          scale: 1.12,
-          label: {
-            show: true,
-            backgroundColor: '#eef3ff',
-            borderColor: '#6177e4',
-          },
-        }
-      : undefined,
+    label: {
+      show: true,
+      ...pointLabel,
+      position: inlinePin ? 'inside' : 'top',
+      distance: 2,
+      padding: [2, 8],
+      color: '#191919',
+      fontSize: 12,
+      lineHeight: 18,
+      backgroundColor: '#fff',
+      borderColor: 'rgba(97, 119, 228, 0.35)',
+      borderWidth: 1,
+      borderRadius: 11,
+    },
+    emphasis: {
+      scale: 1.12,
+      label: {
+        show: true,
+        backgroundColor: '#eef3ff',
+        borderColor: '#6177e4',
+      },
+    },
   };
 }
 
