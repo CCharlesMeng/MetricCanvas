@@ -10,6 +10,7 @@ export const GLOBAL_MESSAGES = {
   ...DISCLOSURE_MESSAGES,
   ...NODE_MESSAGES,
   ...COMPATIBILITY_MESSAGES,
+  'dynamic-regexp': 'G.EDV.04 标准正则构造接收动态字符串，核实来源、约束及输入上限',
   'global-eval': 'G.AOD.01 标准库 eval 调用，核实来源与可替代性',
   'timer-string': 'G.AOD.02 标准浏览器定时器接收字符串，核实回调契约',
   'product-console': 'G.AOD.03 产品目录控制台输出，核实构建入口和诊断必要性',
@@ -165,11 +166,60 @@ function nodeConsoleMember(ref, ctx) {
     ?.declarations?.find((d) => nodeModuleName(d) === 'console');
 }
 
+// Only follow simple literal combinations. Never evaluate or compile a pattern.
+function fixedText(arg, ctx) {
+  const pending = [arg];
+  const seen = new Set();
+  while (pending.length) {
+    const value = origin(pending.pop(), ctx);
+    if (seen.has(value) || ts.isStringLiteralLike(value)) {
+      continue;
+    }
+    seen.add(value);
+    if (ts.isBinaryExpression(value) && value.operatorToken.kind === S.PlusToken) {
+      pending.push(value.left, value.right);
+    } else if (ts.isTemplateExpression(value)) {
+      for (const span of value.templateSpans) {
+        pending.push(span.expression);
+      }
+    } else {
+      return false;
+    }
+  }
+  return true;
+}
+
+function patternArgument(node, decl, ctx) {
+  const arg = node.arguments?.[0];
+  if (!arg || decl?.name?.text !== 'RegExp') {
+    return;
+  }
+  const signature = ctx.checker.getResolvedSignature(node)?.getDeclaration();
+  if (!signature || !ctx.program.isSourceFileDefaultLibrary(signature.getSourceFile())) {
+    return;
+  }
+  const owner = signature.parent;
+  if (!ts.isInterfaceDeclaration(owner) || owner.name.text !== 'RegExpConstructor') {
+    return;
+  }
+  const type = ctx.checker.getTypeAtLocation(arg);
+  if (type.flags & ts.TypeFlags.String && !fixedText(arg, ctx)) {
+    ctx.report('dynamic-regexp', arg, ts.isNewExpression(node) ? 'new' : 'call');
+  }
+}
+
+function standardConstructor(node, ctx) {
+  const decl = libraryMember(node.expression, ctx);
+  patternArgument(node, decl, ctx);
+  outputReview(node, decl, ctx);
+}
+
 function standardCall(node, ctx) {
   compatibilityCall(node, ctx);
   browserCall(node, ctx, libraryMember);
   nodeReview(node, ctx);
   const decl = libraryMember(node.expression, ctx);
+  patternArgument(node, decl, ctx);
   outputReview(node, decl ?? nodeConsoleMember(node.expression, ctx), ctx);
   if (!decl?.name || !ts.isIdentifier(decl.name)) {
     return;
@@ -215,7 +265,7 @@ const CHECKS = new Map([
   [S.SourceFile, scriptBindings],
   [S.BinaryExpression, (node, ctx) => browserWrite(node, ctx, libraryMember)],
   [S.CallExpression, standardCall],
-  [S.NewExpression, (node, ctx) => outputReview(node, libraryMember(node.expression, ctx), ctx)],
+  [S.NewExpression, standardConstructor],
   [S.PropertyAccessExpression, propertyWrite],
   [S.ElementAccessExpression, propertyWrite],
   [

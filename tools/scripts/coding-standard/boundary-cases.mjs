@@ -311,6 +311,7 @@ export function registerBoundaryCases(projectFixture) {
   registerBrowserCases(projectFixture);
   registerTemplateCases(projectFixture);
   registerRandomSourceCases(projectFixture);
+  registerPatternCases(projectFixture);
 }
 
 function registerRandomSourceCases(projectFixture) {
@@ -335,5 +336,61 @@ function registerRandomSourceCases(projectFixture) {
       [3, 16, 'HTMLScriptElement'],
       [4, 15, 'HTMLStyleElement'],
     ]);
+  });
+}
+
+function registerPatternCases(projectFixture) {
+  test('v24 G.EDV.04 locates dynamic string arguments on standard calls and constructors', (t) => {
+    const result = projectFixture(t, {
+      'lib.ts': 'export const factory = RegExp;',
+      'main.ts': [
+        'import { factory as make } from "@lib";',
+        'declare const value: string;',
+        'const alias = RegExp;',
+        'new RegExp(value);',
+        'RegExp(value);',
+        'new globalThis.RegExp(value, "i");',
+        'new alias("item" + value);',
+        'make(value);',
+        'const literal = "token";',
+        'const fixed: string = literal;',
+        'RegExp(fixed);',
+        'RegExp("static", value);',
+        'RegExp("one" + "two");',
+        'RegExp(/static/);',
+        'new RegExp(/static/, value);',
+        'declare const options: "first" | "last";',
+        'RegExp(options);',
+        'const custom = { factory: RegExp };',
+        'new custom.factory(value);',
+        'function local(RegExp: RegExpConstructor) { return new RegExp(value); }',
+        'const other: typeof RegExp = globalThis.RegExp;',
+        'other(value);',
+        'RegExp(`fixed${literal}`);',
+        'RegExp(`piece${value}`);',
+        'let mutable = RegExp;',
+        'mutable(value);',
+      ].join('\r\n'),
+    }).run();
+    assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+    assert.deepEqual(selected(result, 'dynamic-regexp'), [
+      [4, 12, 'new'],
+      [5, 8, 'call'],
+      [6, 23, 'new'],
+      [7, 11, 'new'],
+      [8, 6, 'call'],
+      [22, 7, 'call'],
+      [24, 8, 'call'],
+    ]);
+  });
+
+  test('v24 G.EDV.04 leaves unresolved patterns for project review', (t) => {
+    const result = projectFixture(t, {
+      'main.ts': 'import { value } from "./missing"; new RegExp(value);',
+    }).run();
+    assert.equal(result.status, 2);
+    assert.equal(result.state, 'unresolved');
+    assert.ok(result.unresolved.some(({ code }) => code === 2307));
+    assert.deepEqual(selected(result, 'dynamic-regexp'), []);
   });
 }
