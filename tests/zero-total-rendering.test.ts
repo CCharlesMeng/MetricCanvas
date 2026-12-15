@@ -86,7 +86,7 @@ describe('零总数但有返回行：显示并告警', (): void => {
     vi.spyOn(console, 'warn').mockImplementation((): void => {});
     const updates = await read('screen', ['normal', 'qztd-zero']);
     const slots = new Map(
-      updates.map((update) => [update.sourceId === 'normal' ? 'main' : 'aux', update.snapshot]),
+      updates.map((update): [string, DataSnapshot] => [update.sourceId === 'normal' ? 'main' : 'aux', update.snapshot]),
     );
     expect(hostRenderSnapshot(page.sections[9].components[1], slots).status).toBe('ready');
     expect(slots.get('aux')).toEqual(ready);

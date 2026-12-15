@@ -14,7 +14,7 @@ export async function exportAuthoringPresentationPolicy(
     root,
     'metriccanvas-authoring/contracts/exported/authoring-presentation-policy.json',
   ),
-) {
+): Promise<void> {
   const content = await authoringPresentationPolicy(root);
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, content);

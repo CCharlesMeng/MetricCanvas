@@ -60,7 +60,7 @@ export function sha256(content: string | Buffer): string {
 export function manifestFiles(outputs: OutputMap): Array<{ file: string; sha256: string }> {
   return [...outputs.entries()]
     .map(([file, content]) => ({ file, sha256: sha256(content) }))
-    .sort((left, right) => left.file.localeCompare(right.file));
+    .sort((left, right): number => left.file.localeCompare(right.file));
 }
 
 /** Build the unified cross-artifact version lock JSON consumed by bundle and MC outputs. */
@@ -86,7 +86,7 @@ export async function legacyContract(file: string): Promise<string> {
     sourceCommit: string;
     files: Array<{ file: string; sha256: string }>;
   };
-  const expected = provenance.files.find((entry) => entry.file === file);
+  const expected = provenance.files.find((entry): boolean => entry.file === file);
   const content = await readFile(path.join(legacyContractRoot, file), 'utf8');
   if (!expected || sha256(content) !== expected.sha256) {
     throw new Error(

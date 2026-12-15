@@ -21,7 +21,7 @@ export async function migrateLayoutFile(inputPath: string, outputPath: string): 
     // 同目录硬链接原子创建目标：目标存在即失败，不覆盖，也不暴露半写文件。
     await link(temporary, output);
   } finally {
-    await unlink(temporary).catch((error: NodeJS.ErrnoException) => {
+    await unlink(temporary).catch((error: NodeJS.ErrnoException): void => {
       if (error.code !== 'ENOENT') {
         throw error;
       }

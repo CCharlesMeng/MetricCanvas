@@ -510,7 +510,7 @@ describe('partner-health-scores', (): void => {
   };
 
   const score = Object.fromEntries(
-    Object.entries(scoreValues).map(([field, value]) => ['raw-' + field, value]),
+    Object.entries(scoreValues).map(([field, value]): [string, number] => ['raw-' + field, value]),
   );
 
   describe('伙伴健康度使用实际页面声明计算', (): void => {

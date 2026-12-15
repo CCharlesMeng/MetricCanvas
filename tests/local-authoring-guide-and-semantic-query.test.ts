@@ -1041,7 +1041,7 @@ describe('local-authoring-example-guides', (): void => {
   function build(text: string, ids = ['first', 'second']) {
     return buildExampleGuides(
       new Map([['pages/demo/README.md', text]]),
-      new Map(ids.map((id) => [`examples/${id}.json`, page(id)])),
+      new Map(ids.map((id): [string, string] => [`examples/${id}.json`, page(id)])),
     );
   }
 

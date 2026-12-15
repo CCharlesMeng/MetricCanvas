@@ -224,7 +224,7 @@ function packSingleProfile(
     encoding: 'utf8',
   });
   const st = JSON.parse(stRaw) as { checks: Array<{ passed: boolean }> };
-  const passed = st.checks.filter((c) => c.passed).length;
+  const passed = st.checks.filter((c): boolean => c.passed).length;
 
   return {
     archive: archiveName,

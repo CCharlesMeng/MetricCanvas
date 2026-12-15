@@ -50,7 +50,7 @@ function buildUstarHeader(relPath: string, size: number): Buffer {
 
   let checksum = 0;
   for (let i = 0; i < BLOCK_SIZE; i++) {
-    checksum += header[i]!;
+    checksum += header[i];
   }
   const chkStr = checksum.toString(8).padStart(6, '0');
   header.write(chkStr, 148, 6, 'ascii');

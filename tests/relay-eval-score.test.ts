@@ -453,7 +453,7 @@ import {
 } from '../tools/authoring-governance/relay-eval/opportunity';
 
 describe('installed Dashboard business controls', (): void => {
-  it.each(IOC_REAL_BENCHMARK.map((item, i) => [item.id, i] as const))(
+  it.each(IOC_REAL_BENCHMARK.map((item, i): [string, number] => [item.id, i] as const))(
     'requires observed evidence for %s',
     (id, i): void => {
       const reference = controls[i];

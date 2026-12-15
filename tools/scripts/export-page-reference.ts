@@ -10,8 +10,8 @@ import { syncGeneratedTree } from './local-authoring/local-authoring-output-sync
 const prefix = 'page/reference/';
 const reference = new Map(
   [...(await buildProductOutputs())]
-    .filter(([file]) => file.startsWith(prefix))
-    .map(([file, content]) => [file.slice(prefix.length), content]),
+    .filter(([file]): boolean => file.startsWith(prefix))
+    .map(([file, content]): [string, string] => [file.slice(prefix.length), content]),
 );
 await syncGeneratedTree(path.join(productContractRoot, 'page/reference'), reference);
 console.log(`exported page reference (${reference.size} files)`);

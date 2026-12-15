@@ -1,3 +1,4 @@
+import { requiredOutput } from './output-map';
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { versionPolicy } from '../../../packages/page/src/internal.ts';
@@ -56,7 +57,7 @@ function isBundleArtifact(file: string, internalRoot: string): boolean {
     !file.startsWith('test-harness/model-evals/local-runs/') &&
     !file.includes('__pycache__') &&
     !file.endsWith('.pyc') &&
-    !file.split('/').some((segment) => localOnlyDirectories.has(segment))
+    !file.split('/').some((segment): boolean => localOnlyDirectories.has(segment))
   );
 }
 
@@ -71,7 +72,7 @@ async function buildBundleLock(): Promise<OutputMap> {
   if (ownership.internalRoot !== 'tool/metriccanvas_authoring/adapters') {
     throw new Error('Unsupported adapter ownership');
   }
-  const artifactPaths = (await listFiles(bundleRoot)).filter((file) =>
+  const artifactPaths = (await listFiles(bundleRoot)).filter((file): boolean =>
     isBundleArtifact(file, ownership.internalRoot),
   );
   const artifacts = await Promise.all(
@@ -97,11 +98,11 @@ async function writeBundleLocks(): Promise<void> {
     path.join(bundleRoot, 'bundle-locks'),
     new Map(
       [...locks]
-        .filter(([file]) => file.startsWith('bundle-locks/'))
-        .map(([file, text]) => [file.slice('bundle-locks/'.length), text]),
+        .filter(([file]): boolean => file.startsWith('bundle-locks/'))
+        .map(([file, text]): [string, string] => [file.slice('bundle-locks/'.length), text]),
     ),
   );
-  await writeChangedFile(path.join(bundleRoot, 'bundle.lock.json'), locks.get('bundle.lock.json')!);
+  await writeChangedFile(path.join(bundleRoot, 'bundle.lock.json'), requiredOutput(locks, 'bundle.lock.json'));
 }
 
 function buildMirrorLock(
@@ -109,7 +110,7 @@ function buildMirrorLock(
   skills: ReadonlyArray<{ directory: string; outputs: OutputMap }>,
   mcOutputs: OutputMap,
 ): string {
-  const pageBuilder = skills.find((skill) => skill.directory === 'skill/metriccanvas-page-builder');
+  const pageBuilder = skills.find((skill): boolean => skill.directory === 'skill/metriccanvas-page-builder');
   return buildAuthoringMirrorsLock(
     { productContractVersion, pageSchemaVersion: versionPolicy.current },
     {
@@ -162,8 +163,8 @@ async function materializeArtifacts(
     path.join(authoringContractRoot, 'exported'),
     new Map(
       [...authoringOutputs]
-        .filter(([file]) => file.startsWith('exported/'))
-        .map(([file, text]) => [file.slice('exported/'.length), text]),
+        .filter(([file]): boolean => file.startsWith('exported/'))
+        .map(([file, text]): [string, string] => [file.slice('exported/'.length), text]),
     ),
   );
   for (const [relativePath, content] of authoringOutputs) {
@@ -353,8 +354,8 @@ async function collectSkillDrift(
       }
       const files = new Map(
         [...skill.generated]
-          .filter(([file]) => file.startsWith(subtree + '/'))
-          .map(([file, content]) => [file.slice(subtree.length + 1), content]),
+          .filter(([file]): boolean => file.startsWith(subtree + '/'))
+          .map(([file, content]): [string, string] => [file.slice(subtree.length + 1), content]),
       );
       await collectTreeDrift(
         path.join(bundleRoot, skill.directory, subtree),
@@ -377,7 +378,7 @@ async function collectSkillDrift(
 async function collectAuthoringDrift(authoringOutputs: OutputMap, drift: string[]): Promise<void> {
   const generatedAuthoringOutputs = new Map(
     [...authoringOutputs].filter(
-      ([file]) => file === 'manifest.json' || file.startsWith('exported/'),
+      ([file]): boolean => file === 'manifest.json' || file.startsWith('exported/'),
     ),
   );
   for (const [relativePath, expected] of generatedAuthoringOutputs) {
@@ -390,8 +391,8 @@ async function collectAuthoringDrift(authoringOutputs: OutputMap, drift: string[
   }
   const expectedExported = new Set(
     [...generatedAuthoringOutputs.keys()]
-      .filter((file) => file.startsWith('exported/'))
-      .map((file) => file.slice('exported/'.length)),
+      .filter((file): boolean => file.startsWith('exported/'))
+      .map((file): string => file.slice('exported/'.length)),
   );
   for (const file of await listFilesIfPresent(path.join(authoringContractRoot, 'exported'))) {
     if (!expectedExported.has(file)) {

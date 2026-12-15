@@ -55,13 +55,13 @@ export async function writeSkillGenerated(root: string, outputs: OutputMap): Pro
       path.join(root, tree),
       new Map(
         [...outputs]
-          .filter(([file]) => file.startsWith(tree + '/'))
-          .map(([file, text]) => [file.slice(tree.length + 1), text]),
+          .filter(([file]): boolean => file.startsWith(tree + '/'))
+          .map(([file, text]): [string, string] => [file.slice(tree.length + 1), text]),
       ),
     );
   }
   for (const [file, text] of outputs) {
-    if (!generatedSkillTrees.some((tree) => file.startsWith(tree + '/'))) {
+    if (!generatedSkillTrees.some((tree): boolean => file.startsWith(tree + '/'))) {
       await writeChangedFile(path.join(root, file), text);
     }
   }
@@ -133,7 +133,7 @@ function generatedSkillFile(file: string, mode: string): boolean {
     return false;
   }
   return (
-    generatedSkillTrees.some((tree) => file.startsWith(tree + '/')) ||
+    generatedSkillTrees.some((tree): boolean => file.startsWith(tree + '/')) ||
     generatedLocalSkillSingles.includes(file)
   );
 }
@@ -197,7 +197,7 @@ async function localSkillArtifacts(
     localKnowledgeManifest(
       new Map([
         ...[...projected].map(
-          ([file, text]) => [`references/page-metadata/${file}`, text] as [string, string],
+          ([file, text]): [string, string] => [`references/page-metadata/${file}`, text] as [string, string],
         ),
         ...generated,
       ]),

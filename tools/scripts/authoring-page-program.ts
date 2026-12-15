@@ -21,7 +21,7 @@ function runRequest(request: { operation: string; input: Record<string, unknown>
   return runAuthoringPageOperation(request.operation, request.input);
 }
 
-async function validationSession() {
+async function validationSession(): Promise<void> {
   const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {
     const message = JSON.parse(line);

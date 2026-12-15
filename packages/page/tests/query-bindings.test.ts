@@ -696,6 +696,13 @@ describe('query-result-bindings', (): void => {
   const detail = `${base}-stages`;
 
   describe('raw query result bindings', (): void => {
+    it('rejects an incomplete shared fixture before creating validation cases', (): void => {
+      const input = fixture();
+      delete input.dataSources[detail];
+      const before = structuredClone(input);
+      expect((): unknown => queryResultCases(input)).toThrow('both participating sources');
+      expect(input).toEqual(before);
+    });
     it.each(queryResultCases(fixture()))(
       'shared conformance: $name',
       ({ input, expected }): void => {

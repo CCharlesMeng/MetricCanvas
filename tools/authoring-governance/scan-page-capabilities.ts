@@ -74,7 +74,7 @@ function recordCapabilityHits(
 ): Record<string, string[]> {
   const hits: Record<string, string[]> = {};
   for (const [capability, spec] of Object.entries(registry)) {
-    const matched = docs.filter((doc) => spec.usedAt(doc.document).length > 0).map((doc) => doc.id);
+    const matched = docs.filter((doc): boolean => spec.usedAt(doc.document).length > 0).map((doc): string => doc.id);
     if (matched.length > 0) {
       hits[capability] = matched;
     }
@@ -112,7 +112,7 @@ export async function scanPageCapabilities(
   const l2Docs = loadDocsFromFiles(pagesDir, collectJsonFiles(pagesDir));
 
   const capabilityMinors = Object.fromEntries(
-    Object.entries(pageCapabilities).map(([cap, spec]) => [cap, spec.minor]),
+    Object.entries(pageCapabilities).map(([cap, spec]): [string, number] => [cap, spec.minor]),
   );
 
   return {

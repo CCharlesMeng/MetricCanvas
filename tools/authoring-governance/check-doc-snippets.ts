@@ -66,7 +66,7 @@ export function extractTaggedSnippets(markdown: string, relFile: string): Tagged
   const lines = markdown.split('\n');
   const snippets: TaggedSnippet[] = [];
   for (let i = 0; i < lines.length; i++) {
-    const match = TAGGED_FENCE_RE.exec(lines[i]!.trimEnd());
+    const match = TAGGED_FENCE_RE.exec(lines[i].trimEnd());
     if (!match) {
       continue;
     }
@@ -75,8 +75,8 @@ export function extractTaggedSnippets(markdown: string, relFile: string): Tagged
     const expect = match[3];
     const bodyLines: string[] = [];
     let j = i + 1;
-    while (j < lines.length && !lines[j]!.trimEnd().startsWith('```')) {
-      bodyLines.push(lines[j]!);
+    while (j < lines.length && !lines[j].trimEnd().startsWith('```')) {
+      bodyLines.push(lines[j]);
       j += 1;
     }
     snippets.push({
@@ -334,7 +334,7 @@ function wrapSnippetInPage(
   if (slot === 'filter') {
     const filters = page.filters as Array<Record<string, unknown>>;
     const incoming = parsed as Record<string, unknown>;
-    const idx = filters.findIndex((item) => item.id === incoming.id);
+    const idx = filters.findIndex((item): boolean => item.id === incoming.id);
     if (idx >= 0) {
       filters[idx] = incoming;
     } else {
@@ -344,7 +344,7 @@ function wrapSnippetInPage(
   }
   if (slot === 'condition') {
     const sections = page.sections as Array<Record<string, unknown>>;
-    sections[0]!.visibleWhen = parsed;
+    sections[0].visibleWhen = parsed;
     return page;
   }
   if (slot === 'rowCondition') {
@@ -459,11 +459,12 @@ function validateTaggedSnippet(
     violations.push(`DOC_SNIPPET_VALID_FAILED(${loc}): ${diagnostics.slice(0, 3).join(' | ')}`);
   }
   if (snippet.kind === 'invalid') {
+    const expected = snippet.expect;
     if (diagnostics.length === 0) {
       violations.push(`DOC_SNIPPET_INVALID_PASSED(${loc}): 反例片段意外通过了全部校验`);
-    } else if (snippet.expect && !diagnostics.some((msg) => msg.includes(snippet.expect!))) {
+    } else if (expected && !diagnostics.some((msg): boolean => msg.includes(expected))) {
       violations.push(
-        `DOC_SNIPPET_EXPECT_MISMATCH(${loc}): 预期包含 "${snippet.expect}"，实际为 ${diagnostics.slice(0, 2).join(' | ')}`,
+        `DOC_SNIPPET_EXPECT_MISMATCH(${loc}): 预期包含 "${expected}"，实际为 ${diagnostics.slice(0, 2).join(' | ')}`,
       );
     }
   }
@@ -527,7 +528,7 @@ export function checkAllDocSnippets(governanceRoot: string): {
         continue;
       }
       for (const file of readdirSync(subDir)
-        .filter((f) => f.endsWith('.md'))
+        .filter((f): boolean => f.endsWith('.md'))
         .sort()) {
         const abs = join(subDir, file);
         const rel = relative(governanceRoot, abs).replaceAll('\\', '/');

@@ -83,7 +83,7 @@ export function auditPresentation(input: unknown) {
     if (component.type !== 'barChart' && component.type !== 'lineChart') {
       return;
     }
-    const source = page.dataSources[component.data.main]!;
+    const source = page.dataSources[component.data.main];
     // Axis formatting depends on field contracts, not actual data values. Empty rows
     // deliberately avoid treating partial initial or uncomputed rows as full results.
     const data: MainDataSlots = {
@@ -128,7 +128,7 @@ export function auditPresentation(input: unknown) {
       }
       groups.set(axisIndex, [
         ...(groups.get(axisIndex) ?? []),
-        chartAxisField(fields[index]!, [], series.unit),
+        chartAxisField(fields[index], [], series.unit),
       ]);
     });
     const axisChecks = [...groups].map(([axisIndex, group]) => {
@@ -178,7 +178,7 @@ export function auditPresentation(input: unknown) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   try {
-    const result = auditPresentation(JSON.parse(readFileSync(process.argv[2]!, 'utf8')));
+    const result = auditPresentation(JSON.parse(readFileSync(process.argv[2], 'utf8')));
     console.log(JSON.stringify(result, null, 2));
     process.exitCode = !result.valid || result.findings.length ? 1 : 0;
   } catch (error) {

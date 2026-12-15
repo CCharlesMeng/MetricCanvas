@@ -87,7 +87,7 @@ function collectInventoryMismatches(
   const actual: string[] = ['mc-content.md', 'mc-tools.md'];
   listPackFiles(join(packRoot, 'mc-content'), packRoot, actual);
   listPackFiles(join(packRoot, 'mc-tools'), packRoot, actual);
-  const filtered = actual.filter((item) => item !== 'mc-tools/release.json').sort();
+  const filtered = actual.filter((item): boolean => item !== 'mc-tools/release.json').sort();
   const mismatches: string[] = [];
   for (const rel of filtered) {
     if (!(rel in expectedFiles)) {
@@ -212,10 +212,10 @@ function handleSelfTest(
   iface: Record<string, unknown>,
 ): number {
   const ops = (iface.operations ?? {}) as Record<string, unknown>;
-  const vectors = cfg.vectors().filter((vec) => vec.operation in ops);
+  const vectors = cfg.vectors().filter((vec): boolean => vec.operation in ops);
   const checks = vectors.map((vec) => {
     const res = invokeChecked(cfg, contentRoot, iface, vec.operation, structuredClone(vec.input));
-    const observed = res.diagnostics.map((d) => String(d.code ?? d.type ?? ''));
+    const observed = res.diagnostics.map((d): string => String(d.code ?? d.type ?? ''));
     const diagOk = !vec.expectedDiagnostic || observed.includes(vec.expectedDiagnostic);
     return {
       operation: vec.operation,
@@ -223,8 +223,8 @@ function handleSelfTest(
       status: res.status,
     };
   });
-  if (!checks.every((c) => c.passed)) {
-    throw new CliError('PRODUCT_SELF_TEST_FAILED', JSON.stringify(checks.filter((c) => !c.passed)));
+  if (!checks.every((c): boolean => c.passed)) {
+    throw new CliError('PRODUCT_SELF_TEST_FAILED', JSON.stringify(checks.filter((c): boolean => !c.passed)));
   }
   writeOut({
     format: 'metriccanvas-mc-self-test/1',

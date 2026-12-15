@@ -48,6 +48,20 @@ describe('MC coverage uses the product denominator', (): void => {
       counts: { tools: toolNames.length, components: snapshot.componentCatalog.length },
     });
   });
+  it.each(['index.json', 'references/authoring-knowledge/model.json'])(
+    'identifies the missing coverage input %s before parsing',
+    (file): void => {
+      const broken = new Map(content);
+      broken.delete(file);
+      expect((): object => check(broken)).toThrow(`MC coverage: missing ${file}`);
+    },
+  );
+  it.each([{ modules: {} }, { authoringTopics: {} }])(
+    'rejects an incomplete product map %j',
+    (incomplete): void => {
+      expect((): object => check(content, incomplete)).toThrow('missing modules or authoringTopics');
+    },
+  );
   it('detects a category omitted by the generator even with a self-consistent index', (): void => {
     const broken = new Map([...content].filter(([file]): boolean => !file.startsWith('knowledge/')));
     broken.set('index.json', JSON.stringify(indexFor(broken)));

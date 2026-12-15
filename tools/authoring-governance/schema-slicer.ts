@@ -132,7 +132,7 @@ function collectComponentSliceDefs(definitions: Record<string, unknown>): Map<st
     if (!compType) {
       continue;
     }
-    const extras = (COMPONENT_EXTRA_DEFS[compType] ?? []).filter((d) => d in definitions);
+    const extras = (COMPONENT_EXTRA_DEFS[compType] ?? []).filter((d): boolean => d in definitions);
     byComponent.set(compType, [defName, ...extras]);
   }
   return byComponent;
@@ -145,7 +145,7 @@ function assignDefinitionsToSlices(definitions: Record<string, unknown>): {
   const sliceDefs = new Map<string, string[]>();
   const defOwner = new Map<string, string>();
 
-  const claim = (sliceKey: string, names: readonly string[]) => {
+  const claim = (sliceKey: string, names: readonly string[]): void => {
     const picked: string[] = [];
     for (const name of names) {
       if (!(name in definitions) || defOwner.has(name)) {
@@ -167,7 +167,7 @@ function assignDefinitionsToSlices(definitions: Record<string, unknown>): {
   claim('data-sources/multi-source', DS_MULTI_SOURCE_DEFS);
 
   const compSlices = collectComponentSliceDefs(definitions);
-  for (const [compType, names] of [...compSlices.entries()].sort(([a], [b]) =>
+  for (const [compType, names] of [...compSlices.entries()].sort(([a], [b]): number =>
     a.localeCompare(b),
   )) {
     claim(`components/${compType}`, names);
@@ -175,7 +175,7 @@ function assignDefinitionsToSlices(definitions: Record<string, unknown>): {
   claim('shared-actions-and-charts', SHARED_ACTION_CHART_DEFS);
 
   const remaining = Object.keys(definitions)
-    .filter((name) => !defOwner.has(name))
+    .filter((name): boolean => !defOwner.has(name))
     .sort();
   claim('shared', remaining);
 
@@ -188,7 +188,7 @@ function rewriteCrossSliceRefs(
   defOwner: ReadonlyMap<string, string>,
 ): unknown {
   if (Array.isArray(node)) {
-    return node.map((item) => rewriteCrossSliceRefs(item, currentSlice, defOwner));
+    return node.map((item): unknown => rewriteCrossSliceRefs(item, currentSlice, defOwner));
   }
   if (!isRecord(node)) {
     return node;
@@ -453,7 +453,7 @@ export function writeProfileSchemaSlices(
   let sliceCount = 0;
   const advisories: string[] = [];
 
-  const emitSlice = (sliceKey: string, payload: Record<string, unknown>) => {
+  const emitSlice = (sliceKey: string, payload: Record<string, unknown>): void => {
     const serialized = `${canonicalizeJson(payload)}\n`;
     const byteLen = Buffer.byteLength(serialized, 'utf8');
     if (byteLen > ADVISORY_SCHEMA_SLICE_BYTES) {
@@ -472,7 +472,7 @@ export function writeProfileSchemaSlices(
   };
 
   const rootDefNames = sliceDefs.get('page-root') ?? [];
-  const rootDefsObj = Object.fromEntries(rootDefNames.map((n) => [n, definitions[n]]));
+  const rootDefsObj = Object.fromEntries(rootDefNames.map((n): [string, unknown] => [n, definitions[n]]));
   emitSlice('page-root', {
     format: 'metriccanvas-schema-slice/1',
     profile,
@@ -487,7 +487,7 @@ export function writeProfileSchemaSlices(
     if (sliceKey === 'page-root') {
       continue;
     }
-    const rawDefs = Object.fromEntries(defNames.map((n) => [n, definitions[n]]));
+    const rawDefs = Object.fromEntries(defNames.map((n): [string, unknown] => [n, definitions[n]]));
     emitSlice(sliceKey, {
       format: 'metriccanvas-schema-slice/1',
       profile,

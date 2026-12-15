@@ -187,7 +187,7 @@ function preserveSchemaNode(raw: unknown): Record<string, unknown> {
   }
   for (const key of ARRAY_BRANCH_KEYS) {
     if (Array.isArray(raw[key])) {
-      out[key] = raw[key].map((item) => preserveSchemaNode(item));
+      out[key] = raw[key].map((item): Record<string, unknown> => preserveSchemaNode(item));
     }
   }
   return out;
@@ -382,7 +382,7 @@ function renderOperatorTable(ops: readonly string[]): string[] {
     '| 算子名 | 用途 | 关键入参 | 核心返回 | 常见错误码 |',
     '| :--- | :--- | :--- | :--- | :--- |',
   ];
-  const rows = ops.map((op) => {
+  const rows = ops.map((op): string => {
     const info = OPERATOR_GUIDE_MAP[op];
     if (!info) {
       return `| \`${op}\` | 产品注册算子 | 见 \`interface.json\` | 见 \`interface.json\` | 见 \`interface.json\` |`;
@@ -711,7 +711,7 @@ function writeLeanContent(repoRoot: string, profile: AuthoringProfile, outputDir
 function createSlimZodShim(repoRoot: string): { dir: string; entry: string } {
   const pageReq = createRequire(resolve(repoRoot, 'packages/page/package.json'));
   const zodRoot = dirname(pageReq.resolve('zod/package.json'));
-  const p = (rel: string) => JSON.stringify(join(zodRoot, rel));
+  const p = (rel: string): string => JSON.stringify(join(zodRoot, rel));
   const dir = mkdtempSync(join(tmpdir(), 'mc-zod-shim-'));
   const ext = join(dir, 'external.mjs');
   const entry = join(dir, 'index.mjs');

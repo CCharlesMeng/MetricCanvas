@@ -48,7 +48,7 @@ function isList(value: unknown): value is unknown[] {
   return Array.isArray(value);
 }
 function isStrings(value: unknown): value is string[] {
-  return isList(value) && value.every((item) => typeof item === 'string');
+  return isList(value) && value.every((item): item is string => typeof item === 'string');
 }
 function own<T>(record: Record<string, T>, key: string): T | undefined {
   return Object.hasOwn(record, key) ? record[key] : undefined;
@@ -93,7 +93,7 @@ function capExcerpt(node: unknown, depth: number): unknown {
   if (isList(node)) {
     return depth <= 0
       ? [`…（共${node.length}项）`]
-      : node.slice(0, 2).map((item) => capExcerpt(item, depth - 1));
+      : node.slice(0, 2).map((item): unknown => capExcerpt(item, depth - 1));
   }
   if (!isObject(node)) {
     return node;
@@ -102,7 +102,7 @@ function capExcerpt(node: unknown, depth: number): unknown {
     return { '…': `共${Object.keys(node).length}个键` };
   }
   return Object.fromEntries(
-    Object.entries(node).map(([key, value]) => [key, capExcerpt(value, depth - 1)]),
+    Object.entries(node).map(([key, value]): [string, unknown] => [key, capExcerpt(value, depth - 1)]),
   );
 }
 
@@ -154,12 +154,12 @@ function excerptAt(document: unknown, pointers: string[]): unknown {
 /** 未落在触发点祖先链上的数组兄弟项显式标出，避免被读成值为 null。 */
 function markSkipped(node: unknown): unknown {
   if (isList(node)) {
-    return Array.from(node, (item) => (item === undefined ? '…' : markSkipped(item)));
+    return Array.from(node, (item): unknown => (item === undefined ? '…' : markSkipped(item)));
   }
   if (!isObject(node)) {
     return node;
   }
-  return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, markSkipped(value)]));
+  return Object.fromEntries(Object.entries(node).map(([key, value]): [string, unknown] => [key, markSkipped(value)]));
 }
 
 interface ExpectedIssue {
@@ -473,7 +473,7 @@ function requiredFilterGroups(
   component: ExampleComponent,
 ): ExampleComponent[] {
   const selected = components(component);
-  const ids = new Set(selected.map((child) => child.id));
+  const ids = new Set(selected.map((child): unknown => child.id));
   const filters = new Set<string>();
   for (const child of selected) {
     if (!isObject(child.data)) {
@@ -884,7 +884,7 @@ function buildComponentExamples(
         (node): boolean =>
           node.module === `components/${type}.md` && node.pointer.endsWith('/properties/variant'),
       )
-      .flatMap((node) => enumValues(node.schema));
+      .flatMap((node): unknown[] => enumValues(node.schema));
     for (const variant of [undefined, ...new Set(variants)]) {
       const candidates = documents.flatMap((document) =>
         componentExamples(document, type, variant),

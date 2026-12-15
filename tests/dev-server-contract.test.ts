@@ -12,12 +12,12 @@ const rootPackage = JSON.parse(
 ) as { scripts: Record<string, string> };
 const platformDescriptor = requiredFixture(Object.getOwnPropertyDescriptor(process, 'platform'), 'process.platform descriptor');
 
-describe('本地开发服务端口契约', () => {
-  afterEach(() => {
+describe('本地开发服务端口契约', (): void => {
+  afterEach((): void => {
     vi.unstubAllEnvs();
     Object.defineProperty(process, 'platform', platformDescriptor);
   });
-  it('页面试验场固定占用 5173，端口冲突时禁止静默漂移', () => {
+  it('页面试验场固定占用 5173，端口冲突时禁止静默漂移', (): void => {
     Object.defineProperty(process, 'platform', { value: 'darwin' });
     const config =
       typeof playgroundViteConfig === 'function'
@@ -28,7 +28,7 @@ describe('本地开发服务端口契约', () => {
     });
   });
 
-  it('Windows 开启配置后使用 HTTPS 插件和 443，浏览器及 DQE 代理携带 cftk 到 gray', () => {
+  it('Windows 开启配置后使用 HTTPS 插件和 443，浏览器及 DQE 代理携带 cftk 到 gray', (): void => {
     Object.defineProperty(process, 'platform', { value: 'win32' });
     vi.stubEnv('PLAYGROUND_CLOUDIOC', 'true');
     vi.stubEnv('PLAYGROUND_CLOUDIOC_CFTK', ' copied-cftk ');
@@ -63,7 +63,7 @@ describe('本地开发服务端口契约', () => {
 
   it.each(['', ' \n ', 'invalid\r\nheader'])(
     'Windows 启用但 cftk 无效时拒绝启动，错误不泄露凭据',
-    (cftk) => {
+    (cftk): void => {
       Object.defineProperty(process, 'platform', { value: 'win32' });
       vi.stubEnv('PLAYGROUND_CLOUDIOC', 'true');
       vi.stubEnv('PLAYGROUND_CLOUDIOC_CFTK', cftk);
@@ -83,7 +83,7 @@ describe('本地开发服务端口契约', () => {
     { platform: 'win32', command: 'serve' as const, enabled: 'true', isPreview: true },
   ])(
     '页面试验场隔离环境配置：$platform / $command / enabled=$enabled / preview=$isPreview',
-    ({ platform, command, enabled, isPreview }) => {
+    ({ platform, command, enabled, isPreview }): void => {
       Object.defineProperty(process, 'platform', { value: platform });
       vi.stubEnv('PLAYGROUND_CLOUDIOC', enabled);
       vi.stubEnv('PLAYGROUND_CLOUDIOC_CFTK', '');
@@ -114,7 +114,7 @@ describe('本地开发服务端口契约', () => {
 
   it.each(['darwin', 'linux', 'win32'])(
     'Platform 在 %s 使用 localhost 和 5174，端口冲突时禁止静默漂移',
-    (platform) => {
+    (platform): void => {
       Object.defineProperty(process, 'platform', { value: platform });
       vi.stubEnv('PLATFORM_CLOUDIOC', 'false');
       const config =
@@ -132,7 +132,7 @@ describe('本地开发服务端口契约', () => {
     },
   );
 
-  it('DQE 默认监听所有 IPv4 网卡，自定义端口只改变代理目标', () => {
+  it('DQE 默认监听所有 IPv4 网卡，自定义端口只改变代理目标', (): void => {
     expect(DEFAULT_DQE_SIM_HOST).toBe('0.0.0.0');
     vi.stubEnv('DQE_SIM_PORT', '19228');
     expect(createDqeDevProxy()).toMatchObject({
@@ -143,7 +143,7 @@ describe('本地开发服务端口契约', () => {
     });
   });
 
-  it('Windows 使用 localhost 和普通端口，服务前缀统一代理到 IOC', () => {
+  it('Windows 使用 localhost 和普通端口，服务前缀统一代理到 IOC', (): void => {
     Object.defineProperty(process, 'platform', { value: 'win32' });
     vi.stubEnv('PLATFORM_CLOUDIOC', 'false');
     const config =
@@ -176,7 +176,7 @@ describe('本地开发服务端口契约', () => {
     expect(platformPackage.scripts.dev).toBe('vite dev');
   });
 
-  it('默认开发命令直接启动 Platform 与 DQE Sim', () => {
+  it('默认开发命令直接启动 Platform 与 DQE Sim', (): void => {
     expect(rootPackage.scripts.dev).toBe(
       'pnpm --parallel --filter platform --filter @metriccanvas/dqe-sim dev',
     );
@@ -197,13 +197,13 @@ describe.each([
     viteConfig: platformViteConfig,
     path: '/rest/cdi/cdinl2databuilderservice/',
   },
-])('$app gray 本地凭据', ({ app, prefix, viteConfig, path }) => {
-  afterEach(() => {
+])('$app gray 本地凭据', ({ app, prefix, viteConfig, path }): void => {
+  afterEach((): void => {
     vi.unstubAllEnvs();
     Object.defineProperty(process, 'platform', platformDescriptor);
   });
 
-  it('仅 gray 代理携带完整 Cookie 和 cftk，Cookie 不注入浏览器', () => {
+  it('仅 gray 代理携带完整 Cookie 和 cftk，Cookie 不注入浏览器', (): void => {
     Object.defineProperty(process, 'platform', { value: 'win32' });
     vi.stubEnv(prefix, 'true');
     vi.stubEnv(`${prefix}_CFTK`, ' test-cftk ');
@@ -239,7 +239,7 @@ describe.each([
     }
   });
 
-  it.each(['', '   '])('Cookie 可选且留空不覆盖浏览器 Cookie：%j', (cookie) => {
+  it.each(['', '   '])('Cookie 可选且留空不覆盖浏览器 Cookie：%j', (cookie): void => {
     Object.defineProperty(process, 'platform', { value: 'win32' });
     vi.stubEnv(prefix, 'true');
     vi.stubEnv(`${prefix}_CFTK`, 'test-cftk');
@@ -257,7 +257,7 @@ describe.each([
     { suffix: 'COOKIE', value: 'session=secret\n' },
     { suffix: 'COOKIE', value: 'session=secret\u0001' },
     { suffix: 'COOKIE', value: 'session=请替换' },
-  ])('非法 $suffix 在启动时拒绝且错误只列配置键', ({ suffix, value }) => {
+  ])('非法 $suffix 在启动时拒绝且错误只列配置键', ({ suffix, value }): void => {
     Object.defineProperty(process, 'platform', { value: 'win32' });
     vi.stubEnv(prefix, 'true');
     vi.stubEnv(`${prefix}_CFTK`, 'test-cftk');
@@ -278,7 +278,7 @@ describe.each([
     { platform: 'win32', command: 'serve' as const, enabled: 'true', isPreview: true },
   ])(
     '忽略非目标环境中的无效凭据：$platform / $command / $enabled / $isPreview',
-    ({ platform, command, enabled, isPreview }) => {
+    ({ platform, command, enabled, isPreview }): void => {
       Object.defineProperty(process, 'platform', { value: platform });
       vi.stubEnv(prefix, enabled);
       vi.stubEnv(`${prefix}_CFTK`, '');

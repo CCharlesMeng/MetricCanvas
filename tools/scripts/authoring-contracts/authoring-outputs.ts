@@ -64,13 +64,13 @@ async function buildNormalizedBuildPageConformance(): Promise<string> {
   // 旧版把非空数值度量的 null 和数字字符串当成整页失败；当前两例必须成功。
   const tolerantCases = new Set(['result-row-null-not-allowed', 'result-row-type-mismatch']);
   buildPageVector.pageValidationSuccessCases = buildPageVector.pageValidationErrorCases
-    .filter((item: { case: string }) => tolerantCases.has(item.case))
+    .filter((item: { case: string }): boolean => tolerantCases.has(item.case))
     .map(
       ({ expectedIssues: _historicalErrors, ...item }: { expectedIssues: unknown; case: string }) =>
         item,
     );
   buildPageVector.pageValidationErrorCases = buildPageVector.pageValidationErrorCases.filter(
-    (item: { case: string }) => !tolerantCases.has(item.case),
+    (item: { case: string }): boolean => !tolerantCases.has(item.case),
   );
   return json(buildPageVector);
 }

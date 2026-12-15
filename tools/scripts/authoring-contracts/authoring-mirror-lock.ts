@@ -1,3 +1,4 @@
+import { requiredOutput } from './output-map';
 import { createHash } from 'node:crypto';
 
 export const MIRROR_LOCK_FILE = 'contracts/authoring-mirrors.lock.json';
@@ -61,7 +62,7 @@ export function computeTreeFingerprint(outputs: ReadonlyMap<string, string>): {
   treeSha256: string;
 } {
   const files = [...outputs.keys()].sort(compareCodepoints);
-  const manifest = files.map((file): string => `${file}\0${sha256(outputs.get(file)!)}\n`).join('');
+  const manifest = files.map((file): string => `${file}\0${sha256(requiredOutput(outputs, file))}\n`).join('');
   return {
     fileCount: files.length,
     treeSha256: sha256(manifest),
@@ -74,7 +75,7 @@ export function buildAuthoringMirrorsLock(
 ): string {
   const mirrors: Record<string, MirrorTreeEntry> = {};
   for (const mirrorPath of Object.keys(trees).sort(compareCodepoints)) {
-    const { fileCount, treeSha256 } = computeTreeFingerprint(trees[mirrorPath]!);
+    const { fileCount, treeSha256 } = computeTreeFingerprint(trees[mirrorPath]);
     mirrors[mirrorPath] = {
       fileCount,
       treeSha256,

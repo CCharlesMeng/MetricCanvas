@@ -28,7 +28,7 @@ function parseCliArgs(argv: readonly string[]): ParsedArgs {
   const flags: Record<string, string[]> = {};
   const booleans = new Set<string>();
   for (let i = 0; i < rest.length; i++) {
-    const token = rest[i]!;
+    const token = rest[i];
     if (!token.startsWith('--')) {
       continue;
     }
@@ -221,7 +221,7 @@ function runExtract(args: ParsedArgs): number {
       staleCount: res.staleKeys.length,
     };
   });
-  const pending = [...pendingMap.values()].sort((a, b) =>
+  const pending = [...pendingMap.values()].sort((a, b): number =>
     a.source.localeCompare(b.source, 'zh-CN'),
   );
   emitOutput(
@@ -266,7 +266,7 @@ function runFormat(args: ParsedArgs): number {
     const validateErrors = validate(formatted.document);
     if (validateErrors.length > 0) {
       throw new Error(
-        `格式化后校验失败 (${file}): ${validateErrors[0]!.path} ${validateErrors[0]!.message}`,
+        `格式化后校验失败 (${file}): ${validateErrors[0].path} ${validateErrors[0].message}`,
       );
     }
     if (!dryRun) {

@@ -88,7 +88,7 @@ function scoreRows(item: PartnerHealthQuery, selected: Office[]): RawRow[] {
   }
   return [...groups.values()].map((group): RawRow => {
     const fields = organizationFields(group[0]);
-    const row: RawRow = Object.fromEntries(item.output_dims.map((dim) => [dim, fields[dim]]));
+    const row: RawRow = Object.fromEntries(item.output_dims.map((dim): [string, string] => [dim, fields[dim]]));
     const scores = presetScores(group);
     for (const metric of item.output_metrics) {
       row[metric] = periodScore(scores[scoreMetrics.indexOf(metric)], item);

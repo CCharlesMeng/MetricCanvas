@@ -1,3 +1,4 @@
+import { requiredOutput } from '../authoring-contracts/output-map';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
@@ -165,7 +166,7 @@ export function indexFor(outputs: Outputs): object {
         [...outputs.keys()]
           .sort()
           .filter((file): boolean => (prefix ? file.startsWith(prefix) : !file.includes('/')))
-          .map((file) => [file.slice(prefix.length).replace(/\.(?:json|md|ts)$/, ''), file]),
+          .map((file): [string, string] => [file.slice(prefix.length).replace(/\.(?:json|md|ts)$/, ''), file]),
       ),
     ]),
   );
@@ -174,7 +175,7 @@ export function indexFor(outputs: Outputs): object {
 /** Catalog query references use the same canonical index as query_content. */
 function addLayoutQueryRefs(outputs: Outputs): void {
   const index = indexFor(outputs) as Record<string, Record<string, string>>;
-  const catalog = JSON.parse(outputs.get('layouts/catalog.json')!);
+  const catalog = JSON.parse(requiredOutput(outputs, 'layouts/catalog.json'));
   for (const scene of catalog.scenes) {
     for (const variant of scene.variants ?? []) {
       if (!variant.templateFile) {
@@ -269,7 +270,7 @@ export async function buildMcContentBundle(
     ...graph,
     authoring: new Map(
       [...authored]
-        .map(([file, text]) => [`authored/${file}`, text] as [string, string])
+        .map(([file, text]): [string, string] => [`authored/${file}`, text] as [string, string])
         .concat([...graph.authoring]),
     ),
   };
@@ -305,7 +306,7 @@ export async function buildMcContentBundle(
   outputs.set(
     'examples/tool-calls.json',
     json(
-      [...outputs.get('runtime/tool-examples.md')!.matchAll(/```json\n([\s\S]*?)\n```/g)].map(
+      [...requiredOutput(outputs, 'runtime/tool-examples.md').matchAll(/```json\n([\s\S]*?)\n```/g)].map(
         (match) => JSON.parse(match[1]),
       ),
     ),
@@ -319,10 +320,10 @@ export async function buildMcContentBundle(
     pageErrorTypes: raw.pageErrorTypes,
   });
   outputs.set('mc-closed-sets/snapshot.json', snapshot);
-  outputs.set('protocols/page-schema.json', graph.product.get('page/schema.json')!);
+  outputs.set('protocols/page-schema.json', requiredOutput(graph.product, 'page/schema.json'));
   outputs.set(
     'protocols/page-schema.authoring.json',
-    graph.product.get('page/schema.authoring.json')!,
+    requiredOutput(graph.product, 'page/schema.authoring.json'),
   );
   for (const [file, text] of graph.product) {
     if (!file.startsWith('page/reference/')) {

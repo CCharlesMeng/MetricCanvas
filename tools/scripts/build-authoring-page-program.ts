@@ -1,3 +1,4 @@
+import { requiredOutput } from './authoring-contracts/output-map';
 import { localValidatorOutputs } from './local-authoring/local-authoring-projection';
 import { pageSchema } from '../../packages/page/src/schema';
 import { deriveProfileAuthoringSchema } from '../../packages/page/src/schema-profile';
@@ -25,7 +26,7 @@ export async function authoringPageProgramOutputs(root: string): Promise<Map<str
     'tools/scripts/authoring-page-program.ts',
     'scripts/authoring-page-program.mjs',
   );
-  const licenses = outputs.get('scripts/THIRD-PARTY-LICENSES.md')!;
+  const licenses = requiredOutput(outputs, 'scripts/THIRD-PARTY-LICENSES.md');
   outputs.delete('scripts/THIRD-PARTY-LICENSES.md');
   outputs.set('scripts/AUTHORING-PAGE-LICENSES.md', licenses);
   outputs.set('evaluation-schema.json', JSON.stringify(EVALUATION_SCHEMA, null, 2) + '\n');

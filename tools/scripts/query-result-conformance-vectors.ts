@@ -1,48 +1,107 @@
 import pageWindow from '../../packages/page/fixtures/contract-valid/query-result-page-window-page.json';
+
+type Vector = { name: string; input: unknown; expected: { ok: boolean; path?: string } };
+type WindowOrder = { limit?: number; offset?: number };
+type Binding = {
+  source: string;
+  field: string;
+  target: string;
+  queryField: string;
+  maxValues: number;
+  where?: unknown;
+};
+type CascadeSource<Bindings> = {
+  source: {
+    resultScope?: string;
+    query: {
+      resultBindings: Bindings;
+      body: { dsl_list: Array<{ order: WindowOrder; filter: { dims: unknown[] } }> };
+    };
+  };
+  fields: Record<string, { unit?: string }>;
+  compute: Array<{ columns: Array<{ valueField?: string }> }>;
+};
+type CascadeFixture = {
+  schemaVersion: string;
+  dataSources: {
+    'project-efficiency-bottom5': CascadeSource<Binding[] | undefined>;
+    'project-efficiency-bottom5-stages': CascadeSource<Binding[]>;
+  };
+};
+type WindowComponent = {
+  type: string;
+  data?: { main?: string };
+  id?: string;
+  layout?: { span: number };
+  props?: object;
+};
+type WindowFixture = {
+  schemaVersion: string;
+  dataSources: {
+    projects: {
+      source: {
+        resultScope?: string;
+        query: { body: { dsl_list: Array<{ order: WindowOrder }> } };
+      };
+    };
+  };
+  sections: Array<{ components: WindowComponent[] }>;
+};
+
 /** Shared protocol vectors, exported for authoring and tested by both validators. */
-export function queryResultCases(base: unknown) {
+export function queryResultCases(base: unknown): Vector[] {
   const main = 'project-efficiency-bottom5';
   const detail = `${main}-stages`;
-  const cases: Array<{ name: string; input: unknown; expected: { ok: boolean; path?: string } }> =
-    [];
-  function add(name: string, change: (page: any) => void, path?: string) {
-    const input = structuredClone(base);
+  if (
+    !base ||
+    typeof base !== 'object' ||
+    !('dataSources' in base) ||
+    !base.dataSources ||
+    typeof base.dataSources !== 'object' ||
+    !Object.hasOwn(base.dataSources, main) ||
+    !Object.hasOwn(base.dataSources, detail)
+  ) {
+    throw new TypeError('Expected the query cascade fixture with both participating sources');
+  }
+  const cases: Vector[] = [];
+  function add(name: string, change: (page: CascadeFixture) => void, path?: string): void {
+    const input = structuredClone(base) as CascadeFixture;
     change(input);
     cases.push({ name, input, expected: { ok: path === undefined, ...(path ? { path } : {}) } });
   }
   const bindingPath = `/dataSources/${detail}/source/query/resultBindings`;
-  add('phased-query-and-compute', () => {});
+  add('phased-query-and-compute', (): void => {});
   add(
     'old-version',
-    (p) => {
+    (p): void => {
       p.schemaVersion = '6.13';
     },
     '/dataSources/',
   );
   add(
     'unknown-source',
-    (p) => {
+    (p): void => {
       p.dataSources[detail].source.query.resultBindings[0].source = 'missing';
     },
     bindingPath,
   );
   add(
     'computed-input',
-    (p) => {
+    (p): void => {
       p.dataSources[detail].source.query.resultBindings[0].field = 'rep-office-time';
     },
     bindingPath,
   );
   add(
     'self-cycle',
-    (p) => {
+    (p): void => {
       p.dataSources[detail].source.query.resultBindings[0].source = detail;
     },
     '/dataSources/',
   );
   add(
     'query-cycle',
-    (p) => {
+    (p): void => {
       p.dataSources[main].source.query.resultBindings = [
         {
           source: detail,
@@ -57,7 +116,7 @@ export function queryResultCases(base: unknown) {
   );
   add(
     'static-conflict',
-    (p) => {
+    (p): void => {
       p.dataSources[detail].source.query.body.dsl_list[0].filter.dims = [
         { dim_name: '商务编号', dim_value_list: ['A'] },
       ];
@@ -66,7 +125,7 @@ export function queryResultCases(base: unknown) {
   );
   add(
     'repeated-binding',
-    (p) => {
+    (p): void => {
       p.dataSources[detail].source.query.resultBindings.push({
         ...p.dataSources[detail].source.query.resultBindings[0],
       });
@@ -75,58 +134,63 @@ export function queryResultCases(base: unknown) {
   );
   add(
     'offset-window',
-    (p) => {
+    (p): void => {
       p.dataSources[main].source.query.body.dsl_list[0].order.offset = 0;
     },
     bindingPath,
   );
   add(
     'unbounded-input',
-    (p) => {
+    (p): void => {
       delete p.dataSources[main].source.query.body.dsl_list[0].order.limit;
     },
     bindingPath,
   );
   add(
     'incomplete-detail',
-    (p) => {
+    (p): void => {
       delete p.dataSources[detail].source.resultScope;
     },
     `/dataSources/${main}/compute`,
   );
   add(
     'wrong-pivot-unit',
-    (p) => {
+    (p): void => {
       p.dataSources[detail].fields['rep-office-count'].unit = '天';
     },
     `/dataSources/${detail}/compute`,
   );
   add(
     'duplicate-pivot-measure-category',
-    (p) => {
+    (p): void => {
       delete p.dataSources[detail].compute[0].columns[1].valueField;
     },
     `/dataSources/${detail}/compute`,
   );
   add(
     'max-values-zero',
-    (p) => {
+    (p): void => {
       p.dataSources[detail].source.query.resultBindings[0].maxValues = 0;
     },
     bindingPath,
   );
   add(
     'max-values-over-hard-limit',
-    (p) => {
+    (p): void => {
       p.dataSources[detail].source.query.resultBindings[0].maxValues = 1001;
     },
     bindingPath,
   );
   const wherePath = `${bindingPath}/0/where`;
-  function whereCase(name: string, where: unknown, path?: string, change?: (p: any) => void) {
+  function whereCase(
+    name: string,
+    where: unknown,
+    path?: string,
+    change?: (p: CascadeFixture) => void,
+  ): void {
     add(
       name,
-      (p) => {
+      (p): void => {
         p.schemaVersion = '6.19';
         p.dataSources[detail].source.query.resultBindings[0].where = where;
         change?.(p);
@@ -150,7 +214,7 @@ export function queryResultCases(base: unknown) {
     'where-old-version',
     { field: 'decision-time', op: 'gt', value: 1 },
     '/dataSources/',
-    (p) => {
+    (p): void => {
       p.schemaVersion = '6.18';
     },
   );
@@ -187,52 +251,52 @@ export function queryResultCases(base: unknown) {
   );
   whereCase(
     'where-set-overflow',
-    { field: 'commerce-id', op: 'in', values: Array.from({ length: 1001 }, () => 'A') },
+    { field: 'commerce-id', op: 'in', values: Array.from({ length: 1001 }, (): string => 'A') },
     bindingPath,
   );
-  function windowCase(name: string, change: (page: any) => void, path?: string) {
-    const input = structuredClone(pageWindow);
+  function windowCase(name: string, change: (page: WindowFixture) => void, path?: string): void {
+    const input: WindowFixture = structuredClone(pageWindow);
     change(input);
     cases.push({ name, input, expected: { ok: path === undefined, ...(path ? { path } : {}) } });
   }
-  windowCase('page-window', () => {});
+  windowCase('page-window', (): void => {});
   windowCase(
     'page-window-old-version',
-    (p) => {
+    (p): void => {
       p.schemaVersion = '6.19';
     },
     '/dataSources/',
   );
   windowCase(
     'page-window-complete',
-    (p) => {
+    (p): void => {
       p.dataSources.projects.source.resultScope = 'complete';
     },
     '/dataSources/',
   );
   windowCase(
     'page-window-no-limit',
-    (p) => {
+    (p): void => {
       delete p.dataSources.projects.source.query.body.dsl_list[0].order.limit;
     },
     '/dataSources/',
   );
   windowCase(
     'page-window-nonzero-offset',
-    (p) => {
+    (p): void => {
       p.dataSources.projects.source.query.body.dsl_list[0].order.offset = 10;
     },
     '/dataSources/',
   );
-  windowCase('page-window-hidden-in-tab', (p) => {
-    type FixtureComponent = { type: string; data: { main: string } };
-    const isProjectsTable = (component: FixtureComponent): boolean =>
-      component.type === 'table' && component.data.main === 'projects';
-    const section = p.sections.find((item: { components: FixtureComponent[] }) =>
-      item.components.some(isProjectsTable),
-    );
-    const table = section.components.find(isProjectsTable);
-    section.components = section.components.filter((item: FixtureComponent) => item !== table);
+  windowCase('page-window-hidden-in-tab', (p): void => {
+    const isProjectsTable = (component: WindowComponent): boolean =>
+      component.type === 'table' && component.data?.main === 'projects';
+    const section = p.sections.find((item): boolean => item.components.some(isProjectsTable));
+    const table = section?.components.find(isProjectsTable);
+    if (!section || !table) {
+      throw new TypeError('The page-window fixture must contain the projects table');
+    }
+    section.components = section.components.filter((item): boolean => item !== table);
     section.components.push({
       id: 'paged-tab',
       type: 'tabContainer',
