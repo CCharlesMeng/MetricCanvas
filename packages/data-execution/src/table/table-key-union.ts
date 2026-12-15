@@ -78,7 +78,7 @@ function guardedArms(
     if (!memberJoins.length || !memberJoins.every((join): boolean => isUniqueKeyJoin(join, key))) {
       continue;
     }
-    const guards = memberJoins.flatMap((join) =>
+    const guards = memberJoins.flatMap((join): Array<Condition | undefined> =>
       join.values.map(
         (value): Condition | undefined =>
           columns.find((column): boolean => mainColumnField(column.field) === value.output)?.visibleWhen,

@@ -1,4 +1,5 @@
 import {
+  type TableQueryView,
   dqeDimensionConditions,
   isObjectDqeItem,
   tableHeaders,
@@ -12,14 +13,14 @@ export function memberQuery(plan: PagedJoinPlan, id: string, pageIndex?: number)
   const sort =
     pageIndex === undefined
       ? []
-      : plan.view.sort.map((rule) => ({
+      : plan.view.sort.map((rule): TableQueryView['sort'][number] => ({
           ...rule,
           field: plan.source.source.projection[rule.field].field,
         }));
   const predicates: TablePredicate[] =
     pageIndex === undefined
       ? []
-      : plan.view.predicates.map((p) => ({
+      : plan.view.predicates.map((p): TableQueryView['predicates'][number] => ({
           ...p,
           field: plan.source.source.projection[p.field].field,
         }));

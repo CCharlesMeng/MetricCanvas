@@ -4,6 +4,7 @@ import { dqeTimeoutMs, MIN_DQE_TIMEOUT_MS } from '../dqe-timeout';
 import { createJoinProgress } from './progress';
 import type { ScreenProgressSink } from '../screen-progress';
 import {
+  type FieldValue,
   isPagedJoinQuery,
   hasQueryFieldMapping,
   restoreCellFallbacks,
@@ -168,7 +169,7 @@ export function selectedKeys(plan: PagedJoinPlan, rows: Row[]): (string | number
   if (!hasQueryFieldMapping(field)) {
     throw rowFailure('关联字段缺少查询映射');
   }
-  const keys = rows.map((row) => row[member.key.field]);
+  const keys = rows.map((row): FieldValue => row[member.key.field]);
   if (
     keys.some(
       (key): boolean =>
@@ -214,7 +215,7 @@ export async function executeQueryPagedJoin(
   );
   state.accept(
     plan.selection,
-    new Map(selected.rows.map((row, index) => [rowKeys[index], row])),
+    new Map(selected.rows.map((row, index): [string | number, Row] => [rowKeys[index], row])),
     keys,
   );
   await Promise.all(

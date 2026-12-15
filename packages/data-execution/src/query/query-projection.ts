@@ -113,15 +113,16 @@ function projectQuery(source: DataSource, required: ReadonlySet<string>): DataSo
     return source;
   }
   const { output_metrics: metrics, ...business } = item;
-  if (metrics.some((metric) => typeof metric !== 'string') || complexDimensions(item.output_dims)) {
+  if (metrics.some((metric): boolean => typeof metric !== 'string') || complexDimensions(item.output_dims)) {
     return source;
   }
   const protectedNames = protectedQueryNames(source as QueryDataSource, required, business);
   const removable = new Map(
-    Object.entries(source.fields).flatMap(([id, field]) =>
-      hasQueryFieldMapping(field) && !required.has(id) && !protectedNames.has(field.queryField)
-        ? [[field.queryField, id] as const]
-        : [],
+    Object.entries(source.fields).flatMap(
+      ([id, field]): Array<readonly [string, string]> =>
+        hasQueryFieldMapping(field) && !required.has(id) && !protectedNames.has(field.queryField)
+          ? [[field.queryField, id] as const]
+          : [],
     ),
   );
   const removed = new Set(
@@ -186,7 +187,7 @@ export function presentationQuerySources(
     }
   }
   return new Map(
-    [...projected.sources].map(([id, source]) => {
+    [...projected.sources].map(([id, source]): [string, DataSource] => {
       const fields = projected.required.get(id);
       const projectedSource =
         projected.full.has(id) || !metrics.has(id) || !fields
@@ -197,7 +198,11 @@ export function presentationQuerySources(
   );
 }
 
-function consumerDemand(page: Page, context: ConditionContext, options: QueryDemandOptions) {
+function consumerDemand(
+  page: Page,
+  context: ConditionContext,
+  options: QueryDemandOptions,
+): { required: Map<string, Set<string>>; full: Set<string>; metrics: Set<string> } {
   const full = new Set<string>();
   const required = new Map<string, Set<string>>();
   const metrics = new Set<string>();

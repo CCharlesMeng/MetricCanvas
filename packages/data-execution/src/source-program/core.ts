@@ -80,19 +80,22 @@ export function createCoreSourceProgram(
     },
     async readColumnCandidates(request): Promise<ColumnCandidatesPage> {
       const { signal: permissionSignal } = captureCurrentCandidates(state);
-      return withAbortSignals([request.signal, permissionSignal], async (signal): Promise<ColumnCandidatesPage> => {
-        const preparation = state.native.ensure(request.sourceId, request.conditions, signal);
-        if (preparation) {
-          await preparation;
-        }
-        return createColumnCandidatesReader(
-          state.page,
-          state.runner,
-          (value) => program.read(value),
-          state.compiled.limits,
-          { ...state.config, slotSearch: state.slotSearch },
-        )({ ...request, signal });
-      });
+      return withAbortSignals(
+        [request.signal, permissionSignal],
+        async (signal): Promise<ColumnCandidatesPage> => {
+          const preparation = state.native.ensure(request.sourceId, request.conditions, signal);
+          if (preparation) {
+            await preparation;
+          }
+          return createColumnCandidatesReader(
+            state.page,
+            state.runner,
+            (value): ReturnType<typeof program.read> => program.read(value),
+            state.compiled.limits,
+            { ...state.config, slotSearch: state.slotSearch },
+          )({ ...request, signal });
+        },
+      );
     },
     preparing(sourceId, conditions): boolean {
       return state.native.waiting(sourceId, conditions);

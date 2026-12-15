@@ -297,7 +297,10 @@ function totalCountMismatch(
     (resultScope === 'complete' && total !== count)
   );
 }
-function exportReadWindow(query: EffectiveQuery, options: CompleteQueryOptions) {
+function exportReadWindow(
+  query: EffectiveQuery,
+  options: CompleteQueryOptions,
+): { frozen: EffectiveQuery; initiallyPaged: boolean; limit: number } {
   const frozen = structuredClone(query);
   const declared =
     frozen.pagination?.limit ??

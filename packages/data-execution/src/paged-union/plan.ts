@@ -1,4 +1,5 @@
 import {
+  type FieldValue,
   canonicalizeJson,
   copyFieldFallback,
   selectQuerySource,
@@ -19,8 +20,10 @@ import { unionMemberKeyFields, validUnionKeyPart } from '@metriccanvas/page/inte
 import { createUnionUuid } from './generated-key';
 
 export const UNION_SCREEN_BATCH_SIZE = 200;
-export const unionError = (message: string, code = 'DQE_ROW_CONTRACT_ERROR') =>
-  Object.assign(new Error(message), { code });
+export const unionError = (
+  message: string,
+  code = 'DQE_ROW_CONTRACT_ERROR',
+): Error & { code: string } => Object.assign(new Error(message), { code });
 export interface UnionMemberPlan {
   id: string;
   member: PagedUnionMember;
@@ -149,15 +152,16 @@ export function compileUnion(
       view.predicates,
       view.search ?? null,
       view.pageSize,
-      members.map((m) => m.query),
+      members.map((m): EffectiveQuery => m.query),
     ]),
   };
 }
 function constants(data: PagedUnionDataSource, id: string, member: PagedUnionMember): Row {
   return Object.fromEntries([
     [data.source.sourceField, id],
-    ...Object.entries(member.projection).flatMap(([field, projection]) =>
-      'value' in projection ? [[field, projection.value]] : [],
+    ...Object.entries(member.projection).flatMap(
+      ([field, projection]): Array<[string, string | number | boolean | null]> =>
+        'value' in projection ? [[field, projection.value]] : [],
     ),
   ]);
 }
@@ -179,10 +183,10 @@ function compileMember(
   }
   const predicates = view.predicates
     .filter((p): boolean => !Object.hasOwn(literals, p.field))
-    .map((p) => ({ ...p, field: mappedField(member, p.field) }));
+    .map((p): TableQueryView['predicates'][number] => ({ ...p, field: mappedField(member, p.field) }));
   const sort = view.sort
     .filter((rule): boolean => !Object.hasOwn(literals, rule.field))
-    .map((rule) => ({ ...rule, field: mappedField(member, rule.field) }));
+    .map((rule): TableQueryView['sort'][number] => ({ ...rule, field: mappedField(member, rule.field) }));
   const search = memberSearch(view, member, literals);
   if (search === false) {
     return;
@@ -236,7 +240,7 @@ export function unionRow(
   const row: Row = Object.fromEntries([
     [plan.data.source.rowKey, memberRowIdentity(plan, member, raw, rowNumber)],
     [plan.data.source.sourceField, member.id],
-    ...Object.entries(member.member.projection).map(([field, projection]) => [
+    ...Object.entries(member.member.projection).map(([field, projection]): FieldValue[] => [
       field,
       'field' in projection ? raw[projection.field] : projection.value,
     ]),
@@ -258,7 +262,7 @@ function memberRowIdentity(
   if ('rowKeyGeneration' in member.member) {
     return JSON.stringify([member.id, createUnionUuid()]);
   }
-  const values = unionMemberKeyFields(member.member).map((id) => {
+  const values = unionMemberKeyFields(member.member).map((id): FieldValue => {
     const field = member.input.fields[id];
     const value = raw[id];
     if (!validUnionKeyPart(value, field.type)) {

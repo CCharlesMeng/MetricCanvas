@@ -1,6 +1,7 @@
 import { linkAbortSignals } from '../abort-signals';
 import { dqeTimeoutMs } from '../dqe-timeout';
 import {
+  type DataSnapshot,
   restoreCellFallbacks,
   queryResultFieldContract,
   validateContractRows,
@@ -12,7 +13,7 @@ import type { QueryRunner } from '../query-runner';
 import { intersectQueryFilters } from '../query/intersect-filters';
 import { joinMember, recordConfig, type PagedJoinPlan } from './plan';
 import { rowFailure } from './rows';
-export const recordLimit = (message: string) =>
+export const recordLimit = (message: string): Error & { code: string } =>
   Object.assign(new Error(message), { code: 'DQE_QUERY_REJECTED' });
 export interface RecordBudget {
   rows: number;
@@ -65,7 +66,7 @@ function batchRows(
 }
 export function validateRecordRows(rows: Row[], fields: Record<string, FieldDefinition>): void {
   const contract = Object.fromEntries(
-    Object.entries(fields).map(([id, field]) => [id, queryResultFieldContract(field)]),
+    Object.entries(fields).map(([id, field]): [string, FieldDefinition] => [id, queryResultFieldContract(field)]),
   );
   if (!validateContractRows(rows, contract).ok) {
     throw rowFailure('记录结果违反字段契约');
@@ -78,7 +79,7 @@ async function readRecordBatch(
   runner: QueryRunner,
   scope: string,
   budget: RecordBudget,
-) {
+): Promise<DataSnapshot> {
   const timeout = AbortSignal.timeout(dqeTimeoutMs(recordConfig(plan).timeoutMs));
   const { signal, dispose } = linkAbortSignals([budget.signal, timeout]);
   try {

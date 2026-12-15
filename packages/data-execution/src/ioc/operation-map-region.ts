@@ -25,18 +25,20 @@ function canonicalRegionCandidates(candidates: FilterCandidate[]): FilterCandida
     globals.some((candidate): boolean => candidate.level === level && candidate.value === value)
       ? IOC_GLOBAL_REGION_VALUE
       : value;
-  return candidates.map((candidate) => ({
-    ...candidate,
-    value: canonical(candidate.level, candidate.value),
-    ...(candidate.parent
-      ? {
-          parent: {
-            ...candidate.parent,
-            value: canonical(candidate.parent.level, candidate.parent.value),
-          },
-        }
-      : {}),
-  }));
+  return candidates.map(
+    (candidate): FilterCandidate => ({
+      ...candidate,
+      value: canonical(candidate.level, candidate.value),
+      ...(candidate.parent
+        ? {
+            parent: {
+              ...candidate.parent,
+              value: canonical(candidate.parent.level, candidate.parent.value),
+            },
+          }
+        : {}),
+    }),
+  );
 }
 
 /** Standard Region routes use the host adapter; all other capabilities keep the base gateway. */

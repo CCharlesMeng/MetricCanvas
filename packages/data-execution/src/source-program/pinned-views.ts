@@ -112,8 +112,9 @@ function unionMemberLiterals(
 ): Row {
   return Object.fromEntries([
     [data.source.sourceField, memberId],
-    ...Object.entries(member.projection).flatMap(([field, projection]) =>
-      'value' in projection ? [[field, projection.value]] : [],
+    ...Object.entries(member.projection).flatMap(
+      ([field, projection]): Array<[string, string | number | boolean | null]> =>
+        'value' in projection ? [[field, projection.value]] : [],
     ),
   ]);
 }

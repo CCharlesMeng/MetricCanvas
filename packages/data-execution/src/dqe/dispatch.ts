@@ -1,5 +1,8 @@
 import { QUERY_LANGUAGES, isQueryLanguage, type QueryLanguage } from '@metriccanvas/page/internal';
 import type {
+  ColumnCandidatesPage,
+  DataGatewayResult,
+  FilterCandidatesResult,
   DataGateway,
   DimensionValuesGateway,
   FilterCandidatesGateway,
@@ -28,7 +31,7 @@ export function createDataGateway(
   adapters: DataGatewayAdapters,
 ): DataGateway & DimensionValuesGateway & FilterCandidatesGateway {
   return {
-    fetchData(query, diagnosticContext, signal) {
+    fetchData(query, diagnosticContext, signal): Promise<DataGatewayResult> {
       if (!isQueryLanguage(query.language)) {
         // 不回显集外 language 原文:它是任意不可信内容,错误对象只携带闭集事实。
         return Promise.reject(
@@ -41,7 +44,7 @@ export function createDataGateway(
       }
       return adapters[query.language].fetchData(query, diagnosticContext, signal);
     },
-    async fetchFilterCandidates(request, options) {
+    async fetchFilterCandidates(request, options): Promise<FilterCandidatesResult> {
       const capable = [...new Set(QUERY_LANGUAGES.map((language): RuntimeDataGateway => adapters[language]))].filter(
         (adapter): adapter is RuntimeDataGateway & FilterCandidatesGateway =>
           typeof adapter.fetchFilterCandidates === 'function',
@@ -55,7 +58,12 @@ export function createDataGateway(
       }
       return capable[0].fetchFilterCandidates(request, options);
     },
-    async fetchColumnCandidates(request, context, signal, onProgress) {
+    async fetchColumnCandidates(
+      request,
+      context,
+      signal,
+      onProgress,
+    ): Promise<ColumnCandidatesPage> {
       if (!isQueryLanguage(request.query.language)) {
         throw new DqeGatewayError('DQE_CONFIG_ERROR', '候选查询语言不可用');
       }
@@ -68,7 +76,7 @@ export function createDataGateway(
         ) ?? { kind: 'unavailable' }
       );
     },
-    async fetchDimensionValues(dimension, options) {
+    async fetchDimensionValues(dimension, options): Promise<DimensionValuesResult> {
       // 维度候选值端口不携带 language:按协议闭集声明顺序询问声明了候选值
       // 能力的适配器并合并去重;没有适配器声明能力,或声明方全部回答不可用
       // 时,如实返回不可用而不是伪装成空结果(issue #54)。
@@ -82,7 +90,7 @@ export function createDataGateway(
       const results: DimensionValuesResult[] = await Promise.all(
         capable.map((adapter): Promise<DimensionValuesResult> => adapter.fetchDimensionValues(dimension, options)),
       );
-      if (results.every((result) => result.kind === 'unavailable')) {
+      if (results.every((result): boolean => result.kind === 'unavailable')) {
         return { kind: 'unavailable' };
       }
       const candidates = new Map<string, { value: string; label: string }>();

@@ -190,7 +190,7 @@ function availabilityDeclaration(
   if (decl.display !== 'modes') {
     return { ...decl, default: { from: initial, to: initial } };
   }
-  const modes = decl.modes?.map((item) =>
+  const modes = decl.modes?.map((item): typeof item =>
     item.id === decl.defaultMode
       ? {
           ...item,
@@ -268,7 +268,7 @@ function defaultRange(
     | import('@metriccanvas/page/internal').RelativeTimeExpression,
   precision: import('@metriccanvas/page/internal').TimeRangePrecision,
   now: Date,
-) {
+): { from: string; to: string } {
   if (typeof value === 'string') {
     const range = resolvePreset(value, now, precision === 'month' ? 'date' : precision);
     return precision === 'month'

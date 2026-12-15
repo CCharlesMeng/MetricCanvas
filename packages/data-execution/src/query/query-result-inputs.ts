@@ -117,7 +117,7 @@ function resolveBinding(
       target: 'dimension',
       queryField: binding.queryField,
       values: [...unique.entries()]
-        .sort(([a], [b]) => {
+        .sort(([a], [b]): number => {
           if (a < b) {
             return -1;
           }

@@ -1,4 +1,5 @@
 import {
+  type FieldBinding,
   evaluateCondition,
   hasColumnConditions,
   columnBindingKey,
@@ -22,7 +23,7 @@ function visibleColumns(
   nodes: readonly TableColumnNode[],
   context: ConditionContext,
 ): TableColumnNode[] {
-  return nodes.flatMap<TableColumnNode>((node) => {
+  return nodes.flatMap<TableColumnNode>((node): TableColumnNode[] => {
     if (evaluateCondition(node.visibleWhen, context).status !== 'allow') {
       return [];
     }
@@ -72,7 +73,7 @@ export function tableColumnPresentation(
       search,
       new Set(
         tableColumnLeaves(columns)
-          .flatMap((column) => [column.field, column.secondaryField, column.badgeField])
+          .flatMap((column): Array<FieldBinding | undefined> => [column.field, column.secondaryField, column.badgeField])
           .filter((field): field is NonNullable<typeof field> => field !== undefined)
           .map(columnBindingKey),
       ),

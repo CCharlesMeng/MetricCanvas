@@ -1,4 +1,5 @@
 import {
+  type FieldValue,
   rowCellFallback,
   tablePredicates,
   type Row,
@@ -37,7 +38,7 @@ function emptySortValue(value: unknown): boolean {
   }
   return typeof value === 'string' && /^(?:[-–—]+)?$/.test(value.trim());
 }
-function sortCell(row: Row, field: string) {
+function sortCell(row: Row, field: string): { value: FieldValue; group: number } {
   const fallback = rowCellFallback(row, field);
   const value = fallback ? String(fallback.raw) : row[field];
   let group = 0;

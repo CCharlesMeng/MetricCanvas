@@ -15,11 +15,13 @@ import {
 import { joinMember, type PagedJoinPlan } from './plan';
 import { memberFailure, memberKey, memberKeyLabel } from './member-diagnostics';
 import { withoutEmptySupplementKeys } from './supplement-keys';
-export const rowFailure = (message: string) =>
+export const rowFailure = (message: string): Error & { code: string } =>
   Object.assign(new Error(message), { code: 'DQE_ROW_CONTRACT_ERROR' });
-const queryResultFields = (fields: Record<string, FieldDefinition>) =>
+const queryResultFields = (
+  fields: Record<string, FieldDefinition>,
+): Record<string, FieldDefinition> =>
   Object.fromEntries(
-    Object.entries(fields).map(([id, field]) => [id, queryResultFieldContract(field)]),
+    Object.entries(fields).map(([id, field]): [string, FieldDefinition] => [id, queryResultFieldContract(field)]),
   );
 export function memberRows(
   plan: PagedJoinPlan,

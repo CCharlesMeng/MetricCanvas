@@ -105,21 +105,24 @@ async function executeUnion(
     ctx.request.now,
     batchSize,
   );
-  const result = await runWithOptionalScreenTimeout(ctx, !complete, (signal) =>
-    withTableRecovery(
-      () =>
-        ctx.currentUnion.read(plan, ctx.scope, signal, complete, ctx.request.completeReadMaxRows),
-      () =>
-        recoverUnion(
-          plan,
-          ctx.execution,
-          ctx.scope,
-          signal,
-          complete,
-          ctx.request.completeReadMaxRows,
-        ),
-      signal,
-    ),
+  const result = await runWithOptionalScreenTimeout(
+    ctx,
+    !complete,
+    (signal): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
+      withTableRecovery(
+        (): Promise<{ snapshot: DataSnapshot; viewCorrection: TableQueryView | undefined }> =>
+          ctx.currentUnion.read(plan, ctx.scope, signal, complete, ctx.request.completeReadMaxRows),
+        (): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
+          recoverUnion(
+            plan,
+            ctx.execution,
+            ctx.scope,
+            signal,
+            complete,
+            ctx.request.completeReadMaxRows,
+          ),
+        signal,
+      ),
   );
   ctx.request.signal.throwIfAborted();
   const applied = result.viewCorrection ?? plan.view;

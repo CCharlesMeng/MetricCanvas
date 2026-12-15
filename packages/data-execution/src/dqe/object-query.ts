@@ -1,4 +1,5 @@
 import {
+  type JsonValue,
   dqeRecord,
   objectDateBoundary,
   isObjectDqeItem,
@@ -14,7 +15,7 @@ import { EmptyTableQuery } from './table-filters';
 
 type Sort = NonNullable<EffectiveQuery['sort']>;
 export type ObjectSortEncoder = (item: JsonObject, sort: Sort) => JsonObject;
-const configError = (message: string) =>
+const configError = (message: string): Error & { code: string } =>
   Object.assign(new Error(message), { code: 'DQE_CONFIG_ERROR' });
 
 /** Object predicates use the same resolved page values, encoded only at the protocol boundary. */
@@ -140,7 +141,7 @@ function removeField(item: JsonObject, name: string): void {
     fields: fields(item).filter((field): boolean => dqeRecord(field).field_name !== name),
   };
 }
-function fields(item: JsonObject) {
+function fields(item: JsonObject): JsonValue[] {
   const value = dqeRecord(item.filter).fields;
   if (value !== undefined && !Array.isArray(value)) {
     throw configError('object filter.fields 必须是数组');

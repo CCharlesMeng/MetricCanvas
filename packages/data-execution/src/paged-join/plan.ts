@@ -114,7 +114,7 @@ export function compilePagedJoin(
     throw Object.assign(new Error('组合搜索字段必须为已投影文本'), { code: 'DQE_QUERY_REJECTED' });
   }
   const members = new Map(
-    Object.entries(source.source.members).map(([id, member]) => [
+    Object.entries(source.source.members).map(([id, member]): [string, QueryDataSource] => [
       id,
       selectQuerySource(page.dataSources[member.source] as QueryDataSource, conditions),
     ]),
@@ -193,7 +193,7 @@ function queryPagePlan(plan: PagedJoinPlan): PagedJoinPlan {
     {},
   );
   const sort: { queryField?: string }[] = view.sort.length
-    ? view.sort.map((rule) => {
+    ? view.sort.map((rule): { queryField: string | undefined } => {
         const field = definition.fields[plan.source.source.projection[rule.field].field];
         return { queryField: hasQueryFieldMapping(field) ? field.queryField : undefined };
       })

@@ -1,5 +1,5 @@
 import { resolveFinalizationDates } from './finalization/finalization';
-import { requiresQueryContext, hasPeriodQueryDefault } from '@metriccanvas/page/internal';
+import { type DisplayInputsSnapshot, requiresQueryContext, hasPeriodQueryDefault } from '@metriccanvas/page/internal';
 import { resolvePageParams, type PageDocument } from '@metriccanvas/page';
 import { createSourceProgram, type SourceUpdate } from './source-program/session';
 import { initialFilterValues } from './query/filter-values';
@@ -55,7 +55,7 @@ export function createPageDataExecutor(config: {
       const program = createSourceProgram(page, {
         ...config,
         now,
-        displayInputs: () => displayInputs,
+        displayInputs: (): DisplayInputsSnapshot | undefined => displayInputs,
         filterRevision: (): number => filterRevision ?? 0,
       });
       try {
@@ -92,7 +92,7 @@ function prepareTableExecution(
   page: import('@metriccanvas/page/internal').Page,
   output: PageDocument,
   context: import('@metriccanvas/page/internal').ConditionContext,
-) {
+): { initialization: ReturnType<typeof initialTableViews>; filtered: Set<string> } {
   const initialization = initialTableViews(page, context);
   if (initialization.pending.size) {
     throw new Error('表格默认筛选的条件尚未就绪');

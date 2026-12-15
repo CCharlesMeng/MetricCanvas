@@ -45,13 +45,15 @@ export function defaultTableView(
   base: TableQueryView,
 ): TableQueryView {
   const columns = tableColumnPresentation(page, table, context).component.props.columns;
-  const predicates: TableQueryView['predicates'] = tableColumnLeaves(columns).flatMap((column) => {
-    const values = normalizeTableSelectValues(column, headerDefaultValues(column, page));
-    const field = mainColumnField(column.field);
-    return values.length && field !== undefined
-      ? [{ field, op: 'in' as const, values: [...values] }]
-      : [];
-  });
+  const predicates: TableQueryView['predicates'] = tableColumnLeaves(columns).flatMap(
+    (column): TableQueryView['predicates'] => {
+      const values = normalizeTableSelectValues(column, headerDefaultValues(column, page));
+      const field = mainColumnField(column.field);
+      return values.length && field !== undefined
+        ? [{ field, op: 'in' as const, values: [...values] }]
+        : [];
+    },
+  );
   const sort: TableSortRule[] = hasOrderedDefaultSort(table.props.defaultSort)
     ? structuredClone(base.sort)
     : structuredClone((table.props.defaultSort as TableSortRule[] | undefined) ?? base.sort);

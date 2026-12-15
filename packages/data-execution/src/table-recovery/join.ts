@@ -1,5 +1,7 @@
 import type { ScreenProgressSink } from '../screen-progress';
 import {
+  type DataSnapshot,
+  type TableQueryView,
   copyFieldFallback,
   projectSnapshotRows,
   validUnionKeyPart,
@@ -46,11 +48,12 @@ export function readRecoverableJoin(
       : executePagedJoin(plan, runner, scope, signal, false, progress);
   }
   return withTableRecovery(
-    () =>
+    (): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
       complete
         ? exportPagedJoin(plan, runner, scope, signal, allowPartial, maxResultRows)
         : executePagedJoin(plan, runner, scope, signal),
-    () => recoverJoin(plan, runner, scope, signal, complete, maxResultRows),
+    (): Promise<{ snapshot: DataSnapshot; viewCorrection?: TableQueryView }> =>
+      recoverJoin(plan, runner, scope, signal, complete, maxResultRows),
     signal,
   );
 }
@@ -152,7 +155,7 @@ async function recoverSupplement(
   scope: string,
   maxResultRows?: number,
   batchSize?: number,
-) {
+): Promise<Map<string | number, Row>> {
   const index = new Map<string | number, Row>();
   const size = plan.source.source.records?.batchSize ?? 1000;
   const sourceId = plan.source.source.members[id].source;

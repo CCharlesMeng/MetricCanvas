@@ -145,7 +145,9 @@ export function projectComputeDemand(
   views?: ReadonlyMap<string, TableQueryView>,
 ): ComputeProjection {
   const demand: Demand = {
-    fields: new Map([...required].map(([id, fields]) => [id, new Set(fields)])),
+    fields: new Map(
+      [...required].map(([id, fields]): [string, Set<string>] => [id, new Set(fields)]),
+    ),
     full: new Set(full),
   };
   for (const id of full) {

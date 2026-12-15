@@ -178,7 +178,7 @@ function evaluateRows(
     const changesCount =
       diagnostics.rowCountChanged === true ||
       (source.compute ?? []).some(
-        (op) => op.op === 'timeFill' || op.op === 'unionKeys' || op.op === 'distinct',
+        (op): boolean => op.op === 'timeFill' || op.op === 'unionKeys' || op.op === 'distinct',
       );
     let total: { totalCount?: number } = {};
     if (changesCount) {
@@ -204,7 +204,7 @@ function evaluateRows(
 function mergedWarnings(own: DataWarning[], dependencies: DataWarning[]): DataWarning[] {
   return structuredClone([
     ...new Map(
-      [...own, ...dependencies].map((warning) => [JSON.stringify(warning), warning]),
+      [...own, ...dependencies].map((warning): [string, DataWarning] => [JSON.stringify(warning), warning]),
     ).values(),
   ]);
 }
@@ -214,7 +214,7 @@ function validateComputedJoin(source: DataSource, rows: DataRow[]): void {
     return;
   }
   const fields = Object.fromEntries(
-    Object.entries(source.fields).map(([id, field]) => [id, queryResultFieldContract(field)]),
+    Object.entries(source.fields).map(([id, field]): [string, ReturnType<typeof queryResultFieldContract>] => [id, queryResultFieldContract(field)]),
   );
   if (!validateContractRows(rows, fields).ok) {
     throw new ComputationError('组合计算结果违反字段契约');

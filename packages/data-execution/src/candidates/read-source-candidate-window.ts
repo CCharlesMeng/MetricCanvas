@@ -7,7 +7,12 @@ import { createCandidateValidator } from './candidate-validation';
 import { validateCandidatePage } from './column-candidates';
 import { composeEffectiveQuery, executeQuery } from '../query/effective-query';
 import type { FilterValues } from '../query/filter-values';
-import type { FilterCandidatesRequest, FilterCandidatesResult, RuntimeDataGateway } from '../ports';
+import type {
+  FilterCandidate,
+  FilterCandidatesRequest,
+  FilterCandidatesResult,
+  RuntimeDataGateway,
+} from '../ports';
 import type { sourceCandidateWindow } from './source-candidate-window';
 
 type Window = NonNullable<ReturnType<typeof sourceCandidateWindow>>;
@@ -40,7 +45,7 @@ export function createSourceCandidateWindowReader(page: Page): SourceCandidateWi
     verified.set(filterId, receipt);
     const validator = createCandidateValidator(page, gateway, {
       ...context,
-      displayInputs: () => context.displayInputs,
+      displayInputs: (): DisplayInputsSnapshot | undefined => context.displayInputs,
       filterRevision: (): number => context.filterRevision ?? 0,
     });
     await validator.verify(sourceId, conditions, signal);
@@ -129,7 +134,7 @@ async function readWindow(
   limit: number,
   search: string,
   selected?: string[],
-) {
+): Promise<{ kind: 'values'; candidates: FilterCandidate[]; totalCount: number }> {
   if (!Number.isSafeInteger(offset) || offset < 0) {
     failWindow();
   }
@@ -168,7 +173,7 @@ async function readWindow(
     failWindow();
   }
   const rows = snapshot.status === 'ready' ? snapshot.rows : [];
-  const candidates = rows.map((row) => {
+  const candidates = rows.map((row): FilterCandidate => {
     const value = row[field];
     if (typeof value !== 'string' || !value) {
       failWindow();

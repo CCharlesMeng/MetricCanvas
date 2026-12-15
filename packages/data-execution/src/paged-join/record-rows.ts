@@ -96,7 +96,11 @@ function recordDateBoundary(
   return objectDateBoundary(endpoint, end, format);
 }
 
-function recordTimeRange(plan: PagedJoinPlan, id: string, format: 'iso' | 'compact' | 'datetime') {
+function recordTimeRange(
+  plan: PagedJoinPlan,
+  id: string,
+  format: 'iso' | 'compact' | 'datetime',
+): { from: string; to: string } | undefined {
   const value = plan.conditions.get(id);
   const declaration = plan.page.filters?.find((filter): boolean => filter.id === id);
   if (!value) {

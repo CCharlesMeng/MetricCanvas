@@ -18,7 +18,7 @@ export interface FullQueryCandidatesConfig {
   maxRows?: number;
 }
 
-const rowError = (message: string) =>
+const rowError = (message: string): Error & { code: string } =>
   Object.assign(new Error(message), { code: 'DQE_ROW_CONTRACT_ERROR' });
 
 function assertActive(signal?: AbortSignal): void {
@@ -129,7 +129,7 @@ export async function fullQueryColumnCandidates(
     offset += result.rows.length;
     // A fast transport must still give input/paint tasks a turn between source batches.
     if (offset < Math.min(total, top ?? total)) {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      await new Promise<void>((resolve): ReturnType<typeof setTimeout> => setTimeout(resolve, 0));
     }
   } while (offset < Math.min(total, top ?? total));
   const candidates = sortColumnCandidates([...values.values()]);

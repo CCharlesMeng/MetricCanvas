@@ -1,4 +1,4 @@
-import { copyRowFallbacks, copyFieldFallback } from '@metriccanvas/page/internal';
+import { type FieldValue, type Row, copyRowFallbacks, copyFieldFallback } from '@metriccanvas/page/internal';
 import type { DataRow, JoinAggregateOperator } from '@metriccanvas/page/internal';
 import { ComputationError } from './error';
 import { keyRows, type ComputationDiagnostics } from './key-rows';
@@ -11,7 +11,8 @@ export function joinAggregate(
   dependency: readonly DataRow[],
   diagnostics?: ComputationDiagnostics,
 ): DataRow[] {
-  const key = (row: DataRow, fields: string[]): string => JSON.stringify(fields.map((field) => row[field]));
+  const key = (row: DataRow, fields: string[]): string =>
+    JSON.stringify(fields.map((field): FieldValue => row[field]));
   const groups = new Map<string, DataRow[]>();
   for (const row of keyRows(
     dependency,
@@ -50,7 +51,7 @@ export function joinAggregate(
   if (diagnostics && usable.length !== rows.length) {
     diagnostics.rowCountChanged = true;
   }
-  return usable.map((row) => {
+  return usable.map((row): Row => {
     const joined = values.get(
       key(
         row,
@@ -61,7 +62,7 @@ export function joinAggregate(
       ...row,
       ...(joined ??
         Object.fromEntries(
-          operator.values.map((binding) => [
+          operator.values.map((binding): [string, number | null] => [
             binding.output,
             binding.onMissing === 'zero' ? 0 : null,
           ]),

@@ -47,7 +47,7 @@ function checkedBatch(
   limit: number,
   expected: number | undefined,
   budget: SearchBudget,
-) {
+): { rows: Row[]; total: number } {
   if (snapshot.status === 'error') {
     return searchFailure(snapshot.error.message, snapshot.error.code);
   }

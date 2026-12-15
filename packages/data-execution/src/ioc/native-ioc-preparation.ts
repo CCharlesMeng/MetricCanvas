@@ -13,7 +13,12 @@ import {
 import { createCandidateRequestPool } from '../candidates/candidate-session';
 import type { FilterValues } from '../query/filter-values';
 import { supportsMembershipCandidates } from '../candidates/membership-candidates';
-import type { FilterCandidate, FilterCandidatesRequest, RuntimeDataGateway } from '../ports';
+import type {
+  FilterCandidatesResult,
+  FilterCandidate,
+  FilterCandidatesRequest,
+  RuntimeDataGateway,
+} from '../ports';
 
 type MembershipBinding = { target: 'boolean'; queryField: string; whenTrue: string[] };
 function unavailable(): Error {
@@ -47,7 +52,10 @@ function memberNames(candidates: FilterCandidate[]): string[] {
   }
   return names;
 }
-function executionCopy(page: Page, targets: Map<string, string[]>) {
+function executionCopy(
+  page: Page,
+  targets: Map<string, string[]>,
+): { page: Page; bindings: Map<string, MembershipBinding[]> } {
   if (!targets.size) {
     return { page, bindings: new Map<string, MembershipBinding[]>() };
   }
@@ -127,7 +135,10 @@ export function createNativeIocPreparation(
       return value?.type === 'boolean' && value.value;
     });
   }
-  async function fetchMembership(request: FilterCandidatesRequest, signal: AbortSignal) {
+  async function fetchMembership(
+    request: FilterCandidatesRequest,
+    signal: AbortSignal,
+  ): Promise<Extract<FilterCandidatesResult, { kind: 'values' }>> {
     try {
       if (!hasMembershipCandidates || !gateway.fetchFilterCandidates) {
         throw unavailable();
@@ -162,7 +173,12 @@ export function createNativeIocPreparation(
       dimension: IOC_KEY_OFFICE_DIMENSION,
       constraints: { dimensions: {}, times: {}, booleans: { [id]: true } },
     };
-    await membershipReads.read(request, '', signal, (shared) => fetchMembership(request, shared));
+    await membershipReads.read(
+      request,
+      '',
+      signal,
+      (shared): ReturnType<typeof fetchMembership> => fetchMembership(request, shared),
+    );
   }
   async function ensureSelected(ids: string[], signal: AbortSignal): Promise<void> {
     await Promise.all(ids.map((id): Promise<void> => load(id, signal)));
@@ -173,7 +189,7 @@ export function createNativeIocPreparation(
     active: (sourceId: string, values: FilterValues): boolean => selected(sourceId, values).length > 0,
     waiting: (sourceId: string, values: FilterValues): boolean =>
       selected(sourceId, values).some((id): boolean => !ready.has(id)),
-    captured: (sourceId: string, values: FilterValues, query: EffectiveQuery | undefined) =>
+    captured: (sourceId: string, values: FilterValues, query: EffectiveQuery | undefined): EffectiveQuery | undefined =>
       selected(sourceId, values).length ? undefined : query,
     retry(sourceId: string, values: FilterValues): void {
       for (const id of selected(sourceId, values)) {

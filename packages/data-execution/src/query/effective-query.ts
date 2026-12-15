@@ -62,7 +62,14 @@ function mappedQueryField(dataSource: QueryDataSource, fieldId: string): string 
 }
 
 /** Select and validate one query branch before applying its runtime predicates. */
-function resolveBoundQuery(binding: QueryBinding, values: FilterValues) {
+function resolveBoundQuery(
+  binding: QueryBinding,
+  values: FilterValues,
+): {
+  dataSource: QueryDataSource;
+  query: QueryDataSource['source']['query'];
+  bindings: Record<string, FilterBinding>;
+} {
   const dataSource = selectQuerySource(binding.dataSource, values);
   const query = withPeriodQueryDefaults(iocHeaderQuery(dataSource.source.query, binding.page), {
     filters: binding.filters ?? binding.page?.filters,
@@ -129,10 +136,12 @@ export function composeEffectiveQuery(
       tableFilters.push(...headerPredicates(queryField, filter));
     }
   }
-  const sort = sortRules.flatMap((rule) => {
-    const queryField = mappedQueryField(dataSource, rule.field);
-    return queryField === undefined ? [] : [{ queryField, direction: rule.direction }];
-  });
+  const sort = sortRules.flatMap(
+    (rule): Array<{ queryField: string; direction: 'asc' | 'desc' }> => {
+      const queryField = mappedQueryField(dataSource, rule.field);
+      return queryField === undefined ? [] : [{ queryField, direction: rule.direction }];
+    },
+  );
   const searchPredicate = composeSearch(dataSource, search);
   // language 与查询体按数据源的查询定义分支原样透传,编排层不合成协议细节。
   return {
@@ -184,7 +193,7 @@ function validateOverrideBindings(
   for (const filter of filters) {
     if (
       filter.type !== 'boolean' ||
-      !filterOverrideTargets(filter, filters).some((id) => bindings[id])
+      !filterOverrideTargets(filter, filters).some((id): FilterBinding => bindings[id])
     ) {
       continue;
     }
@@ -425,7 +434,7 @@ export function bindQueryResultValues(
   const targets = new Set(
     values.flatMap((value): string[] => (value.target === 'dimension' ? [value.queryField] : [])),
   );
-  const bind = (current: EffectiveQuery['filterValues']) => [
+  const bind = (current: EffectiveQuery['filterValues']): Predicates => [
     ...current.filter((value): boolean => value.target !== 'dimension' || !targets.has(value.queryField)),
     ...values,
   ];

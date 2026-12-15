@@ -1,4 +1,5 @@
 import {
+  type FieldBinding,
   evaluateCondition,
   fieldBindingLeaves,
   fieldName,
@@ -16,15 +17,17 @@ export function hasConditionalChanges(card: MetricCardComponent): boolean {
 }
 
 function visibleChanges(rows: MetricCardRow[], context: ConditionContext): MetricCardRow[] {
-  return rows.map((row) =>
-    row.changes
-      ? {
-          ...row,
-          changes: row.changes.filter(
-            (change): boolean => evaluateCondition(change.visibleWhen, context).status === 'allow',
-          ),
-        }
-      : row,
+  return rows.map(
+    (row): MetricCardRow =>
+      row.changes
+        ? {
+            ...row,
+            changes: row.changes.filter(
+              (change): boolean =>
+                evaluateCondition(change.visibleWhen, context).status === 'allow',
+            ),
+          }
+        : row,
   );
 }
 
@@ -48,9 +51,9 @@ export function metricCardPresentation(
 export function metricCardFields(card: MetricCardComponent, slot: string): Set<string> {
   const fields = referencedStrings(card.props.actions);
   const rows = [...card.props.rows, ...(card.props.secondaryRows ?? [])];
-  const bindings = rows.flatMap((row) => [
+  const bindings = rows.flatMap((row): FieldBinding[] => [
     row.valueField,
-    ...(row.changes ?? []).map((change) => change.field),
+    ...(row.changes ?? []).map((change): FieldBinding => change.field),
   ]);
   if (card.props.progress) {
     bindings.push(card.props.progress.valueField);

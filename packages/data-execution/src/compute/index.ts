@@ -1,4 +1,4 @@
-import { copyRowFallbacks, copyFieldFallback } from '@metriccanvas/page/internal';
+import { type Row, copyRowFallbacks, copyFieldFallback } from '@metriccanvas/page/internal';
 import { timeFill, type ComputationContext } from './time-fill';
 import { joinAggregate, ComputationError } from './join-aggregate';
 import { distinctRows } from './distinct';
@@ -76,11 +76,12 @@ function applyOperator(
 ): DataRow[] {
   switch (operator.op) {
     case 'sumFields':
-      return rows.map((row) =>
-        copyRowFallbacks(row, { ...row, [operator.output]: sumFields(operator, row) }),
+      return rows.map(
+        (row): Row =>
+          copyRowFallbacks(row, { ...row, [operator.output]: sumFields(operator, row) }),
       );
     case 'cagr':
-      return rows.map((row) => {
+      return rows.map((row): Row => {
         const beginning = numeric(row[operator.beginning]);
         const ending = numeric(row[operator.ending]);
         const periods = numeric(row[operator.periods]);
@@ -100,20 +101,21 @@ function applyOperator(
         });
       });
     case 'ratio':
-      return rows.map((row) =>
-        copyRowFallbacks(row, {
-          ...row,
-          [operator.output]: ratio(
-            numeric(row[operator.numerator]),
-            numeric(row[operator.denominator]),
-            operator.onZeroDenominator,
-            operator.scale,
-            operator.scale === 100 && deltaBases.get(operator.numerator) === operator.denominator,
-          ),
-        }),
+      return rows.map(
+        (row): Row =>
+          copyRowFallbacks(row, {
+            ...row,
+            [operator.output]: ratio(
+              numeric(row[operator.numerator]),
+              numeric(row[operator.denominator]),
+              operator.onZeroDenominator,
+              operator.scale,
+              operator.scale === 100 && deltaBases.get(operator.numerator) === operator.denominator,
+            ),
+          }),
       );
     case 'delta':
-      return rows.map((row) => {
+      return rows.map((row): Row => {
         const minuend = numeric(row[operator.minuend]);
         const subtrahend = numeric(row[operator.subtrahend]);
         return copyRowFallbacks(row, {
@@ -352,7 +354,7 @@ function blankRow(rows: DataRow[]): DataRow {
 }
 
 function groupKey(values: ReadonlyArray<FieldValue | undefined>): string {
-  return JSON.stringify(values.map((value) => value ?? null));
+  return JSON.stringify(values.map((value): FieldValue => value ?? null));
 }
 
 function numeric(value: FieldValue | undefined): number | undefined {
@@ -390,7 +392,7 @@ function selectField(
   if (!Object.hasOwn(operator.cases, mode)) {
     throw new ComputationError('字段模式不在声明的闭集内');
   }
-  return rows.map((row) => {
+  return rows.map((row): Row => {
     const field = operator.cases[mode];
     const output = copyRowFallbacks(row, { ...row, [operator.output]: row[field] ?? null });
     copyFieldFallback(row, field, output, operator.output);

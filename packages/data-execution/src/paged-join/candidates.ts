@@ -1,4 +1,5 @@
 import {
+  type TableQueryView,
   hasQueryFieldMapping,
   pagedJoinCandidateView,
   selectQuerySource,
@@ -37,7 +38,7 @@ export async function queryJoinCandidates(
     return { kind: 'unavailable' };
   }
   const view = pagedJoinCandidateView(data, request.view, request.field);
-  const predicates = view.predicates.map((rule) => ({
+  const predicates = view.predicates.map((rule): TableQueryView['predicates'][number] => ({
     ...rule,
     field: data.source.projection[rule.field].field,
   }));

@@ -133,7 +133,11 @@ async function rowsForKeys(
 }
 
 /** Supplementary slots with the same single key binding can be filled without a >1000-value query. */
-function boundSlot(input: BoundSearchRead, id: string, key: string) {
+function boundSlot(
+  input: BoundSearchRead,
+  id: string,
+  key: string,
+): { query: EffectiveQuery; size: number } | undefined {
   const definition = input.page.dataSources[id];
   if (definition?.source.type !== 'query') {
     return undefined;

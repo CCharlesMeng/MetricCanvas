@@ -1,4 +1,4 @@
-import { canonicalizeJson, type Row, type TableQueryView } from '@metriccanvas/page/internal';
+import { type EffectiveQuery, canonicalizeJson, type Row, type TableQueryView } from '@metriccanvas/page/internal';
 import { evaluateTableView } from '../table/table-view';
 import { rawSnapshot } from '../snapshots';
 import { assertCompleteRowLimit } from '../source-program/range-policy';
@@ -21,7 +21,16 @@ export function recordJoinReader(runner: QueryRunner): ReturnType<typeof createR
 export function clearRecordJoinCache(runner: QueryRunner): void {
   readers.get(runner)?.clear();
 }
-function createRecordReader(runner: QueryRunner) {
+function createRecordReader(runner: QueryRunner): {
+  clear(): void;
+  read(
+    plan: PagedJoinPlan,
+    scope: string,
+    inputSignal?: AbortSignal,
+    complete?: boolean,
+    maxRows?: number,
+  ): Promise<{ snapshot: ReturnType<typeof rawSnapshot>; viewCorrection?: TableQueryView }>;
+} {
   const cache = new Map<string, Row[]>();
   let revision = 0;
   let serial = 0;
@@ -36,7 +45,7 @@ function createRecordReader(runner: QueryRunner) {
       inputSignal?: AbortSignal,
       complete = false,
       maxRows?: number,
-    ) {
+    ): Promise<{ snapshot: ReturnType<typeof rawSnapshot>; viewCorrection?: TableQueryView }> {
       const generation = revision;
       const signal = inputSignal ?? new AbortController().signal;
       const key = canonicalizeJson([
@@ -45,7 +54,7 @@ function createRecordReader(runner: QueryRunner) {
         plan.sourceId,
         plan.source,
         [...plan.conditions].sort(([a], [b]): number => a.localeCompare(b)),
-        [...plan.members.keys()].map((id) => memberQuery(plan, id)),
+        [...plan.members.keys()].map((id): EffectiveQuery => memberQuery(plan, id)),
       ]);
       let rows = cache.get(key);
       try {

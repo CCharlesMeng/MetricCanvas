@@ -41,7 +41,11 @@ export async function executeAutoPage(
         progress(value);
       }),
   );
-  state.accept(selection, new Map(selected.rows.map((row, index) => [rowKeys[index], row])), keys);
+  state.accept(
+    selection,
+    new Map(selected.rows.map((row, index): [string | number, Row] => [rowKeys[index], row])),
+    keys,
+  );
   const members = new Map<string, Map<string | number, Row>>();
   await Promise.all(
     [...plan.members.keys()]

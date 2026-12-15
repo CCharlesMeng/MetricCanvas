@@ -35,7 +35,7 @@ export function dimensionValuesDqeItem(
   // 那个范围里枚举。空选集合等同不约束，不发一条空的 dim_value_list。
   const dims = Object.entries(constraints ?? {})
     .filter(([name, values]): boolean => name !== dimension && values.length > 0)
-    .map(([name, values]) => ({ dim_name: name, dim_value_list: [...values] }));
+    .map(([name, values]): { dim_name: string; dim_value_list: string[] } => ({ dim_name: name, dim_value_list: [...values] }));
   return {
     output_dims: [dimension],
     output_metrics: [],
@@ -215,7 +215,7 @@ function setDimensionFilter(
 ): void {
   const filter = ensureRecord(item, 'filter');
   const existing = Array.isArray(filter.dims)
-    ? filter.dims.filter(isRecord).map((entry) => ({ ...entry }))
+    ? filter.dims.filter(isRecord).map((entry): JsonObject => ({ ...entry }))
     : [];
   const index = existing.findIndex((entry): boolean => entry.dim_name === queryField);
   if (values.length === 0) {

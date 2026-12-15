@@ -27,7 +27,12 @@ import {
   validFilterCandidates,
 } from './filter-candidates';
 import type { FilterValue, FilterValues } from '../query/filter-values';
-import type { FilterCandidate, RuntimeDataGateway } from '../ports';
+import type {
+  DimensionValueCandidate,
+  FilterCandidatesRequest,
+  FilterCandidate,
+  RuntimeDataGateway,
+} from '../ports';
 import { withSourceCandidateSelection } from './source-candidate-window';
 
 type CandidateValidatorContext = {
@@ -84,7 +89,11 @@ function isDynamicDimension(
   return filter.type === 'dimension' && !filter.options && !localOptions.has(filter.id);
 }
 
-function buildCandidateKey(model: ValidatorModel, filter: DimensionFilter, values: FilterValues) {
+function buildCandidateKey(
+  model: ValidatorModel,
+  filter: DimensionFilter,
+  values: FilterValues,
+): { request: FilterCandidatesRequest; key: string } {
   const selected = values.get(filter.id);
   const level =
     selected?.type === 'dimension'
@@ -294,7 +303,7 @@ async function fetchLegacyCandidates(
   if (result.kind !== 'values') {
     reject();
   }
-  const candidates = [...new Map(result.candidates.map((item) => [item.value, item])).values()];
+  const candidates = [...new Map(result.candidates.map((item): [string, DimensionValueCandidate] => [item.value, item])).values()];
   if (!validFilterCandidates(candidates)) {
     reject();
   }
@@ -386,7 +395,7 @@ export function createCandidateValidator(
   const model: ValidatorModel = {
     page,
     declarations,
-    byId: new Map(declarations.map((filter) => [filter.id, filter])),
+    byId: new Map(declarations.map((filter): [string, FilterDeclaration] => [filter.id, filter])),
     localOptions: filterGroupOptions(page),
     exclusions: independentExclusionFilterIds(page),
     context,

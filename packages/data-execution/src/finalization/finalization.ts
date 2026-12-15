@@ -53,7 +53,11 @@ export async function lookupFinalizationDates(
   signal?: AbortSignal,
 ): Promise<ReadonlyMap<string, string>> {
   signal?.throwIfAborted();
-  const names = new Set((page.filters ?? []).flatMap((filter) => finalizationName(filter) ?? []));
+  const names = new Set(
+    (page.filters ?? []).flatMap(
+      (filter): NonNullable<ReturnType<typeof finalizationName>> => finalizationName(filter) ?? [],
+    ),
+  );
   if (!names.size) {
     return new Map();
   }

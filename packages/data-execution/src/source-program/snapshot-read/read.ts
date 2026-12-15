@@ -59,7 +59,7 @@ function readSignals(controller: AbortController, input: SourceRead): AbortSigna
   ];
 }
 
-function freezeReadRequest(input: SourceRead, now: Date) {
+function freezeReadRequest(input: SourceRead, now: Date): SourceRead & { now: Date } {
   return {
     ...input,
     now,
@@ -88,17 +88,23 @@ function readLimits(
   return limits;
 }
 
-function computeContext(request: FrozenReadRequest) {
+function computeContext(request: FrozenReadRequest): {
+  currentYear: number;
+  modes: Map<string, string[]>;
+  ranges: Map<string, { from: string; to: string }>;
+} {
   return {
     currentYear: request.currentYear ?? new Date().getFullYear(),
     modes: new Map(
-      [...request.conditions].flatMap(([id, value]) =>
-        value.type === 'dimension' ? [[id, value.values] as const] : [],
+      [...request.conditions].flatMap(
+        ([id, value]): Array<readonly [string, string[]]> =>
+          value.type === 'dimension' ? [[id, value.values] as const] : [],
       ),
     ),
     ranges: new Map(
-      [...request.conditions].flatMap(([id, value]) =>
-        value.type === 'timeRange' ? [[id, { from: value.from, to: value.to }] as const] : [],
+      [...request.conditions].flatMap(
+        ([id, value]): Array<readonly [string, { readonly from: string; readonly to: string }]> =>
+          value.type === 'timeRange' ? [[id, { from: value.from, to: value.to }] as const] : [],
       ),
     ),
   };
@@ -478,7 +484,7 @@ export async function* readSourceProgram(
   const execution = candidateQueryRunner(state.runner, frozen.background);
   const currentUnion = candidateUnionReader(state.union, execution, frozen.background);
   const candidates = createCandidateValidator(state.page, candidateScope.gateway, {
-    displayInputs: () => frozenInputs,
+    displayInputs: (): DisplayInputsSnapshot | undefined => frozenInputs,
     filterRevision: (): number => frozenRevision ?? 0,
     now: frozen.now,
   });
@@ -502,7 +508,7 @@ export async function* readSourceProgram(
     );
     const context = computeContext(request);
     // Dependency graph execution is shared by all consumers. Stream complete source terminals.
-    const pending = new Map([...ctx.ids].map((id) => [id, runSourceTask(ctx, id).then((): string => id)]));
+    const pending = new Map([...ctx.ids].map((id): [string, Promise<string>] => [id, runSourceTask(ctx, id).then((): string => id)]));
     void Promise.allSettled(pending.values());
     while (pending.size) {
       // On resume, check cancellation before waiting for another task.

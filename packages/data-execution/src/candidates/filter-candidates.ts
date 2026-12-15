@@ -10,7 +10,7 @@ import {
   type FilterDeclaration,
 } from '@metriccanvas/page/internal';
 import type { FilterCandidatesRequest, FilterCandidate } from '../ports';
-import type { FilterValues } from '../query/filter-values';
+import type { FilterValue, FilterValues } from '../query/filter-values';
 import { overriddenFilterIds, isUnrestrictedIocRegion } from '@metriccanvas/page/internal';
 
 function candidateValues(
@@ -66,7 +66,7 @@ export function candidateContextKey(
     : null;
   return JSON.stringify([
     scope,
-    [...ids].sort().map((id) => {
+    [...ids].sort().map((id): [string, FilterValue | null] => {
       const value = values.get(id);
       return [
         id,
@@ -272,6 +272,6 @@ function sourceCandidateValues(
 ): Record<string, import('../query/filter-values').FilterValue> {
   const ids = candidateDependencyIds(declaration, declarations);
   return Object.fromEntries(
-    [...values].filter(([id]): boolean => ids.has(id)).map(([id, value]) => [id, structuredClone(value)]),
+    [...values].filter(([id]): boolean => ids.has(id)).map(([id, value]): [string, FilterValue] => [id, structuredClone(value)]),
   );
 }

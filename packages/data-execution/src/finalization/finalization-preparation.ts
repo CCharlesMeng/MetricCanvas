@@ -65,7 +65,7 @@ export function createFinalizationPreparation(
   const periodModes = pendingPeriodModes(filters, pending, deferred);
   const lookupFilters = native
     ? declarations.filter(
-        (filter) =>
+        (filter): boolean | ReturnType<typeof rollingFinalizationName> =>
           unresolved.has(filter.id) ||
           rollingFinalizationName(filter) ||
           monthFinalizationName(filter),
@@ -103,7 +103,7 @@ export function createFinalizationPreparation(
     pending,
     periodModes,
     unresolved,
-    initialDates: () => (asynchronous ? Promise.resolve(undefined) : resolve()),
+    initialDates: (): ReturnType<FinalizationPreparation['initialDates']> => (asynchronous ? Promise.resolve(undefined) : resolve()),
     resolve,
     values,
   };

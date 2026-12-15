@@ -25,7 +25,7 @@ export async function recoverUnion(
   try {
     context.maxScan = complete ? maxRows : 100_000;
     const rows: Row[] = [];
-    for (const member of [...plan.members].sort((left, right) => (left.id < right.id ? -1 : 1))) {
+    for (const member of [...plan.members].sort((left, right): number => (left.id < right.id ? -1 : 1))) {
       const input = await recoveryRows(
         member.query,
         runner,

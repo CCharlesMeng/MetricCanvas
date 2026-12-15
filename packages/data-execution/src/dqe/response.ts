@@ -6,6 +6,7 @@ import {
 } from '@metriccanvas/page/internal';
 import { validateCandidatePage } from '../candidates/column-candidates';
 import type {
+  ColumnCandidate,
   ColumnCandidatesPage,
   DataGatewayResult,
   DimensionValueCandidate,
@@ -97,7 +98,7 @@ export function decodeEncodedColumnCandidates(
   if (result.totalCount === undefined) {
     throw new DqeGatewayError('DQE_ROW_CONTRACT_ERROR', '候选值查询缺少去重总数');
   }
-  const candidates = result.rows.map((row) => {
+  const candidates = result.rows.map((row): ColumnCandidate => {
     const value = row[encoded.valueField];
     const label = encoded.labelField ? row[encoded.labelField] : String(value);
     if ((typeof value !== 'string' && typeof value !== 'number') || typeof label !== 'string') {

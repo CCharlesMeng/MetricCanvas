@@ -1,5 +1,5 @@
 import { unionCandidates } from '../paged-union/candidates';
-import { isPagedJoinQuery } from '@metriccanvas/page/internal';
+import { type DataSource, type Row, isPagedJoinQuery } from '@metriccanvas/page/internal';
 import { queryJoinCandidates } from '../paged-join/candidates';
 import { candidateQueryRunner } from './candidate-priority';
 import { createCandidateValidator } from '../candidates/candidate-validation';
@@ -31,7 +31,11 @@ import { resolveQueryResultInputs } from '../query/query-result-inputs';
 import { mainTableSearch, type TableSlotSearchReader } from './slot-search';
 import { cloneValueSets, filterDataSourceRows, type ValueSets } from '../value-sets';
 
-function appliedInputSources(page: Page, source: QueryDataSource, conditions: FilterValues) {
+function appliedInputSources(
+  page: Page,
+  source: QueryDataSource,
+  conditions: FilterValues,
+): Map<string, DataSource> {
   const sources = new Map(Object.entries(page.dataSources));
   for (const binding of source.source.query.resultBindings ?? []) {
     const upstream = sources.get(binding.source);
@@ -87,7 +91,7 @@ function freezeCandidateRequest(
   });
   return { ...cloned, ...(input.valueSets ? { valueSets: cloneValueSets(input.valueSets) } : {}) };
 }
-function candidateSource(page: Page, request: ColumnCandidatesRead) {
+function candidateSource(page: Page, request: ColumnCandidatesRead): DataSource | undefined {
   const offset = request.offset ?? 0;
   const limit = request.pageSize ?? 50;
   if (
@@ -115,9 +119,9 @@ function pageSearchRows(
   rows: readonly import('@metriccanvas/page/internal').Row[],
   conditions: FilterValues,
   fields: Page['dataSources'][string]['fields'],
-) {
+): Row[] {
   const terms = [...conditions.values()]
-    .filter((value) => value.type === 'search')
+    .filter((value): value is Extract<typeof value, { type: 'search' }> => value.type === 'search')
     .map((value): string => value.query.trim().toLowerCase())
     .filter(Boolean);
   const textFields = Object.entries(fields)
@@ -153,7 +157,7 @@ export function createColumnCandidatesReader(
     }
     const validation = createCandidateValidator(page, context.gateway, {
       now: request.now,
-      displayInputs: () => request.displayInputs,
+      displayInputs: (): DisplayInputsSnapshot | undefined => request.displayInputs,
       filterRevision: (): number => request.filterRevision ?? 0,
     });
     if (validation.requires(request.sourceId)) {

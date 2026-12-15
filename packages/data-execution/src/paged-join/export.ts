@@ -39,7 +39,7 @@ export async function exportPagedJoin(
   const keys = new Set<unknown>();
   const canReturnPartial = plan.strategy !== 'queryPage' && partialAllowed(plan, allowPartial);
   let expected: number | undefined;
-  function partial() {
+  function partial(): { snapshot: DataSnapshot & { warnings: DataWarning[] } } {
     debugWarn(
       '[MetricCanvas][EXPORT_PARTIAL_DATA] 后续组合分页取数失败；导出已取得的数据，完整性未确认',
       {

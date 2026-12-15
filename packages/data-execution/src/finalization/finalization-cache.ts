@@ -59,7 +59,10 @@ export function invalidateFinalizationCache(gateway: RuntimeDataGateway): void {
   delete scope.browserKey;
 }
 
-function cacheContext(gateway: RuntimeDataGateway, scope: Session) {
+function cacheContext(
+  gateway: RuntimeDataGateway,
+  scope: Session,
+): { key: string; identity: readonly string[] | undefined; day: string } {
   const identity = scope.readIdentity?.();
   const key = canonicalizeJson([gateway.finalizationSource ?? null, identity ?? null]);
   return { key, identity, day: localCalendarDate(new Date()) };

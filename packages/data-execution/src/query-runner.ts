@@ -51,7 +51,7 @@ function publishProgress(request: Request, candidates: readonly ColumnCandidate[
   if (request.controller.signal.aborted) {
     return;
   }
-  const values = candidates.map((candidate) => ({ ...candidate }));
+  const values = candidates.map((candidate): ColumnCandidate => ({ ...candidate }));
   validateCandidatePage(
     { kind: 'values', candidates: values, totalCount: values.length },
     0,
@@ -83,7 +83,9 @@ function validateFinalProgress(
   if (!progress) {
     return;
   }
-  const values = new Map(progress.map((item) => [candidateKey(item.value), item.label]));
+  const values = new Map(
+    progress.map((item): [string, string] => [candidateKey(item.value), item.label]),
+  );
   if (
     page.kind !== 'values' ||
     page.totalCount !== values.size ||
@@ -95,17 +97,19 @@ function validateFinalProgress(
   }
 }
 
-function normalizeFilterValues(values: EffectiveQuery['filterValues']) {
-  return values.map((value) =>
+function normalizeFilterValues(
+  values: EffectiveQuery['filterValues'],
+): EffectiveQuery['filterValues'] {
+  return values.map((value): EffectiveQuery['filterValues'][number] =>
     value.target === 'dimension'
       ? {
           ...value,
           values: [
             ...new Map(
-              value.values.map((item) => [JSON.stringify([typeof item, item]), item]),
+              value.values.map((item): [string, string | number] => [JSON.stringify([typeof item, item]), item]),
             ).entries(),
           ]
-            .sort(([a], [b]) => {
+            .sort(([a], [b]): number => {
               if (a < b) {
                 return -1;
               }

@@ -1,4 +1,4 @@
-import { rowCellFallback } from '@metriccanvas/page/internal';
+import { type ScalarFieldValue, rowCellFallback } from '@metriccanvas/page/internal';
 import {
   hasQueryFieldMapping,
   normalizeQueryRows,
@@ -26,13 +26,16 @@ export function queryRowsFromPageRows(
       const value = rowCellFallback(row, id)?.raw ?? row[id];
       output[field.queryField] =
         field.type === 'recordList' && Array.isArray(value)
-          ? value.map((item) =>
-              Object.fromEntries(
-                Object.entries(field.items.fields).map(([itemId, itemField]) => [
-                  itemField.queryField,
-                  item[itemId],
-                ]),
-              ),
+          ? value.map(
+              (item): Record<string, ScalarFieldValue> =>
+                Object.fromEntries(
+                  Object.entries(field.items.fields).map(
+                    ([itemId, itemField]): [string, ScalarFieldValue] => [
+                      itemField.queryField,
+                      item[itemId],
+                    ],
+                  ),
+                ),
             )
           : value;
     }

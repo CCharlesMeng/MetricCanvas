@@ -1,6 +1,8 @@
 import { withAbortSignals } from '../abort-signals';
 import { MIN_DQE_TIMEOUT_MS } from '../dqe-timeout';
 import {
+  type FieldValue,
+  type TableQueryView,
   hasQueryFieldMapping,
   type DataSnapshot,
   type EffectiveQuery,
@@ -33,7 +35,7 @@ export function appliedPeriodAggregation(
   return value.selection.mode === 'last12Months' ? config.cases.last12Months : undefined;
 }
 function monthWindows(query: EffectiveQuery): string[] {
-  const time = query.filterValues.find((value) => value.target === 'time');
+  const time = query.filterValues.find((value): boolean => value.target === 'time');
   if (time?.target !== 'time' || time.queryField || time.period !== 'month') {
     return invalid('期间聚合需要月粒度的已应用时间范围');
   }
@@ -73,13 +75,13 @@ function monthlyQuery(query: EffectiveQuery, month: string): EffectiveQuery {
   delete item.order;
   // Business dimension predicates can be pushed down. Numeric thresholds apply to the annual result.
   base.filterValues = base.filterValues.filter(
-    (value) => value.target !== 'metricRange' && value.target !== 'time',
+    (value): boolean => value.target !== 'metricRange' && value.target !== 'time',
   );
   base.filterValues.push({ target: 'time', period: 'month', value: { from: month, to: month } });
   return base;
 }
 function groupKey(row: Row, fields: string[]): string {
-  const values = fields.map((field) => {
+  const values = fields.map((field): [string, string | number | boolean] => {
     const value = row[field];
     if (
       value == null ||
@@ -118,8 +120,8 @@ function addMonth(
     }
     seen.add(key);
     const group = groups.get(key) ?? {
-      row: Object.fromEntries(config.groupBy.map((field) => [field, row[field]])),
-      values: config.aggregations.map(() => ({ value: 0, count: 0 })),
+      row: Object.fromEntries(config.groupBy.map((field): [string, FieldValue] => [field, row[field]])),
+      values: config.aggregations.map((): Accumulator['values'][number] => ({ value: 0, count: 0 })),
     };
     config.aggregations.forEach((entry, index): void => addValue(group.values[index], row[entry.field]));
     groups.set(key, group);
@@ -139,23 +141,26 @@ function completeMonthlyRows(snapshot: DataSnapshot): Row[] {
   return rows;
 }
 function resultRows(groups: Map<string, Accumulator>, config: PeriodAggregationCase): Row[] {
-  return [...groups.values()].map((group) => ({
-    ...group.row,
-    ...Object.fromEntries(
-      config.aggregations.map((entry, index) => {
-        const state = group.values[index];
-        return [
-          entry.field,
-          state.count ? state.value / (entry.aggregate === 'avg' ? state.count : 1) : null,
-        ];
-      }),
-    ),
-  }));
+  return [...groups.values()].map(
+    (group): Row => ({
+      ...group.row,
+      ...Object.fromEntries(
+        config.aggregations.map((entry, index): [string, number | null] => {
+          const state = group.values[index];
+          return [
+            entry.field,
+            state.count ? state.value / (entry.aggregate === 'avg' ? state.count : 1) : null,
+          ];
+        }),
+      ),
+    }),
+  );
 }
 function fieldIds(query: EffectiveQuery): Map<string, string> {
   return new Map(
-    Object.entries(query.fieldMappings).flatMap(([id, field]) =>
-      hasQueryFieldMapping(field) ? [[field.queryField, id]] : [],
+    Object.entries(query.fieldMappings).flatMap(
+      ([id, field]): Array<[string, string]> =>
+        hasQueryFieldMapping(field) ? [[field.queryField, id]] : [],
     ),
   );
 }
@@ -194,7 +199,7 @@ function projectResult(rows: Row[], query: EffectiveQuery): DataSnapshot {
         },
       ]
     : [];
-  const sort = (query.sort ?? defaultSort).flatMap((rule) => {
+  const sort = (query.sort ?? defaultSort).flatMap((rule): TableQueryView['sort'] => {
     const field = fields.get(rule.queryField);
     return field ? [{ field, direction: rule.direction }] : [];
   });

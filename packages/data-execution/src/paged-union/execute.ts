@@ -1,4 +1,5 @@
 import {
+  type QueryDataSourceFieldDefinition,
   queryResultFieldContract,
   restoreCellFallbacks,
   validateContractRows,
@@ -57,7 +58,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
     signal: AbortSignal,
     complete = false,
     maxRows?: number,
-  ) {
+  ): ReturnType<UnionReader['read']> {
     const key = `${scope}:${plan.key}`;
     for (let attempt = 0; ; attempt++) {
       const operationScope = `${scope}:union:${++serial}`;
@@ -86,7 +87,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
     signal: AbortSignal,
     complete: boolean,
     maxRows?: number,
-  ) {
+  ): ReturnType<UnionReader['read']> {
     const requested = plan.view.pageIndex * plan.view.pageSize;
     const saved = checkpoints.get(key);
     let progress =
@@ -173,11 +174,13 @@ function trim<K, V>(map: Map<K, V>, size: number): void {
 function cloneProgress(progress: Progress): Progress {
   return {
     ...progress,
-    cursors: progress.cursors.map((cursor) => ({
-      ...cursor,
-      rows: [...cursor.rows],
-      seen: new Map(cursor.seen),
-    })),
+    cursors: progress.cursors.map(
+      (cursor): Cursor => ({
+        ...cursor,
+        rows: [...cursor.rows],
+        seen: new Map(cursor.seen),
+      }),
+    ),
   };
 }
 async function refill(
@@ -309,7 +312,7 @@ function assertScanSize(end: number): void {
 function projectedRows(plan: UnionPlan, cursor: Cursor, raw: Row[]): Row[] {
   const member = cursor.member;
   const fields = Object.fromEntries(
-    Object.entries(member.input.fields).map(([id, field]) => [id, queryResultFieldContract(field)]),
+    Object.entries(member.input.fields).map(([id, field]): [string, QueryDataSourceFieldDefinition] => [id, queryResultFieldContract(field)]),
   );
   const inputResult = validateContractRows(raw, fields);
   if (!inputResult.ok) {
@@ -326,7 +329,7 @@ function projectedRows(plan: UnionPlan, cursor: Cursor, raw: Row[]): Row[] {
   }
   const rows = raw.map((row, index): Row => unionRow(plan, member, row, cursor.offset + index + 1));
   const output = Object.fromEntries(
-    Object.entries(plan.data.fields).map(([id, field]) => [id, queryResultFieldContract(field)]),
+    Object.entries(plan.data.fields).map(([id, field]): [string, ReturnType<typeof queryResultFieldContract>] => [id, queryResultFieldContract(field)]),
   );
   const outputResult = validateContractRows(rows, output);
   if (!outputResult.ok) {

@@ -28,9 +28,9 @@ export function mainTableSearch(search: TableQueryView['search']): TableQueryVie
   return search?.data && search.data !== 'main' ? undefined : search;
 }
 
-function defaultSort(input: SlotSearchRead) {
+function defaultSort(input: SlotSearchRead): TableQueryView['sort'] {
   const rules = dqeDefaultSort(input.query.body.dsl_list[0]);
-  return rules.map((rule) => {
+  return rules.map((rule): TableQueryView['sort'][number] => {
     const field = Object.entries(input.query.fieldMappings).find(
       ([, field]): boolean => hasQueryFieldMapping(field) && field.queryField === rule.queryField,
     )?.[0];

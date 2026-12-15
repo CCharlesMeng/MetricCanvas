@@ -28,10 +28,12 @@ export function describeExportSource(page: Page, sourceId: string): ExportSource
       return;
     }
     const section = parts[1] === 'sections' ? page.sections[Number(parts[2])] : undefined;
-    const bindings = Object.entries(component.data ?? {}).map(([slot, id]) => ({
-      id,
-      path: `${path}/data/${pointer(slot)}`,
-    }));
+    const bindings = Object.entries(component.data ?? {}).map(
+      ([slot, id]): { id: string; path: string } => ({
+        id,
+        path: `${path}/data/${pointer(slot)}`,
+      }),
+    );
     if (component.type === 'aiSummary') {
       for (const [slot, value] of Object.entries(component.props.relatedData ?? {})) {
         bindings.push({

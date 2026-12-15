@@ -1,4 +1,4 @@
-import type { DataRow, UnionKeysOperator } from '@metriccanvas/page/internal';
+import type { FieldValue, DataRow, UnionKeysOperator } from '@metriccanvas/page/internal';
 import { ComputationError } from './error';
 import { keyRows, type ComputationDiagnostics } from './key-rows';
 
@@ -16,8 +16,10 @@ export function unionKeys(
     }
     const seen = new Set<string>();
     for (const row of keyRows(rows, operator.keys, source, diagnostics)) {
-      const projected = Object.fromEntries(operator.keys.map((key) => [key, row[key]]));
-      const identity = JSON.stringify(operator.keys.map((key) => projected[key]));
+      const projected = Object.fromEntries(
+        operator.keys.map((key): [string, FieldValue] => [key, row[key]]),
+      );
+      const identity = JSON.stringify(operator.keys.map((key): FieldValue => projected[key]));
       if (seen.has(identity)) {
         throw new ComputationError('并集源存在重复组合键');
       }

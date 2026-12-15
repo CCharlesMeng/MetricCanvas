@@ -14,13 +14,13 @@ export function projectChartSeries<T extends CartesianChartProps>(
   eligible: (series: ChartSeries) => boolean,
 ): T {
   const declaration = chartDeclaration(props);
-  if (!declaration.series.some((series) => series.visibleWhen)) {
+  if (!declaration.series.some((series): ChartSeries['visibleWhen'] => series.visibleWhen)) {
     return props;
   }
   const indices = declaration.series.flatMap((series, index): number[] => (eligible(series) ? [index] : []));
   return {
     ...declaration,
-    series: indices.map((index) => declaration.series[index]),
+    series: indices.map((index): ChartSeries => declaration.series[index]),
     [projection]: { declaration, indices },
   } as T;
 }
@@ -34,7 +34,9 @@ export function chartSeriesIndex(props: CartesianChartProps, index: number): num
 }
 
 export function explicitChartAxes(props: CartesianChartProps): boolean {
-  return chartDeclaration(props).series.some((series) => 'kind' in series || 'axis' in series);
+  return chartDeclaration(props).series.some(
+    (series): boolean => 'kind' in series || 'axis' in series,
+  );
 }
 
 export function chartSeriesAxis(props: CartesianChartProps, index: number): number {

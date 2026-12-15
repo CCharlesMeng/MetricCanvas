@@ -14,7 +14,12 @@ import { bindCandidateGateway, createCandidateRequestPool } from './candidate-se
 import { candidateDependencyIds, validFilterCandidates } from './filter-candidates';
 import type { FilterValue, FilterValues } from '../query/filter-values';
 import { createNativeIocPreparation } from '../ioc/native-ioc-preparation';
-import type { FilterCandidate, FilterCandidatesRequest, RuntimeDataGateway } from '../ports';
+import type {
+  FilterCandidatesResult,
+  FilterCandidate,
+  FilterCandidatesRequest,
+  RuntimeDataGateway,
+} from '../ports';
 import { createSourceCandidateWindowReader } from './read-source-candidate-window';
 import {
   type CompleteCandidateReason,
@@ -48,11 +53,14 @@ export function createSourceCandidateSession(
   const native = createNativeIocPreparation(input, base);
   const page = native.page;
   const filters = new Map(
-    page.filters?.flatMap((filter) =>
-      filter.type === 'dimension' ? [[filter.id, filter] as const] : [],
+    page.filters?.flatMap(
+      (filter): Array<readonly [string, DimensionFilterDeclaration]> =>
+        filter.type === 'dimension' ? [[filter.id, filter] as const] : [],
     ),
   );
-  const hasPageCandidates = [...filters.values()].some((filter) => filter.candidates);
+  const hasPageCandidates = [...filters.values()].some(
+    (filter): DimensionFilterDeclaration['candidates'] => filter.candidates,
+  );
   const validSources = !hasPageCandidates || sourceCandidateErrors(page).length === 0;
   let active = permissionScope(page, undefined);
   let disposed = false;
@@ -60,7 +68,7 @@ export function createSourceCandidateSession(
   const session: SourceCandidateSession = {
     native,
     gateway: gatewayWithContext((): FrozenContext => freezeContext(context)),
-    capture(frozen) {
+    capture(frozen): ReturnType<SourceCandidateSession['capture']> {
       const scope = scopeFor(frozen);
       return { gateway: gatewayWithContext((): FrozenContext => frozen, scope), signal: scope.controller.signal };
     },
@@ -86,7 +94,7 @@ export function createSourceCandidateSession(
     if (!hasPageCandidates && !base.fetchFilterCandidates) {
       return base;
     }
-    const gateway = bindCandidateGateway(base, async (request, { signal }) => {
+    const gateway = bindCandidateGateway(base, async (request, { signal }): Promise<FilterCandidatesResult> => {
       const frozen = freeze();
       const scope = capturedScope ?? scopeFor(frozen);
       scope.controller.signal.throwIfAborted();
@@ -97,7 +105,7 @@ export function createSourceCandidateSession(
           copy,
           '',
           signal,
-          (shared) =>
+          (shared): Promise<FilterCandidatesResult> =>
             base.fetchFilterCandidates?.(copy, { signal: shared }) ??
             Promise.resolve({ kind: 'unavailable' }),
         );
@@ -113,20 +121,20 @@ export function createSourceCandidateSession(
           return { kind: 'unavailable' };
         }
         const read = copy.sourceRead;
-        return scope.pool.read(copy, key, signal, async (shared) => {
+        return scope.pool.read(copy, key, signal, async (shared): Promise<FilterCandidatesResult> => {
           await native.ensure(plan.sourceId, conditions, shared);
           return scope.readWindow(plan, filter.id, read, conditions, gateway, shared, frozen);
         });
       }
       const reason = plan.kind === 'complete' ? plan.reason : 'complete-candidate-read';
-      return scope.pool.read(copy, key, signal, (shared) =>
+      return scope.pool.read(copy, key, signal, (shared): ReturnType<typeof readCompleteCandidates> =>
         readCompleteCandidates(session, gateway, filter, reason, conditions, shared, frozen),
       );
     });
     return gateway;
   }
 
-  function scopeFor(frozen: FrozenContext) {
+  function scopeFor(frozen: FrozenContext): ReturnType<typeof permissionScope> {
     if (disposed) {
       fail('DQE_CANCELLED', '候选会话已结束');
     }
@@ -148,7 +156,15 @@ function freezeContext(context: Context): FrozenContext {
   };
 }
 
-function permissionScope(page: Page, revision: string | undefined) {
+function permissionScope(
+  page: Page,
+  revision: string | undefined,
+): {
+  revision: string | undefined;
+  controller: AbortController;
+  pool: ReturnType<typeof createCandidateRequestPool>;
+  readWindow: ReturnType<typeof createSourceCandidateWindowReader>;
+} {
   return {
     revision,
     controller: new AbortController(),
@@ -168,7 +184,12 @@ export function sourceCandidatesGateway(
   base: RuntimeDataGateway,
   context: Context = {},
 ): RuntimeDataGateway {
-  if (!page.filters?.some((filter) => filter.type === 'dimension' && filter.candidates)) {
+  if (
+    !page.filters?.some(
+      (filter): false | DimensionFilterDeclaration['candidates'] =>
+        filter.type === 'dimension' && filter.candidates,
+    )
+  ) {
     return base;
   }
   return createSourceCandidateSession(page, base, context).gateway;
@@ -191,7 +212,7 @@ async function readCompleteCandidates(
   conditions: FilterValues,
   signal: AbortSignal,
   context: FrozenContext,
-) {
+): Promise<{ kind: 'values'; candidates: FilterCandidate[] }> {
   const page = session.native.page;
   const sourceId = candidateSource(filter).dataSource;
   const program = createCoreSourceProgram(page, {
@@ -263,7 +284,7 @@ function sourceReceiptScope(
   }
   const facts = [...factIds]
     .sort()
-    .map((id) => [id, periodFact(displayInputs, id, filterRevision)]);
+    .map((id): [string, ReturnType<typeof periodFact>] => [id, periodFact(displayInputs, id, filterRevision)]);
   const legacyRevision = usesLegacyCandidateDependency(page, conditions)
     ? (filterRevision ?? null)
     : null;

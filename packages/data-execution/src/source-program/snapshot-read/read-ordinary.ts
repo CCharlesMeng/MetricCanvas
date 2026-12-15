@@ -36,7 +36,10 @@ import { readSearchExportSlot } from '../slot-search-read';
 import { automaticQueryPageSize } from '../table-pagination';
 import type { ReadContext } from '../types';
 
-function readyQueryInputs(ctx: ReadContext, source: QueryDataSource) {
+function readyQueryInputs(
+  ctx: ReadContext,
+  source: QueryDataSource,
+): Exclude<ReturnType<typeof resolveQueryResultInputs>, { status: 'waiting' }> {
   const inputLimits = new Map(ctx.limits);
   if (ctx.request.purpose === 'complete') {
     for (const id of queryResultDependencies(source)) {
@@ -181,7 +184,8 @@ function completeQuerySnapshot(
     (signal): Promise<DataSnapshot> =>
       fetchComplete(query, ctx.execution, ctx.scope, signal, diagnostics, {
         trustedComplete: source.source.resultScope === 'complete',
-        describeSource: () => describeExportSource(ctx.state.page, id),
+        describeSource: (): ReturnType<typeof describeExportSource> =>
+          describeExportSource(ctx.state.page, id),
         allowPartial: !comparison && ctx.request.allowPartial,
         allowZeroTotal: !comparison && ctx.request.purpose !== 'complete',
         strictComplete: ctx.request.strictComplete,
@@ -454,7 +458,8 @@ export async function executeOrdinary(
     },
     {
       allowZeroTotal: ctx.request.purpose !== 'complete',
-      describeSource: () => describeExportSource(ctx.state.page, id),
+      describeSource: (): ReturnType<typeof describeExportSource> =>
+        describeExportSource(ctx.state.page, id),
     },
   );
   finishQueryRead(ctx, id, source, view, snapshot);
