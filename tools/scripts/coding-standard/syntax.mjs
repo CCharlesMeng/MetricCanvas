@@ -6,9 +6,9 @@ const isAssignment = (node) =>
   node.operatorToken.kind >= S.FirstAssignment &&
   node.operatorToken.kind <= S.LastAssignment;
 
-function enclosingExpression(node) {
+function enclosingExpression(node, wraps = ts.isParenthesizedExpression) {
   let outer = node;
-  while (outer.parent && ts.isParenthesizedExpression(outer.parent)) {
+  while (outer.parent && wraps(outer.parent) && outer.parent.expression === outer) {
     outer = outer.parent;
   }
   return outer;
@@ -25,10 +25,10 @@ export function assignedValue(node) {
 
 function assignmentChain(node) {
   const value = assignedValue(node);
-  if (!value || !isAssignment(ts.skipParentheses(value))) {
+  if (!value || !isAssignment(ts.skipOuterExpressions(value))) {
     return undefined;
   }
-  const outer = enclosingExpression(node);
+  const outer = enclosingExpression(node, ts.isOuterExpression);
   if (outer.parent && assignedValue(outer.parent) === outer) {
     return undefined;
   }

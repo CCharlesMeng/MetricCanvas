@@ -201,7 +201,7 @@ function selectedAssignment(node, ctx) {
   let value = node;
   while (value.parent) {
     const outer = value.parent;
-    if (ts.isParenthesizedExpression(outer)) {
+    if (ts.isOuterExpression(outer) && outer.expression === value) {
       value = outer;
       continue;
     }

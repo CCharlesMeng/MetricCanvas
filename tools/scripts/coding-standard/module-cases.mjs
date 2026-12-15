@@ -486,6 +486,121 @@ test('v26 G.DCL.04 isolates assignment results passed through selected values', 
   }
 });
 
+function hardPositions(rule, source, file = 'helper.ts') {
+  return analyze(file, source)
+    .filter((row) => row.rule === rule)
+    .map(({ line, col, level }) => [line, col, level]);
+}
+
+test('v31 G.DCL.04 follows erased TS wrappers and reports only the outermost assignment', () => {
+  const rule = 'no-chained-assignment';
+  for (const source of [
+    'a = (b = 1) as number;',
+    'a = (b = 1) satisfies number;',
+    'a = (b = 1)!;',
+    'a += <number>(b = 1);',
+    'a = ((b = (c = 1) as number) satisfies number)!;',
+  ]) {
+    assert.deepEqual(hardPositions(rule, source), [[1, 1, 'hard']], source);
+    assert.deepEqual(positions('selected-assignment', source), []);
+  }
+  const component = '<script lang="ts">\r\n  const a = (b = 1) as number;\r\n</script>';
+  assert.deepEqual(hardPositions(rule, component, 'Demo.svelte'), [[2, 9, 'hard']]);
+  for (const source of [
+    'const a = (b as number);',
+    'a = (() => (b = 1)) as Callback;',
+    'const { a = 1 } = data as Input;',
+    'a = ((b = 1) as number) + 2;',
+  ]) {
+    assert.deepEqual(hardPositions(rule, source), [], source);
+  }
+});
+
+test('v31 G.DCL.04 keeps selected wrapped values advisory and respects short circuiting', () => {
+  for (const source of [
+    'a = (ok ? ((b = 2) as number) : x) satisfies number;',
+    'a = ((ok && (b = 2)!) as number);',
+    'const a = (ok ?? <number>(b = 2))!;',
+  ]) {
+    assert.deepEqual(positions('selected-assignment', source), [
+      [1, source.indexOf('b =') + 3, ''],
+    ]);
+    assert.deepEqual(hardPositions('no-chained-assignment', source), []);
+  }
+  for (const source of [
+    'a = ((b = 2) as number) && ok;',
+    'a = (b = 2)! ? x : y;',
+    'a = (ok ? () => (b = 2) as number : fn) satisfies Callback;',
+  ]) {
+    assert.deepEqual(positions('selected-assignment', source), []);
+  }
+});
+
+test('v31 G.OBJ.05 recognizes wrapped methods and static keys without double counting Biome', () => {
+  const rule = 'no-prototype-builtins';
+  for (const method of ['hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable']) {
+    for (const source of [
+      `(obj.${method} as Predicate)(key);`,
+      `(obj.${method} satisfies Predicate)(key);`,
+      `obj.${method}!(key);`,
+      `obj['${method}' as const](key);`,
+      `obj[(('${method}' as const)!)](key);`,
+    ]) {
+      assert.deepEqual(hardPositions(rule, source), [[1, 1, 'hard']], source);
+      const component = `<script lang="ts">\r\n  ${source}\r\n</script>`;
+      assert.deepEqual(hardPositions(rule, component, 'Panel.svelte'), [[2, 3, 'hard']]);
+    }
+    const parenthesized = `obj[('${method}')](key);`;
+    assert.deepEqual(hardPositions(rule, parenthesized, 'component.tsx'), [[1, 1, 'hard']]);
+    assert.deepEqual(hardPositions(rule, parenthesized), []);
+    assert.deepEqual(hardPositions(rule, `(obj.${method})(key);`), []);
+    for (const source of [
+      `(Object.prototype.${method} as Predicate).call(obj, key);`,
+      `obj[key as '${method}'](key);`,
+      `obj['other' as '${method}'](key);`,
+      'Object.hasOwn(obj, key);',
+    ]) {
+      assert.deepEqual(hardPositions(rule, source, 'component.tsx'), [], source);
+    }
+  }
+});
+
+test('v31 G.OBJ.05 covers each TS call once across the actual Biome and R10 checks', (t) => {
+  const root = fileURLToPath(new URL('../../../', import.meta.url));
+  const scratch = join(root, '.scratch');
+  mkdirSync(scratch, { recursive: true });
+  const cwd = mkdtempSync(join(scratch, 'r10-method-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  for (const file of ['biome.json', '.gitignore']) {
+    copyFileSync(join(root, file), join(cwd, file));
+  }
+  const source = [
+    'obj.hasOwnProperty(key);',
+    "obj[('hasOwnProperty')](key);",
+    'obj.hasOwnProperty!(key);',
+    '(obj.hasOwnProperty as Predicate)(key);',
+    "obj['hasOwnProperty' as const](key);",
+    '(Object.prototype.hasOwnProperty as Predicate).call(obj, key);',
+  ].join('\n');
+  for (const file of ['sample.ts', 'sample.mts']) {
+    writeFileSync(join(cwd, file), source);
+    const result = spawnSync(
+      join(root, 'node_modules/.bin/biome'),
+      ['lint', '--error-on-warnings', '--reporter=json', file],
+      {
+        cwd,
+        encoding: 'utf8',
+      },
+    );
+    assert.equal(result.status, 1, result.stderr);
+    const biome = JSON.parse(result.stdout)
+      .diagnostics.filter((row) => row.category.endsWith('/noPrototypeBuiltins'))
+      .map((row) => row.location.start.line);
+    const local = hardPositions('no-prototype-builtins', source, file).map(([line]) => line);
+    assert.deepEqual([...biome, ...local].sort(), [1, 2, 3, 4, 5]);
+  }
+});
+
 test('v27 G.FMT.01 checks relative statement indentation without treating continued arguments as statements', () => {
   const source = 'function run() {\r\n    send(\r\n      value,\r\n    );\r\n  done();\r\n}';
   assert.deepEqual(positions('statement-indent', source), [[2, 5, '2']]);

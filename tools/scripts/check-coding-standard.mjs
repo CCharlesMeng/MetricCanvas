@@ -36,18 +36,24 @@ const paramCount = (n) =>
 
 const PROTOTYPE_METHODS = new Set(['hasOwnProperty', 'isPrototypeOf', 'propertyIsEnumerable']);
 
-function prototypeCall(node) {
+function prototypeCall(node, covered) {
   if (!ts.isCallExpression(node)) {
     return undefined;
   }
-  const callee = unwrap(node.expression);
+  const callee = ts.skipOuterExpressions(node.expression);
+  // Biome sees parentheses, but not TS assertions on a method or a literal key.
+  const methodCovered = covered && callee === unwrap(node.expression);
   if (ts.isPropertyAccessExpression(callee)) {
-    return callee.name.text;
+    return methodCovered ? undefined : callee.name.text;
   }
-  if (ts.isElementAccessExpression(callee) && ts.isStringLiteralLike(callee.argumentExpression)) {
-    return callee.argumentExpression.text;
+  if (!ts.isElementAccessExpression(callee)) {
+    return undefined;
   }
-  return undefined;
+  const key = ts.skipOuterExpressions(callee.argumentExpression);
+  if (methodCovered && key === unwrap(callee.argumentExpression)) {
+    return undefined;
+  }
+  return ts.isStringLiteralLike(key) ? key.text : undefined;
 }
 
 /**
@@ -156,11 +162,12 @@ export const RULES = [
   {
     id: 'no-prototype-builtins',
     level: 'hard',
-    owner: 'biome',
+    owner: 'shared',
     message: 'G.OBJ.05 使用 Object.hasOwn 或安全借用原型方法，避免输入覆盖同名方法',
     bad: 'obj.hasOwnProperty(key);',
     good: 'Object.hasOwn(obj, key);',
-    match: (n) => (PROTOTYPE_METHODS.has(prototypeCall(n)) ? { at: n } : undefined),
+    match: (n, ctx) =>
+      PROTOTYPE_METHODS.has(prototypeCall(n, ctx.covered)) ? { at: n } : undefined,
   },
   {
     id: 'review-for-in',
@@ -404,6 +411,7 @@ export function analyze(file, text, { review = false, references } = {}) {
     const ctx = {
       ast,
       file,
+      covered,
       offset,
       lineStarts,
       references,
