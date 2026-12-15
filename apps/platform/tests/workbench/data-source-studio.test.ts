@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import type { DataGateway } from '@metriccanvas/engine';
 import { DqeGatewayError } from '@metriccanvas/engine/dqe';
 import { validate } from '@metriccanvas/page';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import type { DataContextSnapshot } from '../../src/lib/integration/contract';
 import {
   extractPageDataContext,
   resolveDataContextCatalog,
@@ -381,6 +382,45 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
       expect(authRes.message).toContain('401');
       expect(authRes.message).not.toContain('公式列');
       expect(authRes.suggestFormula).toBe(false);
+    }
+  });
+});
+
+describe('对象字段目录按自有类型名隔离', (): void => {
+  it.each(['constructor', '__proto__', 'toString', 'project'])('提取并合并类型 %s 的真实字段', async (objectType): Promise<void> => {
+    const doc = JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'));
+    doc.dataSources['decision-details'].source.query.body.dsl_list[0].object_type = objectType;
+    expect(validate(doc)).toEqual([]);
+    const snapshot = extractPageDataContext(doc);
+    expect(Object.hasOwn(snapshot.objectFieldsByType ?? {}, objectType)).toBe(true);
+    expect(snapshot.objectFieldsByType?.[objectType]).toContainEqual(expect.objectContaining({ queryField: '项目名称' }));
+
+    const field = { queryField: '项目名称', label: '项目全称' };
+    const portal = { objectFieldsByType: { [objectType]: [field] } };
+    const result = await resolveDataContextCatalog({
+      document: doc,
+      kind: 'object',
+      objectType,
+      dataContextPort: { read: (): DataContextSnapshot => portal },
+    });
+    expect(result.objectFields[0]).toEqual(field);
+    expect(result.objectFields).toContainEqual(expect.objectContaining({ queryField: '商务ID' }));
+    expect(portal.objectFieldsByType[objectType]).toEqual([field]);
+  });
+
+  it.each(['constructor', '__proto__', 'toString', ''])('未声明类型 "%s" 时不从原型或空键读取', async (objectType): Promise<void> => {
+    const input = { document: {}, kind: 'object' as const, objectType };
+    const snapshot = { objectFieldsByType: { '': [{ queryField: '空键' }] } };
+    const fromPortal = await resolveDataContextCatalog({
+      ...input, dataContextPort: { read: (): DataContextSnapshot => snapshot },
+    });
+    expect(fromPortal.objectFields).toEqual([]);
+    vi.stubGlobal('window', { __METRICCANVAS_DATA_CONTEXT__: snapshot });
+    try {
+      const local = await resolveDataContextCatalog(input);
+      expect(local.objectFields).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
     }
   });
 });

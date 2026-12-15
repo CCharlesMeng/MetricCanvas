@@ -96,7 +96,7 @@ function collectFromSingleDataSource(
   ds: Record<string, unknown>,
   metrics: DataContextFieldCandidate[],
   dimensions: DataContextFieldCandidate[],
-  objectFieldsByType: Record<string, DataContextFieldCandidate[]>,
+  objectFieldsByType: Map<string, DataContextFieldCandidate[]>,
 ): void {
   const query = asRecord(asRecord(ds.source)?.query);
   const dslList = Array.isArray(asRecord(query?.body)?.dsl_list)
@@ -108,7 +108,8 @@ function collectFromSingleDataSource(
 
   if (dsl.query_type === 'object') {
     const objType = typeof dsl.object_type === 'string' ? dsl.object_type.trim() : '';
-    const target = (objectFieldsByType[objType] ??= []);
+    const target = objectFieldsByType.get(objType) ?? [];
+    objectFieldsByType.set(objType, target);
     pushFieldCandidates(dsl.output_fields, meta, target, 'string', 'dimension');
     return;
   }
@@ -122,7 +123,7 @@ export function extractPageDataContext(doc: Record<string, unknown>): DataContex
   const dataSources = asRecord(doc.dataSources);
   const metrics: DataContextFieldCandidate[] = [];
   const dimensions: DataContextFieldCandidate[] = [];
-  const objectFieldsByType: Record<string, DataContextFieldCandidate[]> = {};
+  const objectFieldsByType = new Map<string, DataContextFieldCandidate[]>();
 
   if (dataSources) {
     for (const raw of Object.values(dataSources)) {
@@ -130,7 +131,15 @@ export function extractPageDataContext(doc: Record<string, unknown>): DataContex
       if (ds) collectFromSingleDataSource(ds, metrics, dimensions, objectFieldsByType);
     }
   }
-  return { metrics, dimensions, objectFieldsByType };
+  return { metrics, dimensions, objectFieldsByType: Object.fromEntries(objectFieldsByType) };
+}
+
+function objectFieldsForType(
+  snapshot: DataContextSnapshot | null,
+  key: string,
+): readonly DataContextFieldCandidate[] | undefined {
+  const fields = snapshot?.objectFieldsByType;
+  return key && fields && Object.hasOwn(fields, key) ? fields[key] : undefined;
 }
 
 function readWindowLocalSnapshot(): DataContextSnapshot | null {
@@ -184,9 +193,9 @@ export async function resolveDataContextCatalog(input: {
       useBuiltinFallback ? LOCAL_PREVIEW_DIMENSIONS : undefined,
     ]),
     objectFields: mergeCandidates([
-      objKey ? portalSnap?.objectFieldsByType?.[objKey] : undefined,
-      objKey ? pageSnap.objectFieldsByType?.[objKey] : undefined,
-      objKey ? localSnap?.objectFieldsByType?.[objKey] : undefined,
+      objectFieldsForType(portalSnap, objKey),
+      objectFieldsForType(pageSnap, objKey),
+      objectFieldsForType(localSnap, objKey),
     ]),
     source: portalSnap ? 'portal' : 'page-and-local',
   };
