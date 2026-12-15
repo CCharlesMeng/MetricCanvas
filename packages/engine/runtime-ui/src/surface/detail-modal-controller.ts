@@ -22,7 +22,13 @@ import { formatValue } from '../../../widgets/src/internal';
 import { detailTitle } from './detail-title';
 import { preparationBlocksPage } from './preparation-blocked';
 import { warnRuntimeFallback } from '../runtime-errors';
-import type { DetailModalSnapshot, OpenDetailState, PageState, PresentationResult } from './types';
+import type {
+  DetailModalSnapshot,
+  DetailOrigin,
+  OpenDetailState,
+  PageState,
+  PresentationResult,
+} from './types';
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), a[href], [tabindex="0"], input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
@@ -89,7 +95,7 @@ export class DetailModalController {
     this.deps.onChange(this.state);
   }
 
-  mountDetailDialog = (dialog: HTMLDialogElement) => {
+  mountDetailDialog = (dialog: HTMLDialogElement): { destroy: () => void } => {
     this.detailDialog = dialog;
     dialog.showModal();
     dialog.querySelector<HTMLElement>('[data-detail-close]')?.focus();
@@ -219,24 +225,24 @@ export class DetailModalController {
             }))
           : undefined,
     };
+    const detailOrigin = { component, row, action };
     this.publish({
-      detailOrigin: { component, row, action },
+      detailOrigin,
       openDetail: baseDetail,
     });
     const pageState = this.deps.getPageState();
     if ('view' in detail && pageState.phase === 'ready') {
-      this.openDetailView(component, action, detail.view, row, baseDetail, pageState.page);
+      this.openDetailView(detailOrigin, detail.view, baseDetail, pageState.page);
     }
   }
 
   private openDetailView(
-    component: Component,
-    action: OpenDetailAction,
+    origin: DetailOrigin,
     viewId: string,
-    row: Row,
     baseDetail: OpenDetailState,
     readyPage: Page,
   ): void {
+    const { component, action, row } = origin;
     const page = this.deps.getDeclarationPage() ?? readyPage;
     const view = page.detailViews?.find((candidate): boolean => candidate.id === viewId);
     const withView: OpenDetailState = { ...baseDetail, view };

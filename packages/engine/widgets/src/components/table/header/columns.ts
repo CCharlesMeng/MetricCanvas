@@ -55,7 +55,7 @@ export function buildTableColumnLayout(
 
   const headerRows: TableHeaderCell[][] = Array.from({ length: depth }, (): never[] => []);
   columns.forEach((column, index): void =>
-    appendHeaderCell(column, 0, depth, `${index}`, headerRows, fields),
+    appendHeaderCell(column, 0, `${index}`, headerRows, fields),
   );
 
   return { leaves, headerRows };
@@ -79,7 +79,6 @@ function leafCount(node: TableColumnNode): number {
 function appendHeaderCell(
   node: TableColumnNode,
   rowIndex: number,
-  totalDepth: number,
   path: string,
   rows: TableHeaderCell[][],
   fields: Record<string, FieldDefinition>,
@@ -97,7 +96,7 @@ function appendHeaderCell(
       rowspan: 1,
     });
     node.children.forEach((child, index): void =>
-      appendHeaderCell(child, rowIndex + 1, totalDepth, `${path}.${index}`, rows, fields),
+      appendHeaderCell(child, rowIndex + 1, `${path}.${index}`, rows, fields),
     );
     return;
   }
@@ -107,7 +106,7 @@ function appendHeaderCell(
     key: `field:${path}:${fieldName(node.field)}`,
     title: node.title ?? fields[fieldName(node.field)]?.label ?? fieldName(node.field),
     colspan: 1,
-    rowspan: totalDepth - rowIndex,
+    rowspan: rows.length - rowIndex,
     column: node,
   });
 }

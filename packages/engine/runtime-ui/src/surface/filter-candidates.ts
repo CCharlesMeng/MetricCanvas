@@ -209,50 +209,46 @@ export function loadDimensionCandidates(input: LoadDimensionCandidatesInput): vo
       declaration.treeSelection === 'level' ||
       declaration.candidateWindow,
   );
+  if (usesFilterLoader) {
+    const read = {
+      loader,
+      declaration,
+      declarations,
+      values,
+      candidateContext,
+      candidateSession,
+      force,
+    };
+    for (const level of levels) {
+      loadFilterLevelCandidates(read, level, context);
+    }
+    return;
+  }
   for (const level of levels) {
-    if (usesFilterLoader) {
-      loadFilterLevelCandidates(
-        loader,
-        declaration,
-        declarations,
-        values,
-        level,
-        context,
-        candidateContext,
-        candidateSession,
-        force,
-      );
+    const dimension =
+      declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ??
+      declaration.dimension;
+    const scope = { filterId: declaration.id, level, context };
+    const constraints = cascadeConstraints(
+      declaration,
+      declarations,
+      values,
+      candidateContext.page,
+    );
+    if (force) {
+      loader.reload(dimension, constraints, scope);
     } else {
-      const dimension =
-        declaration.hierarchy?.find((item): boolean => item.id === level)?.dimension ??
-        declaration.dimension;
-      const scope = { filterId: declaration.id, level, context };
-      const constraints = cascadeConstraints(
-        declaration,
-        declarations,
-        values,
-        candidateContext.page,
-      );
-      if (force) {
-        loader.reload(dimension, constraints, scope);
-      } else {
-        loader.load(dimension, constraints, scope);
-      }
+      loader.load(dimension, constraints, scope);
     }
   }
 }
 
 function loadFilterLevelCandidates(
-  loader: ReturnType<typeof createDimensionValuesLoader>,
-  declaration: DimensionFilterDeclaration,
-  declarations: readonly FilterDeclaration[],
-  values: FilterValues,
+  input: Required<Omit<LoadDimensionCandidatesInput, 'preparingFilters'>>,
   level: string | undefined,
   context: string,
-  candidateContext: FilterCandidateContext,
-  candidateSession: ReturnType<typeof createSourceCandidateSession> | undefined,
-  force: boolean,
 ): void {
+  const { loader, declaration, declarations, values, candidateContext, candidateSession, force } = input;
   let request: ReturnType<typeof filterCandidatesRequest>;
   try {
     request = withSourceCandidateSelection(

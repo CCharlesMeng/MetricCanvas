@@ -338,8 +338,8 @@ export function barOption(
     props.seriesField !== undefined
       ? (preGrouped ?? groupChartRows(rows, data, props.categoryField, props.seriesField))
       : undefined;
-  const { categories, declaredEntries, seriesEntries, order, legendData, showLegend } =
-    buildBarModel(data, props, rows, grouped);
+  const model = buildBarModel(data, props, rows, grouped);
+  const { categories, declaredEntries, seriesEntries, legendData, showLegend } = model;
   const categoryAxis = {
     type: 'category' as const,
     data: categories,
@@ -355,17 +355,13 @@ export function barOption(
   for (const entry of seriesEntries) {
     topEntryByGroup.set(entry.series.role ?? 'default', entry);
   }
-  const stackLabels = barStackLabels(
+  const stackLabels = barStackLabels({
     data,
     props,
     rows,
-    categories,
-    declaredEntries,
-    order,
-    legendData,
-    undefined,
-    Boolean(grouped),
-  );
+    model,
+    grouped: Boolean(grouped),
+  });
   const seriesCtx: BarSeriesRenderContext = {
     props,
     palette,
@@ -433,46 +429,39 @@ export function barLegendProjection(
     props.seriesField !== undefined
       ? (preGrouped ?? groupChartRows(rows, data, props.categoryField, props.seriesField))
       : undefined;
-  const { categories, declaredEntries, order, legendData } = buildBarModel(
+  const model = buildBarModel(data, props, rows, grouped);
+  const labels = barStackLabels({
     data,
     props,
     rows,
-    grouped,
-  );
-  const labels = barStackLabels(
-    data,
-    props,
-    rows,
-    categories,
-    declaredEntries,
-    order,
-    legendData,
+    model,
     selected,
-    Boolean(grouped),
-  );
+    grouped: Boolean(grouped),
+  });
   return {
     ...option,
     legend: { ...legend, selected },
     series: option.series.map((series, index) => ({
       ...series,
-      markPoint: labels.get(order[index])?.markPoint,
+      markPoint: labels.get(model.order[index])?.markPoint,
     })),
   };
 }
 
 type StackLabel = Required<Pick<BarSeriesOption, 'markPoint'>>;
 
-function barStackLabels(
-  data: MainDataSlots,
-  props: BarChartProps,
-  rows: readonly Row[],
-  categories: string[],
-  declaredEntries: readonly BarSeriesEntry[],
-  order: readonly number[],
-  names: string[],
-  selected?: LegendSelection,
-  grouped = false,
-): Map<number, StackLabel> {
+interface StackLabelInput {
+  data: MainDataSlots;
+  props: BarChartProps;
+  rows: readonly Row[];
+  model: ReturnType<typeof buildBarModel>;
+  selected?: LegendSelection;
+  grouped: boolean;
+}
+
+function barStackLabels(input: StackLabelInput): Map<number, StackLabel> {
+  const { data, props, rows, model, selected, grouped } = input;
+  const { categories, declaredEntries, order, legendData: names } = model;
   const labels = new Map<number, StackLabel>();
   if (!props.showStackTotalLabels) {
     return labels;

@@ -22,19 +22,25 @@ function requirePngBlob(result: PngWorkerReply): Blob {
   return result.blob;
 }
 
+interface PngRenderPlan {
+  capture: ReportCapture;
+  width: number;
+  height: number;
+  scale: number;
+  signal: AbortSignal;
+}
+
 async function renderBlockBitmap(
-  capture: ReportCapture,
+  plan: PngRenderPlan,
   top: number,
   count: number,
-  expectedWidth: number,
-  scale: number,
-  signal: AbortSignal,
 ): Promise<ImageBitmap> {
+  const { capture, width, scale, signal } = plan;
   // The renderer floors scaled dimensions. A subpixel epsilon prevents floating-point
   // division/multiplication from losing the last pixel of a block.
   const canvas = await abortable(capture.render(top / scale, (count + 0.001) / scale), signal);
   try {
-    if (canvas.width !== expectedWidth || canvas.height !== count) {
+    if (canvas.width !== width || canvas.height !== count) {
       throw Error('图片截图块尺寸与整图计划不一致');
     }
     return await createImageBitmap(canvas);
@@ -44,15 +50,8 @@ async function renderBlockBitmap(
   }
 }
 
-async function encodeSingleBlock(
-  capture: ReportCapture,
-  worker: PngWorker,
-  width: number,
-  height: number,
-  scale: number,
-  signal: AbortSignal,
-): Promise<Blob> {
-  const bitmap = await renderBlockBitmap(capture, 0, height, width, scale, signal);
+async function encodeSingleBlock(plan: PngRenderPlan, worker: PngWorker): Promise<Blob> {
+  const bitmap = await renderBlockBitmap(plan, 0, plan.height);
   try {
     return requirePngBlob(await worker.request({ kind: 'single', bitmap }, [bitmap]));
   } catch (cause) {
@@ -61,20 +60,20 @@ async function encodeSingleBlock(
   }
 }
 
-async function encodeMultiBlock(input: {
-  capture: ReportCapture;
-  worker: PngWorker;
-  width: number;
-  height: number;
+interface BlockEncoding {
   blockRows: number;
-  scale: number;
-  signal: AbortSignal;
   pause: () => Promise<void> | undefined;
   touch: () => void;
   progress: (completed: number, total: number) => void;
-}): Promise<Blob> {
-  const { capture, worker, width, height, blockRows, scale, signal, pause, touch, progress } =
-    input;
+}
+
+async function encodeMultiBlock(
+  plan: PngRenderPlan,
+  worker: PngWorker,
+  encoding: BlockEncoding,
+): Promise<Blob> {
+  const { height, signal } = plan;
+  const { blockRows, pause, touch, progress } = encoding;
   let inflight: Promise<PngWorkerReply> | undefined;
   let inflightFailed = false;
   for (let top = 0; top < height; top += blockRows) {
@@ -83,7 +82,7 @@ async function encodeMultiBlock(input: {
     }
     signal.throwIfAborted();
     const count = Math.min(blockRows, height - top);
-    const bitmap = await renderBlockBitmap(capture, top, count, width, scale, signal);
+    const bitmap = await renderBlockBitmap(plan, top, count);
     try {
       // The next bitmap stays local until the preceding block is acknowledged.
       if (inflight) {
@@ -154,21 +153,17 @@ export async function generateReportPng(
       prepareReportCapture(target, { width: width / scale, windowHeight: 1000, scale }, pause),
       controller.signal,
     );
+    const plan = {
+      capture,
+      width,
+      height,
+      scale,
+      signal: controller.signal,
+    };
     const blob =
       height <= blockRows
-        ? await encodeSingleBlock(capture, worker, width, height, scale, controller.signal)
-        : await encodeMultiBlock({
-            capture,
-            worker,
-            width,
-            height,
-            blockRows,
-            scale,
-            signal: controller.signal,
-            pause,
-            touch,
-            progress,
-          });
+        ? await encodeSingleBlock(plan, worker)
+        : await encodeMultiBlock(plan, worker, { blockRows, pause, touch, progress });
     touch();
     if (height <= blockRows) {
       progress(height, height);

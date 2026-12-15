@@ -91,16 +91,21 @@ export function buildColumnCandidateKey(
   });
 }
 
+interface ColumnCandidateWindow {
+  field: string;
+  search: string;
+  offset: number;
+  signal: AbortSignal;
+  preload: boolean | undefined;
+  onProgress: ColumnCandidatesRead['onProgress'];
+}
+
 async function readColumnCandidates(
   ctx: TableControllerContext,
   table: TableComponent,
-  field: string,
-  search: string,
-  offset: number,
-  signal: AbortSignal,
-  preload: boolean | undefined,
-  onProgress: ColumnCandidatesRead['onProgress'],
+  window: ColumnCandidateWindow,
 ): Promise<ColumnCandidatesPage> {
+  const { field, search, offset, signal, preload, onProgress } = window;
   if (pausedTableFields(ctx, table).includes(field)) {
     return { kind: 'unavailable' as const };
   }
@@ -136,7 +141,14 @@ export function columnCandidateSession(
   if (!session) {
     session = createColumnCandidatesSession(
       (field, search, offset, signal, preload, onProgress): Promise<ColumnCandidatesPage> =>
-        readColumnCandidates(ctx, table, field, search, offset, signal, preload, onProgress),
+        readColumnCandidates(ctx, table, {
+          field,
+          search,
+          offset,
+          signal,
+          preload,
+          onProgress,
+        }),
       (field): string => buildColumnCandidateKey(ctx, table, field),
       ctx.changed,
       { fields: (): string[] => preloadTableFields(ctx, table) },
