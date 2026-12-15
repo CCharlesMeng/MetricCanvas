@@ -19,6 +19,7 @@ import {
   type HierarchySelection,
   hierarchyRows,
 } from '../../../runtime/src/internal';
+import type { TableRenderBinding } from '../component-render';
 import {
   candidateViewForTable,
   isRemoteTable,
@@ -126,7 +127,10 @@ async function readColumnCandidates(
   });
 }
 
-export function columnCandidateSession(ctx: TableControllerContext, table: TableComponent) {
+export function columnCandidateSession(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): ReturnType<typeof createColumnCandidatesSession> {
   let session = ctx.candidates.get(table.id);
   if (!session) {
     session = createColumnCandidatesSession(
@@ -150,7 +154,22 @@ function isCandidateFieldAllowed(
   return !model.enabled || model.fields.has(field);
 }
 
-export function buildCandidateBinding(ctx: TableControllerContext, table: TableComponent) {
+type CandidateBinding = Required<
+  Pick<
+    TableRenderBinding,
+    | 'columnCandidates'
+    | 'oncandidatepreloadvisible'
+    | 'oncandidateopen'
+    | 'oncandidatesearch'
+    | 'oncandidatemore'
+    | 'oncandidateretry'
+  >
+>;
+
+export function buildCandidateBinding(
+  ctx: TableControllerContext,
+  table: TableComponent,
+): CandidateBinding {
   const session = columnCandidateSession(ctx, table);
   return {
     columnCandidates: session.snapshots(),

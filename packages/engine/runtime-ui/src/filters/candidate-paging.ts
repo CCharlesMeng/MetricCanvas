@@ -21,11 +21,19 @@ export interface CandidatePages {
 
 const empty = (): CandidatePages => ({ candidates: [], loading: false, error: false });
 
+type CandidatePaging = {
+  more: () => void;
+  dispose: () => void;
+  configure(next: CandidatePageReader | undefined): void;
+  setOpen(next: boolean): void;
+  search(term: string): void;
+};
+
 /** One dependency context and at most one live window request. */
 export function candidatePaging(
   publish: (page: CandidatePages) => void,
   schedule: IdleSchedule = scheduleCandidateIdle,
-) {
+): CandidatePaging {
   let reader: CandidatePageReader | undefined;
   let snapshot = empty();
   let open = false;
@@ -33,23 +41,23 @@ export function candidatePaging(
   let inflight: AbortController | undefined;
   let scheduled: (() => void) | undefined;
 
-  function update(next: CandidatePages) {
+  function update(next: CandidatePages): void {
     snapshot = next;
     publish(next);
   }
 
-  function cancelScheduled() {
+  function cancelScheduled(): void {
     scheduled?.();
     scheduled = undefined;
   }
 
-  function cancel() {
+  function cancel(): void {
     cancelScheduled();
     inflight?.abort();
     inflight = undefined;
   }
 
-  function reset() {
+  function reset(): void {
     cancel();
     update(empty());
     if (open) {
@@ -89,7 +97,7 @@ export function candidatePaging(
     });
   }
 
-  function failedWindow(current: CandidatePageReader, offset: number, reason: string) {
+  function failedWindow(current: CandidatePageReader, offset: number, reason: string): void {
     debugWarn('[MetricCanvas][FILTER_CANDIDATE_WINDOW]', {
       filterId: current.filterId,
       dataSourceId: current.sourceId,
@@ -100,7 +108,11 @@ export function candidatePaging(
     update({ ...snapshot, loading: false, error: true });
   }
 
-  async function load(current: CandidatePageReader, request: AbortController, offset: number) {
+  async function load(
+    current: CandidatePageReader,
+    request: AbortController,
+    offset: number,
+  ): Promise<void> {
     try {
       const result = await current.read(offset, search, request.signal);
       if (request === inflight) {
@@ -122,7 +134,7 @@ export function candidatePaging(
     }
   }
 
-  function more() {
+  function more(): void {
     const offset = snapshot.candidates.length;
     if (!open || offset >= (snapshot.total ?? Infinity)) {
       return;
@@ -130,7 +142,7 @@ export function candidatePaging(
     start(offset);
   }
 
-  function start(offset: number) {
+  function start(offset: number): void {
     if (!reader || reader.waiting || inflight) {
       return;
     }

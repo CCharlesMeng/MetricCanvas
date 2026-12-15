@@ -55,7 +55,7 @@
   const locale = $derived(readLocale());
   const ui = $derived(readUi());
   let error = $state('');
-  function commit(range: PeriodRange) {
+  function commit(range: PeriodRange): void {
     const raw =
       timeAvailabilityIssue(
         {
@@ -72,14 +72,15 @@
       onchange(range);
     }
   }
-  const allModes = $derived([
-    { id: 'year', label: ui.periodYear },
-    { id: 'quarter', label: ui.periodQuarter },
-    { id: 'month', label: ui.periodMonth },
-    { id: 'last12Months', label: ui.periodLast12Months },
-  ] as const);
+  const modeLabels = $derived({
+    year: ui.periodYear,
+    quarter: ui.periodQuarter,
+    month: ui.periodMonth,
+    last12Months: ui.periodLast12Months,
+  } satisfies Record<PeriodMode, string>);
+  const allModes: PeriodMode[] = ['year', 'quarter', 'month', 'last12Months'];
   const modes = $derived(
-    periodModes ? periodModes.map((id) => allModes.find((item) => item.id === id)!) : allModes,
+    (periodModes ?? allModes).map((id) => ({ id, label: modeLabels[id] })),
   );
   const mode = $derived(
     pendingMode ?? value?.selection?.mode ?? initialMode ?? periodModes?.[0] ?? 'month',
@@ -148,7 +149,7 @@
       ? finalizationMonth
       : max,
   );
-  function select(next: PeriodMode) {
+  function select(next: PeriodMode): void {
     if (modePending(next)) {
       if (next !== mode) {
         requestPendingMode(next);
@@ -161,7 +162,7 @@
         : { mode: next, value: calendarModeValue(next) };
     commit(resolvePeriodSelection(selection, new Date(), precision));
   }
-  function requestPendingMode(next: PeriodMode) {
+  function requestPendingMode(next: PeriodMode): void {
     if (next === 'month') {
       onpendingmode?.({ mode: next, value: calendarModeValue(next) });
     }

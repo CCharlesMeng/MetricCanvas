@@ -349,7 +349,7 @@
           ]),
         )}
         levels={declaration.hierarchy}
-        level={current.level ?? declaration.defaultLevel ?? declaration.hierarchy[0]!.id}
+        level={current.level ?? declaration.defaultLevel ?? declaration.hierarchy[0].id}
         values={current.values}
         picker={declaration.hierarchyPicker}
         display={declaration.display ?? 'select'}

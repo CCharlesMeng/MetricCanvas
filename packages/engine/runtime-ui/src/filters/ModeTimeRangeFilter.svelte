@@ -42,8 +42,11 @@
   const ui = $derived(readUi());
   let memory = $state<Record<string, TimeRangeValue>>({});
   let error = $state('');
-  const mode = $derived(value?.mode ?? declaration.defaultMode!);
-  const modeLabel = (id: TimeMode) => {
+  const mode = $derived(value?.mode ?? declaration.defaultMode);
+  const modeLabel = (id: TimeMode | undefined): string => {
+    if (!id) {
+      return ui.modeDefaultUnavailable;
+    }
     if (id === 'day') {
       return ui.dayShort;
     }
@@ -52,24 +55,29 @@
   $effect(() => {
     if (value?.mode) {
       const current = value;
+      const currentMode = value.mode;
       untrack(() => {
-        memory = { ...memory, [current.mode!]: current };
+        memory = { ...memory, [currentMode]: current };
         error = '';
       });
     }
   });
-  function commit(next: TimeRangeValue) {
+  function commit(next: TimeRangeValue): void {
+    if (!next.mode) {
+      error = ui.modeDefaultUnavailable;
+      return;
+    }
     const raw =
       timeAvailabilityIssue(declaration, { type: 'timeRange', ...next }, snapshot, revision) ??
       timeFilterBoundaryError(declaration, { type: 'timeRange', ...next }) ??
       '';
     error = localizeEngineErrorMessage(raw, locale);
     if (!error) {
-      memory = { ...memory, [next.mode!]: next };
+      memory = { ...memory, [next.mode]: next };
       onchange(next);
     }
   }
-  function changeMode(next: TimeMode) {
+  function changeMode(next: TimeMode): void {
     const now = new Date();
     const remembered = memory[next];
     const legal = (range: TimeRangeValue) =>

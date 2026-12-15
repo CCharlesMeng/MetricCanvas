@@ -1,33 +1,44 @@
 import type { UiTreeNode } from '@metriccanvas/ui';
 import type { FilterCandidate } from '../../../runtime/src';
+
+export function candidateTreeKey(level: string | undefined, value: string): string {
+  return JSON.stringify([level ?? null, value]);
+}
+
+/** Parent links can point forward. Build every node before attaching any children. */
+export function linkCandidateTree<T extends object>(
+  candidates: readonly FilterCandidate[],
+  create: (candidate: FilterCandidate, key: string) => T,
+): { roots: T[]; nodes: ReadonlyMap<string, T> } {
+  const nodes = new Map<string, T & { children: T[] }>();
+  const ordered = candidates.map((candidate) => {
+    const key = candidateTreeKey(candidate.level, candidate.value);
+    const node: T & { children: T[] } = { ...create(candidate, key), children: [] };
+    nodes.set(key, node);
+    return node;
+  });
+  const roots: T[] = [];
+  for (const [index, node] of ordered.entries()) {
+    const link = candidates[index].parent;
+    const parent = link && nodes.get(candidateTreeKey(link.level, link.value));
+    if (parent) {
+      parent.children.push(node);
+    } else {
+      roots.push(node);
+    }
+  }
+  return { roots, nodes };
+}
+
 /** Explicit identities: never derive hierarchy from business codes or labels. */
 export function structuralTree(
   candidates: readonly FilterCandidate[],
   level: string,
 ): UiTreeNode[] {
-  const key = (level: string | undefined, value: string) => JSON.stringify([level ?? null, value]);
-  const nodes = new Map(
-    candidates.map((candidate) => [
-      key(candidate.level, candidate.value),
-      {
-        key: key(candidate.level, candidate.value),
-        label: candidate.label,
-        disabled: candidate.disabled,
-        ...(candidate.level === level ? { value: candidate.value } : {}),
-        children: [],
-      } as UiTreeNode,
-    ]),
-  );
-  const roots: UiTreeNode[] = [];
-  for (const candidate of candidates) {
-    const node = nodes.get(key(candidate.level, candidate.value))!;
-    const parent =
-      candidate.parent && nodes.get(key(candidate.parent.level, candidate.parent.value));
-    if (parent) {
-      parent.children!.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
-  return roots;
+  return linkCandidateTree<UiTreeNode>(candidates, (candidate, key) => ({
+    key,
+    label: candidate.label,
+    disabled: candidate.disabled,
+    ...(candidate.level === level ? { value: candidate.value } : {}),
+  })).roots;
 }

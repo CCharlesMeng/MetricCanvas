@@ -61,7 +61,7 @@
       {label}
       {disabled}
       levels={source.declaration.hierarchy}
-      level={source.level ?? source.declaration.defaultLevel ?? source.declaration.hierarchy[0]!.id}
+      level={source.level ?? source.declaration.defaultLevel ?? source.declaration.hierarchy[0].id}
       values={source.values}
       snapshot={source.candidates}
       required={source.declaration.selection?.required}

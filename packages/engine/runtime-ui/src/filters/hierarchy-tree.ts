@@ -7,6 +7,7 @@ import {
 } from '@metriccanvas/page/internal';
 import type { UiTreeOption } from '@metriccanvas/ui';
 import type { DimensionValuesSnapshot, FilterCandidate } from '../../../runtime/src';
+import { candidateTreeKey, linkCandidateTree } from './structural-tree';
 
 /** Explicit pickers remain opt-in; a single hierarchy chooses its level in the tree. */
 export function usesHierarchyTree(display: string, mode?: string, picker?: string): boolean {
@@ -14,7 +15,7 @@ export function usesHierarchyTree(display: string, mode?: string, picker?: strin
 }
 
 export function hierarchyNodeKey(level: string, value: string): string {
-  return JSON.stringify([level, value]);
+  return candidateTreeKey(level, value);
 }
 
 function invalidTree(): DimensionValuesSnapshot {
@@ -44,7 +45,7 @@ export function hierarchyTreeSnapshot(
       continue;
     }
     for (const candidate of batch.candidates) {
-      const key = hierarchyNodeKey(candidate.level!, candidate.value);
+      const key = candidateTreeKey(candidate.level, candidate.value);
       const previous = candidates.get(key);
       if (previous && canonicalizeJson(previous) !== canonicalizeJson(candidate)) {
         return invalidTree();
@@ -64,7 +65,7 @@ export function hierarchyTreeSnapshot(
   if (
     levels.some(
       (level, index) =>
-        batches[index]!.status === 'empty' && nodes.some((node) => node.level === level.id),
+        batches[index].status === 'empty' && nodes.some((node) => node.level === level.id),
     )
   ) {
     return invalidTree();
@@ -108,28 +109,11 @@ export function hierarchyTreeOptions(
   groupLevels?: readonly FilterHierarchyLevel[],
 ): UiTreeOption[] {
   const candidates = snapshot.status === 'ready' ? snapshot.candidates : [];
-  const nodes = new Map<string, UiTreeOption>();
-  for (const candidate of candidates) {
-    const key = hierarchyNodeKey(candidate.level!, candidate.value);
-    nodes.set(key, {
-      value: key,
-      label: candidate.label,
-      disabled: candidate.disabled,
-      children: [],
-    });
-  }
-  const roots: UiTreeOption[] = [];
-  for (const candidate of candidates) {
-    const node = nodes.get(hierarchyNodeKey(candidate.level!, candidate.value))!;
-    const parent =
-      candidate.parent &&
-      nodes.get(hierarchyNodeKey(candidate.parent.level, candidate.parent.value));
-    if (parent) {
-      parent.children!.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
+  const { roots, nodes } = linkCandidateTree<UiTreeOption>(candidates, (candidate, key) => ({
+    value: key,
+    label: candidate.label,
+    disabled: candidate.disabled,
+  }));
   for (const value of values) {
     const key = hierarchyNodeKey(level, value);
     if (!nodes.has(key)) {
@@ -165,7 +149,7 @@ export function hierarchyTreeSelection(
     return;
   }
   const selected = snapshot.candidates.find(
-    (candidate) => hierarchyNodeKey(candidate.level!, candidate.value) === keys[0],
+    (candidate) => candidateTreeKey(candidate.level, candidate.value) === keys[0],
   );
   if (!selected?.level || selected.disabled) {
     return;

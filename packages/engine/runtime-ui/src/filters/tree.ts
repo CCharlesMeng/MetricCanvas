@@ -43,14 +43,13 @@ export function buildFilterTree(
     const labelSegments = option.label.split('/');
     let path = '';
     let siblings = roots;
-    let node: FilterTreeNode | undefined;
     for (const [index, segment] of valueSegments.entries()) {
       path = path ? `${path}/${segment}` : segment;
-      node = byPath.get(path);
+      let node = byPath.get(path);
       if (!node) {
         let label: string;
         if (labelSegments.length === valueSegments.length) {
-          label = labelSegments[index]!;
+          label = labelSegments[index];
         } else {
           label = index === valueSegments.length - 1 ? option.label : segment;
         }
@@ -64,11 +63,13 @@ export function buildFilterTree(
         byPath.set(path, node);
         siblings.push(node);
       }
+      if (index === valueSegments.length - 1) {
+        node.value = option.value;
+        node.disabled = option.disabled;
+      }
       node.leaves.push(option.value);
       siblings = node.children;
     }
-    node!.value = option.value;
-    node!.disabled = option.disabled;
   }
   return roots;
 }
@@ -119,8 +120,19 @@ function buildExplicitTree(
     });
     parents.set(option.value, option.parentValue);
   }
+  function parentNode(value: string): FilterTreeNode | undefined {
+    const parent = parents.get(value);
+    if (parent === undefined) {
+      return;
+    }
+    const owner = nodes.get(parent);
+    if (!owner) {
+      throw new Error('UNKNOWN_CANDIDATE_PARENT');
+    }
+    return owner;
+  }
   const complete = new Set<string>();
-  function check(value: string, visiting: Set<string>) {
+  function check(value: string, visiting: Set<string>): void {
     if (complete.has(value)) {
       return;
     }
@@ -128,12 +140,9 @@ function buildExplicitTree(
       throw new Error('CYCLIC_CANDIDATE');
     }
     visiting.add(value);
-    const parent = parents.get(value);
-    if (parent !== undefined) {
-      if (!nodes.has(parent)) {
-        throw new Error('UNKNOWN_CANDIDATE_PARENT');
-      }
-      check(parent, visiting);
+    const parent = parentNode(value);
+    if (parent) {
+      check(parent.path, visiting);
     }
     visiting.delete(value);
     complete.add(value);
@@ -143,15 +152,15 @@ function buildExplicitTree(
   }
   const roots: FilterTreeNode[] = [];
   for (const [value, node] of nodes) {
-    const parent = parents.get(value);
-    if (parent === undefined) {
-      roots.push(node);
+    const parent = parentNode(value);
+    if (parent) {
+      parent.children.push(node);
     } else {
-      nodes.get(parent)!.children.push(node);
+      roots.push(node);
     }
   }
   function collect(node: FilterTreeNode): string[] {
-    node.leaves = [node.value!, ...node.children.flatMap(collect)];
+    node.leaves = [node.path, ...node.children.flatMap(collect)];
     return node.leaves;
   }
   roots.forEach(collect);
