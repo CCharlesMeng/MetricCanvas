@@ -18,6 +18,54 @@ import { type RuntimeDataGateway } from '../src';
 
 describe('hierarchy-selection', () => {
   const parent = { 'row-id': 1, 'region-id': 'R01', 'region-name': '华东', amount: 1200 };
+  it('rejects stale child inputs when the table loses its expansion or selection', () => {
+    const { page, table, filters } = hierarchyFixture();
+    const context = { filters, params: new Map() };
+    const choice = {
+      status: 'selected' as const,
+      identity: 'R01/O101',
+      parentValue: 'R01',
+      childValue: 'O101',
+    };
+    const expansion = table.props.rowExpansion;
+    if (!expansion?.selection) {
+      throw new Error('Expected hierarchy fixture');
+    }
+    const fetchData = vi.fn();
+    const changed = vi.fn();
+    const session = createHierarchySelectionSession(page, table, { fetchData }, changed);
+    try {
+      delete expansion.selection;
+      expect(() => session.sync(context)).toThrow('私有选择输入无效');
+      expect(() => rowExpansionFilters(page, table, parent, context, choice)).toThrow(
+        '子级归属与当前父行不匹配',
+      );
+      delete table.props.rowExpansion;
+      expect(() => rowExpansionFilters(page, table, parent, context, choice)).toThrow(
+        '私有选择输入无效',
+      );
+      expect(fetchData).not.toHaveBeenCalled();
+      expect(changed).not.toHaveBeenCalled();
+      expect(filters.has('detail-office')).toBe(false);
+    } finally {
+      session.dispose();
+    }
+  });
+
+  it('never injects a child value after its private dimension is removed', () => {
+    const { page, table, filters } = hierarchyFixture();
+    page.filters = page.filters?.filter((filter) => filter.id !== 'detail-office');
+    expect(() =>
+      rowExpansionFilters(page, table, parent, { filters, params: new Map() }, {
+        status: 'selected',
+        identity: 'R01/O101',
+        parentValue: 'R01',
+        childValue: 'O101',
+      }),
+    ).toThrow('私有选择输入无效');
+    expect(filters.has('detail-office')).toBe(false);
+  });
+
   it('executes only the complete parent on first screen and keeps selection out of parent inputs', async () => {
     const { page, filters } = hierarchyFixture();
     const sim = await hierarchySim();

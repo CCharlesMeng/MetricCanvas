@@ -212,3 +212,12 @@ it('expands only visible same-row peers, restores all markers and resolves a rep
   );
   expect(resolveExpandedTableCell(grid, table.element(), new Set(), previous)).toBeUndefined();
 });
+
+it('restores an expanded cell even if its grid detached before the click', (): void => {
+  const table = new Cell(0, 20);
+  const expanded = expandTableRow(table.element());
+  expect(expanded.peers).toEqual([]);
+  expect(table.attributes.has('data-table-expanded')).toBe(true);
+  restoreTableRow(expanded);
+  expect(table.attributes.size).toBe(0);
+});

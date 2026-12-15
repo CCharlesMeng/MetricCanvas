@@ -4,9 +4,45 @@ import ExcelJS from 'exceljs';
 import { parsePage } from '@metriccanvas/page';
 import type { EffectiveQuery, TableComponent } from '@metriccanvas/page/internal';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
-import { prepareTableExport } from '../src/table/export/prepare';
+import { detailExportData, prepareTableExport } from '../src/table/export/prepare';
+import { hierarchyWorkbookSheet } from '../src/table/export/workbook-hierarchy';
+import { declaredQuerySort } from '../src/table/query-sort';
+import { hierarchyFixture } from '../../runtime/tests/hierarchy-fixture';
 import { searchTableRows } from '../src/table/search';
 import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
+
+it('refuses detail export when the main binding is lost or its result is incomplete', () => {
+  const { page, table } = hierarchyFixture();
+  const sourceId = table.data.main;
+  const partial = new Map([[sourceId, { status: 'ready' as const, rows: [], totalCount: 2 }]]);
+  expect(() => detailExportData(page, table, partial)).toThrow('详情表格缺少完整结果');
+  Reflect.deleteProperty(table.data, 'main');
+  expect(() => detailExportData(page, table, new Map())).toThrow('详情表格缺少完整结果');
+});
+
+it('does not show a default order for a query without a request body', () => {
+  const { page, table, filters } = hierarchyFixture();
+  const source = page.dataSources[table.data.main];
+  if (source.source.type !== 'query') {
+    throw new Error('Expected a query in the hierarchy fixture');
+  }
+  Reflect.deleteProperty(source.source.query, 'body');
+  expect(declaredQuerySort(source, filters)).toEqual([]);
+});
+
+it('rejects a parent worksheet without the corresponding child instances', () => {
+  const { page, table } = hierarchyFixture();
+  const snapshots = new Map([
+    [table.data.main, { status: 'ready' as const, rows: [{ 'row-id': 1 }], totalCount: 1 }],
+  ]);
+  const data = detailExportData(page, table, snapshots);
+  const signal = new AbortController().signal;
+  for (const children of [undefined, []]) {
+    expect(() =>
+      hierarchyWorkbookSheet({ component: table, data, name: '地区', children }, signal),
+    ).toThrow('父子导出实例数量不一致');
+  }
+});
 
 it('matches case-insensitive literal text across fields before pagination', () => {
   const rows = [
