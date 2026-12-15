@@ -1,10 +1,30 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { detailsPopover } from '../src/shared/details-popover';
 import { movePopoverFocus, observePopover, popoverPosition } from '../src/shared/popover';
 import { createSearchInput } from '../src/shared/search-input';
 
 afterEach((): void => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+it('rejects a missing details panel before observing or listening', (): void => {
+  const listen = vi.fn();
+  const observe = vi.fn();
+  vi.stubGlobal(
+    'MutationObserver',
+    class {
+      observe = observe;
+    },
+  );
+  const details = {
+    ownerDocument: { defaultView: { HTMLElement: class {} } },
+    querySelector: (): { nextElementSibling: null } => ({ nextElementSibling: null }),
+    addEventListener: listen,
+  } as unknown as HTMLDetailsElement;
+  expect((): ReturnType<typeof detailsPopover> => detailsPopover(details)).toThrow(TypeError);
+  expect(listen).not.toHaveBeenCalled();
+  expect(observe).not.toHaveBeenCalled();
 });
 
 it('limits a menu to the available side, preserving the scroll position while measuring it', (): void => {
@@ -67,6 +87,41 @@ it.each([
     }
   },
 );
+
+it('rejects an owner without a window before installing a document listener', (): void => {
+  const addEventListener = vi.fn();
+  const anchor = {
+    ownerDocument: { defaultView: null, addEventListener },
+  } as unknown as HTMLElement;
+  expect((): (() => void) => observePopover(anchor, vi.fn())).toThrow(TypeError);
+  expect(addEventListener).not.toHaveBeenCalled();
+});
+
+it('releases partial observations when the panel cannot be observed', (): void => {
+  const view = new EventTarget();
+  const doc = Object.assign(new EventTarget(), { defaultView: view });
+  const anchor = { ownerDocument: doc } as unknown as HTMLElement;
+  const panel = { ownerDocument: doc } as unknown as HTMLElement;
+  const disconnect = vi.fn();
+  const place = vi.fn();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      disconnect = disconnect;
+      observe(node: HTMLElement): void {
+        if (node === panel) {
+          throw new Error('panel observation rejected');
+        }
+      }
+    },
+  );
+  expect((): (() => void) => observePopover(anchor, place, panel)).toThrow(
+    'panel observation rejected',
+  );
+  view.dispatchEvent(new Event('resize'));
+  expect(place).not.toHaveBeenCalled();
+  expect(disconnect).toHaveBeenCalledOnce();
+});
 
 it('repositions for outer scrolling and viewport changes, then releases every listener', (): void => {
   const visualViewport = new EventTarget();

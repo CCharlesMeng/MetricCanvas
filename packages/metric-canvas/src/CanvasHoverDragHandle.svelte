@@ -21,7 +21,7 @@
   const ui = $derived(readUi());
   let actions = $state<HTMLDivElement>();
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!target || !actions) {
       return;
     }

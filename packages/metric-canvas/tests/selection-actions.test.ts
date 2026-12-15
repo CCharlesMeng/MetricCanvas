@@ -103,6 +103,48 @@ class Selection {
   }
 }
 
+it('rejects a missing window before observing either element', (): void => {
+  const target = { ownerDocument: { defaultView: null } } as unknown as HTMLElement;
+  const actions = {} as HTMLElement;
+  const observe = vi.fn();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = observe;
+    },
+  );
+  expect((): (() => void) => observeSelectionActions(target, actions)).toThrow(TypeError);
+  expect(observe).not.toHaveBeenCalled();
+});
+
+it('disconnects partially observed selection targets on registration failure', (): void => {
+  const state = new Selection();
+  const observe = vi
+    .fn()
+    .mockImplementationOnce((): void => {})
+    .mockImplementationOnce((): never => {
+      throw new Error('actions observation rejected');
+    });
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe = observe;
+      disconnect = disconnect;
+    },
+  );
+  const subscribe = vi.spyOn(state.view, 'addEventListener');
+  const start = (): (() => void) =>
+    observeSelectionActions(
+      state.target as unknown as HTMLElement,
+      state.actions as unknown as HTMLElement,
+    );
+  expect(start).toThrow('actions observation rejected');
+  expect(observe).toHaveBeenCalledTimes(2);
+  expect(disconnect).toHaveBeenCalledOnce();
+  expect(subscribe).not.toHaveBeenCalled();
+});
+
 it('aligns above the cell, flips below the clipped top edge and hides outside the scrollport', (): void => {
   const selection = new Selection();
   const stop = selection.observe();
@@ -150,6 +192,20 @@ it('yields only to an overlapping external popup and resumes when it closes', ()
   } finally {
     stop();
   }
+});
+
+it('coalesces and cancels a pending frame even when the browser returns id zero', (): void => {
+  const selection = new Selection();
+  const { view } = selection;
+  vi.spyOn(view, 'requestAnimationFrame').mockImplementation((callback): number => {
+    view.pending.set(0, callback);
+    return 0;
+  });
+  const stop = selection.observe();
+  view.dispatchEvent(new Event('resize'));
+  expect(view.requestAnimationFrame).toHaveBeenCalledOnce();
+  stop();
+  expect(view.pending.size).toBe(0);
 });
 
 it('coalesces geometry changes and prevents queued frames reopening disposed actions', (): void => {

@@ -1,6 +1,17 @@
+function ownerWindow(anchor: HTMLElement): Window {
+  const view = anchor.ownerDocument.defaultView;
+  if (!view) {
+    throw new TypeError('Popover requires an owner document with a window');
+  }
+  return view;
+}
+
 /** Measure the CSS-limited panel, then constrain it to the chosen viewport side. */
-export function popoverPosition(anchor: HTMLElement, panel: HTMLElement) {
-  const win = anchor.ownerDocument.defaultView!;
+export function popoverPosition(
+  anchor: HTMLElement,
+  panel: HTMLElement,
+): { left: number; top: number; width: number; visible: boolean } {
+  const win = ownerWindow(anchor);
   const viewport = win.visualViewport;
   const x = viewport?.offsetLeft ?? 0;
   const y = viewport?.offsetTop ?? 0;
@@ -29,31 +40,42 @@ export function popoverPosition(anchor: HTMLElement, panel: HTMLElement) {
       rect.bottom >= y && rect.top <= y + height && rect.right >= x && rect.left <= x + width,
   };
 }
-export function observePopover(anchor: HTMLElement, place: () => void, panel?: HTMLElement): () => void {
+export function observePopover(
+  anchor: HTMLElement,
+  place: () => void,
+  panel?: HTMLElement,
+): () => void {
   const doc = anchor.ownerDocument;
-  const win = doc.defaultView!;
+  const win = ownerWindow(anchor);
   const onscroll = (event: Event): void => {
     if (panel && event.target instanceof Node && panel.contains(event.target)) {
       return;
     }
     place();
   };
-  doc.addEventListener('scroll', onscroll, true);
-  win.addEventListener('resize', place);
-  win.visualViewport?.addEventListener('resize', place);
-  win.visualViewport?.addEventListener('scroll', place);
   const observer = new ResizeObserver(place);
-  observer.observe(anchor);
-  if (panel) {
-    observer.observe(panel);
+  try {
+    observer.observe(anchor);
+    if (panel) {
+      observer.observe(panel);
+    }
+    doc.addEventListener('scroll', onscroll, true);
+    win.addEventListener('resize', place);
+    win.visualViewport?.addEventListener('resize', place);
+    win.visualViewport?.addEventListener('scroll', place);
+  } catch (error) {
+    stop();
+    throw error;
   }
-  return (): void => {
+  return stop;
+
+  function stop(): void {
     doc.removeEventListener('scroll', onscroll, true);
     win.removeEventListener('resize', place);
     win.visualViewport?.removeEventListener('resize', place);
     win.visualViewport?.removeEventListener('scroll', place);
     observer.disconnect();
-  };
+  }
 }
 export function movePopoverFocus(event: KeyboardEvent, panel: HTMLElement): boolean {
   if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {

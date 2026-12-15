@@ -58,8 +58,8 @@
     {#if searchable}<input type="search" aria-label={formatUiTemplate(ui.searchPrefix, formatUiTemplate(ui.candidatesSuffix, label))} placeholder={ui.filterCandidatesPlaceholder} bind:value={keyword} disabled={disabled || loading}/>{/if}
     {#if loading}<LoadingPlaceholder />{/if}
     {#if error}<span role="alert">{error}</span>{/if}
-    {#each filtered as option(option.value)}<label><input type="checkbox" checked={value.includes(option.value)} disabled={disabled || loading || option.disabled} onchange={() => toggle(option)}/>{option.label}</label>{/each}
-    {#if !required}<button type="button" disabled={disabled || loading} onclick={() => onchange([])}>{ui.clearFilter}</button><button type="button" disabled={disabled || loading} onclick={() => onchange(options.filter(o => !o.disabled).map(o => o.value))}>{ui.selectAll}</button>{/if}
+    {#each filtered as option(option.value)}<label><input type="checkbox" checked={value.includes(option.value)} disabled={disabled || loading || option.disabled} onchange={(): void => toggle(option)}/>{option.label}</label>{/each}
+    {#if !required}<button type="button" disabled={disabled || loading} onclick={(): void => onchange([])}>{ui.clearFilter}</button><button type="button" disabled={disabled || loading} onclick={(): void => onchange(options.filter((o): boolean => !o.disabled).map((o): string => o.value))}>{ui.selectAll}</button>{/if}
   </div>
 </details>
 <style>

@@ -38,13 +38,13 @@
   );
 </script>
 
-<svelte:window ondragend={() => dragSource = null} ondrop={() => dragSource = null} />
+<svelte:window ondragend={(): null => dragSource = null} ondrop={(): null => dragSource = null} />
 
 <div class="metric-canvas" class:authoring-is-dragging={dragSource !== null}>
   <RuntimeSurface {...runtime}>
     {#snippet sectionsContent(sections: readonly PageSection[], componentContent: ComponentContent)}
       {#each resolveAuthoringSections(sections, authoring?.draftSections) as section (section.id)}
-        <AuthoringSection {section} {authoring} {componentContent} {dragSource} onDragSourceChange={source => dragSource = source} />
+        <AuthoringSection {section} {authoring} {componentContent} {dragSource} onDragSourceChange={(source): AuthoringComponentLocator | null => dragSource = source} />
       {/each}
     {/snippet}
   </RuntimeSurface>

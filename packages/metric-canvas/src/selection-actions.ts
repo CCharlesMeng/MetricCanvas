@@ -9,10 +9,7 @@ function rectsOverlap(a: RectBox, b: RectBox): boolean {
   return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
 
-function collectVisibleBounds(
-  ancestors: readonly HTMLElement[],
-  view: Window,
-): RectBox {
+function collectVisibleBounds(ancestors: readonly HTMLElement[], view: Window): RectBox {
   const visible: RectBox = { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight };
   for (const node of ancestors) {
     const style = view.getComputedStyle(node);
@@ -71,8 +68,12 @@ function hideIfOpen(actions: HTMLElement): void {
  * an open dropdown/popover inside the target overlaps the action bar.
  */
 export function observeSelectionActions(target: HTMLElement, actions: HTMLElement): () => void {
-  const view = target.ownerDocument.defaultView!;
-  let frame = 0;
+  const owner = target.ownerDocument.defaultView;
+  if (!owner) {
+    throw new TypeError('Selection actions require a target document with a window');
+  }
+  const view = owner;
+  let frame: number | undefined;
   let disposed = false;
   const ancestors: HTMLElement[] = [];
   for (let node = target.parentElement; node; node = node.parentElement) {
@@ -80,7 +81,7 @@ export function observeSelectionActions(target: HTMLElement, actions: HTMLElemen
   }
 
   function update(): void {
-    frame = 0;
+    frame = undefined;
     if (disposed || !target.isConnected || !actions.isConnected) {
       return;
     }
@@ -119,31 +120,42 @@ export function observeSelectionActions(target: HTMLElement, actions: HTMLElemen
   }
 
   function schedule(): void {
-    if (!disposed && !frame) {
+    if (!disposed && frame === undefined) {
       frame = view.requestAnimationFrame(update);
     }
   }
 
   const observer = new ResizeObserver(schedule);
-  for (const node of [target, actions, ...ancestors]) {
-    observer.observe(node);
+  try {
+    for (const node of [target, actions, ...ancestors]) {
+      observer.observe(node);
+    }
+    view.addEventListener('scroll', schedule, true);
+    view.addEventListener('resize', schedule);
+    target.addEventListener('toggle', schedule, true);
+    target.addEventListener('click', schedule);
+    schedule();
+  } catch (error) {
+    release();
+    throw error;
   }
-  view.addEventListener('scroll', schedule, true);
-  view.addEventListener('resize', schedule);
-  target.addEventListener('toggle', schedule, true);
-  target.addEventListener('click', schedule);
-  schedule();
 
   return (): void => {
+    release();
+    if (actions.isConnected) {
+      hideIfOpen(actions);
+    }
+  };
+
+  function release(): void {
     disposed = true;
     observer.disconnect();
     view.removeEventListener('scroll', schedule, true);
     view.removeEventListener('resize', schedule);
     target.removeEventListener('toggle', schedule, true);
     target.removeEventListener('click', schedule);
-    view.cancelAnimationFrame(frame);
-    if (actions.isConnected) {
-      hideIfOpen(actions);
+    if (frame !== undefined) {
+      view.cancelAnimationFrame(frame);
     }
-  };
+  }
 }

@@ -15,7 +15,7 @@
   const { layout: _defaultLayout, ...baseContent } = document;
   const content = {
     ...baseContent,
-    sections: baseContent.sections.map((section) => ({
+    sections: baseContent.sections.map((section): (typeof baseContent.sections)[number] => ({
       ...section,
       container: params.get('container') === 'panel' ? 'panel' : section.container,
     })),
@@ -28,6 +28,9 @@
   } else {
     initial = { ...content, schemaVersion: '6.5', layout };
   }
+  // The edit is validated by validDocument before it can replace the current page.
+  type PendingComponent = { id: string; type: string; props?: object; layout?: object };
+  type PendingSection = { id: string; components: PendingComponent[] };
   let current = $state.raw(validDocument(initial));
   let selected = $state<AuthoringComponentLocator>();
   let enabled = $state(true);
@@ -47,9 +50,9 @@
     if (intent.type === 'edit_component') {
       current = validDocument({
         ...current,
-        sections: current.sections.map((section) => ({
+        sections: current.sections.map((section): PendingSection => ({
           ...section,
-          components: section.components.map((component) =>
+          components: section.components.map((component): PendingComponent =>
             component.id === intent.locator.componentId
               ? {
                   ...component,
@@ -68,8 +71,11 @@
       });
     }
     if (intent.type === 'move_component' && draftSections) {
-      const from = draftSections.find((section): boolean => section.id === intent.locator.sectionId)!;
-      const to = draftSections.find((section): boolean => section.id === intent.destination.sectionId)!;
+      const from = draftSections.find((section): boolean => section.id === intent.locator.sectionId);
+      const to = draftSections.find((section): boolean => section.id === intent.destination.sectionId);
+      if (!from || !to) {
+        throw new Error('Expected both draft sections in the drag fixture');
+      }
       const index = from.componentIds.indexOf(intent.locator.componentId);
       const target = normalizeAuthoringDropTarget(
         { sectionId: from.id, index },
@@ -79,7 +85,7 @@
       if (target.kind !== 'move') {
         return;
       }
-      draftSections = draftSections.map((section) => {
+      draftSections = draftSections.map((section): AuthoringDraftSection => {
         const ids = section.componentIds.filter((id): boolean => id !== intent.locator.componentId);
         if (section.id === to.id) {
           ids.splice(target.destination.index, 0, intent.locator.componentId);
@@ -91,15 +97,15 @@
 </script>
 
 <nav>
-  <button onclick={() => enabled = !enabled}>切换编辑</button>
-  <button onclick={() => inlineControls = !inlineControls}>切换控件</button>
-  <button onclick={() => mounted = !mounted}>挂载开关</button>
-  <button onclick={() => draftSections = [
-    ...current.sections.map((section) => ({ id: section.id, title: section.title, container: section.container, componentIds: section.components.map((component) => component.id) })),
-    { id: 'empty', title: '草稿空分区', container: 'card', componentIds: [] }
+  <button onclick={(): boolean => enabled = !enabled}>切换编辑</button>
+  <button onclick={(): boolean => inlineControls = !inlineControls}>切换控件</button>
+  <button onclick={(): boolean => mounted = !mounted}>挂载开关</button>
+  <button onclick={(): AuthoringDraftSection[] => draftSections = [
+    ...current.sections.map((section): AuthoringDraftSection => ({ id: section.id, title: section.title, container: section.container, componentIds: section.components.map((component): string => component.id) })),
+    { id: 'empty', title: '草稿空分区', container: 'card', componentIds: [] },
   ]}>添加空分区</button>
-  <button onclick={() => draftSections = [{ id: 'bad', componentIds: ['missing'] }]}>无效草稿</button>
-  <button onclick={() => current = validDocument({ ...document, id: 'replacement' })}>替换文档</button>
+  <button onclick={(): AuthoringDraftSection[] => draftSections = [{ id: 'bad', componentIds: ['missing'] }]}>无效草稿</button>
+  <button onclick={(): ReturnType<typeof validDocument> => current = validDocument({ ...document, id: 'replacement' })}>替换文档</button>
 </nav>
 <output data-document hidden>{JSON.stringify(current)}</output>
 <output data-calls>{JSON.stringify(calls)}</output>

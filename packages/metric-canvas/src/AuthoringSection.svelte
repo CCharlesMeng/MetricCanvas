@@ -114,7 +114,7 @@
   }
 
   function attachCell(component: Component, index: number): Attachment<HTMLElement> {
-    return (node) => {
+    return (node): (() => void) | undefined => {
       if (!authoring) {
         return;
       }
@@ -422,7 +422,7 @@
 
 
 <RuntimeSection {section} {componentContent} cellAttachment={attachCell}
-  onbeforeselect={authoring ? (component) => authoring?.onintent({ type: 'select_component', locator: locator(component.id) }) : undefined}>
+  onbeforeselect={authoring ? (component): void => authoring?.onintent({ type: 'select_component', locator: locator(component.id) }) : undefined}>
   {#snippet emptyContent()}
     {#if authoring}
       <div
@@ -432,10 +432,10 @@
         data-drop-slot
         data-drop-index={dropSlots[0]}
         data-drop-active={activeDropIndex === dropSlots[0]}
-        ondragenter={(event) => dragOverSlot(event, dropSlots[0] ?? 0)}
-        ondragover={(event) => dragOverSlot(event, dropSlots[0] ?? 0)}
-        ondragleave={(event) => dragLeaveSlot(event, dropSlots[0] ?? 0)}
-        ondrop={(event) => dropAt(event, dropSlots[0] ?? 0)}
+        ondragenter={(event): void => dragOverSlot(event, dropSlots[0] ?? 0)}
+        ondragover={(event): void => dragOverSlot(event, dropSlots[0] ?? 0)}
+        ondragleave={(event): void => dragLeaveSlot(event, dropSlots[0] ?? 0)}
+        ondrop={(event): void => dropAt(event, dropSlots[0] ?? 0)}
       >{ui.authoringDropHint}</div>
     {/if}
   {/snippet}
@@ -444,12 +444,12 @@
           {#if !contextualActions && !selected(component.id) && (isAuthoringMovableComponent(component) || authoring.allowDelete)}
             <div class="authoring-toolbar">
               {#if isAuthoringMovableComponent(component)}
-                <button type="button" class="authoring-drag-handle" draggable="true" aria-label={formatUiMessage(ui.authoringDragAria, component.id)} title={ui.authoringDragTitle} ondragstart={event => dragStart(event, component.id)}>
+                <button type="button" class="authoring-drag-handle" draggable="true" aria-label={formatUiMessage(ui.authoringDragAria, component.id)} title={ui.authoringDragTitle} ondragstart={(event): void => dragStart(event, component.id)}>
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="3" r="1.3"/><circle cx="11" cy="3" r="1.3"/><circle cx="5" cy="8" r="1.3"/><circle cx="11" cy="8" r="1.3"/><circle cx="5" cy="13" r="1.3"/><circle cx="11" cy="13" r="1.3"/></svg>
                 </button>
               {/if}
               {#if authoring.allowDelete}
-                <button type="button" class="authoring-delete" aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)} title={ui.authoringDeleteTitle} onclick={() => remove(component)}>
+                <button type="button" class="authoring-delete" aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)} title={ui.authoringDeleteTitle} onclick={(): void => remove(component)}>
                   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.5 6v5M9.5 6v5"/></svg>
                 </button>
               {/if}
@@ -462,10 +462,10 @@
             data-drop-slot
             data-drop-index={componentIndex}
             data-drop-active={activeDropIndex === componentIndex}
-            ondragenter={(event) => dragOverSlot(event, componentIndex)}
-            ondragover={(event) => dragOverSlot(event, componentIndex)}
-            ondragleave={(event) => dragLeaveSlot(event, componentIndex)}
-            ondrop={(event) => dropAt(event, componentIndex)}
+            ondragenter={(event): void => dragOverSlot(event, componentIndex)}
+            ondragover={(event): void => dragOverSlot(event, componentIndex)}
+            ondragleave={(event): void => dragLeaveSlot(event, componentIndex)}
+            ondrop={(event): void => dropAt(event, componentIndex)}
           ></div>
           {#if componentIndex === section.components.length - 1}
             <div
@@ -475,17 +475,17 @@
               data-drop-slot
               data-drop-index={dropSlots.at(-1)}
               data-drop-active={activeDropIndex === dropSlots.at(-1)}
-              ondragenter={(event) => dragOverSlot(event, dropSlots.at(-1) ?? 0)}
-              ondragover={(event) => dragOverSlot(event, dropSlots.at(-1) ?? 0)}
-              ondragleave={(event) => dragLeaveSlot(event, dropSlots.at(-1) ?? 0)}
-              ondrop={(event) => dropAt(event, dropSlots.at(-1) ?? 0)}
+              ondragenter={(event): void => dragOverSlot(event, dropSlots.at(-1) ?? 0)}
+              ondragover={(event): void => dragOverSlot(event, dropSlots.at(-1) ?? 0)}
+              ondragleave={(event): void => dragLeaveSlot(event, dropSlots.at(-1) ?? 0)}
+              ondrop={(event): void => dropAt(event, dropSlots.at(-1) ?? 0)}
             ></div>
           {/if}
         {/if}
         {#if authoring && (authoring.inlineControls ?? true) && selected(component.id)}
           <div class="authoring-controls">
             {#if isAuthoringMovableComponent(component)}
-              <button type="button" class="authoring-drag-handle" draggable="true" aria-label={formatUiMessage(ui.authoringDragAria, component.id)} title={ui.authoringDragTitle} ondragstart={event => dragStart(event, component.id)}>
+              <button type="button" class="authoring-drag-handle" draggable="true" aria-label={formatUiMessage(ui.authoringDragAria, component.id)} title={ui.authoringDragTitle} ondragstart={(event): void => dragStart(event, component.id)}>
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="3" r="1.3"/><circle cx="11" cy="3" r="1.3"/><circle cx="5" cy="8" r="1.3"/><circle cx="11" cy="8" r="1.3"/><circle cx="5" cy="13" r="1.3"/><circle cx="11" cy="13" r="1.3"/></svg>
               </button>
             {/if}
@@ -494,14 +494,14 @@
               <input
                 aria-label={formatUiMessage(ui.authoringCanvasTitleAria, component.id)}
                 value={componentTitle(component) ?? ''}
-                onchange={(event) => editTitle(event, component)}
+                onchange={(event): void => editTitle(event, component)}
               />
             </label>
             <span class="authoring-span">{component.layout.span}/{columnCount}</span>
-            <button type="button" aria-label={ui.authoringShrink} disabled={component.type === 'iocHeader'} onclick={() => resize(component, -1)}>−</button>
-            <button type="button" aria-label={ui.authoringWiden} disabled={component.type === 'iocHeader'} onclick={() => resize(component, 1)}>＋</button>
+            <button type="button" aria-label={ui.authoringShrink} disabled={component.type === 'iocHeader'} onclick={(): void => resize(component, -1)}>−</button>
+            <button type="button" aria-label={ui.authoringWiden} disabled={component.type === 'iocHeader'} onclick={(): void => resize(component, 1)}>＋</button>
             {#if authoring.allowDelete}
-              <button type="button" class="authoring-delete" aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)} title={ui.authoringDeleteTitle} onclick={() => remove(component)}>
+              <button type="button" class="authoring-delete" aria-label={formatUiMessage(ui.authoringDeleteAria, component.id)} title={ui.authoringDeleteTitle} onclick={(): void => remove(component)}>
                 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4h12M6 4V2h4v2M4 4l.7 10h6.6L12 4M6.5 6v5M9.5 6v5"/></svg>
               </button>
             {/if}
@@ -518,17 +518,17 @@
     movable={isAuthoringMovableComponent(selectedComponent)}
     resizable={selectedComponent.type !== 'iocHeader'}
     allowDelete={authoring.allowDelete} onmove={moveSelected}
-    onresize={delta => resize(selectedComponent, delta)}
-    ondelete={() => remove(selectedComponent)}
-    ondragstart={event => dragStart(event, selectedComponent.id)} />
+    onresize={(delta): void => resize(selectedComponent, delta)}
+    ondelete={(): void => remove(selectedComponent)}
+    ondragstart={(event): void => dragStart(event, selectedComponent.id)} />
 {/if}
 
 {#if showHoverDrag && hoverState}
   <CanvasHoverDragHandle
     target={hoverState.cell}
     componentId={hoverState.component.id}
-    ondragstart={event => dragStart(event, hoverState!.component.id)}
+    ondragstart={(event): void => dragStart(event, hoverState!.component.id)}
     onpointerenter={cancelHoverClose}
-    onpointerleave={() => hoverState && scheduleHoverClose(hoverState.cell)}
+    onpointerleave={(): ReturnType<typeof scheduleHoverClose> | null => hoverState && scheduleHoverClose(hoverState.cell)}
   />
 {/if}

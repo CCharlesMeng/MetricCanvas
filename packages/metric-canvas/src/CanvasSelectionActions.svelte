@@ -36,7 +36,7 @@
   const readUi = useUiMessages();
   const ui = $derived(readUi());
   let actions = $state<HTMLDivElement>();
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!target || !actions) {
       return;
     }
@@ -70,14 +70,14 @@
   {/if}
   <span class="selection-title" title={title}>{title}</span>
   {#if movable}
-    <button type="button" aria-label={ui.authoringMoveUpAria} disabled={index <= 0} onclick={() => onmove(-1)}>{ui.authoringMoveUp}</button>
-    <button type="button" aria-label={ui.authoringMoveDownAria} disabled={index < 0 || index >= count - 1} onclick={() => onmove(1)}>{ui.authoringMoveDown}</button>
+    <button type="button" aria-label={ui.authoringMoveUpAria} disabled={index <= 0} onclick={(): void => onmove(-1)}>{ui.authoringMoveUp}</button>
+    <button type="button" aria-label={ui.authoringMoveDownAria} disabled={index < 0 || index >= count - 1} onclick={(): void => onmove(1)}>{ui.authoringMoveDown}</button>
   {/if}
   {#if resizable && onresize && span !== undefined && columnCount !== undefined}
     <span class="separator" aria-hidden="true"></span>
-    <button type="button" class="span-btn" aria-label={ui.authoringShrink} title={ui.authoringShrink} disabled={span <= 1} onclick={() => onresize(-1)}>−</button>
+    <button type="button" class="span-btn" aria-label={ui.authoringShrink} title={ui.authoringShrink} disabled={span <= 1} onclick={(): void => onresize(-1)}>−</button>
     <span class="selection-span" title={`${span}/${columnCount}`}>{formatSpan(span, columnCount)}</span>
-    <button type="button" class="span-btn" aria-label={ui.authoringWiden} title={ui.authoringWiden} disabled={span >= columnCount} onclick={() => onresize(1)}>＋</button>
+    <button type="button" class="span-btn" aria-label={ui.authoringWiden} title={ui.authoringWiden} disabled={span >= columnCount} onclick={(): void => onresize(1)}>＋</button>
   {/if}
   {#if allowDelete}<span class="separator" aria-hidden="true"></span><button type="button" class="delete" aria-label={formatUiMessage(ui.authoringDeleteAria, componentId)} onclick={ondelete}>{ui.authoringDeleteShort}</button>{/if}
 </div>

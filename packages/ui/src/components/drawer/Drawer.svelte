@@ -6,7 +6,7 @@
     const appRoot = element.closest<HTMLElement>('.platform-app');
     return appRoot ? appRoot.querySelector<HTMLElement>('.shell-main') : element.ownerDocument.body;
   }
-  function lockScroll(target: HTMLElement | null) {
+  function lockScroll(target: HTMLElement | null): (() => void) | undefined {
     if (!target) {
       return undefined;
     }
@@ -53,7 +53,7 @@
   let panel: HTMLDialogElement;
   let pressedBackdrop = false;
 
-  $effect(() => {
+  $effect((): (() => void) | undefined => {
     if (!open || !panel) {
       return;
     }
@@ -128,21 +128,21 @@
   aria-modal={mask && open ? true : undefined}
   style:--drawer-width={width}
   onkeydown={keydown}
-  oncancel={(event) => {
+  oncancel={(event): void => {
     event.preventDefault();
     if (closeOnPressEscape) { onclose('escape'); }
   }}
-  onpointerdown={(event) => {
+  onpointerdown={(event): void => {
     pressedBackdrop = isBackdrop(event);
   }}
-  onclick={(event) => {
+  onclick={(event): void => {
     if (pressedBackdrop && maskClosable && isBackdrop(event)) { onclose('mask'); }
     pressedBackdrop = false;
   }}
 >
   <header>
     <div class="title">{title}</div>
-    <button class="close" type="button" aria-label={readUi().closeDrawer} onclick={() => onclose('close')}>
+    <button class="close" type="button" aria-label={readUi().closeDrawer} onclick={(): void => onclose('close')}>
       <CloseIcon />
     </button>
   </header>

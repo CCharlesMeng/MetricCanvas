@@ -23,4 +23,4 @@
   } = $props();
   const effectivePlaceholder = $derived(placeholder ?? readUi().selectPlaceholder);
 </script>
-<Selection {options} value={value ? [value] : []} multiple={false} {disabled} {label} placeholder={effectivePlaceholder} {searchable} onchange={next => onchange?.(next[0] ?? '')}/>
+<Selection {options} value={value ? [value] : []} multiple={false} {disabled} {label} placeholder={effectivePlaceholder} {searchable} onchange={(next): void => onchange?.(next[0] ?? '')}/>

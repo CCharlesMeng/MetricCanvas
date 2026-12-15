@@ -30,7 +30,7 @@
     aria-expanded={open}
     aria-controls={`${id}-panel`}
     {disabled}
-    onclick={() => group.toggle(name)}
+    onclick={(): void => group.toggle(name)}
   >
     <svg viewBox="0 0 16 16" aria-hidden="true">
       <path d="M10.56 7.43c.32.31.32.82 0 1.13l-4.1 4.1c-.23.24-.61.24-.85 0a.61.61 0 0 1 0-.85L9.43 8 5.61 4.18a.607.607 0 0 1-.06-.78l.06-.07c.24-.24.62-.24.85 0l4.1 4.1Z" />

@@ -18,7 +18,7 @@
     children?: Snippet;
   } = $props();
 
-  let names = $derived.by(() => {
+  let names = $derived.by((): CollapseItemName[] => {
     if (Array.isArray(value)) {
       return value;
     }
