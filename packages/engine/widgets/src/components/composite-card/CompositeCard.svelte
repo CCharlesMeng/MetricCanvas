@@ -15,7 +15,7 @@
   const titleIcons = {
     opportunity: opportunityIconUrl,
     tieredManagement: managementIconUrl,
-    review: reviewIconUrl
+    review: reviewIconUrl,
   } as const;
 
   /**
@@ -32,7 +32,7 @@
     /** 子组件 ID 列表（与 spans 对齐），用于精准页内锚点定位。 */
     itemIds?: readonly string[];
     /** Runtime projects leading controls to intrinsic-width alignment groups. */
-    toolbar?: {left: number[]; right: number[]; count: number};
+    toolbar?: { left: number[]; right: number[]; count: number };
     /** Layout-owned drawing space; absent entries retain intrinsic sizing. */
     minHeights?: readonly number[];
     /** 相邻子组件之间是否分隔;位置由自动流落位派生,不由声明给出。 */
@@ -41,11 +41,12 @@
     children: Snippet<[number]>;
   }
 
-  let { title, titleIcon, variant, spans, itemIds, toolbar, minHeights, dividers, children }: Props = $props();
+  let { title, titleIcon, variant, spans, itemIds, toolbar, minHeights, dividers, children }: Props =
+    $props();
 
   const contentOffset = $derived(toolbar?.count ?? 0);
   const slots = $derived(compositeCardFlow(spans.slice(contentOffset)));
-  const hasMinHeights = $derived(minHeights?.some(height => height > 0) ?? false);
+  const hasMinHeights = $derived(minHeights?.some((height) => height > 0) ?? false);
 </script>
 
 <div

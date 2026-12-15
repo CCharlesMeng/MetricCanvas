@@ -22,7 +22,7 @@
     goldMedal: { url: medalIconUrl, color: '#d6af36' },
     silverMedal: { url: medalIconUrl, color: '#a7a7ad' },
     redCard: { url: penaltyCardIconUrl, color: '#d92d20' },
-    yellowCard: { url: penaltyCardIconUrl, color: '#f5c518' }
+    yellowCard: { url: penaltyCardIconUrl, color: '#f5c518' },
   } as const;
 
   /**
@@ -51,7 +51,7 @@
         unit: item.unit,
         displayUnit: item.unit,
         displayDictionaries: data.main.displayDictionaries,
-        locale
+        locale,
       })}
       {@const unitLabel = fieldUnitText(item.unit, resolved.format, text, locale)}
       <div class="entry">

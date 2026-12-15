@@ -1,7 +1,12 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import type { FieldBinding, MetricCardProps, MetricCardRow, Row } from '@metriccanvas/page/internal';
+  import type {
+    FieldBinding,
+    MetricCardProps,
+    MetricCardRow,
+    Row,
+  } from '@metriccanvas/page/internal';
   import type { MetricDataSlots } from '../../shared/component-data';
   import Skeleton from '../../shared/Skeleton.svelte';
   import {
@@ -9,7 +14,7 @@
     resolveMetricChangeDisplay,
     resolveMetricRowRecord,
     resolveMetricValueDisplay,
-    resolveRowDefinitionCode
+    resolveRowDefinitionCode,
   } from './metric-card-model';
 
   interface Props {
@@ -35,16 +40,24 @@
     rowDefinitionTip,
     onlink,
     linkHref,
-    onaction
+    onaction,
   }: Props = $props();
 
   function activateLink(field: FieldBinding, event: MouseEvent) {
     const row = resolveMetricRowRecord(field, data);
-    if (row) onlink?.(row, event);
+    if (row) {
+      onlink?.(row, event);
+    }
   }
 
-  function handleLinkKeydown(field: FieldBinding, event: KeyboardEvent & { currentTarget: HTMLAnchorElement }) {
-    if (!linkHref?.(resolveMetricRowRecord(field, data) ?? {}) && (event.key === 'Enter' || event.key === ' ')) {
+  function handleLinkKeydown(
+    field: FieldBinding,
+    event: KeyboardEvent & { currentTarget: HTMLAnchorElement },
+  ) {
+    if (
+      !linkHref?.(resolveMetricRowRecord(field, data) ?? {}) &&
+      (event.key === 'Enter' || event.key === ' ')
+    ) {
       event.preventDefault();
       event.currentTarget.click();
     }

@@ -57,7 +57,9 @@ export interface MapProjectionRect extends MapSafeArea {}
 
 /** safeArea → 以其中心为中心、边长取短边的正方形投影；无正面积时回退。 */
 export function projectionRect(safeArea: MapSafeArea | undefined): MapProjectionRect | undefined {
-  if (!safeArea || safeArea.width <= 0 || safeArea.height <= 0) return undefined;
+  if (!safeArea || safeArea.width <= 0 || safeArea.height <= 0) {
+    return undefined;
+  }
   const size = Math.min(safeArea.width, safeArea.height);
   return {
     x: safeArea.x + (safeArea.width - size) / 2,
@@ -73,7 +75,9 @@ export interface MapViewport {
 }
 
 function geoLayout(projection?: MapProjectionRect) {
-  if (!(projection && projection.width > 0 && projection.height > 0)) return;
+  if (!(projection && projection.width > 0 && projection.height > 0)) {
+    return;
+  }
   return {
     layoutCenter: [
       `${projection.x + projection.width / 2}px`,
@@ -130,7 +134,9 @@ export function mapOption(
   const scatterData = rows.flatMap((row) => {
     const point = locations.placements.get(row)!.point;
     const cp = 'lngLat' in point ? point.lngLat : centers.get(point.feature);
-    if (!cp) return [];
+    if (!cp) {
+      return [];
+    }
     const rawName = String(rowFieldRawValue(row, name.field) ?? '');
     const pinned =
       pinnedMatch !== undefined && row[pinnedMatch.field] === props.pinnedSummary?.matchValue;
@@ -232,9 +238,13 @@ function mapValuePending(props: MapChartProps, data: MainDataSlots): boolean {
 }
 
 function mapScatterSymbol(regionalOverview: boolean, pinUrl?: string, inlinePin?: string) {
-  if (!regionalOverview) return { symbolSize: 10, itemStyle: { color: '#f59e0b' } };
+  if (!regionalOverview) {
+    return { symbolSize: 10, itemStyle: { color: '#f59e0b' } };
+  }
   // Keep an anchor for the interactive label. The pin itself is drawn inside that label.
-  if (inlinePin) return { symbol: 'circle', symbolSize: 1, itemStyle: { color: 'transparent' } };
+  if (inlinePin) {
+    return { symbol: 'circle', symbolSize: 1, itemStyle: { color: 'transparent' } };
+  }
   return {
     ...(pinUrl ? { symbol: `image://${pinUrl}` } : {}),
     symbolSize: [15.51, 20],
@@ -251,7 +261,9 @@ function mapPointLabel(
   locale?: string,
 ) {
   const showValue = props.pointLabel === 'nameAndValue';
-  if (!showValue && !inlinePin && !locations.displayNames.size) return { formatter: '{b}' };
+  if (!showValue && !inlinePin && !locations.displayNames.size) {
+    return { formatter: '{b}' };
+  }
   return {
     rich: {
       ...(showValue ? { metric: { fontWeight: 400, color: '#000' } } : {}),
@@ -264,10 +276,16 @@ function mapPointLabel(
       const row = locations.points.get(name);
       const displayName = mapDisplayName(locations, row, name);
       const label = inlinePin ? `{pin|} ${displayName}` : displayName;
-      if (!showValue) return label;
-      if (!row) return label;
+      if (!showValue) {
+        return label;
+      }
+      if (!row) {
+        return label;
+      }
       const metric = value.read(row);
-      if (finiteNumber(metric) === undefined) return label;
+      if (finiteNumber(metric) === undefined) {
+        return label;
+      }
       return `${label} {metric|${formatChartNumber(metric, value.format, value.missingText, value.unit, undefined, locale)}}`;
     },
   };
@@ -279,7 +297,9 @@ function resolvedMapDisplayNames(
   data: MainDataSlots,
   locations: ReturnType<typeof mapRows>,
 ): Map<Row, string> {
-  if (!isDictionaryValueFormat(name.format)) return locations.displayNames;
+  if (!isDictionaryValueFormat(name.format)) {
+    return locations.displayNames;
+  }
   const dictionaries = data.main.displayDictionaries;
   const merged = new Map<Row, string>(locations.displayNames);
   for (const row of rows) {
@@ -288,7 +308,9 @@ function resolvedMapDisplayNames(
       name.format.id,
       rowFieldRawValue(row, name.field),
     );
-    if (mapped !== undefined) merged.set(row, mapped);
+    if (mapped !== undefined) {
+      merged.set(row, mapped);
+    }
   }
   return merged;
 }
@@ -328,7 +350,7 @@ function mapTooltip(
     ...resolveComponentValue(entry, data, props.emptyBehavior),
     label: entry.label,
   }));
-  if (!fields.length && !locations.displayNames.size)
+  if (!fields.length && !locations.displayNames.size) {
     return {
       trigger: 'item',
       valueFormatter: (raw: unknown) =>
@@ -341,6 +363,7 @@ function mapTooltip(
           locale,
         ),
     };
+  }
   return {
     trigger: 'item',
     formatter: (params: unknown) => {
@@ -372,7 +395,9 @@ export function withMapViewport(
   option: EChartsOption,
   viewport: MapFocus | undefined,
 ): EChartsOption {
-  if (!viewport || !option.geo || Array.isArray(option.geo)) return option;
+  if (!viewport || !option.geo || Array.isArray(option.geo)) {
+    return option;
+  }
   return { ...option, geo: { ...option.geo, ...viewport } };
 }
 
@@ -383,7 +408,9 @@ function itemName(params: unknown): string {
 }
 
 function mapFormatterValue(value: unknown): string | number | null | undefined {
-  if (Array.isArray(value)) return formatterValue(value.at(-1));
+  if (Array.isArray(value)) {
+    return formatterValue(value.at(-1));
+  }
   return formatterValue(value);
 }
 
@@ -398,11 +425,12 @@ function mapSeriesRows(
   field: string,
   read: (row: Row) => Parameters<typeof finiteNumber>[0],
 ) {
-  if (!locations.shared)
+  if (!locations.shared) {
     return rows.map((row) => ({
       name: geoRegionName(row, field, props.nameMap),
       value: finiteNumber(read(row)) ?? 0,
     }));
+  }
   return Array.from(locations.areas).flatMap(([name, row]) =>
     row ? [{ name, value: finiteNumber(read(row)) ?? 0 }] : [],
   );

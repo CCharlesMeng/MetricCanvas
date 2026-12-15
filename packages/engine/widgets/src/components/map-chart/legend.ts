@@ -22,10 +22,10 @@ export interface MapLegendLevel {
  * 回退覆盖整个地图 frame。返回完整 style 字符串，避免 Svelte 模板再复制
  * 四个几何字段的有效性判断。
  */
-export function mapLegendFrameStyle(
-  projection: MapProjectionRect | undefined
-): string | undefined {
-  if (!projection || projection.width <= 0 || projection.height <= 0) return undefined;
+export function mapLegendFrameStyle(projection: MapProjectionRect | undefined): string | undefined {
+  if (!projection || projection.width <= 0 || projection.height <= 0) {
+    return undefined;
+  }
   return `left:${projection.x}px;top:${projection.y}px;width:${projection.width}px;height:${projection.height}px;`;
 }
 
@@ -42,7 +42,7 @@ export function mapLegendFrameStyle(
  */
 export function mapLegendLevels(
   bands: readonly MapLegendBand[],
-  scale?: ColorList
+  scale?: ColorList,
 ): MapLegendLevel[] {
   const ascending = [...bands].sort((left, right) => left.from - right.from);
   const descending = ascending
@@ -51,14 +51,13 @@ export function mapLegendLevels(
       return {
         label: band.label,
         from: band.from,
-        ...(upper === undefined ? {} : { to: upper })
+        ...(upper === undefined ? {} : { to: upper }),
       };
     })
     .reverse();
 
   return descending.map((level, index) => {
-    const color =
-      scale && scale.length > 0 ? scale[Math.min(index, scale.length - 1)] : undefined;
+    const color = scale && scale.length > 0 ? scale[Math.min(index, scale.length - 1)] : undefined;
     return { ...level, ...(color === undefined ? {} : { color }) };
   });
 }
@@ -81,6 +80,6 @@ export function mapLegendPieces(levels: readonly MapLegendLevel[]): MapLegendPie
     gte: level.from,
     ...(level.to === undefined ? {} : { lt: level.to }),
     label: level.label,
-    ...(level.color === undefined ? {} : { color: level.color })
+    ...(level.color === undefined ? {} : { color: level.color }),
   }));
 }

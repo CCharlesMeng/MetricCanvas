@@ -22,14 +22,16 @@
   let { data, props, onsliceclick, diagnostic }: Props = $props();
 
   /* 形态色板从绘图容器的计算样式读:容器挂载后 derived 重算一次,
-     option 随之重建。自定义属性不触发观察器,而形态只随页面整体重渲染变化,
-     所以读一次就够,不需要 MapChart 那样的重读时机。 */
+       option 随之重建。自定义属性不触发观察器,而形态只随页面整体重渲染变化,
+       所以读一次就够,不需要 MapChart 那样的重读时机。 */
   let chartContainer = $state<HTMLDivElement>();
   const readLocale = useRuntimeLocale();
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  const palette = $derived(readColorList(chartContainer, CATEGORICAL_PALETTE_PROPERTY) ??
-    (props.legend ? ['#5b72ea', '#3cc6c1', '#fec72a', '#4ba0f7'] : undefined));
+  const palette = $derived(
+    readColorList(chartContainer, CATEGORICAL_PALETTE_PROPERTY) ??
+      (props.legend ? ['#5b72ea', '#3cc6c1', '#fec72a', '#4ba0f7'] : undefined),
+  );
   const legend = $derived.by(() => {
     void readLocale();
     return props.legend ? pieLegendData(data, props) : undefined;
@@ -40,20 +42,40 @@
   let legendSize = $state<DOMRectReadOnly>();
   const tightPlot = $derived(!!legend && !props.labelLine && !props.echartsOption);
   const layoutGap = $derived(tightPlot ? 16 - PIE_PLOT_EDGE_INSET : 16);
-  const rightRingLegend = $derived(tightPlot && Number.parseInt(props.ring ?? '0', 10) > 0 && props.legend?.position !== 'left');
+  const rightRingLegend = $derived(
+    tightPlot && Number.parseInt(props.ring ?? '0', 10) > 0 && props.legend?.position !== 'left',
+  );
   const columnGap = $derived(rightRingLegend ? 56 - PIE_PLOT_EDGE_INSET : layoutGap);
   // Flex wraps based on the space used by both items. Allow for fractional layout rounding.
-  const stacked = $derived(layoutSize && plotSize && legendSize
-    && plotSize.width + legendSize.width + columnGap > layoutSize.width + 0.5);
-  const legendEdge = $derived<'left' | 'right' | 'bottom'>(stacked ? 'bottom' : props.legend?.position ?? 'right');
-  const tableGeometry = $derived(tightPlot && plotSize && plotSize.width > 0 && plotSize.height > 0
-    ? pieTableLegendGeometry(props.ring, {
-        width: Math.round(plotSize.width), height: Math.round(plotSize.height), legendEdge
-      })
-    : undefined);
+  const stacked = $derived(
+    layoutSize &&
+      plotSize &&
+      legendSize &&
+      plotSize.width + legendSize.width + columnGap > layoutSize.width + 0.5,
+  );
+  const legendEdge = $derived<'left' | 'right' | 'bottom'>(
+    stacked ? 'bottom' : (props.legend?.position ?? 'right'),
+  );
+  const tableGeometry = $derived(
+    tightPlot && plotSize && plotSize.width > 0 && plotSize.height > 0
+      ? pieTableLegendGeometry(props.ring, {
+          width: Math.round(plotSize.width),
+          height: Math.round(plotSize.height),
+          legendEdge,
+        })
+      : undefined,
+  );
   const source = $derived.by(() => {
     const locale = readLocale();
-    return chartSource(() => pieOption(data, props, palette, tableGeometry?.series, locale), props, diagnostic ?? { componentId: 'direct-pie-chart', componentType: 'pieChart', path: '/props/echartsOption' });
+    return chartSource(
+      () => pieOption(data, props, palette, tableGeometry?.series, locale),
+      props,
+      diagnostic ?? {
+        componentId: 'direct-pie-chart',
+        componentType: 'pieChart',
+        path: '/props/echartsOption',
+      },
+    );
   });
 </script>
 

@@ -14,7 +14,7 @@ import { valueColor, type ValueColor } from '../../shared/formatting/value-color
 import {
   categoricalColor,
   categoryDomain,
-  type ColorList
+  type ColorList,
 } from '../../shared/charts/chart-palette';
 
 export interface CategoryBreakdownRow {
@@ -49,7 +49,7 @@ function columnValue(
   row: Row,
   resolved: ResolvedField,
   unit?: string,
-  displayDictionaries?: DisplayDictionaries
+  displayDictionaries?: DisplayDictionaries,
 ): string {
   const value = row[resolved.field];
   if (value == null && rowCellFallback(row, resolved.field) !== undefined) {
@@ -72,20 +72,20 @@ export function categoryBreakdownView(
   props: CategoryBreakdownProps,
   palette?: ColorList,
   swatchDomain?: readonly string[],
-  columnPresentation?: readonly CategoryColumnPresentation[]
+  columnPresentation?: readonly CategoryColumnPresentation[],
 ): CategoryBreakdownView {
   const category = resolveField(props.categoryField, data);
   const columns = props.columns.map((column, index) => ({
     label: column.label,
     unit: columnPresentation?.[index]?.unit,
     colorRule: columnPresentation?.[index]?.colorRule,
-    resolved: resolveField(column.field, data)
+    resolved: resolveField(column.field, data),
   }));
-  const hasColorRules = columns.some(column => column.colorRule !== undefined);
+  const hasColorRules = columns.some((column) => column.colorRule !== undefined);
   const rows = slotRows(data.main);
   const dictionaries = data.main.displayDictionaries;
   const categories = rows.map((row) =>
-    formatRowFieldValue(row, category, { displayDictionaries: dictionaries })
+    formatRowFieldValue(row, category, { displayDictionaries: dictionaries }),
   );
   const domain = swatchDomain ?? categoryDomain(categories);
   const categoryLabel =
@@ -98,22 +98,22 @@ export function categoryBreakdownView(
     columns: columns.map((column) => column.label),
     rows: rows.map((row, index) => {
       const name = categories[index] ?? '';
-      const swatch =
-        props.swatches === true
-          ? categoricalColor(palette, name, domain)
-          : undefined;
+      const swatch = props.swatches === true ? categoricalColor(palette, name, domain) : undefined;
       return {
         category: name,
         ...(swatch ? { swatch } : {}),
         values: columns.map((column) =>
-          columnValue(row, column.resolved, column.unit, dictionaries)
+          columnValue(row, column.resolved, column.unit, dictionaries),
         ),
-        ...(hasColorRules ? {
-          valueColors: columns.map(({ colorRule, resolved }) =>
-            colorRule && valueColor(row[resolved.field], colorRule, resolved.format)
-          )
-        } : {})
+        ...(hasColorRules
+          ? {
+              valueColors: columns.map(
+                ({ colorRule, resolved }) =>
+                  colorRule && valueColor(row[resolved.field], colorRule, resolved.format),
+              ),
+            }
+          : {}),
       };
-    })
+    }),
   };
 }

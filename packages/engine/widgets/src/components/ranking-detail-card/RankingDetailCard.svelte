@@ -5,13 +5,14 @@
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import Skeleton from '../../shared/Skeleton.svelte';
   import TextSkeleton from '../../shared/TextSkeleton.svelte';
-  import { formatUiMessage, isEnglishLocale, type RankingDetailCardProps } from '@metriccanvas/page/internal';
+  import {
+    formatUiMessage,
+    isEnglishLocale,
+    type RankingDetailCardProps,
+  } from '@metriccanvas/page/internal';
   import type { MainDataSlots } from '../../shared/component-data';
   import SemanticHtml from '../../shared/semantic-html/SemanticHtml.svelte';
-  import {
-    publishRowAlignment,
-    type RowAlignmentHandle
-  } from '../../shared/contexts/row-alignment';
+  import { publishRowAlignment, type RowAlignmentHandle } from '../../shared/contexts/row-alignment';
   import { useRuntimeLocale, useUiMessages } from '../../shared/contexts/locale-context';
   import { buildRankingDetailRows } from './rows';
   const readLocale = useRuntimeLocale();
@@ -39,18 +40,22 @@
   }
 
   $effect(() => {
-    if (!root) return;
+    if (!root) {
+      return;
+    }
     alignment = publishRowAlignment({
       anchor: root,
-      measure: () =>
-        alignedRows().map((element) => element.getBoundingClientRect().height),
+      measure: () => alignedRows().map((element) => element.getBoundingClientRect().height),
       apply: (minHeights) => {
         alignedRows().forEach((element, index) => {
           const height = minHeights[index];
-          if (height == null) element.style.removeProperty('min-height');
-          else element.style.minHeight = `${height}px`;
+          if (height == null) {
+            element.style.removeProperty('min-height');
+          } else {
+            element.style.minHeight = `${height}px`;
+          }
         });
-      }
+      },
     });
     return () => {
       alignment?.release();

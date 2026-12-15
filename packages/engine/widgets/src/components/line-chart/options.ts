@@ -46,7 +46,9 @@ function buildLineEntries(
 ): { categories: string[]; entries: LineSeriesEntry[]; showLegend: boolean } {
   if (grouped) {
     const template = props.series[0];
-    if (!template) return { categories: grouped.categories, entries: [], showLegend: false };
+    if (!template) {
+      return { categories: grouped.categories, entries: [], showLegend: false };
+    }
     const field = resolveComponentValue(template, data, props.emptyBehavior);
     const entries = grouped.series.map((item) => ({
       series: { ...template, label: item.name },
@@ -187,7 +189,9 @@ function gradientArea(seriesIndex: number, palette?: ColorList) {
 
 /** 只认 `#rrggbb`;形态色板给出别的写法时原样返回,不算出 NaN 通道。 */
 function withAlpha(hex: string, alpha: number): string {
-  if (!/^#[0-9a-f]{6}$/iu.test(hex)) return hex;
+  if (!/^#[0-9a-f]{6}$/iu.test(hex)) {
+    return hex;
+  }
   const r = parseInt(hex.slice(1, 3), 16);
   const g = parseInt(hex.slice(3, 5), 16);
   const b = parseInt(hex.slice(5, 7), 16);

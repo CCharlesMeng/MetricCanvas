@@ -33,7 +33,11 @@
   const readLocale = useRuntimeLocale();
   const rows = $derived(barDisplayRows(data, props.order));
   const resolvedDiagnostic = $derived(
-    diagnostic ?? { componentId: 'direct-bar-chart', componentType: 'barChart' as const, path: '/props/echartsOption' },
+    diagnostic ?? {
+      componentId: 'direct-bar-chart',
+      componentType: 'barChart' as const,
+      path: '/props/echartsOption',
+    },
   );
   const grouped = $derived(
     props.seriesField !== undefined
@@ -43,14 +47,22 @@
   const projectLegend = $derived.by(() => {
     void readLocale();
     return props.stacked && props.showStackTotalLabels
-      ? (((option, selection) => barLegendProjection(option, data, props, selection, rows, grouped)) satisfies NonNullable<import('svelte').ComponentProps<typeof EChart>['projectLegend']>)
+      ? (((option, selection) =>
+          barLegendProjection(option, data, props, selection, rows, grouped)) satisfies NonNullable<
+          import('svelte').ComponentProps<typeof EChart>['projectLegend']
+        >)
       : undefined;
   });
   const palette = $derived(readColorList(chartContainer, CATEGORICAL_PALETTE_PROPERTY));
   const source = $derived.by(() => {
     void readLocale();
     const seriesOrder = grouped ? grouped.series.map((_, index) => index) : barSeriesOrder(props);
-    return cartesianChartSource(() => barOption(data, props, palette, rows, grouped), props, resolvedDiagnostic, seriesOrder);
+    return cartesianChartSource(
+      () => barOption(data, props, palette, rows, grouped),
+      props,
+      resolvedDiagnostic,
+      seriesOrder,
+    );
   });
   const forecast = $derived(props.series.some((series) => series.role === 'forecast'));
   const category = $derived(resolveField(props.categoryField, data));
@@ -58,25 +70,39 @@
     grouped
       ? grouped.categories.filter(Boolean)
       : rows
-          .map((row) => formatRowFieldValue(row, category, { displayDictionaries: data.main.displayDictionaries }))
+          .map((row) =>
+            formatRowFieldValue(row, category, {
+              displayDictionaries: data.main.displayDictionaries,
+            }),
+          )
           .filter(Boolean),
   );
   const seriesLabels = $derived(
-    grouped ? grouped.series.map((item) => item.name) : props.series.map((series) => series.label).filter(Boolean),
+    grouped
+      ? grouped.series.map((item) => item.name)
+      : props.series.map((series) => series.label).filter(Boolean),
   );
   function handleItemClick(dataIndex: number, _name?: string, seriesIndex = 0): void {
     if (grouped) {
       const row = grouped.series[seriesIndex]?.rows[dataIndex];
-      if (row) onbarclick?.({ row });
+      if (row) {
+        onbarclick?.({ row });
+      }
       return;
     }
     const series = props.series[barSeriesOrder(props)[seriesIndex]];
-    if (series && 'aggregate' in series && series.aggregate === 'avg') return;
+    if (series && 'aggregate' in series && series.aggregate === 'avg') {
+      return;
+    }
     const row = rows[dataIndex];
-    if (row) onbarclick?.({ row });
+    if (row) {
+      onbarclick?.({ row });
+    }
   }
 
-  const legendVisible = $derived(grouped ? grouped.series.length > 0 : chartLegendVisible(props.series));
+  const legendVisible = $derived(
+    grouped ? grouped.series.length > 0 : chartLegendVisible(props.series),
+  );
 </script>
 
 <div

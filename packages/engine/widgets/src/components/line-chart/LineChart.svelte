@@ -26,7 +26,11 @@
   const readLocale = useRuntimeLocale();
   const palette = $derived(readColorList(chartContainer, CATEGORICAL_PALETTE_PROPERTY));
   const resolvedDiagnostic = $derived(
-    diagnostic ?? { componentId: 'direct-line-chart', componentType: 'lineChart' as const, path: '/props/echartsOption' },
+    diagnostic ?? {
+      componentId: 'direct-line-chart',
+      componentType: 'lineChart' as const,
+      path: '/props/echartsOption',
+    },
   );
   const grouped = $derived(
     props.seriesField !== undefined
@@ -35,12 +39,23 @@
   );
   const source = $derived.by(() => {
     void readLocale();
-    const seriesOrder = grouped ? grouped.series.map((_, index) => index) : props.series.map((_, index) => index);
-    return cartesianChartSource(() => lineOption(data, props, palette, grouped), props, resolvedDiagnostic, seriesOrder);
+    const seriesOrder = grouped
+      ? grouped.series.map((_, index) => index)
+      : props.series.map((_, index) => index);
+    return cartesianChartSource(
+      () => lineOption(data, props, palette, grouped),
+      props,
+      resolvedDiagnostic,
+      seriesOrder,
+    );
   });
   function handleItemClick(dataIndex: number, _name?: string, seriesIndex = 0): void {
-    const row = grouped ? grouped.series[seriesIndex]?.rows[dataIndex] : data.main.snapshot.rows[dataIndex];
-    if (row) onpointclick?.({ row });
+    const row = grouped
+      ? grouped.series[seriesIndex]?.rows[dataIndex]
+      : data.main.snapshot.rows[dataIndex];
+    if (row) {
+      onpointclick?.({ row });
+    }
   }
 </script>
 

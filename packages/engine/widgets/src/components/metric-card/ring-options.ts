@@ -8,8 +8,12 @@ const PROGRESS_START_ANGLE = 225;
 const PROGRESS_RING_RADIUS: [string, string] = ['82%', '100%'];
 
 function progressEndAngle(value: number): number | 'auto' {
-  if (value <= 0) return PROGRESS_START_ANGLE;
-  if (value >= 100) return 'auto';
+  if (value <= 0) {
+    return PROGRESS_START_ANGLE;
+  }
+  if (value >= 100) {
+    return 'auto';
+  }
   return PROGRESS_START_ANGLE + 360 * (1 - value / 100);
 }
 
@@ -39,9 +43,9 @@ export function progressRingOption(value: number, ringPercent = 100): EChartsOpt
         data: [
           {
             value: 1,
-            itemStyle: { color: '#e5eaff', borderRadius: 999 }
-          }
-        ]
+            itemStyle: { color: '#e5eaff', borderRadius: 999 },
+          },
+        ],
       },
       {
         id: 'progress-ring-value',
@@ -56,10 +60,10 @@ export function progressRingOption(value: number, ringPercent = 100): EChartsOpt
         data: [
           {
             value: 1,
-            itemStyle: { color: '#5b72ea', borderRadius: 999 }
-          }
-        ]
-      }
-    ]
+            itemStyle: { color: '#5b72ea', borderRadius: 999 },
+          },
+        ],
+      },
+    ],
   };
 }

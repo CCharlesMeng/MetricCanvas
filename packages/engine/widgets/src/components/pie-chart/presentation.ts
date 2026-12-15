@@ -8,7 +8,12 @@ import {
   type Row,
   type ValueFormat,
 } from '@metriccanvas/page/internal';
-import { resolveField, slotRows, type MainDataSlots, type ResolvedField } from '../../shared/component-data';
+import {
+  resolveField,
+  slotRows,
+  type MainDataSlots,
+  type ResolvedField,
+} from '../../shared/component-data';
 import { categoryDomain } from '../../shared/charts/chart-palette';
 import { formatRowFieldValue, rowFieldRawValue } from '../../shared/formatting/field-presentation';
 import { finiteNumber, formatValue } from '../../shared/formatting/value-format';
@@ -16,9 +21,13 @@ import { finiteNumber, formatValue } from '../../shared/formatting/value-format'
 /** One ordered projection for sectors, table rows and click identities. Never mutates the snapshot. */
 export function pieRows(data: MainDataSlots, props: PieChartProps): Row[] {
   const value = resolveComponentValue(props, data, props.emptyBehavior);
-  const rows = slotRows(data.main).filter(row => finiteNumber(value.read(row)) !== undefined);
-  if (props.categoryOrder) return categoryOrderedRows(rows, data, props);
-  if (!props.sort) return rows;
+  const rows = slotRows(data.main).filter((row) => finiteNumber(value.read(row)) !== undefined);
+  if (props.categoryOrder) {
+    return categoryOrderedRows(rows, data, props);
+  }
+  if (!props.sort) {
+    return rows;
+  }
   const direction = props.sort === 'asc' ? 1 : -1;
   return rows.sort((a, b) => direction * (Number(value.read(a)) - Number(value.read(b))));
 }
@@ -26,7 +35,8 @@ export function pieRows(data: MainDataSlots, props: PieChartProps): Row[] {
 function categoryOrderedRows(rows: Row[], data: MainDataSlots, props: PieChartProps): Row[] {
   const category = resolveField(props.categoryField, data);
   const order = new Map(props.categoryOrder!.map((value, index) => [JSON.stringify(value), index]));
-  const rank = (row: Row) => order.get(JSON.stringify(rowFieldRawValue(row, category.field))) ?? order.size;
+  const rank = (row: Row) =>
+    order.get(JSON.stringify(rowFieldRawValue(row, category.field))) ?? order.size;
   return rows.sort((a, b) => rank(a) - rank(b));
 }
 
@@ -53,8 +63,10 @@ export function pieValueTotal(rows: readonly Row[], value: ResolvedComponentValu
 /** 百分数使用 0–100 刻度；零合计或非有限合计不产生有效占比。 */
 export function piePercentage(value: FieldValue | undefined, total: number): number | null {
   const numeric = finiteNumber(value);
-  if (numeric === undefined || !Number.isFinite(total) || total <= 0) return null;
-  return numeric / total * 100;
+  if (numeric === undefined || !Number.isFinite(total) || total <= 0) {
+    return null;
+  }
+  return (numeric / total) * 100;
 }
 
 type LegendColumn = NonNullable<PieChartProps['legend']>['columns'][number];
@@ -67,38 +79,63 @@ interface ProjectedColumn {
   read(row: Row): FieldValue | undefined;
 }
 
-function projectedDefinition(resolved: ResolvedField, role: 'dimension' | 'measure'): ResolvedFieldDefinition {
-  if (resolved.definition?.role === 'detail') throw new Error('饼图图例只能展示标量字段');
+function projectedDefinition(
+  resolved: ResolvedField,
+  role: 'dimension' | 'measure',
+): ResolvedFieldDefinition {
+  if (resolved.definition?.role === 'detail') {
+    throw new Error('饼图图例只能展示标量字段');
+  }
   return {
     ...(resolved.definition ?? { type: role === 'dimension' ? 'string' : 'number', role }),
-    defaultFormat: typeof resolved.format === 'string' ? resolved.format : undefined
+    defaultFormat: typeof resolved.format === 'string' ? resolved.format : undefined,
   };
 }
 
-function projectColumn(column: LegendColumn, data: MainDataSlots, value: ResolvedComponentValue, total: number): ProjectedColumn {
+function projectColumn(
+  column: LegendColumn,
+  data: MainDataSlots,
+  value: ResolvedComponentValue,
+  total: number,
+): ProjectedColumn {
   if ('field' in column) {
     const resolved = resolveField(column.field, data);
     return {
-      label: column.label, sourceField: resolved.field, missingText: resolved.missingText, format: resolved.format,
+      label: column.label,
+      sourceField: resolved.field,
+      missingText: resolved.missingText,
+      format: resolved.format,
       definition: projectedDefinition(resolved, 'measure'),
-      read: row => row[resolved.field]
+      read: (row) => row[resolved.field],
     };
   }
   return {
     label: column.label,
-    definition: { type: 'number', role: 'measure', defaultFormat: column.format ?? 'percent-adaptive' },
-    read: row => piePercentage(value.read(row), total)
+    definition: {
+      type: 'number',
+      role: 'measure',
+      defaultFormat: column.format ?? 'percent-adaptive',
+    },
+    read: (row) => piePercentage(value.read(row), total),
   };
 }
 
-function projectLegendRow(row: Row, categoryField: string, columns: readonly ProjectedColumn[]): Row {
+function projectLegendRow(
+  row: Row,
+  categoryField: string,
+  columns: readonly ProjectedColumn[],
+): Row {
   const projected: Row = {
     __category: row[categoryField] ?? null,
-    ...Object.fromEntries(columns.map((column, index) => [`__value_${index}`, column.read(row) ?? null])),
+    ...Object.fromEntries(
+      columns.map((column, index) => [`__value_${index}`, column.read(row) ?? null]),
+    ),
   };
   copyFieldFallback(row, categoryField, projected, '__category');
   columns.forEach((column, index) => {
-    if (column.sourceField) copyFieldFallback(row, column.sourceField, projected, `__value_${index}`);
+    if (column.sourceField) {
+      copyFieldFallback(row, column.sourceField, projected, `__value_${index}`);
+    }
   });
   return projected;
 }
@@ -109,29 +146,51 @@ export function pieLegendData(data: MainDataSlots, props: PieChartProps) {
   const value = resolveComponentValue(props, data, props.emptyBehavior);
   const rows = pieRows(data, props);
   const total = pieValueTotal(rows, value);
-  const columns = (props.legend?.columns ?? []).map(column => projectColumn(column, data, value, total));
+  const columns = (props.legend?.columns ?? []).map((column) =>
+    projectColumn(column, data, value, total),
+  );
   const fields: Record<string, ResolvedFieldDefinition> = {
-    __category: projectedDefinition(category, 'dimension')
+    __category: projectedDefinition(category, 'dimension'),
   };
-  columns.forEach((column, index) => { fields[`__value_${index}`] = column.definition; });
-  const legendData: MainDataSlots = { main: {
-    fields,
-    displayDictionaries: data.main.displayDictionaries,
-    snapshot: { ...data.main.snapshot, cellFallbacks: undefined, rows: rows.map(row => projectLegendRow(row, category.field, columns)) }
-  } };
+  columns.forEach((column, index) => {
+    fields[`__value_${index}`] = column.definition;
+  });
+  const legendData: MainDataSlots = {
+    main: {
+      fields,
+      displayDictionaries: data.main.displayDictionaries,
+      snapshot: {
+        ...data.main.snapshot,
+        cellFallbacks: undefined,
+        rows: rows.map((row) => projectLegendRow(row, category.field, columns)),
+      },
+    },
+  };
   const legendProps: CategoryBreakdownProps = {
-    categoryField: { data: 'main', field: '__category', missingText: category.missingText, format: category.format },
+    categoryField: {
+      data: 'main',
+      field: '__category',
+      missingText: category.missingText,
+      format: category.format,
+    },
     categoryLabel: props.legend?.categoryLabel ?? false,
     swatches: true,
     columns: columns.map((column, index) => ({
       label: column.label,
-      field: { data: 'main', field: `__value_${index}`, missingText: column.missingText, format: column.format ?? (column.definition.role === 'detail' ? undefined : column.definition.defaultFormat) }
-    }))
+      field: {
+        data: 'main',
+        field: `__value_${index}`,
+        missingText: column.missingText,
+        format:
+          column.format ??
+          (column.definition.role === 'detail' ? undefined : column.definition.defaultFormat),
+      },
+    })),
   };
-  const columnPresentation = props.legend?.columns.map(column => ({
+  const columnPresentation = props.legend?.columns.map((column) => ({
     unit: column.unit,
     align: column.align,
-    ...('field' in column && column.colorRule ? { colorRule: column.colorRule } : {})
+    ...('field' in column && column.colorRule ? { colorRule: column.colorRule } : {}),
   }));
   return { data: legendData, props: legendProps, columnPresentation };
 }

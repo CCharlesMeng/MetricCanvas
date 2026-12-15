@@ -31,17 +31,23 @@ function emptyBounds(): Bounds {
 export function polygonBounds(polygons: Point[][][]): Bounds {
   const bounds = emptyBounds();
   for (const polygon of polygons) {
-    for (const point of polygon[0]) include(bounds, point);
+    for (const point of polygon[0]) {
+      include(bounds, point);
+    }
   }
   return bounds;
 }
 
 function fit(bounds: Bounds): MapFocus | undefined {
   const [[west, south], [east, north]] = bounds;
-  if (!Number.isFinite(west)) return;
+  if (!Number.isFinite(west)) {
+    return;
+  }
   const width = east - west;
   const height = north - south;
-  if (!width && !height) return { center: [west, south], zoom: 4 };
+  if (!width && !height) {
+    return { center: [west, south], zoom: 4 };
+  }
   // ECharts fits the padded geographic rectangle to the actual chart or its safe area.
   const padX = Math.max(width, height * 0.1) * 0.12;
   const padY = Math.max(height, width * 0.1) * 0.12;
@@ -66,10 +72,14 @@ function childExtent(
 ) {
   const bounds = emptyBounds();
   for (const [row, placement] of locations.placements) {
-    if (row[parentField] !== parent) continue;
+    if (row[parentField] !== parent) {
+      continue;
+    }
     const point = placement.point;
     const coordinates = 'lngLat' in point ? point.lngLat : map.centers.get(point.feature);
-    if (coordinates) include(bounds, coordinates);
+    if (coordinates) {
+      include(bounds, coordinates);
+    }
   }
   return fit(bounds);
 }
@@ -83,7 +93,9 @@ function selectedPlacement(
   const binding = organizationBinding(props);
   if (binding?.level === selection.level) {
     for (const [row, placement] of locations.placements) {
-      if (row[binding.field] === selection.value) return placement;
+      if (row[binding.field] === selection.value) {
+        return placement;
+      }
     }
   }
   const { host, page } = organizationEntries(
@@ -113,18 +125,26 @@ export function automaticMapFocus(
     }
   }
   if (Number.isFinite(bounds[0][0])) {
-    if ('lngLat' in placement.point) include(bounds, placement.point.lngLat);
+    if ('lngLat' in placement.point) {
+      include(bounds, placement.point.lngLat);
+    }
     return fit(bounds);
   }
   if (isIocRegionDeptLevel(level) && props.parentField) {
     const children = childExtent(fieldName(props.parentField), value, locations, map);
-    if (children) return children;
+    if (children) {
+      return children;
+    }
   }
   const point = placement.point;
   if ('feature' in point) {
     const area = map.bounds.get(point.feature);
-    if (area) return fit(area);
+    if (area) {
+      return fit(area);
+    }
   }
   const center = 'lngLat' in point ? point.lngLat : map.centers.get(point.feature);
-  if (center) return { center, zoom: 4 };
+  if (center) {
+    return { center, zoom: 4 };
+  }
 }

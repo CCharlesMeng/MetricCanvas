@@ -75,7 +75,14 @@ function buildBarModel(
   if (grouped) {
     const template = props.series[0];
     if (!template) {
-      return { categories: grouped.categories, declaredEntries: [], seriesEntries: [], order: [], legendData: [], showLegend: false };
+      return {
+        categories: grouped.categories,
+        declaredEntries: [],
+        seriesEntries: [],
+        order: [],
+        legendData: [],
+        showLegend: false,
+      };
     }
     const field = resolveBarSeriesValue(template, data, props.emptyBehavior);
     const declaredEntries: BarSeriesEntry[] = grouped.series.map((item, idx) => ({
@@ -86,8 +93,17 @@ function buildBarModel(
       values: item.rows.map((row) => (row ? finiteNumber(field.read(row)) : undefined)),
     }));
     const order = declaredEntries.map((_, idx) => idx);
-    const legendData = declaredEntries.map((entry) => seriesDisplayName(entry.series.label ?? entry.field.label, entry.series.unit));
-    return { categories: grouped.categories, declaredEntries, seriesEntries: declaredEntries, order, legendData, showLegend: declaredEntries.length > 0 };
+    const legendData = declaredEntries.map((entry) =>
+      seriesDisplayName(entry.series.label ?? entry.field.label, entry.series.unit),
+    );
+    return {
+      categories: grouped.categories,
+      declaredEntries,
+      seriesEntries: declaredEntries,
+      order,
+      legendData,
+      showLegend: declaredEntries.length > 0,
+    };
   }
   const categories = barCategories(data, props, rows);
   const declaredEntries: BarSeriesEntry[] = props.series.map((series, originalIndex) => {
@@ -102,8 +118,17 @@ function buildBarModel(
   });
   const order = barSeriesOrder(props);
   const seriesEntries = order.map((index) => declaredEntries[index]!);
-  const legendData = declaredEntries.map((entry) => seriesDisplayName(entry.series.label ?? entry.field.label, entry.series.unit));
-  return { categories, declaredEntries, seriesEntries, order, legendData, showLegend: chartLegendVisible(chartDeclaration(props).series) };
+  const legendData = declaredEntries.map((entry) =>
+    seriesDisplayName(entry.series.label ?? entry.field.label, entry.series.unit),
+  );
+  return {
+    categories,
+    declaredEntries,
+    seriesEntries,
+    order,
+    legendData,
+    showLegend: chartLegendVisible(chartDeclaration(props).series),
+  };
 }
 
 interface BarSeriesRenderContext {
@@ -120,7 +145,9 @@ function barSeriesRoleColors(
   reportForecast: boolean,
   palette: ColorList | undefined,
 ): { roleColor?: string; forecastColor?: string } {
-  if (roleIndex === undefined) return {};
+  if (roleIndex === undefined) {
+    return {};
+  }
   const roleColor = reportForecast
     ? REPORT_COLORS[roleIndex % REPORT_COLORS.length]
     : (serialColor(palette, roleIndex) ?? CHART_PALETTE[roleIndex % CHART_PALETTE.length]);
@@ -137,10 +164,13 @@ function buildBarItemStyle(
   forecastColor: string | undefined,
 ): Record<string, unknown> {
   const { series, originalIndex } = entry;
-  const isTopSeries = !ctx.props.stacked || ctx.topEntryByGroup.get(series.role ?? 'default') === entry;
+  const isTopSeries =
+    !ctx.props.stacked || ctx.topEntryByGroup.get(series.role ?? 'default') === entry;
   return {
     color: ctx.grouped ? undefined : chartSeriesColor(ctx.props, originalIndex, ctx.palette),
-    ...(ctx.props.rounded ? { borderRadius: isTopSeries ? roundedCorners(ctx.props) : [0, 0, 0, 0] } : {}),
+    ...(ctx.props.rounded
+      ? { borderRadius: isTopSeries ? roundedCorners(ctx.props) : [0, 0, 0, 0] }
+      : {}),
     ...(series.role === 'actual' ? { color: roleColor } : {}),
     ...(series.role === 'forecast'
       ? {
@@ -158,7 +188,9 @@ function barLabelPosition(
   value: number,
   horizontal?: boolean,
 ): 'left' | 'right' | 'top' | 'bottom' {
-  if (horizontal) return value < 0 ? 'left' : 'right';
+  if (horizontal) {
+    return value < 0 ? 'left' : 'right';
+  }
   return value < 0 ? 'bottom' : 'top';
 }
 
@@ -180,9 +212,13 @@ function buildBarDisplayedValues(
           },
     );
   }
-  if (!props.showSegmentLabels) return values;
+  if (!props.showSegmentLabels) {
+    return values;
+  }
   return values.map((value) => {
-    if (value === undefined) return undefined;
+    if (value === undefined) {
+      return undefined;
+    }
     return isFloatingLabel(segmentLabelFormatter({ value }))
       ? { value, label: floatingLabelStyle(roleColor) }
       : value;
@@ -191,11 +227,25 @@ function buildBarDisplayedValues(
 
 function buildBarSeriesItem(entry: BarSeriesEntry, ctx: BarSeriesRenderContext): BarSeriesOption {
   const { series, originalIndex, roleIndex, field, values } = entry;
-  const { roleColor, forecastColor } = barSeriesRoleColors(roleIndex, ctx.reportForecast, ctx.palette);
+  const { roleColor, forecastColor } = barSeriesRoleColors(
+    roleIndex,
+    ctx.reportForecast,
+    ctx.palette,
+  );
   const itemStyle = buildBarItemStyle(entry, ctx, roleColor, forecastColor);
   const activeLocale = currentWidgetLocale();
-  const segmentLabelFormatter = valueLabelFormatter(field.format, field.unit, series.unit, activeLocale);
-  const displayedValues = buildBarDisplayedValues(values, ctx.props, roleColor, segmentLabelFormatter);
+  const segmentLabelFormatter = valueLabelFormatter(
+    field.format,
+    field.unit,
+    series.unit,
+    activeLocale,
+  );
+  const displayedValues = buildBarDisplayedValues(
+    values,
+    ctx.props,
+    roleColor,
+    segmentLabelFormatter,
+  );
   return {
     name: seriesDisplayName(series.label ?? field.label, series.unit),
     type: 'bar' as const,
@@ -253,7 +303,8 @@ function buildBarValueAxis(
   declaredEntries: readonly BarSeriesEntry[],
   grouped: boolean,
 ) {
-  const axisEntries = grouped && declaredEntries.length > 0 ? [declaredEntries[0]!] : declaredEntries;
+  const axisEntries =
+    grouped && declaredEntries.length > 0 ? [declaredEntries[0]!] : declaredEntries;
   return dualOrSingleAxis(
     grouped ? false : props.dualAxis,
     grouped ? 1 : chartDeclaration(props).series.length,
@@ -280,17 +331,15 @@ export function barOption(
   rows: readonly Row[] = barDisplayRows(data, props.order),
   preGrouped?: GroupedChartRows,
 ): EChartsOption {
-  if (explicitChartAxes(props)) return mixedOption(data, props, palette);
+  if (explicitChartAxes(props)) {
+    return mixedOption(data, props, palette);
+  }
   const grouped =
     props.seriesField !== undefined
       ? (preGrouped ?? groupChartRows(rows, data, props.categoryField, props.seriesField))
       : undefined;
-  const { categories, declaredEntries, seriesEntries, order, legendData, showLegend } = buildBarModel(
-    data,
-    props,
-    rows,
-    grouped,
-  );
+  const { categories, declaredEntries, seriesEntries, order, legendData, showLegend } =
+    buildBarModel(data, props, rows, grouped);
   const categoryAxis = {
     type: 'category' as const,
     data: categories,
@@ -306,7 +355,17 @@ export function barOption(
   for (const entry of seriesEntries) {
     topEntryByGroup.set(entry.series.role ?? 'default', entry);
   }
-  const stackLabels = barStackLabels(data, props, rows, categories, declaredEntries, order, legendData, undefined, Boolean(grouped));
+  const stackLabels = barStackLabels(
+    data,
+    props,
+    rows,
+    categories,
+    declaredEntries,
+    order,
+    legendData,
+    undefined,
+    Boolean(grouped),
+  );
   const seriesCtx: BarSeriesRenderContext = {
     props,
     palette,
@@ -317,7 +376,9 @@ export function barOption(
   };
   return {
     ...(palette ? { color: [...palette] } : {}),
-    ...(props.categoryLabels?.mode === 'all' ? {} : categoryWindow(categories.length, props.horizontal)),
+    ...(props.categoryLabels?.mode === 'all'
+      ? {}
+      : categoryWindow(categories.length, props.horizontal)),
     grid: barGridOption(reportForecast, categories.length, props),
     tooltip: chartTooltip(seriesEntries, props.echartsOption?.tooltip),
     ...barLegend(props, legendData, showLegend),
@@ -336,9 +397,17 @@ function barCategories(data: MainDataSlots, props: BarChartProps, rows: readonly
   );
 }
 
-function barLegend(props: BarChartProps, names: string[], showLegend: boolean): Pick<EChartsOption, 'legend'> {
-  if (!showLegend) return {};
-  if (props.variant !== 'reportForecast') return { legend: { top: 0, left: 0 } };
+function barLegend(
+  props: BarChartProps,
+  names: string[],
+  showLegend: boolean,
+): Pick<EChartsOption, 'legend'> {
+  if (!showLegend) {
+    return {};
+  }
+  if (props.variant !== 'reportForecast') {
+    return { legend: { top: 0, left: 0 } };
+  }
   const data = props.series.some((series) => series.stackOrder !== undefined) ? names : undefined;
   return { legend: { top: 0, right: 0, ...(data ? { data } : {}) } };
 }
@@ -353,15 +422,34 @@ export function barLegendProjection(
   preGrouped?: GroupedChartRows,
 ): EChartsOption {
   const legend = option.legend;
-  if (!legend || Array.isArray(legend) || !Array.isArray(option.series)) return option;
+  if (!legend || Array.isArray(legend) || !Array.isArray(option.series)) {
+    return option;
+  }
   const selected = selection ?? legend.selected;
-  if (!selected) return option;
+  if (!selected) {
+    return option;
+  }
   const grouped =
     props.seriesField !== undefined
       ? (preGrouped ?? groupChartRows(rows, data, props.categoryField, props.seriesField))
       : undefined;
-  const { categories, declaredEntries, order, legendData } = buildBarModel(data, props, rows, grouped);
-  const labels = barStackLabels(data, props, rows, categories, declaredEntries, order, legendData, selected, Boolean(grouped));
+  const { categories, declaredEntries, order, legendData } = buildBarModel(
+    data,
+    props,
+    rows,
+    grouped,
+  );
+  const labels = barStackLabels(
+    data,
+    props,
+    rows,
+    categories,
+    declaredEntries,
+    order,
+    legendData,
+    selected,
+    Boolean(grouped),
+  );
   return {
     ...option,
     legend: { ...legend, selected },
@@ -386,7 +474,9 @@ function barStackLabels(
   grouped = false,
 ): Map<number, StackLabel> {
   const labels = new Map<number, StackLabel>();
-  if (!props.showStackTotalLabels) return labels;
+  if (!props.showStackTotalLabels) {
+    return labels;
+  }
   const shown = order.filter((index) => selected?.[names[index]!] !== false);
   const groups = stackLabelGroups(props, shown, declaredEntries);
   const rawSeriesValues = grouped
@@ -402,8 +492,12 @@ function barStackLabels(
     const owner = group.at(-1)!;
     const entry = declaredEntries[owner]!;
     const points = categories.flatMap((category, index) => {
-      if (!group.some((member) => declaredEntries[member]!.values[index] !== undefined)) return [];
-      const anchorValues = props.stacked ? declaredEntries.map((item) => item.values) : rawSeriesValues;
+      if (!group.some((member) => declaredEntries[member]!.values[index] !== undefined)) {
+        return [];
+      }
+      const anchorValues = props.stacked
+        ? declaredEntries.map((item) => item.values)
+        : rawSeriesValues;
       const visible = shown.map((member) => anchorValues[member]![index] ?? 0);
       return [stackTotalPoint(category, totals[index]!, visible, props.horizontal)];
     });
@@ -432,7 +526,9 @@ function stackLabelGroups(
   shown: number[],
   declaredEntries: readonly BarSeriesEntry[],
 ): number[][] {
-  if (!props.stacked) return shown.map((index) => [index]);
+  if (!props.stacked) {
+    return shown.map((index) => [index]);
+  }
   const groups = new Map<string, number[]>();
   for (const index of shown) {
     const key = declaredEntries[index]!.series.role ?? 'default';
@@ -469,11 +565,18 @@ function horizontalValueLabels<T extends { axisLabel?: object }>(axis: T) {
   };
 }
 
-function valueLabelFormatter(format?: ValueFormat, unit?: string, displayUnit?: string, locale?: string) {
+function valueLabelFormatter(
+  format?: ValueFormat,
+  unit?: string,
+  displayUnit?: string,
+  locale?: string,
+) {
   const activeLocale = currentWidgetLocale(locale);
   return (params: unknown): string => {
     const value = finiteNumber(formatterValue((params as { value?: unknown })?.value));
-    if (value === undefined) return '';
+    if (value === undefined) {
+      return '';
+    }
     return formatChartNumber(value, format, undefined, unit, displayUnit, activeLocale);
   };
 }
@@ -503,7 +606,9 @@ function roundedCorners(props: BarChartProps): number[] {
 /** Indices refer to the original declaration, even when stackOrder changes drawing order. */
 export function barSeriesOrder(props: BarChartProps): number[] {
   const indices = props.series.map((_, index) => index);
-  if (explicitChartAxes(props)) return indices;
+  if (explicitChartAxes(props)) {
+    return indices;
+  }
   return indices.sort(
     (left, right) =>
       (props.series[left]!.stackOrder ?? chartSeriesIndex(props, left)) -
@@ -563,10 +668,14 @@ function mixedOption(
               ...(series.kind === 'line' ? { showAllSymbol: true } : {}),
             }
           : {}),
-        tooltip: { valueFormatter: (value: unknown) => seriesTooltipValue(entry, value, activeLocale) },
+        tooltip: {
+          valueFormatter: (value: unknown) => seriesTooltipValue(entry, value, activeLocale),
+        },
         data: rows.map((row) => {
           const value = finiteNumber(field.read(row));
-          if (value === undefined) return null;
+          if (value === undefined) {
+            return null;
+          }
           if (markerColorRule) {
             const color = markerColorRule[value < 0 ? 'negative' : 'nonNegative'];
             return { value, itemStyle: { color: MARKER_COLORS[color] } };
@@ -582,6 +691,8 @@ function mixedOption(
 
 function barAxisIndex(props: BarChartProps, index: number) {
   const axis = chartSeriesAxis(props, index);
-  if (!axis) return {};
+  if (!axis) {
+    return {};
+  }
   return props.horizontal ? { xAxisIndex: axis } : { yAxisIndex: axis };
 }

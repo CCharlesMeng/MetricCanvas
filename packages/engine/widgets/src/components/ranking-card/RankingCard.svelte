@@ -1,7 +1,10 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import Skeleton from '../../shared/Skeleton.svelte';
-  import { formatRowChangeValue, formatRowFieldValue } from '../../shared/formatting/field-presentation';
+  import {
+    formatRowChangeValue,
+    formatRowFieldValue,
+  } from '../../shared/formatting/field-presentation';
   import { getContext } from 'svelte';
   import { STATIC_EXPORT_CONTEXT } from '../../shared/contexts/widget-contexts';
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
@@ -26,9 +29,7 @@
 
   const name = $derived(resolveField(props.nameField, data));
   const value = $derived(resolveField(props.valueField, data));
-  const change = $derived(
-    props.changeField ? resolveField(props.changeField, data) : undefined
-  );
+  const change = $derived(props.changeField ? resolveField(props.changeField, data) : undefined);
 </script>
 
 {#if props.title}<h3>{props.title}</h3>{/if}

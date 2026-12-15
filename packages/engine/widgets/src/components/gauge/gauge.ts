@@ -20,6 +20,6 @@ export function gaugeArc(progress: number, radius: number): string {
 function polar(radius: number, angle: number): { x: number; y: number } {
   return {
     x: Number((Math.cos(angle) * radius).toFixed(3)),
-    y: Number((Math.sin(angle) * radius).toFixed(3))
+    y: Number((Math.sin(angle) * radius).toFixed(3)),
   };
 }
