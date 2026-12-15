@@ -11,6 +11,7 @@
     "widgets/src/**/*.svelte",
     "runtime-ui/src/**/*.ts",
     "runtime-ui/src/**/*.svelte",
+    "runtime-ui/tests/browser/**/*.svelte",
     "data-gateway/src"
   ]
 }
