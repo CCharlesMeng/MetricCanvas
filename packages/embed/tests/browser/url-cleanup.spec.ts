@@ -2,6 +2,15 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { PageDocument } from '@metriccanvas/page';
 import type { HeaderSharedSlotValue, RuntimeEvent } from '../../src';
+import type Governance from '../../../../pages/business/dashboard/ioc/commercial/governance-compliance.json';
+import type Authorization from '../../../../pages/business/dashboard/ioc/approval/region-authorization-norms.json';
+
+function setFinalization(doc: typeof Governance | typeof Authorization, name: string): void {
+  const mtime = doc.filters?.find((filter): boolean => filter.id === 'mtime');
+  if (mtime?.default && typeof mtime.default === 'object') {
+    Object.assign(mtime.default, { finalizationName: name });
+  }
+}
 
 interface RegionCandidate {
   value: string;
@@ -40,7 +49,7 @@ interface SharedStateResult {
   sizeAfterDispose: number;
 }
 
-const document = JSON.parse(
+const document: unknown = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/navigation/navigation-url-input-cleanup.json',
@@ -67,12 +76,13 @@ async function open(page: Page, mode: string, url: string, adapter = 'default'):
       history.replaceState({ navigationId: 7, custom: 'retained' }, '', url);
       window.cleanupProbe = { replacements: 0, searches: [], events: [] };
       const replace = history.replaceState.bind(history);
-      history.replaceState = (state, title, href): void => {
+      history.replaceState = (state: unknown, title, href): void => {
         window.cleanupProbe.replacements++;
         replace(state, title, href);
       };
       const moduleURL = '/dist/metriccanvas-runtime.es.js';
-      const api = mode === 'esm' ? await import(moduleURL) : await MetricCanvas.ready;
+      const api: typeof import('../../src') =
+        mode === 'esm' ? await import(moduleURL) : await MetricCanvas.ready;
       let navigation: { replaceSearch: (search: string) => void | Promise<void> } | undefined;
       if (adapter === 'custom') {
         navigation = {
@@ -203,7 +213,7 @@ test('an asynchronous host rejection does not break the initialized page', async
 test('cross-page update into finalization + key-national-only page with inline navigation closures converges without query storms', async ({
   page,
 }): Promise<void> => {
-  const pageA = JSON.parse(
+  const pageA: typeof Governance = JSON.parse(
     readFileSync(
       new URL(
         '../../../../pages/business/dashboard/ioc/commercial/governance-compliance.json',
@@ -212,7 +222,7 @@ test('cross-page update into finalization + key-national-only page with inline n
       'utf8',
     ),
   );
-  const pageB = JSON.parse(
+  const pageB: typeof Authorization = JSON.parse(
     readFileSync(
       new URL(
         '../../../../pages/business/dashboard/ioc/approval/region-authorization-norms.json',
@@ -221,15 +231,6 @@ test('cross-page update into finalization + key-national-only page with inline n
       'utf8',
     ),
   );
-  const setFinalization = (
-    doc: { filters?: Array<{ id: string; default?: Record<string, unknown> }> },
-    name: string,
-  ): void => {
-    const mtime = doc.filters?.find((filter): boolean => filter.id === 'mtime');
-    if (mtime?.default && typeof mtime.default === 'object') {
-      mtime.default.finalizationName = name;
-    }
-  };
   setFinalization(pageA, '行权效率');
   setFinalization(pageB, '行权规范');
 
@@ -469,7 +470,7 @@ test('cross-page update into finalization + key-national-only page with inline n
 test('cross-page update avoids default replaceSearch dual-router ping-pong, refreshes onEvent, and ignores external host URL params', async ({
   page,
 }): Promise<void> => {
-  const pageA = JSON.parse(
+  const pageA: typeof Governance = JSON.parse(
     readFileSync(
       new URL(
         '../../../../pages/business/dashboard/ioc/commercial/governance-compliance.json',
@@ -478,7 +479,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
       'utf8',
     ),
   );
-  const pageB = JSON.parse(
+  const pageB: typeof Authorization = JSON.parse(
     readFileSync(
       new URL(
         '../../../../pages/business/dashboard/ioc/approval/region-authorization-norms.json',
@@ -487,15 +488,6 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
       'utf8',
     ),
   );
-  const setFinalization = (
-    doc: { filters?: Array<{ id: string; default?: Record<string, unknown> }> },
-    name: string,
-  ): void => {
-    const mtime = doc.filters?.find((filter): boolean => filter.id === 'mtime');
-    if (mtime?.default && typeof mtime.default === 'object') {
-      mtime.default.finalizationName = name;
-    }
-  };
   setFinalization(pageA, '行权效率');
   setFinalization(pageB, '行权规范');
 
@@ -797,7 +789,7 @@ test('cross-page update avoids default replaceSearch dual-router ping-pong, refr
     .poll(
       (): Promise<number> =>
         page.evaluate(
-          (): number => document.querySelectorAll('[data-metriccanvas-runtime]').length,
+          (): number => window.document.querySelectorAll('[data-metriccanvas-runtime]').length,
         ),
     )
     .toBe(1);

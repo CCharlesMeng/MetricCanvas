@@ -7,8 +7,8 @@ test('collect frozen OS Theme facts', async ({ page }): Promise<void> => {
   const collector = readFileSync(path, 'utf8');
   const repo = resolve('../..');
   const dir = resolve(repo, 'docs/plan/platform-ui-management/ui-components/evidence');
-  const contract = JSON.parse(readFileSync(resolve(dir, 'restore-contract.json'), 'utf8'));
-  const adapter = JSON.parse(readFileSync(resolve(dir, 'restore-adapter.json'), 'utf8'));
+  const contract: unknown = JSON.parse(readFileSync(resolve(dir, 'restore-contract.json'), 'utf8'));
+  const adapter: unknown = JSON.parse(readFileSync(resolve(dir, 'restore-adapter.json'), 'utf8'));
   await page.goto('/tests/browser/index.html');
   await page.getByRole('button', { name: '选择', exact: true }).click();
   await page.evaluate(

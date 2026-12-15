@@ -52,9 +52,9 @@ test('生命周期示例连续 mount 保持一个根，ES 与 global 共享实�
   await expect(page.getByText('1 次 mount，1 个实例', { exact: true })).toBeVisible();
   const shared = await page.evaluate(async (): Promise<boolean> => {
     const entry = '/dist/metriccanvas-runtime.es.js';
-    const esm = await import(entry);
+    const esm: typeof import('../../src') = await import(entry);
     const response = await fetch('/fixtures/embed-mount-lifecycle.json');
-    const document = await response.json();
+    const document: unknown = await response.json();
     const root = window.document.querySelector('[data-metriccanvas-runtime]');
     const original = window.runtime;
     for (let count = 0; count < 20; count++) {

@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import type DocumentFixture from '../fixtures/embed-url-params.json';
+import type DimensionParams from '../../../page/fixtures/contract-valid/dimension-params-page.json';
 
-const document = JSON.parse(
+type ParamsPage = typeof DimensionParams;
+type QueryFixture = Omit<ParamsPage, 'dataSources'> & {
+  dataSources: Pick<ParamsPage['dataSources'], 'shared'>;
+};
+
+const document: typeof DocumentFixture = JSON.parse(
   readFileSync(new URL('../fixtures/embed-url-params.json', import.meta.url), 'utf8'),
 );
 
@@ -11,7 +18,8 @@ async function open(page: Page, mode: string, url: string, initialSearch?: strin
     async ({ document, mode, initialSearch }): Promise<void> => {
       window.runtime.destroy();
       const moduleURL = '/dist/metriccanvas-runtime.es.js';
-      const api = mode === 'esm' ? await import(moduleURL) : await MetricCanvas.ready;
+      const api: typeof import('../../src') =
+        mode === 'esm' ? await import(moduleURL) : await MetricCanvas.ready;
       window.pageDocument = document;
       window.runtime = api.mount('#dashboard', {
         document,
@@ -63,10 +71,30 @@ for (const mode of ['esm', 'classic']) {
   });
 }
 
+interface RequestItem {
+  output_metrics: string[];
+  filter: { dims: unknown[] };
+}
+
+function isRequestItem(value: unknown): value is RequestItem {
+  if (typeof value !== 'object' || !value || !('filter' in value) || !('output_metrics' in value)) {
+    return false;
+  }
+  const filter = value.filter;
+  return (
+    Array.isArray(value.output_metrics) &&
+    value.output_metrics.every((item: unknown): boolean => typeof item === 'string') &&
+    typeof filter === 'object' &&
+    filter !== null &&
+    'dims' in filter &&
+    Array.isArray(filter.dims)
+  );
+}
+
 test('automatic input reaches native DQE conditions and missing input blocks requests', async ({
   page,
 }): Promise<void> => {
-  const raw = JSON.parse(
+  const raw: QueryFixture = JSON.parse(
     readFileSync(
       new URL('../../../page/fixtures/contract-valid/dimension-params-page.json', import.meta.url),
       'utf8',
@@ -80,9 +108,16 @@ test('automatic input reaches native DQE conditions and missing input blocks req
     ['heading', 'shared-table'].includes(component.id),
   );
   delete raw.sections[0].components[1].props.actions;
-  const requests: Array<{ output_metrics: string[]; filter: { dims: unknown[] } }> = [];
+  const requests: RequestItem[] = [];
   await page.route('**/url-params-dqe', async (route): Promise<void> => {
-    const items = route.request().postDataJSON().dsl_list;
+    const payload: unknown = route.request().postDataJSON();
+    if (!payload || typeof payload !== 'object' || !('dsl_list' in payload)) {
+      throw new Error('Missing request items');
+    }
+    const items = payload.dsl_list;
+    if (!Array.isArray(items) || !items.every(isRequestItem)) {
+      throw new Error('Invalid request items');
+    }
     requests.push(...items);
     await route.fulfill({
       json: {

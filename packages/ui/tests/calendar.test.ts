@@ -148,7 +148,8 @@ it('localizes calendar labels, validation messages, and UI message catalog to En
   expect(calendarInputValue('2026-Q4', 'quarter')).toBe('2026-Q4');
   expect(calendarInputValue('2026 Q4', 'quarter')).toBe('2026-Q4');
   expect(calendarInputValue('2026 年 Q4', 'quarter')).toBe('2026-Q4');
-  for (const value of Object.values(en)) {
+  const messages: Array<(typeof en)[keyof typeof en]> = Object.values(en);
+  for (const value of messages) {
     const sample = Array.isArray(value) ? value.join(' ') : String(value);
     expect(sample).not.toMatch(/[\u4e00-\u9fff]/);
   }

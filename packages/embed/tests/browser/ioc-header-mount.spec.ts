@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { requiredFixture } from '../../../../tests/fixtures/required-fixture';
+import type FullFixture from '../../../../pages/capabilities/ioc-header/ioc-header-layout-and-selection.json';
 
-const full = JSON.parse(
+const full: typeof FullFixture = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/ioc-header/ioc-header-layout-and-selection.json',

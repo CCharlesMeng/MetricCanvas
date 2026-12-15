@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { LastFilterRequest, LastFilterStatus, RuntimeDataGateway } from '../../src';
+import type TemplateFixture from '../../../page/fixtures/contract-valid/dimension-params-page.json';
 
 type Query = Parameters<RuntimeDataGateway['fetchData']>[0];
 
@@ -21,7 +22,7 @@ declare global {
   }
 }
 
-const template = JSON.parse(
+const template: typeof TemplateFixture = JSON.parse(
   readFileSync(
     new URL('../../../page/fixtures/contract-valid/dimension-params-page.json', import.meta.url),
     'utf8',
@@ -30,16 +31,14 @@ const template = JSON.parse(
 for (const mode of ['classic', 'esm']) {
   test(`${mode} IOC执行初始快照、实际取值、部分错误与最后筛选记录`, async ({ page }): Promise<void> => {
     const document = structuredClone(template);
-    document.filters[0].display = 'tabs';
+    Object.assign(document.filters[0], { display: 'tabs' });
     await page.goto('/examples/inline.html');
     await page.evaluate(
       async ({ document, mode }): Promise<void> => {
         window.runtime.destroy();
         const url = '/dist/metriccanvas-runtime.es.js';
-        const api =
-          mode === 'classic'
-            ? (MetricCanvas as unknown as typeof import('../../src'))
-            : await import(url);
+        const api: typeof import('../../src') =
+          mode === 'classic' ? MetricCanvas : await import(url);
         const state: ExecutionState = {
           calls: [],
           records: [],

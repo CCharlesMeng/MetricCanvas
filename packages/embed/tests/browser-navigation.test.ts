@@ -97,7 +97,7 @@ function windowFixture(href = 'https://example.test/page?account=A&extra=x#secti
     location,
     history: {
       state: { navigationId: 7 },
-      replaceState: vi.fn((_state, _title, next): void => {
+      replaceState: vi.fn<History['replaceState']>((_state: unknown, _title, next): void => {
         location.href = String(next);
       }),
     },

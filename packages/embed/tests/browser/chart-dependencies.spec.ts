@@ -37,7 +37,7 @@ test('modular chart runtime retains declared chart variants and map overlays', a
   for (const fixture of fixtures) {
     await test.step(fixture.name, async (): Promise<void> => {
       await page.evaluate((json): void => {
-        const document = JSON.parse(json);
+        const document: unknown = JSON.parse(json);
         window.runtime.destroy();
         window.runtime = MetricCanvas.mount('#dashboard', {
           document,

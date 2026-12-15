@@ -8,6 +8,7 @@ import MinimizerPlugin from 'minimizer-webpack-plugin';
 import { build } from 'vite';
 import type { RuntimeDataGateway } from '../../src';
 import config from '../../vite.config';
+import type FullFixture from '../../../../pages/capabilities/table/table-hierarchy-and-expansion.json';
 
 // Reproduce a local src/ copy without inheriting this repository's ESM package scope.
 async function copyRuntime(root: string): Promise<void> {
@@ -145,7 +146,7 @@ for (const { mode, parseUrls } of scenarios) {
           }),
         )
         .toBe(true);
-      const document = JSON.parse(
+      const document: unknown = JSON.parse(
         await readFile(
           new URL('../../../page/fixtures/contract-valid/table-toolbar-page.json', import.meta.url),
           'utf8',
@@ -227,7 +228,7 @@ declare global {
 }
 
 async function mountDeferredChildren(page: Page): Promise<void> {
-  const full = JSON.parse(
+  const full: typeof FullFixture = JSON.parse(
     await readFile(
       new URL(
         '../../../../pages/capabilities/table/table-hierarchy-and-expansion.json',

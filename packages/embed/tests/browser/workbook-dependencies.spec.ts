@@ -1,14 +1,25 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
+import type FullFixture from '../../../../pages/capabilities/table/table-presentation-and-columns.json';
+
+interface WorkbookReader {
+  xlsx: { readFile(path: string): Promise<WorkbookReader> };
+  worksheets: Array<{
+    rowCount: number;
+    views: unknown[];
+    getCell(address: string): { isMerged: boolean; value: unknown };
+  }>;
+}
 
 const require = createRequire(import.meta.url);
-const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
+const ExcelJS: { Workbook: new () => WorkbookReader } =
+  createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 
 test('large XLSX exports compress in a worker and preserve every row and merged header', async ({
   page,
 }): Promise<void> => {
-  const full = JSON.parse(
+  const full: typeof FullFixture = JSON.parse(
     readFileSync(
       new URL(
         '../../../../pages/capabilities/table/table-presentation-and-columns.json',

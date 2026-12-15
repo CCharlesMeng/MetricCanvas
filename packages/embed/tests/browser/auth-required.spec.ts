@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { AuthRequiredEvent, MountOptions, RuntimeEvent, RuntimeDataGateway } from '../../src';
+import type DocumentFixture from '../fixtures/dqe-request-timeout.json';
 
-const document = JSON.parse(
+const document: typeof DocumentFixture = JSON.parse(
   readFileSync(new URL('../fixtures/dqe-request-timeout.json', import.meta.url), 'utf8'),
 );
 declare global {
@@ -15,7 +16,7 @@ declare global {
       throwHandler: boolean;
       throwEvent: boolean;
     };
-    authInput: MountOptions;
+    authInput: MountOptions & { document: typeof DocumentFixture };
     authGateway: RuntimeDataGateway;
     authApi: typeof import('../../src');
   }
@@ -27,7 +28,8 @@ async function mountPage(page: Page, status: number, mode = 'esm'): Promise<void
     async ({ document, status, mode }): Promise<void> => {
       window.runtime.destroy();
       const url = '/dist/metriccanvas-runtime.es.js';
-      const api = mode === 'global' ? await MetricCanvas.ready : await import(url);
+      const api: typeof import('../../src') =
+        mode === 'global' ? await MetricCanvas.ready : await import(url);
       window.authApi = api;
       const state = {
         requests: 0,
@@ -143,7 +145,7 @@ test('removing the handler uses existing errors; callback replacement does not r
     const { onAuthRequired: _removed, ...input } = window.authInput;
     window.runtime.update({
       ...input,
-      document: { ...(input.document as Record<string, unknown>), id: 'dqe-request-timeout-1' },
+      document: { ...input.document, id: 'dqe-request-timeout-1' },
     });
   });
   await expect
@@ -161,7 +163,7 @@ test('removing the handler uses existing errors; callback replacement does not r
     window.runtime.update({
       ...window.authInput,
       document: {
-        ...(window.authInput.document as Record<string, unknown>),
+        ...window.authInput.document,
         id: 'dqe-request-timeout-2',
       },
       onAuthRequired: (): void => {
@@ -180,13 +182,14 @@ test('queued queries stop and application exceptions do not interrupt terminatio
   await mountPage(page, 200);
   await expect(page.getByRole('table')).toBeVisible();
   await page.evaluate((): void => {
-    const source = structuredClone(window.authInput.document) as typeof document;
-    const section = source.sections[1] as { components: Array<Record<string, unknown>> };
+    const source = structuredClone(window.authInput.document);
+    const section: { components: Array<Record<string, unknown>> } = source.sections[1];
     const template = section.components[0];
+    const sources: Record<string, typeof source.dataSources.records> = source.dataSources;
     for (let index = 0; index < 6; index++) {
       const id = `extra${index}`;
-      source.dataSources[id] = structuredClone(source.dataSources.records);
-      source.dataSources[id].source.query.body.dsl_list[0].object_type += id;
+      sources[id] = structuredClone(sources.records);
+      sources[id].source.query.body.dsl_list[0].object_type += id;
       const table = structuredClone(template);
       table.id = id;
       table.data = { main: id };

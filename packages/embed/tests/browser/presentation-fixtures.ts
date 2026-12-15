@@ -72,7 +72,10 @@ export function presentationFixtures(
                 Object.fromEntries(
                   Object.entries(source.fields).map(
                     ([id, field]): [string, number | boolean | string] => {
-                      const key = field.queryField ?? id;
+                      const key: unknown = field.queryField ?? id;
+                      if (typeof key !== 'string') {
+                        throw new Error(`Invalid query field for ${id}`);
+                      }
                       if (field.type === 'number') {
                         return [key, 65];
                       }

@@ -19,7 +19,8 @@ for (const mode of ['classic', 'esm'] as const) {
         async ({ mode, layout }): Promise<void> => {
           window.runtime.destroy();
           const url = '/dist/metriccanvas-runtime.es.js';
-          const mount = mode === 'classic' ? MetricCanvas.mount : (await import(url)).mount;
+          const mount: typeof MetricCanvas.mount =
+            mode === 'classic' ? MetricCanvas.mount : (await import(url)).mount;
           delete window.pageDocument.layout;
           window.runtime = mount('#dashboard', {
             document: { ...window.pageDocument, schemaVersion: '6.5', layoutForm: layout },

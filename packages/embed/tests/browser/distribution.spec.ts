@@ -57,7 +57,7 @@ test('copied ESM entry mounts synchronously and shares chunks with the global en
   page.on('request', (request): number => requests.push(new URL(request.url()).pathname));
   await serveCopiedDistribution(page);
   const exports = await page.evaluate(async (url): Promise<string[]> => {
-    const runtime = await import(url);
+    const runtime: typeof import('../../src') = await import(url);
     const document = {
       schemaVersion: '6.11',
       layout: 'dashboard',
@@ -92,7 +92,7 @@ test('copied ESM entry mounts synchronously and shares chunks with the global en
   expect(
     await page.evaluate(async (url): Promise<boolean> => {
       await MetricCanvas.ready;
-      const esm = await import(url);
+      const esm: typeof import('../../src') = await import(url);
       return (
         MetricCanvas.mount === esm.mount &&
         window.metric_canvas.downloadReport === esm.downloadReport &&

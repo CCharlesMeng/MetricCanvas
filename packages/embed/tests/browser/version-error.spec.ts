@@ -2,11 +2,12 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { supportedVersions, versionPolicy } from '@metriccanvas/page';
 import type { MountOptions, RuntimeEvent } from '../../src/types';
+import type ExpansionDocFixture from '../../../../pages/capabilities/table/table-hierarchy-and-expansion.json';
 
 type EventType = RuntimeEvent['type'];
 type ReadyEvent = Extract<RuntimeEvent, { type: 'ready' }>;
 
-const expansionDoc = JSON.parse(
+const expansionDoc: typeof ExpansionDocFixture = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/table/table-hierarchy-and-expansion.json',
@@ -43,7 +44,8 @@ for (const mode of ['classic', 'esm'] as const) {
         // 示例自带首屏快照；移除它以实证恢复后真的执行查询。
         delete window.queryPageDocument.dataSources.sales.source.initial;
         const esmUrl = '/dist/metriccanvas-runtime.es.js';
-        const mount = mode === 'classic' ? MetricCanvas.mount : (await import(esmUrl)).mount;
+        const mount: typeof MetricCanvas.mount =
+          mode === 'classic' ? MetricCanvas.mount : (await import(esmUrl)).mount;
         const options: MountOptions = {
           document: {
             ...window.queryPageDocument,

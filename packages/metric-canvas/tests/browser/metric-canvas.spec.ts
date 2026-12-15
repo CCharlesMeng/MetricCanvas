@@ -151,7 +151,12 @@ for (const schemaVersion of ['6.0', '6.1']) {
           'span 12',
         );
       }
-      const original = JSON.parse((await page.locator('[data-document]').textContent()) ?? '{}');
+      const original: unknown = JSON.parse(
+        (await page.locator('[data-document]').textContent()) ?? '{}',
+      );
+      if (!original || typeof original !== 'object' || !('dataSources' in original)) {
+        throw new Error('Missing canvas data sources');
+      }
       expect(original).toMatchObject({ schemaVersion: '6.5', layout });
       expect(original).not.toHaveProperty('layoutForm');
       await page.locator(cell).getByRole('heading', { name: '说明' }).click();
@@ -161,7 +166,9 @@ for (const schemaVersion of ['6.0', '6.1']) {
       await expect(
         page.locator('#runtime').getByRole('heading', { name: '布局迁移后的修改' }),
       ).toBeVisible();
-      const edited = JSON.parse((await page.locator('[data-document]').textContent()) ?? '{}');
+      const edited: unknown = JSON.parse(
+        (await page.locator('[data-document]').textContent()) ?? '{}',
+      );
       expect(edited).toMatchObject({
         schemaVersion: '6.5',
         layout,

@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import type { McExportResult, McExportRequest } from '../../src';
+import type ToolbarFixture from '../../../page/fixtures/contract-valid/table-toolbar-page.json';
+import type DetailFixture from '../../../page/fixtures/contract-valid/detail-views.json';
 
 test('hands displayed cells to OM once and settles each host outcome', async ({ page }): Promise<void> => {
   await page.goto('/examples/table-export-handler.html');
@@ -53,7 +55,7 @@ test('hands displayed cells to OM once and settles each host outcome', async ({ 
 test('updates only the handler during a pending export and preserves filtered rows', async ({
   page,
 }): Promise<void> => {
-  const fixture = JSON.parse(
+  const fixture: typeof ToolbarFixture = JSON.parse(
     readFileSync(
       new URL('../../../page/fixtures/contract-valid/table-toolbar-page.json', import.meta.url),
       'utf8',
@@ -101,14 +103,14 @@ test('updates only the handler during a pending export and preserves filtered ro
 test('exports all detail rows and aborts a pending request when the detail closes', async ({
   page,
 }): Promise<void> => {
-  const doc = JSON.parse(
+  const doc: typeof DetailFixture = JSON.parse(
     readFileSync(
       new URL('../../../page/fixtures/contract-valid/detail-views.json', import.meta.url),
       'utf8',
     ),
   );
   const table = doc.detailViews[0].components[0];
-  table.props.toolbar = { export: { format: 'xlsx' } };
+  Object.assign(table.props, { toolbar: { export: { format: 'xlsx' } } });
   await page.goto('/examples/inline.html');
   await page.evaluate((doc): void => {
     window.runtime.update({
