@@ -46,6 +46,8 @@ export async function withReportView<T>(input:{state:ExportRenderState;queries:R
     state.valueSets=freezeValueSets(state.valueSets,state.snapshots);
     signal.throwIfAborted();
     document=await createReportDocument(sourceRoot,runtimeWidth,signal);
+    // Yield after iframe load/theme setup so mounting large report tables starts in a fresh task.
+    await abortable(new Promise<void>(resolve=>setTimeout(resolve,0)),signal);
     const holder=document.holder;
     // Establish the visible box before charts mount; post-mount resizing can look like overflow.
     instance=mount(ExportView,{target:holder,props:{state,width:contentWidth,padding,gap,scale:input.scale??2}});
