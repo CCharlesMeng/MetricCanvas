@@ -9,7 +9,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
+import { lstatSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
@@ -266,7 +266,9 @@ export function analyze(file, text) {
           push(
             rule.id,
             start + hit.at.getStart(ast),
-            fingerprint(hit.scope ?? hit.at, ast),
+            rule.id === 'decimal-zero'
+              ? hit.at.getText(ast)
+              : fingerprint(hit.scope ?? hit.at, ast),
             hit.detail,
           );
         }
@@ -295,30 +297,40 @@ function consume(pool, row) {
   return true;
 }
 
-function tally(rows) {
-  const pool = new Map();
-  for (const x of rows) pool.set(keyOf(x), (pool.get(keyOf(x)) ?? 0) + 1);
-  return pool;
+// 路径清单包括未扫描文件。只有唯一消失、唯一新增且全文一致的文件可自动继承。
+function uniqueChanges(tree, otherPaths) {
+  const byText = new Map();
+  for (const [file, text] of tree) {
+    if (!otherPaths.has(file)) byText.set(text, byText.has(text) ? null : file);
+  }
+  return byText;
 }
 
-/**
- * 候选相对基线的新增命中。同文件内按（规则、指纹、细节）计数抵消，行号偏移、重排、
- * 格式与注释变化不算新增；基线中已不存在的文件（改名/移动）可抵消候选中的同指纹命中。
- * 同数量的替换（指纹不同）、复制出的重复片段仍算新增。
- */
-export function newFindings(before, after) {
-  const baseFiles = new Map();
-  for (const x of before) baseFiles.set(x.file, [...(baseFiles.get(x.file) ?? []), x]);
-  const headFiles = new Set(after.map((x) => x.file));
-  const leftover = [];
-  const afterByFile = new Map();
-  for (const x of after) afterByFile.set(x.file, [...(afterByFile.get(x.file) ?? []), x]);
-  for (const [file, rows] of afterByFile) {
-    const pool = tally(baseFiles.get(file) ?? []);
-    for (const row of rows) if (!consume(pool, row)) leftover.push(row);
+function verifiedMoves({ base, head, basePaths = base, headPaths = head }) {
+  const removed = uniqueChanges(base, headPaths);
+  const added = uniqueChanges(head, basePaths);
+  const moves = new Map();
+  for (const [text, target] of added) {
+    const source = removed.get(text);
+    if (source && target) moves.set(target, source);
   }
-  const moved = tally(before.filter((x) => !headFiles.has(x.file)));
-  return leftover.filter((row) => !consume(moved, row));
+  return moves;
+}
+
+/** 按文件、规则、指纹、细节逐次消耗。没有原始树的调用方只能抵扣同路径。 */
+export function newFindings(before, after, trees) {
+  const moves = trees ? verifiedMoves(trees) : new Map();
+  const pools = new Map();
+  for (const row of before) {
+    const pool = pools.get(row.file) ?? new Map();
+    const key = keyOf(row);
+    pool.set(key, (pool.get(key) ?? 0) + 1);
+    pools.set(row.file, pool);
+  }
+  return after.filter((row) => {
+    const pool = pools.get(moves.get(row.file) ?? row.file);
+    return !pool || !consume(pool, row);
+  });
 }
 
 // ---- 取树 -----------------------------------------------------------------
@@ -333,25 +345,30 @@ export function resolveCommit(ref) {
   }).trim();
 }
 
-export function workingTree() {
+export function workingTree(paths = new Set()) {
   const listed = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
     encoding: 'utf8',
   });
-  return new Map(
-    listed
-      .split('\0')
-      .filter((f) => f && inScope(f) && existsSync(join(ROOT, f)))
-      .map((f) => [f, readFileSync(join(ROOT, f), 'utf8')]),
-  );
+  const tree = new Map();
+  for (const file of listed.split('\0').filter(Boolean)) {
+    const path = join(ROOT, file);
+    const stat = lstatSync(path, { throwIfNoEntry: false });
+    if (!stat) continue;
+    paths.add(file);
+    if (stat.isFile() && inScope(file)) tree.set(file, readFileSync(path, 'utf8'));
+  }
+  return tree;
 }
 
-export function committedTree(commit) {
+export function committedTree(commit, paths = new Set()) {
   const listed = git(['ls-tree', '-rz', '--full-tree', commit], { encoding: 'utf8' });
-  const entries = listed
-    .split('\0')
-    .map((line) => /^(\d+) (\w+) ([0-9a-f]+)\t(.*)$/s.exec(line))
-    .filter((m) => m && m[2] === 'blob' && m[1] !== '120000' && inScope(m[4]))
-    .map((m) => [m[3], m[4]]);
+  const entries = [];
+  for (const line of listed.split('\0').filter(Boolean)) {
+    const [, mode, type, oid, file] = /^(\d+) (\w+) ([0-9a-f]+)\t(.*)$/s.exec(line);
+    paths.add(file);
+    if (type === 'blob' && mode !== '120000' && inScope(file)) entries.push([oid, file]);
+  }
+  if (!entries.length) throw new Error('空扫描范围');
   const bytes = git(['cat-file', '--batch'], {
     input: `${entries.map(([oid]) => oid).join('\n')}\n`,
   });
@@ -398,8 +415,8 @@ const describe = (r) => {
   return `${r.file}:${r.line}:${r.col} [${r.rule}] ${rule?.message ?? '物理行数超过 2000，建议拆分'}`;
 };
 
-function loadTree(head) {
-  return head ? committedTree(resolveCommit(head)) : workingTree();
+function loadTree(head, paths) {
+  return head ? committedTree(resolveCommit(head), paths) : workingTree(paths);
 }
 
 function printGate(result, opts) {
@@ -416,7 +433,8 @@ function printGate(result, opts) {
 
 export function run(argv) {
   const opts = parseArgs(argv);
-  const head = loadTree(opts.head);
+  const headPaths = new Set();
+  const head = loadTree(opts.head, headPaths);
   if (!head.size) throw new Error('空扫描范围');
   const rows = scan(head);
   if (!opts.base) {
@@ -437,7 +455,9 @@ export function run(argv) {
     base = git(['merge-base', base, resolveCommit(opts.head ?? 'HEAD')], {
       encoding: 'utf8',
     }).trim();
-  const fresh = newFindings(scan(committedTree(base)), rows);
+  const basePaths = new Set();
+  const original = committedTree(base, basePaths);
+  const fresh = newFindings(scan(original), rows, { base: original, head, basePaths, headPaths });
   const result = {
     ruleset: RULESET_VERSION,
     base,

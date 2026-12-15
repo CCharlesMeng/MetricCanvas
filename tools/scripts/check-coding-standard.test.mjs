@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
@@ -147,7 +156,13 @@ test('增量：同数量替换、复制重复、新增算新增，修复不算',
 
 test('增量：文件改名或移动可抵消，原文件仍在则复制算新增', () => {
   const before = analyze('old.ts', 'var a = 1;');
-  assert.equal(newFindings(before, analyze('new.ts', 'var a = 1;')).length, 0);
+  assert.equal(
+    newFindings(before, analyze('new.ts', 'var a = 1;'), {
+      base: new Map([['old.ts', 'var a = 1;']]),
+      head: new Map([['new.ts', 'var a = 1;']]),
+    }).length,
+    0,
+  );
   assert.equal(newFindings(before, analyze('new.ts', 'var a = 2;')).length, 1);
   const both = [...before, ...analyze('keep.ts', 'let z = 0;')];
   assert.equal(newFindings(both, [...before, ...analyze('copy.ts', 'var a = 1;')]).length, 1);
@@ -190,4 +205,82 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
   assert.equal(scan(new Map([['a.ts', 'const a = 1;']])).length, 0);
+});
+
+function compareFiles(before, after) {
+  const base = new Map(Object.entries(before));
+  const head = new Map(Object.entries(after));
+  return newFindings(scan(base), scan(head), { base, head }).map((row) => row.file);
+}
+
+test('清洁文件仍存在，不能用 A 的修复抵扣 B 的新增', () => {
+  const bad = 'var a = 1;';
+  const clean = 'let a = 1;';
+  const base = { 'a.ts': bad, 'b.ts': clean };
+  assert.deepEqual(compareFiles(base, { 'a.ts': clean, 'b.ts': bad }), ['b.ts']);
+  assert.deepEqual(compareFiles(base, { 'b.ts': bad }), ['b.ts']);
+  assert.deepEqual(compareFiles(base, { 'a.ts': clean, 'c.ts': bad }), ['c.ts']);
+  assert.deepEqual(compareFiles(base, { 'c.ts': bad, 'b.ts': bad }), ['b.ts']);
+});
+
+test('只继承唯一的完整迁移，歧义、无关删除和无清单调用均不得抵扣', () => {
+  const bad = 'var a = 1;';
+  const base = { 'a.ts': bad };
+  assert.deepEqual(compareFiles(base, { 'c.ts': bad }), []);
+  assert.deepEqual(compareFiles(base, { 'c.ts': bad, 'd.ts': bad }), ['c.ts', 'd.ts']);
+  assert.deepEqual(compareFiles({ ...base, 'b.ts': bad }, { 'c.ts': bad }), ['c.ts']);
+  assert.deepEqual(compareFiles(base, { 'c.ts': bad + ' run();' }), ['c.ts']);
+  assert.deepEqual(compareFiles({ ...base, 'b.ts': bad }, { 'b.ts': bad + bad }), ['b.ts']);
+  assert.equal(newFindings(analyze('a.ts', bad), analyze('c.ts', bad)).length, 1);
+});
+
+test('保留未扫描路径和小数字面量原始写法', () => {
+  const base = new Map([['old.ts', 'var a = 1;']]);
+  const head = new Map([['new.ts', 'var a = 1;']]);
+  for (const paths of [
+    { headPaths: new Set(['old.ts', 'new.ts']) },
+    { basePaths: new Set(['old.ts', 'new.ts']) },
+  ]) {
+    assert.equal(newFindings(scan(base), scan(head), { base, head, ...paths }).length, 1);
+  }
+  assert.equal(fresh('const a = .5;', 'const a = .50;').length, 1);
+});
+
+test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文件，拒绝空基线', (t) => {
+  const cwd = mkdtempSync(join(ROOT, 'node_modules', 'r10-test-'));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' });
+  const script = join(cwd, 'tools/scripts/check-coding-standard.mjs');
+  const run = (...args) =>
+    spawnSync(process.execPath, [script, '--base', 'HEAD', '--json', ...args], {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+  git('init', '-b', 'main');
+  git('config', 'user.name', 'Test');
+  git('config', 'user.email', 'test@example.com');
+  git('commit', '--allow-empty', '-m', 'empty');
+  mkdirSync(join(cwd, 'tools/scripts'), { recursive: true });
+  copyFileSync(SCRIPT, script);
+  const a = join(cwd, 'a.ts');
+  const b = join(cwd, 'b.ts');
+  const c = join(cwd, 'c.ts');
+  writeFileSync(a, 'var a = 1;');
+  writeFileSync(b, 'let a = 1;');
+  assert.equal(run().status, 2);
+  git('add', 'a.ts', 'b.ts', 'tools/scripts/check-coding-standard.mjs');
+  git('commit', '-m', 'base');
+  renameSync(a, c);
+  assert.equal(run().status, 0);
+  git('add', 'a.ts', 'c.ts');
+  git('commit', '-m', 'move');
+  assert.equal(run('--base', 'HEAD^', '--head', 'HEAD').status, 0);
+  writeFileSync(c, 'let a = 1;');
+  writeFileSync(b, 'var a = 1;');
+  const result = run();
+  assert.equal(result.status, 1);
+  assert.deepEqual(
+    JSON.parse(result.stdout).hard.map((row) => row.file),
+    ['b.ts'],
+  );
 });
