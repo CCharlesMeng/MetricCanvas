@@ -134,10 +134,9 @@ function replaceText(
   walkText(document.sections, '/sections', collect);
   walkText(document.meta, '/meta', collect);
   for (const [path, value] of Object.entries(replacements)) {
-    if (!paths.has(path)) {
+    if (!paths.has(path) || !replaceExistingValue(document, path, value)) {
       return fail('只能替换现有文本槽位', path);
     }
-    setAt(document, path, value);
   }
 }
 
@@ -353,7 +352,9 @@ function bindDimensionLocation(
   candidate: ParameterCandidate,
   location: Location,
 ): Failure | undefined {
-  setAt(document, location.path, { param: candidate.id });
+  if (!replaceExistingValue(document, location.path, { param: candidate.id })) {
+    return fail('参数位置已改变，须重新提取', location.path);
+  }
   const ds = document.dataSources[location.dataSourceId];
   if (ds.source.type !== 'query') {
     return;
@@ -563,20 +564,24 @@ function originalQueryError(
   }
 }
 
-function setAt(root: unknown, path: string, value: unknown): void {
-  const keys = path
-    .slice(1)
-    .split('/')
-    .map((k): string => k.replaceAll('~1', '/').replaceAll('~0', '~'));
+/** Selections refer to the extracted document. A stale pointer must never create new fields. */
+function replaceExistingValue(root: unknown, path: string, value: unknown): boolean {
+  if (!path.startsWith('/')) {
+    return false;
+  }
+  const keys = path.slice(1).split('/');
   let target = root;
-  for (const key of keys.slice(0, -1)) {
+  for (const [index, segment] of keys.entries()) {
+    const key = segment.replaceAll('~1', '/').replaceAll('~0', '~');
     if (!target || typeof target !== 'object' || !Object.hasOwn(target, key)) {
-      throw new Error('已定位的参数路径不存在');
+      return false;
     }
-    target = (target as Record<string, unknown>)[key];
+    const parent = target as Record<string, unknown>;
+    if (index === keys.length - 1) {
+      parent[key] = structuredClone(value);
+      return true;
+    }
+    target = parent[key];
   }
-  if (!target || typeof target !== 'object') {
-    throw new Error('已定位的参数路径不是对象');
-  }
-  (target as Record<string, unknown>)[keys[keys.length - 1]] = structuredClone(value);
+  return false;
 }

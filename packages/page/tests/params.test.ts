@@ -845,6 +845,54 @@ describe('tokens-parameter-roundtrip', (): void => {
     }
     expect(source).toEqual(original);
   });
+  it('rejects a removed date filter before creating a partial parameter binding', (): void => {
+    const { e } = tokensTemplate();
+    const period = requiredFixture(
+      e.candidates.find((item): boolean => item.id === 'report-period'),
+      'report-period',
+    );
+    period.locations[0].filterId = 'removed-period';
+    const before = structuredClone(e);
+    expect(applyPageParamSelection(e, [period.id])).toEqual({
+      ok: false,
+      issues: [{ code: 'INVALID_PAGE', path: '/dataSources', message: '日期筛选类型不匹配' }],
+    });
+    expect(e).toEqual(before);
+  });
+
+  it('rejects an incomplete period declaration before writing any filter', (): void => {
+    const { e } = tokensTemplate();
+    const period = requiredFixture(
+      e.candidates.find((item): boolean => item.id === 'report-period'),
+      'report-period',
+    );
+    delete period.declaration.granularity;
+    const before = structuredClone(e);
+    expect(applyPageParamSelection(e, [period.id])).toEqual({
+      ok: false,
+      issues: [{ code: 'INVALID_PAGE', path: '/dataSources', message: '分组参数不支持此提取类型' }],
+    });
+    expect(e).toEqual(before);
+  });
+
+  it.each(['invalid', '/gone/field', '/id/field', '/sections/0/removed'])(
+    'reports a stale dimension location %s without changing the extraction',
+    (path): void => {
+      const { e } = tokensTemplate();
+      const region = requiredFixture(
+        e.candidates.find((item): boolean => item.id === 'region'),
+        'region',
+      );
+      region.locations[0].path = path;
+      const before = structuredClone(e);
+      expect(applyPageParamSelection(e, [region.id])).toEqual({
+        ok: false,
+        issues: [{ code: 'INVALID_PAGE', path, message: '参数位置已改变，须重新提取' }],
+      });
+      expect(e).toEqual(before);
+    },
+  );
+
   it('stable ids survive label changes and repeated preparation; stale source and unknown selections fail closed', (): void => {
     const { e } = tokensTemplate();
     const previous = structuredClone(e.candidates);
