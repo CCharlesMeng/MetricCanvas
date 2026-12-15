@@ -1,5 +1,5 @@
 import { expect, it, describe } from 'vitest';
-import { createColumnCandidatesSession } from '../src/table/column-candidates';
+import { createColumnCandidatesSession } from '../src/table/column-candidates/session';
 import { type ColumnCandidateProgress, type ColumnCandidatesPage, createPageDataExecutor } from '@metriccanvas/data-execution';
 import { type Page, parsePage, resolvePageParams as resolveDocument, type PageDocument } from '@metriccanvas/page';
 import { type EffectiveQuery, type Row, tableSearchValue, type ConditionContext, type TableComponent, type TableQueryView, type DisplaySnapshot, hasHeaderDefaults, type Page as __m_Page_2 } from '@metriccanvas/page/internal';

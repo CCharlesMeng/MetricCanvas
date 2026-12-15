@@ -9,7 +9,7 @@ import {
   sortColumnCandidates,
 } from '@metriccanvas/data-execution/runtime';
 import { queryErrorDisposition } from '@metriccanvas/page/internal';
-import { createCandidatePreload, type IdleSchedule } from './candidate-preload';
+import { createCandidatePreload, type IdleSchedule } from './preload';
 export interface ColumnCandidatesSnapshot {
   status: 'idle' | 'loading' | 'ready' | 'empty' | 'unavailable' | 'error';
   candidates: ColumnCandidate[];

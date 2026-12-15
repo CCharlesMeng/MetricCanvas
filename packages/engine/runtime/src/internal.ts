@@ -18,11 +18,11 @@ export {
 export {
   type IdleSchedule,
   scheduleCandidateIdle,
-} from './table/candidate-preload';
+} from './table/column-candidates/preload';
 export {
   type ColumnCandidatesSnapshot,
   createColumnCandidatesSession,
-} from './table/column-candidates';
+} from './table/column-candidates/session';
 export {
   createRowExpansionController,
   type RowTableInstance,

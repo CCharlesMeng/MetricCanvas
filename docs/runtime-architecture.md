@@ -47,7 +47,7 @@ flowchart TB
 |---|---|---|
 | `filter-state.ts` + `filter-state/` | [filter-state/README.md](../packages/engine/runtime/src/filter-state/README.md) | 唯一筛选状态总线：`commit.ts` 原子事务、`gates.ts` 级联清理与候选阻塞门控、`normalize.ts` 声明归一化、`url.ts` 双向 URL 编解码 |
 | `orchestrator.ts` + `orchestrator/` | [orchestrator/README.md](../packages/engine/runtime/src/orchestrator/README.md) | 页面级取数编排：`session.ts` 会话生命周期、`execution-cycle.ts` 需求作用域重算与重查、`snapshots.ts` 初始行回填与 `compute` 阶段求值、`helpers.ts` 门控与缓存键 |
-| `table/` | [runtime/table/README.md](../packages/engine/runtime/src/table/README.md) | 表格会话与子表编排：`session.ts` 唯一视图写入者、`reconcile-view.ts` 列显隐视图调和、`column-candidates.ts` 与 `candidate-preload.ts`、`expansion.ts` / `folded-cache.ts` 行内子表、`hierarchy-selection.ts` 层级定位 |
+| `table/` | [runtime/table/README.md](../packages/engine/runtime/src/table/README.md) | 表格会话与子表编排：`session.ts` 唯一视图写入者、`reconcile-view.ts` 列显隐视图调和、`column-candidates/session.ts` 与 `column-candidates/preload.ts`、`expansion.ts` / `folded-cache.ts` 行内子表、`hierarchy-selection.ts` 层级定位 |
 | `presentation.ts`、`detail-view.ts`、`navigate.ts`、`page-params.ts`、`display-inputs.ts`、`export-snapshots.ts` | — | 页面条件显隐投影、详情视图绑定、跨页下钻意图解析、不可变页面参数解析、外部展示上下文订阅与导出完整快照准备 |
 
 ### 2.2 `packages/engine/runtime-ui/src/`（交互装配、派发与垂直模块）
