@@ -10,7 +10,7 @@ export function selectionNodes(
   options: readonly UiTreeOption[],
   ancestors: string[] = [],
 ): SelectionNode[] {
-  return options.map((option) => {
+  return options.map((option): SelectionNode => {
     const path = [...ancestors, option.label].join(' / ');
     return {
       ...option,
@@ -43,9 +43,9 @@ export function withSelectedOptions(
   values: readonly string[],
   keyword: string,
 ): SelectionNode[] {
-  const candidates = new Map(nodes.map((node) => [node.value, node]));
+  const candidates = new Map(nodes.map((node): [string, SelectionNode] => [node.value, node]));
   const selected = new Set(values);
-  const applied = [...selected].flatMap((value) => {
+  const applied = [...selected].flatMap((value): SelectionNode[] => {
     const candidate = candidates.get(value);
     if (candidate) {
       return [{ ...candidate, disabled: false }];
@@ -77,7 +77,7 @@ export function selectionState(
   node: SelectionNode,
   value: readonly string[],
   policy: TreeSelection,
-) {
+): { checked: boolean; partial: boolean; targets: string[] } {
   let targets: string[];
   if (policy === 'independent') {
     targets = !node.disabled && node.selectable !== false ? [node.value] : [];

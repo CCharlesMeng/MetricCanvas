@@ -31,7 +31,7 @@ function discoverPackages(directory: string, depth = 0): WorkspacePackage[] {
 }
 
 const packages = new Map(
-  discoverPackages(resolve(root, 'packages')).map((pkg) => [pkg.manifest.name, pkg]),
+  discoverPackages(resolve(root, 'packages')).map((pkg): [string, WorkspacePackage] => [pkg.manifest.name, pkg]),
 );
 
 /** engine 把四份源码收进一个包，所以它没有单一 src/，各源码目录各带一个(ADR-0071)。 */

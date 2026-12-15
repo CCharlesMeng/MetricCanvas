@@ -1,11 +1,22 @@
 const SEARCH_DELAY_MS = 300;
 
+interface SearchBinding {
+  update(next: boolean): void;
+  destroy(): void;
+}
+
+interface SearchInput {
+  attach: (node: HTMLInputElement, enabled?: boolean) => SearchBinding;
+  set: (value: string) => void;
+  cancel: () => void;
+}
+
 /** Keep the input responsive and apply only the last completed search term. */
 export function createSearchInput(
   commit: (value: string) => void,
   draft?: (value: string) => void,
   valueOnClose?: () => string,
-) {
+): SearchInput {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function cancel(): void {
@@ -22,7 +33,7 @@ export function createSearchInput(
     }, SEARCH_DELAY_MS);
   }
 
-  function attach(node: HTMLInputElement, enabled = true) {
+  function attach(node: HTMLInputElement, enabled = true): SearchBinding {
     const popup = node.closest('[popover]');
     let composing = false;
 

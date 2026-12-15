@@ -7,7 +7,7 @@ const query = (explicit: string | undefined, search = '', hash = ''): URLSearchP
 describe('embed URL input precedence', (): void => {
   it.each(['account-name=explicit', '?account-name=explicit'])(
     'explicit input %s overrides the URL',
-    (explicit) => {
+    (explicit): void => {
       expect(
         query(explicit, '?account-name=outer', '#/detail?account-name=hash').get('account-name'),
       ).toBe('explicit');
@@ -29,7 +29,7 @@ describe('embed URL input precedence', (): void => {
   });
   it.each(['#/detail?account-name=hash', '#!/detail?account-name=hash'])(
     'reads route query %s',
-    (hash) => {
+    (hash): void => {
       expect(query(undefined, '?tenant=x&account-name=outer', hash).get('account-name')).toBe(
         'hash',
       );
@@ -52,7 +52,7 @@ describe('embed URL input precedence', (): void => {
   });
   it.each(['#section?account-name=wrong', '#account-name=wrong', '#/detail', ''])(
     'ignores non-query fragment %s',
-    (hash) => {
+    (hash): void => {
       expect(query(undefined, '?account-name=outer', hash).get('account-name')).toBe('outer');
     },
   );

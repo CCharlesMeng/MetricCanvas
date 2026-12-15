@@ -36,7 +36,7 @@ test('tree single, local search, geometry and keyboard', async ({ page }): Promi
     await page
       .locator('.mc-ui-tree-node__children')
       .first()
-      .evaluate((el) => ({
+      .evaluate((el): { width: string; color: string } => ({
         width: getComputedStyle(el, '::before').borderLeftWidth,
         color: getComputedStyle(el, '::before').borderLeftColor,
       })),
@@ -188,7 +188,7 @@ test('official geometry, neutral tag colors, icons and panel rows', async ({ pag
   expect(
     await control.locator('.selection-input').evaluate((el): number => el.getBoundingClientRect().height),
   ).toBe(32);
-  const boxes = await control.evaluate((el) => {
+  const boxes = await control.evaluate((el): { icon: number; input: number } => {
     const arrow = el.querySelector('.selection-arrow svg');
     if (!arrow) {
       throw new Error('Missing selection arrow');
@@ -209,7 +209,7 @@ test('official geometry, neutral tag colors, icons and panel rows', async ({ pag
   const search = page.getByRole('textbox', { name: '搜索区域' });
   await expect(search).toHaveCSS('padding-left', '20px');
   const panel = page.getByRole('dialog', { name: '区域候选' });
-  const geometry = await panel.evaluate((el) => {
+  const geometry = await panel.evaluate((el): { left: number; right: number } => {
     const p = el.getBoundingClientRect();
     const input = el.querySelector('input');
     if (!input) {

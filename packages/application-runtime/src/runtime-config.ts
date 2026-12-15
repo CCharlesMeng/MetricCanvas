@@ -167,7 +167,7 @@ export function createInjectedDqeGateway(
   source: RuntimeConfigSource = globalConfigSource,
 ): import('@metriccanvas/engine').RuntimeDataGateway & DimensionValuesGateway {
   return createDqeGateway({
-    get finalizationSource() {
+    get finalizationSource(): InjectedRuntimeConfig['finalizationSource'] {
       return source()?.finalizationSource;
     },
     get finalizationCacheIdentity(): string[] | undefined {
@@ -181,8 +181,9 @@ export function createInjectedDqeGateway(
           config.cftk ?? '',
         ];
       }
+      return undefined;
     },
-    get columnCandidates() {
+    get columnCandidates(): { mode: 'fullQuery'; maxRows: number | undefined } {
       return { mode: 'fullQuery' as const, maxRows: source()?.columnCandidatesMaxRows };
     },
     devDetail,

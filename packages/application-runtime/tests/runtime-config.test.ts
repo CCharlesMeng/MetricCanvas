@@ -32,7 +32,11 @@ describe('runtime-config readers and installers', (): void => {
     expect(readRuntimeConfig()).toBeNull();
     expect(readPageAssetsRuntimeConfig()).toBeNull();
     expect(readPageMetadataBaseUrl()).toBeNull();
-    expect(readRuntimeConfig(() => ({ dqeEndpoint: 'https://a', authToken: 't' }))).toBeNull();
+    const incomplete = (): Partial<InjectedRuntimeConfig> => ({
+      dqeEndpoint: 'https://a',
+      authToken: 't',
+    });
+    expect(readRuntimeConfig(incomplete)).toBeNull();
   });
 
   it('trims fields, preserves optional settings, and reflects updates without caching', (): void => {
@@ -59,7 +63,7 @@ describe('runtime-config readers and installers', (): void => {
   });
 
   it('allows page assets config without dqeEndpoint while still requiring metadata & identity fields', (): void => {
-    const assetsConfig = readPageAssetsRuntimeConfig(() => ({
+    const assetsConfig = readPageAssetsRuntimeConfig((): Partial<InjectedRuntimeConfig> => ({
       pageMetadataBaseUrl: ' /api/meta ',
       authToken: 't',
       operatorId: 'o',
@@ -73,7 +77,7 @@ describe('runtime-config readers and installers', (): void => {
       dqeEndpoint: '',
     });
     expect(
-      readPageAssetsRuntimeConfig(() => ({
+      readPageAssetsRuntimeConfig((): Partial<InjectedRuntimeConfig> => ({
         pageMetadataBaseUrl: '/api/meta',
         authToken: '   ',
         operatorId: 'o',

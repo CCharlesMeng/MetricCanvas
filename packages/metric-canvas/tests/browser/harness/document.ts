@@ -1,4 +1,4 @@
-import { normalizePageDocument } from '@metriccanvas/page';
+import { normalizePageDocument, type PageDocument } from '@metriccanvas/page';
 import type { RuntimeDataGateway } from '@metriccanvas/engine';
 
 export const document = {
@@ -71,7 +71,7 @@ export const document = {
   ],
 };
 
-export function validDocument(raw: unknown) {
+export function validDocument(raw: unknown): PageDocument {
   const parsed = normalizePageDocument(raw);
   if (!parsed.ok) {
     throw new Error(JSON.stringify(parsed.errors));
@@ -79,21 +79,35 @@ export function validDocument(raw: unknown) {
   return parsed.document;
 }
 
+type RegionRow = {
+  region: string;
+  gmv: number;
+};
+
 export function gateway(onfetch: () => void): RuntimeDataGateway {
   return {
-    async fetchData(query) {
+    async fetchData(query): Promise<{ rows: RegionRow[]; totalCount: number }> {
       onfetch();
-      const filter = query.filterValues.find((value) => value.target === 'dimension');
+      const filter = query.filterValues.find(
+        (value): value is Extract<typeof value, { target: 'dimension' }> =>
+          value.target === 'dimension',
+      );
       const region = filter?.target === 'dimension' ? String(filter.values[0]) : '全部';
-      const rows = Array.from({ length: 25 }, (_, index) => ({
-        region: `${region}-${index + 1}`,
-        gmv: index + 100,
-      }));
+      const rows = Array.from(
+        { length: 25 },
+        (_, index): RegionRow => ({
+          region: `${region}-${index + 1}`,
+          gmv: index + 100,
+        }),
+      );
       const offset = query.pagination?.offset ?? 0;
       const limit = query.pagination?.limit ?? rows.length;
       return { rows: rows.slice(offset, offset + limit), totalCount: rows.length };
     },
-    async fetchDimensionValues() {
+    async fetchDimensionValues(): Promise<{
+      kind: 'values';
+      candidates: { value: string; label: string }[];
+    }> {
       return {
         kind: 'values',
         candidates: [

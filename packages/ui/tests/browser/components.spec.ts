@@ -11,7 +11,7 @@ for (const shadow of [false, true]) {
       const trigger = page.getByRole('button', { name: '选择', exact: true });
       for (const width of [1440, 390]) {
         await page.setViewportSize({ width, height: 900 });
-        const alignment = await trigger.evaluate((el) => {
+        const alignment = await trigger.evaluate((el): { right: number; vertical: number } => {
           const outer = el.getBoundingClientRect();
           const icon = el.closest('.mc-selection')?.querySelector('.selection-arrow svg');
           if (!icon) {
@@ -58,10 +58,12 @@ for (const shadow of [false, true]) {
       await page.getByRole('button', { name: '更多', exact: true }).click();
       await page.getByRole('menuitem', { name: '选项二' }).click();
       await expect(page.getByLabel('菜单结果')).toHaveText('b');
-      const roots = await page.getByRole('listbox', { includeHidden: true }).evaluate((el) => ({
-        shadow: el.getRootNode() instanceof ShadowRoot,
-        body: el.parentElement === document.body,
-      }));
+      const roots = await page
+        .getByRole('listbox', { includeHidden: true })
+        .evaluate((el): { shadow: boolean; body: boolean } => ({
+          shadow: el.getRootNode() instanceof ShadowRoot,
+          body: el.parentElement === document.body,
+        }));
       expect(roots).toEqual({ shadow, body: false });
     });
     test(`controlled grid does not sort or slice rows; shadow=${shadow}`, async ({ page }): Promise<void> => {

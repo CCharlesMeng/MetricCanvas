@@ -243,7 +243,7 @@ test('C 选中条跟随组件、外置拖拽手柄不遮挡内部且发送边界
   await expect(actions.getByRole('button', { name: '上移组件', exact: true })).toBeDisabled();
   await expect(actions.getByRole('button', { name: '下移组件', exact: true })).toBeEnabled();
   await expect(source).toHaveCSS('border-top-left-radius', '6px');
-  const edge = await source.evaluate((node) => {
+  const edge = await source.evaluate((node): { gradient: string; padding: string; events: string } => {
     const style = getComputedStyle(node, '::after');
     return {
       gradient: style.backgroundImage,
