@@ -10,7 +10,7 @@ function sameParamValue(left: unknown, right: unknown): boolean {
   if (Array.isArray(left) || Array.isArray(right)) {
     const a = Array.isArray(left) ? left.map(String) : [String(left)];
     const b = Array.isArray(right) ? right.map(String) : [String(right)];
-    return a.length === b.length && a.every((value, index) => value === b[index]);
+    return a.length === b.length && a.every((value, index): boolean => value === b[index]);
   }
   return String(left) === String(right);
 }
@@ -22,14 +22,14 @@ function sameQueryParams(left: Params, right: Params): boolean {
     return false;
   }
   return leftKeys.every(
-    (key) => Object.hasOwn(right, key) && sameParamValue(left[key], right[key]),
+    (key): boolean => Object.hasOwn(right, key) && sameParamValue(left[key], right[key]),
   );
 }
 
 /** Install once per host; URL synchronization never calls MetricCanvas mount/update. */
 export function createAngularNavigation(router: Router, zone: NgZone): RuntimeNavigation {
   return {
-    async replaceSearch(search: string, context?: RuntimeReplaceSearchContext) {
+    async replaceSearch(search: string, context?: RuntimeReplaceSearchContext): Promise<void> {
       const target = router.parseUrl(router.url);
       const query = new URLSearchParams(search);
       const params: Params = { ...target.queryParams };
@@ -47,7 +47,10 @@ export function createAngularNavigation(router: Router, zone: NgZone): RuntimeNa
       if (router.serializeUrl(target) === router.url) {
         return;
       }
-      const success = await zone.run(() => router.navigateByUrl(target, { replaceUrl: true }));
+      const success = await zone.run(
+        (): ReturnType<Router['navigateByUrl']> =>
+          router.navigateByUrl(target, { replaceUrl: true }),
+      );
       if (!success) {
         throw Error('Angular Router cancelled MetricCanvas URL synchronization');
       }

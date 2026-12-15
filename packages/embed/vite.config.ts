@@ -5,6 +5,13 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { staticImages } from './build-tools/static-images';
 
+interface ChunkRule {
+  name: string;
+  priority: number;
+  entriesAware: boolean;
+  test: (moduleId: string) => boolean;
+}
+
 // Shared modules are grouped by responsibility; optional imports retain their lazy boundary.
 const chunkGroups = [
   { name: 'graphics', test: /node_modules\/(?:\.pnpm\/[^/]+\/node_modules\/)?zrender\// },
@@ -79,18 +86,20 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         minify: true,
-        chunkFileNames: (chunk) =>
+        chunkFileNames: (chunk): string =>
           chunk.name === 'excel' ? 'chunks/excel~codec-[hash].js' : 'chunks/[name]-[hash].js',
         assetFileNames: 'assets/[name]-[hash][extname]',
         codeSplitting: {
-          groups: chunkGroups.map((group, index) => ({
-            ...group,
-            // Rolldown can pass native Windows IDs alongside Vite-normalized IDs.
-            test: (moduleId: string): boolean => group.test.test(moduleId.replaceAll('\\', '/')),
-            priority: chunkGroups.length - index,
-            // Workbook writing and conditional precision share one optional codec group.
-            entriesAware: group.name !== 'excel',
-          })),
+          groups: chunkGroups.map(
+            (group, index): ChunkRule => ({
+              ...group,
+              // Rolldown can pass native Windows IDs alongside Vite-normalized IDs.
+              test: (moduleId: string): boolean => group.test.test(moduleId.replaceAll('\\', '/')),
+              priority: chunkGroups.length - index,
+              // Workbook writing and conditional precision share one optional codec group.
+              entriesAware: group.name !== 'excel',
+            }),
+          ),
         },
         strictExecutionOrder: true,
       },

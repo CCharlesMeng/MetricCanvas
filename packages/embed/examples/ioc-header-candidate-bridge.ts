@@ -113,7 +113,7 @@ function bindKeyOfficeQuery(
   if (!query.filterBindings?.region && !query.filterBindings?.[filter.id]) {
     return;
   }
-  query.filterBindings![filter.id] = {
+  query.filterBindings[filter.id] = {
     target: 'boolean',
     queryField: '代表处',
     whenTrue: [...names],
@@ -124,21 +124,23 @@ function bindKeyOfficeQuery(
 export function normalizeIocRegionCandidates(
   candidates: readonly FilterCandidate[],
 ): FilterCandidate[] {
-  const globals = candidates.filter((candidate) => candidate.label === '全球');
-  const canonical = (level: string | undefined, value: string) =>
-    globals.some((candidate) => candidate.level === level && candidate.value === value)
+  const globals = candidates.filter((candidate): boolean => candidate.label === '全球');
+  const canonical = (level: string | undefined, value: string): string =>
+    globals.some((candidate): boolean => candidate.level === level && candidate.value === value)
       ? '全球'
       : value;
-  return candidates.map((candidate) => ({
-    ...candidate,
-    value: canonical(candidate.level, candidate.value),
-    ...(candidate.parent
-      ? {
-          parent: {
-            ...candidate.parent,
-            value: canonical(candidate.parent.level, candidate.parent.value),
-          },
-        }
-      : {}),
-  }));
+  return candidates.map(
+    (candidate): FilterCandidate => ({
+      ...candidate,
+      value: canonical(candidate.level, candidate.value),
+      ...(candidate.parent
+        ? {
+            parent: {
+              ...candidate.parent,
+              value: canonical(candidate.parent.level, candidate.parent.value),
+            },
+          }
+        : {}),
+    }),
+  );
 }

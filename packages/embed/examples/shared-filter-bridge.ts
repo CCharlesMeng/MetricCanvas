@@ -27,9 +27,16 @@ function keys(filter: FilterDeclaration): Record<string, string> {
     ? { value: params?.value ?? filter.id, level: params?.level ?? `${filter.id}.level` }
     : { value: params?.value ?? filter.id };
 }
-function publicBindings(filters: readonly FilterDeclaration[], bindings: SharedFilterBindings) {
-  return Object.entries(bindings).flatMap(([shared, id]) => {
-    const filter = filters.find((item) => item.id === id);
+interface PublicBinding {
+  shared: string;
+  filter: FilterDeclaration;
+}
+function publicBindings(
+  filters: readonly FilterDeclaration[],
+  bindings: SharedFilterBindings,
+): PublicBinding[] {
+  return Object.entries(bindings).flatMap(([shared, id]): PublicBinding[] => {
+    const filter = filters.find((item): boolean => item.id === id);
     if (
       !filter ||
       filter.urlParams === false ||
@@ -49,11 +56,17 @@ function pageInputs(input: SharedFilterInputs): {
 } {
   return 'filters' in input ? input : { filters: input };
 }
+interface SharedFilterBridge {
+  snapshot: () => SharedFilterSnapshot;
+  initialSearch(input: SharedFilterInputs, search: string, bindings: SharedFilterBindings): string;
+  recordSearch(input: SharedFilterInputs, search: string, bindings: SharedFilterBindings): void;
+}
+
 /** Input must be public declarations from projectNavigationInputs, never detail-private filters. */
-export function createSharedFilterBridge(initial: SharedFilterSnapshot = {}) {
+export function createSharedFilterBridge(initial: SharedFilterSnapshot = {}): SharedFilterBridge {
   const entries: SharedFilterSnapshot = structuredClone(initial);
   return {
-    snapshot: () => structuredClone(entries),
+    snapshot: (): SharedFilterSnapshot => structuredClone(entries),
     initialSearch(
       input: SharedFilterInputs,
       search: string,
@@ -67,7 +80,7 @@ export function createSharedFilterBridge(initial: SharedFilterSnapshot = {}) {
         if (
           !entry ||
           entry.signature !== signature(filter) ||
-          Object.values(filterURLKeys(filter, iocRegion)).some((key) => query.has(key))
+          Object.values(filterURLKeys(filter, iocRegion)).some((key): boolean => query.has(key))
         ) {
           continue;
         }
@@ -89,7 +102,10 @@ export function createSharedFilterBridge(initial: SharedFilterSnapshot = {}) {
         const parts = selected
           ? { value: [selected.value], level: [selected.level] }
           : Object.fromEntries(
-              Object.entries(keys(filter)).map(([part, key]) => [part, query.getAll(key)]),
+              Object.entries(keys(filter)).map(([part, key]): [string, string[]] => [
+                part,
+                query.getAll(key),
+              ]),
             );
         entries[shared] = { signature: signature(filter), parts };
       }

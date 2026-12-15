@@ -21,7 +21,7 @@ function sameSearchParams(left: string, right: string): boolean {
     if (leftValues.length !== rightValues.length) {
       return false;
     }
-    if (leftValues.some((value, index) => value !== rightValues[index])) {
+    if (leftValues.some((value, index): boolean => value !== rightValues[index])) {
       return false;
     }
   }
@@ -119,13 +119,13 @@ export function browserNavigation(
     ...navigation,
     replaceSearch:
       navigation?.replaceSearch ??
-      ((search: string, context?: RuntimeReplaceSearchContext) => {
+      ((search: string, context?: RuntimeReplaceSearchContext): void => {
         const next = browserSearchURL(browser.location.href, search, {
           managedKeys: context?.managedKeys,
         });
         if (!sameBrowserURL(next.href, browser.location.href)) {
           preserveNavigationEntry(
-            () => browser.history.replaceState(browser.history.state, '', next.href),
+            (): void => browser.history.replaceState(browser.history.state, '', next.href),
             browser,
           );
         }

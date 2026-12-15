@@ -135,7 +135,9 @@ function resolveReportInstance(
   if (target === undefined) {
     instance = singleMountedInstance(label);
   } else if (typeof target === 'string') {
-    const matched = liveMountedContainers().filter((container): boolean => container.matches(target));
+    const matched = liveMountedContainers().filter((container): boolean =>
+      container.matches(target),
+    );
     if (matched.length > 1) {
       throw uniqueTargetError(target, matched.length);
     }
@@ -235,7 +237,7 @@ function createForwardedNavigation(
               ? { label: current.returnContext.label }
               : {}),
             ...(current.returnContext.back
-              ? { back: () => configuration.navigationInput?.returnContext?.back?.() }
+              ? { back: (): void => configuration.navigationInput?.returnContext?.back?.() }
               : {}),
           },
         }
