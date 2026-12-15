@@ -3,7 +3,7 @@ import { assert, it, expect, vi } from 'vitest';
 import { createReadingRuntimeNavigation } from '../src/lib/integration/reading-navigation';
 import type { PlatformServices } from '../src/lib/integration/services';
 it('translates canonical reading URLs, projects actual target inputs and preserves repeated explicit values', async (): Promise<void> => {
-  const document = JSON.parse(
+  const document: { id: string } = JSON.parse(
     readFileSync(
       'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-navigation-detail-demo.json',
       'utf8',
@@ -19,8 +19,14 @@ it('translates canonical reading URLs, projects actual target inputs and preserv
       replaceSearch,
     },
     pageAssets: {
-      resolve: vi.fn(async () => ({ pageId: document.id, resourceId: 'target-r' })),
-      read: vi.fn(async () => ({ pageId: document.id, document })),
+      resolve: vi.fn(async (): Promise<{ pageId: string; resourceId: string }> => ({
+        pageId: document.id,
+        resourceId: 'target-r',
+      })),
+      read: vi.fn(async (): Promise<{ pageId: string; document: typeof document }> => ({
+        pageId: document.id,
+        document,
+      })),
     },
   } as unknown as Pick<PlatformServices, 'navigation' | 'pageAssets'>;
   const adapter = createReadingRuntimeNavigation(services);

@@ -1,5 +1,5 @@
 import type { RuntimeNavigation } from '@metriccanvas/engine/ui';
-import { projectNavigationInputs } from '@metriccanvas/engine';
+import { projectNavigationInputs, type NavigationInputContract } from '@metriccanvas/engine';
 import { preserveNavigationEntry } from '@metriccanvas/engine/ui/navigation';
 import { platformPath } from './routes';
 import type { PlatformServices } from './services';
@@ -38,7 +38,7 @@ export function createReadingRuntimeNavigation(
   }
   return {
     resolveHref,
-    async resolveTargetInputs(href, { signal }) {
+    async resolveTargetInputs(href, { signal }): Promise<NavigationInputContract | undefined> {
       const found = target(href);
       if (!found) {
         return;

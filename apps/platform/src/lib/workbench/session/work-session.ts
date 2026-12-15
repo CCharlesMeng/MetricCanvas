@@ -1,6 +1,7 @@
 import {
   navigationTarget,
   platformPath,
+  type PlatformRoute,
   resolvePlatformRoute,
   workTaskKey,
 } from '../../integration/routes';
@@ -41,7 +42,9 @@ function parseSessionUrl(value: string | URL, origin: string, base: string): Ret
   return resolvePlatformRoute(input, base);
 }
 
-function parseTaskAddress(value: string | URL, origin: string, base: string) {
+type TaskAddress = { url: URL; route: Extract<PlatformRoute, { kind: 'create' }> };
+
+function parseTaskAddress(value: string | URL, origin: string, base: string): TaskAddress {
   const result = parseSessionUrl(value, origin, base);
   if (result.route.kind !== 'create') {
     throw Error('工作任务目标无效。');
@@ -353,8 +356,22 @@ class WorkSessionController {
   }
 }
 
+type WorkSession = Pick<
+  WorkSessionController,
+  | 'snapshot'
+  | 'register'
+  | 'canMutate'
+  | 'subscribe'
+  | 'restore'
+  | 'open'
+  | 'bind'
+  | 'rememberDirectory'
+  | 'forgetAsset'
+  | 'dispose'
+>;
+
 /** Owns task identity and directory context. Routes are parsed centrally; page content stays in its durable working copy. */
-export function createWorkSession(options: WorkSessionOptions) {
+export function createWorkSession(options: WorkSessionOptions): WorkSession {
   const controller = new WorkSessionController(options);
   return {
     snapshot: (): WorkSessionState => controller.snapshot(),

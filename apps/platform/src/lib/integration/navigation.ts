@@ -5,6 +5,7 @@ import {
   runLeaveGuards,
   type LeaveGuard,
   type NavigationOptions,
+  type PlatformNavigation,
 } from './memory-navigation';
 import {
   isPlatformPath,
@@ -14,7 +15,7 @@ import {
   samePlatformRoute,
 } from './routes';
 export { isPlatformPath, normalizeRouteBase, platformPath } from './routes';
-export type { LeaveGuard, NavigationOptions } from './memory-navigation';
+export type { LeaveGuard, NavigationOptions, PlatformNavigation } from './memory-navigation';
 export interface PlatformNavigationOptions {
   mode?: PlatformRoutingMode;
   initialPath?: string;
@@ -47,7 +48,7 @@ export function createPlatformNavigation(
   container: HTMLElement,
   routeBase: string,
   options?: PlatformNavigationOptions,
-) {
+): PlatformNavigation {
   if (options?.mode === 'memory') {
     return createMemoryPlatformNavigation(container, routeBase, options.initialPath);
   }
@@ -64,7 +65,10 @@ export function createPlatformNavigation(
     | undefined;
   const guards = new Map<LeaveGuard, () => boolean>();
   const listeners = new Set<(url: URL) => void>();
-  const state = () => ({ ...history.state, [stateKey]: { instance, index } });
+  const state = (): { [stateKey]: { instance: string; index: number } } => ({
+    ...history.state,
+    [stateKey]: { instance, index },
+  });
   preserveNavigationEntry((): void => history.replaceState(state(), '', url));
   const canLeave = (destination?: URL): boolean | Promise<boolean> => runLeaveGuards(guards.keys(), destination);
   function publish(next: URL): void {
@@ -247,4 +251,3 @@ export function createPlatformNavigation(
     },
   };
 }
-export type PlatformNavigation = ReturnType<typeof createPlatformNavigation>;

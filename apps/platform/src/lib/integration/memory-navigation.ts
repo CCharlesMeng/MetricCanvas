@@ -14,6 +14,19 @@ export interface NavigationOptions {
   from?: { href: string; revision: number };
 }
 
+export type PlatformNavigation = {
+  base: string;
+  resolve: (path: string, params?: { pageId: string }) => string;
+  navigate: (target: string | URL, options?: NavigationOptions) => Promise<boolean>;
+  canLeave: (destination?: URL) => boolean | Promise<boolean>;
+  replaceSearch(search: string): void;
+  current: () => URL;
+  checkpoint: () => { href: string; revision: number };
+  subscribe(listener: (url: URL) => void): () => void;
+  registerGuard(guard: LeaveGuard, dirty?: () => boolean): () => void;
+  destroy(): void;
+};
+
 function resolveOrigin(): string {
   if (typeof location !== 'undefined' && location.origin && location.origin !== 'null') {
     return location.origin;
@@ -65,7 +78,7 @@ export function createMemoryPlatformNavigation(
   container: HTMLElement,
   routeBase: string,
   initialPath?: string,
-) {
+): PlatformNavigation {
   const base = normalizeRouteBase(routeBase);
   const origin = resolveOrigin();
   let url = resolveInitialMemoryUrl(base, initialPath, origin);

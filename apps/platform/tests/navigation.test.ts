@@ -1,6 +1,15 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
-import { createPlatformNavigation } from '../src/lib/integration/navigation';
-function browser(path = '/create') {
+import { createPlatformNavigation, type PlatformNavigation } from '../src/lib/integration/navigation';
+
+type BrowserFixture = {
+  navigation: PlatformNavigation;
+  location: { href: string };
+  entries: Array<{ url: string; state: unknown }>;
+  pop: (delta: number) => void;
+  position: () => number;
+};
+
+function browser(path = '/create'): BrowserFixture {
   const origin = 'https://portal.test';
   const location = { href: new URL(path, origin).href };
   const events = new EventTarget();
@@ -42,7 +51,7 @@ function browser(path = '/create') {
     position: (): number => position,
   };
 }
-const flush = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve));
+const flush = (): Promise<void> => new Promise<void>((resolve): NodeJS.Immediate => setImmediate(resolve));
 function deferred(): { promise: Promise<boolean>; resolve: (value: boolean) => void } {
   let resolve!: (value: boolean) => void;
   const promise = new Promise<boolean>((done): void => {
@@ -50,7 +59,7 @@ function deferred(): { promise: Promise<boolean>; resolve: (value: boolean) => v
   });
   return { promise, resolve };
 }
-afterEach(() => vi.unstubAllGlobals());
+afterEach((): typeof vi => vi.unstubAllGlobals());
 describe('navigation transactions', (): void => {
   it('normalizes legacy addresses at mount and before committing navigation', async (): Promise<void> => {
     const { navigation, location } = browser('/ask?new=1');
@@ -174,7 +183,7 @@ describe('navigation transactions', (): void => {
   it('a failed protection guard restores the history position without a second guard invocation', async (): Promise<void> => {
     const { navigation, pop, position, location } = browser();
     await navigation.navigate('/manage');
-    const guard = vi.fn(() => {
+    const guard = vi.fn((): never => {
       throw Error('storage unavailable');
     });
     navigation.registerGuard(guard);

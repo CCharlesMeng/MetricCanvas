@@ -2,7 +2,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import basicSsl from '@vitejs/plugin-basic-ssl';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type BuildOptions, type Plugin, type ServerOptions, type UserConfig } from 'vite';
 import {
   createCloudIocDevProxy,
   createDqeDevProxy,
@@ -13,7 +13,7 @@ const appRoot = dirname(fileURLToPath(import.meta.url));
 function htmlEntry(): Plugin {
   return {
     name: 'platform-html-entry',
-    generateBundle() {
+    generateBundle(): void {
       this.emitFile({
         type: 'asset',
         fileName: 'index.html',
@@ -28,7 +28,7 @@ function htmlEntry(): Plugin {
 function developmentServer(
   localPreview: boolean,
   cloudIoc: ReturnType<typeof readCloudIocDevConfig>,
-) {
+): ServerOptions {
   const proxy = createDqeDevProxy();
   if (localPreview) {
     proxy['/rest/cdi/cdinl2databuilderservice/v1/user-page-metadata'] = {
@@ -42,8 +42,8 @@ function developmentServer(
         ? createCloudIocDevProxy(cloudIoc)
         : { target: 'https://ioc.cloudbu.huawei.com', changeOrigin: true }),
       secure: false,
-      configure(proxy) {
-        proxy.on('proxyReq', (proxyReq) => {
+      configure(proxy): void {
+        proxy.on('proxyReq', (proxyReq): void => {
           console.info('[platform proxy]', proxyReq.method, proxyReq.path.split('?')[0], {
             cftk: proxyReq.hasHeader('cftk'),
             cookie: proxyReq.hasHeader('cookie'),
@@ -55,7 +55,7 @@ function developmentServer(
   return { host: 'localhost', port: localPreview ? 5175 : 5174, strictPort: true, proxy };
 }
 
-function resolveBuildConfig(mode: string) {
+function resolveBuildConfig(mode: string): BuildOptions {
   const microDebug = mode === 'microfrontend-debug';
   if (mode === 'microfrontend' || microDebug) {
     return {
@@ -66,7 +66,7 @@ function resolveBuildConfig(mode: string) {
         entry: 'src/microfrontend/entry.ts',
         name: 'MetricCanvasPlatform',
         formats: ['umd' as const],
-        fileName: () => 'assets/platform.umd.js',
+        fileName: (): string => 'assets/platform.umd.js',
         cssFileName: 'assets/platform',
       },
     };
@@ -82,7 +82,7 @@ function resolveBuildConfig(mode: string) {
         entry: 'src/embed/entry.ts',
         name: 'MetricCanvasWorkbench',
         formats: ['es' as const],
-        fileName: () => 'metriccanvas-workbench.es.js',
+        fileName: (): string => 'metriccanvas-workbench.es.js',
         cssFileName: 'metriccanvas-workbench',
       },
     };
@@ -90,7 +90,7 @@ function resolveBuildConfig(mode: string) {
   return { outDir: 'build', target: 'es2022' };
 }
 
-export default defineConfig((config) => {
+export default defineConfig((config): UserConfig => {
   const { mode } = config;
   const micro = mode === 'microfrontend' || mode === 'microfrontend-debug';
   const embed = mode === 'workbench-embed' || mode === 'workbench-embed-debug';
