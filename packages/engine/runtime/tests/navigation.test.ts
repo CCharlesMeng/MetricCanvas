@@ -14,6 +14,14 @@ import { type FilterValue, initialFilterValues } from '@metriccanvas/data-execut
 import { createFilterState, filterSearch, parseFilterSearch } from '../src/filter-state';
 import { navigationHref as __m_navigationHref_2 } from '../src/navigate';
 import { requiredFixture } from './required-fixture';
+import type DetailDemo from '../../../page/fixtures/compat/ioc-header-scenarios/ioc-header-detail-demo.json';
+import type NavigationDemo from '../../../page/fixtures/compat/ioc-header-scenarios/ioc-header-navigation-source-demo.json';
+import type DetailViews from '../../../page/fixtures/contract-valid/detail-views.json';
+
+type LegacyNavigation = Omit<typeof NavigationDemo, 'strictURLInputs' | 'params'> & {
+  strictURLInputs?: typeof NavigationDemo.strictURLInputs;
+  params: typeof NavigationDemo.params | NavigationInputContract['params'];
+};
 
 describe('navigate', (): void => {
   const filters: FilterValues = new Map([
@@ -169,7 +177,7 @@ describe('navigation-inputs', (): void => {
     },
   };
   it('projects declared inputs without copying result rows, credentials or caller state', (): void => {
-    const raw = JSON.parse(
+    const raw: typeof DetailDemo = JSON.parse(
       readFileSync(
         'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-detail-demo.json',
         'utf8',
@@ -298,7 +306,7 @@ describe('navigation-inputs', (): void => {
     expect(result).toEqual({ ok: true, href: '/range?time=2026-07..2026-09' });
   });
   it('target public input projection excludes detail-private filters', (): void => {
-    const raw = JSON.parse(
+    const raw: typeof DetailViews = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/detail-views.json', 'utf8'),
     );
     const projection = projectNavigationInputs(raw);
@@ -379,7 +387,7 @@ describe('navigation-inputs', (): void => {
     ).toBe(true);
   });
   it('fixed legacy input mode exposes neither URL-overridable constants nor filters', (): void => {
-    const raw = JSON.parse(
+    const raw: LegacyNavigation = JSON.parse(
       readFileSync(
         'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-navigation-source-demo.json',
         'utf8',

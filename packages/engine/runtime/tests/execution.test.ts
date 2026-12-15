@@ -23,6 +23,7 @@ import {
   type PageDataSnapshots,
 } from '../src/orchestrator';
 import { type DataGateway } from '../src/ports';
+import inlineParams from '../../../page/fixtures/contract-valid/inline-params-page.json';
 import inlineReportDocument from '../../../page/fixtures/contract-valid/inline-report.json';
 import mixedPageDocument from '../../../page/fixtures/contract-valid/mixed-page.json';
 import queryDashboardDocument from '../../../page/fixtures/contract-valid/query-dashboard.json';
@@ -411,11 +412,9 @@ describe('execution', (): void => {
   });
 
   it('当前分层参数回执必须匹配明确输入，不能以历史或默认值替代', (): void => {
-    const { request, response } = scenario('execute-success');
-    const document = JSON.parse(
-      readFileSync('packages/page/fixtures/contract-valid/inline-params-page.json', 'utf8'),
-    );
-    response.document = document;
+    const { request, response: archived } = scenario('execute-success');
+    const document = structuredClone(inlineParams);
+    const response = { ...archived, document };
     request.target = {
       kind: 'draft',
       ref: { pageId: document.id, revisionId: 'r1', resourceId: 'metadata' },

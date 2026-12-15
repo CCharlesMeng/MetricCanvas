@@ -3,6 +3,33 @@ import { expect, it } from 'vitest';
 import { createDqeGateway } from '../src/index';
 import type { DataGatewayResult } from '@metriccanvas/data-execution';
 
+interface QueryItem {
+  output_dims: string[];
+}
+
+function hasOutputDimensions(value: unknown): value is QueryItem {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'output_dims' in value &&
+    Array.isArray(value.output_dims) &&
+    value.output_dims.length > 0 &&
+    value.output_dims.every((field: unknown): boolean => typeof field === 'string')
+  );
+}
+
+function queryBody(init?: RequestInit): { dsl_list: QueryItem[] } {
+  const value: unknown = JSON.parse(String(init?.body));
+  if (!value || typeof value !== 'object' || !('dsl_list' in value)) {
+    throw new Error('Missing DQE query list');
+  }
+  const items = value.dsl_list;
+  if (!Array.isArray(items) || !items.every(hasOutputDimensions)) {
+    throw new Error('Invalid output dimensions in query list');
+  }
+  return { dsl_list: items };
+}
+
 const query = (id: string): EffectiveQuery => ({
   language: 'dqe',
   body: { dsl_list: [{ output_dims: [id], output_metrics: [], order: {} }] },
@@ -16,7 +43,7 @@ it('submits fifteen single-query HTTP requests before any response completes by 
   const controller = new AbortController();
   const gateway = createDqeGateway({
     fetchImpl: async (_url, init): Promise<Response> => {
-      const body = JSON.parse(String(init?.body));
+      const body = queryBody(init);
       expect(body.dsl_list).toHaveLength(1);
       return new Promise<Response>((resolve): number =>
         pending.push({ field: body.dsl_list[0].output_dims[0], resolve }),
@@ -51,10 +78,10 @@ it('releases a fast query while an independent slow query is still pending', asy
   const pending: Array<{ fields: string[]; resolve(response: Response): void }> = [];
   const gateway = createDqeGateway({
     fetchImpl: async (_url, init): Promise<Response> => {
-      const body = JSON.parse(String(init?.body));
+      const body = queryBody(init);
       return new Promise<Response>((resolve): number =>
         pending.push({
-          fields: body.dsl_list.map((item: { output_dims: string[] }): string => item.output_dims[0]),
+          fields: body.dsl_list.map((item): string => item.output_dims[0]),
           resolve,
         }),
       );
@@ -90,7 +117,7 @@ it('limits independent HTTP requests and skips a cancelled queued request', asyn
   const gateway = createDqeGateway({
     maxConcurrentBatches: 2,
     fetchImpl: async (_url, init): Promise<Response> => {
-      const body = JSON.parse(String(init?.body));
+      const body = queryBody(init);
       expect(body.dsl_list).toHaveLength(1);
       return new Promise<Response>((resolve): number =>
         pending.push({ field: body.dsl_list[0].output_dims[0], resolve }),

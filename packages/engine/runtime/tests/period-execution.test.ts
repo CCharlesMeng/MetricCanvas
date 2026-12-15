@@ -30,6 +30,7 @@ import {
 import { createQueryComparisonPreview } from '../../../../apps/playground/fixtures/query-comparison-gateway';
 import { executionSourceKey } from '../src/execution';
 import type { DataGatewayResult } from '@metriccanvas/data-execution';
+import periodPage from '../../../../pages/capabilities/filters/filters-period-and-finalization.json';
 import dashboardPeriod from '../../../page/fixtures/contract-valid/dashboard-period-filter.json';
 import { type FixtureBatch, requiredFixture } from './required-fixture';
 
@@ -597,23 +598,38 @@ describe('ioc-period-default', (): void => {
   }
 
   function periodFixture(legacy = false): PeriodFixture {
-    const input = JSON.parse(
-      readFileSync('pages/capabilities/filters/filters-period-and-finalization.json', 'utf8'),
-    );
+    const input = structuredClone(periodPage);
     const header = input.sections[0].components[0];
-    const quarter = input.sections.find((s: { id: string }): boolean => s.id === 'quarter-query-section');
-    const period = input.filters.find((f: { id: string }): boolean => f.id === 'qtr-statistics-period');
-    header.props.filterIds = ['qtr-statistics-period'];
-    input.filters = [period];
-    input.dataSources = { 'quarter-query': input.dataSources['quarter-query'] };
-    input.sections = [
-      { ...quarter, components: legacy ? quarter.components : [header, ...quarter.components] },
-    ];
-    if (legacy) {
-      input.dashboardToolbar = { variant: 'compact' };
-      period.precision = 'month';
+    const quarter = requiredFixture(
+      input.sections.find((item): boolean => item.id === 'quarter-query-section'),
+      'quarter-query-section',
+    );
+    const period = requiredFixture(
+      input.filters.find((item): boolean => item.id === 'qtr-statistics-period'),
+      'qtr-statistics-period',
+    );
+    const dataSource = input.dataSources['quarter-query'];
+    if (dataSource.source.type !== 'query') {
+      throw new Error('Expected a quarterly query');
     }
-    return input;
+    Object.assign(header.props, { filterIds: ['qtr-statistics-period'] });
+    if (legacy) {
+      Object.assign(period, { precision: 'month' });
+    }
+    return {
+      ...input,
+      filters: [period],
+      dataSources: {
+        'quarter-query': {
+          ...dataSource,
+          source: { ...dataSource.source, type: dataSource.source.type },
+        },
+      },
+      sections: [
+        { ...quarter, components: legacy ? quarter.components : [header, ...quarter.components] },
+      ],
+      ...(legacy ? { dashboardToolbar: { variant: 'compact' } } : {}),
+    };
   }
 
   it.each(['iocHeader', 'legacy-toolbar'])(

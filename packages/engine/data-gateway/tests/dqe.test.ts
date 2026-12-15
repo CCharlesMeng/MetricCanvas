@@ -52,6 +52,20 @@ function dqeQuery(
   };
 }
 
+function customerLevel(body: unknown): string {
+  let value = body;
+  for (const key of ['dsl_list', 0, 'filter', 'dims', 1, 'dim_value_list', 0]) {
+    if (typeof value !== 'object' || !value || !Object.hasOwn(value, key)) {
+      throw new Error(`Missing customer level request field: ${key}`);
+    }
+    value = Reflect.get(value, key);
+  }
+  if (typeof value !== 'string') {
+    throw new Error('Expected customer level as a string');
+  }
+  return value;
+}
+
 describe('DQE 数据网关', (): void => {
   it('完整保留复杂 DQE 项，并以独立请求执行同一轮逻辑查询', async (): Promise<void> => {
     const sent: unknown[] = [];
@@ -68,7 +82,7 @@ describe('DQE 数据网关', (): void => {
     const gateway = createDqeGateway({
       endpoint: '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
       fetchImpl: (async (_input, init): Promise<Response> => {
-        const body = JSON.parse(String(init?.body));
+        const body: unknown = JSON.parse(String(init?.body));
         sent.push(body);
         return new Response(
           JSON.stringify({
@@ -78,7 +92,7 @@ describe('DQE 数据网关', (): void => {
               {
                 code: 'SUCCESS',
                 data:
-                  body.dsl_list[0].filter.dims[1].dim_value_list[0] === '卓越NA'
+                  customerLevel(body) === '卓越NA'
                     ? [{ 客户级别: '卓越NA', NA客户数: 15 }]
                     : [{ 客户级别: '卓越TOP', NA客户数: 8 }],
                 total_count: 1,
