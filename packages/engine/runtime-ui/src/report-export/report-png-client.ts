@@ -114,7 +114,8 @@ export async function generateReportPng(target: HTMLElement, signal: AbortSignal
     touch();
     worker = createReportWorker<PngWorkerRequest, PngWorkerReply>(controller.signal, reportPngWorkerSource, '图片');
     const bounds = target.getBoundingClientRect();
-    const width = Math.ceil(bounds.width * scale), height = Math.ceil(bounds.height * scale);
+    const width = Math.ceil(bounds.width * scale);
+    const height = Math.ceil(bounds.height * scale);
     validatePngSize(width, height);
     await abortable(freezeGradientText(target, controller.signal, pause, scale), controller.signal);
     const blockRows = Math.min(8192, Math.floor(16_777_216 / width));

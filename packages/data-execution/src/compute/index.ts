@@ -35,12 +35,26 @@ export function applyComputation(
   const deltaBases = new Map<string, string>();
   for (const operator of operators) {
     if (operator.op === 'delta') deltaBases.set(operator.output, operator.subtrahend);
-    current = operator.op === 'distinct' ? distinctRows(operator, current, diagnostics)
-      : operator.op === 'unionKeys' ? unionKeys(operator, dependencies, diagnostics) : operator.op === 'joinAggregate'
-      ? joinAggregate(operator, current, dependencyRows(dependencies, operator.source), diagnostics)
-      : operator.op === 'timeFill' ? timeFill(operator, current, context)
-      : operator.op === 'selectField' ? selectField(operator, current, context)
-      : applyOperator(operator, current, deltaBases);
+    switch (operator.op) {
+      case 'distinct':
+        current = distinctRows(operator, current, diagnostics);
+        break;
+      case 'unionKeys':
+        current = unionKeys(operator, dependencies, diagnostics);
+        break;
+      case 'joinAggregate':
+        current = joinAggregate(operator, current, dependencyRows(dependencies, operator.source), diagnostics);
+        break;
+      case 'timeFill':
+        current = timeFill(operator, current, context);
+        break;
+      case 'selectField':
+        current = selectField(operator, current, context);
+        break;
+      default:
+        current = applyOperator(operator, current, deltaBases);
+        break;
+    }
   }
   return current;
 }
@@ -252,7 +266,11 @@ function sums(measures: readonly string[], group: DataRow[], allMissing: 'null' 
       total += value;
       seen = true;
     }
-    totals[measure] = seen ? finiteOrNull(total) : allMissing === 'zero' && !invalid ? 0 : null;
+    if (seen) {
+      totals[measure] = finiteOrNull(total);
+    } else {
+      totals[measure] = allMissing === 'zero' && !invalid ? 0 : null;
+    }
   }
   return totals;
 }

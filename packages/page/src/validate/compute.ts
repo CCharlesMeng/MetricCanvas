@@ -320,12 +320,12 @@ function checkComputeOutputsAbsentInRows(
   produced: ReadonlySet<string>,
   errors: TypedError[]
 ): void {
-  const rows =
-    dataSource.source.type === 'inline'
-      ? { rows: dataSource.source.rows, path: `${sourcePath}/source/rows` }
-      : dataSource.source.initial
-        ? { rows: dataSource.source.initial.rows, path: `${sourcePath}/source/initial/rows` }
-        : undefined;
+  let rows: { rows: readonly Record<string, unknown>[]; path: string } | undefined;
+  if (dataSource.source.type === 'inline') {
+    rows = { rows: dataSource.source.rows, path: `${sourcePath}/source/rows` };
+  } else if (dataSource.source.initial) {
+    rows = { rows: dataSource.source.initial.rows, path: `${sourcePath}/source/initial/rows` };
+  }
   if (!rows) return;
   rows.rows.forEach((row, rowIndex) => {
     for (const fieldId of Object.keys(row)) {

@@ -66,7 +66,8 @@ function unionErrors(page: Page, source: DataSource, op: Extract<ComputeOperator
     if (!dependency) { error(reference, `未知数据依赖:${id}`); continue; }
     full(id, dependency, reference);
     for (const key of op.keys) {
-      const local = source.fields[key], foreign = dependency.fields[key];
+      const local = source.fields[key];
+      const foreign = dependency.fields[key];
       if (!local || !foreign || local.role !== 'dimension' || foreign.role !== 'dimension' ||
         !['string','number','boolean','date','datetime'].includes(local.type) || !compatible(local, foreign)) error(reference, `并集键必须引用同名且类型、单位相容的标量维度:${key}`);
     }
@@ -95,9 +96,11 @@ function joinErrors(page: Page, source: DataSource, op: JoinOperator, available:
 }
 
 function joinKeyErrors(source: DataSource, dependency: DataSource, keys: JoinOperator['keys'], available: ReadonlySet<string>, path: string, error: ErrorReporter): void {
-  const local = new Set<string>(), foreign = new Set<string>();
+  const local = new Set<string>();
+  const foreign = new Set<string>();
   for (const [index, key] of keys.entries()) {
-    const a = source.fields[key.local], b = dependency.fields[key.foreign];
+    const a = source.fields[key.local];
+    const b = dependency.fields[key.foreign];
     if (!available.has(key.local) || !a || !b || a.role !== 'dimension' || b.role !== 'dimension' || !compatible(a, b)) error(`${path}/keys/${index}`, '组合键必须引用可用且类型、单位相容的维度字段');
     if (local.has(key.local) || foreign.has(key.foreign)) error(`${path}/keys/${index}`, '组合键字段不得重复');
     local.add(key.local);
@@ -107,7 +110,8 @@ function joinKeyErrors(source: DataSource, dependency: DataSource, keys: JoinOpe
 
 function joinValueErrors(source: DataSource, dependency: DataSource, values: JoinOperator['values'], path: string, error: ErrorReporter): void {
   for (const [index, value] of values.entries()) {
-    const input = dependency.fields[value.field], output = source.fields[value.output];
+    const input = dependency.fields[value.field];
+    const output = source.fields[value.output];
     if (!input || !output || input.role !== 'measure' || !['number', 'money'].includes(input.type) || !compatible(input, output)) error(`${path}/values/${index}`, '关联度量与产出字段必须为相同类型、单位、币种的数值度量');
     if (output?.nullable === false) error(`${path}/values/${index}/output`, '缺关联行产出 null，字段必须允许为空');
     if (value.aggregate === 'sum' && (!input || input.role !== 'measure' || input.collapsible !== true)) error(`${path}/values/${index}/aggregate`, 'sum 要求依赖字段显式声明 collapsible: true');
@@ -132,7 +136,8 @@ function operatorInputs(op: ComputeOperator): string[] {
 }
 
 function dependencyCycleErrors(page: Page, error: ErrorReporter): void {
-  const visiting = new Set<string>(), visited = new Set<string>();
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
   function visit(id: string): void {
     if (visiting.has(id)) { error(pointer(id), '页面数据源计算依赖不得成环'); return; }
     if (visited.has(id) || !Object.hasOwn(page.dataSources, id)) return;

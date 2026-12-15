@@ -18,7 +18,8 @@ export function recordJoinReader(runner:QueryRunner){
 export function clearRecordJoinCache(runner:QueryRunner):void{readers.get(runner)?.clear();}
 function createRecordReader(runner:QueryRunner){
   const cache=new Map<string,Row[]>();
-  let revision=0,serial=0;
+  let revision = 0;
+  let serial = 0;
   return {
     clear(){revision++;cache.clear();},
     async read(plan:PagedJoinPlan,scope:string,inputSignal?:AbortSignal,complete=false,maxRows?:number){
@@ -44,7 +45,9 @@ function createRecordReader(runner:QueryRunner){
   };
 }
 async function collectRecords(plan:PagedJoinPlan,runner:QueryRunner,scope:string,signal:AbortSignal):Promise<Row[]>{
-  const source=plan.source.source,config=source.records!,domainId=source.domainMember;
+  const source = plan.source.source;
+  const config = source.records!;
+  const domainId = source.domainMember;
   const budget:RecordBudget={rows:0,bytes:0,maxRows:config.maxRows,maxBytes:config.maxBytes,signal};
   const rawDomain=await readRecordBatches(plan,domainId,recordReadOrder(plan,domainId,memberQuery(plan,domainId)),runner,scope,budget,true);
   const domain=filterRecordTimes(plan,rawDomain,true);
@@ -60,9 +63,11 @@ async function collectRecords(plan:PagedJoinPlan,runner:QueryRunner,scope:string
   return projected;
 }
 export async function supplementRows(plan:PagedJoinPlan,id:string,keys:(string|number)[],runner:QueryRunner,scope:string,budget:RecordBudget,accept?:(rows:Map<string|number,Row>,keys:readonly (string|number)[])=>void):Promise<Map<string|number,Row>>{
-  const index=new Map<string|number,Row>(),size=(plan.source.source.records!.batchSize ?? 10);
-  for(let offset=0;offset<keys.length;offset+=size){
-    const query=memberQuery(plan,id),member=plan.source.source.members[id];
+  const index = new Map<string | number, Row>();
+  const size = plan.source.source.records!.batchSize ?? 10;
+  for (let offset = 0; offset < keys.length; offset += size) {
+    const query = memberQuery(plan, id);
+    const member = plan.source.source.members[id];
     const allowed=restrictKeys(query,member.key.queryField,keys.slice(offset,offset+size));
     if(!allowed.length)continue;
     const rows=await readRecordBatches(plan,id,recordReadOrder(plan,id,query),runner,scope,budget);

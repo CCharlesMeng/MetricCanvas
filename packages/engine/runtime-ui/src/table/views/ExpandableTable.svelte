@@ -26,8 +26,12 @@
     return () => next.dispose();
   });
   $effect(() => {
-    const current = controller, key = parentViewKey, rows = safeData.main.snapshot.rows, loading = snapshot.status === 'loading';
-    const context = binding.expansion!, defaultExpansion = context.defaultExpansion;
+    const current = controller;
+    const key = parentViewKey;
+    const rows = safeData.main.snapshot.rows;
+    const loading = snapshot.status === 'loading';
+    const context = binding.expansion!;
+    const defaultExpansion = context.defaultExpansion;
     untrack(() => {
       if (!current) return;
       const viewChanged = previousView !== undefined && previousView !== key;
@@ -47,7 +51,12 @@
       current.sync(rows, context, context.selection, newDefault ? defaultExpansion.row : undefined);
     });
   });
-  $effect(()=>{const snapshot=binding.expansion!.displaySnapshot,revision=binding.expansion!.filterRevision,current=controller;untrack(()=>current?.updatePresentation(snapshot,revision));});
+  $effect(() => {
+    const snapshot = binding.expansion!.displaySnapshot;
+    const revision = binding.expansion!.filterRevision;
+    const current = controller;
+    untrack(() => current?.updatePresentation(snapshot, revision));
+  });
   onDestroy(() => controller?.dispose());
   const expansion = $derived.by(() => { void revision; return {
     id: `${binding.expansion!.instanceId}-${component.id}-row`,

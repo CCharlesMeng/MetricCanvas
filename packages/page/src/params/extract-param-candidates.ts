@@ -71,7 +71,12 @@ function collectDimensionCandidate(source: PageDocument, id: string, dim: any, d
 function collectDatePredicate(id: string, dim: any, dateField: DateField, path: string, add: AddCandidate): boolean {
   if (dim.dim_value_list.length !== 1 || typeof dim.dim_value_list[0] !== 'string') return false;
   const raw = dim.dim_value_list[0];
-  const value = dateField.valueFormat === 'compact' ? dateField.granularity === 'month' ? `${raw.slice(0, 4)}-${raw.slice(4)}` : `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6)}` : raw;
+  let value = raw;
+  if (dateField.valueFormat === 'compact') {
+    value = dateField.granularity === 'month'
+      ? `${raw.slice(0, 4)}-${raw.slice(4)}`
+      : `${raw.slice(0, 4)}-${raw.slice(4, 6)}-${raw.slice(6)}`;
+  }
   const declaration: PageParamDeclaration = { id: '', type: 'timeRange', required: true, label: dim.dim_name, granularity: dateField.granularity };
   if (!matchesParamDeclaration({ start: value, end: value }, declaration)) return false;
   add(dateField.identity ?? `date:${id}:${dim.dim_name}`, declaration, { start: value, end: value }, { dataSourceId: id, path, queryField: dim.dim_name, valueFormat: dateField.valueFormat, datePredicate: true });
@@ -79,7 +84,9 @@ function collectDatePredicate(id: string, dim: any, dateField: DateField, path: 
 }
 
 function collectTimeCandidate(id: string, time: Record<string, any>, query: DqeQueryDefinition, base: string, context: ExtractionContext, add: AddCandidate, skipped: Skipped): void {
-  const granularity = time.period === 'month' ? 'month' : time.period === 'day' ? 'date' : undefined;
+  let granularity: 'month' | 'date' | undefined;
+  if (time.period === 'month') granularity = 'month';
+  else if (time.period === 'day') granularity = 'date';
   const declaration: PageParamDeclaration = { id: '', type: 'timeRange', required: true, label: '报告期间', granularity };
   const value = { start: time.start, end: time.end, granularity };
   if (granularity && matchesParamDeclaration(value, declaration) && !Object.values(query.filterBindings ?? {}).some(b => b.target === 'time')) {
@@ -133,7 +140,8 @@ function assignCandidateId(candidate: ParameterCandidate, source: PageDocument, 
   const existing = source.filters?.find(f => f.id === filterId && 'initialParam' in f);
   candidate.existingParamId = existing && 'initialParam' in existing ? existing.initialParam : undefined;
   const base = candidate.existingParamId ?? previous?.id ?? candidateHint(candidate);
-  let id = base, suffix = 2;
+  let id = base;
+  let suffix = 2;
   while (occupied.has(id) && id !== candidate.existingParamId) id = `${base}-${suffix++}`;
   occupied.add(id);
   candidate.id = id;
@@ -156,7 +164,8 @@ function collectObjectCandidates(source: PageDocument, id: string, item: import(
   if(!Array.isArray(fields))return;
   const projected=fields.map(value=>{const field=dqeRecord(value);return {dim_name:field.field_name,dim_value_list:field.value_list};});
   fields.forEach((value,index)=>{
-    const field=dqeRecord(value),path=`${base}/fields/${index}/value_list`;
+    const field = dqeRecord(value);
+    const path = `${base}/fields/${index}/value_list`;
     if(Object.keys(field).some(key=>!['field_name','value_list','operator'].includes(key)) || (field.operator!==undefined && field.operator!=='=')) {
       skipped.push({path,reason:'object 只自动提取无歧义的等值字段；日期区间通过显式筛选绑定提取'});return;
     }

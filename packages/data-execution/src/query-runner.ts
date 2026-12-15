@@ -47,7 +47,10 @@ function normalizeFilterValues(values: EffectiveQuery['filterValues']) {
               value.values.map(item => [JSON.stringify([typeof item, item]), item]),
             ).entries(),
           ]
-            .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+            .sort(([a], [b]) => {
+              if (a < b) return -1;
+              return a > b ? 1 : 0;
+            })
             .map(([, item]) => item),
         }
       : value,
@@ -79,7 +82,9 @@ function runnerCacheKey(
 
 /** Ready foreground reads dispatch immediately by default; explicit limits and idle preloads remain supported. */
 export function createQueryRunner({ gateway, maxConcurrent = Infinity }: { gateway: DataGateway; maxConcurrent?: number }) {
-  const pending = new Map<string, Request>(), cache = new Map<string, Result>(), queue: Request[] = [];
+  const pending = new Map<string, Request>();
+  const cache = new Map<string, Result>();
+  const queue: Request[] = [];
   const running = new Set<Request>();
   let disposed = false;
   async function execute(request: Request): Promise<Result> {

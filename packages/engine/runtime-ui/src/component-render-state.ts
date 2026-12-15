@@ -135,11 +135,12 @@ export function resolveRenderState(
   const { component, data, snapshot, table: requestedTable } = entry;
   // Display receipts are isolated from the current execution snapshots.
   const gate = runtime.presentation?.()?.component(component.id);
-  const progressing = runtime.exportMode
-    ? undefined
-    : data.main?.progress
+  let progressing: NamedDataSlots | undefined;
+  if (!runtime.exportMode) {
+    progressing = data.main?.progress
       ? data
       : progressiveSlotData(component, data, requestedTable?.view);
+  }
   // During a card refresh each current slot can resolve independently.
   const loadingCard =
     !runtime.exportMode &&

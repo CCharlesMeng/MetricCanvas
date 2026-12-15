@@ -26,9 +26,26 @@ function displayRow(raw: unknown, fields: Record<string, QueryDataSourceFieldDef
 }
 
 function pageMappings(fields: Record<string, QueryDataSourceFieldDefinition>): Record<string, QueryDataSourceFieldDefinition> {
-  return Object.fromEntries(Object.entries(fields).map(([id, field]) => [id, !hasQueryFieldMapping(field) ? field : field.type === 'recordList'
-    ? { ...field, queryField: id, items: {fields:Object.fromEntries(Object.entries(field.items.fields).map(([itemId,item])=>[itemId,{...item,queryField:itemId}]))} }
-    : { ...field, queryField: id }]));
+  return Object.fromEntries(
+    Object.entries(fields).map(([id, field]) => {
+      if (!hasQueryFieldMapping(field)) return [id, field];
+      if (field.type === 'recordList') {
+        return [
+          id,
+          {
+            ...field,
+            queryField: id,
+            items: {
+              fields: Object.fromEntries(
+                Object.entries(field.items.fields).map(([itemId, item]) => [itemId, { ...item, queryField: itemId }]),
+              ),
+            },
+          },
+        ];
+      }
+      return [id, { ...field, queryField: id }];
+    }),
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

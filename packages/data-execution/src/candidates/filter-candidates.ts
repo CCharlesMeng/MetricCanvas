@@ -19,7 +19,8 @@ export function candidateContextKey(declaration:DimensionFilterDeclaration,decla
 }
 type CandidateContext = {page?:import('@metriccanvas/page/internal').Page;now?:Date;displayInputs?:DisplayInputsSnapshot;filterRevision?:number};
 export function candidateDependencyIds(declaration:DimensionFilterDeclaration,declarations:readonly FilterDeclaration[]):Set<string> {
-  const ids=new Set<string>(),queue=candidateDependencies(declaration);
+  const ids = new Set<string>();
+  const queue = candidateDependencies(declaration);
   for(const id of queue)if(!ids.has(id)){
     ids.add(id);const parent=declarations.find(item=>item.id===id);
     if(parent)queue.push(...candidateDependencies(parent));
@@ -27,7 +28,9 @@ export function candidateDependencyIds(declaration:DimensionFilterDeclaration,de
   return ids;
 }
 function candidateConstraints(ids:Iterable<string>,values:FilterValues):FilterCandidatesRequest['constraints'] {
-  const dimensions:Record<string,string[]>={},times:FilterCandidatesRequest['constraints']['times']={},booleans:Record<string,boolean>={};
+  const dimensions: Record<string, string[]> = {};
+  const times: FilterCandidatesRequest['constraints']['times'] = {};
+  const booleans: Record<string, boolean> = {};
   const mutableTimes=times as Record<string,{from:string;to:string;mode?:import('@metriccanvas/page/internal').TimeMode}>;
   for(const id of ids){
     const value=values.get(id);
@@ -52,7 +55,8 @@ function calendarWindow(declaration:DimensionFilterDeclaration,context:Candidate
     const now=context.now??new Date();anchor=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
   }
   const [year,month]=anchor.split('-').map(Number);
-  const end=year!*12+month!-1-(window.includeCurrent?0:1),start=end-window.n+1;
+  const end = year! * 12 + month! - 1 - (window.includeCurrent ? 0 : 1);
+  const start = end - window.n + 1;
   if(start<12||end>119999)throw Object.assign(new Error('月份窗口超出四位公历年份范围'),{code:'DQE_QUERY_REJECTED'});
   const format=(index:number)=>`${String(Math.floor(index/12)).padStart(4,'0')}-${String(index%12+1).padStart(2,'0')}`;
   return {granularity:'month',from:format(start),to:format(end)};

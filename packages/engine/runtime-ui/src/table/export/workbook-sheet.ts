@@ -136,7 +136,8 @@ export function warningWorkbookSheet(
   );
   if (!warnings.length) return undefined;
   const names = new Set(sheets.map(sheet => sheet.sheet));
-  let name = ui.exportAnomalySheetName, suffix = 1;
+  let name = ui.exportAnomalySheetName;
+  let suffix = 1;
   while (names.has(name)) name = `${ui.exportAnomalySheetName}${suffix++}`;
   return { sheet: name, stickyRowsCount: 2, columns: [24, 30, 68, 12].map(width => ({ width })), data: [
     [{ value: ui.exportAnomalyBanner, fontWeight: 'bold', textColor: '#8A5700' }],

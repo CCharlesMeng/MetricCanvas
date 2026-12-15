@@ -18,7 +18,9 @@ export function createCandidatePreload(input: {
   cancel(field: string): void;
   schedule?: IdleSchedule;
 }) {
-  let visible = false, disposed = false, generation = 0;
+  let visible = false;
+  let disposed = false;
+  let generation = 0;
   let scheduled: (() => void) | undefined;
   let running: { field: string; generation: number } | undefined;
   function sync() {

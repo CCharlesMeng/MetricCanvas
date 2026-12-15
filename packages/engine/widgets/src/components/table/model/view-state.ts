@@ -37,7 +37,8 @@ export function shouldApplyTableHeaderFilter(
   value: TableHeaderFilterValue | null
 ): boolean {
   if (value?.mode === 'numberRange') {
-    const from = value.from.trim() ? Number(value.from) : undefined, to = value.to.trim() ? Number(value.to) : undefined;
+    const from = value.from.trim() ? Number(value.from) : undefined;
+    const to = value.to.trim() ? Number(value.to) : undefined;
     return (from === undefined || Number.isFinite(from)) && (to === undefined || Number.isFinite(to)) && (from === undefined || to === undefined || from <= to);
   }
   return (

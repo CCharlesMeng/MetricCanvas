@@ -71,7 +71,14 @@ function percentAxisText(value: number, format: string, locale: string): string 
   if (!format.startsWith('percent-adaptive')) return formatValue(value, format.replace(/^percent-([012])(-signed)?$/, 'number-$1-ungrouped$2') as ValueFormat, undefined, { locale });
   const magnitude = Math.abs(value);
   if (magnitude > 0 && magnitude < 1e-20) return String(value);
-  const digits = magnitude >= 100 ? 0 : magnitude >= 10 ? 1 : Math.min(20, Math.max(2, Math.ceil(-Math.log10(magnitude || 1))));
+  let digits: number;
+  if (magnitude >= 100) {
+    digits = 0;
+  } else if (magnitude >= 10) {
+    digits = 1;
+  } else {
+    digits = Math.min(20, Math.max(2, Math.ceil(-Math.log10(magnitude || 1))));
+  }
   const text = decimalText(value, digits, false);
   return format.endsWith('-signed') && value > 0 && text !== '0' ? `+${text}` : text;
 }

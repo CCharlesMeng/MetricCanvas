@@ -67,7 +67,9 @@ export function conditionTestTypeError(test: ConditionTest, value: ConditionValu
   if (value === null) return false;
   if (test.op === 'containsAny' || test.op === 'containsAll') return !Array.isArray(value) || (value.length > 0 && test.values.some(item => typeof item !== typeof value[0]));
   if (Array.isArray(value)) return true;
-  const literals = 'values' in test ? test.values : 'value' in test ? [test.value] : [];
+  let literals: readonly unknown[] = [];
+  if ('values' in test) literals = test.values;
+  else if ('value' in test) literals = [test.value];
   return literals.some(item => typeof item !== typeof value);
 }
 export function testConditionValue(test: ConditionTest, value: ConditionValue): boolean {

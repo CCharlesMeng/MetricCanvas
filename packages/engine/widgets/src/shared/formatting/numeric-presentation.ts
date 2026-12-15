@@ -14,7 +14,11 @@ export function adaptivePercent(value: number, signed = false): string {
   const magnitude = Math.abs(value);
   const digits = percentDigits(magnitude);
   const text = magnitude > 0 && magnitude < 1e-20 ? String(magnitude) : decimalText(magnitude, digits, false);
-  const sign = text === '0' ? '' : value < 0 ? '-' : signed ? '+' : '';
+  let sign = '';
+  if (text !== '0') {
+    if (value < 0) sign = '-';
+    else if (signed) sign = '+';
+  }
   return `${sign}${text}%`;
 }
 

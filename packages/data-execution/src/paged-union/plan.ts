@@ -20,14 +20,17 @@ export function unionSortLabel(plan: UnionPlan): string {
 export function unionMemberError(plan: UnionPlan, member: UnionMemberPlan, message: string, code = 'DQE_ROW_CONTRACT_ERROR'): Error {
   const keyFields = unionMemberKeyFields(member.member);
   const queryField = keyFields.map(id => { const field = member.input.fields[id]; return 'queryField' in field ? field.queryField : id; }).join(',');
-  const keyProperty = 'rowKeyGeneration' in member.member ? 'rowKeyGeneration' : 'rowKeyFields' in member.member ? 'rowKeyFields' : 'rowKey';
+  let keyProperty = 'rowKey';
+  if ('rowKeyGeneration' in member.member) keyProperty = 'rowKeyGeneration';
+  else if ('rowKeyFields' in member.member) keyProperty = 'rowKeyFields';
   const identity = keyFields.length ? `行键 ${keyFields.join(',')}（queryField=${queryField}）` : '行键由前端生成UUID';
   const pointer = [plan.id, 'source', 'members', member.id, keyProperty].map(part => part.replaceAll('~', '~0').replaceAll('/', '~1')).join('/');
   const title = describeExportSource(plan.page, plan.id).components.find(component => component.relation === 'direct' && component.componentTitle)?.componentTitle ?? plan.page.meta?.title ?? '当前表格';
   return unionError(`“${title}”无法合并数据。${message}\n技术定位：合并源 ${plan.id}，成员 ${member.id}，来源 ${member.member.source}，${identity}；配置 /dataSources/${pointer}`, code);
 }
 export function compileUnion(page: Page, id: string, conditions: FilterValues, input: TableQueryView, now?: Date, batchSize = UNION_SCREEN_BATCH_SIZE): UnionPlan {
-  const data = page.dataSources[id] as PagedUnionDataSource, view = structuredClone(input);
+  const data = page.dataSources[id] as PagedUnionDataSource;
+  const view = structuredClone(input);
   if (!view.sort.length) view.sort = structuredClone(data.source.ordering.default);
   if (!Number.isSafeInteger(view.pageIndex) || view.pageIndex < 0 || view.pageSize < 1 || view.pageSize > 1000) throw unionError('合并分页范围无效', 'DQE_QUERY_REJECTED');
   for (const sort of view.sort) if (![...data.source.ordering.sortableFields, ...data.source.ordering.default.map(rule => rule.field)].includes(sort.field)) throw unionError('未声明的合并排序字段', 'DQE_QUERY_REJECTED');
@@ -77,7 +80,8 @@ export function unionRow(plan: UnionPlan, member: UnionMemberPlan, raw: Row, row
 function memberRowIdentity(plan: UnionPlan, member: UnionMemberPlan, raw: Row, rowNumber: number): string {
   if ('rowKeyGeneration' in member.member) return JSON.stringify([member.id, createUnionUuid()]);
   const values = unionMemberKeyFields(member.member).map(id => {
-    const field = member.input.fields[id], value = raw[id];
+    const field = member.input.fields[id];
+    const value = raw[id];
     if (!validUnionKeyPart(value, field.type)) throw unionMemberError(plan, member, `查询返回的第 ${rowNumber} 条记录没有有效的“${field.label ?? '记录标识'}”。页面用这个字段区分每条记录，它必须是非空的${field.type === 'string' ? '文字' : '数字'}。请检查查询返回的数据。`);
     return value;
   });

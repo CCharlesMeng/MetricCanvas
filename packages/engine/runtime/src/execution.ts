@@ -67,7 +67,13 @@ export function prepareExecution(request: ExecutionRequest, response: unknown, r
 function assertResponseContext(request: ExecutionRequest, response: unknown): asserts response is ResponseContext {
   assertExecutionRequest(request);
   if (!record(response)) fail('执行响应必须是对象');
-  if (response.status === 'rejected') throw new ExecutionError(response.code === 'NO_ACCESS_SCOPE' ? 'NO_ACCESS_SCOPE' : response.code === 'CAPABILITY_UNAVAILABLE' ? 'CAPABILITY_UNAVAILABLE' : 'EXECUTION_REJECTED', '执行被拒绝');
+  if (response.status === 'rejected') {
+    let code: 'NO_ACCESS_SCOPE' | 'CAPABILITY_UNAVAILABLE' | 'EXECUTION_REJECTED' = 'EXECUTION_REJECTED';
+    if (response.code === 'NO_ACCESS_SCOPE' || response.code === 'CAPABILITY_UNAVAILABLE') {
+      code = response.code;
+    }
+    throw new ExecutionError(code, '执行被拒绝');
+  }
   if (!['success', 'partial', 'error'].includes(String(response.status)) || response.operationId !== request.operationId || !record(response.target) || canonicalizeJson(response.target) !== canonicalizeJson(request.target)) fail('执行回执不属于本次精确目标与操作');
   if (!nonempty(response.executionId) || !nonempty(response.conditionKey) || !record(response.appliedInputs) || !record(response.filterValues) || !record(response.dataSources)) fail('执行回执缺少初始化上下文');
 }
@@ -113,7 +119,12 @@ function assertFilterInitialValues(page: ExecutionPage, params: PageParamValues,
     assertDeclaredFilterValue(declaration, filters);
     if (declaration.type !== 'dimension' || !declaration.initialParam) continue;
     const actual = params.get(declaration.initialParam);
-    const expected = actual === undefined ? [] : Array.isArray(actual) ? actual : [actual];
+    let expected: unknown[];
+    if (actual === undefined) {
+      expected = [];
+    } else {
+      expected = Array.isArray(actual) ? actual : [actual];
+    }
     const filter = filters.get(declaration.id);
     if (canonicalizeJson(filter?.type === 'dimension' ? filter.values : []) !== canonicalizeJson(expected)) fail('实际参数与筛选初值不一致');
   }
@@ -132,7 +143,12 @@ function executionSnapshots(page: ExecutionPage, sourceIds: string[], response: 
     } else if (item.status === 'error') snapshots.set(id, failedSnapshot(item));
     else fail('数据源结果缺少成功/失败判别');
   }
-  const status = successes === sourceIds.length ? 'success' : successes === 0 ? 'error' : 'partial';
+  let status: 'success' | 'error' | 'partial' = 'partial';
+  if (successes === sourceIds.length) {
+    status = 'success';
+  } else if (successes === 0) {
+    status = 'error';
+  }
   if (response.status !== status) fail('执行总状态与逐源状态不一致');
   return snapshots;
 }
@@ -168,9 +184,14 @@ function pageFieldMappings(fields: Record<string, QueryDataSourceFieldDefinition
 }
 function nonempty(value: unknown): value is string { return typeof value === 'string' && value.length > 0; }
 function record(value: unknown): value is Record<string, unknown> { return !!value && typeof value === 'object' && !Array.isArray(value); }
+const TARGET_REF_KEYS: Record<string, readonly string[]> = {
+  draft: ['pageId', 'revisionId', 'resourceId'],
+  candidate: ['candidateId', 'candidateVersion'],
+  template: ['templateId', 'templateRevisionId'],
+};
 function validTarget(value: unknown): value is ExecutionTarget {
   if (!record(value) || !record(value.ref)) return false;
-  const keys = value.kind === 'draft' ? ['pageId','revisionId','resourceId'] : value.kind === 'candidate' ? ['candidateId','candidateVersion'] : value.kind === 'template' ? ['templateId','templateRevisionId'] : [];
+  const keys = typeof value.kind === 'string' ? (TARGET_REF_KEYS[value.kind] ?? []) : [];
   const ref = value.ref;
   return keys.length > 0 && keys.every(k => nonempty(ref[k])) && (value.kind === 'draft' || validTarget({kind:'draft',ref:ref.source}));
 }

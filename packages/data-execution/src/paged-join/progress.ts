@@ -12,11 +12,18 @@ export function createJoinProgress(plan: PagedJoinPlan, selected: SelectedRows, 
   const resolved = new Map<string, Set<Key>>();
   const failures: unknown[] = [];
   function project(input: Row, key: Key, pending: Set<string>): Row {
-    const row: Row = {}, available = new Set<string>();
+    const row: Row = {};
+    const available = new Set<string>();
     for (const [field, projection] of Object.entries(plan.source.source.projection)) {
       const ready = resolved.get(projection.member)?.has(key);
       const source = plan.source.source.records && projection.member === plan.selection ? input : members.get(projection.member)?.get(key);
-      row[field] = ready ? source ? source[projection.field] ?? null : projection.onMissing === 'zero' ? 0 : null : null;
+      if (!ready) {
+        row[field] = null;
+      } else if (source) {
+        row[field] = source[projection.field] ?? null;
+      } else {
+        row[field] = projection.onMissing === 'zero' ? 0 : null;
+      }
       if (ready) { available.add(field); copyFieldFallback(source, projection.field, row, field); }
     }
     row[plan.source.source.rowKey] ??= key;

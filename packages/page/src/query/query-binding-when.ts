@@ -44,7 +44,9 @@ function bindingWhenErrors(condition:Condition,page:Page,path:string):TypedError
   return errors;
 }
 function unknownModeLiteral(leaf:Extract<Condition,{filter:string}>,filter:NonNullable<Page['filters']>[number]):boolean {
-  const values='values' in leaf?leaf.values:'value' in leaf?[leaf.value]:[];
+  let values: readonly unknown[] = [];
+  if ('values' in leaf) values = leaf.values;
+  else if ('value' in leaf) values = [leaf.value];
   if(leaf.part==='level'&&filter.type==='dimension')return values.some(value=>!filter.hierarchy?.some(level=>level.id===value));
   return leaf.part==='mode'&&values.some(value=>!['year','quarter','month','last12Months'].includes(String(value)));
 }

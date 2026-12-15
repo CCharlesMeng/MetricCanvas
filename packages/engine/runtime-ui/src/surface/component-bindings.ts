@@ -261,12 +261,12 @@ export class SurfaceComponentBindings {
 
   private componentScreenProgress(component: Component, sourceId: string, snapshot: DataSnapshot) {
     const rawProgress = this.deps.getStream()?.getScreenProgress?.(sourceId);
-    const usable =
-      component.type === 'table'
-        ? usableTableProgress(component, rawProgress, this.deps.getTableController()?.render(component))
-        : component.type === 'mapChart' && snapshot.status === 'loading'
-          ? usableMapProgress(component.props, rawProgress)
-          : undefined;
+    let usable: ReturnType<typeof usableTableProgress> | ReturnType<typeof usableMapProgress>;
+    if (component.type === 'table') {
+      usable = usableTableProgress(component, rawProgress, this.deps.getTableController()?.render(component));
+    } else if (component.type === 'mapChart' && snapshot.status === 'loading') {
+      usable = usableMapProgress(component.props, rawProgress);
+    }
     if (!usable) return;
     const lifecycle = this.deps.getLifecycleState();
     if (lifecycle.pageState.phase !== 'ready') return usable;
@@ -323,6 +323,12 @@ export class SurfaceComponentBindings {
     }
   }
 
+  private componentActions(component: Component) {
+    if (component.type === 'button') return [component.props.action];
+    if ('actions' in component.props) return component.props.actions ?? [];
+    return [];
+  }
+
   handleChartClick(component: Component, row: Row): void {
     const presentation = this.deps.getPresentation();
     if (
@@ -334,12 +340,7 @@ export class SurfaceComponentBindings {
     if (component.type === 'mapChart' && this.deps.iocNav.handleMapHierarchyClick(component, row)) {
       return;
     }
-    const actions =
-      component.type === 'button'
-        ? [component.props.action]
-        : 'actions' in component.props
-          ? (component.props.actions ?? [])
-          : [];
+    const actions = this.componentActions(component);
     for (const action of actions) {
       if (!this.actionAllowed(component, action, row)) continue;
       if ('navigate' in action) {

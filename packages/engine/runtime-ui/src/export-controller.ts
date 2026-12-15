@@ -23,11 +23,14 @@ function exportFailureMessage(controller: AbortController, cause: unknown): stri
 /** Task lifecycle only. Capture and data/DOM/file adapters stay at their existing seams. */
 export function createExportController(changed: (state: Record<string, ExportTaskState>) => void) {
   const tasks = new Map<string, AbortController>();
-  let states: Record<string, ExportTaskState> = {}, generation = 0;
+  let states: Record<string, ExportTaskState> = {};
+  let generation = 0;
   return {
     async run<T>(id: string, task: (controller: AbortController) => Promise<T>): Promise<T> {
       if (tasks.has(id)) throw new ExportViewError('EXPORT_BUSY', '该导出任务正在执行');
-      const controller = new AbortController(), token = generation; tasks.set(id, controller);
+      const controller = new AbortController();
+      const token = generation;
+      tasks.set(id, controller);
       states = { ...states, [id]: { busy: true } }; changed(states);
       try {
         const result = await task(controller);

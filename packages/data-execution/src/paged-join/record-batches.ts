@@ -18,7 +18,8 @@ export function chargeRows(budget:RecordBudget,rows:readonly Row[],domain:boolea
 function batchRows(result:Awaited<ReturnType<QueryRunner['run']>>,offset:number,limit:number,expected:number|undefined):{rows:Row[];total:number}{
   if(result.status==='error')throw Object.assign(new Error(result.error.message),{code:result.error.code});
   if(result.status==='loading')throw rowFailure('成员结果尚未完成');
-  const rows=result.status==='ready'?result.rows:[],total=result.totalCount;
+  const rows = result.status === 'ready' ? result.rows : [];
+  const total = result.totalCount;
   if(total===undefined||!Number.isSafeInteger(total)||total<0)throw rowFailure('记录分批读取必须返回准确总数');
   if(expected!==undefined&&expected!==total)throw rowFailure('记录分批读取期间总数变化，请刷新');
   if(rows.length!==Math.min(limit,Math.max(0,total-offset)))throw rowFailure('记录分批读取窗口被截断');
@@ -46,7 +47,8 @@ async function readRecordBatch(plan:PagedJoinPlan,id:string,query:EffectiveQuery
 }
 export async function readRecordBatches(plan:PagedJoinPlan,id:string,query:EffectiveQuery,runner:QueryRunner,scope:string,budget:RecordBudget,domain=false):Promise<Row[]>{
   if(!intersectQueryFilters(query))return [];
-  const rows:Row[]=[],limit=(plan.source.source.records!.batchSize ?? 10);
+  const rows: Row[] = [];
+  const limit = plan.source.source.records!.batchSize ?? 10;
   let expected:number|undefined;
   do{
     budget.signal.throwIfAborted();

@@ -95,7 +95,10 @@
       (Array.isArray(option.series) ? option.series : [option.series]).map(item => ({ ...item, animation: false }));
     const fit = (axis: XAXisComponentOption): XAXisComponentOption => axis.type === 'category'
       ? { ...axis, axisLabel: { ...axis.axisLabel, hideOverlap: axis.axisLabel?.hideOverlap ?? true, showMinLabel: true, showMaxLabel: true, alignMinLabel: 'left', alignMaxLabel: 'right' } } : axis;
-    const xAxis = option.xAxis === undefined ? undefined : Array.isArray(option.xAxis) ? option.xAxis.map(fit) : fit(option.xAxis);
+    let xAxis: XAXisComponentOption | XAXisComponentOption[] | undefined;
+    if (option.xAxis !== undefined) {
+      xAxis = Array.isArray(option.xAxis) ? option.xAxis.map(fit) : fit(option.xAxis);
+    }
     return { ...option, dataZoom: [], animation: false, ...(series ? { series } : {}), ...(xAxis ? { xAxis } : {}) };
   }
   function apply(value: EChartsOption, markersOnly = false) {

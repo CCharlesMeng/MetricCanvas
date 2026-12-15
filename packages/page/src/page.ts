@@ -183,7 +183,9 @@ export function derivePageCapabilities(page: Page): PageCapabilities {
     hasQuery ||= dataSource.source.type !== 'inline';
   }
 
-  const dataMode: DataSourceMode = hasInline && hasQuery ? 'mixed' : hasQuery ? 'query' : 'inline';
+  let dataMode: DataSourceMode = 'inline';
+  if (hasInline && hasQuery) dataMode = 'mixed';
+  else if (hasQuery) dataMode = 'query';
   return {
     dataMode,
     static: !hasQuery,
@@ -211,8 +213,10 @@ export function deriveComponentCapabilities(
   );
   const hasInline = sourceTypes.has('inline');
   const hasQuery = [...sourceTypes].some(type => type !== 'inline');
-  const dataMode: ComponentDataMode =
-    sourceTypes.size === 0 ? 'none' : hasInline && hasQuery ? 'mixed' : hasQuery ? 'query' : 'inline';
+  let dataMode: ComponentDataMode = 'inline';
+  if (sourceTypes.size === 0) dataMode = 'none';
+  else if (hasInline && hasQuery) dataMode = 'mixed';
+  else if (hasQuery) dataMode = 'query';
   const props = component.props as { actions?: ComponentAction[]; pagination?: { mode: string } };
   const tableSelection =
     component.type === 'table' &&

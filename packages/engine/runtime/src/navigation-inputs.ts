@@ -38,8 +38,10 @@ export function filterInputIssue(search:string,filters:readonly FilterDeclaratio
   let values:FilterValues;
   try{values=parseFilterSearch(query.toString(),readyFilters,now,iocRegion);}catch{return '目标时间模式输入必须为合法完整mode/from/to';}
   for(const filter of filters){
-    const allKeys=filterURLKeys(filter,iocRegion),selected=readLevelURLSelection(allKeys,query);
-    const keys=selected?{value:selected.key}:allKeys,provided=Object.values(keys).some(key=>query.has(key));
+    const allKeys = filterURLKeys(filter, iocRegion);
+    const selected = readLevelURLSelection(allKeys, query);
+    const keys = selected ? { value: selected.key } : allKeys;
+    const provided = Object.values(keys).some(key => query.has(key));
     if(!provided)continue;
     if(selected?!selected.value.trim():Object.values(keys).some(key=>query.getAll(key).some(value=>!value.trim())&&!hasExplicitDimensionClear(filter,query,key)))return `目标筛选输入为空：${filter.id}`;
     if(!selected&&Object.entries(keys).some(([part,key])=>query.getAll(key).length>1&&!(filter.type==='dimension'&&part==='value')))return `目标筛选输入重复：${filter.id}`;

@@ -36,7 +36,9 @@ function validateWhereLeaf(
     fail(`${at}/values`, '查询输入过滤集合必须包含1到1000个字面量');
     return;
   }
-  const values = 'values' in node ? node.values : 'value' in node ? [node.value] : [];
+  let values: readonly unknown[] = [];
+  if ('values' in node) values = node.values;
+  else if ('value' in node) values = [node.value];
   values.forEach((value, index) => {
     if (!matchesFieldValue(value, field)) {
       fail(`${at}/${'values' in node ? `values/${index}` : 'value'}`, '查询输入过滤字面量与字段类型不符');

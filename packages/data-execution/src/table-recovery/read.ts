@@ -39,7 +39,8 @@ export function warn(context: RecoveryContext, sourceId: string, message: string
   context.warnings.set(key, { code: 'TABLE_RESULT_RECOVERED', sourceId, message, count: (previous?.count ?? 0) + count });
 }
 export async function recoveryRows(query: EffectiveQuery, runner: QueryRunner, scope: string, context: RecoveryContext, sourceId: string, maxRows: number, batchSize = 200): Promise<Row[]> {
-  const rows: Row[] = [], limit = Math.min(batchSize, maxRows);
+  const rows: Row[] = [];
+  const limit = Math.min(batchSize, maxRows);
   let expected: number | undefined;
   while (true) {
     context.signal.throwIfAborted();

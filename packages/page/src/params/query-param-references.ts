@@ -199,8 +199,8 @@ export function resolveQueryParamReferences(
   if (!filter) return;
   if (Array.isArray(filter.dims))
     for (const raw of filter.dims) {
-      const dim = record(raw),
-        ref = record(dim?.dim_value_list);
+      const dim = record(raw);
+      const ref = record(dim?.dim_value_list);
       if (!dim || !ref || typeof ref.param !== 'string') continue;
       const value = values.get(ref.param);
       if (!Array.isArray(value)) throw new Error(`维度参数缺失或类型错误:${ref.param}`);

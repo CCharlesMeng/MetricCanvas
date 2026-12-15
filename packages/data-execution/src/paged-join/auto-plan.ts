@@ -3,7 +3,8 @@ import type {PagedJoinPlan} from './plan';
 
 /** Only the domain may select pages; other-member conditions require the complete joined population. */
 export function autoPageEligible(plan:PagedJoinPlan):boolean{
-  const source=plan.source.source,records=source.records;
+  const source = plan.source.source;
+  const records = source.records;
   if(!records||!source.members[source.domainMember].canSelectPage)return false;
   if(records.maxRows!==undefined||Object.keys(records.timeFilters??{}).length)return false;
   if(plan.view.sort.length!==1)return false;

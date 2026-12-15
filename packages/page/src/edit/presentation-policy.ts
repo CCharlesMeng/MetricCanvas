@@ -146,11 +146,12 @@ function checkPolicyLeaf(
   fail: PolicyFailFn,
 ): void {
   if ('permission' in leaf || 'fact' in leaf) return;
-  const sample = 'filter' in leaf
-    ? filterSample(page, leaf)
-    : site.fields?.[leaf.row]
-      ? sampleForField(site.fields[leaf.row]!)
-      : undefined;
+  let sample: ReturnType<typeof filterSample>;
+  if ('filter' in leaf) {
+    sample = filterSample(page, leaf);
+  } else if (site.fields?.[leaf.row]) {
+    sample = sampleForField(site.fields[leaf.row]!);
+  }
   if (sample === undefined) {
     failMissingPolicySample(page, leaf, site, path, fail);
     return;
@@ -301,7 +302,9 @@ export function presentationPolicyErrors(page: Page): TypedError[] {
 }
 function invalidPeriodModeLiteral(leaf:ReturnType<typeof conditionLeaves>[number]):boolean {
   if(!('filter' in leaf)||leaf.part!=='mode')return false;
-  const values='values' in leaf?leaf.values:'value' in leaf?[leaf.value]:[];
+  let values: readonly unknown[] = [];
+  if ('values' in leaf) values = leaf.values;
+  else if ('value' in leaf) values = [leaf.value];
   return values.some(value=>!['year','quarter','month','last12Months'].includes(String(value)));
 }
 function policyLeafTypeErrors(leaf:ReturnType<typeof conditionLeaves>[number],sample:ConditionValue,path:string,fail:(path:string,message:string)=>void):void {

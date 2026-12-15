@@ -23,7 +23,8 @@ function charge(budget: SearchBudget, rows: Row[]): void {
 function checkedBatch(snapshot: DataSnapshot, offset: number, limit: number, expected: number | undefined, budget: SearchBudget) {
   if (snapshot.status === 'error') return searchFailure(snapshot.error.message, snapshot.error.code);
   if (snapshot.status === 'loading') return searchFailure('跨槽搜索结果尚未就绪');
-  const total = snapshot.totalCount, rows = snapshot.status === 'ready' ? snapshot.rows : [];
+  const total = snapshot.totalCount;
+  const rows = snapshot.status === 'ready' ? snapshot.rows : [];
   if (total === undefined || !Number.isSafeInteger(total) || total < 0) return searchFailure('跨槽搜索缺少准确的匹配总数', 'DQE_ROW_CONTRACT_ERROR');
   if (expected !== undefined && expected !== total) return searchFailure('跨槽搜索期间匹配总数变化，请重试', 'DQE_ROW_CONTRACT_ERROR');
   if (budget.rows + total - offset > (budget.maxRows ?? SLOT_SEARCH_MAX_ROWS)) return searchFailure('跨槽搜索累计读取超过 100000 行，请缩小范围');

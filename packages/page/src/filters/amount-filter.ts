@@ -74,6 +74,7 @@ export function rangeContextIssue(declaration:NumberRangeFilterDeclaration,value
 export function appliedAmountRange(declaration:NumberRangeFilterDeclaration,range:NumberRangeValue,values:ReadonlyMap<string,{type:string;values?:readonly string[]}>,locale?:string):string {
  const unit=declaration.units?selectedCase(declaration.units.cases,values.get(declaration.units.filterId)?.values):undefined;
  const ui=engineUiMessages(locale);
- const from=range.from===undefined?undefined:range.from/(unit?.scale??1),to=range.to===undefined?undefined:range.to/(unit?.scale??1);
+ const from = range.from === undefined ? undefined : range.from / (unit?.scale ?? 1);
+ const to = range.to === undefined ? undefined : range.to / (unit?.scale ?? 1);
  return from===undefined&&to===undefined?ui.all:`${from===undefined?ui.unlimited:from}${ui.rangeDash}${to===undefined?ui.unlimited:to}${unit?.label??''}`;
 }

@@ -246,18 +246,12 @@ function describeStringSchema(schema: AnySchemaObject): string {
 }
 
 function describeNumericSchema(schema: AnySchemaObject, base: string): string {
-  const lower =
-    typeof schema.minimum === 'number'
-      ? `>= ${schema.minimum}`
-      : typeof schema.exclusiveMinimum === 'number'
-        ? `> ${schema.exclusiveMinimum}`
-        : undefined;
-  const upper =
-    typeof schema.maximum === 'number'
-      ? `<= ${schema.maximum}`
-      : typeof schema.exclusiveMaximum === 'number'
-        ? `< ${schema.exclusiveMaximum}`
-        : undefined;
+  let lower: string | undefined;
+  if (typeof schema.minimum === 'number') lower = `>= ${schema.minimum}`;
+  else if (typeof schema.exclusiveMinimum === 'number') lower = `> ${schema.exclusiveMinimum}`;
+  let upper: string | undefined;
+  if (typeof schema.maximum === 'number') upper = `<= ${schema.maximum}`;
+  else if (typeof schema.exclusiveMaximum === 'number') upper = `< ${schema.exclusiveMaximum}`;
   if (typeof schema.minimum === 'number' && typeof schema.maximum === 'number') {
     return `${base} (${schema.minimum}..${schema.maximum})`;
   }
@@ -377,11 +371,12 @@ function describeUnionBranches(branches: readonly unknown[], depth: number): Sch
     const label = describeLeafSchema(branch, true).expected;
     if (!labels.includes(label)) labels.push(label);
   }
-  const allowedValues = hasLiteral
-    ? hasBoolean
+  let allowedValues: (string | number | boolean)[] | undefined;
+  if (hasLiteral) {
+    allowedValues = hasBoolean
       ? [true, false, ...discrete.filter((item) => typeof item !== 'boolean')]
-      : discrete
-    : undefined;
+      : discrete;
+  }
   return {
     expected: labels.length > 0 ? formatUnionLabels(labels) : 'value matching an allowed branch',
     allowedValues: allowedValues && allowedValues.length > 0 ? allowedValues : undefined,

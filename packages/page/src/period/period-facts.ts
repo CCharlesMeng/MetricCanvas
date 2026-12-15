@@ -108,7 +108,8 @@ function availabilityFactIssue(
 
 export function timeAvailabilityIssue(declaration:FilterDeclaration,value:TimeSelectionValue,snapshot?:DisplayInputsSnapshot,revision?:number):string|undefined {
  if(declaration.type!=='timePoint'&&declaration.type!=='timeRange')return;
- const from=extractBoundaryEndpoint(value,'from'),to=extractBoundaryEndpoint(value,'to');
+ const from = extractBoundaryEndpoint(value, 'from');
+ const to = extractBoundaryEndpoint(value, 'to');
  const factIssue=availabilityFactIssue(declaration,from,to,snapshot,revision);
  if(factIssue)return factIssue;
  if(from&&declaration.min&&staticEndpoint(from)<staticEndpoint(declaration.min))return '期间早于声明下限';
@@ -122,9 +123,13 @@ export function availabilityInitial(declaration:FilterDeclaration,snapshot?:Disp
 }
 export function formatPeriodFact(snapshot:DisplayInputsSnapshot|undefined,id:string,part:'latest'|'latestComplete'|'refreshedAt'|'generatedAt',revision?:number,locale?:string):string|undefined {
  const fact=periodFact(snapshot,id,revision);
- if(fact.status!=='ready'){
-  if(isEnglishLocale(locale))return fact.status==='loading'?'Loading period facts':fact.status==='empty'?'No period data':'Period facts unavailable';
-  return fact.status==='loading'?'等待期间事实':fact.status==='empty'?'暂无期间数据':'期间事实不可用';
+ if (fact.status !== 'ready') {
+  if (isEnglishLocale(locale)) {
+   if (fact.status === 'loading') return 'Loading period facts';
+   return fact.status === 'empty' ? 'No period data' : 'Period facts unavailable';
+  }
+  if (fact.status === 'loading') return '等待期间事实';
+  return fact.status === 'empty' ? '暂无期间数据' : '期间事实不可用';
  }
  const value=fact[part];if(!value)return;
  if(part==='latest'||part==='latestComplete')return value;

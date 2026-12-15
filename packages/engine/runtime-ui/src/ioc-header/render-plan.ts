@@ -10,7 +10,8 @@ export function compatibilityHeaderSection(page:Page,staticView=false):PageSecti
   return {id,container:'plain',components:[{id:availableId(ids,'mc-legacy-header-content'),type:'iocHeader',layout:{span:12},props:binding.props}]};
 }
 function availableId(ids:ReadonlySet<string>,base:string):string {
-  let candidate=base,index=1;
+  let candidate = base;
+  let index = 1;
   while(ids.has(candidate))candidate=`${base}-${index++}`;
   return candidate;
 }

@@ -174,38 +174,7 @@ export function mapOption(
       },
       select: { disabled: true },
     },
-    visualMap: pieces
-      ? {
-          type: 'piecewise',
-          // 档位自带上下界与颜色,取值落在哪一档就取那一档的色。图例由组件用
-          // DOM 画(设计源的图例是「标题 + 四档色点区间」),关掉图表库这一块。
-          pieces,
-          seriesIndex: 0,
-          show: false,
-        }
-      : scale
-        ? {
-            type: 'piecewise',
-            min: lo,
-            max: hi,
-            // 档数由色列长度决定:色列是分档的定义,不是渐变的取样
-            splitNumber: scale.length,
-            seriesIndex: 0,
-            left: 8,
-            bottom: 8,
-            // inRange 从低到高,而色列从高到低——这里翻过来
-            inRange: { color: [...scale].reverse() },
-          }
-        : {
-            type: 'continuous',
-            min: lo,
-            max: hi,
-            seriesIndex: 0,
-            left: 8,
-            bottom: 8,
-            itemHeight: 80,
-            inRange: { color: ['#dbeafe', '#2563eb'] },
-          },
+    visualMap: buildMapVisualMap(pieces, scale, lo, hi),
     series: [
       {
         type: 'map',
@@ -437,4 +406,46 @@ function mapSeriesRows(
   return Array.from(locations.areas).flatMap(([name, row]) =>
     row ? [{ name, value: finiteNumber(read(row)) ?? 0 }] : [],
   );
+}
+
+function buildMapVisualMap(
+  pieces: ReturnType<typeof mapLegendPieces> | undefined,
+  scale: readonly string[] | undefined,
+  lo: number,
+  hi: number,
+): Record<string, unknown> {
+  if (pieces) {
+    return {
+      type: 'piecewise',
+      // 档位自带上下界与颜色,取值落在哪一档就取那一档的色。图例由组件用
+      // DOM 画(设计源的图例是「标题 + 四档色点区间」),关掉图表库这一块。
+      pieces,
+      seriesIndex: 0,
+      show: false,
+    };
+  }
+  if (scale) {
+    return {
+      type: 'piecewise',
+      min: lo,
+      max: hi,
+      // 档数由色列长度决定:色列是分档的定义,不是渐变的取样
+      splitNumber: scale.length,
+      seriesIndex: 0,
+      left: 8,
+      bottom: 8,
+      // inRange 从低到高,而色列从高到低——这里翻过来
+      inRange: { color: [...scale].reverse() },
+    };
+  }
+  return {
+    type: 'continuous',
+    min: lo,
+    max: hi,
+    seriesIndex: 0,
+    left: 8,
+    bottom: 8,
+    itemHeight: 80,
+    inRange: { color: ['#dbeafe', '#2563eb'] },
+  };
 }

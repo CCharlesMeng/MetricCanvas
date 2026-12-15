@@ -72,7 +72,9 @@ export async function fetchComplete(query: EffectiveQuery, runner: QueryRunner, 
   const { trustedComplete, describeSource, allowPartial, allowZeroTotal, strictComplete, maxRows } = options;
   const { frozen, initiallyPaged, limit } = exportReadWindow(query, options);
   const strict = strictComplete || isObjectDqeItem(query.body.dsl_list[0]);
-  let paged = initiallyPaged, offset = 0, expected: number | undefined;
+  let paged = initiallyPaged;
+  let offset = 0;
+  let expected: number | undefined;
   const rows: Row[] = [];
   while (true) {
     signal?.throwIfAborted();

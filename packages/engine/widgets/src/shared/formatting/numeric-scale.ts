@@ -100,7 +100,12 @@ function byteScale(magnitude: number, unit: string): NumericScale {
   const exponent = magnitude === 0 ? 0 : Math.floor(Math.log2(magnitude) / 10 + input);
   const output = Math.max(0, Math.min(8, exponent));
   const bit = ['bit', 'bits', 'b'].includes(match[2]!);
-  const suffix = output === 0 ? (bit ? 'bits' : 'Bytes') : `${prefixes[output]}${bit ? 'b' : 'B'}`;
+  let suffix: string;
+  if (output === 0) {
+    suffix = bit ? 'bits' : 'Bytes';
+  } else {
+    suffix = `${prefixes[output]}${bit ? 'b' : 'B'}`;
+  }
   return { ...scale(1024 ** (output - input), `${suffix}${match[3] ? '/s' : ''}`, output === 0 ? 0 : 2), space: true };
 }
 

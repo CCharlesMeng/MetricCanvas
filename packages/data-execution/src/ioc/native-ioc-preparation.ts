@@ -32,8 +32,8 @@ function validMember(candidate: FilterCandidate): boolean {
 }
 function memberNames(candidates: FilterCandidate[]): string[] {
   if (!Array.isArray(candidates) || candidates.length > 10000) throw unavailable();
-  const seen = new Set<string>(),
-    names: string[] = [];
+  const seen = new Set<string>();
+  const names: string[] = [];
   for (const candidate of candidates) {
     if (!validMember(candidate) || seen.has(candidate.value)) throw unavailable();
     seen.add(candidate.value);
@@ -43,8 +43,8 @@ function memberNames(candidates: FilterCandidate[]): string[] {
 }
 function executionCopy(page: Page, targets: Map<string, string[]>) {
   if (!targets.size) return { page, bindings: new Map<string, MembershipBinding[]>() };
-  const dataSources = { ...page.dataSources },
-    bindings = new Map<string, MembershipBinding[]>();
+  const dataSources = { ...page.dataSources };
+  const bindings = new Map<string, MembershipBinding[]>();
   for (const [sourceId, ids] of targets) {
     const source = structuredClone(dataSources[sourceId]) as QueryDataSource;
     dataSources[sourceId] = source;
@@ -67,14 +67,14 @@ function executionCopy(page: Page, targets: Map<string, string[]>) {
 export function createNativeIocPreparation(input: Page, gateway: RuntimeDataGateway) {
   const hasMembershipCandidates = supportsMembershipCandidates(gateway);
   input = nativeIocRuntimePage(input, hasMembershipCandidates);
-  const targets = nativeIocBindingTargets(input, hasMembershipCandidates),
-    copy = executionCopy(input, targets);
+  const targets = nativeIocBindingTargets(input, hasMembershipCandidates);
+  const copy = executionCopy(input, targets);
   const ready = new Set<string>();
   const failures = new Map<string, unknown>();
   let membershipReads = createCandidateRequestPool();
   function activeTargets(sourceId: string, values: FilterValues): string[] {
-    const ids = targets.get(sourceId) ?? [],
-      source = copy.page.dataSources[sourceId];
+    const ids = targets.get(sourceId) ?? [];
+    const source = copy.page.dataSources[sourceId];
     if (source?.source.type !== 'query') return [];
     try {
       const query = selectQuery(source.source.query, values);

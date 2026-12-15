@@ -68,10 +68,10 @@ export function alignTableRows(
     return {
       main,
       bySlot: Object.fromEntries(
-        slotEntries.map(([slot]) => [
-          slot,
-          slot === 'main' ? main : key == null ? undefined : indexes.get(slot)?.get(key)
-        ])
+        slotEntries.map(([slot]) => {
+          if (slot === 'main') return [slot, main];
+          return [slot, key == null ? undefined : indexes.get(slot)?.get(key)];
+        })
       )
     };
   });
@@ -100,11 +100,13 @@ export function projectTableRows(data: NamedDataSlots, props: TableProps, option
   const alignedData = Object.fromEntries(Object.entries(data).filter(([name]) => !slots.includes(name)));
   const body = options.showBody === false ? [] : alignTableRows(alignedData, props.rowKey).map((row, bodyIndex) => ({ ...row, bodyIndex }));
   if (options.showPinned === false) return body;
-  const pinned = props.pinnedTop
-    ? 'byMember' in props.pinnedTop
-      ? projectByMemberPinnedRow(data, slots, columns, options.showPendingPinned === true)
-      : projectPinnedRow(data, props.pinnedTop.data, slots, options.showPendingPinned === true)
-    : undefined;
+  let pinned: AlignedTableRow | undefined;
+  if (props.pinnedTop) {
+    pinned =
+      'byMember' in props.pinnedTop
+        ? projectByMemberPinnedRow(data, slots, columns, options.showPendingPinned === true)
+        : projectPinnedRow(data, props.pinnedTop.data, slots, options.showPendingPinned === true);
+  }
   if (!pinned) return body;
   reportTableFormats(data, columns.map(column => tableRowColumn(column, pinned, data)));
   return [pinned, ...body];
@@ -160,7 +162,11 @@ function computeByMemberMainRow(activeRows: readonly Row[], columns: readonly Ta
     } else if ('ratio' in pinned && pinned.ratio) {
       const ratio = aggregatePinnedRatio(activeRows, pinned.ratio[0], pinned.ratio[1]);
       const format = resolveField(column.field, data).format;
-      main[target] = ratio === null ? null : isPercentFormat(format) ? ratio * 100 : ratio;
+      if (ratio === null) {
+        main[target] = null;
+      } else {
+        main[target] = isPercentFormat(format) ? ratio * 100 : ratio;
+      }
     }
   }
   return main;
@@ -325,7 +331,11 @@ export function alignedCellArrow(column: TableColumn, data: NamedDataSlots, row:
   if (resolved.format && value !== undefined && value !== null && !compatibleTableFormat(value, resolved.format)) return '';
   if (finiteNumber(value) === undefined) return '';
   const direction = valuePolarity(value, absoluteDisplayText(value, column.absoluteDisplayLimit) === undefined ? resolved.format : undefined);
-  const arrow = column.arrowRule.mode === 'fixed' ? column.arrowRule.arrow
-    : direction === 'neutral' ? 'none' : column.arrowRule[direction];
+  let arrow: 'up' | 'down' | 'none';
+  if (column.arrowRule.mode === 'fixed') {
+    arrow = column.arrowRule.arrow;
+  } else {
+    arrow = direction === 'neutral' ? 'none' : column.arrowRule[direction];
+  }
   return { up: '↑', down: '↓', none: '' }[arrow];
 }

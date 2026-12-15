@@ -74,8 +74,8 @@ test('parses actual Svelte script blocks, preserves source lines, and explicitly
 });
 test('Python inventory includes nested callables and class methods once, and rejects invalid sources', () => {
   const directory = mkdtempSync(join(tmpdir(), 'mc-python-complexity-'));
-  const source = join(directory, 'sample.py'),
-    broken = join(directory, 'broken.py');
+  const source = join(directory, 'sample.py');
+  const broken = join(directory, 'broken.py');
   writeFileSync(
     source,
     'class Store:\n def read(self, value):\n  if value: return 1\n  return 0\ndef outer():\n def child(value):\n  return 1 if value else 0\n return child\n',

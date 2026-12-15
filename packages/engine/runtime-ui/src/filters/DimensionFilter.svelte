@@ -28,7 +28,10 @@
     onmore:(pages.total !== undefined && !pages.loading && !pages.error && !complete) ? browser.more : undefined,
     loadingMore:hasRows && pages.loading, failed:hasRows && pages.error
   } : undefined);
-  const options = $derived(pagination ? pages.candidates : candidates.status === 'ready' ? candidates.candidates : []);
+  const options = $derived.by(() => {
+    if (pagination) return pages.candidates;
+    return candidates.status === 'ready' ? candidates.candidates : [];
+  });
   function toUi(node: FilterTreeNode): UiTreeOption {
     return {value: node.value ?? `structure:${node.path}`, label: node.label, disabled:node.disabled, selectable: node.value !== null, children: node.children.length ? node.children.map(toUi) : undefined};
   }
@@ -39,10 +42,17 @@
     try {return {options:structural ? structuralTree(options,treeLevel).map(toStructuralUi) : buildFilterTree(options,explicitParents).map(toUi), error:false};}
     catch {return {options:[], error:true};}
   });
-  const statusText = $derived(treeResult.error ? ui.candidatesInvalidHierarchy :
-    candidates.status === 'idle' || candidates.status === 'loading' ? undefined :
-    candidates.status === 'empty' ? ui.candidatesEmpty : candidates.status === 'unavailable' ? ui.candidatesUnavailable :
-    candidates.status === 'denied' ? ui.candidatesDenied : candidates.status === 'unconfigured' ? ui.candidatesUnconfigured : candidates.status === 'error' ? formatUiMessage(ui.candidatesLoadFailedWithCode, candidates.error.code) : undefined);
+  const statusText = $derived.by(() => {
+    if (treeResult.error) return ui.candidatesInvalidHierarchy;
+    switch (candidates.status) {
+      case 'empty': return ui.candidatesEmpty;
+      case 'unavailable': return ui.candidatesUnavailable;
+      case 'denied': return ui.candidatesDenied;
+      case 'unconfigured': return ui.candidatesUnconfigured;
+      case 'error': return formatUiMessage(ui.candidatesLoadFailedWithCode, candidates.error.code);
+      default: return undefined;
+    }
+  });
 </script>
 <div class="filter">
   {#if label}<span class="label">{label}</span>{/if}

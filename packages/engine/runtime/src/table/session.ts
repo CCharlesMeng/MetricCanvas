@@ -15,8 +15,8 @@ export function createTableSession(
   ) => view,
   declaredDefault: TableQueryView = initial,
 ) {
-  let view = structuredClone(initial),
-    generation = 0;
+  let view = structuredClone(initial);
+  let generation = 0;
   let userSorted = JSON.stringify(initial.sort) !== JSON.stringify(declaredDefault.sort);
   let baseline = structuredClone(declaredDefault);
   let defaultSort = structuredClone(declaredDefault.sort);
@@ -94,9 +94,9 @@ export function createTableSession(
       );
     },
     reconcileColumns(columns: TableColumnPresentation, notify = true) {
-      const reconciled = reconcileColumnView(view, columns, defaultSort, userSorted),
-        next = prepare(reconciled, reconciled.predicates[0]?.field),
-        affects = columnViewBehaviorChanged(view, next);
+      const reconciled = reconcileColumnView(view, columns, defaultSort, userSorted);
+      const next = prepare(reconciled, reconciled.predicates[0]?.field);
+      const affects = columnViewBehaviorChanged(view, next);
       const committed = commit(next, notify && affects, affects);
       return committed && affects;
     },

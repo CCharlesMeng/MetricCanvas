@@ -95,11 +95,13 @@ async function queryFinalizations(gateway: RuntimeDataGateway, pageId: string, s
 
 function indexFinalizations(rows: readonly Record<string, unknown>[]): FinalizationLookup {
   if (rows.length >= 10000) throw new Error('定稿结果超过完整读取上限');
-  const dates = new Map<string, string>(), invalid = new Set<string>();
+  const dates = new Map<string, string>();
+  const invalid = new Set<string>();
   let complete=true;
   for (const row of rows) {
     if (typeof row.name !== 'string') {complete=false;continue;}
-    const name = row.name.trim(), date = finalizationDate(row.date);
+    const name = row.name.trim();
+    const date = finalizationDate(row.date);
     if (!name)complete=false;
     if (!date || dates.has(name) && dates.get(name) !== date) invalid.add(name);
     else dates.set(name, date);

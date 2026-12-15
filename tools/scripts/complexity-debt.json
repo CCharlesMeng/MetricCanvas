@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "0f3020d0e0cdadd6a99db30bac5c31e8d8769dec",
+  "sourceCommit": "755923ce877e7a4a71b735e880ad67249aa2bbd8",
   "snapshot": "HEAD",
-  "inventorySha256": "7ea2305d74e385cf1ba0206857d6ec8c61747c7380030fd028099c5f3f9eaf02",
+  "inventorySha256": "b7561e0a5e1346cae4252de697dee009ecd0ccff7b47fb67c0fb6c5a1c8c7978",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -470,7 +470,7 @@
       "language": "typescript-javascript",
       "qualifiedName": "timeControlLimits",
       "line": 4,
-      "selfCC": 19
+      "selfCC": 18
     },
     {
       "file": "packages/engine/runtime/src/navigate.ts",
@@ -490,8 +490,8 @@
       "file": "packages/engine/widgets/src/components/map-chart/options.ts",
       "language": "typescript-javascript",
       "qualifiedName": "mapOption",
-      "line": 84,
-      "selfCC": 20
+      "line": 95,
+      "selfCC": 18
     },
     {
       "file": "packages/metric-canvas/src/authoring-layout.ts",
@@ -553,8 +553,8 @@
       "file": "packages/ui/src/components/select/Selection.svelte",
       "language": "typescript-javascript",
       "qualifiedName": "popupKeys",
-      "line": 105,
-      "selfCC": 23
+      "line": 136,
+      "selfCC": 18
     },
     {
       "file": "tools/design-facts/src/extract.ts",

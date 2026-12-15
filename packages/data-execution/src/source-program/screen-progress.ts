@@ -31,8 +31,9 @@ export function ordinaryScreenProgress(
   if (!stableRowDomain(source.compute, raw.rows, outputs)) return;
   const dependencies = new Map<string, readonly Row[]>();
   for (const [id, snapshot] of snapshots) {
-    const rows =
-      snapshot.status === 'ready' ? snapshot.rows : snapshot.status === 'empty' ? [] : undefined;
+    let rows: Row[] | undefined;
+    if (snapshot.status === 'ready') rows = snapshot.rows;
+    else if (snapshot.status === 'empty') rows = [];
     if (!rows) continue;
     const scalar = source.compute.some(
       (op) => op.op === 'joinAggregate' && op.source === id && !op.keys.length,

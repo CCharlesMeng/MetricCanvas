@@ -36,12 +36,12 @@ export function headerPeriod(
   return dates
     .map((filter) => {
       const value = values.get(filter.id);
-      const period =
-        value?.type === 'timePoint'
-          ? value.value
-          : value?.type === 'timeRange'
-            ? formatPeriod({ start: value.from, end: value.to }, locale)
-            : ui.allPeriods;
+      let period = ui.allPeriods;
+      if (value?.type === 'timePoint') {
+        period = value.value;
+      } else if (value?.type === 'timeRange') {
+        period = formatPeriod({ start: value.from, end: value.to }, locale);
+      }
       return dates.length === 1 ? period : `${filter.label ?? ui.periodLabel}${ui.colon}${period}`;
     })
     .join(sep);

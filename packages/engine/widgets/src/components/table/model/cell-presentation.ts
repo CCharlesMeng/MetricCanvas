@@ -63,8 +63,8 @@ export function formatTableCell(
 }
 
 function reportBinding(data: NamedDataSlots, binding: FieldBinding): void {
-  const resolved = resolveField(binding, data),
-    slot = data[resolved.data];
+  const resolved = resolveField(binding, data);
+  const slot = data[resolved.data];
   if (!slot || !resolved.format || resolved.definition?.role === 'detail') return;
   const snapshot = slot.diagnostics?.snapshot ?? slot.snapshot;
   if (snapshot.status !== 'ready') return;

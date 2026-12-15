@@ -147,9 +147,10 @@
     if (root) sectionExpansion?.toggle(root);
   }
 
-  const variantHeaderRowHeight = $derived(
-    props.variant === 'forecastMatrix' ? 32 : props.variant === 'reportCompact' ? 33 : 42
-  );
+  const variantHeaderRowHeight = $derived.by(() => {
+    if (props.variant === 'forecastMatrix') return 32;
+    return props.variant === 'reportCompact' ? 33 : 42;
+  });
   const headerRowHeight = $derived(
     props.variant !== 'reportCompact'
       ? 40

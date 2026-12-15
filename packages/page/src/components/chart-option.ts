@@ -146,7 +146,12 @@ function validateOptionTree(value: unknown, at: string, errors: TypedError[]): v
 }
 
 function chartSeriesAxesPolicy(type: ExtensibleChartType, props: Record<string, unknown>) {
-  const seriesCount = type === 'pieChart' ? 1 : Array.isArray(props.series) ? props.series.length : 0;
+  let seriesCount = 0;
+  if (type === 'pieChart') {
+    seriesCount = 1;
+  } else if (Array.isArray(props.series)) {
+    seriesCount = props.series.length;
+  }
   const mixed =
     type === 'barChart' &&
     Array.isArray(props.series) &&
@@ -167,8 +172,14 @@ export function chartOptionErrorsFor(type: ExtensibleChartType, props: Record<st
   }
   const { seriesCount, horizontal, valueAxes } = chartSeriesAxesPolicy(type, props);
   validateOptionCollection(option, 'series', seriesCount, path, errors, true);
-  validateOptionCollection(option, 'xAxis', type === 'pieChart' ? 0 : horizontal ? valueAxes : 1, path, errors);
-  validateOptionCollection(option, 'yAxis', type === 'pieChart' ? 0 : horizontal ? 1 : valueAxes, path, errors);
+  let xAxisCount = 0;
+  let yAxisCount = 0;
+  if (type !== 'pieChart') {
+    xAxisCount = horizontal ? valueAxes : 1;
+    yAxisCount = horizontal ? 1 : valueAxes;
+  }
+  validateOptionCollection(option, 'xAxis', xAxisCount, path, errors);
+  validateOptionCollection(option, 'yAxis', yAxisCount, path, errors);
   for (const key of ['grid', 'legend', 'tooltip', 'textStyle', 'stateAnimation']) {
     if (Object.hasOwn(option, key) && !record(option[key])) errors.push(issue(`${path}/${key}`, `${key} 只接受一个对象，不允许增删组件`));
   }

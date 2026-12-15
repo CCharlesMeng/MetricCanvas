@@ -64,10 +64,12 @@ export async function fullQueryColumnCandidates(
 ): Promise<ColumnCandidatesPage> {
   const batchSize = positiveSize(config.batchSize ?? 200, '批量大小');
   const maxRows = positiveSize(config.maxRows ?? 1000, '查询上限');
-  const query = structuredClone(request.query), top = businessLimit(query);
+  const query = structuredClone(request.query);
+  const top = businessLimit(query);
   const values = new Map<string, ColumnCandidate>();
   const search = request.search.toLowerCase();
-  let offset = 0, total: number | undefined;
+  let offset = 0;
+  let total: number | undefined;
   do {
     assertActive(signal);
     const limit = Math.min(batchSize, maxRows - offset, (top ?? maxRows) - offset);

@@ -14,7 +14,8 @@ export function preparationBlocksPage(page:Page,pending:readonly string[]):boole
   return Object.values(page.dataSources).some(source=>sourceFilterIds(source).some(filter=>pending.includes(filter)));
 }
 export function preparationBlocksFilter(filter:FilterDeclaration,filters:readonly FilterDeclaration[],pending:readonly string[]):boolean {
-  const queue=filterDependencies(filter),seen=new Set<string>();
+  const queue = filterDependencies(filter);
+  const seen = new Set<string>();
   for(const id of queue){
     if(seen.has(id))continue;
     if(pending.includes(id))return true;

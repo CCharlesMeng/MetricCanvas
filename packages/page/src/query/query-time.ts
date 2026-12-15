@@ -15,7 +15,10 @@ function endpoint(value: unknown, period: string, field: string): string {
     return value;
   }
   const digits = value.replaceAll('-', '');
-  const normalized = period === 'year' ? digits : period === 'month' ? `${digits.slice(0, 4)}-${digits.slice(4, 6)}` : `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
+  let normalized: string;
+  if (period === 'year') normalized = digits;
+  else if (period === 'month') normalized = `${digits.slice(0, 4)}-${digits.slice(4, 6)}`;
+  else normalized = `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
   const date = period === 'year' ? normalized + '-01-01' : normalized;
   if (Number(digits.slice(0, 4)) === 0 || validateCalendarTimeRange({from: date, to: date}, period === 'month' ? 'month' : 'date').length) throw new QueryTimeRangeError('TIME_VALUE_CALENDAR_INVALID', field);
   return normalized;

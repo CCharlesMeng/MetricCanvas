@@ -104,7 +104,8 @@ function validateNumberRangeBinding(
 }
 
 export function amountErrors(page:Page):TypedError[]{
- const errors:TypedError[]=[],filters=page.filters??[];
+ const errors: TypedError[] = [];
+ const filters = page.filters ?? [];
  const fail: FailFn=(path:string,message:string)=>errors.push({type:'SCHEMA_ERROR',path,message});
  for(const [i,filter]of filters.entries()){
   if(filter.type==='numberRange')validateNumberRangeFilter(filter,i,filters,fail);
@@ -139,7 +140,14 @@ export function moneyComputeErrors(page:Page):TypedError[]{
  for(const [id,source]of Object.entries(page.dataSources)){
   validateSourceDefaultFormats(id,source,errors);
   for(const [i,op]of (source.compute??[]).entries()){
-   const ids=op.op==='sumFields'?op.fields:op.op==='selectField'?Object.values(op.cases):op.op==='delta'?[op.minuend,op.subtrahend]:op.op==='ratio'?[op.numerator,op.denominator]:op.op==='cagr'?[op.beginning,op.ending]:[];
+   let ids: string[] = [];
+   switch (op.op) {
+    case 'sumFields': ids = op.fields; break;
+    case 'selectField': ids = Object.values(op.cases); break;
+    case 'delta': ids = [op.minuend, op.subtrahend]; break;
+    case 'ratio': ids = [op.numerator, op.denominator]; break;
+    case 'cagr': ids = [op.beginning, op.ending]; break;
+   }
    const money=ids.map(id=>source.fields[id]).filter(field=>field?.type==='money');
    const output='output' in op?source.fields[op.output]:undefined;
    if(output?.type==='money')money.push(output);

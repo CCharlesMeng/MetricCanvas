@@ -14,7 +14,8 @@ export function createLastFilterRecorder(context: LastFilterContext, port?: Last
   if ([context.actorId, context.workspaceId, context.targetMetadata, context.clientId].some(v => typeof v !== 'string' || !v)) throw new Error('最后筛选记录缺少可信归属');
   const owner = Object.freeze({...context});
   const pending = new Set<AbortController>();
-  let sequence = 0, disposed = false;
+  let sequence = 0;
+  let disposed = false;
   return {
     record(values: FilterValues): void {
       if (disposed) return;

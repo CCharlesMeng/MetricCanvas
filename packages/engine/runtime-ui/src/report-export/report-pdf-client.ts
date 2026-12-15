@@ -68,7 +68,8 @@ function sliceBitmapPages(
   pageWidth: number,
 ) {
   return pages.flatMap((page, index) => {
-    const start = Math.max(page.top, top), end = Math.min(page.bottom, bottom);
+    const start = Math.max(page.top, top);
+    const end = Math.min(page.bottom, bottom);
     return end <= start ? [] : [{
       page: index + 1,
       sourceTop: (start - top) * scale,

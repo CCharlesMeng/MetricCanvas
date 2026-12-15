@@ -14,7 +14,8 @@ function rejected(message: string): never {
 function shiftMonth(value: string, offset: number, endOfMonth = false): string {
   const [year, month, day] = value.split('-').map(Number);
   const index = year * 12 + month - 1 + offset;
-  const targetYear = Math.floor(index / 12), targetMonth = index % 12 + 1;
+  const targetYear = Math.floor(index / 12);
+  const targetMonth = index % 12 + 1;
   if (targetYear < 1 || targetYear > 9999) return rejected('比较期超出公历范围，请调整时间选择');
   const last = daysInGregorianMonth(targetYear, targetMonth);
   const targetDay = endOfMonth ? last : Math.min(day, last);
@@ -22,11 +23,15 @@ function shiftMonth(value: string, offset: number, endOfMonth = false): string {
 }
 /** Freeze and clip the current window first, then shift its calendar progress. */
 export function resolvePeriodComparison(range: PeriodRange, comparison: PeriodComparison, inputs?: DisplayInputsSnapshot, revision?: number): TimeRangeValue {
-  const from = calendarEndpoint(range.from), end = calendarEndpoint(range.to, true);
+  const from = calendarEndpoint(range.from);
+  const end = calendarEndpoint(range.to, true);
   if (validateCalendarTimeRange({from,to:end},'date').length) return rejected('比较期时间范围不合法');
   assertAppliedRange(range, from, end);
   const to = comparisonEnd(from, end, comparison.fact, inputs, revision);
-  const offset = comparison.kind === 'current' ? 0 : comparison.kind === 'previousYear' ? -12 : previousOffset(range);
+  let offset: number;
+  if (comparison.kind === 'current') offset = 0;
+  else if (comparison.kind === 'previousYear') offset = -12;
+  else offset = previousOffset(range);
   return {from:shiftMonth(from,offset),to:shiftMonth(to,offset,to === end)};
 }
 function comparisonEnd(from: string, end: string, factId: string | undefined, inputs?: DisplayInputsSnapshot, revision?: number): string {

@@ -25,7 +25,8 @@ const empty = (): CandidatePages => ({candidates:[], loading:false, error:false}
 export function candidatePaging(publish:(page:CandidatePages)=>void, schedule:IdleSchedule = scheduleCandidateIdle) {
   let reader:CandidatePageReader|undefined;
   let snapshot = empty();
-  let open = false, search = '';
+  let open = false;
+  let search = '';
   let inflight:AbortController|undefined;
   let scheduled:(() => void)|undefined;
 

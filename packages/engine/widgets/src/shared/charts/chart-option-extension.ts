@@ -49,7 +49,12 @@ export function mergeChartOption(
   for (const key of ['series', 'xAxis', 'yAxis'] as const) {
     if (!Object.hasOwn(patch, key)) continue;
     const value = base[key];
-    const entries = value === undefined ? [] : Array.isArray(value) ? value : [value];
+    let entries: unknown[];
+    if (value === undefined) {
+      entries = [];
+    } else {
+      entries = Array.isArray(value) ? value : [value];
+    }
     const patches = Array.isArray(patch[key]) ? patch[key] : [patch[key]];
     const merged = entries.map((entry, index) => {
       const candidate = patches[key === 'series' ? (seriesOrder?.[index] ?? index) : index];
@@ -96,11 +101,12 @@ export function logChartFailure(
   degraded: boolean,
   path?: string,
 ): void {
-  const code = degraded
-    ? 'CHART_OPTION_DEGRADED'
-    : stage === 'validate'
-      ? 'CHART_OPTION_INVALID'
-      : 'CHART_RENDER_FAILED';
+  let code: 'CHART_OPTION_DEGRADED' | 'CHART_OPTION_INVALID' | 'CHART_RENDER_FAILED';
+  if (degraded) {
+    code = 'CHART_OPTION_DEGRADED';
+  } else {
+    code = stage === 'validate' ? 'CHART_OPTION_INVALID' : 'CHART_RENDER_FAILED';
+  }
   const details = {
     code,
     ...source.diagnostic,

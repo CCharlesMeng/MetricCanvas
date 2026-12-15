@@ -46,9 +46,11 @@ function freezeCandidateRequest(input:ColumnCandidatesRead,context:CandidateCont
   return { ...cloned, ...(input.valueSets ? { valueSets: cloneValueSets(input.valueSets) } : {}) };
 }
 function candidateSource(page:Page,request:ColumnCandidatesRead){
-  const offset=request.offset??0,limit=request.pageSize??50;
-  if(!Number.isSafeInteger(offset)||offset<0||!Number.isSafeInteger(limit)||limit<1||limit>1000)throw new Error('候选分页范围不合法');
-  const source=page.dataSources[request.sourceId],field=source?.fields[request.field];
+  const offset = request.offset ?? 0;
+  const limit = request.pageSize ?? 50;
+  if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(limit) || limit < 1 || limit > 1000) throw new Error('候选分页范围不合法');
+  const source = page.dataSources[request.sourceId];
+  const field = source?.fields[request.field];
   if(!source||!field||field.role!=='dimension'||!['string','number','date','datetime'].includes(field.type))return undefined;
   return source;
 }
@@ -92,7 +94,8 @@ async function joinedCandidates(page: Page, request: ColumnCandidatesRead, view:
 
 async function ordinaryCandidates(page:Page,source:QueryDataSource,request:ColumnCandidatesRead,view:TableQueryView,limits:ReadonlyMap<string,number>,runner:QueryRunner,scope:string,signal?:AbortSignal,slotSearch?:TableSlotSearchReader):Promise<ColumnCandidatesPage>{
       const views=new Map(request.views);views.set(request.sourceId,view);
-      const offset=request.offset??0,limit=request.pageSize??50;
+      const offset = request.offset ?? 0;
+      const limit = request.pageSize ?? 50;
       let query: EffectiveQuery = composeEffectiveQuery({ now: request.now, displayInputs: request.displayInputs, filterRevision: request.filterRevision, page:page,filters:page.filters, dataSource: source as QueryDataSource }, request.conditions, 0, [], tableHeaders(view.predicates), mainTableSearch(view.search));
       const mappedField=query.fieldMappings[request.field];
       if (!hasQueryFieldMapping(mappedField)) return { kind: 'unavailable' };
@@ -121,12 +124,15 @@ async function searchCandidates(page: Page, request: ColumnCandidatesRead, view:
 }
 
 async function localCandidates(page:Page,request:ColumnCandidatesRead,view:TableQueryView,views:Map<string,TableQueryView>,read:Read,signal?:AbortSignal):Promise<ColumnCandidatesPage>{
- const source=page.dataSources[request.sourceId],offset=request.offset??0,limit=request.pageSize??50;
+ const source = page.dataSources[request.sourceId];
+ const offset = request.offset ?? 0;
+ const limit = request.pageSize ?? 50;
     // Preserve upstream declared windows. Only the target local view loses table predicates.
     views.set(request.sourceId, { ...view, predicates: [], search: undefined });
     const seeds = new Map(request.seeds); seeds.delete(request.sourceId);
     // Compute dependencies must retain their own captured snapshots and windows.
-    let final: DataSnapshot | undefined, evidence: DataSnapshot | undefined;
+    let final: DataSnapshot | undefined;
+    let evidence: DataSnapshot | undefined;
     for await (const update of read({ roots: [request.sourceId], conditions: request.conditions, views, seeds, currentYear: request.currentYear, now: request.now, displayInputs: request.displayInputs, filterRevision: request.filterRevision, signal, background: request.preload })) {
       if (update.sourceId === request.sourceId) { final = update.snapshot; evidence = update.raw; }
     }

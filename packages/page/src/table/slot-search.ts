@@ -18,14 +18,18 @@ const unavailable = (message: string): never => { throw Object.assign(new Error(
 
 /** A supplementary slot is searched independently; its existing key binding defines the join. */
 export function tableSlotSearchPlan(page: Page, table: TableComponent, reference: Exclude<FieldReference, string>): TableSlotSearchPlan {
-    const mainId = table.data.main, sourceId = table.data[reference.data];
-    const main = page.dataSources[mainId], source = page.dataSources[sourceId];
+    const mainId = table.data.main;
+    const sourceId = table.data[reference.data];
+    const main = page.dataSources[mainId];
+    const source = page.dataSources[sourceId];
     if (!sourceId || sourceId === mainId) return unavailable('跨槽搜索必须引用独立的补充数据槽');
     if (main?.source.type !== 'query' || source?.source.type !== 'query') return unavailable('跨槽搜索要求主表与补充槽均为普通查询');
     if (table.props.pagination?.mode !== 'query' || main.source.resultScope === 'complete') return unavailable('跨槽搜索要求主表使用查询分页');
     const key = table.props.rowKey;
     if (!key) return unavailable('跨槽搜索要求表格声明 rowKey');
-    const mainKey = main.fields[key], sourceKey = source.fields[key], field = source.fields[reference.field];
+    const mainKey = main.fields[key];
+    const sourceKey = source.fields[key];
+    const field = source.fields[reference.field];
     const mapped = mappedSlotKeys(mainKey, sourceKey);
     if (!field || field.type !== 'string' || !hasQueryFieldMapping(field)) return unavailable('跨槽搜索必须引用有 queryField 映射的文本字段');
     const bindings = queryLeaves(source.source.query).map(query => query.resultBindings);

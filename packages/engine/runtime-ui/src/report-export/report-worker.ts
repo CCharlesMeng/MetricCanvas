@@ -9,7 +9,8 @@ export function createReportWorker<T extends Message, R extends Message & {messa
   const url = URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
   let worker: Worker;
   try { worker = new Worker(url); } catch (cause) { URL.revokeObjectURL(url); throw cause; }
-  let nextId = 0, disposed = false;
+  let nextId = 0;
+  let disposed = false;
   let pending: {id:number;resolve:(reply:R)=>void;reject:(cause:unknown)=>void;timer:ReturnType<typeof setTimeout>} | undefined;
   const reject = (cause: unknown) => { if (pending) {clearTimeout(pending.timer);pending.reject(cause);pending=undefined;} };
   const dispose = () => {
