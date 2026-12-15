@@ -14,7 +14,7 @@ function consumesMissingParam(value: unknown, missing: ReadonlySet<string>): boo
     return false;
   }
   if (Array.isArray(value)) {
-    return value.some((item): boolean => consumesMissingParam(item, missing));
+    return value.some((item: unknown): boolean => consumesMissingParam(item, missing));
   }
   const node = value as Record<string, unknown>;
   if (typeof node.param === 'string' && missing.has(node.param)) {

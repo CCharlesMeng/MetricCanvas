@@ -324,7 +324,7 @@ export function createHierarchySelectionSession(
           current = result;
           changed();
         },
-        (cause): void => {
+        (cause: unknown): void => {
           if (active.signal.aborted || preservedQueryError(cause).code === 'DQE_CANCELLED') {
             return;
           }

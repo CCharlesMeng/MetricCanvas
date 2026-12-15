@@ -12,7 +12,7 @@ interface ExportController {
 }
 
 function isCancelledExport(controller: AbortController, cause: unknown): boolean {
-  const reason = controller.signal.aborted ? controller.signal.reason : undefined;
+  const reason: unknown = controller.signal.aborted ? controller.signal.reason : undefined;
   if (reason instanceof ExportViewError) {
     return reason.code === 'EXPORT_CANCELLED';
   }

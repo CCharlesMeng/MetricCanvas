@@ -123,7 +123,7 @@ function isReportDownloadOptions(value: unknown): value is ReportDownloadOptions
   ) {
     return false;
   }
-  const proto = Object.getPrototypeOf(value);
+  const proto: object | null = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
 }
 

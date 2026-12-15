@@ -116,7 +116,8 @@ function validDimensionValues(candidates: readonly DimensionValueCandidate[]): b
   if (!Array.isArray(candidates)) {
     return false;
   }
-  for (const candidate of candidates) {
+  const entries: readonly DimensionValueCandidate[] = candidates;
+  for (const candidate of entries) {
     if (
       !candidate ||
       typeof candidate.value !== 'string' ||
@@ -352,7 +353,7 @@ export function createDimensionValuesLoader(
             ];
         settle(candidates.length ? { status: 'ready', candidates } : { status: 'empty' });
       },
-      (cause): void => fail(cause),
+      (cause: unknown): void => fail(cause),
     );
   }
 

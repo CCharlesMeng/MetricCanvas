@@ -371,7 +371,7 @@ export class UrlParamSyncController {
               this.publish({ targetInputs: next });
             }
           })
-          .catch((cause): void => {
+          .catch((cause: unknown): void => {
             if (!controller.signal.aborted && preservedQueryError(cause).code !== 'DQE_CANCELLED') {
               warnRuntimeFallback('NAVIGATION_TARGET_INPUTS', '读取目标页面输入契约失败', {
                 href,

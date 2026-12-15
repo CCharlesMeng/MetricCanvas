@@ -205,7 +205,7 @@ export function createColumnCandidatesSession(
         value.snapshot = completePage(value, before, page, append);
         changed();
       })
-      .catch((cause): void => {
+      .catch((cause: unknown): void => {
         if (!active()) {
           return;
         }

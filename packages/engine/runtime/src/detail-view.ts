@@ -160,7 +160,7 @@ function coerceDimensionFilterValue(
   declaration: Extract<ScopedFilterDeclaration, { type: 'dimension' }>,
   value: unknown,
 ): FilterValue {
-  const values = Array.isArray(value) ? value : [value];
+  const values: readonly unknown[] = Array.isArray(value) ? value : [value];
   if (!values.length || values.some((item): boolean => !isValidDimensionScalar(item))) {
     throw new Error('详情维度参数缺失');
   }

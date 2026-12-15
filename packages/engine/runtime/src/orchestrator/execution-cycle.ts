@@ -150,7 +150,7 @@ function dispatchTargetFetch(
   seeds: Map<string, DataSnapshot>,
 ): void {
   ctx.requests.get(root)?.abort();
-  void ctx.program.prepareInputs(root, ctx.values).catch((cause): void => {
+  void ctx.program.prepareInputs(root, ctx.values).catch((cause: unknown): void => {
     if (ctx.disposed || preservedQueryError(cause).code === 'DQE_CANCELLED') {
       return;
     }

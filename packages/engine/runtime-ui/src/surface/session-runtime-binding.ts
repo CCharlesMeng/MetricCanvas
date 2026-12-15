@@ -519,7 +519,7 @@ function attachFinalizationCompletion(
       });
       ctx.emit?.({ type: 'ready', pageId: ctx.loaded.id });
     })
-    .catch((cause): void => {
+    .catch((cause: unknown): void => {
       if (!host.isSessionCurrent(ctx.mySession) || ctx.signal.aborted) {
         return;
       }
