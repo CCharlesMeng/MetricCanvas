@@ -322,7 +322,7 @@ export function computedFailureBinding(
 ): Pick<TableRenderBinding, 'onretry'> {
   const source = ctx.page.dataSources[table.data.main];
   if (source?.source.type === 'pagedJoin' && source.compute?.length) {
-    return { onretry: (): void | undefined => ctx.stream()?.refreshQuery(table.data.main) };
+    return { onretry: (): void => ctx.stream()?.refreshQuery(table.data.main) };
   }
   if (!source?.compute?.some((op) => op.op === 'unionKeys')) {
     return {};

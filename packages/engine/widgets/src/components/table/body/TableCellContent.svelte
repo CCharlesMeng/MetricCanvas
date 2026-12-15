@@ -166,7 +166,7 @@
     {...styleAttrs}
     aria-pressed={selected}
     disabled={!actionEnabled}
-    onclick={(): void | undefined => oncellselect?.({ rowIndex, column, row: row.main })}
+    onclick={(): void => oncellselect?.({ rowIndex, column, row: row.main })}
   >
     <span class="cell-stack">
       {#if semanticPresentation}

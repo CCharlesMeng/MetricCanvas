@@ -170,7 +170,7 @@ export function valuePolarity(value: FieldValue | undefined, format?: ValueForma
 }
 
 /** 同比先按两位小数舍入，再乘100；最后的整数格式消除二进制乘法尾数。 */
-function yoyPresentation(value: number, unit = 'P'): { text: string; polarity: ValuePolarity } {
+function yoyPresentation(value: number, unit = 'P'): SignedPresentation {
   const rounded = signedNumberPresentation(value, 'number-2-ungrouped-signed');
   const magnitude = formatNumber(Number(rounded.text) * 100, 0);
   return {
@@ -189,7 +189,7 @@ export function isSignedNumberFormat(
 function signedNumberPresentation(
   value: number,
   format: SignedNumberFormat,
-): { text: string; polarity: ValuePolarity } {
+): SignedPresentation {
   const options = basicNumberFormat(format);
   if (!options) {
     throw new TypeError('Signed presentation requires a basic number format.');

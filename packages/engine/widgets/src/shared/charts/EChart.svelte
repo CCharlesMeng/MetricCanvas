@@ -169,7 +169,7 @@
         legendSelection = (event as { selected: Record<string, boolean> }).selected;
         paint(true);
       });
-      instance.on('click', (params): void | undefined =>
+      instance.on('click', (params): void =>
         onitemclick?.(
           params.dataIndex,
           typeof params.name === 'string' ? params.name : undefined,

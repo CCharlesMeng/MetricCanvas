@@ -125,7 +125,7 @@
       return;
     }
     pageRequested = false;
-    void tick().then((): void | undefined =>
+    void tick().then((): void =>
       content?.querySelector('tbody tr')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
     );
   });

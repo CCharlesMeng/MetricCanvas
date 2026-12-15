@@ -81,7 +81,7 @@
         class="pager-nav pager-prev"
         aria-label={ui.prevPage}
         disabled={pageIndex === 0}
-        onclick={(): void | undefined => onpage?.(pageIndex - 1)}
+        onclick={(): void => onpage?.(pageIndex - 1)}
       >
         <TableControlIcon name="left" />
       </button>
@@ -96,7 +96,7 @@
               class:last-page={itemIndex === numberedPages.length - 1}
               class:current={item === pageIndex + 1}
               aria-current={item === pageIndex + 1 ? 'page' : undefined}
-              onclick={(): void | undefined => onpage?.(item - 1)}
+              onclick={(): void => onpage?.(item - 1)}
             >{item}</button>
           {/if}
         {/each}
@@ -106,7 +106,7 @@
         class="pager-nav pager-next"
         aria-label={ui.nextPage}
         disabled={pageIndex + 1 >= totalPages}
-        onclick={(): void | undefined => onpage?.(pageIndex + 1)}
+        onclick={(): void => onpage?.(pageIndex + 1)}
       >
         <TableControlIcon name="right" />
       </button>

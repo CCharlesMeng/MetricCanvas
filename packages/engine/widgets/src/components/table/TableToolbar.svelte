@@ -54,7 +54,7 @@
   );
   let lastInputDraft = $state<string | undefined>(undefined);
   const search = createSearchInput(
-    (query): void | undefined => onsearch?.(query),
+    (query): void => onsearch?.(query),
     (query): void => {
       lastInputDraft = query;
       ondraft?.(query);

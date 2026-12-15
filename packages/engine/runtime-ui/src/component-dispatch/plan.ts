@@ -252,7 +252,7 @@ export const COMPONENT_DISPATCH = {
         engineUiMessages(runtime.locale).filterLabel,
       exportMode: runtime.exportMode,
       disabled: runtime.filterGroupReadOnly || state.gate?.enabled === false,
-      onchange: (value: string): void | undefined => runtime.onfiltergroup?.(component, value),
+      onchange: (value: string): void => runtime.onfiltergroup?.(component, value),
     },
   }),
 
@@ -265,7 +265,7 @@ export const COMPONENT_DISPATCH = {
       runtime.exportMode ||
       state.gate?.enabled === false ||
       runtime.presentation?.()?.gate(component.props.action).enabled === false,
-    onclick: (): void | undefined => entry.onchartclick?.({}),
+    onclick: (): void => entry.onchartclick?.({}),
   }),
 
   reportHeader: ({ component, runtime }: ComponentDispatchContext<'reportHeader'>) => ({
@@ -330,7 +330,7 @@ export const COMPONENT_DISPATCH = {
       activeTab: runtime.tabSelection
         ? selectedTab(component, runtime.tabSelection.selections())
         : undefined,
-      onselect: (id: string): void | undefined => runtime.tabSelection?.select(component.id, id),
+      onselect: (id: string): void => runtime.tabSelection?.select(component.id, id),
     },
   }),
 
@@ -462,7 +462,7 @@ export const COMPONENT_DISPATCH = {
       onback: ctx.runtime.exportMode ? undefined : ctx.entry.onmapback,
       onregionclick:
         ctx.entry.onchartclick && !ctx.state.mainData.main?.progress
-          ? ({ row }: { row: Row }): void | undefined => ctx.entry.onchartclick?.(row)
+          ? ({ row }: { row: Row }): void => ctx.entry.onchartclick?.(row)
           : undefined,
     },
   }),

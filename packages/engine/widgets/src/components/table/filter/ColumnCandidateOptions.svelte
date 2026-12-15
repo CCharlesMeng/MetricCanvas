@@ -117,7 +117,7 @@
       <span role="status">{localizeEngineErrorMessage(snapshot.error?.message ?? '', locale)}</span>
     {:else}
       <span role="status">{snapshot.candidates.length ? ui.candidatesLoadIncomplete : ui.candidatesLoadFailed}</span>
-      <button type="button" onclick={(): void | undefined => onretry?.(field)}>{ui.retry}</button>
+      <button type="button" onclick={(): void => onretry?.(field)}>{ui.retry}</button>
     {/if}
   {:else if snapshot?.status === 'empty'}
     <span role="status">{ui.candidatesEmpty}</span>

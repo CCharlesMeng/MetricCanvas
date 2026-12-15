@@ -134,7 +134,7 @@
             <details
               class="nested-details"
               open={row.details.defaultExpanded}
-              ontoggle={(): void | undefined => alignment?.changed()}
+              ontoggle={(): void => alignment?.changed()}
             >
               <summary>{formatUiMessage(ui.attributionDetails, row.details.items.length)}</summary>
               <ul>

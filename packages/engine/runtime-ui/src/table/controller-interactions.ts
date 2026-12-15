@@ -266,7 +266,7 @@ export function applyTableSearch(
   }
   ctx.searches.set(table.id, query);
   if (isRemoteTable(ctx, table)) {
-    operateRemoteTable(ctx, table, (): void | undefined => ctx.stream()?.setQuerySearch(table.data.main, search));
+    operateRemoteTable(ctx, table, (): void => ctx.stream()?.setQuerySearch(table.data.main, search));
   } else {
     localTableSession(ctx, table).setSearch(search);
     syncLocalPinnedView(ctx, table);
@@ -374,7 +374,7 @@ export function applyTableHeaderFilter(
     applied[field] = normalized;
   }
   if (isRemoteTable(ctx, table)) {
-    operateRemoteTable(ctx, table, (): void | undefined =>
+    operateRemoteTable(ctx, table, (): void =>
       ctx.stream()?.setQueryHeaderFilters(table.data.main, applied, field),
     );
   } else {
