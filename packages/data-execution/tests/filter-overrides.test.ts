@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { officePage, type OfficePage } from './fixtures/ioc-page';
+import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import type {
   DimensionFilterDeclaration,
@@ -19,9 +20,7 @@ import {
   prepareIocHeaderFilters,
 } from '../../../apps/playground/fixtures/key-office-filter/gateway';
 
-const raw = JSON.parse(
-  readFileSync('packages/page/fixtures/contract-valid/key-office-priority-demo.json', 'utf8'),
-);
+const raw = officePage();
 function load(document: unknown = raw): Page {
   const result = parsePage(document);
   if (!result.ok) {
@@ -49,8 +48,8 @@ function query(page: Page, input: FilterValues): EffectiveQuery {
 }
 const officePredicate = { target: 'dimension', queryField: '代表处', values: ['南京代表处'] };
 const keyPredicate = { target: 'dimension', queryField: '重点国代', values: ['true'] };
-function ordinaryOverride() {
-  const document = JSON.parse(JSON.stringify(raw).replaceAll('key-office', 'focus-only'));
+function ordinaryOverride(): OfficePage {
+  const document = officePage('focus-only');
   document.filters[1].overridesFilters = ['region'];
   return document;
 }
@@ -58,8 +57,8 @@ function ordinaryOverride() {
 describe('key offices always intersect Region; ordinary overrides remain explicit', (): void => {
   it.each(['key-office', 'key-national-only', 'key-rep-only'])(
     'intersects %s regardless of label and legacy explicit Region override',
-    (id) => {
-      const document = JSON.parse(JSON.stringify(raw).replaceAll('key-office', id));
+    (id): void => {
+      const document = officePage(id);
       document.filters[1].label = '显示名称';
       const input = values();
       input.delete('key-office');
@@ -71,7 +70,7 @@ describe('key offices always intersect Region; ordinary overrides remain explici
       expect(query(load(document), input).filterValues).toEqual([officePredicate]);
     },
   );
-  it('keeps older pages readable with the unified intersection behavior', () => {
+  it('keeps older pages readable with the unified intersection behavior', (): void => {
     const older = structuredClone(raw);
     older.schemaVersion = '6.84';
     expect(query(load(older), values()).filterValues).toEqual([officePredicate, keyPredicate]);
@@ -85,7 +84,7 @@ describe('key offices always intersect Region; ordinary overrides remain explici
     document.schemaVersion = '6.83';
     expect(parsePage(document).ok).toBe(false);
   });
-  it('does not implicitly override Region when another dimension is explicitly overridden', () => {
+  it('does not implicitly override Region when another dimension is explicitly overridden', (): void => {
     const document = structuredClone(raw);
     document.filters[1].overridesFilters = ['customer-category'];
     const input = values();
@@ -100,7 +99,7 @@ describe('key offices always intersect Region; ordinary overrides remain explici
     { ids: ['missing'], message: '覆盖筛选必须引用' },
     { ids: ['key-office'], message: '覆盖筛选必须引用' },
     { ids: ['region', 'region'], message: 'duplicate items' },
-  ])('rejects invalid override declarations $ids', ({ ids, message }) => {
+  ])('rejects invalid override declarations $ids', ({ ids, message }): void => {
     const copy = structuredClone(raw);
     copy.filters[1].overridesFilters = ids;
     const result = parsePage(copy);
@@ -109,7 +108,7 @@ describe('key offices always intersect Region; ordinary overrides remain explici
       expect(result.errors.some((error) => error.message.includes(message))).toBe(true);
     }
   });
-  it('keeps empty override arrays invalid', () => {
+  it('keeps empty override arrays invalid', (): void => {
     const copy = structuredClone(raw);
     copy.filters[1].overridesFilters = [];
     expect(parsePage(copy).ok).toBe(false);
@@ -118,7 +117,9 @@ describe('key offices always intersect Region; ordinary overrides remain explici
     const page = load(ordinaryOverride());
     const input = values();
     input.set('focus-only', { type: 'boolean', value: true });
-    delete (page.dataSources.offices as QueryDataSource).source.query.filterBindings!['focus-only'];
+    delete fixtureValue((page.dataSources.offices as QueryDataSource).source.query.filterBindings)[
+      'focus-only'
+    ];
     expect(() => query(page, input)).toThrow('缺少替代查询条件');
     const copy = ordinaryOverride();
     copy.filters[0].candidateContext = { filterIds: ['focus-only'], reconcile: 'intersection' };
@@ -154,7 +155,7 @@ describe('intersection across queries, candidates and execution', (): void => {
   it('preserves fixed query restrictions alongside both page filters', (): void => {
     const page = load();
     const source = page.dataSources.offices as QueryDataSource;
-    source.source.query.body!.dsl_list[0]!.filter = {
+    fixtureValue(source.source.query.body).dsl_list[0].filter = {
       dims: [{ dim_name: '权限域', dim_value_list: ['授权域'] }],
       metrics: [],
     };
@@ -192,9 +193,9 @@ describe('intersection across queries, candidates and execution', (): void => {
       dimension: 'customer-level',
       candidateContext: { filterIds: ['region'], reconcile: 'intersection' },
     };
-    expect(filterCandidatesRequest(filter, page.filters!, values()).constraints.dimensions).toEqual(
-      { demo_office: ['南京代表处'] },
-    );
+    expect(
+      filterCandidatesRequest(filter, fixtureValue(page.filters), values()).constraints.dimensions,
+    ).toEqual({ demo_office: ['南京代表处'] });
     const changed = values();
     changed.set('region', {
       type: 'dimension',
@@ -202,8 +203,8 @@ describe('intersection across queries, candidates and execution', (): void => {
       level: 'region-dept',
       values: ['华东地区部'],
     });
-    expect(candidateContextKey(filter, page.filters!, values())).not.toBe(
-      candidateContextKey(filter, page.filters!, changed),
+    expect(candidateContextKey(filter, fixtureValue(page.filters), values())).not.toBe(
+      candidateContextKey(filter, fixtureValue(page.filters), changed),
     );
   });
   it('applies Region immediately to screen and complete export, including an empty intersection', async (): Promise<void> => {

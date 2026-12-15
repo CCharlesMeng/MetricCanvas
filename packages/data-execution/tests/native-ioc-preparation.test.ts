@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import { officePage, type OfficePage } from './fixtures/ioc-page';
+import { candidateReader, deferred, fixtureValue } from './fixtures/required';
 import { parsePage, normalizePageDocument } from '@metriccanvas/page';
 import type { Page } from '@metriccanvas/page/internal';
 import { createSourceProgram } from '../src/source-program/session';
@@ -11,26 +12,14 @@ import { dimensionFilterCandidates } from '../src/dqe/filter-candidates';
 import { createCandidateGatewaySession } from '../src/candidates/candidate-session';
 import { withOperationMapRegion } from '../src/ioc/operation-map-region';
 
-function document(version = '6.120', id = 'key-office') {
-  const page = JSON.parse(
-    readFileSync(
-      'packages/page/fixtures/contract-valid/key-office-priority-demo.json',
-      'utf8',
-    ).replaceAll('key-office', id),
-  );
+function document(version = '6.120', id = 'key-office'): OfficePage {
+  const page = officePage(id);
   page.schemaVersion = version;
   delete page.dataSources.offices.source.query.filterBindings[id];
   return page;
 }
 function selected(id = 'key-office'): FilterValues {
   return new Map([[id, { type: 'boolean', value: true }]]);
-}
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
 }
 const members: FilterCandidatesResult = {
   kind: 'values',
@@ -158,7 +147,7 @@ describe('native IOC membership preparation at the shared execution interface', 
       session.dispose();
     },
   );
-  it('does not infer membership for an older query without a Region binding', async () => {
+  it('does not infer membership for an older query without a Region binding', async (): Promise<void> => {
     const raw = document('6.102');
     delete raw.dataSources.offices.source.query.filterBindings.region;
     const fetchData = vi.fn<RuntimeDataGateway['fetchData']>(async () => ({
@@ -199,7 +188,7 @@ describe('native IOC membership preparation at the shared execution interface', 
       totalCount: 0,
     }));
     const fetchFilterCandidates = vi.fn();
-    let program = createSourceProgram(raw as Page, {
+    let program = createSourceProgram(raw, {
       gateway: { fetchData, fetchFilterCandidates },
     });
     await collect(program, new Map());
@@ -209,7 +198,7 @@ describe('native IOC membership preparation at the shared execution interface', 
       queryField: '重点国代',
       whenTrue: ['true'],
     };
-    program = createSourceProgram(raw as Page, { gateway: { fetchData, fetchFilterCandidates } });
+    program = createSourceProgram(raw, { gateway: { fetchData, fetchFilterCandidates } });
     await collect(program, selected());
     expect(fetchFilterCandidates).not.toHaveBeenCalled();
     expect(fetchData.mock.calls[1][0].filterValues).toEqual([
@@ -230,7 +219,7 @@ describe('native IOC membership preparation at the shared execution interface', 
         rows: [],
         totalCount: 0,
       }));
-      const program = createSourceProgram(raw as Page, {
+      const program = createSourceProgram(raw, {
         gateway: {
           fetchData,
           async fetchFilterCandidates() {
@@ -249,7 +238,7 @@ describe('native IOC membership preparation at the shared execution interface', 
       rows: [],
       totalCount: 0,
     }));
-    const program = createSourceProgram(document() as Page, {
+    const program = createSourceProgram(document(), {
       gateway: {
         fetchData,
         async fetchFilterCandidates() {
@@ -273,7 +262,7 @@ describe('native IOC membership preparation at the shared execution interface', 
     const fetchColumnCandidates = vi.fn<NonNullable<RuntimeDataGateway['fetchColumnCandidates']>>(
       async () => ({ kind: 'values', candidates: [], totalCount: 0 }),
     );
-    const program = createSourceProgram(document() as Page, {
+    const program = createSourceProgram(document(), {
       gateway: { fetchData, fetchColumnCandidates, fetchFilterCandidates: () => receipt.promise },
     });
     const pending = program.readColumnCandidates({
@@ -293,14 +282,14 @@ describe('native IOC membership preparation at the shared execution interface', 
     });
     program.dispose();
   });
-  it('the standard key-national-only preserves the Region intersection', async () => {
+  it('the standard key-national-only preserves the Region intersection', async (): Promise<void> => {
     const page = document('6.120', 'key-national-only');
     page.filters[1].overridesFilters = ['region'];
     const fetchData = vi.fn<RuntimeDataGateway['fetchData']>(async () => ({
       rows: [],
       totalCount: 0,
     }));
-    const program = createSourceProgram(page as Page, {
+    const program = createSourceProgram(page, {
       gateway: {
         fetchData,
         async fetchFilterCandidates(request) {
@@ -348,16 +337,17 @@ describe('native IOC membership preparation at the shared execution interface', 
       candidates: { dataSource: 'options', valueField: 'office' },
       candidateContext: { filterIds: ['region'], reconcile: 'clear' },
     });
-    raw.dataSources.options = structuredClone(raw.dataSources.offices);
-    delete raw.dataSources.options.source.query.filterBindings.mtime;
-    delete raw.dataSources.options.source.query.filterBindings['customer-category'];
+    const options = structuredClone(raw.dataSources.offices);
+    raw.dataSources.options = options;
+    delete options.source.query.filterBindings.mtime;
+    delete options.source.query.filterBindings['customer-category'];
     const before = structuredClone(raw);
     const parsed = parsePage(raw);
     expect(parsed.ok, JSON.stringify(parsed.errors)).toBe(true);
     if (!parsed.ok) {
       return;
     }
-    const filter = parsed.page.filters!.find((item) => item.id === 'scoped-office');
+    const filter = fixtureValue(parsed.page.filters).find((item) => item.id === 'scoped-office');
     if (filter?.type !== 'dimension') {
       throw Error('dimension');
     }
@@ -373,8 +363,8 @@ describe('native IOC membership preparation at the shared execution interface', 
         return members;
       },
     });
-    const result = await gateway.fetchFilterCandidates!(
-      filterCandidatesRequest(filter, parsed.page.filters!, selected()),
+    const result = await candidateReader(gateway)(
+      filterCandidatesRequest(filter, fixtureValue(parsed.page.filters), selected()),
       { signal: new AbortController().signal },
     );
     expect(result).toMatchObject({ kind: 'values', candidates: [{ value: '上海代表处' }] });

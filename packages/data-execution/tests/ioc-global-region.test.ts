@@ -1,6 +1,8 @@
-import { initialFilterValues } from '../src/query/filter-values';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { officePage } from './fixtures/ioc-page';
+import { initialFilterValues } from '../src/query/filter-values';
+import { fixtureDocument, fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import { queryLeaves, type Page, type QueryDataSource } from '@metriccanvas/page/internal';
 import { composeEffectiveQuery } from '../src/query/effective-query';
@@ -15,10 +17,8 @@ import {
 } from '../../../apps/playground/fixtures/key-office-filter/gateway';
 import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 
-const raw = JSON.parse(
-  readFileSync('packages/page/fixtures/contract-valid/key-office-priority-demo.json', 'utf8'),
-);
-const selected = () =>
+const raw = officePage();
+const selected = (): Map<string, FilterValue> =>
   new Map<string, FilterValue>([
     ['region', { type: 'dimension', dimension: 'demo_geo', level: 'geo', values: ['全球'] }],
     ['mtime', { type: 'timePoint', granularity: 'month', value: '2026-04' }],
@@ -31,7 +31,7 @@ function pageOf(document: unknown = raw): Page {
   }
   return p.page;
 }
-function compose(page: Page, values = selected()) {
+function compose(page: Page, values = selected()): ReturnType<typeof composeEffectiveQuery> {
   return composeEffectiveQuery(
     { page, filters: page.filters, dataSource: page.dataSources.offices as QueryDataSource },
     values,
@@ -61,7 +61,7 @@ describe('IOC global Region is unrestricted', (): void => {
       values: ['true'],
     });
   });
-  it('keeps ordinary hierarchy geo filtering without an IOC header owner', () => {
+  it('keeps ordinary hierarchy geo filtering without an IOC header owner', (): void => {
     const document = structuredClone(raw);
     document.sections[0].components.shift();
     const query = compose(pageOf(document));
@@ -73,7 +73,7 @@ describe('IOC global Region is unrestricted', (): void => {
   });
   it.each(['中国', '海外', 'R99', 'R77'])(
     'retains the selected non-global geo predicate %s',
-    (value) => {
+    (value): void => {
       const values = selected();
       values.set('region', {
         type: 'dimension',
@@ -88,7 +88,7 @@ describe('IOC global Region is unrestricted', (): void => {
       });
     },
   );
-  it('normalizes upstream global codes and parent references without changing China or overseas', () => {
+  it('normalizes upstream global codes and parent references without changing China or overseas', (): void => {
     const candidates = [
       { level: 'geo', value: 'WORLD', label: '全球' },
       { level: 'geo', value: 'R99', label: '中国' },
@@ -158,11 +158,11 @@ describe('IOC global Region is unrestricted', (): void => {
     const empty = selected();
     empty.delete('region');
     expect(
-      filterCandidatesRequest(filter, page.filters!, values, undefined, { page }).constraints
-        .dimensions,
+      filterCandidatesRequest(filter, fixtureValue(page.filters), values, undefined, { page })
+        .constraints.dimensions,
     ).toEqual({});
-    expect(candidateContextKey(filter, page.filters!, values, { page })).toBe(
-      candidateContextKey(filter, page.filters!, empty, { page }),
+    expect(candidateContextKey(filter, fixtureValue(page.filters), values, { page })).toBe(
+      candidateContextKey(filter, fixtureValue(page.filters), empty, { page }),
     );
   });
   it('refreshes global initial rows, seeds and captured export predicates for screen and complete reads', async (): Promise<void> => {
@@ -175,7 +175,7 @@ describe('IOC global Region is unrestricted', (): void => {
       totalCount: 1,
     };
     const requests: unknown[] = [];
-    const gateway = createKeyOfficePriorityGateway((kind, request) => {
+    const gateway = createKeyOfficePriorityGateway((kind, request): void => {
       if (kind === 'query') {
         requests.push(request);
       }
@@ -232,11 +232,13 @@ describe('IOC global Region is unrestricted', (): void => {
       if (!file.includes('/business/dashboard/ioc/')) {
         continue;
       }
-      const document = JSON.parse(readFileSync(file, 'utf8'));
+      const document = fixtureDocument(readFileSync(file, 'utf8'));
       if (
         !document.filters?.some(
-          (f: { id: string; hierarchy?: { id: string }[] }) =>
-            f.id === 'region' && f.hierarchy?.some((level) => level.id === 'geo'),
+          (f) =>
+            f.type === 'dimension' &&
+            f.id === 'region' &&
+            f.hierarchy?.some((level) => level.id === 'geo'),
         )
       ) {
         continue;

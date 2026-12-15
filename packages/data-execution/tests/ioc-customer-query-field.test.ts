@@ -1,29 +1,38 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { iocPage } from './fixtures/ioc-page';
+import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
-import type { Page, QueryDataSource } from '@metriccanvas/page/internal';
+import { isQueryDataSource, type Page, type QueryDataSource } from '@metriccanvas/page/internal';
 import { composeEffectiveQuery } from '../src/query/effective-query';
 import { effectiveDqeItem } from '../src/dqe/dqe';
 import type { FilterValue } from '../src/query/filter-values';
 import { createSourceProgram } from '../src/source-program/session';
 import { createKeyOfficePriorityGateway } from '../../../apps/playground/fixtures/key-office-filter/gateway';
 
-const raw = JSON.parse(readFileSync('pages/capabilities/filters/filters-key-office.json', 'utf8'));
+const raw = iocPage(readFileSync('pages/capabilities/filters/filters-key-office.json', 'utf8'));
 function customerPage(id: string, component: boolean): Page {
   const document = structuredClone(raw);
   const headerComp = structuredClone(document.sections[0].components[0]);
   const resultsSection = structuredClone(
     document.sections.find((section: { id: string }) => section.id === 'icqf-results'),
   );
+  if (!resultsSection || headerComp.type !== 'iocHeader') {
+    throw Error('缺少 IOC 页头或结果区域');
+  }
   const header = headerComp.props;
-  document.filters = document.filters.filter((filter: { id: string }) =>
+  document.filters = fixtureValue(document.filters).filter((filter: { id: string }) =>
     ['region', 'mtime', 'customer-category', 'key-office'].includes(filter.id),
   );
-  document.filters.find((filter: { id: string }) => filter.id === 'customer-category').id = id;
-  header.filterIds = header.filterIds.map((value: string) =>
+  fixtureValue(document.filters.find((filter) => filter.id === 'customer-category')).id = id;
+  header.filterIds = fixtureValue(header.filterIds).map((value: string) =>
     value === 'customer-category' ? id : value,
   );
-  const bindings = document.dataSources['icqf-offices'].source.query.filterBindings;
+  const source = document.dataSources['icqf-offices'];
+  if (!isQueryDataSource(source)) {
+    throw Error('缺少查询数据源');
+  }
+  const bindings = fixtureValue(source.source.query.filterBindings);
   delete bindings['customer-category'];
   bindings[id] = { target: 'dimension', queryField: '客户类型' };
   document.dataSources = { 'icqf-offices': document.dataSources['icqf-offices'] };
@@ -45,7 +54,11 @@ function customerPage(id: string, component: boolean): Page {
   }
   return result.page;
 }
-function compose(page: Page, id: string, selected = true) {
+function compose(
+  page: Page,
+  id: string,
+  selected = true,
+): ReturnType<typeof composeEffectiveQuery> {
   const values = new Map<string, FilterValue>();
   if (selected) {
     values.set(id, { type: 'dimension', dimension: 'customer-level', values: ['战略'] });
@@ -79,7 +92,7 @@ describe('IOC Header owns the customer query field', (): void => {
       }
     },
   );
-  it('keeps explicitly configured fields for ordinary filters and unclaimed customer filters', () => {
+  it('keeps explicitly configured fields for ordinary filters and unclaimed customer filters', (): void => {
     const page = customerPage('customer-category', true);
     const header = page.sections[0].components[0];
     if (header.type !== 'iocHeader') {
@@ -112,7 +125,7 @@ describe('IOC Header owns the customer query field', (): void => {
   it('uses the fixed field in screen and complete reads through the source program', async (): Promise<void> => {
     const page = customerPage('customer-category', true);
     const queries: unknown[] = [];
-    const gateway = createKeyOfficePriorityGateway((kind, request) => {
+    const gateway = createKeyOfficePriorityGateway((kind, request): void => {
       if (kind === 'query') {
         queries.push(request);
       }

@@ -1,6 +1,8 @@
-import { iocHeaderDeclaration } from '@metriccanvas/page/internal';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { officePage } from './fixtures/ioc-page';
+import { iocHeaderDeclaration } from '@metriccanvas/page/internal';
+import { fixtureDocument, fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import { queryLeaves, type QueryDataSource, type DataSnapshot } from '@metriccanvas/page/internal';
 import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
@@ -13,15 +15,11 @@ import { createDqeGateway } from '../src/dqe/dqe';
 import { createQueryRunner } from '../src/query-runner';
 import { createSourceProgram } from '../src/source-program/session';
 
-const document = readFileSync(
-  'packages/page/fixtures/contract-valid/key-office-priority-demo.json',
-  'utf8',
-);
-const options = () => ({ signal: new AbortController().signal });
+const options = (): { signal: AbortSignal } => ({ signal: new AbortController().signal });
 describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
   'IOC upstream-format-independent candidate bridge: %s',
   (filterId): void => {
-    const raw = JSON.parse(document.replaceAll('key-office', filterId));
+    const raw = officePage(filterId);
     it('never reuses old Region initial rows or seeded export snapshots when membership is active', async (): Promise<void> => {
       const input = structuredClone(raw);
       input.filters[1].default = true;
@@ -73,7 +71,7 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
     it('requests the complete authorized office membership without Region and binds Chinese names', async (): Promise<void> => {
       const original = structuredClone(raw);
       const requests: unknown[] = [];
-      const gateway = createKeyOfficePriorityGateway((kind, request) => {
+      const gateway = createKeyOfficePriorityGateway((kind, request): void => {
         if (kind === 'candidates') {
           requests.push(request);
         }
@@ -87,7 +85,7 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
         },
       ]);
       const source = page.dataSources.offices as QueryDataSource;
-      expect(source.source.query.filterBindings![filterId]).toEqual({
+      expect(fixtureValue(source.source.query.filterBindings)[filterId]).toEqual({
         target: 'boolean',
         queryField: '代表处',
         whenTrue: ['上海代表处', '深圳代表处'],
@@ -95,7 +93,7 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
       expect(raw).toEqual(original);
       expect(parsePage(page).ok).toBe(true);
     });
-    it('accepts the current first-section IOC header envelope', async () => {
+    it('accepts the current first-section IOC header envelope', async (): Promise<void> => {
       const document = structuredClone(raw);
       expect(document.sections[0].components[0].type).toBe('iocHeader');
       const page = await prepareIocHeaderFilters(
@@ -105,12 +103,18 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
       );
       expect(parsePage(page).ok).toBe(true);
       expect(
-        (page.dataSources.offices as QueryDataSource).source.query.filterBindings![filterId],
+        fixtureValue((page.dataSources.offices as QueryDataSource).source.query.filterBindings)[
+          filterId
+        ],
       ).toMatchObject({ queryField: '代表处', whenTrue: ['上海代表处', '深圳代表处'] });
     });
     it('keeps the legacy root header readable while intersecting its explicit Region override', async (): Promise<void> => {
       const document = structuredClone(raw);
-      document.iocHeader = document.sections[0].components.shift().props;
+      const header = document.sections[0].components.shift();
+      if (header?.type !== 'iocHeader') {
+        throw Error('缺少 IOC 页头');
+      }
+      document.iocHeader = header.props;
       document.schemaVersion = '6.84';
       document.filters[1].overridesFilters = ['region'];
       const gateway = createKeyOfficePriorityGateway();
@@ -138,7 +142,7 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
     });
     it.each(['denied', 'unavailable', 'unconfigured'] as const)(
       'blocks %s membership before page initialization',
-      async (kind) => {
+      async (kind): Promise<void> => {
         const gateway: RuntimeDataGateway = {
           async fetchData() {
             return { rows: [] };
@@ -152,7 +156,7 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
         });
       },
     );
-    it('does not query a broad result when an authorized complete membership is empty', async () => {
+    it('does not query a broad result when an authorized complete membership is empty', async (): Promise<void> => {
       let executions = 0;
       const gateway: RuntimeDataGateway = {
         async fetchData() {
@@ -207,7 +211,7 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
       }
       expect(parsePage(older).ok).toBe(false);
     });
-    it('rejects malformed or partial structural membership and never accepts a late cancelled receipt', async () => {
+    it('rejects malformed or partial structural membership and never accepts a late cancelled receipt', async (): Promise<void> => {
       const controller = new AbortController();
       const gateway: RuntimeDataGateway = {
         async fetchData() {
@@ -242,8 +246,12 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
         if (!file.includes('/business/dashboard/ioc/')) {
           continue;
         }
-        const document = JSON.parse(readFileSync(file, 'utf8'));
-        if (!iocHeaderDeclaration(document)) {
+        const document = fixtureDocument(readFileSync(file, 'utf8'));
+        const parsed = parsePage(document);
+        if (!parsed.ok) {
+          throw Error(JSON.stringify(parsed.errors));
+        }
+        if (!iocHeaderDeclaration(parsed.page)) {
           continue;
         }
         const page = await prepareIocHeaderFilters(
@@ -257,7 +265,11 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
           if (source.source.type !== 'query') {
             continue;
           }
-          const originalLeaves = queryLeaves(document.dataSources[sourceId].source.query);
+          const original = document.dataSources[sourceId].source;
+          if (original.type !== 'query') {
+            throw Error('缺少原查询');
+          }
+          const originalLeaves = queryLeaves(original.query);
           for (const [index, leaf] of queryLeaves(source.source.query).entries()) {
             expect(Object.keys(leaf.filterBindings ?? {})).toEqual(
               expect.arrayContaining(Object.keys(originalLeaves[index].filterBindings ?? {})),
@@ -268,11 +280,14 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
                 levelQueryFields: { 'region-dept': '地区部', office: '代表处' },
               });
             }
-            for (const id of ['customer-category', 'na-type']) {
-              if (leaf.filterBindings?.[id]) {
-                expect(leaf.filterBindings[id]).toEqual(originalLeaves[index].filterBindings?.[id]);
-                customerQueries++;
-              }
+            const customerIds = ['customer-category', 'na-type'].filter(
+              (customerId) => leaf.filterBindings?.[customerId],
+            );
+            for (const customerId of customerIds) {
+              expect(fixtureValue(leaf.filterBindings)[customerId]).toEqual(
+                originalLeaves[index].filterBindings?.[customerId],
+              );
+              customerQueries++;
             }
             const filter = page.filters?.find((f) =>
               ['key-office', 'key-national-only', 'key-rep-only'].includes(f.id),
