@@ -23,6 +23,8 @@ export const REVIEW_MESSAGES = {
   'review-todo': 'G.CMT.03 核实待办标记是否会进入交付内容',
   'directive-reason': 'G.CMT.01-TS 缺少指令理由，优先修复原问题并复核现有禁令',
   'review-ts-ignore': 'G.CMT.02-TS 检视抑制类型检查的原因，优先修复真实错误',
+  'statement-indent': 'G.FMT.01 语句块内直接语句的缩进偏离项目两空格约定',
+  'method-break': 'G.FMT.05 链式调用的方法名前换行时，点号应跟随方法名',
   indentation: 'G.FMT.01 检查行首制表符和奇数空格，项目按两空格缩进',
   'line-width': 'G.FMT.02 超过 160 字符，核实不可拆链接、命令和词条',
   'operator-break': 'G.FMT.03 二元操作符换行前移，先核对格式化器',
@@ -241,6 +243,23 @@ function joined(block, next, ctx) {
   }
 }
 
+function statementIndent(node, ctx) {
+  // A multiline header or a Svelte template expression may start outside the current snippet.
+  const end = node.end - 1;
+  const base = ctx.text.slice(ctx.starts[ctx.line(end)], end);
+  if (!/^ *$/.test(base) || base.length % 2) {
+    return;
+  }
+  const expected = base.length + 2;
+  for (const statement of node.statements) {
+    const at = statement.getStart(ctx.ast);
+    const indent = ctx.text.slice(ctx.starts[ctx.line(at)], at);
+    if (/^ *$/.test(indent) && indent.length % 2 === 0 && indent.length !== expected) {
+      ctx.report('statement-indent', at, String(expected));
+    }
+  }
+}
+
 function block(node, ctx) {
   const start = node.getStart(ctx.ast);
   if (node.parent && !ts.isBlock(node.parent) && !ts.isSourceFile(node.parent)) {
@@ -252,6 +271,7 @@ function block(node, ctx) {
       ctx.report('opening-brace', start);
     }
   }
+  statementIndent(node, ctx);
   padding(node.statements, start, node.end, ctx);
 }
 
@@ -310,12 +330,32 @@ function conditional(node, ctx) {
 
 function functionNameSpace(node, ctx) {
   const target = node.arguments ? node.expression : node.name;
-  if (!target || node.questionDotToken || node.typeArguments || node.typeParameters) {
+  if (!target) {
     return;
   }
-  const open = ts.skipTrivia(ctx.text, target.end);
-  if (ctx.text[open] === '(' && /^[ \t]+$/.test(ctx.text.slice(target.end, open))) {
+  const open = (node.arguments ?? node.parameters).pos - 1;
+  if (ctx.text[open] !== '(') {
+    return;
+  }
+  const gap = ctx.text.slice(target.end, open);
+  if (node.typeArguments || node.typeParameters || node.questionDotToken) {
+    if (/(?:>|\?\.)[ \t]+$/.test(gap)) {
+      ctx.report('call-name-space', open);
+    }
+  } else if (/^[ \t]+$/.test(gap)) {
     ctx.report('call-name-space', open);
+  }
+}
+
+function methodBreak(node, ctx) {
+  if (!ts.isCallExpression(node) || !ts.isPropertyAccessExpression(node.expression)) {
+    return;
+  }
+  const target = node.expression;
+  const dot = ts.skipTrivia(ctx.text, target.expression.end);
+  const name = target.name.getStart(ctx.ast);
+  if (ctx.line(dot) < ctx.line(name) && /^\??\.\s+$/.test(ctx.text.slice(dot, name))) {
+    ctx.report('method-break', dot);
   }
 }
 
@@ -341,6 +381,7 @@ function commaSpace(item, ctx) {
 function listSpacing(node, items, ctx) {
   if (node.arguments || node.parameters) {
     functionNameSpace(node, ctx);
+    methodBreak(node, ctx);
   } else if (ts.isArrayLiteralExpression(node)) {
     arraySpace(node, items, ctx);
   } else if (ts.isObjectLiteralExpression(node)) {
@@ -394,7 +435,8 @@ function trailingComma(node, items, ctx) {
   }
   // 函数签名可含返回类型和实现体，只检查参数列表紧接的右括号。
   const closing = ts.skipTrivia(ctx.text, last.end);
-  if (')]}'.includes(ctx.text[closing]) && ctx.line(last.end) < ctx.line(closing)) {
+  const closers = items === node.typeParameters ? '>' : ')]}';
+  if (closers.includes(ctx.text[closing]) && ctx.line(last.end) < ctx.line(closing)) {
     ctx.report('trailing-comma', last.getStart(ctx.ast));
   }
 }
@@ -514,7 +556,12 @@ function string(node, ctx) {
     return;
   }
   const start = node.getStart(ctx.ast);
-  if (ctx.text[start] === '"' && !node.text.includes("'")) {
+  if (ctx.text[start] !== '"') {
+    return;
+  }
+  // A quoted apostrophe or escaped code point can keep its original spelling.
+  const raw = ctx.text.slice(start + 1, node.end - 1);
+  if (!raw.replace(/\\[\s\S]/g, '').includes("'")) {
     ctx.report('single-quotes', start);
   }
 }
@@ -548,6 +595,8 @@ const nodeChecks = new Map([
   [S.RegularExpressionLiteral, regexp],
   [S.ObjectLiteralExpression, list],
   [S.ArrayLiteralExpression, list],
+  [S.ArrayBindingPattern, list],
+  [S.ObjectBindingPattern, list],
   [S.NamedImports, list],
   [S.NamedExports, list],
   [S.TupleType, list],
@@ -687,6 +736,10 @@ export function createReview(ast, covered, declaration, report) {
       flowReview(node, ctx);
       expressionReview(node, ctx);
       nodeChecks.get(node.kind)?.(node, ctx);
+      // TS allows trailing commas in type parameter declarations but rejects them in type arguments.
+      if (node.typeParameters?.length) {
+        trailingComma(node, node.typeParameters, ctx);
+      }
       if (ts.isFunctionLike(node)) {
         implementation(node, ctx);
         list(node, ctx);

@@ -459,3 +459,93 @@ test('v26 G.DCL.04 isolates assignment results passed through selected values', 
     assert.deepEqual(positions('selected-assignment', code), []);
   }
 });
+
+test('v27 G.FMT.01 checks relative statement indentation without treating continued arguments as statements', () => {
+  const source = 'function run() {\r\n    send(\r\n      value,\r\n    );\r\n  done();\r\n}';
+  assert.deepEqual(positions('statement-indent', source), [[2, 5, '2']]);
+  const component = '<script lang="ts">\n  function f() {\n  run();\n  }\n</script>';
+  assert.deepEqual(positions('statement-indent', component, 'View.svelte'), [[3, 3, '4']]);
+  for (const code of [
+    'function f() { inline(); }',
+    'if (ok) {\n  use(\n      x,\n  );\n}',
+    'if (ok) {\n  const s = `a\n     b`;\n}',
+    'if (ok) {\n  /* keep */ use();\n}',
+    'function f() {\n   run();\n}',
+  ]) {
+    assert.deepEqual(positions('statement-indent', code), []);
+  }
+});
+
+test('v27 G.FMT.03 and G.FMT.05 distinguish broken method calls from binary operators', () => {
+  for (const dot of ['.', '?.']) {
+    assert.deepEqual(positions('method-break', `read()${dot}\n  run();`), [[1, 7, '']]);
+    assert.deepEqual(positions('method-break', `read()\n  ${dot}run();`), []);
+  }
+  for (const code of ['obj.\n  field;', 'read()./* keep */\n  run();', 'read().run();']) {
+    assert.deepEqual(positions('method-break', code), []);
+  }
+});
+
+test('v27 G.FMT.08 checks generic and optional invocation parentheses', () => {
+  for (const code of [
+    'a?. (1);',
+    'a<T> (1);',
+    'a?.<T> (1);',
+    'function f<T> (x:T) {}',
+    'new Type<T> ();',
+  ]) {
+    const offset = code.indexOf('(');
+    assert.deepEqual(positions('call-name-space', code), [[1, offset + 1, '']]);
+    assert.deepEqual(positions('call-name-space', code.replace(' (', '(')), []);
+  }
+  for (const code of [
+    'function f<T> /* keep */ (x:T) {}',
+    'const f = <T,> (x:T) => x;',
+    'run?.\n  (1);',
+  ]) {
+    assert.deepEqual(positions('call-name-space', code), []);
+  }
+});
+
+test('v27 G.FMT.11 checks binding lists and type parameters but excludes type arguments and rest bindings', () => {
+  for (const code of [
+    'const {\n  x\n} = data;',
+    'const [\n  x\n] = data;',
+    'type T<\n  X\n> = X;',
+    'function f<\n  X\n>() {}',
+  ]) {
+    assert.deepEqual(positions('trailing-comma', code), [[2, 3, '']]);
+    assert.deepEqual(positions('trailing-comma', code.replace(/\n(?=[}\]>])/, ',\n')), []);
+  }
+  for (const code of [
+    'const [\n  ...rest\n] = data;',
+    'const {\n  ...rest\n} = data;',
+    'type A = Box<\n  X\n>;',
+    'run<\n  X\n>();',
+  ]) {
+    assert.deepEqual(positions('trailing-comma', code), []);
+  }
+});
+
+test('v27 G.TYP.04 uses raw escape spelling and leaves JSX attribute values intact', () => {
+  for (const raw of ['"\\u0027"', '"\\x27"', '"\\\'"']) {
+    assert.deepEqual(positions('single-quotes', `let x = ${raw};`), [[1, 9, '']]);
+  }
+  assert.deepEqual(positions('single-quotes', '"don\'t";'), []);
+  assert.deepEqual(positions('single-quotes', '"\\\\\'";'), []);
+  assert.deepEqual(positions('single-quotes', '<b title="x">{"x"}</b>', 'view.tsx'), [[1, 15, '']]);
+});
+
+test('v27 G.FMT.01 retains template attribute offsets and multiline statement headers', () => {
+  const component =
+    '<section>\n    <button onclick={() => {\n      run();\n    }}>OK</button>\n</section>';
+  assert.deepEqual(positions('statement-indent', component, 'Panel.svelte'), []);
+  assert.deepEqual(
+    positions('statement-indent', component.replace('      run', '    run'), 'Panel.svelte'),
+    [[3, 5, '6']],
+  );
+  const loop = 'for (const item of values\n  .filter(Boolean)) {\n  send(item);\n}';
+  assert.deepEqual(positions('statement-indent', loop), []);
+  const fn = 'function f():\n  | string\n  | null {\n  return null;\n}';
+  assert.deepEqual(positions('statement-indent', fn), []);
+});
