@@ -302,6 +302,7 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
     'tools/scripts/coding-standard/project.mjs',
     'tools/scripts/coding-standard/conventions.mjs',
     'tools/scripts/coding-standard/project-modules.mjs',
+    'tools/scripts/coding-standard/expressions.mjs',
   ]) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
@@ -395,9 +396,14 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
   git('commit', '--allow-empty', '-m', 'empty');
   mkdirSync(join(cwd, 'tools/scripts/coding-standard'), { recursive: true });
   copyFileSync(SCRIPT, script);
-  const modules = ['syntax', 'layout', 'project', 'conventions', 'project-modules'].map(
-    (name) => 'tools/scripts/coding-standard/' + name + '.mjs',
-  );
+  const modules = [
+    'syntax',
+    'layout',
+    'project',
+    'conventions',
+    'project-modules',
+    'expressions',
+  ].map((name) => `tools/scripts/coding-standard/${name}.mjs`);
   for (const path of modules) {
     copyFileSync(join(ROOT, path), join(cwd, path));
   }
@@ -1348,5 +1354,126 @@ test('v7 根开发依赖仅在测试归属内继承，产品源仍需所属包�
       .filter((r) => r.rule === 'undeclared-dependency')
       .map((r) => [r.file.split('/').at(-1), r.detail]),
     [['main.ts', 'typescript']],
+  );
+});
+
+test('v8 同步比较、字面量与浮点提示按操作数定位并保留括号', () => {
+  const source = [
+    'if (0 === count) {}',
+    'if ((ratio / 2) === goal) {}',
+    'if (read() === read()) {}',
+    'if (candidate !== candidate) {}',
+    'if (value === Number.NaN) {}',
+    'if (value == NaN) {}',
+    'if (count > 0) {}',
+    'if (value === 1.25) {}',
+    'if (name + "!" === expected) {}',
+    'const text = "hello" + " world";',
+    'if (obj.n === obj.n) {}',
+    'if (11 / 2 < value) {}',
+  ].join('\n');
+  const at = (rule) => review(source, rule).map((r) => [r.line, r.col]);
+  assert.deepEqual(at('literal-first'), [[1, 5]]);
+  assert.deepEqual(at('float-equality'), [
+    [2, 17],
+    [8, 11],
+  ]);
+  assert.deepEqual(at('self-comparison'), [[4, 15]]);
+  assert.deepEqual(at('nan-comparison'), [
+    [5, 15],
+    [6, 14],
+  ]);
+  assert.deepEqual(at('string-concat'), [[9, 10]]);
+  assert.deepEqual(
+    review('const text = "a" + name + "b";', 'string-concat').map((r) => r.col),
+    [18],
+  );
+  assert.deepEqual(
+    review('{#if 0 === count}<p>none</p>{/if}', 'literal-first', 'Data.svelte').map((r) => r.col),
+    [6],
+  );
+});
+
+test('v8 遍历展开、逐项复制和重复判空只看可确定的语法形态', () => {
+  const source = [
+    'for (const x of [...rows]) out.push(x);',
+    'for (const x of rows) { out.push(x); }',
+    'for (const x of rows) { out.push(x.id); }',
+    'for (const x of [...a, ...b]) { if(x) out.push(x); }',
+    'const maybe = item && item.name;',
+    'const guarded = obj.child && obj.child.key;',
+    'const dynamic = get() && get().key;',
+    'const written = [...rows];',
+  ].join('\n');
+  const lines = (rule) => review(source, rule).map((r) => r.line);
+  assert.deepEqual(lines('spread-iteration'), [1]);
+  assert.deepEqual(lines('array-copy-loop'), [1, 2]);
+  assert.deepEqual(lines('optional-access'), [5]);
+});
+
+test('v8 基于真实类型区分真值条件、可空逻辑或、数组成员和可点访问属性', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'type Dict = { [key:string]: number };',
+      'function use(x: string | null, n: number, ok:boolean, a:number[], dict:Dict, row:{id:string}) {',
+      ' if(x){const present=x || "none";}',
+      ' if(n) return "v" + n;',
+      ' if(ok) return row["id"];',
+      ' const indexed = dict["id"];',
+      ' const total = a.length + a[0];',
+      ' const safe = x ?? "none";',
+      ' const count = n || 1;',
+      ' return x || "empty";',
+      '}',
+      'export {};',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  const lines = (rule) => result.hints.filter((r) => r.rule === rule).map((r) => r.line);
+  assert.deepEqual(lines('truthiness'), [3, 4]);
+  assert.deepEqual(lines('nullable-or'), [10]);
+  assert.deepEqual(lines('mixed-addition'), [4]);
+  assert.deepEqual(lines('static-property-key'), [5]);
+  assert.deepEqual(lines('array-extra-key'), []);
+});
+
+test('v8 数字转换与派生类型按标准库符号消歧，数组扩展成员区分正常 API', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'interface TaggedArray extends Array<string> { tag: string }',
+      'function consume(items: TaggedArray, text: string) {',
+      '  const meta=items.tag;',
+      '  const first=items[0];',
+      '  items.map(item=>item);',
+      '  return parseInt(text,10)+Number(text);',
+      '}',
+      'function fake(Number:(s:string)=>number){return Number("2");}',
+      'type Person = {id:string,name:string};',
+      'type Key = Pick<Person,"id">;',
+      'namespace Scope { export type Pick<T> = T; type Name = Pick<string>; }',
+      'export {};',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  const lines = (rule) => result.hints.filter((r) => r.rule === rule).map((r) => r.line);
+  assert.deepEqual(lines('array-extra-key'), [3]);
+  assert.deepEqual(lines('numeric-conversion'), [6, 6]);
+  assert.deepEqual(lines('derived-utility-type'), [10]);
+});
+
+test('v8 同名局部、解构键和注释不能引发全局 NaN 判断', () => {
+  const source =
+    'function test(NaN: number, Number: { NaN: number }) { return NaN === Number.NaN; }';
+  assert.deepEqual(review(source, 'nan-comparison'), []);
+  assert.deepEqual(
+    review('const { flag: NaN } = input; if (value === NaN) {}', 'nan-comparison'),
+    [],
+  );
+  assert.deepEqual(review('const token = "value === NaN"; // value === NaN', 'nan-comparison'), []);
+  assert.equal(
+    review('const { NaN: local } = input; if (value === NaN) {}', 'nan-comparison').length,
+    1,
   );
 });

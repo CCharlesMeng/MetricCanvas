@@ -2,14 +2,15 @@
 import { createHash } from 'node:crypto';
 import { relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
+import { TYPE_MESSAGES, typeReview } from './expressions.mjs';
 import {
   aliasTarget,
   booleanName,
   moduleReview,
   PROJECT_MODULE_MESSAGES,
 } from './project-modules.mjs';
-
 export const PROJECT_MESSAGES = {
+  ...TYPE_MESSAGES,
   ...PROJECT_MODULE_MESSAGES,
   'prefer-const': 'G.DCL.01 检视无静态重赋值的 let，先核实动态写入和类型收窄',
   'undefined-initializer': 'G.DCL.05 显式使用全局 undefined 初始化，核实必需初值和类型推断',
@@ -305,6 +306,7 @@ function reviewSource(program, source, summary, root, bindings) {
   const modules = moduleReview(source, ctx);
   function visit(node) {
     modules.visit(node);
+    typeReview(node, ctx);
     checks.get(node.kind)?.(node, ctx);
     if (!ts.isSourceFileJS(source) && ts.isFunctionLike(node)) {
       implementation(node, ctx);
