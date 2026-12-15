@@ -6,6 +6,7 @@ import {
   createHeaderSharedState,
   headerSlotKey,
   recordHeaderFilterValues,
+  serializeFilterValueToSlot,
 } from '../src/header-shared-state';
 import {
   adaptSharedHeaderFilters,
@@ -343,5 +344,102 @@ describe('header-shared-state', () => {
       values: ['B'],
     });
     expect(seededIds.size).toBe(0);
+  });
+});
+
+describe('cross-page header slots at the destination filter boundary', (): void => {
+  const clock = new Date(2026, 5, 15);
+  const range = { type: 'timeRange', id: 'window' } as const;
+  const point = { type: 'timePoint', id: 'point', granularity: 'month' } as const;
+  const period = { kind: 'time', from: '2024-02', to: '2024-02' } as const;
+
+  it.each([
+    ['2024-02', '2024-02-29'],
+    ['2025-02', '2025-02-28'],
+    ['2026-04', '2026-04-30'],
+    ['2026-05', '2026-05-31'],
+  ])('expands %s to full calendar boundaries', (month, to): void => {
+    const slot = { ...period, from: month, to: month };
+    expect(adaptSharedSlotToFilter(slot, range, { clock })).toEqual({
+      type: 'timeRange', from: month + '-01', to
+    });
+    expect(adaptSharedSlotToFilter(slot, { ...point, granularity: 'date' }, { clock }))
+      .toEqual({ type: 'timePoint', granularity: 'date', value: to });
+  });
+
+  it.each([
+    ['quarter', '2024-01', '2024-03'],
+    ['month', '2024-02', '2024-02'],
+    ['year', '2024-01', '2024-12'],
+    ['last12Months', '2023-03', '2024-02']
+  ] as const)('converts an incoming month to the allowed %s mode', (mode, from, to): void => {
+    const declaration = { ...range, display: 'period' as const, precision: 'month' as const, periodModes: [mode] };
+    expect(adaptSharedSlotToFilter(period, declaration, { clock })).toMatchObject({ from, to, selection: { mode } });
+    expect(adaptSharedSlotToFilter(period, { ...declaration, min: '2025-01' }, { clock })).toBeUndefined();
+  });
+
+  it('keeps the destination date limits when materializing shared ranges and points', (): void => {
+    const slot = { kind: 'time', from: '2026-06-07', to: '2026-06-26' } as const;
+    const dates = new Map([['first', '2026-06-01'], ['last', '2026-06-10']]);
+    const finalization = { finalizationName: 'last' };
+    const options = { clock, finalizationDates: dates };
+    expect(adaptSharedSlotToFilter(slot, { ...point, granularity: 'date', default: finalization }, options))
+      .toMatchObject({ value: '2026-06-10' });
+    expect(adaptSharedSlotToFilter(slot, { ...range, disableFuture: true }, options))
+      .toMatchObject({ from: '2026-06-07', to: '2026-06-15' });
+    expect(adaptSharedSlotToFilter(slot, { ...range, max: '2026-06-05' }, options))
+      .toMatchObject({ from: '2026-06-05', to: '2026-06-05' });
+    expect(adaptSharedSlotToFilter(slot, { ...range, precision: 'month' }, options))
+      .toMatchObject({ from: '2026-06', to: '2026-06' });
+    expect(adaptSharedSlotToFilter(slot, { ...range, precision: 'datetime' }, options)).toBeUndefined();
+    expect(adaptSharedSlotToFilter(slot, { ...point, max: '2026-05' }, options)).toBeUndefined();
+    expect(adaptSharedSlotToFilter(slot, point, options)).toMatchObject({ value: '2026-06' });
+  });
+
+  it('rejects impossible and future months without silently changing the requested period', (): void => {
+    const invalid = { ...period, to: '2026-13' };
+    const future = { ...period, to: '2026-08' };
+    expect(adaptSharedSlotToFilter(invalid, range, { clock })).toBeUndefined();
+    expect(adaptSharedSlotToFilter(invalid, point, { clock })).toBeUndefined();
+    expect(adaptSharedSlotToFilter(future, point, { clock })).toBeUndefined();
+    expect(adaptSharedSlotToFilter(future, { ...point, disableFuture: false }, { clock }))
+      .toMatchObject({ value: '2026-08' });
+    const bounded = { ...range, precision: 'month' as const, disableFuture: true };
+    expect(adaptSharedSlotToFilter(future, bounded, { clock })).toBeUndefined();
+    expect(adaptSharedSlotToFilter(future, { ...bounded, max: '2026-06' }, { clock })).toBeUndefined();
+  });
+
+  it.each([
+    { from: 0 }, { to: 10 }, { from: 0, to: 10 }
+  ])('preserves zero and absent numeric bounds through persistence %j', (limits): void => {
+    const declaration = { type: 'numberRange', id: 'n', constraints: { min: 0, max: 10 } } as const;
+    const value = { type: 'numberRange' as const, ...limits };
+    const store = createHeaderSharedState();
+    const slot = serializeFilterValueToSlot(declaration, value);
+    if (!slot) throw Error('expected a number range');
+    store.set(headerSlotKey(declaration), slot);
+    const saved = store.snapshot().get('filter:numberRange:n');
+    if (!saved) throw Error('missing saved range');
+    expect(adaptSharedSlotToFilter(saved, declaration, { clock })).toEqual(value);
+  });
+
+  it.each([{}, { from: 1, to: 0 }, { from: -1 }, { to: 11 }])('drops unusable numeric selections %j', (bounds): void => {
+    const declaration = { type: 'numberRange', id: 'n', constraints: { min: 0, max: 10 } } as const;
+    expect(adaptSharedSlotToFilter({ kind: 'numberRange', ...bounds }, declaration, { clock })).toBeUndefined();
+  });
+
+  it('isolates duplicate dimensions, applies local options first and refuses ambiguous single choices', (): void => {
+    const dimension = { id: 'city', type: 'dimension', dimension: 'area' } as const;
+    const single = { ...dimension, selection: { mode: 'single' as const } };
+    const slot = { kind: 'dimension' as const, values: ['A', 'B'] };
+    expect(headerSlotKey(single, new Set(['area']))).toBe('dim:area:city');
+    expect(adaptSharedSlotToFilter(slot, single, { clock })).toBeUndefined();
+    const localOptions = new Map([['city', ['B']]]);
+    expect(adaptSharedSlotToFilter(slot, single, { clock, localOptions })).toMatchObject({ values: ['B'] });
+    expect(adaptSharedSlotToFilter({ ...slot, values: ['C'] }, single, { clock, localOptions })).toBeUndefined();
+    const hierarchy = [{ id: 'dept', dimension: 'dept' }, { id: 'office', dimension: 'office' }];
+    const target = { ...dimension, hierarchy, defaultLevel: 'office' };
+    expect(adaptSharedSlotToFilter(slot, target, { clock })).toMatchObject({ level: 'office', dimension: 'office' });
+    expect(adaptSharedSlotToFilter({ ...slot, level: 'dept' }, target, { clock })).toMatchObject({ level: 'dept' });
   });
 });

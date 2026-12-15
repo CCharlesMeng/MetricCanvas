@@ -58,3 +58,23 @@ describe('filter text presentation and export capture', () => {
     expect(headerPeriod(props, filters, values, '6.15')).toBeUndefined();
   });
 });
+
+it.each([
+  [{}, '—'],
+  [{ from: 0 }, '≥ 0'],
+  [{ to: 15 }, '≤ 15'],
+  [{ from: 10, to: 10 }, '10'],
+  [{ from: -2, to: 10 }, '-2 至 10']
+] as const)('presents applied numeric bounds consistently %j', (range, expected): void => {
+  expect(filterText({ filter: 'n' }, new Map([['n', { type: 'numberRange', ...range }]]))).toBe(expected);
+});
+
+it('projects only selected dimensions and nonempty searches into visible text', (): void => {
+  const reference = { filter: 'region' };
+  expect(filterText(reference, new Map())).toBe('—');
+  expect(filterText(reference, new Map([['region', { type: 'dimension', dimension: 'area', values: [] }]]))).toBe('—');
+  const values: FilterValues = new Map([['region', { type: 'dimension', dimension: 'area', values: ['A', 'B'] }]]);
+  expect(filterText(reference, values, [], 'en-US')).toBe('A, B');
+  expect(filterText(reference, new Map([['region', { type: 'search', query: '' }]]))).toBe('—');
+  expect(filterText(reference, new Map([['region', { type: 'search', query: '杭州' }]]))).toBe('杭州');
+});
