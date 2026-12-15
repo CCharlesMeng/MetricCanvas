@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
+import { PROJECT_FLOW_MESSAGES, typeFlowReview } from './errors.mjs';
 import { TYPE_MESSAGES, typeReview } from './expressions.mjs';
 import {
   aliasTarget,
@@ -12,6 +13,7 @@ import {
 import { availableRoots } from './project-scope.mjs';
 export const PROJECT_MESSAGES = {
   ...TYPE_MESSAGES,
+  ...PROJECT_FLOW_MESSAGES,
   ...PROJECT_MODULE_MESSAGES,
   'prefer-const': 'G.DCL.01 检视无静态重赋值的 let，先核实动态写入和类型收窄',
   'undefined-initializer': 'G.DCL.05 显式使用全局 undefined 初始化，核实必需初值和类型推断',
@@ -302,12 +304,14 @@ function reviewSource(program, source, summary, root, bindings) {
     returns: summary.returns,
     test: bindings.categoryOf?.(file) === 'test',
     parameters: new Set(),
+    builtinAt: (node) => builtin(ctx.checker.getTypeAtLocation(node), ctx),
     ...bindings,
   };
   const modules = moduleReview(source, ctx);
   function visit(node) {
     modules.visit(node);
     typeReview(node, ctx);
+    typeFlowReview(node, ctx);
     checks.get(node.kind)?.(node, ctx);
     if (!ts.isSourceFileJS(source) && ts.isFunctionLike(node)) {
       implementation(node, ctx);

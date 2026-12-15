@@ -304,6 +304,7 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
     'tools/scripts/coding-standard/project-modules.mjs',
     'tools/scripts/coding-standard/expressions.mjs',
     'tools/scripts/coding-standard/project-scope.mjs',
+    'tools/scripts/coding-standard/errors.mjs',
   ]) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
@@ -405,6 +406,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
     'project-modules',
     'expressions',
     'project-scope',
+    'errors',
   ].map((name) => `tools/scripts/coding-standard/${name}.mjs`);
   for (const path of modules) {
     copyFileSync(join(ROOT, path), join(cwd, path));
@@ -1560,4 +1562,99 @@ test('v9 类型指令绕过模块图时二次 Program 复核拒绝恢复，循�
   assert.equal(failed.status, 2);
   assert.deepEqual(failed.roots, []);
   assert.deepEqual(failed.hints, []);
+});
+
+test('v10 finally 异常退出保留内层循环、局部跳转、嵌套函数与可捕获异常', () => {
+  const source = [
+    'function read(ok: boolean) {',
+    ' outer: while (ok) {',
+    '   try { work(); } finally {',
+    '     if(ok) return 1;',
+    '     if(!ok) break outer;',
+    '     if(ok) continue;',
+    '     while (ok) { if(ok) break; continue; }',
+    '     switch(ok) { case false: break; }',
+    '     try { throw new Error(); } catch(error){ report(error); }',
+    '     const done = () => { return 2; };',
+    '     throw new Error("failed");',
+    '   }',
+    ' }',
+    '}',
+  ].join('\n');
+  assert.deepEqual(
+    review(source, 'finally-exit').map((r) => [r.line, r.col]),
+    [
+      [4, 13],
+      [5, 14],
+      [6, 13],
+      [11, 6],
+    ],
+  );
+  assert.deepEqual(
+    review('function f(){ try { return; } finally { inner: { break inner; } } }', 'finally-exit'),
+    [],
+  );
+});
+
+test('v10 无说明空捕获、抛出字面量、同函数混合返回与 this 引用位置', () => {
+  const source = [
+    'try { start(); } catch {}',
+    'try { start(); } catch { /* user cancelled */ }',
+    'function read(flag: boolean) { if(flag) return 1; return; }',
+    'function outer() { const inner=()=>{ return; }; return 1; }',
+    'function run() {throw "missing";}',
+    'function runSafe(){ throw new Error("missing"); }',
+    'class Handler { start() { const self = this; return () => self; } }',
+  ].join('\n');
+  const lines = (rule) => review(source, rule).map((r) => r.line);
+  assert.deepEqual(lines('empty-catch'), [1]);
+  assert.deepEqual(lines('literal-throw'), [5]);
+  assert.deepEqual(lines('mixed-return'), [3]);
+  assert.deepEqual(lines('this-alias'), [7]);
+});
+
+test('v10 项目定位隐式 arguments、Promise 拒绝和标准函数构造，区分局部同名与错误实例', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'export function input() {return arguments.length;}',
+      'const obj={arguments:2}; const size=obj.arguments;',
+      'const maker=Function; const fn=maker("return 1");',
+      'function local(Function:()=>void) {Function();}',
+      'const fail=Promise.reject("cancelled");',
+      'const safe=Promise.reject(new Error("cancelled"));',
+      'function fake(Promise:{reject:(value:string)=>void}) {Promise.reject("cancelled");}',
+      'function cancelled(reason: unknown) {return Promise.reject(reason);}',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  const lines = (rule) => result.hints.filter((r) => r.rule === rule).map((r) => r.line);
+  assert.deepEqual(lines('implicit-arguments'), [1]);
+  assert.deepEqual(lines('function-constructor'), [3]);
+  assert.deepEqual(lines('primitive-rejection'), [5]);
+});
+test('v10 形参解构只提示相邻同一对象直接读取的不同成员', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'type Input = {x:number; y:number;};',
+      'export function inspect(input: Input, other: Input){',
+      ' const first=input.x;',
+      ' const second=input.y;',
+      ' const copy=input.y;',
+      ' const third=other.x;',
+      ' other.y++;',
+      ' const fourth=other.y;',
+      ' const local={...input};',
+      ' const x=local.x; const y=local.y;',
+      '}',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  assert.deepEqual(
+    result.hints
+      .filter((item) => item.rule === 'parameter-reads')
+      .map((item) => [item.line, item.col]),
+    [[4, 15]],
+  );
 });

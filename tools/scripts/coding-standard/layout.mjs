@@ -2,12 +2,14 @@
 import { createHash } from 'node:crypto';
 import ts from 'typescript';
 import { CONVENTIONS, commentPosition, createConventions } from './conventions.mjs';
+import { FLOW_MESSAGES, flowReview } from './errors.mjs';
 import { EXPRESSION_MESSAGES, expressionReview } from './expressions.mjs';
 
 const S = ts.SyntaxKind;
 
 export const REVIEW_MESSAGES = {
   ...EXPRESSION_MESSAGES,
+  ...FLOW_MESSAGES,
   ...CONVENTIONS,
   'review-code-comment': 'G.OTH.03 检视疑似被注释的代码，保留说明性示例',
   'parenthesis-space': 'G.FMT.08 同行括号内侧不额外留空格',
@@ -570,12 +572,14 @@ export function createReview(ast, covered, declaration, report) {
     report,
     literals: [],
     literalLines: new Set(),
+    returnKinds: new WeakMap(),
     line: (at) => ast.getLineAndCharacterOfPosition(at).line,
   };
   const conventions = createConventions(ctx);
   return {
     visit(node) {
       conventions.visit(node);
+      flowReview(node, ctx);
       expressionReview(node, ctx);
       nodeChecks.get(node.kind)?.(node, ctx);
       if (ts.isFunctionLike(node)) {

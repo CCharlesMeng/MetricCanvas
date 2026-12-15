@@ -1,6 +1,6 @@
 # R10 编码规范（增量检查）
 
-规则集 `r10-v9` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
+规则集 `r10-v10` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
 
 ## 命令
 
@@ -126,6 +126,17 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 
 `--list` 列出排除根，`--json` 同时保留逐项原因。组件应在对应包内使用 `svelte-check --tsconfig ./tsconfig.json` 复验。通过该命令只说明对应组件环境可通过其类型检查，不能据此将 R10 未决改为已检。
 
+## v10 异常处理与函数检视
+
+这些候选仅提示。控制跳转、显式返回和拒绝原因有具体位置，恢复策略、异常契约、可达性与有意的副作用需要结合调用方复核。
+
+| 入口与条款 | 位置与例外 |
+|---|---|
+| Git · G.ERR.01、03 | `empty-catch` 只查空白捕获块，块内有注释时保留。`literal-throw` 检查直接抛出的基础类型字面量。`finally-exit` 定位离开 finally 的 return、throw、break 和 continue，保留内层函数、局部循环、switch、标签与内部可捕获的 throw。动态抛出和被调用方另查。 |
+| Git · G.MET.07、12 | `mixed-return` 在同一函数首次出现显式有值与无值返回并存时提示。隐式结束、不可达路径和生成器另查。`this-alias` 定位直接保存 this 的命名变量，改写前核实回调与动态接收者。 |
+| 项目 · G.ERR.02、G.MET.08 | `primitive-rejection` 限标准 Promise 构造类型的直接 reject 调用，首参类型及每个联合成员均为基础类型。未知类型、跨环境错误、异步抛出与间接拒绝另审。`function-constructor` 识别标准 Function 构造类型的调用和 new，含保留该类型的别名，来源与特殊用途需核实。 |
+| 项目 · G.MET.10–11 | `implicit-arguments` 按编译器的隐式 arguments 符号定位。`parameter-reads` 只提示同一块内相邻的两个单常量声明直接读取同一形参的不同成员，保留可选链、计算键和中间有语句的情况，核实取值器和读取顺序。 |
+
 ## Git 比较口径
 
 - 命中按（规则、语法片段指纹、细节）计数，**同一文件内**与基线抵消：行号偏移、重排、空白/换行/注释变化、格式化器改写（数字与字符串按值归一，decimal-zero 单独保留原始字面量）都不算新增。
@@ -154,5 +165,5 @@ node tools/scripts/check-coding-standard.mjs --project packages/page/tsconfig.js
 
 ## 维护
 
-- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/conventions.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
+- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard/syntax.mjs`（含正反例）、`coding-standard/layout.mjs`、`coding-standard/expressions.mjs`、`coding-standard/errors.mjs`、`coding-standard/conventions.mjs`、`coding-standard/project.mjs`、`coding-standard/project-modules.mjs`、`coding-standard/project-scope.mjs` 与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
 - 撤回单条规则：在 `RULES` 中移除或把 `level` 改为 `hint`，无需改动其余门禁。
