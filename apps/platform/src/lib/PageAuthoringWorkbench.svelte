@@ -17,12 +17,23 @@
   import WorkbenchPageManagementDialog from './workbench/WorkbenchPageManagementDialog.svelte';
   import WorkbenchStatusBanners from './workbench/WorkbenchStatusBanners.svelte';
   import {
-    applyWorkbenchComponentEdit, applyWorkbenchDraftResult, applyWorkbenchPropertyEdit,
-    applyWorkbenchReportDateEdit, changeWorkbenchComponentType, commitWorkbenchPageTitle,
-    directPublishWorkbench, dispatchWorkbenchAuthoringIntent, executeWorkbenchSaveRevision,
-    handleWorkbenchNoticeAction, manageWorkbenchPageRecord, moveWorkbenchComponentFromList,
-    readWorkbenchSavedPreview, redoWorkbenchEdit, selectWorkbenchComponentFromList,
-    undoWorkbenchEdit, type PageAuthoringWorkbenchProps,
+    applyWorkbenchComponentEdit,
+    applyWorkbenchDraftResult,
+    applyWorkbenchPropertyEdit,
+    applyWorkbenchReportDateEdit,
+    changeWorkbenchComponentType,
+    commitWorkbenchPageTitle,
+    directPublishWorkbench,
+    dispatchWorkbenchAuthoringIntent,
+    executeWorkbenchSaveRevision,
+    handleWorkbenchNoticeAction,
+    manageWorkbenchPageRecord,
+    moveWorkbenchComponentFromList,
+    readWorkbenchSavedPreview,
+    redoWorkbenchEdit,
+    selectWorkbenchComponentFromList,
+    undoWorkbenchEdit,
+    type PageAuthoringWorkbenchProps,
   } from './workbench/workbench-actions';
   import { buildWorkbenchCoordinator, mountWorkbenchSession } from './workbench/workbench-session';
   import { WorkbenchStore } from './workbench/workbench-store.svelte';
@@ -34,35 +45,71 @@
   const dataGateway = $derived(services.runtime.workbenchGateway);
 
   let {
-    taskUrl, active = true, showPageInfo = false, parameterInstancePort, parameterContextRef,
-    onParameterInstanceReady, parameterSourcePort, dialogueAdapter = services.dialogueAdapter,
-    readSavedDraft, authoringPort = pageAuthoringPort,
+    taskUrl,
+    active = true,
+    showPageInfo = false,
+    parameterInstancePort,
+    parameterContextRef,
+    onParameterInstanceReady,
+    parameterSourcePort,
+    dialogueAdapter = services.dialogueAdapter,
+    readSavedDraft,
+    authoringPort = pageAuthoringPort,
     stableSavePort = authoringPort === pageAuthoringPort ? pageSavePort : unavailableStableSave,
-    languagePort = services.authoring?.language, onLanguageReady, languageRecoveryPort,
-    onLanguageRecoveryReady, publicationPort = unavailablePublicationPort,
+    languagePort = services.authoring?.language,
+    onLanguageReady,
+    languageRecoveryPort,
+    onLanguageRecoveryReady,
+    publicationPort = unavailablePublicationPort,
     humanConfirmation = unavailableHumanConfirmation,
   }: PageAuthoringWorkbenchProps = $props();
 
-  const coordinator = untrack(() => buildWorkbenchCoordinator({ taskUrl, readRuntimeConfig, authoringPort, readSavedDraft }));
+  const coordinator = untrack(() =>
+    buildWorkbenchCoordinator({ taskUrl, readRuntimeConfig, authoringPort, readSavedDraft }),
+  );
   const store = new WorkbenchStore(coordinator, {
     settingsOpen: untrack(() => taskUrl?.searchParams.get('info') === '1'),
   });
-  const recordManager = createAssetManagement(services.pageAssets, undefined, undefined, services.session.readConfig, services.workSession.canMutate);
+  const recordManager = createAssetManagement(
+    services.pageAssets,
+    undefined,
+    undefined,
+    services.session.readConfig,
+    services.workSession.canMutate,
+  );
 
   // Coordinator owns the working copy; UI only projects snapshots and forwards intents.
   onMount(() =>
     mountWorkbenchSession({
-      store, taskUrl, services, authoringPort, stableSavePort, dialogueAdapter,
-      languagePort, onLanguageReady, languageRecoveryPort, onLanguageRecoveryReady,
-      parameterInstancePort, parameterContextRef, onParameterInstanceReady, parameterSourcePort,
-      publicationPort, humanConfirmation, getActive: () => active,
+      store,
+      taskUrl,
+      services,
+      authoringPort,
+      stableSavePort,
+      dialogueAdapter,
+      languagePort,
+      onLanguageReady,
+      languageRecoveryPort,
+      onLanguageRecoveryReady,
+      parameterInstancePort,
+      parameterContextRef,
+      onParameterInstanceReady,
+      parameterSourcePort,
+      publicationPort,
+      humanConfirmation,
+      getActive: () => active,
     }),
   );
 
-  $effect(() => { void store.previewRef; store.resetSavedPreview(); });
+  $effect(() => {
+    void store.previewRef;
+    store.resetSavedPreview();
+  });
   $effect(() => {
     void store.selectedComponent?.componentId;
-    if (store.previewOpen) store.dataStudioSlot = null;
+    if (store.previewOpen) {
+      store.dataStudioSlot = null;
+    }
   });
   let lastStudioComponentId: string | undefined;
   $effect(() => {
@@ -72,17 +119,39 @@
       lastStudioComponentId = cid;
     }
   });
-  $effect(() => { if (!active) store.activated = false; else if (store.activateTask) store.activateTask(); });
-  $effect(() => { if (active && showPageInfo) store.settingsOpen = true; });
-  $effect(() => { if (active && store.language) return services.authoring?.connect?.(store.language); });
+  $effect(() => {
+    if (!active) {
+      store.activated = false;
+    } else if (store.activateTask) {
+      store.activateTask();
+    }
+  });
+  $effect(() => {
+    if (active && showPageInfo) {
+      store.settingsOpen = true;
+    }
+  });
+  $effect(() => {
+    if (active && store.language) {
+      return services.authoring?.connect?.(store.language);
+    }
+  });
   $effect(() => {
     if (taskUrl && store.authoring.draft) {
-      void services.workSession.bind(taskUrl, String(store.authoring.draft.pageDocument.id), store.authoring.ref?.resourceId)
+      void services.workSession
+        .bind(taskUrl, String(store.authoring.draft.pageDocument.id), store.authoring.ref?.resourceId)
         .then((address) => {
-          if (active && address && new URL(address, taskUrl).href !== services.navigation.current().href) {
+          if (
+            active &&
+            address &&
+            new URL(address, taskUrl).href !== services.navigation.current().href
+          ) {
             void services.navigation.navigate(address, { replaceState: true, skipLeaveGuard: true });
           }
-        }).catch((error) => { store.editError = error instanceof Error ? error.message : String(error); });
+        })
+        .catch((error) => {
+          store.editError = error instanceof Error ? error.message : String(error);
+        });
     }
   });
   const publishDisabled = $derived.by(() => {
@@ -92,10 +161,12 @@
     if (publicationPort.available) {
       return !store.authoring.ref || store.authoring.languageLocked;
     }
-    return !store.authoring.ref ||
-          store.authoring.dirty ||
-          store.saveBlocked ||
-          store.authoring.sync?.phase === 'saving';
+    return (
+      !store.authoring.ref ||
+      store.authoring.dirty ||
+      store.saveBlocked ||
+      store.authoring.sync?.phase === 'saving'
+    );
   });
   const publishTooltip = $derived.by(() => {
     if (!store.authoring.ref && !store.cloudAgent) {
@@ -119,12 +190,18 @@
     return (store.workbenchElement?.clientWidth ?? 1200) <= 760;
   }
   function handleToggleChatPanel() {
-    if (isNarrowViewport()) store.toggleMobilePanel('chat');
-    else store.toggleChatPanel();
+    if (isNarrowViewport()) {
+      store.toggleMobilePanel('chat');
+    } else {
+      store.toggleChatPanel();
+    }
   }
   function handleToggleInspectorPanel() {
-    if (isNarrowViewport()) store.toggleMobilePanel('inspector');
-    else store.toggleInspectorPanel();
+    if (isNarrowViewport()) {
+      store.toggleMobilePanel('inspector');
+    } else {
+      store.toggleInspectorPanel();
+    }
   }
 </script>
 

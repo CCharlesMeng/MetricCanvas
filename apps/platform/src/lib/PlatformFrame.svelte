@@ -1,27 +1,27 @@
 <script lang="ts">
-  import {usePlatformServices} from './integration/services';
+  import { usePlatformServices } from './integration/services';
   const services = usePlatformServices();
-  const {resolve} = services.navigation;
-  import { onMount,untrack } from 'svelte';
-
+  const { resolve } = services.navigation;
+  import { onMount, untrack } from 'svelte';
 
   let { children, path }: { children: import('svelte').Snippet; path: string } = $props();
-  let work=$state(untrack(()=>services.workSession.snapshot()));
+  let work = $state(untrack(() => services.workSession.snapshot()));
   onMount(() => {
-    const stopWork=services.workSession.subscribe(value=>{work=value;});
+    const stopWork = services.workSession.subscribe((value) => {
+      work = value;
+    });
     return stopWork;
   });
 
   const NAV = [
     { href: '/create', label: '创作' },
-    { href: '/manage', label: '页面管理' }
+    { href: '/manage', label: '页面管理' },
   ] as const;
 
   function isActive(href: string): boolean {
     const route = path;
     return route === href || (href !== '/create' && route.startsWith(`${href}/`));
   }
-
 </script>
 
 
@@ -32,7 +32,9 @@
   <nav aria-label="主导航">
     {#each NAV as item (item.href)}
       <a
-        href={item.href==='/create'?(work.tasks.find(task=>task.key===work.current)?.url??resolve('/create')):work.directory}
+        href={item.href === '/create'
+            ? (work.tasks.find((task) => task.key === work.current)?.url ?? resolve('/create'))
+            : work.directory}
         class="nav-link"
         class:active={isActive(item.href)}
         aria-current={isActive(item.href) ? 'page' : undefined}

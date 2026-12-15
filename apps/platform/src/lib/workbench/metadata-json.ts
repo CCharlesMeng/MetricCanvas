@@ -6,11 +6,11 @@ export interface MetadataInitialSource {
 }
 
 /** 只枚举当前确实携带内嵌初始行的查询页面数据源。 */
-export function metadataInitialSources(
-  document: Record<string, unknown>
-): MetadataInitialSource[] {
+export function metadataInitialSources(document: Record<string, unknown>): MetadataInitialSource[] {
   const dataSources = recordOf(document.dataSources);
-  if (!dataSources) return [];
+  if (!dataSources) {
+    return [];
+  }
   const sources: MetadataInitialSource[] = [];
   for (const [id, value] of Object.entries(dataSources)) {
     const dataSource = recordOf(value);
@@ -21,7 +21,7 @@ export function metadataInitialSources(
     const initial = recordOf(source.initial);
     sources.push({
       id,
-      emptyRows: Array.isArray(initial?.rows) && initial.rows.length === 0
+      emptyRows: Array.isArray(initial?.rows) && initial.rows.length === 0,
     });
   }
   return sources;
@@ -33,7 +33,7 @@ export function metadataInitialSources(
  */
 export function formatMetadataJson(
   document: Record<string, unknown>,
-  includedInitialSourceIds: ReadonlySet<string> = new Set()
+  includedInitialSourceIds: ReadonlySet<string> = new Set(),
 ): string {
   const projection: Record<string, unknown> = JSON.parse(JSON.stringify(document));
   const dataSources = recordOf(projection.dataSources);
@@ -56,13 +56,13 @@ export function formatMetadataJson(
 /** 复制调用只消费抽屉已经展示的字符串，保证展示与剪贴板逐字同源。 */
 export async function copyMetadataJson(
   formattedDocument: string,
-  writeText: ClipboardWriter = (value) => navigator.clipboard.writeText(value)
+  writeText: ClipboardWriter = (value) => navigator.clipboard.writeText(value),
 ): Promise<void> {
   await writeText(formattedDocument);
 }
 
 function recordOf(value: unknown): Record<string, unknown> | null {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
+    ? (value as Record<string, unknown>)
     : null;
 }

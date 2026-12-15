@@ -153,7 +153,9 @@ export function humanizeWorkbenchMessage(
   options: WorkbenchMessageOptions = {},
 ): string {
   const trimmed = raw.trim();
-  if (!trimmed) return fallback;
+  if (!trimmed) {
+    return fallback;
+  }
   const info = classifyPlatformError(trimmed);
   const scene = options.scene ?? 'save';
   const hasUnsavedWork = options.hasUnsavedWork ?? scene === 'save';
@@ -212,7 +214,9 @@ function buildSyncFailureNotice(
   stableSaveDelivery?: StableSavePort['delivery'],
 ): WorkbenchNotice | null {
   if (sync.protection === 'failed') {
-    if (!isCorruptedLocalRecord(sync.message)) return null;
+    if (!isCorruptedLocalRecord(sync.message)) {
+      return null;
+    }
     return {
       id: 'sync-corrupted',
       type: 'warning',
@@ -271,9 +275,13 @@ function buildSyncNotice(
   stableSaveDelivery?: StableSavePort['delivery'],
 ): WorkbenchNotice | null {
   const sync = authoring.sync;
-  if (!sync) return null;
+  if (!sync) {
+    return null;
+  }
   const failure = buildSyncFailureNotice(sync, stableSaveDelivery);
-  if (failure) return failure;
+  if (failure) {
+    return failure;
+  }
   if (sync.pending > 0 && sync.phase !== 'saving') {
     const unavailable = sync.phase === 'unavailable';
     return {
@@ -342,11 +350,15 @@ function buildDirectSaveNotice(
 }
 
 function buildLoadErrorNotice(authoring: AuthoringSnapshot): WorkbenchNotice | null {
-  if (!authoring.error) return null;
+  if (!authoring.error) {
+    return null;
+  }
   const hasUnsavedWork = hasLocalPendingWork(authoring);
   const primaryAction = actionForError(authoring.error, 'load');
   const secondaryAction =
-    primaryAction?.kind === 'go-manage' ? { label: '重新加载', kind: 'reload-latest' as const } : undefined;
+    primaryAction?.kind === 'go-manage'
+      ? { label: '重新加载', kind: 'reload-latest' as const }
+      : undefined;
   return {
     id: 'load-error',
     type: 'error',
@@ -362,37 +374,36 @@ function buildLoadErrorNotice(authoring: AuthoringSnapshot): WorkbenchNotice | n
 }
 
 function buildSaveErrorNotice(saveError: string): WorkbenchNotice | null {
-  if (!saveError) return null;
+  if (!saveError) {
+    return null;
+  }
   const primaryAction = actionForError(saveError, 'save');
   return {
     id: 'operation-error',
     type: 'error',
     role: 'alert',
-    message: humanizeWorkbenchMessage(
-      saveError,
-      '保存或页面应用操作未成功，请按提示检查后重试。',
-      { scene: 'save', hasUnsavedWork: true },
-    ),
+    message: humanizeWorkbenchMessage(saveError, '保存或页面应用操作未成功，请按提示检查后重试。', {
+      scene: 'save',
+      hasUnsavedWork: true,
+    }),
     action: primaryAction ?? { label: '知道了', kind: 'dismiss-save' },
     secondaryAction: primaryAction ? { label: '知道了', kind: 'dismiss-save' } : undefined,
   };
 }
 
-function buildEditErrorNotice(
-  editError: string,
-  hasUnsavedWork: boolean,
-): WorkbenchNotice | null {
-  if (!editError) return null;
+function buildEditErrorNotice(editError: string, hasUnsavedWork: boolean): WorkbenchNotice | null {
+  if (!editError) {
+    return null;
+  }
   const primaryAction = actionForError(editError, 'edit');
   return {
     id: 'edit-error',
     type: 'error',
     role: 'alert',
-    message: humanizeWorkbenchMessage(
-      editError,
-      '当前画布编辑未能完成，请调整配置后重试。',
-      { scene: 'edit', hasUnsavedWork },
-    ),
+    message: humanizeWorkbenchMessage(editError, '当前画布编辑未能完成，请调整配置后重试。', {
+      scene: 'edit',
+      hasUnsavedWork,
+    }),
     action: primaryAction ?? { label: '知道了', kind: 'dismiss-edit' },
     secondaryAction: primaryAction ? { label: '知道了', kind: 'dismiss-edit' } : undefined,
   };
@@ -401,21 +412,28 @@ function buildEditErrorNotice(
 export function buildWorkbenchNotices(input: WorkbenchNoticeInput): WorkbenchNotice[] {
   const notices: WorkbenchNotice[] = [];
   const syncNotice = buildSyncNotice(input.authoring, input.stableSaveDelivery);
-  if (syncNotice) notices.push(syncNotice);
+  if (syncNotice) {
+    notices.push(syncNotice);
+  }
   const directSaveNotice = buildDirectSaveNotice(
     input.authoring,
     input.saveNotice,
     syncNotice !== null,
   );
-  if (directSaveNotice) notices.push(directSaveNotice);
+  if (directSaveNotice) {
+    notices.push(directSaveNotice);
+  }
   const loadNotice = buildLoadErrorNotice(input.authoring);
-  if (loadNotice) notices.push(loadNotice);
+  if (loadNotice) {
+    notices.push(loadNotice);
+  }
   const saveNotice = buildSaveErrorNotice(input.saveError);
-  if (saveNotice) notices.push(saveNotice);
-  const editNotice = buildEditErrorNotice(
-    input.editError,
-    hasLocalPendingWork(input.authoring),
-  );
-  if (editNotice) notices.push(editNotice);
+  if (saveNotice) {
+    notices.push(saveNotice);
+  }
+  const editNotice = buildEditErrorNotice(input.editError, hasLocalPendingWork(input.authoring));
+  if (editNotice) {
+    notices.push(editNotice);
+  }
   return notices;
 }

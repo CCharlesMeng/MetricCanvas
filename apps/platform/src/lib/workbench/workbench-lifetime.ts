@@ -13,7 +13,9 @@ export function installWorkbench(install: (lifetime: WorkbenchLifetime) => void)
   };
 
   function close(errors: unknown[]): void {
-    if (disposed) return;
+    if (disposed) {
+      return;
+    }
     disposed = true;
     for (const cleanup of cleanups.reverse()) {
       try {
@@ -23,8 +25,12 @@ export function installWorkbench(install: (lifetime: WorkbenchLifetime) => void)
       }
     }
     cleanups.length = 0;
-    if (errors.length === 1) throw errors[0];
-    if (errors.length > 1) throw new AggregateError(errors, '工作台会话释放失败');
+    if (errors.length === 1) {
+      throw errors[0];
+    }
+    if (errors.length > 1) {
+      throw new AggregateError(errors, '工作台会话释放失败');
+    }
   }
 
   try {

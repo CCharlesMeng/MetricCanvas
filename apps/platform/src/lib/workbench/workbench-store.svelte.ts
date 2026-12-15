@@ -83,12 +83,16 @@ export function readSelectedSpan(
   canvasDocument: Record<string, unknown> | null,
   selectedComponent: ComponentLocator | null,
 ): number | null {
-  if (!canvasDocument || !selectedComponent) return null;
+  if (!canvasDocument || !selectedComponent) {
+    return null;
+  }
   const sections = Array.isArray(canvasDocument.sections)
     ? (canvasDocument.sections as Array<Record<string, unknown>>)
     : [];
   for (const section of sections) {
-    if (section.id !== selectedComponent.sectionId) continue;
+    if (section.id !== selectedComponent.sectionId) {
+      continue;
+    }
     const components = Array.isArray(section.components)
       ? (section.components as Array<Record<string, unknown>>)
       : [];
@@ -108,7 +112,9 @@ export function readSelectedColumnCount(
   canvasDocument: Record<string, unknown> | null,
   selectedComponent: ComponentLocator | null,
 ): number {
-  if (!canvasDocument || !selectedComponent) return 12;
+  if (!canvasDocument || !selectedComponent) {
+    return 12;
+  }
   const sections = Array.isArray(canvasDocument.sections)
     ? (canvasDocument.sections as Array<Record<string, unknown>>)
     : [];
@@ -120,13 +126,21 @@ export function readSelectedFieldRows(
   currentDocument: CanvasAuthoringDraft['pageDocument'] | null,
   selectedView: PageComponentView | null,
 ): SelectedFieldRow[] {
-  if (!currentDocument || !selectedView?.dataSourceId) return [];
+  if (!currentDocument || !selectedView?.dataSourceId) {
+    return [];
+  }
   const dataSources = currentDocument.dataSources;
-  if (typeof dataSources !== 'object' || dataSources === null) return [];
+  if (typeof dataSources !== 'object' || dataSources === null) {
+    return [];
+  }
   const dataSource = (dataSources as Record<string, unknown>)[selectedView.dataSourceId];
-  if (typeof dataSource !== 'object' || dataSource === null) return [];
+  if (typeof dataSource !== 'object' || dataSource === null) {
+    return [];
+  }
   const fields = (dataSource as { fields?: unknown }).fields;
-  if (typeof fields !== 'object' || fields === null) return [];
+  if (typeof fields !== 'object' || fields === null) {
+    return [];
+  }
   return Object.entries(fields as Record<string, Record<string, unknown>>).map(
     ([fieldId, field]) => ({
       fieldId,

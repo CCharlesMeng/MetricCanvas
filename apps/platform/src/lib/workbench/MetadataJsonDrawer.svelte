@@ -7,7 +7,7 @@
     document,
     pageId,
     transient,
-    onclose
+    onclose,
   }: {
     document: Record<string, unknown>;
     pageId: string;
@@ -34,13 +34,17 @@
 
   onMount(() => () => {
     active = false;
-    if (timer) clearTimeout(timer);
+    if (timer) {
+      clearTimeout(timer);
+    }
   });
 
   $effect(() => {
     const available = new Set(sources.map((source) => source.id));
     const next = includedInitialSourceIds.filter((id) => available.has(id));
-    if (next.length !== includedInitialSourceIds.length) includedInitialSourceIds = next;
+    if (next.length !== includedInitialSourceIds.length) {
+      includedInitialSourceIds = next;
+    }
   });
 
   function toggleSource(id: string, checked: boolean) {
@@ -52,12 +56,20 @@
   async function copy() {
     try {
       await copyMetadataJson(formatted);
-      if (active) copyState = 'copied';
+      if (active) {
+        copyState = 'copied';
+      }
     } catch {
-      if (active) copyState = 'error';
+      if (active) {
+        copyState = 'error';
+      }
     }
-    if (!active) return;
-    if (timer) clearTimeout(timer);
+    if (!active) {
+      return;
+    }
+    if (timer) {
+      clearTimeout(timer);
+    }
     timer = setTimeout(() => (copyState = 'idle'), 1800);
   }
 </script>

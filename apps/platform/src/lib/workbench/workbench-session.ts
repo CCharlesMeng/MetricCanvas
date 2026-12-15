@@ -20,7 +20,10 @@ import {
   createInlineParameterPublication,
   type ParameterSourcePort,
 } from './publishing/inline-parameter-publication';
-import { createParameterInstanceSession, type ParameterInstancePort } from './publishing/parameter-instance';
+import {
+  createParameterInstanceSession,
+  type ParameterInstancePort,
+} from './publishing/parameter-instance';
 import { previewParameterPage } from './publishing/preview-parameter-page';
 import { type AuthoringPort, createAuthoringCoordinator } from './session/authoring-coordinator';
 import { createIndexedAuthoringStorage } from './session/authoring-storage';
@@ -119,7 +122,10 @@ function refreshActiveTaskIfIdle(
   }
 }
 
-function setupRecoveryAndSync(ctx: WorkbenchMountContext, { isDisposed, defer }: WorkbenchLifetime): void {
+function setupRecoveryAndSync(
+  ctx: WorkbenchMountContext,
+  { isDisposed, defer }: WorkbenchLifetime,
+): void {
   const {
     store,
     services,
@@ -132,7 +138,9 @@ function setupRecoveryAndSync(ctx: WorkbenchMountContext, { isDisposed, defer }:
   const pageId = (taskUrl ?? services.navigation.current()).searchParams.get('page');
   let syncEnabled = false;
   const enableSync = () => {
-    if (syncEnabled || isDisposed()) return;
+    if (syncEnabled || isDisposed()) {
+      return;
+    }
     syncEnabled = true;
     coordinator.enableAutoSync({
       storage: createIndexedAuthoringStorage<DurableAuthoringState>(),
@@ -140,9 +148,13 @@ function setupRecoveryAndSync(ctx: WorkbenchMountContext, { isDisposed, defer }:
     });
   };
   const resume = async (targetPageId: string | null) => {
-    if (isDisposed()) return;
+    if (isDisposed()) {
+      return;
+    }
     enableSync();
-    if (!targetPageId || isDisposed()) return;
+    if (!targetPageId || isDisposed()) {
+      return;
+    }
     await coordinator.load(targetPageId, {
       resourceId:
         (taskUrl ?? services.navigation.current()).searchParams.get('resource') ?? undefined,
@@ -161,7 +173,9 @@ function setupRecoveryAndSync(ctx: WorkbenchMountContext, { isDisposed, defer }:
     defer(() => recovery.dispose());
     store.languageRecovery = recovery;
     const unsubscribeRecovery = recovery.subscribe((value) => {
-      if (!isDisposed()) store.recoveryState = value;
+      if (!isDisposed()) {
+        store.recoveryState = value;
+      }
     });
     defer(unsubscribeRecovery);
     void recovery.check(pageId);
@@ -171,10 +185,14 @@ function setupRecoveryAndSync(ctx: WorkbenchMountContext, { isDisposed, defer }:
   const resumed = resume(pageId);
   store.activated = ctx.getActive();
   store.activateTask = () => {
-    if (store.activated || isDisposed()) return;
+    if (store.activated || isDisposed()) {
+      return;
+    }
     store.activated = true;
     void resumed.then(() => {
-      if (!isDisposed()) refreshActiveTaskIfIdle(coordinator, taskUrl);
+      if (!isDisposed()) {
+        refreshActiveTaskIfIdle(coordinator, taskUrl);
+      }
     });
   };
   defer(() => {
@@ -224,7 +242,9 @@ function setupInstanceAndPublication(
     store.parameterInstance = api;
     defer(
       api.subscribe((value) => {
-        if (!isDisposed()) store.instanceState = value;
+        if (!isDisposed()) {
+          store.instanceState = value;
+        }
       }),
     );
     onParameterInstanceReady?.(api);
@@ -241,7 +261,9 @@ function setupInstanceAndPublication(
     store.publication = pub;
     defer(
       pub.subscribe((value) => {
-        if (!isDisposed()) store.publicationBusy = value.phase === 'busy' || value.phase === 'unknown';
+        if (!isDisposed()) {
+          store.publicationBusy = value.phase === 'busy' || value.phase === 'unknown';
+        }
       }),
     );
   }
@@ -254,7 +276,9 @@ function setupInstanceAndPublication(
           scope: coordinator.scope(),
         }),
       preview: (document, signal) => {
-        if (!dataGateway) throw Error('查询网关尚未接入');
+        if (!dataGateway) {
+          throw Error('查询网关尚未接入');
+        }
         return previewParameterPage(document, dataGateway, signal);
       },
       save: async (document, key, selected) => {
@@ -267,7 +291,9 @@ function setupInstanceAndPublication(
   }
   defer(
     coordinator.subscribe((snapshot) => {
-      if (isDisposed()) return;
+      if (isDisposed()) {
+        return;
+      }
       store.authoring = snapshot;
       store.publication?.invalidate();
       store.parameterReview?.invalidate();
@@ -283,7 +309,11 @@ export function mountWorkbenchSession(ctx: WorkbenchMountContext): () => void {
     registerWorkbenchGuards(ctx, lifetime);
     setupRecoveryAndSync(ctx, lifetime);
     setupInstanceAndPublication(ctx, lifetime);
-    setupWorkbenchDialogueAndListeners(ctx, lifetime, readRuntimeIdentity(ctx.services.session.readConfig));
+    setupWorkbenchDialogueAndListeners(
+      ctx,
+      lifetime,
+      readRuntimeIdentity(ctx.services.session.readConfig),
+    );
     lifetime.defer(registerWorkbenchShortcuts(ctx, lifetime.isDisposed));
   });
 }

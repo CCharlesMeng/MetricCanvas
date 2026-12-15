@@ -57,7 +57,11 @@
     runtime?: PlatformServices['runtime'];
     aiSummary: PlatformServices['aiSummary'];
     displayInputs: PlatformServices['displayInputs'];
-    readSavedPreview: (pageId: string, revisionId: string, signal?: AbortSignal) => Promise<PageRevision>;
+    readSavedPreview: (
+      pageId: string,
+      revisionId: string,
+      signal?: AbortSignal,
+    ) => Promise<PageRevision>;
     onCloseParameterInstance: () => void;
     onAuthoringIntent: (intent: AuthoringIntent) => void;
   } = $props();
@@ -65,7 +69,9 @@
   const isDashboardPreview = $derived(previewOpen && currentDocument?.layout === 'dashboard');
   let pageScrollEl = $state<HTMLElement | null>(null);
   $effect(() => {
-    if (!pageScrollEl) return;
+    if (!pageScrollEl) {
+      return;
+    }
     return installCanvasScrollGuard(pageScrollEl);
   });
 </script>

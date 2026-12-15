@@ -1,15 +1,29 @@
 <script lang="ts">
-  import type {Snippet} from 'svelte';
-  import {Tag} from '@metriccanvas/ui';
+  import type { Snippet } from 'svelte';
+  import { Tag } from '@metriccanvas/ui';
   import ToolAction from './ToolAction.svelte';
-  let {title,source,revision,status,backLabel,onback,children}: {
-    title:string;source:string;revision?:number;status?:'草稿'|'已发布'|'状态待核实';backLabel:string;onback:()=>void;children?:Snippet;
-  }=$props();
+  let {
+    title,
+    source,
+    revision,
+    status,
+    backLabel,
+    onback,
+    children,
+  }: {
+    title: string;
+    source: string;
+    revision?: number;
+    status?: '草稿' | '已发布' | '状态待核实';
+    backLabel: string;
+    onback: () => void;
+    children?: Snippet;
+  } = $props();
 </script>
 
 <header class="reading-header" data-testid="reading-header">
   <ToolAction icon="back" ariaLabel={backLabel} onclick={onback}>{backLabel}</ToolAction>
-  <div class="identity"><h1>{title}</h1><Tag type={status==='已发布'?'success':'info'}>{source}{status?` · ${status}`:''}{revision ? ` · R${revision}` : ''}</Tag></div>
+  <div class="identity"><h1>{title}</h1><Tag type={status === '已发布' ? 'success' : 'info'}>{source}{status?` · ${status}`:''}{revision ? ` · R${revision}` : ''}</Tag></div>
   <div class="actions">{#if children}{@render children()}{/if}</div>
 </header>
 

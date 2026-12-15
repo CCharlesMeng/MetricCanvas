@@ -43,7 +43,9 @@ function setupCloudAgent(
   defer(() => cloudAgent.dispose());
   store.cloudAgent = cloudAgent;
   const unsubscribe = cloudAgent.subscribe((value) => {
-    if (isDisposed()) return;
+    if (isDisposed()) {
+      return;
+    }
     store.cloudState = value;
     if (
       (value.phase === 'completed' || value.phase === 'failed') &&
@@ -69,7 +71,9 @@ function setupAuthoringLanguage(
   identity: ReadIdentity,
 ): void {
   const { store, dialogueAdapter, languagePort, onLanguageReady } = ctx;
-  if (!languagePort || dialogueAdapter.agent) return;
+  if (!languagePort || dialogueAdapter.agent) {
+    return;
+  }
   const language = createAuthoringLanguage({
     coordinator: store.coordinator,
     port: languagePort,
@@ -77,18 +81,17 @@ function setupAuthoringLanguage(
     selection: () => {
       const doc = store.currentDocument;
       const selected = store.selectedComponent;
-      return doc && selected
-        ? { pageId: String(doc.id), componentId: selected.componentId }
-        : null;
+      return doc && selected ? { pageId: String(doc.id), componentId: selected.componentId } : null;
     },
-    flushPendingInput: () =>
-      flushWorkbenchActiveInput(store, { trackFlushing: true, blur: true }),
+    flushPendingInput: () => flushWorkbenchActiveInput(store, { trackFlushing: true, blur: true }),
     identity,
   });
   defer(() => language.dispose());
   store.language = language;
   const unsubscribe = language.subscribe((value) => {
-    if (isDisposed()) return;
+    if (isDisposed()) {
+      return;
+    }
     store.languageState = value;
   });
   defer(unsubscribe);
@@ -116,7 +119,9 @@ function setupExternalPageListeners(
           captureIdentity,
           captureScope: coordinator.scope,
           onpage: (draft) => {
-            if (isDisposed()) return false;
+            if (isDisposed()) {
+              return false;
+            }
             const accepted = coordinator.acceptSavedDraft(draft);
             if (accepted && !isDisposed()) {
               store.previewOpen = false;
@@ -126,7 +131,9 @@ function setupExternalPageListeners(
             return accepted;
           },
           onerror: (message) => {
-            if (!isDisposed()) store.saveError = message;
+            if (!isDisposed()) {
+              store.saveError = message;
+            }
           },
         });
   defer(stopSaved);
@@ -134,8 +141,12 @@ function setupExternalPageListeners(
     target: window,
     captureIdentity,
     onpreview: (previewJson) => {
-      if (isDisposed() || !ctx.getActive()) return;
-      if (cloudAgent) return cloudAgent.applyPreview(previewJson);
+      if (isDisposed() || !ctx.getActive()) {
+        return;
+      }
+      if (cloudAgent) {
+        return cloudAgent.applyPreview(previewJson);
+      }
       if (languagePort || store.publicationBusy || languageRecoveryPort) {
         store.saveError = '当前受控操作尚未完成，暂不能应用页面通知。';
         return;
@@ -148,7 +159,9 @@ function setupExternalPageListeners(
       }
     },
     onapply: async (pageId) => {
-      if (isDisposed() || !ctx.getActive()) return;
+      if (isDisposed() || !ctx.getActive()) {
+        return;
+      }
       if (cloudAgent) {
         await cloudAgent.applyPage(pageId);
         return;
@@ -165,7 +178,9 @@ function setupExternalPageListeners(
       }
     },
     onerror: (message) => {
-      if (!isDisposed()) store.saveError = message;
+      if (!isDisposed()) {
+        store.saveError = message;
+      }
     },
   });
   defer(stopApplyPage);

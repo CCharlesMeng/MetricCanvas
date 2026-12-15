@@ -1,7 +1,17 @@
 <script lang="ts">
-  import type {Snippet} from 'svelte';
-  import {Button} from '@metriccanvas/ui';
-  let {children,disabled=false,variant='primary',onclick}:{children:Snippet;disabled?:boolean;variant?:'primary'|'danger';onclick?:(event:MouseEvent)=>void}=$props();
+  import type { Snippet } from 'svelte';
+  import { Button } from '@metriccanvas/ui';
+  let {
+    children,
+    disabled = false,
+    variant = 'primary',
+    onclick,
+  }: {
+    children: Snippet;
+    disabled?: boolean;
+    variant?: 'primary' | 'danger';
+    onclick?: (event: MouseEvent) => void;
+  } = $props();
 </script>
 <span class="primary-action"><Button {variant} {disabled} {onclick}>{@render children()}</Button></span>
 <style>

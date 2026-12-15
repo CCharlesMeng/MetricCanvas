@@ -28,13 +28,12 @@ export function hasUnsavedWorkbenchWork(
   );
 }
 
-export function canNavigateDuringCloudAgent(
-  ctx: WorkbenchGuardContext,
-  destination: URL,
-): boolean {
+export function canNavigateDuringCloudAgent(ctx: WorkbenchGuardContext, destination: URL): boolean {
   const { store, services, taskUrl } = ctx;
   const state = store.coordinator.snapshot();
-  if (!store.cloudAgent || !state.languageLocked) return true;
+  if (!store.cloudAgent || !state.languageLocked) {
+    return true;
+  }
   const route = resolvePlatformRoute(destination, services.navigation.base).route;
   return (
     route.kind === 'create' &&
@@ -48,7 +47,9 @@ function readWorkSessionStatus(
   taskUrl?: URL,
 ) {
   const value = coordinator.snapshot();
-  const fallbackPageId = String(value.draft?.pageDocument.id ?? taskUrl?.searchParams.get('page') ?? '');
+  const fallbackPageId = String(
+    value.draft?.pageDocument.id ?? taskUrl?.searchParams.get('page') ?? '',
+  );
   return {
     pageId: value.ref?.pageId ?? (fallbackPageId || null),
     resourceId: value.ref?.resourceId ?? taskUrl?.searchParams.get('resource') ?? null,
@@ -63,23 +64,28 @@ function createLeaveGuard(
   const { store } = ctx;
   const { coordinator } = store;
   return (destination) => {
-    if (isDisposed()) return true;
+    if (isDisposed()) {
+      return true;
+    }
     if (!destination) {
-      return (
-        !hasUnsavedWorkbenchWork(coordinator) ||
-        window.confirm(UNSAVED_LEAVE_CONFIRM_MESSAGE)
-      );
+      return !hasUnsavedWorkbenchWork(coordinator) || window.confirm(UNSAVED_LEAVE_CONFIRM_MESSAGE);
     }
     if (!canNavigateDuringCloudAgent(ctx, destination)) {
       store.editError = CLOUD_NAVIGATION_NOTICE;
       return false;
     }
     flushWorkbenchActiveInput(store, { blur: true });
-    if (!hasUnsavedWorkbenchWork(coordinator)) return true;
+    if (!hasUnsavedWorkbenchWork(coordinator)) {
+      return true;
+    }
     return (async () => {
       const protectedWork = await coordinator.protect();
-      if (isDisposed()) return true;
-      if (protectedWork) return true;
+      if (isDisposed()) {
+        return true;
+      }
+      if (protectedWork) {
+        return true;
+      }
       return window.confirm(UNSAVED_LEAVE_CONFIRM_MESSAGE);
     })();
   };
@@ -91,13 +97,14 @@ export function registerWorkbenchGuards(
 ): void {
   const { store, services, taskUrl } = ctx;
   const { coordinator } = store;
-  const stopWork = services.workSession.register(
-    taskUrl?.href ?? crypto.randomUUID(),
-    () => readWorkSessionStatus(coordinator, taskUrl),
+  const stopWork = services.workSession.register(taskUrl?.href ?? crypto.randomUUID(), () =>
+    readWorkSessionStatus(coordinator, taskUrl),
   );
   defer(stopWork);
   const stopInvalidation = services.session.onInvalidate(() => {
-    if (!isDisposed()) coordinator.dispose();
+    if (!isDisposed()) {
+      coordinator.dispose();
+    }
   });
   defer(stopInvalidation);
   const stopGuard = services.navigation.registerGuard(
@@ -110,10 +117,14 @@ export function registerWorkbenchGuards(
   defer(stopGuard);
   coordinator.setOnline(navigator.onLine);
   const online = () => {
-    if (!isDisposed()) coordinator.setOnline(true);
+    if (!isDisposed()) {
+      coordinator.setOnline(true);
+    }
   };
   const offline = () => {
-    if (!isDisposed()) coordinator.setOnline(false);
+    if (!isDisposed()) {
+      coordinator.setOnline(false);
+    }
   };
   window.addEventListener('online', online);
   defer(() => window.removeEventListener('online', online));

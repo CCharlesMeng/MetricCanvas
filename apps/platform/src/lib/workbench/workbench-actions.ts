@@ -24,7 +24,10 @@ import {
 import { editProperty, type PropertyEdit } from './editing/property-edit';
 import { editReportDate, type ReportDateEdit } from './editing/report-date-edit';
 import type { ParameterSourcePort } from './publishing/inline-parameter-publication';
-import type { createParameterInstanceSession, ParameterInstancePort } from './publishing/parameter-instance';
+import type {
+  createParameterInstanceSession,
+  ParameterInstancePort,
+} from './publishing/parameter-instance';
 import type { NoticeActionKind } from './workbench-notices';
 import { flushWorkbenchActiveInput, scrollComponentIntoView } from './workbench-dom';
 import {
@@ -155,7 +158,9 @@ export async function redoWorkbenchEdit(store: WorkbenchStore) {
 }
 
 export async function directPublishWorkbench(store: WorkbenchStore) {
-  if (!window.confirm('发布当前页面？后续保存编辑会将当前记录改为草稿。')) return;
+  if (!window.confirm('发布当前页面？后续保存编辑会将当前记录改为草稿。')) {
+    return;
+  }
   store.saveError = '';
   try {
     await store.coordinator.publish();
@@ -167,8 +172,12 @@ export async function directPublishWorkbench(store: WorkbenchStore) {
 function formatSavedPreviewStatus(
   isDraft: boolean | null | undefined,
 ): '草稿' | '已发布' | '状态待核实' {
-  if (isDraft === false) return '已发布';
-  if (isDraft === true) return '草稿';
+  if (isDraft === false) {
+    return '已发布';
+  }
+  if (isDraft === true) {
+    return '草稿';
+  }
   return '状态待核实';
 }
 
@@ -196,7 +205,9 @@ export async function readWorkbenchSavedPreview(
 
 export function commitWorkbenchPageTitle(store: WorkbenchStore, value: string) {
   const draft = store.currentDraft;
-  if (!draft || (store.savePending && !store.flushingInput)) return;
+  if (!draft || (store.savePending && !store.flushingInput)) {
+    return;
+  }
   applyWorkbenchDocumentEdit(store, editPageTitle(draft, value));
 }
 
@@ -205,7 +216,9 @@ export async function executeWorkbenchSaveRevision(store: WorkbenchStore) {
     await store.cloudAgent.start('确认保存当前页面元数据。', 'confirm-save');
     return;
   }
-  if (!store.currentDocument || !store.pageModel || store.saveBlocked) return;
+  if (!store.currentDocument || !store.pageModel || store.saveBlocked) {
+    return;
+  }
   flushWorkbenchActiveInput(store);
   store.saveError = '';
   await store.coordinator.save();
@@ -259,7 +272,9 @@ export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: 
     return;
   }
   const draft = store.currentDraft;
-  if ((store.savePending && !store.flushingInput) || !draft) return;
+  if ((store.savePending && !store.flushingInput) || !draft) {
+    return;
+  }
   if (intent.type === 'move_component') {
     const result = moveComponent(draft, intent.locator, intent.destination);
     applyWorkbenchDocumentEdit(store, result);
@@ -280,7 +295,9 @@ export function dispatchWorkbenchAuthoringIntent(store: WorkbenchStore, intent: 
 export function changeWorkbenchComponentType(store: WorkbenchStore, type: string) {
   const draft = store.currentDraft;
   const selected = store.selectedComponent;
-  if (store.savePending || !draft || !selected || !store.selectedView?.dataSourceId) return;
+  if (store.savePending || !draft || !selected || !store.selectedView?.dataSourceId) {
+    return;
+  }
   applyWorkbenchDocumentEdit(
     store,
     changeComponentType(draft, selected, type as Parameters<typeof changeComponentType>[2]),
@@ -289,7 +306,9 @@ export function changeWorkbenchComponentType(store: WorkbenchStore, type: string
 
 export function selectWorkbenchComponentFromList(store: WorkbenchStore, componentId: string) {
   const canvasDocument = store.canvasDocument;
-  if (!canvasDocument) return;
+  if (!canvasDocument) {
+    return;
+  }
   store.selectedComponent = locatorOfComponent(canvasDocument, componentId);
   scrollComponentIntoView(store, componentId);
 }
@@ -303,11 +322,17 @@ export function applyWorkbenchPropertyEdit(
     return '页面当前不可编辑。';
   }
   const selected = store.selectedComponent;
-  if (!selected && edit.kind !== 'presentation') return '请先选择组件。';
+  if (!selected && edit.kind !== 'presentation') {
+    return '请先选择组件。';
+  }
   const result = editProperty(draft, selected ?? { sectionId: '', componentId: '' }, edit);
-  if (!result.ok && edit.kind === 'presentation') return result.message;
+  if (!result.ok && edit.kind === 'presentation') {
+    return result.message;
+  }
   applyWorkbenchDocumentEdit(store, result);
-  if (!result.ok) return result.message;
+  if (!result.ok) {
+    return result.message;
+  }
 }
 
 export function moveWorkbenchComponentFromList(
@@ -315,7 +340,9 @@ export function moveWorkbenchComponentFromList(
   intent: Extract<AuthoringIntent, { type: 'move_component' }>,
 ) {
   const draft = store.currentDraft;
-  if (store.savePending || store.previewOpen || store.loading || !draft) return;
+  if (store.savePending || store.previewOpen || store.loading || !draft) {
+    return;
+  }
   applyWorkbenchDocumentEdit(store, moveComponent(draft, intent.locator, intent.destination));
 }
 
@@ -335,7 +362,9 @@ export async function manageWorkbenchPageRecord(
   } finally {
     preparation.release();
   }
-  if (outcome.status !== 'confirmed') throw Error(outcome.message);
+  if (outcome.status !== 'confirmed') {
+    throw Error(outcome.message);
+  }
   if (action === 'remove') {
     await ctx.services.workSession.forgetAsset(ref);
     await ctx.services.navigation.navigate(ctx.services.workSession.snapshot().directory);
