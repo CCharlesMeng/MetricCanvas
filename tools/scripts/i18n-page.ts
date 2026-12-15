@@ -209,7 +209,7 @@ function runExtract(args: ParsedArgs): number {
   const glossary = loadMergedGlossary(files, args.flags.glossary ?? [], locale);
   const pendingMap = new Map<string, { source: string; kind: string; pages: string[] }>();
   const fileSummaries = files.map((file): ExtractionSummary => {
-    const doc = JSON.parse(readFileSync(file, 'utf8'));
+    const doc: unknown = JSON.parse(readFileSync(file, 'utf8'));
     const res = extractPageI18n(doc, { locale, glossary });
     for (const item of res.pending) {
       const existing = pendingMap.get(item.source);
@@ -275,7 +275,7 @@ function runFormat(args: ParsedArgs): number {
   const prune = !args.booleans.has('no-prune');
 
   const results = files.map((file): FormatSummary => {
-    const original = JSON.parse(readFileSync(file, 'utf8'));
+    const original: unknown = JSON.parse(readFileSync(file, 'utf8'));
     const formatted = formatPageI18n(original, {
       locale,
       glossary,
@@ -326,7 +326,7 @@ function runCheck(args: ParsedArgs): number {
   const files = collectJsonFiles(targets);
   let allOk = true;
   const results = files.map((file): ValidationSummary => {
-    const doc = JSON.parse(readFileSync(file, 'utf8'));
+    const doc: unknown = JSON.parse(readFileSync(file, 'utf8'));
     const validateErrors = validate(doc);
     const i18nCheck = checkPageI18n(doc, { locale, verifyRender });
     const ok = validateErrors.length === 0 && i18nCheck.ok;

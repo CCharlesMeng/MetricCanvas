@@ -43,7 +43,12 @@ try {
       'utf8',
     ),
   );
-  const value = JSON.parse(readFileSync(0, 'utf8'));
+  const value: Parameters<typeof queryKnowledge>[2] & {
+    command?: unknown;
+    document?: unknown;
+    topics?: string[];
+    pointers?: string[];
+  } = JSON.parse(readFileSync(0, 'utf8'));
   const { command, document, ...options } = value;
   if (command === undefined && Object.hasOwn(value, 'document')) {
     throw new TypeError('Target document requires find');

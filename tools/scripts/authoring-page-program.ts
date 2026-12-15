@@ -24,7 +24,10 @@ function runRequest(request: { operation: string; input: Record<string, unknown>
 async function validationSession(): Promise<void> {
   const lines = createInterface({ input: process.stdin, crlfDelay: Infinity });
   for await (const line of lines) {
-    const message = JSON.parse(line);
+    const message: {
+      sequence: unknown;
+      request?: { operation?: unknown; input?: unknown };
+    } = JSON.parse(line);
     if (!Number.isSafeInteger(message.sequence) || message.request?.operation !== 'page.validate') {
       throw new Error('Invalid internal validation request');
     }

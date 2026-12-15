@@ -9,7 +9,7 @@ export async function migrateLayoutFile(inputPath: string, outputPath: string): 
   if (resolve(inputPath) === resolve(outputPath)) {
     throw new Error('输入与输出必须是不同文件');
   }
-  const input = JSON.parse(await readFile(inputPath, 'utf8'));
+  const input: unknown = JSON.parse(await readFile(inputPath, 'utf8'));
   const result = normalizePageDocument(input);
   if (!result.ok) {
     throw new Error(JSON.stringify(result.errors));

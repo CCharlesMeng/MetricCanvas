@@ -37,7 +37,7 @@ export async function addMcKnowledge(
     outputs.set(file, text);
   }
   for (const scene of ['business-report', 'usage-report']) {
-    const page = JSON.parse(
+    const page: unknown = JSON.parse(
       await readFile(
         path.join(root, `packages/page/fixtures/compat/mc-layout-${scene}.json`),
         'utf8',
@@ -85,7 +85,7 @@ export async function knowledgeDenominator(root: string): Promise<unknown> {
 }
 
 function exampleVersion(outputs: Outputs, file: string): object {
-  const document = JSON.parse(requiredOutput(outputs, file));
+  const document: unknown = JSON.parse(requiredOutput(outputs, file));
   return {
     file,
     requiredVersion: `${versionPolicy.major}.${requiredMinorVersion(document)}`,

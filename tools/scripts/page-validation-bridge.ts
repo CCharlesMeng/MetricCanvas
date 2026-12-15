@@ -13,7 +13,11 @@ if (process.argv.includes('--version')) {
     for await (const chunk of process.stdin) {
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     }
-    const request = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    const request: {
+      document: unknown;
+      fileName?: unknown;
+      operation?: Parameters<typeof applyPresentationOperation>[1];
+    } = JSON.parse(Buffer.concat(chunks).toString('utf8'));
     if (request.operation) {
       const result = applyPresentationOperation(request.document, request.operation);
       process.stdout.write(

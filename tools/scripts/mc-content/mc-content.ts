@@ -15,6 +15,18 @@ import { addMcKnowledge, knowledgeDenominator } from './mc-content-knowledge';
 import { schemaCatalog } from './mc-content-schema-catalog';
 
 type Outputs = Map<string, string>;
+type Registration = Pick<typeof import('../../../metriccanvas-authoring/bundle.json'), 'toolServices'>;
+type ContractSnapshot = Parameters<typeof addMcKnowledge>[3] & {
+  tools: Record<string, { inputSchema: { properties: { request?: unknown } } }>;
+  literalErrorCodes: string[];
+  queryErrorCodes: string[];
+  pageErrorTypes: string[];
+  guidance: Record<string, unknown>;
+  literalErrorSources: Record<string, unknown>;
+  composeSchema: unknown;
+  patterns: unknown;
+  publicSources: string[];
+};
 const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 const hash = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex');
 
@@ -36,12 +48,12 @@ export async function copyTree(root: string, prefix = ''): Promise<Outputs> {
   return outputs;
 }
 
-function addAtoms(outputs: Outputs, raw: any, source: string): void {
+function addAtoms(outputs: Outputs, raw: ContractSnapshot, source: string): void {
   for (const [key, content] of Object.entries(raw.tools)) {
     outputs.set(
       `tool-contracts/${key}.json`,
       json({
-        ...(content as object),
+        ...content,
         source,
         ...(raw.tools[key].inputSchema.properties.request
           ? { requestSchema: raw.tools[key].inputSchema.properties.request }
@@ -87,7 +99,7 @@ function materialize(text: string, protocolVersion: string): string {
 
 /** Compatibility projections are generated from MC facts; other Skill files remain authored. */
 export async function mcPlatformFacts(root: string): Promise<Outputs> {
-  const registration = JSON.parse(
+  const registration: Registration = JSON.parse(
     await readFile(path.join(root, 'metriccanvas-authoring/bundle.json'), 'utf8'),
   );
   const protocol =
@@ -175,7 +187,9 @@ export function indexFor(outputs: Outputs): object {
 /** Catalog query references use the same canonical index as query_content. */
 function addLayoutQueryRefs(outputs: Outputs): void {
   const index = indexFor(outputs) as Record<string, Record<string, string>>;
-  const catalog = JSON.parse(requiredOutput(outputs, 'layouts/catalog.json'));
+  const catalog: {
+    scenes: Array<{ variants?: Array<{ templateFile?: string; queryRef?: { topic: string; key: string } }> }>;
+  } = JSON.parse(requiredOutput(outputs, 'layouts/catalog.json'));
   for (const scene of catalog.scenes) {
     for (const variant of scene.variants ?? []) {
       if (!variant.templateFile) {
@@ -274,7 +288,7 @@ export async function buildMcContentBundle(
         .concat([...graph.authoring]),
     ),
   };
-  const raw = JSON.parse(
+  const raw: ContractSnapshot = JSON.parse(
     execFileSync(
       resolveMetricCanvasPython(root),
       [path.join(root, 'tools/scripts/mc-content/mc-contracts.py'), bundle],
@@ -290,8 +304,8 @@ export async function buildMcContentBundle(
     ),
   );
   const outputs = await copyTree(path.join(root, 'tools/mc-content'));
-  const lock = JSON.parse(graph.lock);
-  const registration = JSON.parse(await readFile(path.join(bundle, 'bundle.json'), 'utf8'));
+  const lock: Record<string, unknown> = JSON.parse(graph.lock);
+  const registration: Registration = JSON.parse(await readFile(path.join(bundle, 'bundle.json'), 'utf8'));
   const alignedWith = {
     ...lock,
     platformProtocolVersion:

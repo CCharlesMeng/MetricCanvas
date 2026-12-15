@@ -76,7 +76,19 @@ export async function writeMcContent(outputs: OutputMap, platformFacts: OutputMa
   }
 }
 
-function validateSkillEntry(entry: any, bundle: any, seen: Set<string>): void {
+type SkillEntry = {
+  id: string;
+  entrypoint: string;
+  referenceProjection?: string;
+  mcpServer?: string;
+};
+type SkillBundle = {
+  skill?: { entrypoint?: string };
+  skills?: SkillEntry[];
+  toolServices?: Record<string, { module?: string; platformProtocolVersion?: string }>;
+};
+
+function validateSkillEntry(entry: SkillEntry, bundle: SkillBundle, seen: Set<string>): void {
   if (
     !entry ||
     typeof entry.id !== 'string' ||
@@ -97,7 +109,7 @@ function validateSkillEntry(entry: any, bundle: any, seen: Set<string>): void {
   }
 }
 
-function skillProjectionMode(entry: any): string {
+function skillProjectionMode(entry: SkillEntry): string {
   const mode =
     entry.referenceProjection ??
     (entry.id === 'metriccanvas-page-builder' ? 'page-metadata' : 'none');
@@ -149,13 +161,15 @@ async function authoredSkillDocuments(directory: string, mode: string): Promise<
 }
 
 function projectedMapRegions(productOutputs: OutputMap): string {
-  const mapContract = JSON.parse(requiredOutput(productOutputs, 'page/map-regions.json'));
+  const mapContract: {
+    contractVersion: unknown;
+    maps: Record<string, { regions: string[]; source: { sha256: string } }>;
+  } = JSON.parse(requiredOutput(productOutputs, 'page/map-regions.json'));
   return json({
     contractVersion: mapContract.contractVersion,
     maps: Object.fromEntries(
       Object.entries(mapContract.maps).map(([name, item]): [string, { regions: string[]; sourceSha256: string }] => {
-        const map = item as { regions: string[]; source: { sha256: string } };
-        return [name, { regions: map.regions, sourceSha256: map.source.sha256 }];
+        return [name, { regions: item.regions, sourceSha256: item.source.sha256 }];
       }),
     ),
   });
@@ -238,7 +252,7 @@ async function assertIndependentEntrypoint(
 
 /** Registry is a distribution index, not a Relay router or tool allowlist. */
 export async function buildSkillProjections(productOutputs: OutputMap): Promise<SkillProjection[]> {
-  const bundle = JSON.parse(await readFile(path.join(bundleRoot, 'bundle.json'), 'utf8'));
+  const bundle: SkillBundle = JSON.parse(await readFile(path.join(bundleRoot, 'bundle.json'), 'utf8'));
   const legacy = 'skill/metriccanvas-page-builder/SKILL.md';
   if (bundle.skill?.entrypoint !== legacy) {
     throw new Error('Legacy Skill entrypoint changed');

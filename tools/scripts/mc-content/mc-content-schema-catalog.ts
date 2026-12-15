@@ -5,7 +5,7 @@ export function schemaCatalog(outputs: Map<string, string>): object {
     if (!file.endsWith('.json')) {
       continue;
     }
-    const value = JSON.parse(text);
+    const value: { $id?: unknown } = JSON.parse(text);
     if (typeof value.$id === 'string') {
       ids[value.$id] ??= file;
     }
