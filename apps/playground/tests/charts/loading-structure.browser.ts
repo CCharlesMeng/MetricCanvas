@@ -188,6 +188,11 @@ test('all component families share a replayable loading review without replacing
   await expect(report.locator('.ai-summary')).toHaveAttribute('aria-busy', 'false');
   await expect(report.locator('.ai-summary')).toContainText('本地 Mock 分析');
   await expect(dashboard.locator('[data-component$="/gallery-ranking"]')).toContainText('华北团队');
+  await expect(dashboard.locator('[data-component$="/gallery-ranking-detail"]')).toContainText('华北团队的本地合成说明');
+  await expect(dashboard.locator('[data-component$="/gallery-key-value"]')).toContainText('北京市');
+  await expect(dashboard.locator('[data-component$="/gallery-category"]')).toContainText('分类1');
+  await expect(dashboard.locator('[data-component$="/gallery-report-header"]')).toContainText('报告页头');
+  await expect(dashboard.locator('[data-component$="/gallery-text"]')).toContainText('文本说明');
   await expect(dashboard.locator('[data-component$="/gallery-field-text"]')).toContainText('合成说明');
   for (const cell of cells) expect(await cell!.evaluate(node => node.isConnected)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('mc-loading-gallery-ready-wide.png'), fullPage: true });
@@ -199,6 +204,13 @@ test('all component families share a replayable loading review without replacing
   release();
   await expect(page.locator('.loading-spinner')).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const round = dashboard.getByRole('group', { name: '测试轮次', exact: true });
+  await expect(round.getByRole('button', { name: '第1轮', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await dashboard.getByRole('button', { name: '按钮：切到第3轮', exact: true }).click();
+  await expect(round.getByRole('button', { name: '第3轮', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(dashboard.locator('[aria-busy="true"]')).toHaveCount(0);
+  await expect(dashboard.locator('[data-component$="/gallery-table"]')).toContainText('华北团队');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('mc-loading-gallery-ready-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);

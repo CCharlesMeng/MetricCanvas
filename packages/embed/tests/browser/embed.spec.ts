@@ -130,6 +130,41 @@ test('页面 id 不影响统一运行时的 DOM 与计算样式', async ({ page 
   expect(await runtimeShellSnapshot(page)).toEqual(before);
 });
 
+for (const width of [1280, 390]) {
+  test(`宿主表格样式不能覆盖嵌入表头与单元格（${width}px）`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/examples/query.html');
+    const host = page.locator('[data-metriccanvas-runtime]');
+    const table = host.getByRole('table');
+    await expect(table.getByText('386,000', { exact: true })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    const cells = table.locator('thead th, tbody tr:first-child td');
+    const measure = () => cells.evaluateAll(elements => elements.map(element => {
+      const style = getComputedStyle(element);
+      return {
+        tag: element.tagName,
+        width: element.getBoundingClientRect().width,
+        font: style.fontFamily,
+        fontSize: style.fontSize,
+        color: style.color,
+        padding: style.padding,
+      };
+    }));
+    const before = await measure();
+    expect(before.some(cell => cell.tag === 'TH' && cell.width > 0)).toBe(true);
+    expect(before.some(cell => cell.tag === 'TD' && cell.width > 0)).toBe(true);
+    await page.addStyleTag({ content: `
+      table { table-layout: fixed !important; width: 1800px !important; }
+      th, td { width: 900px !important; padding: 60px !important; color: magenta !important;
+        font: 64px monospace !important; }
+    ` });
+    expect(await measure()).toEqual(before);
+    await host.getByRole('button', { name: '下一页' }).click();
+    await expect(table.getByText('区域11', { exact: true })).toBeVisible();
+    expect((await measure()).some(cell => cell.fontSize === '64px')).toBe(false);
+  });
+}
+
 test('query 页面以内嵌初始行启动，翻页后通过数据网关查询', async ({ page }) => {
   await page.goto('/examples/query.html');
   const host = page.locator('[data-metriccanvas-runtime]');
