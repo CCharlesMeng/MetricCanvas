@@ -4,6 +4,7 @@ import { normalizePageDocument, type PageDocument } from '@metriccanvas/page';
 import RevisionPreviewHarness from './RevisionPreviewHarness.svelte';
 import type { PageRevision } from '../../src/lib/page-assets/contract';
 import fixture from '../fixtures/revision-preview.json';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 interface PreviewTestBridge {
   pending: Record<string, (value: unknown) => void>;
@@ -98,7 +99,7 @@ function resolveExecution(id: string, wrong = false, changed = false): void {
 
 const plain = new URLSearchParams(location.search).has('plain');
 const mounted = mount(RevisionPreviewHarness, {
-  target: document.getElementById('app')!,
+  target: requireFixtureValue(document.getElementById('app'), '修订预览挂载点'),
   props: {
     readRevision: (_pageId: string, revId: string, signal?: AbortSignal): Promise<PageRevision> =>
       deferred<PageRevision>(`read:${revId}`, signal),

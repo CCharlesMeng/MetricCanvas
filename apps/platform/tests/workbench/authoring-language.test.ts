@@ -16,6 +16,7 @@ import {
 } from '../../src/lib/workbench/session/authoring-coordinator';
 import { DRAFT_SAVED_EVENT, type SavedDraft } from '../../src/lib/dialogue/port';
 import type { PageRevision } from '../../src/lib/page-assets/contract';
+import { requireFixtureValue } from '../support/require-fixture-value';
 const document: PageRevision['document'] = {
   schemaVersion: '6.5',
   layout: 'report',
@@ -113,7 +114,7 @@ async function setup(empty = false, manualSave = false): Promise<LanguageFixture
           ? {
               pageId: request.latest.pageId,
               revisionId: request.latest.revisionId,
-              resourceId: request.latest.resourceId!,
+              resourceId: requireFixtureValue(request.latest.resourceId, '最新修订资源标识'),
             }
           : null,
         documentSha256: request.latest
@@ -196,7 +197,9 @@ async function setup(empty = false, manualSave = false): Promise<LanguageFixture
 it('manual-save mode rejects dirty AI preparation without saving or starting a provider turn', async (): Promise<void> => {
   const f = await setup(false, true);
   const save = vi.spyOn(f.authoringPort, 'saveRevision');
-  const edited = structuredClone(f.coordinator.snapshot().draft!);
+  const edited = structuredClone(
+    requireFixtureValue(f.coordinator.snapshot().draft, '当前工作副本'),
+  );
   edited.pageDocument.meta = { title: 'Unsaved manual title' };
   expect(f.coordinator.replaceDraft(edited)).toBe(true);
   await f.language.start('change title');
@@ -230,7 +233,7 @@ it('manual-save mode accepts an AI saved receipt without a second frontend save'
 });
 it('waits for synchronization, locks all manual writes, then accepts only exact saved content', async (): Promise<void> => {
   const f = await setup();
-  const draft = f.coordinator.snapshot().draft!;
+  const draft = requireFixtureValue(f.coordinator.snapshot().draft, '当前工作副本');
   const edit = structuredClone(draft);
   edit.pageDocument.meta = { description: 'edit' };
   f.coordinator.replaceDraft(edit);
@@ -259,7 +262,9 @@ it('waits for synchronization, locks all manual writes, then accepts only exact 
   await flush();
   expect(f.language.snapshot().phase).toBe('saved');
   expect(f.coordinator.snapshot().languageLocked).toBe(false);
-  expect(f.coordinator.snapshot().draft!.pageDocument).toMatchObject({
+  expect(
+    requireFixtureValue(f.coordinator.snapshot().draft, '当前工作副本').pageDocument,
+  ).toMatchObject({
     sections: [{ components: [{ props: { title: 'Changed' } }] }],
   });
 });
@@ -343,7 +348,7 @@ it('rejects old first notification after cancel → authoritative not-applied �
   await f.resolve({ status: 'unknown', operations: [] });
   await oldRun;
   await f.language.lookup();
-  const originalPrepare = f.port.prepare!;
+  const originalPrepare = requireFixtureValue(f.port.prepare, '对话准备接口');
   f.port.prepare = vi.fn(async (request, signal): Promise<AuthoringTurnBinding> => {
     await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 15));
     return originalPrepare(request, signal);
@@ -401,7 +406,7 @@ for (const mismatch of [
     const run = f.language.start('edit');
     await flush();
     const result = await f.deliver();
-    const delivery = f.deliveries.get(result.draftId)!;
+    const delivery = requireFixtureValue(f.deliveries.get(result.draftId), '已交付的工作副本');
     if (mismatch === 'base') {
       delivery.binding.base = null;
     } else if (mismatch === 'invalid-page') {
@@ -584,7 +589,7 @@ for (const field of ['pageId', 'revisionId', 'resourceId'] as const) {
     const run = f.language.start('create', { mode: 'new' });
     await flush();
     const saved = await f.deliver();
-    const entry = f.deliveries.get(saved.draftId)!;
+    const entry = requireFixtureValue(f.deliveries.get(saved.draftId), '已交付的工作副本');
     Reflect.deleteProperty(entry.draft.ref, field);
     f.language.cancel();
     await f.resolve(saved);
@@ -646,9 +651,9 @@ it('re-reads latest for clarification and read-only turns and updates the unlock
     }),
   );
   await f.language.start('clarify');
-  const first = vi.mocked(f.port.prepare!).mock.calls[0][0];
+  const first = vi.mocked(requireFixtureValue(f.port.prepare, '对话准备接口')).mock.calls[0][0];
   await f.language.start('configuration question', { access: 'read' });
-  const second = vi.mocked(f.port.prepare!).mock.calls[1][0];
+  const second = vi.mocked(requireFixtureValue(f.port.prepare, '对话准备接口')).mock.calls[1][0];
   expect(first.turnId).not.toBe(second.turnId);
   expect(second.access).toBe('read');
   expect(f.authoringPort.getLatest).toHaveBeenCalledTimes(2);
@@ -682,7 +687,7 @@ for (const field of [
 ] as const) {
   it(`rejects prepare ${field} mismatch before content execution`, async (): Promise<void> => {
     const f = await setup();
-    const prepare = f.port.prepare!;
+    const prepare = requireFixtureValue(f.port.prepare, '对话准备接口');
     f.port.prepare = async (...args): ReturnType<typeof prepare> => ({
       ...(await prepare(...args)),
       [field]: 'wrong',
@@ -695,7 +700,7 @@ for (const field of [
 it('cancellation releases preparation lock and late prepare never runs content', async (): Promise<void> => {
   const f = await setup();
   let complete!: () => void;
-  const prepare = f.port.prepare!;
+  const prepare = requireFixtureValue(f.port.prepare, '对话准备接口');
   f.port.prepare = async (...args): Promise<AuthoringTurnBinding> => {
     await new Promise<void>(
       (resolve): ((value: void | PromiseLike<void>) => void) => (complete = resolve),
@@ -704,7 +709,9 @@ it('cancellation releases preparation lock and late prepare never runs content',
   };
   const run = f.language.start('edit');
   await flush();
-  expect(f.coordinator.replaceDraft(f.coordinator.snapshot().draft!)).toBe(false);
+  expect(
+    f.coordinator.replaceDraft(requireFixtureValue(f.coordinator.snapshot().draft, '当前工作副本')),
+  ).toBe(false);
   f.language.cancel();
   await vi.waitFor((): void => expect(complete).toBeTypeOf('function'));
   complete();
@@ -714,7 +721,7 @@ it('cancellation releases preparation lock and late prepare never runs content',
 });
 it('flush admits preexisting input under the lock and synchronizes it before reading latest', async (): Promise<void> => {
   const f = await setup();
-  const draft = f.coordinator.snapshot().draft!;
+  const draft = requireFixtureValue(f.coordinator.snapshot().draft, '当前工作副本');
   draft.pageDocument.meta = { description: 'pending input' };
   const order: string[] = [];
   const revision = await f.authoringPort.getLatest('p');
@@ -799,7 +806,7 @@ for (const selection of [
 }
 it('unknown synchronization preserves the draft and recovery lock without requesting content', async (): Promise<void> => {
   const f = await setup();
-  const draft = f.coordinator.snapshot().draft!;
+  const draft = requireFixtureValue(f.coordinator.snapshot().draft, '当前工作副本');
   draft.pageDocument.meta = { description: 'local' };
   f.coordinator.replaceDraft(draft);
   f.authoringPort.saveRevision = async (): Promise<never> => {
@@ -817,7 +824,7 @@ it('unknown synchronization preserves the draft and recovery lock without reques
 });
 it('first creation rejects a returned page different from the allocated identity', async (): Promise<void> => {
   const f = await setup(true);
-  const prepare = f.port.prepare!;
+  const prepare = requireFixtureValue(f.port.prepare, '对话准备接口');
   f.port.prepare = async (...args): ReturnType<typeof prepare> => ({
     ...(await prepare(...args)),
     pageId: 'allocated-other',
@@ -833,7 +840,7 @@ it('first creation rejects a returned page different from the allocated identity
 it('a failed preparation-to-language transition can release its temporary lock', async (): Promise<void> => {
   const f = await setup();
   const preparation = f.coordinator.beginPreparation();
-  const draft = f.coordinator.snapshot().draft!;
+  const draft = requireFixtureValue(f.coordinator.snapshot().draft, '当前工作副本');
   draft.pageDocument.meta = { description: 'unsynchronized' };
   preparation.flush((): boolean => f.coordinator.replaceDraft(draft));
   expect((): LanguageLease => preparation.acquire()).toThrow();
@@ -891,7 +898,10 @@ it('accepts a bound saved receipt directly without reading or saving the asset a
   const run = f.language.start('edit');
   await flush();
   const result = await f.deliver();
-  await f.resolve({ ...result, delivery: f.deliveries.get(result.draftId)! });
+  await f.resolve({
+    ...result,
+    delivery: requireFixtureValue(f.deliveries.get(result.draftId), '已交付的工作副本'),
+  });
   await run;
   await flush();
   expect(f.language.snapshot().phase).toBe('saved');
@@ -905,7 +915,7 @@ it('rejects an inline saved receipt bound to another resource', async (): Promis
   const run = f.language.start('edit');
   await flush();
   const result = await f.deliver();
-  const delivery = f.deliveries.get(result.draftId)!;
+  const delivery = requireFixtureValue(f.deliveries.get(result.draftId), '已交付的工作副本');
   delivery.draft.ref.resourceId = 'another-resource';
   await f.resolve({ ...result, delivery });
   await run;

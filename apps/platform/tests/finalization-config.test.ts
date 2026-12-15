@@ -28,7 +28,7 @@ it('keeps finalization query configuration in the portal path and reads transpor
       JSON.stringify({
         retCode: 'CBC.0000',
         results: [
-          { code: 'SUCCESS', data: [{ '名称': '经营数据', '日期': '2026-10-18' }], total_count: 1 },
+          { code: 'SUCCESS', data: [{ 名称: '经营数据', 日期: '2026-10-18' }], total_count: 1 },
         ],
       }),
     );

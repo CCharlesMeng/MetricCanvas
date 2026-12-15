@@ -26,6 +26,7 @@ import {
 } from '../../src/lib/workbench/session/mount-workbench';
 import { WorkbenchStore } from '../../src/lib/workbench/workbench-store.svelte';
 import documentFixture from './fixtures/document-edit.json';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 function fixtureRevision(id = 'r1', revisionNumber = 1, isDraft = true): PageRevision {
   const doc = structuredClone(documentFixture) as unknown as PageRevision['document'];
@@ -296,7 +297,10 @@ async function loadAndWaitForSync(fixture: ReturnType<typeof createMountFixture>
 }
 
 function makeDirtyDraft(store: WorkbenchStore): void {
-  const edited = editPageTitle(store.currentDraft!, '已修改标题');
+  const edited = editPageTitle(
+    requireFixtureValue(store.currentDraft, '当前工作副本'),
+    '已修改标题',
+  );
   if (!edited.ok) {
     throw new Error(edited.message);
   }
@@ -538,7 +542,8 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     // 触发一次未完成的异步保存后立即卸载
     dispatchKeydown(windowStub, { key: 's', metaKey: true });
     cleanupFirst();
-    cleanupFirst(); // 幂等清理不报错
+    // 幂等清理不报错
+    cleanupFirst();
 
     // 晚到异步保存完成后不再写回已卸载 store
     resolveLateSave?.();
@@ -573,7 +578,7 @@ describe('workbench-session 挂载、离开保护与对称清理', (): void => {
     const cleanup = mountWorkbenchSession(fixture.ctx);
     await fixture.coordinator.load(fixture.revision.pageId);
 
-    const firstComp = fixture.store.pageModel!.components[0];
+    const firstComp = requireFixtureValue(fixture.store.pageModel, '当前页面模型').components[0];
     fixture.store.selectedComponent = { sectionId: 'main', componentId: firstComp.componentId };
     fixture.store.mobilePanel = 'inspector';
 

@@ -35,8 +35,8 @@ interface SourceMapConsumerInstance {
 }
 
 interface SourceMapConsumerCtor {
-  LEAST_UPPER_BOUND: number;
   new (map: SourceMapPayload): SourceMapConsumerInstance;
+  LEAST_UPPER_BOUND: number;
 }
 
 interface BreakpointTarget {
@@ -139,10 +139,13 @@ function resolveBreakpointTargets(
       });
       expect(generated.line).not.toBeNull();
       expect(generated.column).not.toBeNull();
+      if (generated.line === null || generated.column === null) {
+        throw Error('源映射缺少生成代码位置');
+      }
       return {
         source: map.sources[index],
         line,
-        generated: { line: generated.line!, column: generated.column! },
+        generated: { line: generated.line, column: generated.column },
       };
     },
   );
@@ -302,16 +305,27 @@ async function inspectPausedBreakpoint(
   hits.push({ source: original.source, line: original.line });
 }
 
-async function verifyPrefixMountAndMap(
-  page: Page,
-  cdp: CDPSession,
-  origin: string,
-  prefix: string,
-  expectedSources: string[],
-  parsed: ParsedScriptInfo[],
-  hits: BreakpointHit[],
-  getProbeError: () => unknown,
-): Promise<void> {
+interface MountProbe {
+  page: Page;
+  cdp: CDPSession;
+  origin: string;
+  prefix: string;
+  expectedSources: string[];
+  parsed: ParsedScriptInfo[];
+  hits: BreakpointHit[];
+  getProbeError: () => unknown;
+}
+
+async function verifyPrefixMountAndMap({
+  page,
+  cdp,
+  origin,
+  prefix,
+  expectedSources,
+  parsed,
+  hits,
+  getProbeError,
+}: MountProbe): Promise<void> {
   const before = hits.length;
   await page.evaluate(
     (entry): Promise<void> =>
@@ -330,13 +344,16 @@ async function verifyPrefixMountAndMap(
   expect(script?.url).toBe(`${origin}${prefix}assets/platform.umd.js`);
   expect(script?.sourceMapURL).toBe('platform.umd.js.map');
 
-  const mapUrl = new URL(script!.sourceMapURL!, script!.url).href;
+  if (!script?.sourceMapURL) {
+    throw Error('脚本缺少源映射地址');
+  }
+  const mapUrl = new URL(script.sourceMapURL, script.url).href;
   const mapResponse = await page.request.get(mapUrl);
   expect(mapResponse.status()).toBe(200);
   const fetchedMap = (await mapResponse.json()) as { sources: string[] };
   expect(fetchedMap.sources).toEqual(expectedSources);
 
-  const sourceResult = await cdp.send('Debugger.getScriptSource', { scriptId: script!.scriptId });
+  const sourceResult = await cdp.send('Debugger.getScriptSource', { scriptId: script.scriptId });
   expect(sourceResult.scriptSource).toContain('with(this)');
   // The qiankun loader prefixes its wrapper on line 1 while compiled app mappings stay line-aligned.
   expect(sourceResult.scriptSource.split('\n').length).toBeGreaterThan(1000);
@@ -388,16 +405,16 @@ test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixe
     }
 
     for (const prefix of PREFIXES) {
-      await verifyPrefixMountAndMap(
+      await verifyPrefixMountAndMap({
         page,
         cdp,
-        server.origin,
+        origin: server.origin,
         prefix,
-        fixture.map.sources,
+        expectedSources: fixture.map.sources,
         parsed,
         hits,
-        (): unknown => probeError,
-      );
+        getProbeError: (): unknown => probeError,
+      });
     }
 
     const counters = await page.evaluate(
@@ -424,9 +441,12 @@ test('debug release tarball verifies qiankun proxy CDP breakpoints, dual prefixe
 
     const generatedFrame = stack.match(/platform\.umd\.js:(\d+):(\d+)/);
     expect(generatedFrame).not.toBeNull();
+    if (!generatedFrame) {
+      throw Error('错误堆栈缺少生成脚本位置');
+    }
     const stackSource = fixture.consumer.originalPositionFor({
-      line: Number(generatedFrame![1]),
-      column: Number(generatedFrame![2]) - 1,
+      line: Number(generatedFrame[1]),
+      column: Number(generatedFrame[2]) - 1,
     });
     expect(stackSource.source).toMatch(/\/integration\/routes\.ts$/);
     expect(stackSource.line ?? 0).toBeGreaterThan(0);

@@ -1,6 +1,6 @@
+import { describe, expect, it } from 'vitest';
 import { iocHeaderDeclaration } from '@metriccanvas/page/internal';
 import { parsePage } from '@metriccanvas/page';
-import { describe, expect, it } from 'vitest';
 import branches from '../../../../packages/page/fixtures/contract-valid/period-query-branches.json';
 import modes from '../../../../packages/page/fixtures/contract-valid/time-modes-page.json';
 import mixedFields from '../../../../packages/page/fixtures/contract-valid/query-mode-binding-branches-page.json';
@@ -19,6 +19,7 @@ import {
   dateBindingChoices,
   editReportDate,
 } from '../../src/lib/workbench/editing/report-date-edit';
+import { requireFixtureValue } from '../support/require-fixture-value';
 function draft(): CanvasAuthoringDraft {
   const result = createCanvasAuthoringDraft(fixture);
   if (!result.ok) {
@@ -112,7 +113,7 @@ it('Dashboard page-level period editing does not need a report header and preser
   if (sales.type !== 'query') {
     throw Error('query');
   }
-  expect(sales.query.body!.dsl_list[0].filter).toMatchObject({
+  expect(requireFixtureValue(sales.query.body, '销售查询体').dsl_list[0].filter).toMatchObject({
     time: { period: 'day', is_aggregate: false },
   });
   expect(page.iocHeader?.filterIds).toEqual(['period-filter']);

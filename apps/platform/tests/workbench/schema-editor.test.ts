@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pageSchema } from '@metriccanvas/page';
 import { describe, expect, it } from 'vitest';
+import { pageSchema } from '@metriccanvas/page';
 import { versionPolicy } from '@metriccanvas/page/internal';
 import { valueFormatPresets } from '../../src/lib/page-bridge';
 import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
@@ -18,6 +18,7 @@ import {
   moveTableColumn,
 } from '../../src/lib/workbench/editing/schema-editor';
 import { propertyFixture } from './property-fixture';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 const COMMERCIAL_OVERVIEW_PATH = resolve(
   process.cwd(),
@@ -118,7 +119,10 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
     const sections = edited.draft.pageDocument.sections as Array<{
       components: Array<{ id: string; props: Record<string, unknown> }>;
     }>;
-    const bar = sections[0].components.find((c): boolean => c.id === 'bar')!;
+    const bar = requireFixtureValue(
+      sections[0].components.find((c): boolean => c.id === 'bar'),
+      '柱状图',
+    );
     expect(bar.props.rounded).toBe(true);
     expect(bar.props.actions).toEqual(propertyFixture().sections[0].components[2].props.actions);
   });
@@ -146,16 +150,19 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
     if (!moved.ok) {
       return;
     }
-    const afterTable = (
-      moved.draft.pageDocument.sections as Array<{
-        components: Array<{
-          id: string;
-          props: {
-            columns: Array<{ title?: string; sortable?: boolean; navigate?: { page: string } }>;
-          };
-        }>;
-      }>
-    )[1].components.find((c): boolean => c.id === 'global-overview-table')!;
+    const afterTable = requireFixtureValue(
+      (
+        moved.draft.pageDocument.sections as Array<{
+          components: Array<{
+            id: string;
+            props: {
+              columns: Array<{ title?: string; sortable?: boolean; navigate?: { page: string } }>;
+            };
+          }>;
+        }>
+      )[1].components.find((c): boolean => c.id === 'global-overview-table'),
+      '移动后的表格',
+    );
     expect(afterTable.props.columns[0].title).toBe(beforeCols[1].title);
     expect(afterTable.props.columns[1].title).toBe(beforeCols[0].title);
 
@@ -168,16 +175,19 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
     if (!updated.ok) {
       return;
     }
-    const col0 = (
-      updated.draft.pageDocument.sections as Array<{
-        components: Array<{
-          id: string;
-          props: {
-            columns: Array<{ sortable?: boolean; link?: boolean; navigate?: { href: string } }>;
-          };
-        }>;
-      }>
-    )[1].components.find((c): boolean => c.id === 'global-overview-table')!.props.columns[0];
+    const col0 = requireFixtureValue(
+      (
+        updated.draft.pageDocument.sections as Array<{
+          components: Array<{
+            id: string;
+            props: {
+              columns: Array<{ sortable?: boolean; link?: boolean; navigate?: { href: string } }>;
+            };
+          }>;
+        }>
+      )[1].components.find((c): boolean => c.id === 'global-overview-table'),
+      '更新后的首列',
+    ).props.columns[0];
     expect(col0.sortable).toBe(false);
     expect(col0.link).toBe(true);
     expect(col0.navigate).toEqual({ href: '/pages/business-decision-all-details' });
@@ -231,15 +241,19 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
     };
     const allLocator = { sectionId: 'union-pinned-metric-filter', componentId: 'upm-kpi-all-card' };
 
-    const kpiSection = (
-      created.draft.pageDocument.sections as Array<{
-        id: string;
-        components: Array<{ id: string; props: Record<string, unknown> }>;
-      }>
-    ).find((s): boolean => s.id === 'union-pinned-metric-filter')!;
-    const commercialProps = kpiSection.components.find(
-      (c): boolean => c.id === 'upm-kpi-commercial-card',
-    )!.props;
+    const kpiSection = requireFixtureValue(
+      (
+        created.draft.pageDocument.sections as Array<{
+          id: string;
+          components: Array<{ id: string; props: Record<string, unknown> }>;
+        }>
+      ).find((s): boolean => s.id === 'union-pinned-metric-filter'),
+      '指标分区',
+    );
+    const commercialProps = requireFixtureValue(
+      kpiSection.components.find((c): boolean => c.id === 'upm-kpi-commercial-card'),
+      '经营指标卡',
+    ).props;
     const inspection = inspectComponentSchema('metricCard', commercialProps);
     expect(inspection.type).toBe('metricCard');
     expect(inspection.scalars.some((field): boolean => field.key === 'showTrendArrows')).toBe(true);
@@ -267,16 +281,23 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
       return;
     }
 
-    const afterSection = (
-      scalarEdited.draft.pageDocument.sections as Array<{
-        id: string;
-        components: Array<{ id: string; props: Record<string, unknown> }>;
-      }>
-    ).find((s): boolean => s.id === 'union-pinned-metric-filter')!;
-    const commercialAfter = afterSection.components.find(
-      (c): boolean => c.id === 'upm-kpi-commercial-card',
-    )!;
-    const allAfter = afterSection.components.find((c): boolean => c.id === 'upm-kpi-all-card')!;
+    const afterSection = requireFixtureValue(
+      (
+        scalarEdited.draft.pageDocument.sections as Array<{
+          id: string;
+          components: Array<{ id: string; props: Record<string, unknown> }>;
+        }>
+      ).find((s): boolean => s.id === 'union-pinned-metric-filter'),
+      '修改后的指标分区',
+    );
+    const commercialAfter = requireFixtureValue(
+      afterSection.components.find((c): boolean => c.id === 'upm-kpi-commercial-card'),
+      '修改后的经营指标卡',
+    );
+    const allAfter = requireFixtureValue(
+      afterSection.components.find((c): boolean => c.id === 'upm-kpi-all-card'),
+      '修改后的全部指标卡',
+    );
 
     expect(
       (commercialAfter.props.rows as Array<{ label: string; action: unknown }>)[0],

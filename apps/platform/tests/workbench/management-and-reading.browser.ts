@@ -137,7 +137,15 @@ test('java CDI asset adapter sends auth/operator/cftk headers and surfaces 401 e
 
   await page.goto('/manage');
   await expect(page.getByText('单源明细宽表')).toBeVisible();
-  expect(capturedHeaders.some((h): boolean => h.method === 'GET' && h.auth === 'fixture' && h.op === identity.operatorId && h.cftk === 'cftk-token-value')).toBe(true);
+  expect(
+    capturedHeaders.some(
+      (h): boolean =>
+        h.method === 'GET' &&
+        h.auth === 'fixture' &&
+        h.op === identity.operatorId &&
+        h.cftk === 'cftk-token-value',
+    ),
+  ).toBe(true);
 
   await page.getByRole('link', { name: '基本信息', exact: true }).click();
   await page.getByLabel('页面标题').fill('CDI 修订标题');

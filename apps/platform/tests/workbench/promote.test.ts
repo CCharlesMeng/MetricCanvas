@@ -11,6 +11,7 @@ import {
   type FormulaTrace,
 } from '../../src/lib/workbench/publishing/promote';
 import fixtureDocuments from './fixtures/promote-cases.json';
+import { requireFixtureValue } from '../support/require-fixture-value';
 const fixtures: Record<string, unknown>[] = fixtureDocuments;
 const TRANSIENT_ID = 'ask-transient-8f2c3a1b';
 const CAPTURED_AT = '2026-08-12T00:00:00+08:00';
@@ -180,7 +181,10 @@ describe('沉淀为报告:保留查询定义与内嵌初始行,去掉筛选绑�
       fields: unknown;
       source: { type: string; initial: unknown; query: Record<string, unknown> };
     };
-    const original = fixtureDocuments[2].dataSources['region-gmv']!;
+    const original = requireFixtureValue(
+      fixtureDocuments[2].dataSources['region-gmv'],
+      '区域交易额数据源',
+    );
     // 查询定义保留(口径溯源),仅少了 filterBindings;初始行冻结在采集时点。
     expect(source.source.query).toEqual({
       language: 'dqe',

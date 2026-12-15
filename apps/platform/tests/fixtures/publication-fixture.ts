@@ -12,6 +12,7 @@ import type {
   HumanConfirmationPort,
   PublicationPort,
 } from '../../src/lib/workbench/publishing/authoring-publication';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 type FixtureSources = Record<
   string,
@@ -36,9 +37,10 @@ function applyParameterSelection(
   candidate: Candidate,
   selection: { parameterId: string; selected: boolean },
 ): void {
-  const summary = candidate.parameterSummary.find(
-    (p): boolean => p.parameterId === selection.parameterId,
-  )!;
+  const summary = requireFixtureValue(
+    candidate.parameterSummary.find((p): boolean => p.parameterId === selection.parameterId),
+    '参数摘要',
+  );
   const dataSources = candidate.document.dataSources as FixtureSources;
   if (!selection.selected) {
     summary.selected = false;
@@ -61,16 +63,22 @@ function applyParameterSelection(
   Object.assign(
     summary,
     clone(
-      originalCandidate.parameterSummary.find(
-        (p): boolean => p.parameterId === selection.parameterId,
-      )!,
+      requireFixtureValue(
+        originalCandidate.parameterSummary.find(
+          (p): boolean => p.parameterId === selection.parameterId,
+        ),
+        '原始参数摘要',
+      ),
     ),
   );
   (candidate.document.params as unknown[]).push(
     clone(
-      (originalCandidate.document.params as Array<{ id: string }>).find(
-        (p): boolean => p.id === selection.parameterId,
-      )!,
+      requireFixtureValue(
+        (originalCandidate.document.params as Array<{ id: string }>).find(
+          (p): boolean => p.id === selection.parameterId,
+        ),
+        '原始参数声明',
+      ),
     ),
   );
   const originalSources = originalCandidate.document.dataSources as FixtureSources;
@@ -99,7 +107,12 @@ function clearRetainedDimensionDefaults(candidate: Candidate): void {
 }
 
 export function publicationExample(id = 'candidate-dimension-bindings'): Candidate {
-  return clone(vectors.cases.find((v): boolean => v.id === id)!.input) as Candidate;
+  return clone(
+    requireFixtureValue(
+      vectors.cases.find((v): boolean => v.id === id),
+      '发布用例',
+    ).input,
+  ) as Candidate;
 }
 export function createPublicationFixture(): PublicationFixture {
   let candidate = publicationExample();

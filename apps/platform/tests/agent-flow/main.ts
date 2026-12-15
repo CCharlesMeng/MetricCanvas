@@ -17,6 +17,7 @@ import type {
 import FixtureChat from './FixtureChat.svelte';
 import example from '../workbench/fixtures/flow-page.json';
 import interactionExample from '../workbench/fixtures/platform-interaction-audit.json';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 const parsed = normalizePageDocument({ ...example, schemaVersion: versionPolicy.current });
 if (!parsed.ok) {
@@ -58,11 +59,17 @@ let lastIntent: string | null = null;
 const openings: string[] = [];
 let finishSession = (): void => {};
 let finishTurn = (): void => {};
-document.getElementById('complete-turn')!.addEventListener('click', (): void => finishTurn());
-const completeButton = document.getElementById('complete-session')!;
+requireFixtureValue(document.getElementById('complete-turn'), '完成轮次按钮').addEventListener(
+  'click',
+  (): void => finishTurn(),
+);
+const completeButton = requireFixtureValue(
+  document.getElementById('complete-session'),
+  '完成会话按钮',
+);
 completeButton.addEventListener('click', (): void => finishSession());
 function log(): void {
-  document.querySelector('pre')!.textContent = JSON.stringify(
+  requireFixtureValue(document.querySelector('pre'), '状态展示区域').textContent = JSON.stringify(
     {
       sessions,
       openings,
@@ -87,8 +94,8 @@ function info(pageId: string): PageInfoRecord {
   const record = stored(pageId);
   return {
     pageId,
-    resourceId: 'resource-' + pageId,
-    revisionId: 'r' + record.number,
+    resourceId: `resource-${pageId}`,
+    revisionId: `r${record.number}`,
     title: String(record.document.meta?.title),
     description: record.document.meta?.description ?? '',
     accessPath: record.path,
@@ -97,7 +104,7 @@ function info(pageId: string): PageInfoRecord {
 }
 function updateInfo(target: PageInfoRecord, changes: PageInfoChanges): PageInfoRecord {
   const record = stored(target.pageId);
-  if (target.revisionId !== 'r' + record.number) {
+  if (target.revisionId !== `r${record.number}`) {
     throw Error('冲突');
   }
   record.document = {
@@ -144,7 +151,7 @@ const dialogueAdapter: PlatformDialogueAdapter = {
         throw Error('指定会话恢复失败');
       }
       const sessionId =
-        input.sessionId ?? 'cloud-session-' + ++sessions + '-' + crypto.randomUUID().slice(0, 8);
+        input.sessionId ?? `cloud-session-${++sessions}-${crypto.randomUUID().slice(0, 8)}`;
       openings.push(sessionId);
       log();
       return { sessionId };
@@ -154,7 +161,7 @@ const dialogueAdapter: PlatformDialogueAdapter = {
       sendCount++;
       lastInput = request.input.documentJson;
       lastIntent = request.intent;
-      messages.update((items): string[] => [...items, '你：' + request.question]);
+      messages.update((items): string[] => [...items, `你：${request.question}`]);
       log();
       if (new URL(location.href).searchParams.has('delayTurn')) {
         await new Promise<void>(
@@ -167,8 +174,7 @@ const dialogueAdapter: PlatformDialogueAdapter = {
       if (request.intent === 'adjust') {
         const component = document.sections[0].components[0];
         if (component.type === 'text') {
-          component.props.body =
-            '云宝替身基于前端最新标题「' + String(component.props.title) + '」补充了说明。';
+          component.props.body = `云宝替身基于前端最新标题「${String(component.props.title)}」补充了说明。`;
         }
       }
       const previous = records.get(document.id);
@@ -196,8 +202,8 @@ function receipt(pageId: string): AssetReceipt {
   return {
     retCode: 'CBC.0000',
     page_id: pageId,
-    page_metadata_id: 'resource-' + pageId,
-    revision_id: 'r' + record.number,
+    page_metadata_id: `resource-${pageId}`,
+    revision_id: `r${record.number}`,
     revision_number: record.number,
     is_draft: record.isDraft,
     page_metadata_definition: JSON.stringify(record.document),
@@ -208,7 +214,7 @@ window.fetch = async (input, init): Promise<Response> => {
   if (!url.pathname.startsWith('/fixture-assets')) {
     return originalFetch(input, init);
   }
-  const id = url.pathname.split('/').at(-1)!;
+  const id = requireFixtureValue(url.pathname.split('/').at(-1), '页面标识');
   if (id === 'user-page-metadata') {
     return Response.json({
       retCode: 'CBC.0000',
@@ -233,7 +239,7 @@ if (!location.pathname.startsWith('/flow/')) {
 }
 log();
 const platform = await mountPlatform(
-  document.getElementById('app')!,
+  requireFixtureValue(document.getElementById('app'), '应用挂载点'),
   {
     routeBase: '/flow',
     readConfig: (): {
@@ -256,8 +262,11 @@ const platform = await mountPlatform(
   false,
 );
 
-document.getElementById('new-session')!.addEventListener('click', (): void => {
-  const url = new URL(platform.services.navigation.current());
-  url.searchParams.delete('sessionId');
-  void platform.services.navigation.navigate(url);
-});
+requireFixtureValue(document.getElementById('new-session'), '新会话按钮').addEventListener(
+  'click',
+  (): void => {
+    const url = new URL(platform.services.navigation.current());
+    url.searchParams.delete('sessionId');
+    void platform.services.navigation.navigate(url);
+  },
+);

@@ -176,8 +176,14 @@ it('shares the trusted candidate port with reading and workbench preview gateway
     constraints: { dimensions: {}, times: {} },
   };
   const signal = new AbortController().signal;
-  await services.dataGateway.fetchFilterCandidates!(request, { signal });
-  await services.workbenchGateway.fetchFilterCandidates!(request, { signal });
+  if (
+    !services.dataGateway.fetchFilterCandidates ||
+    !services.workbenchGateway.fetchFilterCandidates
+  ) {
+    throw Error('阅读与工作台预览均须提供维度候选查询');
+  }
+  await services.dataGateway.fetchFilterCandidates(request, { signal });
+  await services.workbenchGateway.fetchFilterCandidates(request, { signal });
   expect(fetchFilterCandidates).toHaveBeenCalledTimes(2);
   session.destroy();
 });

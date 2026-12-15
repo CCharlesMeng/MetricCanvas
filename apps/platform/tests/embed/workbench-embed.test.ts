@@ -1,6 +1,6 @@
+import { type Mock, afterEach, describe, expect, it, vi } from 'vitest';
 import { mountWorkbench, type WorkbenchEmbedOptions } from '../../src/embed/entry';
 import { mountPlatform } from '../../src/lib/integration/mount';
-import { type Mock, afterEach, describe, expect, it, vi } from 'vitest';
 import type { DisplayInputs, RuntimeDataGateway } from '@metriccanvas/engine';
 import {
   createPlatformNavigation,

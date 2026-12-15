@@ -11,6 +11,7 @@ import {
   createCanvasAuthoringDraft,
 } from '../../src/lib/workbench/editing/document-edit';
 import type { PageRevision } from '../../src/lib/page-assets/contract';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 const document: PageDocument = {
   schemaVersion: '6.5',
@@ -119,7 +120,10 @@ it('sends the flushed unsaved frontend document without saving or reading a remo
   await agent.start('重复点击');
   expect(send).toHaveBeenCalledTimes(1);
   await agent.applyPreview(edited('现有组件更新的内容').pageDocument);
-  finish({ requestId: captured!.requestId, status: 'completed' });
+  finish({
+    requestId: requireFixtureValue(captured, '已捕获的对话请求').requestId,
+    status: 'completed',
+  });
   await pending;
   expect(f.coordinator.snapshot().languageLocked).toBe(false);
   expect(JSON.stringify(f.coordinator.snapshot().draft)).toContain('现有组件更新的内容');
@@ -254,7 +258,10 @@ it('aborts on disposal and rejects the stale component and send receipts', async
   agent.dispose();
   expect(cancel?.aborted).toBe(true);
   await expect(agent.applyPage('p')).rejects.toThrow('不属于');
-  finish({ requestId: captured!.requestId, status: 'completed' });
+  finish({
+    requestId: requireFixtureValue(captured, '已捕获的对话请求').requestId,
+    status: 'completed',
+  });
   await pending;
   expect(f.coordinator.snapshot().languageLocked).toBe(false);
   expect(f.getLatest).toHaveBeenCalledTimes(1);

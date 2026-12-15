@@ -5,6 +5,7 @@ import {
   createCanvasAuthoringDraft,
 } from '../../src/lib/workbench/editing/document-edit';
 import { editProperty, propertyControls } from '../../src/lib/workbench/editing/property-edit';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 function draft(): CanvasAuthoringDraft {
   const result = createCanvasAuthoringDraft(sample);
@@ -17,7 +18,10 @@ function componentProps(document: Record<string, unknown>, id: string): Record<s
   const sections = document.sections as Array<{
     components: Array<{ id: string; props: Record<string, unknown> }>;
   }>;
-  return sections[0].components.find((c): boolean => c.id === id)!.props;
+  return requireFixtureValue(
+    sections[0].components.find((c): boolean => c.id === id),
+    '图表组件',
+  ).props;
 }
 it('switches field and constant sources atomically while keeping data sources unchanged', (): void => {
   const original = draft();

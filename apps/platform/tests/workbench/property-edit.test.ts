@@ -1,5 +1,5 @@
-import { versionPolicy } from '@metriccanvas/page';
 import { expect, it } from 'vitest';
+import { versionPolicy } from '@metriccanvas/page';
 import {
   type CanvasAuthoringDraft,
   createCanvasAuthoringDraft,
@@ -10,6 +10,7 @@ import {
   type PropertyEdit,
 } from '../../src/lib/workbench/editing/property-edit';
 import { propertyFixture } from './property-fixture';
+import { requireFixtureValue } from '../support/require-fixture-value';
 function setup(): CanvasAuthoringDraft {
   const result = createCanvasAuthoringDraft(propertyFixture());
   if (!result.ok) {
@@ -39,7 +40,10 @@ function apply(
   return {
     original,
     result: result.draft,
-    props: components[0].components.find((c): boolean => c.id === id)!.props,
+    props: requireFixtureValue(
+      components[0].components.find((c): boolean => c.id === id),
+      '属性编辑组件',
+    ).props,
   };
 }
 it.each([

@@ -12,6 +12,7 @@ import {
   type CanvasAuthoringDraft,
   createCanvasAuthoringDraft,
 } from '../../src/lib/workbench/editing/document-edit';
+import { requireFixtureValue } from '../support/require-fixture-value';
 function draft(title: string): CanvasAuthoringDraft {
   const result = createCanvasAuthoringDraft({
     schemaVersion: '6.5',
@@ -124,13 +125,12 @@ describe('durable serial authoring operations', (): void => {
     const commands: DurableSaveCommand[] = [];
     port.save = vi.fn<StableSavePort['save']>((command): Promise<StrongSaved> => {
       commands.push(command);
-      expect(
-        writes.some((state): boolean =>
-          state.queue.some(
-            (item): boolean => item.command?.context.operationId === command.context.operationId,
-          ),
-        ),
-      ).toBe(true);
+      function containsCommand(state: DurableAuthoringState): boolean {
+        return state.queue.some(
+          (item): boolean => item.command?.context.operationId === command.context.operationId,
+        );
+      }
+      expect(writes.some(containsCommand)).toBe(true);
       return commands.length === 1
         ? new Promise<StrongSaved>((resolve): void => {
             finish = resolve;
@@ -361,7 +361,7 @@ describe('explicit manual save', (): void => {
   it('refresh restores local dirty content without sending and keeps a lost acknowledgement on its original operation', async (): Promise<void> => {
     const { sync, port, writes } = setup(true);
     await sync.enqueue(draft('local'), 'input', true);
-    const local = structuredClone(writes.at(-1)!);
+    const local = structuredClone(requireFixtureValue(writes.at(-1), '最后写入的工作副本'));
     sync.dispose();
     const write = vi.fn(
       async (_scope, version: number, _value: DurableAuthoringState): Promise<number> =>

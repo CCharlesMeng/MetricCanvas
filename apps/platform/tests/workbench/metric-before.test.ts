@@ -8,6 +8,7 @@ import {
   editComponent,
 } from '../../src/lib/workbench/editing/document-edit';
 import { editProperty, propertyControls } from '../../src/lib/workbench/editing/property-edit';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 const locator = { sectionId: 'equation', componentId: 'product-card' };
 function setup(): CanvasAuthoringDraft {
@@ -22,15 +23,18 @@ function setup(): CanvasAuthoringDraft {
 function components(
   document: Record<string, unknown>,
 ): Array<{ id: string; layout: { span: number; before?: { text: string; gap?: number } } }> {
-  return (
-    document.sections as Array<{
-      id: string;
-      components: Array<{
+  return requireFixtureValue(
+    (
+      document.sections as Array<{
         id: string;
-        layout: { span: number; before?: { text: string; gap?: number } };
-      }>;
-    }>
-  ).find((s): boolean => s.id === 'equation')!.components;
+        components: Array<{
+          id: string;
+          layout: { span: number; before?: { text: string; gap?: number } };
+        }>;
+      }>
+    ).find((s): boolean => s.id === 'equation'),
+    '指标组件',
+  ).components;
 }
 it('布局入口修改前置文字和间距，保存重开保留，数据源不变', (): void => {
   const draft = setup();

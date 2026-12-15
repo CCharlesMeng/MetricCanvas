@@ -7,6 +7,7 @@ import {
   type InlineSaveReceipt,
   type VerifiedParameterSource,
 } from '../../src/lib/workbench/publishing/inline-parameter-publication';
+import { requireFixtureValue } from '../support/require-fixture-value';
 type PublicationFixture = {
   api: ReturnType<typeof createInlineParameterPublication>;
   save: Mock<(_document: PageDocument, _key: string) => Promise<InlineSaveReceipt>>;
@@ -51,7 +52,11 @@ function setup(status: 'queued' | 'unknown' | 'confirmed' = 'queued'): Publicati
 it('requires current preview, saves only the unfilled template once, and does not call queued a publication', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare();
-  f.api.select(f.api.snapshot().extraction!.candidates.map((c): string => c.id));
+  f.api.select(
+    requireFixtureValue(f.api.snapshot().extraction, '参数提取结果').candidates.map(
+      (c): string => c.id,
+    ),
+  );
   await f.api.confirmAndPublish();
   expect(f.save).not.toHaveBeenCalled();
   await f.api.preview();
@@ -73,7 +78,11 @@ it('requires current preview, saves only the unfilled template once, and does no
 it('invalidates preview on input, selection and source change', async (): Promise<void> => {
   const f = setup();
   await f.api.prepare();
-  f.api.select(f.api.snapshot().extraction!.candidates.map((c): string => c.id));
+  f.api.select(
+    requireFixtureValue(f.api.snapshot().extraction, '参数提取结果').candidates.map(
+      (c): string => c.id,
+    ),
+  );
   await f.api.preview();
   f.api.setInputs({ wrong: 'x' });
   await f.api.confirmAndPublish();

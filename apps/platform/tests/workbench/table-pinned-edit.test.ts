@@ -8,6 +8,7 @@ import {
   pinnedTableControl,
 } from '../../src/lib/workbench/editing/table-pinned-edit';
 import { versionPolicy } from '@metriccanvas/page/internal';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 function findTable(
   document: Record<string, unknown>,
@@ -18,8 +19,14 @@ function findTable(
     id: string;
     components: Array<Record<string, unknown>>;
   }>;
-  const section = sections.find((item): boolean => item.id === sectionId)!;
-  return section.components.find((item): boolean => item.id === componentId)!;
+  const section = requireFixtureValue(
+    sections.find((item): boolean => item.id === sectionId),
+    '表格分区',
+  );
+  return requireFixtureValue(
+    section.components.find((item): boolean => item.id === componentId),
+    '表格组件',
+  );
 }
 
 function buildTopLevelUnionDoc(): Record<string, unknown> {
@@ -28,7 +35,10 @@ function buildTopLevelUnionDoc(): Record<string, unknown> {
     id: string;
     components: Array<Record<string, unknown>>;
   }>;
-  const unionSection = sections.find((item): boolean => item.id === 'union-pinned-metric-filter')!;
+  const unionSection = requireFixtureValue(
+    sections.find((item): boolean => item.id === 'union-pinned-metric-filter'),
+    '固定表头分区',
+  );
   const tabs = unionSection.components.find((item): boolean => item.id === 'upm-detail-tabs') as {
     props: { tabs: Array<{ components: Array<Record<string, unknown>> }> };
   };
@@ -303,9 +313,13 @@ it('supports direct pinnedTableControl and editPinnedTable on 6.144 acceptance f
       props: { tabs: Array<{ components: Array<Record<string, unknown>> }> };
     }>;
   }>;
-  const tabsComp = sections
-    .find((item): boolean => item.id === 'union-pinned-metric-filter')!
-    .components.find((item): boolean => item.id === 'upm-detail-tabs')!;
+  const tabsComp = requireFixtureValue(
+    requireFixtureValue(
+      sections.find((item): boolean => item.id === 'union-pinned-metric-filter'),
+      '固定表头分区',
+    ).components.find((item): boolean => item.id === 'upm-detail-tabs'),
+    '嵌套标签组件',
+  );
   const nestedTable = tabsComp.props.tabs[0].components[0];
 
   const control = pinnedTableControl(nestedTable);

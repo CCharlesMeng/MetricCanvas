@@ -1,10 +1,10 @@
+import { afterEach, expect, it, vi } from 'vitest';
 import type { OperationLookup } from '../../src/lib/workbench/session/sync-protocol';
 import type {
   OperationContext,
   DraftRef,
 } from '../../src/lib/workbench/session/coordinator-helpers';
 import { type PageDocument, normalizePageDocument } from '@metriccanvas/page';
-import { afterEach, expect, it, vi } from 'vitest';
 import {
   createAuthoringSync,
   type DurableAuthoringState,
@@ -26,6 +26,7 @@ import {
   type AuthoringStorage,
   type StoredRecord,
 } from '../../src/lib/workbench/session/authoring-storage';
+import { requireFixtureValue } from '../support/require-fixture-value';
 const scope = { actorId: 'alice', workspaceId: 'w', pageId: 'p' };
 const base = { pageId: 'p', revisionId: 'r1', resourceId: 'resource' };
 function draft(title = 'offline'): CanvasAuthoringDraft {
@@ -533,7 +534,7 @@ it('language reads and receipts wait for initial protection while an empty canva
   );
   expect(coordinator.acceptSavedDraft(savedDraft)).toBe(true);
   await settle();
-  vi.mocked(port.readSavedDraft!).mockClear();
+  vi.mocked(requireFixtureValue(port.readSavedDraft, '已保存工作副本读取接口')).mockClear();
   expect(coordinator.snapshot()).toMatchObject({
     loading: false,
     sync: { pending: 0, protection: 'pending' },

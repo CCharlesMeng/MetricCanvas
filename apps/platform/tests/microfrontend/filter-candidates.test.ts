@@ -2,6 +2,7 @@ import type { FilterCandidatesGateway } from '@metriccanvas/engine';
 import { expect, it, vi } from 'vitest';
 import { createPlatformSession } from '../../src/lib/integration/session';
 import { platformFilterCandidates } from '../../src/lib/integration/filter-candidates';
+import { requireFixtureValue } from '../support/require-fixture-value';
 const config = {
   operatorId: 'a',
   workspaceId: 'w',
@@ -30,10 +31,10 @@ it('rejects malformed ports and forwards the canonical request', async (): Promi
   const fetchFilterCandidates = vi.fn(
     async (): Promise<{ kind: 'unconfigured' }> => ({ kind: 'unconfigured' as const }),
   );
-  await platformFilterCandidates({ fetchFilterCandidates }, session)!.fetchFilterCandidates(
-    request,
-    { signal: new AbortController().signal },
-  );
+  await requireFixtureValue(
+    platformFilterCandidates({ fetchFilterCandidates }, session),
+    '维度候选网关',
+  ).fetchFilterCandidates(request, { signal: new AbortController().signal });
   expect(fetchFilterCandidates.mock.calls).toHaveLength(1);
   session.destroy();
 });
@@ -50,18 +51,21 @@ it('cancels and rejects a late receipt after identity invalidation', async (): P
   });
   let release!: (value: { kind: 'unconfigured' }) => void;
   let signal: AbortSignal | undefined;
-  const pending = platformFilterCandidates(
-    {
-      fetchFilterCandidates: (
-        _request: unknown,
-        options: { signal: AbortSignal },
-      ): Promise<unknown> => {
-        signal = options.signal;
-        return new Promise((resolve): ((value: unknown) => void) => (release = resolve));
+  const pending = requireFixtureValue(
+    platformFilterCandidates(
+      {
+        fetchFilterCandidates: (
+          _request: unknown,
+          options: { signal: AbortSignal },
+        ): Promise<unknown> => {
+          signal = options.signal;
+          return new Promise((resolve): ((value: unknown) => void) => (release = resolve));
+        },
       },
-    },
-    session,
-  )!.fetchFilterCandidates(request, { signal: new AbortController().signal });
+      session,
+    ),
+    '维度候选网关',
+  ).fetchFilterCandidates(request, { signal: new AbortController().signal });
   current = { ...config, operatorId: 'b' };
   session.readConfig();
   expect(signal?.aborted).toBe(true);

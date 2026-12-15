@@ -17,6 +17,7 @@ import {
   createAuthoringCoordinator,
   confirmedPageAssetCapabilities,
 } from '../src/lib/workbench/session/authoring-coordinator';
+import { requireFixtureValue } from './support/require-fixture-value';
 
 const document: PageDocument = {
   schemaVersion: '6.5',
@@ -114,7 +115,7 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
     dimensionIdentities: Object.fromEntries(
       Object.keys(tokensSource.dataSources).map((id): [string, { 区域: string }] => [
         id,
-        { '区域': 'region' },
+        { 区域: 'region' },
       ]),
     ),
   });
@@ -357,7 +358,7 @@ it('persists a single-attempt write and does not resend after reconnect, retry o
   sync.setOnline(true);
   sync.dispose();
   const reopened = createAuthoringSync({
-    initial: stored!,
+    initial: requireFixtureValue(stored, '持久化工作副本'),
     restoredVersion: version,
     storage,
     port,
@@ -418,9 +419,8 @@ it.each(wireVectors.unknownHttp)(
 );
 
 it('never replaces injected asset-only configuration with local development defaults', async (): Promise<void> => {
-  const { installLocalDevRuntimeConfig, readPageAssetsRuntimeConfig } = await import(
-    '../src/lib/runtime-config'
-  );
+  const { installLocalDevRuntimeConfig, readPageAssetsRuntimeConfig } =
+    await import('../src/lib/runtime-config');
   installRuntimeConfig(config);
   installLocalDevRuntimeConfig();
   expect(readPageAssetsRuntimeConfig()).toEqual(config);
@@ -478,7 +478,7 @@ it('keeps Java wire fields inside the adapter', async (): Promise<void> => {
   const root = 'apps/platform/src';
   const sources = readdirSync(root, { recursive: true, withFileTypes: true });
   for (const entry of sources) {
-    if (!entry.isFile() || !/\.(ts|svelte)$/.test(entry.name)) {
+    if (!entry.isFile() || !/\.(?:ts|svelte)$/.test(entry.name)) {
       continue;
     }
     const file = `${entry.parentPath}/${entry.name}`;
@@ -516,9 +516,8 @@ it('replaces the local confirmed projection after rollback even when revision nu
 });
 
 it('preserves the AI receipt across repeated reopenings with an eventually consistent GET', async (): Promise<void> => {
-  const { createAuthoringCoordinator, confirmedPageAssetCapabilities } = await import(
-    '../src/lib/workbench/session/authoring-coordinator'
-  );
+  const { createAuthoringCoordinator, confirmedPageAssetCapabilities } =
+    await import('../src/lib/workbench/session/authoring-coordinator');
   installRuntimeConfig(config);
   const api = createPageAssetsClient({
     fetchImpl: async (): Promise<Response> =>

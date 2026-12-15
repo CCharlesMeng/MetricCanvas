@@ -1,5 +1,5 @@
-import iocHeaderPage from '../../../../packages/page/fixtures/contract-valid/ioc-header-section-placement.json';
 import { describe, expect, it } from 'vitest';
+import iocHeaderPage from '../../../../packages/page/fixtures/contract-valid/ioc-header-section-placement.json';
 import { validate } from '@metriccanvas/page';
 import documentFixture from './fixtures/document-edit.json';
 import {
@@ -13,6 +13,7 @@ import {
   moveComponent,
   unitOfDataSource,
 } from '../../src/lib/workbench/editing/document-edit';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 function assembled(): Record<string, unknown> {
   return structuredClone(documentFixture);
@@ -43,7 +44,7 @@ describe('画布与配置面板的本地文档改写', (): void => {
       container?: 'plain' | 'panel' | 'card';
       components: Array<Record<string, unknown>>;
     }>;
-    const secondaryComponent = sections[0].components.pop()!;
+    const secondaryComponent = requireFixtureValue(sections[0].components.pop(), '次要组件');
     sections[0].title = '可暂时为空';
     sections[0].container = 'card';
     sections.push({ id: 'secondary', components: [secondaryComponent] });
@@ -126,7 +127,10 @@ describe('画布与配置面板的本地文档改写', (): void => {
       query: { language: 'dqe' },
       initial: { totalCount: 7 },
     });
-    expect(Object.keys(unit!.fields)).toEqual(['region', 'tokens']);
+    expect(Object.keys(requireFixtureValue(unit, '数据源单元').fields)).toEqual([
+      'region',
+      'tokens',
+    ]);
   });
 
   it('组件候选由推荐唯一实现给出:硬闸拒绝的形态带原因', (): void => {

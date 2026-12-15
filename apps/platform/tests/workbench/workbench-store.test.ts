@@ -26,6 +26,7 @@ import {
 } from '../../src/lib/workbench/workbench-actions';
 import { WorkbenchStore } from '../../src/lib/workbench/workbench-store.svelte';
 import documentFixture from './fixtures/document-edit.json';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 function fixtureRevision(id = 'r1', revisionNumber = 1, isDraft = true): PageRevision {
   const doc = structuredClone(documentFixture) as unknown as PageRevision['document'];
@@ -122,7 +123,7 @@ describe('WorkbenchStore 响应式状态与派生投影', (): void => {
     const { store, coordinator, revision, unsubscribe } = setupStore();
     await coordinator.load(revision.pageId);
 
-    const first = store.pageModel!.components[0];
+    const first = requireFixtureValue(store.pageModel, '当前页面模型').components[0];
     store.selectedComponent = { sectionId: 'main', componentId: first.componentId };
     expect(store.selectedView?.componentId).toBe(first.componentId);
     expect(store.selectedSpan).toBe(12);
@@ -204,7 +205,7 @@ describe('workbench-actions 直接读写 WorkbenchStore', (): void => {
     applyWorkbenchDocumentEdit(store, { ok: false, message: '模拟改写失败' });
     expect(store.editError).toBe('模拟改写失败');
 
-    const target = store.pageModel!.components[0];
+    const target = requireFixtureValue(store.pageModel, '当前页面模型').components[0];
     dispatchWorkbenchAuthoringIntent(store, {
       type: 'select_component',
       locator: { sectionId: 'main', componentId: target.componentId },

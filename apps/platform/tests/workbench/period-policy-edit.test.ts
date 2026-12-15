@@ -15,6 +15,7 @@ import {
   basicFilterCondition,
   basicConditionSelection,
 } from '../../src/lib/workbench/editing/condition-editor';
+import { requireFixtureValue } from '../support/require-fixture-value';
 const leaf = (period: string): import('@metriccanvas/page/internal').DqeQueryCase => ({
   body: { dsl_list: [{ filter: { time: { period, is_aggregate: true } } }] },
   filterBindings: { period: { target: 'time' } },
@@ -38,8 +39,10 @@ it.each(['body', 'queryModes'] as const)(
       binding: { target: 'time', periodPolicy: { kind: 'fixed', period: 'day' } },
     });
     for (const leaf of dateQueryLeaves(q)) {
-      expect(leaf.body!.dsl_list[0].filter).toEqual({ time: { is_aggregate: true } });
-      expect(leaf.filterBindings!.period).toEqual({
+      expect(requireFixtureValue(leaf.body, '查询体').dsl_list[0].filter).toEqual({
+        time: { is_aggregate: true },
+      });
+      expect(requireFixtureValue(leaf.filterBindings, '筛选绑定').period).toEqual({
         target: 'time',
         periodPolicy: { kind: 'fixed', period: 'day' },
       });
@@ -56,7 +59,9 @@ it('removes a legacy binding from every timeModes leaf', (): void => {
 it('preserves different per-case legacy declarations until explicit migration', (): void => {
   const q = query('queryModes');
   const leaves = dateQueryLeaves(q);
-  leaves[1].body!.dsl_list[0] = { filter: { time: { period: 'day', is_aggregate: false } } };
+  requireFixtureValue(leaves[1].body, '第二个查询体').dsl_list[0] = {
+    filter: { time: { period: 'day', is_aggregate: false } },
+  };
   const before = structuredClone(q);
   expect(
     dateBindingsForFilter(
@@ -73,7 +78,7 @@ it('preserves different per-case legacy declarations until explicit migration', 
     }),
   ).toBe(false);
   expect(q).toEqual(before);
-  delete leaves[1].filterBindings!.period;
+  delete requireFixtureValue(leaves[1].filterBindings, '第二个筛选绑定').period;
   const withGap = structuredClone(q);
   editDateQueryBindings(q, 'period', {
     dataSourceId: 'test',
@@ -96,7 +101,10 @@ it('edits period-mode column conditions through the existing basic editor', (): 
   const choices = filterConditionChoices([
     { id: 'period', type: 'timeRange', display: 'period', label: '统计期间' },
   ]);
-  const quarter = choices.find((choice): boolean => choice.mode === 'quarter')!;
+  const quarter = requireFixtureValue(
+    choices.find((choice): boolean => choice.mode === 'quarter'),
+    '季度选项',
+  );
   const condition = basicFilterCondition(quarter, true);
   expect(condition).toEqual({ filter: 'period', part: 'mode', op: 'eq', value: 'quarter' });
   expect(basicConditionSelection(condition, choices)).toEqual({

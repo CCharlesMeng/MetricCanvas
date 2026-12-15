@@ -147,9 +147,8 @@ describe('Pangu resource and instance boundary', (): void => {
 
   it('shares the version pin across injected readers and the legacy default adapter', async (): Promise<void> => {
     const env = environment();
-    const { createPanguDialogueAdapter, panguDialogueAdapter } = await import(
-      '../../src/lib/dialogue/runtime'
-    );
+    const { createPanguDialogueAdapter, panguDialogueAdapter } =
+      await import('../../src/lib/dialogue/runtime');
     const first = createPanguDialogueAdapter((): { resourceUrl: string; version: string } => ({
       resourceUrl: '/sdk.js',
       version: '1',
@@ -289,7 +288,8 @@ describe('Pangu resource and instance boundary', (): void => {
     const { panguDialogueAdapter: adapter } = await import('../../src/lib/dialogue/runtime');
     const host = env.host();
     const pending = adapter.mount(host);
-    await tick(); // Model navigation while the SDK loads.
+    // Model navigation while the SDK loads.
+    await tick();
     Object.defineProperty(host, 'isConnected', { value: false });
     env.complete(0);
     (await pending)();

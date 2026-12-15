@@ -1,8 +1,9 @@
+import { afterEach, expect, it } from 'vitest';
 import type { Confirmation } from '../../../../metriccanvas-authoring/contracts/authored/publication-contract';
 import { validate } from '@metriccanvas/page';
-import { afterEach, expect, it } from 'vitest';
 import { createAuthoringPublication } from '../../src/lib/workbench/publishing/authoring-publication';
 import { createPublicationFixture } from '../fixtures/publication-fixture';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 const cleanups: Array<() => void> = [];
 afterEach((): void => cleanups.splice(0).forEach((f): void => f()));
@@ -19,8 +20,7 @@ function setup(): ReturnType<typeof createPublicationFixture> & {
     human: fixture.human,
     identity: (): { actorId: string; workspaceId: string } => identity,
     scope: (): string => scope,
-    synchronizedRef: (): typeof fixture.ref =>
-      fixture.ref,
+    synchronizedRef: (): typeof fixture.ref => fixture.ref,
   });
   cleanups.push((): void => api.dispose());
   return {
@@ -55,15 +55,19 @@ it('corrections invalidate preview and bind new version and retained/missing val
   const f = setup();
   await f.api.prepare(true);
   await f.api.preview();
-  const old = f.api.snapshot().candidate!.ref;
+  const old = requireFixtureValue(f.api.snapshot().candidate, '发布候选').ref;
   await f.api.revise({
     retainDimensionValues: false,
     parameterSelections: [{ parameterId: 'segment', selected: false }],
   });
   expect(f.api.snapshot().phase).toBe('review');
   expect(f.api.snapshot().preview).toBeNull();
-  expect(f.api.snapshot().candidate!.ref.candidateVersion).not.toBe(old.candidateVersion);
-  expect(f.api.snapshot().candidate!.parameterSummary[0].valueState).toBe('missing');
+  expect(requireFixtureValue(f.api.snapshot().candidate, '发布候选').ref.candidateVersion).not.toBe(
+    old.candidateVersion,
+  );
+  expect(
+    requireFixtureValue(f.api.snapshot().candidate, '发布候选').parameterSummary[0].valueState,
+  ).toBe('missing');
   await f.api.confirmAndPublish();
   expect(f.counts().human).toBe(0);
   await f.api.preview({ regions: ['APAC'] });
@@ -221,7 +225,10 @@ for (const mutation of ['change', 'delete', 'add'] as const) {
           default?: unknown;
         }>;
         if (mutation === 'change') {
-          params.find((p): boolean => p.id === 'heading')!.default = 'changed';
+          requireFixtureValue(
+            params.find((p): boolean => p.id === 'heading'),
+            '标题参数',
+          ).default = 'changed';
         } else if (mutation === 'delete') {
           result.candidate.document.params = params.filter((p): boolean => p.id !== 'heading');
         } else {
@@ -298,8 +305,9 @@ it('reselecting an offered parameter is a provider correction and requires fresh
   await f.api.revise({ parameterSelections: [{ parameterId: 'segment', selected: false }] });
   await f.api.revise({ parameterSelections: [{ parameterId: 'segment', selected: true }] });
   expect(
-    f.api.snapshot().candidate!.parameterSummary.find((p): boolean => p.parameterId === 'segment')
-      ?.selected,
+    requireFixtureValue(f.api.snapshot().candidate, '发布候选').parameterSummary.find(
+      (p): boolean => p.parameterId === 'segment',
+    )?.selected,
   ).toBe(true);
   expect(f.api.snapshot().preview).toBeNull();
 });

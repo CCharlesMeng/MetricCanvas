@@ -54,7 +54,7 @@ it('direct title updates preserve published state and do not submit unsaved canv
         retCode: 'CBC.0000',
         page_id: 'p',
         page_metadata_id: 'r',
-        revision_id: 'v' + number,
+        revision_id: `v${number}`,
         revision_number: number,
         is_draft: false,
         page_metadata_definition: JSON.stringify(document),

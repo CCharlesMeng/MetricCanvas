@@ -1,6 +1,6 @@
-import { classifyPlatformError } from '../../src/lib/page-assets/error-guidance';
 import { setImmediate as flush } from 'node:timers/promises';
 import { type Mock, describe, expect, it, vi } from 'vitest';
+import { classifyPlatformError } from '../../src/lib/page-assets/error-guidance';
 import { unavailableStableSave } from '../../src/lib/workbench/session/authoring-sync';
 import { listenForSavedDrafts, DRAFT_SAVED_EVENT } from '../../src/lib/dialogue/port';
 import {
@@ -10,6 +10,7 @@ import {
 } from '../../src/lib/workbench/session/authoring-coordinator';
 import { createCanvasAuthoringDraft } from '../../src/lib/workbench/editing/document-edit';
 import { PageAssetsError, type PageRevision } from '../../src/lib/page-assets/contract';
+import { requireFixtureValue } from '../support/require-fixture-value';
 const document = {
   schemaVersion: '6.5',
   layout: 'report',
@@ -75,7 +76,7 @@ describe('authoring coordination public boundary', (): void => {
   it('opens, edits through one working copy, saves once against exact resource/base and preserves provider limits', async (): Promise<void> => {
     const { coordinator, save } = setup();
     await coordinator.load('p');
-    const draft = coordinator.snapshot().draft!;
+    const draft = requireFixtureValue(coordinator.snapshot().draft, '当前工作副本');
     expect(coordinator.replaceDraft(draft)).toBe(true);
     const outcome = await coordinator.save();
     expect(outcome).toMatchObject({
@@ -106,7 +107,7 @@ describe('authoring coordination public boundary', (): void => {
     );
     await coordinator.load('p');
     expect(await coordinator.save()).toMatchObject({ status: 'unknown' });
-    const draft = coordinator.snapshot().draft!;
+    const draft = requireFixtureValue(coordinator.snapshot().draft, '当前工作副本');
     expect(coordinator.replaceDraft(draft)).toBe(false);
     await coordinator.save();
     await coordinator.load('other');
@@ -129,7 +130,9 @@ describe('authoring coordination public boundary', (): void => {
     await coordinator.load('p', { refreshCurrent: true });
     expect(coordinator.snapshot().error).toContain('当前操作尚未结束');
     expect(port.getLatest).toHaveBeenCalledTimes(1);
-    expect(coordinator.replaceDraft(coordinator.snapshot().draft!)).toBe(false);
+    expect(
+      coordinator.replaceDraft(requireFixtureValue(coordinator.snapshot().draft, '当前工作副本')),
+    ).toBe(false);
     identity();
     resolve(revision('r2'));
     expect(await pending).toMatchObject({ status: 'unknown' });

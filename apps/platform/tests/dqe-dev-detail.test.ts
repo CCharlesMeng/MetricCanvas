@@ -6,6 +6,7 @@ import {
   sanitizeDqeDevDetailItem,
   type DqeDevDetailRecord,
 } from '../src/lib/workbench/dev-detail';
+import { requireFixtureValue } from './support/require-fixture-value';
 
 /**
  * 开发期明细通道的实现在平台侧,不随引擎发布(ADR-0071),所以三重闸门与脱敏
@@ -39,10 +40,13 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
 
   it('development 下记录脱敏后的生效 DQE 项:名称保留,筛选值与未知取值掩码', (): void => {
     const records: DqeDevDetailRecord[] = [];
-    const devDetail = createDqeDevDetail({
-      environment: 'development',
-      sink: (record): number => records.push(record),
-    })!;
+    const devDetail = requireFixtureValue(
+      createDqeDevDetail({
+        environment: 'development',
+        sink: (record): number => records.push(record),
+      }),
+      '开发环境 DQE 明细',
+    );
 
     devDetail.record('dqe-exec-1', sentinelItem());
 
@@ -68,22 +72,28 @@ describe('开发期明细通道(显式启用、脱敏、采样、环境限制)',
 
   it('采样:sampleRate 为 0 不记录,随机源大于采样率时跳过', (): void => {
     const zeroRecords: DqeDevDetailRecord[] = [];
-    const zero = createDqeDevDetail({
-      environment: 'development',
-      sampleRate: 0,
-      sink: (record): number => zeroRecords.push(record),
-    })!;
+    const zero = requireFixtureValue(
+      createDqeDevDetail({
+        environment: 'development',
+        sampleRate: 0,
+        sink: (record): number => zeroRecords.push(record),
+      }),
+      '零采样率 DQE 明细',
+    );
     zero.record('dqe-exec-1', { output_metrics: [] });
     expect(zeroRecords).toEqual([]);
 
     const sampledRecords: DqeDevDetailRecord[] = [];
     let next = 0.9;
-    const sampled = createDqeDevDetail({
-      environment: 'development',
-      sampleRate: 0.5,
-      random: (): number => next,
-      sink: (record): number => sampledRecords.push(record),
-    })!;
+    const sampled = requireFixtureValue(
+      createDqeDevDetail({
+        environment: 'development',
+        sampleRate: 0.5,
+        random: (): number => next,
+        sink: (record): number => sampledRecords.push(record),
+      }),
+      '半采样率 DQE 明细',
+    );
     sampled.record('dqe-exec-2', { output_metrics: [] });
     expect(sampledRecords).toEqual([]);
     next = 0.2;

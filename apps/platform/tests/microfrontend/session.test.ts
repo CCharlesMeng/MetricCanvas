@@ -6,6 +6,7 @@ import {
   normalizeRouteBase,
   platformPath,
 } from '../../src/lib/integration/navigation';
+import { requireFixtureValue } from '../support/require-fixture-value';
 const config = {
   pageMetadataBaseUrl: '/java',
   dqeEndpoint: '',
@@ -19,7 +20,9 @@ describe('platform instance boundary', (): void => {
     const headers: string[] = [];
     const fetchImpl = vi.fn(
       async (_input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
-        headers.push(new Headers(init?.headers).get('X-Auth-Token')!);
+        headers.push(
+          requireFixtureValue(new Headers(init?.headers).get('X-Auth-Token'), '鉴权请求头'),
+        );
         return Response.json({ retCode: 'CBC.0000', total: 0, page_metadata_list: [] });
       },
     );

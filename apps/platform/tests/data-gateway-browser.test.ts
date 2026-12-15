@@ -218,18 +218,18 @@ describe('平台浏览器直连 DQE', (): void => {
         started = resolve;
       });
       let upstreamSignal: AbortSignal | null | undefined;
-      const gateway = createInjectedDqeGateway(
-        (_input, init): Promise<Response> =>
-          new Promise<Response>((_resolve, reject): void => {
-            upstreamSignal = init?.signal;
-            upstreamSignal?.addEventListener(
-              'abort',
-              (): void => reject(new DOMException('aborted', 'AbortError')),
-              { once: true },
-            );
-            started();
-          }),
-      );
+      function pendingFetch(_input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+        return new Promise<Response>((_resolve, reject): void => {
+          upstreamSignal = init?.signal;
+          upstreamSignal?.addEventListener(
+            'abort',
+            (): void => reject(new DOMException('aborted', 'AbortError')),
+            { once: true },
+          );
+          started();
+        });
+      }
+      const gateway = createInjectedDqeGateway(pendingFetch);
       const controller = new AbortController();
       const pending =
         kind === 'query'

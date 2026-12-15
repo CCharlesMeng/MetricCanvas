@@ -8,6 +8,7 @@ import { createPlatformSession } from '../../src/lib/integration/session';
 import { createPlatformServices } from '../../src/lib/integration/services';
 import { executeDataSourcePreview } from '../../src/lib/workbench/data-studio/data-source-verify';
 import { withWorkbenchQueryCache } from '../../src/lib/workbench/workbench-query-cache';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 function makeQuery(metric: string, region = '华东'): EffectiveQuery {
   return {
@@ -32,7 +33,7 @@ function makeQuery(metric: string, region = '华东'): EffectiveQuery {
 
 function makePreviewPageDocument(): PageDocument {
   return {
-    schemaVersion: supportedVersions().at(-1)!,
+    schemaVersion: requireFixtureValue(supportedVersions().at(-1), '最新支持版本'),
     id: 'cache-preview-page',
     layout: 'dashboard',
     meta: { title: '试跑缓存复用测试' },
@@ -244,18 +245,24 @@ describe('workbench/workbench-query-cache', (): void => {
     const qb = makeQuery('b');
     const qc = makeQuery('c');
 
-    await cached.fetchData(qa); // cache: [a]
-    await cached.fetchData(qb); // cache: [a, b]
-    await cached.fetchData(qa); // refresh a -> cache: [b, a]
+    // cache: [a]
+    await cached.fetchData(qa);
+    // cache: [a, b]
+    await cached.fetchData(qb);
+    // refresh a -> cache: [b, a]
+    await cached.fetchData(qa);
     expect(fetchData).toHaveBeenCalledTimes(2);
 
-    await cached.fetchData(qc); // evicts b -> cache: [a, c]
+    // evicts b -> cache: [a, c]
+    await cached.fetchData(qc);
     expect(fetchData).toHaveBeenCalledTimes(3);
 
-    await cached.fetchData(qa); // a still cached
+    // a still cached
+    await cached.fetchData(qa);
     expect(fetchData).toHaveBeenCalledTimes(3);
 
-    await cached.fetchData(qb); // b was evicted -> refetched
+    // b was evicted -> refetched
+    await cached.fetchData(qb);
     expect(fetchData).toHaveBeenCalledTimes(4);
 
     // TTL expiry.

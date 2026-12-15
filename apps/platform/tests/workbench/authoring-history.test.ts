@@ -254,7 +254,8 @@ it('restoring an exact old revision saves a new operation against current base a
   expect(old.document).toEqual(vi.mocked(f.port.save).mock.calls[0][0].document);
   await coordinator.restoreRevision(oldRef);
   await settle();
-  expect(f.port.save).toHaveBeenCalledTimes(2); // explicit restore is an action even for equal content
+  // explicit restore is an action even for equal content
+  expect(f.port.save).toHaveBeenCalledTimes(2);
   actorId = 'bob';
   await expect(coordinator.listHistory()).rejects.toThrow();
   await expect(coordinator.restoreRevision(oldRef)).rejects.toThrow();

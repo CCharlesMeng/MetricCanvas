@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 import type { DataGateway } from '@metriccanvas/engine';
 import { DqeGatewayError } from '@metriccanvas/engine/dqe';
 import { validate } from '@metriccanvas/page';
 import reportFixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json';
-import { describe, expect, it, vi } from 'vitest';
 import type { DataContextSnapshot } from '../../src/lib/integration/contract';
 import {
   extractPageDataContext,
@@ -40,6 +40,7 @@ import {
   type CanvasAuthoringDraft,
   type DocumentEditResult,
 } from '../../src/lib/workbench/editing/document-edit';
+import { requireFixtureValue } from '../support/require-fixture-value';
 
 type StudioQuerySources = Record<
   string,
@@ -373,30 +374,36 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     }
     expect(validate(withSum.draft.pageDocument)).toEqual([]);
 
-    const summary = inspectDataSource(
-      withSum.draft.pageDocument as Record<string, unknown>,
-      'regions',
-    )!;
+    const summary = requireFixtureValue(
+      inspectDataSource(withSum.draft.pageDocument as Record<string, unknown>, 'regions'),
+      '添加合计列后的数据源',
+    );
     const addedSum = summary.formulaItems.find((item): boolean => item.outputLabel === '任务总计');
     expect(addedSum?.op).toBe('sumFields');
 
     // Remove the newly added formula column -> removes both operator and field definition
-    const removed = removeFormulaColumn(withSum.draft, 'regions', addedSum!.computeIndex);
+    const removed = removeFormulaColumn(
+      withSum.draft,
+      'regions',
+      requireFixtureValue(addedSum, '合计列').computeIndex,
+    );
     expect(removed.ok).toBe(true);
     if (!removed.ok) {
       return;
     }
     expect(validate(removed.draft.pageDocument)).toEqual([]);
-    const afterRemove = inspectDataSource(
-      removed.draft.pageDocument as Record<string, unknown>,
-      'regions',
-    )!;
+    const afterRemove = requireFixtureValue(
+      inspectDataSource(removed.draft.pageDocument as Record<string, unknown>, 'regions'),
+      '删除合计列后的数据源',
+    );
     expect(afterRemove.formulaItems.some((item): boolean => item.outputLabel === '任务总计')).toBe(
       false,
     );
-    expect(afterRemove.fields.some((f): boolean => f.fieldId === addedSum!.outputFieldId)).toBe(
-      false,
-    );
+    expect(
+      afterRemove.fields.some(
+        (f): boolean => f.fieldId === requireFixtureValue(addedSum, '已添加的合计列').outputFieldId,
+      ),
+    ).toBe(false);
   });
 
   it('resolves read-only dataContext port with local fallback and verifies manual entries via real dataGateway', async (): Promise<void> => {
