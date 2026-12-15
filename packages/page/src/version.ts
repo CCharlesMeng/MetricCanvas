@@ -368,7 +368,7 @@ export function isRuntimePrecheckVersion(
   policy: VersionPolicy = versionPolicy,
 ): boolean {
   const version = schemaVersionOf(document);
-  if (version === undefined || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) {
+  if (version === undefined || !/^(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(version)) {
     return false;
   }
   return !supportedVersions(policy).includes(version);

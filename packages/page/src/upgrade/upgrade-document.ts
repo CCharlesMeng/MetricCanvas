@@ -35,7 +35,7 @@ function sourceVersionErrors(document: unknown, target: string): TypedError[] {
   }
   const supported =
     /^5\.[0-4]$/.test(version) ||
-    (/^6\.(0|[1-9]\d*)$/.test(version) && Number(version.split('.')[1]) <= versionPolicy.minor);
+    (/^6\.(?:0|[1-9]\d*)$/.test(version) && Number(version.split('.')[1]) <= versionPolicy.minor);
   return supported
     ? capabilityFloorErrors(document)
     : [

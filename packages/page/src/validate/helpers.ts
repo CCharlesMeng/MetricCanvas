@@ -114,7 +114,7 @@ function isPrimitiveDiagnosticValue(value: unknown): value is string | number | 
 
 function primitiveAllowedValues(
   values: readonly unknown[],
-): readonly (string | number | boolean)[] | undefined {
+): ReadonlyArray<string | number | boolean> | undefined {
   const allowed = values.filter(isPrimitiveDiagnosticValue);
   return allowed.length > 0 ? allowed : undefined;
 }

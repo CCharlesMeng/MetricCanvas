@@ -15,7 +15,7 @@ import {
 } from '../page-lint-index';
 
 const METRIC_CHANGE_LABEL_RE =
-  /(同比|环比|较上月|较昨日|较上周|较去年|\byoy\b|\bmom\b|\bdod\b|\bwow\b)/i;
+  /(?:同比|环比|较上月|较昨日|较上周|较去年|\byoy\b|\bmom\b|\bdod\b|\bwow\b)/i;
 
 function resolveRelatedDataSourceId(item: unknown): string | undefined {
   if (typeof item === 'string') {
