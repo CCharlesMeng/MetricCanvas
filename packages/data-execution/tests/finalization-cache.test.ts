@@ -1,8 +1,9 @@
+import { afterEach, expect, it, vi } from 'vitest';
 import {
   identifyFinalizationCache,
   invalidateFinalizationCache,
 } from '../src/finalization/finalization-cache';
-import { afterEach, expect, it, vi } from 'vitest';
+import { deferred, fixtureValue } from './fixtures/required';
 import type { FilterDeclaration } from '@metriccanvas/page/internal';
 import {
   resolveFinalizationDates,
@@ -24,7 +25,11 @@ const result: DataGatewayResult = {
   totalCount: 2,
 };
 const now = new Date(2026, 10, 14, 12);
-function page(id = 'first', name = '经营数据', schemaVersion = '6.120') {
+function page(
+  id = 'first',
+  name = '经营数据',
+  schemaVersion = '6.120',
+): { id: string; schemaVersion: string; filters: FilterDeclaration[] } {
   const filters: FilterDeclaration[] = [
     { id: 'mtime', type: 'timePoint', granularity: 'date', default: { finalizationName: name } },
   ];
@@ -36,19 +41,12 @@ function gateway(): RuntimeDataGateway {
     fetchData: vi.fn(async () => structuredClone(result)),
   };
 }
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
-}
 afterEach((): void => {
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
-it('shares completed results across page names until the local day changes', async () => {
+it('shares completed results across page names until the local day changes', async (): Promise<void> => {
   vi.useFakeTimers();
   vi.setSystemTime(now);
   const base = gateway();
@@ -85,14 +83,14 @@ it('does not merge simultaneous page misses; cancelling one page leaves the othe
   );
   expect(base.fetchData).toHaveBeenCalledTimes(2);
 });
-it('does not cache failed lookups or the current-date fallback', async () => {
+it('does not cache failed lookups or the current-date fallback', async (): Promise<void> => {
   const base = gateway();
   base.fetchData = vi.fn().mockRejectedValueOnce(new Error('transport')).mockResolvedValue(result);
   expect((await resolveFinalizationDates(page(), base, now)).get('经营数据')).toBe('2026-11-14');
   expect((await resolveFinalizationDates(page(), base, now)).get('经营数据')).toBe('2026-04-18');
   expect(base.fetchData).toHaveBeenCalledTimes(2);
 });
-it('does not cache partial or malformed tables, or a missing business name', async () => {
+it('does not cache partial or malformed tables, or a missing business name', async (): Promise<void> => {
   for (const response of [
     { rows: result.rows, totalCount: 3 },
     { rows: [...result.rows, { name: '其他数据', date: 'invalid' }], totalCount: 3 },
@@ -116,16 +114,16 @@ it('separates gateway sessions and reloads after source configuration changes', 
   await resolveFinalizationDates(page(), second, now);
   expect(first.fetchData).toHaveBeenCalledTimes(1);
   expect(second.fetchData).toHaveBeenCalledTimes(1);
-  first.finalizationSource!.nameField = '新的名称字段';
+  fixtureValue(first.finalizationSource).nameField = '新的名称字段';
   await resolveFinalizationDates(page(), first, now);
   expect(first.fetchData).toHaveBeenCalledTimes(2);
 });
 it('reuses the one session cache through new page wrappers and invalidates it on authentication failure', async (): Promise<void> => {
   const base = gateway();
-  const first = createAuthRequiredGateway(base, () => {});
+  const first = createAuthRequiredGateway(base, (): void => {});
   await resolveFinalizationDates(page(), first.gateway, now);
   first.dispose();
-  const second = createAuthRequiredGateway(base, () => {});
+  const second = createAuthRequiredGateway(base, (): void => {});
   await resolveFinalizationDates(page('second'), second.gateway, now);
   expect(base.fetchData).toHaveBeenCalledTimes(1);
   vi.mocked(base.fetchData).mockRejectedValueOnce(
@@ -146,7 +144,7 @@ it('reuses the one session cache through new page wrappers and invalidates it on
 it('discards an in-flight cache write after session invalidation', async (): Promise<void> => {
   const receipt = deferred<DataGatewayResult>();
   const base = gateway();
-  const session = createAuthRequiredGateway(base, () => {});
+  const session = createAuthRequiredGateway(base, (): void => {});
   base.fetchData = vi
     .fn()
     .mockReturnValueOnce(receipt.promise)
@@ -168,7 +166,7 @@ it('discards an in-flight cache write after session invalidation', async (): Pro
   expect(base.fetchData).toHaveBeenCalledTimes(3);
   session.dispose();
 });
-it('keeps older pages on their original uncached path', async () => {
+it('keeps older pages on their original uncached path', async (): Promise<void> => {
   const base = gateway();
   await resolveFinalizationDates(page('first', '经营数据', '6.119'), base, now);
   await resolveFinalizationDates(page('second', '经营数据', '6.119'), base, now);

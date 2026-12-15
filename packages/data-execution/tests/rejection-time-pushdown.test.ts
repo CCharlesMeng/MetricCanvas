@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
+import { requestBody } from './fixtures/dqe-body';
+import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import { dqeDimensionConditions } from '@metriccanvas/page/internal';
 import type {
@@ -22,7 +24,7 @@ it.each([
   ['2026-09', '2026-09', 'compact', '20260901', '20260930'],
 ] as const)(
   'encodes explicit calendar field %s to %s as %s',
-  (from, to, valueFormat, start, end) => {
+  (from, to, valueFormat, start, end): void => {
     const query: EffectiveQuery = {
       language: 'dqe',
       body: {
@@ -53,7 +55,7 @@ it.each([
 );
 
 function businessPage(): Page {
-  const document = JSON.parse(
+  const document: unknown = JSON.parse(
     readFileSync('packages/page/fixtures/compat/business-rejection-details.json', 'utf8'),
   );
   const result = parsePage(document);
@@ -123,9 +125,9 @@ it.each(['metric', 'object'])(
     if (source.type !== 'query') {
       throw Error('query');
     }
-    const item = source.query.body!.dsl_list[0];
+    const item = fixtureValue(source.query.body).dsl_list[0];
     const fields = item.output_dims ?? item.output_fields;
-    source.query.body!.dsl_list[0] =
+    fixtureValue(source.query.body).dsl_list[0] =
       kind === 'object'
         ? {
             query_type: 'object',
@@ -138,7 +140,7 @@ it.each(['metric', 'object'])(
     const fetchImpl = vi.fn<typeof fetch>(async (_url, init) =>
       Response.json({
         retCode: 'CBC.0000',
-        results: JSON.parse(String(init?.body)).dsl_list.map((item: JsonObject) =>
+        results: requestBody(init?.body).dsl_list.map((item: JsonObject) =>
           responseFor(item, page, requests),
         ),
       }),
@@ -223,7 +225,7 @@ it('preserves explicit record source ordering and otherwise requests one associa
   query.body.dsl_list[0].order = { order_by_field: '审批完成时间', type: 'DESC' };
   expect(recordReadOrder(plan, 'rejection', query)).toBe(query);
 });
-it('keeps existing time slot behavior and requires both named field settings', () => {
+it('keeps existing time slot behavior and requires both named field settings', (): void => {
   const query: EffectiveQuery = {
     language: 'dqe',
     body: { dsl_list: [{ filter: { time: { period: 'month', is_aggregate: true } } }] },
@@ -238,7 +240,7 @@ it('keeps existing time slot behavior and requires both named field settings', (
   ];
   expect(() => effectiveDqeItem(query)).toThrow('必须同时声明');
 });
-it('preserves stricter static approval predicates when adding the selected period', () => {
+it('preserves stricter static approval predicates when adding the selected period', (): void => {
   const query: EffectiveQuery = {
     language: 'dqe',
     body: {
@@ -273,7 +275,7 @@ it('preserves stricter static approval predicates when adding the selected perio
 
 it.each(['2026-02-30', '2026-09-01T12:00'])(
   'rejects invalid or unsupported calendar precision %s',
-  (value) => {
+  (value): void => {
     const query: EffectiveQuery = {
       language: 'dqe',
       body: { dsl_list: [{}] },

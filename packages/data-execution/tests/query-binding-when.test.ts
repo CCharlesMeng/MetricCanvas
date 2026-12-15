@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import type { QueryDataSource, Page, EffectiveQuery } from '@metriccanvas/page/internal';
 import { createFilterBindingWhenPreview } from '../../../apps/playground/fixtures/filter-binding-when';
@@ -14,7 +15,7 @@ function setup(): {
   preview: ReturnType<typeof createFilterBindingWhenPreview>;
   compose(): EffectiveQuery;
 } {
-  const input = JSON.parse(
+  const input: unknown = JSON.parse(
     readFileSync('packages/page/fixtures/contract-valid/filter-binding-when.json', 'utf8'),
   );
   const parsed = parsePage(input);
@@ -124,7 +125,7 @@ describe('conditional dimension predicate execution', (): void => {
   it('retains historical hidden-control filtering when the binding has no when', (): void => {
     const { page, values, compose } = setup();
     const source = page.dataSources.offices as QueryDataSource;
-    const binding = source.source.query.filterBindings!.site;
+    const binding = fixtureValue(source.source.query.filterBindings).site;
     if (binding.target !== 'dimension') {
       throw Error('dimension');
     }
@@ -141,7 +142,7 @@ describe('conditional dimension predicate execution', (): void => {
       values: ['国内'],
     });
   });
-  it('rejects malformed runtime inputs instead of dropping a predicate on error', () => {
+  it('rejects malformed runtime inputs instead of dropping a predicate on error', (): void => {
     const { values, compose } = setup();
     values.set('region', {
       type: 'dimension',

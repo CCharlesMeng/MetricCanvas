@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
+import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import type { DataSnapshot, Page, TableQueryView } from '@metriccanvas/page/internal';
 import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
@@ -50,7 +51,7 @@ async function read(
         initial = update.initial;
       }
     }
-    return { snapshot: snapshot!, initial };
+    return { snapshot: fixtureValue(snapshot), initial };
   } finally {
     program.dispose();
   }
@@ -113,9 +114,9 @@ it('keeps metric selection predicates on the current query and only carries keys
   });
   expect(preview.calls.slice(1).every((query) => !query.tableFilters?.length)).toBe(true);
 });
-it('preserves sales-area and fixed product conditions in every native period request', async () => {
+it('preserves sales-area and fixed product conditions in every native period request', async (): Promise<void> => {
   const page = fixture();
-  page.filters!.push({
+  fixtureValue(page.filters).push({
     id: 'sales-area',
     type: 'dimension',
     dimension: 'sales-area',
@@ -126,11 +127,11 @@ it('preserves sales-area and fixed product conditions in every native period req
     if (source.source.type !== 'query') {
       throw Error('query');
     }
-    source.source.query.filterBindings!['sales-area'] = {
+    fixtureValue(source.source.query.filterBindings)['sales-area'] = {
       target: 'dimension',
       queryField: 'sales-area',
     };
-    const item = source.source.query.body!.dsl_list[0];
+    const item = fixtureValue(source.source.query.body).dsl_list[0];
     item.filter = {
       ...(item.filter as object),
       dims: [{ dim_name: 'product', dim_value_list: ['A'] }],

@@ -3,7 +3,7 @@ import { parsePage } from '@metriccanvas/page';
 import cascade from '../../page/fixtures/contract-valid/query-cascade-page.json';
 import { describeExportSource } from '../src/source-program/export-diagnostics';
 
-it('locates an upstream query used indirectly by a table through computed results', () => {
+it('locates an upstream query used indirectly by a table through computed results', (): void => {
   const parsed = parsePage(cascade);
   if (!parsed.ok) {
     throw Error('fixture');

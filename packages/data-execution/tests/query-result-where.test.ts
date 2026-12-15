@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { fixtureValue } from './fixtures/required';
 import type { DataRow, EffectiveQuery } from '@metriccanvas/page/internal';
 import type { PageDocument } from '@metriccanvas/page';
 import { createPageDataExecutor, type DataGateway } from '../src';
@@ -25,7 +26,7 @@ it('one-shot metadata execution keeps all A initial rows and uses B/C filtered r
   const received: Array<{ id: string; query: EffectiveQuery }> = [];
   const gateway: DataGateway = {
     async fetchData(query, context) {
-      const id = context!.dataSourceIds![0];
+      const id = fixtureValue(context?.dataSourceIds?.[0]);
       received.push({ id, query });
       return id === 'projects'
         ? {
@@ -59,11 +60,11 @@ it('one-shot metadata execution keeps all A initial rows and uses B/C filtered r
   expect(document).toEqual(before);
   expect(result.sections).toEqual(document.sections);
 });
-it('one-shot empty filtered B writes empty initial while retaining full A and executing C', async () => {
+it('one-shot empty filtered B writes empty initial while retaining full A and executing C', async (): Promise<void> => {
   const received: string[] = [];
   const gateway: DataGateway = {
     async fetchData(_query, context) {
-      const id = context!.dataSourceIds![0];
+      const id = fixtureValue(context?.dataSourceIds?.[0]);
       received.push(id);
       return id === 'projects'
         ? { rows: [project('LOW', 0)], totalCount: 1 }
@@ -79,7 +80,7 @@ it('one-shot empty filtered B writes empty initial while retaining full A and ex
     initial: { totalCount: 1, rows: [{ 项目编号: 'LOW' }] },
   });
 });
-it('one-shot execution consumes the first declared page and sends only selected identifiers to downstream queries', async () => {
+it('one-shot execution consumes the first declared page and sends only selected identifiers to downstream queries', async (): Promise<void> => {
   const document: PageDocument = JSON.parse(
     readFileSync(
       new URL(
@@ -96,7 +97,7 @@ it('one-shot execution consumes the first declared page and sends only selected 
   const calls: Array<{ id: string; query: EffectiveQuery }> = [];
   const gateway: DataGateway = {
     async fetchData(query, context) {
-      const id = context!.dataSourceIds![0];
+      const id = fixtureValue(context?.dataSourceIds?.[0]);
       calls.push({ id, query });
       return id === 'projects'
         ? { rows: window, totalCount: 80 }

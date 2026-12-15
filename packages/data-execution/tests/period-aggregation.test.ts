@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
+import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import {
   resolvePeriodSelection,
@@ -32,7 +33,7 @@ function setup(state = 'ready'): {
   }
   const page = parsed.page;
   const now = new Date('2026-11-07T04:00:00Z');
-  const values = initialFilterValues(page.filters!, now);
+  const values = initialFilterValues(fixtureValue(page.filters), now);
   const preview = createPeriodAggregationPreview(state);
   const query = () =>
     composeEffectiveQuery(
@@ -78,7 +79,7 @@ it('folds 12 calendar months by office with sum, arithmetic mean, zero and all-n
   ).toBe(true);
   expect(test.page).toEqual(saved);
 });
-it('only activates for last12Months; month selection keeps one ordinary request and resets captured aggregation', async () => {
+it('only activates for last12Months; month selection keeps one ordinary request and resets captured aggregation', async (): Promise<void> => {
   const test = setup();
   test.values.set('period', {
     type: 'timeRange',
@@ -92,7 +93,7 @@ it('only activates for last12Months; month selection keeps one ordinary request 
   });
   expect(test.preview.requests).toHaveLength(1);
 });
-it('averages existing monthly values without adding absent months or replacing nulls with zero', async () => {
+it('averages existing monthly values without adding absent months or replacing nulls with zero', async (): Promise<void> => {
   const test = setup('missing');
   const result = await executeQuery(test.query(), test.preview.dataGateway, {});
   expect(
@@ -116,7 +117,7 @@ it('averages existing monthly values without adding absent months or replacing n
 });
 it.each(['error', 'truncated', 'duplicate'])(
   'refuses %s monthly inputs without publishing a partial annual result',
-  async (state) => {
+  async (state): Promise<void> => {
     const test = setup(state);
     expect(await executeQuery(test.query(), test.preview.dataGateway, {})).toMatchObject({
       status: 'error',
@@ -161,7 +162,7 @@ it('shares the complete folded snapshot between table and chart, exports all gro
       snapshots.set(update.sourceId, update.snapshot);
       expect(update.initial).toBeUndefined();
     }
-    const result = snapshots.get('rep-office-efficiency')!;
+    const result = fixtureValue(snapshots.get('rep-office-efficiency'));
     expect(result).toMatchObject({ status: 'ready', totalCount: 3 });
     if (result.status !== 'ready') {
       throw Error('missing result');
@@ -232,7 +233,7 @@ it('rebuilds a captured annual query when the applied selection changes to month
     program.dispose();
   }
 });
-it('rejects monthly input beyond the complete-read budget', async () => {
+it('rejects monthly input beyond the complete-read budget', async (): Promise<void> => {
   const test = setup();
   const gateway = {
     async fetchData() {

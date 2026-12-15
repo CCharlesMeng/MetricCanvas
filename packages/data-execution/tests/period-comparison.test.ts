@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import type { Page } from '@metriccanvas/page/internal';
 import { parsePage } from '@metriccanvas/page';
 import {
   resolvePeriodSelection,
@@ -17,7 +18,7 @@ import {
   comparisonInputs,
 } from '../../../apps/playground/fixtures/period-comparison';
 const now = new Date(2026, 9, 29);
-function fixture() {
+function fixture(): Page {
   const result = parsePage(
     JSON.parse(
       readFileSync(
@@ -142,7 +143,7 @@ it('never turns a failed comparison request into zero or a successful complete e
   }
   program.dispose();
 });
-it('only replaces absent records, never explicit null or a failed/unknown value', () => {
+it('only replaces absent records, never explicit null or a failed/unknown value', (): void => {
   const op = {
     op: 'joinAggregate' as const,
     source: 'base',
@@ -178,7 +179,7 @@ it('only replaces absent records, never explicit null or a failed/unknown value'
   ).toThrow('重复');
 });
 
-it('rejects nonpositive growth baselines', async () => {
+it('rejects nonpositive growth baselines', async (): Promise<void> => {
   const { applyComputation } = await import('../src/compute');
   const operators = [
     { op: 'delta' as const, minuend: 'current', subtrahend: 'base', output: 'delta' },

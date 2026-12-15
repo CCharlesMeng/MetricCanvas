@@ -92,7 +92,7 @@ it.each([
   expect(raw).toEqual(original);
 });
 
-it('keeps the value-count error ahead of an invalid selected row', () => {
+it('keeps the value-count error ahead of an invalid selected row', (): void => {
   const { input, upstream } = sources();
   input.source.query.resultBindings = [
     {
@@ -139,8 +139,8 @@ function runner() {
 
 it.each([false, true])(
   'preserves later-page failure handling with allowPartial=%s',
-  async (allowPartial) => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  async (allowPartial): Promise<void> => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
     const source = runner();
     source.run
       .mockResolvedValueOnce({ status: 'ready', rows: [{ id: 'A' }, { id: 'B' }], totalCount: 3 })
@@ -170,7 +170,7 @@ it('checks cancellation after a response before using it or describing a source'
   const controller = new AbortController();
   const source = runner();
   const describe = vi.fn();
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const warn = vi.spyOn(console, 'warn').mockImplementation((): void => {});
   source.run.mockImplementation(async () => {
     controller.abort(Error('cancelled after read'));
     return forbidden;
@@ -192,7 +192,7 @@ it('checks cancellation after a response before using it or describing a source'
 
 it.each([false, true])(
   'selects the first export window for an unpaged query with trustedComplete=%s',
-  async (trustedComplete) => {
+  async (trustedComplete): Promise<void> => {
     const input = query();
     delete input.pagination;
     delete input.body.dsl_list[0].order;
@@ -218,7 +218,7 @@ it.each([false, true])(
   },
 );
 
-it('defaults fetchComplete paged fallback to 1000 rows per batch when batchSize and declared limit are omitted', async () => {
+it('defaults fetchComplete paged fallback to 1000 rows per batch when batchSize and declared limit are omitted', async (): Promise<void> => {
   const input = query();
   delete input.pagination;
   delete input.body.dsl_list[0].order;

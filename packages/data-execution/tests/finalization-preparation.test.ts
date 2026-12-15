@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
+import { parsePage } from '@metriccanvas/page';
+import { deferred, fixtureValue } from './fixtures/required';
 import type { Page } from '@metriccanvas/page/internal';
 import { createFinalizationPreparation } from '../src/finalization/finalization-preparation';
 import { createFilterState } from '../../engine/runtime/src/filter-state';
@@ -7,18 +9,15 @@ import type { RuntimeDataGateway, DataGatewayResult } from '../src/ports';
 import type { FilterValues } from '../src/query/filter-values';
 import { requiredMinorVersion, versionErrors, versionPolicy } from '../../page/src/version';
 function page(version = '6.120'): Page {
-  const value = JSON.parse(
+  const raw: unknown = JSON.parse(
     readFileSync('packages/page/fixtures/contract-valid/ioc-async-preparation.json', 'utf8'),
   );
-  value.schemaVersion = version;
-  return value;
-}
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => {
-    resolve = done;
-  });
-  return { promise, resolve };
+  const parsed = parsePage(raw);
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
+  parsed.page.schemaVersion = version;
+  return parsed.page;
 }
 const now = new Date(2026, 10, 14, 12);
 function gateway(promise: Promise<DataGatewayResult>): RuntimeDataGateway {
@@ -56,7 +55,7 @@ it('native initialization stays pending until the final date is installed with i
   expect(state.toURL()).toContain('2026-04');
   expect(state.preparation().size).toBe(0);
 });
-it('an explicit quarter has no pending default while the finalization date loads', async () => {
+it('an explicit quarter has no pending default while the finalization date loads', async (): Promise<void> => {
   const base = gateway(Promise.resolve(result));
   const explicit: FilterValues = new Map([
     [
@@ -106,7 +105,7 @@ it.each([
   },
 );
 
-it('applies an explicit legal month without waiting when the gateway has no finalization source', async () => {
+it('applies an explicit legal month without waiting when the gateway has no finalization source', async (): Promise<void> => {
   const document = page();
   const value = month('2026-03');
   const base: RuntimeDataGateway = { fetchData: vi.fn() };
@@ -123,7 +122,7 @@ it('applies an explicit legal month without waiting when the gateway has no fina
   expect(base.fetchData).not.toHaveBeenCalled();
 });
 
-it('rejects programmatic writes while the cutoff loads and beyond the finalized month', () => {
+it('rejects programmatic writes while the cutoff loads and beyond the finalized month', (): void => {
   let dates: ReadonlyMap<string, string> | undefined;
   const state = createFilterState(new Map(), page().filters, new Map(), {
     now: () => now,
@@ -135,12 +134,12 @@ it('rejects programmatic writes while the cutoff loads and beyond the finalized 
   dates = new Map([['合成经营数据', '2026-04-18']]);
   state.completePreparation(new Map([['mtime', month('2026-04')]]));
   expect(state.commit({ type: 'set', filterId: 'mtime', value: month('2026-11') }).ok).toBe(false);
-  state.fromURL('mtime=month:2026-11', page().filters!);
+  state.fromURL('mtime=month:2026-11', fixtureValue(page().filters));
   expect(state.toURL()).toContain('2026-04');
   expect(state.commit({ type: 'set', filterId: 'mtime', value: month('2026-03') }).ok).toBe(true);
 });
 
-it('uses a mode-only rolling input as the pending selection', async () => {
+it('uses a mode-only rolling input as the pending selection', async (): Promise<void> => {
   const base = gateway(Promise.resolve(result));
   const preparation = createFinalizationPreparation(
     page(),
@@ -174,7 +173,7 @@ it('older pages still wait for the existing initialization query', async (): Pro
   receipt.resolve(result);
   expect((await pending)?.get('合成经营数据')).toBe('2026-04-18');
 });
-it('a user selection made while the default is loading wins over a late result', async () => {
+it('a user selection made while the default is loading wins over a late result', async (): Promise<void> => {
   const state = createFilterState(new Map(), page().filters);
   state.preparing('mtime', true);
   state.write('mtime', {
@@ -204,9 +203,9 @@ it('cancellation does not publish the current-date fallback', async (): Promise<
   await expect(pending).rejects.toThrow('page disposed');
   receipt.resolve(result);
 });
-it('nonblocking time defaults have an explicit capability floor even without an IOC boolean', () => {
+it('nonblocking time defaults have an explicit capability floor even without an IOC boolean', (): void => {
   const document = page();
-  document.filters = document.filters!.filter((filter) => filter.type !== 'boolean');
+  document.filters = fixtureValue(document.filters).filter((filter) => filter.type !== 'boolean');
   expect(requiredMinorVersion(document)).toBe(120);
   expect(versionErrors(document, { ...versionPolicy, minor: 119, current: '6.119' })).not.toEqual(
     [],

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { applyComputation } from '../src/compute';
 
-it('relative change rejects a nonpositive or missing base without changing general division', () => {
+it('relative change rejects a nonpositive or missing base without changing general division', (): void => {
   const rows = [
     { current: 10, base: 0 },
     { current: 10, base: null },

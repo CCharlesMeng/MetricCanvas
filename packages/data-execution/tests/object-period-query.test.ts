@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
+import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import {
   resolvePeriodSelection,
   type Page,
+  type JsonObject,
+  type EffectiveQuery,
   type PeriodSelection,
   type QueryDataSource,
 } from '@metriccanvas/page/internal';
@@ -13,28 +16,26 @@ import { initialFilterValues, type FilterValue } from '../src/query/filter-value
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
 import { createObjectPeriodPreview } from '../../../apps/playground/fixtures/object-period-query';
 
-const raw = JSON.parse(
-  readFileSync('packages/page/fixtures/contract-valid/object-period-query.json', 'utf8'),
-);
+import raw from '../../page/fixtures/contract-valid/object-period-query.json';
 const now = new Date(2026, 10, 9);
 const field = (name: string, value: string, operator = '=') => ({
   field_name: name,
   value_list: [value],
   operator,
 });
-function load(input = structuredClone(raw)): Page {
+function load(input: unknown = structuredClone(raw)): Page {
   const result = parsePage(input);
   if (!result.ok) {
     throw Error(JSON.stringify(result.errors));
   }
   return result.page;
 }
-function conditions(selection: PeriodSelection) {
+function conditions(selection: PeriodSelection): Map<string, FilterValue> {
   return new Map<string, FilterValue>([
     ['period', { type: 'timeRange', ...resolvePeriodSelection(selection, now) }],
   ]);
 }
-function compose(page: Page, selection: PeriodSelection, id = 'auto') {
+function compose(page: Page, selection: PeriodSelection, id = 'auto'): EffectiveQuery {
   return composeEffectiveQuery(
     { page, filters: page.filters, dataSource: page.dataSources[id] as QueryDataSource, now },
     conditions(selection),
@@ -61,7 +62,7 @@ it.each([
   [{ mode: 'quarter', value: '2026-Q4' }, 'fixed', '202610', '202612'],
 ] as const)(
   'encodes multiple monthly ledgers using closed bounds: %j',
-  (selection, id, from, to) => {
+  (selection, id, from, to): void => {
     expect(effectiveDqeItem(compose(load(), selection, id)).filter).toEqual({
       fields: [
         field('业务状态', '有效'),
@@ -72,7 +73,7 @@ it.each([
     });
   },
 );
-it('replaces both bound ledger defaults while preserving unrelated conditions', () => {
+it('replaces both bound ledger defaults while preserving unrelated conditions', (): void => {
   const input = structuredClone(raw);
   input.dataSources.auto.source.query.body.dsl_list[0].filter.fields.push(
     field('周期类型', 'monthly'),
@@ -99,9 +100,10 @@ it('preserves explicit date fields and fully hand-written conditions', (): void 
     raw.dataSources.manual.source.query.body.dsl_list[0].filter,
   );
 });
-it('rejects an unsupported selected grain and missing selection before requesting data', () => {
+it('rejects an unsupported selected grain and missing selection before requesting data', (): void => {
   const input = structuredClone(raw);
-  input.dataSources.auto.source.query.filterBindings.period.periodPolicy = {
+  const binding: JsonObject = input.dataSources.auto.source.query.filterBindings.period;
+  binding.periodPolicy = {
     kind: 'selection',
     supportedPeriods: ['month'],
   };
@@ -127,7 +129,8 @@ it.each([
   ['comparison', /object 时间绑定/],
 ])('rejects ambiguous or incompatible %s declarations', (kind, message): void => {
   const input = structuredClone(raw);
-  const binding = input.dataSources.auto.source.query.filterBindings.period;
+  const bindings: Record<string, JsonObject> = input.dataSources.auto.source.query.filterBindings;
+  const binding = bindings.period;
   if (kind === 'old-version') {
     input.schemaVersion = '6.100';
   }
@@ -135,14 +138,15 @@ it.each([
     binding.periodPolicy = { kind: 'fixed', period: 'day' };
   }
   if (kind === 'plain-range') {
-    delete input.filters[0].display;
-    input.filters[0].default = { from: '2026-10-01', to: '2026-10-31' };
+    const filter: JsonObject = input.filters[0];
+    delete filter.display;
+    filter.default = { from: '2026-10-01', to: '2026-10-31' };
   }
   if (kind === 'partial-field') {
     binding.queryField = '日期';
   }
   if (kind === 'competing-field') {
-    input.dataSources.auto.source.query.filterBindings.other = {
+    bindings.other = {
       target: 'dimension',
       queryField: '周期类型',
     };
@@ -159,10 +163,12 @@ it.each([
     expect(result.errors.some((error) => message.test(error.message))).toBe(true);
   }
 });
-it('prevents result bindings from replacing the standard ledger fields', () => {
+it('prevents result bindings from replacing the standard ledger fields', (): void => {
   const input = structuredClone(raw);
-  input.dataSources.manual.source.resultScope = 'complete';
-  input.dataSources.auto.source.query.resultBindings = [
+  const manual: JsonObject = input.dataSources.manual.source;
+  manual.resultScope = 'complete';
+  const query: JsonObject = input.dataSources.auto.source.query;
+  query.resultBindings = [
     {
       source: 'manual',
       field: 'request',
@@ -181,8 +187,9 @@ it('prevents result bindings from replacing the standard ledger fields', () => {
 });
 it('selects object period and hand-written queryModes branches independently', (): void => {
   const input = structuredClone(raw);
-  const query = input.dataSources.auto.source.query;
-  input.filters.push({
+  const query: JsonObject = input.dataSources.auto.source.query;
+  const filters: JsonObject[] = input.filters;
+  filters.push({
     id: 'route',
     type: 'dimension',
     dimension: 'route',
@@ -203,7 +210,7 @@ it('selects object period and hand-written queryModes branches independently', (
   delete query.body;
   delete query.filterBindings;
   const page = load(input);
-  const values = initialFilterValues(page.filters!, now);
+  const values = initialFilterValues(fixtureValue(page.filters), now);
   const selected = () =>
     effectiveDqeItem(
       composeEffectiveQuery(
@@ -220,11 +227,12 @@ it('selects object period and hand-written queryModes branches independently', (
   values.set('route', { type: 'dimension', dimension: 'route', values: ['manual'] });
   expect(selected().filter).toEqual(raw.dataSources.manual.source.query.body.dsl_list[0].filter);
 });
-it.each(['auto', 'fixed'])(
+it.each(['auto', 'fixed'] as const)(
   'uses the same frozen ledger for screen, complete reads and candidates of %s, ignoring old initials',
   async (id): Promise<void> => {
     const input = structuredClone(raw);
-    input.dataSources[id].source.initial = {
+    const source: JsonObject = input.dataSources[id].source;
+    source.initial = {
       capturedAt: '2026-10-01T00:00:00Z',
       rows: [{ 请求条件: '旧日期范围' }],
       totalCount: 1,
@@ -291,7 +299,7 @@ it('executes the actual Playground page through the synthetic request echo', asy
     const updates = [];
     for await (const update of program.read({
       roots: ['auto'],
-      conditions: initialFilterValues(page.filters!, now),
+      conditions: initialFilterValues(fixtureValue(page.filters), now),
       purpose: 'screen',
     })) {
       updates.push(update);
@@ -319,11 +327,11 @@ it.each([
   ['rep-office-execution-efficiency', 'zb1111'],
   ['rep-office-execution-efficiency', 'contract-closure-main'],
 ])('migrates the existing %s/%s ledger query without changing custom fields', (name, id): void => {
-  const input = JSON.parse(
+  const input: unknown = JSON.parse(
     readFileSync(`pages/business/dashboard/ioc/approval/${name}.json`, 'utf8'),
   );
   const page = load(input);
-  const values = initialFilterValues(page.filters!, now);
+  const values = initialFilterValues(fixtureValue(page.filters), now);
   values.set('period', {
     type: 'timeRange',
     ...resolvePeriodSelection({ mode: 'quarter', value: '2026-Q4' }, now),
@@ -347,10 +355,11 @@ it.each([
   [{ mode: 'year', value: '2026' }, 'yearly', '20260101', '20261231'],
 ] as const)(
   'writes both 周期类型 and closed compact bounds for 6.152 object period range binding: %j',
-  (selection, kind, from, to) => {
+  (selection, kind, from, to): void => {
     const input = structuredClone(raw);
     input.schemaVersion = '6.152';
-    input.dataSources.auto.source.query.filterBindings.period = {
+    const bindings: Record<string, JsonObject> = input.dataSources.auto.source.query.filterBindings;
+    bindings.period = {
       target: 'time',
       queryField: '账期',
       valueFormat: 'compact',
@@ -366,10 +375,11 @@ it.each([
     });
   },
 );
-it('rejects 6.152 object period range binding on 6.151 and blocks competing 周期类型 bindings', () => {
+it('rejects 6.152 object period range binding on 6.151 and blocks competing 周期类型 bindings', (): void => {
   const input = structuredClone(raw);
   input.schemaVersion = '6.151';
-  input.dataSources.auto.source.query.filterBindings.period = {
+  const bindings: Record<string, JsonObject> = input.dataSources.auto.source.query.filterBindings;
+  bindings.period = {
     target: 'time',
     queryField: '账期',
     valueFormat: 'compact',
@@ -382,7 +392,7 @@ it('rejects 6.152 object period range binding on 6.151 and blocks competing 周�
   }
 
   input.schemaVersion = '6.152';
-  input.dataSources.auto.source.query.filterBindings.other = {
+  bindings.other = {
     target: 'dimension',
     queryField: '周期类型',
   };

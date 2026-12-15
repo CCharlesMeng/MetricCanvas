@@ -9,7 +9,7 @@ const base: EffectiveQuery = {
   fieldMappings: {},
   filterValues: [],
 };
-it('intersects public/local values and numeric/time boundaries before gateway encoding', async () => {
+it('intersects public/local values and numeric/time boundaries before gateway encoding', async (): Promise<void> => {
   const fetchData = vi.fn(
     async (_query: EffectiveQuery): Promise<DataGatewayResult> => ({ rows: [] }),
   );
@@ -50,14 +50,17 @@ it.each<EffectiveQuery['filterValues']>([
     { target: 'metricRange', metric: 'amount', from: 100 },
     { target: 'metricRange', metric: 'amount', to: 20 },
   ],
-])('returns empty without querying for contradictory conditions %#', async (...filterValues) => {
-  const fetchData = vi.fn();
-  expect(await executeQuery({ ...base, filterValues }, { fetchData }, {})).toEqual({
-    status: 'empty',
-    totalCount: 0,
-  });
-  expect(fetchData).not.toHaveBeenCalled();
-});
+])(
+  'returns empty without querying for contradictory conditions %#',
+  async (...filterValues): Promise<void> => {
+    const fetchData = vi.fn();
+    expect(await executeQuery({ ...base, filterValues }, { fetchData }, {})).toEqual({
+      status: 'empty',
+      totalCount: 0,
+    });
+    expect(fetchData).not.toHaveBeenCalled();
+  },
+);
 
 it.each(['from', 'to'] as const)(
   'preserves an open range when narrowing two %s bounds',

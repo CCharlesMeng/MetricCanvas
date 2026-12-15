@@ -1,18 +1,22 @@
-import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
+import type { Page } from '@metriccanvas/page/internal';
+import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
+import { fixtureDocument, fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import { type DisplayInputsSnapshot } from '@metriccanvas/page/internal';
 import { createSourceProgram } from '../src/source-program/session';
 import { initialFilterValues } from '../src/query/filter-values';
 import { filterCandidatesRequest } from '../src/candidates/filter-candidates';
-const load = (name = 'time-modes') => {
+const load = (name = 'time-modes'): Page => {
   const p = parsePage(
     JSON.parse(
       readFileSync(
-        pageFilesById('packages/page/fixtures/compat/ioc-header-scenarios').get(
-          `ioc-header-${name}-demo`,
-        )!,
+        fixtureValue(
+          pageFilesById('packages/page/fixtures/compat/ioc-header-scenarios').get(
+            `ioc-header-${name}-demo`,
+          ),
+        ),
         'utf8',
       ),
     ),
@@ -107,9 +111,9 @@ describe('B4 execution boundaries', (): void => {
         values.set('month', { type: 'timePoint', granularity: 'month', value: '2026-11' });
       }
       if (kind === 'missing-complete') {
-        const f = page.filters![0];
+        const f = fixtureValue(page.filters)[0];
         if (f.type === 'timePoint') {
-          f.availability!.max = 'latestComplete';
+          fixtureValue(f.availability).max = 'latestComplete';
         }
         snapshot.periods = { sales: { status: 'ready', granularity: 'month', latest: '2026-10' } };
       }
@@ -135,11 +139,11 @@ describe('B4 execution boundaries', (): void => {
   it('uses calendar windows and mode/full upstream context without filling gaps', (): void => {
     const page = load('calendar-window');
     const values = initialFilterValues(page.filters ?? []);
-    const filter = page.filters!.find((f) => f.id === 'months')!;
+    const filter = fixtureValue(page.filters?.find((f) => f.id === 'months'));
     if (filter.type !== 'dimension') {
       throw Error();
     }
-    const request = filterCandidatesRequest(filter, page.filters!, values, undefined, {
+    const request = filterCandidatesRequest(filter, fixtureValue(page.filters), values, undefined, {
       displayInputs: facts,
       now: new Date(2026, 9, 19),
     });
@@ -149,11 +153,13 @@ describe('B4 execution boundaries', (): void => {
       to: '2026-10',
     });
     expect(request.factRevision).toContain('2026-10');
-    const model = page.filters!.find((f) => f.id === 'model')!;
+    const model = fixtureValue(page.filters?.find((f) => f.id === 'model'));
     if (model.type !== 'dimension') {
       throw Error();
     }
-    expect(filterCandidatesRequest(model, page.filters!, values).constraints).toMatchObject({
+    expect(
+      filterCandidatesRequest(model, fixtureValue(page.filters), values).constraints,
+    ).toMatchObject({
       dimensions: { ioc_b4_month: ['2026-01', '2026-03'] },
       times: { period: { mode: 'month', from: '2026-01', to: '2026-03' } },
     });
@@ -182,7 +188,7 @@ it('rebuilds captured temporal predicates from frozen conditions and rejects inv
   const fetchData = vi.fn(async (..._args: unknown[]) => ({ rows: [], totalCount: 0 }));
   const program = createSourceProgram(page, { gateway: { fetchData } });
   const queries = program.captureQueries(values, new Map(), new Map());
-  queries.get('bound')!.filterValues = [
+  fixtureValue(queries.get('bound')).filterValues = [
     { target: 'time', value: { from: '2030-01-01', to: '2030-12-31' } },
   ];
   await collect(program, { roots: ['bound'], conditions: values, queries });
@@ -206,15 +212,19 @@ it('uses a frozen read/capture clock throughout effective compilation', async ()
   expect(fetchData).toHaveBeenCalledOnce();
   program.dispose();
 });
-it('one-shot execution writes fresh mode rows and removes old unproved rows after a failed read', async () => {
+it('one-shot execution writes fresh mode rows and removes old unproved rows after a failed read', async (): Promise<void> => {
   const { createPageDataExecutor } = await import('../src/execute');
-  const raw = JSON.parse(
+  const raw = fixtureDocument(
     readFileSync(
       'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-time-modes-demo.json',
       'utf8',
     ),
   );
-  raw.dataSources.bound.source.initial = {
+  const bound = raw.dataSources.bound.source;
+  if (bound.type !== 'query') {
+    throw Error('缺少查询数据源');
+  }
+  bound.initial = {
     capturedAt: '2026-10-19T00:00:00Z',
     rows: [{ ioc_header_scope: 'old', ioc_header_count: 9 }],
     totalCount: 1,

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
+import { fixtureValue } from './fixtures/required';
 import { parsePage, type Page } from '@metriccanvas/page';
 import {
   resolvePeriodSelection,
@@ -33,7 +34,7 @@ function setup(): {
       for (const binding of Object.values(source.source.query.filterBindings ?? {})) {
         if (binding.target === 'time' && binding.periodComparison) {
           binding.periodComparison.fact = 'net-discount-through';
-          const item = source.source.query.body!.dsl_list[0];
+          const item = fixtureValue(source.source.query.body).dsl_list[0];
           (item.filter as { time: { period: string } }).time.period = 'day';
         }
       }
@@ -67,7 +68,7 @@ function setup(): {
     }
     return snapshots;
   }
-  function providePeriodFact() {
+  function providePeriodFact(): void {
     inputs = {
       permissions: {},
       values: {},
@@ -89,7 +90,7 @@ function setup(): {
 
 it('publishes preparation failures and independent receipts instead of abandoning all loading states', async (): Promise<void> => {
   const test = setup();
-  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const log = vi.spyOn(console, 'error').mockImplementation((): void => {});
   try {
     const snapshots = await test.read();
     expect([...snapshots.values()].every((snapshot) => snapshot.status !== 'loading')).toBe(true);
@@ -139,7 +140,7 @@ it('publishes preparation failures and independent receipts instead of abandonin
 
 it('preserves strict export failures and rejects cancellation instead of publishing fabricated receipts', async (): Promise<void> => {
   const test = setup();
-  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const log = vi.spyOn(console, 'error').mockImplementation((): void => {});
   try {
     await expect(test.read({ purpose: 'complete' })).rejects.toMatchObject({
       code: 'DQE_QUERY_REJECTED',

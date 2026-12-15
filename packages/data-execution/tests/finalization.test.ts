@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fixtureDocument, fixtureValue } from './fixtures/required';
 import { parsePage, type PageDocument } from '@metriccanvas/page';
 import type { FilterDeclaration, Page } from '@metriccanvas/page/internal';
 import {
@@ -33,23 +34,23 @@ function gateway(
   return { finalizationSource: source, fetchData: vi.fn(async () => ({ rows })) };
 }
 function document(): PageDocument {
-  const value = JSON.parse(
+  const value = fixtureDocument(
     readFileSync(
       new URL('../../page/fixtures/contract-valid/dashboard-period-filter.json', import.meta.url),
       'utf8',
     ),
   );
   value.schemaVersion = '6.104';
-  value.filters[0].default = filters[0]!.default;
+  fixtureValue(value.filters)[0].default = filters[0].default;
   return value;
 }
-afterEach(() => {
+afterEach((): void => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
-describe('page-scoped finalization initialization', () => {
-  it('queries once for the entire group and preserves the configured query', async () => {
+describe('page-scoped finalization initialization', (): void => {
+  it('queries once for the entire group and preserves the configured query', async (): Promise<void> => {
     const base = gateway([
       { name: '经营数据', date: '2026-10-18' },
       { name: '审批数据', date: '2026-09-30' },
@@ -90,7 +91,7 @@ describe('page-scoped finalization initialization', () => {
     ['quarter', '2026-10', '2026-12'],
     ['month', '2026-10', '2026-10'],
     ['last12Months', '2025-11', '2026-10'],
-  ] as const)('adapts a day to complete %s periods', async (mode, from, to) => {
+  ] as const)('adapts a day to complete %s periods', async (mode, from, to): Promise<void> => {
     const declarations: FilterDeclaration[] = [
       {
         ...(filters[0] as Extract<FilterDeclaration, { type: 'timeRange' }>),
@@ -108,7 +109,7 @@ describe('page-scoped finalization initialization', () => {
   });
   it.each(['date', 'month'] as const)(
     'adapts timePoint and ordinary ranges to %s',
-    async (granularity) => {
+    async (granularity): Promise<void> => {
       const declarations: FilterDeclaration[] = [
         { id: 'point', type: 'timePoint', granularity, default: { finalizationName: '经营数据' } },
         {
@@ -140,11 +141,14 @@ describe('page-scoped finalization initialization', () => {
         { name: '经营数据', date: '2026-09-30' },
       ],
     ].map((rows) => [rows]),
-  )('falls back to the captured current date for missing or invalid records', async (rows) => {
-    const dates = await resolveFinalizationDates(page, gateway(rows), now);
-    expect(dates.get('经营数据')).toBe('2026-11-09');
-  });
-  it('accepts identical duplicate records and trims names', async () => {
+  )(
+    'falls back to the captured current date for missing or invalid records',
+    async (rows): Promise<void> => {
+      const dates = await resolveFinalizationDates(page, gateway(rows), now);
+      expect(dates.get('经营数据')).toBe('2026-11-09');
+    },
+  );
+  it('accepts identical duplicate records and trims names', async (): Promise<void> => {
     const dates = await resolveFinalizationDates(
       page,
       gateway([
@@ -155,7 +159,7 @@ describe('page-scoped finalization initialization', () => {
     );
     expect(dates.get('经营数据')).toBe('2026-10-18');
   });
-  it('falls back on failed, unconfigured and partial queries', async () => {
+  it('falls back on failed, unconfigured and partial queries', async (): Promise<void> => {
     const failed: RuntimeDataGateway = {
       ...gateway(),
       fetchData: vi.fn().mockRejectedValue(new Error('private upstream failure')),
@@ -177,32 +181,32 @@ describe('page-scoped finalization initialization', () => {
     [240_000, 240_000],
   ])(
     'times out configured %s ms after %s ms even if an adapter ignores cancellation',
-    async (timeoutMs, effectiveMs) => {
+    async (timeoutMs, effectiveMs): Promise<void> => {
       vi.useFakeTimers();
       const base: RuntimeDataGateway = {
         ...gateway(),
         finalizationSource: { ...source, timeoutMs },
-        fetchData: () => new Promise(() => {}),
+        fetchData: () => new Promise((): void => {}),
       };
       const pending = resolveFinalizationDates(page, base, now);
       let settled = false;
-      void pending.then(() => {
+      void pending.then((): void => {
         settled = true;
       });
-      await vi.advanceTimersByTimeAsync(effectiveMs! - 1);
+      await vi.advanceTimersByTimeAsync(effectiveMs - 1);
       expect(settled).toBe(false);
       await vi.advanceTimersByTimeAsync(1);
       expect((await pending).get('经营数据')).toBe('2026-11-09');
     },
   );
-  it('cancels an obsolete page without publishing a fallback', async () => {
+  it('cancels an obsolete page without publishing a fallback', async (): Promise<void> => {
     const controller = new AbortController();
-    const base: RuntimeDataGateway = { ...gateway(), fetchData: () => new Promise(() => {}) };
+    const base: RuntimeDataGateway = { ...gateway(), fetchData: () => new Promise((): void => {}) };
     const pending = resolveFinalizationDates(page, base, now, controller.signal);
     controller.abort(new Error('page disposed'));
     await expect(pending).rejects.toThrow('page disposed');
   });
-  it('does not cache across page instances or query ordinary pages', async () => {
+  it('does not cache across page instances or query ordinary pages', async (): Promise<void> => {
     const base = gateway();
     await resolveFinalizationDates(page, base, now);
     await resolveFinalizationDates(page, base, now);
@@ -210,7 +214,7 @@ describe('page-scoped finalization initialization', () => {
     await resolveFinalizationDates({ id: 'ordinary' }, base, now);
     expect(base.fetchData).toHaveBeenCalledTimes(2);
   });
-  it('validates resolved dates against the real clock and falls back when future dates are disabled', async () => {
+  it('validates resolved dates against the real clock and falls back when future dates are disabled', async (): Promise<void> => {
     const declaration: FilterDeclaration = {
       id: 'point',
       type: 'timePoint',
@@ -226,7 +230,7 @@ describe('page-scoped finalization initialization', () => {
     );
     expect(values.get('point')).toMatchObject({ value: '2026-11-09' });
   });
-  it('falls back when a calendar-valid cutoff cannot produce the requested twelve-month window', () => {
+  it('falls back when a calendar-valid cutoff cannot produce the requested twelve-month window', (): void => {
     const declaration: FilterDeclaration = {
       id: 'period',
       type: 'timeRange',
@@ -244,7 +248,7 @@ describe('page-scoped finalization initialization', () => {
       ).get('period'),
     ).toMatchObject({ from: '2025-12', to: '2026-11' });
   });
-  it('uses the earliest valid date this year regardless of array and response order', async () => {
+  it('uses the earliest valid date this year regardless of array and response order', async (): Promise<void> => {
     const declaration: FilterDeclaration = {
       id: 'period',
       type: 'timeRange',
@@ -272,7 +276,7 @@ describe('page-scoped finalization initialization', () => {
     expect(values.get('period')).toMatchObject({ from: '2026-09', to: '2026-09' });
     expect(values.get('date')).toMatchObject({ value: '2026-11-09' });
   });
-  it('falls back to the current month when no name has a valid date this year', async () => {
+  it('falls back to the current month when no name has a valid date this year', async (): Promise<void> => {
     const declaration: FilterDeclaration = {
       id: 'period',
       type: 'timeRange',
@@ -286,7 +290,7 @@ describe('page-scoped finalization initialization', () => {
       initialFilterValues([declaration], now, undefined, 0, dates).get('period'),
     ).toMatchObject({ from: '2025-12', to: '2026-11' });
   });
-  it('shares the array cutoff with one-shot prefetch when a name is absent', async () => {
+  it('shares the array cutoff with one-shot prefetch when a name is absent', async (): Promise<void> => {
     const metadata = document();
     metadata.schemaVersion = '6.140';
     metadata.filters = [
@@ -300,7 +304,7 @@ describe('page-scoped finalization initialization', () => {
     ];
     const base: RuntimeDataGateway = {
       ...gateway(),
-      fetchData: vi.fn(async (query) =>
+      fetchData: vi.fn<RuntimeDataGateway['fetchData']>(async (query) =>
         query.fieldMappings.name
           ? {
               rows: [
@@ -322,7 +326,7 @@ describe('page-scoped finalization initialization', () => {
       ),
     ).toBe(true);
   });
-  it('uses the configured DQE transport and normalizes external name/date fields', async () => {
+  it('uses the configured DQE transport and normalizes external name/date fields', async (): Promise<void> => {
     const fetchImpl = vi.fn(
       async () =>
         new Response(
@@ -347,11 +351,11 @@ describe('page-scoped finalization initialization', () => {
     expect((await resolveFinalizationDates(page, base, now)).get('经营数据')).toBe('2026-10-18');
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
-  it('shares the finalization path with one-shot prefetch', async () => {
+  it('shares the finalization path with one-shot prefetch', async (): Promise<void> => {
     const metadata = document();
     const base: RuntimeDataGateway = {
       ...gateway(),
-      fetchData: vi.fn(async (query) =>
+      fetchData: vi.fn<RuntimeDataGateway['fetchData']>(async (query) =>
         query.fieldMappings.name
           ? { rows: [{ name: '经营数据', date: '2026-10-18' }] }
           : { rows: [] },
@@ -360,7 +364,7 @@ describe('page-scoped finalization initialization', () => {
     expect(parsePage(metadata).ok).toBe(true);
     await createPageDataExecutor({ gateway: base, now }).execute(metadata);
     const calls = vi.mocked(base.fetchData).mock.calls;
-    expect(calls[0]![0].fieldMappings.name).toBeDefined();
+    expect(calls[0][0].fieldMappings.name).toBeDefined();
     expect(
       calls
         .slice(1)
@@ -371,7 +375,8 @@ describe('page-scoped finalization initialization', () => {
         ),
     ).toBe(true);
     expect(
-      (metadata.filters![0] as Extract<FilterDeclaration, { type: 'timeRange' }>).default,
+      (fixtureValue(metadata.filters)[0] as Extract<FilterDeclaration, { type: 'timeRange' }>)
+        .default,
     ).toEqual({ mode: 'month', finalizationName: '经营数据' });
   });
 });

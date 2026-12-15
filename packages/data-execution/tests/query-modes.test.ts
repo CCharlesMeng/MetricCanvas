@@ -1,5 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
+import type { Page, JsonObject, DimensionFilterDeclaration } from '@metriccanvas/page/internal';
+import joined from '../../page/fixtures/contract-valid/paged-join-page.json';
+import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import { isQueryDataSource } from '@metriccanvas/page/internal';
 import { createSourceProgram } from '../src/source-program/session';
@@ -9,7 +12,7 @@ import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { composeEffectiveQuery } from '../src/query/effective-query';
 import { defaultSourceView } from '../src/runtime';
 import { officeGateway } from './fixtures/office-gateway';
-const load = () => {
+const load = (): Page => {
   const result = parsePage(
     JSON.parse(
       readFileSync(
@@ -53,7 +56,7 @@ describe('query mode source execution', (): void => {
     if (!isQueryDataSource(upstream) || !isQueryDataSource(downstream)) {
       throw Error('query');
     }
-    for (const leaf of Object.values(upstream.source.query.queryModes!.cases)) {
+    for (const leaf of Object.values(fixtureValue(upstream.source.query.queryModes).cases)) {
       leaf.body.dsl_list[0].order = { limit: 100 };
     }
     downstream.source.query.resultBindings = [
@@ -87,8 +90,8 @@ describe('query mode source execution', (): void => {
       throw Error('query');
     }
     delete source.source.resultScope;
-    const leaf = source.source.query.queryModes!.cases.opportunities;
-    leaf.fieldMappings!.month = '商机月份';
+    const leaf = fixtureValue(source.source.query.queryModes).cases.opportunities;
+    fixtureValue(leaf.fieldMappings).month = '商机月份';
     leaf.body.dsl_list[0].output_dims = ['商机月份'];
     const values = initialFilterValues(page.filters ?? []);
     values.set('business', {
@@ -118,11 +121,11 @@ describe('query mode source execution', (): void => {
     program.dispose();
   });
   it('selects and pages a joined member using its branch response mapping', async (): Promise<void> => {
-    const document = JSON.parse(
-      readFileSync('packages/page/fixtures/contract-valid/paged-join-page.json', 'utf8'),
-    );
+    const document = structuredClone(joined);
     document.schemaVersion = '6.57';
-    document.filters.push({
+    const filters: Array<(typeof document.filters)[number] | DimensionFilterDeclaration> =
+      document.filters;
+    filters.push({
       id: 'mode',
       type: 'dimension',
       dimension: 'mode',
@@ -150,7 +153,8 @@ describe('query mode source execution', (): void => {
     const other = structuredClone(leaf);
     other.body.dsl_list[0].output_metrics = ['alternate_support_rate'];
     other.fieldMappings['support-rate'] = 'alternate_support_rate';
-    source.source.query = {
+    const declaration: JsonObject = source.source;
+    declaration.query = {
       language: 'dqe',
       queryModes: { filterId: 'mode', cases: { a: leaf, b: other } },
     };
@@ -212,7 +216,7 @@ describe('query mode source execution', (): void => {
     const port = gateway();
     const program = createSourceProgram(page, { gateway: port });
     const frozen = program.captureQueries(values, new Map(), new Map());
-    frozen.get('amount-trend')!.fieldMappings.amount = {
+    fixtureValue(frozen.get('amount-trend')).fieldMappings.amount = {
       type: 'money',
       role: 'measure',
       currency: 'CNY',
@@ -351,11 +355,11 @@ describe('query mode source execution', (): void => {
     if (source.type !== 'query') {
       throw Error('query');
     }
-    source.query.queryModes!.cases.contracts.filterBindings['contract-only'] = {
+    fixtureValue(source.query.queryModes).cases.contracts.filterBindings['contract-only'] = {
       target: 'dimension',
       queryField: '签约专属条件',
     };
-    page.filters!.push({
+    fixtureValue(page.filters).push({
       id: 'contract-only',
       type: 'dimension',
       dimension: 'contract_only',
