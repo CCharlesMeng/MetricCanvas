@@ -8,6 +8,7 @@ import {
   type DimensionValuesSnapshot,
 } from '../../../runtime/src/dimension-values';
 import type { FilterCandidate } from '../../../runtime/src';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 function page(): Page {
   const result = parsePage(raw);
@@ -28,10 +29,12 @@ const nodes: FilterCandidate[] = [
 ];
 function receipts(candidates = nodes): Map<string, DimensionValuesSnapshot> {
   return new Map(
-    standardIocRegionFilter().hierarchy!.map((level): [string, DimensionValuesSnapshot] => [
-      candidateScopeKey('region', level.dimension, level.id, 'context'),
-      { status: 'ready', candidates } as DimensionValuesSnapshot,
-    ]),
+    requiredFixture(standardIocRegionFilter().hierarchy, 'region hierarchy').map(
+      (level): [string, DimensionValuesSnapshot] => [
+        candidateScopeKey('region', level.dimension, level.id, 'context'),
+        { status: 'ready', candidates } as DimensionValuesSnapshot,
+      ],
+    ),
   );
 }
 
@@ -70,7 +73,10 @@ it('preserves restored empty state, explicit defaults and ordinary filters', ():
     createIocRegionDefault(page(), '', new Map(), true).take(receipts(), 'context'),
   ).toBeUndefined();
   const document = page();
-  const region = document.filters!.find((filter): boolean => filter.id === 'region')!;
+  const region = requiredFixture(
+    requiredFixture(document.filters, 'filters').find((filter): boolean => filter.id === 'region'),
+    'region filter',
+  );
   if (region.type !== 'dimension') {
     throw Error('region');
   }

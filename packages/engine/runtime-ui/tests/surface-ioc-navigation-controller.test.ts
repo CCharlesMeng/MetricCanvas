@@ -14,6 +14,7 @@ import type { OfficeNavigationInput } from '../src/ioc-header/office-navigation'
 import { IocNavigationController } from '../src/surface/ioc-navigation-controller';
 import type { IocNavigationSnapshot, PageState, SessionInput } from '../src/surface/types';
 import type { RuntimeViewEvent } from '../src/types';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 function makeIocPage(): Page {
   return {
@@ -462,7 +463,10 @@ describe('surface/ioc-navigation-controller', (): void => {
 
     // 页头声明 readOnly: true 时隐藏
     const readOnlyPage = makeIocPage();
-    const header = readOnlyPage.sections[0]!.components[0]!;
+    const header = requiredFixture(
+      requiredFixture(readOnlyPage.sections[0], 'first section').components[0],
+      'header',
+    );
     if (header.type === 'iocHeader') {
       header.props.readOnly = true;
     }

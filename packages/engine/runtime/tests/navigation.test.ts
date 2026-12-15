@@ -13,6 +13,7 @@ import { navigationInputIssue, filterInputIssue } from '../src/navigation-inputs
 import { type FilterValue, initialFilterValues } from '@metriccanvas/data-execution/runtime';
 import { createFilterState, filterSearch, parseFilterSearch } from '../src/filter-state';
 import { navigationHref as __m_navigationHref_2 } from '../src/navigate';
+import { requiredFixture } from './required-fixture';
 
 describe('navigate', (): void => {
   const filters: FilterValues = new Map([
@@ -177,7 +178,7 @@ describe('navigation-inputs', (): void => {
     const p = projectNavigationInputs(raw);
     expect(Object.keys(p).sort()).toEqual(['filters', 'iocRegion', 'pageId', 'params']);
     expect(p.pageId).toBe(raw.id);
-    p.filters[0]!.label = 'copy';
+    requiredFixture(p.filters[0], 'first filter').label = 'copy';
     expect(raw.filters[0].label).not.toBe('copy');
   });
   it('passes encoded scalar/multiple inputs and preserves target hash with no implicit inheritance', (): void => {

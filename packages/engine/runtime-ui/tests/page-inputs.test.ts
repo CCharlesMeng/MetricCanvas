@@ -14,7 +14,11 @@ import { orchestrate } from '../../runtime/src/orchestrator';
 import { createFilterState, initialFilterValues } from '../../runtime/src/filter-state';
 import { createSourceProgram, defaultSourceView } from '@metriccanvas/data-execution/runtime';
 import { prepareTableExport } from '../src/table/export/prepare';
-import type { FixtureBatch, FixtureGateway } from '../../runtime/tests/required-fixture';
+import {
+  type FixtureBatch,
+  type FixtureGateway,
+  requiredFixture,
+} from '../../runtime/tests/required-fixture';
 
 function load(raw: unknown = example, search = ''): Page {
   const declared = parsePage(raw);
@@ -179,14 +183,14 @@ it('recognizes inline query references and propagates compute and result depende
 
 it('gates missing time inputs including queries initialized through filters', (): void => {
   const page = load(example, 'entity=E');
-  page.params!.push({
+  requiredFixture(page.params, 'page params').push({
     id: 'month',
     type: 'timeRange',
     required: true,
     granularity: 'month',
     path: '/params/query/times/0',
   });
-  const filter = page.filters![0];
+  const filter = requiredFixture(page.filters, 'page filters')[0];
   if (filter.type !== 'timeRange') {
     throw Error('timeRange expected');
   }
@@ -206,7 +210,7 @@ it('does not widen queries when their filter candidate source depends on a missi
   delete source.source.query.paramBindings;
   source.source.query.filterBindings = { choice: { target: 'dimension', queryField: '对象名称' } };
   page.dataSources.scoped = source;
-  page.filters!.push({
+  requiredFixture(page.filters, 'page filters').push({
     id: 'choice',
     type: 'dimension',
     dimension: 'choice',

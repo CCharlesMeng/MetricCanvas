@@ -14,7 +14,7 @@ describe('surface/page-lifecycle', (): void => {
       navigation: { navigate, replaceSearch },
     });
     const doc = {
-      schemaVersion: supportedVersions().at(-1)!,
+      schemaVersion: requiredFixture(supportedVersions().at(-1), 'current version'),
       id: 'metric-filter-local',
       layout: 'dashboard',
       meta: { title: 'Local Metric Filter' },
@@ -124,7 +124,7 @@ describe('surface/page-lifecycle', (): void => {
       return;
     }
     const table = state.pageState.page.sections[0].components[1] as TableComponent;
-    const controller = h.lifecycle.currentTableController!;
+    const controller = requiredFixture(h.lifecycle.currentTableController, 'active table');
     const rawRows = state.snapshots.get('detail');
     expect(rawRows?.status).toBe('ready');
     if (rawRows?.status !== 'ready') {
@@ -655,7 +655,7 @@ describe('surface/page-lifecycle', (): void => {
     const replaceSearch = vi.fn();
     const h = createLifecycleHarness({ navigation: { navigate, replaceSearch } });
     const doc = {
-      schemaVersion: supportedVersions().at(-1)!,
+      schemaVersion: requiredFixture(supportedVersions().at(-1), 'current version'),
       id: 'metric-scroll-runtime',
       layout: 'dashboard',
       meta: { title: 'Metric Scroll Runtime' },

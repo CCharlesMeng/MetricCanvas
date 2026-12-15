@@ -1064,9 +1064,10 @@ describe('table-row-navigation', (): void => {
     throw Error(JSON.stringify(parsed.errors));
   }
   const page = parsed.page;
-  const table = page.sections
-    .find((section): boolean => section.id === 'table-multi-source-navigation')!
-    .components.find((component) => component.type === 'table');
+  const table = requiredFixture(
+    page.sections.find((section): boolean => section.id === 'table-multi-source-navigation'),
+    'navigation section',
+  ).components.find((component) => component.type === 'table');
   if (!table || table.type !== 'table') {
     throw Error('missing table');
   }
@@ -1081,7 +1082,7 @@ describe('table-row-navigation', (): void => {
       snapshot: { status: 'ready', rows: source.source.rows },
     };
   }
-  const rows = slots.main!.snapshot.rows;
+  const rows = requiredFixture(slots.main, 'main source').snapshot.rows;
   const column = table.props.columns.find((column) => 'navigate' in column && column.navigate);
   if (!column || !('navigate' in column) || !column.navigate) {
     throw Error('missing navigation');

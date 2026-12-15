@@ -249,7 +249,7 @@ describe('time-coordinator', (): void => {
     ).toBe(true);
     expect(events).toBe(2);
     expect(state.toURL()).toBe('period.mode=month&period.from=2026-01&period.to=2026-03');
-    expect(parseFilterSearch(state.toURL(), page.filters!)).toEqual(
+    expect(parseFilterSearch(state.toURL(), requiredFixture(page.filters, 'page filters'))).toEqual(
       new Map([['period', { type: 'timeRange', mode: 'month', from: '2026-01', to: '2026-03' }]]),
     );
     const readonly = createFilterState(

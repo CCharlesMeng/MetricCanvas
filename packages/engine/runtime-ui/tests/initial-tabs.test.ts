@@ -5,6 +5,7 @@ import { parsePage } from '@metriccanvas/page';
 import { navigationHref } from '../../runtime/src/navigate';
 import { resolveActiveTab } from '../../widgets/src/components/tab-container/tabs';
 import { initialTabsFromSearch } from '../src/surface/initial-tabs';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 const parsed = parsePage(fixture);
 if (!parsed.ok) {
@@ -76,13 +77,17 @@ describe('URL 到初始 Tab 的解析与链接闭合', (): void => {
       throw Error('Expected source components');
     }
     const fixed = new URL(
-      navigationHref(text.props.links![0], new Map(), new Map()),
+      navigationHref(requiredFixture(text.props.links, 'text links')[0], new Map(), new Map()),
       'https://example.test',
     );
     expect(fixed.hash).toBe('#tabs');
     expect(active(fixed.search)).toEqual(['detail', 'closed']);
     const dynamic = new URL(
-      navigationHref(text.props.links![1], new Map(), new Map([['preferred-tab', 'detail']])),
+      navigationHref(
+        requiredFixture(text.props.links, 'text links')[1],
+        new Map(),
+        new Map([['preferred-tab', 'detail']]),
+      ),
       'https://example.test',
     );
     expect(dynamic.searchParams.get('static')).toBe('kept');

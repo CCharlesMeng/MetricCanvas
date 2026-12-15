@@ -981,7 +981,10 @@ describe('ioc-project-navigation', (): void => {
   function load(name: string): Page {
     const document: unknown = JSON.parse(
       readFileSync(
-        pageFilesById(fileURLToPath(new URL('../../../../pages', import.meta.url))).get(name)!,
+        requiredFixture(
+          pageFilesById(fileURLToPath(new URL('../../../../pages', import.meta.url))).get(name),
+          'page path',
+        ),
         'utf8',
       ),
     );

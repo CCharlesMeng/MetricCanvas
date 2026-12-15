@@ -1274,7 +1274,7 @@ describe('region-url', (): void => {
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
   }
-  const filters = parsed.page.filters!;
+  const filters = requiredFixture(parsed.page.filters, 'page filters');
   const contract = projectNavigationInputs(rurlDocument);
 
   describe('Region URL 参数名表示层级', (): void => {
@@ -1416,7 +1416,7 @@ describe('region-url', (): void => {
       if (region.type !== 'dimension') {
         throw Error('region');
       }
-      region.hierarchy![0].id = 'department';
+      requiredFixture(region.hierarchy, 'region hierarchy')[0].id = 'department';
       region.defaultLevel = 'department';
       expect(
         parseFilterSearch('region-dept=中国地区部', old, undefined, true).get('region'),

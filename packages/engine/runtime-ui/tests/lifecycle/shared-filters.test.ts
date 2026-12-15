@@ -7,7 +7,7 @@ import { createHeaderSharedState } from '../../src/header-shared-state';
 import type { RuntimeViewEvent } from '../../src/types';
 import { createLifecycleHarness, validInlineDocument } from './harness';
 import type { FilterValue } from '@metriccanvas/data-execution/runtime';
-import type { FixtureBatch } from '../../../runtime/tests/required-fixture';
+import { type FixtureBatch, requiredFixture } from '../../../runtime/tests/required-fixture';
 
 describe('surface/page-lifecycle', (): void => {
   it('skips redundant replaceSearch and user-edit side effects when finalization completes an existing URL period, and resets filter gates on cross-page switch', async (): Promise<void> => {
@@ -15,7 +15,7 @@ describe('surface/page-lifecycle', (): void => {
     const navigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });
     const finalizationDoc = {
-      schemaVersion: supportedVersions().at(-1)!,
+      schemaVersion: requiredFixture(supportedVersions().at(-1), 'current version'),
       id: 'finalization-no-loop',
       layout: 'dashboard',
       meta: { title: 'Finalization Page' },
@@ -125,7 +125,7 @@ describe('surface/page-lifecycle', (): void => {
     });
 
     // Cross-page switch immediately clears stale blocked/preparing filter gates from the previous page.
-    h.lifecycle.currentFilterState!.preparing('mtime', true);
+    requiredFixture(h.lifecycle.currentFilterState, 'active filters').preparing('mtime', true);
     expect(h.getState().blockedFilters).toContain('mtime');
     h.lifecycle.applySessionInput(
       {
@@ -152,7 +152,7 @@ describe('surface/page-lifecycle', (): void => {
     const navigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });
     const docWithFilterGroup = {
-      schemaVersion: supportedVersions().at(-1)!,
+      schemaVersion: requiredFixture(supportedVersions().at(-1), 'current version'),
       id: 'finalization-empty-url',
       layout: 'dashboard',
       meta: { title: 'Finalization Empty URL' },
@@ -465,7 +465,10 @@ describe('surface/page-lifecycle', (): void => {
     expect(h.lifecycle.currentHeaderSharedState.size).toBe(0);
 
     // 2. User edits period, key-office, and customer-class on Page A.
-    h.lifecycle.currentFilterState!.write('key-office', { type: 'boolean', value: true });
+    requiredFixture(h.lifecycle.currentFilterState, 'active filters').write('key-office', {
+      type: 'boolean',
+      value: true,
+    });
     h.lifecycle.writeTimeRange('period', {
       from: '2026-09-01',
       to: '2026-09-30',
@@ -548,7 +551,10 @@ describe('surface/page-lifecycle', (): void => {
     expect(h.lifecycle.currentHeaderSharedState.get('ioc:period')).toBeUndefined();
 
     // 6. Memory cleanup: switching dataGateway clears shared state; destroy() disposes owned store.
-    h.lifecycle.currentFilterState!.write('key-national-only', { type: 'boolean', value: true });
+    requiredFixture(h.lifecycle.currentFilterState, 'active filters').write('key-national-only', {
+      type: 'boolean',
+      value: true,
+    });
     expect(h.lifecycle.currentHeaderSharedState.size).toBeGreaterThan(0);
     h.lifecycle.applySessionInput(
       {
@@ -576,7 +582,7 @@ describe('surface/page-lifecycle', (): void => {
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
     const makeRegionDoc = (id: string, officeNavigateHref?: string) => ({
-      schemaVersion: supportedVersions().at(-1)!,
+      schemaVersion: requiredFixture(supportedVersions().at(-1), 'current version'),
       id,
       layout: 'dashboard',
       meta: { title: id },
@@ -804,7 +810,7 @@ describe('surface/page-lifecycle', (): void => {
     const replaceSearch = vi.fn();
     const navigation = { replaceSearch };
     const doc = {
-      schemaVersion: supportedVersions().at(-1)!,
+      schemaVersion: requiredFixture(supportedVersions().at(-1), 'current version'),
       id: 'contract-office-map-sync',
       layout: 'dashboard',
       meta: { title: 'Contract Office Map Sync' },

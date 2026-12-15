@@ -4,6 +4,7 @@ import {
   preserveNavigationEntry,
   type DrillReturnBrowser,
 } from '../src/browser-drill-return';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 interface Entry {
   key: string;
@@ -34,7 +35,7 @@ function fixture(): DrillFixture {
     currentEntry: null as Entry | null,
     entries: (): Entry[] => rows,
     updateCurrentEntry({ state }: { state: unknown }): void {
-      navigation.currentEntry!.state = state;
+      requiredFixture(navigation.currentEntry, 'current entry').state = state;
     },
   };
   const browser: DrillReturnBrowser = { location, navigation };
@@ -70,7 +71,7 @@ it('returns the source URL after same-detail edits and refresh; preserves unrela
   );
   expect(remount.current()?.entryId).toBe(source?.entryId);
   preserveNavigationEntry((): void => {
-    f.navigation.currentEntry!.state = undefined;
+    requiredFixture(f.navigation.currentEntry, 'current entry').state = undefined;
   }, f.browser);
   expect(f.tracker.current()?.entryId).toBe(source?.entryId);
   await f.tracker.back(f.visit);
@@ -85,7 +86,7 @@ it('does not resurrect old sources across unrelated pages, external gaps, new ta
   await f.visit('/pages/detail?from=list');
   expect(f.tracker.current()).toBeUndefined();
   f.rows.splice(0, f.rows.length - 1);
-  f.rows[0]!.index = 0;
+  requiredFixture(f.rows[0], 'first entry').index = 0;
   expect(f.tracker.current()).toBeUndefined();
   const tab = fixture();
   await tab.visit('/pages/detail');
@@ -129,7 +130,7 @@ it('fails closed when history is opaque, unavailable or malformed', async (): Pr
   expect(createBrowserDrillReturn((): string => 'detail', undefined).current()).toBeUndefined();
   const f = fixture();
   await f.visit('/pages/detail');
-  f.navigation.currentEntry!.state = {
+  requiredFixture(f.navigation.currentEntry, 'current entry').state = {
     __metriccanvasDrillReturn: { entryId: 'bad', targetPageId: 'detail', sourceHref: ':::' },
   };
   expect(f.tracker.current()).toBeUndefined();
@@ -143,7 +144,9 @@ it('a corrupted current record cannot resurrect an older same-detail source', as
   await f.visit(f.location.href);
   await f.tracker.navigate('/pages/detail?project=1', 'list', f.visit);
   await f.visit('/pages/detail?project=2');
-  f.navigation.currentEntry!.state = { __metriccanvasDrillReturn: { entryId: 'broken' } };
+  requiredFixture(f.navigation.currentEntry, 'current entry').state = {
+    __metriccanvasDrillReturn: { entryId: 'broken' },
+  };
   expect(f.tracker.current()).toBeUndefined();
 });
 it('cancelling a deeper drill preserves the current valid return source', async (): Promise<void> => {
@@ -181,11 +184,13 @@ it('entry subscribers invalidate asynchronously and stop after disposal', async 
 it('does not overwrite opaque application entry state', async (): Promise<void> => {
   const f = fixture();
   await f.visit(f.location.href);
-  f.navigation.currentEntry!.state = 42;
+  requiredFixture(f.navigation.currentEntry, 'current entry').state = 42;
   await f.tracker.navigate('/pages/detail', 'list', async (href): Promise<void> => {
     await f.visit(href);
-    f.navigation.currentEntry!.state = 'application-owned';
+    requiredFixture(f.navigation.currentEntry, 'current entry').state = 'application-owned';
   });
-  expect(f.navigation.currentEntry!.state).toBe('application-owned');
+  expect(requiredFixture(f.navigation.currentEntry, 'current entry').state).toBe(
+    'application-owned',
+  );
   expect(f.tracker.current()).toBeUndefined();
 });
