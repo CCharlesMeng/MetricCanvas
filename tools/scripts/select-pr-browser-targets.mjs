@@ -87,6 +87,8 @@ const BEHAVIOR_CHAIN_IMPACTS = [
   },
   {
     matches: (filePath) => SHARED_FILTER_FILES.has(filePath),
+    embed: true,
+    embedSpecs: ['url-cleanup.spec.ts'],
     playgroundSpecs: [
       'tests/ioc-header/ioc-office-drill.browser.ts',
       'tests/ioc-header/contract-overview-map.browser.ts',
@@ -241,6 +243,17 @@ export function selectPrBrowserTargets({
   fileExists = (relPath) => existsSync(resolve(repoRoot, relPath)),
 } = {}) {
   if (eventName !== 'pull_request') return createFullTargets();
+  if (changedFiles === null) {
+    const missing = BEHAVIOR_CHAIN_IMPACTS.flatMap(requiredPaths).filter(
+      (path) => !fileExists(path),
+    );
+    if (missing.length)
+      throw new Error(`Unknown PR diff requires missing suites: ${missing.join(', ')}`);
+    return createFullTargets(
+      [...new Set(BEHAVIOR_CHAIN_IMPACTS.flatMap((chain) => chain.playgroundSpecs ?? []))],
+      BEHAVIOR_CHAIN_IMPACTS.flatMap((chain) => chain.embedSpecs ?? []),
+    );
+  }
   const normalized = changedFiles.map((f) => f.replaceAll('\\', '/').trim()).filter(Boolean);
   const targets = createEmptyTargets();
   const playgroundFiles = { changedSpecs: [], requiredSpecs: [], fallbackNeeded: false };
@@ -344,10 +357,7 @@ function main() {
   const options = parseSelectorArgs(process.argv.slice(2));
   const changedFiles =
     options.files ?? (options.eventName === 'pull_request' ? readDiffFiles(options.baseRef) : []);
-  const targets =
-    options.eventName === 'pull_request' && changedFiles === null
-      ? createFullTargets()
-      : selectPrBrowserTargets({ eventName: options.eventName, changedFiles: changedFiles ?? [] });
+  const targets = selectPrBrowserTargets({ eventName: options.eventName, changedFiles });
   if (options.githubOutput) {
     appendFileSync(options.githubOutput, `${formatGithubOutputs(targets)}\n`, 'utf8');
   }

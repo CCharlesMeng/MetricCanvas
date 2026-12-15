@@ -204,6 +204,11 @@ test('behavior chains select URL, shared-filter, report-export, and platform SDK
     assert.equal(targets.packagesCheck, true, filterFile);
     assert.equal(targets.platform, true, filterFile);
     assert.deepEqual(
+      targets.embedSpecs,
+      [...DEFAULT_EMBED_SMOKE_SPECS, 'url-cleanup.spec.ts'],
+      filterFile,
+    );
+    assert.deepEqual(
       targets.playgroundSpecs,
       [
         'tests/ioc-header/ioc-office-drill.browser.ts',
@@ -432,6 +437,7 @@ test('both export controllers require actual distribution and fidelity specs', (
 test('cross-page or SDK regressions missing from the checkout fail even with infrastructure changes', () => {
   for (const [change, spec] of [
     ['packages/engine/runtime-ui/src/header-shared-state.ts', 'contract-overview-map.browser.ts'],
+    ['packages/engine/runtime-ui/src/header-shared-state.ts', 'url-cleanup.spec.ts'],
     [
       'packages/engine/runtime-ui/src/surface/session-runtime-binding.ts',
       'ioc-office-drill.browser.ts',
@@ -565,4 +571,34 @@ test('runtime UI moves retain filter and export suites whether only the new file
       assert.deepEqual(selectPrBrowserTargets({ changedFiles }), previous);
     }
   }
+});
+
+test('unavailable PR diff preserves every required chain, distinct from an empty diff', () => {
+  const targets = selectPrBrowserTargets({ changedFiles: null });
+  assert.equal(targets.platformEmbed, true);
+  assert.deepEqual(
+    new Set(targets.playgroundSpecs),
+    new Set([
+      'tests/filters/url-input-cleanup.browser.ts',
+      'tests/filters/region-url.browser.ts',
+      'tests/ioc-header/ioc-office-drill.browser.ts',
+      'tests/ioc-header/contract-overview-map.browser.ts',
+      'tests/report/report-pdf-fidelity.browser.ts',
+    ]),
+  );
+  assert.deepEqual(targets.embedSpecs, [
+    ...DEFAULT_EMBED_SMOKE_SPECS,
+    'url-cleanup.spec.ts',
+    'report-image.spec.ts',
+    'report-pdf.spec.ts',
+  ]);
+  assert.throws(
+    () =>
+      selectPrBrowserTargets({
+        changedFiles: null,
+        fileExists: (path) => !path.endsWith('region-url.browser.ts'),
+      }),
+    /region-url/,
+  );
+  assert.equal(selectPrBrowserTargets({ changedFiles: [] }).installChrome, false);
 });

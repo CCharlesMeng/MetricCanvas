@@ -19,7 +19,7 @@ PR 和推送 `main` 触发 `.github/workflows/ci.yml`（已启用 PR 级 `concur
 | `types` | 全仓 `pnpm check` |
 | `build` | `pnpm build` + [`select-pr-browser-targets.mjs`](../../tools/scripts/select-pr-browser-targets.mjs) 路径感知裁剪，复用 Runner 预装 `google-chrome` 跳过重复 `apt-get` 安装，按改动路径覆盖 `packages:check`、Embed、UI、搭建画布、Platform 与受影响 Playground spec |
 
-浏览器专项由选择器按变更路径取并集，移动时同时读取旧、新路径。缺少必跑脚本即失败，通用冒烟只覆盖普通改动。页面试验场每批最多 6 个文件。build 作业按运行器目录、项目和相对路径核对 Playwright JSON 报告，独立工作台、微前端、工作台 SDK 与渲染引擎 Embed 分开核对。缺报告、零执行、跳过、失败和中断均不通过。
+浏览器专项由选择器按变更路径取并集，移动时同时读取旧、新路径。无法读取 PR 差异时选中全部已登记专项。跨页筛选同时验证 Embed 共享状态和页面试验场下钻。缺少必跑脚本即失败，通用冒烟只覆盖普通改动。页面试验场每批最多 6 个文件。build 作业按运行器目录、项目和相对路径核对 Playwright JSON 报告，独立工作台、微前端、工作台 SDK 与渲染引擎 Embed 分开核对。缺报告、零执行、跳过、失败和中断均不通过。
 
 汇总状态 `ci` 要求全部任务成功；`tests/ci-workflow.test.ts` 守住任务归属与全仓 0 孤儿测试套件。每日定时与手动触发的 `.github/workflows/ci-full.yml`（汇总状态 `ci-full`）负责全量分片、跨平台分发归档（Embed / Skill / MC / Relay / Platform）、4 分片全量 Playground 浏览器与 `--source-checks=ci` 仓外兼容性矩阵（详见 [仓外兼容性](../../tools/package-build/README.md#仓外兼容性门禁)）。
 
