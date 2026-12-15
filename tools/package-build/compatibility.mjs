@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {copyConsumerFixtures} from './consumer-fixtures.mjs';
-import { sourceCheckCommands } from './compatibility-profile.mjs';
+import { prepareSourceHistory, sourceCheckCommands } from './compatibility-profile.mjs';
 
 const root = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
 const require = createRequire(import.meta.url);
@@ -64,6 +64,9 @@ function sourceWorkspace(directory, logs) {
   execFileSync('git', ['archive', '--format=tar', '--output', archive, sourceTree], { cwd: root });
   execFileSync('tar', ['-xf', archive, '-C', directory]);
   rmSync(archive);
+  if (checkMode === 'full') {
+    prepareSourceHistory(root, directory, headSha);
+  }
   run('pnpm', ['install', '--frozen-lockfile', '--strict-peer-dependencies'], directory, join(logs, 'source-install.log'));
   run('pnpm', ['authoring:materialize'], directory, join(logs, 'source-materialize.log'));
   for (const command of sourceCommands) run('pnpm', [command], directory, join(logs, `source-${command}.log`));

@@ -1,10 +1,13 @@
-import { spawnSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
-// @ts-expect-error Standalone Node JS profile resolver.
-import { sourceCheckCommands } from '../tools/package-build/compatibility-profile.mjs';
+import {
+  prepareSourceHistory,
+  sourceCheckCommands,
+} from '../tools/package-build/compatibility-profile.mjs';
 import vitestConfig from '../vitest.config';
 
 const root = resolve(import.meta.dirname, '..');
@@ -297,6 +300,44 @@ describe('parallel CI keeps a complete required gate', () => {
 });
 
 describe('compatibility source validation', () => {
+  it('keeps release provenance isolated from the source checkout and exposes tree changes', () => {
+    const sandbox = mkdtempSync(join(tmpdir(), 'compatibility-history-'));
+    const git = (cwd: string, ...args: string[]): string =>
+      execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+    try {
+      const source = mkdtempSync(join(sandbox, 'origin-'));
+      const copy = mkdtempSync(join(sandbox, 'consumer-'));
+      git(source, 'init', '--quiet');
+      writeFileSync(join(source, 'sample'), 'tracked');
+      git(source, 'add', 'sample');
+      git(
+        source,
+        '-c',
+        'user.name=Fixture',
+        '-c',
+        'user.email=test@example.invalid',
+        'commit',
+        '--no-gpg-sign',
+        '-qm',
+        'fixture',
+      );
+      const commit = git(source, 'rev-parse', 'HEAD');
+      writeFileSync(join(source, 'sample'), 'unrelated');
+      writeFileSync(join(copy, 'sample'), 'selected tree');
+      prepareSourceHistory(source, copy, commit);
+      expect(git(copy, 'rev-parse', 'HEAD')).toBe(commit);
+      expect(git(copy, 'remote')).toBe('');
+      expect(git(copy, 'status', '--porcelain')).toBe('M sample');
+      expect(readFileSync(join(copy, 'sample'), 'utf8')).toBe('selected tree');
+      writeFileSync(join(copy, 'sample'), 'tracked');
+      expect(git(copy, 'status', '--porcelain')).toBe('');
+      expect(readFileSync(join(source, 'sample'), 'utf8')).toBe('unrelated');
+      expect(() => prepareSourceHistory(source, copy, commit)).toThrow();
+    } finally {
+      rmSync(sandbox, { recursive: true, force: true });
+    }
+  });
+
   it('keeps standalone test/check/build as the default full profile', () => {
     expect(sourceCheckCommands('full', {})).toEqual(['test', 'check', 'build']);
     expect(() => sourceCheckCommands('skip', context)).toThrow();
