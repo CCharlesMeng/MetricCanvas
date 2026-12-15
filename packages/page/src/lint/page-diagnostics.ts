@@ -14,7 +14,7 @@ import {
   type TableLintReport,
   type TableLintSeverity,
 } from './page-lint-index';
-import { lintTableCapabilities } from './table-rules';
+import { lintTableCapabilities } from './components/table-rules';
 
 export type { TableLintFinding, TableLintReport, TableLintSeverity };
 

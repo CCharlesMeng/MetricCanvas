@@ -14,7 +14,7 @@ import {
   type JsonObject,
   type PageLintIndex,
   type TableLintFinding,
-} from './page-lint-index';
+} from '../page-lint-index';
 
 const BARE_CHART_TYPES = new Set([
   'lineChart',

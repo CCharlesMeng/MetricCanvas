@@ -3,9 +3,9 @@
  * preconditions) and cross-node table rules (rowExpansion, conditional columns,
  * report table restraint, defaultSort named-set typos).
  */
-import { tableColumnNodeZ } from '../schema/components/table';
-import { columnMainFields, visitTableColumns } from '../table/columns';
-import { suggestBuiltinNamedSetId } from '../validate/row-filter-validation';
+import { tableColumnNodeZ } from '../../schema/components/table';
+import { columnMainFields, visitTableColumns } from '../../table/columns';
+import { suggestBuiltinNamedSetId } from '../../validate/row-filter-validation';
 import {
   asString,
   bindingFieldName,
@@ -19,7 +19,7 @@ import {
   type JsonObject,
   type PageLintIndex,
   type TableLintFinding,
-} from './page-lint-index';
+} from '../page-lint-index';
 
 interface TableCapabilityContext {
   tablePath: string;

@@ -12,7 +12,7 @@ import {
   type JsonObject,
   type PageLintIndex,
   type TableLintFinding,
-} from './page-lint-index';
+} from '../page-lint-index';
 
 const METRIC_CHANGE_LABEL_RE =
   /(同比|环比|较上月|较昨日|较上周|较去年|\byoy\b|\bmom\b|\bdod\b|\bwow\b)/i;

@@ -9,7 +9,7 @@ import {
   type JsonObject,
   type PageLintIndex,
   type TableLintFinding,
-} from './page-lint-index';
+} from '../page-lint-index';
 
 const IOC_KEY_OFFICE_FILTER_IDS = new Set(['key-office', 'key-national-only', 'key-rep-only']);
 
