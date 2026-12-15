@@ -76,14 +76,14 @@ export function filterDataSourceRows(
   sets: ValueSets | undefined,
 ): Row[] {
   const rules = dataSourceRowFilter(source);
-  if (!rules || !sets) {
+  if (!source || !rules || !sets) {
     return [...rows];
   }
   const activeRules = rules.filter((rule) => Object.hasOwn(sets, rule.in));
   if (!activeRules.length) {
     return [...rows];
   }
-  const markers = foldingRowMarkers(source!);
+  const markers = foldingRowMarkers(source);
   return rows.filter((row) => {
     if (markers.length && isFoldingSummaryRow(row, markers)) {
       return true;

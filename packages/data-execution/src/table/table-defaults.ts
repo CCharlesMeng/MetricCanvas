@@ -57,13 +57,19 @@ export function defaultTableView(
     : structuredClone((table.props.defaultSort as TableSortRule[] | undefined) ?? base.sort);
   return { ...structuredClone(base), sort, predicates };
 }
+type InitialTableViews = {
+  views: Map<string, TableQueryView>;
+  defaults: Map<string, TableQueryView>;
+  pending: Set<string>;
+};
+
 /** Complete replacement preserves an explicitly restored empty view. */
 export function initialTableViews(
   page: Page,
   context: ConditionContext,
   restored: ReadonlyMap<string, TableQueryView> = new Map(),
   limits: ReadonlyMap<string, number> = new Map(),
-) {
+): InitialTableViews {
   const views = new Map(restored);
   const defaults = new Map<string, TableQueryView>();
   const pending = new Set<string>();
@@ -71,21 +77,14 @@ export function initialTableViews(
     if (table.type !== 'table' || !tableDefaultsRemote(page, table)) {
       continue;
     }
-    if (restored.has(table.data.main)) {
-      views.set(
-        table.data.main,
-        normalizeTableSelectView(
-          page,
-          table.data.main,
-          table.props.columns,
-          restored.get(table.data.main)!,
-        ),
-      );
+    const id = table.data.main;
+    const previous = restored.get(id);
+    if (previous) {
+      views.set(id, normalizeTableSelectView(page, id, table.props.columns, previous));
     }
     if (!hasHeaderDefaults(table.props.columns)) {
       continue;
     }
-    const id = table.data.main;
     if (tableDefaultInputsPending(table.props.columns, context)) {
       pending.add(id);
       continue;
@@ -97,12 +96,9 @@ export function initialTableViews(
       defaultSourceView(page, id, limits.get(id)),
     );
     defaults.set(id, baseline);
-    views.set(
-      id,
-      restored.has(id)
-        ? normalizeTableSelectView(page, id, table.props.columns, restored.get(id)!)
-        : baseline,
-    );
+    if (!previous) {
+      views.set(id, baseline);
+    }
   }
   return { views, defaults, pending };
 }

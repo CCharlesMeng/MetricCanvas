@@ -14,12 +14,12 @@ function readyDependencyRows(
   } else if (snapshot?.status === 'empty') {
     rows = [];
   }
-  if (!rows) {
+  if (!rows || !snapshot) {
     return;
   }
   if (
     scalar &&
-    'totalCount' in snapshot! &&
+    'totalCount' in snapshot &&
     snapshot.totalCount !== undefined &&
     snapshot.totalCount !== rows.length
   ) {
@@ -54,8 +54,8 @@ function partialUnion(
   source: DataSource,
   snapshots: ReadonlyMap<string, DataSnapshot>,
 ): ScreenProgress | undefined {
-  const [union, ...operators] = source.compute!;
-  if (union.op !== 'unionKeys') {
+  const [union, ...operators] = source.compute ?? [];
+  if (union?.op !== 'unionKeys') {
     return;
   }
   const dependencies = collectReadyDependencies(union.sources, operators, snapshots);
@@ -87,11 +87,21 @@ function appendRows(rows: Row[], key: string, order: Map<unknown, number>): Row[
       order.set(row[key], order.size);
     }
   }
-  return rows.slice().sort((a, b) => order.get(a[key])! - order.get(b[key])!);
+  const position = (row: Row): number => order.get(row[key]) ?? order.size;
+  return rows.slice().sort((a, b) => position(a) - position(b));
 }
 
+type TableUnionProgress = {
+  update: (
+    sources: ReadonlyMap<string, DataSource>,
+    next: Map<string, DataSnapshot>,
+    progress: Map<string, ScreenProgress>,
+  ) => void;
+  reset: (id: string) => boolean;
+};
+
 /** Only the screen keeps arrival order. Complete reads still use the declared union order. */
-export function createTableUnionProgress(page: Page) {
+export function createTableUnionProgress(page: Page): TableUnionProgress {
   const plans = tableKeyUnions(page);
   const orders = new Map<string, Map<unknown, number>>();
   function update(

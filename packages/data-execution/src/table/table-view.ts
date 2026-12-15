@@ -83,16 +83,16 @@ function compareTableCells(
   if (a.group !== b.group) {
     return a.group - b.group;
   }
-  if (a.group === 2) {
+  if (a.group === 2 || a.value == null || b.value == null) {
     return 0;
   }
   if ('order' in rule) {
     return compareOrderedValues(a.value, b.value, rule.order, rule.direction, sortOrders);
   }
   let comparison = 0;
-  if (a.value! < b.value!) {
+  if (a.value < b.value) {
     comparison = -1;
-  } else if (a.value! > b.value!) {
+  } else if (a.value > b.value) {
     comparison = 1;
   }
   return rule.direction === 'desc' ? -comparison : comparison;
@@ -156,7 +156,7 @@ export function evaluateTableView(
   view: TableQueryView,
   complete = false,
   options?: EvaluateTableViewOptions,
-) {
+): { rows: Row[]; totalCount: number; pageIndex: number } {
   const activeSort: readonly TableDefaultSortRule[] =
     view.sort.length > 0 ? view.sort : (options?.baselineSort ?? []);
   const matching = sortTableRows(

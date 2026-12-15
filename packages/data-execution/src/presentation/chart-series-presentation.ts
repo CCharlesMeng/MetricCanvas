@@ -20,7 +20,7 @@ export function projectChartSeries<T extends CartesianChartProps>(
   const indices = declaration.series.flatMap((series, index) => (eligible(series) ? [index] : []));
   return {
     ...declaration,
-    series: indices.map((index) => declaration.series[index]!),
+    series: indices.map((index) => declaration.series[index]),
     [projection]: { declaration, indices },
   } as T;
 }
@@ -41,7 +41,7 @@ export function chartSeriesAxis(props: CartesianChartProps, index: number): numb
   if (!props.dualAxis) {
     return 0;
   }
-  const series = props.series[index]!;
+  const series = props.series[index];
   if (explicitChartAxes(props)) {
     return 'axis' in series && series.axis === 'secondary' ? 1 : 0;
   }
@@ -49,7 +49,7 @@ export function chartSeriesAxis(props: CartesianChartProps, index: number): numb
 }
 
 /** Keep implicit first-series/remaining-series axis ownership when the first is hidden. */
-export function chartAxisFormats<T>(props: CartesianChartProps, formats: T[]) {
+export function chartAxisFormats<T>(props: CartesianChartProps, formats: T[]): T[] {
   if (chartDeclaration(props) === props || !props.dualAxis) {
     return formats;
   }
@@ -59,7 +59,7 @@ export function chartAxisFormats<T>(props: CartesianChartProps, formats: T[]) {
 }
 
 export function chartRoleIndex(props: BarChartProps, index: number): number | undefined {
-  const role = props.series[index]!.role;
+  const role = props.series[index].role;
   if (role === undefined) {
     return undefined;
   }
