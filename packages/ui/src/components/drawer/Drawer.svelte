@@ -15,7 +15,8 @@
     lock.count++;
     target.style.overflow = 'hidden';
     return (): void => {
-      if (--lock.count === 0) {
+      lock.count--;
+      if (lock.count === 0) {
         target.style.overflow = lock.overflow;
         locks.delete(target);
       }
@@ -55,7 +56,7 @@
 
   $effect((): (() => void) | undefined => {
     if (!open || !panel) {
-      return;
+      return undefined;
     }
     const element = panel;
     const root = element.getRootNode() as ShadowRoot | Document;

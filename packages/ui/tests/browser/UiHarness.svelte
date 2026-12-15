@@ -81,7 +81,7 @@
 </script>
 <main>
  <h1>MetricCanvas UI</h1><label><input type="checkbox" bind:checked={disabled}/>禁用控件</label>
- <section aria-label="表单"><Input value={text} oninput={(value): string => text = value} label="标题" {disabled}/><Textarea value={note} oninput={(value): string => note = value} label="说明" {disabled}/><Button variant="primary" {disabled} onclick={(): string => saved = text + ':' + note}>保存输入</Button><output aria-label="保存结果">{saved}</output><Select value={choice} {options} onchange={(value): string => choice = value} label="选择" {disabled}/></section>
+ <section aria-label="表单"><Input value={text} oninput={(value): string => text = value} label="标题" {disabled}/><Textarea value={note} oninput={(value): string => note = value} label="说明" {disabled}/><Button variant="primary" {disabled} onclick={(): string => saved = `${text}:${note}`}>保存输入</Button><output aria-label="保存结果">{saved}</output><Select value={choice} {options} onchange={(value): string => choice = value} label="选择" {disabled}/></section>
  <Tabs {options} value={tab} onchange={(value): string => tab = value}/><p data-choice>{choice}:{tab}</p><Tag type="success">已确认</Tag><Empty/>
  <Grid {rows} columns={[{key:'name', label:'名称', sortable:true}, {key:'action', label:'操作'}]} rowKey={(row): string => row.id} sort={sorted} onsort={(sort): GridSort => sorted = sort}>{#snippet cell(row,column)}{#if column.key === 'name'}{row.name}{:else}<Button onclick={(): string => action = row.id}>打开</Button>{/if}{/snippet}</Grid><output aria-label="排序结果">{JSON.stringify(sorted)}</output>
  <Pagination {page} total={100} pageSize={20} onchange={(value): number => page = value}/><output aria-label="当前页">{page}</output>

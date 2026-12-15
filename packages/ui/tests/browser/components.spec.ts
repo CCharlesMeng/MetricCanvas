@@ -3,7 +3,7 @@ import { requiredFixture } from '../../../../tests/fixtures/required-fixture';
 for (const shadow of [false, true]) {
   test.describe(`root ${shadow}`, (): void => {
     test.beforeEach(async ({ page }): Promise<void> => {
-      await page.goto('/tests/browser/index.html' + (shadow ? '?shadow' : ''));
+      await page.goto(`/tests/browser/index.html${shadow ? '?shadow' : ''}`);
     });
     test(`select arrow stays at the right and vertically centered; shadow=${shadow}`, async ({
       page,

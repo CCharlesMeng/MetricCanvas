@@ -217,9 +217,11 @@ function calendarValueError(
 ): string | undefined {
   const ui = uiMessages(locale);
   if (precision === 'year' || precision === 'quarter') {
-    return validYearOrQuarter(value, precision)
-      ? undefined
-      : formatUiTemplate(ui.invalidDateFormat, field, precision === 'year' ? 'YYYY' : 'YYYY-Q1…Q4');
+    if (validYearOrQuarter(value, precision)) {
+      return undefined;
+    }
+    const pattern = precision === 'year' ? 'YYYY' : 'YYYY-Q1…Q4';
+    return formatUiTemplate(ui.invalidDateFormat, field, pattern);
   }
   const pattern =
     precision === 'month'

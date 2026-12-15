@@ -1,8 +1,8 @@
 // Bounded raw evidence collector; assertions live in the behavior suite.
-import { createServer } from 'vite';
-import { chromium } from '../../../../packages/embed/node_modules/@playwright/test/index.mjs';
 import { resolve } from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { createServer } from 'vite';
+import { chromium } from '@playwright/test';
 const root = resolve('packages/ui');
 const out = resolve(
   process.env.UI_CAPTURE_OUT ?? 'docs/evidence/platform-ui-management-2026-10-12/ui-boundaries',
@@ -64,7 +64,7 @@ async function capture(id) {
       }),
     };
   });
-  const screenshot = id + '.png';
+  const screenshot = `${id}.png`;
   await page.screenshot({ path: resolve(out, screenshot) });
   states.push({ id, facts, screenshot });
 }
@@ -72,7 +72,7 @@ try {
   for (const shadow of [false, true]) {
     const query = shadow ? 'shadow&' : '';
     await page.goto(
-      server.resolvedUrls.local[0] + 'tests/browser/index.html?' + query + 'boundary=long',
+      `${server.resolvedUrls.local[0]}tests/browser/index.html?${query}boundary=long`,
     );
     await page.getByRole('tab', { name: '选项一' }).focus();
     await capture(`long-focused-${shadow}`);
@@ -85,7 +85,7 @@ try {
     await capture(`dialog-open-${shadow}`);
     await page.keyboard.press('Escape');
     await page.goto(
-      server.resolvedUrls.local[0] + 'tests/browser/index.html?' + query + 'boundary=empty',
+      `${server.resolvedUrls.local[0]}tests/browser/index.html?${query}boundary=empty`,
     );
     await capture(`empty-${shadow}`);
   }

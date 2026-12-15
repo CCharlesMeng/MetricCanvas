@@ -48,17 +48,18 @@ function select(parent) {
           families.test(s) &&
           !s.includes('[data-v-') &&
           [...s.replace(/:not\((?:[^()]|\([^()]*\))*\)/g, '').matchAll(/\.tiny-([\w-]+)/g)].every(
-            (m) => classes.has('tiny-' + m[1]),
+            (m) => classes.has(`tiny-${m[1]}`),
           ),
       );
       if (!selectors.length) {
         continue;
       }
       const copy = node.clone();
-      for (const decl of [...copy.nodes]) {
-        if (decl.type === 'decl' && decl.prop === '-webkit-line-clamp') {
-          copy.append(decl.clone({ prop: 'line-clamp' }));
-        }
+      const clamps = copy.nodes.filter(
+        (decl) => decl.type === 'decl' && decl.prop === '-webkit-line-clamp',
+      );
+      for (const clamp of clamps) {
+        copy.append(clamp.clone({ prop: 'line-clamp' }));
       }
       copy.selectors = selectors.map(
         (s) => `.mc-ui-theme :global(${s.replaceAll('tiny-', 'mc-ui-')})`,

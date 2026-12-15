@@ -1,7 +1,7 @@
-import { test } from '@playwright/test';
-import { requiredFixture } from '../../../../tests/fixtures/required-fixture';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { test } from '@playwright/test';
+import { requiredFixture } from '../../../../tests/fixtures/required-fixture';
 test('collect frozen OS Theme facts', async ({ page }): Promise<void> => {
   const path = requiredFixture(process.env.SDD_RESTORE_COLLECTOR, 'SDD_RESTORE_COLLECTOR');
   const collector = readFileSync(path, 'utf8');

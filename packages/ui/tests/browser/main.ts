@@ -7,19 +7,19 @@ if (!host) {
   throw new Error('Missing #app in UI test harness');
 }
 const params = new URLSearchParams(location.search);
-let Harness: typeof UiHarness | typeof SelectionHarness | typeof PopoverHarness;
+let harness: typeof UiHarness | typeof SelectionHarness | typeof PopoverHarness;
 if (params.has('popovers')) {
-  Harness = PopoverHarness;
+  harness = PopoverHarness;
 } else if (params.has('selection')) {
-  Harness = SelectionHarness;
+  harness = SelectionHarness;
 } else {
-  Harness = UiHarness;
+  harness = UiHarness;
 }
 if (new URLSearchParams(location.search).has('shadow')) {
   const root = host.attachShadow({ mode: 'open' });
   const target = document.createElement('div');
   root.append(target);
-  mount(Harness, { target });
+  mount(harness, { target });
 } else {
-  mount(Harness, { target: host });
+  mount(harness, { target: host });
 }

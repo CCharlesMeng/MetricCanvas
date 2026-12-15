@@ -110,11 +110,13 @@
   const cap = $derived(maximum ? calendarBound(maximum, precision, true) : undefined);
   const floor = $derived(min ? calendarBound(min, precision) : undefined);
   const max = $derived(resolveMaxBound(cap, today, disableFuture));
-  const boards = $derived(
-    range
-      ? [view, precision === 'month' ? { year: view.year + 1, month: 1 } : shiftCalendar(view, 1)]
-      : [view],
-  );
+  const boards = $derived.by((): CalendarView[] => {
+    if (!range) {
+      return [view];
+    }
+    const next = precision === 'month' ? { year: view.year + 1, month: 1 } : shiftCalendar(view, 1);
+    return [view, next];
+  });
   const selectedFrom = $derived(resolveSelectedEdge(start, hover, value?.from ?? '', 'from'));
   const selectedTo = $derived(resolveSelectedEdge(start, hover, value?.to ?? '', 'to'));
 

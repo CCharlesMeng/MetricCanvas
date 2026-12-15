@@ -23,7 +23,7 @@
 
   $effect((): (() => void) | undefined => {
     if (!open || !dialog) {
-      return;
+      return undefined;
     }
     const panel = dialog;
     const root = panel.getRootNode() as Document | ShadowRoot;
