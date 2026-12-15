@@ -26,7 +26,7 @@ import { candidateScopeKey } from '../../../runtime/src/internal';
 import type { CandidatePageReader } from '../filters/candidate-paging';
 import { cascadeConstraints, cascadeContext } from '../filters/cascade';
 import { hierarchyTreeSnapshot } from '../filters/hierarchy-tree';
-import { preparationBlocksFilter } from '../preparation-blocked';
+import { preparationBlocksFilter } from './preparation-blocked';
 import { warnRuntimeFallback } from '../runtime-errors';
 import type { RuntimeFilterState } from './types';
 

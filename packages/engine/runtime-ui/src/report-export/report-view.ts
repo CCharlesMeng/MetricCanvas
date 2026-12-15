@@ -4,8 +4,8 @@ import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { ExportViewError, type RuntimeDataGateway } from '../../../runtime/src';
 import { prepareExportSnapshots } from '../../../runtime/src/internal';
 import { freezeDisplayDictionaries } from '../../../widgets/src/internal';
-import ExportView from '../ExportView.svelte';
-import type { ExportRenderState } from '../export-render-state';
+import ExportView from '../export/ExportView.svelte';
+import type { ExportRenderState } from '../export/export-render-state';
 
 import { createReportDocument } from './report-document';
 import { abortable } from './report-capture-view';

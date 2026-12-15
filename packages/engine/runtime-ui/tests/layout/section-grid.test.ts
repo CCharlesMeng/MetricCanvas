@@ -1,14 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { sectionGridColumnCount, sectionGridTemplate } from '../../src/section-grid';
+import { sectionGridColumnCount, sectionGridTemplate } from '../../src/section-layout/section-grid';
 import { publishRowAlignment } from '../../../widgets/src';
-import { alignRowTracks, installRowAlignment } from '../../src/row-alignment';
+import { alignRowTracks, installRowAlignment } from '../../src/section-layout/row-alignment';
 import {
   expandTableRow,
   restoreTableRow,
   resolveExpandedTableCell,
   tableExpandCell,
   resolveExpandedTableKey,
-} from '../../src/table-expand-layout';
+} from '../../src/section-layout/table-expand-layout';
 
 describe('内容分区列轨', (): void => {
   it('缺省保持 12 条等权列', (): void => {

@@ -8,7 +8,7 @@ import {
   alignedCellLoading,
   alignedCellText,
 } from '../../../widgets/src/components/table/model/rows';
-import { hostRenderSnapshot } from '../../src/widget-host-state';
+import { hostRenderSnapshot } from '../../src/component-dispatch/widget-host-state';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
 import { prepareTableExport } from '../../src/table/export/prepare';
 import { initialFilterValues } from '@metriccanvas/data-execution/runtime';

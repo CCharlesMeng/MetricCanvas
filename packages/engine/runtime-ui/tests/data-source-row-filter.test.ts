@@ -16,12 +16,12 @@ import {
 } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
 import type { DimensionValuesSnapshot } from '../../runtime/src';
-import { exportComponentData } from '../src/export-render-state';
+import { exportComponentData } from '../src/export/export-render-state';
 import {
   dataSourceValueSetsPending,
   deriveRegionValueSets,
   mergeValueSets,
-} from '../src/value-sets';
+} from '../src/filters/value-sets';
 
 const samplePageDoc = {
   schemaVersion: '6.151',

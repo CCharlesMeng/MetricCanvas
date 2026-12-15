@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MapChartProps, Page, TableColumn, TableComponent } from '@metriccanvas/page/internal';
-import { exportComponentData } from '../../src/export-render-state';
+import { exportComponentData } from '../../src/export/export-render-state';
 import { deliverTableExport, type McExportRequest } from '../../src/table/export/host';
 import { tableWorkbookCell } from '../../src/table/export/workbook-cell';
 import { mapOption } from '../../../widgets/src/components/map-chart/options';

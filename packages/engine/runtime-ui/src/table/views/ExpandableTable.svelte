@@ -8,7 +8,7 @@
     type TableComponent,
   } from '@metriccanvas/page/internal';
   import { Table, type NamedDataSlots } from '../../../../widgets/src';
-  import type { TableRenderBinding } from '../../component-render';
+  import type { TableRenderBinding } from '../../component-dispatch/component-render';
   import { createRowExpansionController } from '../../../../runtime/src/internal';
   import TableDataDiagnostic from './TableDataDiagnostic.svelte';
   import ScopedTableContent from './ScopedTableContent.svelte';

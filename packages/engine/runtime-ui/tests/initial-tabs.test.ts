@@ -4,7 +4,7 @@ import source from '../../../page/fixtures/contract-valid/tab-url-source.json';
 import { parsePage } from '@metriccanvas/page';
 import { navigationHref } from '../../runtime/src/navigate';
 import { resolveActiveTab } from '../../widgets/src/components/tab-container/tabs';
-import { initialTabsFromSearch } from '../src/initial-tabs';
+import { initialTabsFromSearch } from '../src/surface/initial-tabs';
 
 const parsed = parsePage(fixture);
 if (!parsed.ok) {

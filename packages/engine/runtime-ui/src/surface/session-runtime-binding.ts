@@ -27,7 +27,7 @@ import {
   type RuntimeDataGateway,
 } from '../../../runtime/src';
 import { collectDataErrors } from '../data-error-events';
-import { filterTextPage, periodFactPage } from '../filter-text';
+import { filterTextPage, periodFactPage } from '../filters/filter-text';
 import {
   adaptSharedHeaderFilters,
   enrichSharedRegionParentDept,
@@ -39,11 +39,11 @@ import {
   type HeaderSharedState,
   recordHeaderFilterValues,
 } from '../header-shared-state';
-import { initialFilterInputIssue } from '../initial-filter-input';
+import { initialFilterInputIssue } from '../filters/initial-filter-input';
 import { officeNavigationTarget } from '../ioc-header/office-navigation';
 import { pageFiltersReadOnly } from '../ioc-header/page-header';
-import { discardPreparingData } from '../preparation-blocked';
-import type { RetainedScreenData } from '../retained-screen-data';
+import { discardPreparingData } from './preparation-blocked';
+import type { RetainedScreenData } from '../component-dispatch/retained-screen-data';
 import { classifyRuntimeError, warnRuntimeFallback } from '../runtime-errors';
 import type { createTableController } from '../table/controller';
 import { changedFilters } from '../filters/filter-changes';

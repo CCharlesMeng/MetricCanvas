@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { backdropSafeArea, safeAreaCustomProperties } from '../../src/backdrop-safe-area';
+import { backdropSafeArea, safeAreaCustomProperties } from '../../src/section-layout/backdrop-safe-area';
 
 const backdrop = { x: 0, y: 0, width: 1000, height: 600 };
 

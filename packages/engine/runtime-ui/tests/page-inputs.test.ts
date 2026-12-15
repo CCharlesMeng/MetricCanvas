@@ -9,7 +9,7 @@ import {
   type TableComponent,
 } from '@metriccanvas/page/internal';
 import { resolvePageParams } from '../../runtime/src/page-params';
-import { initializeRenderablePage, missingInputSources } from '../src/page-inputs';
+import { initializeRenderablePage, missingInputSources } from '../src/surface/page-inputs';
 import { orchestrate } from '../../runtime/src/orchestrator';
 import { createFilterState, initialFilterValues } from '../../runtime/src/filter-state';
 import { createSourceProgram, defaultSourceView } from '@metriccanvas/data-execution/runtime';

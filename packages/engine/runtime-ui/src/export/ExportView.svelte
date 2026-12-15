@@ -1,39 +1,39 @@
 <svelte:options css="injected" />
 <script lang="ts">
-  import { REGION_MAP_CONTEXT, type RegionMapContext } from './region-map';
-  import { compilePresentation } from '../../runtime/src/internal';
-  import { PRESENTATION_CONTEXT } from './presentation-context';
+  import { REGION_MAP_CONTEXT, type RegionMapContext } from '../region-map';
+  import { compilePresentation } from '../../../runtime/src/internal';
+  import { PRESENTATION_CONTEXT } from '../surface/context-keys';
   import { chartOptionPaths, engineUiMessages, normalizeLocale } from '@metriccanvas/page/internal';
   import {
     CHART_OPTION_PATHS,
     EXPORT_SCALE_CONTEXT,
     RUNTIME_LOCALE_CONTEXT,
     STATIC_EXPORT_CONTEXT,
-  } from '../../widgets/src/internal';
+  } from '../../../widgets/src/internal';
   import {
     SOURCE_FILTER_CONTEXT,
     sourceFilterSelection,
     type SourceFilterReader,
-  } from './dashboard/source-filter-context';
-  import FilterBar from './filters/FilterBar.svelte';
-  import { compatibilityHeaderSection } from './ioc-header/render-plan';
+  } from '../dashboard/source-filter-context';
+  import FilterBar from '../filters/FilterBar.svelte';
+  import { compatibilityHeaderSection } from '../ioc-header/render-plan';
   import { iocHeaderDeclaration, resolvePageCompatibility } from '@metriccanvas/page/internal';
-  import { resolvedIocHeader } from './ioc-header/model';
-  import { placeHeaderFilterRows, selectHeaderFilters } from './ioc-header/filter-groups';
-  import { visibleFilterDeclarations } from './filters/filter-bar';
+  import { resolvedIocHeader } from '../ioc-header/model';
+  import { placeHeaderFilterRows, selectHeaderFilters } from '../ioc-header/filter-groups';
+  import { visibleFilterDeclarations } from '../filters/filter-bar';
   import { setContext, untrack } from 'svelte';
   import { projectFieldSelections, type Component } from '@metriccanvas/page/internal';
-  import { headerPeriod } from './report-date-header';
+  import { headerPeriod } from '../report-date-header';
   import {
     exportComponentData,
     exportComponentSnapshot,
     exportComponentMap,
     type ExportRenderState,
   } from './export-render-state';
-  import { buildExportMountPlan, sliceSectionsForMount } from './report-export/export-mount-plan';
-  import ComponentRenderer from './ComponentRenderer.svelte';
-  import RuntimeSection from './RuntimeSection.svelte';
-  import type { NestedComponentRender, TableRenderBinding } from './component-render';
+  import { buildExportMountPlan, sliceSectionsForMount } from '../report-export/export-mount-plan';
+  import ComponentRenderer from '../component-dispatch/ComponentRenderer.svelte';
+  import RuntimeSection from '../RuntimeSection.svelte';
+  import type { NestedComponentRender, TableRenderBinding } from '../component-dispatch/component-render';
   let {
     state: inputState,
     width,

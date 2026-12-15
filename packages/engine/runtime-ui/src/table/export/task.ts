@@ -7,7 +7,7 @@ import {
   type PageSnapshotStream,
   type RuntimeDataGateway,
 } from '../../../../runtime/src';
-import type { ExportRenderState } from '../../export-render-state';
+import type { ExportRenderState } from '../../export/export-render-state';
 import type { createExportController } from '../../export/task-lifecycle';
 import { prepareTableExport } from './prepare';
 import { cloneDisplayDictionaries } from '../../../../widgets/src/internal';

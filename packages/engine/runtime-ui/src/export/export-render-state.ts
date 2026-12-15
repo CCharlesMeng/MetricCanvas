@@ -9,43 +9,43 @@ import {
   snapshotCellFallbacks,
   pinnedSnapshotError,
 } from '@metriccanvas/page/internal';
-import { projectPresentationRows } from '../../runtime/src/internal';
+import { projectPresentationRows } from '../../../runtime/src/internal';
 import type { Page, Component, DataSnapshot, Row } from '@metriccanvas/page/internal';
 import { resolveDataSourceFields } from '@metriccanvas/page/internal';
-import type { DisplaySnapshot, PageDataSnapshots, FilterValues } from '../../runtime/src';
+import type { DisplaySnapshot, PageDataSnapshots, FilterValues } from '../../../runtime/src';
 import type {
   DisplayDictionaries,
   NamedDataSlots,
   TableViewState,
-} from '../../widgets/src/internal';
-import { applyTableSearch } from './table/search';
-import { applySearchFilters } from './filters/inline-search';
+} from '../../../widgets/src/internal';
+import { applyTableSearch } from '../table/search';
+import { applySearchFilters } from '../filters/inline-search';
 import {
   filterMapRows,
   isHierarchyDeclaration,
   resolveMapBasemap,
-} from './region-map/map-hierarchy';
-import { sortTableRows, filterTableRowsByHeaders } from './table/state';
-import { tableBaselineSort } from './table/sort-orders';
-import { renderableDataSnapshot, hostRenderSnapshot } from './widget-host-state';
-import type { AiSummarySnapshot } from './ai-summary';
+} from '../region-map/map-hierarchy';
+import { sortTableRows, filterTableRowsByHeaders } from '../table/state';
+import { tableBaselineSort } from '../table/sort-orders';
+import { renderableDataSnapshot, hostRenderSnapshot } from '../component-dispatch/widget-host-state';
+import type { AiSummarySnapshot } from '../ai-summary';
 
 export const SUMMARY_EXPORT_CAPTURE = Symbol('metriccanvas.summaryCapture');
 export type SummaryCapture = Map<string, () => AiSummarySnapshot>;
 export interface ExportRenderState {
   geography?: Page['mapOverrides'];
-  displayNames?: import('./region-map').RegionMapDisplayNames;
+  displayNames?: import('../region-map').RegionMapDisplayNames;
   displayDictionaries?: DisplayDictionaries;
   sortOrders?: SortOrders;
   valueSets?: ValueSets;
-  regionSelection?: Pick<import('./region-map').RegionMapViewportRequest, 'level' | 'value'>;
-  viewports?: Map<string, import('./region-map').MapViewport | undefined>;
+  regionSelection?: Pick<import('../region-map').RegionMapViewportRequest, 'level' | 'value'>;
+  viewports?: Map<string, import('../region-map').MapViewport | undefined>;
   page: Page;
   locale?: string;
   currentYear: number;
   now?: Date;
   filters: FilterValues;
-  sourceCandidates?: ReadonlyMap<string, import('../../runtime/src').DimensionValuesSnapshot>;
+  sourceCandidates?: ReadonlyMap<string, import('../../../runtime/src').DimensionValuesSnapshot>;
   filterRevision?: number;
   displaySnapshot?: DisplaySnapshot;
   snapshots: PageDataSnapshots;

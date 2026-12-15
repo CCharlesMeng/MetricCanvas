@@ -6,7 +6,7 @@ import {
   partialDataNotices,
   queryErrorView,
   renderableDataSnapshot,
-} from '../../src/widget-host-state';
+} from '../../src/component-dispatch/widget-host-state';
 
 describe('renderableDataSnapshot', (): void => {
   it('屏幕加载保留原始状态并提供空行，导出仍跳过未完成快照', (): void => {

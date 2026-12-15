@@ -33,7 +33,7 @@ import {
   type TableProgressContext,
   type TableSelectedCell,
 } from '../../../widgets/src/internal';
-import type { TableRenderBinding } from '../component-render';
+import type { TableRenderBinding } from '../component-dispatch/component-render';
 import { applySearchFilters } from '../filters/inline-search';
 import type { createTableController } from '../table/controller';
 import { tablePagination } from '../table/pagination';

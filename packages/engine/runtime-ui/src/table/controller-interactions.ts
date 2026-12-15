@@ -28,7 +28,7 @@ import {
   type TableHeaderFilterValue,
   type TableViewState,
 } from '../../../widgets/src/internal';
-import type { TableRenderBinding } from '../component-render';
+import type { TableRenderBinding } from '../component-dispatch/component-render';
 import {
   resetHierarchyDefault,
   syncAllCandidates,

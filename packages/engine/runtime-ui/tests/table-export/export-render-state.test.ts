@@ -5,7 +5,7 @@ import {
   exportComponentData,
   exportComponentSnapshot,
   type ExportRenderState,
-} from '../../src/export-render-state';
+} from '../../src/export/export-render-state';
 import constants from '../../../../page/fixtures/contract-valid/chart-constant-values-page.json';
 import { resolveComponentValue } from '../../../widgets/src/shared/component-value';
 

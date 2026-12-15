@@ -11,7 +11,7 @@ import {
   initializePageParams,
   resolvePageParams,
 } from '../../runtime/src';
-import { filterTextPage } from '../src/filter-text';
+import { filterTextPage } from '../src/filters/filter-text';
 import {
   localizeRuntimeDeclaration,
   parseAndValidateDocument,

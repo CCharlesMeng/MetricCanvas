@@ -30,16 +30,16 @@ import {
   componentDataNotices,
   type NestedComponentRender,
   type TableRenderBinding,
-} from '../src/component-render';
+} from '../src/component-dispatch/component-render';
 import {
   COMPONENT_RENDERER_REGISTRY,
   resolveComponentRenderer,
 } from '../src/component-dispatch/registry';
 import FilterGroup from '../src/dashboard/FilterGroup.svelte';
-import ReportHeaderView from '../src/ReportHeaderView.svelte';
-import { createRetainedScreenData } from '../src/retained-screen-data';
+import ReportHeaderView from '../src/component-dispatch/ReportHeaderView.svelte';
+import { createRetainedScreenData } from '../src/component-dispatch/retained-screen-data';
 import ExpandableTable from '../src/table/views/ExpandableTable.svelte';
-import { COMPONENT_HOST_POLICIES, type ComponentHostPolicyMap } from '../src/widget-host-state';
+import { COMPONENT_HOST_POLICIES, type ComponentHostPolicyMap } from '../src/component-dispatch/widget-host-state';
 import type { Presentation } from '../../runtime/src/internal';
 
 const READY_SNAPSHOT: DataSnapshot = {
@@ -775,7 +775,7 @@ describe('dispatch parity per component family', (): void => {
 
 describe('ComponentRenderer.svelte structural & compilation invariants', (): void => {
   it('compiles cleanly for client & server, preserves css="injected", and has zero component.type chains', (): void => {
-    const filename = new URL('../src/ComponentRenderer.svelte', import.meta.url);
+    const filename = new URL('../src/component-dispatch/ComponentRenderer.svelte', import.meta.url);
     const source = readFileSync(filename, 'utf8');
     expect(source).toContain('<svelte:options css="injected" />');
     expect(source).not.toMatch(/component\.type\s*===/);

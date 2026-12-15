@@ -35,15 +35,15 @@ import type {
   RuntimeDataGateway,
 } from '../../../runtime/src';
 import type { DisplayDictionaries, NamedDataSlots } from '../../../widgets/src/internal';
-import type { NestedComponentRender, TableRenderBinding } from '../component-render';
+import type { NestedComponentRender, TableRenderBinding } from '../component-dispatch/component-render';
 import { dimensionValueOf } from '../filters/cascade';
 import { filterMapRows, isHierarchyDeclaration } from '../region-map/map-hierarchy';
 import { usableMapProgress } from '../region-map/map-screen-progress';
 import type { createTableController } from '../table/controller';
 import { usableTableProgress } from '../table/screen-progress';
 import { mergeTableSortOrders, tableSortOrdersPending } from '../table/sort-orders';
-import { dataSourceValueSetsPending, mergeValueSets } from '../value-sets';
-import { displayDataSnapshot, hostRenderSnapshot } from '../widget-host-state';
+import { dataSourceValueSetsPending, mergeValueSets } from '../filters/value-sets';
+import { displayDataSnapshot, hostRenderSnapshot } from '../component-dispatch/widget-host-state';
 import type { DetailModalController } from './detail-modal-controller';
 import type { SurfaceExportController } from './page-export';
 import type { IocNavigationController } from './ioc-navigation-controller';

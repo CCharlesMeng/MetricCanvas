@@ -14,14 +14,14 @@ import type {
   TableSortRule,
   TableViewState,
   TextBlockLink,
-} from '../../widgets/src/internal';
+} from '../../../widgets/src/internal';
 import type {
   DimensionValuesSnapshot,
   FilterValues,
   PageParamValues,
   RuntimeDataGateway,
-} from '../../runtime/src';
-import type { ColumnCandidatesSnapshot, HierarchySelection } from '../../runtime/src/internal';
+} from '../../../runtime/src';
+import type { ColumnCandidatesSnapshot, HierarchySelection } from '../../../runtime/src/internal';
 
 /**
  * 表格交互契约:视图状态与回调由统一运行时持有,组件分发只做转发。
@@ -80,7 +80,7 @@ export interface TableRenderBinding {
 /** Tab 容器递归分发时,子组件的数据与交互仍由统一运行时提供。 */
 export interface NestedComponentRender {
   textLinks?(component: Component): TextBlockLink[];
-  summarySnapshot?(component: Component): import('./ai-summary').AiSummarySnapshot | undefined;
+  summarySnapshot?(component: Component): import('../ai-summary').AiSummarySnapshot | undefined;
   data(component: Component): NamedDataSlots;
   snapshot(component: Component): DataSnapshot;
   table(component: Component): TableRenderBinding | undefined;

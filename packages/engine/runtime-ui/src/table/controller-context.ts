@@ -39,7 +39,7 @@ import {
   shouldApplyTableHeaderFilter,
   type TableHeaderFilterValue,
 } from '../../../widgets/src/internal';
-import type { TableRenderBinding } from '../component-render';
+import type { TableRenderBinding } from '../component-dispatch/component-render';
 import { remoteTableSearch } from './search';
 
 export type TableCandidateContextGetter = () => Pick<

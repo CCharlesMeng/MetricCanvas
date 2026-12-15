@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Component, DataSnapshot, Page } from '@metriccanvas/page/internal';
-import { createRetainedScreenData } from '../src/retained-screen-data';
+import { createRetainedScreenData } from '../src/component-dispatch/retained-screen-data';
 import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
 

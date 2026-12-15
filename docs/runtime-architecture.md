@@ -52,16 +52,20 @@ flowchart TB
 
 ### 2.2 `packages/engine/runtime-ui/src/`（交互装配、派发与垂直模块）
 
+[运行时装配入口](../packages/engine/runtime-ui/src/README.md)说明挂载、分区、派发与导出分别由谁负责。
+
 | 目录 / 入口 | 贴身文档 | 核心职责 |
 |---|---|---|
 | `RuntimeView.svelte`、`RuntimeSurface.svelte`、`surface/` | [surface/README.md](../packages/engine/runtime-ui/src/surface/README.md) | 顶层挂载面与会话控制：`page-lifecycle.ts` / `page-document-init.ts` 文档校验与初始化、`session-runtime-binding.ts` 绑定筛选/编排/表格与屏幕保留缓存、`url-param-sync.ts` 地址栏同步、`detail-modal-controller.ts` / `page-export.ts`（任务互斥与取消见 `export/task-lifecycle.ts`） / `ioc-navigation-controller.ts` |
-| `ComponentRenderer.svelte`、`component-dispatch/plan.ts`、`component-render-state.ts`、`widget-host-state.ts`、`WidgetHost.svelte`、`retained-screen-data.ts` | — | 三层 `Record<Component['type'], ...>` 编译期穷尽派发；统一承载 `loading`/`empty`/`error`/`retained` 屏幕策略与无障碍属性 |
+| `section-layout/` | — | 计算分区列宽、同行对齐和指标连接线布局，`RuntimeSection.svelte` 消费布局结果 |
+| `export/` | — | 管理导出任务及其渲染快照，`report-export/` 执行报告导出 |
+| `component-dispatch/` | [组件派发与渲染状态](../packages/engine/runtime-ui/src/component-dispatch/README.md) | 三层 `Record<Component['type'], ...>` 编译期穷尽派发；统一承载 `loading`/`empty`/`error`/`retained` 屏幕策略与无障碍属性 |
 | `table/`（含 `views/` 与 `export/`） | [runtime-ui/table/README.md](../packages/engine/runtime-ui/src/table/README.md) | 表格视图控制器（`controller.ts` / `controller-candidates.ts` / `controller-interactions.ts`）、行内子表挂载（`ExpandableTable.svelte`）及与屏幕口径一致的 `.xlsx` 导出（`export/workbook-*.ts`） |
 | `report-export/` | [report-export/README.md](../packages/engine/runtime-ui/src/report-export/README.md) | 离线隔离 `iframe` + Dedicated Worker 的报告整页 PDF 分页与流式长图 PNG 编码下载 |
 | `ai-summary/` | [ai-summary/README.md](../packages/engine/runtime-ui/src/ai-summary/README.md) | Report 专用摘要垂直模块：`runtime/input.ts` / `session.ts` 后台任务生命周期、`view/AiSummaryView.svelte` 与受控 HTML 降级、`adapters/yunbao-assistant.ts` 独立适配点 |
 | `ioc-header/` | — | `IocHeader.svelte` / `IocHeaderFrame.svelte` 吸顶容器、单行折叠与多行筛选布局、跨页返回与办事处跳转 |
 | `region-map/` | — | `RegionMapViewport.svelte`、`region-map.ts`、`map-hierarchy.ts`、`map-screen-progress.ts`：区域层级下钻底图切换与动态视口解析 |
-| `filters/`、`dashboard/`、`metric-definition/` | — | 维度/时间/期间/层级/数值范围/搜索等筛选控件、`FilterGroup.svelte` 局部按钮组与指标口径定义气泡 |
+| `filters/`、`dashboard/`、`metric-definition/` | — | 首次筛选输入、筛选文案、候选值集和维度/时间/期间/层级/数值范围/搜索等筛选控件、`FilterGroup.svelte` 局部按钮组与指标口径定义气泡 |
 
 ### 2.3 `packages/engine/widgets/src/`（20 类纯渲染组件与共享子域）
 
@@ -104,11 +108,11 @@ unknown 页面文档 + 初始 URL + 可选 bootstrap
 
 ### 4.1 三层编译期穷尽派发与 `WidgetHost` 策略
 
-`ComponentRenderer.svelte` 彻底消除手写 `component.type === ...` 分支链，改由三层 `Record<Component['type'], ...>` 编译期穷尽表驱动（漏接任意组件即在 `pnpm check` 报错）：
+`component-dispatch/ComponentRenderer.svelte` 彻底消除手写 `component.type === ...` 分支链，改由三层 `Record<Component['type'], ...>` 编译期穷尽表驱动（漏接任意组件即在 `pnpm check` 报错）：
 
-1. **`widget-host-state.ts`（`COMPONENT_HOST_POLICIES`）**：声明每类组件的挂载模式（`direct` vs `widgetHost`）及屏幕保留策略。其中 `metricCard` 显式声明 `preservesLoadingSlotData: true`，刷新期绕过 `retainedScreenData` 缓存，使主值与比较值数据槽可独立加载并用扫光骨架呈现；其余需要保留旧画面的数据组件（如表格、图表）在同实例页面返回或重查加载期间，由 `retained-screen-data.ts` 在受控行数预算内保留旧画面并标记 `data-retained="true"` 与 `inert`。
-2. **`component-render-state.ts`**：汇总数据槽、渐进列进度（`progressiveSlotData`）与屏幕保留结果，产出稳定渲染输入。
-3. **`component-dispatch/plan.ts`（`COMPONENT_DISPATCH`）**：将组件归一化为带判别标签的 `ComponentDispatchPlan`，交由 `ComponentRenderer.svelte` 渲染对应组件；子组件（如 `IocHeaderFrame.svelte`、`RegionMapViewport.svelte`）在 `$effect` 中消费来自 `plan` 的 props 前先经 `$derived` 记忆化，防止无关状态更新触发副作用反复清理。
+1. **`component-dispatch/widget-host-state.ts`（`COMPONENT_HOST_POLICIES`）**：声明每类组件的挂载模式（`direct` vs `widgetHost`）及屏幕保留策略。其中 `metricCard` 显式声明 `preservesLoadingSlotData: true`，刷新期绕过 `retainedScreenData` 缓存，使主值与比较值数据槽可独立加载并用扫光骨架呈现；其余需要保留旧画面的数据组件（如表格、图表）在同实例页面返回或重查加载期间，由 `component-dispatch/retained-screen-data.ts` 在受控行数预算内保留旧画面并标记 `data-retained="true"` 与 `inert`。
+2. **`component-dispatch/component-render-state.ts`**：汇总数据槽、渐进列进度（`progressiveSlotData`）与屏幕保留结果，产出稳定渲染输入。
+3. **`component-dispatch/plan.ts`（`COMPONENT_DISPATCH`）**：将组件归一化为带判别标签的 `ComponentDispatchPlan`，交由 `component-dispatch/ComponentRenderer.svelte` 渲染对应组件；子组件（如 `IocHeaderFrame.svelte`、`RegionMapViewport.svelte`）在 `$effect` 中消费来自 `plan` 的 props 前先经 `$derived` 记忆化，防止无关状态更新触发副作用反复清理。
 
 ### 4.2 表格视图、查询分页与行内子表
 

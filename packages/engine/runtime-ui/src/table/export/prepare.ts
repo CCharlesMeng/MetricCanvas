@@ -39,7 +39,7 @@ import {
   type DisplayDictionaries,
   type NamedDataSlots,
 } from '../../../../widgets/src/internal';
-import { exportComponentData, type ExportRenderState } from '../../export-render-state';
+import { exportComponentData, type ExportRenderState } from '../../export/export-render-state';
 
 interface TableExportInput {
   page: Page;

@@ -15,6 +15,12 @@
 - `../export/task-lifecycle.ts`：导出任务按 ID 互斥，取消、重置和旧代际回执隔离由任务控制器负责。整页数据装配和格式选择由 `page-export.ts` 负责。
 - `runtime-contexts.ts`、`types.ts`：向子树注入 Svelte 上下文与 Surface 快照类型契约。
 
+### 挂载面输入与上下文
+
+- `page-inputs.ts` 核对查询依赖的页面参数，`initial-tabs.ts` 读取合法页签，`preparation-blocked.ts` 决定准备阶段的交互限制。严格筛选输入校验在 `../filters/initial-filter-input.ts`。
+- `DetailContent.svelte` 装配详情的独立会话，`detail-title.ts` 解析标题用到的行字段。打开、替换和关闭的时机仍由 `detail-modal-controller.ts` 决定。
+- `context-keys.ts` 只声明呈现、排序、值集、显示字典和待处理分区槽的键与读取类型。各入口共用键的身份，`runtime-contexts.ts` 负责主页面的绑定，详情和导出按需提供或读取相应值。
+
 ## 关键不变量
 
 1. 页面文档未通过 `@metriccanvas/page` 校验或参数解析失败前不启动取数编排；会话销毁或连续 `run()` 切页时统一清空并执行全部旧会话 disposer，取消全部在途请求。

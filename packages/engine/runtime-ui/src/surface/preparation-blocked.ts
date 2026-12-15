@@ -7,7 +7,7 @@ import {
   type Page,
 } from '@metriccanvas/page/internal';
 import type { FilterValues, SourceProgram } from '@metriccanvas/data-execution/runtime';
-import type { RetainedScreenData } from './retained-screen-data';
+import type { RetainedScreenData } from '../component-dispatch/retained-screen-data';
 
 /** Broader display receipts are invalid as soon as a new scope starts waiting. */
 export function discardPreparingData(

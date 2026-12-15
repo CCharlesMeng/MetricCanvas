@@ -30,10 +30,10 @@ import {
   createAuthRequiredGateway,
   notifyAuthRequired,
 } from '../auth-required';
-import { filterTextPage, periodFactPage } from '../filter-text';
+import { filterTextPage, periodFactPage } from '../filters/filter-text';
 import type { PendingPeriodChoice } from '../filters/pending-period-mode';
-import { type MetricRowAction, resolveFilterTableTarget } from '../metric-row-action';
-import { createRetainedScreenData } from '../retained-screen-data';
+import { type MetricRowAction, resolveFilterTableTarget } from '../component-dispatch/metric-row-action';
+import { createRetainedScreenData } from '../component-dispatch/retained-screen-data';
 import { warnRuntimeFallback } from '../runtime-errors';
 import { selectedSectionGroup, visibleSections } from '../section-navigation';
 import { createTableController } from '../table/controller';

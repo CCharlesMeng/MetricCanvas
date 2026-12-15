@@ -33,8 +33,8 @@ import {
   type PendingPeriodChoice,
   resolvePendingPeriodChoice,
 } from '../filters/pending-period-mode';
-import { initialTabsFromSearch } from '../initial-tabs';
-import { initializeRenderablePage } from '../page-inputs';
+import { initialTabsFromSearch } from './initial-tabs';
+import { initializeRenderablePage } from './page-inputs';
 import { classifyRuntimeError, warnRuntimeFallback } from '../runtime-errors';
 import { initialSectionGroup } from '../section-navigation';
 import type { RuntimeConfigurationError, RuntimeViewEvent } from '../types';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { detailTitle } from '../../src/detail-title';
+import { detailTitle } from '../../src/surface/detail-title';
 
 describe('detail titles', (): void => {
   it('joins row fields and literal text in declaration order, preserving zero and false', (): void => {

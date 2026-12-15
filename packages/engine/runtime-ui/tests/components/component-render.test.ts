@@ -4,7 +4,7 @@ import {
   COMPONENT_HOST_POLICIES,
   type ComponentHostPolicyMap,
   rendersWithoutWidgetHost,
-} from '../../src/widget-host-state';
+} from '../../src/component-dispatch/widget-host-state';
 
 /**
  * `rendersWithoutWidgetHost` 与 `isDataComponent` 是同一条判定的两个方向:

@@ -4,7 +4,7 @@ import {
   type OpenDetailAction,
   type Row,
 } from '@metriccanvas/page/internal';
-import { formatValue } from '../../widgets/src/internal';
+import { formatValue } from '../../../widgets/src/internal';
 
 /** Resolve only declared row references; the result is rendered as plain text. */
 export function detailTitle(

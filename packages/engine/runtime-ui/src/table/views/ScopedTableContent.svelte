@@ -6,10 +6,10 @@
   import {
     DISPLAY_DICTIONARIES_CONTEXT,
     type DisplayDictionariesReader,
-  } from '../../display-dictionaries-context';
+  } from '../../surface/context-keys';
   import { createTableController } from '../controller';
   import { Table, type MainDataSlots } from '../../../../widgets/src';
-  import { createRetainedScreenData } from '../../retained-screen-data';
+  import { createRetainedScreenData } from '../../component-dispatch/retained-screen-data';
   import TableDataDiagnostic from './TableDataDiagnostic.svelte';
   import { usableTableProgress } from '../screen-progress';
   const retainedData = createRetainedScreenData();

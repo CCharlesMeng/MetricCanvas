@@ -13,7 +13,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import sample from '../../../page/fixtures/contract-valid/chart-series-visibility.json';
 import example from '../../../page/fixtures/contract-valid/metric-card-change-visibility.json';
-import { metricConnectionItems } from '../../runtime-ui/src/metric-connections';
+import { metricConnectionItems } from '../../runtime-ui/src/section-layout/metric-connections';
 import { barOption, barSeriesOrder } from '../../widgets/src/components/bar-chart/options';
 import { lineOption } from '../../widgets/src/components/line-chart/options';
 import { cartesianChartSource } from '../../widgets/src/shared/charts/chart-series-presentation';

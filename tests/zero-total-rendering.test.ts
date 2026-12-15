@@ -6,7 +6,7 @@ import { resolveQueryResultInputs } from '../packages/data-execution/src/query/q
 import { checkOrdinaryRange } from '../packages/data-execution/src/source-program/range-policy';
 import { createSourceProgram } from '../packages/data-execution/src/source-program/session';
 import { createDqeGateway } from '../packages/engine/data-gateway/src/index';
-import { hostRenderSnapshot } from '../packages/engine/runtime-ui/src/widget-host-state';
+import { hostRenderSnapshot } from '../packages/engine/runtime-ui/src/component-dispatch/widget-host-state';
 import type { QueryDataSource } from '../packages/page/src/query/data-source';
 import { parsePage } from '../packages/page/src/index';
 import type { DataSnapshot } from '../packages/page/src/query/snapshot';

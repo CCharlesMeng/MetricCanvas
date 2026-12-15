@@ -6,22 +6,22 @@
  */
 import type { Component, DataSnapshot, Row } from '@metriccanvas/page/internal';
 import type { Snippet } from 'svelte';
-import type { PageDataSnapshots } from '../../runtime/src';
-import type { NamedDataSlots, TextBlockLink } from '../../widgets/src/internal';
-import type { AiSummaryConfig, AiSummarySnapshot } from './ai-summary/types';
+import type { PageDataSnapshots } from '../../../runtime/src';
+import type { NamedDataSlots, TextBlockLink } from '../../../widgets/src/internal';
+import type { AiSummaryConfig, AiSummarySnapshot } from '../ai-summary/types';
 import {
   componentDataNotices,
   type NestedComponentRender,
   type TableRenderBinding,
 } from './component-render';
-import type { SourceFilterReader } from './dashboard/source-filter-context';
-import type { IocHeaderRenderBinding } from './ioc-header/render-binding';
-import type { MetricDefinitionTips } from './metric-definition/session';
+import type { SourceFilterReader } from '../dashboard/source-filter-context';
+import type { IocHeaderRenderBinding } from '../ioc-header/render-binding';
+import type { MetricDefinitionTips } from '../metric-definition/session';
 import type { MetricRowActionHandler } from './metric-row-action';
-import type { PresentationReader } from './presentation-context';
+import type { PresentationReader } from '../surface/context-keys';
 import type { RetainedScreenData, ScreenData } from './retained-screen-data';
 import type { TabSelectionContext } from './tab-selection';
-import { progressiveSlotData } from './table/screen-progress';
+import { progressiveSlotData } from '../table/screen-progress';
 import { COMPONENT_HOST_POLICIES, type ComponentOfType } from './widget-host-state';
 
 export type ComponentDataSlot = NonNullable<NamedDataSlots['main']>;

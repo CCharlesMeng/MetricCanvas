@@ -19,8 +19,8 @@ import {
 } from '../../../runtime/src';
 import { detailViewInput, resolvePresentationRow } from '../../../runtime/src/internal';
 import { formatValue } from '../../../widgets/src/internal';
-import { detailTitle } from '../detail-title';
-import { preparationBlocksPage } from '../preparation-blocked';
+import { detailTitle } from './detail-title';
+import { preparationBlocksPage } from './preparation-blocked';
 import { warnRuntimeFallback } from '../runtime-errors';
 import type { DetailModalSnapshot, OpenDetailState, PageState, PresentationResult } from './types';
 

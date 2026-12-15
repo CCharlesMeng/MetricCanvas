@@ -3,24 +3,26 @@
   import { filterDataSourceSnapshot } from '@metriccanvas/data-execution/runtime';
   import { projectSnapshotRows } from '@metriccanvas/page/internal';
   import { onDestroy, untrack, setContext, getContext } from 'svelte';
-  import { compilePresentation } from '../../runtime/src/internal';
+  import { compilePresentation } from '../../../runtime/src/internal';
   import {
     DISPLAY_DICTIONARIES_CONTEXT,
     type DisplayDictionariesReader,
-  } from './display-dictionaries-context';
-  import { SORT_ORDERS_CONTEXT, type SortOrdersReader } from './sort-orders-context';
-  import { VALUE_SETS_CONTEXT, type ValueSetsReader } from './value-sets-context';
-  import { PRESENTATION_CONTEXT } from './presentation-context';
-  import type { DisplaySnapshot, FilterValues } from '../../runtime/src';
-  import { TABLE_EXPORT_ALLOWED, useRuntimeLocale } from '../../widgets/src/internal';
-  import { detailExportData } from './table/export/prepare';
+    PRESENTATION_CONTEXT,
+    SORT_ORDERS_CONTEXT,
+    type SortOrdersReader,
+    VALUE_SETS_CONTEXT,
+    type ValueSetsReader,
+  } from './context-keys';
+  import type { DisplaySnapshot, FilterValues } from '../../../runtime/src';
+  import { TABLE_EXPORT_ALLOWED, useRuntimeLocale } from '../../../widgets/src/internal';
+  import { detailExportData } from '../table/export/prepare';
   import {
     deliverTableExport,
     TABLE_EXPORT_HANDLER,
     type TableExportHandler,
-  } from './table/export/host';
-  import { createTableController } from './table/controller';
-  import { createExportController } from './export/task-lifecycle';
+  } from '../table/export/host';
+  import { createTableController } from '../table/controller';
+  import { createExportController } from '../export/task-lifecycle';
   import type { Page } from '@metriccanvas/page';
   import {
     resolveDataSourceFields,
@@ -29,12 +31,12 @@
     type TableComponent,
     type Row,
   } from '@metriccanvas/page/internal';
-  import type { PageDataSnapshots } from '../../runtime/src';
-  import type { NamedDataSlots } from '../../widgets/src';
-  import type { TableRenderBinding } from './component-render';
-  import { hostRenderSnapshot, displayDataSnapshot } from './widget-host-state';
-  import ComponentRenderer from './ComponentRenderer.svelte';
-  import RuntimeSection from './RuntimeSection.svelte';
+  import type { PageDataSnapshots } from '../../../runtime/src';
+  import type { NamedDataSlots } from '../../../widgets/src';
+  import type { TableRenderBinding } from '../component-dispatch/component-render';
+  import { hostRenderSnapshot, displayDataSnapshot } from '../component-dispatch/widget-host-state';
+  import ComponentRenderer from '../component-dispatch/ComponentRenderer.svelte';
+  import RuntimeSection from '../RuntimeSection.svelte';
 
   let {
     page,

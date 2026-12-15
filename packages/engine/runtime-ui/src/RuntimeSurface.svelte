@@ -11,10 +11,10 @@
   } from '../../runtime/src';
   import { compilePresentation, type Presentation, withExportPermission } from '../../runtime/src/internal';
   import type { RuntimeSurfaceProps } from './composition-types';
-  import { filterTextPage, periodFactPage } from './filter-text';
+  import { filterTextPage, periodFactPage } from './filters/filter-text';
   import { visiblePendingPeriodModes } from './filters/pending-period-mode';
   import MetricDefinitionLayer from './metric-definition/MetricDefinitionLayer.svelte';
-  import { resolveMetricScrollTarget } from './metric-row-action';
+  import { resolveMetricScrollTarget } from './component-dispatch/metric-row-action';
   import { withReportView } from './report-export/report-view';
   import { warnRuntimeFallback } from './runtime-errors';
   import { sectionGroupFor } from './section-navigation';
@@ -44,7 +44,7 @@
   } from './surface/types';
   import { targetInputKeyForPage, UrlParamSyncController } from './surface/url-param-sync';
   import { mergeTableSortOrders } from './table/sort-orders';
-  import { mergeValueSets } from './value-sets';
+  import { mergeValueSets } from './filters/value-sets';
   import type { ReportDownloadOptions } from './types';
 
   const rowScopeInstanceId = $props.id();

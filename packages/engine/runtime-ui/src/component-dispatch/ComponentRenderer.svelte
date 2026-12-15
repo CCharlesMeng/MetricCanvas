@@ -3,8 +3,8 @@
   /**
    * 组件分发:页面组件类型 → 纯渲染组件的唯一落点。
    *
-   * 穷尽分发表分别由 `widget-host-state.ts`、`component-dispatch/plan.ts` 与
-   * `component-dispatch/registry.ts` 在编译期约束;新增 `Component['type']` 未登记时
+   * 穷尽分发表分别由 `widget-host-state.ts`、`plan.ts` 与
+   * `registry.ts` 在编译期约束;新增 `Component['type']` 未登记时
    * `pnpm check` 直接失败。本身零状态:数据槽、宿主态与交互回调全部由统一运行时传入。
    */
   import {
@@ -16,7 +16,7 @@
   } from '@metriccanvas/page/internal';
   import { Button } from '@metriccanvas/ui';
   import { getContext, type Snippet } from 'svelte';
-  import type { PageDataSnapshots } from '../../runtime/src';
+  import type { PageDataSnapshots } from '../../../runtime/src';
   import {
     CompositeCard,
     MapChart,
@@ -24,9 +24,9 @@
     TabContainer,
     type NamedDataSlots,
     type TextBlockLink,
-  } from '../../widgets/src';
-  import { CHART_OPTION_PATHS, useRuntimeLocale } from '../../widgets/src/internal';
-  import type { AiSummaryConfig, AiSummarySnapshot } from './ai-summary';
+  } from '../../../widgets/src';
+  import { CHART_OPTION_PATHS, useRuntimeLocale } from '../../../widgets/src/internal';
+  import type { AiSummaryConfig, AiSummarySnapshot } from '../ai-summary';
   import {
     nestedRenderEntry,
     resolveComponentDispatch,
@@ -34,24 +34,24 @@
     type ComponentDispatchPlanFor,
     type ComponentDispatchRuntime,
     type RenderEntry,
-  } from './component-dispatch/plan';
+  } from './plan';
   import type { NestedComponentRender, TableRenderBinding } from './component-render';
-  import { resolveComponentRenderer, type ComposedRendererKey } from './component-dispatch/registry';
-  import { SOURCE_FILTER_CONTEXT, type SourceFilterReader } from './dashboard/source-filter-context';
-  import IocHeader from './ioc-header/IocHeader.svelte';
-  import IocHeaderFrame from './ioc-header/IocHeaderFrame.svelte';
-  import type { IocHeaderRenderBinding } from './ioc-header/render-binding';
-  import MetricDefinitionTrigger from './metric-definition/MetricDefinitionTrigger.svelte';
-  import { METRIC_DEFINITION_TIPS, type MetricDefinitionTips } from './metric-definition/session';
+  import { resolveComponentRenderer, type ComposedRendererKey } from './registry';
+  import { SOURCE_FILTER_CONTEXT, type SourceFilterReader } from '../dashboard/source-filter-context';
+  import IocHeader from '../ioc-header/IocHeader.svelte';
+  import IocHeaderFrame from '../ioc-header/IocHeaderFrame.svelte';
+  import type { IocHeaderRenderBinding } from '../ioc-header/render-binding';
+  import MetricDefinitionTrigger from '../metric-definition/MetricDefinitionTrigger.svelte';
+  import { METRIC_DEFINITION_TIPS, type MetricDefinitionTips } from '../metric-definition/session';
   import { METRIC_ROW_ACTION_CONTEXT, type MetricRowActionHandler } from './metric-row-action';
-  import { PRESENTATION_CONTEXT, type PresentationReader } from './presentation-context';
-  import RegionMapViewport from './region-map/RegionMapViewport.svelte';
+  import { PRESENTATION_CONTEXT, type PresentationReader } from '../surface/context-keys';
+  import RegionMapViewport from '../region-map/RegionMapViewport.svelte';
   import {
     createRetainedScreenData,
     RETAINED_SCREEN_DATA,
     type RetainedScreenData,
   } from './retained-screen-data';
-  import RuntimeSection from './RuntimeSection.svelte';
+  import RuntimeSection from '../RuntimeSection.svelte';
   import { TAB_SELECTION_CONTEXT, type TabSelectionContext } from './tab-selection';
   import WidgetHost from './WidgetHost.svelte';
 

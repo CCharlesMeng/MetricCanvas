@@ -25,7 +25,7 @@ import {
   type SurfaceExportSnapshot,
   type PresentationResult,
 } from '../../src/surface/types';
-import type { TableRenderBinding } from '../../src/component-render';
+import type { TableRenderBinding } from '../../src/component-dispatch/component-render';
 
 const cleanups = new Set<() => void>();
 afterEach((): void => {

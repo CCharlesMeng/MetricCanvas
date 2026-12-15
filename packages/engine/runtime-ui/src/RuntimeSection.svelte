@@ -9,24 +9,24 @@
   const staticExport = Boolean(getContext(STATIC_EXPORT_CONTEXT));
   import { isChartComponent, sectionBackdrop, type Component } from '@metriccanvas/page/internal';
   import { sectionTitleLeftUrl, sectionTitleRightUrl } from '../../widgets/src';
-  import { installRowAlignment } from './row-alignment';
+  import { installRowAlignment } from './section-layout/row-alignment';
   import {
     backdropSafeArea,
     safeAreaCustomProperties,
     type SafeAreaRect,
-  } from './backdrop-safe-area';
+  } from './section-layout/backdrop-safe-area';
   import type { RuntimeSectionProps } from './composition-types';
-  import { sectionGridColumnCount, sectionGridTemplate } from './section-grid';
+  import { sectionGridColumnCount, sectionGridTemplate } from './section-layout/section-grid';
   import {
     expandTableRow,
     resolveExpandedTableCell,
     restoreTableRow,
     tableExpandCell,
     type ExpandedTableRow,
-  } from './table-expand-layout';
-  import MetricConnectionRow from './MetricConnectionRow.svelte';
-  import { metricConnectionItems } from './metric-connections';
-  import { PENDING_SECTION_SLOTS, type PendingSectionSlotsReader } from './pending-slots-context';
+  } from './section-layout/table-expand-layout';
+  import MetricConnectionRow from './section-layout/MetricConnectionRow.svelte';
+  import { metricConnectionItems } from './section-layout/metric-connections';
+  import { PENDING_SECTION_SLOTS, type PendingSectionSlotsReader } from './surface/context-keys';
 
   /**
    * 内容分区 Module:Page Metadata 仍是 Section → Component 直接包含；这里为每个

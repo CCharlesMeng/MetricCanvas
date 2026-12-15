@@ -1,16 +1,16 @@
 <script lang="ts">
   import { mount, unmount } from 'svelte';
   import { RuntimeView } from '@metriccanvas/engine/ui';
-  import { RuntimeSurface } from '@metriccanvas/engine/ui/composition';
-  import RuntimeSection from '../../../../../packages/engine/runtime-ui/src/RuntimeSection.svelte';
-  import ExportView from '../../../../../packages/engine/runtime-ui/src/ExportView.svelte';
+  import { RuntimeSection, RuntimeSurface } from '@metriccanvas/engine/ui/composition';
+  // This prototype renders static export snapshots directly for browser regression checks.
+  import ExportView from '../../../../../packages/engine/runtime-ui/src/export/ExportView.svelte';
   import { parsePage } from '@metriccanvas/page';
   import { dataGateway } from '../services';
   import placement from '../../../../../packages/page/fixtures/contract-valid/ioc-header-section-placement.json';
   import sticky from '../../../../../packages/page/fixtures/contract-valid/ioc-header-section-sticky.json';
   import grouped from '../../../../../packages/page/fixtures/contract-valid/ioc-header-section-groups.json';
   import filterRows from '../../../../../packages/page/fixtures/contract-valid/ioc-header-filter-rows.json';
-  import type { ExportRenderState } from '../../../../../packages/engine/runtime-ui/src/export-render-state';
+  import type { ExportRenderState } from '../../../../../packages/engine/runtime-ui/src/export/export-render-state';
   let mode = $state('custom');
   let backs = $state(0);
   function documentFor(mode: string): unknown {

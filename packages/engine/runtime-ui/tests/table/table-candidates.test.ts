@@ -265,7 +265,7 @@ it('shows the existing notice area for union failures while retaining ordinary e
   const { default: document } = await import(
     '../../../../page/fixtures/contract-valid/paged-union-page.json'
   );
-  const { componentDataNotices } = await import('../../src/component-render');
+  const { componentDataNotices } = await import('../../src/component-dispatch/component-render');
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error('fixture');

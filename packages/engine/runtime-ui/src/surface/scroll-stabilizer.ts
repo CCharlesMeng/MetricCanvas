@@ -1,4 +1,4 @@
-import type { MetricScrollTarget } from '../metric-row-action';
+import type { MetricScrollTarget } from '../component-dispatch/metric-row-action';
 
 export interface ScrollStabilizerOptions {
   /** 布局无变化且无加载态后的稳定等待窗口（毫秒）。 */

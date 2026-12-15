@@ -14,7 +14,7 @@ import {
   type FilterValues,
   type FilterValue,
 } from '../../../runtime/src';
-import { filterText, filterTextPage } from '../../src/filter-text';
+import { filterText, filterTextPage } from '../../src/filters/filter-text';
 import { headerPeriod } from '../../src/report-date-header';
 
 describe('filter text presentation and export capture', (): void => {

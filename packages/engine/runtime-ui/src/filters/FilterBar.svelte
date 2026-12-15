@@ -20,7 +20,7 @@
   const sourceFilters = getContext<SourceFilterReader | undefined>(SOURCE_FILTER_CONTEXT);
   import FilterConfirmation from './FilterConfirmation.svelte';
   import type { PendingPeriodChoice } from './pending-period-mode';
-  import { PRESENTATION_CONTEXT, type PresentationReader } from '../presentation-context';
+  import { PRESENTATION_CONTEXT, type PresentationReader } from '../surface/context-keys';
   const presentation = getContext<PresentationReader | undefined>(PRESENTATION_CONTEXT);
   import { selectedCase, appliedAmountRange } from '@metriccanvas/page/internal';
   import { candidateScopeKey } from '../../../runtime/src/internal';

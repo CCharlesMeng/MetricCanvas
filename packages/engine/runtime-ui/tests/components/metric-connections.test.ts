@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import type { MetricCardComponent } from '@metriccanvas/page/internal';
 import { expect, it } from 'vitest';
 import { parsePage } from '../../../../page/src/validate';
-import { metricConnectionItems } from '../../src/metric-connections';
+import { metricConnectionItems } from '../../src/section-layout/metric-connections';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
 function cards(): MetricCardComponent[] {
   const parsed = parsePage(

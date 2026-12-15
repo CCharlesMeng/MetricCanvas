@@ -35,7 +35,7 @@ import {
 import { createTableController } from '../../src/table/controller';
 import { prepareTableExport } from '../../src/table/export/prepare';
 import { encodeTableWorkbook } from '../../src/table/export/workbook';
-import { hostRenderSnapshot } from '../../src/widget-host-state';
+import { hostRenderSnapshot } from '../../src/component-dispatch/widget-host-state';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 function setup(): { page: Page; component: TableComponent } {

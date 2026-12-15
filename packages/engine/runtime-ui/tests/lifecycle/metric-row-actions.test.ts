@@ -1,7 +1,7 @@
 import { supportedVersions } from '@metriccanvas/page';
 import type { FieldValue, EffectiveQuery, TableComponent } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
-import { resolveMetricScrollTarget } from '../../src/metric-row-action';
+import { resolveMetricScrollTarget } from '../../src/component-dispatch/metric-row-action';
 import { createLifecycleHarness } from './harness';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
 

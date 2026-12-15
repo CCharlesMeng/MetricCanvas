@@ -6,7 +6,7 @@ import {
   type Page,
   type PageParamValue,
 } from '@metriccanvas/page/internal';
-import { initializePageParams } from '../../runtime/src';
+import { initializePageParams } from '../../../runtime/src';
 
 /** Query references and legacy bindings are inspected only after document validation. */
 function consumesMissingParam(value: unknown, missing: ReadonlySet<string>): boolean {

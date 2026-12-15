@@ -9,7 +9,7 @@ import type {
 } from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../../widgets/src/shared/component-data';
 import { progressiveSlotData, usableTableProgress } from '../../src/table/screen-progress';
-import { createRetainedScreenData } from '../../src/retained-screen-data';
+import { createRetainedScreenData } from '../../src/component-dispatch/retained-screen-data';
 import { SurfaceTableBindings } from '../../src/surface/table-bindings';
 import type { SurfaceExportSnapshot, SurfaceLifecycleSnapshot } from '../../src/surface/types';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';

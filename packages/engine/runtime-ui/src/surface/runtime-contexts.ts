@@ -9,19 +9,21 @@ import {
   RUNTIME_LOCALE_CONTEXT,
   TABLE_EXPORT_ALLOWED,
 } from '../../../widgets/src/internal';
-import { DISPLAY_DICTIONARIES_CONTEXT } from '../display-dictionaries-context';
-import { SORT_ORDERS_CONTEXT } from '../sort-orders-context';
-import { VALUE_SETS_CONTEXT } from '../value-sets-context';
+import {
+  DISPLAY_DICTIONARIES_CONTEXT,
+  PRESENTATION_CONTEXT,
+  SORT_ORDERS_CONTEXT,
+  VALUE_SETS_CONTEXT,
+} from './context-keys';
 import { AI_SUMMARY_RUNTIME_CONTEXT, type AiSummaryRuntimeReader } from '../ai-summary';
 import {
   SOURCE_FILTER_CONTEXT,
   type SourceFilterReader,
   sourceFilterSelection,
 } from '../dashboard/source-filter-context';
-import { SUMMARY_EXPORT_CAPTURE, type SummaryCapture } from '../export-render-state';
-import { METRIC_ROW_ACTION_CONTEXT, type MetricRowActionHandler } from '../metric-row-action';
-import { preparationBlocksFilter } from '../preparation-blocked';
-import { PRESENTATION_CONTEXT } from '../presentation-context';
+import { SUMMARY_EXPORT_CAPTURE, type SummaryCapture } from '../export/export-render-state';
+import { METRIC_ROW_ACTION_CONTEXT, type MetricRowActionHandler } from '../component-dispatch/metric-row-action';
+import { preparationBlocksFilter } from './preparation-blocked';
 import {
   type MapViewport,
   REGION_MAP_CONTEXT,
@@ -29,8 +31,8 @@ import {
   type RegionMapContext,
 } from '../region-map';
 import { REPORT_EXPORT_CONTEXT } from '../report-export/report-export-context';
-import { RETAINED_SCREEN_DATA, type RetainedScreenData } from '../retained-screen-data';
-import { TAB_SELECTION_CONTEXT, type TabSelectionContext } from '../tab-selection';
+import { RETAINED_SCREEN_DATA, type RetainedScreenData } from '../component-dispatch/retained-screen-data';
+import { TAB_SELECTION_CONTEXT, type TabSelectionContext } from '../component-dispatch/tab-selection';
 import { TABLE_EXPORT_HANDLER, type TableExportHandler } from '../table/export/host';
 import type { SurfaceExportController } from './page-export';
 import type { PageLifecycleController } from './page-lifecycle';

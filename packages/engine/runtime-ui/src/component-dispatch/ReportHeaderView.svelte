@@ -5,14 +5,14 @@
     REPORT_EXPORT_CONTEXT,
     reportExportButtons,
     type ReportExportContext,
-  } from './report-export/report-export-context';
+  } from '../report-export/report-export-context';
   import {
     formatUiMessage,
     localizeEngineErrorMessage,
     type ReportHeaderProps,
   } from '@metriccanvas/page/internal';
-  import { ReportHeader } from '../../widgets/src';
-  import { useRuntimeLocale, useUiMessages } from '../../widgets/src/internal';
+  import { ReportHeader } from '../../../widgets/src';
+  import { useRuntimeLocale, useUiMessages } from '../../../widgets/src/internal';
   let {
     props,
     period,
