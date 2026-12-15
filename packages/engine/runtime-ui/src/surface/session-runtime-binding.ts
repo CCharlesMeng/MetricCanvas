@@ -513,7 +513,7 @@ export function attachOrchestratorAndLoaders(
         seededIds: prepared.sharedSeededIds,
         currentValues: current.filterValues,
         localOptions: prepared.localOptions,
-        resolveCandidates: (declaration) =>
+        resolveCandidates: (declaration): ReturnType<typeof sourceFilterCandidates> =>
           sourceFilterCandidates(
             declaration,
             current.declarations,

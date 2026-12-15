@@ -168,7 +168,7 @@ export function tableWorkbookSheet(
   const missingText = tableDataWarnings(data).length ? DEFAULT_NULL_TEXT : null;
   projectTableRows(data, component.props).forEach((row, index): void => {
     signal.throwIfAborted();
-    const cells = layout.leaves.map((column) =>
+    const cells = layout.leaves.map((column): ReturnType<typeof tableWorkbookCell> =>
       tableWorkbookCell(column, row, data, missingText, activeLocale),
     );
     if (component.props.rowNumber) {

@@ -6,7 +6,7 @@ import {
 } from '@metriccanvas/data-execution/runtime';
 import type { LineChartProps } from '@metriccanvas/page/internal';
 import type { EChartsOption } from 'echarts';
-import { chartAxisField } from '../../shared/charts/chart-axis-presentation';
+import { type AxisField, chartAxisField } from '../../shared/charts/chart-axis-presentation';
 import {
   CHART_PALETTE,
   categoryWindow,
@@ -114,7 +114,7 @@ export function lineOption(
       props.hideYAxis,
       chartAxisFormats(
         props,
-        axisEntries.map(({ field, series }) => chartAxisField(field, rows, series.unit)),
+        axisEntries.map(({ field, series }): AxisField => chartAxisField(field, rows, series.unit)),
       ),
     ),
     series: entries.map((entry, i) => {

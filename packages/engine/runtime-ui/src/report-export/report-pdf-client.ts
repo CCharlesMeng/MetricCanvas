@@ -152,7 +152,7 @@ function sliceBitmapPages(
   layout: PdfLayout,
 ): PdfSlice[] {
   const { paperWidth, pageWidth } = layout;
-  return pages.flatMap((page, index) => {
+  return pages.flatMap((page, index): PdfSlice[] => {
     const start = Math.max(page.top, top);
     const end = Math.min(page.bottom, bottom);
     return end <= start

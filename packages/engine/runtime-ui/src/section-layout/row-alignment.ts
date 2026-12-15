@@ -4,17 +4,6 @@ import {
   type RowAlignmentTracks,
 } from '../../../widgets/src';
 
-/**
- * 通用行对齐深 Module(统一运行时不变量,不进入页面 JSON):
- * 同一父 Grid、同一视觉行内,组件类型与 `props.variant` 都相同、
- * 且发布了行对齐能力的 ≥2 个组件,内部行轨按序号取最大自然高度对齐。
- * 响应式堆叠成单列后自动复原;单参与者不做任何事。
- *
- * 分组只依赖本 Module 自己拥有的单元格元素(`.cell` 的几何与
- * `data-component-*` 标注);测量与写回都经由 `RowAlignmentTracks`
- * 契约由组件对自己的 DOM 完成,这里不出现任何组件内部选择器。
- */
-
 const SAME_ROW_TOLERANCE = 2;
 
 interface Entry {
@@ -25,9 +14,19 @@ interface Entry {
   tracks: RowAlignmentTracks;
 }
 
+/**
+ * 通用行对齐深 Module(统一运行时不变量,不进入页面 JSON):
+ * 同一父 Grid、同一视觉行内,组件类型与 `props.variant` 都相同、
+ * 且发布了行对齐能力的 ≥2 个组件,内部行轨按序号取最大自然高度对齐。
+ * 响应式堆叠成单列后自动复原;单参与者不做任何事。
+ *
+ * 分组只依赖本 Module 自己拥有的单元格元素(`.cell` 的几何与
+ * `data-component-*` 标注);测量与写回都经由 `RowAlignmentTracks`
+ * 契约由组件对自己的 DOM 完成,这里不出现任何组件内部选择器。
+ */
 export function alignRowTracks(grid: HTMLElement): void {
   const cells = Array.from(grid.querySelectorAll<HTMLElement>(':scope > .cell'));
-  const engaged = rowAlignmentParticipants().flatMap((tracks) => {
+  const engaged = rowAlignmentParticipants().flatMap((tracks): Array<Pick<Entry, 'cell' | 'tracks'>> => {
     const cell = cells.find((candidate): boolean => candidate.contains(tracks.anchor));
     return cell ? [{ cell, tracks }] : [];
   });
@@ -39,7 +38,7 @@ export function alignRowTracks(grid: HTMLElement): void {
     return;
   }
 
-  const entries: Entry[] = engaged.map(({ cell, tracks }) => {
+  const entries: Entry[] = engaged.map(({ cell, tracks }): Entry => {
     const rect = cell.getBoundingClientRect();
     return {
       cell,

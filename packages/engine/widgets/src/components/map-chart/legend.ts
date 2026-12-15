@@ -56,7 +56,7 @@ export function mapLegendLevels(
     })
     .reverse();
 
-  return descending.map((level, index) => {
+  return descending.map((level, index): MapLegendLevel => {
     const color = scale && scale.length > 0 ? scale[Math.min(index, scale.length - 1)] : undefined;
     return { ...level, ...(color === undefined ? {} : { color }) };
   });
@@ -76,7 +76,7 @@ export interface MapLegendPiece {
  * 决定,否则图例写着「80% 以上」而底图按取值区间均分着色,图例就在说谎。
  */
 export function mapLegendPieces(levels: readonly MapLegendLevel[]): MapLegendPiece[] {
-  return levels.map((level) => ({
+  return levels.map((level): MapLegendPiece => ({
     gte: level.from,
     ...(level.to === undefined ? {} : { lt: level.to }),
     label: level.label,

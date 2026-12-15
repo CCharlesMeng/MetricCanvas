@@ -91,7 +91,7 @@ function unresolvedSlotField(
   waiting: ReadonlySet<string>,
 ): boolean {
   const bindings = tableColumnLeaves(component.props.columns)
-    .flatMap((column) => fieldBindingLeaves(column.field))
+    .flatMap((column): ReturnType<typeof fieldBindingLeaves> => fieldBindingLeaves(column.field))
     .filter((binding): boolean => fieldName(binding) === field);
   return (
     !bindings.length ||

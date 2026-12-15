@@ -634,7 +634,7 @@ function mixedOption(
     series,
     field: resolveBarSeriesValue(series, data, props.emptyBehavior),
   }));
-  const axis = (name: 'primary' | 'secondary') => {
+  const axis = (name: 'primary' | 'secondary'): ReturnType<typeof formattedValueAxis> => {
     const fields = entries
       .filter(({ series }): boolean => (series.axis ?? 'primary') === name)
       .map(({ field, series }): AxisField => chartAxisField(field, rows, series.unit));
@@ -695,7 +695,10 @@ function mixedOption(
   };
 }
 
-function barAxisIndex(props: BarChartProps, index: number) {
+function barAxisIndex(props: BarChartProps, index: number):
+  | { xAxisIndex?: undefined; yAxisIndex?: undefined }
+  | { xAxisIndex: number; yAxisIndex?: undefined }
+  | { xAxisIndex?: undefined; yAxisIndex: number } {
   const axis = chartSeriesAxis(props, index);
   if (!axis) {
     return {};
