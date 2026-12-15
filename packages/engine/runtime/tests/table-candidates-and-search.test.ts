@@ -137,6 +137,121 @@ it('returns cancellation to idle so the next idle period can resume after a fore
 });
 });
 
+describe('空闲预热执行前的表列变化', (): void => {
+  function queuedPreload(initialFields = ['office', 'region']): {
+    session: ReturnType<typeof createColumnCandidatesSession>;
+    jobs: Array<() => void>;
+    calls: string[];
+    fields(next: string[]): void;
+  } {
+    let fields = initialFields;
+    const jobs: Array<() => void> = [];
+    const calls: string[] = [];
+    const session = createColumnCandidatesSession(
+      async (field): Promise<ColumnCandidatesPage> => {
+        calls.push(field);
+        if (field === 'failed') {
+          throw new Error('候选加载失败');
+        }
+        return { kind: 'values', candidates: [{ value: 0, label: '零' }], totalCount: 1 };
+      },
+      (field): string => field,
+      (): void => {},
+      {
+        fields: (): string[] => fields,
+        schedule(job): () => void {
+          jobs.push(job);
+          // Model an idle callback that has already crossed the cancellation boundary.
+          return (): void => {};
+        },
+      },
+    );
+    session.preloadVisible(true);
+    return {
+      session,
+      jobs,
+      calls,
+      fields(next): void {
+        fields = next;
+        session.retain(new Set(fields));
+        session.sync();
+      },
+    };
+  }
+
+  async function runNext(jobs: Array<() => void>): Promise<void> {
+    const next = jobs.shift();
+    if (!next) {
+      throw new Error('缺少空闲回调');
+    }
+    next();
+    await new Promise<void>((resolve): void => { setImmediate(resolve); });
+  }
+
+  it('隐藏待预热列后仅按最新顺序读取可见列，重新加入时可再预热', async (): Promise<void> => {
+    const { session, fields, calls, jobs } = queuedPreload();
+    fields(['city', 'region']);
+    await runNext(jobs);
+    expect(calls).toEqual(['city']);
+    expect(session.snapshots()).not.toHaveProperty('office');
+    fields(['region', 'office', 'city']);
+    await runNext(jobs);
+    await runNext(jobs);
+    expect(calls).toEqual(['city', 'region', 'office']);
+    expect(jobs).toHaveLength(0);
+    session.dispose();
+  });
+
+  it('手动打开已获得结果的列后，空闲回调不会重复查询', async (): Promise<void> => {
+    const { session, calls, jobs } = queuedPreload();
+    session.open('office');
+    await Promise.resolve();
+    expect(session.snapshots().office.status).toBe('ready');
+    await runNext(jobs);
+    expect(calls).toEqual(['office', 'region']);
+    session.dispose();
+  });
+
+  it('主动打开失败后保留重试入口，不由旧预约自动重试', async (): Promise<void> => {
+    const { session, calls, jobs } = queuedPreload(['failed']);
+    session.open('failed');
+    await Promise.resolve();
+    await Promise.resolve();
+    await runNext(jobs);
+    expect(calls).toEqual(['failed']);
+    expect(session.snapshots().failed.status).toBe('error');
+    session.retry('failed');
+    expect(calls).toEqual(['failed', 'failed']);
+    session.dispose();
+  });
+
+  it('所有列离开后取消本次读取，下次出现时按需预热', async (): Promise<void> => {
+    const { session, fields, calls, jobs } = queuedPreload();
+    fields([]);
+    await runNext(jobs);
+    expect(calls).toEqual([]);
+    expect(jobs).toHaveLength(0);
+    fields(['office']);
+    await runNext(jobs);
+    expect(calls).toEqual(['office']);
+    session.dispose();
+  });
+
+  it('隐藏、重显及销毁后的旧回调不恢复预热', async (): Promise<void> => {
+    const { session, calls, jobs } = queuedPreload();
+    session.preloadVisible(false);
+    session.preloadVisible(true);
+    await runNext(jobs);
+    expect(calls).toEqual([]);
+    await runNext(jobs);
+    expect(calls).toEqual(['office']);
+    session.dispose();
+    await runNext(jobs);
+    expect(calls).toEqual(['office']);
+    expect(session.snapshots()).toEqual({});
+  });
+});
+
 describe('table-search', () => {
 const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 const fixture = (): Page => ({ schemaVersion: '6.21', id: 'query-search', dataSources: { records: {

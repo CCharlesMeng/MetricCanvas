@@ -8,7 +8,7 @@
 - `reconcile-view.ts`：纯函数视图调和，依据有效可见列与默认规则计算下一份 `TableQueryView`，不发起请求。
 - `presentation-session.ts`：`reconcileTableSources`，将视图调和接入 `SourceProgram` 源级会话，在捕获生效查询前完成列与默认条件同步。
 - `column-candidates.ts`：按列管理表头筛选候选项生命周期；列被隐藏或移除时自动取消在途候选请求。
-- `candidate-preload.ts`：`createCandidatePreload`，仅在可见表格渲染后于浏览器空闲时按列串行预热候选。
+- `candidate-preload.ts`：`createCandidatePreload`，仅在可见表格渲染后于浏览器空闲时按列串行预热候选。回调执行时按最新可见顺序选择仍需读取的列，跳过已由用户打开并完成或失败的列。表格隐藏或销毁后，旧回调失效。
 - `expansion.ts`：`createRowExpansionController`，按父行业务行键隔离行内子表格生命周期与私有参数输入。
 - `folded-cache.ts`：`createFoldedTableCache`，仅缓存已完成查询的子表会话（最多 20 条），上下文或行内容变更即销毁。
 - `hierarchy-selection.ts`：`resolveHierarchySelection`，通过受控候选校验与私有定位查询解析父子层级归属。

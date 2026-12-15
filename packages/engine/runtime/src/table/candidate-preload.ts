@@ -10,6 +10,10 @@ export const scheduleCandidateIdle: IdleSchedule = work => {
   return () => clearTimeout(id);
 };
 
+interface ScheduledPreload {
+  cancel?: () => void;
+}
+
 /** Only a visible rendered table opts in; warm one eligible column at a time. */
 export function createCandidatePreload(input: {
   fields(): readonly string[];
@@ -17,36 +21,67 @@ export function createCandidatePreload(input: {
   load(field: string): Promise<void>;
   cancel(field: string): void;
   schedule?: IdleSchedule;
-}) {
+}): { sync(): void; visible(value: boolean): void; dispose(): void } {
   let visible = false;
   let disposed = false;
-  let generation = 0;
-  let scheduled: (() => void) | undefined;
-  let running: { field: string; generation: number } | undefined;
-  function sync() {
-    if (!visible || disposed || scheduled || running) return;
-    const field = input.fields().find(input.needed);
-    if (field === undefined) return;
-    scheduled = (input.schedule ?? scheduleCandidateIdle)(() => {
+  let scheduled: ScheduledPreload | undefined;
+  let running: { field: string } | undefined;
+
+  function sync(): void {
+    if (!visible || disposed || scheduled || running) {
+      return;
+    }
+    if (!input.fields().some(input.needed)) {
+      return;
+    }
+    const job: ScheduledPreload = {};
+    scheduled = job;
+    job.cancel = (input.schedule ?? scheduleCandidateIdle)((): void => {
+      if (scheduled !== job) {
+        return;
+      }
       scheduled = undefined;
-      const current = { field, generation: ++generation };
+      // Visibility, order and foreground results may change before the idle callback.
+      const field = input.fields().find(input.needed);
+      if (field === undefined) {
+        return;
+      }
+      const current = { field };
       running = current;
-      void input.load(field).finally(() => {
-        if (running !== current) return;
+      void input.load(field).finally((): void => {
+        if (running !== current) {
+          return;
+        }
         running = undefined;
         sync();
       });
     });
   }
-  function pause() {
-    scheduled?.(); scheduled = undefined;
+
+  function pause(): void {
+    const job = scheduled;
+    scheduled = undefined;
+    job?.cancel?.();
     const previous = running;
     running = undefined;
-    if (previous) input.cancel(previous.field);
+    if (previous) {
+      input.cancel(previous.field);
+    }
   }
+
   return {
     sync,
-    visible(value: boolean) { visible = value; if (value) sync(); else pause(); },
-    dispose() { disposed = true; pause(); }
+    visible(value: boolean): void {
+      visible = value;
+      if (value) {
+        sync();
+      } else {
+        pause();
+      }
+    },
+    dispose(): void {
+      disposed = true;
+      pause();
+    },
   };
 }
