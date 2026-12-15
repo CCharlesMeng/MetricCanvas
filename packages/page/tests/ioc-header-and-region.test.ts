@@ -1,3 +1,4 @@
+import type { TypedError } from '../src/errors';
 import { fileURLToPath } from 'node:url';
 import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import { readFileSync } from 'node:fs';
@@ -54,7 +55,7 @@ import document from '../fixtures/contract-valid/ioc-region-url-demo.json';
 import { parsePage as __m_parsePage_2 } from '../src';
 import { filterURLKeys } from '../src/filters/filter-url';
 
-describe('ioc-header', () => {
+describe('ioc-header', (): void => {
   const load = (name: string) =>
     JSON.parse(
       readFileSync(
@@ -64,9 +65,9 @@ describe('ioc-header', () => {
         'utf8',
       ),
     );
-  describe('IOC root header contract from acceptance pages', () => {
+  describe('IOC root header contract from acceptance pages', (): void => {
     for (const name of ['overview', 'dense-filter', 'detail', 'month-set']) {
-      it(`consumes ${name} and preserves the declaration on normalize`, () => {
+      it(`consumes ${name} and preserves the declaration on normalize`, (): void => {
         const doc = load(name);
         expect(parsePage(doc)).toMatchObject({ ok: true });
         expect(normalizePageDocument(doc)).toMatchObject({
@@ -75,7 +76,7 @@ describe('ioc-header', () => {
         });
       });
     }
-    it('gates the new root capability and every header text path', () => {
+    it('gates the new root capability and every header text path', (): void => {
       const doc = load('overview');
       expect(requiredMinorVersion(doc)).toBe(37);
       doc.schemaVersion = '6.31';
@@ -85,14 +86,14 @@ describe('ioc-header', () => {
       ).not.toEqual([]);
       expect(
         collectFilterTextValueReferences(doc).some(
-          (item) => item.path === '/iocHeader/identity/facts/0/value',
+          (item): boolean => item.path === '/iocHeader/identity/facts/0/value',
         ),
       ).toBe(true);
     });
-    it('drops missing optional identity units and retains an explicit unnamed title', () => {
+    it('drops missing optional identity units and retains an explicit unnamed title', (): void => {
       const doc = load('detail');
       doc.params.display = doc.params.display.filter(
-        (p: { id: string }) => p.id !== 'project-name',
+        (p: { id: string }): boolean => p.id !== 'project-name',
       );
       doc.params.display.push({ id: 'optional-title', type: 'string', required: false });
       doc.iocHeader.identity.title = { param: 'optional-title' };
@@ -105,7 +106,7 @@ describe('ioc-header', () => {
       expect(result.page.iocHeader?.identity?.tags).toHaveLength(1);
       expect(result.page.iocHeader?.identity?.facts).toHaveLength(1);
     });
-    it('rejects toolbar conflicts, hidden/unknown/duplicate filter ownership and duplicate page identity', () => {
+    it('rejects toolbar conflicts, hidden/unknown/duplicate filter ownership and duplicate page identity', (): void => {
       type HeaderMutationDoc = {
         dashboardToolbar?: string;
         iocHeader: { filterIds?: string[] };
@@ -113,12 +114,12 @@ describe('ioc-header', () => {
         sections: Array<{ components: unknown[] }>;
       };
       const mutations: Array<(d: HeaderMutationDoc) => void> = [
-        (d) => (d.dashboardToolbar = 'visible'),
-        (d) => (d.iocHeader = {}),
-        (d) => d.iocHeader.filterIds!.push('missing'),
-        (d) => d.iocHeader.filterIds!.push('region'),
-        (d) => (d.filters[1].visible = false),
-        (d) =>
+        (d): string => (d.dashboardToolbar = 'visible'),
+        (d): {} => (d.iocHeader = {}),
+        (d): number => d.iocHeader.filterIds!.push('missing'),
+        (d): number => d.iocHeader.filterIds!.push('region'),
+        (d): boolean => (d.filters[1].visible = false),
+        (d): number =>
           d.sections[0].components.unshift({
             id: 'old-header',
             type: 'reportHeader',
@@ -132,7 +133,7 @@ describe('ioc-header', () => {
         expect(parsePage(doc).ok).toBe(false);
       }
     });
-    it('allows report period placement only when owned by IOC and preserves chapter headers', () => {
+    it('allows report period placement only when owned by IOC and preserves chapter headers', (): void => {
       const doc = load('overview');
       doc.layout = 'report';
       expect(parsePage(doc).ok).toBe(true);
@@ -144,7 +145,7 @@ describe('ioc-header', () => {
     });
   });
 
-  describe('IOC Region has exactly one legal control shape', () => {
+  describe('IOC Region has exactly one legal control shape', (): void => {
     const page = () =>
       JSON.parse(
         readFileSync('packages/page/fixtures/contract-valid/key-office-filter-demo.json', 'utf8'),
@@ -160,29 +161,29 @@ describe('ioc-header', () => {
     it.each<readonly [string, (region: RegionDoc) => void]>([
       [
         'flat',
-        (region) => {
+        (region): void => {
           delete region.hierarchy;
         },
       ],
-      ['select', (region) => (region.display = 'select')],
-      ['tabs', (region) => (region.display = 'tabs')],
-      ['multiple', (region) => (region.selection.mode = 'multiple')],
-      ['external levels', (region) => (region.hierarchyPicker = 'tabs')],
-      ['hidden levels', (region) => (region.hierarchyPicker = 'hidden')],
-      ['independent tree', (region) => (region.treeSelection = 'independent')],
-      ['no search', (region) => (region.searchable = false)],
-    ])('rejects IOC Region %s', (_name, mutate) => {
+      ['select', (region): string => (region.display = 'select')],
+      ['tabs', (region): string => (region.display = 'tabs')],
+      ['multiple', (region): string => (region.selection.mode = 'multiple')],
+      ['external levels', (region): string => (region.hierarchyPicker = 'tabs')],
+      ['hidden levels', (region): string => (region.hierarchyPicker = 'hidden')],
+      ['independent tree', (region): string => (region.treeSelection = 'independent')],
+      ['no search', (region): boolean => (region.searchable = false)],
+    ])('rejects IOC Region %s', (_name, mutate): void => {
       const raw = page();
       mutate(raw.filters[0]);
       expect(parsePage(raw).ok).toBe(false);
     });
-    it('rejects a Region outside IOC Header ownership', () => {
+    it('rejects a Region outside IOC Header ownership', (): void => {
       const raw = page();
       raw.sections[0].components[0].props.filterIds =
-        raw.sections[0].components[0].props.filterIds.filter((id: string) => id !== 'region');
+        raw.sections[0].components[0].props.filterIds.filter((id: string): boolean => id !== 'region');
       expect(parsePage(raw).ok).toBe(false);
     });
-    it('rejects splitting an IOC Region level into another header control', () => {
+    it('rejects splitting an IOC Region level into another header control', (): void => {
       const raw = page();
       raw.filters.push({
         id: 'rep-office',
@@ -193,7 +194,7 @@ describe('ioc-header', () => {
       raw.sections[0].components[0].props.filterIds.push('rep-office');
       expect(parsePage(raw).ok).toBe(false);
     });
-    it('rejects moving a split organization filter into IOC content', () => {
+    it('rejects moving a split organization filter into IOC content', (): void => {
       const raw = page();
       raw.filters.push({
         id: 'rep-office',
@@ -203,7 +204,7 @@ describe('ioc-header', () => {
       });
       expect(parsePage(raw).ok).toBe(false);
     });
-    it('preserves hidden query parameters used by hierarchy lookups', () => {
+    it('preserves hidden query parameters used by hierarchy lookups', (): void => {
       const raw = page();
       raw.filters.push({
         id: 'lookup-office',
@@ -213,13 +214,13 @@ describe('ioc-header', () => {
       });
       expect(parsePage(raw).ok).toBe(true);
     });
-    it('keeps ordinary multi-select dimensions legal outside the IOC contract', () => {
+    it('keeps ordinary multi-select dimensions legal outside the IOC contract', (): void => {
       const raw = page();
       raw.sections[0].components.shift();
       raw.filters[0].selection.mode = 'multiple';
       expect(parsePage(raw).ok).toBe(true);
     });
-    it('keeps ordinary flat dimensions legal outside the IOC contract', () => {
+    it('keeps ordinary flat dimensions legal outside the IOC contract', (): void => {
       const raw = page();
       raw.sections[0].components.shift();
       raw.filters[0] = {
@@ -234,7 +235,7 @@ describe('ioc-header', () => {
       };
       expect(parsePage(raw).ok).toBe(true);
     });
-    it('keeps legacy compat ioc-legacy-key-office and dashboard-period-filter readable at schema level', () => {
+    it('keeps legacy compat ioc-legacy-key-office and dashboard-period-filter readable at schema level', (): void => {
       for (const rel of ['ioc-legacy-key-office.json', 'dashboard-period-filter.json']) {
         const doc = JSON.parse(
           readFileSync(new URL(`../fixtures/compat/${rel}`, import.meta.url), 'utf8'),
@@ -245,25 +246,25 @@ describe('ioc-header', () => {
   });
 });
 
-describe('ioc-header-component', () => {
+describe('ioc-header-component', (): void => {
   const load = (id = 'placement') =>
     JSON.parse(
       readFileSync(`packages/page/fixtures/contract-valid/ioc-header-section-${id}.json`, 'utf8'),
     );
-  function page(document = load()) {
+  function page(document = load()): Page {
     const parsed = parsePage(document);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
     return parsed.page;
   }
-  function errors(document: unknown) {
+  function errors(document: unknown): TypedError[] {
     const parsed = parsePage(document);
     return parsed.ok ? [] : parsed.errors;
   }
 
-  describe('section IOC Header contract and page semantics', () => {
-    it('retains normal component structure and source document without synthesizing a second Header', () => {
+  describe('section IOC Header contract and page semantics', (): void => {
+    it('retains normal component structure and source document without synthesizing a second Header', (): void => {
       const doc = load();
       const before = JSON.stringify(doc);
       const parsed = page(doc);
@@ -276,7 +277,7 @@ describe('ioc-header-component', () => {
       expect(JSON.stringify(doc)).toBe(before);
       expect(documentUsesRuntimeBackToolbar(doc)).toBe(true);
     });
-    it('keeps Header full width in a weighted section and still constrains ordinary component spans', () => {
+    it('keeps Header full width in a weighted section and still constrains ordinary component spans', (): void => {
       const document = load();
       expect(parsePage(document).ok).toBe(true);
       document.sections[0].components[1].layout.span = 4;
@@ -284,7 +285,7 @@ describe('ioc-header-component', () => {
         expect.objectContaining({ path: '/sections/0/components/1/layout/span' }),
       );
     });
-    it.each(['6.80', '6.36', '5.0', '5.4'])('rejects hand-written new syntax in %s', (version) => {
+    it.each(['6.80', '6.36', '5.0', '5.4'])('rejects hand-written new syntax in %s', (version): void => {
       const doc = load();
       doc.schemaVersion = version;
       expect(capabilityFloorErrors(doc)).toContainEqual(
@@ -292,7 +293,7 @@ describe('ioc-header-component', () => {
       );
       expect(parsePage(doc).ok).toBe(false);
     });
-    it('rejects nonfirst, duplicate, partial-width, background, empty and mixed declarations', () => {
+    it('rejects nonfirst, duplicate, partial-width, background, empty and mixed declarations', (): void => {
       const wrong = load();
       wrong.sections[0].components.reverse();
       expect(errors(wrong)).toContainEqual(
@@ -303,48 +304,48 @@ describe('ioc-header-component', () => {
         ...duplicate.sections[0].components[0],
         id: 'second-header',
       });
-      expect(errors(duplicate).some((error) => error.message.includes('最多'))).toBe(true);
+      expect(errors(duplicate).some((error): boolean => error.message.includes('最多'))).toBe(true);
       const partial = load();
       partial.sections[0].components[0].layout.span = 6;
-      expect(errors(partial).some((error) => error.path.endsWith('/layout'))).toBe(true);
+      expect(errors(partial).some((error): boolean => error.path.endsWith('/layout'))).toBe(true);
       const mixed = load();
       mixed.dashboardToolbar = 'hidden';
-      expect(errors(mixed).some((error) => error.message.includes('混写'))).toBe(true);
+      expect(errors(mixed).some((error): boolean => error.message.includes('混写'))).toBe(true);
       const empty = load();
       empty.sections[0].components[0].props = {};
       expect(errors(empty)).toContainEqual(
         expect.objectContaining({ path: '/sections/0/components/0/props' }),
       );
     });
-    it('preserves ownership, IOC mode and readonly while parent condition hides Header', () => {
+    it('preserves ownership, IOC mode and readonly while parent condition hides Header', (): void => {
       const doc = load();
       doc.sections[0].components[0].props.readOnly = true;
       const parsed = page(doc);
       const filters = new Map([['show-header', { type: 'boolean' as const, value: false }]]);
       const presentation = compilePresentation(parsed).evaluate({ filters });
-      expect(presentation.sections.map((section) => section.id)).toEqual(['persistent']);
+      expect(presentation.sections.map((section): string => section.id)).toEqual(['persistent']);
       expect(usesIocRegion(parsed)).toBe(true);
       expect(pageFiltersReadOnly(parsed)).toBe(true);
       expect(
-        resolvePageHeader(parsed, presentation.filters).content.map((filter) => filter.id),
+        resolvePageHeader(parsed, presentation.filters).content.map((filter): string => filter.id),
       ).not.toContain('team');
     });
-    it('lets a grouped Header disappear without deleting the page navigation or declared state', () => {
+    it('lets a grouped Header disappear without deleting the page navigation or declared state', (): void => {
       const parsed = page(load('groups'));
-      expect(visibleSections(parsed, 'details').map((section) => section.id)).toEqual([
+      expect(visibleSections(parsed, 'details').map((section): string => section.id)).toEqual([
         'persistent',
       ]);
       expect(usesIocRegion(parsed)).toBe(true);
       expect(documentUsesRuntimeBackToolbar(parsed)).toBe(true);
     });
-    it('resolves an optional title at the component path', () => {
+    it('resolves an optional title at the component path', (): void => {
       const doc = load();
       doc.params = { display: [{ id: 'title', type: 'string', required: false }] };
       doc.sections[0].components[0].props.identity.title = { param: 'title' };
       const component = page(doc).sections[0].components[0];
       expect(component.type === 'iocHeader' && component.props.identity?.title).toBe('未命名');
     });
-    it('does not generate a new-version default Header, while old defaults remain readable', () => {
+    it('does not generate a new-version default Header, while old defaults remain readable', (): void => {
       const doc = load();
       doc.sections[0].components.shift();
       expect(resolvePageHeader(page(doc), []).model).toBeUndefined();
@@ -356,7 +357,7 @@ describe('ioc-header-component', () => {
       expect(compatibilityHeaderSection(old)).toBeDefined();
       expect(compatibilityHeaderSection(old, true)).toBeUndefined();
     });
-    it('migrates root IOC into a stable always-visible section with idempotence and no input mutation', () => {
+    it('migrates root IOC into a stable always-visible section with idempotence and no input mutation', (): void => {
       const doc = load();
       const header = doc.sections[0].components.shift();
       doc.schemaVersion = '6.80';
@@ -374,7 +375,7 @@ describe('ioc-header-component', () => {
       expect(JSON.stringify(doc)).toBe(before);
       expect(compatibilityHeaderSection(page(doc), true)).toBeDefined();
     });
-    it('blocks legacy toolbars instead of silently enabling IOC Region or adding export content', () => {
+    it('blocks legacy toolbars instead of silently enabling IOC Region or adding export content', (): void => {
       const doc = load();
       doc.sections[0].components.shift();
       doc.schemaVersion = '6.80';
@@ -385,7 +386,7 @@ describe('ioc-header-component', () => {
         errors: [{ path: '/dashboardToolbar' }],
       });
     });
-    it('validates Report period ownership through component props', () => {
+    it('validates Report period ownership through component props', (): void => {
       const doc = load();
       doc.layout = 'report';
       doc.filters = [
@@ -405,13 +406,13 @@ describe('ioc-header-component', () => {
   });
 });
 
-describe('ioc-header-controls', () => {
+describe('ioc-header-controls', (): void => {
   const sample = () =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/ioc-header-controls.json', 'utf8'),
     );
-  describe('IOC Header controls', () => {
-    it('retains office navigation when validating or writing a parsed page', () => {
+  describe('IOC Header controls', (): void => {
+    it('retains office navigation when validating or writing a parsed page', (): void => {
       const source = JSON.parse(
         readFileSync(
           'packages/page/fixtures/contract-valid/ioc-office-drill-overview.json',
@@ -437,7 +438,7 @@ describe('ioc-header-controls', () => {
       source.filters.push(standardIocRegionFilter());
       expect(parsePage(source).ok).toBe(false);
     });
-    it('expands one Region for every consumer without mutating or rewriting compact source', () => {
+    it('expands one Region for every consumer without mutating or rewriting compact source', (): void => {
       const source = sample();
       const before = JSON.stringify(source);
       const result = parsePage(source);
@@ -445,7 +446,7 @@ describe('ioc-header-controls', () => {
       if (!result.ok) {
         return;
       }
-      expect(result.page.filters?.find((filter) => filter.id === 'region')).toEqual(
+      expect(result.page.filters?.find((filter): boolean => filter.id === 'region')).toEqual(
         standardIocRegionFilter(),
       );
       expect(iocHeaderDeclaration(result.page)?.filterIds).toEqual(['stat-year', 'region']);
@@ -462,7 +463,7 @@ describe('ioc-header-controls', () => {
         source.sections[0].components[0],
       );
     });
-    it('keeps legacy controls, defaults and query bindings readable', () => {
+    it('keeps legacy controls, defaults and query bindings readable', (): void => {
       const source = sample();
       const header = source.sections[0].components[0].props;
       delete header.components;
@@ -480,7 +481,7 @@ describe('ioc-header-controls', () => {
       expect(parsed.page.filters).toEqual(source.filters);
       expect(parsed.page.dataSources).toEqual(source.dataSources);
     });
-    it('points unknown filter references at the authored child', () => {
+    it('points unknown filter references at the authored child', (): void => {
       const source = sample();
       source.sections[0].components[0].props.components[0].props.filterId = 'missing';
       const parsed = parsePage(source);
@@ -492,7 +493,7 @@ describe('ioc-header-controls', () => {
         expect.objectContaining({ path: '/sections/0/components/0/props/components/0' }),
       );
     });
-    it('does not create Region for a header containing only ordinary filters', () => {
+    it('does not create Region for a header containing only ordinary filters', (): void => {
       const source = sample();
       source.sections[0].components[0].props.components.pop();
       delete source.dataSources.scope.source.query.filterBindings.region;
@@ -502,7 +503,7 @@ describe('ioc-header-controls', () => {
       if (!parsed.ok) {
         return;
       }
-      expect(parsed.page.filters?.some((filter) => filter.id === 'region')).toBe(false);
+      expect(parsed.page.filters?.some((filter): boolean => filter.id === 'region')).toBe(false);
     });
     type HeaderControlsDoc = {
       schemaVersion: string;
@@ -517,14 +518,14 @@ describe('ioc-header-controls', () => {
       }>;
     };
     it.each<readonly [string, (d: HeaderControlsDoc) => void]>([
-      ['mixed lists', (d) => (d.sections[0].components[0].props.filterIds = ['stat-year'])],
+      ['mixed lists', (d): string[] => (d.sections[0].components[0].props.filterIds = ['stat-year'])],
       [
         'duplicate Region definition',
-        (d) => d.filters.push(standardIocRegionFilter() as unknown as Record<string, unknown>),
+        (d): number => d.filters.push(standardIocRegionFilter() as unknown as Record<string, unknown>),
       ],
       [
         'duplicate public Region',
-        (d) =>
+        (d): number =>
           d.sections[0].components[0].props.components.push({
             id: 'another-region',
             type: 'regionFilter',
@@ -533,25 +534,25 @@ describe('ioc-header-controls', () => {
       ],
       [
         'duplicate component id',
-        (d) => (d.sections[0].components[0].props.components[1].id = 'results'),
+        (d): string => (d.sections[0].components[0].props.components[1].id = 'results'),
       ],
       [
         'unknown filter',
-        (d) => (d.sections[0].components[0].props.components[0].props.filterId = 'missing'),
+        (d): string => (d.sections[0].components[0].props.components[0].props.filterId = 'missing'),
       ],
-      ['hidden filter', (d) => (d.filters[0].visible = false)],
+      ['hidden filter', (d): boolean => (d.filters[0].visible = false)],
       [
         'unknown child type',
-        (d) => (d.sections[0].components[0].props.components[1].type = 'table'),
+        (d): string => (d.sections[0].components[0].props.components[1].type = 'table'),
       ],
-      ['old version', (d) => (d.schemaVersion = '6.90')],
-    ])('rejects %s', (_name, change) => {
+      ['old version', (d): string => (d.schemaVersion = '6.90')],
+    ])('rejects %s', (_name, change): void => {
       const source = sample();
       change(source);
       expect(parsePage(source).ok).toBe(false);
     });
 
-    it('expands standard periodFilter and keyOfficeFilter controls in 6.148 without mutating compact source and enforces conflicts/floor', () => {
+    it('expands standard periodFilter and keyOfficeFilter controls in 6.148 without mutating compact source and enforces conflicts/floor', (): void => {
       const doc = {
         schemaVersion: '6.148',
         id: 'ioc-standard-controls',
@@ -609,19 +610,19 @@ describe('ioc-header-controls', () => {
         return;
       }
       expect(JSON.stringify(doc)).toBe(before);
-      expect(parsed.page.filters?.find((f) => f.id === 'mtime')).toMatchObject({
+      expect(parsed.page.filters?.find((f): boolean => f.id === 'mtime')).toMatchObject({
         type: 'timeRange',
         display: 'period',
         precision: 'date',
         required: true,
         default: { mode: 'month', finalizationName: '行权规范' },
       });
-      expect(parsed.page.filters?.find((f) => f.id === 'key-national-only')).toMatchObject({
+      expect(parsed.page.filters?.find((f): boolean => f.id === 'key-national-only')).toMatchObject({
         type: 'boolean',
         label: '重点国代',
         default: false,
       });
-      expect(parsed.page.filters?.find((f) => f.id === 'region')).toEqual(
+      expect(parsed.page.filters?.find((f): boolean => f.id === 'region')).toEqual(
         standardIocRegionFilter(),
       );
       // Re-parsing a parsed page with officeNavigate retains compact source without duplicate filter errors.
@@ -634,7 +635,7 @@ describe('ioc-header-controls', () => {
       if (!floorResult.ok) {
         expect(
           floorResult.errors.some(
-            (e) => e.path === '/sections/0/components/0/props/components/0/type',
+            (e): boolean => e.path === '/sections/0/components/0/props/components/0/type',
           ),
         ).toBe(true);
       }
@@ -652,20 +653,20 @@ describe('ioc-header-controls', () => {
   });
 });
 
-describe('ioc-header-title-navigation', () => {
+describe('ioc-header-title-navigation', (): void => {
   const source = () =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/ioc-header-title-link.json', 'utf8'),
     );
   const identity = (doc: ReturnType<typeof source>) => doc.sections[0].components[0].props.identity;
-  const errors = (doc: unknown) => {
+  const errors = (doc: unknown): TypedError[] => {
     const parsed = parsePage(doc);
     return parsed.ok ? [] : parsed.errors;
   };
   const at = '/sections/0/components/0/props/identity/titleNavigate';
 
-  describe('IOC header title navigation', () => {
-    it('reads the approved field and preserves the source and dynamic title declaration', () => {
+  describe('IOC header title navigation', (): void => {
+    it('reads the approved field and preserves the source and dynamic title declaration', (): void => {
       const doc = source();
       const before = JSON.stringify(doc);
       const parsed = parsePage(doc);
@@ -681,7 +682,7 @@ describe('ioc-header-title-navigation', () => {
       identity(doc).title = { param: 'project' };
       expect(parsePage(doc).ok).toBe(true);
     });
-    it('keeps existing plain titles and accepts the current legacy root envelope', () => {
+    it('keeps existing plain titles and accepts the current legacy root envelope', (): void => {
       const doc = source();
       delete identity(doc).titleNavigate;
       delete doc.params;
@@ -690,7 +691,7 @@ describe('ioc-header-title-navigation', () => {
       root.iocHeader = root.sections[0].components.shift().props;
       expect(errors(root)).toEqual([]);
     });
-    it.each(['6.114', '5.4'])('requires the new capability in %s', (version) => {
+    it.each(['6.114', '5.4'])('requires the new capability in %s', (version): void => {
       const doc = source();
       doc.schemaVersion = version;
       expect(capabilityFloorErrors(doc)).toContainEqual(expect.objectContaining({ path: at }));
@@ -702,24 +703,24 @@ describe('ioc-header-title-navigation', () => {
       ' https://example.com',
       'https:example.com',
       '',
-    ])('rejects unsafe or empty URLs: %s', (href) => {
+    ])('rejects unsafe or empty URLs: %s', (href): void => {
       const doc = source();
       identity(doc).titleNavigate.href = href;
-      expect(errors(doc).some((error) => error.path.startsWith(at))).toBe(true);
+      expect(errors(doc).some((error): boolean => error.path.startsWith(at))).toBe(true);
     });
     it.each([
       [{ source: 'row', field: 'project' }, '/field'],
       [{ source: 'param', id: 'missing' }, '/id'],
       [{ source: 'filter', id: 'missing' }, '/id'],
       [{ source: 'filter', id: 'reviewed', part: 'from' }, '/part'],
-    ])('validates source binding %j', (binding, suffix) => {
+    ])('validates source binding %j', (binding, suffix): void => {
       const doc = source();
       identity(doc).titleNavigate.query.key = binding;
       expect(errors(doc)).toContainEqual(
         expect.objectContaining({ path: `${at}/query/key${suffix}` }),
       );
     });
-    it('requires a title and validates navigation conditions without row context', () => {
+    it('requires a title and validates navigation conditions without row context', (): void => {
       const doc = source();
       delete identity(doc).title;
       expect(errors(doc)).toContainEqual(expect.objectContaining({ path: at }));
@@ -730,11 +731,11 @@ describe('ioc-header-title-navigation', () => {
         op: 'eq',
         value: true,
       };
-      expect(errors(bad).some((error) => error.path.startsWith(at + '/enabledWhen'))).toBe(true);
+      expect(errors(bad).some((error): boolean => error.path.startsWith(at + '/enabledWhen'))).toBe(true);
       identity(bad).titleNavigate.enabledWhen = { row: 'project', op: 'eq', value: 'P001' };
-      expect(errors(bad).some((error) => error.path.startsWith(at + '/enabledWhen'))).toBe(true);
+      expect(errors(bad).some((error): boolean => error.path.startsWith(at + '/enabledWhen'))).toBe(true);
     });
-    it('uses the same conditional eligibility and enabled gates as table navigation', () => {
+    it('uses the same conditional eligibility and enabled gates as table navigation', (): void => {
       const doc = source();
       const parsed = parsePage(doc);
       if (!parsed.ok) {
@@ -758,12 +759,12 @@ describe('ioc-header-title-navigation', () => {
   });
 });
 
-describe('ioc-auto-back', () => {
+describe('ioc-auto-back', (): void => {
   const load = () =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/ioc-auto-back-page.json', 'utf8'),
     );
-  it('reads auto return at its capability floor and rejects older declarations', () => {
+  it('reads auto return at its capability floor and rejects older declarations', (): void => {
     const doc = load();
     expect(parsePage(doc).ok).toBe(true);
     expect(requiredMinorVersion(doc)).toBe(96);
@@ -773,7 +774,7 @@ describe('ioc-auto-back', () => {
     );
     expect(parsePage(doc).ok).toBe(false);
   });
-  it('retains true and omission, rejects arbitrary return mode values', () => {
+  it('retains true and omission, rejects arbitrary return mode values', (): void => {
     for (const value of [true, undefined]) {
       const doc = load();
       doc.sections[0].components[0].props.back = value;
@@ -786,7 +787,7 @@ describe('ioc-auto-back', () => {
     }
   });
 
-  it('accepts explicit false only at its capability floor', () => {
+  it('accepts explicit false only at its capability floor', (): void => {
     const doc = load();
     doc.schemaVersion = '6.111';
     doc.sections[0].components[0].props.back = false;
@@ -800,7 +801,7 @@ describe('ioc-auto-back', () => {
   });
 });
 
-describe('ioc-region-policy', () => {
+describe('ioc-region-policy', (): void => {
   function makePage(overrides: Partial<Page> = {}): Page {
     return {
       schemaVersion: '6.85',
@@ -813,8 +814,8 @@ describe('ioc-region-policy', () => {
     } as Page;
   }
 
-  describe('ioc-region-policy', () => {
-    it('exposes canonical IOC region constants and URL keys', () => {
+  describe('ioc-region-policy', (): void => {
+    it('exposes canonical IOC region constants and URL keys', (): void => {
       expect(IOC_REGION_FILTER_ID).toBe('region');
       expect(IOC_GLOBAL_REGION_VALUE).toBe('全球');
       expect(IOC_REGION_LEVELS).toEqual({ regionDept: 'region-dept', office: 'office' });
@@ -833,7 +834,7 @@ describe('ioc-region-policy', () => {
       expect(IOC_KEY_OFFICE_DIMENSION).toBe('rep-office-name');
     });
 
-    it('identifies region filter IDs, hierarchy filters, and global values', () => {
+    it('identifies region filter IDs, hierarchy filters, and global values', (): void => {
       expect(isIocRegionFilterId('region')).toBe(true);
       expect(isIocRegionFilterId('country')).toBe(false);
       expect(isIocRegionFilterId(undefined)).toBe(false);
@@ -847,7 +848,7 @@ describe('ioc-region-policy', () => {
       expect(isIocGlobalRegionValue(undefined)).toBe(false);
     });
 
-    it('classifies IOC organization levels accurately', () => {
+    it('classifies IOC organization levels accurately', (): void => {
       expect(isIocOrganizationLevel('region-dept')).toBe(true);
       expect(isIocOrganizationLevel('office')).toBe(true);
       expect(isIocOrganizationLevel('geo')).toBe(false);
@@ -862,7 +863,7 @@ describe('ioc-region-policy', () => {
       expect(isIocRegionDeptLevel(undefined)).toBe(false);
     });
 
-    it('matches Operation Map region candidate requests only for region + known dimensions', () => {
+    it('matches Operation Map region candidate requests only for region + known dimensions', (): void => {
       expect(isIocOperationMapRegionRequest('region', 'geo-pc-code')).toBe(true);
       expect(isIocOperationMapRegionRequest('region', 'region-dept-code')).toBe(true);
       expect(isIocOperationMapRegionRequest('region', 'rep-office-code')).toBe(true);
@@ -870,7 +871,7 @@ describe('ioc-region-policy', () => {
       expect(isIocOperationMapRegionRequest('other', 'geo-pc-code')).toBe(false);
     });
 
-    it('detects IOC header region ownership and finds the region dimension filter', () => {
+    it('detects IOC header region ownership and finds the region dimension filter', (): void => {
       const regionFilter = {
         id: 'region',
         type: 'dimension' as const,
@@ -914,7 +915,7 @@ describe('ioc-region-policy', () => {
       expect(findIocRegionFilter(nonDimensionRegion)).toBeUndefined();
     });
 
-    it('recognizes unrestricted global IOC region selection and keeps filter-overrides re-export', () => {
+    it('recognizes unrestricted global IOC region selection and keeps filter-overrides re-export', (): void => {
       expect(isUnrestrictedFromOverrides).toBe(isUnrestrictedIocRegion);
 
       const iocPage = makePage({
@@ -947,10 +948,10 @@ describe('ioc-region-policy', () => {
   });
 });
 
-describe('level-url', () => {
+describe('level-url', (): void => {
   const parsePage = __m_parsePage_2;
-  describe('IOC Header 固定组织 URL 输入', () => {
-    it('无需映射字段，旧版本 IOC 页面也可沿用原声明', () => {
+  describe('IOC Header 固定组织 URL 输入', (): void => {
+    it('无需映射字段，旧版本 IOC 页面也可沿用原声明', (): void => {
       const before = JSON.stringify(document);
       for (const schemaVersion of ['6.41', '6.75', '6.78']) {
         expect(parsePage({ ...document, schemaVersion }).ok).toBe(true);
@@ -960,27 +961,27 @@ describe('level-url', () => {
       if (!parsed.ok) {
         throw Error(JSON.stringify(parsed.errors));
       }
-      expect(parsed.page.filters![0]!.urlParams).toBeUndefined();
-      expect(filterURLKeys(parsed.page.filters![0]!, true)).toMatchObject({
+      expect(parsed.page.filters![0].urlParams).toBeUndefined();
+      expect(filterURLKeys(parsed.page.filters![0], true)).toMatchObject({
         'node/region-dept': 'region-dept',
         'node/office': 'rep-office',
       });
     });
 
-    it('普通页面保留同形层级筛选，组织专用键不自动进入其 URL 输入', () => {
+    it('普通页面保留同形层级筛选，组织专用键不自动进入其 URL 输入', (): void => {
       const ordinary = structuredClone(document);
       Reflect.deleteProperty(ordinary, 'iocHeader');
       const parsed = parsePage(ordinary);
       if (!parsed.ok) {
         throw Error(JSON.stringify(parsed.errors));
       }
-      expect(filterURLKeys(parsed.page.filters![0]!)).toEqual({
+      expect(filterURLKeys(parsed.page.filters![0])).toEqual({
         value: 'region',
         level: 'region.level',
       });
     });
 
-    it('固定组织参数名由 IOC Header 保留，普通页面仍可使用同名独立输入', () => {
+    it('固定组织参数名由 IOC Header 保留，普通页面仍可使用同名独立输入', (): void => {
       const raw = structuredClone(document);
       Object.assign(raw, {
         filters: [...raw.filters, { id: 'rep-office', type: 'search', visible: false }],
@@ -992,9 +993,9 @@ describe('level-url', () => {
       expect(parsePage(raw).ok).toBe(true);
     });
 
-    it('撤回的通用映射不是页面协议字段', () => {
+    it('撤回的通用映射不是页面协议字段', (): void => {
       const raw = structuredClone(document);
-      Object.assign(raw.filters[0]!, { urlParams: { byLevel: { office: 'rep-office' } } });
+      Object.assign(raw.filters[0], { urlParams: { byLevel: { office: 'rep-office' } } });
       expect(parsePage(raw).ok).toBe(false);
     });
   });

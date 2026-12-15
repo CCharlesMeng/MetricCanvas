@@ -15,7 +15,7 @@ import { resolvePageParams } from '../src/params/resolve-page-params';
 import { extractPageParams, applyPageParamSelection } from '../src/params/extract-page-params';
 import { columnDefaultPaths, columnConditionPaths } from '../src/table/columns';
 
-describe('table-presentation', () => {
+describe('table-presentation', (): void => {
   const forecastSource = (overrides: Record<string, unknown> = {}) => ({
     fields: {
       'business-type': { type: 'string', role: 'dimension' },
@@ -55,35 +55,35 @@ describe('table-presentation', () => {
     ],
   });
 
-  describe('表格呈现能力', () => {
-    it('行类别字段 + 首列合并的表格通过校验', () => {
+  describe('表格呈现能力', (): void => {
+    it('行类别字段 + 首列合并的表格通过校验', (): void => {
       expect(validate(page({ rowKindField: 'row-kind', mergeBy: 'business-type' }))).toEqual([]);
     });
 
-    it('行类别字段必须确由折叠算子写入：跨层契约两侧同时校验', () => {
+    it('行类别字段必须确由折叠算子写入：跨层契约两侧同时校验', (): void => {
       const errors = validate(page({ rowKindField: 'business-type' }));
 
-      expect(errors.map((error) => error.message)).toContain(
+      expect(errors.map((error): string => error.message)).toContain(
         '行类别字段 business-type 没有任何折叠算子写入；小计与合计由计算阶段产出，表格只识别不计算',
       );
     });
 
-    it('行类别字段不在数据源中被拒绝', () => {
+    it('行类别字段不在数据源中被拒绝', (): void => {
       const errors = validate(page({ rowKindField: 'typo' }));
-      expect(errors.map((error) => error.message)).toContain(
+      expect(errors.map((error): string => error.message)).toContain(
         '行类别字段 typo 不在数据源 forecast 中',
       );
     });
 
-    it('mergeBy 必须是表格已声明的列字段', () => {
+    it('mergeBy 必须是表格已声明的列字段', (): void => {
       const errors = validate(page({ mergeBy: 'row-kind' }));
-      expect(errors.map((error) => error.message)).toContain(
+      expect(errors.map((error): string => error.message)).toContain(
         'mergeBy 必须是表格已声明的列字段:row-kind',
       );
     });
   });
 
-  describe('信息面板与字段长文本', () => {
+  describe('信息面板与字段长文本', (): void => {
     const infoPage = (components: unknown[]) => ({
       schemaVersion: '6.5',
       id: 'detail',
@@ -104,7 +104,7 @@ describe('table-presentation', () => {
       sections: [{ id: 'body', components }],
     });
 
-    it('两个组件都通过校验', () => {
+    it('两个组件都通过校验', (): void => {
       expect(
         validate(
           infoPage([
@@ -131,7 +131,7 @@ describe('table-presentation', () => {
       ).toEqual([]);
     });
 
-    it('信息面板不得绑定嵌套明细字段', () => {
+    it('信息面板不得绑定嵌套明细字段', (): void => {
       const errors = validate(
         infoPage([
           {
@@ -144,12 +144,12 @@ describe('table-presentation', () => {
         ]),
       );
 
-      expect(errors.map((error) => error.path)).toContain(
+      expect(errors.map((error): string => error.path)).toContain(
         '/sections/0/components/0/props/items/0/field',
       );
     });
 
-    it('长文本引用未知字段被拒绝', () => {
+    it('长文本引用未知字段被拒绝', (): void => {
       const errors = validate(
         infoPage([
           {
@@ -162,13 +162,13 @@ describe('table-presentation', () => {
         ]),
       );
 
-      expect(errors.map((error) => error.message)).toContain(
+      expect(errors.map((error): string => error.message)).toContain(
         '字段 typo 不在数据槽 main 的数据源 info 中',
       );
     });
   });
 
-  describe('6.144 置顶汇总联动与分页合并源按成员汇总', () => {
+  describe('6.144 置顶汇总联动与分页合并源按成员汇总', (): void => {
     const querySource = (
       dims: string[],
       metrics: string[],
@@ -319,21 +319,21 @@ describe('table-presentation', () => {
       ],
     });
 
-    it('合法的 byMember + followFilters + sum/ratio 声明在 6.144 通过并在 6.143 报错', () => {
+    it('合法的 byMember + followFilters + sum/ratio 声明在 6.144 通过并在 6.143 报错', (): void => {
       expect(validate(makeUnionPinnedDoc('6.144'))).toEqual([]);
-      expect(validate(makeUnionPinnedDoc('6.143')).some((e) => e.message.includes('6.144'))).toBe(
+      expect(validate(makeUnionPinnedDoc('6.143')).some((e): boolean => e.message.includes('6.144'))).toBe(
         true,
       );
     });
 
-    it('拒绝 byMember 缺少或未知成员、在 byMember 中使用 field、以及缺字段的 sum/ratio', () => {
+    it('拒绝 byMember 缺少或未知成员、在 byMember 中使用 field、以及缺字段的 sum/ratio', (): void => {
       expect(
         validate(
           makeUnionPinnedDoc('6.144', {
             byMember: { commercial: 'biz-summary', unknown: 'contract-summary' },
             followFilters: true,
           }),
-        ).some((e) => e.path === '/sections/0/components/0/props/pinnedTop/byMember/unknown'),
+        ).some((e): boolean => e.path === '/sections/0/components/0/props/pinnedTop/byMember/unknown'),
       ).toBe(true);
 
       expect(
@@ -346,7 +346,7 @@ describe('table-presentation', () => {
               pinnedTop: { field: { data: 'biz-summary', field: 'total' } },
             },
           ]),
-        ).some((e) => e.message.includes('byMember 置顶汇总列仅支持')),
+        ).some((e): boolean => e.message.includes('byMember 置顶汇总列仅支持')),
       ).toBe(true);
 
       expect(
@@ -360,7 +360,7 @@ describe('table-presentation', () => {
               pinnedTop: { ratio: ['valid', 'missing-den'] },
             },
           ]),
-        ).map((e) => e.path),
+        ).map((e): string => e.path),
       ).toEqual(
         expect.arrayContaining([
           '/sections/0/components/0/props/columns/1/pinnedTop/sum',
@@ -371,15 +371,15 @@ describe('table-presentation', () => {
   });
 });
 
-describe('table-linter', () => {
+describe('table-linter', (): void => {
   const repoRoot = resolve(import.meta.dirname, '../../..');
 
   function readGolden(rel: string): Record<string, unknown> {
     return JSON.parse(readFileSync(resolve(repoRoot, rel), 'utf8'));
   }
 
-  describe('Table Capability Linter (Phase 2)', () => {
-    it('emits zero static warnings on all 4 multi-source table L1 golden examples', () => {
+  describe('Table Capability Linter (Phase 2)', (): void => {
+    it('emits zero static warnings on all 4 multi-source table L1 golden examples', (): void => {
       for (const file of [
         'tools/authoring-governance/dashboard/examples/golden-multi-metric-paged-join.json',
         'tools/authoring-governance/dashboard/examples/golden-multi-metric-record-join.json',
@@ -392,7 +392,7 @@ describe('table-linter', () => {
       }
     });
 
-    it('flags defaultSort under query pagination with relatedPaths and fixOptions', () => {
+    it('flags defaultSort under query pagination with relatedPaths and fixOptions', (): void => {
       const doc = readGolden(
         'tools/authoring-governance/dashboard/examples/golden-multi-metric-paged-join.json',
       );
@@ -404,14 +404,14 @@ describe('table-linter', () => {
       const report = lintPageTables(doc);
       expect(report.ok).toBe(false);
       const finding = report.warnings.find(
-        (w) => w.code === 'TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION',
+        (w): boolean => w.code === 'TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION',
       );
       expect(finding).toBeDefined();
       expect(finding?.relatedPaths).toContain('/dataSources/contract-joined/source');
       expect(finding?.fixOptions?.length).toBeGreaterThan(0);
     });
 
-    it('flags sortable columns missing from ordering.sortableFields or on non-page-selecting members', () => {
+    it('flags sortable columns missing from ordering.sortableFields or on non-page-selecting members', (): void => {
       const doc = readGolden(
         'tools/authoring-governance/dashboard/examples/golden-multi-metric-record-join.json',
       );
@@ -422,7 +422,7 @@ describe('table-linter', () => {
       sections[0].components[1].props.columns[1].sortable = true;
 
       const report = lintPageTables(doc);
-      expect(report.warnings.map((w) => w.code)).toEqual(
+      expect(report.warnings.map((w): string => w.code)).toEqual(
         expect.arrayContaining([
           'TABLE_SORTABLE_NOT_IN_ORDERING',
           'TABLE_SORTABLE_NON_PAGE_SELECTING_MEMBER',
@@ -430,7 +430,7 @@ describe('table-linter', () => {
       );
     });
 
-    it('separates external multi-field OR gateway requirement into runtimePreconditions (not warnings)', () => {
+    it('separates external multi-field OR gateway requirement into runtimePreconditions (not warnings)', (): void => {
       const doc = readGolden(
         'tools/authoring-governance/dashboard/examples/golden-multi-metric-paged-join.json',
       );
@@ -441,12 +441,12 @@ describe('table-linter', () => {
 
       const report = lintPageTables(doc);
       expect(report.warnings).toEqual([]);
-      expect(report.runtimePreconditions.map((p) => p.code)).toContain(
+      expect(report.runtimePreconditions.map((p): string => p.code)).toContain(
         'GATEWAY_MULTI_FIELD_OR_SEARCH_REQUIRED',
       );
     });
 
-    it('flags asymmetric filterBindings on standard pagedJoin and suggests records + notApplicableFilters', () => {
+    it('flags asymmetric filterBindings on standard pagedJoin and suggests records + notApplicableFilters', (): void => {
       const doc = readGolden(
         'tools/authoring-governance/dashboard/examples/golden-multi-metric-paged-join.json',
       );
@@ -457,12 +457,12 @@ describe('table-linter', () => {
       delete dataSources['contract-basic'].source.query?.filterBindings;
 
       const report = lintPageTables(doc);
-      const finding = report.warnings.find((w) => w.code === 'PAGED_JOIN_ASYMMETRIC_FILTERS');
+      const finding = report.warnings.find((w): boolean => w.code === 'PAGED_JOIN_ASYMMETRIC_FILTERS');
       expect(finding).toBeDefined();
       expect(finding?.fixOptions?.[0]).toContain('notApplicableFilters');
     });
 
-    it('emits zero static warnings across all 12 dashboard + report L1 golden examples', () => {
+    it('emits zero static warnings across all 12 dashboard + report L1 golden examples', (): void => {
       for (const file of [
         'tools/authoring-governance/dashboard/examples/golden-dashboard-charts-and-filters.json',
         'tools/authoring-governance/dashboard/examples/golden-dashboard-detail-table.json',
@@ -479,7 +479,7 @@ describe('table-linter', () => {
       }
     });
 
-    it('flags cross-node barChart dualAxis+order conflict and missing unit with relatedPaths', () => {
+    it('flags cross-node barChart dualAxis+order conflict and missing unit with relatedPaths', (): void => {
       const doc = readGolden(
         'tools/authoring-governance/dashboard/examples/golden-dashboard-charts-and-filters.json',
       );
@@ -495,12 +495,12 @@ describe('table-linter', () => {
       delete series[0].unit;
 
       const report = lintPageTables(doc);
-      expect(report.warnings.map((w) => w.code)).toEqual(
+      expect(report.warnings.map((w): string => w.code)).toEqual(
         expect.arrayContaining(['BAR_DUAL_AXIS_CONFLICT_ORDER', 'CHART_DUAL_AXIS_MISSING_UNIT']),
       );
     });
 
-    it('flags categoryBreakdown swatches without paired pieChart and filterGroup without query consumer', () => {
+    it('flags categoryBreakdown swatches without paired pieChart and filterGroup without query consumer', (): void => {
       const doc = readGolden(
         'tools/authoring-governance/dashboard/examples/golden-dashboard-map-and-ranking.json',
       );
@@ -514,7 +514,7 @@ describe('table-linter', () => {
       ds.source.query.filterBindings = {};
 
       const report = lintPageTables(doc);
-      expect(report.warnings.map((w) => w.code)).toEqual(
+      expect(report.warnings.map((w): string => w.code)).toEqual(
         expect.arrayContaining([
           'CATEGORY_BREAKDOWN_SWATCHES_WITHOUT_PIE',
           'FILTER_GROUP_NO_QUERY_CONSUMER',
@@ -522,7 +522,7 @@ describe('table-linter', () => {
       );
     });
 
-    it('flags rowExpansion + toolbar.export conflict and undeclared conditional column filter', () => {
+    it('flags rowExpansion + toolbar.export conflict and undeclared conditional column filter', (): void => {
       const doc = readGolden(
         'tools/authoring-governance/dashboard/examples/golden-dashboard-detail-table.json',
       );
@@ -539,7 +539,7 @@ describe('table-linter', () => {
       cols[3].visibleWhen = { filter: 'nonexistent-filter', part: 'value', op: 'eq', value: true };
 
       const report = lintPageTables(doc);
-      expect(report.warnings.map((w) => w.code)).toEqual(
+      expect(report.warnings.map((w): string => w.code)).toEqual(
         expect.arrayContaining([
           'TABLE_ROW_EXPANSION_EXPORT_CONFLICT',
           'TABLE_ROW_EXPANSION_FIELD_MISMATCH',
@@ -548,7 +548,7 @@ describe('table-linter', () => {
       );
     });
 
-    it('flags invalid iocHeader filterIds, mapChart hierarchyFilter, tabContainer defaultTab, and aiSummary refs', () => {
+    it('flags invalid iocHeader filterIds, mapChart hierarchyFilter, tabContainer defaultTab, and aiSummary refs', (): void => {
       const dashDoc = readGolden(
         'tools/authoring-governance/dashboard/examples/golden-dashboard-ioc-overview.json',
       );
@@ -558,7 +558,7 @@ describe('table-linter', () => {
       dashSections[0].components[0].props.filterIds = ['missing-filter'];
       dashSections[1].components[0].props.defaultTab = 'missing-tab';
       const dashReport = lintPageTables(dashDoc);
-      expect(dashReport.warnings.map((w) => w.code)).toEqual(
+      expect(dashReport.warnings.map((w): string => w.code)).toEqual(
         expect.arrayContaining(['IOC_HEADER_FILTER_NOT_DECLARED', 'TAB_DEFAULT_NOT_FOUND']),
       );
 
@@ -569,7 +569,7 @@ describe('table-linter', () => {
         components: Array<{ props: Record<string, unknown> }>;
       }>;
       mapSections[1].components[0].props.hierarchyFilter = 'biz-domain';
-      expect(lintPageTables(mapDoc).warnings.map((w) => w.code)).toContain(
+      expect(lintPageTables(mapDoc).warnings.map((w): string => w.code)).toContain(
         'MAP_HIERARCHY_FILTER_MISMATCH',
       );
 
@@ -581,7 +581,7 @@ describe('table-linter', () => {
       }>;
       repSections[1].components[0].props.relatedDataSources = ['ghost-ds'];
       repSections[1].components[0].props.relatedSections = ['ghost-sec'];
-      expect(lintPageTables(reportDoc).warnings.map((w) => w.code)).toEqual(
+      expect(lintPageTables(reportDoc).warnings.map((w): string => w.code)).toEqual(
         expect.arrayContaining([
           'AI_SUMMARY_RELATED_SOURCE_MISSING',
           'AI_SUMMARY_RELATED_SECTION_MISSING',
@@ -589,7 +589,7 @@ describe('table-linter', () => {
       );
     });
 
-    it('flags metricCard change visibleWhen missing filter, secondaryRows change misuse, and bare change cards while panorama stays clean', () => {
+    it('flags metricCard change visibleWhen missing filter, secondaryRows change misuse, and bare change cards while panorama stays clean', (): void => {
       const panorama = readGolden('pages/capabilities/metric-card/metric-card-panorama.json');
       expect(parsePage(panorama).ok).toBe(true);
       expect(lintPageTables(panorama).warnings).toEqual([]);
@@ -653,7 +653,7 @@ describe('table-linter', () => {
       };
 
       const report = lintPageTables(doc);
-      expect(report.warnings.map((w) => w.code)).toEqual(
+      expect(report.warnings.map((w): string => w.code)).toEqual(
         expect.arrayContaining([
           'METRIC_CHANGE_CONDITIONAL_MISSING_FILTER',
           'METRIC_SECONDARY_ROW_CHANGE_FIELD',
@@ -662,7 +662,7 @@ describe('table-linter', () => {
       );
     });
 
-    it('flags report table restraint anti-patterns while allowing wide tables, companion tables, and dynamic dashboard queries', () => {
+    it('flags report table restraint anti-patterns while allowing wide tables, companion tables, and dynamic dashboard queries', (): void => {
       const singleRowReport = {
         layout: 'report',
         dataSources: {
@@ -689,7 +689,7 @@ describe('table-linter', () => {
           },
         ],
       };
-      expect(lintPageTables(singleRowReport).warnings.map((w) => w.code)).toContain(
+      expect(lintPageTables(singleRowReport).warnings.map((w): string => w.code)).toContain(
         'TABLE_SINGLE_ROW_SNAPSHOT',
       );
 
@@ -729,7 +729,7 @@ describe('table-linter', () => {
           },
         ],
       };
-      expect(lintPageTables(tinyNarrowReport).warnings.map((w) => w.code)).toContain(
+      expect(lintPageTables(tinyNarrowReport).warnings.map((w): string => w.code)).toContain(
         'TABLE_TINY_NARROW_SNAPSHOT',
       );
 
@@ -742,7 +742,7 @@ describe('table-linter', () => {
         data: { main: 'region' },
         props: { categoryField: 'region', series: [{ field: 'revenue' }] },
       } as never);
-      expect(lintPageTables(companionReport).warnings.map((w) => w.code)).not.toContain(
+      expect(lintPageTables(companionReport).warnings.map((w): string => w.code)).not.toContain(
         'TABLE_TINY_NARROW_SNAPSHOT',
       );
 
@@ -786,7 +786,7 @@ describe('table-linter', () => {
           },
         ],
       };
-      expect(lintPageTables(timeSeriesOnlyReport).warnings.map((w) => w.code)).toContain(
+      expect(lintPageTables(timeSeriesOnlyReport).warnings.map((w): string => w.code)).toContain(
         'TABLE_TIME_SERIES_WITHOUT_CHART',
       );
 
@@ -821,12 +821,12 @@ describe('table-linter', () => {
           },
         ],
       };
-      expect(lintPageTables(dynamicDashboard).warnings.map((w) => w.code)).not.toContain(
+      expect(lintPageTables(dynamicDashboard).warnings.map((w): string => w.code)).not.toContain(
         'TABLE_SINGLE_ROW_SNAPSHOT',
       );
     });
 
-    it('flags INITIAL_ROW_SCALAR_TYPE_MISMATCH when query initial.rows mismatch declared scalar field type (e.g. date receiving YYYY-MM)', () => {
+    it('flags INITIAL_ROW_SCALAR_TYPE_MISMATCH when query initial.rows mismatch declared scalar field type (e.g. date receiving YYYY-MM)', (): void => {
       const doc = {
         dataSources: {
           monthly: {
@@ -884,7 +884,7 @@ describe('table-linter', () => {
 
       const report = lintPageTables(doc);
       expect(report.ok).toBe(false);
-      const findings = report.warnings.filter((w) => w.code === 'INITIAL_ROW_SCALAR_TYPE_MISMATCH');
+      const findings = report.warnings.filter((w): boolean => w.code === 'INITIAL_ROW_SCALAR_TYPE_MISMATCH');
       expect(findings).toHaveLength(2);
       expect(findings[0]).toMatchObject({
         path: '/dataSources/monthly/source/initial/rows',
@@ -899,14 +899,14 @@ describe('table-linter', () => {
   });
 });
 
-describe('table-trend-arrows', () => {
+describe('table-trend-arrows', (): void => {
   const sample = () =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/table-trend-arrows.json', 'utf8'),
     );
   const path = '/sections/0/components/0/props/columns/1/children/0/arrowRule';
 
-  it('accepts independent arrows, colors and units without mutating the authored page', () => {
+  it('accepts independent arrows, colors and units without mutating the authored page', (): void => {
     const page = sample();
     const before = structuredClone(page);
     const parsed = parsePage(page);
@@ -914,7 +914,7 @@ describe('table-trend-arrows', () => {
     expect(requiredMinorVersion(page)).toBe(99);
     expect(page).toEqual(before);
   });
-  it('allows arrows for money fields', () => {
+  it('allows arrows for money fields', (): void => {
     const page = sample();
     page.dataSources.sample.fields.growth = {
       type: 'money',
@@ -927,7 +927,7 @@ describe('table-trend-arrows', () => {
 
   it.each(['before', 'after'])(
     'accepts %s in both arrow rule modes without changing authored input',
-    (position) => {
+    (position): void => {
       const page = sample();
       const columns = page.sections[0].components[0].props.columns;
       columns[1].children[0].arrowRule.position = position;
@@ -938,7 +938,7 @@ describe('table-trend-arrows', () => {
     },
   );
 
-  it.each(['left', '', null, 1])('rejects invalid arrow positions %j in both modes', (position) => {
+  it.each(['left', '', null, 1])('rejects invalid arrow positions %j in both modes', (position): void => {
     for (const rule of [
       { mode: 'fixed', arrow: 'up' },
       { mode: 'sign', positive: 'down', negative: 'up' },
@@ -955,7 +955,7 @@ describe('table-trend-arrows', () => {
 
   it.each(['6.97', '6.98', '5.4'])(
     'rejects arrow declarations in %s at the nested column',
-    (version) => {
+    (version): void => {
       const page = sample();
       page.schemaVersion = version;
       const parsed = parsePage(page);
@@ -977,7 +977,7 @@ describe('table-trend-arrows', () => {
     [{ mode: 'sign', positive: 'up', negative: 'left' }, `${path}/negative`, 'INVALID_ENUM'],
     [{ mode: 'fixed' }, `${path}/arrow`, 'MISSING_REQUIRED_FIELD'],
     [{ mode: 'fixed', arrow: 'up', positive: 'down' }, `${path}/positive`, 'UNKNOWN_FIELD'],
-  ] as const)('rejects invalid arrow rules %j', (setting, expectedPath, expectedCode) => {
+  ] as const)('rejects invalid arrow rules %j', (setting, expectedPath, expectedCode): void => {
     const page = sample();
     page.sections[0].components[0].props.columns[1].children[0].arrowRule = setting;
     const parsed = parsePage(page);
@@ -992,7 +992,7 @@ describe('table-trend-arrows', () => {
   it.each([
     { mode: 'sign', positive: 'down', negative: 'up' },
     { mode: 'fixed', arrow: 'none' },
-  ])('rejects arrows on a text field with %j', (rule) => {
+  ])('rejects arrows on a text field with %j', (rule): void => {
     const page = sample();
     page.sections[0].components[0].props.columns[0].arrowRule = rule;
     const parsed = parsePage(page);
@@ -1007,7 +1007,7 @@ describe('table-trend-arrows', () => {
     }
   });
 
-  it('retains old pages when rules are omitted and gates explicitly hidden rules', () => {
+  it('retains old pages when rules are omitted and gates explicitly hidden rules', (): void => {
     const page = sample();
     page.schemaVersion = '6.94';
     for (const section of page.sections) {
@@ -1032,16 +1032,16 @@ describe('table-trend-arrows', () => {
     }
   });
 
-  it('validates expanded child columns and enforces their version boundary', () => {
+  it('validates expanded child columns and enforces their version boundary', (): void => {
     const page = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/table-row-expansion-inline.json', 'utf8'),
     );
     const table = page.sections[0].components.find(
-      (component: { type: string }) => component.type === 'table',
+      (component: { type: string }): boolean => component.type === 'table',
     );
     const columns = table.props.rowExpansion.table.columns;
     const index = columns.findIndex(
-      (column: { field: string | { field: string } }) =>
+      (column: { field: string | { field: string } }): boolean =>
         typeof column.field === 'object' && column.field.field === 'amount',
     );
     columns[index].arrowRule = { mode: 'sign', positive: 'down', negative: 'up' };
@@ -1052,14 +1052,14 @@ describe('table-trend-arrows', () => {
     expect(parsed.ok).toBe(false);
     if (!parsed.ok) {
       expect(
-        parsed.errors.some((error) =>
+        parsed.errors.some((error): boolean =>
           error.path.endsWith(`/props/rowExpansion/table/columns/${index}/arrowRule`),
         ),
       ).toBe(true);
     }
   });
 
-  it('rejects the discarded table boolean switch', () => {
+  it('rejects the discarded table boolean switch', (): void => {
     const page = sample();
     page.sections[0].components[0].props.columns[1].children[0].showTrendArrows = true;
     const parsed = parsePage(page);
@@ -1072,7 +1072,7 @@ describe('table-trend-arrows', () => {
   });
 });
 
-describe('table-filter-search', () => {
+describe('table-filter-search', (): void => {
   function fixture(version = '6.112') {
     const document = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/table-header-select-all.json', 'utf8'),
@@ -1080,14 +1080,14 @@ describe('table-filter-search', () => {
     document.schemaVersion = version;
     document.sections = [document.sections[0]];
     document.sections[0].components = document.sections[0].components
-      .filter((component: { type: string }) => component.type === 'table')
+      .filter((component: { type: string }): boolean => component.type === 'table')
       .slice(0, 2);
     return document;
   }
 
   it.each([true, false, undefined])(
     'accepts explicit search %s and omission for static and dynamic candidates',
-    (value) => {
+    (value): void => {
       const document = fixture();
       for (const table of document.sections[0].components) {
         if (value !== undefined) {
@@ -1103,7 +1103,7 @@ describe('table-filter-search', () => {
 
   it.each([true, false])(
     'gates explicit search %s in old versions, including nested columns',
-    (value) => {
+    (value): void => {
       const document = fixture('6.111');
       const table = document.sections[0].components[0];
       const column = table.props.columns[1];
@@ -1121,13 +1121,13 @@ describe('table-filter-search', () => {
     },
   );
 
-  it.each(['yes', 1, {}, null])('rejects non-boolean search %j', (value) => {
+  it.each(['yes', 1, {}, null])('rejects non-boolean search %j', (value): void => {
     const document = fixture();
     document.sections[0].components[0].props.columns[1].filterable.showSearch = value;
     expect(parsePage(document).ok).toBe(false);
   });
 
-  it.each(['dateRange', 'numberRange'])('rejects search on %s controls', (mode) => {
+  it.each(['dateRange', 'numberRange'])('rejects search on %s controls', (mode): void => {
     const document = fixture();
     document.sections[0].components[0].props.columns[1].filterable = { mode, showSearch: true };
     expect(parsePage(document).ok).toBe(false);
@@ -1135,7 +1135,7 @@ describe('table-filter-search', () => {
 
   it.each(['6.98', '6.109', '6.110', '6.111', '6.112'])(
     'keeps the default after parsing and normalizing %s',
-    (version) => {
+    (version): void => {
       const document = fixture(version);
       const parsed = parsePage(document);
       expect(parsed.ok).toBe(true);
@@ -1147,7 +1147,7 @@ describe('table-filter-search', () => {
     },
   );
 
-  it('upgrades old pages without hiding dynamic search or adding search to static enums', () => {
+  it('upgrades old pages without hiding dynamic search or adding search to static enums', (): void => {
     const document = fixture('6.111');
     const original = JSON.stringify(document);
     const result = upgradePageDocument(document);
@@ -1171,7 +1171,7 @@ describe('table-filter-search', () => {
     expect(upgradePageDocument(result.document)).toMatchObject({ ok: true, changed: false });
   });
 
-  it('preserves grouped dynamic columns inside a Tab when upgrading', () => {
+  it('preserves grouped dynamic columns inside a Tab when upgrading', (): void => {
     const document = fixture('6.111');
     const table = document.sections[0].components[1];
     table.props.columns = [
@@ -1199,7 +1199,7 @@ describe('table-filter-search', () => {
   });
 });
 
-describe('table-header-params', () => {
+describe('table-header-params', (): void => {
   function fixture() {
     return structuredClone(sample);
   }
@@ -1208,9 +1208,9 @@ describe('table-header-params', () => {
     if (!('columns' in props)) {
       throw Error('parameter table fixture');
     }
-    return props.columns![2];
+    return props.columns[2];
   };
-  it('accepts exactly the confirmed select contract and capability paths', () => {
+  it('accepts exactly the confirmed select contract and capability paths', (): void => {
     expect(parsePage(sample).ok).toBe(true);
     expect(parsePage(local).ok).toBe(true);
     const raw = fixture();
@@ -1236,12 +1236,12 @@ describe('table-header-params', () => {
     { defaultValues: ['东区'] },
     { initialParam: '' },
     { allBehavior: 'all' },
-  ])('rejects invalid same-level contract %j', (patch) => {
+  ])('rejects invalid same-level contract %j', (patch): void => {
     const raw = fixture();
     Object.assign(target(raw).filterable!, patch);
     expect(parsePage(raw).ok).toBe(false);
   });
-  it('requires explicit enum for unrestricted and rejects non-select, non-main and numeric initialization', () => {
+  it('requires explicit enum for unrestricted and rejects non-select, non-main and numeric initialization', (): void => {
     const raw = fixture();
     const column = target(raw);
     Reflect.deleteProperty(column, 'enumValues');
@@ -1263,7 +1263,7 @@ describe('table-header-params', () => {
       expect(parsePage(raw).ok).toBe(false);
     }
   });
-  it('requires dimension declaration and verifies dim_name against actual query mapping', () => {
+  it('requires dimension declaration and verifies dim_name against actual query mapping', (): void => {
     const raw = fixture();
     raw.params.query.dimensions[0].dim_name = 'wrong';
     expect(parsePage(raw)).toMatchObject({
@@ -1278,7 +1278,7 @@ describe('table-header-params', () => {
     });
     expect(parsePage(raw).ok).toBe(false);
   });
-  it('rejects fixed bindings, in-place references and hidden filter control of the same target', () => {
+  it('rejects fixed bindings, in-place references and hidden filter control of the same target', (): void => {
     const raw = fixture();
     const query = raw.dataSources['param-records'].source.query;
     Object.assign(query, {
@@ -1309,7 +1309,7 @@ describe('table-header-params', () => {
     });
     expect(parsePage(raw).ok).toBe(false);
   });
-  it('keeps optional absence distinct from explicit invalid values and checks saved dictionary values', () => {
+  it('keeps optional absence distinct from explicit invalid values and checks saved dictionary values', (): void => {
     expect(resolvePageParams(sample).ok).toBe(true);
     for (const value of [[], ['东区', '东区'], ['unknown'], [1], ['["东区"]']]) {
       expect(resolvePageParams(sample, { 'region-input': value })).toMatchObject({ ok: false });
@@ -1324,7 +1324,7 @@ describe('table-header-params', () => {
       issues: expect.arrayContaining([expect.objectContaining({ code: 'MISSING_INPUT' })]),
     });
   });
-  it('preserves header-only declarations through parameter extraction and applying an empty selection', () => {
+  it('preserves header-only declarations through parameter extraction and applying an empty selection', (): void => {
     const extracted = extractPageParams(sample, { baseline: 'test-header-params' });
     expect(extracted.ok).toBe(true);
     if (!extracted.ok) {
@@ -1337,7 +1337,7 @@ describe('table-header-params', () => {
       expect(parsePage(applied.document).ok).toBe(true);
     }
   });
-  it('rejects query-paged join defaults from different members after resolving actual parameter input', () => {
+  it('rejects query-paged join defaults from different members after resolving actual parameter input', (): void => {
     const raw = structuredClone(join);
     raw.schemaVersion = '6.85';
     Object.assign(raw, {
@@ -1362,7 +1362,7 @@ describe('table-header-params', () => {
     Object.assign(other.filterable!, { defaultValues: ['进行中'] });
     expect(parsePage(raw).ok).toBe(false);
   });
-  it('keeps ordinary detail tables read-only and rejects header initialization there', () => {
+  it('keeps ordinary detail tables read-only and rejects header initialization there', (): void => {
     const raw = structuredClone(local);
     const table = structuredClone(raw.sections[1].components[0]);
     table.id = 'detail-param-table';
@@ -1381,7 +1381,7 @@ describe('table-header-params', () => {
   });
 });
 
-describe('table-column-visibility', () => {
+describe('table-column-visibility', (): void => {
   const input = () =>
     JSON.parse(
       readFileSync(
@@ -1389,7 +1389,7 @@ describe('table-column-visibility', () => {
         'utf8',
       ),
     );
-  it('accepts the observable dashboard and leaves its input intact', () => {
+  it('accepts the observable dashboard and leaves its input intact', (): void => {
     const page = input();
     const before = structuredClone(page);
     const result = parsePage(page);
@@ -1399,35 +1399,35 @@ describe('table-column-visibility', () => {
   });
   it.each(['5.4', '6.35', '6.59', '6.60', '6.61'])(
     'rejects column conditions below their own capability floor: %s',
-    (version) => {
+    (version): void => {
       const page = input();
       page.schemaVersion = version;
       expect(
         parsePage(page).errors.some(
-          (error) => error.path === '/sections/0/components/0/props/columns/0/visibleWhen',
+          (error): boolean => error.path === '/sections/0/components/0/props/columns/0/visibleWhen',
         ),
       ).toBe(true);
     },
   );
-  it('rejects row context on a column and unowned search fields only for opted-in tables', () => {
+  it('rejects row context on a column and unowned search fields only for opted-in tables', (): void => {
     const page = input();
     const table = page.sections[0].components[0];
     table.props.columns[0].visibleWhen = { row: 'name', op: 'eq', value: 'A' };
     expect(
-      parsePage(page).errors.some((error) => error.path.endsWith('/columns/0/visibleWhen')),
+      parsePage(page).errors.some((error): boolean => error.path.endsWith('/columns/0/visibleWhen')),
     ).toBe(true);
     const copy = input();
     const props = copy.sections[0].components[0].props;
     props.toolbar.search.fields = ['id'];
     expect(
       parsePage(copy).errors.some(
-        (error) => error.path.endsWith('/search/fields/0') && error.message.includes('已声明列'),
+        (error): boolean => error.path.endsWith('/search/fields/0') && error.message.includes('已声明列'),
       ),
     ).toBe(true);
     props.columns = [{ field: 'name' }];
     expect(parsePage(copy).ok).toBe(true);
   });
-  it('finds nested group and expanded-template capability positions without interpreting raw data', () => {
+  it('finds nested group and expanded-template capability positions without interpreting raw data', (): void => {
     const document = {
       schemaVersion: versionPolicy.current,
       sections: [
@@ -1454,7 +1454,7 @@ describe('table-column-visibility', () => {
       '/sections/0/components/0/props/rowExpansion/table/columns/0/visibleWhen',
     ]);
   });
-  it('requires remote ownership only for tables with column conditions', () => {
+  it('requires remote ownership only for tables with column conditions', (): void => {
     const page = input();
     for (const [id, field] of Object.entries<Record<string, unknown>>(
       page.dataSources.records.fields,
@@ -1482,7 +1482,7 @@ describe('table-column-visibility', () => {
       props.pagination = { mode: 'none' };
       delete props.toolbar;
     }
-    expect(parsePage(page).errors.some((error) => error.message.includes('独占页面数据源'))).toBe(
+    expect(parsePage(page).errors.some((error): boolean => error.message.includes('独占页面数据源'))).toBe(
       true,
     );
     for (const section of page.sections) {
@@ -1490,7 +1490,7 @@ describe('table-column-visibility', () => {
     }
     expect(parsePage(page).errors).toEqual([]);
   });
-  it('rejects cross-scope private filter reads at the exact column declaration', () => {
+  it('rejects cross-scope private filter reads at the exact column declaration', (): void => {
     const page = input();
     page.filters.push({
       id: 'detail-private',
@@ -1520,7 +1520,7 @@ describe('table-column-visibility', () => {
     });
   });
 
-  it('preserves raw array indices and skips malformed nodes in capability inspection', () => {
+  it('preserves raw array indices and skips malformed nodes in capability inspection', (): void => {
     const document = {
       sections: [
         {
@@ -1547,7 +1547,7 @@ describe('table-column-visibility', () => {
   });
 });
 
-describe('table-search-options', () => {
+describe('table-search-options', (): void => {
   const fixture = () =>
     JSON.parse(
       readFileSync(
@@ -1558,13 +1558,13 @@ describe('table-search-options', () => {
   const search = (page: ReturnType<typeof fixture>) =>
     page.sections[0].components[0].props.toolbar.search;
 
-  it('accepts static options and gates the capability at 6.42', () => {
+  it('accepts static options and gates the capability at 6.42', (): void => {
     const page = fixture();
     expect(parsePage(page).ok).toBe(true);
     page.schemaVersion = '6.41';
     expect(parsePage(page).ok).toBe(false);
   });
-  it('retains toolbar conditions and rejects the legacy-version bypass for static search options', () => {
+  it('retains toolbar conditions and rejects the legacy-version bypass for static search options', (): void => {
     const page = fixture();
     search(page).enabledWhen = { permission: 'search' };
     search(page).visibleWhen = { permission: 'visible' };
@@ -1574,7 +1574,7 @@ describe('table-search-options', () => {
   });
   it.each(['empty', 'duplicate', 'default', 'numeric', 'missing', 'both', 'operator'])(
     'rejects malformed option configuration: %s',
-    (kind) => {
+    (kind): void => {
       const page = fixture();
       const config = search(page);
       if (kind === 'empty') {
@@ -1601,13 +1601,13 @@ describe('table-search-options', () => {
       expect(parsePage(page).ok).toBe(false);
     },
   );
-  it('validates query mappings for every option, including non-default ones', () => {
+  it('validates query mappings for every option, including non-default ones', (): void => {
     const page = fixture();
     delete page.dataSources.queried.fields.owner.queryField;
     expect(parsePage(page).ok).toBe(false);
   });
 
-  it('gates equality in serialized joined views and validates its single-field invariant', () => {
+  it('gates equality in serialized joined views and validates its single-field invariant', (): void => {
     const page = JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/paged-join-page.json', import.meta.url),
@@ -1636,13 +1636,13 @@ describe('table-search-options', () => {
     const result = parsePage(page);
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.errors.some((error) => error.message === '等值搜索只允许一个字段')).toBe(true);
+      expect(result.errors.some((error): boolean => error.message === '等值搜索只允许一个字段')).toBe(true);
     }
   });
 });
 
-describe('table-header-defaults', () => {
-  it('accepts fixed defaults and enforces capability even for explicit empty arrays', () => {
+describe('table-header-defaults', (): void => {
+  it('accepts fixed defaults and enforces capability even for explicit empty arrays', (): void => {
     expect(parsePage(document).ok).toBe(true);
     const raw = JSON.parse(JSON.stringify(document));
     Object.assign(raw.sections[2].components[0].props.columns[1].filterable, { defaultValues: [] });
@@ -1657,7 +1657,7 @@ describe('table-header-defaults', () => {
       ]),
     });
   });
-  it('rejects repeated, wrongly typed and out-of-dictionary values at their paths', () => {
+  it('rejects repeated, wrongly typed and out-of-dictionary values at their paths', (): void => {
     const raw = JSON.parse(JSON.stringify(document));
     const column = raw.sections[2].components[0].props.columns[1];
     for (const values of [['pending', 'pending'], [1], ['unknown']]) {
@@ -1671,7 +1671,7 @@ describe('table-header-defaults', () => {
     }
     expect(JSON.stringify(document)).toContain('"defaultValues":["pending"]');
   });
-  it('rejects references, non-select defaults and non-main field bindings', () => {
+  it('rejects references, non-select defaults and non-main field bindings', (): void => {
     const raw = JSON.parse(JSON.stringify(document));
     const column = raw.sections[2].components[0].props.columns[1];
     Object.assign(column.filterable, { defaultValues: { param: 'status' } });
@@ -1687,7 +1687,7 @@ describe('table-header-defaults', () => {
       ]),
     });
   });
-  it('finds grouped and expanded-row capability paths without accepting child filtering', () => {
+  it('finds grouped and expanded-row capability paths without accepting child filtering', (): void => {
     const raw = JSON.parse(JSON.stringify(document));
     const table = raw.sections[2].components[0];
     Object.assign(table.props, {
@@ -1708,7 +1708,7 @@ describe('table-header-defaults', () => {
     );
     expect(parsePage(raw).ok).toBe(false);
   });
-  it('rejects cross-member defaults and default-sort conflicts rather than choosing the last column', () => {
+  it('rejects cross-member defaults and default-sort conflicts rather than choosing the last column', (): void => {
     const raw = JSON.parse(JSON.stringify(joinSample));
     raw.schemaVersion = '6.82';
     const columns = raw.sections[0].components[0].props.columns;
@@ -1730,7 +1730,7 @@ describe('table-header-defaults', () => {
   });
 });
 
-describe('table-absolute-display-limit', () => {
+describe('table-absolute-display-limit', (): void => {
   const sample = () =>
     JSON.parse(
       readFileSync(
@@ -1739,7 +1739,7 @@ describe('table-absolute-display-limit', () => {
       ),
     );
   const path = '/sections/0/components/0/props/columns/2/children/0/absoluteDisplayLimit';
-  it('accepts the agreed single-field declaration without modifying authored values', () => {
+  it('accepts the agreed single-field declaration without modifying authored values', (): void => {
     const page = sample();
     const before = structuredClone(page);
     expect(page.sections[0].components[0].props.columns[2].children[0].absoluteDisplayLimit).toBe(
@@ -1751,7 +1751,7 @@ describe('table-absolute-display-limit', () => {
   });
   it.each([0, -1, '500', null, true, {}, Infinity, NaN])(
     'rejects invalid limits %j at the column',
-    (limit) => {
+    (limit): void => {
       const page = sample();
       page.sections[0].components[0].props.columns[2].children[0].absoluteDisplayLimit = limit;
       const result = parsePage(page);
@@ -1761,7 +1761,7 @@ describe('table-absolute-display-limit', () => {
       }
     },
   );
-  it('rejects nonnumeric columns and preserves the old arrow diagnostic', () => {
+  it('rejects nonnumeric columns and preserves the old arrow diagnostic', (): void => {
     const page = sample();
     page.sections[0].components[0].props.columns[0].absoluteDisplayLimit = 500;
     const result = parsePage(page);
@@ -1775,7 +1775,7 @@ describe('table-absolute-display-limit', () => {
       );
     }
   });
-  it.each(['6.118', '5.4'])('gates the new field in %s, including nested groups', (version) => {
+  it.each(['6.118', '5.4'])('gates the new field in %s, including nested groups', (version): void => {
     const page = sample();
     page.schemaVersion = version;
     const result = parsePage(page);
@@ -1784,7 +1784,7 @@ describe('table-absolute-display-limit', () => {
       expect(result.errors).toContainEqual(expect.objectContaining({ path }));
     }
   });
-  it('supports money and optional omission in historical pages', () => {
+  it('supports money and optional omission in historical pages', (): void => {
     const page = sample();
     page.dataSources.sample.fields.change = {
       type: 'money',
@@ -1798,15 +1798,15 @@ describe('table-absolute-display-limit', () => {
     delete page.sections[1].components[0].props.columns[1].absoluteDisplayLimit;
     expect(parsePage(page).ok).toBe(true);
   });
-  it('validates limits and version boundaries in expanded child tables', () => {
+  it('validates limits and version boundaries in expanded child tables', (): void => {
     const page = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/table-row-expansion-inline.json', 'utf8'),
     );
     const columns = page.sections[0].components.find(
-      (component: { type: string }) => component.type === 'table',
+      (component: { type: string }): boolean => component.type === 'table',
     ).props.rowExpansion.table.columns;
     const column = columns.find(
-      (column: { field: string | { field: string } }) =>
+      (column: { field: string | { field: string } }): boolean =>
         typeof column.field === 'object' && column.field.field === 'amount',
     );
     column.absoluteDisplayLimit = 500;
@@ -1819,14 +1819,14 @@ describe('table-absolute-display-limit', () => {
     const result = parsePage(page);
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.errors.some((error) => error.path.endsWith('/absoluteDisplayLimit'))).toBe(
+      expect(result.errors.some((error): boolean => error.path.endsWith('/absoluteDisplayLimit'))).toBe(
         true,
       );
     }
   });
 });
 
-describe('nested table diagnostics on raw document input', () => {
+describe('nested table diagnostics on raw document input', (): void => {
   const table = {
     type: 'table',
     data: { main: 'joined' },
@@ -1838,7 +1838,7 @@ describe('nested table diagnostics on raw document input', () => {
     props: { tabs: [{ components: [table] }, { component: table }] },
   };
   const card = { type: 'compositeCard', props: { components: [table] } };
-  it('preserves order, paths and remediation in tabs, composite cards and details', () => {
+  it('preserves order, paths and remediation in tabs, composite cards and details', (): void => {
     const report = lintPageTables({
       dataSources,
       sections: [{ components: [table, tabs, card] }],
@@ -1852,14 +1852,14 @@ describe('nested table diagnostics on raw document input', () => {
       '/detailViews/0/components/0',
     ];
     expect(report.ok).toBe(false);
-    expect(report.warnings.map((item) => [item.code, item.path])).toEqual(
-      paths.map((path) => [
+    expect(report.warnings.map((item): string[] => [item.code, item.path])).toEqual(
+      paths.map((path): string[] => [
         'TABLE_DEFAULT_SORT_WITH_QUERY_PAGINATION',
         `${path}/props/defaultSort`,
       ]),
     );
-    expect(report.runtimePreconditions.map((item) => [item.code, item.path])).toEqual(
-      paths.map((path) => [
+    expect(report.runtimePreconditions.map((item): string[] => [item.code, item.path])).toEqual(
+      paths.map((path): string[] => [
         'DQE_TOTAL_COUNT_AND_STABLE_ORDER_REQUIRED',
         `${path}/props/pagination`,
       ]),
@@ -1870,7 +1870,7 @@ describe('nested table diagnostics on raw document input', () => {
     }
   });
 
-  it('retains capability checks for partial tables without props or layout and ignores inline row lookalikes', () => {
+  it('retains capability checks for partial tables without props or layout and ignores inline row lookalikes', (): void => {
     const report = lintPageTables({
       dataSources,
       sections: [
@@ -1882,7 +1882,7 @@ describe('nested table diagnostics on raw document input', () => {
         },
       ],
     });
-    expect(report.runtimePreconditions.map((item) => item.path)).toEqual([
+    expect(report.runtimePreconditions.map((item): string => item.path)).toEqual([
       '/sections/0/components/0/props/pagination',
     ]);
     expect(report.warnings).toEqual([]);

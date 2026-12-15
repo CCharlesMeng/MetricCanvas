@@ -1,3 +1,6 @@
+import type { TypedError } from '../src/errors';
+import type { ResolvedPeriodQuery } from '../src/query/query-primitives';
+import type { TimeRangeValue, PeriodRange } from '../src/filters/filter-types';
 import { readFileSync } from 'node:fs';
 import { expect, it, describe, afterEach, beforeEach, vi } from 'vitest';
 import { parsePage } from '../src/validate';
@@ -31,7 +34,7 @@ import {
 import { validate as __m_validate_2 } from '../src';
 import { resolveTimeWindow } from '../src/period/time-param';
 
-describe('period-comparison', () => {
+describe('period-comparison', (): void => {
   const now = new Date(2026, 9, 29);
   const inputs = (latest = '2026-10-28'): DisplayInputsSnapshot => ({
     permissions: {},
@@ -47,7 +50,7 @@ describe('period-comparison', () => {
         'utf8',
       ),
     );
-  it('inspects untrusted capability declarations without interpreting opaque data', () => {
+  it('inspects untrusted capability declarations without interpreting opaque data', (): void => {
     expect(
       comparisonCapabilityPaths({
         dataSources: {
@@ -85,13 +88,13 @@ describe('period-comparison', () => {
     [{ mode: 'last12Months' }, 'previousYear', '2024-11-01', '2025-10-28'],
     [{ mode: 'month', value: '2024-02' }, 'previousPeriod', '2024-01-01', '2024-01-31'],
     [{ mode: 'quarter', value: '2026-Q1' }, 'previousPeriod', '2025-10-01', '2025-12-31'],
-  ] as const)('derives %j %s calendar boundaries', (selection, kind, from, to) => {
+  ] as const)('derives %j %s calendar boundaries', (selection, kind, from, to): void => {
     const range = resolvePeriodSelection(selection, now);
     const original = structuredClone(range);
     expect(resolvePeriodComparison(range, { kind, fact: 'sales' }, inputs())).toEqual({ from, to });
     expect(range).toEqual(original);
   });
-  it('clamps leap dates and month ends, consuming the frozen rolling range', () => {
+  it('clamps leap dates and month ends, consuming the frozen rolling range', (): void => {
     const month = resolvePeriodSelection({ mode: 'month', value: '2024-02' }, now);
     expect(
       resolvePeriodComparison(month, { kind: 'previousYear', fact: 'sales' }, inputs('2024-02-29')),
@@ -110,25 +113,25 @@ describe('period-comparison', () => {
       ),
     ).toEqual({ from: '2024-11-01', to: '2025-10-31' });
   });
-  it('fails closed on missing/stale cutoff, unavailable current period and calendar underflow', () => {
+  it('fails closed on missing/stale cutoff, unavailable current period and calendar underflow', (): void => {
     const range = resolvePeriodSelection({ mode: 'month', value: '2026-10' }, now);
-    expect(() => resolvePeriodComparison(range, { kind: 'current', fact: 'sales' })).toThrow(
+    expect((): TimeRangeValue => resolvePeriodComparison(range, { kind: 'current', fact: 'sales' })).toThrow(
       '统计截止时间',
     );
     const stale = inputs();
     stale.periods!.sales.filterRevision = 1;
-    expect(() =>
+    expect((): TimeRangeValue =>
       resolvePeriodComparison(range, { kind: 'current', fact: 'sales' }, stale, 2),
     ).toThrow('统计截止时间');
-    expect(() =>
+    expect((): TimeRangeValue =>
       resolvePeriodComparison(range, { kind: 'current', fact: 'sales' }, inputs('2026-09-30')),
     ).toThrow('尚无');
     const old = resolvePeriodSelection({ mode: 'year', value: '0001' }, now);
-    expect(() =>
+    expect((): TimeRangeValue =>
       resolvePeriodComparison(old, { kind: 'previousYear', fact: 'sales' }, inputs()),
     ).toThrow('公历');
   });
-  it('accepts the complete demo and gates all new declarations at 6.77', () => {
+  it('accepts the complete demo and gates all new declarations at 6.77', (): void => {
     const raw = document();
     expect(parsePage(raw)).toMatchObject({ ok: true });
     raw.schemaVersion = '6.76';
@@ -144,7 +147,7 @@ describe('period-comparison', () => {
     'incomplete',
     'unknown-kind',
     'unknown-field',
-  ])('rejects invalid comparison declaration %s', (kind) => {
+  ])('rejects invalid comparison declaration %s', (kind): void => {
     const raw = document();
     const source = raw.dataSources.current.source;
     const binding = source.query.filterBindings.period;
@@ -179,9 +182,9 @@ describe('period-comparison', () => {
     expect(parsePage(raw).ok).toBe(false);
   });
 
-  it('rejects tampered applied ranges instead of shifting a different calendar period', () => {
+  it('rejects tampered applied ranges instead of shifting a different calendar period', (): void => {
     const range = resolvePeriodSelection({ mode: 'month', value: '2026-10' }, now);
-    expect(() =>
+    expect((): TimeRangeValue =>
       resolvePeriodComparison(
         { ...range, from: '2026-09-01' },
         { kind: 'previousYear', fact: 'sales' },
@@ -189,7 +192,7 @@ describe('period-comparison', () => {
       ),
     ).toThrow('不一致');
     const rolling = resolvePeriodSelection({ mode: 'last12Months' }, now);
-    expect(() =>
+    expect((): TimeRangeValue =>
       resolvePeriodComparison(
         { ...rolling, to: '2026-09-29' },
         { kind: 'previousYear', fact: 'sales' },
@@ -208,13 +211,13 @@ describe('period-comparison', () => {
     [{ mode: 'last12Months' }, 'previousYear', '2024-11-01', '2025-10-31'],
   ] as const)(
     'compares the full applied selection without host facts: %j %s',
-    (selection, kind, from, to) => {
+    (selection, kind, from, to): void => {
       const range = resolvePeriodSelection(selection, now);
       expect(resolvePeriodComparison(range, { kind })).toEqual({ from, to });
       expect(resolvePeriodComparison(range, { kind }, inputs('2026-01-01'))).toEqual({ from, to });
     },
   );
-  it('gates fact-free month comparison at 6.92 and rejects invalid supplied fact ids', () => {
+  it('gates fact-free month comparison at 6.92 and rejects invalid supplied fact ids', (): void => {
     const raw = document();
     raw.schemaVersion = '6.92';
     for (const id of ['current', 'previous', 'year-ago']) {
@@ -230,7 +233,7 @@ describe('period-comparison', () => {
   });
 });
 
-describe('period-query', () => {
+describe('period-query', (): void => {
   const now = new Date(2026, 9, 15);
   const document = () =>
     JSON.parse(
@@ -261,7 +264,7 @@ describe('period-query', () => {
     ['last12Months', undefined, 'year', '2025', '2026', true],
   ] as const)(
     'resolves %s into fixed %s without changing the selection',
-    (mode, value, period, from, to, expanded) => {
+    (mode, value, period, from, to, expanded): void => {
       const range = resolvePeriodSelection(
         mode === 'last12Months' ? { mode } : { mode, value },
         now,
@@ -277,22 +280,22 @@ describe('period-query', () => {
       expect(range).toEqual(before);
     },
   );
-  it('uses applied last twelve months and rejects unsupported selection without fallback', () => {
+  it('uses applied last twelve months and rejects unsupported selection without fallback', (): void => {
     const range = resolvePeriodSelection({ mode: 'last12Months' }, now);
     expect(
       resolvePeriodQuery(range, { kind: 'selection', supportedPeriods: ['month'] }),
     ).toMatchObject({ period: 'month', from: '2025-11', to: '2026-10' });
-    expect(() =>
+    expect((): ResolvedPeriodQuery =>
       resolvePeriodQuery(range, { kind: 'selection', supportedPeriods: ['year'] }),
     ).toThrow('不支持');
-    expect(() =>
+    expect((): ResolvedPeriodQuery =>
       resolvePeriodQuery(resolvePeriodSelection({ mode: 'quarter', value: '2026-Q1' }, now), {
         kind: 'selection',
         supportedPeriods: ['month', 'year'],
       }),
     ).toThrow('不支持');
   });
-  it('keeps legacy documents readable and new policy versioned', () => {
+  it('keeps legacy documents readable and new policy versioned', (): void => {
     expect(parsePage(document()).ok).toBe(true);
     expect(parsePage(policyDocument()).ok).toBe(true);
     const page = policyDocument();
@@ -310,7 +313,7 @@ describe('period-query', () => {
     'ordinary',
     'duplicate',
     'unknown',
-  ])('rejects ambiguous or invalid policy %s', (kind) => {
+  ])('rejects ambiguous or invalid policy %s', (kind): void => {
     const page = policyDocument();
     const q = page.dataSources.sales.source.query;
     const time = q.body.dsl_list[0].filter.time;
@@ -338,7 +341,7 @@ describe('period-query', () => {
     }
     expect(parsePage(page).ok).toBe(false);
   });
-  it('reads applied selection mode, preserves not/pending and rejects non-period references', () => {
+  it('reads applied selection mode, preserves not/pending and rejects non-period references', (): void => {
     const declaration = policyDocument().filters[0];
     const condition = { filter: 'period-filter', part: 'mode', op: 'eq', value: 'month' } as const;
     const range = resolvePeriodSelection({ mode: 'month', value: '2026-10' }, now);
@@ -357,7 +360,7 @@ describe('period-query', () => {
       }).status,
     ).toBe('error');
   });
-  it('validates period conditions on columns, components and sections with a version floor', () => {
+  it('validates period conditions on columns, components and sections with a version floor', (): void => {
     const page = policyDocument();
     const condition = { filter: 'period-filter', part: 'mode', op: 'eq', value: 'year' };
     page.sections[0].visibleWhen = condition;
@@ -368,7 +371,7 @@ describe('period-query', () => {
     condition.value = 'yeer';
     expect(parsePage(page).ok).toBe(false);
   });
-  it('does not discover capabilities inside raw query bodies or inline rows', () => {
+  it('does not discover capabilities inside raw query bodies or inline rows', (): void => {
     const fake = { filter: 'period-filter', part: 'mode', op: 'eq', value: 'year' };
     expect(
       periodCapabilityPaths({
@@ -380,7 +383,7 @@ describe('period-query', () => {
     ).toEqual([]);
   });
 
-  it('encodes the selected quarter directly', () => {
+  it('encodes the selected quarter directly', (): void => {
     const range = resolvePeriodSelection({ mode: 'quarter', value: '2026-Q3' }, now);
     expect(resolvePeriodQuery(range, { kind: 'selection', supportedPeriods: ['quarter'] })).toEqual(
       { period: 'quarter', from: '2026-Q3', to: '2026-Q3', expanded: false },
@@ -396,7 +399,7 @@ describe('period-query', () => {
   it.each([
     { kind: 'fixed', period: 'quarter' },
     { kind: 'selection', supportedPeriods: ['quarter'] },
-  ])('requires 6.86 for quarter policy %j', (policy) => {
+  ])('requires 6.86 for quarter policy %j', (policy): void => {
     const page = policyDocument();
     page.dataSources.sales.source.query.filterBindings['period-filter'].periodPolicy = policy;
     page.schemaVersion = '6.85';
@@ -405,7 +408,7 @@ describe('period-query', () => {
     expect(parsePage(page).ok).toBe(true);
   });
 
-  it('keeps period-query-defaults-legacy compat fixture readable at schema level', () => {
+  it('keeps period-query-defaults-legacy compat fixture readable at schema level', (): void => {
     const legacy = JSON.parse(
       readFileSync(
         new URL('../fixtures/compat/period-query-defaults-legacy.json', import.meta.url),
@@ -416,7 +419,7 @@ describe('period-query', () => {
   });
 });
 
-describe('finalization-default', () => {
+describe('finalization-default', (): void => {
   function page() {
     const value = JSON.parse(
       readFileSync(
@@ -428,13 +431,13 @@ describe('finalization-default', () => {
     value.filters[0].default = { mode: 'month', finalizationName: '经营数据' };
     return value;
   }
-  describe('finalization default contract', () => {
-    it.each(['month', 'quarter', 'year', 'last12Months'])('accepts natural %s defaults', (mode) => {
+  describe('finalization default contract', (): void => {
+    it.each(['month', 'quarter', 'year', 'last12Months'])('accepts natural %s defaults', (mode): void => {
       const value = page();
       value.filters[0].default.mode = mode;
       expect(parsePage(value).ok).toBe(true);
     });
-    it.each(['date', 'month'])('accepts %s point defaults', (granularity) => {
+    it.each(['date', 'month'])('accepts %s point defaults', (granularity): void => {
       const value = page();
       value.filters = [
         { id: 'point', type: 'timePoint', granularity, default: { finalizationName: '经营数据' } },
@@ -451,12 +454,12 @@ describe('finalization-default', () => {
       delete value.iocHeader;
       expect(parsePage(value).ok).toBe(true);
     });
-    it.each(['', '   ', 42, null])('rejects invalid name %j', (name) => {
+    it.each(['', '   ', 42, null])('rejects invalid name %j', (name): void => {
       const value = page();
       value.filters[0].default.finalizationName = name;
       expect(parsePage(value).ok).toBe(false);
     });
-    it.each(['timePoint', 'timeRange'])('rejects whitespace-only names for %s defaults', (type) => {
+    it.each(['timePoint', 'timeRange'])('rejects whitespace-only names for %s defaults', (type): void => {
       const value = page();
       value.filters = [
         {
@@ -478,12 +481,12 @@ describe('finalization-default', () => {
       ];
       expect(parsePage(value).ok).toBe(false);
     });
-    it.each(['value', 'from', 'anchor'])('rejects a competing explicit %s', (key) => {
+    it.each(['value', 'from', 'anchor'])('rejects a competing explicit %s', (key): void => {
       const value = page();
       value.filters[0].default[key] = '2026-10';
       expect(parsePage(value).ok).toBe(false);
     });
-    it('rejects the new capability on an old version', () => {
+    it('rejects the new capability on an old version', (): void => {
       const value = page();
       value.schemaVersion = '6.98';
       const parsed = parsePage(value);
@@ -498,7 +501,7 @@ describe('finalization-default', () => {
     });
     it.each(['5.0', '5.4', '6.98', '6.100'])(
       'requires the capability floor even through %s compatibility reading',
-      (schemaVersion) => {
+      (schemaVersion): void => {
         expect(
           capabilityFloorErrors({
             schemaVersion,
@@ -520,23 +523,23 @@ describe('finalization-default', () => {
     );
     it.each(['month', 'quarter', 'year', 'last12Months'])(
       'accepts a non-empty name array for a %s default',
-      (mode) => {
+      (mode): void => {
         const value = page();
         value.schemaVersion = '6.140';
         value.filters[0].default = { mode, finalizationName: ['合同数据', ' 经营数据 '] };
         expect(parsePage(value).ok).toBe(true);
       },
     );
-    it.each([[], [''], ['经营数据', 9], ['经营数据', '  ']].map((value) => [value]))(
+    it.each([[], [''], ['经营数据', 9], ['经营数据', '  ']].map((value): [(string | number)[]] => [value]))(
       'rejects an invalid name array %j',
-      (finalizationName) => {
+      (finalizationName): void => {
         const value = page();
         value.schemaVersion = '6.140';
         value.filters[0].default = { mode: 'month', finalizationName };
         expect(parsePage(value).ok).toBe(false);
       },
     );
-    it('requires 6.140 for a name array at the existing field path', () => {
+    it('requires 6.140 for a name array at the existing field path', (): void => {
       const value = page();
       value.schemaVersion = '6.139';
       value.filters[0].default.finalizationName = ['经营数据'];
@@ -557,7 +560,7 @@ describe('finalization-default', () => {
       },
       { layout: 'dashboard', filter: { type: 'timeRange', precision: 'month', default: {} } },
       { layout: 'dashboard', filter: { type: 'timePoint', granularity: 'month', default: {} } },
-    ])('rejects an array outside Dashboard natural periods %j', ({ layout, filter }) => {
+    ])('rejects an array outside Dashboard natural periods %j', ({ layout, filter }): void => {
       const value = page();
       value.schemaVersion = '6.140';
       value.layout = layout;
@@ -578,13 +581,13 @@ describe('finalization-default', () => {
       ];
       expect(parsePage(value).ok).toBe(false);
     });
-    it('keeps relative defaults out of parameter extraction', () => {
+    it('keeps relative defaults out of parameter extraction', (): void => {
       const result = extractPageParams(page(), { baseline: 'finalization' });
       expect(result.ok).toBe(true);
       if (result.ok) {
         expect(
-          result.candidates.some((candidate) =>
-            candidate.locations.some((location) => location.filterId === 'period-filter'),
+          result.candidates.some((candidate): boolean =>
+            candidate.locations.some((location): boolean => location.filterId === 'period-filter'),
           ),
         ).toBe(false);
       }
@@ -592,11 +595,11 @@ describe('finalization-default', () => {
   });
 });
 
-describe('relative-time', () => {
+describe('relative-time', (): void => {
   const now = new Date(2026, 6, 20, 9, 5); // 2026-07-20 09:05 本地
 
-  describe('结构化相对时间求值', () => {
-    it('lastN 月含当前未完成周期：近 6 个月含 7 月', () => {
+  describe('结构化相对时间求值', (): void => {
+    it('lastN 月含当前未完成周期：近 6 个月含 7 月', (): void => {
       expect(
         resolveRelativeTime(
           { unit: 'month', range: { kind: 'lastN', n: 6 }, includeCurrent: true },
@@ -605,7 +608,7 @@ describe('relative-time', () => {
       ).toEqual({ from: '2026-02-01', to: '2026-07-20' });
     });
 
-    it('lastN 月不含当前周期：近 6 个完整月止于 6 月', () => {
+    it('lastN 月不含当前周期：近 6 个完整月止于 6 月', (): void => {
       expect(
         resolveRelativeTime(
           { unit: 'month', range: { kind: 'lastN', n: 6 }, includeCurrent: false },
@@ -614,7 +617,7 @@ describe('relative-time', () => {
       ).toEqual({ from: '2026-01-01', to: '2026-06-30' });
     });
 
-    it('上一个完整季度是 4–6 月', () => {
+    it('上一个完整季度是 4–6 月', (): void => {
       expect(
         resolveRelativeTime(
           { unit: 'quarter', range: { kind: 'previousComplete' }, includeCurrent: false },
@@ -623,7 +626,7 @@ describe('relative-time', () => {
       ).toEqual({ from: '2026-04-01', to: '2026-06-30' });
     });
 
-    it('本周至今从周一起算', () => {
+    it('本周至今从周一起算', (): void => {
       expect(
         resolveRelativeTime(
           { unit: 'week', range: { kind: 'currentToDate' }, includeCurrent: true },
@@ -632,7 +635,7 @@ describe('relative-time', () => {
       ).toEqual({ from: '2026-07-20', to: '2026-07-20' });
     });
 
-    it('固定锚点可复现历史区间', () => {
+    it('固定锚点可复现历史区间', (): void => {
       expect(
         resolveRelativeTime(
           {
@@ -646,7 +649,7 @@ describe('relative-time', () => {
       ).toEqual({ from: '2026-02-01', to: '2026-02-28' });
     });
 
-    it('datetime 精度在含当天时终点取求值时刻', () => {
+    it('datetime 精度在含当天时终点取求值时刻', (): void => {
       expect(
         resolveRelativeTime(
           { unit: 'day', range: { kind: 'lastN', n: 1 }, includeCurrent: true },
@@ -658,7 +661,7 @@ describe('relative-time', () => {
   });
 });
 
-describe('period-filter', () => {
+describe('period-filter', (): void => {
   const now = new Date(2026, 9, 15);
   const document = () =>
     JSON.parse(
@@ -667,21 +670,21 @@ describe('period-filter', () => {
         'utf8',
       ),
     );
-  describe('period contract and calendar semantics', () => {
+  describe('period contract and calendar semantics', (): void => {
     it.each([
       [{ mode: 'year', value: '2024' }, '2024-01-01', '2024-12-31'],
       [{ mode: 'quarter', value: '2026-Q1' }, '2026-01-01', '2026-03-31'],
       [{ mode: 'quarter', value: '2026-Q4' }, '2026-10-01', '2026-12-31'],
       [{ mode: 'month', value: '2024-02' }, '2024-02-01', '2024-02-29'],
       [{ mode: 'last12Months' }, '2025-11-01', '2026-10-31'],
-    ] as const)('resolves %j independently from display strings', (selection, from, to) => {
+    ] as const)('resolves %j independently from display strings', (selection, from, to): void => {
       expect(resolvePeriodSelection(selection, now)).toMatchObject({ from, to });
       expect(resolvePeriodSelection(selection, now, 'month')).toMatchObject({
         from: from.slice(0, 7),
         to: to.slice(0, 7),
       });
     });
-    it('includes the current month when no cutoff is supplied', () => {
+    it('includes the current month when no cutoff is supplied', (): void => {
       expect(resolvePeriodSelection({ mode: 'month' }, now).selection).toEqual({
         mode: 'month',
         value: '2026-10',
@@ -695,9 +698,9 @@ describe('period-filter', () => {
     });
     it.each(['2026-Q0', '2026-Q5', '2026-Q2 extra', '0000-Q1'])(
       'rejects malformed quarter %s',
-      (value) => expect(() => resolvePeriodSelection({ mode: 'quarter', value }, now)).toThrow(),
+      (value): void => expect((): PeriodRange => resolvePeriodSelection({ mode: 'quarter', value }, now)).toThrow(),
     );
-    it('requires parameter boundaries to match a complete declared natural period', () => {
+    it('requires parameter boundaries to match a complete declared natural period', (): void => {
       expect(
         periodSelectionFromRange({ from: '2024-02-01', to: '2024-02-29' }, 'month', 'date'),
       ).toEqual({ mode: 'month', value: '2024-02' });
@@ -705,7 +708,7 @@ describe('period-filter', () => {
         periodSelectionFromRange({ from: '2026-04-01', to: '2026-06-29' }, 'quarter', 'date'),
       ).toBeUndefined();
     });
-    it('accepts both full scenario pages and guards the capability version', () => {
+    it('accepts both full scenario pages and guards the capability version', (): void => {
       expect(parsePage(document()).ok).toBe(true);
       const page = document();
       page.schemaVersion = '6.26';
@@ -713,7 +716,7 @@ describe('period-filter', () => {
     });
     it.each(['datetime', 'invalidQuarter', 'missingDefault', 'report', 'plainRange'])(
       'rejects incompatible declarations %s',
-      (kind) => {
+      (kind): void => {
         const page = document();
         const f = page.filters[0];
         if (kind === 'datetime') {
@@ -734,18 +737,18 @@ describe('period-filter', () => {
         expect(parsePage(page).ok).toBe(false);
       },
     );
-    it('does not freeze a dynamic period into a parameter candidate', () => {
+    it('does not freeze a dynamic period into a parameter candidate', (): void => {
       const result = extractPageParams(document(), { baseline: 'period-fixture' });
       expect(result.ok).toBe(true);
       if (result.ok) {
         expect(
-          result.candidates.some((c) => c.locations.some((l) => l.filterId === 'period-filter')),
+          result.candidates.some((c): boolean => c.locations.some((l): boolean => l.filterId === 'period-filter')),
         ).toBe(false);
       }
     });
   });
 
-  it('limits period defaults and parameter initialization to the declared modes', () => {
+  it('limits period defaults and parameter initialization to the declared modes', (): void => {
     const page = document();
     page.schemaVersion = '6.41';
     page.filters[0].periodModes = ['year'];
@@ -777,13 +780,13 @@ describe('period-filter', () => {
   });
 });
 
-describe('period-aggregation', () => {
+describe('period-aggregation', (): void => {
   function example() {
     return JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/sdt-period-aggregation.json', 'utf8'),
     );
   }
-  it('accepts the declared field/aggregate shape and preserves the source document', () => {
+  it('accepts the declared field/aggregate shape and preserves the source document', (): void => {
     const document = example();
     const before = structuredClone(document);
     const result = parsePage(document);
@@ -805,7 +808,7 @@ describe('period-aggregation', () => {
   it.each([
     ['unknown field', 'field', 'absent', /数值度量/],
     ['invalid operator', 'aggregate', 'max', /允许范围/],
-  ])('rejects %s with the declaration path', (_name, key, value, message) => {
+  ])('rejects %s with the declaration path', (_name, key, value, message): void => {
     const document = example();
     document.dataSources[
       'rep-office-efficiency'
@@ -814,28 +817,28 @@ describe('period-aggregation', () => {
     expect(result.ok).toBe(false);
     expect(
       result.errors.some(
-        (error) => error.path.includes('/periodAggregation') && message.test(error.message),
+        (error): boolean => error.path.includes('/periodAggregation') && message.test(error.message),
       ),
     ).toBe(true);
   });
-  it('rejects duplicate, omitted and dimension aggregation fields', () => {
+  it('rejects duplicate, omitted and dimension aggregation fields', (): void => {
     const document = example();
     const config =
       document.dataSources['rep-office-efficiency'].source.query.periodAggregation.cases
         .last12Months;
     config.aggregations[1].field = 'decision-count';
-    expect(parsePage(document).errors.map((error) => error.message)).toEqual(
+    expect(parsePage(document).errors.map((error): string => error.message)).toEqual(
       expect.arrayContaining([
         expect.stringContaining('重复'),
         expect.stringContaining('avg-decision-time'),
       ]),
     );
     config.aggregations[1].field = 'rep-office';
-    expect(parsePage(document).errors.some((error) => error.message.includes('数值度量'))).toBe(
+    expect(parsePage(document).errors.some((error): boolean => error.message.includes('数值度量'))).toBe(
       true,
     );
   });
-  it('requires the period control, complete monthly source and no unproved initial/window', () => {
+  it('requires the period control, complete monthly source and no unproved initial/window', (): void => {
     const document = example();
     const source = document.dataSources['rep-office-efficiency'].source;
     source.query.periodAggregation.filterId = 'missing';
@@ -843,24 +846,24 @@ describe('period-aggregation', () => {
     source.initial = { capturedAt: '2026-10-01T00:00:00Z', rows: [] };
     source.query.body.dsl_list[0].order.limit = 10;
     const messages = parsePage(document)
-      .errors.map((error) => error.message)
+      .errors.map((error): string => error.message)
       .join('\n');
     expect(messages).toMatch(/时间筛选/);
     expect(messages).toMatch(/complete/);
     expect(messages).toMatch(/initial/);
     expect(messages).toMatch(/窗口/);
   });
-  it('gates the new capability at 6.97 while old pages without it remain readable', () => {
+  it('gates the new capability at 6.97 while old pages without it remain readable', (): void => {
     const document = example();
     document.schemaVersion = '6.96';
     delete document.sections[0].components.at(-1).props.series[1].aggregate;
-    expect(parsePage(document).errors.some((error) => error.message.includes('6.97'))).toBe(true);
+    expect(parsePage(document).errors.some((error): boolean => error.message.includes('6.97'))).toBe(true);
     delete document.dataSources['rep-office-efficiency'].source.query.periodAggregation;
     expect(parsePage(document).ok).toBe(true);
   });
 });
 
-describe('time-extensions', () => {
+describe('time-extensions', (): void => {
   const resolveRelativeTime = __m_resolveRelativeTime_2;
   type DisplayInputsSnapshot = __m_DisplayInputsSnapshot_2;
   const load = (name = 'time-modes') =>
@@ -888,10 +891,10 @@ describe('time-extensions', () => {
       },
     },
   };
-  describe('B4 static time contracts', () => {
+  describe('B4 static time contracts', (): void => {
     it.each(['time-modes', 'time-presets', 'availability', 'calendar-window'])(
       'validates actual %s page',
-      (name) => expect(validate(load(name))).toEqual([]),
+      (name): void => expect(validate(load(name))).toEqual([]),
     );
     it.each([
       'missing',
@@ -900,7 +903,7 @@ describe('time-extensions', () => {
       'wrong-output',
       'wrong-binding',
       'unknown-mode',
-    ])('rejects %s mode program', (kind) => {
+    ])('rejects %s mode program', (kind): void => {
       const page = load();
       const query = page.dataSources.bound.source.query;
       if (kind === 'missing') {
@@ -926,14 +929,14 @@ describe('time-extensions', () => {
       }
       expect(validate(page).length).toBeGreaterThan(0);
     });
-    it('validates ISO year across calendar years and leap days without private week codes', () => {
+    it('validates ISO year across calendar years and leap days without private week codes', (): void => {
       expect(isoWeekRange('2021-01-01')).toEqual({ from: '2020-12-28', to: '2021-01-03' });
       expect(isoWeekLabel('2021-01-01')).toBe('2020-W53');
       expect(isoWeekLabel('2027-01-04')).toBe('2027-W01');
       expect(isoWeekRange('2024-02-29')).toEqual({ from: '2024-02-26', to: '2024-03-03' });
-      expect(() => isoWeekRange('2026-W01')).toThrow();
+      expect((): TimeRangeValue => isoWeekRange('2026-W01')).toThrow();
     });
-    it('uses inclusive day and calendar month presets with the explicit anchor', () => {
+    it('uses inclusive day and calendar month presets with the explicit anchor', (): void => {
       expect(
         resolveRelativeTime(
           {
@@ -954,7 +957,7 @@ describe('time-extensions', () => {
         ),
       ).toEqual({ from: '2025-10', to: '2026-09' });
     });
-    it('separates latest, complete, missing data policy and strict fact validation', () => {
+    it('separates latest, complete, missing data policy and strict fact validation', (): void => {
       const filter = load('availability').filters[0];
       expect(
         timeAvailabilityIssue(filter, { type: 'timePoint', value: '2026-10' }, facts),
@@ -986,7 +989,7 @@ describe('time-extensions', () => {
       };
       expect(periodFact(corrupt, 'sales', 3).status).toBe('loading');
     });
-    it('never truncates a full natural year at an availability maximum', () => {
+    it('never truncates a full natural year at an availability maximum', (): void => {
       const filter = {
         id: 'p',
         type: 'timeRange' as const,
@@ -1001,10 +1004,10 @@ describe('time-extensions', () => {
         ),
       ).toContain('上限');
     });
-    it('gates new declarations at 6.39 and ignores opaque data with fact-like keys', () => {
+    it('gates new declarations at 6.39 and ignores opaque data with fact-like keys', (): void => {
       const page = load();
       page.schemaVersion = '6.38';
-      expect(validate(page).some((e) => e.message.includes('6.39'))).toBe(true);
+      expect(validate(page).some((e): boolean => e.message.includes('6.39'))).toBe(true);
       const old = JSON.parse(
         readFileSync(
           'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-overview-demo.json',
@@ -1015,7 +1018,7 @@ describe('time-extensions', () => {
       expect(validate(old)).toEqual([]);
     });
   });
-  it('reports an excessive mode product as TypedError instead of throwing', () => {
+  it('reports an excessive mode product as TypedError instead of throwing', (): void => {
     const page = load();
     const source = page.dataSources.bound;
     const filter = page.filters[0];
@@ -1038,19 +1041,19 @@ describe('time-extensions', () => {
     }
     page.sections[0].components[0].data.main = 'time-0';
     delete page.iocHeader.identity.facts;
-    expect(() => validate(page)).not.toThrow();
+    expect((): TypedError[] => validate(page)).not.toThrow();
     expect(validate(page)).toContainEqual(
       expect.objectContaining({ path: '/dataSources', message: '查询模式组合超过4096' }),
     );
   });
-  it('requires an explicit integration timezone rather than the browser default', () => {
+  it('requires an explicit integration timezone rather than the browser default', (): void => {
     const invalid = JSON.parse(JSON.stringify(facts));
     delete invalid.timeZone;
     expect(periodFact(invalid, 'sales').status).toBe('error');
     invalid.timeZone = '';
     expect(periodFact(invalid, 'sales').status).toBe('error');
   });
-  it('shares the validation budget with static field selection cases', () => {
+  it('shares the validation budget with static field selection cases', (): void => {
     const page = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/time-binding-branches-page.json', 'utf8'),
     );
@@ -1074,7 +1077,7 @@ describe('time-extensions', () => {
   });
 });
 
-describe('metric-field-time', () => {
+describe('metric-field-time', (): void => {
   const load = () => {
     const page = JSON.parse(
       readFileSync('packages/page/fixtures/compat/business-rejection-details.json', 'utf8'),
@@ -1090,7 +1093,7 @@ describe('metric-field-time', () => {
     ];
     return page;
   };
-  it('accepts a named approval time with no statistical filter.time', () => {
+  it('accepts a named approval time with no statistical filter.time', (): void => {
     const page = load();
     const before = structuredClone(page);
     expect(parsePage(page).errors).toEqual([]);
@@ -1098,7 +1101,7 @@ describe('metric-field-time', () => {
   });
   it.each(['queryField', 'valueFormat'])(
     'rejects an incomplete named time target missing %s',
-    (key) => {
+    (key): void => {
       const page = load();
       delete page.dataSources['rejection-details'].source.query.filterBindings.mtime[key];
       expect(parsePage(page).errors).toContainEqual(
@@ -1106,12 +1109,12 @@ describe('metric-field-time', () => {
       );
     },
   );
-  it('rejects field-time bindings before 6.68', () => {
+  it('rejects field-time bindings before 6.68', (): void => {
     const page = load();
     page.schemaVersion = '6.67';
     expect(parsePage(page).ok).toBe(false);
   });
-  it('retains explicit local-only record time filters at 6.66', () => {
+  it('retains explicit local-only record time filters at 6.66', (): void => {
     const page = load();
     page.schemaVersion = '6.66';
     page.dataSources['rejection-overview'].source.records.maxRows = 100000;
@@ -1121,7 +1124,7 @@ describe('metric-field-time', () => {
     };
     expect(parsePage(page).errors).toEqual([]);
   });
-  it('rejects mixing period policy with a named time field', () => {
+  it('rejects mixing period policy with a named time field', (): void => {
     const page = load();
     page.filters[0].display = 'period';
     page.filters[0].default = { mode: 'month', value: '2026-09' };
@@ -1136,7 +1139,7 @@ describe('metric-field-time', () => {
       }),
     );
   });
-  it('detects named time bindings in static query mode cases', () => {
+  it('detects named time bindings in static query mode cases', (): void => {
     const page = load();
     const query = page.dataSources['rejection-details'].source.query;
     page.filters.push({
@@ -1158,7 +1161,7 @@ describe('metric-field-time', () => {
     expect(parsePage(page).ok).toBe(false);
   });
 
-  it('rejects minute precision rather than widening it to complete calendar days', () => {
+  it('rejects minute precision rather than widening it to complete calendar days', (): void => {
     const page = load();
     page.filters[0].precision = 'datetime';
     page.filters[0].default = { from: '2026-09-01T10:00', to: '2026-09-01T11:00' };
@@ -1168,11 +1171,11 @@ describe('metric-field-time', () => {
   });
 });
 
-describe('time-param-bindings', () => {
+describe('time-param-bindings', (): void => {
   const validate = __m_validate_2;
   const document = () =>
     JSON.parse(readFileSync('packages/page/fixtures/contract-valid/time-params-page.json', 'utf8'));
-  it('6.4 时间参数及具名、兼容查询窗口通过完整校验', () =>
+  it('6.4 时间参数及具名、兼容查询窗口通过完整校验', (): void =>
     expect(validate(document())).toEqual([]));
   type TimeParamDoc = {
     schemaVersion: string;
@@ -1194,45 +1197,45 @@ describe('time-param-bindings', () => {
   it.each<readonly [string, (p: TimeParamDoc) => void]>([
     [
       '版本下限',
-      (p) => {
+      (p): void => {
         p.schemaVersion = '6.2';
       },
     ],
     [
       '非法月份',
-      (p) => {
+      (p): void => {
         p.params[0].default = '2026-13';
       },
     ],
     [
       '非法日期',
-      (p) => {
+      (p): void => {
         p.params[0].granularity = 'date';
         p.params[0].default = '2026-02-29';
       },
     ],
     [
       '未知参数',
-      (p) => {
+      (p): void => {
         p.params[0].id = 'other';
       },
     ],
     [
       '可选时间不能放开查询',
-      (p) => {
+      (p): void => {
         p.params[0].required = false;
       },
     ],
     [
       '维度不能绑时间',
-      (p) => {
+      (p): void => {
         p.params[0].type = 'dimension';
         delete p.params[0].granularity;
       },
     ],
     [
       '同目标双来源',
-      (p) => {
+      (p): void => {
         p.params.push({ ...p.params[0], id: 'other' });
         p.dataSources.current.source.query.paramBindings.other = {
           target: 'time',
@@ -1242,31 +1245,31 @@ describe('time-param-bindings', () => {
     ],
     [
       '静态起止冲突',
-      (p) => {
+      (p): void => {
         p.dataSources.current.source.query.body.dsl_list[0].filter.time!.start = '2026-01';
       },
     ],
     [
       '缺少查询粒度',
-      (p) => {
+      (p): void => {
         delete p.dataSources.current.source.query.body.dsl_list[0].filter.time;
       },
     ],
     [
       '不转换查询粒度',
-      (p) => {
+      (p): void => {
         p.dataSources.current.source.query.body.dsl_list[0].filter.time!.period = 'day';
       },
     ],
     [
       '月参数不能推断日',
-      (p) => {
+      (p): void => {
         p.dataSources.current.source.query.paramBindings['report-month'].window!.unit = 'day';
       },
     ],
     [
       '不读取最新期',
-      (p) => {
+      (p): void => {
         p.dataSources.current.source.query.paramBindings['report-month'].window = {
           kind: 'latest',
         };
@@ -1274,40 +1277,40 @@ describe('time-param-bindings', () => {
     ],
     [
       '不可双控',
-      (p) => {
+      (p): void => {
         p.filters = [{ id: 'date-filter', type: 'timeRange' }];
         p.dataSources.current.source.query.filterBindings = { 'date-filter': { target: 'time' } };
       },
     ],
     [
       '零滚动期',
-      (p) => {
+      (p): void => {
         p.dataSources.rolling.source.query.paramBindings['report-month'].window!.n = 0;
       },
     ],
     [
       '默认窗口越界',
-      (p) => {
+      (p): void => {
         p.params[0].default = '0001-01';
       },
     ],
-  ])('%s被拒绝', (_, mutate) => {
+  ])('%s被拒绝', (_, mutate): void => {
     const raw = document();
     mutate(raw);
     expect(validate(raw).length).toBeGreaterThan(0);
   });
 
-  it.each(['yearToDate', 'monthToDate'])('%s 从6.4引入且不接受unit', (kind) => {
+  it.each(['yearToDate', 'monthToDate'])('%s 从6.4引入且不接受unit', (kind): void => {
     const raw = document();
     raw.dataSources.current.source.query.paramBindings['report-month'].window = { kind };
     expect(validate(raw)).toEqual([]);
     raw.schemaVersion = '6.3';
-    expect(validate(raw).some((e) => e.path === '/schemaVersion')).toBe(true);
+    expect(validate(raw).some((e): boolean => e.path === '/schemaVersion')).toBe(true);
     raw.schemaVersion = '6.5';
     raw.dataSources.current.source.query.paramBindings['report-month'].window.unit = 'year';
     expect(validate(raw).length).toBeGreaterThan(0);
   });
-  it('6.5 保留toDate窗口语义', () => {
+  it('6.5 保留toDate窗口语义', (): void => {
     const raw = document();
     raw.schemaVersion = '6.5';
     for (const d of Object.values(raw.dataSources) as Array<{
@@ -1322,7 +1325,7 @@ describe('time-param-bindings', () => {
   });
 });
 
-describe('time-point-min', () => {
+describe('time-point-min', (): void => {
   const load = () =>
     JSON.parse(
       readFileSync(
@@ -1330,8 +1333,8 @@ describe('time-point-min', () => {
         'utf8',
       ),
     );
-  describe('timePoint.min', () => {
-    it('accepts both inclusive month/date bounds and preserves older unbounded pages', () => {
+  describe('timePoint.min', (): void => {
+    it('accepts both inclusive month/date bounds and preserves older unbounded pages', (): void => {
       const page = load();
       page.filters[0].default = '2020-06';
       expect(validate(page)).toEqual([]);
@@ -1345,7 +1348,7 @@ describe('time-point-min', () => {
       ['min', '2020-06-01', 'YYYY-MM'],
       ['default', '2020-05', '不得早于'],
       ['default', '2019-12', '不得早于'],
-    ])('rejects month %s=%s', (key, value, message) => {
+    ])('rejects month %s=%s', (key, value, message): void => {
       const page = load();
       page.filters[0][key] = value;
       expect(validate(page)).toEqual(
@@ -1357,24 +1360,24 @@ describe('time-point-min', () => {
         ]),
       );
     });
-    it('rejects invalid date minima and defaults before the day boundary', () => {
+    it('rejects invalid date minima and defaults before the day boundary', (): void => {
       const page = load();
       page.filters[1].min = '2020-02-30';
-      expect(validate(page).some((e) => e.path === '/filters/1/min')).toBe(true);
+      expect(validate(page).some((e): boolean => e.path === '/filters/1/min')).toBe(true);
       page.filters[1].min = '2020-06-15';
       page.filters[1].default = '2020-06-14';
       expect(
         validate(page).some(
-          (e) => e.path === '/filters/1/default' && e.message.includes('不得早于'),
+          (e): boolean => e.path === '/filters/1/default' && e.message.includes('不得早于'),
         ),
       ).toBe(true);
     });
-    it('gates the new declaration at 6.24', () => {
+    it('gates the new declaration at 6.24', (): void => {
       const page = load();
       page.schemaVersion = '6.23';
-      expect(validate(page).some((e) => e.message.includes('由 6.24 引入'))).toBe(true);
+      expect(validate(page).some((e): boolean => e.message.includes('由 6.24 引入'))).toBe(true);
     });
-    it('rejects lower initialParam values through public initialization', () => {
+    it('rejects lower initialParam values through public initialization', (): void => {
       const page = JSON.parse(
         readFileSync(
           new URL(
@@ -1398,7 +1401,7 @@ describe('time-point-min', () => {
   });
 });
 
-describe('time-point-no-future', () => {
+describe('time-point-no-future', (): void => {
   const load = () =>
     JSON.parse(
       readFileSync(
@@ -1406,13 +1409,13 @@ describe('time-point-no-future', () => {
         'utf8',
       ),
     );
-  beforeEach(() => {
+  beforeEach((): void => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 15, 12));
   });
   afterEach(() => vi.useRealTimers());
 
-  it('允许当前期间，拒绝未来月份和日期；未声明时保持原有能力', () => {
+  it('允许当前期间，拒绝未来月份和日期；未声明时保持原有能力', (): void => {
     expect(validate(load())).toEqual([]);
     expect(validateTimePointValue('2026-10', 'month', undefined, true)).toBeUndefined();
     expect(validateTimePointValue('2026-11', 'month', undefined, true)).toContain('不得晚于');
@@ -1422,14 +1425,14 @@ describe('time-point-no-future', () => {
     expect(validateTimePointValue('2027-01', 'month', undefined, false)).toBeUndefined();
   });
 
-  it('月份上限随时间推进，并与已有下限共同生效', () => {
+  it('月份上限随时间推进，并与已有下限共同生效', (): void => {
     vi.setSystemTime(new Date(2026, 10, 1));
     expect(validateTimePointValue('2026-11', 'month', '2020-06', true)).toBeUndefined();
     expect(validateTimePointValue('2020-05', 'month', '2020-06', true)).toContain('不得早于');
     expect(validateTimePointValue('2026-12', 'month', '2020-06', true)).toContain('不得晚于');
   });
 
-  it('非法默认值和旧版本声明拒绝；页面参数不能绕过上限', () => {
+  it('非法默认值和旧版本声明拒绝；页面参数不能绕过上限', (): void => {
     const page = load();
     page.filters[0].default = '2026-11';
     expect(validate(page)).toEqual(
@@ -1442,7 +1445,7 @@ describe('time-point-no-future', () => {
     );
     page.filters[0].default = '2026-10';
     page.schemaVersion = '6.24';
-    expect(validate(page).some((e) => e.message.includes('由 6.25 引入'))).toBe(true);
+    expect(validate(page).some((e): boolean => e.message.includes('由 6.25 引入'))).toBe(true);
     const paramPage = JSON.parse(
       readFileSync(
         new URL(
@@ -1458,7 +1461,7 @@ describe('time-point-no-future', () => {
     ).toBe(false);
   });
 
-  it('跨月不改变契约中的未来值校验回执', () => {
+  it('跨月不改变契约中的未来值校验回执', (): void => {
     const invalid = load();
     invalid.filters[0].default = '9999-12';
     const october = validate(invalid);
@@ -1467,7 +1470,7 @@ describe('time-point-no-future', () => {
   });
 });
 
-describe('period-comparison-query-page', () => {
+describe('period-comparison-query-page', (): void => {
   const document = () =>
     JSON.parse(
       readFileSync(
@@ -1475,7 +1478,7 @@ describe('period-comparison-query-page', () => {
         'utf8',
       ),
     );
-  it('accepts a complete query-paged comparison without mutating the author document', () => {
+  it('accepts a complete query-paged comparison without mutating the author document', (): void => {
     const raw = document();
     const before = structuredClone(raw);
     expect(parsePage(raw)).toMatchObject({ ok: true });
@@ -1496,7 +1499,7 @@ describe('period-comparison-query-page', () => {
     'nonnullable-output',
     'missing-zero-key',
     'unknown-operator',
-  ])('rejects an invalid comparison contract: %s', (kind) => {
+  ])('rejects an invalid comparison contract: %s', (kind): void => {
     const raw = document();
     const data = raw.dataSources.comparison;
     const source = data.source;
@@ -1546,10 +1549,10 @@ describe('period-comparison-query-page', () => {
     }
     expect(parsePage(raw).ok).toBe(false);
   });
-  it('gates comparison membership even when the table does not calculate fields', () => {
+  it('gates comparison membership even when the table does not calculate fields', (): void => {
     const raw = document();
     const data = raw.dataSources.comparison;
-    const outputs = new Set(data.compute.map((op: { output: string }) => op.output));
+    const outputs = new Set(data.compute.map((op: { output: string }): string => op.output));
     delete data.compute;
     for (const field of outputs) {
       delete data.fields[field as string];
@@ -1561,7 +1564,7 @@ describe('period-comparison-query-page', () => {
     }
     raw.sections[0].components[0].props.columns =
       raw.sections[0].components[0].props.columns.filter(
-        (col: { field: { field: string } }) => !outputs.has(col.field.field),
+        (col: { field: { field: string } }): boolean => !outputs.has(col.field.field),
       );
     expect(parsePage(raw)).toMatchObject({ ok: true });
     raw.schemaVersion = '6.77';
@@ -1569,8 +1572,8 @@ describe('period-comparison-query-page', () => {
   });
 });
 
-describe('time-params', () => {
-  describe('确定性日历窗口，不读取系统日期或最新数据期', () => {
+describe('time-params', (): void => {
+  describe('确定性日历窗口，不读取系统日期或最新数据期', (): void => {
     it.each([
       ['2026-03', { kind: 'yearToDate' }, '2026-01', '2026-03'],
       ['2024-02-29', { kind: 'yearToDate' }, '2024-01-01', '2024-02-29'],
@@ -1585,18 +1588,18 @@ describe('time-params', () => {
       ['2024-02-29', { kind: 'period', unit: 'month' }, '2024-02-01', '2024-02-29'],
       ['2024-02-29', { kind: 'period', unit: 'year', offset: -1 }, '2023-01-01', '2023-12-31'],
       ['2026-03-15', { kind: 'toDate', unit: 'month' }, '2026-03-01', '2026-03-15'],
-    ] as const)('%s / %j', (value, window, start, end) => {
+    ] as const)('%s / %j', (value, window, start, end): void => {
       expect(resolveTimeWindow(value, window)).toEqual({ start, end });
     });
     it.each(['2026-02-29', '2026-13', '202603', '0000-01', '2026-03-01T00:00:00Z'])(
       '拒绝非法时间 %s',
-      (value) => {
-        expect(() => resolveTimeWindow(value, { kind: 'period', unit: 'month' })).toThrow();
+      (value): void => {
+        expect((): { start: string; end: string } => resolveTimeWindow(value, { kind: 'period', unit: 'month' })).toThrow();
       },
     );
-    it('不猜测月内日期且拒绝越界年份', () => {
-      expect(() => resolveTimeWindow('2026-03', { kind: 'period', unit: 'day' })).toThrow();
-      expect(() => resolveTimeWindow('0001-01', { kind: 'lastN', unit: 'month', n: 2 })).toThrow();
+    it('不猜测月内日期且拒绝越界年份', (): void => {
+      expect((): { start: string; end: string } => resolveTimeWindow('2026-03', { kind: 'period', unit: 'day' })).toThrow();
+      expect((): { start: string; end: string } => resolveTimeWindow('0001-01', { kind: 'lastN', unit: 'month', n: 2 })).toThrow();
     });
   });
 });

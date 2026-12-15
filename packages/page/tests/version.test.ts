@@ -29,7 +29,7 @@ import {
 } from '../src';
 import { parseRuntimePage } from '../src/internal';
 
-describe('version', () => {
+describe('version', (): void => {
   // 固定能力引入版本表，避免用高分支三元表达式维护同一份期望。
   const introducedAt: Record<string, number> = {
     'data-source-row-filter': 151,
@@ -261,8 +261,8 @@ describe('version', () => {
     'data-source-distinct': 152,
     'object-period-range-binding': 152,
   };
-  describe('5.x 的兼容读取与 6.x 版本边界', () => {
-    it('当前主版本全部原有能力从 0 起算', () => {
+  describe('5.x 的兼容读取与 6.x 版本边界', (): void => {
+    it('当前主版本全部原有能力从 0 起算', (): void => {
       expect(PAGE_SCHEMA_MAJOR).toBe(6);
       expect(supportedVersions()).toEqual([
         '5.0',
@@ -273,7 +273,7 @@ describe('version', () => {
         '6.5',
         ...Array.from(
           { length: Math.max(...Object.values(introducedAt)) - 10 },
-          (_, i) => `6.${i + 11}`,
+          (_, i): string => `6.${i + 11}`,
         ),
       ]);
       expect(versionPolicy.current).toBe(`6.${Math.max(...Object.values(introducedAt))}`);
@@ -282,7 +282,7 @@ describe('version', () => {
       }
       expect(requiredMinorVersion({ params: [{ id: 'x' }], layoutForm: 'dashboard' })).toBe(0);
     });
-    it('兼容读取全部 5.x，拒绝其他旧主版本与未来版本', () => {
+    it('兼容读取全部 5.x，拒绝其他旧主版本与未来版本', (): void => {
       expect(versionErrors({ schemaVersion: '6.0' })).toHaveLength(1);
       for (const schemaVersion of ['5.0', '5.1', '5.2', '5.3', '5.4']) {
         expect(versionErrors({ schemaVersion })).toEqual([]);
@@ -306,7 +306,7 @@ describe('version', () => {
       }
       expect(versionErrors({ schemaVersion: '4.0' })[0]?.message).toContain('跨主版本');
     });
-    it('次版本策略仍能表达未来增量支持范围', () => {
+    it('次版本策略仍能表达未来增量支持范围', (): void => {
       expect(supportedVersions({ ...versionPolicy, minor: 2, current: '6.2' })).toEqual([
         '5.0',
         '5.1',
@@ -320,15 +320,15 @@ describe('version', () => {
       ).toHaveLength(1);
     });
   });
-  it('strict URL inputs are an explicit capability and never inferred from a normalized version', () => {
+  it('strict URL inputs are an explicit capability and never inferred from a normalized version', (): void => {
     expect(requiredMinorVersion({ schemaVersion: '6.39', strictURLInputs: true })).toBe(40);
     expect(requiredMinorVersion({ schemaVersion: '6.36' })).toBe(0);
   });
 });
 
-describe('validate-and-version-registry', () => {
-  describe('validate component registry & version capability aggregation', () => {
-    it('mounts every semantic component validator in componentValidatorRegistry', () => {
+describe('validate-and-version-registry', (): void => {
+  describe('validate component registry & version capability aggregation', (): void => {
+    it('mounts every semantic component validator in componentValidatorRegistry', (): void => {
       expect(Object.keys(componentValidatorRegistry).sort()).toEqual([
         'aiSummary',
         'barChart',
@@ -347,7 +347,7 @@ describe('validate-and-version-registry', () => {
       ]);
     });
 
-    it('reports unknown data slots and delegates category validation through componentErrors', () => {
+    it('reports unknown data slots and delegates category validation through componentErrors', (): void => {
       const component = {
         id: 'tabs-1',
         type: 'tabContainer',
@@ -370,14 +370,14 @@ describe('validate-and-version-registry', () => {
       } as unknown as Page;
 
       const errors = componentErrors(page, component, '/sections/0/components/0', new Set());
-      expect(errors.map((e) => e.path)).toEqual([
+      expect(errors.map((e): string => e.path)).toEqual([
         '/sections/0/components/0/data/extra',
         '/sections/0/components/0/props/tabs/1/id',
         '/sections/0/components/0/props/defaultTab',
       ]);
     });
 
-    it('aggregates all domain capability modules without duplicates or omissions', () => {
+    it('aggregates all domain capability modules without duplicates or omissions', (): void => {
       const modules = [
         tableCapabilities,
         chartCapabilities,
@@ -403,7 +403,7 @@ describe('validate-and-version-registry', () => {
       }
     });
 
-    it('validates compute operators via the modular compute validator', () => {
+    it('validates compute operators via the modular compute validator', (): void => {
       const dataSource = {
         fields: {
           region: { type: 'string', role: 'dimension', nullable: false },
@@ -421,7 +421,7 @@ describe('validate-and-version-registry', () => {
       } as unknown as DataSource;
 
       const errors = computeErrors(dataSource, '/dataSources/s1');
-      expect(errors.map((e) => `${e.type}:${e.path}`)).toEqual([
+      expect(errors.map((e): string => `${e.type}:${e.path}`)).toEqual([
         'SCHEMA_ERROR:/dataSources/s1/compute/0/denominator',
         'SCHEMA_ERROR:/dataSources/s1/compute/1/output',
         'FIELD_CONTRACT_ERROR:/dataSources/s1/source/rows/0/out',
@@ -430,8 +430,8 @@ describe('validate-and-version-registry', () => {
   });
 });
 
-describe('auto-pagination-version', () => {
-  it('accepts auto in 6.118 without mutating the declaration and rejects it in 6.117', () => {
+describe('auto-pagination-version', (): void => {
+  it('accepts auto in 6.118 without mutating the declaration and rejects it in 6.117', (): void => {
     const value = structuredClone(document);
     const before = structuredClone(value);
     expect(parsePage(value).errors).toEqual([]);
@@ -445,7 +445,7 @@ describe('auto-pagination-version', () => {
     );
   });
 
-  it('requires record-preserving mode and the complete fallback budgets', () => {
+  it('requires record-preserving mode and the complete fallback budgets', (): void => {
     const value = structuredClone(document);
     const source = value.dataSources['rejection-overview'].source;
     const records = source.records;
@@ -456,7 +456,7 @@ describe('auto-pagination-version', () => {
     source.records = records;
     Reflect.deleteProperty(source.records, 'batchSize');
     Reflect.deleteProperty(source, 'fallback');
-    expect(parsePage(value).errors.map((error) => error.path)).toEqual(
+    expect(parsePage(value).errors.map((error): string => error.path)).toEqual(
       expect.arrayContaining([
         '/dataSources/rejection-overview/source/fallback',
         '/dataSources/rejection-overview/source/records/batchSize',
@@ -465,7 +465,7 @@ describe('auto-pagination-version', () => {
   });
 });
 
-describe('record-timeout-version', () => {
+describe('record-timeout-version', (): void => {
   const document = __m_document_2;
   function configured(timeoutMs: number, schemaVersion = '6.117', queryPage = false) {
     const value = structuredClone(queryPage ? queryDocument : document);
@@ -474,32 +474,38 @@ describe('record-timeout-version', () => {
     return value;
   }
 
-  describe.each([false, true])('record timeout version boundary, query page=%s', (queryPage) => {
-    it.each([120001, 180000])('accepts %s ms only in 6.117 or later', (timeoutMs) => {
-      const value = configured(timeoutMs, '6.117', queryPage);
-      const before = structuredClone(value);
-      expect(parsePage(value).errors).toEqual([]);
-      expect(value).toEqual(before);
-      expect(parsePage(configured(timeoutMs, '6.116', queryPage)).errors).toContainEqual(
-        expect.objectContaining({
-          path: '/dataSources/rejection-overview/source/records/timeoutMs',
-          message: expect.stringContaining('6.117'),
-        }),
+  describe.each([false, true])(
+    'record timeout version boundary, query page=%s',
+    (queryPage): void => {
+      it.each([120001, 180000])('accepts %s ms only in 6.117 or later', (timeoutMs): void => {
+        const value = configured(timeoutMs, '6.117', queryPage);
+        const before = structuredClone(value);
+        expect(parsePage(value).errors).toEqual([]);
+        expect(value).toEqual(before);
+        expect(parsePage(configured(timeoutMs, '6.116', queryPage)).errors).toContainEqual(
+          expect.objectContaining({
+            path: '/dataSources/rejection-overview/source/records/timeoutMs',
+            message: expect.stringContaining('6.117'),
+          }),
+        );
+      });
+      it.each([60000, 120000])(
+        'preserves the previous %s ms declaration on 6.116',
+        (timeoutMs): void => {
+          expect(parsePage(configured(timeoutMs, '6.116', queryPage)).ok).toBe(true);
+        },
       );
-    });
-    it.each([60000, 120000])('preserves the previous %s ms declaration on 6.116', (timeoutMs) => {
-      expect(parsePage(configured(timeoutMs, '6.116', queryPage)).ok).toBe(true);
-    });
-    it.each([0, -1, 1.5, 180001])('rejects invalid timeout %s', (timeoutMs) => {
-      expect(parsePage(configured(timeoutMs, '6.117', queryPage)).ok).toBe(false);
-    });
-  });
+      it.each([0, -1, 1.5, 180001])('rejects invalid timeout %s', (timeoutMs): void => {
+        expect(parsePage(configured(timeoutMs, '6.117', queryPage)).ok).toBe(false);
+      });
+    },
+  );
 });
 
-describe('runtime-capability-floor', () => {
+describe('runtime-capability-floor', (): void => {
   const parsePage = __m_parsePage_2;
   const versionPolicy = __m_versionPolicy_2;
-  it('renders supported capabilities while keeping the declaration and its legacy behaviors', () => {
+  it('renders supported capabilities while keeping the declaration and its legacy behaviors', (): void => {
     const document = { ...structuredClone(example), schemaVersion: '6.123' };
     const original = structuredClone(document);
     const report = vi.fn();
@@ -523,9 +529,9 @@ describe('runtime-capability-floor', () => {
     expect(document).toEqual(original);
   });
 
-  it('still rejects an unusable result-field reference at its actual path', () => {
+  it('still rejects an unusable result-field reference at its actual path', (): void => {
     const document = { ...structuredClone(example), schemaVersion: '6.131' };
-    const chart = document.sections[0].components[0]!;
+    const chart = document.sections[0].components[0];
     Object.assign(chart.props, { order: { field: 'missing-field', direction: 'desc' } });
     const report = vi.fn();
     expect(parseRuntimePage(document, {}, report)).toMatchObject({
@@ -537,7 +543,7 @@ describe('runtime-capability-floor', () => {
 
   it.each(['4.0', '6.6', `6.${versionPolicy.minor + 1}`, '7.0'])(
     'prechecks unsupported declared version %s and renders when all properties are supported',
-    (schemaVersion) => {
+    (schemaVersion): void => {
       const document = { ...structuredClone(example), schemaVersion };
       const original = structuredClone(document);
       const report = vi.fn();
@@ -559,9 +565,9 @@ describe('runtime-capability-floor', () => {
 
   it.each(['4.0', '6.6', `6.${versionPolicy.minor + 1}`, '7.0'])(
     'rejects unsupported declared version %s when precheck finds an unsupported property',
-    (schemaVersion) => {
+    (schemaVersion): void => {
       const document = { ...structuredClone(example), schemaVersion };
-      Object.assign(document.sections[0].components[0]!.props, { futureFeature: true });
+      Object.assign(document.sections[0].components[0].props, { futureFeature: true });
       const report = vi.fn();
       expect(parseRuntimePage(document, {}, report)).toMatchObject({
         ok: false,
@@ -576,7 +582,7 @@ describe('runtime-capability-floor', () => {
 
   it.each(['5.4', '06.00'])(
     'keeps the existing compatibility restrictions for %s',
-    (schemaVersion) => {
+    (schemaVersion): void => {
       const document = { ...example, schemaVersion };
       const report = vi.fn();
       expect(parseRuntimePage(document, {}, report)).toEqual(parsePage(document));

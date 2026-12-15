@@ -1,3 +1,4 @@
+import type { DqeEffectiveQuery } from '../src/query/query-primitives';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parsePage, validate } from '../src/validate';
@@ -7,15 +8,15 @@ import document from '../fixtures/contract-valid/table-column-enums.json';
 import { stableRowQuery } from '../src/table/expansion';
 import { type EffectiveQuery } from '../src/query';
 
-describe('table-selection-level', () => {
+describe('table-selection-level', (): void => {
   const sample = () =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/ioc-header-controls.json', 'utf8'),
     );
   const selectionPath = '/sections/0/components/1/props/columns/1/selection/writes/region';
 
-  describe('table selection level', () => {
-    it('writes the implicit Header Region with explicit levels and retains the authored source', () => {
+  describe('table selection level', (): void => {
+    it('writes the implicit Header Region with explicit levels and retains the authored source', (): void => {
       const source = sample();
       const before = JSON.stringify(source);
       const parsed = parsePage(source);
@@ -23,14 +24,16 @@ describe('table-selection-level', () => {
       if (!parsed.ok) {
         return;
       }
-      expect(source.filters.some((filter: { id: string }) => filter.id === 'region')).toBe(false);
-      expect(parsed.page.filters?.find((filter) => filter.id === 'region')).toMatchObject({
+      expect(source.filters.some((filter: { id: string }): boolean => filter.id === 'region')).toBe(
+        false,
+      );
+      expect(parsed.page.filters?.find((filter): boolean => filter.id === 'region')).toMatchObject({
         defaultLevel: 'geo',
       });
       expect(requiredMinorVersion(source)).toBe(95);
       expect(JSON.stringify(source)).toBe(before);
     });
-    it('accepts fixed values with a level', () => {
+    it('accepts fixed values with a level', (): void => {
       const source = sample();
       source.sections[0].components[1].props.columns[1].selection.writes.region = {
         value: '上海代表处',
@@ -38,7 +41,7 @@ describe('table-selection-level', () => {
       };
       expect(parsePage(source).ok).toBe(true);
     });
-    it.each(['unknown', ''])('rejects invalid level %j at the write location', (level) => {
+    it.each(['unknown', ''])('rejects invalid level %j at the write location', (level): void => {
       const source = sample();
       source.sections[0].components[1].props.columns[1].selection.writes.region.level = level;
       const parsed = parsePage(source);
@@ -46,14 +49,16 @@ describe('table-selection-level', () => {
       if (parsed.ok) {
         return;
       }
-      expect(parsed.errors.some((error) => error.path.startsWith(selectionPath))).toBe(true);
+      expect(parsed.errors.some((error): boolean => error.path.startsWith(selectionPath))).toBe(
+        true,
+      );
       if (level) {
         expect(parsed.errors).toContainEqual(
           expect.objectContaining({ path: selectionPath + '/level' }),
         );
       }
     });
-    it('rejects a level on an ordinary dimension', () => {
+    it('rejects a level on an ordinary dimension', (): void => {
       const source = sample();
       source.filters.push({
         id: 'flat',
@@ -73,7 +78,7 @@ describe('table-selection-level', () => {
         expect.objectContaining({ path: selectionPath.replace('/region', '/flat') + '/level' }),
       );
     });
-    it('keeps omitted levels compatible with existing declarations', () => {
+    it('keeps omitted levels compatible with existing declarations', (): void => {
       const source = sample();
       source.schemaVersion = '6.91';
       for (const column of source.sections[0].components[1].props.columns) {
@@ -82,7 +87,7 @@ describe('table-selection-level', () => {
       expect(parsePage(source).ok).toBe(true);
       expect(requiredMinorVersion(source)).toBe(91);
     });
-    it('enforces the new capability floor in grouped columns', () => {
+    it('enforces the new capability floor in grouped columns', (): void => {
       const source = sample();
       const table = source.sections[0].components[1];
       source.schemaVersion = '6.94';
@@ -96,7 +101,7 @@ describe('table-selection-level', () => {
       }
       expect(
         parsed.errors.some(
-          (error) =>
+          (error): boolean =>
             error.path ===
             '/sections/0/components/1/props/columns/0/children/1/selection/writes/region/level',
         ),
@@ -105,7 +110,7 @@ describe('table-selection-level', () => {
   });
 });
 
-describe('table-default-sort', () => {
+describe('table-default-sort', (): void => {
   const parsePage = __m_parsePage_2;
   function document() {
     return {
@@ -148,12 +153,12 @@ describe('table-default-sort', () => {
       ],
     };
   }
-  it('accepts a local default ordering by final page fields', () => {
+  it('accepts a local default ordering by final page fields', (): void => {
     expect(parsePage(document()).ok).toBe(true);
   });
   it.each(['unknown', 'duplicate', 'old-version', 'remote', 'empty', 'direction'])(
     'rejects invalid local default ordering: %s',
-    (kind) => {
+    (kind): void => {
       const input = document();
       const props = input.sections[0].components[0].props;
       if (kind === 'unknown') {
@@ -187,10 +192,10 @@ describe('table-default-sort', () => {
       }
       const parsed = parsePage(input);
       expect(parsed.ok).toBe(false);
-      expect(parsed.errors.some((error) => error.path.includes('defaultSort'))).toBe(true);
+      expect(parsed.errors.some((error): boolean => error.path.includes('defaultSort'))).toBe(true);
     },
   );
-  it('accepts an explicit complete query with computed final fields', () => {
+  it('accepts an explicit complete query with computed final fields', (): void => {
     const input = document();
     const page = {
       ...input,
@@ -215,7 +220,7 @@ describe('table-default-sort', () => {
     };
     expect(parsePage(page).ok).toBe(true);
   });
-  it('accepts 6.150 named defaultSort order rules and enforces capability floor and id rules', () => {
+  it('accepts 6.150 named defaultSort order rules and enforces capability floor and id rules', (): void => {
     const ordered = {
       ...document(),
       schemaVersion: '6.150',
@@ -251,7 +256,9 @@ describe('table-default-sort', () => {
     const floorViolation = parsePage({ ...ordered, schemaVersion: '6.149' });
     expect(floorViolation.ok).toBe(false);
     expect(
-      floorViolation.errors.some((error) => error.path.endsWith('/props/defaultSort/0/order')),
+      floorViolation.errors.some((error): boolean =>
+        error.path.endsWith('/props/defaultSort/0/order'),
+      ),
     ).toBe(true);
 
     const blankOrder = structuredClone(ordered);
@@ -261,7 +268,7 @@ describe('table-default-sort', () => {
   });
 });
 
-describe('table-toolbar', () => {
+describe('table-toolbar', (): void => {
   const fixture = () =>
     JSON.parse(
       readFileSync(
@@ -269,7 +276,7 @@ describe('table-toolbar', () => {
         'utf8',
       ),
     );
-  it('supports independent toolbar controls and rejects older schema versions', () => {
+  it('supports independent toolbar controls and rejects older schema versions', (): void => {
     const page = fixture();
     expect(parsePage(page).ok).toBe(true);
     delete page.sections[0].components[0].props.toolbar.export;
@@ -279,13 +286,13 @@ describe('table-toolbar', () => {
   });
   it.each([{ fields: ['value'] }, { fields: ['unknown'] }, { fields: ['name', 'name'] }])(
     'rejects invalid search fields: %j',
-    ({ fields }) => {
+    ({ fields }): void => {
       const page = fixture();
       page.sections[0].components[0].props.toolbar.search.fields = fields;
       expect(parsePage(page).ok).toBe(false);
     },
   );
-  it('rejects a shared query source for independently searched tables', () => {
+  it('rejects a shared query source for independently searched tables', (): void => {
     const page = fixture();
     page.dataSources.records.fields.name.queryField = '客户';
     page.dataSources.records.fields.value.queryField = '金额';
@@ -304,17 +311,17 @@ describe('table-toolbar', () => {
     const result = parsePage(page);
     expect(result.ok).toBe(false);
     if (!result.ok) {
-      expect(result.errors.some((error) => error.message.includes('独占'))).toBe(true);
+      expect(result.errors.some((error): boolean => error.message.includes('独占'))).toBe(true);
     }
   });
 });
 
-describe('table-column-enums', () => {
-  it('accepts front-end enum metadata and rejects use before its capability version', () => {
+describe('table-column-enums', (): void => {
+  it('accepts front-end enum metadata and rejects use before its capability version', (): void => {
     expect(parsePage(document).ok).toBe(true);
     expect(parsePage({ ...document, schemaVersion: '6.77' }).ok).toBe(false);
   });
-  it('rejects empty, duplicate and malformed enum declarations without changing input', () => {
+  it('rejects empty, duplicate and malformed enum declarations without changing input', (): void => {
     const raw = structuredClone(document);
     const before = structuredClone(raw);
     const column = raw.sections[0].components[0].props.columns[1];
@@ -337,14 +344,14 @@ describe('table-column-enums', () => {
   });
 });
 
-describe('table-select-all', () => {
+describe('table-select-all', (): void => {
   const original = JSON.parse(
     readFileSync(
       new URL('../fixtures/contract-valid/table-header-select-all.json', import.meta.url),
       'utf8',
     ),
   );
-  it('accepts true, false and omission without enum or allBehavior', () => {
+  it('accepts true, false and omission without enum or allBehavior', (): void => {
     expect(parsePage(original).errors).toEqual([]);
     expect(original.sections[0].components[1].props.columns[1]).toEqual({
       field: 'status',
@@ -353,7 +360,7 @@ describe('table-select-all', () => {
     });
     expect(JSON.stringify(original)).not.toContain('allBehavior');
   });
-  it.each([true, false])('gates explicit %s at the new version', (value) => {
+  it.each([true, false])('gates explicit %s at the new version', (value): void => {
     const page = structuredClone(original);
     page.schemaVersion = '6.97';
     page.sections[0].components[0].props.columns[1].filterable.showSelectAll = value;
@@ -364,12 +371,12 @@ describe('table-select-all', () => {
       ]),
     });
   });
-  it.each(['yes', 1, {}, null])('rejects non-boolean %j', (value) => {
+  it.each(['yes', 1, {}, null])('rejects non-boolean %j', (value): void => {
     const page = structuredClone(original);
     page.sections[0].components[0].props.columns[1].filterable.showSelectAll = value;
     expect(parsePage(page).ok).toBe(false);
   });
-  it('rejects a range control', () => {
+  it('rejects a range control', (): void => {
     const page = structuredClone(original);
     page.sections[0].components[0].props.columns[1].filterable = {
       mode: 'numberRange',
@@ -379,7 +386,7 @@ describe('table-select-all', () => {
   });
 });
 
-describe('table-row-number', () => {
+describe('table-row-number', (): void => {
   const fixture = () =>
     JSON.parse(
       readFileSync(
@@ -387,10 +394,10 @@ describe('table-row-number', () => {
         'utf8',
       ),
     );
-  it('supports a presentation-only row number without a result field', () => {
+  it('supports a presentation-only row number without a result field', (): void => {
     expect(parsePage(fixture()).ok).toBe(true);
   });
-  it.each(['6.47', '5.4'])('rejects row numbers before introduction: %s', (version) => {
+  it.each(['6.47', '5.4'])('rejects row numbers before introduction: %s', (version): void => {
     const document = fixture();
     document.schemaVersion = version;
     expect(parsePage(document).ok).toBe(false);
@@ -402,14 +409,14 @@ describe('table-row-number', () => {
     { fixed: 'right' },
     { field: 'name' },
     { sortable: true },
-  ])('rejects invalid row-number declarations %j', (value) => {
+  ])('rejects invalid row-number declarations %j', (value): void => {
     const document = fixture();
     document.sections[0].components[0].props.rowNumber = value;
     expect(parsePage(document).ok).toBe(false);
   });
 });
 
-describe('child-row-key-optional', () => {
+describe('child-row-key-optional', (): void => {
   function document(kind = 'query') {
     const page = JSON.parse(
       readFileSync(
@@ -427,7 +434,7 @@ describe('child-row-key-optional', () => {
     }
     return page;
   }
-  it.each(['query', 'inline'])('allows omitted child rowKey in 6.105: %s', (kind) => {
+  it.each(['query', 'inline'])('allows omitted child rowKey in 6.105: %s', (kind): void => {
     const input = document(kind);
     const original = structuredClone(input);
     expect(parsePage(input).ok).toBe(true);
@@ -440,7 +447,7 @@ describe('child-row-key-optional', () => {
       ]),
     });
   });
-  it('keeps the parent key required and validates a declared child key', () => {
+  it('keeps the parent key required and validates a declared child key', (): void => {
     const input = document();
     delete input.sections[0].components[0].props.rowKey;
     expect(parsePage(input).ok).toBe(false);
@@ -448,7 +455,7 @@ describe('child-row-key-optional', () => {
     declared.sections[0].components[0].props.rowExpansion.table.rowKey = 'missing';
     expect(parsePage(declared).ok).toBe(false);
   });
-  it('requires explicit source ordering for a keyless query child', () => {
+  it('requires explicit source ordering for a keyless query child', (): void => {
     const input = document();
     const order = input.dataSources['orders-default'].source.query.body.dsl_list[0].order;
     delete order.order_by_field;
@@ -460,7 +467,7 @@ describe('child-row-key-optional', () => {
       ]),
     });
   });
-  it('uses query order rather than inventing identity, and restores it after clearing sort', () => {
+  it('uses query order rather than inventing identity, and restores it after clearing sort', (): void => {
     const query: EffectiveQuery = {
       language: 'dqe',
       filterValues: [],
@@ -484,12 +491,12 @@ describe('child-row-key-optional', () => {
       stableRowQuery({ ...query, sort: [{ queryField: 'office', direction: 'desc' }] }).sort,
     ).toEqual([{ queryField: 'office', direction: 'desc' }]);
     expect(query).toEqual(before);
-    query.body.dsl_list[0]!.order = {};
-    expect(() => stableRowQuery(query)).toThrow('必须声明查询默认排序');
+    query.body.dsl_list[0].order = {};
+    expect((): DqeEffectiveQuery => stableRowQuery(query)).toThrow('必须声明查询默认排序');
   });
 });
 
-describe('row-expansion', () => {
+describe('row-expansion', (): void => {
   function fixture(kind = 'query') {
     return JSON.parse(
       readFileSync(
@@ -499,8 +506,8 @@ describe('row-expansion', () => {
     );
   }
 
-  describe('row expansion contract', () => {
-    it('accepts the service default sort and diagnoses an invented by array', () => {
+  describe('row expansion contract', (): void => {
+    it('accepts the service default sort and diagnoses an invented by array', (): void => {
       const doc = fixture();
       const item = doc.dataSources['orders-default'].source.query.body.dsl_list[0];
       item.order = { offset: 0, limit: 10, order_by_field: 'row_order_id', type: 'asc' };
@@ -517,14 +524,18 @@ describe('row-expansion', () => {
         ]),
       });
     });
-    it.each(['query', 'inline'])('accepts the real %s example and clean defaults', (kind) => {
+    it.each(['query', 'inline'])('accepts the real %s example and clean defaults', (kind): void => {
       const document = fixture(kind);
       const parsed = parsePage(document);
       expect(parsed, JSON.stringify(parsed)).toMatchObject({ ok: true });
       const props = document.sections[0].components[0].props.rowExpansion.table;
       expect(props.title).toBeUndefined();
       expect(props.toolbar).toBeUndefined();
-      expect(props.columns.some((column: { sortable?: boolean }) => column.sortable)).toBe(false);
+      expect(
+        props.columns.some(
+          (column: { sortable?: boolean }): boolean | undefined => column.sortable,
+        ),
+      ).toBe(false);
     });
     it.each([
       'version',
@@ -538,7 +549,7 @@ describe('row-expansion', () => {
       'actions',
       'recursive',
       'export',
-    ] as const)('rejects %s', (mode) => {
+    ] as const)('rejects %s', (mode): void => {
       const doc = fixture();
       const parent = doc.sections[0].components[0];
       const expansion = parent.props.rowExpansion;
@@ -591,7 +602,7 @@ describe('row-expansion', () => {
       }
       expect(parsePage(doc).ok).toBe(false);
     });
-    it('does not allow a scalar as a nested-list source or invalid child fields', () => {
+    it('does not allow a scalar as a nested-list source or invalid child fields', (): void => {
       const doc = fixture('inline');
       doc.sections[0].components[0].props.rowExpansion.data.field = 'amount';
       expect(parsePage(doc).ok).toBe(false);
@@ -602,7 +613,7 @@ describe('row-expansion', () => {
   });
 });
 
-describe('missing-key-policy', () => {
+describe('missing-key-policy', (): void => {
   const fixture = () =>
     JSON.parse(
       readFileSync(
@@ -611,15 +622,17 @@ describe('missing-key-policy', () => {
       ),
     );
 
-  describe('空组织键兼容保持现有 Schema', () => {
-    it.each(['6.74', '6.77'])('已有版本 %s 无需新增声明', (schemaVersion) => {
+  describe('空组织键兼容保持现有 Schema', (): void => {
+    it.each(['6.74', '6.77'])('已有版本 %s 无需新增声明', (schemaVersion): void => {
       expect(validate({ ...fixture(), schemaVersion })).toEqual([]);
     });
-    it('不引入 onMissingKey 页面开关', () => {
+    it('不引入 onMissingKey 页面开关', (): void => {
       const page = fixture();
       expect(JSON.stringify(page)).not.toContain('onMissingKey');
       page.dataSources.combined.compute[0].onMissingKey = 'skip';
-      expect(validate(page).some((error) => error.path.includes('/onMissingKey'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.path.includes('/onMissingKey'))).toBe(
+        true,
+      );
     });
   });
 });

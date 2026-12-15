@@ -22,7 +22,7 @@ import { validate as __m_validate_5 } from '../src/index';
 import inlineReport from '../fixtures/contract-valid/inline-report.json';
 import { type Page } from '../src/page';
 
-describe('composite-card', () => {
+describe('composite-card', (): void => {
   /**
    * 5.2 批次的协议判定:组合卡(容器)、分类明细(叶子)与同批的字段级增量。
    * 每一项一条正向、一条反向;组合卡的结构不变量逐条钉住报错文案,因为
@@ -136,12 +136,12 @@ describe('composite-card', () => {
 
   function messagesAt(page: unknown, path: string): string[] {
     return validate(page)
-      .filter((error) => error.path === path)
-      .map((error) => error.message);
+      .filter((error): boolean => error.path === path)
+      .map((error): string => error.message);
   }
 
-  describe('组合卡', () => {
-    it('接受一张装了指标卡、饼图与分类明细的卡，并进入组件目录', () => {
+  describe('组合卡', (): void => {
+    it('接受一张装了指标卡、饼图与分类明细的卡，并进入组件目录', (): void => {
       const parsed = parsePage(cardPage());
       expect(parsed.errors).toEqual([]);
       expect(parsed.ok).toBe(true);
@@ -156,19 +156,19 @@ describe('composite-card', () => {
       ]);
     });
 
-    it('只接受受控的标题图标，不接受任意资源路径', () => {
+    it('只接受受控的标题图标，不接受任意资源路径', (): void => {
       const page = cardPage();
       page.schemaVersion = '6.5';
       card(page).props.titleIcon = 'opportunity';
       expect(parsePage(page).errors).toEqual([]);
 
       card(page).props.titleIcon = '/assets/custom.svg';
-      expect(parsePage(page).errors.some((error) => error.path.endsWith('/props/titleIcon'))).toBe(
+      expect(parsePage(page).errors.some((error): boolean => error.path.endsWith('/props/titleIcon'))).toBe(
         true,
       );
     });
 
-    it('子组件白名单外的类型被拒绝，并说出白名单', () => {
+    it('子组件白名单外的类型被拒绝，并说出白名单', (): void => {
       const page = cardPage();
       children(page)[0] = {
         id: 'inner-table',
@@ -182,7 +182,7 @@ describe('composite-card', () => {
       ]);
     });
 
-    it('卡内不得再嵌套组合卡或 Tab 容器', () => {
+    it('卡内不得再嵌套组合卡或 Tab 容器', (): void => {
       for (const type of ['compositeCard', 'tabContainer']) {
         const page = cardPage();
         children(page)[0] = { id: 'inner-container', type, layout: { span: 12 }, props: {} };
@@ -192,7 +192,7 @@ describe('composite-card', () => {
       }
     });
 
-    it('至少要有一个子组件', () => {
+    it('至少要有一个子组件', (): void => {
       const page = cardPage();
       card(page).props.components = [];
       expect(messagesAt(page, '/sections/0/components/0/props/components')).toEqual([
@@ -200,7 +200,7 @@ describe('composite-card', () => {
       ]);
     });
 
-    it('纯容器不得声明 data 或 actions', () => {
+    it('纯容器不得声明 data 或 actions', (): void => {
       const page = cardPage();
       card(page).data = { main: 'tiers' };
       card(page).props.actions = [{ writeFilter: 'x', field: 'tier' }];
@@ -212,7 +212,7 @@ describe('composite-card', () => {
       ]);
     });
 
-    it('卡内禁止叠放层：layer 是分区内的层次，卡内没有分区可铺满', () => {
+    it('卡内禁止叠放层：layer 是分区内的层次，卡内没有分区可铺满', (): void => {
       const page = cardPage();
       children(page)[0].layout.layer = 'backdrop';
       expect(messagesAt(page, '/sections/0/components/0/props/components/0/layout/layer')).toEqual([
@@ -220,7 +220,7 @@ describe('composite-card', () => {
       ]);
     });
 
-    it('子组件 id 与顶层组件一起判重', () => {
+    it('子组件 id 与顶层组件一起判重', (): void => {
       const page = cardPage();
       children(page)[1].id = 'opportunity-total';
       expect(messagesAt(page, '/sections/0/components/0/props/components/1/id')).toEqual([
@@ -228,7 +228,7 @@ describe('composite-card', () => {
       ]);
     });
 
-    it('卡内子组件的数据槽与字段绑定照常判定', () => {
+    it('卡内子组件的数据槽与字段绑定照常判定', (): void => {
       const page = cardPage();
       children(page)[0].props.rows![0].valueField = 'tier';
       expect(
@@ -237,8 +237,8 @@ describe('composite-card', () => {
     });
   });
 
-  describe('分类明细', () => {
-    it('类别列必须是 dimension，度量列必须是 measure', () => {
+  describe('分类明细', (): void => {
+    it('类别列必须是 dimension，度量列必须是 measure', (): void => {
       const page = cardPage();
       const breakdown = children(page)[2];
       breakdown.props.categoryField = 'count';
@@ -252,7 +252,7 @@ describe('composite-card', () => {
       ]);
     });
 
-    it('同色同序：开了色点就必须与同页某个饼图绑同一个类别字段', () => {
+    it('同色同序：开了色点就必须与同页某个饼图绑同一个类别字段', (): void => {
       const page = cardPage();
       // 饼图改绑另一批类别取值，色点便没有可同色的扇区。
       page.dataSources.other = structuredClone(page.dataSources.tiers);
@@ -264,14 +264,14 @@ describe('composite-card', () => {
       ]);
     });
 
-    it('不开色点时不要求配对饼图', () => {
+    it('不开色点时不要求配对饼图', (): void => {
       const page = cardPage();
       children(page).splice(1, 1);
       children(page)[1].props.swatches = false;
       expect(validate(page)).toEqual([]);
     });
 
-    it('类别列列头三种表达各自成立：不写、文本、false', () => {
+    it('类别列列头三种表达各自成立：不写、文本、false', (): void => {
       const withoutLabel = cardPage();
       delete children(withoutLabel)[2].props.categoryLabel;
       expect(validate(withoutLabel)).toEqual([]);
@@ -284,7 +284,7 @@ describe('composite-card', () => {
       expect(validate(withoutHeader)).toEqual([]);
     });
 
-    it('列头不接受字符串哨兵：空串与 true 都不是「不要列头」的写法', () => {
+    it('列头不接受字符串哨兵：空串与 true 都不是「不要列头」的写法', (): void => {
       const base = '/sections/0/components/0/props/components/2/props/categoryLabel';
       for (const value of ['', true]) {
         const page = cardPage();
@@ -298,7 +298,7 @@ describe('composite-card', () => {
      * 分类明细上,而分类明细本身就是 5.2 能力,任何用到它的文档所需的最低次版本
      * 已经是 2。单独登记一条永远不会独立生效的能力只会让能力表变长。
      */
-    it('列头表达面不是新能力：用了 false 的文档所需最低次版本仍是分类明细那一档', () => {
+    it('列头表达面不是新能力：用了 false 的文档所需最低次版本仍是分类明细那一档', (): void => {
       const page = cardPage();
       children(page)[2].props.categoryLabel = false;
       expect(requiredMinorVersion(page)).toBe(
@@ -306,7 +306,7 @@ describe('composite-card', () => {
       );
     });
 
-    it('同色同序按「同数据源同字段」判定，换一个同名字段的数据源不算配对', () => {
+    it('同色同序按「同数据源同字段」判定，换一个同名字段的数据源不算配对', (): void => {
       const page = cardPage();
       page.dataSources.other = structuredClone(page.dataSources.tiers);
       children(page)[2].data = { main: 'other' };
@@ -318,7 +318,7 @@ describe('composite-card', () => {
     });
   });
 
-  describe('地图图例与 tooltip 扩展字段', () => {
+  describe('地图图例与 tooltip 扩展字段', (): void => {
     type MapPageDoc = {
       schemaVersion: string;
       id: string;
@@ -392,11 +392,11 @@ describe('composite-card', () => {
       });
     }
 
-    it('接受「标题 + 四档」图例与 tooltip 扩展字段', () => {
+    it('接受「标题 + 四档」图例与 tooltip 扩展字段', (): void => {
       expect(validate(mapPage())).toEqual([]);
     });
 
-    it('档位下界必须严格递增', () => {
+    it('档位下界必须严格递增', (): void => {
       const page = mapPage();
       page.sections[0].components[0].props.legend.bands[2].from = 1;
       expect(messagesAt(page, '/sections/0/components/0/props/legend/bands/2/from')).toEqual([
@@ -404,7 +404,7 @@ describe('composite-card', () => {
       ]);
     });
 
-    it('tooltip 扩展字段必须引用本组件数据槽里的字段', () => {
+    it('tooltip 扩展字段必须引用本组件数据槽里的字段', (): void => {
       const page = mapPage();
       page.sections[0].components[0].props.tooltipFields[0].field = 'missing';
       expect(messagesAt(page, '/sections/0/components/0/props/tooltipFields/0/field')).toEqual([
@@ -412,7 +412,7 @@ describe('composite-card', () => {
       ]);
     });
 
-    it('地域摘要按稳定维度值匹配，且所有绑定都经过字段契约校验', () => {
+    it('地域摘要按稳定维度值匹配，且所有绑定都经过字段契约校验', (): void => {
       const page = mapPage();
       page.schemaVersion = '6.5';
       page.sections[0].components[0].props.variant = 'regionalOverview';
@@ -430,7 +430,7 @@ describe('composite-card', () => {
       ).toEqual(['字段 missing 不在数据槽 main 的数据源 regions 中']);
     });
 
-    it('地域摘要只属于 regionalOverview，匹配值类型与字段标签必须有效', () => {
+    it('地域摘要只属于 regionalOverview，匹配值类型与字段标签必须有效', (): void => {
       const page = mapPage();
       page.schemaVersion = '6.5';
       page.sections[0].components[0].props.pinnedSummary = {
@@ -457,7 +457,7 @@ describe('composite-card', () => {
     });
   });
 
-  describe('同批的字段级增量', () => {
+  describe('同批的字段级增量', (): void => {
     function panelPage(columns: unknown) {
       return structuredClone({
         schemaVersion: '6.5',
@@ -485,7 +485,7 @@ describe('composite-card', () => {
       });
     }
 
-    it('keyValuePanel 的列数闭集接受 1，仍拒绝闭集外的取值', () => {
+    it('keyValuePanel 的列数闭集接受 1，仍拒绝闭集外的取值', (): void => {
       expect(validate(panelPage(1))).toEqual([]);
       expect(validate(panelPage(5))).toContainEqual(
         expect.objectContaining({ path: '/sections/0/components/0/props/columns' }),
@@ -534,7 +534,7 @@ describe('composite-card', () => {
       return structuredClone(page);
     }
 
-    it('ratio 的 scale 是只有 100 的闭集，开放数值等于在算子里引入乘法表达式', () => {
+    it('ratio 的 scale 是只有 100 的闭集，开放数值等于在算子里引入乘法表达式', (): void => {
       expect(validate(ratioPage(undefined))).toEqual([]);
       expect(validate(ratioPage(100))).toEqual([]);
       expect(validate(ratioPage(1000))).toContainEqual(
@@ -544,7 +544,7 @@ describe('composite-card', () => {
   });
 });
 
-describe('component-title', () => {
+describe('component-title', (): void => {
   function textDocument(): Record<string, any> {
     return {
       schemaVersion: '6.5',
@@ -587,8 +587,8 @@ describe('component-title', () => {
     };
   }
 
-  describe('组件标题 Props 规范', () => {
-    it('text 使用 props.title 并拒绝旧 heading', () => {
+  describe('组件标题 Props 规范', (): void => {
+    it('text 使用 props.title 并拒绝旧 heading', (): void => {
       expect(validate(textDocument())).toEqual([]);
       const legacy = textDocument();
       legacy.sections[0].components[0].props = { heading: '说明', body: '正文' };
@@ -599,7 +599,7 @@ describe('component-title', () => {
       );
     });
 
-    it('text 只在显式声明时把 body 解释为受控语义 HTML', () => {
+    it('text 只在显式声明时把 body 解释为受控语义 HTML', (): void => {
       const semantic = textDocument();
       semantic.sections[0].components[0].props = {
         title: '摘要',
@@ -618,7 +618,7 @@ describe('component-title', () => {
       );
     });
 
-    it('reportHeader 只在显式声明时把 subtitle 解释为受控语义 HTML', () => {
+    it('reportHeader 只在显式声明时把 subtitle 解释为受控语义 HTML', (): void => {
       const semantic = reportHeaderDocument();
       semantic.sections[0].components[0].props = {
         title: '经营简报',
@@ -636,17 +636,17 @@ describe('component-title', () => {
       );
     });
 
-    it('组件能力目录为每种组件声明标题能力', () => {
-      expect(componentCatalog.every((entry) => entry.title !== undefined)).toBe(true);
-      expect(componentCatalog.find((entry) => entry.type === 'reportHeader')?.title).toBe(
+    it('组件能力目录为每种组件声明标题能力', (): void => {
+      expect(componentCatalog.every((entry): boolean => entry.title !== undefined)).toBe(true);
+      expect(componentCatalog.find((entry): boolean => entry.type === 'reportHeader')?.title).toBe(
         'required',
       );
-      expect(componentCatalog.find((entry) => entry.type === 'aiSummary')?.title).toBe('optional');
+      expect(componentCatalog.find((entry): boolean => entry.type === 'aiSummary')?.title).toBe('optional');
     });
 
-    it('摘要默认选择 text，只在需求明确声明运行时 SSE 时选择 aiSummary', () => {
-      const text = componentCatalog.find((entry) => entry.type === 'text');
-      const aiSummary = componentCatalog.find((entry) => entry.type === 'aiSummary');
+    it('摘要默认选择 text，只在需求明确声明运行时 SSE 时选择 aiSummary', (): void => {
+      const text = componentCatalog.find((entry): boolean => entry.type === 'text');
+      const aiSummary = componentCatalog.find((entry): boolean => entry.type === 'aiSummary');
 
       expect(text?.chooseWhen.join('\n')).toContain('摘要默认');
       expect(aiSummary?.chooseWhen.join('\n')).toContain('明确声明运行时 SSE');
@@ -654,10 +654,10 @@ describe('component-title', () => {
   });
 });
 
-describe('metric-card', () => {
+describe('metric-card', (): void => {
   const validate = __m_validate_2;
-  describe('指标卡页面', () => {
-    it('拒绝指标卡行引用数据槽契约外的字段', () => {
+  describe('指标卡页面', (): void => {
+    it('拒绝指标卡行引用数据槽契约外的字段', (): void => {
       const document = {
         schemaVersion: '6.5',
         id: 'sales-summary',
@@ -711,7 +711,7 @@ describe('metric-card', () => {
       });
     });
 
-    it('值级链接必须绑定至少一个 navigate 或 openDetail 动作', () => {
+    it('值级链接必须绑定至少一个 navigate 或 openDetail 动作', (): void => {
       const document: {
         schemaVersion: string;
         id: string;
@@ -768,7 +768,7 @@ describe('metric-card', () => {
       expect(validate(document)).toEqual([]);
     });
 
-    it('支持 6.144 指标行 filterTable 与 selectTab 联动并校验目标列、枚举与版本', () => {
+    it('支持 6.144 指标行 filterTable 与 selectTab 联动并校验目标列、枚举与版本', (): void => {
       const makeDoc = (
         schemaVersion: string,
         action: Record<string, unknown>,
@@ -867,7 +867,7 @@ describe('metric-card', () => {
             on: 'click',
             filterTable: { componentId: 'decision-table', field: 'bizType', values: ['商务'] },
           }),
-        ).some((err) => err.message.includes('6.144')),
+        ).some((err): boolean => err.message.includes('6.144')),
       ).toBe(true);
 
       expect(
@@ -925,7 +925,7 @@ describe('metric-card', () => {
       );
     });
 
-    it('支持 6.146 子指标 changes[].action 联动并校验版本下限与目标引用', () => {
+    it('支持 6.146 子指标 changes[].action 联动并校验版本下限与目标引用', (): void => {
       const makeDoc = (
         schemaVersion: string,
         changeAction: Record<string, unknown>,
@@ -1083,7 +1083,7 @@ describe('metric-card', () => {
       );
     });
 
-    it('支持 6.147 指标行与子指标 scrollTo 锚点跳转，创作期检测同名歧义且运行时校验不阻断', () => {
+    it('支持 6.147 指标行与子指标 scrollTo 锚点跳转，创作期检测同名歧义且运行时校验不阻断', (): void => {
       const makeDoc = (
         schemaVersion: string,
         rowAction: Record<string, unknown>,
@@ -1179,35 +1179,35 @@ describe('metric-card', () => {
   });
 });
 
-describe('metric-before', () => {
+describe('metric-before', (): void => {
   const parsePage = __m_parsePage_2;
   const validate = __m_validate_3;
   const example = () =>
     JSON.parse(readFileSync('packages/page/tests/fixtures/metric-before-legacy.json', 'utf8'));
   const cards = (page: ReturnType<typeof example>) =>
-    page.sections.find((section: { id: string }) => section.id === 'equation').components;
+    page.sections.find((section: { id: string }): boolean => section.id === 'equation').components;
 
-  describe('指标卡前置连接文字', () => {
-    it('验收原有声明：四张卡各占三列，连接文字不再作为组件占列', () => {
+  describe('指标卡前置连接文字', (): void => {
+    it('验收原有声明：四张卡各占三列，连接文字不再作为组件占列', (): void => {
       const page = example();
       const original = structuredClone(page);
       expect(parsePage(page).ok).toBe(true);
-      expect(cards(page).map((card: { layout: { span: number } }) => card.layout.span)).toEqual([
+      expect(cards(page).map((card: { layout: { span: number } }): number => card.layout.span)).toEqual([
         3, 3, 3, 3,
       ]);
       expect(
         cards(page).map(
-          (card: { layout: { before?: { text: string } } }) => card.layout.before?.text,
+          (card: { layout: { before?: { text: string } } }): string | undefined => card.layout.before?.text,
         ),
       ).toEqual([undefined, '=', '+', '+']);
       expect(page).toEqual(original);
     });
-    it.each([4, 8, 12, 16, 24, undefined])('支持受控间距 %s', (gap) => {
+    it.each([4, 8, 12, 16, 24, undefined])('支持受控间距 %s', (gap): void => {
       const page = example();
       cards(page)[1].layout.before.gap = gap;
       expect(parsePage(page).ok).toBe(true);
     });
-    it.each([-1, 0, 7, 32, '8', '8px'])('拒绝非法间距 %s', (gap) => {
+    it.each([-1, 0, 7, 32, '8', '8px'])('拒绝非法间距 %s', (gap): void => {
       const page = example();
       cards(page)[1].layout.before.gap = gap;
       expect(parsePage(page).ok).toBe(false);
@@ -1224,9 +1224,9 @@ describe('metric-before', () => {
       'previous',
       'after',
       'version',
-    ])('拒绝超出首期范围：%s', (kind) => {
+    ])('拒绝超出首期范围：%s', (kind): void => {
       const page = example();
-      const section = page.sections.find((s: { id: string }) => s.id === 'equation');
+      const section = page.sections.find((s: { id: string }): boolean => s.id === 'equation');
       if (kind === 'report') {
         page.layout = 'report';
       }
@@ -1274,10 +1274,10 @@ describe('metric-before', () => {
       }
       expect(parsePage(page).ok).toBe(false);
       if (kind === 'version') {
-        expect(validate(page).some((error) => error.path.endsWith('/layout/before'))).toBe(true);
+        expect(validate(page).some((error): boolean => error.path.endsWith('/layout/before'))).toBe(true);
       }
     });
-    it('缺失可选参数只移除对应连接，不删除指标卡或改写原文', () => {
+    it('缺失可选参数只移除对应连接，不删除指标卡或改写原文', (): void => {
       const page = example();
       page.params = [{ id: 'connector', type: 'string', required: false }];
       cards(page)[1].layout.before.text = { param: 'connector' };
@@ -1286,12 +1286,12 @@ describe('metric-before', () => {
       if (!parsed.ok) {
         return;
       }
-      const section = parsed.page.sections.find((s) => s.id === 'equation')!;
+      const section = parsed.page.sections.find((s): boolean => s.id === 'equation')!;
       expect(section.components).toHaveLength(4);
       expect(section.components[1].layout).not.toHaveProperty('before');
       expect(cards(page)[1].layout.before.text).toEqual({ param: 'connector' });
     });
-    it('首卡 before 保留声明，实际是否显示由相邻排布决定', () => {
+    it('首卡 before 保留声明，实际是否显示由相邻排布决定', (): void => {
       const page = example();
       cards(page)[0].layout.before = { text: '其中' };
       expect(parsePage(page).ok).toBe(true);
@@ -1299,7 +1299,7 @@ describe('metric-before', () => {
   });
 });
 
-describe('metric-primary-detail', () => {
+describe('metric-primary-detail', (): void => {
   const parsePage = __m_parsePage_3;
   const validate = __m_validate_4;
   const versionPolicy = __m_versionPolicy_2;
@@ -1308,20 +1308,20 @@ describe('metric-primary-detail', () => {
       readFileSync('packages/page/fixtures/contract-valid/metric-card-primary-detail.json', 'utf8'),
     );
 
-  describe('主指标与多行次级指标', () => {
-    it('接受真实演示页的0/1/3/6行，校验不改变原始声明', () => {
+  describe('主指标与多行次级指标', (): void => {
+    it('接受真实演示页的0/1/3/6行，校验不改变原始声明', (): void => {
       const page = example();
       const original = structuredClone(page);
       expect(parsePage(page).ok).toBe(true);
       expect(
         page.sections[0].components.map(
-          (card: { props: { secondaryRows?: unknown[] } }) => card.props.secondaryRows?.length ?? 0,
+          (card: { props: { secondaryRows?: unknown[] } }): number => card.props.secondaryRows?.length ?? 0,
         ),
       ).toEqual([0, 1, 3, 6]);
       expect(page).toEqual(original);
     });
 
-    it('次级指标数量没有人为上限', () => {
+    it('次级指标数量没有人为上限', (): void => {
       const page = example();
       const props = page.sections[0].components[1].props;
       props.secondaryRows = Array.from({ length: 20 }, () =>
@@ -1330,7 +1330,7 @@ describe('metric-primary-detail', () => {
       expect(parsePage(page).ok).toBe(true);
     });
 
-    it('拒绝把多个主指标塞进主次指标形态', () => {
+    it('拒绝把多个主指标塞进主次指标形态', (): void => {
       const page = example();
       const props = page.sections[0].components[0].props;
       props.rows.push(structuredClone(props.rows[0]));
@@ -1341,15 +1341,15 @@ describe('metric-primary-detail', () => {
       });
     });
 
-    it('新形态的版本下限生效', () => {
+    it('新形态的版本下限生效', (): void => {
       const page = example();
       page.schemaVersion = '6.64';
-      expect(validate(page).some((error) => error.message.includes('由 6.65 引入'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('由 6.65 引入'))).toBe(true);
       page.schemaVersion = versionPolicy.current;
       expect(parsePage(page).ok).toBe(true);
     });
 
-    it('次级指标复用字段契约，未知字段不会静默显示为空', () => {
+    it('次级指标复用字段契约，未知字段不会静默显示为空', (): void => {
       const page = example();
       page.sections[0].components[1].props.secondaryRows[0].valueField.field = 'unknown';
       expect(validate(page)).toContainEqual({
@@ -1359,19 +1359,19 @@ describe('metric-primary-detail', () => {
       });
     });
 
-    it('指标值链接必须显式声明动作', () => {
+    it('指标值链接必须显式声明动作', (): void => {
       const page = example();
       const props = page.sections[1].components[1].props;
       props.secondaryRows = [props.secondaryRows[0]];
       delete props.actions;
-      expect(validate(page).some((error) => error.path.endsWith('/secondaryRows/0/link'))).toBe(
+      expect(validate(page).some((error): boolean => error.path.endsWith('/secondaryRows/0/link'))).toBe(
         true,
       );
       props.secondaryRows[0].link = false;
       expect(parsePage(page).ok).toBe(true);
     });
 
-    it('旧形态仍然允许多个主行', () => {
+    it('旧形态仍然允许多个主行', (): void => {
       const page = example();
       const props = page.sections[0].components[0].props;
       props.variant = 'compactStack';
@@ -1381,16 +1381,16 @@ describe('metric-primary-detail', () => {
   });
 });
 
-describe('secondary-metric-bindings', () => {
+describe('secondary-metric-bindings', (): void => {
   const validate = __m_validate_5;
-  test('secondary metric rows validate field existence and measure role like primary rows', () => {
+  test('secondary metric rows validate field existence and measure role like primary rows', (): void => {
     for (const valueField of ['missing', 'region']) {
       const document = structuredClone(inlineReport);
       Object.assign(document.dataSources.overview.fields, {
         region: { type: 'string', role: 'dimension' },
       });
-      Object.assign(document.dataSources.overview.source.rows[0]!, { region: '北京' });
-      const metric = document.sections[0]!.components[1]!;
+      Object.assign(document.dataSources.overview.source.rows[0], { region: '北京' });
+      const metric = document.sections[0].components[1];
       Object.assign(metric.props, {
         secondaryRows: [{ label: '次指标', valueField }],
         secondaryTitle: '次面板',
@@ -1403,9 +1403,9 @@ describe('secondary-metric-bindings', () => {
     }
   });
 
-  test('secondary changes validate their measure binding', () => {
+  test('secondary changes validate their measure binding', (): void => {
     const document = structuredClone(inlineReport);
-    Object.assign(document.sections[0]!.components[1]!.props, {
+    Object.assign(document.sections[0].components[1].props, {
       secondaryRows: [
         { label: '次指标', valueField: 'gmv', changes: [{ label: '变化', field: 'missing' }] },
       ],
@@ -1418,7 +1418,7 @@ describe('secondary-metric-bindings', () => {
   });
 });
 
-describe('detail-views', () => {
+describe('detail-views', (): void => {
   const validate = __m_validate_6;
   const fixture = (): Page =>
     JSON.parse(
@@ -1427,10 +1427,10 @@ describe('detail-views', () => {
         'utf8',
       ),
     );
-  describe('detail view contract', () => {
-    it('accepts declared view, required row binding and complete result table', () =>
+  describe('detail view contract', (): void => {
+    it('accepts declared view, required row binding and complete result table', (): void =>
       expect(validate(fixture())).toEqual([]));
-    it('validates column navigation bindings and rejects conflicting column actions', () => {
+    it('validates column navigation bindings and rejects conflicting column actions', (): void => {
       const page = fixture();
       const component = page.sections[1].components[0];
       if (component.type !== 'table') {
@@ -1443,13 +1443,13 @@ describe('detail-views', () => {
       column.navigate = { href: '/customer', query: { id: { source: 'row', field: 'name' } } };
       expect(validate(page)).toEqual([]);
       column.navigate.query!.id = { source: 'row', field: 'missing' };
-      expect(validate(page).some((error) => error.message.includes('可传参'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('可传参'))).toBe(true);
       column.openDetail = { surface: 'modal', fields: [{ label: '客户', field: 'name' }] };
-      expect(validate(page).some((error) => error.message.includes('不得冲突'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('不得冲突'))).toBe(true);
     });
     it.each(['version', 'unknown-view', 'binding', 'recursive', 'visible-filter', 'window'])(
       'rejects unsafe or incomplete view %s',
-      (kind) => {
+      (kind): void => {
         const page = fixture();
         const component = page.sections[1].components[0];
         if (component.type !== 'table') {

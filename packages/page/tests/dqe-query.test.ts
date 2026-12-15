@@ -1,3 +1,6 @@
+import type { FieldValue } from '../src/fields/field';
+import type { TypedError } from '../src/errors';
+import type { DqeQueryDefinition } from '../src/query/query-primitives';
 import { describe, expect, it } from 'vitest';
 import { parsePage, validate } from '../src/validate';
 import { readFileSync } from 'node:fs';
@@ -26,7 +29,7 @@ import {
 import { evaluateCondition, type ConditionContext } from '../src/condition';
 import { conditionZ } from '../src/schema/condition';
 
-describe('dqe-query', () => {
+describe('dqe-query', (): void => {
   // 输入尚未经校验，允许测试非法映射、公式和不同组件的字段。
   interface RawQueryInput {
     schemaVersion: string;
@@ -135,8 +138,8 @@ describe('dqe-query', () => {
     };
   }
 
-  describe('raw DQE 页面查询', () => {
-    it('使用现有查询字段映射归一化内嵌初始行', () => {
+  describe('raw DQE 页面查询', (): void => {
+    it('使用现有查询字段映射归一化内嵌初始行', (): void => {
       const document = rawPage();
       document.dataSources.overview.source.initial = {
         capturedAt: '2026-08-05T15:32:01+08:00',
@@ -157,11 +160,11 @@ describe('dqe-query', () => {
       expect(source.initial?.rows).toEqual([{ level: '卓越NA', count: 15 }]);
     });
 
-    it('显式结果字段映射、筛选绑定与标量行匹配通过校验', () => {
+    it('显式结果字段映射、筛选绑定与标量行匹配通过校验', (): void => {
       expect(validate(rawPage())).toEqual([]);
     });
 
-    it('拒绝隐式字段映射与未覆盖的 DQE 输出', () => {
+    it('拒绝隐式字段映射与未覆盖的 DQE 输出', (): void => {
       const page = rawPage();
       delete page.dataSources.overview.fields.count.queryField;
       expect(validate(page)).toEqual(
@@ -173,7 +176,7 @@ describe('dqe-query', () => {
       );
     });
 
-    it('拒绝多个页面字段映射同一个 DQE 字段', () => {
+    it('拒绝多个页面字段映射同一个 DQE 字段', (): void => {
       const page = rawPage();
       page.dataSources.overview.fields.duplicate = {
         queryField: 'NA客户数',
@@ -187,7 +190,7 @@ describe('dqe-query', () => {
       );
     });
 
-    it('使用公式指标的 alias 作为 DQE 响应字段', () => {
+    it('使用公式指标的 alias 作为 DQE 响应字段', (): void => {
       const page = rawPage();
       page.dataSources.overview.source.query.body.dsl_list[0].output_metrics = [
         { formula: 'COUNT(*)', alias: '数量' },
@@ -197,7 +200,7 @@ describe('dqe-query', () => {
       expect(validate(page)).toEqual([]);
     });
 
-    it('接受 DQE 时间粒度返回列且保留旧页面的基础列名', () => {
+    it('接受 DQE 时间粒度返回列且保留旧页面的基础列名', (): void => {
       const page = rawPage();
       const item = page.dataSources.overview.source.query.body.dsl_list[0];
       item.output_dims = ['周期'];
@@ -219,7 +222,7 @@ describe('dqe-query', () => {
       );
     });
 
-    it('递归映射一层对象数组并以 detail 角色交给明细排行卡', () => {
+    it('递归映射一层对象数组并以 detail 角色交给明细排行卡', (): void => {
       const page = rawPage();
       page.dataSources.overview.fields.attributions = {
         queryField: '云服务流水归因明细',
@@ -302,7 +305,7 @@ describe('dqe-query', () => {
       ]);
     });
 
-    it('把嵌套明细维度类型错误定位到明细项与原始字段', () => {
+    it('把嵌套明细维度类型错误定位到明细项与原始字段', (): void => {
       const page = rawPage();
       page.dataSources.overview.fields.attributions = {
         queryField: '归因明细',
@@ -331,7 +334,7 @@ describe('dqe-query', () => {
       );
     });
 
-    it('把 DQE 语义 HTML 映射为受控 detail 字段', () => {
+    it('把 DQE 语义 HTML 映射为受控 detail 字段', (): void => {
       const page = rawPage();
       page.dataSources.overview.fields.attributions = {
         queryField: '归因明细HTML',
@@ -377,7 +380,7 @@ describe('dqe-query', () => {
       );
     });
 
-    it('拒绝超过上限的 DQE 语义 HTML', () => {
+    it('拒绝超过上限的 DQE 语义 HTML', (): void => {
       const page = rawPage();
       page.dataSources.overview.fields.attributions = {
         queryField: '归因明细HTML',
@@ -403,7 +406,7 @@ describe('dqe-query', () => {
       );
     });
 
-    it('多数据槽表格要求所有数据槽声明同类型维度 rowKey', () => {
+    it('多数据槽表格要求所有数据槽声明同类型维度 rowKey', (): void => {
       const page = rawPage();
       page.dataSources.compare = structuredClone(page.dataSources.overview);
       page.sections[0].components = [
@@ -432,13 +435,13 @@ describe('dqe-query', () => {
   });
 });
 
-describe('dqe-object-query', () => {
+describe('dqe-object-query', (): void => {
   const load = () =>
     JSON.parse(readFileSync('pages/capabilities/query/query-execution-and-objects.json', 'utf8'));
   const objectQuery = (page = load()) => page.dataSources.records.source.query;
 
-  describe('DQE object page contract', () => {
-    it('validates the actual Dashboard with window bindings, complete computation and mixed query association', () => {
+  describe('DQE object page contract', (): void => {
+    it('validates the actual Dashboard with window bindings, complete computation and mixed query association', (): void => {
       expect(validate(load())).toEqual([]);
     });
     it.each([
@@ -450,7 +453,7 @@ describe('dqe-object-query', () => {
       'time-format',
       'field-condition',
       'version',
-    ])('rejects %s', (kind) => {
+    ])('rejects %s', (kind): void => {
       const page = load();
       const query = objectQuery(page);
       const item = query.body.dsl_list[0];
@@ -480,12 +483,12 @@ describe('dqe-object-query', () => {
       }
       expect(validate(page).length).toBeGreaterThan(0);
     });
-    it('does not impose a role inferred from output_fields', () => {
+    it('does not impose a role inferred from output_fields', (): void => {
       const page = load();
       page.dataSources.records.fields.business.role = 'measure';
-      expect(validate(page).some((error) => error.message.includes('DQE 维度'))).toBe(false);
+      expect(validate(page).some((error): boolean => error.message.includes('DQE 维度'))).toBe(false);
     });
-    it('checks object output consistency across query mode branches', () => {
+    it('checks object output consistency across query mode branches', (): void => {
       const page = load();
       const query = objectQuery(page);
       const leaf = { body: query.body, filterBindings: query.filterBindings };
@@ -508,9 +511,9 @@ describe('dqe-object-query', () => {
       delete query.filterBindings;
       expect(validate(page)).toEqual([]);
       query.queryModes.cases.b.body.dsl_list[0].output_fields.pop();
-      expect(validate(page).some((error) => error.message.includes('相同字段'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('相同字段'))).toBe(true);
     });
-    it('resolves object dimension and paired date parameters without mutating the saved body', () => {
+    it('resolves object dimension and paired date parameters without mutating the saved body', (): void => {
       const page = load();
       const query = objectQuery(page);
       delete query.filterBindings;
@@ -574,14 +577,14 @@ describe('dqe-object-query', () => {
       query.body.dsl_list[0].filter.fields.pop();
       expect(validate(page).length).toBeGreaterThan(0);
     });
-    it('uses explicit calendar formats', () => {
+    it('uses explicit calendar formats', (): void => {
       expect(objectDateBoundary('2025-02', true, 'datetime')).toBe('2025-02-28 23:59:59');
       expect(objectDateBoundary('2025-02-03', false, 'iso')).toBe('2025-02-03');
       expect(objectDateBoundary('2025-02', false, 'compact')).toBe('202502');
     });
   });
 
-  it('supports month windows and explicit legacy binding migration for object queries', async () => {
+  it('supports month windows and explicit legacy binding migration for object queries', async (): Promise<void> => {
     const { migrateParamBindings, resolvePageParams } = await import('../src');
     const page = load();
     const query = objectQuery(page);
@@ -607,7 +610,7 @@ describe('dqe-object-query', () => {
     };
     query.body.dsl_list[0].filter.fields = [];
     page.dataSources = { records: page.dataSources.records };
-    page.sections = [page.sections.find((s: { id: string }) => s.id === 'object')!];
+    page.sections = [page.sections.find((s: { id: string }): boolean => s.id === 'object')];
     delete page.sections[0].components[0].props.columns[1].selection;
     const migrated = migrateParamBindings(page);
     if (!migrated.ok) {
@@ -627,7 +630,7 @@ describe('dqe-object-query', () => {
     });
   });
 
-  it('extracts simple object equality parameters and round trips the original query', async () => {
+  it('extracts simple object equality parameters and round trips the original query', async (): Promise<void> => {
     const { extractPageParams, applyPageParamSelection } = await import('../src');
     const page = load();
     const query = objectQuery(page);
@@ -657,7 +660,7 @@ describe('dqe-object-query', () => {
     expect(applied.originalValues).toMatchObject({ [extraction.candidates[0].id]: ['B001'] });
   });
 
-  it('permits object and metric mode branches with the same explicit result contract', () => {
+  it('permits object and metric mode branches with the same explicit result contract', (): void => {
     const page = load();
     const query = objectQuery(page);
     const leaf = { body: query.body, filterBindings: query.filterBindings };
@@ -687,7 +690,7 @@ describe('dqe-object-query', () => {
   });
 });
 
-describe('query-language', () => {
+describe('query-language', (): void => {
   function dqeQuery(order?: unknown): PageQuery {
     const item: JsonObject = {
       output_dims: ['区域'],
@@ -748,8 +751,8 @@ describe('query-language', () => {
     };
   }
 
-  describe('查询协议闭集(language 判别联合)', () => {
-    it('闭集当前仅 dqe,isQueryLanguage 对集外取值失败关闭', () => {
+  describe('查询协议闭集(language 判别联合)', (): void => {
+    it('闭集当前仅 dqe,isQueryLanguage 对集外取值失败关闭', (): void => {
       expect(QUERY_LANGUAGES).toEqual(['dqe']);
       expect(isQueryLanguage('dqe')).toBe(true);
       for (const outside of ['graphql', 'rest', 'sql', '', undefined, null, 42]) {
@@ -757,7 +760,7 @@ describe('query-language', () => {
       }
     });
 
-    it('页面文档校验拒绝闭集之外的 language,dqe 分支原样通过', () => {
+    it('页面文档校验拒绝闭集之外的 language,dqe 分支原样通过', (): void => {
       expect(validate(queryPage('dqe'))).toEqual([]);
       const errors = validate(queryPage('graphql'));
       expect(errors.length).toBeGreaterThan(0);
@@ -769,12 +772,12 @@ describe('query-language', () => {
     });
   });
 
-  describe('查询定义自述的分页能力(协议中立)', () => {
-    it('dqe 分支声明合法 order.limit 时返回每页行数', () => {
+  describe('查询定义自述的分页能力(协议中立)', (): void => {
+    it('dqe 分支声明合法 order.limit 时返回每页行数', (): void => {
       expect(declaredPaginationLimit(dqeQuery({ offset: 0, limit: 10 }))).toBe(10);
     });
 
-    it('未声明或声明不合法时返回 undefined', () => {
+    it('未声明或声明不合法时返回 undefined', (): void => {
       expect(declaredPaginationLimit(dqeQuery())).toBeUndefined();
       expect(declaredPaginationLimit(dqeQuery({}))).toBeUndefined();
       expect(declaredPaginationLimit(dqeQuery({ limit: 0 }))).toBeUndefined();
@@ -788,7 +791,7 @@ describe('query-language', () => {
   });
 });
 
-describe('query-modes', () => {
+describe('query-modes', (): void => {
   const load = () =>
     JSON.parse(
       readFileSync(
@@ -797,13 +800,13 @@ describe('query-modes', () => {
       ),
     );
 
-  describe('fixed single-select query branches', () => {
-    it('validates the actual chart page and discovers the selector and per-case predicates', () => {
+  describe('fixed single-select query branches', (): void => {
+    it('validates the actual chart page and discovers the selector and per-case predicates', (): void => {
       const page = load();
       expect(validate(page)).toEqual([]);
       const query = page.dataSources['amount-trend'].source.query;
       expect(queryFilterIds(query)).toEqual(['business', 'qmode-region']);
-      expect(queryLeaves(query).map((leaf) => leaf.body.dsl_list[0].output_metrics)).toEqual([
+      expect(queryLeaves(query).map((leaf): JsonValue => leaf.body.dsl_list[0].output_metrics)).toEqual([
         ['签约金额'],
         ['商机金额'],
       ]);
@@ -818,7 +821,7 @@ describe('query-modes', () => {
       'unknown-field',
       'selector-predicate',
       'time-and-dimension',
-    ])('rejects %s', (kind) => {
+    ])('rejects %s', (kind): void => {
       const page = load();
       const query = page.dataSources['amount-trend'].source.query;
       const cases = query.queryModes.cases;
@@ -854,11 +857,11 @@ describe('query-modes', () => {
       }
       expect(validate(page).length).toBeGreaterThan(0);
     });
-    it('also accepts a required single enum without a filterGroup', () => {
+    it('also accepts a required single enum without a filterGroup', (): void => {
       const page = load();
-      const components = page.sections.find((s: { id: string }) => s.id === 'qmode-overview')
+      const components = page.sections.find((s: { id: string }): boolean => s.id === 'qmode-overview')
         .components[0].props.components;
-      const business = page.filters.find((f: { id: string }) => f.id === 'business');
+      const business = page.filters.find((f: { id: string }): boolean => f.id === 'business');
       const control = components.shift();
       business.options = control.props.options;
       business.selection = { mode: 'single', required: true };
@@ -866,15 +869,15 @@ describe('query-modes', () => {
       business.selection.mode = 'multiple';
       expect(validate(page).length).toBeGreaterThan(0);
     });
-    it('gates the feature at 6.50', () => {
+    it('gates the feature at 6.50', (): void => {
       const page = load();
       page.schemaVersion = '6.49';
-      expect(validate(page).some((error) => error.message.includes('6.50'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('6.50'))).toBe(true);
     });
-    it('gates branch response mappings at 6.57', () => {
+    it('gates branch response mappings at 6.57', (): void => {
       const page = load();
       page.schemaVersion = '6.56';
-      expect(validate(page).some((error) => error.message.includes('6.57'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('6.57'))).toBe(true);
     });
     it.each([
       'missing',
@@ -884,7 +887,7 @@ describe('query-modes', () => {
       'missing-branch',
       'fake-alias',
       'initial',
-    ])('rejects invalid response mapping: %s', (kind) => {
+    ])('rejects invalid response mapping: %s', (kind): void => {
       const page = load();
       const source = page.dataSources['amount-trend'];
       const leaf = source.source.query.queryModes.cases.opportunities;
@@ -911,13 +914,13 @@ describe('query-modes', () => {
       }
       expect(validate(page).length).toBeGreaterThan(0);
     });
-    it('accepts explicit formula columns without treating ordinary metrics as formulas', () => {
+    it('accepts explicit formula columns without treating ordinary metrics as formulas', (): void => {
       const page = load();
       const leaf = page.dataSources['amount-trend'].source.query.queryModes.cases.opportunities;
       leaf.body.dsl_list[0].output_metrics = [{ formula: 'COUNT(*)', alias: '商机金额' }];
       expect(validate(page)).toEqual([]);
     });
-    it('uses one coherent assignment when query branches and field selection share an enum', () => {
+    it('uses one coherent assignment when query branches and field selection share an enum', (): void => {
       const page = JSON.parse(
         readFileSync(
           'packages/page/fixtures/contract-valid/query-mode-binding-branches-page.json',
@@ -955,7 +958,7 @@ describe('query-modes', () => {
       { type: 'dimension', values: ['unknown'] },
       { type: 'timeRange', mode: 'contracts' },
       { type: 'dimension', values: ['__proto__'] },
-    ])('rejects invalid runtime choice %j without a first-case fallback', (value) => {
+    ])('rejects invalid runtime choice %j without a first-case fallback', (value): void => {
       const parsed = parsePage(load());
       if (!parsed.ok) {
         throw Error('page');
@@ -964,11 +967,11 @@ describe('query-modes', () => {
       if (source.type !== 'query') {
         throw Error('source');
       }
-      expect(() =>
+      expect((): DqeQueryDefinition & { body: NonNullable<DqeQueryDefinition['body']> } =>
         selectQuery(source.query, new Map(value ? [['business', value]] : [])),
       ).toThrow();
     });
-    it('checks the complete selection product before expanding variants', () => {
+    it('checks the complete selection product before expanding variants', (): void => {
       const page = load();
       const source = page.dataSources['amount-trend'];
       page.dataSources = {};
@@ -1003,7 +1006,7 @@ describe('query-modes', () => {
           selection: { mode: 'single', required: true },
         });
       }
-      expect(() => validate(page)).not.toThrow();
+      expect((): TypedError[] => validate(page)).not.toThrow();
       expect(validate(page)).toContainEqual(
         expect.objectContaining({ path: '/dataSources', message: '查询模式组合超过4096' }),
       );
@@ -1011,7 +1014,7 @@ describe('query-modes', () => {
   });
 });
 
-describe('query-numeric-tolerance', () => {
+describe('query-numeric-tolerance', (): void => {
   const number: QueryFieldDefinition = {
     queryField: '数值',
     type: 'number',
@@ -1026,8 +1029,8 @@ describe('query-numeric-tolerance', () => {
     nullable: false,
   };
 
-  describe('查询数值度量容错', () => {
-    it.each([number, money])('$type 未返回属性时保留行和字段，置空并按字段汇总告警', (field) => {
+  describe('查询数值度量容错', (): void => {
+    it.each([number, money])('$type 未返回属性时保留行和字段，置空并按字段汇总告警', (field): void => {
       const input = [{ 编码: 'A', 数值: 0 }, { 编码: 'B' }, { 编码: 'C', 数值: -4 }, { 编码: 'D' }];
       const original = structuredClone(input);
       const result = normalizeQueryRows(input, {
@@ -1056,7 +1059,7 @@ describe('query-numeric-tolerance', () => {
       expect(JSON.stringify(result)).not.toContain('cellFallbacks');
     });
 
-    it('整列数值未返回也保留声明字段，可空声明仍记录缺列告警', () => {
+    it('整列数值未返回也保留声明字段，可空声明仍记录缺列告警', (): void => {
       const result = normalizeQueryRows([{}, {}], { value: { ...number, nullable: true } });
       expect(result).toMatchObject({
         ok: true,
@@ -1072,7 +1075,7 @@ describe('query-numeric-tolerance', () => {
       });
     });
 
-    it.each([number, money])('$type 保留有效值和全部行，不把缺失、布尔或对象变成零', (field) => {
+    it.each([number, money])('$type 保留有效值和全部行，不把缺失、布尔或对象变成零', (field): void => {
       const values = [
         10,
         '--',
@@ -1094,13 +1097,13 @@ describe('query-numeric-tolerance', () => {
         '1,000',
         '12%',
       ];
-      const input = values.map((value) => ({ 数值: value }));
+      const input = values.map((value): { 数值: {} | null } => ({ 数值: value }));
       const result = normalizeQueryRows(input, { value: field });
       expect(result.ok).toBe(true);
       if (!result.ok) {
         throw Error('数值异常不得阻断查询');
       }
-      expect(result.rows.map((row) => row.value)).toEqual([
+      expect(result.rows.map((row): FieldValue => row.value)).toEqual([
         10,
         null,
         null,
@@ -1124,7 +1127,7 @@ describe('query-numeric-tolerance', () => {
       expect(JSON.stringify(result.warnings)).not.toContain('bad');
     });
 
-    it('可空数值的正常 null 不告警；十进制、科学计数法转为有限数字', () => {
+    it('可空数值的正常 null 不告警；十进制、科学计数法转为有限数字', (): void => {
       const result = normalizeQueryRows([{ 数值: null }, { 数值: '1e2' }, { 数值: '-.5' }], {
         value: { ...number, nullable: true },
       });
@@ -1138,9 +1141,9 @@ describe('query-numeric-tolerance', () => {
       expect(missing).not.toHaveProperty('warnings');
     });
 
-    it('大批异常只按字段和原因计数，诊断大小不随行数增长', () => {
+    it('大批异常只按字段和原因计数，诊断大小不随行数增长', (): void => {
       const result = normalizeQueryRows(
-        Array.from({ length: 1000 }, () => ({ 数值: '--' })),
+        Array.from({ length: 1000 }, (): { 数值: string } => ({ 数值: '--' })),
         { value: number },
       );
       expect(result).toMatchObject({
@@ -1154,7 +1157,7 @@ describe('query-numeric-tolerance', () => {
       }
     });
 
-    it('嵌套明细的数值项采用相同规则，但维度和结构继续严格校验', () => {
+    it('嵌套明细的数值项采用相同规则，但维度和结构继续严格校验', (): void => {
       const detail: QueryFieldDefinition = {
         queryField: '明细',
         type: 'recordList',
@@ -1191,7 +1194,7 @@ describe('query-numeric-tolerance', () => {
       }
     });
 
-    it('缺维度字段、行结构与 inline 继续严格；标量失配保留展示证据而不提升类型', () => {
+    it('缺维度字段、行结构与 inline 继续严格；标量失配保留展示证据而不提升类型', (): void => {
       expect(normalizeQueryRows([{}], { value: { ...number, role: 'dimension' } })).toMatchObject({
         ok: false,
         issues: [
@@ -1229,8 +1232,8 @@ describe('query-numeric-tolerance', () => {
   });
 });
 
-describe('display-query-rows', () => {
-  it('保留原型同名的查询字段、明细和页面字段，不改变结果行原型', () => {
+describe('display-query-rows', (): void => {
+  it('保留原型同名的查询字段、明细和页面字段，不改变结果行原型', (): void => {
     const fields: Record<string, QueryDataSourceFieldDefinition> = {
       ['__proto__']: { queryField: 'constructor', type: 'string', role: 'dimension' },
       constructor: {
@@ -1254,7 +1257,7 @@ describe('display-query-rows', () => {
     }
   });
 
-  it('仅将真实存在的列降级证据写入快照，保留原型同名列及其空值', () => {
+  it('仅将真实存在的列降级证据写入快照，保留原型同名列及其空值', (): void => {
     const fields: Record<string, QueryDataSourceFieldDefinition> = {
       ['__proto__']: { queryField: 'n', type: 'number', role: 'measure' },
       ok: { queryField: 'str', type: 'string', role: 'dimension' },
@@ -1274,7 +1277,7 @@ describe('display-query-rows', () => {
     expect(normalizeDisplayQueryRows(display.rows, fields, true)).toStrictEqual(display);
   });
 
-  it('其他列出现降级时，原型同名但无证据的列仍为空', () => {
+  it('其他列出现降级时，原型同名但无证据的列仍为空', (): void => {
     const display = normalizeDisplayQueryRows([{ str: 42 }], {
       ok: { queryField: 'str', type: 'string', role: 'dimension' },
     });
@@ -1283,7 +1286,7 @@ describe('display-query-rows', () => {
     }
   });
 
-  it('keeps valid nested detail mappings in both raw and normalized field spaces', () => {
+  it('keeps valid nested detail mappings in both raw and normalized field spaces', (): void => {
     const fields: Record<string, QueryDataSourceFieldDefinition> = {
       details: {
         queryField: 'RAW',
@@ -1301,7 +1304,7 @@ describe('display-query-rows', () => {
     expect(normalizeQueryRows([{ RAW: { invalid: true } }], fields).ok).toBe(false);
   });
 
-  it('retains multiple scalar fallbacks without consuming them as typed values', () => {
+  it('retains multiple scalar fallbacks without consuming them as typed values', (): void => {
     const fields: Record<string, QueryDataSourceFieldDefinition> = {
       a: { queryField: 'A', type: 'string', role: 'dimension' },
       b: { queryField: 'B', type: 'number', role: 'measure' },
@@ -1315,7 +1318,7 @@ describe('display-query-rows', () => {
   });
 });
 
-describe('condition', () => {
+describe('condition', (): void => {
   const context: ConditionContext = {
     declarations: [
       {
@@ -1331,8 +1334,8 @@ describe('condition', () => {
     ],
     filters: new Map(),
   };
-  describe('shared presentation conditions', () => {
-    it('uses declared default and explicit empty level', () => {
+  describe('shared presentation conditions', (): void => {
+    it('uses declared default and explicit empty level', (): void => {
       const condition = { filter: 'org', part: 'level', op: 'ne', value: 'department' } as const;
       expect(evaluateCondition(condition, context).status).toBe('allow');
       expect(
@@ -1342,7 +1345,7 @@ describe('condition', () => {
         }).status,
       ).toBe('deny');
     });
-    it('validates all inputs before not or any', () => {
+    it('validates all inputs before not or any', (): void => {
       expect(evaluateCondition({ not: { permission: 'missing' } }, context).status).toBe('error');
       expect(
         evaluateCondition(
@@ -1358,7 +1361,7 @@ describe('condition', () => {
         ).status,
       ).toBe('pending');
     });
-    it('rejects mixed types and stale scoped facts', () => {
+    it('rejects mixed types and stale scoped facts', (): void => {
       expect(
         evaluateCondition({ row: 'x', op: 'eq', value: 1 }, { ...context, row: { x: '1' } }).status,
       ).toBe('error');
@@ -1377,7 +1380,7 @@ describe('condition', () => {
         ).status,
       ).toBe('pending');
     });
-    it('keeps condition nodes strict', () => {
+    it('keeps condition nodes strict', (): void => {
       expect(
         conditionZ.safeParse({
           filter: 'org',

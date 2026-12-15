@@ -1,3 +1,4 @@
+import type { AiSummaryComponent, CompositeCardComponent, Component } from '../src/page-types';
 import { pageFiles, pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -44,7 +45,7 @@ import __m_fixture_6 from '../fixtures/contract-valid/text-composition-page.json
 import { collectFilterTextValueReferences } from '../src/filters/filter-text-value';
 import { resolveParamTextValues, resolveTextValues } from '../src/params/text-value';
 
-describe('flow-report-components', () => {
+describe('flow-report-components', (): void => {
   const here = path.dirname(fileURLToPath(import.meta.url));
   const pagesDir = path.resolve(here, '../../../pages');
 
@@ -172,10 +173,12 @@ describe('flow-report-components', () => {
     };
   }
 
-  describe('流水报告公共组件契约', () => {
-    it('接受实际/预测柱与详细排行，并把详细排行登记进组件目录', () => {
+  describe('流水报告公共组件契约', (): void => {
+    it('接受实际/预测柱与详细排行，并把详细排行登记进组件目录', (): void => {
       expect(validate(flowComponentsPage())).toEqual([]);
-      expect(componentCatalog.find((entry) => entry.type === 'rankingDetailCard')).toMatchObject({
+      expect(
+        componentCatalog.find((entry): boolean => entry.type === 'rankingDetailCard'),
+      ).toMatchObject({
         title: 'optional',
         defaultSpan: 6,
         requiredProps: ['nameField', 'valueField'],
@@ -187,13 +190,13 @@ describe('flow-report-components', () => {
       });
     });
 
-    it('拒绝非法柱系列 role，且 lineChart 不获得该扩展字段', () => {
+    it('拒绝非法柱系列 role，且 lineChart 不获得该扩展字段', (): void => {
       const invalidRole = flowComponentsPage();
-      invalidRole.sections[0]!.components[0]!.props.series![0]!.role = 'projection';
+      invalidRole.sections[0].components[0].props.series![0].role = 'projection';
       expect(validate(invalidRole)).not.toEqual([]);
 
       const lineWithRole = flowComponentsPage();
-      const line = lineWithRole.sections[0]!.components[0]!;
+      const line = lineWithRole.sections[0].components[0];
       line.type = 'lineChart';
       line.props = {
         xField: line.props.categoryField,
@@ -202,13 +205,13 @@ describe('flow-report-components', () => {
       expect(validate(lineWithRole)).not.toEqual([]);
     });
 
-    it('严格拒绝详细排行未知字段、三个徽标和缺失字段绑定', () => {
+    it('严格拒绝详细排行未知字段、三个徽标和缺失字段绑定', (): void => {
       const unknownProp = flowComponentsPage();
-      unknownProp.sections[0]!.components[1]!.props.pageSize = 5;
+      unknownProp.sections[0].components[1].props.pageSize = 5;
       expect(validate(unknownProp)).not.toEqual([]);
 
       const tooManyBadges = flowComponentsPage();
-      tooManyBadges.sections[0]!.components[1]!.props.badgeFields = [
+      tooManyBadges.sections[0].components[1].props.badgeFields = [
         'customerType',
         'customerLevel',
         'description',
@@ -216,7 +219,7 @@ describe('flow-report-components', () => {
       expect(validate(tooManyBadges)).not.toEqual([]);
 
       const missingBinding = flowComponentsPage();
-      missingBinding.sections[0]!.components[1]!.props.descriptionField = 'missingDescription';
+      missingBinding.sections[0].components[1].props.descriptionField = 'missingDescription';
       expect(validate(missingBinding)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ path: expect.stringContaining('/descriptionField') }),
@@ -224,7 +227,7 @@ describe('flow-report-components', () => {
       );
     });
 
-    it('拒绝越过报告统计月的实际/预测柱数据', () => {
+    it('拒绝越过报告统计月的实际/预测柱数据', (): void => {
       const source = JSON.parse(
         readFileSync(pageFilesById(pagesDir).get('flow-analysis-report')!, 'utf8'),
       );
@@ -249,7 +252,7 @@ describe('flow-report-components', () => {
       );
     });
 
-    it('存量正式页面继续通过当前 Schema', () => {
+    it('存量正式页面继续通过当前 Schema', (): void => {
       const pages = pageFiles(pagesDir);
       expect(pages.length).toBeGreaterThanOrEqual(5);
       for (const name of pages) {
@@ -260,7 +263,7 @@ describe('flow-report-components', () => {
   });
 });
 
-describe('ai-summary', () => {
+describe('ai-summary', (): void => {
   function document(): Page {
     return {
       schemaVersion: '6.5',
@@ -306,14 +309,14 @@ describe('ai-summary', () => {
     };
   }
 
-  describe('AI 总结组件契约', () => {
-    it('接受无 data 槽、显式声明关联数据的组件', () => {
+  describe('AI 总结组件契约', (): void => {
+    it('接受无 data 槽、显式声明关联数据的组件', (): void => {
       const page = document();
       expect(validate(page)).toEqual([]);
       expect(page.sections[0]?.components[0]?.type).toBe('aiSummary');
     });
 
-    it('拒绝 data 槽和空 promptTemplate', () => {
+    it('拒绝 data 槽和空 promptTemplate', (): void => {
       const withData = structuredClone(document()) as unknown as Record<string, any>;
       withData.sections[0].components[0].data = { main: 'risks' };
       expect(validate(withData)).toEqual(
@@ -345,13 +348,13 @@ describe('ai-summary', () => {
       );
     });
 
-    it('拒绝未知关联数据源和字段', () => {
+    it('拒绝未知关联数据源和字段', (): void => {
       const unknownSource = structuredClone(document());
-      const summary = unknownSource.sections[0]!.components[0];
+      const summary = unknownSource.sections[0].components[0];
       if (summary.type !== 'aiSummary') {
         throw new Error('测试文档类型错误');
       }
-      summary.props.relatedData!.risk!.source = 'missing-source';
+      summary.props.relatedData!.risk.source = 'missing-source';
       expect(validate(unknownSource)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -362,11 +365,11 @@ describe('ai-summary', () => {
       );
 
       const unknownField = structuredClone(document());
-      const fieldSummary = unknownField.sections[0]!.components[0];
+      const fieldSummary = unknownField.sections[0].components[0];
       if (fieldSummary.type !== 'aiSummary') {
         throw new Error('测试文档类型错误');
       }
-      fieldSummary.props.relatedData!.risk!.fields[0]!.field = 'unknown';
+      fieldSummary.props.relatedData!.risk.fields[0].field = 'unknown';
       expect(validate(unknownField)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({
@@ -377,13 +380,13 @@ describe('ai-summary', () => {
       );
     });
 
-    it('拒绝重复字段和冲突的术语映射', () => {
+    it('拒绝重复字段和冲突的术语映射', (): void => {
       const duplicate = structuredClone(document());
-      const summary = duplicate.sections[0]!.components[0];
+      const summary = duplicate.sections[0].components[0];
       if (summary.type !== 'aiSummary') {
         throw new Error('测试文档类型错误');
       }
-      summary.props.relatedData!.risk!.fields.push({ field: 'office', term: '代表处' });
+      summary.props.relatedData!.risk.fields.push({ field: 'office', term: '代表处' });
       expect(validate(duplicate)).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ message: expect.stringContaining('关联字段重复') }),
@@ -391,7 +394,7 @@ describe('ai-summary', () => {
       );
 
       const conflict = structuredClone(document());
-      const conflictSummary = conflict.sections[0]!.components[0];
+      const conflictSummary = conflict.sections[0].components[0];
       if (conflictSummary.type !== 'aiSummary') {
         throw new Error('测试文档类型错误');
       }
@@ -409,7 +412,7 @@ describe('ai-summary', () => {
   });
 });
 
-describe('ai-summary-regions', () => {
+describe('ai-summary-regions', (): void => {
   function setup(): Page {
     const result = parsePage(fixture);
     if (!result.ok) {
@@ -417,26 +420,26 @@ describe('ai-summary-regions', () => {
     }
     return result.page;
   }
-  function summary(page: Page, id: string) {
-    const component = flattenPageComponents(page).find((component) => component.id === id);
+  function summary(page: Page, id: string): AiSummaryComponent {
+    const component = flattenPageComponents(page).find((component): boolean => component.id === id);
     if (component?.type !== 'aiSummary') {
       throw Error(`Missing summary ${id}`);
     }
     return component;
   }
-  function sources(page: Page, id: string, tabs = {}) {
+  function sources(page: Page, id: string, tabs = {}): string[] {
     return Object.keys(aiSummaryRelatedData(page, summary(page, id).props, tabs, id));
   }
-  function card(page: Page, id = 'left-card') {
-    const component = flattenPageComponents(page).find((component) => component.id === id);
+  function card(page: Page, id = 'left-card'): CompositeCardComponent {
+    const component = flattenPageComponents(page).find((component): boolean => component.id === id);
     if (component?.type !== 'compositeCard') {
       throw Error('Missing card');
     }
     return component;
   }
 
-  describe('AI summary composition and explicit container scope', () => {
-    it('accepts the same feature page used by Playground, with independent, section, card and Tab summaries', () => {
+  describe('AI summary composition and explicit container scope', (): void => {
+    it('accepts the same feature page used by Playground, with independent, section, card and Tab summaries', (): void => {
       expect(validate(fixture)).toEqual([]);
       const page = setup();
       expect(sources(page, 'page-ai')).toEqual(['comparison', 'usage']);
@@ -446,7 +449,7 @@ describe('ai-summary-regions', () => {
       expect(sources(page, 'tab-usage-ai')).toEqual(['usage']);
       expect(sources(page, 'tab-comparison-ai')).toEqual(['comparison']);
     });
-    it('deduplicates siblings, ignores other summaries and never infers scope from placement alone', () => {
+    it('deduplicates siblings, ignores other summaries and never infers scope from placement alone', (): void => {
       const page = setup();
       const ai = summary(page, 'left-card-summary');
       card(page).props.components.unshift({
@@ -457,9 +460,11 @@ describe('ai-summary-regions', () => {
       expect(sources(page, ai.id)).toEqual(['usage']);
       delete ai.props.scope;
       expect(aiSummaryRelatedData(page, ai.props, {}, ai.id)).toEqual({});
-      expect(validate(page).some((error) => error.message.includes('动态生成需要'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('动态生成需要'))).toBe(
+        true,
+      );
     });
-    it('rejects ambiguous scope with a stable path, while body still bypasses generation configuration', () => {
+    it('rejects ambiguous scope with a stable path, while body still bypasses generation configuration', (): void => {
       const page = setup();
       const ai = summary(page, 'left-card-summary');
       ai.props.relatedDataSources = ['missing'];
@@ -473,33 +478,33 @@ describe('ai-summary-regions', () => {
       expect(validate(page)).toEqual([]);
       expect(sources(page, ai.id)).toEqual([]);
     });
-    it('rejects the new contract below 6.58, including summaries with body in a composite card', () => {
+    it('rejects the new contract below 6.58, including summaries with body in a composite card', (): void => {
       const page = setup();
       summary(page, 'left-card-summary').props = { body: '已有正文' };
       expect(
-        validate({ ...page, schemaVersion: '6.55' }).some((error) =>
+        validate({ ...page, schemaVersion: '6.55' }).some((error): boolean =>
           error.message.includes('6.58'),
         ),
       ).toBe(true);
     });
-    it('keeps original nesting restrictions and disallows a container inside a composite card', () => {
+    it('keeps original nesting restrictions and disallows a container inside a composite card', (): void => {
       const page = setup();
       const parent = card(page);
-      Object.assign(parent.props.components[1]!, {
+      Object.assign(parent.props.components[1], {
         type: 'compositeCard',
         props: { components: [] },
       });
-      expect(validate(page).some((error) => error.message.includes('组合卡'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('组合卡'))).toBe(true);
     });
-    it('counts the summary as a query-table consumer and does not infer query pagination ownership', () => {
+    it('counts the summary as a query-table consumer and does not infer query pagination ownership', (): void => {
       const page = setup();
-      const section = page.sections[2]!;
+      const section = page.sections[2];
       const table = section.components.find((component) => component.type === 'table');
       if (table?.type !== 'table') {
         throw Error('Missing table');
       }
       page.sections = [section];
-      const source = page.dataSources.usage!;
+      const source = page.dataSources.usage;
       source.fields = {
         month: { type: 'string', role: 'dimension', queryField: 'month' },
         tokens: { type: 'number', role: 'measure', queryField: 'tokens' },
@@ -533,8 +538,8 @@ describe('ai-summary-regions', () => {
     });
   });
 
-  describe('top-first summary structure', () => {
-    it('rejects summaries below content without mutating or reordering the source', () => {
+  describe('top-first summary structure', (): void => {
+    it('rejects summaries below content without mutating or reordering the source', (): void => {
       const page = setup();
       card(page).props.components.reverse();
       const before = structuredClone(page);
@@ -546,32 +551,36 @@ describe('ai-summary-regions', () => {
       );
       expect(page).toEqual(before);
     });
-    it('rejects independent summaries after page content, and preserves header placement', () => {
+    it('rejects independent summaries after page content, and preserves header placement', (): void => {
       const page = setup();
-      const summarySection = page.sections.splice(1, 1)[0]!;
+      const summarySection = page.sections.splice(1, 1)[0];
       page.sections.push(summarySection);
-      expect(validate(page).some((error) => error.message.includes('页面正文顶部'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('页面正文顶部'))).toBe(
+        true,
+      );
     });
-    it('requires full width, supports weighted section tracks, and rejects a summary backdrop', () => {
+    it('requires full width, supports weighted section tracks, and rejects a summary backdrop', (): void => {
       const page = setup();
-      const section = page.sections[2]!;
+      const section = page.sections[2];
       page.sections = [section];
       section.columnTracks = [1, 2, 1];
-      section.components.forEach((component) => {
+      section.components.forEach((component): void => {
         component.layout.span = 3;
       });
       expect(validate(page)).toEqual([]);
-      section.components[0]!.layout.span = 2;
-      expect(validate(page).some((error) => error.message.includes('占满所属区域 3 列'))).toBe(
-        true,
-      );
-      section.components[0]!.layout = { span: 3, layer: 'backdrop' };
-      expect(validate(page).some((error) => error.message.includes('不能声明铺底层'))).toBe(true);
+      section.components[0].layout.span = 2;
+      expect(
+        validate(page).some((error): boolean => error.message.includes('占满所属区域 3 列')),
+      ).toBe(true);
+      section.components[0].layout = { span: 3, layer: 'backdrop' };
+      expect(
+        validate(page).some((error): boolean => error.message.includes('不能声明铺底层')),
+      ).toBe(true);
     });
-    it('keeps legacy order readable but refuses to write a new-version document with that order', () => {
+    it('keeps legacy order readable but refuses to write a new-version document with that order', (): void => {
       const unordered = structuredClone(legacy);
-      unordered.sections[2]!.components.reverse();
-      unordered.sections[3]!.components.reverse();
+      unordered.sections[2].components.reverse();
+      unordered.sections[3].components.reverse();
       expect(validate(unordered)).toEqual([]);
       expect(normalizePageDocument(unordered).ok).toBe(false);
       const ordered = structuredClone(legacy);
@@ -581,7 +590,7 @@ describe('ai-summary-regions', () => {
         expect(validate(result.document)).toEqual([]);
       }
     });
-    it('accepts consecutive summaries at the top of one container', () => {
+    it('accepts consecutive summaries at the top of one container', (): void => {
       const page = setup();
       const ai = summary(page, 'left-card-summary');
       card(page).props.components.unshift({
@@ -594,7 +603,7 @@ describe('ai-summary-regions', () => {
   });
 });
 
-describe('report-ai-summary', () => {
+describe('report-ai-summary', (): void => {
   const fixture = __m_fixture_2;
   function legacyFixture() {
     const document = structuredClone(fixture);
@@ -608,27 +617,27 @@ describe('report-ai-summary', () => {
     return document;
   }
 
-  describe('Report summary modes', () => {
-    it('accepts provided and generated modes including section inference', () => {
+  describe('Report summary modes', (): void => {
+    it('accepts provided and generated modes including section inference', (): void => {
       expect(validate(fixture)).toEqual([]);
     });
-    it('authors the plural collection name next to relatedSections', () => {
-      const props = fixture.sections[3]!.components[0]!.props;
+    it('authors the plural collection name next to relatedSections', (): void => {
+      const props = fixture.sections[3].components[0].props;
       expect(props).toHaveProperty('relatedDataSources', ['comparison']);
       expect(Object.hasOwn(props, 'relatedDataSource')).toBe(false);
-      expect(Object.hasOwn(fixture.sections[2]!.components[0]!.props, 'relatedSections')).toBe(
+      expect(Object.hasOwn(fixture.sections[2].components[0].props, 'relatedSections')).toBe(
         true,
       );
     });
-    it('keeps the published 6.52 spelling readable with its original error path and version floor', () => {
+    it('keeps the published 6.52 spelling readable with its original error path and version floor', (): void => {
       const document = legacyFixture();
-      const props = document.sections[3]!.components[0]!.props;
+      const props = document.sections[3].components[0].props;
       Reflect.deleteProperty(props, 'relatedDataSources');
       Object.assign(props, { relatedDataSource: ['comparison'] });
       document.schemaVersion = '6.52';
       expect(validate(document)).toEqual([]);
       expect(
-        validate({ ...document, schemaVersion: '6.51' }).some((error) =>
+        validate({ ...document, schemaVersion: '6.51' }).some((error): boolean =>
           error.message.includes('6.52'),
         ),
       ).toBe(true);
@@ -640,46 +649,50 @@ describe('report-ai-summary', () => {
         }),
       );
     });
-    it('rejects simultaneous spellings, mistaken names and a scalar instead of an ID array', () => {
+    it('rejects simultaneous spellings, mistaken names and a scalar instead of an ID array', (): void => {
       const mixed = structuredClone(fixture);
-      Object.assign(mixed.sections[3]!.components[0]!.props, { relatedDataSource: ['comparison'] });
+      Object.assign(mixed.sections[3].components[0].props, { relatedDataSource: ['comparison'] });
       expect(
-        validate(mixed).some((error) =>
+        validate(mixed).some((error): boolean =>
           error.message.includes('relatedDataSources 不能与旧 relatedDataSource'),
         ),
       ).toBe(true);
       const typo = structuredClone(fixture);
-      Object.assign(typo.sections[3]!.components[0]!.props, { relatedDatasources: ['comparison'] });
+      Object.assign(typo.sections[3].components[0].props, { relatedDatasources: ['comparison'] });
       expect(validate(typo).length).toBeGreaterThan(0);
       const scalar = structuredClone(fixture);
-      Object.assign(scalar.sections[3]!.components[0]!.props, { relatedDataSources: 'comparison' });
+      Object.assign(scalar.sections[3].components[0].props, { relatedDataSources: 'comparison' });
       expect(validate(scalar).length).toBeGreaterThan(0);
     });
-    it('rejects Dashboard, unknown sections, absent scope and invalid mode combinations', () => {
+    it('rejects Dashboard, unknown sections, absent scope and invalid mode combinations', (): void => {
       const dashboard = structuredClone(fixture);
       dashboard.layout = 'dashboard';
-      expect(validate(dashboard).some((error) => error.message.includes('仅支持 Report'))).toBe(
-        true,
-      );
+      expect(
+        validate(dashboard).some((error): boolean => error.message.includes('仅支持 Report')),
+      ).toBe(true);
       const unknown = structuredClone(fixture);
-      Object.assign(unknown.sections[2]!.components[0]!.props, { relatedSections: ['unknown'] });
-      expect(validate(unknown).some((error) => error.message.includes('未知内容分区'))).toBe(true);
+      Object.assign(unknown.sections[2].components[0].props, { relatedSections: ['unknown'] });
+      expect(
+        validate(unknown).some((error): boolean => error.message.includes('未知内容分区')),
+      ).toBe(true);
       const absent = structuredClone(fixture);
-      Reflect.deleteProperty(absent.sections[2]!.components[0]!.props, 'relatedSections');
-      expect(validate(absent).some((error) => error.message.includes('需要 relatedData'))).toBe(
-        true,
-      );
+      Reflect.deleteProperty(absent.sections[2].components[0].props, 'relatedSections');
+      expect(
+        validate(absent).some((error): boolean => error.message.includes('需要 relatedData')),
+      ).toBe(true);
       const blank = structuredClone(fixture);
-      Object.assign(blank.sections[1]!.components[0]!.props, { body: ' \n ' });
-      expect(validate(blank).some((error) => error.message.includes('非空业务提示词'))).toBe(true);
+      Object.assign(blank.sections[1].components[0].props, { body: ' \n ' });
+      expect(
+        validate(blank).some((error): boolean => error.message.includes('非空业务提示词')),
+      ).toBe(true);
     });
-    it('declares the capability version floor', () => {
+    it('declares the capability version floor', (): void => {
       const old = { ...fixture, schemaVersion: '6.50' };
-      expect(validate(old).some((error) => error.message.includes('6.51'))).toBe(true);
+      expect(validate(old).some((error): boolean => error.message.includes('6.51'))).toBe(true);
     });
-    it('validates direct source references and their version floor', () => {
+    it('validates direct source references and their version floor', (): void => {
       const unknown = structuredClone(fixture);
-      Object.assign(unknown.sections[3]!.components[0]!.props, { relatedDataSources: ['missing'] });
+      Object.assign(unknown.sections[3].components[0].props, { relatedDataSources: ['missing'] });
       expect(validate(unknown)).toContainEqual(
         expect.objectContaining({
           path: '/sections/3/components/0/props/relatedDataSources/0',
@@ -687,24 +700,24 @@ describe('report-ai-summary', () => {
         }),
       );
       const duplicate = structuredClone(fixture);
-      Object.assign(duplicate.sections[3]!.components[0]!.props, {
+      Object.assign(duplicate.sections[3].components[0].props, {
         relatedDataSources: ['comparison', 'comparison'],
       });
       expect(
-        validate(duplicate).some((error) => error.message.includes('数据源引用不能重复')),
+        validate(duplicate).some((error): boolean => error.message.includes('数据源引用不能重复')),
       ).toBe(true);
       const empty = structuredClone(fixture);
-      Object.assign(empty.sections[3]!.components[0]!.props, { relatedDataSources: [] });
+      Object.assign(empty.sections[3].components[0].props, { relatedDataSources: [] });
       expect(validate(empty).length).toBeGreaterThan(0);
       expect(
-        validate({ ...fixture, schemaVersion: '6.52' }).some((error) =>
+        validate({ ...fixture, schemaVersion: '6.52' }).some((error): boolean =>
           error.message.includes('6.53'),
         ),
       ).toBe(true);
     });
-    it('lets nonblank body take precedence over generation settings and legacy mode', () => {
+    it('lets nonblank body take precedence over generation settings and legacy mode', (): void => {
       const provided = structuredClone(fixture);
-      Object.assign(provided.sections[1]!.components[0]!.props, {
+      Object.assign(provided.sections[1].components[0].props, {
         mode: 'generated',
         relatedDataSources: ['missing'],
         relatedSections: ['unknown'],
@@ -719,14 +732,14 @@ describe('report-ai-summary', () => {
       });
       expect(validate(provided)).toEqual([]);
       expect(
-        validate({ ...provided, schemaVersion: '6.53' }).some((error) =>
+        validate({ ...provided, schemaVersion: '6.53' }).some((error): boolean =>
           error.message.includes('6.54'),
         ),
       ).toBe(true);
     });
-    it('keeps source declarations exclusive while generating', () => {
+    it('keeps source declarations exclusive while generating', (): void => {
       const mixed = structuredClone(fixture);
-      Object.assign(mixed.sections[3]!.components[0]!.props, {
+      Object.assign(mixed.sections[3].components[0].props, {
         relatedData: {
           legacy: {
             source: 'comparison',
@@ -736,10 +749,12 @@ describe('report-ai-summary', () => {
         },
       });
       expect(
-        validate(mixed).some((error) => error.message.includes('不能与旧 relatedData 同时声明')),
+        validate(mixed).some((error): boolean =>
+          error.message.includes('不能与旧 relatedData 同时声明'),
+        ),
       ).toBe(true);
     });
-    it('authors direct body and generation without mode or initial parameters', () => {
+    it('authors direct body and generation without mode or initial parameters', (): void => {
       for (const section of fixture.sections) {
         for (const component of section.components) {
           if (component.type !== 'aiSummary') {
@@ -750,17 +765,17 @@ describe('report-ai-summary', () => {
         }
       }
     });
-    it('routes omitted, empty and whitespace body to generation', () => {
+    it('routes omitted, empty and whitespace body to generation', (): void => {
       for (const body of [undefined, '', ' \n\t ']) {
         const document = structuredClone(fixture);
-        Object.assign(document.sections[2]!.components[0]!.props, { body });
+        Object.assign(document.sections[2].components[0].props, { body });
         expect(validate(document)).toEqual([]);
       }
     });
-    it('counts direct summary references when checking query pagination ownership', () => {
+    it('counts direct summary references when checking query pagination ownership', (): void => {
       const document = structuredClone(fixture);
-      Object.assign(document.sections[3]!.components[1]!.props, { pagination: { mode: 'query' } });
-      Object.assign(document.dataSources.comparison.source.query.body.dsl_list[0]!.order, {
+      Object.assign(document.sections[3].components[1].props, { pagination: { mode: 'query' } });
+      Object.assign(document.dataSources.comparison.source.query.body.dsl_list[0].order, {
         offset: 0,
         limit: 20,
       });
@@ -770,7 +785,7 @@ describe('report-ai-summary', () => {
           message: '查询分页表格必须独占页面数据源 comparison，当前引用 2 次',
         }),
       );
-      Object.assign(document.sections[3]!.components[0]!.props, {
+      Object.assign(document.sections[3].components[0].props, {
         body: '直接展示，无需使用表格查询结果',
       });
       expect(validate(document)).toEqual([]);
@@ -778,9 +793,9 @@ describe('report-ai-summary', () => {
   });
 });
 
-describe('report-dsl', () => {
-  describe('4.0 页面数据源契约', () => {
-    it('接受 inline、query 与 mixed 三种页面，并精确推导组件能力', () => {
+describe('report-dsl', (): void => {
+  describe('4.0 页面数据源契约', (): void => {
+    it('接受 inline、query 与 mixed 三种页面，并精确推导组件能力', (): void => {
       expect(validate(inlineReport)).toEqual([]);
       expect(validate(queryDashboard)).toEqual([]);
       expect(validate(mixedPage)).toEqual([]);
@@ -819,7 +834,7 @@ describe('report-dsl', () => {
       });
     });
 
-    it('只接受 schemaVersion 与嵌套 components，拒绝旧根字段和组件内 query', () => {
+    it('只接受 schemaVersion 与嵌套 components，拒绝旧根字段和组件内 query', (): void => {
       const oldPage = {
         formatVersion: '1.0',
         id: 'legacy',
@@ -827,7 +842,7 @@ describe('report-dsl', () => {
         layout: { type: 'grid', columns: 12 },
         widgets: [],
       };
-      const oldPaths = validate(oldPage).map((error) => error.path);
+      const oldPaths = validate(oldPage).map((error): string => error.path);
       expect(oldPaths).toEqual(
         expect.arrayContaining([
           '/schemaVersion',
@@ -852,14 +867,14 @@ describe('report-dsl', () => {
       );
     });
 
-    it('组件框架字段严格封闭，无数据组件不得绑定 data', () => {
+    it('组件框架字段严格封闭，无数据组件不得绑定 data', (): void => {
       const document = structuredClone(inlineReport) as typeof inlineReport & {
         sections: Array<{ components: Array<Record<string, unknown>> }>;
       };
       document.sections[0].components[0].data = { main: 'overview' };
       document.sections[0].components[1].position = { x: 0, y: 0, w: 6, h: 2 };
 
-      expect(validate(document).map((error) => error.path)).toEqual(
+      expect(validate(document).map((error): string => error.path)).toEqual(
         expect.arrayContaining([
           '/sections/0/components/0/data',
           '/sections/0/components/1/position',
@@ -869,7 +884,7 @@ describe('report-dsl', () => {
   });
 });
 
-describe('report-date-filters', () => {
+describe('report-date-filters', (): void => {
   const fixture = __m_fixture_3;
   const parsePage = __m_parsePage_2;
   type MutableReportDatePage = {
@@ -896,8 +911,8 @@ describe('report-date-filters', () => {
     sections: Array<{ components: Array<{ props: Record<string, unknown> }> }>;
   };
   const clone = () => structuredClone(fixture) as unknown as MutableReportDatePage;
-  describe('report date contracts and atomic extraction', () => {
-    it('reads 6.12 without date features and gates new fields at 6.13', () => {
+  describe('report date contracts and atomic extraction', (): void => {
+    it('reads 6.12 without date features and gates new fields at 6.13', (): void => {
       expect(parsePage(fixture).ok).toBe(true);
       const old = clone() as Omit<MutableReportDatePage, 'params' | 'filters'> & {
         params?: unknown;
@@ -911,7 +926,7 @@ describe('report-date-filters', () => {
       delete old.dataSources.sales.source.query.filterBindings;
       expect(parsePage(old).ok).toBe(true);
     });
-    it('rejects broken/duplicate/hidden/non-date header references', () => {
+    it('rejects broken/duplicate/hidden/non-date header references', (): void => {
       for (const ids of [['missing'], ['period-filter', 'period-filter']]) {
         const p = clone();
         p.sections[0].components[0].props.filterIds = ids;
@@ -921,7 +936,7 @@ describe('report-date-filters', () => {
       p.filters[0].visible = false;
       expect(parsePage(p).ok).toBe(false);
     });
-    it('validates month calendars without converting to a day', () => {
+    it('validates month calendars without converting to a day', (): void => {
       expect(validateCalendarTimeRange({ from: '2026-01', to: '2026-06' }, 'month')).toEqual([]);
       for (const pair of [
         { from: '2026-06', to: '2026-01' },
@@ -931,7 +946,7 @@ describe('report-date-filters', () => {
         expect(validateCalendarTimeRange(pair, 'month').length).toBeGreaterThan(0);
       }
     });
-    it('seeds a month range from the times parameter and keeps the template value-free', () => {
+    it('seeds a month range from the times parameter and keeps the template value-free', (): void => {
       const p = clone();
       delete p.params.query.times[0].start;
       delete p.params.query.times[0].end;
@@ -945,7 +960,7 @@ describe('report-date-filters', () => {
     });
     it.each(['month', 'date'] as const)(
       'extracts fixed %s single and range atomically into mutable filters',
-      (granularity) => {
+      (granularity): void => {
         for (const single of [true, false]) {
           const p = clone() as Omit<MutableReportDatePage, 'params' | 'filters'> & {
             params?: unknown;
@@ -975,7 +990,9 @@ describe('report-date-filters', () => {
           if (!extraction.ok) {
             throw Error(JSON.stringify(extraction.issues));
           }
-          const candidate = extraction.candidates.find((c) => c.declaration.type === 'timeRange')!;
+          const candidate = extraction.candidates.find(
+            (c): boolean => c.declaration.type === 'timeRange',
+          )!;
           expect(candidate.dateForm).toBe(`${granularity}${single ? '' : 'Range'}`);
           const applied = applyPageParamSelection(extraction, [candidate.id]);
           if (!applied.ok) {
@@ -990,7 +1007,7 @@ describe('report-date-filters', () => {
         }
       },
     );
-    it('reuses a declared filter and its times parameter without creating duplicates', () => {
+    it('reuses a declared filter and its times parameter without creating duplicates', (): void => {
       const extraction = extractPageParams(fixture, { baseline: 'verified-r2' });
       if (!extraction.ok) {
         throw Error(JSON.stringify(extraction.issues));
@@ -1007,7 +1024,7 @@ describe('report-date-filters', () => {
         (applied.document.sections[0].components[0].props as { filterIds: string[] }).filterIds,
       ).toEqual(['period-filter']);
     });
-    it('requires trusted identity before merging independent literal periods', () => {
+    it('requires trusted identity before merging independent literal periods', (): void => {
       const p = clone() as Omit<MutableReportDatePage, 'params' | 'filters'> & {
         params?: unknown;
         filters?: unknown;
@@ -1028,7 +1045,7 @@ describe('report-date-filters', () => {
       });
       expect(same.ok && same.candidates.length).toBe(1);
     });
-    it('extracts explicit compact month partition into a single month filter', () => {
+    it('extracts explicit compact month partition into a single month filter', (): void => {
       const p = clone() as Omit<MutableReportDatePage, 'params' | 'filters'> & {
         params?: unknown;
         filters?: unknown;
@@ -1067,7 +1084,7 @@ describe('report-date-filters', () => {
         valueFormat: 'compact',
       });
     });
-    it('rejects arbitrary structural replacement paths without mutation', () => {
+    it('rejects arbitrary structural replacement paths without mutation', (): void => {
       const e = extractPageParams(clone(), { baseline: 'r6' });
       if (!e.ok) {
         throw Error('invalid fixture');
@@ -1077,7 +1094,7 @@ describe('report-date-filters', () => {
       ).toBe(false);
       expect(applyPageParamSelection(e, [], { '/absent/path': 'bad' }).ok).toBe(false);
     });
-    it('reuses existing scalar date binding without reinserting a literal predicate', () => {
+    it('reuses existing scalar date binding without reinserting a literal predicate', (): void => {
       const p = clone();
       p.params.query.times[0].end = '2026-01';
       p.filters[0] = {
@@ -1109,7 +1126,7 @@ describe('report-date-filters', () => {
         (resultSales.query.body!.dsl_list[0] as { filter: { dims: unknown[] } }).filter.dims,
       ).toEqual([]);
     });
-    it('never treats filter IDs as text replacement slots', () => {
+    it('never treats filter IDs as text replacement slots', (): void => {
       const p = clone();
       p.filters[0].id = '2026-01';
       p.sections[0].components[0].props.filterIds = ['2026-01'];
@@ -1123,24 +1140,24 @@ describe('report-date-filters', () => {
       if (!result.ok || !('textSlots' in result)) {
         throw Error('failed');
       }
-      expect(result.textSlots.some((s) => s.path.includes('filterIds'))).toBe(false);
+      expect(result.textSlots.some((s): boolean => s.path.includes('filterIds'))).toBe(false);
     });
   });
 });
 
-describe('report-png-export', () => {
+describe('report-png-export', (): void => {
   const fixture = __m_fixture_4;
   const legacy = __m_legacy_2;
   const parsePage = __m_parsePage_3;
   const normalizePageDocument = __m_normalizePageDocument_2;
-  describe('Report 统一导出按钮', () => {
-    it('作者页面直接合法，新按钮需要6.31，旧配置继续读取', () => {
+  describe('Report 统一导出按钮', (): void => {
+    it('作者页面直接合法，新按钮需要6.31，旧配置继续读取', (): void => {
       expect(parsePage(fixture).ok).toBe(true);
       expect(parsePage(longFixture).ok).toBe(true);
       expect(parsePage(legacy).ok).toBe(true);
       expect(parsePage({ ...fixture, schemaVersion: '6.30' }).ok).toBe(false);
     });
-    it('拒绝其他图片格式、多文件、空名称和旧新混用', () => {
+    it('拒绝其他图片格式、多文件、空名称和旧新混用', (): void => {
       for (const change of [
         { format: 'jpeg' },
         { multiple: true },
@@ -1160,7 +1177,7 @@ describe('report-png-export', () => {
       expect(parsePage(mixed).ok).toBe(false);
       expect(parsePage({ ...longFixture, layout: 'dashboard' }).ok).toBe(false);
     });
-    it('支持同一配置结构中的自定义名称、不同倍率及已应用期间文件名', () => {
+    it('支持同一配置结构中的自定义名称、不同倍率及已应用期间文件名', (): void => {
       const result = resolvePageParams(fixture);
       expect(result.ok).toBe(true);
       if (!result.ok) {
@@ -1186,8 +1203,8 @@ describe('report-png-export', () => {
     });
   });
 
-  describe('不支持的清晰度等同未配置', () => {
-    it('正常页面与旧配置的完整回退场景可以打开，规范化不改动原始文档', () => {
+  describe('不支持的清晰度等同未配置', (): void => {
+    it('正常页面与旧配置的完整回退场景可以打开，规范化不改动原始文档', (): void => {
       const original = structuredClone(fallback);
       const result = normalizePageDocument(fallback);
       expect(result.ok).toBe(true);
@@ -1195,7 +1212,7 @@ describe('report-png-export', () => {
         return;
       }
       const headers = result.document.sections
-        .flatMap((section) => section.components)
+        .flatMap((section): Component[] => section.components)
         .filter((component) => component.type === 'reportHeader');
       expect(headers[0].props.exportButtons).toMatchObject([{ format: 'pdf' }, { format: 'png' }]);
       for (const button of headers[0].props.exportButtons ?? []) {
@@ -1219,7 +1236,7 @@ describe('report-png-export', () => {
       [],
       {},
       { param: 'not-a-page-param' },
-    ])('忽略无效值 %j，保留其余导出配置', (scale) => {
+    ])('忽略无效值 %j，保留其余导出配置', (scale): void => {
       const document = structuredClone(fixture);
       const props = document.sections[0].components[0].props;
       if (!('exportButtons' in props)) {
@@ -1247,7 +1264,7 @@ describe('report-png-export', () => {
       }
       expect(buttons[1].filename).toEqual(originalButton.filename);
     });
-    it('PNG的2倍回退；PDF的2倍与3/4倍有效值保持', () => {
+    it('PNG的2倍回退；PDF的2倍与3/4倍有效值保持', (): void => {
       const document = structuredClone(fixture);
       const props = document.sections[0].components[0].props;
       if (!('exportButtons' in props)) {
@@ -1269,14 +1286,14 @@ describe('report-png-export', () => {
   });
 });
 
-describe('report-pdf-export', () => {
+describe('report-pdf-export', (): void => {
   const fixture = __m_fixture_5;
   const parsePage = __m_parsePage_4;
-  describe('Report 内置 PDF 配置', () => {
-    it('直接消费作者页面，允许日期、自定义文字、默认按钮及未启用对照', () => {
+  describe('Report 内置 PDF 配置', (): void => {
+    it('直接消费作者页面，允许日期、自定义文字、默认按钮及未启用对照', (): void => {
       expect(parsePage(fixture).ok).toBe(true);
     });
-    it('6.27不能声明6.28的PDF能力，去掉新字段后仍可读取', () => {
+    it('6.27不能声明6.28的PDF能力，去掉新字段后仍可读取', (): void => {
       const page = structuredClone(fixture) as typeof fixture & {
         sections: Array<{ components: Array<{ props: { pdfExport?: unknown } }> }>;
       };
@@ -1289,7 +1306,7 @@ describe('report-pdf-export', () => {
       }
       expect(parsePage(page).ok).toBe(true);
     });
-    it('拒绝Dashboard下载工具带、空按钮名称及未知编码配置', () => {
+    it('拒绝Dashboard下载工具带、空按钮名称及未知编码配置', (): void => {
       const dashboard = structuredClone(fixture) as typeof fixture & {
         layout: string;
         sections: Array<{ components: Array<{ props: { filterIds?: unknown } }> }>;
@@ -1308,7 +1325,7 @@ describe('report-pdf-export', () => {
   });
 });
 
-describe('text-composition', () => {
+describe('text-composition', (): void => {
   const fixture = __m_fixture_6;
   const parsePage = __m_parsePage_5;
   const normalizePageDocument = __m_normalizePageDocument_3;
@@ -1324,8 +1341,8 @@ describe('text-composition', () => {
   const title = (raw: { sections: Array<{ components: Array<{ props: { title?: unknown } }> }> }) =>
     raw.sections[0].components[0].props.title;
 
-  describe('text composition protocol', () => {
-    it('materializes mixed parameters and filters without changing the saved declaration', () => {
+  describe('text composition protocol', (): void => {
+    it('materializes mixed parameters and filters without changing the saved declaration', (): void => {
       const raw = document();
       const filled = resolvePageParams(raw, { 'report-name': '月度经营报告' });
       if (!filled.ok) {
@@ -1339,7 +1356,7 @@ describe('text-composition', () => {
         expect(title(normalized.document)).toEqual(title(raw));
       }
     });
-    it('gates composition independently of filter references, including literal-only text', () => {
+    it('gates composition independently of filter references, including literal-only text', (): void => {
       for (const value of [title(document()), { parts: ['经营', '报告'] }]) {
         const raw = document();
         raw.schemaVersion = '6.22';
@@ -1347,7 +1364,7 @@ describe('text-composition', () => {
         const result = parsePage(raw);
         expect(result.ok).toBe(false);
         if (!result.ok) {
-          expect(result.errors.some((error) => error.message.includes('6.23'))).toBe(true);
+          expect(result.errors.some((error): boolean => error.message.includes('6.23'))).toBe(true);
         }
       }
     });
@@ -1362,12 +1379,12 @@ describe('text-composition', () => {
       { parts: [{ param: 'missing' }] },
       { parts: [{ filter: 'report-month', format: 'number-2' }] },
       { parts: [{ filter: 'report-month', param: 'report-name' }] },
-    ])('rejects malformed or invalid title composition: %j', (value) => {
+    ])('rejects malformed or invalid title composition: %j', (value): void => {
       const raw = document();
       raw.sections[0].components[0].props.title = value;
       expect(parsePage(raw).ok).toBe(false);
     });
-    it('removes an optional text as a whole when a parameter part is absent, and rejects this in required text', () => {
+    it('removes an optional text as a whole when a parameter part is absent, and rejects this in required text', (): void => {
       const raw = document();
       raw.params.display.push({ id: 'optional', type: 'string', required: false });
       const props = raw.sections[0].components[0].props;
@@ -1391,7 +1408,7 @@ describe('text-composition', () => {
       props.title = props.subtitle;
       expect(parsePage(raw).ok).toBe(false);
     });
-    it('keeps data sources opaque and compiles bindings at the whole text location after parameter resolution', () => {
+    it('keeps data sources opaque and compiles bindings at the whole text location after parameter resolution', (): void => {
       const raw = document();
       raw.dataSources = { opaque: { parts: [{ filter: 'ignored' }, { param: 'ignored' }] } };
       const partial = resolveParamTextValues(raw, {

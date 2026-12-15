@@ -13,7 +13,7 @@ import { computeOutputFields, isFoldingOperator } from '../src/compute';
 import { validate } from '../src/validate';
 import { readFileSync } from 'node:fs';
 
-describe('result-field-contract', () => {
+describe('result-field-contract', (): void => {
   /**
    * 结果字段契约共享校验(issue #50):inline 数据校验与查询结果归一化
    * 必须调用同一实现。查询数值度量先容错归一化，维度、结构等其余规则
@@ -58,7 +58,9 @@ describe('result-field-contract', () => {
 
   /** 查询路径的原始明细项使用 DQE 字段名;由 withQueryFields 的约定改写。 */
   function rawDetailItem(item: Record<string, unknown>): Record<string, unknown> {
-    return Object.fromEntries(Object.entries(item).map(([key, value]) => [`RAW_${key}`, value]));
+    return Object.fromEntries(
+      Object.entries(item).map(([key, value]): [string, unknown] => [`RAW_${key}`, value]),
+    );
   }
 
   function bothVerdicts(field: FieldDefinition, value: unknown): [Verdict, Verdict] {
@@ -104,10 +106,10 @@ describe('result-field-contract', () => {
     },
   ];
 
-  describe('结果字段契约:标量类型规则(表驱动,两条路径同一实现)', () => {
+  describe('结果字段契约:标量类型规则(表驱动,两条路径同一实现)', (): void => {
     it.each(scalarRules)(
       '$type 的inline 严格验证，查询标量可降级保留展示',
-      ({ type, accepted, rejected }) => {
+      ({ type, accepted, rejected }): void => {
         const field: FieldDefinition = { type, role: 'dimension', nullable: false };
         for (const value of accepted) {
           const [inline, query] = bothVerdicts(field, value);
@@ -126,7 +128,7 @@ describe('result-field-contract', () => {
       },
     );
 
-    it.each(scalarRules)('$type 的 nullable 语义在两条路径一致', ({ type }) => {
+    it.each(scalarRules)('$type 的 nullable 语义在两条路径一致', ({ type }): void => {
       const rejecting: FieldDefinition = { type, role: 'dimension', nullable: false };
       expect(inlineVerdict(rejecting, null)).toEqual({ ok: false, codes: ['NULL_NOT_ALLOWED'] });
       expect(queryVerdict(rejecting, null)).toEqual({ ok: true, codes: [] });
@@ -141,7 +143,7 @@ describe('result-field-contract', () => {
     });
   });
 
-  describe('结果字段契约:货币金额字段', () => {
+  describe('结果字段契约:货币金额字段', (): void => {
     const field: FieldDefinition = {
       type: 'money',
       role: 'measure',
@@ -149,7 +151,7 @@ describe('result-field-contract', () => {
       nullable: false,
     };
 
-    it('inline 严格，查询金额转为有限数字或缺失', () => {
+    it('inline 严格，查询金额转为有限数字或缺失', (): void => {
       for (const value of [0, -0, 12.5, -13_123_173.26]) {
         for (const verdict of bothVerdicts(field, value)) {
           expect(verdict).toEqual({ ok: true, codes: [] });
@@ -162,7 +164,7 @@ describe('result-field-contract', () => {
       }
     });
 
-    it('查询金额的 nullable=false 仅为数据预期，inline 仍拒绝 null', () => {
+    it('查询金额的 nullable=false 仅为数据预期，inline 仍拒绝 null', (): void => {
       expect(inlineVerdict(field, null)).toEqual({ ok: false, codes: ['NULL_NOT_ALLOWED'] });
       expect(queryVerdict(field, null)).toEqual({ ok: true, codes: [] });
       for (const verdict of bothVerdicts({ ...field, nullable: true }, null)) {
@@ -171,7 +173,7 @@ describe('result-field-contract', () => {
     });
   });
 
-  describe('结果字段契约:明细字段规则(两条路径同一实现)', () => {
+  describe('结果字段契约:明细字段规则(两条路径同一实现)', (): void => {
     const recordListField: FieldDefinition = {
       type: 'recordList',
       role: 'detail',
@@ -184,7 +186,7 @@ describe('result-field-contract', () => {
       },
     };
 
-    it('接受符合项契约的一层对象数组与空数组', () => {
+    it('接受符合项契约的一层对象数组与空数组', (): void => {
       const inlineRows = [{ f: [{ service: 'ModelArts', delta: -20 }] }, { f: [] }];
       const inline = validateContractRows(inlineRows, { f: recordListField });
       expect(inline).toEqual({ ok: true, issues: [] });
@@ -199,7 +201,7 @@ describe('result-field-contract', () => {
       }
     });
 
-    it('项字段类型与 nullable 违规在两条路径同类上报', () => {
+    it('项字段类型与 nullable 违规在两条路径同类上报', (): void => {
       const badType = [{ service: 'ModelArts', delta: '非数字' }];
       const badNull = [{ service: null, delta: -20 }];
 
@@ -211,11 +213,14 @@ describe('result-field-contract', () => {
       ]);
     });
 
-    it('明细项数量上限与非对象项在两条路径同类上报', () => {
-      const oversized = Array.from({ length: MAX_DETAIL_RECORDS + 1 }, () => ({
-        service: 'x',
-        delta: 1,
-      }));
+    it('明细项数量上限与非对象项在两条路径同类上报', (): void => {
+      const oversized = Array.from(
+        { length: MAX_DETAIL_RECORDS + 1 },
+        (): { service: string; delta: number } => ({
+          service: 'x',
+          delta: 1,
+        }),
+      );
       expect(inlineVerdict(recordListField, oversized).codes).toEqual(['DETAIL_LIST_TOO_LARGE']);
       expect(queryVerdict(recordListField, oversized.map(rawDetailItem)).codes).toEqual([
         'DETAIL_LIST_TOO_LARGE',
@@ -225,7 +230,7 @@ describe('result-field-contract', () => {
       expect(queryVerdict(recordListField, ['非对象']).codes).toEqual(['DETAIL_ITEM_NOT_OBJECT']);
     });
 
-    it('semanticHtml 的类型、nullable 与长度上限在两条路径一致', () => {
+    it('semanticHtml 的类型、nullable 与长度上限在两条路径一致', (): void => {
       const field: FieldDefinition = {
         type: 'semanticHtml',
         role: 'detail',
@@ -247,10 +252,10 @@ describe('result-field-contract', () => {
     });
   });
 
-  describe('结果字段契约:错误只报告行号、字段名与错误分类', () => {
+  describe('结果字段契约:错误只报告行号、字段名与错误分类', (): void => {
     const sentinel = '机密客户名-绝不入错误信息';
 
-    it('inline 路径的结构化失败不回显业务字段值', () => {
+    it('inline 路径的结构化失败不回显业务字段值', (): void => {
       const result = validateContractRows([{ amount: sentinel }], {
         amount: { type: 'number', role: 'measure', nullable: false },
       });
@@ -266,7 +271,7 @@ describe('result-field-contract', () => {
       expect(JSON.stringify(result)).not.toContain(sentinel);
     });
 
-    it('查询结果路径的结构化失败不回显业务字段值', () => {
+    it('查询结果路径的结构化失败不回显业务字段值', (): void => {
       const result = normalizeQueryRows([{ 金额: { raw: sentinel } }], {
         amount: {
           queryField: '金额',
@@ -290,7 +295,7 @@ describe('result-field-contract', () => {
       expect(JSON.stringify(result)).not.toContain(sentinel);
     });
 
-    it('明细项违规也不回显业务字段值', () => {
+    it('明细项违规也不回显业务字段值', (): void => {
       const field: FieldDefinition = {
         type: 'recordList',
         role: 'detail',
@@ -311,12 +316,12 @@ describe('result-field-contract', () => {
     });
   });
 
-  describe('结果字段契约:行集合校验', () => {
+  describe('结果字段契约:行集合校验', (): void => {
     const fields: Record<string, FieldDefinition> = {
       region: { type: 'string', role: 'dimension', nullable: false },
     };
 
-    it('拒绝非数组行集与非对象行', () => {
+    it('拒绝非数组行集与非对象行', (): void => {
       expect(validateContractRows('not-rows', fields).issues).toEqual([{ code: 'ROWS_NOT_ARRAY' }]);
       expect(validateContractRows(['not-object'], fields).issues).toEqual([
         { code: 'ROW_NOT_OBJECT', rowIndex: 0 },
@@ -327,7 +332,7 @@ describe('result-field-contract', () => {
       expect(query.issues).toEqual([{ code: 'ROWS_NOT_ARRAY' }]);
     });
 
-    it('拒绝未声明字段与缺少字段,并携带行号与字段名', () => {
+    it('拒绝未声明字段与缺少字段,并携带行号与字段名', (): void => {
       const result = validateContractRows([{ unexpected: 1 }], fields);
       expect(result.issues).toEqual(
         expect.arrayContaining([
@@ -337,7 +342,7 @@ describe('result-field-contract', () => {
       );
     });
 
-    it('matchesFieldValue 是同一实现的布尔简写', () => {
+    it('matchesFieldValue 是同一实现的布尔简写', (): void => {
       const field: FieldDefinition = { type: 'date', role: 'dimension' };
       expect(matchesFieldValue('2026-08-13', field)).toBe(true);
       expect(matchesFieldValue('2026-02-30', field)).toBe(false);
@@ -347,7 +352,7 @@ describe('result-field-contract', () => {
   });
 });
 
-describe('compute', () => {
+describe('compute', (): void => {
   const page = (dataSource: Record<string, unknown>) => ({
     schemaVersion: '6.5',
     id: 'forecast',
@@ -392,8 +397,8 @@ describe('compute', () => {
     ...overrides,
   });
 
-  describe('computeOutputFields', () => {
-    it('去重，且把多个折叠算子共用的行类别字段只算一次', () => {
+  describe('computeOutputFields', (): void => {
+    it('去重，且把多个折叠算子共用的行类别字段只算一次', (): void => {
       expect(
         computeOutputFields([
           {
@@ -413,7 +418,7 @@ describe('compute', () => {
       ).toEqual(['kind', 'gap']);
     });
 
-    it('折叠算子可判定', () => {
+    it('折叠算子可判定', (): void => {
       expect(
         isFoldingOperator({
           op: 'grandTotal',
@@ -428,12 +433,12 @@ describe('compute', () => {
     });
   });
 
-  describe('计算阶段校验', () => {
-    it('折叠 + 行类别字段的数据源通过校验', () => {
+  describe('计算阶段校验', (): void => {
+    it('折叠 + 行类别字段的数据源通过校验', (): void => {
       expect(validate(page(foldingSource()))).toEqual([]);
     });
 
-    it('被折叠的度量必须显式声明 collapsible', () => {
+    it('被折叠的度量必须显式声明 collapsible', (): void => {
       const errors = validate(
         page(
           foldingSource({
@@ -445,12 +450,12 @@ describe('compute', () => {
         ),
       );
 
-      expect(errors.map((error) => error.message)).toContain(
+      expect(errors.map((error): string => error.message)).toContain(
         '折叠算子只能作用于显式声明 collapsible 的度量字段:jan',
       );
     });
 
-    it('算子引用未声明字段被拒绝', () => {
+    it('算子引用未声明字段被拒绝', (): void => {
       const errors = validate(
         page(
           foldingSource({
@@ -466,10 +471,10 @@ describe('compute', () => {
         ),
       );
 
-      expect(errors.map((error) => error.message)).toContain('算子引用了未声明的字段:typo');
+      expect(errors.map((error): string => error.message)).toContain('算子引用了未声明的字段:typo');
     });
 
-    it('行类别字段必须是可空的 string 维度', () => {
+    it('行类别字段必须是可空的 string 维度', (): void => {
       const errors = validate(
         page(
           foldingSource({
@@ -481,7 +486,7 @@ describe('compute', () => {
         ),
       );
 
-      expect(errors.map((error) => error.message)).toEqual(
+      expect(errors.map((error): string => error.message)).toEqual(
         expect.arrayContaining([
           '字段 row-kind 的 role 为 measure，此处要求 dimension',
           '行类别字段 row-kind 必须是 string 类型',
@@ -490,7 +495,7 @@ describe('compute', () => {
       );
     });
 
-    it('产出字段不得出现在数据行中', () => {
+    it('产出字段不得出现在数据行中', (): void => {
       const errors = validate(
         page(
           foldingSource({
@@ -502,19 +507,21 @@ describe('compute', () => {
         ),
       );
 
-      expect(errors.map((error) => error.message)).toContain(
+      expect(errors.map((error): string => error.message)).toContain(
         '算子产出字段 row-kind 不得出现在数据行中，它由计算阶段产出',
       );
     });
 
-    it('产出字段缺席结果字段契约被拒绝', () => {
+    it('产出字段缺席结果字段契约被拒绝', (): void => {
       const { 'row-kind': _omitted, ...withoutRowKind } = forecastFields;
       const errors = validate(page(foldingSource({ fields: withoutRowKind })));
 
-      expect(errors.map((error) => error.message)).toContain('算子引用了未声明的字段:row-kind');
+      expect(errors.map((error): string => error.message)).toContain(
+        '算子引用了未声明的字段:row-kind',
+      );
     });
 
-    it('ratio/delta 的输入必须是数值度量，产出不得重名', () => {
+    it('ratio/delta 的输入必须是数值度量，产出不得重名', (): void => {
       const errors = validate(
         page({
           fields: {
@@ -543,7 +550,7 @@ describe('compute', () => {
         }),
       );
 
-      expect(errors.map((error) => error.message)).toEqual(
+      expect(errors.map((error): string => error.message)).toEqual(
         expect.arrayContaining([
           '字段 business-type 的 role 为 dimension，此处要求 measure',
           '字段 business-type 的类型 string 不能参与数值算子',
@@ -552,7 +559,7 @@ describe('compute', () => {
       );
     });
 
-    it('pivot 的同一类别取值不得映射到两个目标列', () => {
+    it('pivot 的同一类别取值不得映射到两个目标列', (): void => {
       const errors = validate(
         page({
           fields: {
@@ -576,12 +583,14 @@ describe('compute', () => {
         }),
       );
 
-      expect(errors.map((error) => error.message)).toContain('类别取值已映射到其它目标列:专题交流');
+      expect(errors.map((error): string => error.message)).toContain(
+        '类别取值已映射到其它目标列:专题交流',
+      );
     });
   });
 
-  describe('汇总全空策略协议', () => {
-    it('6.12接受闭集策略，旧版本拒绝显式策略但保持旧算子可读', () => {
+  describe('汇总全空策略协议', (): void => {
+    it('6.12接受闭集策略，旧版本拒绝显式策略但保持旧算子可读', (): void => {
       const source = foldingSource();
       const withPolicy = {
         ...source,
@@ -603,7 +612,7 @@ describe('compute', () => {
   });
 });
 
-describe('compute-dependencies', () => {
+describe('compute-dependencies', (): void => {
   const fixture = () =>
     JSON.parse(
       readFileSync(
@@ -612,47 +621,47 @@ describe('compute-dependencies', () => {
       ),
     );
 
-  describe('6.12 跨源计算协议', () => {
-    it('完整样例可校验，6.11 仍可读但不得行使新能力', () => {
+  describe('6.12 跨源计算协议', (): void => {
+    it('完整样例可校验，6.11 仍可读但不得行使新能力', (): void => {
       const page = fixture();
       expect(validate(page)).toEqual([]);
       page.schemaVersion = '6.11';
-      expect(validate(page).some((error) => error.message.includes('6.12'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('6.12'))).toBe(true);
       delete page.dataSources.customers.compute;
       page.dataSources.customers.source.rows.forEach(
-        (row: Record<string, unknown>) => (row.revenue = null),
+        (row: Record<string, unknown>): null => (row.revenue = null),
       );
       expect(validate(page)).toEqual([]);
     });
     it.each([
       [
         '未知源',
-        (page: ReturnType<typeof fixture>) =>
+        (page: ReturnType<typeof fixture>): string =>
           (page.dataSources.customers.compute[0].source = 'missing'),
       ],
       [
         '自循环',
-        (page: ReturnType<typeof fixture>) =>
+        (page: ReturnType<typeof fixture>): string =>
           (page.dataSources.customers.compute[0].source = 'customers'),
       ],
       [
         '不可折叠',
-        (page: ReturnType<typeof fixture>) =>
+        (page: ReturnType<typeof fixture>): boolean =>
           delete page.dataSources.revenue.fields.amount.collapsible,
       ],
       [
         '不同单位',
-        (page: ReturnType<typeof fixture>) =>
+        (page: ReturnType<typeof fixture>): string =>
           (page.dataSources.revenue.fields.amount.unit = '美元'),
       ],
       [
         '非空产出',
-        (page: ReturnType<typeof fixture>) =>
+        (page: ReturnType<typeof fixture>): boolean =>
           (page.dataSources.customers.fields.revenue.nullable = false),
       ],
       [
         '类型不同',
-        (page: ReturnType<typeof fixture>) =>
+        (page: ReturnType<typeof fixture>): string =>
           (page.dataSources.revenue.fields.partyNumber.type = 'number'),
       ],
       [
@@ -662,15 +671,15 @@ describe('compute-dependencies', () => {
       ],
       [
         '输入伪造产出',
-        (page: ReturnType<typeof fixture>) =>
+        (page: ReturnType<typeof fixture>): number =>
           (page.dataSources.customers.source.rows[0].revenue = 100),
       ],
-    ])('拒绝%s', (_, change) => {
+    ])('拒绝%s', (_, change): void => {
       const page = fixture();
       change(page);
       expect(validate(page).length).toBeGreaterThan(0);
     });
-    it('跨源链不可提前读取后续产出', () => {
+    it('跨源链不可提前读取后续产出', (): void => {
       const page = fixture();
       page.dataSources.customers.fields.gap = { type: 'number', role: 'measure' };
       page.dataSources.customers.compute.unshift({
@@ -679,11 +688,13 @@ describe('compute-dependencies', () => {
         subtrahend: 'revenue',
         output: 'gap',
       });
-      expect(validate(page).some((error) => error.message.includes('尚不可用'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('尚不可用'))).toBe(
+        true,
+      );
     });
   });
 
-  it('查询依赖必须声明完整结果且不允许显式分页窗口', () => {
+  it('查询依赖必须声明完整结果且不允许显式分页窗口', (): void => {
     const page = fixture();
     page.dataSources.revenue.fields.partyNumber.queryField = 'partyNumber';
     page.dataSources.revenue.fields.amount.queryField = 'amount';
@@ -703,14 +714,14 @@ describe('compute-dependencies', () => {
         },
       },
     };
-    expect(validate(page).some((error) => error.message.includes('完整行集'))).toBe(true);
+    expect(validate(page).some((error): boolean => error.message.includes('完整行集'))).toBe(true);
     page.dataSources.revenue.source.resultScope = 'complete';
     expect(validate(page)).toEqual([]);
     page.dataSources.revenue.source.query.body.dsl_list[0].order = { limit: 10, offset: 0 };
-    expect(validate(page).some((error) => error.message.includes('完整行集'))).toBe(true);
+    expect(validate(page).some((error): boolean => error.message.includes('完整行集'))).toBe(true);
   });
 
-  it('字段合计与 CAGR 为6.12增量，缺失允许为空、单位一致且算子有序', () => {
+  it('字段合计与 CAGR 为6.12增量，缺失允许为空、单位一致且算子有序', (): void => {
     const page = fixture();
     page.dataSources = {
       values: {
@@ -739,10 +750,10 @@ describe('compute-dependencies', () => {
     page.sections[0].components[0].props.columns = [{ field: 'total' }, { field: 'rate' }];
     expect(validate(page)).toEqual([]);
     page.dataSources.values.fields.rate.nullable = false;
-    expect(validate(page).some((error) => error.message.includes('允许为空'))).toBe(true);
+    expect(validate(page).some((error): boolean => error.message.includes('允许为空'))).toBe(true);
   });
 
-  it('distinct 为 6.152 增量，要求完整源及有效去重键并拒绝旧版本', () => {
+  it('distinct 为 6.152 增量，要求完整源及有效去重键并拒绝旧版本', (): void => {
     const validDoc = fixture();
     validDoc.schemaVersion = '6.152';
     validDoc.dataSources = {
@@ -781,24 +792,28 @@ describe('compute-dependencies', () => {
 
     const legacyDoc = structuredClone(validDoc);
     legacyDoc.schemaVersion = '6.151';
-    expect(validate(legacyDoc).some((error) => error.message.includes('6.152'))).toBe(true);
+    expect(validate(legacyDoc).some((error): boolean => error.message.includes('6.152'))).toBe(
+      true,
+    );
 
     const dupKeyDoc = structuredClone(validDoc);
     dupKeyDoc.dataSources.dept.compute = [{ op: 'distinct', keys: ['region-dept', 'region-dept'] }];
     expect(
-      validate(dupKeyDoc).some((error) =>
+      validate(dupKeyDoc).some((error): boolean =>
         error.path.startsWith('/dataSources/dept/compute/0/keys'),
       ),
     ).toBe(true);
 
     const unknownKeyDoc = structuredClone(validDoc);
     unknownKeyDoc.dataSources.dept.compute = [{ op: 'distinct', keys: ['missing'] }];
-    expect(validate(unknownKeyDoc).some((error) => error.message.includes('未声明的字段'))).toBe(
-      true,
-    );
+    expect(
+      validate(unknownKeyDoc).some((error): boolean => error.message.includes('未声明的字段')),
+    ).toBe(true);
 
     const pagedDoc = structuredClone(validDoc);
     delete pagedDoc.dataSources.dept.source.resultScope;
-    expect(validate(pagedDoc).some((error) => error.message.includes('完整行集'))).toBe(true);
+    expect(validate(pagedDoc).some((error): boolean => error.message.includes('完整行集'))).toBe(
+      true,
+    );
   });
 });

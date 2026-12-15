@@ -31,15 +31,15 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { geoRegionName } from '../../engine/widgets/src/components/map-chart/options';
 
-describe('chart-option', () => {
+describe('chart-option', (): void => {
   function withOption(option: unknown, index = 1) {
     const document = structuredClone(scene);
-    Object.assign(document.sections[0]!.components[index]!.props, { echartsOption: option });
+    Object.assign(document.sections[0].components[index].props, { echartsOption: option });
     return document;
   }
 
-  describe('高级 ECharts 呈现协议', () => {
-    it('直接消费完整场景，登记能力下限而不迁移旧文档', () => {
+  describe('高级 ECharts 呈现协议', (): void => {
+    it('直接消费完整场景，登记能力下限而不迁移旧文档', (): void => {
       expect(parsePage(scene).ok).toBe(true);
       expect(requiredMinorVersion(scene)).toBe(32);
       expect(parsePage({ ...scene, schemaVersion: '5.4' })).toMatchObject({
@@ -84,7 +84,7 @@ describe('chart-option', () => {
       [{ tooltip: { extraCssText: 'position:fixed' } }, '/tooltip/extraCssText'],
       [{ series: [{ symbol: 'image://https://example.org/a.png' }] }, '/series/0/symbol'],
       [{ tooltip: { valueFormatter: 'function(x){return x}' } }, '/tooltip/valueFormatter'],
-    ])('拒绝数据/结构/行为绕过并返回准确路径：%j', (option, suffix) => {
+    ])('拒绝数据/结构/行为绕过并返回准确路径：%j', (option, suffix): void => {
       expect(chartOptionErrors(withOption(option))).toContainEqual(
         expect.objectContaining({
           type: 'CHART_OPTION_ERROR',
@@ -96,20 +96,20 @@ describe('chart-option', () => {
       undefined,
       NaN,
       Infinity,
-      () => 1,
+      (): 1 => 1,
       new Date(),
       {
-        get color() {
+        get color(): never {
           throw Error('must not execute');
         },
       },
-    ])('JS API 非 JSON 输入不会被 stringify 偷偷丢弃', (value) => {
+    ])('JS API 非 JSON 输入不会被 stringify 偷偷丢弃', (value): void => {
       expect(parsePage(withOption(value))).toMatchObject({
         ok: false,
         errors: [expect.objectContaining({ type: 'CHART_OPTION_ERROR' })],
       });
     });
-    it('混合图显式双轴即使单系列也按实际构造保留两个值轴', () => {
+    it('混合图显式双轴即使单系列也按实际构造保留两个值轴', (): void => {
       expect(
         chartOptionErrorsFor(
           'barChart',
@@ -118,7 +118,7 @@ describe('chart-option', () => {
         ),
       ).toEqual([]);
     });
-    it('保留同一文档中其他原有错误', () => {
+    it('保留同一文档中其他原有错误', (): void => {
       const document = withOption({ series: [{ data: [1] }] });
       document.id = '?';
       const result = parsePage(document);
@@ -130,7 +130,7 @@ describe('chart-option', () => {
         ]),
       });
     });
-    it('拒绝循环、原型键与不支持的组件', () => {
+    it('拒绝循环、原型键与不支持的组件', (): void => {
       const cycle: Record<string, unknown> = {};
       cycle.textStyle = cycle;
       expect(chartOptionErrors(withOption(cycle))[0]?.message).toContain('循环');
@@ -139,7 +139,7 @@ describe('chart-option', () => {
       ).toContainEqual(expect.objectContaining({ path: expect.stringContaining('__proto__') }));
       expect(chartOptionErrors(withOption({}, 0))[0]?.message).toContain('只支持');
     });
-    it('参数/筛选/parts 形状在该子树内是不透明 JSON', () => {
+    it('参数/筛选/parts 形状在该子树内是不透明 JSON', (): void => {
       const option = {
         textStyle: {
           rich: { a: { param: 'absent' }, b: { filter: 'absent' }, c: { parts: ['a', 'b'] } },
@@ -154,7 +154,7 @@ describe('chart-option', () => {
     });
   });
 
-  it('opaque ECharts byFilter keys neither enable IOC currency capabilities nor get projected', async () => {
+  it('opaque ECharts byFilter keys neither enable IOC currency capabilities nor get projected', async (): Promise<void> => {
     const { fieldSelectionIds, projectComponentFields } = await import(
       '../src/fields/field-selection'
     );
@@ -169,7 +169,7 @@ describe('chart-option', () => {
     if (!parsed.ok) {
       return;
     }
-    const component = parsed.page.sections[0]!.components[1]!;
+    const component = parsed.page.sections[0].components[1];
     if (component.type !== 'barChart') {
       throw Error('expected actual bar chart');
     }
@@ -186,7 +186,7 @@ describe('chart-option', () => {
   });
 });
 
-describe('chart-constant-values', () => {
+describe('chart-constant-values', (): void => {
   const parsePage = __m_parsePage_2;
   function document(type: string, props: Record<string, unknown>, withData = true) {
     return {
@@ -233,7 +233,7 @@ describe('chart-constant-values', () => {
       },
     ],
     ['gauge', { value: 2 }],
-  ])('accepts constant values for %s', (type, props) => {
+  ])('accepts constant values for %s', (type, props): void => {
     const result = parsePage(document(type, props));
     expect(result.ok, JSON.stringify(result)).toBe(true);
   });
@@ -246,7 +246,7 @@ describe('chart-constant-values', () => {
     { value: { value: 2 } },
     { value: Number.NaN },
     { value: Infinity },
-  ])('rejects invalid or ambiguous series origins: %j', (source) => {
+  ])('rejects invalid or ambiguous series origins: %j', (source): void => {
     expect(parsePage(document('lineChart', { xField: 'category', series: [source] })).ok).toBe(
       false,
     );
@@ -254,11 +254,11 @@ describe('chart-constant-values', () => {
       normalizePageDocument(document('lineChart', { xField: 'category', series: [source] })).ok,
     ).toBe(false);
   });
-  it('accepts a standalone constant gauge, but requires a slot for field values', () => {
+  it('accepts a standalone constant gauge, but requires a slot for field values', (): void => {
     expect(parsePage(document('gauge', { value: 2 }, false)).ok).toBe(true);
     expect(parsePage(document('gauge', { valueField: 'actual' }, false)).ok).toBe(false);
   });
-  it('retains the same-axis unit and currency checks for mixed constants', () => {
+  it('retains the same-axis unit and currency checks for mixed constants', (): void => {
     const series = [
       { field: 'actual', kind: 'bar', axis: 'primary' },
       { value: 2, kind: 'line', axis: 'primary', unit: '个' },
@@ -273,7 +273,7 @@ describe('chart-constant-values', () => {
       ).ok,
     ).toBe(false);
   });
-  it('requires an explicit compatible currency for money presentation', () => {
+  it('requires an explicit compatible currency for money presentation', (): void => {
     expect(parsePage(document('gauge', { value: 2, format: 'cny-adaptive' }, false)).ok).toBe(
       false,
     );
@@ -281,18 +281,18 @@ describe('chart-constant-values', () => {
       parsePage(document('gauge', { value: 2, format: 'cny-adaptive', currency: 'CNY' }, false)).ok,
     ).toBe(true);
   });
-  it('enforces the capability floor on constants and empty behavior', () => {
+  it('enforces the capability floor on constants and empty behavior', (): void => {
     const input = document('gauge', { value: 2 }, false);
     input.schemaVersion = '6.51';
     expect(parsePage(input).ok).toBe(false);
   });
-  it('applies the existing forecast boundary to constant series', () => {
+  it('applies the existing forecast boundary to constant series', (): void => {
     const props = { categoryField: 'category', series: [{ value: 2, role: 'forecast' as const }] };
     expect(barForecastBoundaryIssues(props, [{ category: '1月' }], '2026-02-01')).toHaveLength(1);
     expect(barForecastBoundaryIssues(props, [{ category: '3月' }], '2026-02-01')).toEqual([]);
   });
 
-  it('locates a constant forecast error at its series declaration rather than a fake row field', () => {
+  it('locates a constant forecast error at its series declaration rather than a fake row field', (): void => {
     const base = document('barChart', {
       categoryField: 'category',
       series: [{ value: 2, role: 'forecast' }],
@@ -327,14 +327,14 @@ describe('chart-constant-values', () => {
   });
 });
 
-describe('chart-series-visibility', () => {
-  describe('chart series presentation contract', () => {
-    it('accepts the complete inline page and recognizes filters consumed only by series', () => {
+describe('chart-series-visibility', (): void => {
+  describe('chart series presentation contract', (): void => {
+    it('accepts the complete inline page and recognizes filters consumed only by series', (): void => {
       expect(validate(sample)).toEqual([]);
     });
     it.each(['6.88', '6.87', '6.86', '6.85', '5.4'])(
       'rejects series conditions on %s at the declaration path',
-      (schemaVersion) => {
+      (schemaVersion): void => {
         expect(validate({ ...sample, schemaVersion })).toContainEqual(
           expect.objectContaining({
             type: 'SCHEMA_ERROR',
@@ -348,13 +348,13 @@ describe('chart-series-visibility', () => {
       { row: 'sales', op: 'gt', value: 1 },
       { filter: 'show-rate', part: 'value', op: 'eq', value: 'true' },
       { filter: 'scope', part: 'values', op: 'gt', value: 1 },
-    ])('rejects invalid condition references and types', (visibleWhen) => {
+    ])('rejects invalid condition references and types', (visibleWhen): void => {
       const document = structuredClone(sample);
-      const props = document.sections[1]!.components[0]!.props;
+      const props = document.sections[1].components[0].props;
       if (!('series' in props)) {
         throw Error('expected chart');
       }
-      Object.assign(props.series![2]!, { visibleWhen });
+      Object.assign(props.series[2], { visibleWhen });
       expect(validate(document)).toContainEqual(
         expect.objectContaining({
           type: 'SCHEMA_ERROR',
@@ -362,14 +362,14 @@ describe('chart-series-visibility', () => {
         }),
       );
     });
-    it('keeps historical series without conditions readable', () => {
+    it('keeps historical series without conditions readable', (): void => {
       const document = structuredClone(sample);
       document.schemaVersion = '6.85';
-      for (const component of document.sections[1]!.components) {
+      for (const component of document.sections[1].components) {
         if (!('series' in component.props)) {
           throw Error('expected chart');
         }
-        for (const series of component.props.series!) {
+        for (const series of component.props.series) {
           Reflect.deleteProperty(series, 'visibleWhen');
         }
       }
@@ -380,7 +380,7 @@ describe('chart-series-visibility', () => {
   });
 });
 
-describe('chart-tooltip-color-rule', () => {
+describe('chart-tooltip-color-rule', (): void => {
   const validate = __m_validate_2;
   const requiredMinorVersion = __m_requiredMinorVersion_2;
   function definition() {
@@ -392,19 +392,19 @@ describe('chart-tooltip-color-rule', () => {
     );
   }
 
-  describe('chart tooltip color rule protocol', () => {
-    it('validates scoped rules on bar, line and mixed series and requires Schema 6.134', () => {
+  describe('chart tooltip color rule protocol', (): void => {
+    it('validates scoped rules on bar, line and mixed series and requires Schema 6.134', (): void => {
       const page = definition();
       expect(validate(page)).toEqual([]);
       expect(requiredMinorVersion(page)).toBe(134);
       page.schemaVersion = '6.133';
-      const paths = validate(page).map((error) => error.path);
+      const paths = validate(page).map((error): string => error.path);
       expect(paths).toHaveLength(6);
       expect(paths).toContain('/sections/0/components/1/props/series/0/tooltip/colorRule');
       expect(paths).toContain('/sections/0/components/2/props/series/1/tooltip/colorRule');
     });
 
-    it('requires a nested rule and a numeric field', () => {
+    it('requires a nested rule and a numeric field', (): void => {
       const page = definition();
       const series = page.sections[0].components[0].props.series[0];
       const tooltip = series.tooltip;
@@ -427,7 +427,7 @@ describe('chart-tooltip-color-rule', () => {
   });
 });
 
-describe('bar-forecast-boundary', () => {
+describe('bar-forecast-boundary', (): void => {
   const barForecastBoundaryIssues = __m_barForecastBoundaryIssues_2;
   /**
    * 实际/预测边界规则的首个专属测试(此前零覆盖,见 issue #72)。
@@ -445,8 +445,8 @@ describe('bar-forecast-boundary', () => {
 
   const capturedAt = '2026-06-15T08:00:00Z';
 
-  describe('barForecastBoundaryIssues', () => {
-    it('合法排布:统计月及之前只有实际,之后只有预测,无问题', () => {
+  describe('barForecastBoundaryIssues', (): void => {
+    it('合法排布:统计月及之前只有实际,之后只有预测,无问题', (): void => {
       const rows = [
         { month: '5月', actualValue: 100, forecastValue: null },
         { month: '6月', actualValue: 120, forecastValue: null },
@@ -455,21 +455,21 @@ describe('bar-forecast-boundary', () => {
       expect(barForecastBoundaryIssues(props, rows, capturedAt)).toEqual([]);
     });
 
-    it('统计月及之前出现预测值:报告问题并定位行与字段', () => {
+    it('统计月及之前出现预测值:报告问题并定位行与字段', (): void => {
       const rows = [{ month: '6月', actualValue: null, forecastValue: 130 }];
       const issues = barForecastBoundaryIssues(props, rows, capturedAt);
       expect(issues).toHaveLength(1);
       expect(issues[0]).toMatchObject({ rowIndex: 0, field: 'forecastValue' });
     });
 
-    it('统计月之后出现实际值:报告问题', () => {
+    it('统计月之后出现实际值:报告问题', (): void => {
       const rows = [{ month: '7月', actualValue: 110, forecastValue: null }];
       const issues = barForecastBoundaryIssues(props, rows, capturedAt);
       expect(issues).toHaveLength(1);
       expect(issues[0]).toMatchObject({ rowIndex: 0, field: 'actualValue' });
     });
 
-    it('无 role 的系列不参与判定', () => {
+    it('无 role 的系列不参与判定', (): void => {
       const noRoleProps: BarChartProps = {
         categoryField: 'month',
         series: [{ field: 'value' }],
@@ -478,7 +478,7 @@ describe('bar-forecast-boundary', () => {
       expect(barForecastBoundaryIssues(noRoleProps, rows, capturedAt)).toEqual([]);
     });
 
-    it('类目不是 "N月" 形态时规则静默不生效', () => {
+    it('类目不是 "N月" 形态时规则静默不生效', (): void => {
       const rows = [
         { month: '2026-07', actualValue: 110, forecastValue: null },
         { month: 'Q3', actualValue: 110, forecastValue: null },
@@ -486,17 +486,17 @@ describe('bar-forecast-boundary', () => {
       expect(barForecastBoundaryIssues(props, rows, capturedAt)).toEqual([]);
     });
 
-    it('capturedAt 无法解析出月份时规则静默不生效', () => {
+    it('capturedAt 无法解析出月份时规则静默不生效', (): void => {
       const rows = [{ month: '7月', actualValue: 110, forecastValue: null }];
       expect(barForecastBoundaryIssues(props, rows, 'not-a-date')).toEqual([]);
     });
 
-    it('null 值不视为提供了系列数据', () => {
+    it('null 值不视为提供了系列数据', (): void => {
       const rows = [{ month: '6月', actualValue: null, forecastValue: null }];
       expect(barForecastBoundaryIssues(props, rows, capturedAt)).toEqual([]);
     });
 
-    it('对象形式的字段绑定同样生效', () => {
+    it('对象形式的字段绑定同样生效', (): void => {
       const boundProps: BarChartProps = {
         categoryField: { data: 'main', field: 'month' },
         series: [{ field: { data: 'main', field: 'forecastValue' }, role: 'forecast' }],
@@ -504,19 +504,19 @@ describe('bar-forecast-boundary', () => {
       const rows = [{ month: '5月', forecastValue: 99 }];
       const issues = barForecastBoundaryIssues(boundProps, rows, capturedAt);
       expect(issues).toHaveLength(1);
-      expect(issues[0]!.field).toBe('forecastValue');
+      expect(issues[0].field).toBe('forecastValue');
     });
   });
 });
 
-describe('bar-series-average', () => {
+describe('bar-series-average', (): void => {
   const parsePage = __m_parsePage_3;
   function example() {
     return JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/sdt-period-aggregation.json', 'utf8'),
     );
   }
-  it('declares current and average field series in the same chart without changing the page', () => {
+  it('declares current and average field series in the same chart without changing the page', (): void => {
     const document = example();
     const before = structuredClone(document);
     expect(document.sections[0].components.at(-1).props.series).toEqual([
@@ -526,7 +526,7 @@ describe('bar-series-average', () => {
     expect(parsePage(document).errors).toEqual([]);
     expect(document).toEqual(before);
   });
-  it('gates nested average series at 6.103 and keeps ordinary series readable at 6.97', () => {
+  it('gates nested average series at 6.103 and keeps ordinary series readable at 6.97', (): void => {
     const document = example();
     const chart = document.sections[0].components.pop();
     document.sections[0].components.push({
@@ -548,14 +548,16 @@ describe('bar-series-average', () => {
     document.schemaVersion = '6.97';
     expect(parsePage(document).errors).toEqual([]);
   });
-  it.each(['sum', true, {}, ['avg'], null])('rejects malformed aggregation %j', (value) => {
+  it.each(['sum', true, {}, ['avg'], null])('rejects malformed aggregation %j', (value): void => {
     const document = example();
     document.sections[0].components.at(-1).props.series[1].aggregate = value;
     expect(
-      parsePage(document).errors.some((error) => error.path.includes('/series/1/aggregate')),
+      parsePage(document).errors.some((error): boolean =>
+        error.path.includes('/series/1/aggregate'),
+      ),
     ).toBe(true);
   });
-  it.each(['stacked', 'variant', 'role', 'line'])('rejects %s mean series', (kind) => {
+  it.each(['stacked', 'variant', 'role', 'line'])('rejects %s mean series', (kind): void => {
     const document = example();
     const props = document.sections[0].components.at(-1).props;
     if (kind === 'stacked') {
@@ -579,12 +581,12 @@ describe('bar-series-average', () => {
       ]),
     );
   });
-  it('rejects the abandoned category option and aggregation on a constant', () => {
+  it('rejects the abandoned category option and aggregation on a constant', (): void => {
     const document = example();
     const props = document.sections[0].components.at(-1).props;
     props.averageCategory = '均值';
     expect(
-      parsePage(document).errors.some((error) => error.path.endsWith('/averageCategory')),
+      parsePage(document).errors.some((error): boolean => error.path.endsWith('/averageCategory')),
     ).toBe(true);
     delete props.averageCategory;
     props.series[1] = { value: 3, aggregate: 'avg' };
@@ -592,7 +594,7 @@ describe('bar-series-average', () => {
   });
 });
 
-describe('pie-table-legend', () => {
+describe('pie-table-legend', (): void => {
   const validate = __m_validate_3;
   const requiredMinorVersion = __m_requiredMinorVersion_3;
   function document(name = 'pie-table-legend') {
@@ -601,8 +603,8 @@ describe('pie-table-legend', () => {
     );
   }
 
-  describe('pie table legend contract', () => {
-    it('accepts omitted units and alignment and validates each supported alignment', () => {
+  describe('pie table legend contract', (): void => {
+    it('accepts omitted units and alignment and validates each supported alignment', (): void => {
       const page = document();
       expect(validate(page)).toEqual([]);
       for (const align of ['left', 'center', 'right']) {
@@ -614,41 +616,47 @@ describe('pie-table-legend', () => {
       expect(validate(page).length).toBeGreaterThan(0);
     });
 
-    it('validates the real Playground declaration and requires its capability version', () => {
+    it('validates the real Playground declaration and requires its capability version', (): void => {
       const page = document();
       expect(validate(page)).toEqual([]);
       expect(requiredMinorVersion(page)).toBe(64);
       page.schemaVersion = '6.63';
-      expect(validate(page).some((error) => error.type === 'SCHEMA_ERROR')).toBe(true);
+      expect(validate(page).some((error): boolean => error.type === 'SCHEMA_ERROR')).toBe(true);
     });
 
-    it('checks legend field roles and mutually exclusive ordering declarations', () => {
+    it('checks legend field roles and mutually exclusive ordering declarations', (): void => {
       const page = document();
       const props = page.sections[0].components[0].props;
       props.legend.columns[0].field = 'band';
       props.sort = 'desc';
       props.categoryOrder = ['a', 'a'];
       const issues = validate(page);
-      expect(issues.some((error) => error.path.endsWith('/legend/columns/0/field'))).toBe(true);
-      expect(issues.filter((error) => error.path.endsWith('/categoryOrder'))).toHaveLength(2);
+      expect(issues.some((error): boolean => error.path.endsWith('/legend/columns/0/field'))).toBe(
+        true,
+      );
+      expect(issues.filter((error): boolean => error.path.endsWith('/categoryOrder'))).toHaveLength(
+        2,
+      );
     });
 
-    it('rejects competing native legends and compact-only layout', () => {
+    it('rejects competing native legends and compact-only layout', (): void => {
       const page = document();
       const props = page.sections[0].components[0].props;
       props.echartsOption = { legend: { show: true } };
       props.variant = 'compactRing';
       const issues = validate(page);
-      expect(issues.some((error) => error.path.endsWith('/echartsOption/legend'))).toBe(true);
-      expect(issues.some((error) => error.path.endsWith('/props/legend'))).toBe(true);
+      expect(issues.some((error): boolean => error.path.endsWith('/echartsOption/legend'))).toBe(
+        true,
+      );
+      expect(issues.some((error): boolean => error.path.endsWith('/props/legend'))).toBe(true);
     });
 
-    it('requires 6.133 at every configured legend column', () => {
+    it('requires 6.133 at every configured legend column', (): void => {
       const page = document('pie-legend-color-rule');
       expect(validate(page)).toEqual([]);
       expect(requiredMinorVersion(page)).toBe(133);
       page.schemaVersion = '6.132';
-      expect(validate(page).map((error) => error.path)).toEqual([
+      expect(validate(page).map((error): string => error.path)).toEqual([
         '/sections/0/components/0/props/legend/columns/0/colorRule',
         '/sections/0/components/0/props/legend/columns/1/colorRule',
         '/sections/0/components/0/props/legend/columns/2/colorRule',
@@ -656,7 +664,7 @@ describe('pie-table-legend', () => {
       ]);
     });
 
-    it('rejects invalid rules and allows only numeric field bindings to use them', () => {
+    it('rejects invalid rules and allows only numeric field bindings to use them', (): void => {
       const page = document('pie-legend-color-rule');
       const columns = page.sections[0].components[0].props.legend.columns;
       const rule = columns[0].colorRule;
@@ -682,9 +690,9 @@ describe('pie-table-legend', () => {
   });
 });
 
-describe('map-regions', () => {
+describe('map-regions', (): void => {
   const contract = JSON.parse(readFileSync('contracts/metriccanvas/page/map-regions.json', 'utf8'));
-  it.each(['china', 'world'])('%s地名来自实际底图且nameMap映射一致', (name) => {
+  it.each(['china', 'world'])('%s地名来自实际底图且nameMap映射一致', (name): void => {
     const map = contract.maps[name];
     const source = readFileSync(map.source.file, 'utf8');
     const features = (JSON.parse(source) as { features: Array<{ properties: { name?: unknown } }> })

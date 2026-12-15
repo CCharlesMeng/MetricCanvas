@@ -1,3 +1,4 @@
+import type { NumberRangeValue } from '../src/filters/filter-types';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -41,9 +42,9 @@ import __m_fixture_2 from '../../../pages/capabilities/ioc-header/ioc-header-lay
 import { projectFieldSelections, fieldSelectionVariants } from '../src/fields/field-selection';
 import { numberRangeIssue, rangeInBaseUnits, queryFilterIds } from '../src/filters/amount-filter';
 
-describe('filter-invariants', () => {
-  describe('筛选器不变式', () => {
-    it('拒绝级联循环与未知上游', () => {
+describe('filter-invariants', (): void => {
+  describe('筛选器不变式', (): void => {
+    it('拒绝级联循环与未知上游', (): void => {
       const cycle = structuredClone(queryDashboard) as typeof queryDashboard & {
         filters?: unknown[];
       };
@@ -52,7 +53,7 @@ describe('filter-invariants', () => {
         { id: 'a', type: 'dimension', dimension: 'region', dependsOn: 'b' },
         { id: 'b', type: 'dimension', dimension: 'city', dependsOn: 'a' },
       ];
-      expect(validate(cycle).map((error) => error.path)).toEqual(
+      expect(validate(cycle).map((error): string => error.path)).toEqual(
         expect.arrayContaining(['/filters/0/dependsOn', '/filters/1/dependsOn']),
       );
 
@@ -66,7 +67,7 @@ describe('filter-invariants', () => {
       );
     });
 
-    it('拒绝未知 defaultLevel', () => {
+    it('拒绝未知 defaultLevel', (): void => {
       const page = structuredClone(queryDashboard) as typeof queryDashboard & {
         filters?: unknown[];
       };
@@ -88,7 +89,7 @@ describe('filter-invariants', () => {
       );
     });
 
-    it('层级切换器形态只能用于声明了 hierarchy 的维度筛选器', () => {
+    it('层级切换器形态只能用于声明了 hierarchy 的维度筛选器', (): void => {
       const page = structuredClone(queryDashboard) as typeof queryDashboard & {
         filters?: unknown[];
       };
@@ -106,7 +107,7 @@ describe('filter-invariants', () => {
       );
     });
 
-    it('隐藏层级切换器时必须由同页地图承担下钻入口', () => {
+    it('隐藏层级切换器时必须由同页地图承担下钻入口', (): void => {
       const page = structuredClone(queryDashboard) as typeof queryDashboard & {
         filters?: unknown[];
       };
@@ -131,8 +132,8 @@ describe('filter-invariants', () => {
     });
   });
 
-  describe('ioc-project-overview 页面文档', () => {
-    it('通过页面校验', () => {
+  describe('ioc-project-overview 页面文档', (): void => {
+    it('通过页面校验', (): void => {
       const document = JSON.parse(
         readFileSync(
           fileURLToPath(
@@ -150,8 +151,8 @@ describe('filter-invariants', () => {
     });
   });
 
-  describe('ioc-opportunity-list 页面文档', () => {
-    it('通过页面校验', () => {
+  describe('ioc-opportunity-list 页面文档', (): void => {
+    it('通过页面校验', (): void => {
       const document = JSON.parse(
         readFileSync(
           fileURLToPath(
@@ -170,7 +171,7 @@ describe('filter-invariants', () => {
   });
 });
 
-describe('filter-text-value', () => {
+describe('filter-text-value', (): void => {
   const parsePage = __m_parsePage_2;
   type FilterTextDoc = {
     schemaVersion: string;
@@ -206,8 +207,8 @@ describe('filter-text-value', () => {
     return raw;
   }
 
-  describe('explicit filter text and period contracts', () => {
-    it('gates the capability at 6.15 and continues reading legacy reports', () => {
+  describe('explicit filter text and period contracts', (): void => {
+    it('gates the capability at 6.15 and continues reading legacy reports', (): void => {
       expect(parsePage(document()).ok).toBe(true);
       expect(parsePage(fixture).ok).toBe(true);
       const legacy = parsePage(fixture);
@@ -220,7 +221,7 @@ describe('filter-text-value', () => {
         const result = parsePage(raw);
         expect(result.ok).toBe(false);
         if (!result.ok) {
-          expect(result.errors.some((error) => error.message.includes('6.15'))).toBe(true);
+          expect(result.errors.some((error): boolean => error.message.includes('6.15'))).toBe(true);
         }
       }
     });
@@ -230,12 +231,12 @@ describe('filter-text-value', () => {
       { filter: 'period-filter', format: 'period-compact' },
       { filter: 'period-filter', rangeSeparator: '～' },
       { filter: 'period-filter', format: 'number-2' },
-    ])('rejects broken or ambiguous declarations: %j', (value) => {
+    ])('rejects broken or ambiguous declarations: %j', (value): void => {
       const raw = document();
       raw.sections[0].components[0].props.asOf.value = value;
       expect(parsePage(raw).ok).toBe(false);
     });
-    it('allows period only on time inputs, including immutable time parameters', () => {
+    it('allows period only on time inputs, including immutable time parameters', (): void => {
       const raw = document();
       raw.sections[0].components[0].props.subtitle = { param: 'period', format: 'period' };
       expect(parsePage(raw).ok).toBe(true);
@@ -248,7 +249,7 @@ describe('filter-text-value', () => {
       raw.sections[0].components[0].props.asOf.value = { filter: 'period-filter' };
       expect(parsePage(raw).ok).toBe(true);
     });
-    it('materializes supplied parameter seeds while preserving explicit references in the document', () => {
+    it('materializes supplied parameter seeds while preserving explicit references in the document', (): void => {
       const raw = document();
       raw.sections[0].components[0].props.subtitle = { param: 'period', format: 'period' };
       const filled = resolvePageParams(raw, { period: { start: '2026-02', end: '2026-05' } });
@@ -267,7 +268,7 @@ describe('filter-text-value', () => {
       ).toEqual({ filter: 'period-filter', format: 'period' });
       expect(raw.params!.query.times[0].start).toBe('2026-01');
     });
-    it('keeps DQE and initial business objects outside the text scope', () => {
+    it('keeps DQE and initial business objects outside the text scope', (): void => {
       const raw = document();
       raw.dataSources.sales.source.initial = { rows: [{ filter: 'opaque', format: 'period' }] };
       expect(collectFilterTextValueReferences(raw)).toHaveLength(2);
@@ -278,7 +279,7 @@ describe('filter-text-value', () => {
       expect(resolved.dataSources).toBe(raw.dataSources);
       expect(resolved.sections[0].components[0].props.asOf.value).toBe('2026-01 至 2026-05');
     });
-    it('keeps filter reference paths aligned when optional parameter array items disappear', () => {
+    it('keeps filter reference paths aligned when optional parameter array items disappear', (): void => {
       const raw = document();
       raw.params!.display = [{ id: 'optional-tag', type: 'string', required: false }];
       raw.sections[0].components[0].props.tags = [
@@ -295,7 +296,7 @@ describe('filter-text-value', () => {
       }
       expect(header.props.tags).toEqual(['2026-01 至 2026-06']);
     });
-    it('adds explicit period binding after extraction without deleting authored static captions', () => {
+    it('adds explicit period binding after extraction without deleting authored static captions', (): void => {
       for (const staticCaption of [false, true]) {
         const raw = structuredClone(fixture) as unknown as {
           params?: unknown;
@@ -331,7 +332,7 @@ describe('filter-text-value', () => {
         }
         const applied = applyPageParamSelection(
           extracted,
-          extracted.candidates.map((candidate) => candidate.id),
+          extracted.candidates.map((candidate): string => candidate.id),
         );
         if (!applied.ok) {
           throw Error(JSON.stringify(applied.issues));
@@ -349,7 +350,7 @@ describe('filter-text-value', () => {
   });
 });
 
-describe('filter-group', () => {
+describe('filter-group', (): void => {
   const parsePage = __m_parsePage_3;
   const original = JSON.parse(
     readFileSync(
@@ -361,18 +362,18 @@ describe('filter-group', () => {
     ),
   );
   const copy = () => structuredClone(original);
-  const fgsIndex = (id: string) =>
-    (original.filters as Array<{ id: string }>).findIndex((filter) => filter.id === id);
-  const sectionIndex = (id: string) =>
-    (original.sections as Array<{ id: string }>).findIndex((section) => section.id === id);
-  const fgsSection = () => sectionIndex('fgs-controls');
-  const viewsSection = () => sectionIndex('views');
-  const nestedSection = () => sectionIndex('nested');
-  const channelIdx = () => fgsIndex('fgs-channel');
-  const cardRegionIdx = () => fgsIndex('card-region');
+  const fgsIndex = (id: string): number =>
+    (original.filters as Array<{ id: string }>).findIndex((filter): boolean => filter.id === id);
+  const sectionIndex = (id: string): number =>
+    (original.sections as Array<{ id: string }>).findIndex((section): boolean => section.id === id);
+  const fgsSection = (): number => sectionIndex('fgs-controls');
+  const viewsSection = (): number => sectionIndex('views');
+  const nestedSection = (): number => sectionIndex('nested');
+  const channelIdx = (): number => fgsIndex('fgs-channel');
+  const cardRegionIdx = (): number => fgsIndex('card-region');
 
-  describe('Dashboard filterGroup', () => {
-    it('accepts shared query consumers, signed metrics, independent content gates and a nested control', () => {
+  describe('Dashboard filterGroup', (): void => {
+    it('accepts shared query consumers, signed metrics, independent content gates and a nested control', (): void => {
       const parsed = parsePage(original);
       expect(parsed.ok).toBe(true);
       if (parsed.ok) {
@@ -384,7 +385,7 @@ describe('filter-group', () => {
         );
       }
     });
-    it('accepts all four migrated chart kinds in existing composite cards', () => {
+    it('accepts all four migrated chart kinds in existing composite cards', (): void => {
       expect(
         parsePage(
           JSON.parse(
@@ -399,7 +400,7 @@ describe('filter-group', () => {
         ).ok,
       ).toBe(true);
     });
-    it('permits static or conditional hiding without deleting the filter contract', () => {
+    it('permits static or conditional hiding without deleting the filter contract', (): void => {
       const document = copy();
       document.filters[channelIdx()].visible = false;
       expect(parsePage(document).ok).toBe(true);
@@ -411,63 +412,63 @@ describe('filter-group', () => {
     const cases: Array<[string, (d: typeof original) => void, RegExp]> = [
       [
         'version',
-        (d) => {
+        (d): void => {
           d.schemaVersion = '6.44';
         },
         /由 6.45 引入/,
       ],
       [
         'report',
-        (d) => {
+        (d): void => {
           d.layout = 'report';
         },
         /Dashboard/,
       ],
       [
         'missing declaration',
-        (d) => {
+        (d): void => {
           d.sections[fgsSection()].components[0].props.filterId = 'missing';
         },
         /必须引用/,
       ],
       [
         'duplicate values',
-        (d) => {
+        (d): void => {
           d.sections[fgsSection()].components[0].props.options[1].value = 'CN';
         },
         /不得重复/,
       ],
       [
         'multi default',
-        (d) => {
+        (d): void => {
           d.filters[channelIdx()].default = ['CN', 'OVERSEAS'];
         },
         /default/,
       ],
       [
         'missing default',
-        (d) => {
+        (d): void => {
           delete d.filters[channelIdx()].default;
         },
         /default/,
       ],
       [
         'invalid default',
-        (d) => {
+        (d): void => {
           d.filters[channelIdx()].default = ['missing'];
         },
         /default/,
       ],
       [
         'blank label',
-        (d) => {
+        (d): void => {
           d.sections[fgsSection()].components[0].props.options[0].label = ' ';
         },
         /pattern/,
       ],
       [
         'unused control',
-        (d) => {
+        (d): void => {
           for (const key of ['orders-data', 'revenue-data']) {
             delete d.dataSources[key].source.query.filterBindings;
           }
@@ -476,7 +477,7 @@ describe('filter-group', () => {
       ],
       [
         'duplicate control',
-        (d) => {
+        (d): void => {
           d.sections[fgsSection()].components.push({
             ...structuredClone(d.sections[fgsSection()].components[0]),
             id: 'duplicate',
@@ -486,21 +487,21 @@ describe('filter-group', () => {
       ],
       [
         'cascade',
-        (d) => {
+        (d): void => {
           d.filters[cardRegionIdx()].dependsOn = 'fgs-channel';
         },
         /级联/,
       ],
       [
         'candidate context',
-        (d) => {
+        (d): void => {
           d.filters[channelIdx()].candidateContext = { filterIds: ['scope'], reconcile: 'clear' };
         },
         /必须引用/,
       ],
       [
         'duplicate header',
-        (d) => {
+        (d): void => {
           d.iocHeader = { identity: { title: '演示' }, filterIds: ['fgs-channel'] };
           d.dashboardToolbar = 'hidden';
         },
@@ -508,7 +509,7 @@ describe('filter-group', () => {
       ],
       [
         'detail placement',
-        (d) => {
+        (d): void => {
           d.detailViews = [
             {
               id: 'detail',
@@ -526,7 +527,7 @@ describe('filter-group', () => {
       ],
       [
         'obsolete field',
-        (d) => {
+        (d): void => {
           d.sections[viewsSection()].components[0].props.filter = {
             filterId: 'fgs-channel',
             options: [{ label: '直营', value: 'CN' }],
@@ -535,19 +536,19 @@ describe('filter-group', () => {
         /迁移为独立 filterGroup/,
       ],
     ];
-    it.each(cases)('rejects %s', (_name, change, message) => {
+    it.each(cases)('rejects %s', (_name, change, message): void => {
       const d = copy();
       change(d);
       const parsed = parsePage(d);
       expect(parsed.ok).toBe(false);
       expect(
-        parsed.errors.some((e) => message.test(e.message)),
+        parsed.errors.some((e): boolean => message.test(e.message)),
         JSON.stringify(parsed.errors),
       ).toBe(true);
     });
   });
 
-  it('has no legacy declarations left in repository pages and valid fixtures', async () => {
+  it('has no legacy declarations left in repository pages and valid fixtures', async (): Promise<void> => {
     const { readdirSync } = await import('node:fs');
     const roots = [
       new URL('../../../pages/', import.meta.url),
@@ -555,14 +556,14 @@ describe('filter-group', () => {
     ];
     const { obsoleteChartFilterErrors } = await import('../src/filters/filter-group');
     for (const root of roots) {
-      for (const file of readdirSync(root).filter((name) => name.endsWith('.json'))) {
+      for (const file of readdirSync(root).filter((name): boolean => name.endsWith('.json'))) {
         const document = JSON.parse(readFileSync(new URL(file, root), 'utf8'));
         expect(obsoleteChartFilterErrors(document), file).toEqual([]);
       }
     }
   });
 
-  it('gates newly admitted composite chart children even without a filter control', () => {
+  it('gates newly admitted composite chart children even without a filter control', (): void => {
     const d = copy();
     d.sections = [d.sections[nestedSection()]];
     const card = d.sections[0].components[0];
@@ -571,10 +572,10 @@ describe('filter-group', () => {
     d.schemaVersion = '6.44';
     const parsed = parsePage(d);
     expect(parsed.ok).toBe(false);
-    expect(parsed.errors.some((e) => e.message.includes('由 6.45 引入'))).toBe(true);
+    expect(parsed.errors.some((e): boolean => e.message.includes('由 6.45 引入'))).toBe(true);
   });
 
-  it('accepts the approved dual-control page and gates both new presentation fields at 6.47', () => {
+  it('accepts the approved dual-control page and gates both new presentation fields at 6.47', (): void => {
     const d = JSON.parse(
       readFileSync(
         new URL(
@@ -591,12 +592,12 @@ describe('filter-group', () => {
       Object.assign(old.sections[fgsSection()].components[0].props, props);
       const parsed = parsePage(old);
       expect(parsed.ok).toBe(false);
-      expect(parsed.errors.some((e) => e.message.includes('由 6.47 引入'))).toBe(true);
+      expect(parsed.errors.some((e): boolean => e.message.includes('由 6.47 引入'))).toBe(true);
     }
   });
 });
 
-describe('business-filters', () => {
+describe('business-filters', (): void => {
   const parsePage = __m_parsePage_4;
   const base = () => ({
     ...JSON.parse(
@@ -612,8 +613,8 @@ describe('business-filters', () => {
     page.filters.push({ id: 'business', type: 'dimension', dimension: 'kind', ...filter });
     return page;
   };
-  describe('B2 shared business filter declarations', () => {
-    it('accepts closed single/multiple choices and hint TextValue', () => {
+  describe('B2 shared business filter declarations', (): void => {
+    it('accepts closed single/multiple choices and hint TextValue', (): void => {
       expect(
         parsePage(
           apply({
@@ -646,24 +647,24 @@ describe('business-filters', () => {
       { dependsOn: 'region', candidateContext: { filterIds: ['region'], reconcile: 'clear' } },
       { candidateContext: { filterIds: ['absent'], reconcile: 'intersection' } },
       { clearOnChangeOf: ['business'] },
-    ])('rejects incompatible or unsafe declarations %j', (filter) =>
+    ])('rejects incompatible or unsafe declarations %j', (filter): void =>
       expect(parsePage(apply(filter)).ok).toBe(false),
     );
-    it('detects cycles through new and old dependency fields', () => {
+    it('detects cycles through new and old dependency fields', (): void => {
       const page = apply({ candidateContext: { filterIds: ['region'], reconcile: 'clear' } });
       (page.filters as Array<{ id: string; clearOnChangeOf?: string[] }>).find(
-        (f) => f.id === 'region',
+        (f): boolean => f.id === 'region',
       )!.clearOnChangeOf = ['business'];
       expect(parsePage(page).ok).toBe(false);
     });
-    it('registers new capabilities independently of iocHeader', () => {
+    it('registers new capabilities independently of iocHeader', (): void => {
       const page = apply({ options: [{ value: '1', label: '是' }] });
       page.schemaVersion = '6.36';
       expect(parsePage(page).ok).toBe(false);
     });
   });
 
-  it('preserves legacy tabs initialParam arrays while explicit single selection remains strict', () => {
+  it('preserves legacy tabs initialParam arrays while explicit single selection remains strict', (): void => {
     const legacy = {
       id: 'region',
       type: 'dimension' as const,
@@ -681,9 +682,9 @@ describe('business-filters', () => {
   });
 });
 
-describe('exclusion-filters', () => {
+describe('exclusion-filters', (): void => {
   const parsePage = __m_parsePage_5;
-  function page() {
+  function page(): Page {
     const parsed = parsePage(
       JSON.parse(
         readFileSync(
@@ -697,7 +698,7 @@ describe('exclusion-filters', () => {
     }
     return parsed.page;
   }
-  it('derives the policy from exclusive negative bindings, without filter-name conventions', () => {
+  it('derives the policy from exclusive negative bindings, without filter-name conventions', (): void => {
     const document = page();
     expect([...independentExclusionFilterIds(document)]).toEqual(['service']);
     const source = document.dataSources['chart-data'];
@@ -707,7 +708,7 @@ describe('exclusion-filters', () => {
     source.source.query.filterBindings!.service = { target: 'dimension', queryField: '云服务' };
     expect(independentExclusionFilterIds(document).size).toBe(0);
   });
-  it('does not relax a shared filter consumed by an include query', () => {
+  it('does not relax a shared filter consumed by an include query', (): void => {
     const document = page();
     const other = structuredClone(document.dataSources['chart-data']);
     if (other.source.type !== 'query') {
@@ -719,9 +720,9 @@ describe('exclusion-filters', () => {
   });
   it.each(['required', 'hierarchy', 'explicit-clear', 'intersection'])(
     'retains the original rules for %s',
-    (kind) => {
+    (kind): void => {
       const document = page();
-      const filter = document.filters!.find((item) => item.id === 'service');
+      const filter = document.filters!.find((item): boolean => item.id === 'service');
       if (filter?.type !== 'dimension') {
         throw Error('fixture');
       }
@@ -740,7 +741,7 @@ describe('exclusion-filters', () => {
       expect(independentExclusionFilterIds(document).size).toBe(0);
     },
   );
-  it('does not promote 6.124 into the new exclusion semantics on read', () => {
+  it('does not promote 6.124 into the new exclusion semantics on read', (): void => {
     const document = page();
     document.schemaVersion = '6.124';
     expect(independentExclusionFilterIds(document).size).toBe(0);
@@ -748,14 +749,14 @@ describe('exclusion-filters', () => {
   });
 });
 
-describe('hierarchy-selection', () => {
+describe('hierarchy-selection', (): void => {
   const parsePage = __m_parsePage_6;
-  it('accepts the literal public declaration and separates row identity from parent matching', () => {
+  it('accepts the literal public declaration and separates row identity from parent matching', (): void => {
     const { document, page, table } = hierarchyFixture();
     expect(document.schemaVersion).toBe('6.70');
     expect(table.props.rowKey).toBe('row-id');
     expect(table.props.rowExpansion!.selection!.parentField).toBe('region-id');
-    expect(page.dataSources['office-detail']!.fields['region-id']).toBeUndefined();
+    expect(page.dataSources['office-detail'].fields['region-id']).toBeUndefined();
   });
   type HierarchyDoc = {
     schemaVersion: string;
@@ -797,39 +798,39 @@ describe('hierarchy-selection', () => {
   function mainTable(document: HierarchyDoc) {
     return document.sections
       .flatMap((section) => section.components)
-      .find((component) => component.type === 'table')!;
+      .find((component): boolean => component.type === 'table')!;
   }
   const invalid: Record<string, (d: HierarchyDoc) => void> = {
-    version: (d) => {
+    version: (d): void => {
       d.schemaVersion = '6.69';
     },
-    reversed: (d) => {
+    reversed: (d): void => {
       const s = mainTable(d).props.rowExpansion.selection!;
       s.parentLevel = 'office';
       s.childLevel = 'region-dept';
     },
-    multiple: (d) => {
+    multiple: (d): void => {
       d.filters[0].selection.mode = 'multiple';
     },
-    missingLevel: (d) => {
+    missingLevel: (d): void => {
       mainTable(d).props.rowExpansion.selection!.childLevel = 'unknown';
     },
-    noLookup: (d) => {
+    noLookup: (d): void => {
       delete mainTable(d).props.rowExpansion.selection!.parentLookup;
     },
-    parentWindow: (d) => {
+    parentWindow: (d): void => {
       d.dataSources['region-summary'].source.query.body.dsl_list[0].order = { offset: 0, limit: 2 };
     },
-    parentBinding: (d) => {
+    parentBinding: (d): void => {
       d.dataSources['region-summary'].source.query.filterBindings.region = {
         target: 'dimension',
         levelQueryFields: { 'region-dept': 'h_region', office: 'h_office' },
       };
     },
-    numberMatch: (d) => {
+    numberMatch: (d): void => {
       mainTable(d).props.rowExpansion.selection!.parentField = 'row-id';
     },
-    lookupShared: (d) => {
+    lookupShared: (d): void => {
       d.sections[0].components.push({
         ...mainTable(d),
         id: 'bad',
@@ -837,54 +838,57 @@ describe('hierarchy-selection', () => {
         props: { columns: [{ field: 'located-region-id' }] },
       } as unknown as HierarchyDoc['sections'][number]['components'][number]);
     },
-    noSelectedInput: (d) => {
+    noSelectedInput: (d): void => {
       mainTable(d).props.rowExpansion.data.bindings['detail-office'] = {
         source: 'filter',
         id: 'year',
       };
     },
-    noSelection: (d) => {
+    noSelection: (d): void => {
       delete mainTable(d).props.rowExpansion.selection;
     },
-    exportFields: (d) => {
+    exportFields: (d): void => {
       mainTable(d).props.toolbar.export.rowExpansion.parentFields = ['unknown'];
     },
-    duplicateFields: (d) => {
+    duplicateFields: (d): void => {
       mainTable(d).props.toolbar.export.rowExpansion.parentFields = ['region-name', 'region-name'];
     },
-    lookupWindow: (d) => {
+    lookupWindow: (d): void => {
       d.dataSources['office-region-lookup'].source.resultScope = undefined;
     },
-    lookupRow: (d) => {
+    lookupRow: (d): void => {
       mainTable(d).props.rowExpansion.selection!.parentLookup!.bindings['lookup-office'] = {
         source: 'row',
         field: 'region-id',
       };
     },
-    privateShared: (d) => {
+    privateShared: (d): void => {
       d.dataSources['region-summary'].source.query.filterBindings['lookup-office'] = {
         target: 'dimension',
         queryField: 'h_office',
       };
     },
   };
-  it.each(Object.entries(invalid))('rejects %s with a located diagnostic', (_name, mutate) => {
-    const { document } = hierarchyFixture();
-    mutate(document as unknown as HierarchyDoc);
-    const result = parsePage(document);
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.errors.every((e) => e.path.startsWith('/'))).toBe(true);
-    }
-  });
-  it('keeps old row-table capability floors and export rejection', () => {
+  it.each(Object.entries(invalid))(
+    'rejects %s with a located diagnostic',
+    (_name, mutate): void => {
+      const { document } = hierarchyFixture();
+      mutate(document as unknown as HierarchyDoc);
+      const result = parsePage(document);
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.errors.every((e): boolean => e.path.startsWith('/'))).toBe(true);
+      }
+    },
+  );
+  it('keeps old row-table capability floors and export rejection', (): void => {
     const { document } = hierarchyFixture();
     document.schemaVersion = '5.4';
     expect(parsePage(document).ok).toBe(false);
   });
 });
 
-describe('hierarchy-standard-region', () => {
+describe('hierarchy-standard-region', (): void => {
   const parsePage = __m_parsePage_7;
   function document(): Page {
     const parsed = parsePage(raw);
@@ -894,9 +898,9 @@ describe('hierarchy-standard-region', () => {
     return parsed.page;
   }
 
-  it('accepts the authorization page with the built-in three-level Region and no empty default', () => {
+  it('accepts the authorization page with the built-in three-level Region and no empty default', (): void => {
     const page = document();
-    const region = page.filters!.find((filter) => filter.id === 'region')!;
+    const region = page.filters!.find((filter): boolean => filter.id === 'region')!;
     expect(region).toMatchObject({
       defaultLevel: 'geo',
       hierarchy: [
@@ -910,9 +914,9 @@ describe('hierarchy-standard-region', () => {
 
   it.each(['ordinary', 'extra-level', 'wrong-dimension', 'reversed', 'geo-parent'])(
     'retains hierarchy selection restrictions: %s',
-    (kind) => {
+    (kind): void => {
       const page = document();
-      const region = page.filters!.find((filter) => filter.id === 'region')!;
+      const region = page.filters!.find((filter): boolean => filter.id === 'region')!;
       if (region.type !== 'dimension') {
         throw Error('region');
       }
@@ -926,7 +930,7 @@ describe('hierarchy-standard-region', () => {
         region.hierarchy!.push({ id: 'extra', dimension: 'extra' });
       }
       if (kind === 'wrong-dimension') {
-        region.hierarchy![0]!.dimension = 'other';
+        region.hierarchy![0].dimension = 'other';
       }
       if (kind === 'reversed') {
         region.hierarchy!.reverse();
@@ -937,13 +941,15 @@ describe('hierarchy-standard-region', () => {
       const result = parsePage(page);
       expect(result.ok).toBe(false);
       if (!result.ok) {
-        expect(result.errors.some((error) => error.path.endsWith('/selection/filter'))).toBe(true);
+        expect(
+          result.errors.some((error): boolean => error.path.endsWith('/selection/filter')),
+        ).toBe(true);
       }
     },
   );
 });
 
-describe('hierarchy-binding-zero-usage', () => {
+describe('hierarchy-binding-zero-usage', (): void => {
   /**
    * 「层级维度筛选器不许写恒定 `queryField`」是一次**收紧**(ADR-0084),按
    * ADR-0051 的例外在 6.8 行使:从未被行使的开放面可以按次版本收紧。例外的
@@ -963,7 +969,7 @@ describe('hierarchy-binding-zero-usage', () => {
     if (!existsDir(dir)) {
       return [];
     }
-    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry): string[] => {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         return jsonFilesIn(full);
@@ -982,8 +988,8 @@ describe('hierarchy-binding-zero-usage', () => {
 
   function fixtureFiles(): string[] {
     return readdirSync(packagesDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .flatMap((entry) => jsonFilesIn(path.join(packagesDir, entry.name, 'fixtures')));
+      .filter((entry): boolean => entry.isDirectory())
+      .flatMap((entry): string[] => jsonFilesIn(path.join(packagesDir, entry.name, 'fixtures')));
   }
 
   type Json = Record<string, unknown>;
@@ -1002,7 +1008,7 @@ describe('hierarchy-binding-zero-usage', () => {
     }
     const filters = Array.isArray(page.filters) ? page.filters : [];
     const hierarchical = new Set(
-      filters.flatMap((candidate) => {
+      filters.flatMap((candidate): string[] => {
         const filter = record(candidate);
         const hierarchy = filter?.hierarchy;
         return filter?.type === 'dimension' &&
@@ -1016,37 +1022,39 @@ describe('hierarchy-binding-zero-usage', () => {
     if (hierarchical.size === 0) {
       return [];
     }
-    return Object.entries(record(page.dataSources) ?? {}).flatMap(([sourceId, candidate]) => {
-      const bindings = record(record(record(record(candidate)?.source)?.query)?.filterBindings);
-      return Object.entries(bindings ?? {}).flatMap(([filterId, rawBinding]) => {
-        const binding = record(rawBinding);
-        return hierarchical.has(filterId) &&
-          binding?.target === 'dimension' &&
-          Object.hasOwn(binding, 'queryField')
-          ? [`/dataSources/${sourceId}/source/query/filterBindings/${filterId}`]
-          : [];
-      });
-    });
+    return Object.entries(record(page.dataSources) ?? {}).flatMap(
+      ([sourceId, candidate]): string[] => {
+        const bindings = record(record(record(record(candidate)?.source)?.query)?.filterBindings);
+        return Object.entries(bindings ?? {}).flatMap(([filterId, rawBinding]): string[] => {
+          const binding = record(rawBinding);
+          return hierarchical.has(filterId) &&
+            binding?.target === 'dimension' &&
+            Object.hasOwn(binding, 'queryField')
+            ? [`/dataSources/${sourceId}/source/query/filterBindings/${filterId}`]
+            : [];
+        });
+      },
+    );
   }
 
-  describe('层级筛选绑定收紧：ADR-0051 例外的零使用证明', () => {
+  describe('层级筛选绑定收紧：ADR-0051 例外的零使用证明', (): void => {
     const scanned = [...jsonFilesIn(pagesDir), ...fixtureFiles()];
 
-    it('扫描口径覆盖存量页面文档与全部校验样例', () => {
+    it('扫描口径覆盖存量页面文档与全部校验样例', (): void => {
       expect(jsonFilesIn(pagesDir).length).toBeGreaterThan(0);
       expect(fixtureFiles().length).toBeGreaterThan(0);
     });
 
-    it('没有任何文档用恒定 queryField 绑定层级维度筛选器', () => {
-      const used = scanned.flatMap((file) =>
+    it('没有任何文档用恒定 queryField 绑定层级维度筛选器', (): void => {
+      const used = scanned.flatMap((file): string[] =>
         flatBindingsOnHierarchy(JSON.parse(readFileSync(file, 'utf8'))).map(
-          (pointer) => `${path.relative(repoRoot, file)}${pointer}`,
+          (pointer): string => `${path.relative(repoRoot, file)}${pointer}`,
         ),
       );
       expect(used).toEqual([]);
     });
 
-    it('扫描口径本身有效：确实找得出这种写法', () => {
+    it('扫描口径本身有效：确实找得出这种写法', (): void => {
       expect(
         flatBindingsOnHierarchy({
           filters: [
@@ -1072,7 +1080,7 @@ describe('hierarchy-binding-zero-usage', () => {
       ).toEqual(['/dataSources/regions/source/query/filterBindings/area']);
     });
 
-    it('收紧生效：层级筛选器写恒定 queryField 不再静默通过', () => {
+    it('收紧生效：层级筛选器写恒定 queryField 不再静默通过', (): void => {
       const page = JSON.parse(
         readFileSync(
           path.join(repoRoot, 'packages/page/fixtures/contract-valid/map-page.json'),
@@ -1094,11 +1102,11 @@ describe('hierarchy-binding-zero-usage', () => {
   });
 });
 
-describe('dimension-selection', () => {
+describe('dimension-selection', (): void => {
   const fixture = __m_fixture_2;
   const parsePage = __m_parsePage_8;
-  describe('dimension selection protocol', () => {
-    it('accepts full page and gates only new declarations', () => {
+  describe('dimension selection protocol', (): void => {
+    it('accepts full page and gates only new declarations', (): void => {
       const result = parsePage(fixture);
       if (!result.ok) {
         throw Error(JSON.stringify(result.errors));
@@ -1111,7 +1119,7 @@ describe('dimension-selection', () => {
       { display: 'tabs', selection: { mode: 'multiple' } },
       { display: 'select', treeSelection: 'leaf' },
       { searchable: 'yes' },
-    ])('rejects %j', (patch) => {
+    ])('rejects %j', (patch): void => {
       const page = structuredClone(fixture);
       Object.assign(page.filters[0], patch);
       expect(parsePage(page).ok).toBe(false);
@@ -1119,13 +1127,13 @@ describe('dimension-selection', () => {
   });
 });
 
-describe('dimension-binding-operator', () => {
+describe('dimension-binding-operator', (): void => {
   const parsePage = __m_parsePage_9;
   const document = () =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/dimension-binding-operator.json', 'utf8'),
     );
-  it('accepts omitted, explicit inclusion, exclusion and hierarchical exclusion without mutating input', () => {
+  it('accepts omitted, explicit inclusion, exclusion and hierarchical exclusion without mutating input', (): void => {
     const input = document();
     const saved = structuredClone(input);
     expect(parsePage(input)).toMatchObject({ ok: true });
@@ -1133,7 +1141,7 @@ describe('dimension-binding-operator', () => {
   });
   it.each(['in', 'notIn', '<>', 'eq', true, null])(
     'rejects unsupported dimension operator %j',
-    (operator) => {
+    (operator): void => {
       const input = document();
       input.dataSources.excluded.source.query.filterBindings.area.operator = operator;
       expect(parsePage(input).ok).toBe(false);
@@ -1141,7 +1149,7 @@ describe('dimension-binding-operator', () => {
   );
   it.each(['=', '!='])(
     'gates explicit %s at 6.114 while historical omission remains valid',
-    (operator) => {
+    (operator): void => {
       const input = document();
       input.schemaVersion = '6.113';
       for (const source of Object.values(input.dataSources) as Array<{
@@ -1161,7 +1169,7 @@ describe('dimension-binding-operator', () => {
       });
     },
   );
-  it('checks operator in every queryModes case', () => {
+  it('checks operator in every queryModes case', (): void => {
     const input = document();
     const query = input.dataSources.excluded.source.query;
     input.filters.push({
@@ -1189,7 +1197,7 @@ describe('dimension-binding-operator', () => {
     input.dataSources.excluded.source.query.queryModes.cases.b.filterBindings.area.operator = '>';
     expect(parsePage(input).ok).toBe(false);
   });
-  it('does not expose dimension comparison on other binding targets', () => {
+  it('does not expose dimension comparison on other binding targets', (): void => {
     const input = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/filter-binding-when.json', 'utf8'),
     );
@@ -1203,7 +1211,7 @@ describe('dimension-binding-operator', () => {
     };
     expect(parsePage(input).ok).toBe(false);
   });
-  it('gates operators inside timeModes cases as well as ordinary queries', () => {
+  it('gates operators inside timeModes cases as well as ordinary queries', (): void => {
     const input = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/time-modes-page.json', 'utf8'),
     );
@@ -1231,7 +1239,7 @@ describe('dimension-binding-operator', () => {
   });
 });
 
-describe('currency-selection', () => {
+describe('currency-selection', (): void => {
   const parsePage = __m_parsePage_10;
   const doc = () =>
     JSON.parse(
@@ -1240,15 +1248,15 @@ describe('currency-selection', () => {
         'utf8',
       ),
     );
-  const load = () => {
+  const load = (): Page => {
     const result = parsePage(doc());
     if (!result.ok) {
       throw Error(JSON.stringify(result.errors));
     }
     return result.page;
   };
-  describe('static currency fields and amount rules', () => {
-    it('validates real declaration and selects coherent leaves and metadata without changing static fields', () => {
+  describe('static currency fields and amount rules', (): void => {
+    it('validates real declaration and selects coherent leaves and metadata without changing static fields', (): void => {
       const page = load();
       const projection = projectFieldSelections(
         page,
@@ -1265,12 +1273,12 @@ describe('currency-selection', () => {
       expect(JSON.stringify(projection.sections)).not.toContain('byFilter');
       expect(page.dataSources).toEqual(projection.dataSources);
       expect([...fieldSelectionVariants(page)]).toHaveLength(2);
-      expect(() => projectFieldSelections(page, new Map())).toThrow();
+      expect((): Page => projectFieldSelections(page, new Map())).toThrow();
       expect(JSON.stringify(projectFieldSelections(page, new Map(), true).sections)).toContain(
         '等待合法币种选择',
       );
     });
-    it('preserves explicit business context and avoids repeating adaptive money units', () => {
+    it('preserves explicit business context and avoids repeating adaptive money units', (): void => {
       const page = load();
       const card = page.sections[0].components[0];
       if (card.type !== 'metricCard') {
@@ -1303,7 +1311,7 @@ describe('currency-selection', () => {
       });
       expect(output.props.title).toBe(card.props.title);
     });
-    it('does not infer new currency or selection capabilities from opaque legacy query values', () => {
+    it('does not infer new currency or selection capabilities from opaque legacy query values', (): void => {
       const page = JSON.parse(
         readFileSync(
           'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-overview-demo.json',
@@ -1321,7 +1329,7 @@ describe('currency-selection', () => {
             };
           }
         >,
-      ).find((source) => source.source.type === 'query')!;
+      ).find((source): boolean => source.source.type === 'query')!;
       query.source.query!.body.dsl_list[0].opaque = {
         byFilter: '业务值',
         currency: 'USD',
@@ -1329,18 +1337,18 @@ describe('currency-selection', () => {
       };
       expect(parsePage(page).ok).toBe(true);
     });
-    it('ignores opaque business data and streams projections sharing unchanged sources', () => {
+    it('ignores opaque business data and streams projections sharing unchanged sources', (): void => {
       const page = load();
       (page.dataSources as Record<string, unknown>).opaque = {
         source: { type: 'inline', rows: [{ byFilter: '业务值' }] },
         fields: {},
       };
       const variants = fieldSelectionVariants(page);
-      const first = variants.next().value!;
+      const first = variants.next().value;
       expect(first.dataSources).toBe(page.dataSources);
       expect([...variants]).toHaveLength(1);
     });
-    it('rejects direct bindings with the wrong static currency format', () => {
+    it('rejects direct bindings with the wrong static currency format', (): void => {
       const page = doc();
       page.sections[0].components[2].props.columns[1].field = {
         data: 'main',
@@ -1351,7 +1359,7 @@ describe('currency-selection', () => {
     });
     it.each(['missing', 'extra', 'optional', 'field', 'currency', 'format', 'nested'])(
       'rejects invalid %s branch even when RMB is the default',
-      (kind) => {
+      (kind): void => {
         const page = doc();
         const binding = page.sections[0].components[2].props.columns[1].field;
         if (kind === 'missing') {
@@ -1378,23 +1386,23 @@ describe('currency-selection', () => {
         expect(parsePage(page).ok).toBe(false);
       },
     );
-    it('checks simultaneous table-column conflicts in the nondefault USD assignment', () => {
+    it('checks simultaneous table-column conflicts in the nondefault USD assignment', (): void => {
       const page = doc();
       page.sections[0].components[2].props.columns[2].field.byFilter.cases.USD.field = 'base-usd';
       expect(parsePage(page).ok).toBe(false);
     });
-    it('rejects mixed-currency compute even with equal display units', () => {
+    it('rejects mixed-currency compute even with equal display units', (): void => {
       const page = doc();
       page.dataSources.main.fields['fee-usd'].unit = '元';
       page.dataSources.main.compute[0].fields[1] = 'fee-usd';
       expect(parsePage(page).ok).toBe(false);
     });
-    it('independently gates USD, amount ranges and selections at 6.38', () => {
+    it('independently gates USD, amount ranges and selections at 6.38', (): void => {
       const page = doc();
       page.schemaVersion = '6.37';
       expect(parsePage(page).ok).toBe(false);
     });
-    it('keeps legacy equality while strict amounts and overflow reject; display units multiply once', () => {
+    it('keeps legacy equality while strict amounts and overflow reject; display units multiply once', (): void => {
       const filter = load().filters![2];
       if (filter.type !== 'numberRange') {
         throw Error();
@@ -1417,14 +1425,14 @@ describe('currency-selection', () => {
         numberRangeIssue({ id: 'old', type: 'numberRange' }, { from: 1, to: 1 }),
       ).toBeUndefined();
       expect(rangeInBaseUnits(filter, { from: 100 }, 10000)).toEqual({ from: 1000000 });
-      expect(() => rangeInBaseUnits(filter, { from: 1e308 }, 10000)).toThrow();
+      expect((): NumberRangeValue => rangeInBaseUnits(filter, { from: 1e308 }, 10000)).toThrow();
       const source = load().dataSources.main;
       if (source.source.type !== 'query') {
         throw Error();
       }
       expect(queryFilterIds(source.source.query)).toEqual(['period', 'amount', 'currency']);
     });
-    it('preserves explicit business context and avoids repeating adaptive money units', () => {
+    it('preserves explicit business context and avoids repeating adaptive money units', (): void => {
       const page = load();
       const card = page.sections[0].components[0];
       if (card.type !== 'metricCard') {
@@ -1457,7 +1465,7 @@ describe('currency-selection', () => {
       });
       expect(output.props.title).toBe(card.props.title);
     });
-    it('does not infer new currency or selection capabilities from opaque legacy query values', () => {
+    it('does not infer new currency or selection capabilities from opaque legacy query values', (): void => {
       const page = JSON.parse(
         readFileSync(
           'packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-overview-demo.json',
@@ -1475,7 +1483,7 @@ describe('currency-selection', () => {
             };
           }
         >,
-      ).find((source) => source.source.type === 'query')!;
+      ).find((source): boolean => source.source.type === 'query')!;
       query.source.query!.body.dsl_list[0].opaque = {
         byFilter: '业务值',
         currency: 'USD',
@@ -1483,18 +1491,18 @@ describe('currency-selection', () => {
       };
       expect(parsePage(page).ok).toBe(true);
     });
-    it('ignores opaque business data and streams projections sharing unchanged sources', () => {
+    it('ignores opaque business data and streams projections sharing unchanged sources', (): void => {
       const page = load();
       (page.dataSources as Record<string, unknown>).opaque = {
         source: { type: 'inline', rows: [{ byFilter: '业务值' }] },
         fields: {},
       };
       const variants = fieldSelectionVariants(page);
-      const first = variants.next().value!;
+      const first = variants.next().value;
       expect(first.dataSources).toBe(page.dataSources);
       expect([...variants]).toHaveLength(1);
     });
-    it('rejects direct bindings with the wrong static currency format', () => {
+    it('rejects direct bindings with the wrong static currency format', (): void => {
       const page = doc();
       page.sections[0].components[2].props.columns[1].field = {
         data: 'main',
@@ -1503,7 +1511,7 @@ describe('currency-selection', () => {
       };
       expect(parsePage(page).ok).toBe(false);
     });
-    it.each(['missing', 'wrong', 'both'])('rejects %s metric selection contracts', (kind) => {
+    it.each(['missing', 'wrong', 'both'])('rejects %s metric selection contracts', (kind): void => {
       const page = doc();
       const binding = page.dataSources.main.source.query.filterBindings.amount;
       if (kind === 'missing') {
@@ -1520,9 +1528,9 @@ describe('currency-selection', () => {
   });
 });
 
-describe('composite-filter-toolbar', () => {
+describe('composite-filter-toolbar', (): void => {
   const parsePage = __m_parsePage_11;
-  it('accepts the real toolbar page and rejects its declaration before the capability version', () => {
+  it('accepts the real toolbar page and rejects its declaration before the capability version', (): void => {
     const page = JSON.parse(
       readFileSync(
         'packages/page/fixtures/contract-valid/filter-group-parallel-selects.json',
@@ -1536,7 +1544,7 @@ describe('composite-filter-toolbar', () => {
   });
 });
 
-describe('source-candidates', () => {
+describe('source-candidates', (): void => {
   const parsePage = __m_parsePage_12;
   const original = JSON.parse(
     readFileSync(
@@ -1544,7 +1552,7 @@ describe('source-candidates', () => {
       'utf8',
     ),
   );
-  it('accepts source-backed inline trees and a paginated query output without duplicate header controls', () => {
+  it('accepts source-backed inline trees and a paginated query output without duplicate header controls', (): void => {
     const result = parsePage(original);
     expect(result.errors).toEqual([]);
     expect(result.ok).toBe(true);
@@ -1557,49 +1565,49 @@ describe('source-candidates', () => {
   it.each<readonly [string, (page: SourceCandidatesDoc) => void, RegExp]>([
     [
       'old version',
-      (page) => {
+      (page): void => {
         page.schemaVersion = '6.89';
       },
       /6.90/,
     ],
     [
       'unknown source',
-      (page) => {
+      (page): void => {
         page.filters[0].candidates!.dataSource = 'missing';
       },
       /已声明/,
     ],
     [
       'unknown output',
-      (page) => {
+      (page): void => {
         page.filters[0].candidates!.valueField = 'missing';
       },
       /标量输出/,
     ],
     [
       'missing parent',
-      (page) => {
+      (page): void => {
         delete page.filters[0].candidates!.parentField;
       },
       /父节点字段/,
     ],
     [
       'descendant expansion',
-      (page) => {
+      (page): void => {
         page.filters[0].treeSelection = 'descendants';
       },
       /independent/,
     ],
     [
       'fixed options conflict',
-      (page) => {
+      (page): void => {
         page.filters[0].options = [{ value: 'north', label: '北区' }];
       },
       /固定选项/,
     ],
     [
       'self predicate',
-      (page) => {
+      (page): void => {
         page.dataSources['channel-options'].source.query.filterBindings = {
           channel: { target: 'dimension', queryField: 'code' },
         };
@@ -1608,7 +1616,7 @@ describe('source-candidates', () => {
     ],
     [
       'undeclared dependency',
-      (page) => {
+      (page): void => {
         page.dataSources['channel-options'].source.query.filterBindings = {
           organization: { target: 'dimension', queryField: 'code' },
         };
@@ -1617,22 +1625,22 @@ describe('source-candidates', () => {
     ],
     [
       'control missing source',
-      (page) => {
+      (page): void => {
         delete page.filters[0].candidates;
       },
       /声明 candidates/,
     ],
-  ])('rejects %s with a located diagnostic', (_name, change, expected) => {
+  ])('rejects %s with a located diagnostic', (_name, change, expected): void => {
     const page = structuredClone(original);
     change(page);
     const result = parsePage(page);
     expect(result.ok).toBe(false);
     expect(
-      result.errors.some((error) => expected.test(error.message)),
+      result.errors.some((error): boolean => expected.test(error.message)),
       JSON.stringify(result.errors),
     ).toBe(true);
   });
-  it('accepts explicit candidate source dependencies and forbids cycles across candidates', () => {
+  it('accepts explicit candidate source dependencies and forbids cycles across candidates', (): void => {
     const page = structuredClone(original);
     page.dataSources['channel-options'].source.query.filterBindings = {
       organization: { target: 'dimension', queryField: 'code' },

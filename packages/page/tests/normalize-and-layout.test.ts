@@ -1,3 +1,4 @@
+import type { TypedError } from '../src/errors';
 import { describe, expect, it, afterAll } from 'vitest';
 import {
   canonicalIocHeaderControls,
@@ -49,7 +50,7 @@ import source from '../fixtures/contract-valid/tab-url-source.json';
 import { parsePage as __m_parsePage_4 } from '../src';
 import { migrateURLNavigation } from '../../../tools/scripts/migrate-url-navigation';
 
-describe('normalize-acl', () => {
+describe('normalize-acl', (): void => {
   function minimalPage(overrides: Partial<Page> = {}): Page {
     return {
       schemaVersion: versionPolicy.current,
@@ -71,7 +72,7 @@ describe('normalize-acl', () => {
     };
   }
 
-  describe('normalize ACL: resolvePageCompatibility', () => {
+  describe('normalize ACL: resolvePageCompatibility', (): void => {
     it.each([
       [
         '5.4',
@@ -183,7 +184,7 @@ describe('normalize-acl', () => {
           legacyDefaultHeader: false,
         },
       ],
-    ])('computes compatibility profile for schemaVersion %s', (schemaVersion, expected) => {
+    ])('computes compatibility profile for schemaVersion %s', (schemaVersion, expected): void => {
       const page = minimalPage({ schemaVersion, layout: undefined });
       const compat = resolvePageCompatibility(page);
       expect(compat).toMatchObject({
@@ -194,8 +195,8 @@ describe('normalize-acl', () => {
     });
   });
 
-  describe('normalize ACL: resolveDashboardHeaderConfig', () => {
-    it('resolves iocHeader component with hidden legacy toolbar mode', () => {
+  describe('normalize ACL: resolveDashboardHeaderConfig', (): void => {
+    it('resolves iocHeader component with hidden legacy toolbar mode', (): void => {
       const page = minimalPage({
         layout: 'dashboard',
         sections: [
@@ -221,7 +222,7 @@ describe('normalize-acl', () => {
       expect(config.toolbarMode).toBe('hidden');
     });
 
-    it('resolves legacy dashboardToolbar hidden / visible / compact variants', () => {
+    it('resolves legacy dashboardToolbar hidden / visible / compact variants', (): void => {
       const hidden = resolveDashboardHeaderConfig(
         minimalPage({ layout: 'dashboard', dashboardToolbar: 'hidden' }),
       );
@@ -257,7 +258,7 @@ describe('normalize-acl', () => {
       });
     });
 
-    it('applies legacy default dashboard header only before 6.81 and preserves report layout behavior', () => {
+    it('applies legacy default dashboard header only before 6.81 and preserves report layout behavior', (): void => {
       const pre81 = resolveDashboardHeaderConfig(
         minimalPage({ schemaVersion: '6.80', layout: 'dashboard' }),
       );
@@ -286,8 +287,8 @@ describe('normalize-acl', () => {
     });
   });
 
-  describe('normalize ACL: stateless office-navigation projection marker', () => {
-    it('marks shallow clone without mutating input or leaking enumerable keys, and round-trips cleanly', () => {
+  describe('normalize ACL: stateless office-navigation projection marker', (): void => {
+    it('marks shallow clone without mutating input or leaking enumerable keys, and round-trips cleanly', (): void => {
       const officeNavPage = minimalPage({
         layout: 'dashboard',
         filters: [
@@ -338,11 +339,11 @@ describe('normalize-acl', () => {
 
       // Marked projection strips expanded `region` filter cleanly when converted back to source.
       const source = sourceIocRegionDocument(projected) as Page;
-      expect(source.filters?.map((f) => f.id)).toEqual(['month']);
+      expect(source.filters?.map((f): string => f.id)).toEqual(['month']);
       expect(sourceIocRegionDocument(source)).toBe(source);
     });
 
-    it('re-parses office-navigation pages idempotently without module-level state', () => {
+    it('re-parses office-navigation pages idempotently without module-level state', (): void => {
       const raw = {
         schemaVersion: versionPolicy.current,
         id: 'office-nav-roundtrip',
@@ -382,7 +383,7 @@ describe('normalize-acl', () => {
       if (!first.ok) {
         throw new Error(JSON.stringify(first.errors));
       }
-      expect(first.page.filters?.some((filter) => filter.id === 'region')).toBe(true);
+      expect(first.page.filters?.some((filter): boolean => filter.id === 'region')).toBe(true);
 
       const second = parsePage(first.page);
       expect(second.ok).toBe(true);
@@ -394,7 +395,7 @@ describe('normalize-acl', () => {
   });
 });
 
-describe('page-layout', () => {
+describe('page-layout', (): void => {
   const parsePage = __m_parsePage_2;
   /**
    * 页面布局形态与分区叠放层：两者都是 5.1 的纯增量，因此这里既钉住
@@ -454,8 +455,8 @@ describe('page-layout', () => {
     });
   }
 
-  describe('页面布局形态', () => {
-    it('缺省是报表形态，声明后按声明值读，非法值与非对象文档都退化为缺省', () => {
+  describe('页面布局形态', (): void => {
+    it('缺省是报表形态，声明后按声明值读，非法值与非对象文档都退化为缺省', (): void => {
       expect(documentLayoutForm({ id: 'x' })).toBe('report');
       expect(documentLayoutForm({ layoutForm: 'report' })).toBe('report');
       expect(documentLayoutForm({ layoutForm: 'dashboard' })).toBe('dashboard');
@@ -464,7 +465,7 @@ describe('page-layout', () => {
       expect(documentLayoutForm('not a document')).toBe('report');
     });
 
-    it('dashboard 的可见工具栏由运行时接管返回入口，report 与 hidden 保留宿主所有权', () => {
+    it('dashboard 的可见工具栏由运行时接管返回入口，report 与 hidden 保留宿主所有权', (): void => {
       expect(
         documentUsesRuntimeBackToolbar({
           layoutForm: 'dashboard',
@@ -497,13 +498,13 @@ describe('page-layout', () => {
       expect(documentUsesRuntimeBackToolbar(null)).toBe(false);
     });
 
-    it('形态是封闭闭集，闭集外的取值被结构校验拒绝', () => {
+    it('形态是封闭闭集，闭集外的取值被结构校验拒绝', (): void => {
       const page = dashboardPage();
       page.layoutForm = 'kiosk';
       expect(validate(page)).toContainEqual(expect.objectContaining({ path: '/layoutForm' }));
     });
 
-    it('DashboardToolbar 缺省显示，6.0 可显式隐藏', () => {
+    it('DashboardToolbar 缺省显示，6.0 可显式隐藏', (): void => {
       const visible = dashboardPage();
       const parsedVisible = parsePage(visible);
       expect(parsedVisible.ok).toBe(true);
@@ -524,8 +525,8 @@ describe('page-layout', () => {
     });
   });
 
-  describe('分区叠放层', () => {
-    it('backdrop 分区通过校验，并能被读出来', () => {
+  describe('分区叠放层', (): void => {
+    it('backdrop 分区通过校验，并能被读出来', (): void => {
       const page = dashboardPage();
       expect(validate(page)).toEqual([]);
       const parsed = parsePage(page);
@@ -533,10 +534,10 @@ describe('page-layout', () => {
       if (!parsed.ok) {
         return;
       }
-      expect(sectionBackdrop(parsed.page.sections[0]!)?.id).toBe('map');
+      expect(sectionBackdrop(parsed.page.sections[0])?.id).toBe('map');
     });
 
-    it('没有 backdrop 的分区读出 undefined', () => {
+    it('没有 backdrop 的分区读出 undefined', (): void => {
       const page = dashboardPage();
       delete page.sections[0].components[0].layout.layer;
       const parsed = parsePage(page);
@@ -544,10 +545,10 @@ describe('page-layout', () => {
       if (!parsed.ok) {
         return;
       }
-      expect(sectionBackdrop(parsed.page.sections[0]!)).toBeUndefined();
+      expect(sectionBackdrop(parsed.page.sections[0])).toBeUndefined();
     });
 
-    it('一个分区最多一个 backdrop', () => {
+    it('一个分区最多一个 backdrop', (): void => {
       const page = dashboardPage();
       page.sections[0].components[1].layout.layer = 'backdrop';
       const errors = validate(page);
@@ -559,7 +560,7 @@ describe('page-layout', () => {
       );
     });
 
-    it('只有 backdrop 的分区被拒绝：没有可叠放其上的组件', () => {
+    it('只有 backdrop 的分区被拒绝：没有可叠放其上的组件', (): void => {
       const page = dashboardPage();
       page.sections[0].components = [page.sections[0].components[0]];
       expect(validate(page)).toContainEqual(
@@ -567,7 +568,7 @@ describe('page-layout', () => {
       );
     });
 
-    it('声明 backdrop 的分区必须是 container: plain', () => {
+    it('声明 backdrop 的分区必须是 container: plain', (): void => {
       for (const container of ['card', 'panel', undefined]) {
         const page = dashboardPage();
         if (container === undefined) {
@@ -581,7 +582,7 @@ describe('page-layout', () => {
       }
     });
 
-    it('Tab 内的子组件不得声明叠放层：Tab 里没有分区可铺满', () => {
+    it('Tab 内的子组件不得声明叠放层：Tab 里没有分区可铺满', (): void => {
       const page = dashboardPage();
       page.sections[0].components[1] = {
         id: 'tabs',
@@ -612,8 +613,8 @@ describe('page-layout', () => {
     });
   });
 
-  describe('分区受控列轨', () => {
-    it('缺省仍为 12 列，5.3 可声明最多 12 条正整数权重轨', () => {
+  describe('分区受控列轨', (): void => {
+    it('缺省仍为 12 列，5.3 可声明最多 12 条正整数权重轨', (): void => {
       const legacy = dashboardPage();
       expect(validate(legacy)).toEqual([]);
 
@@ -629,19 +630,21 @@ describe('page-layout', () => {
       }
     });
 
-    it('空数组、0、负数、小数和超过 12 条都由结构校验拒绝', () => {
+    it('空数组、0、负数、小数和超过 12 条都由结构校验拒绝', (): void => {
       for (const tracks of [[], [1, 0], [1, -1], [1, 1.5], Array(13).fill(1)]) {
         const page = dashboardPage();
         page.schemaVersion = '6.5';
         page.sections[0].columnTracks = tracks;
         expect(
-          validate(page).some((error) => error.path.startsWith('/sections/0/columnTracks')),
+          validate(page).some((error): boolean =>
+            error.path.startsWith('/sections/0/columnTracks'),
+          ),
           JSON.stringify(tracks),
         ).toBe(true);
       }
     });
 
-    it('非 backdrop 顶层组件不得跨出轨数，backdrop 仍可保留 span 12', () => {
+    it('非 backdrop 顶层组件不得跨出轨数，backdrop 仍可保留 span 12', (): void => {
       const page = dashboardPage();
       page.schemaVersion = '6.5';
       page.sections[0].columnTracks = [29, 29, 22];
@@ -655,7 +658,7 @@ describe('page-layout', () => {
   });
 });
 
-describe('layout-compatibility', () => {
+describe('layout-compatibility', (): void => {
   const parsePage = __m_parsePage_3;
   const validate = __m_validate_2;
   const versionPolicy = __m_versionPolicy_2;
@@ -668,10 +671,10 @@ describe('layout-compatibility', () => {
     return base;
   };
 
-  describe('6.1 layout 兼容公开边界', () => {
+  describe('6.1 layout 兼容公开边界', (): void => {
     for (const schemaVersion of ['6.5', '6.11']) {
       for (const form of ['report', 'dashboard']) {
-        it(`${schemaVersion} layoutForm ${form} 保持布局且只写新版`, () => {
+        it(`${schemaVersion} layoutForm ${form} 保持布局且只写新版`, (): void => {
           const input = { ...legacyBase(), schemaVersion, layoutForm: form };
           const before = canonicalizeJson(input);
           const result = normalizePageDocument(input);
@@ -691,7 +694,7 @@ describe('layout-compatibility', () => {
           expect(result.document).not.toHaveProperty('layoutForm');
         });
       }
-      it(`${schemaVersion} 缺省布局规范化为 report`, () => {
+      it(`${schemaVersion} 缺省布局规范化为 report`, (): void => {
         const result = normalizePageDocument({ ...legacyBase(), schemaVersion });
         expect(result).toMatchObject({
           ok: true,
@@ -702,24 +705,24 @@ describe('layout-compatibility', () => {
         });
       });
     }
-    it.each(['report', 'dashboard'])('6.1 layout %s 原生可读', (layout) => {
+    it.each(['report', 'dashboard'])('6.1 layout %s 原生可读', (layout): void => {
       const input = fixture(`layout-6-1-${layout}`);
       expect(validate(input)).toEqual([]);
       expect(normalizePageDocument(input)).toMatchObject({ ok: true, document: { ...input } });
     });
-    it('旧版本不可使用新字段', () => {
+    it('旧版本不可使用新字段', (): void => {
       expect(validate({ ...fixture('layout-6-1-dashboard'), schemaVersion: '6.0' })).toEqual([
         expect.objectContaining({ type: 'SCHEMA_ERROR', path: '/schemaVersion' }),
       ]);
     });
-    it.each(['report', 'dashboard'])('双字段 %s 拒绝，包括同值', (layoutForm) => {
+    it.each(['report', 'dashboard'])('双字段 %s 拒绝，包括同值', (layoutForm): void => {
       expect(validate({ ...fixture('layout-6-1-dashboard'), layoutForm })).toEqual([
         expect.objectContaining({ type: 'SCHEMA_ERROR', path: '/layoutForm' }),
       ]);
     });
     it.each(['4.0', '5.5', `${versionPolicy.major}.${versionPolicy.minor + 1}`, '7.0', '06.1'])(
       '未知或非规范版本 %s 不得自动升级',
-      (schemaVersion) => {
+      (schemaVersion): void => {
         const input = { ...fixture('layout-6-1-dashboard'), schemaVersion };
         expect(normalizePageDocument(input)).toMatchObject({
           ok: false,
@@ -729,7 +732,7 @@ describe('layout-compatibility', () => {
     );
     it.each(['5.0', '5.1', '5.2', '5.3', '5.4'])(
       '%s 通过当前结构校验并规范化为当前版本的唯一写出形状',
-      (schemaVersion) => {
+      (schemaVersion): void => {
         const { layout: _layout, ...legacyContent } = fixture('inline-report');
         const result = normalizePageDocument({ ...legacyContent, schemaVersion });
         expect(result).toMatchObject({
@@ -738,7 +741,7 @@ describe('layout-compatibility', () => {
         });
       },
     );
-    it('5.4 的完整站内导航规范化为 6.x 普通 URL 导航，且不改写输入', () => {
+    it('5.4 的完整站内导航规范化为 6.x 普通 URL 导航，且不改写输入', (): void => {
       const document = {
         schemaVersion: '5.4',
         id: 'legacy',
@@ -819,7 +822,7 @@ describe('layout-compatibility', () => {
     });
     it.each(['grouped-fields-page', 'params-page', 'query-dashboard'])(
       '规范化 %s 不物化业务字段/引用/原始行且支持 Proxy',
-      (name) => {
+      (name): void => {
         const input = fixture(name);
         const before = JSON.parse(JSON.stringify(input));
         const result = normalizePageDocument(new Proxy(input, {}));
@@ -847,14 +850,14 @@ describe('layout-compatibility', () => {
   });
 });
 
-describe('layout-migration-cli', () => {
+describe('layout-migration-cli', (): void => {
   const dir = mkdtempSync(join(tmpdir(), 'layout-migration-'));
   const cli = resolve('tools/scripts/migrate-layout.ts');
-  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  afterAll((): void => rmSync(dir, { recursive: true, force: true }));
 
   it.each(['report', 'dashboard'])(
     'CLI追加迁移%s且原文不变，重复规范化一致',
-    (layoutForm) => {
+    (layoutForm): void => {
       const input = resolve(
         `packages/page/fixtures/contract-valid/legacy-layout-${layoutForm}.json`,
       );
@@ -880,7 +883,7 @@ describe('layout-migration-cli', () => {
     30_000,
   );
 
-  it.each(['7.0', '6.4', 'bad'])('CLI拒绝%s且不留下输出', (schemaVersion) => {
+  it.each(['7.0', '6.4', 'bad'])('CLI拒绝%s且不留下输出', (schemaVersion): void => {
     const input = join(dir, `bad-${schemaVersion}.json`);
     const output = join(dir, `bad-${schemaVersion}-output.json`);
     writeFileSync(input, JSON.stringify({ schemaVersion }));
@@ -890,7 +893,7 @@ describe('layout-migration-cli', () => {
   });
 });
 
-describe('layout-strict-zero-usage', () => {
+describe('layout-strict-zero-usage', (): void => {
   /**
    * 组件 `layout` 补 `.strict()` 是一次**收紧**,按 ADR-0051 的例外行使:
    * 从未被行使的开放面可以按次版本收紧。例外的第二条判据要求零使用由测试
@@ -914,7 +917,7 @@ describe('layout-strict-zero-usage', () => {
     if (!existsDir(dir)) {
       return [];
     }
-    return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry): string[] => {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         return jsonFilesIn(full);
@@ -933,8 +936,8 @@ describe('layout-strict-zero-usage', () => {
 
   function fixtureFiles(): string[] {
     return readdirSync(packagesDir, { withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .flatMap((entry) => jsonFilesIn(path.join(packagesDir, entry.name, 'fixtures')));
+      .filter((entry): boolean => entry.isDirectory())
+      .flatMap((entry): string[] => jsonFilesIn(path.join(packagesDir, entry.name, 'fixtures')));
   }
 
   /** 文档里每一处 `layout` 对象的键;不认组件类型,只按属性名找。 */
@@ -943,49 +946,55 @@ describe('layout-strict-zero-usage', () => {
     at = '',
   ): Array<{ path: string; key: string; componentType: unknown }> {
     if (Array.isArray(value)) {
-      return value.flatMap((item, index) => layoutKeysIn(item, `${at}/${index}`));
+      return value.flatMap((item, index): { path: string; key: string; componentType: unknown }[] =>
+        layoutKeysIn(item, `${at}/${index}`),
+      );
     }
     if (typeof value !== 'object' || value === null) {
       return [];
     }
-    return Object.entries(value).flatMap(([key, child]) => {
-      const childPath = `${at}/${key}`;
-      const own =
-        key === 'layout' && typeof child === 'object' && child !== null && !Array.isArray(child)
-          ? Object.keys(child).map((layoutKey) => ({
-              path: childPath,
-              key: layoutKey,
-              componentType: (value as Record<string, unknown>).type,
-            }))
-          : [];
-      return [...own, ...layoutKeysIn(child, childPath)];
-    });
+    return Object.entries(value).flatMap(
+      ([key, child]): { path: string; key: string; componentType: unknown }[] => {
+        const childPath = `${at}/${key}`;
+        const own =
+          key === 'layout' && typeof child === 'object' && child !== null && !Array.isArray(child)
+            ? Object.keys(child).map(
+                (layoutKey): { path: string; key: string; componentType: unknown } => ({
+                  path: childPath,
+                  key: layoutKey,
+                  componentType: (value as Record<string, unknown>).type,
+                }),
+              )
+            : [];
+        return [...own, ...layoutKeysIn(child, childPath)];
+      },
+    );
   }
 
-  describe('layout 补 strict：ADR-0051 例外的零使用证明', () => {
+  describe('layout 补 strict：ADR-0051 例外的零使用证明', (): void => {
     const scanned = [...jsonFilesIn(pagesDir), ...fixtureFiles()];
 
-    it('扫描口径覆盖存量页面文档与全部校验样例', () => {
+    it('扫描口径覆盖存量页面文档与全部校验样例', (): void => {
       expect(jsonFilesIn(pagesDir).length).toBeGreaterThan(0);
       expect(fixtureFiles().length).toBeGreaterThan(0);
     });
 
-    it('没有任何文档在 layout 上写过未声明的键', () => {
-      const unknown = scanned.flatMap((file) => {
+    it('没有任何文档在 layout 上写过未声明的键', (): void => {
+      const unknown = scanned.flatMap((file): string[] => {
         const document: unknown = JSON.parse(readFileSync(file, 'utf8'));
         return layoutKeysIn(document)
           .filter(
-            (usage) =>
+            (usage): boolean =>
               !(
                 usage.componentType === 'metricCard' ? metricLayoutKeys : declaredLayoutKeys
               ).includes(usage.key),
           )
-          .map((usage) => `${path.relative(repoRoot, file)}${usage.path}/${usage.key}`);
+          .map((usage): string => `${path.relative(repoRoot, file)}${usage.path}/${usage.key}`);
       });
       expect(unknown).toEqual([]);
     });
 
-    it('收紧生效：写错的键名不再静默通过', () => {
+    it('收紧生效：写错的键名不再静默通过', (): void => {
       const page = {
         schemaVersion: '6.5',
         id: 'layout-strict-probe',
@@ -1011,7 +1020,7 @@ describe('layout-strict-zero-usage', () => {
   });
 });
 
-describe('section-navigation', () => {
+describe('section-navigation', (): void => {
   type Page = __m_Page_2;
   const validate = __m_validate_3;
   const fixture = (): Page => ({
@@ -1029,20 +1038,20 @@ describe('section-navigation', () => {
       components: [{ id: `${id}-text`, type: 'text', layout: { span: 12 }, props: { body: id } }],
     })),
   });
-  describe('6.12 内容分区引用', () => {
-    it('入口参数属于内容组初始化消费者', () => {
+  describe('6.12 内容分区引用', (): void => {
+    it('入口参数属于内容组初始化消费者', (): void => {
       const page = fixture();
       page.params = [{ id: 'tab', type: 'string', required: false, default: 'b' }];
       page.sectionGroupParam = 'tab';
       expect(validate(page)).toEqual([]);
     });
-    it('有限组与锚点可校验；6.11不能行使新能力', () => {
+    it('有限组与锚点可校验；6.11不能行使新能力', (): void => {
       const page = fixture();
       expect(validate(page)).toEqual([]);
       page.schemaVersion = '6.11';
-      expect(validate(page).some((error) => error.message.includes('6.12'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('6.12'))).toBe(true);
     });
-    it.each(['missing', 'duplicate', 'default', 'anchor'])('拒绝无效引用 %s', (kind) => {
+    it.each(['missing', 'duplicate', 'default', 'anchor'])('拒绝无效引用 %s', (kind): void => {
       const page = fixture();
       if (kind === 'missing') {
         page.sectionGroups![0].sectionIds = ['missing'];
@@ -1061,9 +1070,9 @@ describe('section-navigation', () => {
   });
 });
 
-describe('tab-mixed-content', () => {
+describe('tab-mixed-content', (): void => {
   const validate = __m_validate_4;
-  describe('Tab content contract', () => {
+  describe('Tab content contract', (): void => {
     for (const type of [
       'filterGroup',
       'button',
@@ -1083,7 +1092,7 @@ describe('tab-mixed-content', () => {
       'fieldText',
       'aiSummary',
     ]) {
-      it(`accepts ${type} through the same complete page validator`, () => {
+      it(`accepts ${type} through the same complete page validator`, (): void => {
         const page = JSON.parse(
           readFileSync(
             new URL(
@@ -1096,7 +1105,7 @@ describe('tab-mixed-content', () => {
         expect(validate(page)).toEqual([]);
       });
     }
-    it('rejects headers, nested Tabs, a backdrop and an insufficient capability version', () => {
+    it('rejects headers, nested Tabs, a backdrop and an insufficient capability version', (): void => {
       for (const component of [
         { id: 'header', type: 'reportHeader', layout: { span: 12 }, props: { title: '非法页头' } },
         structuredClone(fixture.sections[0].components[0]),
@@ -1117,10 +1126,12 @@ describe('tab-mixed-content', () => {
         }>;
       };
       backdrop.sections[0].components[0].props.tabs[0].components[0].layout.layer = 'backdrop';
-      expect(validate(backdrop).some((error) => error.path.endsWith('/layout/layer'))).toBe(true);
+      expect(
+        validate(backdrop).some((error): boolean => error.path.endsWith('/layout/layer')),
+      ).toBe(true);
       expect(validate({ ...fixture, schemaVersion: '6.31' }).length).toBeGreaterThan(0);
     });
-    it('rejects malformed raw Tab entries without throwing from guided diagnostics', () => {
+    it('rejects malformed raw Tab entries without throwing from guided diagnostics', (): void => {
       const malformed = structuredClone(fixture) as {
         sections: Array<{ components: Array<{ props: { tabs: unknown[] } }> }>;
       };
@@ -1129,10 +1140,10 @@ describe('tab-mixed-content', () => {
         4,
         { id: 'bad', components: 'invalid' },
       ];
-      expect(() => validate(malformed)).not.toThrow();
+      expect((): TypedError[] => validate(malformed)).not.toThrow();
       expect(validate(malformed).length).toBeGreaterThan(0);
     });
-    it('restores only declared Tabs and preserves other URL inputs across several containers', () => {
+    it('restores only declared Tabs and preserves other URL inputs across several containers', (): void => {
       const result = parsePage(fixture);
       if (!result.ok) {
         throw Error(JSON.stringify(result.errors));
@@ -1152,32 +1163,32 @@ describe('tab-mixed-content', () => {
   });
 });
 
-describe('tab-url-initialization', () => {
+describe('tab-url-initialization', (): void => {
   const fixture = __m_fixture_2;
   const parsePage = __m_parsePage_4;
-  describe('Tab URL 初始化协议', () => {
-    it('完整来源页和目标页合法，声明需要 6.33，旧页面保持可读', () => {
+  describe('Tab URL 初始化协议', (): void => {
+    it('完整来源页和目标页合法，声明需要 6.33，旧页面保持可读', (): void => {
       expect(parsePage(source).ok).toBe(true);
       expect(parsePage(fixture).ok).toBe(true);
       expect(parsePage({ ...fixture, schemaVersion: '6.32' }).ok).toBe(false);
       expect(parsePage({ ...fixture, schemaVersion: '5.4' }).ok).toBe(false);
       const legacy = structuredClone(fixture);
       legacy.schemaVersion = '6.32';
-      legacy.sections[0]!.components.forEach((component) =>
+      legacy.sections[0].components.forEach((component): boolean =>
         Reflect.deleteProperty(component.props, 'initialTabUrlParam'),
       );
       expect(parsePage(legacy).ok).toBe(true);
     });
 
-    it('参数名不能为空，defaultTab 仍须引用已声明页签', () => {
+    it('参数名不能为空，defaultTab 仍须引用已声明页签', (): void => {
       for (const change of [{ initialTabUrlParam: '' }, { defaultTab: 'missing' }]) {
         const document = structuredClone(fixture);
-        Object.assign(document.sections[0]!.components[0]!.props, change);
+        Object.assign(document.sections[0].components[0].props, change);
         expect(parsePage(document).ok).toBe(false);
       }
     });
 
-    it('拒绝两个容器和页面参数、筛选器（含别名、范围分量）的 URL 名称冲突', () => {
+    it('拒绝两个容器和页面参数、筛选器（含别名、范围分量）的 URL 名称冲突', (): void => {
       const cases = [
         { params: { display: [{ id: 'sales-tab', type: 'string', value: 'detail' }] } },
         { filters: [{ id: 'sales-tab', type: 'search' }] },
@@ -1187,7 +1198,7 @@ describe('tab-url-initialization', () => {
       for (const change of cases) {
         const document = structuredClone({ ...fixture, ...change });
         if ('params' in change) {
-          Object.assign(document.sections[0]!.components[0]!.props, {
+          Object.assign(document.sections[0].components[0].props, {
             title: { param: 'sales-tab' },
           });
         }
@@ -1201,7 +1212,7 @@ describe('tab-url-initialization', () => {
         );
       }
       const duplicate = structuredClone(fixture);
-      duplicate.sections[0]!.components[1]!.props.initialTabUrlParam = 'sales-tab';
+      duplicate.sections[0].components[1].props.initialTabUrlParam = 'sales-tab';
       expect(parsePage(duplicate).errors).toContainEqual(
         expect.objectContaining({
           path: '/sections/0/components/1/props/initialTabUrlParam',
@@ -1212,19 +1223,19 @@ describe('tab-url-initialization', () => {
   });
 });
 
-describe('navigate', () => {
+describe('navigate', (): void => {
   const parsePage = __m_parsePage_5;
   const source = () =>
     JSON.parse(
       readFileSync(new URL('../fixtures/contract-valid/params-page.json', import.meta.url), 'utf8'),
     );
-  it('5.4 作为兼容读取版本可进入当前解析边界', () => {
+  it('5.4 作为兼容读取版本可进入当前解析边界', (): void => {
     const doc = source();
     doc.schemaVersion = '5.4';
     expect(parsePage(doc).ok).toBe(true);
   });
-  describe('源侧导航校验', () => {
-    it('合法外部 URL 不要求目标在本仓', () => {
+  describe('源侧导航校验', (): void => {
+    it('合法外部 URL 不要求目标在本仓', (): void => {
       const doc = source();
       doc.sections.push({
         id: 'external',
@@ -1243,7 +1254,7 @@ describe('navigate', () => {
       [{ source: 'row', field: 'missing' }, '/field'],
       [{ source: 'param', id: 'missing' }, '/id'],
       [{ source: 'filter', id: 'missing' }, '/id'],
-    ])('文本链接校验来源 %j', (binding, suffix) => {
+    ])('文本链接校验来源 %j', (binding, suffix): void => {
       const doc = source();
       doc.sections.push({
         id: 'external',
@@ -1258,9 +1269,11 @@ describe('navigate', () => {
       });
       const result = parsePage(doc);
       expect(result.ok).toBe(false);
-      expect(result.errors.some((e) => e.path.endsWith('/query/code' + suffix))).toBe(true);
+      expect(result.errors.some((e): boolean => e.path.endsWith('/query/code' + suffix))).toBe(
+        true,
+      );
     });
-    it('页面参数仅被导航消费也合法，且不会被文本物化替换', () => {
+    it('页面参数仅被导航消费也合法，且不会被文本物化替换', (): void => {
       const doc = {
         schemaVersion: '6.5',
         id: 'link-page',
@@ -1292,12 +1305,12 @@ describe('navigate', () => {
       expect(result.errors).toEqual([]);
       if (result.ok) {
         expect(result.page.sections[0]?.components[0]?.props).toEqual(
-          doc.sections[0]!.components[0]!.props,
+          doc.sections[0].components[0].props,
         );
       }
     });
   });
-  it('迁移需要显式部署地址，保留原文档，产出新版本', () => {
+  it('迁移需要显式部署地址，保留原文档，产出新版本', (): void => {
     const old = {
       schemaVersion: '5.4',
       id: 'source',

@@ -1,3 +1,5 @@
+import type { PageParseResult } from '../src/validate';
+import type { SpawnSyncReturns } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { validate, parsePage, type Page, pageListEntry } from '../src/internal';
 import inlineReport from '../fixtures/contract-valid/inline-report.json';
@@ -14,7 +16,7 @@ import { supportsNativePreparation, NATIVE_IOC_SCHEMA_MINOR } from '../src/ioc/n
 import { fileNameErrors } from '../src/validate/file-name';
 import { parsePage as __m_parsePage_2 } from '../src/validate';
 
-describe('validate', () => {
+describe('validate', (): void => {
   interface MutableTableTestDocument {
     dataSources: {
       sales: {
@@ -38,7 +40,10 @@ describe('validate', () => {
     }>;
   }
 
-  function firstMetric(document: typeof inlineReport) {
+  function firstMetric(document: typeof inlineReport): {
+    label: string;
+    valueField: { data: string; field: string; format: string };
+  } {
     const row = document.sections[0].components[1].props.rows?.[0];
     if (!row) {
       throw new Error('示例缺少指标行');
@@ -46,8 +51,8 @@ describe('validate', () => {
     return row;
   }
 
-  describe('v4 data source 与 binding 校验', () => {
-    it('展示字段绑定允许 format，action 字段引用拒绝 format', () => {
+  describe('v4 data source 与 binding 校验', (): void => {
+    it('展示字段绑定允许 format，action 字段引用拒绝 format', (): void => {
       const display = structuredClone(inlineReport);
       Object.assign(firstMetric(display), {
         valueField: {
@@ -73,7 +78,7 @@ describe('validate', () => {
       );
     });
 
-    it('拒绝旧版本、旧结构化查询和旧字段角色', () => {
+    it('拒绝旧版本、旧结构化查询和旧字段角色', (): void => {
       for (const version of ['1.0', '2.0', '3.0']) {
         const oldVersion = structuredClone(queryDashboard);
         oldVersion.schemaVersion = version;
@@ -106,7 +111,7 @@ describe('validate', () => {
       );
     });
 
-    it('严格校验 source 判别联合、inline 行字段、类型与 nullable', () => {
+    it('严格校验 source 判别联合、inline 行字段、类型与 nullable', (): void => {
       const sourceUnion = structuredClone(inlineReport);
       Object.assign(sourceUnion.dataSources.overview.source, {
         query: {
@@ -125,7 +130,7 @@ describe('validate', () => {
         rows: [{ gmv: 'not-number', unexpected: 1 }, {}, { gmv: null }],
       });
 
-      const paths = validate(document).map((error) => error.path);
+      const paths = validate(document).map((error): string => error.path);
       expect(paths).toEqual(
         expect.arrayContaining([
           '/dataSources/overview/source/rows/0/unexpected',
@@ -136,7 +141,7 @@ describe('validate', () => {
       );
     });
 
-    it('命名槽必须存在，字段必须属于该槽且 role 匹配', () => {
+    it('命名槽必须存在，字段必须属于该槽且 role 匹配', (): void => {
       const document = structuredClone(inlineReport);
       Object.assign(document.dataSources, {
         compare: {
@@ -190,7 +195,7 @@ describe('validate', () => {
       );
     });
 
-    it('inline 绑定允许 filters 与本地分页，仍拒绝 writeFilter', () => {
+    it('inline 绑定允许 filters 与本地分页，仍拒绝 writeFilter', (): void => {
       const document = structuredClone(queryDashboard);
       Object.assign(document.dataSources, {
         sales: {
@@ -217,12 +222,12 @@ describe('validate', () => {
         },
       });
 
-      const paths = validate(document).map((error) => error.path);
+      const paths = validate(document).map((error): string => error.path);
       expect(paths).not.toContain('/filters');
       expect(paths).toEqual(expect.arrayContaining(['/sections/0/components/0/props/actions']));
     });
 
-    it('校验内嵌初始行与查询分页完整第一页', () => {
+    it('校验内嵌初始行与查询分页完整第一页', (): void => {
       const valid = structuredClone(queryDashboard);
       const initial: { capturedAt: string; rows: unknown[]; totalCount: number } = {
         capturedAt: '2026-08-04T00:00:00+08:00',
@@ -251,7 +256,7 @@ describe('validate', () => {
     });
 
     // 排序与表头筛选在查询分页下由上游执行（ADR-0086），只剩独占判定。
-    it('查询分页数据源必须独占，排序与表头筛选不再被拒绝', () => {
+    it('查询分页数据源必须独占，排序与表头筛选不再被拒绝', (): void => {
       const document = structuredClone(queryDashboard);
       Object.assign(document.sections[0].components[0].props.columns[0], { sortable: true });
       expect(validate(document)).toEqual([]);
@@ -269,7 +274,7 @@ describe('validate', () => {
       );
     });
 
-    it('允许通过列 metadata 强调表格数据单元格', () => {
+    it('允许通过列 metadata 强调表格数据单元格', (): void => {
       const document: MutableTableTestDocument = structuredClone(queryDashboard);
       document.sections[0].components[0].props.columns[1].emphasis = 'strong';
 
@@ -283,7 +288,7 @@ describe('validate', () => {
       );
     });
 
-    it('Table 主字段显式消费 semanticHtml/detail，其他 detail 消费仍失败关闭', () => {
+    it('Table 主字段显式消费 semanticHtml/detail，其他 detail 消费仍失败关闭', (): void => {
       const semanticTable: MutableTableTestDocument = structuredClone(queryDashboard);
       semanticTable.dataSources.sales.fields.reason = {
         queryField: 'reason',
@@ -338,7 +343,7 @@ describe('validate', () => {
       );
     });
 
-    it('允许组件布局声明与紧邻前一组件视觉连接', () => {
+    it('允许组件布局声明与紧邻前一组件视觉连接', (): void => {
       const document = structuredClone(inlineReport);
       Object.assign(document.sections[0].components[1].layout, { connectPrevious: true });
 
@@ -352,7 +357,7 @@ describe('validate', () => {
       );
     });
 
-    it('additionalProperties:false 覆盖字段、数据源、section、layout、data 与 props', () => {
+    it('additionalProperties:false 覆盖字段、数据源、section、layout、data 与 props', (): void => {
       const document = structuredClone(inlineReport);
       Object.assign(document.dataSources.overview, { unknown: true });
       Object.assign(document.dataSources.overview.fields.gmv, { unknown: true });
@@ -365,7 +370,7 @@ describe('validate', () => {
       Object.assign(binding, { other: 'overview' });
       Object.assign(document.sections[0].components[1].props, { unknown: true });
 
-      const paths = validate(document).map((error) => error.path);
+      const paths = validate(document).map((error): string => error.path);
       expect(paths).toEqual(
         expect.arrayContaining([
           '/dataSources/overview/unknown',
@@ -380,7 +385,7 @@ describe('validate', () => {
   });
 });
 
-describe('validate-cli', () => {
+describe('validate-cli', (): void => {
   const REPO_ROOT = resolve(import.meta.dirname, '../../..');
   const SAMPLE_PAGE_PATH = 'pages/capabilities/layout/layout-cards-tabs-and-i18n.json';
   const SAMPLE_PAGE = JSON.parse(
@@ -420,8 +425,8 @@ describe('validate-cli', () => {
     const err: string[] = [];
     const code = runValidateCli(argv, {
       cwd,
-      stdout: (line) => out.push(line),
-      stderr: (line) => err.push(line),
+      stdout: (line): number => out.push(line),
+      stderr: (line): number => err.push(line),
     });
     return {
       code,
@@ -430,7 +435,7 @@ describe('validate-cli', () => {
     };
   }
 
-  function spawnValidateCli(argv: string[], cwd = REPO_ROOT) {
+  function spawnValidateCli(argv: string[], cwd = REPO_ROOT): SpawnSyncReturns<string> {
     return spawnSync(
       process.execPath,
       ['--import', 'tsx', 'packages/page/src/validate-cli.ts', ...argv],
@@ -438,50 +443,53 @@ describe('validate-cli', () => {
     );
   }
 
-  describe('validate CLI', () => {
-    it.each(['empty', 'nested', 'wrong', 'duplicate'] as const)('递归目录场景：%s', (kind) => {
-      withTempDir((directory) => {
-        let files: string[];
-        if (kind === 'empty') {
-          files = [];
-        } else if (kind === 'duplicate') {
-          files = [SAMPLE_PAGE_FILE, `nested/deep/${SAMPLE_PAGE_FILE}`];
-        } else {
-          files = [`nested/deep/${SAMPLE_PAGE_FILE}`];
-        }
-        for (const file of files) {
-          writeJsonFile(
-            directory,
-            file,
-            kind === 'wrong' ? { ...SAMPLE_PAGE, id: 'wrong' } : SAMPLE_PAGE,
+  describe('validate CLI', (): void => {
+    it.each(['empty', 'nested', 'wrong', 'duplicate'] as const)(
+      '递归目录场景：%s',
+      (kind): void => {
+        withTempDir((directory): void => {
+          let files: string[];
+          if (kind === 'empty') {
+            files = [];
+          } else if (kind === 'duplicate') {
+            files = [SAMPLE_PAGE_FILE, `nested/deep/${SAMPLE_PAGE_FILE}`];
+          } else {
+            files = [`nested/deep/${SAMPLE_PAGE_FILE}`];
+          }
+          for (const file of files) {
+            writeJsonFile(
+              directory,
+              file,
+              kind === 'wrong' ? { ...SAMPLE_PAGE, id: 'wrong' } : SAMPLE_PAGE,
+            );
+          }
+
+          const result = spawnValidateCli([directory]);
+          expect(result.status, result.stderr).toBe(
+            { nested: 0, wrong: 1, empty: 2, duplicate: 2 }[kind],
           );
-        }
+          const expected = {
+            empty: '没有找到页面文档',
+            nested: '共 1 个页面文档,1 通过,0 失败',
+            wrong: '与 Page.id(wrong)不一致',
+            duplicate: `重复页面 ID ${SAMPLE_PAGE_ID}`,
+          };
+          expect(result.stdout + result.stderr).toContain(expected[kind]);
+        });
+      },
+    );
 
-        const result = spawnValidateCli([directory]);
-        expect(result.status, result.stderr).toBe(
-          { nested: 0, wrong: 1, empty: 2, duplicate: 2 }[kind],
-        );
-        const expected = {
-          empty: '没有找到页面文档',
-          nested: '共 1 个页面文档,1 通过,0 失败',
-          wrong: '与 Page.id(wrong)不一致',
-          duplicate: `重复页面 ID ${SAMPLE_PAGE_ID}`,
-        };
-        expect(result.stdout + result.stderr).toContain(expected[kind]);
-      });
-    });
-
-    it('直接校验裸 Page fixtures', () => {
+    it('直接校验裸 Page fixtures', (): void => {
       const result = spawnValidateCli(['packages/page/fixtures/contract-valid']);
       expect(result.status, result.stderr).toBe(0);
       const count = readdirSync(resolve(REPO_ROOT, 'packages/page/fixtures/contract-valid')).filter(
-        (file) => file.endsWith('.json'),
+        (file): boolean => file.endsWith('.json'),
       ).length;
       expect(result.stdout).toContain(`共 ${count} 个页面文档,${count} 通过,0 失败`);
     });
 
-    it('无参数默认校验当前工作目录下的 pages/（覆盖全通过与含失败页）', () => {
-      withTempDir((workspace) => {
+    it('无参数默认校验当前工作目录下的 pages/（覆盖全通过与含失败页）', (): void => {
+      withTempDir((workspace): void => {
         writeJsonFile(workspace, `pages/${SAMPLE_PAGE_FILE}`, SAMPLE_PAGE);
         const okRun = captureRun([], workspace);
         expect(okRun.code).toBe(0);
@@ -498,8 +506,8 @@ describe('validate-cli', () => {
       });
     });
 
-    it('单文件校验：合法文档、Schema 非法文档、文件名不匹配与非法 JSON 语法', () => {
-      withTempDir((workspace) => {
+    it('单文件校验：合法文档、Schema 非法文档、文件名不匹配与非法 JSON 语法', (): void => {
+      withTempDir((workspace): void => {
         writeJsonFile(workspace, `valid/${SAMPLE_PAGE_FILE}`, SAMPLE_PAGE);
         writeJsonFile(workspace, 'invalid/bad-schema.json', {
           id: 'bad-schema',
@@ -529,8 +537,8 @@ describe('validate-cli', () => {
       });
     });
 
-    it('支持 --json 输出结构与确定性退出码（0 / 1 / 2）', () => {
-      withTempDir((workspace) => {
+    it('支持 --json 输出结构与确定性退出码（0 / 1 / 2）', (): void => {
+      withTempDir((workspace): void => {
         writeJsonFile(workspace, `ok/${SAMPLE_PAGE_FILE}`, SAMPLE_PAGE);
         writeJsonFile(workspace, 'bad/broken.json', { id: 'broken' });
         writeTextFile(workspace, 'bad/syntax.json', '{invalid');
@@ -562,7 +570,9 @@ describe('validate-cli', () => {
         expect(mixedPayload.ok).toBe(false);
         expect(mixedPayload.checkedCount).toBe(3);
         expect(mixedPayload.failedCount).toBe(2);
-        expect(mixedPayload.results.map((item) => [item.file, item.ok])).toEqual([
+        expect(
+          mixedPayload.results.map((item): (string | boolean)[] => [item.file, item.ok]),
+        ).toEqual([
           [`ok/${SAMPLE_PAGE_FILE}`, true],
           ['bad/broken.json', false],
           ['bad/syntax.json', false],
@@ -580,7 +590,7 @@ describe('validate-cli', () => {
       });
     });
 
-    it('真实子进程支持单文件与 --json 输出', () => {
+    it('真实子进程支持单文件与 --json 输出', (): void => {
       const result = spawnValidateCli(['--json', SAMPLE_PAGE_PATH]);
       expect(result.status, result.stderr).toBe(0);
       expect(result.stderr).toBe('');
@@ -599,8 +609,8 @@ describe('validate-cli', () => {
       });
     });
 
-    it('参数与目标调用错误统一返回退出码 2', () => {
-      withTempDir((workspace) => {
+    it('参数与目标调用错误统一返回退出码 2', (): void => {
+      withTempDir((workspace): void => {
         writeTextFile(workspace, 'notes.txt', 'plain text');
 
         const missingPath = captureRun(['does-not-exist.json'], workspace);
@@ -626,7 +636,7 @@ describe('validate-cli', () => {
   });
 });
 
-describe('page-document', () => {
+describe('page-document', (): void => {
   function groupedPage() {
     const query = {
       language: 'dqe',
@@ -684,16 +694,16 @@ describe('page-document', () => {
     };
   }
 
-  describe('query 页面数据源的局部显式字段分组', () => {
+  describe('query 页面数据源的局部显式字段分组', (): void => {
     it.each(['__proto__', 'toString', 'constructor'])(
       '未声明的 %s 和普通缺失字段分别报错',
-      (id) => {
+      (id): void => {
         const document = groupedPage();
         const { columns } = document.sections[0].components[0].props;
         columns[0].field = id;
         columns[1].field = 'missing';
         expect(validate(document)).toEqual(
-          [id, 'missing'].map((field, index) => ({
+          [id, 'missing'].map((field, index): { type: string; path: string; message: string } => ({
             type: 'SCHEMA_ERROR',
             path: `/sections/0/components/0/props/columns/${index}/field`,
             message: `字段 ${field} 不在数据槽 main 的数据源 current 中`,
@@ -702,7 +712,7 @@ describe('page-document', () => {
       },
     );
 
-    it('constructor 作为数据源标识时保留声明，缺失时保留两个字段诊断', () => {
+    it('constructor 作为数据源标识时保留声明，缺失时保留两个字段诊断', (): void => {
       const document = groupedPage();
       document.sections[0].components[0].data.main = 'constructor';
       expect(validate(document)).toEqual([
@@ -711,7 +721,7 @@ describe('page-document', () => {
           path: '/sections/0/components/0/data/main',
           message: '数据槽 main 引用了未知数据源:constructor',
         },
-        ...[0, 1].map((index) => ({
+        ...[0, 1].map((index): { type: string; path: string; message: string } => ({
           type: 'SCHEMA_ERROR',
           path: `/sections/0/components/0/props/columns/${index}/field`,
           message: '字段绑定的数据槽 main 指向未知数据源:constructor',
@@ -722,41 +732,44 @@ describe('page-document', () => {
       ).toEqual([]);
     });
 
-    it.each(['__proto__', 'toString', 'constructor'])('保留分组字段 %s 的声明和初始值', (id) => {
-      const document = groupedPage();
-      const data = document.dataSources.current;
-      document.sections[0].components[0].props.columns[0].field = id;
-      const parsed = parsePage({
-        ...document,
-        dataSources: {
-          current: {
-            fields: {
-              dimensions: { [id]: data.fields.dimensions.region },
-              measures: data.fields.measures,
-            },
-            source: {
-              ...data.source,
-              initial: {
-                capturedAt: '2026-08-05T15:32:01+08:00',
-                rows: [{ 区域: '华东', 销售额: 18 }],
+    it.each(['__proto__', 'toString', 'constructor'])(
+      '保留分组字段 %s 的声明和初始值',
+      (id): void => {
+        const document = groupedPage();
+        const data = document.dataSources.current;
+        document.sections[0].components[0].props.columns[0].field = id;
+        const parsed = parsePage({
+          ...document,
+          dataSources: {
+            current: {
+              fields: {
+                dimensions: { [id]: data.fields.dimensions.region },
+                measures: data.fields.measures,
+              },
+              source: {
+                ...data.source,
+                initial: {
+                  capturedAt: '2026-08-05T15:32:01+08:00',
+                  rows: [{ 区域: '华东', 销售额: 18 }],
+                },
               },
             },
           },
-        },
-      });
-      if (!parsed.ok) {
-        throw new Error(JSON.stringify(parsed.errors));
-      }
-      const { fields, source } = parsed.page.dataSources.current;
-      expect(Object.hasOwn(fields, id)).toBe(true);
-      expect(Object.getPrototypeOf(fields)).toBe(Object.prototype);
-      expect(Object.getPrototypeOf(parsed.page.dataSources)).toBe(Object.prototype);
-      expect(source.type === 'query' && source.initial?.rows).toStrictEqual([
-        { [id]: '华东', revenue: 18 },
-      ]);
-    });
+        });
+        if (!parsed.ok) {
+          throw new Error(JSON.stringify(parsed.errors));
+        }
+        const { fields, source } = parsed.page.dataSources.current;
+        expect(Object.hasOwn(fields, id)).toBe(true);
+        expect(Object.getPrototypeOf(fields)).toBe(Object.prototype);
+        expect(Object.getPrototypeOf(parsed.page.dataSources)).toBe(Object.prototype);
+        expect(source.type === 'query' && source.initial?.rows).toStrictEqual([
+          { [id]: '华东', revenue: 18 },
+        ]);
+      },
+    );
 
-    it('把 DQE 原始内嵌初始行归一化为稳定页面字段，不修改原文档', () => {
+    it('把 DQE 原始内嵌初始行归一化为稳定页面字段，不修改原文档', (): void => {
       const document = groupedPage() as ReturnType<typeof groupedPage> & {
         dataSources: { current: { source: { initial?: unknown } } };
       };
@@ -785,7 +798,7 @@ describe('page-document', () => {
       });
     });
 
-    it('在页面模块的解析接缝补全字段角色，不修改原文档', () => {
+    it('在页面模块的解析接缝补全字段角色，不修改原文档', (): void => {
       const document = groupedPage();
       const before = structuredClone(document);
       const parsed = parsePage(document);
@@ -809,7 +822,7 @@ describe('page-document', () => {
       });
     });
 
-    it('可以解析响应式宿主传入的 Proxy 文档', () => {
+    it('可以解析响应式宿主传入的 Proxy 文档', (): void => {
       const document = groupedPage();
       const proxied = new Proxy(document, {});
       const parsed = parsePage(proxied);
@@ -821,7 +834,7 @@ describe('page-document', () => {
       });
     });
 
-    it('拒绝依赖隐式默认值的字段声明', () => {
+    it('拒绝依赖隐式默认值的字段声明', (): void => {
       const document = groupedPage();
       delete (document.dataSources.current.fields.dimensions.region as { type?: string }).type;
 
@@ -835,7 +848,7 @@ describe('page-document', () => {
       );
     });
 
-    it('拒绝在 dimensions 和 measures 中重复声明页面字段', () => {
+    it('拒绝在 dimensions 和 measures 中重复声明页面字段', (): void => {
       const document = groupedPage() as ReturnType<typeof groupedPage> & {
         dataSources: { current: { fields: { measures: Record<string, unknown> } } };
       };
@@ -851,7 +864,7 @@ describe('page-document', () => {
       });
     });
 
-    it('拒绝使用 definitions 增加间接层', () => {
+    it('拒绝使用 definitions 增加间接层', (): void => {
       const document = groupedPage() as ReturnType<typeof groupedPage> & {
         definitions?: Record<string, unknown>;
       };
@@ -871,7 +884,7 @@ describe('page-document', () => {
   });
 });
 
-describe('page-list-entry', () => {
+describe('page-list-entry', (): void => {
   function page(): Page {
     return {
       schemaVersion: '6.5',
@@ -894,8 +907,8 @@ describe('page-list-entry', () => {
     };
   }
 
-  describe('页面列表条目', () => {
-    it('meta title 优先于报告页头标题', () => {
+  describe('页面列表条目', (): void => {
+    it('meta title 优先于报告页头标题', (): void => {
       const document = page();
       document.meta = {
         ...document.meta,
@@ -909,7 +922,7 @@ describe('page-list-entry', () => {
       });
     });
 
-    it('meta title 缺席时从报告页头派生列表标题和说明', () => {
+    it('meta title 缺席时从报告页头派生列表标题和说明', (): void => {
       expect(pageListEntry(page())).toEqual({
         id: 'inventory-overview',
         title: '库存概览',
@@ -917,9 +930,9 @@ describe('page-list-entry', () => {
       });
     });
 
-    it('没有报告页头时使用页面 id 作为标题', () => {
+    it('没有报告页头时使用页面 id 作为标题', (): void => {
       const document = page();
-      document.sections[0]!.components = [];
+      document.sections[0].components = [];
 
       expect(pageListEntry(document)).toEqual({
         id: 'inventory-overview',
@@ -930,8 +943,8 @@ describe('page-list-entry', () => {
   });
 });
 
-describe('canonical-writers', () => {
-  it('当前页面与样例使用受支持版本/layout，旧兼容夹具明确隔离', () => {
+describe('canonical-writers', (): void => {
+  it('当前页面与样例使用受支持版本/layout，旧兼容夹具明确隔离', (): void => {
     for (const directory of ['pages', 'packages/page/fixtures/contract-valid']) {
       for (const name of pageFiles(directory)) {
         const raw = JSON.parse(readFileSync(join(directory, name), 'utf8'));
@@ -983,7 +996,7 @@ describe('canonical-writers', () => {
     }
   });
 
-  it('黄金矩阵保留原始旧输入，包括缺省和双字段', () => {
+  it('黄金矩阵保留原始旧输入，包括缺省和双字段', (): void => {
     const matrix = JSON.parse(
       readFileSync('contracts/metriccanvas/page/conformance/layout-compatibility.json', 'utf8'),
     );
@@ -992,7 +1005,7 @@ describe('canonical-writers', () => {
       expect(normalizePageDocument(item.input)).toEqual(item.expected);
     }
     const legacy = matrix.cases.filter(
-      (item: { input: { schemaVersion: string } }) => item.input.schemaVersion === '6.0',
+      (item: { input: { schemaVersion: string } }): boolean => item.input.schemaVersion === '6.0',
     );
     expect(legacy).toHaveLength(8);
     expect(legacy[0].input).not.toHaveProperty('layout');
@@ -1003,7 +1016,7 @@ describe('canonical-writers', () => {
 
   it.each(['6.123', '6.124'])(
     'layout normalization preserves the confirmation boundary for %s',
-    (schemaVersion) => {
+    (schemaVersion): void => {
       const fixture = JSON.parse(
         readFileSync(
           'packages/page/fixtures/contract-valid/filter-source-query-pagination.json',
@@ -1019,27 +1032,27 @@ describe('canonical-writers', () => {
   );
 });
 
-describe('file-name', () => {
-  describe('fileNameErrors:页面文件名与 Page.id 一致(切片1 评审遗留)', () => {
-    it('文件名(去扩展名)与 id 一致时无错误', () => {
+describe('file-name', (): void => {
+  describe('fileNameErrors:页面文件名与 Page.id 一致(切片1 评审遗留)', (): void => {
+    it('文件名(去扩展名)与 id 一致时无错误', (): void => {
       expect(fileNameErrors('demo.json', { id: 'demo' })).toEqual([]);
     });
 
-    it('文件名与 id 不一致时报 SCHEMA_ERROR,定位到 /id', () => {
+    it('文件名与 id 不一致时报 SCHEMA_ERROR,定位到 /id', (): void => {
       const errors = fileNameErrors('demo.json', { id: 'other-page' });
       expect(errors).toEqual([expect.objectContaining({ type: 'SCHEMA_ERROR', path: '/id' })]);
       expect(errors[0].message).toContain('demo');
       expect(errors[0].message).toContain('other-page');
     });
 
-    it('文档没有字符串 id 时不重复报错(缺 id 由结构校验负责)', () => {
+    it('文档没有字符串 id 时不重复报错(缺 id 由结构校验负责)', (): void => {
       expect(fileNameErrors('demo.json', {})).toEqual([]);
       expect(fileNameErrors('demo.json', null)).toEqual([]);
     });
   });
 });
 
-describe('visibility-contract', () => {
+describe('visibility-contract', (): void => {
   const parsePage = __m_parsePage_2;
   const input = () =>
     JSON.parse(
@@ -1048,7 +1061,7 @@ describe('visibility-contract', () => {
         'utf8',
       ),
     );
-  it('accepts the actual feature page and preserves conditional text parts', () => {
+  it('accepts the actual feature page and preserves conditional text parts', (): void => {
     const parsed = parsePage(input());
     expect(parsed.ok, JSON.stringify(parsed.errors)).toBe(true);
     if (parsed.ok) {
@@ -1057,62 +1070,66 @@ describe('visibility-contract', () => {
       ).toHaveProperty('parts');
     }
   });
-  it.each(['5.4', '6.33'])('rejects new conditional capability under %s', (version) => {
+  it.each(['5.4', '6.33'])('rejects new conditional capability under %s', (version): void => {
     const page = input();
     page.schemaVersion = version;
     const result = parsePage(page);
     expect(result.ok).toBe(false);
-    expect(result.errors.some((e) => e.path.endsWith('visibleWhen'))).toBe(true);
+    expect(result.errors.some((e): boolean => e.path.endsWith('visibleWhen'))).toBe(true);
   });
-  it('rejects row context outside a row and rejects incorrect level names', () => {
+  it('rejects row context outside a row and rejects incorrect level names', (): void => {
     const page = input();
     page.sections[1].visibleWhen = { row: 'kind', op: 'eq', value: 'department' };
-    expect(parsePage(page).errors.some((e) => e.path.endsWith('visibleWhen'))).toBe(true);
+    expect(parsePage(page).errors.some((e): boolean => e.path.endsWith('visibleWhen'))).toBe(true);
     page.sections[1].visibleWhen = {
       filter: 'organization',
       part: 'level',
       op: 'eq',
       value: 'unknown',
     };
-    expect(parsePage(page).errors.some((e) => e.message.includes('层级'))).toBe(true);
+    expect(parsePage(page).errors.some((e): boolean => e.message.includes('层级'))).toBe(true);
   });
-  it('rejects inline constant filter actions without any consumer', () => {
+  it('rejects inline constant filter actions without any consumer', (): void => {
     const page = input();
     page.sections[0].components[0].props.action.writeFilter = 'missing';
-    expect(parsePage(page).errors.some((e) => e.path.endsWith('writeFilter'))).toBe(true);
+    expect(parsePage(page).errors.some((e): boolean => e.path.endsWith('writeFilter'))).toBe(true);
   });
 
-  it('returns diagnostics for dangling data sources rather than throwing during policy traversal', () => {
+  it('returns diagnostics for dangling data sources rather than throwing during policy traversal', (): void => {
     const page = input();
     page.sections[1].components[0].data.main = 'missing';
-    expect(() => parsePage(page)).not.toThrow();
+    expect((): PageParseResult => parsePage(page)).not.toThrow();
     expect(parsePage(page).ok).toBe(false);
   });
 
-  it('requires a stable key for row-dependent entries even without a row projection', () => {
+  it('requires a stable key for row-dependent entries even without a row projection', (): void => {
     const page = input();
     const table = (
       page.sections as Array<{ components: Array<{ id: string; props: Record<string, unknown> }> }>
     )
-      .flatMap((section) => section.components)
-      .find((component) => component.id === 'projected-table')!;
+      .flatMap((section): { id: string; props: Record<string, unknown> }[] => section.components)
+      .find((component): boolean => component.id === 'projected-table')!;
     delete table.props.rowVisibleWhen;
     delete table.props.rowKey;
-    expect(parsePage(page).errors.some((error) => error.path.endsWith('rowKey'))).toBe(true);
+    expect(parsePage(page).errors.some((error): boolean => error.path.endsWith('rowKey'))).toBe(
+      true,
+    );
   });
 
-  it('rejects a conditional row identity that is not a declared scalar dimension', () => {
+  it('rejects a conditional row identity that is not a declared scalar dimension', (): void => {
     const page = input();
     const table = (
       page.sections as Array<{ components: Array<{ id: string; props: Record<string, unknown> }> }>
     )
-      .flatMap((section) => section.components)
-      .find((component) => component.id === 'projected-table')!;
+      .flatMap((section): { id: string; props: Record<string, unknown> }[] => section.components)
+      .find((component): boolean => component.id === 'projected-table')!;
     table.props.rowKey = 'missing';
-    expect(parsePage(page).errors.some((error) => error.path.endsWith('rowKey'))).toBe(true);
+    expect(parsePage(page).errors.some((error): boolean => error.path.endsWith('rowKey'))).toBe(
+      true,
+    );
   });
 
-  it('rejects row projection on a remote query window', () => {
+  it('rejects row projection on a remote query window', (): void => {
     const page = JSON.parse(
       readFileSync(
         new URL('../fixtures/contract-valid/query-dashboard.json', import.meta.url),
@@ -1125,7 +1142,8 @@ describe('visibility-contract', () => {
     table.props.rowVisibleWhen = { row: 'region', op: 'eq', value: '华东' };
     expect(
       parsePage(page).errors.some(
-        (error) => error.path.endsWith('rowVisibleWhen') && error.message.includes('完整本地'),
+        (error): boolean =>
+          error.path.endsWith('rowVisibleWhen') && error.message.includes('完整本地'),
       ),
     ).toBe(true);
   });

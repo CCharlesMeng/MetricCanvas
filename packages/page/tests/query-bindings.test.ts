@@ -1,3 +1,4 @@
+import type { Page } from '../src/page-types';
 import { describe, expect, it } from 'vitest';
 import { resolveDataSourceFields, type DataSource } from '../src/internal';
 import { readFileSync } from 'node:fs';
@@ -24,9 +25,9 @@ import { ordinaryQuery } from '../src/period/time-mode';
 import { isQueryDataSource } from '../src/query/data-source';
 import { queryResultBindingErrors } from '../src/validate/validate-query-results';
 
-describe('data-source-fields', () => {
-  describe('v4 页面数据源字段解析', () => {
-    it('inline 直接使用显式结果字段契约', () => {
+describe('data-source-fields', (): void => {
+  describe('v4 页面数据源字段解析', (): void => {
+    it('inline 直接使用显式结果字段契约', (): void => {
       const source: DataSource = {
         fields: {
           revenue: {
@@ -47,7 +48,7 @@ describe('data-source-fields', () => {
       expect(resolveDataSourceFields(source)).toEqual(source.fields);
     });
 
-    it('query 解析字段契约时移除外部 queryField', () => {
+    it('query 解析字段契约时移除外部 queryField', (): void => {
       const source: DataSource = {
         fields: {
           region: {
@@ -93,7 +94,7 @@ describe('data-source-fields', () => {
       });
     });
 
-    it('query money 字段移除 queryField 后保留 CNY 语义与展示建议', () => {
+    it('query money 字段移除 queryField 后保留 CNY 语义与展示建议', (): void => {
       const source: DataSource = {
         fields: {
           amount: {
@@ -127,7 +128,7 @@ describe('data-source-fields', () => {
   });
 });
 
-describe('field-binding-default-main', () => {
+describe('field-binding-default-main', (): void => {
   function document() {
     const scene = JSON.parse(
       readFileSync(
@@ -138,7 +139,7 @@ describe('field-binding-default-main', () => {
     const { params: _params, ...focused } = scene;
     return { ...focused, sections: [scene.sections.at(-1)] };
   }
-  function accepted(input: unknown) {
+  function accepted(input: unknown): Page {
     const parsed = parsePage(input);
     if (!parsed.ok) {
       throw new Error(JSON.stringify(parsed.errors));
@@ -147,8 +148,8 @@ describe('field-binding-default-main', () => {
   }
   const fieldPath = '/sections/0/components/0/props/columns/1/field';
 
-  describe('object field bindings default to main', () => {
-    it('materializes declared bindings without mutating or expanding persisted input', () => {
+  describe('object field bindings default to main', (): void => {
+    it('materializes declared bindings without mutating or expanding persisted input', (): void => {
       const input = document();
       const before = structuredClone(input);
       const page = accepted(input);
@@ -163,7 +164,7 @@ describe('field-binding-default-main', () => {
       });
     });
 
-    it('resolves omitted and explicit main identically, including direct typed callers', () => {
+    it('resolves omitted and explicit main identically, including direct typed callers', (): void => {
       const slots = {
         main: document().dataSources['binding-samples'],
         extra: document().dataSources['binding-supplement'],
@@ -184,7 +185,7 @@ describe('field-binding-default-main', () => {
 
     it.each(['6.113', '6.114', '6.115', '5.4'])(
       'rejects the new declaration in %s at the binding path',
-      (schemaVersion) => {
+      (schemaVersion): void => {
         const input = document();
         input.schemaVersion = schemaVersion;
         const result = parsePage(input);
@@ -198,7 +199,7 @@ describe('field-binding-default-main', () => {
       },
     );
 
-    it('keeps old explicit declarations valid and produces identical runtime pages', () => {
+    it('keeps old explicit declarations valid and produces identical runtime pages', (): void => {
       const concise = document();
       const explicit = structuredClone(concise);
       materializeMainBindingSlots(explicit);
@@ -209,16 +210,16 @@ describe('field-binding-default-main', () => {
 
     it.each([null, '', 'unknown-slot'])(
       'rejects explicit invalid slots instead of defaulting: %s',
-      (data) => {
+      (data): void => {
         const input = document();
         input.sections[0].components[0].props.columns[1].field.data = data;
         const result = parsePage(input);
         expect(result.ok).toBe(false);
-        expect(result.errors.some((error) => error.path.startsWith(fieldPath))).toBe(true);
+        expect(result.errors.some((error): boolean => error.path.startsWith(fieldPath))).toBe(true);
       },
     );
 
-    it('never infers another slot when the field is absent from main', () => {
+    it('never infers another slot when the field is absent from main', (): void => {
       const input = document();
       delete input.dataSources['binding-samples'].fields.change;
       const explicit = structuredClone(input);
@@ -229,7 +230,7 @@ describe('field-binding-default-main', () => {
       );
     });
 
-    it('does not rewrite source rows, navigation field references or arbitrary ECharts options', () => {
+    it('does not rewrite source rows, navigation field references or arbitrary ECharts options', (): void => {
       const input = document();
       input.dataSources['binding-samples'].source.rows[0].payload = { field: 'change' };
       input.sections[0].components[3].props.echartsOption = { custom: { field: 'change' } };
@@ -247,7 +248,7 @@ describe('field-binding-default-main', () => {
       );
     });
 
-    it('covers byFilter cases while preserving applied currency selection', () => {
+    it('covers byFilter cases while preserving applied currency selection', (): void => {
       const input = structuredClone(currencyPage);
       input.schemaVersion = '6.116';
       function omitMain(value: unknown): void {
@@ -260,15 +261,15 @@ describe('field-binding-default-main', () => {
         Object.values(value).forEach(omitMain);
       }
       omitMain(input);
-      expect(defaultMainBindingPaths(input).some((path) => path.includes('/byFilter/cases/'))).toBe(
-        true,
-      );
+      expect(
+        defaultMainBindingPaths(input).some((path): boolean => path.includes('/byFilter/cases/')),
+      ).toBe(true);
       const explicit = structuredClone(input);
       materializeMainBindingSlots(explicit);
       expect(accepted(input)).toEqual(accepted(explicit));
     });
 
-    it('finds bindings in inactive Tabs, detail views, grouped columns and child tables', () => {
+    it('finds bindings in inactive Tabs, detail views, grouped columns and child tables', (): void => {
       const table = structuredClone(document().sections[0].components[0]);
       table.props.columns = [
         {
@@ -302,7 +303,7 @@ describe('field-binding-default-main', () => {
   });
 });
 
-describe('query-output-measures', () => {
+describe('query-output-measures', (): void => {
   const normalizePageDocument = __m_normalizePageDocument_2;
   function document() {
     return JSON.parse(
@@ -310,8 +311,8 @@ describe('query-output-measures', () => {
     );
   }
 
-  describe('DQE 直接返回的数值显式作为度量', () => {
-    it('保留查询、原始行粒度和数值维度，不自动聚合或提升字段角色', () => {
+  describe('DQE 直接返回的数值显式作为度量', (): void => {
+    it('保留查询、原始行粒度和数值维度，不自动聚合或提升字段角色', (): void => {
       const input = document();
       const before = structuredClone(input);
       const result = parsePage(input);
@@ -341,7 +342,7 @@ describe('query-output-measures', () => {
       expect(normalized.document).toEqual({ ...input, schemaVersion: '6.80' });
     });
 
-    it('分组写法支持现成金额；缺失与数值字符串沿用查询度量归一化', () => {
+    it('分组写法支持现成金额；缺失与数值字符串沿用查询度量归一化', (): void => {
       const input = document();
       const { region, regionId, projects, completed } = input.dataSources.counts.fields;
       delete region.role;
@@ -370,7 +371,7 @@ describe('query-output-measures', () => {
       });
     });
 
-    it.each(['6.55', '5.4'])('旧版本 %s 不得借读取兼容通道使用新映射', (schemaVersion) => {
+    it.each(['6.55', '5.4'])('旧版本 %s 不得借读取兼容通道使用新映射', (schemaVersion): void => {
       const input = document();
       input.schemaVersion = schemaVersion;
       expect(validate(input)).toContainEqual(
@@ -378,12 +379,14 @@ describe('query-output-measures', () => {
       );
     });
 
-    it('时间粒度返回列的映射也必须遵守新能力版本下限', () => {
+    it('时间粒度返回列的映射也必须遵守新能力版本下限', (): void => {
       const input = document();
       delete input.dataSources.counts.source.initial;
       input.dataSources.counts.fields.projects.queryField = '存量项目数量(month)';
       const item = input.dataSources.counts.source.query.body.dsl_list[0];
-      item.output_dims = item.output_dims.filter((name: string) => name !== '存量已完成数量');
+      item.output_dims = item.output_dims.filter(
+        (name: string): boolean => name !== '存量已完成数量',
+      );
       item.output_metrics = ['存量已完成数量'];
       item.filter.time = { period: 'month', start: '2026-10', end: '2026-10' };
       expect(validate(input)).toEqual([]);
@@ -395,7 +398,7 @@ describe('query-output-measures', () => {
 
     it.each(['string', 'boolean', 'date', 'datetime'])(
       'output_dims 的 %s 字段不得声明为度量',
-      (type) => {
+      (type): void => {
         const input = document();
         delete input.dataSources.counts.source.initial;
         input.dataSources.counts.fields.projects.type = type;
@@ -405,7 +408,7 @@ describe('query-output-measures', () => {
       },
     );
 
-    it('数值维度仍不能绑定系列，output_metrics 仍必须为度量', () => {
+    it('数值维度仍不能绑定系列，output_metrics 仍必须为度量', (): void => {
       const input = document();
       input.sections[0].components[0].props.series[0].field = 'regionId';
       expect(validate(input)).toContainEqual(
@@ -414,14 +417,16 @@ describe('query-output-measures', () => {
         }),
       );
       const query = input.dataSources.counts.source.query.body.dsl_list[0];
-      query.output_dims = query.output_dims.filter((name: string) => name !== '存量区域编号');
+      query.output_dims = query.output_dims.filter(
+        (name: string): boolean => name !== '存量区域编号',
+      );
       query.output_metrics = ['存量区域编号'];
       expect(validate(input)).toContainEqual(
         expect.objectContaining({ message: 'DQE 度量 存量区域编号 的 role 必须为 measure' }),
       );
     });
 
-    it.each(['query-modes-page', 'time-modes-page'])('所有静态分支参与能力探测：%s', (id) => {
+    it.each(['query-modes-page', 'time-modes-page'])('所有静态分支参与能力探测：%s', (id): void => {
       const input = JSON.parse(
         readFileSync(`packages/page/fixtures/contract-valid/${id}.json`, 'utf8'),
       );
@@ -466,7 +471,7 @@ describe('query-output-measures', () => {
         for (const leaf of Object.values(selection.cases)) {
           const item = leaf.body.dsl_list[0];
           item.output_dims.push(
-            ...item.output_metrics.map((metric) =>
+            ...item.output_metrics.map((metric): string =>
               typeof metric === 'string' ? metric : metric.alias,
             ),
           );
@@ -483,7 +488,7 @@ describe('query-output-measures', () => {
   });
 });
 
-describe('query-result-where', () => {
+describe('query-result-where', (): void => {
   const parsed = parsePage(
     JSON.parse(
       readFileSync(
@@ -505,10 +510,10 @@ describe('query-result-where', () => {
     day: '2026-10-01',
     at: '2026-10-01T00:00:00Z',
   };
-  const select = (where: QueryResultWhere, rows: Row[] = [row]) =>
+  const select = (where: QueryResultWhere, rows: Row[] = [row]): Row[] =>
     filterQueryResultRows(rows, where, fields);
 
-  describe('raw result row selection contract', () => {
+  describe('raw result row selection contract', (): void => {
     it.each<QueryResultWhere>([
       { field: 'status', op: 'eq', value: '进行中' },
       { field: 'status', op: 'ne', value: '结束' },
@@ -523,8 +528,8 @@ describe('query-result-where', () => {
       { field: 'day', op: 'eq', value: '2026-10-01' },
       { field: 'at', op: 'in', values: ['2026-10-01T00:00:00Z'] },
       { field: 'amount', op: 'isNotNull' },
-    ])('matches typed raw values: %j', (where) => expect(select(where)).toEqual([row]));
-    it('combines nested all/any and preserves the source values, order and identity', () => {
+    ])('matches typed raw values: %j', (where): void => expect(select(where)).toEqual([row]));
+    it('combines nested all/any and preserves the source values, order and identity', (): void => {
       const rows = [
         row,
         { ...row, 'project-id': 'B', amount: 2 },
@@ -555,10 +560,10 @@ describe('query-result-where', () => {
       { field: 'amount', op: 'eq', value: 0 },
       { field: 'amount', op: 'gt', value: 0 },
       { field: 'amount', op: 'isNotNull' },
-    ])('null does not match ordinary or non-null conditions: %j', (where) =>
+    ])('null does not match ordinary or non-null conditions: %j', (where): void =>
       expect(select(where, [{ ...row, amount: null }])).toEqual([]),
     );
-    it('explicitly selects null and does not trim strings or round numbers', () => {
+    it('explicitly selects null and does not trim strings or round numbers', (): void => {
       expect(select({ field: 'amount', op: 'isNull' }, [{ ...row, amount: null }])).toHaveLength(1);
       expect(
         select({ field: 'status', op: 'eq', value: '进行中' }, [{ ...row, status: ' 进行中 ' }]),
@@ -569,10 +574,10 @@ describe('query-result-where', () => {
     });
     it.each([undefined, '1', true, NaN, Infinity])(
       'rejects invalid predicate fields even behind boolean short circuits: %s',
-      (value) => {
+      (value): void => {
         const invalid = { ...row };
         Reflect.set(invalid, 'amount', value);
-        expect(() =>
+        expect((): Row[] =>
           select(
             {
               any: [
@@ -585,22 +590,26 @@ describe('query-result-where', () => {
         ).toThrow('过滤字段');
       },
     );
-    it('validates declarations even for empty results and rejects computed/unknown fields', () => {
-      expect(() => select({ all: [] }, [])).toThrow('声明不合法');
-      expect(() => select({ field: 'amount', op: 'notIn', values: [] }, [])).toThrow('声明不合法');
-      expect(() => select({ field: 'unknown', op: 'isNull' }, [])).toThrow('声明不合法');
-      expect(() => select({ field: 'amount', op: 'eq', value: '1' }, [])).toThrow('声明不合法');
+    it('validates declarations even for empty results and rejects computed/unknown fields', (): void => {
+      expect((): Row[] => select({ all: [] }, [])).toThrow('声明不合法');
+      expect((): Row[] => select({ field: 'amount', op: 'notIn', values: [] }, [])).toThrow(
+        '声明不合法',
+      );
+      expect((): Row[] => select({ field: 'unknown', op: 'isNull' }, [])).toThrow('声明不合法');
+      expect((): Row[] => select({ field: 'amount', op: 'eq', value: '1' }, [])).toThrow(
+        '声明不合法',
+      );
     });
   });
 });
 
-describe('query-binding-when', () => {
+describe('query-binding-when', (): void => {
   const document = () =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/filter-binding-when.json', 'utf8'),
     );
-  describe('dimension binding applicability', () => {
-    it('accepts a filter condition and subscribes to its controller without binding that controller', () => {
+  describe('dimension binding applicability', (): void => {
+    it('accepts a filter condition and subscribes to its controller without binding that controller', (): void => {
       const input = document();
       const result = parsePage(input);
       expect(result).toMatchObject({ ok: true });
@@ -616,7 +625,7 @@ describe('query-binding-when', () => {
       { permission: 'admin' },
       { fact: 'scope', op: 'eq', value: 'geo' },
       { row: 'region', op: 'eq', value: 'geo' },
-    ])('rejects an invalid or external condition %j', (condition) => {
+    ])('rejects an invalid or external condition %j', (condition): void => {
       const input = document();
       input.dataSources.offices.source.query.filterBindings.site.when = condition;
       expect(parsePage(input)).toMatchObject({
@@ -628,14 +637,14 @@ describe('query-binding-when', () => {
         ]),
       });
     });
-    it('rejects the new capability in an older document and leaves historical bindings valid', () => {
+    it('rejects the new capability in an older document and leaves historical bindings valid', (): void => {
       const input = document();
       input.schemaVersion = '6.98';
       expect(parsePage(input).ok).toBe(false);
       delete input.dataSources.offices.source.query.filterBindings.site.when;
       expect(parsePage(input).ok).toBe(true);
     });
-    it('validates queryModes conditions in every case at their original paths', () => {
+    it('validates queryModes conditions in every case at their original paths', (): void => {
       const input = document();
       const query = input.dataSources.offices.source.query;
       input.filters.push({
@@ -674,7 +683,7 @@ describe('query-binding-when', () => {
   });
 });
 
-describe('query-result-bindings', () => {
+describe('query-result-bindings', (): void => {
   const fixture = () =>
     JSON.parse(
       readFileSync(
@@ -685,37 +694,42 @@ describe('query-result-bindings', () => {
   const base = 'project-efficiency-bottom5';
   const detail = `${base}-stages`;
 
-  describe('raw query result bindings', () => {
-    it.each(queryResultCases(fixture()))('shared conformance: $name', ({ input, expected }) => {
-      const before = structuredClone(input);
-      const errors = validate(input);
-      expect(errors.length === 0).toBe(expected.ok);
-      if (expected.path) {
-        expect(errors.some((error) => error.path?.startsWith(expected.path!))).toBe(true);
-      }
-      expect(input).toEqual(before);
-    });
-    it('accepts raw-query dependency followed by pivot and left join', () =>
+  describe('raw query result bindings', (): void => {
+    it.each(queryResultCases(fixture()))(
+      'shared conformance: $name',
+      ({ input, expected }): void => {
+        const before = structuredClone(input);
+        const errors = validate(input);
+        expect(errors.length === 0).toBe(expected.ok);
+        if (expected.path) {
+          expect(errors.some((error): boolean => error.path?.startsWith(expected.path!))).toBe(
+            true,
+          );
+        }
+        expect(input).toEqual(before);
+      },
+    );
+    it('accepts raw-query dependency followed by pivot and left join', (): void =>
       expect(validate(fixture())).toEqual([]));
-    it.each(['6.11', '6.12', '6.13'])('rejects the new capability in %s', (version) => {
+    it.each(['6.11', '6.12', '6.13'])('rejects the new capability in %s', (version): void => {
       const page = fixture();
       page.schemaVersion = version;
-      expect(validate(page).some((error) => error.message.includes('6.14'))).toBe(true);
+      expect(validate(page).some((error): boolean => error.message.includes('6.14'))).toBe(true);
     });
     it.each([
       [
         'unknown source',
-        (p: ReturnType<typeof fixture>) =>
+        (p: ReturnType<typeof fixture>): string =>
           (p.dataSources[detail].source.query.resultBindings[0].source = 'absent'),
       ],
       [
         'computed field',
-        (p: ReturnType<typeof fixture>) =>
+        (p: ReturnType<typeof fixture>): string =>
           (p.dataSources[detail].source.query.resultBindings[0].field = 'rep-office-time'),
       ],
       [
         'self cycle',
-        (p: ReturnType<typeof fixture>) =>
+        (p: ReturnType<typeof fixture>): string =>
           (p.dataSources[detail].source.query.resultBindings[0].source = detail),
       ],
       [
@@ -733,36 +747,36 @@ describe('query-result-bindings', () => {
       ],
       [
         'static conflict',
-        (p: ReturnType<typeof fixture>) =>
+        (p: ReturnType<typeof fixture>): { dim_name: string; dim_value_list: string[] }[] =>
           (p.dataSources[detail].source.query.body.dsl_list[0].filter.dims = [
             { dim_name: '商务编号', dim_value_list: ['X'] },
           ]),
       ],
       [
         'invalid bound',
-        (p: ReturnType<typeof fixture>) =>
+        (p: ReturnType<typeof fixture>): number =>
           (p.dataSources[detail].source.query.resultBindings[0].maxValues = 1001),
       ],
       [
         'offset',
-        (p: ReturnType<typeof fixture>) =>
+        (p: ReturnType<typeof fixture>): number =>
           (p.dataSources[base].source.query.body.dsl_list[0].order.offset = 0),
       ],
       [
         'incomplete auxiliary',
-        (p: ReturnType<typeof fixture>) => delete p.dataSources[detail].source.resultScope,
+        (p: ReturnType<typeof fixture>): boolean => delete p.dataSources[detail].source.resultScope,
       ],
       [
         'pivot measure repeated',
-        (p: ReturnType<typeof fixture>) =>
+        (p: ReturnType<typeof fixture>): boolean =>
           delete p.dataSources[detail].compute[0].columns[1].valueField,
       ],
       [
         'pivot unit mismatch',
-        (p: ReturnType<typeof fixture>) =>
+        (p: ReturnType<typeof fixture>): string =>
           (p.dataSources[detail].fields['rep-office-count'].unit = '天'),
       ],
-    ])('rejects %s', (_, change) => {
+    ])('rejects %s', (_, change): void => {
       const page = fixture();
       change(page);
       expect(validate(page).length).toBeGreaterThan(0);
@@ -770,8 +784,8 @@ describe('query-result-bindings', () => {
   });
 });
 
-describe('query-result-binding-parity', () => {
-  function simultaneousViolations() {
+describe('query-result-binding-parity', (): void => {
+  function simultaneousViolations(): Page {
     const parsed = parsePage(structuredClone(fixture));
     if (!parsed.ok) {
       throw Error('fixture');
@@ -809,7 +823,7 @@ describe('query-result-binding-parity', () => {
     return page;
   }
 
-  it('preserves the full ordered pre-refactor diagnostics for simultaneous result-binding and dependency violations', () => {
+  it('preserves the full ordered pre-refactor diagnostics for simultaneous result-binding and dependency violations', (): void => {
     const page = simultaneousViolations();
     const original = structuredClone(page);
     expect(queryResultBindingErrors(page)).toEqual(expected);

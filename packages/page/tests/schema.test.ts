@@ -56,7 +56,7 @@ import __m_expected_2 from './fixtures/complexity-validation-errors.json';
 import { reportDateFilterErrors } from '../src/filters/report-date-filters';
 import { pagedJoinErrors } from '../src/validate/validate-paged-join';
 
-describe('schema-boundaries', () => {
+describe('schema-boundaries', (): void => {
   /**
    * 当前页面 JSON Schema 的边界行为回归(继承自已删除的等价性安全网):
    * 原「阶段三A 安全网」以 912 行手写 legacy snapshot 为对照,其迁移使命
@@ -125,8 +125,8 @@ describe('schema-boundaries', () => {
     });
   }
 
-  describe('当前 page schema 边界行为', () => {
-    it('groupedQueryFields:双分组有效,空对象无效', () => {
+  describe('当前 page schema 边界行为', (): void => {
+    it('groupedQueryFields:双分组有效,空对象无效', (): void => {
       expectValid('grouped fields 双分组', groupedPage());
       const populated = groupedPage();
       const empty = {
@@ -139,7 +139,7 @@ describe('schema-boundaries', () => {
       expectInvalid('grouped fields 空对象', empty);
     });
 
-    it('money 字段只接受 measure/CNY，并支持查询字段映射与展示建议', () => {
+    it('money 字段只接受 measure/CNY，并支持查询字段映射与展示建议', (): void => {
       const money = groupedPage();
       money.dataSources.current.fields.measures.revenue = {
         queryField: '销售额',
@@ -164,7 +164,7 @@ describe('schema-boundaries', () => {
       expectInvalid('money 位于 dimensions', dimensionMoney);
     });
 
-    it('fieldReference/fieldBinding 非判别式联合:字符串与对象有效,数字无效', () => {
+    it('fieldReference/fieldBinding 非判别式联合:字符串与对象有效,数字无效', (): void => {
       const withValueField = (value: unknown) => {
         const clone = structuredClone(inlineReport) as {
           sections: Array<{
@@ -186,7 +186,7 @@ describe('schema-boundaries', () => {
       expectInvalid('数字(两个分支都不匹配)', withValueField(42));
     });
 
-    it('componentAction 共享 on:"click" 判别值:两分支各自有效,混合无效', () => {
+    it('componentAction 共享 on:"click" 判别值:两分支各自有效,混合无效', (): void => {
       const base = structuredClone(queryDashboard) as {
         sections: Array<{
           components: Array<{ props: { actions: Array<{ writeFilter?: unknown }> } }>;
@@ -194,7 +194,9 @@ describe('schema-boundaries', () => {
       };
       const writeFilterAction = base.sections[0].components[0].props.actions[0];
       const navigateAction = { on: 'click', navigate: { href: '/pages/other-page' } };
-      const withAction = (action: unknown) => {
+      const withAction = (
+        action: unknown,
+      ): { sections: Array<{ components: Array<{ props: { actions: unknown[] } }> }> } => {
         const clone = structuredClone(base) as {
           sections: Array<{ components: Array<{ props: { actions: unknown[] } }> }>;
         };
@@ -213,11 +215,13 @@ describe('schema-boundaries', () => {
       );
     });
 
-    it('tableColumnNode 递归联合:嵌套分组列有效,分组与字段列混用无效', () => {
+    it('tableColumnNode 递归联合:嵌套分组列有效,分组与字段列混用无效', (): void => {
       const base = structuredClone(queryDashboard) as {
         sections: Array<{ components: Array<{ props: { columns: unknown } }> }>;
       };
-      const withColumns = (columns: unknown) => {
+      const withColumns = (
+        columns: unknown,
+      ): { sections: Array<{ components: Array<{ props: { columns: unknown } }> }> } => {
         const clone = structuredClone(base);
         clone.sections[0].components[0].props.columns = columns;
         return clone;
@@ -238,8 +242,10 @@ describe('schema-boundaries', () => {
       expectInvalid('分组与字段列字段混用', withColumns([{ kind: 'group', field: 'region' }]));
     });
 
-    it('dqeQuery.body.dsl_list 长度封闭为 1', () => {
-      const withDslList = (dslList: unknown[]) => {
+    it('dqeQuery.body.dsl_list 长度封闭为 1', (): void => {
+      const withDslList = (
+        dslList: unknown[],
+      ): { dataSources: { sales: { source: { query: { body: { dsl_list: unknown[] } } } } } } => {
         const clone = structuredClone(queryDashboard) as {
           dataSources: { sales: { source: { query: { body: { dsl_list: unknown[] } } } } };
         };
@@ -252,7 +258,7 @@ describe('schema-boundaries', () => {
       expectInvalid('2 项', withDslList([item, item]));
     });
 
-    it('timeRangeFilter.default:预设、绝对区间与结构化相对时间有效,数字无效', () => {
+    it('timeRangeFilter.default:预设、绝对区间与结构化相对时间有效,数字无效', (): void => {
       const base = structuredClone(queryDashboard) as unknown as Omit<
         typeof queryDashboard,
         'filters'
@@ -276,7 +282,7 @@ describe('schema-boundaries', () => {
       expectInvalid('数字', withDefault(42));
     });
 
-    it('筛选器闭集六类与层级、级联有效', () => {
+    it('筛选器闭集六类与层级、级联有效', (): void => {
       const base = structuredClone(queryDashboard) as unknown as Omit<
         typeof queryDashboard,
         'filters'
@@ -301,13 +307,13 @@ describe('schema-boundaries', () => {
       expectValid('六类筛选器', base);
     });
 
-    it('table.pagination 判别式联合:三态有效,缺 pageSize 与未知 mode 无效', () => {
+    it('table.pagination 判别式联合:三态有效,缺 pageSize 与未知 mode 无效', (): void => {
       const base = structuredClone(queryDashboard) as {
         sections: Array<{ components: Array<{ type: string; props: { pagination?: unknown } }> }>;
       };
       const withPagination = (pagination: unknown) => {
         const clone = structuredClone(base);
-        const table = clone.sections[0].components.find((c) => c.type === 'table')!;
+        const table = clone.sections[0].components.find((c): boolean => c.type === 'table')!;
         table.props.pagination = pagination;
         return clone;
       };
@@ -318,11 +324,13 @@ describe('schema-boundaries', () => {
       expectInvalid('未知 mode', withPagination({ mode: 'unknown' }));
     });
 
-    it('reportHeader/text/aiSummary 不接受 data 键', () => {
+    it('reportHeader/text/aiSummary 不接受 data 键', (): void => {
       const withData = structuredClone(inlineReport) as {
         sections: Array<{ components: Array<{ type: string; data?: unknown }> }>;
       };
-      const header = withData.sections[0].components.find((c) => c.type === 'reportHeader');
+      const header = withData.sections[0].components.find(
+        (c): boolean => c.type === 'reportHeader',
+      );
       if (!header) {
         throw new Error('inlineReport fixture 需要一个 reportHeader 组件');
       }
@@ -330,7 +338,7 @@ describe('schema-boundaries', () => {
       expectInvalid('reportHeader 携带非法 data', withData);
     });
 
-    it('dataSource 联合:inline 有效,inline 混入 query 字段无效', () => {
+    it('dataSource 联合:inline 有效,inline 混入 query 字段无效', (): void => {
       expectValid('inline 数据源', structuredClone(inlineReport));
       const mixedSource = structuredClone(inlineReport) as {
         dataSources: { overview: { source: { query?: unknown } } };
@@ -344,11 +352,11 @@ describe('schema-boundaries', () => {
   });
 });
 
-describe('schema-profile', () => {
+describe('schema-profile', (): void => {
   const pageSchema = __m_pageSchema_2;
   const repoRoot = resolve(import.meta.dirname, '../../..');
 
-  describe('profile-scoped authoring schemas (Phase 3)', () => {
+  describe('profile-scoped authoring schemas (Phase 3)', (): void => {
     const fullAuthoring = deriveAuthoringSchema(pageSchema, versionPolicy.current);
     const reportSchema = deriveProfileAuthoringSchema(pageSchema, versionPolicy.current, 'report');
     const dashboardSchema = deriveProfileAuthoringSchema(
@@ -357,7 +365,7 @@ describe('schema-profile', () => {
       'dashboard',
     );
 
-    it('shrinks definitions and isolates report vs dashboard constructs', () => {
+    it('shrinks definitions and isolates report vs dashboard constructs', (): void => {
       const fullBytes = JSON.stringify(fullAuthoring).length;
       const reportBytes = JSON.stringify(reportSchema).length;
       const dashboardBytes = JSON.stringify(dashboardSchema).length;
@@ -383,7 +391,7 @@ describe('schema-profile', () => {
       expect(dashboardDefs).toContain('pagedUnionDataSource');
     });
 
-    it('validates all report L1 examples against reportSchema and rejects dashboard examples', () => {
+    it('validates all report L1 examples against reportSchema and rejects dashboard examples', (): void => {
       const ajv = new Ajv({ allErrors: true, strict: false });
       const validateReport = ajv.compile(reportSchema);
       const reportDir = resolve(repoRoot, 'tools/authoring-governance/report/examples');
@@ -403,7 +411,7 @@ describe('schema-profile', () => {
       expect(validateReport(dashDoc)).toBe(false);
     });
 
-    it('validates all dashboard L1 examples against dashboardSchema and rejects report examples', () => {
+    it('validates all dashboard L1 examples against dashboardSchema and rejects report examples', (): void => {
       const ajv = new Ajv({ allErrors: true, strict: false });
       const validateDashboard = ajv.compile(dashboardSchema);
       const dashDir = resolve(repoRoot, 'tools/authoring-governance/dashboard/examples');
@@ -425,7 +433,7 @@ describe('schema-profile', () => {
   });
 });
 
-describe('schema-type-parity', () => {
+describe('schema-type-parity', (): void => {
   type AllParityChecks = [
     _FilterRelativeTimeParity,
     _FilterNumberRangeValueParity,
@@ -446,8 +454,8 @@ describe('schema-type-parity', () => {
     _DataSourceUnionParity,
   ];
 
-  describe('schema/type-parity', () => {
-    it('verifies all compile-time bidirectional parity assertions resolve to true', () => {
+  describe('schema/type-parity', (): void => {
+    it('verifies all compile-time bidirectional parity assertions resolve to true', (): void => {
       const verified: AllParityChecks = [
         true,
         true,
@@ -470,7 +478,7 @@ describe('schema-type-parity', () => {
       expect(verified.every(Boolean)).toBe(true);
     });
 
-    it('accepts all six domain FilterDeclaration shapes through filterDeclarationZ', () => {
+    it('accepts all six domain FilterDeclaration shapes through filterDeclarationZ', (): void => {
       const dimension: DimensionFilterDeclaration = {
         id: 'region',
         type: 'dimension',
@@ -521,7 +529,7 @@ describe('schema-type-parity', () => {
       }
     });
 
-    it('accepts inline and query DataSource shapes through dataSourceDocumentZ', () => {
+    it('accepts inline and query DataSource shapes through dataSourceDocumentZ', (): void => {
       const inlineSource: InlineDataSource = {
         fields: {
           region: { role: 'dimension', type: 'string' },
@@ -590,7 +598,7 @@ describe('schema-type-parity', () => {
   });
 });
 
-describe('authoring-schema', () => {
+describe('authoring-schema', (): void => {
   const versionPolicy = __m_versionPolicy_2;
   type SchemaNode = Record<string, unknown>;
 
@@ -651,8 +659,8 @@ describe('authoring-schema', () => {
     return clone;
   }
 
-  describe('pageAuthoringSchema 双视图 Schema 派生', () => {
-    it('可被 Ajv 编译且拥有独立的 authoring $id 与单一当前版本 const', () => {
+  describe('pageAuthoringSchema 双视图 Schema 派生', (): void => {
+    it('可被 Ajv 编译且拥有独立的 authoring $id 与单一当前版本 const', (): void => {
       expect(pageAuthoringSchema.$id).toBe(
         `https://metriccanvas/page/authoring/v${versionPolicy.current}`,
       );
@@ -668,9 +676,9 @@ describe('authoring-schema', () => {
       expect(props.iocHeader).toBeUndefined();
     });
 
-    it('不包含任何 deprecated: true 节点，且无悬空 $ref 或孤立 definitions', () => {
+    it('不包含任何 deprecated: true 节点，且无悬空 $ref 或孤立 definitions', (): void => {
       const deprecatedHits: SchemaNode[] = [];
-      walkSchema(pageAuthoringSchema, (obj) => {
+      walkSchema(pageAuthoringSchema, (obj): void => {
         if (obj.deprecated === true) {
           deprecatedHits.push(obj);
         }
@@ -695,7 +703,7 @@ describe('authoring-schema', () => {
         reachable.add(name);
       }
       for (let i = 0; i < queue.length; i++) {
-        const current = queue[i]!;
+        const current = queue[i];
         for (const next of collectDefinitionRefs(definitions[current], false)) {
           if (!reachable.has(next)) {
             reachable.add(next);
@@ -703,11 +711,11 @@ describe('authoring-schema', () => {
           }
         }
       }
-      const orphans = Object.keys(definitions).filter((name) => !reachable.has(name));
+      const orphans = Object.keys(definitions).filter((name): boolean => !reachable.has(name));
       expect(orphans).toEqual([]);
     });
 
-    it('规范态页面通过 pageAuthoringSchema，历史版本号与废弃字段被拒绝', () => {
+    it('规范态页面通过 pageAuthoringSchema，历史版本号与废弃字段被拒绝', (): void => {
       const validReport = canonicalPage(inlineReport);
       expect(validateAuthoring(validReport), JSON.stringify(validateAuthoring.errors)).toBe(true);
 
@@ -754,7 +762,7 @@ describe('authoring-schema', () => {
       const withNumbered = canonicalPage(queryDashboard) as {
         sections: Array<{ components: Array<{ type: string; props: { pagination?: unknown } }> }>;
       };
-      const table = withNumbered.sections[0].components.find((c) => c.type === 'table')!;
+      const table = withNumbered.sections[0].components.find((c): boolean => c.type === 'table')!;
       table.props.pagination = { mode: 'local', pageSize: 10, numbered: true };
       expect(validateAuthoring(withNumbered)).toBe(false);
       expect(validateCompat(withNumbered)).toBe(true);
@@ -807,7 +815,7 @@ describe('authoring-schema', () => {
       expect(timeWindowBranches).toEqual(['period', 'lastN', 'yearToDate', 'monthToDate']);
     });
 
-    it('pageSchema 兼容视图语义保持不变，继续接受历史页面夹具', () => {
+    it('pageSchema 兼容视图语义保持不变，继续接受历史页面夹具', (): void => {
       expect(validateCompat(structuredClone(legacyLayoutDashboard))).toBe(true);
       expect(validateCompat(structuredClone(tabContentTable))).toBe(true);
       expect(validateCompat(structuredClone(inlineReport))).toBe(true);
@@ -815,9 +823,9 @@ describe('authoring-schema', () => {
   });
 });
 
-describe('complexity-hotspot-parity', () => {
-  describe('complexity hotspot refactor preserves complete ordered diagnostics and inputs', () => {
-    it.each(Object.entries(hotspotCases()))('%s', (name, page) => {
+describe('complexity-hotspot-parity', (): void => {
+  describe('complexity hotspot refactor preserves complete ordered diagnostics and inputs', (): void => {
+    it.each(Object.entries(hotspotCases()))('%s', (name, page): void => {
       const original = structuredClone(page);
       const result = {
         expansion: rowExpansionErrors(page, validate),
@@ -829,7 +837,7 @@ describe('complexity-hotspot-parity', () => {
   });
 });
 
-describe('complexity-validation-parity', () => {
+describe('complexity-validation-parity', (): void => {
   const expected = __m_expected_2;
   // Freeze complete ordered diagnostics; unified period defaults own precision/source conflicts.
   function invalidDatePage() {
@@ -867,13 +875,13 @@ describe('complexity-validation-parity', () => {
     return page;
   }
 
-  describe('validation refactor preserves diagnostic order and inputs', () => {
+  describe('validation refactor preserves diagnostic order and inputs', (): void => {
     it.each([
       ['date', invalidDatePage, reportDateFilterErrors],
       ['join', invalidJoinPage, pagedJoinErrors],
     ] as const)(
       'preserves the complete error list for simultaneous %s violations',
-      (kind, createPage, validate) => {
+      (kind, createPage, validate): void => {
         const page = createPage();
         const original = structuredClone(page);
         expect(validate(page)).toEqual(expected[kind]);

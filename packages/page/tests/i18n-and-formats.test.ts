@@ -38,7 +38,7 @@ import sample from '../fixtures/contract-valid/explicit-presentation-page.json';
 import { applyPresentationOperation } from '../src/edit/presentation-operation';
 import { presentationTargets } from '../src/edit/presentation-edit';
 
-describe('i18n', () => {
+describe('i18n', (): void => {
   function samplePage(overrides: Record<string, unknown> = {}) {
     return {
       schemaVersion: versionPolicy.current,
@@ -116,10 +116,10 @@ describe('i18n', () => {
     };
   }
 
-  describe('page i18n schema 6.143 and core localization', () => {
+  describe('page i18n schema 6.143 and core localization', (): void => {
     it.each(['constructor', '__proto__', 'toString'])(
       '缺少 %s 的译文时保留原文和缺失诊断',
-      (title) => {
+      (title): void => {
         const doc = samplePage({
           meta: { title },
           i18n: { locales: { 'fr-FR': { messages: { 代表处: 'Bureau' } } } },
@@ -133,7 +133,7 @@ describe('i18n', () => {
       },
     );
 
-    it('保留显式 __proto__ 译文和词典回填，未使用的译文遵从 prune', () => {
+    it('保留显式 __proto__ 译文和词典回填，未使用的译文遵从 prune', (): void => {
       const doc = samplePage({ meta: { title: '__proto__' } });
       const options = { locale: 'fr-FR', translations: { ['__proto__']: 'Titre' } };
       const formatted = formatPageI18n(doc, options);
@@ -156,7 +156,7 @@ describe('i18n', () => {
       ).toBe('Titre');
     });
 
-    it('normalizes host locale variants cleanly', () => {
+    it('normalizes host locale variants cleanly', (): void => {
       expect(normalizeLocale(undefined)).toBe('zh-CN');
       expect(normalizeLocale('zh_CN')).toBe('zh-CN');
       expect(normalizeLocale('en_US')).toBe('en-US');
@@ -165,7 +165,7 @@ describe('i18n', () => {
       expect(normalizeLocale('constructor')).toBe('constructor');
     });
 
-    it('localizes display units per ADR-0133 rules', () => {
+    it('localizes display units per ADR-0133 rules', (): void => {
       expect(localizeDisplayUnit('天', 'en-US')).toBe('d');
       expect(localizeDisplayUnit('分钟', 'en-US')).toBe('min');
       expect(localizeDisplayUnit('小时', 'en-US')).toBe('h');
@@ -191,7 +191,7 @@ describe('i18n', () => {
       expect(localizeDisplayUnit('天', 'zh-CN')).toBe('天');
     });
 
-    it('localizes known runtime error messages cleanly', () => {
+    it('localizes known runtime error messages cleanly', (): void => {
       expect(localizeEngineErrorMessage('等待定稿日期', 'en-US')).toBe(
         'Waiting for finalization date',
       );
@@ -204,7 +204,7 @@ describe('i18n', () => {
       );
     });
 
-    it('traverses filterRows titles, hierarchy labels, rowExpansion columns, pinnedTop text, and column openDetail', () => {
+    it('traverses filterRows titles, hierarchy labels, rowExpansion columns, pinnedTop text, and column openDetail', (): void => {
       const doc = samplePage({
         filters: [
           {
@@ -278,7 +278,7 @@ describe('i18n', () => {
         },
       });
       const localized = localizePageDocument(doc, 'en-US') as Record<string, any>;
-      expect(localized.filters[0].hierarchy.map((h: { label: string }) => h.label)).toEqual([
+      expect(localized.filters[0].hierarchy.map((h: { label: string }): string => h.label)).toEqual([
         'Region Dept',
         'Rep Office',
       ]);
@@ -297,7 +297,7 @@ describe('i18n', () => {
       );
     });
 
-    it('classifies every free-text string property in schema.authoring.json for traverse coverage', () => {
+    it('classifies every free-text string property in schema.authoring.json for traverse coverage', (): void => {
       const schema = JSON.parse(
         readFileSync('contracts/metriccanvas/page/schema.authoring.json', 'utf8'),
       ) as {
@@ -319,7 +319,7 @@ describe('i18n', () => {
         }
         return (
           Array.isArray(v.anyOf) &&
-          v.anyOf.some((x) => (x as Record<string, unknown>)?.type === 'string')
+          v.anyOf.some((x): boolean => (x as Record<string, unknown>)?.type === 'string')
         );
       };
       const walkRef = (ref: string, seen: Set<string>): void => {
@@ -480,12 +480,12 @@ describe('i18n', () => {
         'writeFilter',
       ]);
       const unclassified = [...discoveredProps].filter(
-        (key) => !traversedDisplayProps.has(key) && !nonLocalizableMachineProps.has(key),
+        (key): boolean => !traversedDisplayProps.has(key) && !nonLocalizableMachineProps.has(key),
       );
       expect(unclassified).toEqual([]);
     });
 
-    it('visits every full display-text path declared in schema.authoring.json', () => {
+    it('visits every full display-text path declared in schema.authoring.json', (): void => {
       const schema = JSON.parse(
         readFileSync('contracts/metriccanvas/page/schema.authoring.json', 'utf8'),
       ) as {
@@ -532,7 +532,7 @@ describe('i18n', () => {
         if (isTextValueRef(v) || v.type === 'string') {
           return true;
         }
-        return Array.isArray(v.anyOf) && v.anyOf.some((x) => isFreeString(x));
+        return Array.isArray(v.anyOf) && v.anyOf.some((x): boolean => isFreeString(x));
       };
       const isNestedComponentContainer = (next: string): boolean =>
         next === 'detailViews[].components' ||
@@ -615,7 +615,7 @@ describe('i18n', () => {
         type: string,
         props: Record<string, unknown>,
         extra: Record<string, unknown> = {},
-      ) => ({
+      ): { props: Record<string, unknown>; id: string; type: string } => ({
         id: `c-${type}`,
         type,
         ...extra,
@@ -805,10 +805,10 @@ describe('i18n', () => {
         const segs = pointer
           .slice(1)
           .split('/')
-          .map((s) => s.replaceAll('~1', '/').replaceAll('~0', '~'));
+          .map((s): string => s.replaceAll('~1', '/').replaceAll('~0', '~'));
         const out: string[] = [];
         for (let i = 0; i < segs.length; i++) {
-          const seg = segs[i]!;
+          const seg = segs[i];
           const prev = segs[i - 1];
           if (/^\d+$/.test(seg)) {
             if (out.length > 0) {
@@ -836,20 +836,20 @@ describe('i18n', () => {
 
       for (const doc of probeDocs) {
         walkLocalizableTexts(doc, {
-          onText(entry) {
+          onText(entry): void {
             visitedSchemaPaths.add(normalizeVisitedPointer(entry.jsonPath));
           },
-          onUnit(entry) {
+          onUnit(entry): void {
             visitedSchemaPaths.add(normalizeVisitedPointer(entry.jsonPath));
           },
         });
       }
 
-      const uncovered = [...schemaDisplayPaths].filter((p) => !visitedSchemaPaths.has(p)).sort();
+      const uncovered = [...schemaDisplayPaths].filter((p): boolean => !visitedSchemaPaths.has(p)).sort();
       expect(uncovered).toEqual([]);
     });
 
-    it('localizes all nested table, mapChart, params, layout.before, and unit precedence paths', () => {
+    it('localizes all nested table, mapChart, params, layout.before, and unit precedence paths', (): void => {
       const doc = {
         schemaVersion: versionPolicy.current,
         id: 'i18n-gaps-regression',
@@ -1081,7 +1081,7 @@ describe('i18n', () => {
       expect(localizeDisplayUnit('万家', 'en-US', { 家: 'customers' })).toBe('10K customers');
     });
 
-    it('accepts valid 6.143 i18n declaration and rejects capability violation in 6.142', () => {
+    it('accepts valid 6.143 i18n declaration and rejects capability violation in 6.142', (): void => {
       const valid = samplePage({
         i18n: {
           defaultLocale: 'zh-CN',
@@ -1104,10 +1104,10 @@ describe('i18n', () => {
 
       const tooOld = parsePage({ ...valid, schemaVersion: '6.142' });
       expect(tooOld.ok).toBe(false);
-      expect(tooOld.errors.some((e) => e.path === '/i18n')).toBe(true);
+      expect(tooOld.errors.some((e): boolean => e.path === '/i18n')).toBe(true);
     });
 
-    it('rejects empty locale bundles, broken placeholders, and tampered semantic HTML', () => {
+    it('rejects empty locale bundles, broken placeholders, and tampered semantic HTML', (): void => {
       const emptyBundle = parsePage(samplePage({ i18n: { locales: { 'en-US': {} } } }));
       expect(emptyBundle.ok).toBe(false);
 
@@ -1157,7 +1157,7 @@ describe('i18n', () => {
       expect(tamperedData.ok).toBe(false);
     });
 
-    it('localizes display text, reorders parts, applies overrides, and preserves machine keys', () => {
+    it('localizes display text, reorders parts, applies overrides, and preserves machine keys', (): void => {
       const doc = samplePage({
         i18n: {
           locales: {
@@ -1205,7 +1205,7 @@ describe('i18n', () => {
       expect(localized.filters[1].dimension).toBe('customerCategory');
     });
 
-    it('extracts, formats, checks, and mines glossary candidates deterministically', () => {
+    it('extracts, formats, checks, and mines glossary candidates deterministically', (): void => {
       const raw = samplePage({ schemaVersion: '6.140' });
       const glossary = {
         客户分类: 'Customer Category',
@@ -1215,8 +1215,8 @@ describe('i18n', () => {
       };
       const extracted = extractPageI18n(raw, { locale: 'en-US', glossary });
       expect(extracted.coveredByGlossary).toBeGreaterThanOrEqual(5);
-      expect(extracted.pending.some((item) => item.source === '行权效率-代表处')).toBe(true);
-      expect(extracted.pending.some((item) => item.source === '{0} 效率概览')).toBe(true);
+      expect(extracted.pending.some((item): boolean => item.source === '行权效率-代表处')).toBe(true);
+      expect(extracted.pending.some((item): boolean => item.source === '{0} 效率概览')).toBe(true);
 
       const translations: Record<string, string> = {
         '行权效率-代表处': 'Execution Efficiency - Rep Office',
@@ -1246,10 +1246,10 @@ describe('i18n', () => {
         ],
         2,
       );
-      expect(mined.some((c) => c.source === '代表处' && c.pageCount === 2)).toBe(true);
+      expect(mined.some((c): boolean => c.source === '代表处' && c.pageCount === 2)).toBe(true);
     });
 
-    it('localizes period, amount range, and period fact strings', () => {
+    it('localizes period, amount range, and period fact strings', (): void => {
       expect(formatPeriod({ start: '2026-01', end: '2026-09' }, 'en-US')).toBe(
         '2026-01 to 2026-09',
       );
@@ -1264,7 +1264,7 @@ describe('i18n', () => {
       );
     });
 
-    it('re-localizes dynamic filter text usages when switching runtime locale', () => {
+    it('re-localizes dynamic filter text usages when switching runtime locale', (): void => {
       const doc = samplePage({
         i18n: {
           locales: {
@@ -1281,7 +1281,7 @@ describe('i18n', () => {
       });
     });
 
-    it('auto-localizes high-frequency IOC terms via BUILTIN_GLOSSARY_EN_US without page i18n config', () => {
+    it('auto-localizes high-frequency IOC terms via BUILTIN_GLOSSARY_EN_US without page i18n config', (): void => {
       for (const [source, translation] of Object.entries(BUILTIN_GLOSSARY_EN_US)) {
         expect(translation.trim().length, `empty translation for ${source}`).toBeGreaterThan(0);
         expect(translation, `CJK residual in translation for ${source}`).not.toMatch(
@@ -1342,13 +1342,13 @@ describe('i18n', () => {
       expect(localized.meta.description).toBe('Note: Excludes Hybrid Cloud (HCS) data');
       expect(localized.filters[0].label).toBe('Key Rep Offices Only');
       expect(localized.filters[1].label).toBe('Domestic Only');
-      expect(localized.filters[2].options?.map((o) => o.label)).toEqual(['China', 'Overseas']);
-      expect(localized.filters[2].hierarchy?.map((h) => h.label)).toEqual([
+      expect(localized.filters[2].options?.map((o): string => o.label)).toEqual(['China', 'Overseas']);
+      expect(localized.filters[2].hierarchy?.map((h): string => h.label)).toEqual([
         'Global',
         'Regional Office',
         'Rep Office',
       ]);
-      expect(localized.filters[3].options?.map((o) => o.label)).toEqual([
+      expect(localized.filters[3].options?.map((o): string => o.label)).toEqual([
         'Premier NA',
         'Strategic NA',
         'Core NA',
@@ -1375,14 +1375,14 @@ describe('i18n', () => {
   });
 });
 
-describe('adaptive-money-formats', () => {
+describe('adaptive-money-formats', (): void => {
   const parsePage = __m_parsePage_2;
   const fixture = () =>
     JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/operation-money-formats.json', 'utf8'),
     );
 
-  it('validates the complete observable scenario and both static currency selections', () => {
+  it('validates the complete observable scenario and both static currency selections', (): void => {
     const input = fixture();
     const result = parsePage(input);
     expect(result.errors).toEqual([]);
@@ -1408,7 +1408,7 @@ describe('adaptive-money-formats', () => {
 
   it.each(['cny-adaptive-trimmed', 'cny-adaptive-trimmed-no-yuan', 'usd-adaptive-km'] as const)(
     '%s is a numeric format gated at 6.88, including field defaults and text references',
-    (format) => {
+    (format): void => {
       expect(formatSuitsParamType(format, 'number')).toBe(true);
       expect(formatSuitsParamType(format, 'string')).toBe(false);
       const defaults = {
@@ -1435,7 +1435,7 @@ describe('adaptive-money-formats', () => {
     ['cny-a', 'USD'],
     ['cny-b', 'USD'],
     ['usd', 'CNY'],
-  ])('rejects the wrong currency on default format %s', (field, currency) => {
+  ])('rejects the wrong currency on default format %s', (field, currency): void => {
     const input = fixture();
     input.dataSources.cases.fields[field].currency = currency;
     expect(parsePage(input).errors).toEqual(
@@ -1448,14 +1448,14 @@ describe('adaptive-money-formats', () => {
     );
   });
 
-  it('rejects a wrong currency in a nondefault selection case', () => {
+  it('rejects a wrong currency in a nondefault selection case', (): void => {
     const input = fixture();
     input.sections[0].components[1].props.rows[0].valueField.byFilter.cases.USD.format =
       'cny-adaptive-trimmed';
     expect(parsePage(input).ok).toBe(false);
   });
 
-  it('rejects wrong currency on direct bindings and chart constants', () => {
+  it('rejects wrong currency on direct bindings and chart constants', (): void => {
     const input = fixture();
     input.sections[0].components[4].props.columns[1].field.format = 'usd-adaptive-km';
     expect(parsePage(input).ok).toBe(false);
@@ -1472,7 +1472,7 @@ describe('adaptive-money-formats', () => {
     expect(parsePage(constant).ok).toBe(true);
   });
 
-  it('does not infer a capability from opaque query business values', () => {
+  it('does not infer a capability from opaque query business values', (): void => {
     expect(
       requiredMinorVersion({
         dataSources: {
@@ -1483,13 +1483,13 @@ describe('adaptive-money-formats', () => {
   });
 });
 
-describe('million-format', () => {
+describe('million-format', (): void => {
   const document = () =>
     JSON.parse(readFileSync('packages/page/fixtures/contract-valid/inline-report.json', 'utf8'));
 
   it.each(['compact-million-0', 'compact-million-1', 'compact-million-2'] as const)(
     '%s 在字段绑定和默认格式中要求6.5',
-    (format) => {
+    (format): void => {
       for (const location of ['binding', 'default', 'param']) {
         const raw = document();
         raw.schemaVersion = '6.5';
@@ -1514,14 +1514,14 @@ describe('million-format', () => {
     },
   );
 
-  it('原始数据中的format同名键不提高能力下限', () => {
+  it('原始数据中的format同名键不提高能力下限', (): void => {
     const raw = document();
     raw.dataSources.overview.source.rows[0].format = 'compact-million-2';
     expect(requiredMinorVersion(raw)).toBe(1);
   });
 });
 
-describe('signed-number-formats', () => {
+describe('signed-number-formats', (): void => {
   const document = () =>
     JSON.parse(readFileSync('packages/page/fixtures/contract-valid/inline-report.json', 'utf8'));
 
@@ -1552,7 +1552,7 @@ describe('signed-number-formats', () => {
     ['number-2-signed', 18],
     ['number-grouped-signed', 18],
     ['yoy-p-signed', 87],
-  ] as const)('%s requires 6.%s at bindings, defaults and text references', (format, minor) => {
+  ] as const)('%s requires 6.%s at bindings, defaults and text references', (format, minor): void => {
     for (const location of ['binding', 'default', 'param', 'filter', 'detail']) {
       const raw = document();
       raw.schemaVersion = `6.${minor}`;
@@ -1598,16 +1598,16 @@ describe('signed-number-formats', () => {
     expect(formatSuitsParamType(format, 'string')).toBe(false);
   });
 
-  it('does not inspect raw data or query bodies for presentation formats', () => {
+  it('does not inspect raw data or query bodies for presentation formats', (): void => {
     const raw = document();
     raw.dataSources.overview.source.rows[0].format = 'number-1-signed';
     expect(requiredMinorVersion(raw)).toBe(1);
   });
 
-  it('configures exactly the eight comparison bindings without changing their source defaults', () => {
+  it('configures exactly the eight comparison bindings without changing their source defaults', (): void => {
     expect(validate(report)).toEqual([]);
     const formats: string[] = [];
-    const sdtSections = report.sections.filter((section) =>
+    const sdtSections = report.sections.filter((section): boolean =>
       [
         'sdtc-report-header',
         'rep-office-sdt-overview',
@@ -1647,8 +1647,8 @@ describe('signed-number-formats', () => {
     expect(formats.filter((format) => format === 'number-1-signed')).toHaveLength(5);
     expect(formats.filter((format) => format === 'number-signed')).toHaveLength(3);
     const sdtSourceIds = new Set<string>(
-      sdtSections.flatMap((section) =>
-        section.components.flatMap((component) =>
+      sdtSections.flatMap((section): string[] =>
+        section.components.flatMap((component): string[] =>
           Object.values(
             ('data' in component && component.data ? component.data : {}) as Record<string, string>,
           ),
@@ -1673,7 +1673,7 @@ describe('signed-number-formats', () => {
 
   it.each(['number-0-signed', 'number-6', 'number-6-signed', 'number-3-signed-extra'])(
     'rejects unsupported precision %s at the binding',
-    (format) => {
+    (format): void => {
       const raw = document();
       raw.schemaVersion = '6.107';
       raw.sections[0].components[1].props.rows[0].valueField.format = format;
@@ -1686,7 +1686,7 @@ describe('signed-number-formats', () => {
   );
 });
 
-describe('semantic-formats', () => {
+describe('semantic-formats', (): void => {
   const validate = __m_validate_2;
   const fixture = JSON.parse(
     readFileSync(
@@ -1694,33 +1694,33 @@ describe('semantic-formats', () => {
       'utf8',
     ),
   );
-  it('declares semantic formatting through existing format fields and rejects older capability versions', () => {
+  it('declares semantic formatting through existing format fields and rejects older capability versions', (): void => {
     const introduced = `6.${pageCapabilities['semantic-numeric-formats'].minor}`;
     expect(fixture.schemaVersion).toBe(introduced);
     expect(validate(fixture)).toEqual([]);
     const old = { ...fixture, schemaVersion: '6.85' };
-    expect(validate(old).some((error) => error.message.includes(introduced))).toBe(true);
+    expect(validate(old).some((error): boolean => error.message.includes(introduced))).toBe(true);
     expect(validate({ ...fixture, schemaVersion: '5.4' }).length).toBeGreaterThan(0);
   });
 });
 
-describe('display-unit', () => {
+describe('display-unit', (): void => {
   const parsePage = __m_parsePage_3;
-  it('accepts explicit display units while preserving the input', () => {
+  it('accepts explicit display units while preserving the input', (): void => {
     const before = structuredClone(fixture);
     const parsed = parsePage(fixture);
     expect(parsed).toMatchObject({ ok: true });
     expect(fixture).toEqual(before);
     expect(requiredMinorVersion(fixture)).toBe(94);
   });
-  it('rejects new field series and recursive column units on older and legacy documents', () => {
+  it('rejects new field series and recursive column units on older and legacy documents', (): void => {
     for (const schemaVersion of ['6.85', '6.93', '5.4']) {
       expect(parsePage({ ...fixture, schemaVersion }).ok).toBe(false);
     }
     const paths = pageCapabilities['chart-table-display-unit'].usedAt(fixture);
     expect(paths).toContain('/sections/0/components/5/props/columns/1/children/0/unit');
   });
-  it('rejects malformed units and permits old constant and pie-legend declarations', () => {
+  it('rejects malformed units and permits old constant and pie-legend declarations', (): void => {
     const raw = structuredClone(fixture);
     Object.assign(raw.sections[0].components[1].props, {
       series: [{ field: 'duration', unit: 12 }],
@@ -1739,7 +1739,7 @@ describe('display-unit', () => {
     expect(pageCapabilities['chart-table-display-unit'].usedAt(old)).toEqual([]);
   });
 
-  it('preserves chart and table units when applied currency selects another money field', async () => {
+  it('preserves chart and table units when applied currency selects another money field', async (): Promise<void> => {
     const { default: currency } = await import(
       '../fixtures/compat/ioc-header-scenarios/ioc-header-currency-demo.json'
     );
@@ -1777,9 +1777,9 @@ describe('display-unit', () => {
   });
 });
 
-describe('time-format', () => {
+describe('time-format', (): void => {
   const parsePage = __m_parsePage_4;
-  it('accepts time patterns, rejects malformed declarations and gates the new format by version', () => {
+  it('accepts time patterns, rejects malformed declarations and gates the new format by version', (): void => {
     expect(parsePage(document).ok).toBe(true);
     for (const format of [
       { type: 'time', pattern: '' },
@@ -1798,7 +1798,7 @@ describe('time-format', () => {
     const rejected = parsePage(old);
     expect(rejected).toMatchObject({ ok: false });
     if (!rejected.ok) {
-      expect(rejected.errors.some((error) => error.path.includes('/columns/1/field/format'))).toBe(
+      expect(rejected.errors.some((error): boolean => error.path.includes('/columns/1/field/format'))).toBe(
         true,
       );
     }
@@ -1809,13 +1809,13 @@ describe('time-format', () => {
   });
 });
 
-describe('explicit-presentation', () => {
+describe('explicit-presentation', (): void => {
   const validate = __m_validate_3;
-  describe('explicit local presentation', () => {
-    it('accepts red/green mappings, fixed colors and all three chart branches', () => {
+  describe('explicit local presentation', (): void => {
+    it('accepts red/green mappings, fixed colors and all three chart branches', (): void => {
       expect(validate(sample)).toEqual([]);
     });
-    it('rejects new declarations on older readable schemas', () => {
+    it('rejects new declarations on older readable schemas', (): void => {
       for (const schemaVersion of ['6.11', '6.14', '6.15']) {
         expect(validate({ ...sample, schemaVersion })).toContainEqual(
           expect.objectContaining({ type: 'SCHEMA_ERROR' }),
@@ -1862,15 +1862,15 @@ describe('explicit-presentation', () => {
       [2, { showSegmentLabels: true }],
       [2, { showStackTotalLabels: true }],
       [3, { showPointLabels: true }],
-    ])('rejects conflicting or nonnumeric declarations in component %s', (index, props) => {
+    ])('rejects conflicting or nonnumeric declarations in component %s', (index, props): void => {
       const document = structuredClone(sample);
-      const component = document.sections[0]!.components[index]!;
+      const component = document.sections[0].components[index];
       Object.assign(component.props, props);
       expect(validate(document)).toContainEqual(expect.objectContaining({ type: 'SCHEMA_ERROR' }));
     });
-    it('preserves old declarations when the new rule is absent', () => {
+    it('preserves old declarations when the new rule is absent', (): void => {
       const document = structuredClone(sample);
-      const column = document.sections[0]!.components[0]!.props.columns![1]!;
+      const column = document.sections[0].components[0].props.columns![1];
       Reflect.deleteProperty(column, 'colorRule');
       Object.assign(column, { visual: 'signed' });
       expect(validate(document)).toEqual([]);
@@ -1878,7 +1878,7 @@ describe('explicit-presentation', () => {
   });
 });
 
-describe('presentation-operation', () => {
+describe('presentation-operation', (): void => {
   const input = () =>
     JSON.parse(
       readFileSync(
@@ -1886,7 +1886,7 @@ describe('presentation-operation', () => {
         'utf8',
       ),
     );
-  it('edits hidden nodes by stable identity and preserves unrelated source data', () => {
+  it('edits hidden nodes by stable identity and preserves unrelated source data', (): void => {
     const page = input();
     const before = structuredClone(page);
     const result = applyPresentationOperation(page, {
@@ -1899,10 +1899,10 @@ describe('presentation-operation', () => {
     expect(page).toEqual(before);
     expect(result.document?.dataSources).toEqual(before.dataSources);
     expect(
-      presentationTargets(result.document).some((item) => item.target.id === 'conditional-child'),
+      presentationTargets(result.document).some((item): boolean => item.target.id === 'conditional-child'),
     ).toBe(true);
   });
-  it('rejects invalid context and ambiguous targets without returning a changed document', () => {
+  it('rejects invalid context and ambiguous targets without returning a changed document', (): void => {
     const result = applyPresentationOperation(input(), {
       type: 'set_presentation_condition',
       target: { kind: 'section', id: 'department-norms' },
@@ -1912,7 +1912,7 @@ describe('presentation-operation', () => {
     expect(result.ok).toBe(false);
     expect(result.document).toBeUndefined();
   });
-  it('creates a button and conditional text through the product edit implementation', () => {
+  it('creates a button and conditional text through the product edit implementation', (): void => {
     const button = applyPresentationOperation(input(), {
       type: 'add_button',
       sectionId: 'controls',
