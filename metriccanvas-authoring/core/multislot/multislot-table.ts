@@ -21,7 +21,11 @@ export function tableSources(block: JsonRecord): Record<string, string> {
 
 function keyContract(source: JsonRecord, key: string, expectedType: string | null): JsonRecord {
   const field = source.fields?.[key];
-  if (!field || field.role !== 'dimension' || (field.type !== 'string' && field.type !== 'number')) {
+  if (
+    !field ||
+    field.role !== 'dimension' ||
+    (field.type !== 'string' && field.type !== 'number')
+  ) {
     throw new StructureError('TABLE_SLOT_KEY_INVALID', '/rowKey');
   }
   if (expectedType !== null && field.type !== expectedType) {
@@ -30,7 +34,11 @@ function keyContract(source: JsonRecord, key: string, expectedType: string | nul
   return field;
 }
 
-function extractSlotKeys(source: JsonRecord, record: JsonRecord, key: string): Set<string | number> {
+function extractSlotKeys(
+  source: JsonRecord,
+  record: JsonRecord,
+  key: string,
+): Set<string | number> {
   const field = source.fields[key];
   const queryKey: string = field.queryField ?? key;
   const seen = new Set<string | number>();
@@ -67,7 +75,10 @@ function slotRecord(
   return record;
 }
 
-function checkPeriodIssues(block: JsonRecord, records: Record<string, JsonRecord | null | undefined>): void {
+function checkPeriodIssues(
+  block: JsonRecord,
+  records: Record<string, JsonRecord | null | undefined>,
+): void {
   const slots = tableSources(block);
   const periodKeys = Object.keys(block.periods ?? {});
   const slotKeys = Object.keys(slots);
@@ -88,7 +99,12 @@ function checkPeriodIssues(block: JsonRecord, records: Record<string, JsonRecord
   }
 }
 
-function checkQueryWindow(block: JsonRecord, sources: Record<string, JsonRecord>, record: JsonRecord, complete: boolean): void {
+function checkQueryWindow(
+  block: JsonRecord,
+  sources: Record<string, JsonRecord>,
+  record: JsonRecord,
+  complete: boolean,
+): void {
   const source = sources[block.source]!;
   const raw = source.source;
   if (raw.type !== 'query' || raw.resultScope === 'complete') {
@@ -101,7 +117,12 @@ function checkQueryWindow(block: JsonRecord, sources: Record<string, JsonRecord>
   }
   const order = item.order ?? {};
   const limit = order.limit;
-  if (typeof limit !== 'number' || !Number.isInteger(limit) || limit <= 0 || (order.offset ?? 0) !== 0) {
+  if (
+    typeof limit !== 'number' ||
+    !Number.isInteger(limit) ||
+    limit <= 0 ||
+    (order.offset ?? 0) !== 0
+  ) {
     throw new StructureError('TABLE_SLOT_PAGINATION_UNVERIFIED', '/pagination');
   }
   if (record.rows.length > limit || (!complete && record.rows.length !== limit)) {
@@ -152,7 +173,10 @@ function validatedSlots(
   return { slots, keys };
 }
 
-function alignAuxiliarySlotColumns(component: JsonRecord, sources: Record<string, JsonRecord>): void {
+function alignAuxiliarySlotColumns(
+  component: JsonRecord,
+  sources: Record<string, JsonRecord>,
+): void {
   for (const column of component.props.columns as JsonRecord[]) {
     const binding = column.field as JsonRecord;
     if (binding.data !== 'main') {
@@ -190,7 +214,9 @@ export function buildMultislotTable(
     }
   }
   const props: JsonRecord = { title: block.title, rowKey: block.rowKey, columns };
-  if ('pagination' in block) props.pagination = clone(block.pagination);
+  if ('pagination' in block) {
+    props.pagination = clone(block.pagination);
+  }
   const component: JsonRecord = {
     id: block.id,
     type: 'table',
@@ -217,11 +243,15 @@ export function slotCoverage(
     const record = records[sourceId]!;
     let missingKeys = 0;
     for (const key of mainKeys) {
-      if (!slotKeys.has(key)) missingKeys++;
+      if (!slotKeys.has(key)) {
+        missingKeys++;
+      }
     }
     let extraKeys = 0;
     for (const key of slotKeys) {
-      if (!mainKeys.has(key)) extraKeys++;
+      if (!mainKeys.has(key)) {
+        extraKeys++;
+      }
     }
     return {
       slot,
@@ -245,7 +275,10 @@ function mergeMultislotSources(
   const slots = tableSources(operation.block);
   const refKeys = Object.keys(operation.resultRefs ?? {});
   const slotKeys = Object.keys(slots);
-  if (refKeys.length !== slotKeys.length || slotKeys.some((key) => !(key in operation.resultRefs))) {
+  if (
+    refKeys.length !== slotKeys.length ||
+    slotKeys.some((key) => !(key in operation.resultRefs))
+  ) {
     throw new StructureError('TABLE_SLOT_CONFIGURATION_INVALID', '/resultRefs');
   }
   for (const [slot, sourceId] of Object.entries(slots)) {
@@ -273,7 +306,9 @@ export function addMultislotTable(
 ): { candidate: JsonRecord | null; issues: JsonRecord[]; adjustments: unknown[] } {
   try {
     const candidate = clone(document);
-    const target = (candidate.sections as JsonRecord[]).find((sec) => sec.id === operation.sectionId);
+    const target = (candidate.sections as JsonRecord[]).find(
+      (sec) => sec.id === operation.sectionId,
+    );
     if (!target) {
       throw new StructureError('SECTION_NOT_FOUND', '/sectionId');
     }
@@ -339,7 +374,9 @@ export function extendMultislotTable(
 ): { candidate: JsonRecord | null; issues: JsonRecord[]; adjustments: unknown[] } {
   try {
     const candidate = clone(document);
-    const actual = walkAllPageComponents(candidate).find((comp) => comp.id === operation.componentId);
+    const actual = walkAllPageComponents(candidate).find(
+      (comp) => comp.id === operation.componentId,
+    );
     if (!actual || actual.type !== 'table' || actual.id !== operation.block.id) {
       throw new StructureError('TABLE_SLOT_CONFIGURATION_INVALID', '/componentId');
     }

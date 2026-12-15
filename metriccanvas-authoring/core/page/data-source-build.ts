@@ -84,15 +84,21 @@ function collectDeclaredFields(
   const result: DeclaredQueryField[] = [];
   const seen = new Set<string>();
   const push = (name: unknown, role: 'dimension' | 'measure') => {
-    if (typeof name !== 'string' || !name.trim() || seen.has(name)) return;
+    if (typeof name !== 'string' || !name.trim() || seen.has(name)) {
+      return;
+    }
     seen.add(name);
     result.push({ queryField: name, inferredRole: role });
   };
   if (Array.isArray(dsl.output_dims)) {
-    for (const dim of dsl.output_dims) push(dim, 'dimension');
+    for (const dim of dsl.output_dims) {
+      push(dim, 'dimension');
+    }
   }
   if (Array.isArray(dsl.output_metrics)) {
-    for (const metric of dsl.output_metrics) push(metric, 'measure');
+    for (const metric of dsl.output_metrics) {
+      push(metric, 'measure');
+    }
   }
   if (Array.isArray(dsl.output_fields)) {
     for (const field of dsl.output_fields) {
@@ -113,13 +119,23 @@ function inferSampleValueType(
   queryField: unknown,
   sampleRows: readonly Record<string, unknown>[],
 ): 'string' | 'number' | 'boolean' | 'date' | undefined {
-  if (typeof queryField !== 'string') return undefined;
+  if (typeof queryField !== 'string') {
+    return undefined;
+  }
   for (const row of sampleRows) {
     const val = row[queryField];
-    if (val === null || val === undefined) continue;
-    if (typeof val === 'number' && Number.isFinite(val)) return 'number';
-    if (typeof val === 'boolean') return 'boolean';
-    if (typeof val === 'string') return ISO_DATE_RE.test(val) ? 'date' : 'string';
+    if (val === null || val === undefined) {
+      continue;
+    }
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return 'number';
+    }
+    if (typeof val === 'boolean') {
+      return 'boolean';
+    }
+    if (typeof val === 'string') {
+      return ISO_DATE_RE.test(val) ? 'date' : 'string';
+    }
   }
   return undefined;
 }
@@ -143,9 +159,9 @@ function slugifyFieldId(
     raw = hintId;
   } else if (/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(queryField)) {
     raw = queryField
-              .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
-              .replaceAll('_', '-')
-              .toLowerCase();
+      .replace(/([a-z0-9])([A-Z])/g, '$1-$2')
+      .replaceAll('_', '-')
+      .toLowerCase();
   } else {
     raw = undefined;
   }
@@ -178,10 +194,18 @@ function resolveDefaultFormat(
   type: string,
   hintFormat: string | undefined,
 ): string | undefined {
-  if (hintFormat) return hintFormat;
-  if (role !== 'measure' || type !== 'number') return undefined;
-  if (SIGNED_RATE_RE.test(queryField)) return 'percent-adaptive-signed';
-  if (PERCENT_RATE_RE.test(queryField)) return 'percent-1';
+  if (hintFormat) {
+    return hintFormat;
+  }
+  if (role !== 'measure' || type !== 'number') {
+    return undefined;
+  }
+  if (SIGNED_RATE_RE.test(queryField)) {
+    return 'percent-adaptive-signed';
+  }
+  if (PERCENT_RATE_RE.test(queryField)) {
+    return 'percent-1';
+  }
   return undefined;
 }
 
@@ -194,17 +218,23 @@ function buildFieldContract(
   const sampleType = inferSampleValueType(item.queryField, sampleRows);
   const type =
     hint?.type ??
-    (hint?.currency ? 'money' : sampleType ?? (role === 'measure' ? 'number' : 'string'));
+    (hint?.currency ? 'money' : (sampleType ?? (role === 'measure' ? 'number' : 'string')));
   const contract: Record<string, unknown> = {
     type,
     role,
     label: hint?.label ?? item.queryField,
     queryField: item.queryField,
   };
-  if (type === 'money') contract.currency = hint?.currency ?? 'CNY';
-  if (hint?.unit) contract.unit = hint.unit;
+  if (type === 'money') {
+    contract.currency = hint?.currency ?? 'CNY';
+  }
+  if (hint?.unit) {
+    contract.unit = hint.unit;
+  }
   const defaultFormat = resolveDefaultFormat(item.queryField, role, type, hint?.format);
-  if (defaultFormat) contract.defaultFormat = defaultFormat;
+  if (defaultFormat) {
+    contract.defaultFormat = defaultFormat;
+  }
   let nullable;
   if (hint?.nullable !== undefined) {
     nullable = hint.nullable;
@@ -213,7 +243,9 @@ function buildFieldContract(
   } else {
     nullable = undefined;
   }
-  if (nullable !== undefined) contract.nullable = nullable;
+  if (nullable !== undefined) {
+    contract.nullable = nullable;
+  }
   return contract;
 }
 
@@ -254,7 +286,9 @@ function applyPaginationToDsl(
   requestedScope: 'complete' | undefined,
   adjustments: PageAdjustment[],
 ): { resultScope?: 'complete'; tableHints: Record<string, unknown> | null } {
-  if (paginationMode === 'query') return alignQueryPagination(dsl, pageSize, adjustments);
+  if (paginationMode === 'query') {
+    return alignQueryPagination(dsl, pageSize, adjustments);
+  }
   if (paginationMode === 'local') {
     if (isRecord(dsl.order) && ('offset' in dsl.order || 'limit' in dsl.order)) {
       const cleanedOrder = { ...dsl.order };
@@ -287,7 +321,9 @@ function validateConstructedSource(
   paramBindings: Record<string, unknown> | undefined,
 ): TypedError[] {
   const firstField = Object.keys(fields)[0];
-  if (!firstField) return [];
+  if (!firstField) {
+    return [];
+  }
   const syntheticFilters = Object.entries(filterBindings ?? {}).map(([id, binding]) => {
     const target = isRecord(binding) ? binding.target : undefined;
     if (target === 'time') {
@@ -301,8 +337,12 @@ function validateConstructedSource(
         default: { mode: 'month' },
       };
     }
-    if (target === 'boolean') return { id, type: 'boolean', label: id, default: false };
-    if (target === 'numberRange') return { id, type: 'numberRange', label: id };
+    if (target === 'boolean') {
+      return { id, type: 'boolean', label: id, default: false };
+    }
+    if (target === 'numberRange') {
+      return { id, type: 'numberRange', label: id };
+    }
     return { id, type: 'dimension', dimension: id, label: id };
   });
   const syntheticParams =

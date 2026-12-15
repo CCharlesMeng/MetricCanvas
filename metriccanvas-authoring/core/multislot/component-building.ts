@@ -36,7 +36,11 @@ function kebabCase(value: string): string {
   return result;
 }
 
-function selectCandidate(unit: DataUnitInput, candidates: ComponentCandidate[], unitIndex: number): ComponentCandidate {
+function selectCandidate(
+  unit: DataUnitInput,
+  candidates: ComponentCandidate[],
+  unitIndex: number,
+): ComponentCandidate {
   if (unit.pinnedComponent !== null) {
     const selected = candidates.find((item) => item.pinned);
     if (!selected || !selected.ok) {
@@ -70,10 +74,20 @@ function buildCartesianProps(
   const axisKey = componentType === 'lineChart' ? 'xField' : 'categoryField';
   if (dimensions.length === 2) {
     const [axisDim, seriesDim] = orderedPairDimensions(dimensions);
-    return { ...titleProp, [axisKey]: axisDim[0], seriesField: seriesDim[0], series: series.slice(0, 1) };
+    return {
+      ...titleProp,
+      [axisKey]: axisDim[0],
+      seriesField: seriesDim[0],
+      series: series.slice(0, 1),
+    };
   }
   const horizontal = componentType === 'barChart' && shouldUseHorizontalBar(dimensions, rows);
-  return { ...titleProp, [axisKey]: dimensions[0]![0], ...(horizontal ? { horizontal: true } : {}), series };
+  return {
+    ...titleProp,
+    [axisKey]: dimensions[0]![0],
+    ...(horizontal ? { horizontal: true } : {}),
+    series,
+  };
 }
 
 function buildRankingDetailProps(
@@ -84,7 +98,8 @@ function buildRankingDetailProps(
   const nameField = dimensions[0]![0];
   const valueField = measures[0]![0];
   const extraDims = dimensions.slice(1);
-  const descHint = /reason|desc|note|comment|summary|explain|cause|detail|归因|原因|说明|备注|点评/i;
+  const descHint =
+    /reason|desc|note|comment|summary|explain|cause|detail|归因|原因|说明|备注|点评/i;
   const descEntry =
     extraDims.find(([id, f]) => descHint.test(`${id} ${String(f.label ?? '')}`)) ??
     (extraDims.length >= 2 ? extraDims[extraDims.length - 1] : undefined);
@@ -92,7 +107,8 @@ function buildRankingDetailProps(
   const changeHint = /change|mom|yoy|delta|rate|growth|diff|环比|同比|变化|增速/i;
   const extraMeasures = measures.slice(1);
   const changeEntry =
-    extraMeasures.find(([id, f]) => changeHint.test(`${id} ${String(f.label ?? '')}`)) ?? extraMeasures[0];
+    extraMeasures.find(([id, f]) => changeHint.test(`${id} ${String(f.label ?? '')}`)) ??
+    extraMeasures[0];
   return {
     ...titleProp,
     nameField,
@@ -151,7 +167,11 @@ function buildComponentProps(
   }
 }
 
-export function buildDataComponent(unit: DataUnitInput, execution: ExecutionEvidence, unitIndex: number): JsonRecord {
+export function buildDataComponent(
+  unit: DataUnitInput,
+  execution: ExecutionEvidence,
+  unitIndex: number,
+): JsonRecord {
   const rowCount = execution.totalCount !== null ? execution.totalCount : execution.rows.length;
   const candidates = recommendComponents(unit.fields, {
     rowCount,
@@ -170,7 +190,14 @@ export function buildDataComponent(unit: DataUnitInput, execution: ExecutionEvid
   const scalars = Object.entries(unit.fields).filter(([, field]) => field.role !== 'detail');
   const dimensions = scalars.filter(([, field]) => field.role === 'dimension');
   const measures = scalars.filter(([, field]) => field.role === 'measure');
-  const props = buildComponentProps(selected.componentType, unit.title, scalars, dimensions, measures, execution.rows);
+  const props = buildComponentProps(
+    selected.componentType,
+    unit.title,
+    scalars,
+    dimensions,
+    measures,
+    execution.rows,
+  );
   return {
     id: `${unit.dataSourceId}-${kebabCase(selected.componentType)}`,
     type: selected.componentType,
@@ -182,10 +209,17 @@ export function buildDataComponent(unit: DataUnitInput, execution: ExecutionEvid
 
 export function fieldId(fields: Record<string, JsonRecord>, reference: string): string {
   const found = Object.entries(fields)
-    .filter(([key, field]) => reference === key || reference === field.queryField || reference === field.label)
+    .filter(
+      ([key, field]) =>
+        reference === key || reference === field.queryField || reference === field.label,
+    )
     .map(([key]) => key);
   if (found.length !== 1) {
-    throw new StructureError(found.length > 0 ? 'STRUCTURE_FIELD_AMBIGUOUS' : 'STRUCTURE_FIELD_NOT_FOUND', '', reference);
+    throw new StructureError(
+      found.length > 0 ? 'STRUCTURE_FIELD_AMBIGUOUS' : 'STRUCTURE_FIELD_NOT_FOUND',
+      '',
+      reference,
+    );
   }
   return found[0]!;
 }
@@ -223,7 +257,9 @@ function pagedTableComponent(block: JsonRecord, source: JsonRecord, keys: string
     pagination: { mode: 'query' },
     columns: keys.map((field) => ({ field, sortable: sortable.has(field) })),
   };
-  if ('title' in block) props.title = block.title;
+  if ('title' in block) {
+    props.title = block.title;
+  }
   return {
     id: block.id,
     type: 'table',
@@ -241,7 +277,9 @@ export function validateChartEvidence(
 ): void {
   if (componentType === 'barChart' || componentType === 'lineChart') {
     const measures = Object.values(fields).filter((field) => field.role === 'measure');
-    const units = new Set(measures.map((f) => JSON.stringify([f.unit ?? null, f.currency ?? null, f.scale ?? null])));
+    const units = new Set(
+      measures.map((f) => JSON.stringify([f.unit ?? null, f.currency ?? null, f.scale ?? null])),
+    );
     if (units.size > 1) {
       throw new StructureError('STRUCTURE_MIXED_MEASURE_UNITS');
     }
@@ -271,10 +309,15 @@ export function componentSpan(block: JsonRecord, pattern: string, componentType:
   if (componentType === 'table' || componentType === 'lineChart') {
     fallback = 12;
   }
-  return typeof block.width === 'string' && block.width in WIDTH_SPANS ? WIDTH_SPANS[block.width]! : fallback;
+  return typeof block.width === 'string' && block.width in WIDTH_SPANS
+    ? WIDTH_SPANS[block.width]!
+    : fallback;
 }
 
-export function componentRows(source: JsonRecord, evidence?: JsonRecord | null): { rows: JsonRecord[]; count: number | null } {
+export function componentRows(
+  source: JsonRecord,
+  evidence?: JsonRecord | null,
+): { rows: JsonRecord[]; count: number | null } {
   if (evidence) {
     return { rows: evidence.rows, count: evidence.totalCount };
   }
@@ -321,13 +364,19 @@ function requireChangeField(
   path: string,
 ): void {
   if (!allowed.has(auxiliary)) {
-    throw new StructureError('STRUCTURE_CHANGE_FIELD_INVALID', path, undefined, { reason: 'field_not_declared' });
+    throw new StructureError('STRUCTURE_CHANGE_FIELD_INVALID', path, undefined, {
+      reason: 'field_not_declared',
+    });
   }
   if (consumed.has(auxiliary)) {
-    throw new StructureError('STRUCTURE_CHANGE_FIELD_INVALID', path, undefined, { reason: 'field_already_consumed' });
+    throw new StructureError('STRUCTURE_CHANGE_FIELD_INVALID', path, undefined, {
+      reason: 'field_already_consumed',
+    });
   }
   if (fields[auxiliary]!.role !== 'measure') {
-    throw new StructureError('STRUCTURE_CHANGE_FIELD_INVALID', path, undefined, { reason: 'field_not_measure' });
+    throw new StructureError('STRUCTURE_CHANGE_FIELD_INVALID', path, undefined, {
+      reason: 'field_not_measure',
+    });
   }
 }
 
@@ -371,7 +420,10 @@ function verifyAndBuildChange(
       rel.changeField === rawAuxiliary &&
       (!rel.match ||
         (Boolean(match) &&
-          deepEqual(rel.match, { field: fields[matchId!]!.queryField ?? matchId!, equals: match!.equals }))),
+          deepEqual(rel.match, {
+            field: fields[matchId!]!.queryField ?? matchId!,
+            equals: match!.equals,
+          }))),
   );
   if (matching.length !== 1) {
     throw new StructureError('STRUCTURE_CHANGE_RELATION_UNVERIFIED');
@@ -410,7 +462,18 @@ export function presentMetricSummary(
     const rawChanges = (item.changes ?? []) as JsonRecord[];
     if (rawChanges.length > 0) {
       row.changes = rawChanges.map((ch, ci) =>
-        verifyAndBuildChange(ch, mi, ci, primary, fields, allowed, consumed, relations, match, matchId),
+        verifyAndBuildChange(
+          ch,
+          mi,
+          ci,
+          primary,
+          fields,
+          allowed,
+          consumed,
+          relations,
+          match,
+          matchId,
+        ),
       );
     }
     metrics.push(row);
@@ -421,7 +484,13 @@ export function presentMetricSummary(
   const recipe = PATTERNS.presentations[block.presentation.kind];
   const result = clone(component);
   result.props = { variant: block.presentation.variant ?? recipe.variant, rows: metrics };
-  if (!(metrics.length === 1 && metrics[0]!.label === block.title && !('label' in block.presentation.metrics[0]))) {
+  if (
+    !(
+      metrics.length === 1 &&
+      metrics[0]!.label === block.title &&
+      !('label' in block.presentation.metrics[0])
+    )
+  ) {
     result.props.title = block.title;
   }
   return result;
@@ -431,7 +500,9 @@ function applyRecordListColumns(p: JsonRecord, source: JsonRecord, props: JsonRe
   const displayed = new Set<string>();
   for (const column of props.columns as JsonRecord[]) {
     for (const [slot, field] of bindingKeys(column.field)) {
-      if (slot === 'main') displayed.add(field);
+      if (slot === 'main') {
+        displayed.add(field);
+      }
     }
   }
   const overrides = new Map<string, JsonRecord>();
@@ -461,38 +532,62 @@ function applyRecordListColumns(p: JsonRecord, source: JsonRecord, props: JsonRe
 }
 
 function applyRecordListPresentation(p: JsonRecord, source: JsonRecord, props: JsonRecord): void {
-  if (p.density === 'compact') props.variant = 'reportCompact';
-  if ('subtitle' in p) props.subtitle = p.subtitle;
+  if (p.density === 'compact') {
+    props.variant = 'reportCompact';
+  }
+  if ('subtitle' in p) {
+    props.subtitle = p.subtitle;
+  }
   if ('toolbar' in p) {
     const toolbar = clone(p.toolbar);
     if ('search' in toolbar) {
-      toolbar.search.fields = (toolbar.search.fields as string[]).map((f) => fieldId(source.fields, f));
+      toolbar.search.fields = (toolbar.search.fields as string[]).map((f) =>
+        fieldId(source.fields, f),
+      );
     }
     props.toolbar = toolbar;
   }
   applyRecordListColumns(p, source, props);
 }
 
-function applyRankingDetailPresentation(p: JsonRecord, source: JsonRecord, props: JsonRecord): void {
-  if ('variant' in p) props.variant = p.variant;
+function applyRankingDetailPresentation(
+  p: JsonRecord,
+  source: JsonRecord,
+  props: JsonRecord,
+): void {
+  if ('variant' in p) {
+    props.variant = p.variant;
+  }
   for (const key of ['nameField', 'valueField', 'changeField', 'descriptionField'] as const) {
-    if (key in p) props[key] = fieldId(source.fields, p[key]);
+    if (key in p) {
+      props[key] = fieldId(source.fields, p[key]);
+    }
   }
   if (Array.isArray(p.badgeFields)) {
     props.badgeFields = (p.badgeFields as string[]).map((f) => fieldId(source.fields, f));
   }
 }
 
-export function applyPresentation(block: JsonRecord, source: JsonRecord, component: JsonRecord): JsonRecord {
+export function applyPresentation(
+  block: JsonRecord,
+  source: JsonRecord,
+  component: JsonRecord,
+): JsonRecord {
   const p = block.presentation as JsonRecord | undefined;
-  if (!p) return component;
+  if (!p) {
+    return component;
+  }
   if (PRESENTATION_COMPONENTS[p.kind] !== component.type) {
     throw new StructureError('STRUCTURE_PRESENTATION_UNSUPPORTED', '/presentation');
   }
   const props = component.props;
   if (p.kind === 'bar-comparison') {
-    if ('horizontal' in p) props.horizontal = p.horizontal;
-    if ('stacked' in p) props.stacked = p.stacked;
+    if ('horizontal' in p) {
+      props.horizontal = p.horizontal;
+    }
+    if ('stacked' in p) {
+      props.stacked = p.stacked;
+    }
   } else if (p.kind === 'record-list') {
     applyRecordListPresentation(p, source, props);
   } else if (p.kind === 'ranking-detail') {
@@ -507,14 +602,24 @@ function resolvePurposeComponent(
   okTypes: ReadonlySet<string>,
   completeCount: boolean,
 ): string | null {
-  if (purpose === 'trend' && okTypes.has('lineChart')) return 'lineChart';
+  if (purpose === 'trend' && okTypes.has('lineChart')) {
+    return 'lineChart';
+  }
   if (purpose === 'distribution') {
-    if (okTypes.has('pieChart') && completeCount) return 'pieChart';
+    if (okTypes.has('pieChart') && completeCount) {
+      return 'pieChart';
+    }
     return okTypes.has('barChart') ? 'barChart' : 'table';
   }
-  if (purpose === 'comparison' && okTypes.has('barChart')) return 'barChart';
-  if (purpose === 'primary-value' || purpose === 'change') return 'metricCard';
-  if (purpose === 'reconciliation') return 'table';
+  if (purpose === 'comparison' && okTypes.has('barChart')) {
+    return 'barChart';
+  }
+  if (purpose === 'primary-value' || purpose === 'change') {
+    return 'metricCard';
+  }
+  if (purpose === 'reconciliation') {
+    return 'table';
+  }
   if (purpose === 'ranking') {
     const dims = Object.values(fields).filter((f) => f.role === 'dimension').length;
     const meas = Object.values(fields).filter((f) => f.role === 'measure').length;
@@ -558,7 +663,9 @@ function resolveRuleChartComponent(
   });
   const okTypes = new Set(candidates.filter((c) => c.ok).map((c) => c.componentType));
   const byPurpose = resolvePurposeComponent(purpose, fields, okTypes, count === rows.length);
-  if (byPurpose) return byPurpose;
+  if (byPurpose) {
+    return byPurpose;
+  }
   return candidates.find((c) => c.recommended)?.componentType ?? 'table';
 }
 
@@ -573,16 +680,27 @@ export function buildSingleSourceBlock(
 ): JsonRecord {
   const source = sources[block.source];
   if (!source) {
-    throw new StructureError('STRUCTURE_SOURCE_NOT_FOUND', '/source', undefined, { candidates: Object.keys(sources) });
+    throw new StructureError('STRUCTURE_SOURCE_NOT_FOUND', '/source', undefined, {
+      candidates: Object.keys(sources),
+    });
   }
   const keys = (block.fields as string[]).map((name) => fieldId(source.fields, name));
   if (new Set(keys).size !== keys.length) {
     throw new StructureError('STRUCTURE_DUPLICATE_FIELD');
   }
   const fields: Record<string, JsonRecord> = {};
-  for (const key of keys) fields[key] = clone(source.fields[key]!);
+  for (const key of keys) {
+    fields[key] = clone(source.fields[key]!);
+  }
   let { rows, count } = componentRows(source, evidence);
-  const componentType = resolveRuleChartComponent(block, fields, rows, count, adjustments, blockPath);
+  const componentType = resolveRuleChartComponent(
+    block,
+    fields,
+    rows,
+    count,
+    adjustments,
+    blockPath,
+  );
   if (source.source.type === 'pagedJoin') {
     return pagedTableComponent({ ...block, component: componentType }, source, keys);
   }
@@ -622,7 +740,11 @@ export function buildSingleSourceBlock(
     component = presentMetricSummary(block, source, component, relations, matchId);
   } else if (match) {
     for (const row of component.props.rows as JsonRecord[]) {
-      row.valueField = { data: 'main', field: row.valueField, match: { field: matchId, equals: match.equals } };
+      row.valueField = {
+        data: 'main',
+        field: row.valueField,
+        match: { field: matchId, equals: match.equals },
+      };
     }
   }
   component = applyPresentation(block, source, component);
@@ -632,8 +754,14 @@ export function buildSingleSourceBlock(
 
 export function blockTextComponent(block: JsonRecord): JsonRecord {
   const props: JsonRecord = { body: block.body };
-  if ('title' in block) props.title = block.title;
-  if ('bodyFormat' in block) props.bodyFormat = block.bodyFormat;
-  if ('variant' in block) props.variant = block.variant;
+  if ('title' in block) {
+    props.title = block.title;
+  }
+  if ('bodyFormat' in block) {
+    props.bodyFormat = block.bodyFormat;
+  }
+  if ('variant' in block) {
+    props.variant = block.variant;
+  }
   return { id: block.id, type: 'text', layout: { span: 12 }, props };
 }

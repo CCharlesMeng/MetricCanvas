@@ -3,7 +3,13 @@ import {
   type ComponentCatalogEntry,
 } from '../../../packages/page/src/components/component-catalog';
 import { ANALYSIS_INTENT_MAP } from './contracts';
-import { clone, isPlainObject, walkAllPageComponents, walkSectionComponents, type JsonRecord } from './shared';
+import {
+  clone,
+  isPlainObject,
+  walkAllPageComponents,
+  walkSectionComponents,
+  type JsonRecord,
+} from './shared';
 
 export interface AuthoringCapability {
   readonly assembled: boolean;
@@ -38,7 +44,9 @@ function checkCapabilityCoverage(): void {
   const declared = new Set<string>(Object.keys(AUTHORING_CAPABILITIES));
   const undeclared = [...renderable].filter((name) => !declared.has(name)).sort();
   if (undeclared.length > 0) {
-    throw new Error(`产品目录新增组件但创作能力未表态，请在 AUTHORING_CAPABILITIES 补充：${undeclared.join('、')}`);
+    throw new Error(
+      `产品目录新增组件但创作能力未表态，请在 AUTHORING_CAPABILITIES 补充：${undeclared.join('、')}`,
+    );
   }
   const unknown = [...declared].filter((name) => !renderable.has(name)).sort();
   if (unknown.length > 0) {
@@ -71,13 +79,77 @@ const INTENT_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 };
 
 const INTENT_PHRASE_PRIORITY: ReadonlyArray<readonly [string, readonly string[]]> = [
-  ['trend', ['趋势', '走势', '波动', '演变', '曲线', '逐日', '逐月', '逐季', '周期', '拐点', 'trend']],
-  ['proportion', ['占比', '构成', '结构', '份额', '比例', '贡献度', 'proportion', 'composition', 'share']],
-  ['ranking', ['排行', '排名', '榜单', 'top', '头部', '尾部', '领先', '落后', '增长榜', '下降榜', '异动榜', '归因榜', 'ranking']],
-  ['comparison', ['对比', '比较', '差异', '横向对比', '分区域', '分渠道', '分产品', '分品类', 'comparison']],
-  ['summary', ['核心指标', 'kpi', '总览', '概览', '汇总', '合计', '总流水', '总额', '达成', '完成率', '进度', '达标', 'summary', 'single_value']],
+  [
+    'trend',
+    ['趋势', '走势', '波动', '演变', '曲线', '逐日', '逐月', '逐季', '周期', '拐点', 'trend'],
+  ],
+  [
+    'proportion',
+    ['占比', '构成', '结构', '份额', '比例', '贡献度', 'proportion', 'composition', 'share'],
+  ],
+  [
+    'ranking',
+    [
+      '排行',
+      '排名',
+      '榜单',
+      'top',
+      '头部',
+      '尾部',
+      '领先',
+      '落后',
+      '增长榜',
+      '下降榜',
+      '异动榜',
+      '归因榜',
+      'ranking',
+    ],
+  ],
+  [
+    'comparison',
+    ['对比', '比较', '差异', '横向对比', '分区域', '分渠道', '分产品', '分品类', 'comparison'],
+  ],
+  [
+    'summary',
+    [
+      '核心指标',
+      'kpi',
+      '总览',
+      '概览',
+      '汇总',
+      '合计',
+      '总流水',
+      '总额',
+      '达成',
+      '完成率',
+      '进度',
+      '达标',
+      'summary',
+      'single_value',
+    ],
+  ],
   ['profile', ['基本信息', '档案', '画像', '详情属性', '属性清单', 'profile']],
-  ['detail', ['明细', '清单', '台账', '列表', '逐笔', '核对', '账单', '记录表', '预测矩阵', '导出', '交易流水', '订单流水', '审批流水', '资金流水', 'detail', 'ledger']],
+  [
+    'detail',
+    [
+      '明细',
+      '清单',
+      '台账',
+      '列表',
+      '逐笔',
+      '核对',
+      '账单',
+      '记录表',
+      '预测矩阵',
+      '导出',
+      '交易流水',
+      '订单流水',
+      '审批流水',
+      '资金流水',
+      'detail',
+      'ledger',
+    ],
+  ],
 ];
 
 const PIE_MAX_CATEGORIES = 8;
@@ -88,7 +160,8 @@ const SCALE_RATIO_SPLIT_LIMIT = 10;
 const TABLE_LOW_ROW_LIMIT = 3;
 const TABLE_NARROW_FIELD_LIMIT = 4;
 const LINE_MIN_TIME_POINTS = 4;
-const TIME_DIMENSION_HINT = /date|time|month|week|day|quarter|year|period|日期|时间|月份|周期|季度|年份|账期/i;
+const TIME_DIMENSION_HINT =
+  /date|time|month|week|day|quarter|year|period|日期|时间|月份|周期|季度|年份|账期/i;
 
 interface ResultShape {
   dimensionCount: number;
@@ -111,8 +184,12 @@ export interface ComponentCandidate {
 }
 
 export function isTimeDimension(fieldId: string, field: JsonRecord): boolean {
-  if (field.type === 'date' || field.type === 'datetime') return true;
-  return TIME_DIMENSION_HINT.test(`${fieldId} ${String(field.label ?? '')} ${String(field.queryField ?? '')}`);
+  if (field.type === 'date' || field.type === 'datetime') {
+    return true;
+  }
+  return TIME_DIMENSION_HINT.test(
+    `${fieldId} ${String(field.label ?? '')} ${String(field.queryField ?? '')}`,
+  );
 }
 
 function rowFieldValue(row: JsonRecord, fieldId: string, field: JsonRecord): unknown {
@@ -140,21 +217,31 @@ export function shouldUseHorizontalBar(
   dimensions: Array<readonly [string, JsonRecord]>,
   rows?: readonly JsonRecord[],
 ): boolean {
-  if (dimensions.length !== 1 || !rows || rows.length === 0) return false;
+  if (dimensions.length !== 1 || !rows || rows.length === 0) {
+    return false;
+  }
   const [fieldId, field] = dimensions[0]!;
   const labels = rows
     .map((row) => rowFieldValue(row, fieldId, field))
     .filter((v) => v !== null && v !== undefined)
     .map((v) => String(v));
-  if (new Set(labels).size > BAR_HORIZONTAL_MAX_CATEGORIES) return true;
+  if (new Set(labels).size > BAR_HORIZONTAL_MAX_CATEGORIES) {
+    return true;
+  }
   return labels.some((text) => labelVisualWeight(text) > BAR_HORIZONTAL_MAX_LABEL_WEIGHT);
 }
 
-function distinctFieldCount(fieldId: string, field: JsonRecord, rows: readonly JsonRecord[]): number {
+function distinctFieldCount(
+  fieldId: string,
+  field: JsonRecord,
+  rows: readonly JsonRecord[],
+): number {
   const seen = new Set<unknown>();
   for (const row of rows) {
     const val = rowFieldValue(row, fieldId, field);
-    if (val !== null && val !== undefined) seen.add(val);
+    if (val !== null && val !== undefined) {
+      seen.add(val);
+    }
   }
   return seen.size;
 }
@@ -163,7 +250,9 @@ function measureScaleRatio(
   measures: Array<readonly [string, JsonRecord]>,
   rows?: readonly JsonRecord[],
 ): number | null {
-  if (measures.length < 2 || !rows || rows.length === 0) return null;
+  if (measures.length < 2 || !rows || rows.length === 0) {
+    return null;
+  }
   const peaks: number[] = [];
   for (const [fieldId, field] of measures) {
     let peak = 0;
@@ -171,21 +260,34 @@ function measureScaleRatio(
       const val = rowFieldValue(row, fieldId, field);
       if (typeof val === 'number' && Number.isFinite(val)) {
         const abs = Math.abs(val);
-        if (abs > peak) peak = abs;
+        if (abs > peak) {
+          peak = abs;
+        }
       }
     }
-    if (peak > 0) peaks.push(peak);
+    if (peak > 0) {
+      peaks.push(peak);
+    }
   }
-  if (peaks.length < 2) return null;
+  if (peaks.length < 2) {
+    return null;
+  }
   return Math.max(...peaks) / Math.min(...peaks);
 }
 
-function hasNegativeMeasure(measures: Array<readonly [string, JsonRecord]>, rows?: readonly JsonRecord[]): boolean {
-  if (!rows || rows.length === 0) return false;
+function hasNegativeMeasure(
+  measures: Array<readonly [string, JsonRecord]>,
+  rows?: readonly JsonRecord[],
+): boolean {
+  if (!rows || rows.length === 0) {
+    return false;
+  }
   for (const row of rows) {
     for (const [fieldId, field] of measures) {
       const val = rowFieldValue(row, fieldId, field);
-      if (typeof val === 'number' && val < 0) return true;
+      if (typeof val === 'number' && val < 0) {
+        return true;
+      }
     }
   }
   return false;
@@ -229,19 +331,27 @@ function checkCountConstraint(
   actual: number,
   constraint: { min: number; max?: number } | undefined,
 ): void {
-  if (!constraint) return;
+  if (!constraint) {
+    return;
+  }
   if (actual < constraint.min || (typeof constraint.max === 'number' && actual > constraint.max)) {
     reasons.push(`数据形状「${dataShape}」不满足：结果形状含 ${actual} 个${label}字段`);
   }
 }
 
-function checkRowAndPropConstraints(reasons: string[], entry: ComponentCatalogEntry, shape: ResultShape): void {
+function checkRowAndPropConstraints(
+  reasons: string[],
+  entry: ComponentCatalogEntry,
+  shape: ResultShape,
+): void {
   const reading = entry.authoringShape;
   if (typeof reading.maxRows === 'number') {
     if (shape.rowCount === null) {
       reasons.push(`行数未经真实执行证明，无法满足数据形状「${entry.dataShape}」的行数约束`);
     } else if (shape.rowCount > reading.maxRows) {
-      reasons.push(`数据形状「${entry.dataShape}」不满足：结果有 ${shape.rowCount} 行，机器判读上限为 ${reading.maxRows} 行`);
+      reasons.push(
+        `数据形状「${entry.dataShape}」不满足：结果有 ${shape.rowCount} 行，机器判读上限为 ${reading.maxRows} 行`,
+      );
     }
   }
   for (const prop of entry.requiredProps) {
@@ -252,23 +362,41 @@ function checkRowAndPropConstraints(reasons: string[], entry: ComponentCatalogEn
   }
 }
 
-function checkCartesianFeatures(componentType: string, shape: ResultShape, reasons: string[]): void {
+function checkCartesianFeatures(
+  componentType: string,
+  shape: ResultShape,
+  reasons: string[],
+): void {
   if (shape.dimensionCount === 2) {
     if (shape.measureCount !== 1) {
       reasons.push('长表分组（seriesField）模式仅支持 1 个度量字段');
     }
-    if (componentType === 'lineChart' && shape.seriesCount !== null && shape.seriesCount > LINE_MAX_SERIES) {
-      reasons.push(`多线折线图系列数 ${shape.seriesCount} 超过上限 ${LINE_MAX_SERIES}，请改用 Top 5 + 明细表或拆图`);
+    if (
+      componentType === 'lineChart' &&
+      shape.seriesCount !== null &&
+      shape.seriesCount > LINE_MAX_SERIES
+    ) {
+      reasons.push(
+        `多线折线图系列数 ${shape.seriesCount} 超过上限 ${LINE_MAX_SERIES}，请改用 Top 5 + 明细表或拆图`,
+      );
     }
   }
-  if (shape.measureCount >= 2 && shape.maxScaleRatio !== null && shape.maxScaleRatio >= SCALE_RATIO_SPLIT_LIMIT) {
+  if (
+    shape.measureCount >= 2 &&
+    shape.maxScaleRatio !== null &&
+    shape.maxScaleRatio >= SCALE_RATIO_SPLIT_LIMIT
+  ) {
     reasons.push(
       `同轴多系列量级差 ${shape.maxScaleRatio.toFixed(1)} 倍达到红线（≥ ${SCALE_RATIO_SPLIT_LIMIT} 倍），请拆分为独立图表或主图加明细表`,
     );
   }
 }
 
-function checkChartDataFeatures(componentType: string, shape: ResultShape, reasons: string[]): void {
+function checkChartDataFeatures(
+  componentType: string,
+  shape: ResultShape,
+  reasons: string[],
+): void {
   if (componentType === 'lineChart' || componentType === 'barChart') {
     checkCartesianFeatures(componentType, shape, reasons);
   }
@@ -277,7 +405,9 @@ function checkChartDataFeatures(componentType: string, shape: ResultShape, reaso
       reasons.push('度量包含负值，禁止使用饼图（请改用条形图或表格）');
     }
     if (shape.categoryCount !== null && shape.categoryCount > PIE_MAX_CATEGORIES) {
-      reasons.push(`类别数 ${shape.categoryCount} 超过饼图上限 ${PIE_MAX_CATEGORIES}，请改用横向条形图或表格`);
+      reasons.push(
+        `类别数 ${shape.categoryCount} 超过饼图上限 ${PIE_MAX_CATEGORIES}，请改用横向条形图或表格`,
+      );
     }
   }
 }
@@ -290,12 +420,17 @@ function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): stri
   }
   const reasons: string[] = [];
   for (const semantic of reading.requiresFieldSemantics ?? []) {
-    reasons.push(`数据形状「${dataShape}」要求「${semantic}」语义，结果形状不携带字段语义，且不得从样例值推断`);
+    reasons.push(
+      `数据形状「${dataShape}」要求「${semantic}」语义，结果形状不携带字段语义，且不得从样例值推断`,
+    );
   }
   checkCountConstraint(reasons, dataShape, '维度', shape.dimensionCount, reading.dimensions);
   checkCountConstraint(reasons, dataShape, '度量', shape.measureCount, reading.measures);
   checkChartDataFeatures(entry.type, shape, reasons);
-  if (typeof reading.minScalarFields === 'number' && shape.dimensionCount + shape.measureCount < reading.minScalarFields) {
+  if (
+    typeof reading.minScalarFields === 'number' &&
+    shape.dimensionCount + shape.measureCount < reading.minScalarFields
+  ) {
     reasons.push(`数据形状「${dataShape}」不满足：结果形状不含任何 dimension/measure 标量字段`);
   }
   checkRowAndPropConstraints(reasons, entry, shape);
@@ -303,21 +438,33 @@ function hardGateReasons(entry: ComponentCatalogEntry, shape: ResultShape): stri
 }
 
 export function resolveVisualizationIntent(intent: string | null): string | null {
-  if (!intent) return null;
+  if (!intent) {
+    return null;
+  }
   const normalized = intent.trim();
-  if (!normalized) return null;
+  if (!normalized) {
+    return null;
+  }
   const mapped = ANALYSIS_INTENT_MAP[normalized];
-  if (mapped) return mapped;
+  if (mapped) {
+    return mapped;
+  }
   const lowered = normalized.toLowerCase();
-  if (lowered in INTENT_KEYWORDS) return lowered;
+  if (lowered in INTENT_KEYWORDS) {
+    return lowered;
+  }
   for (const [target, tokens] of INTENT_PHRASE_PRIORITY) {
-    if (tokens.some((token) => lowered.includes(token))) return target;
+    if (tokens.some((token) => lowered.includes(token))) {
+      return target;
+    }
   }
   return normalized;
 }
 
 function isShortSingleDimTimeSeries(shape: ResultShape): boolean {
-  if (shape.dimensionCount !== 1 || !shape.hasTimeDimension) return false;
+  if (shape.dimensionCount !== 1 || !shape.hasTimeDimension) {
+    return false;
+  }
   const points = shape.categoryCount ?? shape.rowCount;
   return points !== null && points >= 2 && points < LINE_MIN_TIME_POINTS;
 }
@@ -329,8 +476,12 @@ function tableRestraintAdjustment(
 ): number {
   const totalFields = shape.dimensionCount + shape.measureCount;
   if (shape.rowCount === 1) {
-    if (componentType === 'table') return -12;
-    if (componentType === 'keyValuePanel' && shape.dimensionCount >= 1) return 8;
+    if (componentType === 'table') {
+      return -12;
+    }
+    if (componentType === 'keyValuePanel' && shape.dimensionCount >= 1) {
+      return 8;
+    }
     return 0;
   }
   if (
@@ -364,8 +515,11 @@ function candidateScore(
     score += 1;
   }
   if (vizIntent === 'trend' && isShortSingleDimTimeSeries(shape)) {
-    if (entry.type === 'barChart') score += 14;
-    else if (entry.type === 'lineChart') score -= 2;
+    if (entry.type === 'barChart') {
+      score += 14;
+    } else if (entry.type === 'lineChart') {
+      score -= 2;
+    }
   }
   score += tableRestraintAdjustment(entry.type, shape, vizIntent);
   return score;
@@ -373,7 +527,12 @@ function candidateScore(
 
 export function recommendComponents(
   fields: Record<string, JsonRecord>,
-  options: { rowCount: number | null; intent: string | null; pinned: string | null; rows?: readonly JsonRecord[] },
+  options: {
+    rowCount: number | null;
+    intent: string | null;
+    pinned: string | null;
+    rows?: readonly JsonRecord[];
+  },
 ): ComponentCandidate[] {
   const shape = resultShape(fields, options.rowCount, options.rows);
   const catalogOrder = new Map<string, number>();
@@ -397,7 +556,9 @@ export function recommendComponents(
     const scoreDiff =
       candidateScore(entryByType.get(b.componentType)!, b.pinned, shape, options.intent) -
       candidateScore(entryByType.get(a.componentType)!, a.pinned, shape, options.intent);
-    return scoreDiff !== 0 ? scoreDiff : catalogOrder.get(a.componentType)! - catalogOrder.get(b.componentType)!;
+    return scoreDiff !== 0
+      ? scoreDiff
+      : catalogOrder.get(a.componentType)! - catalogOrder.get(b.componentType)!;
   });
   const pinnedBlocked = options.pinned !== null && !allowed.some((item) => item.pinned);
   const recommendedType = pinnedBlocked || allowed.length === 0 ? null : allowed[0]!.componentType;
@@ -409,7 +570,9 @@ export function recommendComponents(
 
 export function componentDefaultSpan(componentType: string): number {
   const entry = componentCatalog.find((item) => item.type === componentType);
-  if (!entry) throw new Error(`unknown component type: ${componentType}`);
+  if (!entry) {
+    throw new Error(`unknown component type: ${componentType}`);
+  }
   return entry.defaultSpan;
 }
 
@@ -428,7 +591,9 @@ function rowsOfRatios(ratios: readonly number[]): number[][] {
     row.push(ratio);
     filled += ratio;
   }
-  if (row.length > 0) rows.push(row);
+  if (row.length > 0) {
+    rows.push(row);
+  }
   return rows;
 }
 
@@ -448,7 +613,10 @@ function fillRowSpans(row: readonly number[], columnCount: number): number[] {
   return spans;
 }
 
-export function packSectionSpans(ratios: readonly number[], columnCount = SECTION_COLUMN_COUNT): number[] {
+export function packSectionSpans(
+  ratios: readonly number[],
+  columnCount = SECTION_COLUMN_COUNT,
+): number[] {
   const spans: number[] = [];
   for (const row of rowsOfRatios(ratios)) {
     spans.push(...fillRowSpans(row, columnCount));
@@ -457,9 +625,15 @@ export function packSectionSpans(ratios: readonly number[], columnCount = SECTIO
 }
 
 export function packMetricCardRowSpans(count: number): number[] {
-  if (count <= 0) return [];
-  if (count <= 3) return Array(count).fill(4);
-  if (count === 4) return [3, 3, 3, 3];
+  if (count <= 0) {
+    return [];
+  }
+  if (count <= 3) {
+    return Array(count).fill(4);
+  }
+  if (count === 4) {
+    return [3, 3, 3, 3];
+  }
   const rowCount = Math.ceil(count / 4);
   const base = Math.floor(count / rowCount);
   const remainder = count % rowCount;
@@ -467,7 +641,9 @@ export function packMetricCardRowSpans(count: number): number[] {
   for (let i = 0; i < rowCount; i++) {
     const rowLen = base + (i < remainder ? 1 : 0);
     const span = rowLen >= 4 ? 3 : 4;
-    for (let j = 0; j < rowLen; j++) spans.push(span);
+    for (let j = 0; j < rowLen; j++) {
+      spans.push(span);
+    }
   }
   return spans;
 }
@@ -479,12 +655,18 @@ function flushDefaultWidthRow(
   adjustments?: JsonRecord[],
   sectionIndex?: number,
 ): void {
-  if (row.length === 0) return;
+  if (row.length === 0) {
+    return;
+  }
   const currentSpans = row.map((component) => component.layout.span as number);
   const used = currentSpans.reduce((sum, v) => sum + v, 0);
   if (row.some((component) => pinned.has(component.id))) {
-    if (!packIncompleteReportRow || used >= SECTION_COLUMN_COUNT) return;
-    if (row.every((component) => component.type === 'metricCard')) return;
+    if (!packIncompleteReportRow || used >= SECTION_COLUMN_COUNT) {
+      return;
+    }
+    if (row.every((component) => component.type === 'metricCard')) {
+      return;
+    }
     const spans = packSectionSpans(currentSpans);
     for (let i = 0; i < row.length; i++) {
       row[i]!.layout.span = spans[i];
@@ -530,7 +712,9 @@ export function packDefaultWidths(
   blocks: JsonRecord[],
   options: { layout?: string; adjustments?: JsonRecord[]; sectionIndex?: number } = {},
 ): void {
-  const pinned = new Set(blocks.filter((block) => 'width' in block).map((block) => block.id as string));
+  const pinned = new Set(
+    blocks.filter((block) => 'width' in block).map((block) => block.id as string),
+  );
   if (options.layout !== 'report') {
     packComponentRows(components, pinned, false);
     return;
@@ -540,13 +724,19 @@ export function packDefaultWidths(
   while (idx < components.length) {
     if (isFreeCard(components[idx]!)) {
       const run: JsonRecord[] = [];
-      while (idx < components.length && isFreeCard(components[idx]!)) run.push(components[idx++]!);
+      while (idx < components.length && isFreeCard(components[idx]!)) {
+        run.push(components[idx++]!);
+      }
       const spans = packMetricCardRowSpans(run.length);
-      for (let i = 0; i < run.length; i++) run[i]!.layout.span = spans[i];
+      for (let i = 0; i < run.length; i++) {
+        run[i]!.layout.span = spans[i];
+      }
       continue;
     }
     const nonCardRun: JsonRecord[] = [];
-    while (idx < components.length && !isFreeCard(components[idx]!)) nonCardRun.push(components[idx++]!);
+    while (idx < components.length && !isFreeCard(components[idx]!)) {
+      nonCardRun.push(components[idx++]!);
+    }
     packComponentRows(nonCardRun, pinned, true, options.adjustments, options.sectionIndex);
   }
 }
@@ -568,7 +758,9 @@ function appendSectionTransitionImpacts(sections: JsonRecord[], impacts: string[
 }
 
 export function layoutTransitionImpacts(page: JsonRecord, target: string): string[] {
-  if (page.layout === target) return [];
+  if (page.layout === target) {
+    return [];
+  }
   const impacts = [
     'page.layout',
     target === 'dashboard'
@@ -598,14 +790,18 @@ function countSourceReferences(page: JsonRecord): Map<string, number> {
       bump(sourceId);
     }
     if (component.type === 'aiSummary') {
-      for (const value of Object.values((component.props?.relatedData ?? {}) as Record<string, JsonRecord>)) {
+      for (const value of Object.values(
+        (component.props?.relatedData ?? {}) as Record<string, JsonRecord>,
+      )) {
         bump(value.source);
       }
     }
   }
   for (const source of Object.values((page.dataSources ?? {}) as Record<string, JsonRecord>)) {
     for (const op of source.compute ?? []) {
-      if (op.op === 'joinAggregate') bump(op.source);
+      if (op.op === 'joinAggregate') {
+        bump(op.source);
+      }
     }
     for (const binding of source.source?.query?.resultBindings ?? []) {
       bump(binding.source);
@@ -622,29 +818,55 @@ function firstWindowPageSize(source: JsonRecord): { order: JsonRecord; limit: nu
   const initial = source.initial ?? {};
   const rows: unknown[] = initial.rows ?? [];
   const total = initial.totalCount;
-  if (rows.length === 0 || !isPositiveInteger(total) || total <= rows.length) return null;
+  if (rows.length === 0 || !isPositiveInteger(total) || total <= rows.length) {
+    return null;
+  }
   const order = source.query?.body?.dsl_list?.[0]?.order ?? {};
-  if (!isPlainObject(order) || (order.offset ?? 0) !== 0) return null;
+  if (!isPlainObject(order) || (order.offset ?? 0) !== 0) {
+    return null;
+  }
   const limit = order.limit ?? rows.length;
-  if (!isPositiveInteger(limit) || limit !== rows.length) return null;
+  if (!isPositiveInteger(limit) || limit !== rows.length) {
+    return null;
+  }
   return { order, limit };
 }
 
-function tryMaterializeQueryPagination(component: JsonRecord, dataSource: JsonRecord, refCount: number): void {
+function tryMaterializeQueryPagination(
+  component: JsonRecord,
+  dataSource: JsonRecord,
+  refCount: number,
+): void {
   const source = dataSource.source;
-  if (refCount !== 1 || source.type !== 'query' || dataSource.compute || source.resultScope === 'complete') return;
+  if (
+    refCount !== 1 ||
+    source.type !== 'query' ||
+    dataSource.compute ||
+    source.resultScope === 'complete'
+  ) {
+    return;
+  }
   const window = firstWindowPageSize(source);
-  if (!window) return;
+  if (!window) {
+    return;
+  }
   source.query = clone(source.query);
   source.query.body.dsl_list[0].order = { ...window.order, offset: 0, limit: window.limit };
   component.props.pagination = { mode: 'query' };
 }
 
-export function addQueryTablePagination(page: JsonRecord, componentIds?: ReadonlySet<string>): JsonRecord {
+export function addQueryTablePagination(
+  page: JsonRecord,
+  componentIds?: ReadonlySet<string>,
+): JsonRecord {
   const references = countSourceReferences(page);
   for (const component of walkSectionComponents(page)) {
-    if (component.type !== 'table' || 'pagination' in (component.props ?? {})) continue;
-    if (componentIds !== undefined && !componentIds.has(component.id)) continue;
+    if (component.type !== 'table' || 'pagination' in (component.props ?? {})) {
+      continue;
+    }
+    if (componentIds !== undefined && !componentIds.has(component.id)) {
+      continue;
+    }
     const sourceId: string = component.data.main;
     const dataSource = page.dataSources[sourceId];
     const source = dataSource.source;
@@ -658,10 +880,15 @@ export function addQueryTablePagination(page: JsonRecord, componentIds?: Readonl
   return page;
 }
 
-export function buildPagedJoin(sources: Record<string, JsonRecord>, specification: JsonRecord): JsonRecord {
+export function buildPagedJoin(
+  sources: Record<string, JsonRecord>,
+  specification: JsonRecord,
+): JsonRecord {
   const source = clone(specification);
   const fields: Record<string, JsonRecord> = {};
-  for (const [field, projection] of Object.entries(source.projection as Record<string, JsonRecord>)) {
+  for (const [field, projection] of Object.entries(
+    source.projection as Record<string, JsonRecord>,
+  )) {
     const member = source.members[projection.member];
     const definition = clone(sources[member.source]!.fields[projection.field]);
     delete definition.queryField;
@@ -671,14 +898,24 @@ export function buildPagedJoin(sources: Record<string, JsonRecord>, specificatio
     fields[field] = definition;
   }
   if (source.ordinalField) {
-    fields[source.ordinalField] = { type: 'number', role: 'measure', nullable: false, label: '序号' };
+    fields[source.ordinalField] = {
+      type: 'number',
+      role: 'measure',
+      nullable: false,
+      label: '序号',
+    };
   }
   return { fields, source };
 }
 
-export function referencedDefinitions(sources: Record<string, JsonRecord>, root: string): Record<string, JsonRecord> {
+export function referencedDefinitions(
+  sources: Record<string, JsonRecord>,
+  root: string,
+): Record<string, JsonRecord> {
   const ids = new Set<string>([root]);
-  for (const member of Object.values((sources[root]?.source?.members ?? {}) as Record<string, JsonRecord>)) {
+  for (const member of Object.values(
+    (sources[root]?.source?.members ?? {}) as Record<string, JsonRecord>,
+  )) {
     ids.add(member.source);
   }
   const out: Record<string, JsonRecord> = {};

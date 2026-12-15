@@ -23,12 +23,16 @@ function hasFullTimeObject(time: unknown): time is Record<string, unknown> {
 }
 
 function collectTimeErrors(value: unknown): PageBuildSpecIssue[] {
-  if (!isRecord(value) || !Array.isArray(value.units)) return [];
+  if (!isRecord(value) || !Array.isArray(value.units)) {
+    return [];
+  }
   const issues: PageBuildSpecIssue[] = [];
   for (let index = 0; index < value.units.length; index++) {
     const unit = value.units[index];
     const time = isRecord(unit) ? unit.time : null;
-    if (!hasFullTimeObject(time)) continue;
+    if (!hasFullTimeObject(time)) {
+      continue;
+    }
     const found = timeIssue(time, `/units/${index}/time`);
     if (found) {
       issues.push({
@@ -43,7 +47,9 @@ function collectTimeErrors(value: unknown): PageBuildSpecIssue[] {
 }
 
 function collectSchemaErrors(value: unknown): PageBuildSpecIssue[] {
-  if (specValidator(value)) return [];
+  if (specValidator(value)) {
+    return [];
+  }
   const errors = [...topLevelErrors(specValidator.errors)].sort((a, b) =>
     comparePointers(a.instancePath, b.instancePath),
   );
@@ -95,7 +101,9 @@ function validateUnitClosedSets(
 
 export function validatePageBuildSpec(value: unknown): PageBuildSpecIssue[] {
   const timeErrors = collectTimeErrors(value);
-  if (timeErrors.length > 0) return timeErrors;
+  if (timeErrors.length > 0) {
+    return timeErrors;
+  }
   const schemaIssues = collectSchemaErrors(value);
   if (schemaIssues.length > 0 || !isRecord(value) || !Array.isArray(value.units)) {
     return schemaIssues;

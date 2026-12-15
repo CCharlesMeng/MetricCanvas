@@ -43,27 +43,47 @@ const GUIDANCE: Record<string, readonly [string, string, string]> = {
     'refresh_affected_request',
     'model',
   ],
-  RESULT_NOT_READY: ['该结果尚未就绪；读取同一 resultRef 的状态，其他独立内容可继续。', 'read_result_status', 'model'],
+  RESULT_NOT_READY: [
+    '该结果尚未就绪；读取同一 resultRef 的状态，其他独立内容可继续。',
+    'read_result_status',
+    'model',
+  ],
   COMPOSE_REQUEST_INVALID: [
     '页面组装请求的外层结构不合法；修正请求结构并复用已有 resultRef。',
     'correct_request',
     'model',
   ],
-  QUERY_REQUEST_INVALID: ['查询批的外层结构不合法；修正请求结构，保留业务条件。', 'correct_request', 'model'],
+  QUERY_REQUEST_INVALID: [
+    '查询批的外层结构不合法；修正请求结构，保留业务条件。',
+    'correct_request',
+    'model',
+  ],
   OPERATION_INVALID: [
     '编辑操作不符合契约；按 operationId、字段位置和 constraint 修正该操作，保留其他独立操作。',
     'correct_affected_input',
     'model',
   ],
   WORK_BUSY: ['同轮操作正在进行；等待后读取工作稿状态。', 'read_work_status', 'model'],
-  TIME_GRANULARITY_UNSUPPORTED: ['时间粒度只支持 year、month、day；M 等价于 month。', 'correct_time_granularity', 'model'],
+  TIME_GRANULARITY_UNSUPPORTED: [
+    '时间粒度只支持 year、month、day；M 等价于 month。',
+    'correct_time_granularity',
+    'model',
+  ],
   TIME_VALUE_PRECISION_INVALID: [
     '时间值必须匹配粒度：year 用 YYYY，month 用 YYYY-MM，day 用 YYYY-MM-DD；月和日可用同精度紧凑写法，不能截去日改变范围。',
     'correct_time_precision',
     'model',
   ],
-  TIME_VALUE_CALENDAR_INVALID: ['时间值不是有效日历日期；核对年份、月份、月末及闰年。', 'correct_calendar_date', 'model'],
-  TIME_RANGE_REVERSED: ['开始时间晚于结束时间；按原始业务需求修正起止值。', 'correct_time_range', 'model'],
+  TIME_VALUE_CALENDAR_INVALID: [
+    '时间值不是有效日历日期；核对年份、月份、月末及闰年。',
+    'correct_calendar_date',
+    'model',
+  ],
+  TIME_RANGE_REVERSED: [
+    '开始时间晚于结束时间；按原始业务需求修正起止值。',
+    'correct_time_range',
+    'model',
+  ],
   TIME_GRANULARITY_NOT_IN_DATA_CONTEXT: [
     '当前数据上下文未声明该粒度；核对可用粒度与原始需求。',
     'check_time_capability',
@@ -89,7 +109,11 @@ const GUIDANCE: Record<string, readonly [string, string, string]> = {
     'inspect_component_binding',
     'model',
   ],
-  TYPE_CHANGE_REQUIRES_ROW_EVIDENCE: ['转换需要行数证据；保留原组件并核对对应结果。', 'inspect_result_evidence', 'model'],
+  TYPE_CHANGE_REQUIRES_ROW_EVIDENCE: [
+    '转换需要行数证据；保留原组件并核对对应结果。',
+    'inspect_result_evidence',
+    'model',
+  ],
   STRUCTURE_SOURCE_NOT_FOUND: [
     '指定来源不在本次可用来源中；使用本轮已授权结果对应的来源引用。',
     'select_available_source',
@@ -110,11 +134,31 @@ const GUIDANCE: Record<string, readonly [string, string, string]> = {
     'correct_change_field',
     'model',
   ],
-  STRUCTURE_CHANGE_RELATION_UNVERIFIED: ['变化字段与主指标的关系未被所选证据证实。', 'select_relation_evidence', 'model'],
-  STRUCTURE_CHANGE_UNIT_INVALID: ['变化字段需要 number 类型及 % 单位。', 'check_change_unit', 'model'],
-  DQE_ITEM_ERROR: ['执行服务返回条目失败；没有证据确定具体业务原因，请按关联调用检查服务。', 'inspect_execution_failure', 'integration'],
-  DQE_QUERY_REJECTED: ['执行服务拒绝该查询；核对服务诊断，保留原始业务范围。', 'inspect_execution_failure', 'integration'],
-  DQE_FORBIDDEN: ['执行服务拒绝访问；由集成方检查当前身份和授权。', 'check_execution_authorization', 'integration'],
+  STRUCTURE_CHANGE_RELATION_UNVERIFIED: [
+    '变化字段与主指标的关系未被所选证据证实。',
+    'select_relation_evidence',
+    'model',
+  ],
+  STRUCTURE_CHANGE_UNIT_INVALID: [
+    '变化字段需要 number 类型及 % 单位。',
+    'check_change_unit',
+    'model',
+  ],
+  DQE_ITEM_ERROR: [
+    '执行服务返回条目失败；没有证据确定具体业务原因，请按关联调用检查服务。',
+    'inspect_execution_failure',
+    'integration',
+  ],
+  DQE_QUERY_REJECTED: [
+    '执行服务拒绝该查询；核对服务诊断，保留原始业务范围。',
+    'inspect_execution_failure',
+    'integration',
+  ],
+  DQE_FORBIDDEN: [
+    '执行服务拒绝访问；由集成方检查当前身份和授权。',
+    'check_execution_authorization',
+    'integration',
+  ],
   VALIDATOR_ENVIRONMENT_ERROR: [
     'Node.js 22+ 页面校验环境或本地校验 Bridge 不可用、完整性不匹配或执行失败；由集成方检查 Node.js 22+ 与完整校验产物。',
     'check_validator_environment',
@@ -179,14 +223,20 @@ export function isPlainObject(value: unknown): value is JsonRecord {
 }
 
 export function clone<T>(value: T): T {
-  if (value === undefined) return value;
+  if (value === undefined) {
+    return value;
+  }
   return structuredClone(value);
 }
 
 export function deepEqual(left: unknown, right: unknown): boolean {
-  if (Object.is(left, right)) return true;
+  if (Object.is(left, right)) {
+    return true;
+  }
   if (Array.isArray(left) && Array.isArray(right)) {
-    return left.length === right.length && left.every((item, index) => deepEqual(item, right[index]));
+    return (
+      left.length === right.length && left.every((item, index) => deepEqual(item, right[index]))
+    );
   }
   if (isPlainObject(left) && isPlainObject(right)) {
     const leftKeys = Object.keys(left).filter((key) => left[key] !== undefined);
@@ -208,8 +258,12 @@ export function escapePointer(part: unknown): string {
 }
 
 export function stripSchemaMeta<T>(value: T): T {
-  if (Array.isArray(value)) return value.map(stripSchemaMeta) as T;
-  if (!isPlainObject(value)) return value;
+  if (Array.isArray(value)) {
+    return value.map(stripSchemaMeta) as T;
+  }
+  if (!isPlainObject(value)) {
+    return value;
+  }
   const out: JsonRecord = {};
   for (const [key, item] of Object.entries(value)) {
     if (key !== '$schema' && key !== '$id') {
@@ -219,22 +273,39 @@ export function stripSchemaMeta<T>(value: T): T {
   return out as T;
 }
 
-export function inlineLocalRefs(value: unknown, root: JsonRecord, visiting: ReadonlySet<string> = new Set()): unknown {
-  if (Array.isArray(value)) return value.map((item) => inlineLocalRefs(item, root, visiting));
-  if (!isPlainObject(value)) return value;
+export function inlineLocalRefs(
+  value: unknown,
+  root: JsonRecord,
+  visiting: ReadonlySet<string> = new Set(),
+): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => inlineLocalRefs(item, root, visiting));
+  }
+  if (!isPlainObject(value)) {
+    return value;
+  }
   const reference = value.$ref;
-  if (typeof reference === 'string' && (reference.startsWith('#/$defs/') || reference.startsWith('#/definitions/'))) {
+  if (
+    typeof reference === 'string' &&
+    (reference.startsWith('#/$defs/') || reference.startsWith('#/definitions/'))
+  ) {
     if (visiting.has(reference)) {
       throw new Error('Recursive schema requires a registered MCP definition');
     }
     let target: unknown = root;
     for (const token of reference.slice(2).split('/')) {
-      target = isPlainObject(target) ? target[token.replaceAll('~1', '/').replaceAll('~0', '~')] : undefined;
+      target = isPlainObject(target)
+        ? target[token.replaceAll('~1', '/').replaceAll('~0', '~')]
+        : undefined;
     }
     const nextVisiting = new Set(visiting);
     nextVisiting.add(reference);
     const { $ref: _ignored, ...siblings } = value;
-    return inlineLocalRefs({ ...(isPlainObject(target) ? target : {}), ...siblings }, root, nextVisiting);
+    return inlineLocalRefs(
+      { ...(isPlainObject(target) ? target : {}), ...siblings },
+      root,
+      nextVisiting,
+    );
   }
   const out: JsonRecord = {};
   for (const [key, item] of Object.entries(value)) {
@@ -247,7 +318,9 @@ export function inlineLocalRefs(value: unknown, root: JsonRecord, visiting: Read
 
 export function compileValidator(schema: object): ValidateFunction {
   const cached = validatorCache.get(schema);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   const compiled = ajv.compile(stripSchemaMeta(schema));
   validatorCache.set(schema, compiled);
   return compiled;
@@ -257,17 +330,32 @@ export function isSchemaValid(schema: object, value: unknown): boolean {
   return Boolean(compileValidator(schema)(value));
 }
 
-export function issueDetails(code: string, path = '', stage: 'generation' | 'execution' = 'generation'): JsonRecord {
+export function issueDetails(
+  code: string,
+  path = '',
+  stage: 'generation' | 'execution' = 'generation',
+): JsonRecord {
   const fallback: readonly [string, string, string] = [
     '该步骤未完成；按错误码和字段位置核对当前契约，保留原始业务范围。',
     stage === 'execution' ? 'inspect_execution_failure' : 'correct_affected_input',
     stage === 'execution' ? 'integration' : 'model',
   ];
   const [message, action, recoveryOwner] = GUIDANCE[code] ?? fallback;
-  return { code, path, message, action, recoveryOwner };
+  return {
+    code,
+    path,
+    message,
+    action,
+    recoveryOwner,
+  };
 }
 
-export function publicIssue(error: { code: string; path?: string; reason?: string; stage?: 'generation' | 'execution' }): JsonRecord {
+export function publicIssue(error: {
+  code: string;
+  path?: string;
+  reason?: string;
+  stage?: 'generation' | 'execution';
+}): JsonRecord {
   const result = issueDetails(error.code, error.path ?? '', error.stage ?? 'generation');
   if (error.reason !== undefined) {
     result.reason = error.reason;
@@ -277,22 +365,31 @@ export function publicIssue(error: { code: string; path?: string; reason?: strin
 
 export function inputIssues(schema: object, value: unknown): JsonRecord[] {
   const validate = compileValidator(schema);
-  if (validate(value)) return [];
+  if (validate(value)) {
+    return [];
+  }
   const seenRequired = new Set<string>();
   const issues: JsonRecord[] = [];
   for (const error of validate.errors ?? []) {
     if (error.keyword === 'required') {
       const key = `${error.instancePath}::${error.schemaPath}`;
-      if (seenRequired.has(key)) continue;
+      if (seenRequired.has(key)) {
+        continue;
+      }
       seenRequired.add(key);
     }
-    issues.push({ ...issueDetails('INPUT_INVALID', error.instancePath), constraint: error.keyword });
+    issues.push({
+      ...issueDetails('INPUT_INVALID', error.instancePath),
+      constraint: error.keyword,
+    });
   }
   return issues;
 }
 
 function selectOperationVariant(schema: JsonRecord, value: unknown): JsonRecord {
-  if (!isPlainObject(value) || !Array.isArray(schema.oneOf)) return schema;
+  if (!isPlainObject(value) || !Array.isArray(schema.oneOf)) {
+    return schema;
+  }
   const branches = schema.oneOf.filter(
     (branch: JsonRecord) => branch?.properties?.type?.const === value.type,
   );
@@ -303,28 +400,44 @@ function appendExpected(issue: JsonRecord, error: ErrorObject): void {
   if (error.keyword === 'required' && Array.isArray(error.schema) && isPlainObject(error.data)) {
     const data = error.data;
     issue.expected = error.schema.filter((key: string) => !(key in data)).slice(0, 20);
-  } else if (error.keyword === 'type' || error.keyword === 'enum' || error.keyword === 'const' || error.keyword === 'pattern') {
+  } else if (
+    error.keyword === 'type' ||
+    error.keyword === 'enum' ||
+    error.keyword === 'const' ||
+    error.keyword === 'pattern'
+  ) {
     issue.expected = clone(error.schema);
   }
 }
 
-export function schemaIssues(schema: JsonRecord, value: unknown, code: string, basePath = ''): JsonRecord[] {
+export function schemaIssues(
+  schema: JsonRecord,
+  value: unknown,
+  code: string,
+  basePath = '',
+): JsonRecord[] {
   const targetSchema = selectOperationVariant(schema, value);
   const validate = compileValidator(targetSchema);
-  if (validate(value)) return [];
+  if (validate(value)) {
+    return [];
+  }
   const seenRequired = new Set<string>();
   const issues: JsonRecord[] = [];
   for (const error of validate.errors ?? []) {
     if (error.keyword === 'required') {
       const reqKey = `${error.instancePath}::${error.schemaPath}`;
-      if (seenRequired.has(reqKey)) continue;
+      if (seenRequired.has(reqKey)) {
+        continue;
+      }
       seenRequired.add(reqKey);
     }
     const issue = issueDetails(code, basePath + error.instancePath);
     issue.constraint = error.keyword;
     appendExpected(issue, error);
     issues.push(issue);
-    if (issues.length === 10) break;
+    if (issues.length === 10) {
+      break;
+    }
   }
   return issues;
 }
@@ -333,11 +446,17 @@ function walkComponentTree(component: JsonRecord, out: JsonRecord[]): void {
   out.push(component);
   const props = component.props ?? {};
   if (component.type === 'compositeCard') {
-    for (const child of props.components ?? []) walkComponentTree(child, out);
+    for (const child of props.components ?? []) {
+      walkComponentTree(child, out);
+    }
   } else if (component.type === 'tabContainer') {
     for (const tab of props.tabs ?? []) {
-      if ('component' in tab && tab.component) walkComponentTree(tab.component, out);
-      for (const child of tab.components ?? []) walkComponentTree(child, out);
+      if ('component' in tab && tab.component) {
+        walkComponentTree(tab.component, out);
+      }
+      for (const child of tab.components ?? []) {
+        walkComponentTree(child, out);
+      }
     }
   }
 }
@@ -366,14 +485,18 @@ export function walkAllPageComponents(page: JsonRecord): JsonRecord[] {
 
 export function bindingKeys(binding: unknown): Array<readonly [string, string]> {
   const leaves =
-    isPlainObject(binding) && isPlainObject(binding.byFilter) && isPlainObject(binding.byFilter.cases)
+    isPlainObject(binding) &&
+    isPlainObject(binding.byFilter) &&
+    isPlainObject(binding.byFilter.cases)
       ? Object.values(binding.byFilter.cases)
       : [binding];
   const seen = new Set<string>();
   const pairs: Array<readonly [string, string]> = [];
   for (const leaf of leaves) {
     const pair: readonly [string, string] =
-      typeof leaf === 'string' ? ['main', leaf] : [(leaf as JsonRecord).data, (leaf as JsonRecord).field];
+      typeof leaf === 'string'
+        ? ['main', leaf]
+        : [(leaf as JsonRecord).data, (leaf as JsonRecord).field];
     const token = `${pair[0]}\u0000${pair[1]}`;
     if (!seen.has(token)) {
       seen.add(token);
@@ -395,9 +518,14 @@ function toContractIssue(error: TypedError): PageContractIssue {
   };
 }
 
-export function validatePageDocument(document: unknown, evaluation?: TemporalEvaluation): PageContractIssue[] {
+export function validatePageDocument(
+  document: unknown,
+  evaluation?: TemporalEvaluation,
+): PageContractIssue[] {
   const req: JsonRecord = { document };
-  if (evaluation !== undefined) req.evaluation = evaluation;
+  if (evaluation !== undefined) {
+    req.evaluation = evaluation;
+  }
   const ctxIssue = evaluationContextIssue('page.validate', req);
   if (ctxIssue) {
     return [{ type: ctxIssue.code, path: ctxIssue.path, message: ctxIssue.message }];
@@ -433,14 +561,20 @@ function collectGroupFields(
   issues: PageContractIssue[],
 ): void {
   for (const [fieldId, rawDef] of Object.entries(group)) {
-    if (!isPlainObject(rawDef)) continue;
+    if (!isPlainObject(rawDef)) {
+      continue;
+    }
     const path = `${basePath}/${groupName}/${escapePointer(fieldId)}`;
     if (fieldId in fields) {
       issues.push({ type: 'SCHEMA_ERROR', path, message: `duplicate grouped field: ${fieldId}` });
       continue;
     }
     if (rawDef.label === fieldId) {
-      issues.push({ type: 'SCHEMA_ERROR', path: `${path}/label`, message: `field label equals its id and must be omitted: ${fieldId}` });
+      issues.push({
+        type: 'SCHEMA_ERROR',
+        path: `${path}/label`,
+        message: `field label equals its id and must be omitted: ${fieldId}`,
+      });
     }
     fields[fieldId] = { ...rawDef, role: rawDef.type === 'money' ? 'measure' : role };
     paths[fieldId] = path;
@@ -450,7 +584,11 @@ function collectGroupFields(
 export function resolvedFields(
   rawFields: JsonRecord,
   basePath: string,
-): { fields: Record<string, JsonRecord>; paths: Record<string, string>; issues: PageContractIssue[] } {
+): {
+  fields: Record<string, JsonRecord>;
+  paths: Record<string, string>;
+  issues: PageContractIssue[];
+} {
   if ('dimensions' in rawFields || 'measures' in rawFields) {
     const fields: Record<string, JsonRecord> = {};
     const paths: Record<string, string> = {};
@@ -460,14 +598,18 @@ export function resolvedFields(
       ['measures', 'measure'],
     ] as const) {
       const group = rawFields[groupName];
-      if (isPlainObject(group)) collectGroupFields(group, groupName, role, basePath, fields, paths, issues);
+      if (isPlainObject(group)) {
+        collectGroupFields(group, groupName, role, basePath, fields, paths, issues);
+      }
     }
     return { fields, paths, issues };
   }
   const fields: Record<string, JsonRecord> = {};
   const paths: Record<string, string> = {};
   for (const [fieldId, definition] of Object.entries(rawFields)) {
-    if (!isPlainObject(definition)) continue;
+    if (!isPlainObject(definition)) {
+      continue;
+    }
     fields[fieldId] = definition;
     paths[fieldId] = `${basePath}/${escapePointer(fieldId)}`;
   }

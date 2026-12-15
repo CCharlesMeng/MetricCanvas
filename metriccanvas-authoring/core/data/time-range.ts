@@ -20,8 +20,12 @@ export class TimeRangeError extends Error {
 }
 
 function formatNormalizedDigits(digits: string, granularity: string): string {
-  if (granularity === 'year') return digits;
-  if (granularity === 'month') return `${digits.slice(0, 4)}-${digits.slice(4, 6)}`;
+  if (granularity === 'year') {
+    return digits;
+  }
+  if (granularity === 'month') {
+    return `${digits.slice(0, 4)}-${digits.slice(4, 6)}`;
+  }
   return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6, 8)}`;
 }
 
@@ -56,12 +60,13 @@ export function normalizeTime(value: Record<string, unknown>): Record<string, un
   return { ...value, granularity, start, end };
 }
 
-export function timeIssue(
-  value: unknown,
-  path: string,
-): { code: string; path: string } | null {
-  if (value === null || value === undefined) return null;
-  if (!isRecord(value)) return null;
+export function timeIssue(value: unknown, path: string): { code: string; path: string } | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (!isRecord(value)) {
+    return null;
+  }
   try {
     normalizeTime(value);
   } catch (error) {

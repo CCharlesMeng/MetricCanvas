@@ -107,10 +107,14 @@ export function prepareQueryData(
   policy: QueryValidationPolicy = createValidationPolicy(false),
 ): QueryDataResult {
   const { normalized, invalid } = validateQuerySpec(spec);
-  if (invalid !== null) return invalid;
+  if (invalid !== null) {
+    return invalid;
+  }
 
   const { context, error } = parseSnapshotContext(snapshot, policy);
-  if (error !== null) return error;
+  if (error !== null) {
+    return error;
+  }
   if (!context || !isRecord(normalized) || !isRecord(snapshot)) {
     return errorResult([
       makeIssue('DATA_CONTEXT_UNPARSEABLE', '', 'parsed data context is empty', 'discovery'),
@@ -160,7 +164,9 @@ export function mapQueryFields(
   descriptions: readonly unknown[] = [],
   options: { required?: boolean; stableFieldIds?: boolean } = {},
 ): QueryDataResult {
-  if (!queried.ok) return queried;
+  if (!queried.ok) {
+    return queried;
+  }
   const hasDescriptions = descriptions.length > 0;
   if (
     (options.required && !hasDescriptions) ||
@@ -185,10 +191,7 @@ export function mapQueryFields(
     } catch (cause) {
       if (cause instanceof SourceMappingError) {
         const path = hasDescriptions ? `/units/${index}` : '';
-        return errorResult(
-          [makeIssue(cause.code, path, cause.code)],
-          ['discovery', 'generation'],
-        );
+        return errorResult([makeIssue(cause.code, path, cause.code)], ['discovery', 'generation']);
       }
       throw cause;
     }
@@ -206,7 +209,9 @@ export function finalizeQueryData(
   executions: readonly DqeExecutionResult[],
   options: { validateRows?: boolean; presentationProfile?: PresentationProfile } = {},
 ): QueryDataResult {
-  if (!queried.ok) return queried;
+  if (!queried.ok) {
+    return queried;
+  }
   if (executions.length !== queried.units.length) {
     return errorResult(
       [

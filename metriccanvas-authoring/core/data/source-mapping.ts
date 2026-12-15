@@ -43,7 +43,9 @@ export function querySha256(query: Record<string, unknown>): string {
 }
 
 function idPart(value: string): string {
-  if (!ASCII_ONLY_RE.test(value)) return '';
+  if (!ASCII_ONLY_RE.test(value)) {
+    return '';
+  }
   return value
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -65,7 +67,9 @@ function countOccurrences(values: readonly string[]): Map<string, number> {
 function maxCount(counts: ReadonlyMap<string, number>): number {
   let max = 0;
   for (const count of counts.values()) {
-    if (count > max) max = count;
+    if (count > max) {
+      max = count;
+    }
   }
   return max;
 }
@@ -78,7 +82,9 @@ function disambiguateByKeys(
   for (const key of ['logicalId', 'projectionId'] as const) {
     const counts = countOccurrences(names);
     names = names.map((name, i) => {
-      if ((counts.get(name) ?? 0) <= 1) return name;
+      if ((counts.get(name) ?? 0) <= 1) {
+        return name;
+      }
       const part = idPart(String(entries[i]![key]));
       return part ? `${name}-${part}` : name;
     });
@@ -90,7 +96,9 @@ function disambiguateByDigests(initialNames: string[], digests: readonly string[
   let names = [...initialNames];
   for (const length of [10, 20, 64] as const) {
     const counts = countOccurrences(names);
-    if (maxCount(counts) <= 1) break;
+    if (maxCount(counts) <= 1) {
+      break;
+    }
     names = names.map((name, i) =>
       (counts.get(name) ?? 0) > 1 ? `${name}-${digests[i]!.slice(0, length)}` : name,
     );
@@ -129,10 +137,16 @@ function allocateFieldIds(
 function sameUniqueSet(left: readonly string[], right: readonly string[]): boolean {
   const setLeft = new Set(left);
   const setRight = new Set(right);
-  if (setLeft.size !== left.length || setRight.size !== right.length) return false;
-  if (setLeft.size !== setRight.size) return false;
+  if (setLeft.size !== left.length || setRight.size !== right.length) {
+    return false;
+  }
+  if (setLeft.size !== setRight.size) {
+    return false;
+  }
   for (const item of setLeft) {
-    if (!setRight.has(item)) return false;
+    if (!setRight.has(item)) {
+      return false;
+    }
   }
   return true;
 }
@@ -151,12 +165,7 @@ function checkDescriptorHeader(
   requireMapping(rules.length === 0 && unresolved.length === 0, 'SOURCE_RULES_UNSUPPORTED');
 }
 
-function validateDefaultFormat(
-  fmt: string,
-  kind: string,
-  scale: string,
-  numeric: boolean,
-): void {
+function validateDefaultFormat(fmt: string, kind: string, scale: string, numeric: boolean): void {
   if (fmt.startsWith('percent-')) {
     requireMapping(numeric && scale === 'percent', 'SOURCE_SCALE_UNSUPPORTED');
     return;
@@ -250,7 +259,10 @@ export function mapSourceDescription(
     validateScaleAndFormat(field);
     const fieldId = fieldIds.get(String(field.semanticName))!;
     const queryField = String(field.queryField);
-    requireMapping(!(fieldId in fields) && !queryNames.has(queryField), 'SOURCE_FIELD_IDENTITY_DUPLICATE');
+    requireMapping(
+      !(fieldId in fields) && !queryNames.has(queryField),
+      'SOURCE_FIELD_IDENTITY_DUPLICATE',
+    );
     fields[fieldId] = buildMappedPageField(original, field);
     queryNames.add(queryField);
   }
@@ -284,7 +296,8 @@ export function deriveSourceFields(unit: ExecutableUnit): ExecutableUnit {
     const [role, selected] = selections[i]!;
     const identityValue = isRecord(selected) ? selected.formula : selected;
     const timeLevel =
-      role === 'dimension' && original.queryField === `${String(selected)}(${unit.scope.granularity})`
+      role === 'dimension' &&
+      original.queryField === `${String(selected)}(${unit.scope.granularity})`
         ? unit.scope.granularity
         : null;
     const identity = canonicalizeJson([unit.scope.businessDomain, role, identityValue, timeLevel]);
@@ -305,17 +318,22 @@ function isValidRowScalar(kind: string, value: unknown): boolean {
   if (kind === 'number' || kind === 'money') {
     return typeof value === 'number' && Number.isFinite(value);
   }
-  if (kind === 'string') return typeof value === 'string';
-  if (kind === 'boolean') return typeof value === 'boolean';
-  if (kind === 'date') return typeof value === 'string' && isValidIsoDate(value);
-  if (kind === 'datetime') return typeof value === 'string' && isValidIsoDateTime(value);
+  if (kind === 'string') {
+    return typeof value === 'string';
+  }
+  if (kind === 'boolean') {
+    return typeof value === 'boolean';
+  }
+  if (kind === 'date') {
+    return typeof value === 'string' && isValidIsoDate(value);
+  }
+  if (kind === 'datetime') {
+    return typeof value === 'string' && isValidIsoDateTime(value);
+  }
   return false;
 }
 
-function validateSingleRow(
-  row: unknown,
-  fieldList: readonly FieldContract[],
-): void {
+function validateSingleRow(row: unknown, fieldList: readonly FieldContract[]): void {
   requireMapping(isRecord(row), 'SOURCE_ROWS_INVALID');
   const record = row as Record<string, unknown>;
   for (const field of fieldList) {
@@ -330,10 +348,7 @@ function validateSingleRow(
   }
 }
 
-export function validateMappedRows(
-  fields: Record<string, FieldContract>,
-  rows: unknown,
-): void {
+export function validateMappedRows(fields: Record<string, FieldContract>, rows: unknown): void {
   requireMapping(Array.isArray(rows), 'SOURCE_ROWS_INVALID');
   const fieldList = Object.values(fields);
   for (const row of rows as unknown[]) {

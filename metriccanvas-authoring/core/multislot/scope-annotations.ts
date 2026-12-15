@@ -1,4 +1,11 @@
-import { canonicalSha256, clone, deepEqual, isPlainObject, walkSectionComponents, type JsonRecord } from './shared';
+import {
+  canonicalSha256,
+  clone,
+  deepEqual,
+  isPlainObject,
+  walkSectionComponents,
+  type JsonRecord,
+} from './shared';
 
 export function sourceContract(source: JsonRecord): JsonRecord {
   const value = clone(source);
@@ -47,7 +54,9 @@ export function scopeBody(requests: JsonRecord[]): string {
   return `数据口径：\n${uniqueNotes.join('\n')}`;
 }
 
-function indexComponentsBySection(document: JsonRecord): Map<string, { section: JsonRecord; component: JsonRecord }> {
+function indexComponentsBySection(
+  document: JsonRecord,
+): Map<string, { section: JsonRecord; component: JsonRecord }> {
   const map = new Map<string, { section: JsonRecord; component: JsonRecord }>();
   for (const section of document.sections ?? []) {
     for (const component of walkSectionComponents({ sections: [section] })) {
@@ -64,13 +73,21 @@ function collectValidNoteGroups(
   adjustments: JsonRecord[],
 ): Map<string, JsonRecord> {
   const groups = new Map<string, JsonRecord>();
-  for (const [componentId, binding] of Object.entries((note.members ?? {}) as Record<string, JsonRecord>)) {
+  for (const [componentId, binding] of Object.entries(
+    (note.members ?? {}) as Record<string, JsonRecord>,
+  )) {
     const target = components.get(componentId);
-    if (!target) continue;
+    if (!target) {
+      continue;
+    }
     const sourceId: string = binding.sourceId;
     const currentSource = document.dataSources?.[sourceId];
     const targetDataValues = Object.values(target.component.data ?? {});
-    if (!targetDataValues.includes(sourceId) || !currentSource || !deepEqual(sourceContract(currentSource), binding.source)) {
+    if (
+      !targetDataValues.includes(sourceId) ||
+      !currentSource ||
+      !deepEqual(sourceContract(currentSource), binding.source)
+    ) {
       adjustments.push({ code: 'SCOPE_NOTE_REVIEW_REQUIRED', path: '/sections', componentId });
       continue;
     }
@@ -93,8 +110,13 @@ function placeRefreshedNoteGroups(
   adjustments: JsonRecord[],
 ): void {
   for (const [sectionId, members] of groups.entries()) {
-    const targetSection = (document.sections as JsonRecord[]).find((item) => item.id === sectionId)!;
-    const newId = sectionId === originSection.id ? noteId : `scope-${canonicalSha256([noteId, sectionId]).slice(0, 24)}`;
+    const targetSection = (document.sections as JsonRecord[]).find(
+      (item) => item.id === sectionId,
+    )!;
+    const newId =
+      sectionId === originSection.id
+        ? noteId
+        : `scope-${canonicalSha256([noteId, sectionId]).slice(0, 24)}`;
     if (newId !== noteId && components.has(newId)) {
       adjustments.push({ code: 'SCOPE_NOTE_REVIEW_REQUIRED', path: '/sections' });
       continue;
@@ -128,13 +150,27 @@ export function refreshScopeAnnotations(
   const components = indexComponentsBySection(document);
   for (const [noteId, note] of Object.entries(notes)) {
     const location = components.get(noteId);
-    if (!location || location.component.props?.body !== note.body) continue;
+    if (!location || location.component.props?.body !== note.body) {
+      continue;
+    }
     const { section, component: text } = location;
     const position = (section.components as JsonRecord[]).indexOf(text);
-    if (position < 0) continue;
+    if (position < 0) {
+      continue;
+    }
     const groups = collectValidNoteGroups(document, note, components, adjustments);
     section.components.splice(position, 1);
-    placeRefreshedNoteGroups(document, noteId, section, text, position, groups, components, retained, adjustments);
+    placeRefreshedNoteGroups(
+      document,
+      noteId,
+      section,
+      text,
+      position,
+      groups,
+      components,
+      retained,
+      adjustments,
+    );
   }
   return { retained, adjustments };
 }

@@ -60,9 +60,15 @@ function checkDimEntry(entry: unknown, path: string, errors: DqeGuardError[]): v
   const validList = (Array.isArray(valList) && valList.length > 0) || isParamRef(valList);
   if (badKeys.length > 0 || !hasDimName || !validList) {
     const reasons: string[] = [];
-    if (badKeys.length > 0) reasons.push(`误用了非法键名 ${badKeys.join('/')}`);
-    if (!hasDimName) reasons.push('缺少非空字符串 dim_name');
-    if (!validList) reasons.push('dim_value_list 必须是非空数组或 { param } 引用（禁止标量）');
+    if (badKeys.length > 0) {
+      reasons.push(`误用了非法键名 ${badKeys.join('/')}`);
+    }
+    if (!hasDimName) {
+      reasons.push('缺少非空字符串 dim_name');
+    }
+    if (!validList) {
+      reasons.push('dim_value_list 必须是非空数组或 { param } 引用（禁止标量）');
+    }
     errors.push({
       type: 'SEMANTIC_ERROR',
       code: 'FILTER_DIMS_INVALID',
@@ -95,9 +101,15 @@ function checkMetricEntry(entry: unknown, path: string, errors: DqeGuardError[])
   const validList = Array.isArray(valList) && valList.length > 0;
   if (badKeys.length > 0 || !hasName || !validList) {
     const reasons: string[] = [];
-    if (badKeys.length > 0) reasons.push(`误用了非法键名 ${badKeys.join('/')}`);
-    if (!hasName) reasons.push('缺少非空字符串 metric_name');
-    if (!validList) reasons.push('metric_value_list 必须是非空数组（严禁传数字/字符串标量）');
+    if (badKeys.length > 0) {
+      reasons.push(`误用了非法键名 ${badKeys.join('/')}`);
+    }
+    if (!hasName) {
+      reasons.push('缺少非空字符串 metric_name');
+    }
+    if (!validList) {
+      reasons.push('metric_value_list 必须是非空数组（严禁传数字/字符串标量）');
+    }
     errors.push({
       type: 'SEMANTIC_ERROR',
       code: 'FILTER_METRICS_INVALID',
@@ -111,11 +123,15 @@ function checkMetricEntry(entry: unknown, path: string, errors: DqeGuardError[])
 }
 
 function checkObjectFieldEntry(entry: unknown, path: string, errors: DqeGuardError[]): void {
-  if (!isObj(entry)) return;
+  if (!isObj(entry)) {
+    return;
+  }
   const hasName = typeof entry.field_name === 'string' && entry.field_name.trim().length > 0;
   const valList = entry.value_list;
   const validList = (Array.isArray(valList) && valList.length > 0) || isParamRef(valList);
-  if (hasName && validList) return;
+  if (hasName && validList) {
+    return;
+  }
   errors.push({
     type: 'SEMANTIC_ERROR',
     code: 'FILTER_DIMS_INVALID',
@@ -127,7 +143,9 @@ function checkObjectFieldEntry(entry: unknown, path: string, errors: DqeGuardErr
 }
 
 export function collectDqeDslFilterErrors(dsl: unknown, basePath: string): DqeGuardError[] {
-  if (!isObj(dsl) || !isObj(dsl.filter)) return [];
+  if (!isObj(dsl) || !isObj(dsl.filter)) {
+    return [];
+  }
   const filter = dsl.filter;
   const errors: DqeGuardError[] = [];
   if (Array.isArray(filter.dims)) {
@@ -146,26 +164,40 @@ export function collectDqeDslFilterErrors(dsl: unknown, basePath: string): DqeGu
   return errors;
 }
 
-function collectQueryDsls(query: JsonObj, basePath: string, out: Array<{ dsl: unknown; path: string }>): void {
+function collectQueryDsls(
+  query: JsonObj,
+  basePath: string,
+  out: Array<{ dsl: unknown; path: string }>,
+): void {
   const pushBody = (body: unknown, bodyPath: string) => {
-    if (!isObj(body) || !Array.isArray(body.dsl_list)) return;
+    if (!isObj(body) || !Array.isArray(body.dsl_list)) {
+      return;
+    }
     body.dsl_list.forEach((dsl, i) => out.push({ dsl, path: `${bodyPath}/dsl_list/${i}` }));
   };
   pushBody(query.body, `${basePath}/body`);
   for (const modeKey of ['queryModes', 'timeModes'] as const) {
     const modeObj = query[modeKey];
-    if (!isObj(modeObj) || !isObj(modeObj.cases)) continue;
+    if (!isObj(modeObj) || !isObj(modeObj.cases)) {
+      continue;
+    }
     for (const [caseName, caseVal] of Object.entries(modeObj.cases)) {
-      if (isObj(caseVal)) pushBody(caseVal.body, `${basePath}/${modeKey}/cases/${caseName}/body`);
+      if (isObj(caseVal)) {
+        pushBody(caseVal.body, `${basePath}/${modeKey}/cases/${caseName}/body`);
+      }
     }
   }
 }
 
 export function collectDocumentDqeFilterErrors(document: unknown): DqeGuardError[] {
-  if (!isObj(document) || !isObj(document.dataSources)) return [];
+  if (!isObj(document) || !isObj(document.dataSources)) {
+    return [];
+  }
   const errors: DqeGuardError[] = [];
   for (const [dsId, ds] of Object.entries(document.dataSources)) {
-    if (!isObj(ds) || !isObj(ds.source) || !isObj(ds.source.query)) continue;
+    if (!isObj(ds) || !isObj(ds.source) || !isObj(ds.source.query)) {
+      continue;
+    }
     const dsls: Array<{ dsl: unknown; path: string }> = [];
     collectQueryDsls(ds.source.query, `/dataSources/${dsId}/source/query`, dsls);
     for (const item of dsls) {
@@ -176,44 +208,72 @@ export function collectDocumentDqeFilterErrors(document: unknown): DqeGuardError
 }
 
 function collectFilterGroupTrustedIds(node: unknown, out: Set<string>): void {
-  if (!node || typeof node !== 'object') return;
+  if (!node || typeof node !== 'object') {
+    return;
+  }
   if (Array.isArray(node)) {
-    for (const item of node) collectFilterGroupTrustedIds(item, out);
+    for (const item of node) {
+      collectFilterGroupTrustedIds(item, out);
+    }
     return;
   }
   const obj = node as JsonObj;
   if (obj.type === 'filterGroup' && isObj(obj.props)) {
     const fid = typeof obj.props.filterId === 'string' ? obj.props.filterId : '';
     const hasOpts = Array.isArray(obj.props.options) && obj.props.options.length > 0;
-    if (fid && hasOpts) out.add(fid);
+    if (fid && hasOpts) {
+      out.add(fid);
+    }
   }
-  for (const val of Object.values(obj)) collectFilterGroupTrustedIds(val, out);
+  for (const val of Object.values(obj)) {
+    collectFilterGroupTrustedIds(val, out);
+  }
 }
 
 function collectQueryFilterDeps(q: JsonObj, deps: Set<string>): void {
-  if (isObj(q.filterBindings)) for (const id of Object.keys(q.filterBindings)) deps.add(id);
+  if (isObj(q.filterBindings)) {
+    for (const id of Object.keys(q.filterBindings)) {
+      deps.add(id);
+    }
+  }
   for (const modeKey of ['queryModes', 'timeModes'] as const) {
     const m = q[modeKey];
-    if (!isObj(m)) continue;
-    if (typeof m.filterId === 'string') deps.add(m.filterId);
-    if (!isObj(m.cases)) continue;
+    if (!isObj(m)) {
+      continue;
+    }
+    if (typeof m.filterId === 'string') {
+      deps.add(m.filterId);
+    }
+    if (!isObj(m.cases)) {
+      continue;
+    }
     for (const c of Object.values(m.cases)) {
       if (isObj(c) && isObj(c.filterBindings)) {
-        for (const id of Object.keys(c.filterBindings)) deps.add(id);
+        for (const id of Object.keys(c.filterBindings)) {
+          deps.add(id);
+        }
       }
     }
   }
 }
 
 function collectVisibilityFilterDeps(node: unknown, deps: Set<string>): void {
-  if (!node || typeof node !== 'object') return;
+  if (!node || typeof node !== 'object') {
+    return;
+  }
   if (Array.isArray(node)) {
-    for (const item of node) collectVisibilityFilterDeps(item, deps);
+    for (const item of node) {
+      collectVisibilityFilterDeps(item, deps);
+    }
     return;
   }
   const obj = node as JsonObj;
-  if (typeof obj.filter === 'string') deps.add(obj.filter);
-  for (const val of Object.values(obj)) collectVisibilityFilterDeps(val, deps);
+  if (typeof obj.filter === 'string') {
+    deps.add(obj.filter);
+  }
+  for (const val of Object.values(obj)) {
+    collectVisibilityFilterDeps(val, deps);
+  }
 }
 
 function collectFilterDependencyIds(document: JsonObj): Set<string> {
@@ -229,21 +289,31 @@ function collectFilterDependencyIds(document: JsonObj): Set<string> {
 }
 
 export function collectUntrustedDimensionBlockingErrors(document: unknown): DqeGuardError[] {
-  if (!isObj(document) || !Array.isArray(document.filters)) return [];
+  if (!isObj(document) || !Array.isArray(document.filters)) {
+    return [];
+  }
   const trustedByGroup = new Set<string>();
   collectFilterGroupTrustedIds(document.sections, trustedByGroup);
   const deps = collectFilterDependencyIds(document);
   const errors: DqeGuardError[] = [];
 
   document.filters.forEach((raw, idx) => {
-    if (!isObj(raw) || raw.type !== 'dimension') return;
-    if (raw.visible === false) return;
+    if (!isObj(raw) || raw.type !== 'dimension') {
+      return;
+    }
+    if (raw.visible === false) {
+      return;
+    }
     const id = typeof raw.id === 'string' ? raw.id : '';
-    if (!id || !deps.has(id)) return;
+    if (!id || !deps.has(id)) {
+      return;
+    }
     const isHierarchy = Array.isArray(raw.hierarchy) && raw.hierarchy.length >= 2;
     const hasOptions = Array.isArray(raw.options) && raw.options.length > 0;
     const hasCandidates = isObj(raw.candidates);
-    if (isHierarchy || hasOptions || hasCandidates || trustedByGroup.has(id)) return;
+    if (isHierarchy || hasOptions || hasCandidates || trustedByGroup.has(id)) {
+      return;
+    }
 
     errors.push({
       type: 'SEMANTIC_ERROR',
@@ -260,17 +330,23 @@ export function collectUntrustedDimensionBlockingErrors(document: unknown): DqeG
 }
 
 export function collectGroupedFieldsAuthoringErrors(document: unknown): DqeGuardError[] {
-  if (!isObj(document) || !isObj(document.dataSources)) return [];
+  if (!isObj(document) || !isObj(document.dataSources)) {
+    return [];
+  }
   const errors: DqeGuardError[] = [];
   for (const [dsId, ds] of Object.entries(document.dataSources)) {
-    if (!isObj(ds) || !isObj(ds.fields)) continue;
+    if (!isObj(ds) || !isObj(ds.fields)) {
+      continue;
+    }
     const fields = ds.fields;
     const dims = isObj(fields.dimensions) ? fields.dimensions : undefined;
     const meas = isObj(fields.measures) ? fields.measures : undefined;
     const isGrouped =
-      (('dimensions' in fields && typeof dims?.type !== 'string') ||
-        ('measures' in fields && typeof meas?.type !== 'string'));
-    if (!isGrouped) continue;
+      ('dimensions' in fields && typeof dims?.type !== 'string') ||
+      ('measures' in fields && typeof meas?.type !== 'string');
+    if (!isGrouped) {
+      continue;
+    }
     const encodedId = dsId.replaceAll('~', '~0').replaceAll('/', '~1');
     errors.push({
       type: 'SEMANTIC_ERROR',

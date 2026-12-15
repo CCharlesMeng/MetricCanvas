@@ -164,7 +164,9 @@ export const DATA_OPERATIONS = {
 };
 
 function extractAllowedFields(parentSchema: unknown): string[] | undefined {
-  if (!isRecord(parentSchema) || !isRecord(parentSchema.properties)) return undefined;
+  if (!isRecord(parentSchema) || !isRecord(parentSchema.properties)) {
+    return undefined;
+  }
   return Object.keys(parentSchema.properties).sort();
 }
 
@@ -292,27 +294,27 @@ function isNullableObjectOneOf(error: ErrorObject): boolean {
   return error.schema.some((branch) => isRecord(branch) && branch.type === 'null');
 }
 
-function unwrapNullableOneOf(
-  error: ErrorObject,
-  rawErrors: readonly ErrorObject[],
-): ErrorObject[] {
+function unwrapNullableOneOf(error: ErrorObject, rawErrors: readonly ErrorObject[]): ErrorObject[] {
   const prefix = error.instancePath ? `${error.instancePath}/` : '/';
   const inner = rawErrors.filter((candidate) => {
-    if (candidate === error || candidate.keyword === 'if') return false;
+    if (candidate === error || candidate.keyword === 'if') {
+      return false;
+    }
     if (candidate.instancePath === error.instancePath) {
       const params = candidate.params as { type?: unknown };
-      return !(candidate.keyword === 'type' && params.type === 'null') && candidate.keyword !== 'oneOf';
+      return (
+        !(candidate.keyword === 'type' && params.type === 'null') && candidate.keyword !== 'oneOf'
+      );
     }
     return candidate.instancePath.startsWith(prefix);
   });
   return inner.length > 0 ? inner : [error];
 }
 
-function inputIssues(
-  validator: ValidateFunction,
-  value: unknown,
-): Array<Record<string, unknown>> {
-  if (validator(value)) return [];
+function inputIssues(validator: ValidateFunction, value: unknown): Array<Record<string, unknown>> {
+  if (validator(value)) {
+    return [];
+  }
   const rawErrors = validator.errors ?? [];
   const expanded = topLevelErrors(rawErrors).flatMap((error) =>
     isNullableObjectOneOf(error) ? unwrapNullableOneOf(error, rawErrors) : [error],
@@ -378,9 +380,7 @@ type ParsedExecutionsResult =
 function normalizeExecutionItem(
   item: Record<string, unknown>,
   index: number,
-):
-  | { ok: true; value: DqeExecutionResult }
-  | { ok: false; diagnostic: Record<string, unknown> } {
+): { ok: true; value: DqeExecutionResult } | { ok: false; diagnostic: Record<string, unknown> } {
   if (Object.hasOwn(item, 'data')) {
     if (typeof item.code === 'string' && item.code !== 'SUCCESS') {
       const retDesc =
@@ -443,8 +443,7 @@ export function runDataOperation(operation: string, value: unknown): DataOperati
       diagnostics: [{ code: 'OPERATION_UNSUPPORTED', path: '' }],
     };
   }
-  const validator =
-    operation === 'query.prepare' ? queryInputValidator : normalizeInputValidator;
+  const validator = operation === 'query.prepare' ? queryInputValidator : normalizeInputValidator;
   const issues = inputIssues(validator, value);
   if (issues.length > 0) {
     return { status: 'error', data: {}, diagnostics: issues };

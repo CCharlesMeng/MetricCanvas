@@ -62,7 +62,10 @@ export function blockComponent(
   );
 }
 
-function validationDiagnostics(issues: readonly PageContractIssue[], blockId?: string): JsonRecord[] {
+function validationDiagnostics(
+  issues: readonly PageContractIssue[],
+  blockId?: string,
+): JsonRecord[] {
   return issues.map((issue) => ({
     code: issue.type,
     path: issue.path,
@@ -145,7 +148,10 @@ function trialComponent(
       Object.assign(trial.dataSources, referencedDefinitions(sources, root));
     }
   }
-  trial.sections.push({ ...clone(target), components: [...clone(target.components), clone(component)] });
+  trial.sections.push({
+    ...clone(target),
+    components: [...clone(target.components), clone(component)],
+  });
   const issues = validatePageDocument(trial, evaluation);
   if (issues.length > 0) {
     throw new ComponentValidationError(issues);
@@ -166,7 +172,8 @@ function composeBlock(
   multislot: boolean,
   composeAdjustments: JsonRecord[],
 ): JsonRecord {
-  const schema = multislot && 'tableSlots' in block ? MULTISLOT_BLOCK : RESULT_SECTION.properties.blocks.items;
+  const schema =
+    multislot && 'tableSlots' in block ? MULTISLOT_BLOCK : RESULT_SECTION.properties.blocks.items;
   if (!isSchemaValid(schema, block)) {
     throw new StructureError('STRUCTURE_BLOCK_INVALID');
   }
@@ -181,7 +188,11 @@ function composeBlock(
   });
   trialComponent(document, target, component, sources, combinations, evaluation);
   target.components.push(component);
-  if ((component.type === 'pieChart' || block.match) && record && incompleteInitial(sources[block.source]!, record)) {
+  if (
+    (component.type === 'pieChart' || block.match) &&
+    record &&
+    incompleteInitial(sources[block.source]!, record)
+  ) {
     delete sources[block.source]!.source.initial;
   }
   const adjustments = [
@@ -212,7 +223,9 @@ function composeSection(
   composeAdjustments: JsonRecord[],
 ): JsonRecord[] {
   const target: JsonRecord = { id: clone(section.id) };
-  if ('title' in section) target.title = clone(section.title);
+  if ('title' in section) {
+    target.title = clone(section.title);
+  }
   target.container = section.container ?? 'panel';
   target.components = [];
 
@@ -329,7 +342,14 @@ export function composeCandidate(
       {
         id: 'header',
         container: 'plain',
-        components: [{ id: 'page-header', type: 'reportHeader', layout: { span: 12 }, props: { title: request.title } }],
+        components: [
+          {
+            id: 'page-header',
+            type: 'reportHeader',
+            layout: { span: 12 },
+            props: { title: request.title },
+          },
+        ],
       },
     ],
   };
