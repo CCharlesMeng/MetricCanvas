@@ -15,14 +15,20 @@ import {
 import { readFileSync } from 'node:fs';
 import { effectiveDqeItem } from '@metriccanvas/data-execution/dqe';
 import { parsePage, resolvePageParams as resolveDocument } from '@metriccanvas/page';
-import { type JsonValue, type Page, type EffectiveQuery } from '@metriccanvas/page/internal';
+import {
+  type JsonObject,
+  type JsonValue,
+  type Page,
+  type EffectiveQuery,
+} from '@metriccanvas/page/internal';
 import legacy from '../../../page/fixtures/contract-valid/dimension-params-page.json';
 import fixture from '../../../page/fixtures/contract-valid/inline-params-page.json';
 import {
   initializePageParams as __m_initializePageParams_2,
   resolvePageParams as __m_resolvePageParams_2,
 } from '../src/page-params';
-import { requiredFixture } from './required-fixture';
+import { type FixtureBatch, requiredFixture } from './required-fixture';
+import type { PageDataSnapshots } from '../src/orchestrator';
 
 describe('page-params', (): void => {
   const declarations = [
@@ -245,7 +251,7 @@ describe('grouped-params', (): void => {
     const stop = orchestrate(
       loaded,
       {
-        fetchData: async (q) => {
+        fetchData: async (q): Promise<FixtureBatch<never>> => {
           requests.push(q);
           return { rows: [], totalCount: 0 };
         },
@@ -359,7 +365,7 @@ describe('grouped-params', (): void => {
     }
     expect(JSON.stringify(parsed.page.sections)).toContain('2027-01 至 2027-06');
     const loaded = initializePageParams(parsed.page, bootstrap.params);
-    const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
+    const fetchData = vi.fn(async (): Promise<FixtureBatch<never>> => ({ rows: [], totalCount: 0 }));
     const stop = orchestrate(
       loaded,
       { fetchData },
@@ -397,7 +403,7 @@ describe('param-initialization', (): void => {
     const stream = orchestrate(
       page,
       {
-        fetchData: async (q) => {
+        fetchData: async (q): Promise<FixtureBatch<{ region: string; gmv: number }>> => {
           queries.push(effectiveDqeItem(q) as { filter: { dims?: unknown[] } });
           return {
             rows: [{ region: JSON.stringify(effectiveDqeItem(q).filter), gmv: 1 }],
@@ -466,11 +472,16 @@ describe('param-initialization', (): void => {
     const state = createFilterState(values);
     const stream = orchestrate(
       page,
-      { fetchData: async () => ({ rows: [{ region: 'EU|NA', gmv: 1 }], totalCount: 1 }) },
+      {
+        fetchData: async (): Promise<FixtureBatch<{ region: string; gmv: number }>> => ({
+          rows: [{ region: 'EU|NA', gmv: 1 }],
+          totalCount: 1,
+        }),
+      },
       state,
     );
     let snapshots: import('../src').PageDataSnapshots = new Map();
-    const dispose = stream.subscribe((value) => (snapshots = value));
+    const dispose = stream.subscribe((value): PageDataSnapshots => (snapshots = value));
     try {
       await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       expect(snapshots.get('sales')).toMatchObject({
@@ -509,7 +520,7 @@ describe('inline-param-initialization', (): void => {
     if (tokenSource.type !== 'query') {
       throw Error('query');
     }
-    expect(() =>
+    expect((): JsonObject =>
       effectiveDqeItem({ ...tokenSource.query, fieldMappings: {}, filterValues: [] } as Parameters<
         typeof effectiveDqeItem
       >[0]),

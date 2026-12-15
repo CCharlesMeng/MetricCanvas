@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import type { Component, DataSnapshot, Row, TableComponent } from '@metriccanvas/page/internal';
-import { transformSync } from 'esbuild';
+import { type TransformResult, transformSync } from 'esbuild';
 import { compile } from 'svelte/compiler';
 import { describe, expect, it, vi } from 'vitest';
 import {
@@ -16,7 +16,7 @@ import {
   Table,
   TextBlock,
 } from '../../widgets/src';
-import type { NamedDataSlots } from '../../widgets/src/internal';
+import type { TextBlockLink, NamedDataSlots } from '../../widgets/src/internal';
 import { AiSummary, AiSummaryView } from '../src/ai-summary';
 import {
   COMPONENT_DISPATCH,
@@ -484,9 +484,9 @@ describe('dispatch parity per component family', (): void => {
       table: (): undefined => undefined,
       onchartclick: (): undefined => undefined,
       onmetriclink: (): undefined => undefined,
-      metricHref: () => (): undefined => undefined,
+      metricHref: (): (() => undefined) => (): undefined => undefined,
       map: (): 'world' => 'world',
-      textLinks: () => [{ label: '详情', href: '/d' }] as unknown as RenderEntry['textLinks'],
+      textLinks: (): TextBlockLink[] => [{ label: '详情', href: '/d' }] as unknown as RenderEntry['textLinks'],
     };
     const childComponent = plan.component.props.components[1];
     const childEntry = nestedRenderEntry(nested, childComponent);
@@ -782,7 +782,10 @@ describe('ComponentRenderer.svelte structural & compilation invariants', (): voi
 
     for (const generate of ['client', 'server'] as const) {
       const result = compile(source, { filename: filename.pathname, generate });
-      expect(() => transformSync(result.js.code, { loader: 'js', format: 'esm' })).not.toThrow();
+      expect(
+        (): TransformResult<{ loader: 'js'; format: 'esm' }> =>
+          transformSync(result.js.code, { loader: 'js', format: 'esm' }),
+      ).not.toThrow();
     }
   });
 

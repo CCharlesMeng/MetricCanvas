@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildFilterTree, nodeState, toggleNodeValues } from '../../src/filters/tree';
+import {
+  type FilterTreeNode,
+  buildFilterTree,
+  nodeState,
+  toggleNodeValues,
+} from '../../src/filters/tree';
 
 /** 候选值样例:'/' 分隔符约定的两级层级 + 一个无分隔符的平面值 */
 const options = ['华东/上海', '华东/杭州', '华北/北京', '海外'];
@@ -111,7 +116,7 @@ describe('explicit stable-code parent tree', (): void => {
       { value: 'a', label: 'a', parentValue: 'a' },
     ],
   ])('rejects malformed complete batches', (...batch): void => {
-    expect(() => buildFilterTree(batch)).toThrow();
+    expect((): FilterTreeNode[] => buildFilterTree(batch)).toThrow();
   });
 });
 

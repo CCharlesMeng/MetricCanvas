@@ -4,7 +4,7 @@ import { type Page, parsePage } from '@metriccanvas/page';
 import type { TableComponent } from '@metriccanvas/page/internal';
 import { createTableController } from '../../src/table/controller';
 import { orchestrate } from '../../../runtime/src/orchestrator';
-import { requiredFixture } from '../../../runtime/tests/required-fixture';
+import { type FixtureBatch, requiredFixture } from '../../../runtime/tests/required-fixture';
 import type { PageSnapshotStream } from '../../../runtime/src';
 
 function fixture(): { page: Page; table: TableComponent } {
@@ -58,7 +58,7 @@ it('preserves query initial reuse and keeps execution view unchanged for remote 
   }
   delete source.resultScope;
   table.props.pagination = { mode: 'query' };
-  const fetchData = vi.fn(async () => ({ rows: [], totalCount: 0 }));
+  const fetchData = vi.fn(async (): Promise<FixtureBatch<never>> => ({ rows: [], totalCount: 0 }));
   const stream = orchestrate(page, { fetchData });
   const stop = stream.subscribe((): void => {});
   const controller = createTableController(

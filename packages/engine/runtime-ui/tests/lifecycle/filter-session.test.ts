@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RuntimeDataGateway } from '../../../runtime/src';
 import type { RuntimeNavigation, RuntimeViewEvent } from '../../src/types';
 import { createLifecycleHarness, validInlineDocument } from './harness';
-import { requiredFixture } from '../../../runtime/tests/required-fixture';
+import { type FixtureBatch, requiredFixture } from '../../../runtime/tests/required-fixture';
 
 function deferred<T>(): {
   promise: Promise<T>;
@@ -259,7 +259,12 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
 
   // 快速切页：run() 在首个异步接缝前被第二次 run() 取代，旧页面既不发查询也不发事件。
   it('drops a run() superseded before its first await without querying or emitting for the old page', async (): Promise<void> => {
-    const fetchData = vi.fn(async () => ({ rows: [{ amount: 1 }], totalCount: 1 }));
+    const fetchData = vi.fn(
+      async (): Promise<FixtureBatch<{ amount: number }>> => ({
+        rows: [{ amount: 1 }],
+        totalCount: 1,
+      }),
+    );
     const h = createLifecycleHarness();
     const emit = (e: RuntimeViewEvent): number => h.events.push(e);
     const first = h.lifecycle.run(
@@ -481,7 +486,12 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
     const replaceSearch = vi.fn();
     const navigation: RuntimeNavigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });
-    const fetchData = vi.fn(async () => ({ rows: [{ amount: 5 }], totalCount: 1 }));
+    const fetchData = vi.fn(
+      async (): Promise<FixtureBatch<{ amount: number }>> => ({
+        rows: [{ amount: 5 }],
+        totalCount: 1,
+      }),
+    );
     const gateway: RuntimeDataGateway = { fetchData };
     const document = regionQueryDocument('host-url-page');
     const emit = (e: RuntimeViewEvent): number => h.events.push(e);

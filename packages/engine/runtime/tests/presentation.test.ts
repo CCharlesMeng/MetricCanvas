@@ -244,7 +244,7 @@ describe('chart-series-visibility', (): void => {
       const chart = projectedChart(program, context);
       expect(chart.props.series.map((series): string | undefined => series.label)).toEqual(['销售额', '目标额']);
       const hidden = mixed(chart.props, data);
-      expect(seriesOf(hidden).map((series) => series.name)).toEqual(['销售额', '目标额']);
+      expect(seriesOf(hidden).map((series): string | number | undefined => series.name)).toEqual(['销售额', '目标额']);
       expect(hidden.legend).toMatchObject({ data: ['销售额', '目标额'] });
       expect(hidden.yAxis).toEqual([
         expect.any(Object),
@@ -286,7 +286,7 @@ describe('chart-series-visibility', (): void => {
       data,
     );
     const hidden = mixed(projectedChart(program, input()).props, data);
-    expect(seriesOf(hidden).map((series) => series.name)).toEqual(['销售额', '达成率']);
+    expect(seriesOf(hidden).map((series): string | number | undefined => series.name)).toEqual(['销售额', '达成率']);
     expect(seriesOf(hidden)[1]).toMatchObject({
       lineStyle: { width: 4 },
       itemStyle: seriesOf(visible)[2].itemStyle,
@@ -397,7 +397,7 @@ describe('chart-series-visibility', (): void => {
     };
     const props = projectChartSeries(declaration, (series): boolean => !series.visibleWhen);
     const result = mixed(props, data);
-    expect(seriesOf(result).map((series) => series.name)).toEqual(['C', 'A']);
+    expect(seriesOf(result).map((series): string | number | undefined => series.name)).toEqual(['C', 'A']);
     expect(seriesOf(result).map((series) => series.itemStyle?.color)).toEqual([
       '#333333',
       '#111111',
@@ -415,7 +415,7 @@ describe('chart-series-visibility', (): void => {
     });
     const program = compilePresentation(page);
     const hidden = mixed(projectedChart(program, input('global')).props, data);
-    expect(seriesOf(hidden).map((series) => series.name)).toEqual(['销售额（元）', '目标额（元）']);
+    expect(seriesOf(hidden).map((series): string | number | undefined => series.name)).toEqual(['销售额（元）', '目标额（元）']);
     expect(hidden.legend).toMatchObject({ data: ['销售额（元）', '目标额（元）'] });
   });
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MainDataSlots, MetricDataSlots } from '../src/shared/component-data';
 import {
+  type ValueColor,
   valueColor,
   changeValueColor,
   tableValueColor,
@@ -67,7 +68,7 @@ describe('numeric color rules', (): void => {
   });
   it('maps raw sign independently from display format and keeps zero/missing ordinary', (): void => {
     const rule = { mode: 'sign', positive: 'red', negative: 'green' } as const;
-    expect([2, -2, 0, 0.00001, null, undefined].map((value) => valueColor(value, rule))).toEqual([
+    expect([2, -2, 0, 0.00001, null, undefined].map((value): ValueColor => valueColor(value, rule))).toEqual([
       'red',
       'green',
       undefined,
@@ -79,7 +80,7 @@ describe('numeric color rules', (): void => {
   });
   it('fixed color includes zero and excludes missing values', (): void => {
     for (const color of ['red', 'green'] as const) {
-      expect([2, -2, 0].map((value) => valueColor(value, { mode: 'fixed', color }))).toEqual([
+      expect([2, -2, 0].map((value): ValueColor => valueColor(value, { mode: 'fixed', color }))).toEqual([
         color,
         color,
         color,

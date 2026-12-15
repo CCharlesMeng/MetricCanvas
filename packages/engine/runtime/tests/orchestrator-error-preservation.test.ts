@@ -1,7 +1,10 @@
 import type { Page } from '@metriccanvas/page';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({
+const mocks = vi.hoisted((): {
+  debugWarn: import('vitest').Mock;
+  readOverride: (() => AsyncGenerator<never>) | undefined;
+} => ({
   debugWarn: vi.fn(),
   readOverride: undefined as (() => AsyncGenerator<never>) | undefined,
 }));
@@ -14,7 +17,7 @@ vi.mock('@metriccanvas/data-execution/runtime', async (importOriginal) => {
     createSourceProgram: (
       page: Parameters<typeof actual.createSourceProgram>[0],
       config: Parameters<typeof actual.createSourceProgram>[1],
-    ) => {
+    ): ReturnType<typeof actual.createSourceProgram> => {
       const program = actual.createSourceProgram(page, config);
       if (!mocks.readOverride) {
         return program;

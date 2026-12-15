@@ -1,7 +1,7 @@
 import { DqeGatewayError } from '@metriccanvas/data-execution/dqe';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const warnSpy = vi.hoisted(() => vi.fn());
+const warnSpy = vi.hoisted((): import('vitest').Mock => vi.fn());
 
 vi.mock('@metriccanvas/data-execution/runtime', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@metriccanvas/data-execution/runtime')>();

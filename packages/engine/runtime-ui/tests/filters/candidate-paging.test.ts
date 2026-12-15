@@ -5,20 +5,26 @@ import {
   type CandidatePages,
 } from '../../src/filters/candidate-paging';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
+import type { FilterCandidatesResult } from '@metriccanvas/data-execution';
 
-function requestWindow(key: string) {
-  const requests: Array<{
-    offset: number;
-    search: string;
-    signal: AbortSignal;
-    finish: (value: string) => void;
-  }> = [];
+interface PendingCandidatePage {
+  offset: number;
+  search: string;
+  signal: AbortSignal;
+  finish: (value: string) => void;
+}
+
+function requestWindow(key: string): {
+  reader: CandidatePageReader;
+  requests: PendingCandidatePage[];
+} {
+  const requests: PendingCandidatePage[] = [];
   const reader: CandidatePageReader = {
     key,
     filterId: 'service',
     sourceId: 'service-options',
     limit: 1,
-    read(offset, search, signal) {
+    read(offset, search, signal): Promise<FilterCandidatesResult> {
       return new Promise((resolve): number =>
         requests.push({
           offset,
@@ -117,7 +123,7 @@ it('keeps external cancellation silent without marking candidate paging as error
     filterId: 'service',
     sourceId: 'service-options',
     limit: 10,
-    read: () =>
+    read: (): Promise<FilterCandidatesResult> =>
       Promise.reject(
         Object.assign(new Error('signal is aborted without reason'), { name: 'AbortError' }),
       ),

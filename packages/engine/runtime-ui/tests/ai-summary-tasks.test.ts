@@ -23,7 +23,7 @@ function input(key: string, owner = 'report/revenue'): AiSummaryGenerationInput 
     },
   };
 }
-function deferred() {
+function deferred(): { promise: Promise<string>; resolve: (text: string) => void } {
   let resolve!: (text: string) => void;
   const promise = new Promise<string>((done): void => {
     resolve = done;

@@ -7,7 +7,8 @@ import { prepareHierarchyExport } from '../src/table/export/hierarchy';
 import { encodeWorkbookTables } from '../src/table/export/workbook';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
 import type { FilterValue } from '@metriccanvas/data-execution/runtime';
-import type { DataGatewayResult } from '@metriccanvas/data-execution';
+import type { FilterCandidatesResult, DataGatewayResult } from '@metriccanvas/data-execution';
+import type { WorkbookTable } from '../src/table/export/workbook-sheet';
 function state(filters: ReturnType<typeof choose>) {
   const table: TableViewState = {
     pageIndex: 1,
@@ -153,7 +154,7 @@ it('rejects hidden parent association columns and ambiguous lookup results', asy
       op: 'containsAny',
       values: ['cloud'],
     };
-    const run = (value?: string) =>
+    const run = (value?: string): Promise<WorkbookTable[]> =>
       prepareHierarchyExport({
         page,
         component: table,
@@ -245,7 +246,7 @@ it('allows an empty child and rejects an incomplete child receipt', async (): Pr
       return sim.gateway.fetchData(...args);
     },
   };
-  const run = () =>
+  const run = (): Promise<WorkbookTable[]> =>
     prepareHierarchyExport({
       page,
       component: table,
@@ -354,7 +355,7 @@ it('times out the whole job even when a candidate adapter ignores abort', async 
     async fetchData(): Promise<never> {
       throw Error('unexpected query');
     },
-    fetchFilterCandidates: () => new Promise((): void => {}),
+    fetchFilterCandidates: (): Promise<FilterCandidatesResult> => new Promise((): void => {}),
   };
   vi.useFakeTimers();
   try {

@@ -12,6 +12,7 @@ import { createPagedJoinPreview } from '../../../../../apps/playground/fixtures/
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
 import type { Component, DisplaySnapshot } from '@metriccanvas/page/internal';
 import type { PageSnapshotStream } from '../../../runtime/src';
+import type { ColumnCandidatesSnapshot } from '../../../runtime/src/internal';
 
 it('automatically reads supplementary-member candidates on idle and reuses them on open', async (): Promise<void> => {
   const parsed = parsePage(joinFixture);
@@ -199,7 +200,7 @@ it('refreshes only affected candidates and isolates same-source table state', as
   );
   try {
     controller.candidateBinding(first).oncandidateopen('office', true);
-    const snapshot = () => controller.candidateBinding(first).columnCandidates.office;
+    const snapshot = (): ColumnCandidatesSnapshot => controller.candidateBinding(first).columnCandidates.office;
     await vi.waitFor((): void => expect(snapshot()?.totalCount).toBe(64));
     const before = snapshot();
     controller.header(first, 'office', { mode: 'select', values: ['办事处64'] });

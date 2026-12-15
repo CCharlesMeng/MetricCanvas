@@ -94,7 +94,7 @@ describe('compute', (): void => {
       for (const onZeroDenominator of ['null', 'zero'] as const) {
         const unscaled = rates(ratioOp(onZeroDenominator));
         expect(rates(ratioOp(onZeroDenominator, 100))).toEqual(
-          unscaled.map((value) => (typeof value === 'number' ? value * 100 : value)),
+          unscaled.map((value): FieldValue => (typeof value === 'number' ? value * 100 : value)),
         );
       }
 

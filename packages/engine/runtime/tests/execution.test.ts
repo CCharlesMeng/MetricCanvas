@@ -27,7 +27,7 @@ import inlineReportDocument from '../../../page/fixtures/contract-valid/inline-r
 import mixedPageDocument from '../../../page/fixtures/contract-valid/mixed-page.json';
 import queryDashboardDocument from '../../../page/fixtures/contract-valid/query-dashboard.json';
 import tokensReportDocument from '../../../../pages/business/report/tokens/tokens-report.json';
-import { requiredFixture } from './required-fixture';
+import { type FixtureBatch, requiredFixture } from './required-fixture';
 
 describe('execution', (): void => {
   const fixtures = JSON.parse(
@@ -68,7 +68,7 @@ describe('execution', (): void => {
       if (!parsed.ok) {
         throw new Error('invalid fixture');
       }
-      const gateway = { fetchData: vi.fn(async () => ({ rows: [] })) };
+      const gateway = { fetchData: vi.fn(async (): Promise<{ rows: never[] }> => ({ rows: [] })) };
       const stream = orchestrate(
         parsed.page,
         gateway,
@@ -243,7 +243,7 @@ describe('execution', (): void => {
       const stop = orchestrate(
         page,
         {
-          fetchData: async (q) => {
+          fetchData: async (q): Promise<FixtureBatch<never>> => {
             calls.push(q);
             return { rows: [], totalCount: 0 };
           },
@@ -296,7 +296,7 @@ describe('execution', (): void => {
     if (!parsed.ok) {
       throw new Error('invalid');
     }
-    const gateway = { fetchData: vi.fn(async () => ({ rows: [] })) };
+    const gateway = { fetchData: vi.fn(async (): Promise<{ rows: never[] }> => ({ rows: [] })) };
     const filters = createFilterState(
       new Map([
         ['changed', { type: 'dimension' as const, dimension: 'region', values: ['different'] }],
@@ -324,7 +324,7 @@ describe('execution', (): void => {
     if (!parsed.ok) {
       throw new Error(JSON.stringify(parsed.errors));
     }
-    const gateway = { fetchData: vi.fn(async () => ({ rows: [{ gmv: 9 }] })) };
+    const gateway = { fetchData: vi.fn(async (): Promise<{ rows: Array<{ gmv: number }> }> => ({ rows: [{ gmv: 9 }] })) };
     let result: PageDataSnapshots = new Map();
     const stop = orchestrate(
       parsed.page,
@@ -417,7 +417,12 @@ describe('execution', (): void => {
         candidates: true,
       });
       const gateway = {
-        fetchData: vi.fn(async () => ({ rows: [{ region: 'fresh', gmv: 1 }], totalCount: 1 })),
+        fetchData: vi.fn(
+          async (): Promise<FixtureBatch<{ region: string; gmv: number }>> => ({
+            rows: [{ region: 'fresh', gmv: 1 }],
+            totalCount: 1,
+          }),
+        ),
       };
       let latest: PageDataSnapshots = new Map();
       const stop = orchestrate(
@@ -497,7 +502,12 @@ describe('execution', (): void => {
         candidates: true,
       });
       const gateway = {
-        fetchData: vi.fn(async () => ({ rows: [{ region: 'fresh', gmv: 1 }], totalCount: 1 })),
+        fetchData: vi.fn(
+          async (): Promise<FixtureBatch<{ region: string; gmv: number }>> => ({
+            rows: [{ region: 'fresh', gmv: 1 }],
+            totalCount: 1,
+          }),
+        ),
       };
       const stream = orchestrate(page, gateway, state, undefined, bootstrap);
       let latest: PageDataSnapshots = new Map();
@@ -609,7 +619,7 @@ describe('dialect-neutrality', (): void => {
 
   function recordingGateway(received: EffectiveQuery[]): DataGateway {
     return {
-      async fetchData(query) {
+      async fetchData(query): Promise<FixtureBatch<{ region: string; revenue: number }>> {
         received.push(query);
         return { rows: [{ region: '华东', revenue: 42 }], totalCount: 1 };
       },
@@ -689,7 +699,7 @@ describe('page-contract-integration', (): void => {
     return document as Page;
   }
 
-  function gatewayReturning(rows: Row[]) {
+  function gatewayReturning(rows: Row[]): { gateway: DataGateway; received: EffectiveQuery[] } {
     const received: EffectiveQuery[] = [];
     const gateway: DataGateway = {
       async fetchData(query) {

@@ -12,6 +12,7 @@ import { createTableController } from '../../src/table/controller';
 import { filterTableRowsByHeaders } from '../../src/table/state';
 import { prepareTableExport } from '../../src/table/export/prepare';
 import type { PageSnapshotStream } from '../../../runtime/src';
+import type { FixtureBatch } from '../../../runtime/tests/required-fixture';
 function fixture(): Page {
   const result = parsePage(
     JSON.parse(
@@ -106,7 +107,7 @@ it('removes only the remote column predicate and keeps fixed business conditions
   };
   const queries: EffectiveQuery[] = [];
   const stream = orchestrate(page, {
-    async fetchData(query) {
+    async fetchData(query): Promise<FixtureBatch<never>> {
       queries.push(query);
       return { rows: [], totalCount: 0 };
     },

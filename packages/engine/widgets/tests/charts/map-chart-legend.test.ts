@@ -214,7 +214,7 @@ describe('mapTooltipRows / mapTooltipMarkup', (): void => {
 });
 
 describe('mapOption · tooltip 追加字段', (): void => {
-  function formatter(option: unknown) {
+  function formatter(option: unknown): ((params: unknown) => string) | undefined {
     return (option as { tooltip: { formatter?: (params: unknown) => string } }).tooltip.formatter;
   }
 

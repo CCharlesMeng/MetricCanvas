@@ -40,7 +40,7 @@ describe('export-mount-plan', (): void => {
     expect(step1[0]).toBe(sections[0]);
 
     const step2 = sliceSectionsForMount(sections, plan, 2);
-    expect(step2.map(s => [s.id, s.components.map(c => c.id)])).toEqual([
+    expect(step2.map((s): Array<string | string[]> => [s.id, s.components.map((c): string => c.id)])).toEqual([
       ['header', ['h1']],
       ['overview', ['m1']],
     ]);
@@ -76,7 +76,7 @@ describe('export-mount-plan', (): void => {
     ]);
 
     const step1 = sliceSectionsForMount(sections, plan, 1);
-    expect(step1[0].components.map(c => c.id)).toEqual(['lead', 'joined-1', 'joined-2']);
+    expect(step1[0].components.map((c): string => c.id)).toEqual(['lead', 'joined-1', 'joined-2']);
     expect(sliceSectionsForMount(sections, plan, 2)).toBe(sections);
   });
 

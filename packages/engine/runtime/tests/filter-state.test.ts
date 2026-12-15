@@ -59,7 +59,7 @@ describe('filter-state', (): void => {
   const june: FilterValue = { type: 'timeRange', from: '2026-06-01', to: '2026-06-30' };
 
   /** 收集订阅推送,便于断言通知次数与内容 */
-  function collect(state: ReturnType<typeof createFilterState>) {
+  function collect(state: ReturnType<typeof createFilterState>): { pushes: FilterValues[]; unsubscribe: () => void } {
     const pushes: FilterValues[] = [];
     const unsubscribe = state.subscribe((values): void => {
       pushes.push(values);
@@ -903,7 +903,7 @@ describe('filter-history', (): void => {
     resolve({ status: 'recorded', operationId: requests[0].operationId, clientSequence: 1 });
     await flush();
     expect(signals[0].aborted).toBe(true);
-    expect(requests.map((r) => [r.actorId, r.clientId, r.clientSequence])).toEqual([
+    expect(requests.map((r): Array<string | number> => [r.actorId, r.clientId, r.clientSequence])).toEqual([
       ['alice', 'instance-a', 1],
       ['bob', 'instance-b', 1],
     ]);

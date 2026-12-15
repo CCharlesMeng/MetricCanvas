@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import fixture from '../../../../page/fixtures/contract-valid/report-date-filters-page.json';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type ReportHeaderComponent,
   collectFilterTextValueReferences,
   resolveParamTextValues,
 } from '@metriccanvas/page/internal';
@@ -95,7 +96,7 @@ describe('filter text presentation and export capture', (): void => {
       shown = filterTextPage(loaded, bindings, values);
     });
     state.write('period-filter', { type: 'timeRange', from: '2026-02', to: '2026-04' });
-    function reportHeader(page: typeof shown) {
+    function reportHeader(page: typeof shown): ReportHeaderComponent {
       const header = page.sections[0].components[0];
       if (header.type !== 'reportHeader') {
         throw Error('header');

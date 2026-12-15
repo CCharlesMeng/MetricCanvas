@@ -17,6 +17,7 @@ import { searchTableRows } from '../src/table/search';
 import type { DataGatewayResult } from '../../runtime/src';
 import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
+import type { WorkbookSheet } from '../src/table/export/workbook-sheet';
 
 it('refuses detail export when the main binding is lost or its result is incomplete', (): void => {
   const { page, table } = hierarchyFixture();
@@ -49,7 +50,7 @@ it('rejects a parent worksheet without the corresponding child instances', (): v
   const data = detailExportData(page, table, snapshots);
   const signal = new AbortController().signal;
   for (const children of [undefined, []]) {
-    expect(() =>
+    expect((): WorkbookSheet =>
       hierarchyWorkbookSheet({ component: table, data, name: '地区', children }, signal),
     ).toThrow('父子导出实例数量不一致');
   }

@@ -14,6 +14,7 @@ import { orchestrate } from '../../runtime/src/orchestrator';
 import { createFilterState, initialFilterValues } from '../../runtime/src/filter-state';
 import { createSourceProgram, defaultSourceView } from '@metriccanvas/data-execution/runtime';
 import { prepareTableExport } from '../src/table/export/prepare';
+import type { FixtureBatch, FixtureGateway } from '../../runtime/tests/required-fixture';
 
 function load(raw: unknown = example, search = ''): Page {
   const declared = parsePage(raw);
@@ -30,9 +31,11 @@ function load(raw: unknown = example, search = ''): Page {
   return initializeRenderablePage(parsed.page, params.values, params.missing);
 }
 const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
-function gateway(calls: EffectiveQuery[]) {
+type InputRow = { name: string; amount: number };
+
+function gateway(calls: EffectiveQuery[]): FixtureGateway<InputRow> {
   return {
-    async fetchData(query: EffectiveQuery) {
+    async fetchData(query: EffectiveQuery): Promise<FixtureBatch<InputRow>> {
       calls.push(query);
       return { rows: [{ name: '合成新数据', amount: 1 }], totalCount: 1 };
     },

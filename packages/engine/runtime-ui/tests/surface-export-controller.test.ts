@@ -361,7 +361,7 @@ describe('surface/page-export', (): void => {
           const fakeTarget = { ownerDocument: {} } as unknown as HTMLElement;
           return consume({ target: fakeTarget, signal: new AbortController().signal });
         },
-        downloadReportPdf: async (_target, _signal, filename, onProgress) => {
+        downloadReportPdf: async (_target, _signal, filename, onProgress): Promise<{ pageCount: number }> => {
           capturedFilename = filename ?? '';
           onProgress?.(1, 3);
           return { pageCount: 3 };

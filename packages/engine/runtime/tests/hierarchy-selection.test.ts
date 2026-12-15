@@ -16,6 +16,7 @@ import { parsePage } from '@metriccanvas/page';
 import { type Row, flattenPageComponents, type TableComponent } from '@metriccanvas/page/internal';
 import { type DataGatewayResult, type FilterValues, type RuntimeDataGateway } from '../src';
 import { requiredFixture } from './required-fixture';
+import type { HierarchySelection } from '../src/internal';
 
 function parseLegacyHierarchy(
   input: ReturnType<typeof hierarchyFixture>['document'],
@@ -234,7 +235,10 @@ describe('hierarchy-selection', (): void => {
     const { page, table, filters } = hierarchyFixture();
     const sim = await hierarchySim();
     try {
-      const run = (office: string, gateway: import('../src').RuntimeDataGateway = sim.gateway) =>
+      const run = (
+        office: string,
+        gateway: import('../src').RuntimeDataGateway = sim.gateway,
+      ): Promise<HierarchySelection> =>
         resolveHierarchySelection(
           page,
           table,

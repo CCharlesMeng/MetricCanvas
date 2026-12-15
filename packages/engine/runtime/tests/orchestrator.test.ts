@@ -12,7 +12,7 @@ import {
   reusableSnapshot,
   sameFilterValues,
 } from '../src/orchestrator/helpers';
-import { requiredFixture } from './required-fixture';
+import { type FixtureBatch, requiredFixture } from './required-fixture';
 import { createDqeGateway } from '@metriccanvas/data-execution/dqe';
 import example from '../../../../pages/capabilities/query/query-execution-and-objects.json';
 
@@ -107,7 +107,7 @@ describe('orchestrator', (): void => {
     it('inline 同步就绪，DQE 从 loading 进入 ready', async (): Promise<void> => {
       const received: EffectiveQuery[] = [];
       const gateway: DataGateway = {
-        async fetchData(query) {
+        async fetchData(query): Promise<FixtureBatch<{ region: string; revenue: number }>> {
           received.push(query);
           return { rows: [{ region: '华东', revenue: 42 }], totalCount: 1 };
         },
@@ -141,7 +141,7 @@ describe('orchestrator', (): void => {
       const received: EffectiveQuery[] = [];
       const filters = createFilterState();
       const gateway: DataGateway = {
-        async fetchData(query) {
+        async fetchData(query): Promise<FixtureBatch<never>> {
           received.push(query);
           return { rows: [], totalCount: 0 };
         },
@@ -185,7 +185,7 @@ describe('orchestrator', (): void => {
       }));
       let calls = 0;
       const gateway: DataGateway = {
-        async fetchData() {
+        async fetchData(): Promise<FixtureBatch<{ region: string; revenue: number }>> {
           calls++;
           return { rows, totalCount: 714 };
         },
@@ -213,7 +213,7 @@ describe('orchestrator', (): void => {
       let calls = 0;
       const pushes: PageDataSnapshots[] = [];
       const stop = orchestrate(document, {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           calls++;
           return { rows: [] };
         },
@@ -259,7 +259,7 @@ describe('orchestrator', (): void => {
       }
       const calls: string[] = [];
       const gateway: DataGateway = {
-        async fetchData(_query, context) {
+        async fetchData(_query, context): Promise<FixtureBatch<never>> {
           calls.push(...(context?.dataSourceIds ?? []));
           return { rows: [], totalCount: 0 };
         },
@@ -292,7 +292,7 @@ describe('orchestrator', (): void => {
       };
       let calls = 0;
       const gateway: DataGateway = {
-        async fetchData() {
+        async fetchData(): Promise<FixtureBatch<{ region: string; revenue: number }>> {
           calls += 1;
           return { rows: [{ region: '动态', revenue: 20 }], totalCount: 1 };
         },
@@ -463,7 +463,7 @@ describe('orchestrator', (): void => {
       table.props.pagination = { mode: 'query' };
       const received: EffectiveQuery[] = [];
       const gateway: DataGateway = {
-        async fetchData(query) {
+        async fetchData(query): Promise<FixtureBatch<{ region: string; revenue: number }>> {
           received.push(query);
           const offset = query.pagination?.offset ?? 0;
           return offset >= 25
@@ -508,7 +508,7 @@ describe('orchestrator', (): void => {
     it('生效查询携带查询诊断上下文:页面、页面修订与去重后的全部数据源 id', async (): Promise<void> => {
       const contexts: Array<QueryDiagnosticContext | undefined> = [];
       const gateway: DataGateway = {
-        async fetchData(_query, diagnosticContext) {
+        async fetchData(_query, diagnosticContext): Promise<FixtureBatch<{ region: string; revenue: number }>> {
           contexts.push(diagnosticContext);
           return { rows: [{ region: '华东', revenue: 42 }], totalCount: 1 };
         },

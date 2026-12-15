@@ -24,7 +24,7 @@ describe('DQE 数据网关真实 HTTP 集成', (): void => {
   it('通过 DQE Sim 请求并归一化页面字段', async (): Promise<void> => {
     const server = createDqeSimServer({ logger: false });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
     const address = server.address() as AddressInfo;
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({
@@ -68,7 +68,7 @@ describe('DQE 数据网关真实 HTTP 集成', (): void => {
   it('通过 DQE Sim 归一化公式指标 alias，并保持页面字段稳定', async (): Promise<void> => {
     const server = createDqeSimServer({ logger: false });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
     const address = server.address() as AddressInfo;
     const gateway = createDqeGateway({
       endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
@@ -87,7 +87,7 @@ describe('DQE 数据网关真实 HTTP 集成', (): void => {
   it('DQE Sim 的拒答信封被映射为查询被拒绝,拒答说明(上游正文)不进入错误对象', async (): Promise<void> => {
     const server = createDqeSimServer({ logger: false });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
     const address = server.address() as AddressInfo;
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({
@@ -142,7 +142,7 @@ describe('DQE 数据网关真实 HTTP 集成', (): void => {
   it('维度候选值经 DQE Sim 端到端返回确定性去重候选值,面外维度不可用(issue #54)', async (): Promise<void> => {
     const server = createDqeSimServer({ logger: false });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
     const address = server.address() as AddressInfo;
     const gateway = createDqeGateway({
       endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
@@ -226,7 +226,7 @@ describe('DQE 数据网关真实 HTTP 集成', (): void => {
   it('级联约束进入候选值查询的 filter.dims 并真实收窄下游候选', async (): Promise<void> => {
     const server = createDqeSimServer({ logger: false });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
     const address = server.address() as AddressInfo;
     const gateway = createDqeGateway({
       endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,
@@ -272,7 +272,7 @@ describe('DQE 数据网关真实 HTTP 集成', (): void => {
       },
     });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
     const address = server.address() as AddressInfo;
     const gateway = createDqeGateway({
       endpoint: `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`,

@@ -188,7 +188,11 @@ describe('通用展示字典（displayDictionaries + { type: "dictionary", id }�
     });
 
     // Workbook 单元格导出与屏幕一致
-    expect(aligned.map((row) => tableWorkbookCell(orgCol, row, data, null))).toEqual([
+    expect(
+      aligned.map(
+        (row): ReturnType<typeof tableWorkbookCell> => tableWorkbookCell(orgCol, row, data, null),
+      ),
+    ).toEqual([
       { value: '德国', type: String },
       { value: '深圳办事处', type: String },
       { value: '代表处', type: String },

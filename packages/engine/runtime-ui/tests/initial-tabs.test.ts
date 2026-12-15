@@ -14,7 +14,7 @@ const page = parsed.page;
 const containers = page.sections[0].components.filter(
   (component) => component.type === 'tabContainer',
 );
-const active = (search: string) => {
+const active = (search: string): Array<string | undefined> => {
   const initial = initialTabsFromSearch(page, search);
   return containers.map((component): string | undefined =>
     resolveActiveTab(

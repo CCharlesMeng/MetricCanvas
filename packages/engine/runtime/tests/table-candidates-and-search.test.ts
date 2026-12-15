@@ -12,6 +12,7 @@ import {
   type PageDocument,
 } from '@metriccanvas/page';
 import {
+  type JsonObject,
   type FieldValue,
   type EffectiveQuery,
   type Row,
@@ -38,7 +39,7 @@ import { createTableController } from '../../runtime-ui/src/table/controller';
 import { createTableSession } from '../src/table/session';
 import { executionSourceKey } from '../src/execution';
 import { resolvePageParams } from '../src/page-params';
-import { requiredFixture } from './required-fixture';
+import { type FixtureBatch, requiredFixture } from './required-fixture';
 
 describe('column-candidates', (): void => {
   it('ignores old successes and failures when an adapter ignores abort, and keeps search separate', async (): Promise<void> => {
@@ -494,7 +495,7 @@ describe('table-search', (): void => {
       filterValues: [],
       search: { queryFields: ['客户', '项目'], query: '%_test' },
     };
-    expect(() => effectiveDqeItem(query)).toThrow('OR 匹配');
+    expect((): JsonObject => effectiveDqeItem(query)).toThrow('OR 匹配');
     let fetched = false;
     const gateway = createDqeGateway({
       fetchImpl: async (): Promise<never> => {
@@ -654,7 +655,7 @@ describe('table-header-defaults', (): void => {
     const { page } = fixture(true);
     const requests: EffectiveQuery[] = [];
     const stream = orchestrate(page, {
-      async fetchData(query) {
+      async fetchData(query): Promise<FixtureBatch<{ id: string; status: string; code: number; region: string }>> {
         requests.push(query);
         return {
           rows: [
@@ -689,7 +690,7 @@ describe('table-header-defaults', (): void => {
     const stream = orchestrate(
       page,
       {
-        async fetchData() {
+        async fetchData(): Promise<FixtureBatch<never>> {
           return { rows: [], totalCount: 0 };
         },
       },
@@ -740,7 +741,7 @@ describe('table-header-defaults', (): void => {
     const stream = orchestrate(
       page,
       {
-        async fetchData(query) {
+        async fetchData(query): Promise<FixtureBatch<never>> {
           requests.push(query);
           return { rows: [], totalCount: 0 };
         },
@@ -806,7 +807,7 @@ describe('table-header-defaults', (): void => {
     const queries: EffectiveQuery[] = [];
     const output = await createPageDataExecutor({
       gateway: {
-        async fetchData(query) {
+        async fetchData(query): Promise<FixtureBatch<never>> {
           queries.push(query);
           return { rows: [], totalCount: 0 };
         },
@@ -832,7 +833,7 @@ describe('table-header-defaults', (): void => {
     const stream = orchestrate(
       page,
       {
-        async fetchData(query) {
+        async fetchData(query): Promise<FixtureBatch<never>> {
           requests.push(query);
           return { rows: [], totalCount: 0 };
         },
@@ -1057,7 +1058,7 @@ describe('table-header-params', (): void => {
     const { page } = instance('?is-valid=是', true);
     const queries: EffectiveQuery[] = [];
     const stream = orchestrate(page, {
-      async fetchData(query) {
+      async fetchData(query): Promise<FixtureBatch<never>> {
         queries.push(query);
         return { rows: [], totalCount: 0 };
       },
@@ -1100,7 +1101,7 @@ describe('table-header-params', (): void => {
     const stream = orchestrate(
       page,
       {
-        async fetchData() {
+        async fetchData(): Promise<FixtureBatch<never>> {
           return { rows: [], totalCount: 0 };
         },
       },
@@ -1166,7 +1167,7 @@ describe('table-header-params', (): void => {
       const stream = orchestrate(
         page,
         {
-          async fetchData() {
+          async fetchData(): Promise<FixtureBatch<never>> {
             calls++;
             return { rows: [], totalCount: 0 };
           },
@@ -1195,7 +1196,7 @@ describe('table-header-params', (): void => {
       const queries: EffectiveQuery[] = [];
       const output = await createPageDataExecutor({
         gateway: {
-          async fetchData(query) {
+          async fetchData(query): Promise<FixtureBatch<never>> {
             queries.push(query);
             return { rows: [], totalCount: 0 };
           },
@@ -1242,7 +1243,7 @@ describe('table-header-params', (): void => {
     const stream = orchestrate(
       page,
       {
-        async fetchData() {
+        async fetchData(): Promise<FixtureBatch<never>> {
           calls++;
           return { rows: [], totalCount: 0 };
         },
@@ -1275,7 +1276,7 @@ describe('table-header-params', (): void => {
     let calls = 0;
     let signal: AbortSignal | undefined;
     const stream = orchestrate(page, {
-      async fetchData(_query, _diagnostics, requestSignal) {
+      async fetchData(_query, _diagnostics, requestSignal): Promise<FixtureBatch<never>> {
         calls++;
         if (calls === 1) {
           signal = requestSignal;

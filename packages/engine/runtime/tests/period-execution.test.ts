@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { afterEach, expect, it, vi, describe } from 'vitest';
+import { type Mock, afterEach, expect, it, vi, describe } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import {
   type DisplaySnapshot,
@@ -30,7 +30,7 @@ import {
 import { createQueryComparisonPreview } from '../../../../apps/playground/fixtures/query-comparison-gateway';
 import { executionSourceKey } from '../src/execution';
 import type { DataGatewayResult } from '@metriccanvas/data-execution';
-import { requiredFixture } from './required-fixture';
+import { type FixtureBatch, requiredFixture } from './required-fixture';
 
 describe('period-execution', (): void => {
   function page(): Page {
@@ -50,9 +50,9 @@ describe('period-execution', (): void => {
     }
     return parsed.page;
   }
-  function gateway() {
+  function gateway(): { fetchData: Mock<DataGateway['fetchData']> } {
     return {
-      fetchData: vi.fn<DataGateway['fetchData']>(async () => ({
+      fetchData: vi.fn<DataGateway['fetchData']>(async (): Promise<FixtureBatch<{ entry: string; amount: number }>> => ({
         rows: [{ entry: 'fixture', amount: 42 }],
         totalCount: 1,
       })),
@@ -216,13 +216,15 @@ describe('period-comparison', (): void => {
       release = resolve;
     });
     let first = true;
-    const fetchData = vi.fn<DataGateway['fetchData']>(async () => {
-      if (first) {
-        await pending;
-        return { rows: [{ customer: 'x', sales: 999, rate: 50 }], totalCount: 1 };
-      }
-      return { rows: [{ customer: 'x', sales: 200, rate: 50 }], totalCount: 1 };
-    });
+    const fetchData = vi.fn<DataGateway['fetchData']>(
+      async (): Promise<FixtureBatch<{ customer: string; sales: number; rate: number }>> => {
+        if (first) {
+          await pending;
+          return { rows: [{ customer: 'x', sales: 999, rate: 50 }], totalCount: 1 };
+        }
+        return { rows: [{ customer: 'x', sales: 200, rate: 50 }], totalCount: 1 };
+      },
+    );
     const state = createFilterState(conditions(), page.filters, new Map(), {
       displayInputs: (): DisplaySnapshot => inputs,
       now: (): Date => now,
@@ -626,7 +628,7 @@ describe('ioc-period-default', (): void => {
       const stream = orchestrate(
         page,
         {
-          async fetchData(query) {
+          async fetchData(query): Promise<FixtureBatch<{ region: string; amount: number }>> {
             calls.push(query);
             return { rows: [{ region: '新季度数据', amount: 30 }], totalCount: 1 };
           },

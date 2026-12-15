@@ -1,4 +1,4 @@
-import type { TableColumnNode } from '@metriccanvas/page/internal';
+import type { FieldBinding, TableColumnNode } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
 import {
   buildTableColumnLayout,
@@ -14,7 +14,7 @@ describe('buildTableColumnLayout', (): void => {
 
     const layout = buildTableColumnLayout(columns);
 
-    expect(layout.leaves.map((column) => column.field)).toEqual(['region', 'gmv']);
+    expect(layout.leaves.map((column): FieldBinding => column.field)).toEqual(['region', 'gmv']);
     expect(
       layout.headerRows.map((row) =>
         row.map(({ kind, title, colspan, rowspan }) => ({ kind, title, colspan, rowspan })),
@@ -51,7 +51,7 @@ describe('buildTableColumnLayout', (): void => {
 
     const layout = buildTableColumnLayout(columns);
 
-    expect(layout.leaves.map((column) => column.field)).toEqual([
+    expect(layout.leaves.map((column): FieldBinding => column.field)).toEqual([
       'region',
       'today',
       'day-change',
@@ -83,7 +83,7 @@ describe('buildTableColumnLayout', (): void => {
       { field: 'name' },
     ]);
 
-    expect(layout.leaves.map((column) => column.field)).toEqual(['name']);
+    expect(layout.leaves.map((column): FieldBinding => column.field)).toEqual(['name']);
     expect(layout.headerRows).toHaveLength(1);
     expect(layout.headerRows[0]).toHaveLength(1);
   });

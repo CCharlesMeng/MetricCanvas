@@ -18,6 +18,7 @@ import {
   type PresentationResult,
 } from '../src/surface/types';
 import type { Presentation } from '../../runtime/src/internal';
+import type { RuntimeDataGateway } from '@metriccanvas/data-execution';
 
 function makeTableComponent(): TableComponent {
   return {
@@ -85,7 +86,7 @@ function createHarness(options: {
     getFilterValues: () => new Map(),
     getPageParams: () => new Map(),
     getPreparingFilters: (): never[] => [],
-    getActiveGateway: () => inlineGateway,
+    getActiveGateway: (): RuntimeDataGateway => inlineGateway,
     getPresentation: (): Presentation => presentation,
     getSurfaceRoot: (): undefined => undefined,
     actionAllowed: (): boolean => allowed,
@@ -162,8 +163,8 @@ describe('surface/detail-modal-controller', (): void => {
 
     const closeBtnFocus = vi.fn();
     const lastBtnFocus = vi.fn();
-    const closeBtn = { focus: closeBtnFocus, getClientRects: () => [{ width: 10 }] };
-    const lastBtn = { focus: lastBtnFocus, getClientRects: () => [{ width: 10 }] };
+    const closeBtn = { focus: closeBtnFocus, getClientRects: (): Array<{ width: number }> => [{ width: 10 }] };
+    const lastBtn = { focus: lastBtnFocus, getClientRects: (): Array<{ width: number }> => [{ width: 10 }] };
     let activeElement: unknown = lastBtn;
     const dialog = {
       showModal: vi.fn(),

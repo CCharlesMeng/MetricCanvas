@@ -1,4 +1,4 @@
-import { withOperationMapRegion } from '@metriccanvas/data-execution';
+import { type RuntimeDataGateway, withOperationMapRegion } from '@metriccanvas/data-execution';
 import { supportedVersions } from '@metriccanvas/page';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
 import { describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import { createHeaderSharedState } from '../../src/header-shared-state';
 import type { RuntimeViewEvent } from '../../src/types';
 import { createLifecycleHarness, validInlineDocument } from './harness';
 import type { FilterValue } from '@metriccanvas/data-execution/runtime';
+import type { FixtureBatch } from '../../../runtime/tests/required-fixture';
 
 describe('surface/page-lifecycle', (): void => {
   it('skips redundant replaceSearch and user-edit side effects when finalization completes an existing URL period, and resets filter gates on cross-page switch', async (): Promise<void> => {
@@ -309,12 +310,12 @@ describe('surface/page-lifecycle', (): void => {
     const navigation = { replaceSearch };
     const h = createLifecycleHarness({ navigation });
     const gateway1 = {
-      async fetchData() {
+      async fetchData(): Promise<FixtureBatch<{ amount: number }>> {
         return { rows: [{ amount: 10 }], totalCount: 1 };
       },
     };
     const gateway2 = {
-      async fetchData() {
+      async fetchData(): Promise<FixtureBatch<{ amount: number }>> {
         return { rows: [{ amount: 20 }], totalCount: 1 };
       },
     };
@@ -635,7 +636,9 @@ describe('surface/page-lifecycle', (): void => {
         },
       ],
     });
-    const makeRegionGateway = (offices: Array<{ dept: string; office: string }>) => {
+    const makeRegionGateway = (
+      offices: Array<{ dept: string; office: string }>,
+    ): { gateway: RuntimeDataGateway; queries: Array<EffectiveQuery['filterValues']> } => {
       const queries: Array<EffectiveQuery['filterValues']> = [];
       const depts = [...new Set(offices.map((o): string => o.dept))];
       const allCandidates = [
@@ -655,13 +658,13 @@ describe('surface/page-lifecycle', (): void => {
       ];
       const gateway = withOperationMapRegion(
         {
-          async fetchData(query: EffectiveQuery) {
+          async fetchData(query: EffectiveQuery): Promise<FixtureBatch<{ amount: number }>> {
             queries.push(query.filterValues);
             return { rows: [{ amount: 100 }], totalCount: 1 };
           },
         },
         {
-          async fetchRegionCandidates() {
+          async fetchRegionCandidates(): Promise<{ kind: 'values'; candidates: typeof allCandidates }> {
             return { kind: 'values', candidates: allCandidates };
           },
         },
@@ -928,7 +931,7 @@ describe('surface/page-lifecycle', (): void => {
         parent?: { level: 'region-dept'; value: string };
       }>,
       delayFinalization?: Promise<void>,
-    ) =>
+    ): RuntimeDataGateway =>
       withOperationMapRegion(
         {
           finalizationSource: {

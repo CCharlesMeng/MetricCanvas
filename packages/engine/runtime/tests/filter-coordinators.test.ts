@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { type Mock, describe, expect, it, vi } from 'vitest';
 import {
   type FilterDeclaration,
   type EffectiveQuery,
@@ -53,7 +53,7 @@ import {
 } from '../../../page/src/filters/filter';
 import document from '../../../../pages/capabilities/filters/filters-region-url-and-back-hidden.json';
 import { resolveNavigationTarget } from '../src/navigate';
-import { requiredFixture } from './required-fixture';
+import { type FixtureBatch, requiredFixture } from './required-fixture';
 
 describe('filter-coordinator', (): void => {
   const declarations: FilterDeclaration[] = [
@@ -229,7 +229,7 @@ describe('filter-execution-gate', (): void => {
       async fetchFilterCandidates() {
         return { kind: 'values', candidates: [{ level: 'geo', value: 'R99', label: '合成中国' }] };
       },
-      async fetchData(query) {
+      async fetchData(query): Promise<FixtureBatch<never>> {
         calls.push(query);
         return { rows: [], totalCount: 0 };
       },
@@ -694,11 +694,16 @@ describe('exclusion-candidates', (): void => {
       candidates: true,
     });
   }
-  function pendingGateway() {
-    const fetchData = vi.fn<RuntimeDataGateway['fetchData']>(async () => ({
-      rows: [{ org: '北区', amount: 70 }],
-      totalCount: 1,
-    }));
+  function pendingGateway(): {
+    fetchData: Mock<RuntimeDataGateway['fetchData']>;
+    fetchFilterCandidates: Mock<NonNullable<RuntimeDataGateway['fetchFilterCandidates']>>;
+  } {
+    const fetchData = vi.fn<RuntimeDataGateway['fetchData']>(
+      async (): Promise<FixtureBatch<{ org: string; amount: number }>> => ({
+        rows: [{ org: '北区', amount: 70 }],
+        totalCount: 1,
+      }),
+    );
     const fetchFilterCandidates = vi.fn<NonNullable<RuntimeDataGateway['fetchFilterCandidates']>>(
       (_request, { signal }): Promise<FilterCandidatesResult> =>
         new Promise((_resolve, reject): void =>
@@ -1142,7 +1147,7 @@ describe('key-office-filter', (): void => {
       resolve: (result: FilterCandidatesResult) => void;
     }> = [];
     const loader = createDimensionValuesLoader({
-      async fetchData() {
+      async fetchData(): Promise<{ rows: never[] }> {
         return { rows: [] };
       },
       fetchFilterCandidates(request, { signal }): Promise<FilterCandidatesResult> {

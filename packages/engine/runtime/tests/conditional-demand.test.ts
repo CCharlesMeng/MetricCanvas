@@ -32,16 +32,7 @@ import __m_example_2 from '../../../page/fixtures/contract-valid/conditional-com
 import { createPageDataExecutor as __m_createPageDataExecutor_2 } from '@metriccanvas/data-execution';
 import { readFileSync } from 'node:fs';
 import { type RuntimeDataGateway } from '../src';
-import { requiredFixture } from './required-fixture';
-
-interface FixtureBatch<T> {
-  rows: T[];
-  totalCount: number;
-}
-
-interface FixtureGateway<T> {
-  fetchData(query: EffectiveQuery): Promise<FixtureBatch<T>>;
-}
+import { type FixtureBatch, type FixtureGateway, requiredFixture } from './required-fixture';
 
 describe('conditional-query-demand', (): void => {
   const flush = (): Promise<unknown> =>

@@ -9,6 +9,7 @@ import {
 } from '../../src/components/pie-chart/presentation';
 import { pieOption, pieTableLegendGeometry } from '../../src/components/pie-chart/options';
 import { categoryBreakdownView } from '../../src/components/category-breakdown/rows';
+import type { ValueColor } from '../../src/shared/formatting/value-color';
 
 const data: MainDataSlots = {
   main: {
@@ -242,7 +243,7 @@ describe('pie table legend', (): void => {
       },
     };
     const view = table(colored, input);
-    expect(view.rows.map((row) => row.valueColors)).toEqual([
+    expect(view.rows.map((row): ValueColor[] | undefined => row.valueColors)).toEqual([
       [undefined, 'green', undefined],
       ['red', 'green', undefined],
       [undefined, 'green', undefined],

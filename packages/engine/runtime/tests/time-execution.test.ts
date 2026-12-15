@@ -31,7 +31,7 @@ import {
   resolvePageParams,
 } from '../src';
 import { prepareExecution, type ExecutionRequest } from '../src/execution';
-import { requiredFixture } from './required-fixture';
+import { type FixtureBatch, requiredFixture } from './required-fixture';
 
 describe('time-computation', (): void => {
   const context: ComputationContext = { currentYear: 2026, modes: new Map(), ranges: new Map() };
@@ -318,7 +318,7 @@ describe('time-coordinator', (): void => {
         },
       },
     };
-    const fetchData = vi.fn(async (..._args: unknown[]) => ({ rows: [], totalCount: 0 }));
+    const fetchData = vi.fn(async (..._args: unknown[]): Promise<FixtureBatch<never>> => ({ rows: [], totalCount: 0 }));
     const state = createFilterState(
       initialFilterValues(page.filters ?? [], new Date(), snapshot),
       page.filters,
@@ -365,7 +365,7 @@ describe('time-coordinator', (): void => {
         },
       },
     };
-    const fetchData = vi.fn(async (..._args: unknown[]) => ({ rows: [], totalCount: 0 }));
+    const fetchData = vi.fn(async (..._args: unknown[]): Promise<FixtureBatch<never>> => ({ rows: [], totalCount: 0 }));
     const stream = orchestrate(page, { fetchData }, undefined, undefined, undefined, {
       displayInputs: (): DisplaySnapshot => snapshot,
       now: new Date(2026, 9, 19),
@@ -556,7 +556,7 @@ describe('time-param-initialization', (): void => {
       const stream = orchestrate(
         loaded,
         {
-          fetchData: async (query) => {
+          fetchData: async (query): Promise<FixtureBatch<never>> => {
             queries.push(query);
             return { rows: [], totalCount: 0 };
           },

@@ -5,6 +5,7 @@ import { createFilterState } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway } from '../src/ports';
 import type { DataGatewayResult } from '@metriccanvas/data-execution';
+import type { FixtureBatch } from './required-fixture';
 
 describe('cancel-stale-queries', (): void => {
   const flush = (): Promise<unknown> =>
@@ -818,7 +819,7 @@ describe('dqe-orchestration', (): void => {
     it('把稳定字段契约和显式筛选绑定合成为 DQE 生效查询', async (): Promise<void> => {
       const received: EffectiveQuery[] = [];
       const gateway: DataGateway = {
-        async fetchData(query) {
+        async fetchData(query): Promise<FixtureBatch<{ 'customer-level': string; 'na-customer-count': number }>> {
           received.push(query);
           return {
             rows: [{ 'customer-level': '卓越NA', 'na-customer-count': 15 }] satisfies Row[],

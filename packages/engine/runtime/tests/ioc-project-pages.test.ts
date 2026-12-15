@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { parsePage, type Page } from '@metriccanvas/page';
 import {
+  type DataRow,
+  type FieldBinding,
   type Component,
   type FieldValue,
   type TableColumnNode,
@@ -30,7 +32,7 @@ import { resolvePageParams as __m_resolvePageParams_2 } from '../src/page-params
 import { applyComputation } from '@metriccanvas/data-execution/runtime';
 import { formatValue } from '../../widgets/src/shared/formatting/value-format';
 import { pageFilesById } from '../../../../tools/scripts/page-files.mjs';
-import { requiredFixture } from './required-fixture';
+import { type FixtureBatch, requiredFixture } from './required-fixture';
 
 describe('ioc-project-overview', (): void => {
   const document = JSON.parse(
@@ -157,7 +159,7 @@ describe('ioc-project-overview', (): void => {
       ]);
 
       const composites = board.components.filter((component) => component.type === 'compositeCard');
-      expect(composites.map((component) => [component.id, component.layout.span])).toEqual([
+      expect(composites.map((component): Array<string | number> => [component.id, component.layout.span])).toEqual([
         ['kpi-opportunity-outline', 1],
         ['kpi-initiation-management', 1],
         ['kpi-review', 1],
@@ -251,7 +253,13 @@ describe('ioc-project-overview', (): void => {
         '缺少机会点指标',
       );
       expect(
-        opportunityMetrics.props.rows.map((row) => [row.label, row.unit, row.changes?.length ?? 0]),
+        opportunityMetrics.props.rows.map(
+          (row): Array<string | number | undefined> => [
+            row.label,
+            row.unit,
+            row.changes?.length ?? 0,
+          ],
+        ),
       ).toEqual([
         ['机会点数', '个', 1],
         ['总预签金额', undefined, 1],
@@ -417,7 +425,7 @@ describe('ioc-project-overview', (): void => {
             candidates: [{ value: 'R99', label: '合成中国', level: 'geo' }],
           };
         },
-        async fetchData(_query, context) {
+        async fetchData(_query, context): Promise<FixtureBatch<DataRow>> {
           const source = page.dataSources[context?.dataSourceIds?.[0] ?? ''];
           if (source?.source.type !== 'query' || !source.source.initial) {
             throw new Error('缺少合成数据源');
@@ -700,7 +708,7 @@ describe('ioc-project-detail', (): void => {
       expect(profile?.title).toBeUndefined();
       expect(profile?.columnTracks).toEqual([225, 583]);
       expect(
-        profile?.components.map((component) => [
+        profile?.components.map((component): Array<string | number | undefined> => [
           component.id,
           component.layout.span,
           component.props.title,
@@ -733,7 +741,7 @@ describe('ioc-project-detail', (): void => {
       ]);
       expect(
         norms?.type === 'compositeCard'
-          ? norms.props.components.map((component) => [
+          ? norms.props.components.map((component): Array<string | number | undefined> => [
               component.id,
               component.type,
               component.layout.span,
@@ -909,7 +917,7 @@ describe('ioc-project-forecast', (): void => {
       );
       for (const [index, group] of groups.entries()) {
         expect(
-          group.children.map((column) => (column.kind === 'group' ? undefined : column.field)),
+          group.children.map((column): FieldBinding | undefined => (column.kind === 'group' ? undefined : column.field)),
         ).toEqual(
           ['object', 'lift', 'total'].map((prefix): string => `${prefix}-forecast-${months[index]}`),
         );

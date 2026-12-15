@@ -4,6 +4,7 @@ import { cascadeContext, cascadeConstraints } from '../../runtime-ui/src/filters
 import type { FilterDeclaration } from '@metriccanvas/page/internal';
 import type { DimensionValuesResult, RuntimeDataGateway } from '../src/ports';
 import {
+  type DimensionValuesSnapshot,
   createDimensionValuesLoader,
   candidateScopeKey,
   dimensionValuesSnapshot,
@@ -36,12 +37,12 @@ function deferredGateway() {
   return { gateway, calls };
 }
 
-function track(loader: ReturnType<typeof createDimensionValuesLoader>) {
+function track(loader: ReturnType<typeof createDimensionValuesLoader>): ((dimension: string) => DimensionValuesSnapshot) {
   let current: DimensionValuesSnapshots = new Map();
   loader.subscribe((next): void => {
     current = next;
   });
-  return (dimension: string) => dimensionValuesSnapshot(current, dimension);
+  return (dimension: string): DimensionValuesSnapshot => dimensionValuesSnapshot(current, dimension);
 }
 
 async function settled(): Promise<void> {

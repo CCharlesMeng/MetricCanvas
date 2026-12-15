@@ -5,10 +5,10 @@ describe('统一运行时接入配置', (): void => {
   it('主查询执行必备,候选值端口可选', (): void => {
     expect(
       isDataGateway({
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           return { rows: [] };
         },
-        async fetchDimensionValues() {
+        async fetchDimensionValues(): Promise<{ kind: string }> {
           return { kind: 'unavailable' };
         },
       }),
@@ -16,7 +16,7 @@ describe('统一运行时接入配置', (): void => {
     // 候选值能力缺席是合法形状:不支持候选值的数据网关不实现该端口。
     expect(
       isDataGateway({
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           return { rows: [] };
         },
       }),
@@ -26,7 +26,7 @@ describe('统一运行时接入配置', (): void => {
     // 声明了候选值端口就必须是函数(失败关闭)。
     expect(
       isDataGateway({
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           return { rows: [] };
         },
         fetchDimensionValues: 'not-a-function',

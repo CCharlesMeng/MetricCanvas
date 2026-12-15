@@ -12,6 +12,7 @@ import {
   type PageDataSnapshots,
 } from '../src';
 import {
+  type DataRow,
   type Component,
   flattenPageComponents,
   iocHeaderDeclaration,
@@ -20,6 +21,7 @@ import {
 } from '@metriccanvas/page/internal';
 import { applyComputation } from '@metriccanvas/data-execution/runtime';
 import fixture from './fixtures/ioc-customer-finance.json';
+import type { FixtureBatch } from './required-fixture';
 
 describe('ioc-opportunity-list', (): void => {
   const document = JSON.parse(
@@ -250,7 +252,7 @@ describe('ioc-opportunity-analysis', (): void => {
         };
       },
       // Structural Region candidates must authorize a fresh query, even at the default scope.
-      async fetchData(_query, context) {
+      async fetchData(_query, context): Promise<FixtureBatch<DataRow>> {
         const source = page.dataSources[context?.dataSourceIds?.[0] ?? ''];
         if (source?.source.type !== 'query' || !source.source.initial) {
           throw new Error('Missing synthetic source');

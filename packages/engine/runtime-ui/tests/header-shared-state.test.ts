@@ -191,7 +191,7 @@ describe('header-shared-state', (): void => {
       pageA.filters ?? [],
       pageAValues,
       new Set(['region', 'period', 'key-office', 'customer-class']),
-      (office) => (office === '德国代表处' ? '欧洲地区部' : undefined),
+      (office): '欧洲地区部' | undefined => (office === '德国代表处' ? '欧洲地区部' : undefined),
     );
 
     const adapted = adaptSharedHeaderFilters(store, pageB, pageB.filters ?? [], new Set(), {
