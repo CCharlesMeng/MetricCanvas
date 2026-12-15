@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "b7ac368c28aa5b2aa670cc3ea99882c1d2735a5f",
+  "sourceCommit": "57d0fa6d8fdab8884ab7f6a088fbb6da7f967686",
   "snapshot": "HEAD",
-  "inventorySha256": "ec546dde951b28e8bcb71ed40d1432632cc81d3db75ac21294549d7df2c45258",
+  "inventorySha256": "c9f1352439263cfc733cf4d1c97226fcd50db8b58018010c9367146cd9b8a67a",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -696,15 +696,6 @@
       "selfCC": 11,
       "subtreeCC": 76,
       "nestedFunctions": 21
-    },
-    {
-      "file": "packages/data-execution/src/query-runner.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "createQueryRunner",
-      "line": 81,
-      "selfCC": 1,
-      "subtreeCC": 46,
-      "nestedFunctions": 18
     },
     {
       "file": "packages/page/src/table/validate-expansion.ts",
