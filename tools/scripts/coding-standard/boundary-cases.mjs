@@ -213,3 +213,72 @@ export function registerDisclosureCases(projectFixture) {
     assert.deepEqual(selected(result, 'log-external-input'), [[5, 14, 'argv/direct']]);
   });
 }
+
+export function registerBrowserCases(projectFixture) {
+  test('v20 follows standard storage, session reads and database values while excluding custom receivers', (t) => {
+    const { run } = projectFixture(t, {
+      'main.ts': [
+        'declare const headers: Headers, database: IDBObjectStore;',
+        'const value = headers.get("authorization")!;',
+        'const session = window.sessionStorage;',
+        'const durable = localStorage;',
+        'durable.setItem("example", value);',
+        'session.setItem("fixture", value);',
+        'const draft = session.getItem("draft")!;',
+        'durable.setItem("draft", draft);',
+        'localStorage.setItem("alternate", sessionStorage.getItem("draft") ?? "");',
+        'database.put(value);',
+        'database.add(value, "key");',
+        'database.put("constant", value);',
+        'function masked(value: string) { return "masked"; }',
+        'database.put(masked(value));',
+        'session.setItem("draft", draft);',
+        'durable.setItem("copy", localStorage.getItem("other")!);',
+        'durable.setItem("fixed", masked(value));',
+        'function other(localStorage: Storage) { localStorage.setItem("mock", value); }',
+        'function fake(database: { add(input: string): void }) { database.add(value); }',
+        'function closure(sessionStorage: Storage) { durable.setItem("fixed", sessionStorage.getItem("custom")!); }',
+      ].join('\n'),
+    });
+    const result = run();
+    assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+    assert.deepEqual(selected(result, 'storage-sensitive-source'), [
+      [5, 28, 'localStorage/credential'],
+      [6, 28, 'sessionStorage/credential'],
+    ]);
+    assert.deepEqual(selected(result, 'session-persistence'), [
+      [8, 26, 'direct'],
+      [9, 35, 'fallback'],
+    ]);
+    assert.deepEqual(selected(result, 'database-sensitive-source'), [
+      [10, 14, 'put/credential'],
+      [11, 14, 'add/credential'],
+    ]);
+    assert.doesNotMatch(JSON.stringify(result), /authorization|fixture|example/);
+  });
+
+  test('v20 locates text controls reaching HTML contexts without classifying plain text or wrappers', (t) => {
+    const result = projectFixture(t, {
+      'main.ts': [
+        'declare const field: HTMLInputElement, target: Element, text: HTMLTextAreaElement;',
+        'const value = field.value;',
+        'target.innerHTML = value;',
+        'target.outerHTML = text.value;',
+        'target.insertAdjacentHTML("beforeend", field.value);',
+        'target.textContent = value;',
+        'function transform(value: string) { return value.trim(); }',
+        'target.innerHTML = transform(value);',
+        'const fake = { value: "example", innerHTML: "" };',
+        'target.innerHTML = fake.value;',
+        'fake.innerHTML = value;',
+        'target.innerHTML = "static";',
+      ].join('\n'),
+    }).run();
+    assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+    assert.deepEqual(selected(result, 'control-html-output'), [
+      [3, 20, 'innerHTML'],
+      [4, 20, 'outerHTML'],
+      [5, 40, 'insertAdjacentHTML'],
+    ]);
+  });
+}

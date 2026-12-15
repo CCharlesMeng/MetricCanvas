@@ -22,7 +22,7 @@ import {
   RULESET_VERSION,
   scan,
 } from './check-coding-standard.mjs';
-import { registerBoundaryCases, registerDisclosureCases } from './coding-standard/boundary-cases.mjs';
+import { registerBoundaryCases, registerBrowserCases, registerDisclosureCases } from './coding-standard/boundary-cases.mjs';
 import { registerEffectCases } from './coding-standard/effect-cases.mjs';
 import { reviewProject } from './coding-standard/project.mjs';
 import { registerProjectCases } from './coding-standard/project-cases.mjs';
@@ -312,6 +312,7 @@ const runtimeModules = [
   'effects',
   'compatibility',
   'node-boundaries',
+  'browser-boundaries',
   'disclosure',
   'collections',
   'bindings',
@@ -1990,3 +1991,4 @@ registerProjectCases(projectFixture);
 registerEffectCases(projectFixture);
 registerBoundaryCases(projectFixture);
 registerDisclosureCases(projectFixture);
+registerBrowserCases(projectFixture);

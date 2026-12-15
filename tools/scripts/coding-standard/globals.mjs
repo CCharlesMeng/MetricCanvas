@@ -1,10 +1,12 @@
 import ts from 'typescript';
+import { BROWSER_MESSAGES, browserCall, browserWrite } from './browser-boundaries.mjs';
 import { COMPATIBILITY_MESSAGES, compatibilityCall } from './compatibility.mjs';
 import { DISCLOSURE_MESSAGES, LOG_METHODS, outputReview } from './disclosure.mjs';
 import { NODE_MESSAGES, nodeModuleName, nodeReview } from './node-boundaries.mjs';
 import { aliasTarget } from './project-modules.mjs';
 
 export const GLOBAL_MESSAGES = {
+  ...BROWSER_MESSAGES,
   ...DISCLOSURE_MESSAGES,
   ...NODE_MESSAGES,
   ...COMPATIBILITY_MESSAGES,
@@ -165,6 +167,7 @@ function nodeConsoleMember(ref, ctx) {
 
 function standardCall(node, ctx) {
   compatibilityCall(node, ctx);
+  browserCall(node, ctx, libraryMember);
   nodeReview(node, ctx);
   const decl = libraryMember(node.expression, ctx);
   outputReview(node, decl ?? nodeConsoleMember(node.expression, ctx), ctx);
@@ -210,6 +213,7 @@ function scriptBindings(source, ctx) {
 
 const CHECKS = new Map([
   [S.SourceFile, scriptBindings],
+  [S.BinaryExpression, browserWrite],
   [S.CallExpression, standardCall],
   [S.NewExpression, (node, ctx) => outputReview(node, libraryMember(node.expression, ctx), ctx)],
   [S.PropertyAccessExpression, propertyWrite],
