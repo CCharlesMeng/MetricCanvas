@@ -141,7 +141,7 @@ test('folder dropdown, path search, JSON download, mobile directory and all page
   const downloaded = page.waitForEvent('download');
   await docDetails.getByRole('link', { name: '下载完整 JSON' }).click();
   const download = await downloaded;
-  const raw = JSON.parse(await readFile(await download.path(), 'utf8'));
+  const raw: { id?: unknown } = JSON.parse(await readFile(await download.path(), 'utf8'));
   expect(raw.id).toBe('table-hierarchy-and-expansion');
   expect(download.suggestedFilename()).toBe('table-hierarchy-and-expansion.json');
 

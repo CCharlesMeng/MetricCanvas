@@ -15,7 +15,15 @@ type TextLayout = {
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(
   import.meta.url,
 )('../../../../packages/engine/node_modules/exceljs');
-const fixture = JSON.parse(
+interface OpinionRow {
+  id: string;
+  opinion: string | null;
+}
+
+const fixture: {
+  id: string;
+  dataSources: { opinions: { source: { rows: OpinionRow[] } } };
+} = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/table/table-presentation-and-columns.json',
@@ -24,8 +32,7 @@ const fixture = JSON.parse(
     'utf8',
   ),
 );
-const sourceRows: Array<{ id: string; opinion: string | null }> =
-  fixture.dataSources.opinions.source.rows;
+const sourceRows = fixture.dataSources.opinions.source.rows;
 const longText = requireFixture(sourceRows[0].opinion, '首行意见');
 const shortText = requireFixture(
   sourceRows.find((row): boolean => row.id === '未配置导航')?.opinion,

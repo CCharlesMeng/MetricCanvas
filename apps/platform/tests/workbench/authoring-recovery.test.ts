@@ -93,13 +93,15 @@ function fixture(issued = true): RecoveryFixture {
   let stored: StoredRecord<DurableAuthoringState> = { version: 7, value };
   const storage: AuthoringStorage<DurableAuthoringState> = {
     read: vi.fn(async (): Promise<StoredRecord<DurableAuthoringState>> => structuredClone(stored)),
-    write: vi.fn(async (_scope, version, next): Promise<number> => {
-      if (version !== stored.version) {
-        throw new AuthoringStorageConflict();
-      }
-      stored = { version: version + 1, value: structuredClone(next) };
-      return stored.version;
-    }),
+    write: vi.fn<AuthoringStorage<DurableAuthoringState>['write']>(
+      async (_scope, version, next): Promise<number> => {
+        if (version !== stored.version) {
+          throw new AuthoringStorageConflict();
+        }
+        stored = { version: version + 1, value: structuredClone(next) };
+        return stored.version;
+      },
+    ),
   };
   const receipt = {
     status: 'saved' as const,
@@ -303,7 +305,7 @@ it('coordinator restores local work before any remote read and scopes each user 
   const f = fixture(false);
   f.port.stableSave = false;
   let actorId = 'alice';
-  f.storage.read = vi.fn(
+  f.storage.read = vi.fn<typeof f.storage.read>(
     async (requested): Promise<StoredRecord<DurableAuthoringState> | null> =>
       requested.actorId === 'alice' ? structuredClone(f.stored()) : null,
   );
@@ -480,7 +482,9 @@ it('unmount cancels scheduled retries and ignores an in-flight recovered result 
 it('opening a fresh remote revision protects its initial copy before opening the synchronized gate', async (): Promise<void> => {
   const f = fixture();
   f.storage.read = vi.fn(async (): Promise<null> => null);
-  f.storage.write = vi.fn(async (_scope, version): Promise<number> => version + 1);
+  f.storage.write = vi.fn<typeof f.storage.write>(
+    async (_scope, version): Promise<number> => version + 1,
+  );
   const port: AuthoringPort = {
     capabilities: confirmedPageAssetCapabilities,
     getLatest: vi.fn(),

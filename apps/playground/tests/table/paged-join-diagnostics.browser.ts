@@ -7,6 +7,12 @@ const { executeDqeItem } = requireTs(
   '../../../../tools/dqe-sim/src/execute.ts',
 ) as typeof import('../../../../tools/dqe-sim/src/execute');
 
+interface PagedJoinQuery {
+  output_dims?: string[];
+  output_metrics?: string[];
+  filter?: { time?: { start?: string } };
+}
+
 for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as const) {
   test(`pagedJoin ${mode}: shows usable data warnings or retains a resource failure`, async ({
     page,
@@ -42,33 +48,20 @@ for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as cons
         'current_month_new_signed_amount',
         'project_initiation_rate',
       ]);
-      const isPjdItem = (item: {
-        output_dims?: string[];
-        output_metrics?: string[];
-        filter?: { time?: { start?: string } };
-      }): boolean | undefined =>
+      const isPjdItem = (item: PagedJoinQuery): boolean =>
         item.filter?.time?.start === '2026-09' &&
-        item.output_dims?.includes('rep_office_code') &&
+        item.output_dims?.includes('rep_office_code') === true &&
         ((item.output_metrics?.length ?? 0) === 0 ||
           requireFixture(item.output_metrics, '输出指标').some((metric): boolean =>
             pjdMetrics.has(metric),
           ));
-      const body = route.request().postDataJSON();
+      const body: { dsl_list: PagedJoinQuery[] } = route.request().postDataJSON();
       const pjdItems = body.dsl_list.filter(isPjdItem);
-      if (pjdItems.length) {
-        requests.push(
-          pjdItems.map((item: { output_metrics?: string[] }): string =>
-            (item.output_metrics ?? []).join(','),
-          ),
-        );
+      if (pjdItems.length > 0) {
+        requests.push(pjdItems.map((item): string => (item.output_metrics ?? []).join(',')));
       }
-      const results = body.dsl_list.map(
-        (item: {
-          output_dims?: string[];
-          output_metrics?: string[];
-          filter?: { time?: { start?: string } };
-        }): ReturnType<typeof executeDqeItem> | DqeReceipt =>
-          isPjdItem(item) ? executeDqeItem(item) : { code: 'SUCCESS', data: [], total_count: 0 },
+      const results = body.dsl_list.map((item): ReturnType<typeof executeDqeItem> | DqeReceipt =>
+        isPjdItem(item) ? executeDqeItem(item) : { code: 'SUCCESS', data: [], total_count: 0 },
       );
       for (let idx = 0; idx < body.dsl_list.length; idx++) {
         const item = body.dsl_list[idx];

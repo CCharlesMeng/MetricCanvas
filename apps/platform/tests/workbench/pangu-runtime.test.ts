@@ -220,7 +220,11 @@ describe('Pangu resource and instance boundary', (): void => {
     const stopB = await b;
     expect(left.id).not.toBe(right.id);
     expect(env.instance).toHaveBeenCalledTimes(2);
-    const first = env.instance.mock.results[0].value;
+    const firstResult = env.instance.mock.results[0];
+    if (firstResult.type !== 'return') {
+      throw Error('第一个对话实例未创建成功');
+    }
+    const first = firstResult.value;
     expect(first.renderChat).toHaveBeenCalledWith(`#${left.id}`, {
       instanceId: left.id,
       config: {

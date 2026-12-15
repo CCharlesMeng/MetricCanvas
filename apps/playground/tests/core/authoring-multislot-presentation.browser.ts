@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-const fixture = JSON.parse(
+const fixture: { id: string } = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/authoring/authoring-capabilities.json',

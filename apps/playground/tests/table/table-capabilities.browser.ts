@@ -1,8 +1,11 @@
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
+import type { WorkbookReader } from '../fixture-values';
 
 const require = createRequire(import.meta.url);
-const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
+const ExcelJS: WorkbookReader = createRequire(require.resolve('@metriccanvas/engine/ui'))(
+  'exceljs',
+);
 
 test('Tiny OS 表格皮肤与 compact 样式、排序搜索及分页在 L2 页面保持一致', async ({
   page,

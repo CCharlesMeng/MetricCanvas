@@ -74,7 +74,10 @@ describe('navigation transactions', (): void => {
     const { navigation, entries } = browser();
     const waiting = deferred();
     let calls = 0;
-    navigation.registerGuard((): true | Promise<boolean> => (++calls === 1 ? waiting.promise : true));
+    navigation.registerGuard((): true | Promise<boolean> => {
+      calls += 1;
+      return calls === 1 ? waiting.promise : true;
+    });
     const old = navigation.navigate('/manage');
     await flush();
     const latest = navigation.navigate('/manage/pages/p');
@@ -121,7 +124,10 @@ describe('navigation transactions', (): void => {
     await navigation.navigate('/manage/pages/p');
     const waiting = deferred();
     let calls = 0;
-    navigation.registerGuard((): true | Promise<boolean> => (++calls === 1 ? waiting.promise : true));
+    navigation.registerGuard((): true | Promise<boolean> => {
+      calls += 1;
+      return calls === 1 ? waiting.promise : true;
+    });
     const seen: string[] = [];
     navigation.subscribe((value): number => seen.push(value.pathname));
     pop(-1);
@@ -158,7 +164,10 @@ describe('navigation transactions', (): void => {
     await navigation.navigate('/manage/pages/p');
     const waiting = deferred();
     let calls = 0;
-    navigation.registerGuard((): true | Promise<boolean> => (++calls === 1 ? waiting.promise : true));
+    navigation.registerGuard((): true | Promise<boolean> => {
+      calls += 1;
+      return calls === 1 ? waiting.promise : true;
+    });
     pop(-1);
     await flush();
     const user = navigation.navigate('/create');

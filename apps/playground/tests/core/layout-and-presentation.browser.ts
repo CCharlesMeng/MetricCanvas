@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
+import { type WorkbookReader, requireFixture } from '../fixture-values';
 
 const require = createRequire(import.meta.url);
-const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
+const ExcelJS: WorkbookReader = createRequire(require.resolve('@metriccanvas/engine/ui'))(
+  'exceljs',
+);
 
 test('指标卡方程式白底无边框联动、连接文字 8px 间距与窄屏单列塌缩', async ({ page }): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -191,7 +194,9 @@ test('periodQueryPolicy 动态列组移除、可见列导出、periodPolicy 与�
       requests.push(...(request.postDataJSON().dsl_list ?? []));
     }
   });
-  const periodDoc = JSON.parse(
+  const periodDoc: {
+    sections: Array<{ id: string; components: Array<{ props: { title: string } }> }>;
+  } = JSON.parse(
     readFileSync(
       new URL(
         '../../../../pages/capabilities/filters/filters-period-and-finalization.json',
@@ -200,8 +205,10 @@ test('periodQueryPolicy 动态列组移除、可见列导出、periodPolicy 与�
       'utf8',
     ),
   );
-  const scoreTitle = periodDoc.sections.find((s: { id: string }): boolean => s.id === 'period-demo')
-    .components[0].props.title as string;
+  const scoreTitle = requireFixture(
+    periodDoc.sections.find((section): boolean => section.id === 'period-demo'),
+    '周期示例分区',
+  ).components[0].props.title;
   await page.goto('/pages/filters-period-and-finalization#period-demo');
   const main = page
     .locator('.table-widget')

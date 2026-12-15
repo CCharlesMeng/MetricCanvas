@@ -80,7 +80,9 @@ function setup(manualSave = false): SyncFixture {
   let operation = 0;
   const port: StableSavePort = {
     stableSave: true,
-    save: vi.fn(async (command): Promise<StrongSaved> => saved(command, ++count)),
+    save: vi.fn<StableSavePort['save']>(
+      async (command): Promise<StrongSaved> => saved(command, ++count),
+    ),
     lookup: vi.fn<StableSavePort['lookup']>(
       async (context): Promise<{ status: 'unknown'; operationId: string }> => ({
         status: 'unknown',
@@ -421,9 +423,8 @@ describe('explicit manual save', (): void => {
     await sync.enqueue(draft('local'), 'input', true);
     const local = structuredClone(requireFixtureValue(writes.at(-1), '最后写入的工作副本'));
     sync.dispose();
-    const write = vi.fn(
-      async (_scope, version: number, _value: DurableAuthoringState): Promise<number> =>
-        version + 1,
+    const write = vi.fn<AuthoringStorage<DurableAuthoringState>['write']>(
+      async (_scope, version, _value): Promise<number> => version + 1,
     );
     const restored = createAuthoringSync({
       manualSave: true,

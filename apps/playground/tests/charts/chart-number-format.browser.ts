@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import type { ChartHost } from '../echart-helper';
 import { test, expect } from '@playwright/test';
+import { requireFixture } from '../fixture-values';
 
-const fixture = JSON.parse(
+const fixture: { id: string; sections: Array<{ id: string; components: unknown[] }> } = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/chart/charts-presentation-and-series.json',
@@ -11,8 +12,10 @@ const fixture = JSON.parse(
     'utf8',
   ),
 );
-const numfCount = fixture.sections.find((s: { id: string }): boolean => s.id === 'numf-charts')
-  .components.length;
+const numfCount = requireFixture(
+  fixture.sections.find((section): boolean => section.id === 'numf-charts'),
+  '数值格式图表分区',
+).components.length;
 
 test('chart labels and real hover tooltips share the declared numeric format', async ({
   page,

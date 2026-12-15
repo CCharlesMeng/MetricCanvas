@@ -47,7 +47,7 @@ describe('页面目录：文件与文档是唯一输入', (): void => {
   });
 
   it('新业务目录直接出现，标题和说明来自文档，空目录和已删除文件不出现', (): void => {
-    const source = JSON.parse(
+    const source: { id: string; layout: string; meta: { description: string } } = JSON.parse(
       readFileSync('pages/capabilities/layout/layout-cards-tabs-and-i18n.json', 'utf8'),
     );
     source.id = 'supply-overview';

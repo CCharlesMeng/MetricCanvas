@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
+import { requireFixture } from '../fixture-values';
 
 const requireTs = createRequire(import.meta.url);
 requireTs('tsx/cjs');
@@ -8,27 +9,31 @@ const { executeLoadingStructure } = requireTs(
   '../../../../tools/dqe-sim/src/loading-structure.ts',
 ) as typeof import('../../../../tools/dqe-sim/src/loading-structure');
 
+interface DetailQuery {
+  schema_id?: string;
+  output_metrics?: string[];
+  filter?: { dims?: Array<{ dim_name: string; dim_value_list?: string[] }> };
+  order?: { limit?: number };
+}
+
 async function captureDetailRequests(page: Page): Promise<string[][]> {
   const regions: string[][] = [];
   await page.route('**/dsl/execute', async (route): Promise<void> => {
-    const { dsl_list: items } = route.request().postDataJSON();
+    const { dsl_list: items }: { dsl_list: DetailQuery[] } = route.request().postDataJSON();
     for (const item of items) {
       if (
         item.schema_id !== 'MC_LOADING_STRUCTURE_DEMO' ||
         !item.output_metrics?.includes('chart_demo_orders') ||
-        item.filter?.dims?.some(
-          (dim: { dim_name: string }): boolean => dim.dim_name === 'loading_demo_round',
-        ) ||
+        item.filter?.dims?.some((dim): boolean => dim.dim_name === 'loading_demo_round') === true ||
         item.order?.limit !== undefined
       ) {
         continue;
       }
       const region = item.filter?.dims?.find(
-        (dim: { dim_name: string; dim_value_list?: string[] }): boolean =>
-          dim.dim_name === 'chart_demo_region',
+        (dim): boolean => dim.dim_name === 'chart_demo_region',
       );
-      if (region && !region.dim_value_list?.includes('UNRELATED')) {
-        regions.push(region.dim_value_list);
+      if (region !== undefined && !region.dim_value_list?.includes('UNRELATED')) {
+        regions.push(requireFixture(region.dim_value_list, '区域筛选值'));
       }
     }
     await route.fulfill({

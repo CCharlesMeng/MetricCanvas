@@ -123,7 +123,7 @@ async function setup(empty = false, manualSave = false): Promise<LanguageFixture
         selectedComponentId: request.selectedComponentId,
       }),
     ),
-    run: vi.fn(async (value): Promise<LanguageResult> => {
+    run: vi.fn<LanguagePort['run']>(async (value): Promise<LanguageResult> => {
       context = value;
       return new Promise<LanguageResult>((done): void => {
         resolve = done;
@@ -135,13 +135,15 @@ async function setup(empty = false, manualSave = false): Promise<LanguageFixture
         operations: [],
       }),
     ),
-    read: vi.fn(async (id): Promise<{ binding: LanguageContext; draft: SavedDraft }> => {
-      const result = deliveries.get(id);
-      if (!result) {
-        throw Error('FORBIDDEN');
-      }
-      return structuredClone(result);
-    }),
+    read: vi.fn<LanguagePort['read']>(
+      async (id): Promise<{ binding: LanguageContext; draft: SavedDraft }> => {
+        const result = deliveries.get(id);
+        if (!result) {
+          throw Error('FORBIDDEN');
+        }
+        return structuredClone(result);
+      },
+    ),
   };
   const language = createAuthoringLanguage({
     coordinator,
@@ -349,10 +351,12 @@ it('rejects old first notification after cancel → authoritative not-applied �
   await oldRun;
   await f.language.lookup();
   const originalPrepare = requireFixtureValue(f.port.prepare, '对话准备接口');
-  f.port.prepare = vi.fn(async (request, signal): Promise<AuthoringTurnBinding> => {
-    await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 15));
-    return originalPrepare(request, signal);
-  });
+  f.port.prepare = vi.fn<NonNullable<LanguagePort['prepare']>>(
+    async (request, signal): Promise<AuthoringTurnBinding> => {
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 15));
+      return originalPrepare(request, signal);
+    },
+  );
   const newRun = f.language.start('new');
   await vi.waitFor((): void => expect(f.port.run).toHaveBeenCalledTimes(2));
   f.target.dispatchEvent(new CustomEvent(DRAFT_SAVED_EVENT, { detail: { draftId: old.draftId } }));
@@ -372,7 +376,7 @@ it('isolates changed identity before and after an in-flight exact read', async (
   const saved = await f.deliver();
   let complete!: () => void;
   const originalRead = f.port.read;
-  f.port.read = vi.fn(
+  f.port.read = vi.fn<LanguagePort['read']>(
     async (id, signal): Promise<{ binding: LanguageContext; draft: SavedDraft }> => {
       await new Promise<void>(
         (resolve): ((value: void | PromiseLike<void>) => void) => (complete = resolve),
@@ -475,7 +479,7 @@ it('an accepted program notification wins over a later run failure and permits a
   const f = await setup();
   let reject!: (error: Error) => void;
   let binding!: LanguageContext;
-  f.port.run = vi.fn(async (context): Promise<LanguageResult> => {
+  f.port.run = vi.fn<LanguagePort['run']>(async (context): Promise<LanguageResult> => {
     binding = context;
     return new Promise<LanguageResult>((_resolve, fail): typeof reject => (reject = fail));
   });
@@ -491,7 +495,7 @@ it('an accepted program notification wins over a later run failure and permits a
   reject(Error('late transport failure'));
   await run;
   expect(f.language.snapshot().phase).toBe('saved');
-  f.port.run = vi.fn(
+  f.port.run = vi.fn<LanguagePort['run']>(
     async (): Promise<{ status: 'text'; operations: never[] }> => ({
       status: 'text' as const,
       operations: [],

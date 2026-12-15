@@ -127,7 +127,7 @@ describe('伙伴健康度使用共享DQE传输', (): void => {
     expect(queryCases).toHaveLength(35);
     const before = structuredClone(document);
     transport.mockImplementation(async (_input, init): Promise<Response> => {
-      const body = JSON.parse(String(init?.body));
+      const body: { dsl_list: unknown[] } = JSON.parse(String(init?.body));
       return Response.json({
         retCode: 'CBC.0000',
         results: body.dsl_list.map(

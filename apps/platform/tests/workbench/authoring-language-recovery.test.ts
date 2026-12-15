@@ -375,7 +375,9 @@ it('does not read or send an existing manual queue until explicit open and prese
         value: structuredClone(value),
       }),
     ),
-    write: vi.fn(async (_scope, version): Promise<number> => version + 1),
+    write: vi.fn<AuthoringStorage<DurableAuthoringState>['write']>(
+      async (_scope, version): Promise<number> => version + 1,
+    ),
   };
   const syncPort: StableSavePort = {
     stableSave: true,

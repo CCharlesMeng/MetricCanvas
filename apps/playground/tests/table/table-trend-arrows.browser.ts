@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
+import type { WorkbookReader } from '../fixture-values';
 const require = createRequire(import.meta.url);
-const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
-const fixture = JSON.parse(
+const ExcelJS: WorkbookReader = createRequire(require.resolve('@metriccanvas/engine/ui'))(
+  'exceljs',
+);
+const fixture: { id: string } = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/table/table-presentation-and-columns.json',

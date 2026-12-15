@@ -57,7 +57,7 @@ test('semantic chart-filter migration replays with the real engine and local DQE
   const { executeDqeItem } = requireTs(
     '../../../../tools/dqe-sim/src/execute.ts',
   ) as typeof import('../../../../tools/dqe-sim/src/execute');
-  const input = JSON.parse(
+  const input: unknown = JSON.parse(
     readFileSync(
       new URL(
         '../../../../tools/fixtures/local-authoring-upgrade/chart-filter.json',
@@ -87,7 +87,7 @@ test('semantic chart-filter migration replays with the real engine and local DQE
     }),
   );
   await page.route('**/synthetic-mc-dqe', async (route): Promise<void> => {
-    const body = route.request().postDataJSON();
+    const body: { dsl_list: unknown[] } = route.request().postDataJSON();
     requests.push(JSON.stringify(body));
     await route.fulfill({
       json: { retCode: 'CBC.0000', retDesc: null, results: body.dsl_list.map(executeDqeItem) },

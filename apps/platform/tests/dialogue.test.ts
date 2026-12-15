@@ -103,7 +103,7 @@ describe('dialogue seam', (): void => {
   it('delivers an immutable exact draft reference across the event boundary', (): void => {
     const target = new EventTarget();
     const detail = { draftId: 'draft/revision-17' };
-    const received = vi.fn();
+    const received = vi.fn<(detail: ReturnType<typeof readDraftSavedDetail>) => void>();
     const listener = (event: Event): ReturnType<typeof received> =>
       received(readDraftSavedDetail(event));
     target.addEventListener(DRAFT_SAVED_EVENT, listener);

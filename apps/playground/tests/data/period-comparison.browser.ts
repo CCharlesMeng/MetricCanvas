@@ -2,6 +2,7 @@
 // Spec: docs/page-metadata/data-sources.md#period-comparison
 import { createRequire } from 'node:module';
 import { expect, test, type Locator } from '@playwright/test';
+import type { WorkbookReader } from '../fixture-values';
 
 type ComparisonCall = {
   sourceIds?: string[];
@@ -13,7 +14,9 @@ type ComparisonCall = {
 };
 
 const require = createRequire(import.meta.url);
-const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
+const ExcelJS: WorkbookReader = createRequire(require.resolve('@metriccanvas/engine/ui'))(
+  'exceljs',
+);
 
 const firstCell = (table: Locator): Promise<string> =>
   table

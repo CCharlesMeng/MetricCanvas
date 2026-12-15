@@ -42,12 +42,12 @@ import {
 } from '../../src/lib/workbench/editing/document-edit';
 import { requireFixtureValue } from '../support/require-fixture-value';
 
-type StudioQuerySources = Record<
+type StudioQuerySources<Step = { filter: { dims?: unknown; time?: unknown; fields?: unknown } }> = Record<
   string,
   {
     source: {
       query: {
-        body: { dsl_list: Array<{ filter: { dims?: unknown; time?: unknown; fields?: unknown } }> };
+        body: { dsl_list: Step[] };
       };
     };
   }
@@ -64,7 +64,9 @@ const COMMERCIAL_DETAILS_PATH = resolve(
 
 describe('data-source-studio (component-agnostic data inspection & isolation)', (): void => {
   it('distinguishes metric tables vs object tables accurately', (): void => {
-    const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
+    const overview: Record<string, unknown> = JSON.parse(
+      readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'),
+    );
     const metricInfo = inspectDataSource(overview, 'regions');
     expect(metricInfo?.kind).toBe('metric');
     expect(metricInfo?.kindLabel).toBe('指标表');
@@ -73,7 +75,9 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
     expect(metricInfo?.computeSteps.length).toBeGreaterThan(0);
     expect(metricInfo?.consumers.length).toBeGreaterThan(1);
 
-    const details = JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'));
+    const details: Record<string, unknown> = JSON.parse(
+      readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'),
+    );
     const objectInfo = inspectDataSource(details, 'decision-details');
     expect(objectInfo?.kind).toBe('object');
     expect(objectInfo?.kindLabel).toBe('对象表');
@@ -94,7 +98,12 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
   });
 
   it('lists multi-slot data bindings with shared consumers and detaches cleanly into an isolated copy', (): void => {
-    const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
+    const overview: {
+      sections: Array<{
+        id: string;
+        components: Array<{ id: string; data?: Record<string, string> }>;
+      }>;
+    } = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
     if (!created.ok) {
@@ -109,11 +118,15 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
 
     // Multi-slot binding (e.g. table with main + pinned) lists every bound slot cleanly.
     const multiDoc = structuredClone(overview);
-    const overviewSection = multiDoc.sections.find(
-      (s: { id: string }): boolean => s.id === 'overview-content',
+    const overviewSection = requireFixtureValue(
+      multiDoc.sections.find((section): boolean => section.id === tableLocator.sectionId),
+      '概览内容分区',
     );
-    const overviewTable = overviewSection.components.find(
-      (c: { id: string }): boolean => c.id === 'global-overview-table',
+    const overviewTable = requireFixtureValue(
+      overviewSection.components.find(
+        (component): boolean => component.id === tableLocator.componentId,
+      ),
+      '概览表格',
     );
     overviewTable.data = { main: 'regions', pinned: 'regions' };
     const multiCreated = createCanvasAuthoringDraft(multiDoc);
@@ -136,7 +149,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
   });
 
   it('toggles filter bindings cleanly (keeping document minimal) and renames field labels', (): void => {
-    const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
+    const overview: unknown = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
     if (!created.ok) {
@@ -166,7 +179,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
   });
 
   it('edits metric table metrics, dimensions, fixed filters, and sort cleanly while keeping time page-scoped', (): void => {
-    const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
+    const overview: unknown = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
     if (!created.ok) {
@@ -279,7 +292,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
   });
 
   it('edits object table output_fields, filter.fields, and order cleanly without touching filter.dims/time', (): void => {
-    const details = JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'));
+    const details: unknown = JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(details);
     expect(created.ok).toBe(true);
     if (!created.ok) {
@@ -328,7 +341,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
   });
 
   it('adds and removes delta, ratio, and sumFields formula columns cleanly', (): void => {
-    const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
+    const overview: unknown = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
     if (!created.ok) {
@@ -407,7 +420,7 @@ describe('data-source-studio (component-agnostic data inspection & isolation)', 
   });
 
   it('resolves read-only dataContext port with local fallback and verifies manual entries via real dataGateway', async (): Promise<void> => {
-    const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
+    const overview: unknown = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
     if (!created.ok) {
@@ -527,7 +540,9 @@ describe('对象字段目录按自有类型名隔离', (): void => {
   it.each(['constructor', '__proto__', 'toString', 'project'])(
     '提取并合并类型 %s 的真实字段',
     async (objectType): Promise<void> => {
-      const doc = JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'));
+      const doc: {
+        dataSources: StudioQuerySources<{ object_type: string }>;
+      } = JSON.parse(readFileSync(COMMERCIAL_DETAILS_PATH, 'utf8'));
       doc.dataSources['decision-details'].source.query.body.dsl_list[0].object_type = objectType;
       expect(validate(doc)).toEqual([]);
       const snapshot = extractPageDataContext(doc);

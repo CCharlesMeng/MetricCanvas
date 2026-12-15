@@ -460,7 +460,16 @@ test('shadow-mounted header pins at the scaled scroll region edge without changi
 test('more filters stays inside the viewport when its trigger wraps onto another row', async ({
   page,
 }): Promise<void> => {
-  const document = JSON.parse(
+  const document: {
+    filters: Array<{ id: string }>;
+    dataSources: Record<string, unknown>;
+    sections: Array<{
+      components: Array<{ props: Record<string, unknown> }>;
+      visibleWhen?: unknown;
+    }>;
+    sectionGroups?: unknown;
+    defaultSectionGroup?: unknown;
+  } = JSON.parse(
     readFileSync(
       new URL(
         '../../../../pages/capabilities/ioc-header/ioc-header-layout-and-selection.json',

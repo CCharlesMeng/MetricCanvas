@@ -2,20 +2,29 @@ import type { ChartHost, ChartAxes } from '../echart-helper';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test, type Page } from '@playwright/test';
+import { type WorkbookReader, requireFixture } from '../fixture-values';
 
 const require = createRequire(import.meta.url);
-const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
-const fixture = JSON.parse(
+const ExcelJS: WorkbookReader = createRequire(require.resolve('@metriccanvas/engine/ui'))(
+  'exceljs',
+);
+const fixture: {
+  id: string;
+  sections: Array<{ id: string; components: Array<{ id: string }> }>;
+} = JSON.parse(
   readFileSync(
     new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url),
     'utf8',
   ),
 );
-const chartId = fixture.sections
-  .find((s: { id: string }): boolean => s.id === 'efficiency')
-  .components.find(
-    (component: { id: string }): boolean => component.id === 'efficiency-average-chart',
-  ).id;
+const efficiency = requireFixture(
+  fixture.sections.find((section): boolean => section.id === 'efficiency'),
+  '效率分区',
+);
+const chartId = requireFixture(
+  efficiency.components.find((component): boolean => component.id === 'efficiency-average-chart'),
+  '效率均值图',
+).id;
 const selector = `[data-component="efficiency/${chartId}"]`;
 
 declare global {

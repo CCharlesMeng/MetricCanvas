@@ -56,7 +56,7 @@ it('publishes an extracted 6.5 template through the actual coordinator and singl
   const api = createPageAssetsClient({
     fetchImpl: async (_url, init): Promise<Response> => {
       if (init?.method === 'PUT') {
-        const body = JSON.parse(String(init.body));
+        const body: Record<string, unknown> = JSON.parse(String(init.body));
         writes.push(body);
         return Response.json({
           ...receipt,

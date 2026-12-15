@@ -328,7 +328,7 @@ for (const period of ['quarter:2026-Q3', 'year:2026']) {
                 .series.findIndex((entry: { name: string }): boolean => entry.name === '同比') ??
               -1;
             if (!chart || seriesIndex < 0) {
-              return;
+              return undefined;
             }
             return chart.getVisual({ seriesIndex }, 'color');
           }, chartSelector),

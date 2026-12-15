@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
+import { type WorkbookReader, requireFixture } from '../fixture-values';
 const require = createRequire(import.meta.url);
-const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
-const fixture = JSON.parse(
+const ExcelJS: WorkbookReader = createRequire(require.resolve('@metriccanvas/engine/ui'))(
+  'exceljs',
+);
+const fixture: { id: string } = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/table/table-presentation-and-columns.json',
@@ -73,10 +76,10 @@ test('absolute display limits use raw values and share arrows, colors, compact t
   const sheet = workbook.worksheets[0];
   expect(sheet.getCell('C3').value).toBe(650);
   expect(sheet.getCell('C3').numFmt).toBe('"↑ > 500"');
-  expect(sheet.getCell('C3').font.color.argb).toBe('FF52C41A');
+  expect(requireFixture(sheet.getCell('C3').font.color, 'C3 字体颜色').argb).toBe('FF52C41A');
   expect(sheet.getCell('C4').value).toBe(-650);
   expect(sheet.getCell('C4').numFmt).toBe('"↓ > 500"');
-  expect(sheet.getCell('C4').font.color.argb).toBe('FFF5222D');
+  expect(requireFixture(sheet.getCell('C4').font.color, 'C4 字体颜色').argb).toBe('FFF5222D');
   expect(sheet.getCell('C5').value).toBe(500);
   expect(sheet.getCell('C5').numFmt).not.toContain('> 500');
   await table.getByRole('button', { name: '阈值与方向', exact: true }).click();

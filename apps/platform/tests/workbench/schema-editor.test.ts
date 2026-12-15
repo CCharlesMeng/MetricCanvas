@@ -134,16 +134,23 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
   });
 
   it('moves table columns cleanly and edits column-level click navigation & sorting', (): void => {
-    const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
+    const overview: {
+      sections: Array<{
+        components: Array<{ id: string; props: { columns: Array<{ title?: string }> } }>;
+      }>;
+    } = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
     if (!created.ok) {
       return;
     }
     const locator = { sectionId: 'overview-content', componentId: 'global-overview-table' };
-    const beforeCols = overview.sections[1].components.find(
-      (c: { id: string }): boolean => c.id === 'global-overview-table',
-    ).props.columns as Array<{ title?: string }>;
+    const beforeCols = requireFixtureValue(
+      overview.sections[1].components.find(
+        (component): boolean => component.id === locator.componentId,
+      ),
+      '移动前的表格',
+    ).props.columns;
 
     const moved = moveTableColumn(created.draft, locator, 0, 1);
     expect(moved.ok).toBe(true);
@@ -194,7 +201,7 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
   });
 
   it('edits iocHeader title and page-level filter checkboxes cleanly', (): void => {
-    const overview = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
+    const overview: unknown = JSON.parse(readFileSync(COMMERCIAL_OVERVIEW_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(overview);
     expect(created.ok).toBe(true);
     if (!created.ok) {
@@ -228,7 +235,7 @@ describe('schema-editor (3-tier adaptive property editor)', (): void => {
     expect(businessPropLabel('sum')).toBe('汇总求和');
     expect(businessPropLabel('ratio')).toBe('汇总比率');
 
-    const doc = JSON.parse(readFileSync(UNION_FILTER_PAGE_PATH, 'utf8'));
+    const doc: unknown = JSON.parse(readFileSync(UNION_FILTER_PAGE_PATH, 'utf8'));
     const created = createCanvasAuthoringDraft(doc);
     expect(created.ok).toBe(true);
     if (!created.ok) {

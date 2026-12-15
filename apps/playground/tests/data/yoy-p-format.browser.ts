@@ -1,8 +1,11 @@
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
+import type { WorkbookReader } from '../fixture-values';
 
 const require = createRequire(import.meta.url);
-const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
+const ExcelJS: WorkbookReader = createRequire(require.resolve('@metriccanvas/engine/ui'))(
+  'exceljs',
+);
 
 test('compares the unrounded P value to 500 and keeps numeric Excel cells', async ({ page }): Promise<void> => {
   await page.goto('/pages/data-formats-and-compute?section=yoyp-comparison#yoyp-comparison');

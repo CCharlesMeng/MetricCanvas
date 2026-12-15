@@ -54,7 +54,7 @@ test('the exact partner-health page sorts both computed tables locally and title
   let requests = 0;
   await page.route('**/dsl/execute', async (route): Promise<void> => {
     requests++;
-    const body = route.request().postDataJSON();
+    const body: { dsl_list: Query[] } = route.request().postDataJSON();
     await route.fulfill({
       json: { retCode: 'CBC.0000', results: body.dsl_list.map(simulatedResult) },
     });

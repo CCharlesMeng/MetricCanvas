@@ -10,7 +10,9 @@ const period = (page: Page): Locator => page.locator('[data-filter-id="stat-peri
 test.beforeEach(async ({ page }): Promise<void> => {
   await page.addInitScript((): void => {
     window.addEventListener('metriccanvas:synthetic-header-controls', (event): void => {
-      const received = JSON.parse(sessionStorage.getItem('office-drill-queries') ?? '[]');
+      const received: unknown[] = JSON.parse(
+        sessionStorage.getItem('office-drill-queries') ?? '[]',
+      );
       received.push((event as CustomEvent).detail);
       sessionStorage.setItem('office-drill-queries', JSON.stringify(received));
     });

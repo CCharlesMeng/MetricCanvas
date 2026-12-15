@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-const document = JSON.parse(
+const fixture: {
+  id: string;
+  dataSources: { 'voice-closure': { source: { rows: unknown[] } } };
+} = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/authoring/authoring-capabilities.json',
@@ -16,14 +19,14 @@ test('局部接数示例保留两表共享数值、独立排序和零值', async
   page.on('pageerror', (error): number => errors.push(error.message));
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
-    await page.goto(`/pages/${document.id}`);
+    await page.goto(`/pages/${fixture.id}`);
     const first = page.locator('[data-component="voice/region-table"]');
     const second = page.locator('[data-component="voice/review-table"]');
     await expect(first.getByRole('cell', { name: '0%', exact: true })).toBeVisible();
     await expect(second.getByRole('cell', { name: '50%', exact: true })).toBeVisible();
     await expect(second.getByRole('cell', { name: '100%', exact: true })).toBeVisible();
     await expect(first.locator('tbody tr')).toHaveCount(
-      document.dataSources['voice-closure'].source.rows.length,
+      fixture.dataSources['voice-closure'].source.rows.length,
     );
     await first.getByRole('button', { name: '伙伴声音闭环率', exact: true }).click();
     await expect(first.locator('tbody tr').first()).toContainText('南区');

@@ -16,7 +16,7 @@ type SeriesState = {
   axes: Array<{ show: boolean; name: string }>;
 };
 
-const fixture = JSON.parse(
+const fixture: { id: string } = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/chart/charts-presentation-and-series.json',

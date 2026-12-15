@@ -36,7 +36,7 @@ describe('independent deployment adapter', (): void => {
     app.props = { appList, roleList };
     await expect(connectPortal(app.props)).rejects.toThrow('readConfig');
     let config = { authToken: 'initial-token' };
-    const connect = vi.fn(
+    const connect = vi.fn<PlatformDeploymentAdapter['connect']>(
       (
         input,
       ): {
@@ -73,7 +73,7 @@ describe('independent deployment adapter', (): void => {
   });
   it('maps unknown host props outside platform code and disconnects only once', async (): Promise<void> => {
     const disconnect = vi.fn();
-    const connect = vi.fn(
+    const connect = vi.fn<PlatformDeploymentAdapter['connect']>(
       (
         input,
       ): {
@@ -108,7 +108,7 @@ describe('independent deployment adapter', (): void => {
     expect(disconnect).toHaveBeenCalledTimes(1);
   });
   it('rejects incompatible contracts before invoking connect', async (): Promise<void> => {
-    const connect = vi.fn();
+    const connect = vi.fn<PlatformDeploymentAdapter['connect']>();
     await expect(
       connectPortal(props, {
         contractVersion: '2',

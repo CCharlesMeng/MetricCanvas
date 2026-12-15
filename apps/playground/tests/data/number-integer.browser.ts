@@ -3,7 +3,7 @@ import type { ChartHost, NumberOptions } from '../echart-helper';
 import { test, expect } from '@playwright/test';
 // @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 
-const fixture = JSON.parse(
+const fixture: { id: string } = JSON.parse(
   readFileSync(
     new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url),
     'utf8',

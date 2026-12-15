@@ -12,7 +12,7 @@ test('图表局部筛选器按组件隔离刷新，并保留已应用口径与 U
     filter?: { dims?: Array<{ dim_name: string; dim_value_list: string[] }> };
   }> = [];
   await page.route('**/dsl/execute', async (route): Promise<void> => {
-    const items = route.request().postDataJSON().dsl_list;
+    const items: typeof requests = route.request().postDataJSON().dsl_list;
     requests.push(...items);
     await route.continue();
   });

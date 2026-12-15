@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-const example = JSON.parse(
+const example: { id: string } = JSON.parse(
   readFileSync(
     new URL('../../../../pages/capabilities/table/table-search-and-filters.json', import.meta.url),
     'utf8',

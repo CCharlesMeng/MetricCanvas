@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { ChartHost } from '../echart-helper';
 import { test, expect } from '@playwright/test';
-const fixture = JSON.parse(
+const fixture: { id: string } = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/chart/charts-presentation-and-series.json',

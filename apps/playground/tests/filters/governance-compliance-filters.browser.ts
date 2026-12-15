@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import type { DqeReceipt } from '../fixture-values';
+import { type DqeReceipt, requireFixture } from '../fixture-values';
 import type { ChartHost, ChartAxes } from '../echart-helper';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { prepareIocHeaderFilters } from '../../../../packages/embed/examples/ioc-header-candidate-bridge';
@@ -142,7 +142,9 @@ for (const regionName of ['全球', '海外地区部']) {
   test(`legacy key-rep-only refreshes all queries and intersects ${regionName}`, async ({
     page,
   }): Promise<void> => {
-    const document = JSON.parse(
+    const document: {
+      filters: Array<{ id: string; default?: unknown; defaultLevel?: string }>;
+    } = JSON.parse(
       readFileSync(
         new URL(
           '../../../../pages/business/dashboard/ioc/commercial/governance-compliance.json',
@@ -152,8 +154,9 @@ for (const regionName of ['全球', '海外地区部']) {
       ),
     );
     expect(document.filters[0].id).toBe('key-rep-only');
-    const region = document.filters.find(
-      (filter: { id: string }): boolean => filter.id === 'region',
+    const region = requireFixture(
+      document.filters.find((filter): boolean => filter.id === 'region'),
+      '地区部筛选器',
     );
     region.default = [regionName];
     region.defaultLevel = regionName === '全球' ? 'geo' : 'region-dept';

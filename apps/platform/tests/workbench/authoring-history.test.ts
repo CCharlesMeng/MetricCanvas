@@ -88,10 +88,12 @@ function setup(): {
       value: structuredClone(value),
       version,
     }),
-    write: vi.fn(async (_scope, _version, next): Promise<number> => {
-      value = structuredClone(next);
-      return ++version;
-    }),
+    write: vi.fn<AuthoringStorage<DurableAuthoringState>['write']>(
+      async (_scope, _version, next): Promise<number> => {
+        value = structuredClone(next);
+        return ++version;
+      },
+    ),
   };
   const port: StableSavePort = {
     stableSave: true,

@@ -44,7 +44,9 @@ it('direct title updates preserve published state and do not submit unsaved canv
     }),
     fetchImpl: async (_input, init): Promise<Response> => {
       if (init?.method === 'PUT') {
-        const body = JSON.parse(String(init.body));
+        const body: { page_metadata_definition: PageDocument; is_draft: boolean } = JSON.parse(
+          String(init.body),
+        );
         writes.push(body);
         expect(body.is_draft).toBe(false);
         document = body.page_metadata_definition;

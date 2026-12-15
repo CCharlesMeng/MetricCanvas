@@ -7,7 +7,7 @@ import {
 } from '../../src/lib/playground-navigation';
 
 const baseURL = 'http://localhost:5173/pages/source';
-const rawTarget = JSON.parse(
+const rawTarget: Record<string, unknown> = JSON.parse(
   readFileSync(
     new URL(
       '../../../../pages/capabilities/navigation/navigation-target-capabilities.json',

@@ -1,15 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
-import { requiredBox } from '../fixture-values';
+import { type WorkbookReader, requiredBox } from '../fixture-values';
 
 const requireEngine = createRequire(
   new URL('../../../../packages/engine/package.json', import.meta.url),
 );
-const ExcelJS = requireEngine('exceljs');
-const { strFromU8, unzipSync } = requireEngine('fflate');
+const ExcelJS: WorkbookReader = requireEngine('exceljs');
+const {
+  strFromU8,
+  unzipSync,
+}: {
+  strFromU8: (bytes: Uint8Array) => string;
+  unzipSync: (bytes: Uint8Array) => Record<string, Uint8Array>;
+} = requireEngine('fflate');
 
-const fixture = JSON.parse(
+const fixture: { id: string } = JSON.parse(
   readFileSync(
     new URL('../../../../pages/capabilities/data/data-formats-and-compute.json', import.meta.url),
     'utf8',

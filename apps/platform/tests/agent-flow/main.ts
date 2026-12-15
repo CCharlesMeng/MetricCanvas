@@ -224,7 +224,9 @@ window.fetch = async (input, init): Promise<Response> => {
   }
   const pageId = id.replace(/^resource-/, '');
   if (init?.method === 'PUT') {
-    const body = JSON.parse(String(init.body));
+    const body: { page_metadata_definition: PageDocument; is_draft: boolean } = JSON.parse(
+      String(init.body),
+    );
     const record = stored(pageId);
     record.document = body.page_metadata_definition;
     record.isDraft = body.is_draft;

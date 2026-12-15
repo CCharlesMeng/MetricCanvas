@@ -2,9 +2,12 @@
 // Spec: docs/page-metadata/components/table.md#table-column-visibility
 import { createRequire } from 'node:module';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { WorkbookReader } from '../fixture-values';
 
 const require = createRequire(import.meta.url);
-const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
+const ExcelJS: WorkbookReader = createRequire(require.resolve('@metriccanvas/engine/ui'))(
+  'exceljs',
+);
 
 const tableByTitle = (page: Page, title: string): Locator =>
   page

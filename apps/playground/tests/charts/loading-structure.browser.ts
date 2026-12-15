@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { test, expect } from '@playwright/test';
+import { test, expect, type Locator } from '@playwright/test';
 import { sortDqeRows } from '../../../../tools/dqe-sim/src/sort';
 import { type DqeReceipt, requireFixture } from '../fixture-values';
 
@@ -10,7 +10,7 @@ type ChartRow = {
   chart_demo_revenue: number;
 };
 
-const fixture = JSON.parse(
+const fixture: import('@metriccanvas/page').PageDocument = JSON.parse(
   readFileSync(
     new URL('../../../../pages/capabilities/layout/layout-cards-tabs-and-i18n.json', import.meta.url),
     'utf8',
@@ -94,7 +94,7 @@ test('native components stay mounted through initial loading, filtering, paginat
   }
   hold();
   await page.route('**/dsl/execute', async (route): Promise<void> => {
-    const request = route.request().postDataJSON();
+    const request: { dsl_list: DemoItem[] } = route.request().postDataJSON();
     if (request.dsl_list.some(isLoadingItem)) {
       await pending;
     }
@@ -238,7 +238,7 @@ test('all component families share a replayable loading review without replacing
   }
   hold();
   await page.route('**/dsl/execute', async (route): Promise<void> => {
-    const request = route.request().postDataJSON();
+    const request: { dsl_list: DemoItem[] } = route.request().postDataJSON();
     if (request.dsl_list.some(isLoadingItem)) {
       await pending;
     }
@@ -252,11 +252,13 @@ test('all component families share a replayable loading review without replacing
   const report = page.locator('[data-review-surface="report"]');
   const cells = [];
   for (const component of components) {
-    const cell = component.id.startsWith('gallery-composite-')
-      ? dashboard
-          .locator('[data-component$="/gallery-composite"] .widget-content')
-          .nth(component.id.endsWith('metric') ? 0 : 1)
-      : dashboard.locator(`[data-component$="/${component.id}"]`);
+    let cell: Locator;
+    if (component.id.startsWith('gallery-composite-')) {
+      const index = component.id.endsWith('metric') ? 0 : 1;
+      cell = dashboard.locator('[data-component$="/gallery-composite"] .widget-content').nth(index);
+    } else {
+      cell = dashboard.locator(`[data-component$="/${component.id}"]`);
+    }
     if (component.type === 'metricCard') {
       await expect(cell.locator('.loading-spinner')).toHaveCount(0);
       await expect(cell.locator('.loading-indicator')).toHaveCount(0);
@@ -336,7 +338,7 @@ test('every metric card shows the same skeleton on refresh and commits each numb
     release = resolve;
   });
   await page.route('**/dsl/execute', async (route): Promise<void> => {
-    const request = route.request().postDataJSON();
+    const request: { dsl_list: DemoItem[] } = route.request().postDataJSON();
     const overseas = request.dsl_list.some(
       (item: DemoItem): boolean =>
         isLoadingItem(item) &&
@@ -409,7 +411,7 @@ test('independent components render before a slower query returns', async ({ pag
     release = resolve;
   });
   await page.route('**/dsl/execute', async (route): Promise<void> => {
-    const request = route.request().postDataJSON();
+    const request: { dsl_list: DemoItem[] } = route.request().postDataJSON();
     if (request.dsl_list.some(isLoadingItem)) {
       expect(request.dsl_list).toHaveLength(1);
     }
@@ -444,7 +446,7 @@ for (const outcome of ['ready', 'empty', 'error'] as const) {
       release = resolve;
     });
     await page.route('**/dsl/execute', async (route): Promise<void> => {
-      const request = route.request().postDataJSON();
+      const request: { dsl_list: DemoItem[] } = route.request().postDataJSON();
       if (request.dsl_list.some(isLoadingItem)) {
         await pending;
       }
@@ -509,7 +511,7 @@ test('query sorting replaces only the table body with ten skeleton rows', async 
   let pending = Promise.resolve();
   let release: () => void = (): void => {};
   await page.route('**/dsl/execute', async (route): Promise<void> => {
-    const request = route.request().postDataJSON();
+    const request: { dsl_list: DemoItem[] } = route.request().postDataJSON();
     if (request.dsl_list.some(isLoadingItem)) {
       await pending;
     }
@@ -552,7 +554,7 @@ for (const outcome of ['empty', 'error'] as const) {
       release = resolve;
     });
     await page.route('**/dsl/execute', async (route): Promise<void> => {
-      const request = route.request().postDataJSON();
+      const request: { dsl_list: DemoItem[] } = route.request().postDataJSON();
       if (request.dsl_list.some(isLoadingItem)) {
         await pending;
       }

@@ -36,7 +36,8 @@ describe('纯前端静态平台边界', (): void => {
   });
 
   it('独立入口与 HTML 微前端有各自静态产物', (): void => {
-    const manifest = JSON.parse(readFileSync(join(appRoot, 'package.json'), 'utf8'));
+    const manifest: { scripts: Record<string, string>; devDependencies: Record<string, string> } =
+      JSON.parse(readFileSync(join(appRoot, 'package.json'), 'utf8'));
     expect(manifest.scripts['build:microfrontend']).toBe('vite build --mode microfrontend');
     expect(manifest.devDependencies).not.toHaveProperty('@sveltejs/kit');
     expect(existsSync(join(appRoot, 'index.html'))).toBe(true);

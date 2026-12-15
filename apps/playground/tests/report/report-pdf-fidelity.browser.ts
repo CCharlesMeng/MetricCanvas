@@ -189,7 +189,7 @@ async function mountRuntimeExportFixture(
       const gateway = {
         async fetchData(_q: unknown, ctx: { dataSourceIds: string[] }): Promise<FixtureResult> {
           const fields = typed.dataSources?.[ctx.dataSourceIds[0]]?.fields ?? {};
-          const row = Object.fromEntries(
+          const row = Object.fromEntries<string | number>(
             Object.entries(fields).map(([name, field]): [string, string] | [string, number] => {
               if (field.type === 'number' || field.type === 'money') {
                 return [name, 10];

@@ -50,7 +50,8 @@ async function installLanguageRoutes(page: Page, initialDoc: PageDocument): Prom
   let draftCounter = 0;
 
   const recordDraft = (title: string, binding: unknown, advance: boolean): string => {
-    const nextRevNum = ++draftCounter + 1;
+    draftCounter += 1;
+    const nextRevNum = draftCounter + 1;
     const nextRev = `rev-${nextRevNum}`;
     const draftId = `draft-${draftCounter}`;
     const updated = makeDoc(initialDoc.id, title);

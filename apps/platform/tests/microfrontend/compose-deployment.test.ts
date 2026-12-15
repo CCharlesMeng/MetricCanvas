@@ -16,6 +16,15 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { composeDeployment } from '../../scripts/compose-deployment.mjs';
 // @ts-expect-error Node packaging script is independently executable JS.
 import { packDeployment } from '../../scripts/pack-deployment.mjs';
+interface DeploymentManifest {
+  files: Record<string, string>;
+  deployment: {
+    baseFiles: Record<string, string>;
+    adapterSha256: string;
+    targetPortal: string;
+  };
+}
+
 const paths: string[] = [];
 afterEach((): void => {
   for (const path of paths.splice(0)) {
@@ -49,7 +58,7 @@ describe('static deployment composition', (): void => {
     for (const name of ['compose-deployment.mjs', 'pack-deployment.mjs']) {
       copyFileSync(new URL(`../../scripts/${name}`, import.meta.url), join(input.platform, name));
     }
-    const result = JSON.parse(
+    const result: { archive: string; sha256: string; checksum: string } = JSON.parse(
       execFileSync(
         process.execPath,
         [join(input.platform, 'pack-deployment.mjs'), input.platform, input.adapter, input.output],
@@ -63,7 +72,9 @@ describe('static deployment composition', (): void => {
     const unpacked = join(input.platform, 'unpacked');
     mkdirSync(unpacked);
     execFileSync('tar', ['-xzf', result.archive, '-C', unpacked]);
-    const manifest = JSON.parse(readFileSync(join(unpacked, 'release.json'), 'utf8'));
+    const manifest: DeploymentManifest = JSON.parse(
+      readFileSync(join(unpacked, 'release.json'), 'utf8'),
+    );
     for (const [name, digest] of Object.entries(manifest.files)) {
       expect(
         createHash('sha256')
@@ -90,7 +101,7 @@ describe('static deployment composition', (): void => {
   it('preserves upstream files and records separate adapter provenance', (): void => {
     const input = fixture();
     const before = readFileSync(join(input.platform, 'index.html'), 'utf8');
-    const result = composeDeployment(input);
+    const result: DeploymentManifest = composeDeployment(input);
     expect(readFileSync(join(input.platform, 'index.html'), 'utf8')).toBe(before);
     const html = readFileSync(join(input.output, 'index.html'), 'utf8');
     expect(html.indexOf('deployment/adapter.js')).toBeLessThan(

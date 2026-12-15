@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, expect, it, vi } from 'vitest';
-import { resolvePageParams } from '@metriccanvas/page';
+import { resolvePageParams, type PageDocument } from '@metriccanvas/page';
 import {
   type ParameterInstanceRecord,
   createParameterInstanceSession,
@@ -8,7 +8,7 @@ import {
   type ParameterInstanceScope,
 } from '../../src/lib/workbench/publishing/parameter-instance';
 
-const template = JSON.parse(
+const template: PageDocument = JSON.parse(
   readFileSync('packages/page/fixtures/contract-valid/inline-params-page.json', 'utf8'),
 );
 const result = resolvePageParams(template, {

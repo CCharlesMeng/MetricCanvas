@@ -35,7 +35,7 @@ interface DqeItem {
 
 function delayFor(item: DqeItem): 'discount' | 'margin' | undefined {
   if (!item.output_dims?.includes('地区部')) {
-    return;
+    return undefined;
   }
   const fields = item.output_metrics ?? [];
   if (fields.includes('净商务折扣（原价）')) {
@@ -44,6 +44,7 @@ function delayFor(item: DqeItem): 'discount' | 'margin' | undefined {
   if (fields.includes('区域结算价毛利率(付费口径)') || fields.includes('测算销毛率')) {
     return 'margin';
   }
+  return undefined;
 }
 
 function syntheticResult(item: DqeItem, department = region, office = '德国代表处'): DqeReceipt {
@@ -70,7 +71,7 @@ function mapPoint(chart: Locator, name = region): Promise<MapPoint> {
     const series = option?.series?.[1];
     const row = series?.data.find((item: { name: string }): boolean => item.name === name);
     if (!row) {
-      return;
+      return undefined;
     }
     const point = instance.convertToPixel({ geoIndex: 0 }, row.value.slice(0, 2)) as [
       number,

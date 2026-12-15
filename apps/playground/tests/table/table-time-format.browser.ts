@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
+const fixture: { id: string } = JSON.parse(
+  readFileSync(
+    new URL(
+      '../../../../pages/capabilities/table/table-presentation-and-columns.json',
+      import.meta.url,
+    ),
+    'utf8',
+  ),
+);
 
 test('time format renders UTC+8 independently of browser timezone and exports it', async ({ page }, testInfo): Promise<void> => {
   await page.goto(`/pages/${fixture.id}?section=table-time-format#table-time-format`);

@@ -25,3 +25,21 @@ export function deferredResponse(): { promise: Promise<void>; resolve: () => voi
 export type FixtureRow = Record<string, string | number | boolean | null>;
 export type DqeReceipt<Row = FixtureRow> = { code: string; data: Row[]; total_count: number };
 export type FixtureResult = { rows: FixtureRow[]; totalCount: number };
+
+/** Read-only ExcelJS surface used by export assertions, loaded from the engine at runtime. */
+export interface WorkbookReader {
+  readonly Workbook: new () => {
+    readonly xlsx: { readFile: (path: string) => Promise<unknown> };
+    readonly worksheets: ReadonlyArray<{
+      rowCount: number;
+      getCell: (address: string) => {
+        text: string;
+        value: unknown;
+        numFmt: string;
+        font: { color?: { argb?: string } };
+      };
+      getRow: (index: number) => { values: unknown };
+      getSheetValues: () => unknown;
+    }>;
+  };
+}
