@@ -30,22 +30,48 @@ type SummaryRow = {
   'summary-actual': number;
   'summary-rate': number;
 };
-function document() {
-  const value = JSON.parse(JSON.stringify(fixture));
+interface PinnedFixture {
+  schemaVersion: string;
+  dataSources: { extra: typeof fixture.dataSources.summary };
+  sections: typeof fixture.sections;
+}
+
+interface PinnedTable {
+  data: object;
+  pinnedTop: { data: string };
+  columns: Array<{ pinnedTop: { field: { data: string; field: string } } | { text: string } }>;
+}
+
+function pinnedTable(value: PinnedFixture): PinnedTable {
+  const section = requiredFixture(
+    value.sections.find((item): boolean => item.id === 'table-pinned-summary'),
+    'table-pinned-summary',
+  );
+  const table = section.components[0];
+  if (!('pinnedTop' in table.props) || !table.props.pinnedTop || !('data' in table) || !table.data) {
+    throw new Error('Missing pinned table');
+  }
+  return { data: table.data, pinnedTop: table.props.pinnedTop, columns: table.props.columns };
+}
+
+function document(): PinnedFixture {
+  const value = structuredClone(fixture);
   value.schemaVersion = versionPolicy.current;
-  value.dataSources.extra = structuredClone(value.dataSources.summary);
-  value.dataSources.extra.source.query.body.dsl_list[0].filter.dims.push({
-    dim_name: 'synthetic_slot',
-    dim_value_list: ['extra'],
-  });
-  const table = value.sections.find(
-    (section: { id: string }): boolean => section.id === 'table-pinned-summary',
-  ).components[0];
-  table.data.extra = 'extra';
-  table.props.pinnedTop.additionalData = ['extra'];
-  table.props.columns[0].pinnedTop = { text: '合计' };
-  table.props.columns[3].pinnedTop.field.data = 'extra';
-  return value;
+  const extra = structuredClone(value.dataSources.summary);
+  const dims: Array<{ dim_name: string; dim_value_list: string[] }> =
+    extra.source.query.body.dsl_list[0].filter.dims;
+  dims.push({ dim_name: 'synthetic_slot', dim_value_list: ['extra'] });
+  const input = { ...value, dataSources: { ...value.dataSources, extra } };
+  const table = pinnedTable(input);
+  Object.assign(table.data, { extra: 'extra' });
+  Object.assign(table.pinnedTop, { additionalData: ['extra'] });
+  table.columns[0].pinnedTop = { text: '合计' };
+  const rate = table.columns[3].pinnedTop;
+  if (!('field' in rate)) {
+    throw new Error('Missing summary rate binding');
+  }
+  rate.field.data = 'extra';
+  return input;
 }
 interface ReadySlot<T> {
   fields: Page['dataSources'][string]['fields'];
@@ -236,26 +262,19 @@ it('rejects duplicate, shared, truncated and old-version declarations', (): void
   old.schemaVersion = '6.78';
   expect(parsePage(old).ok).toBe(false);
   for (const mutate of [
-    (v: ReturnType<typeof document>): void => {
-      v.sections.find(
-        (s: { id: string }): boolean => s.id === 'table-pinned-summary',
-      ).components[0].props.pinnedTop.additionalData = ['china'];
+    (v: PinnedFixture): void => {
+      Object.assign(pinnedTable(v).pinnedTop, { additionalData: ['china'] });
     },
-    (v: ReturnType<typeof document>): void => {
-      v.sections.find(
-        (s: { id: string }): boolean => s.id === 'table-pinned-summary',
-      ).components[0].data.extra = 'regions';
+    (v: PinnedFixture): void => {
+      Object.assign(pinnedTable(v).data, { extra: 'regions' });
     },
-    (v: ReturnType<typeof document>): void => {
-      v.dataSources.extra.source.query.body.dsl_list[0].order.limit = 1;
+    (v: PinnedFixture): void => {
+      Object.assign(v.dataSources.extra.source.query.body.dsl_list[0].order, { limit: 1 });
     },
-    (v: ReturnType<typeof document>): void => {
-      v.sections.find(
-        (s: { id: string }): boolean => s.id === 'table-pinned-summary',
-      ).components[0].props.columns[0].pinnedTop = {
-        text: '合计',
-        field: { data: 'china', field: 'scope-name' },
-      };
+    (v: PinnedFixture): void => {
+      Object.assign(pinnedTable(v).columns[0], {
+        pinnedTop: { text: '合计', field: { data: 'china', field: 'scope-name' } },
+      });
     },
   ]) {
     const value = document();

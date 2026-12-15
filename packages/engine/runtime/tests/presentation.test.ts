@@ -11,6 +11,7 @@ import {
   type LineChartProps,
 } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
+import legacyMetrics from '../../../page/tests/fixtures/metric-before-legacy.json';
 import sample from '../../../page/fixtures/contract-valid/chart-series-visibility.json';
 import example from '../../../page/fixtures/contract-valid/metric-card-change-visibility.json';
 import { metricConnectionItems } from '../../runtime-ui/src/section-layout/metric-connections';
@@ -154,12 +155,13 @@ describe('presentation', (): void => {
   });
 
   it('breaks original metric connections at hidden endpoints without changing the page', (): void => {
-    const document = JSON.parse(
-      readFileSync('packages/page/tests/fixtures/metric-before-legacy.json', 'utf8'),
-    );
+    const document = structuredClone(legacyMetrics);
     document.schemaVersion = '6.35';
-    const section = document.sections.find((section: { id: string }): boolean => section.id === 'equation');
-    section.components[1].visibleWhen = { permission: 'read' };
+    const section = requiredFixture(
+      document.sections.find((item): boolean => item.id === 'equation'),
+      'equation',
+    );
+    Object.assign(section.components[1], { visibleWhen: { permission: 'read' } });
     const parsed = parsePage(document);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
@@ -516,7 +518,7 @@ describe('metric-card-change-visibility', (): void => {
 });
 
 describe('pending-period-and-slot-reservation', (): void => {
-  const contractOverviewRaw = JSON.parse(
+  const contractOverviewRaw: unknown = JSON.parse(
     readFileSync(
       new URL(
         '../../../../pages/business/dashboard/ioc/commercial/contract-business-overview.json',

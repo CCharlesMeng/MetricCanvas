@@ -164,7 +164,7 @@ describe('paged-join-session', (): void => {
 });
 
 describe('record-join-session', (): void => {
-  const original = JSON.parse(
+  const original: unknown = JSON.parse(
     fs.readFileSync(
       new URL('../../../page/fixtures/compat/business-rejection-details.json', import.meta.url),
       'utf8',

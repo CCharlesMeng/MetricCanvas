@@ -26,7 +26,7 @@ import {
 } from '@metriccanvas/page/internal';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { effectiveDqeItem, createDqeGateway } from '@metriccanvas/data-execution/dqe';
-import { readFileSync } from 'node:fs';
+import approval from '../../../../pages/business/dashboard/ioc/approval/rep-business-result.json';
 import {
   type FilterValue,
   tableColumnPresentation,
@@ -516,12 +516,20 @@ describe('table-search', (): void => {
 
 describe('table-slot-search', (): void => {
   it('keeps the visible supplementary search and removes it when its column is hidden', (): void => {
-    const raw = JSON.parse(
-      readFileSync('pages/business/dashboard/ioc/approval/rep-business-result.json', 'utf8'),
-    );
-    raw.filters.push({ id: 'show-project', type: 'boolean', label: '显示项目', default: true });
-    const columns = raw.sections[3].components[0].props.tabs[3].components[0].props.columns;
-    columns[0].visibleWhen = { filter: 'show-project', part: 'value', op: 'eq', value: true };
+    const raw = structuredClone(approval);
+    const filters: Array<{ id: string; type: string; label?: string; default?: unknown }> = raw.filters;
+    filters.push({ id: 'show-project', type: 'boolean', label: '显示项目', default: true });
+    const container = raw.sections[3].components[0].props;
+    if (!('tabs' in container)) {
+      throw new Error('Missing approval tabs');
+    }
+    const tableProps = container.tabs[3].components[0].props;
+    if (!('columns' in tableProps) || !tableProps.columns) {
+      throw new Error('Missing project columns');
+    }
+    Object.assign(tableProps.columns[0], {
+      visibleWhen: { filter: 'show-project', part: 'value', op: 'eq', value: true },
+    });
     const parsed = parsePage(raw);
     if (!parsed.ok) {
       throw new Error(JSON.stringify(parsed.errors));
@@ -559,7 +567,7 @@ describe('table-slot-search', (): void => {
 describe('table-header-defaults', (): void => {
   const flush = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   function fixture(remote = false): { page: Page; table: TableComponent } {
-    const raw = JSON.parse(JSON.stringify(sample));
+    const raw = structuredClone(sample);
     if (remote) {
       raw.sections[2].components = raw.sections[2].components.slice(0, 1);
       Object.assign(raw.dataSources.records, {
@@ -586,7 +594,7 @@ describe('table-header-defaults', (): void => {
           },
         },
       });
-      delete raw.sections[2].components[0].props.pagination;
+      Reflect.deleteProperty(raw.sections[2].components[0].props, 'pagination');
     }
     const parsed = parsePage(raw);
     if (!parsed.ok) {

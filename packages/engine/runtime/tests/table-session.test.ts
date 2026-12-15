@@ -595,7 +595,7 @@ describe('progressive-columns', (): void => {
   });
 
   it('displays raw main columns while a bound aggregate is pending, with zero fallbacks still masked', async (): Promise<void> => {
-    const raw = JSON.parse(
+    const raw: unknown = JSON.parse(
       readFileSync(
         new URL('../../../page/fixtures/contract-valid/query-cascade-page.json', import.meta.url),
         'utf8',

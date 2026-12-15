@@ -7,6 +7,7 @@ import type {
   FieldValue,
   EffectiveQuery,
   TableComponent,
+  QuerySource,
 } from '@metriccanvas/page/internal';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 import { detailExportData, prepareTableExport } from '../src/table/export/prepare';
@@ -16,8 +17,22 @@ import { hierarchyFixture } from '../../runtime/tests/hierarchy-fixture';
 import { searchTableRows } from '../src/table/search';
 import type { DataGatewayResult } from '../../runtime/src';
 import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
+import toolbar from '../../../page/fixtures/contract-valid/table-toolbar-page.json';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
 import type { WorkbookSheet } from '../src/table/export/workbook-sheet';
+
+function toolbarWithQuery(source: QuerySource): {
+  dataSources: { records: { source: QuerySource } };
+  sections: typeof toolbar.sections;
+} {
+  const input = structuredClone(toolbar);
+  Object.assign(input.dataSources.records.fields.name, { queryField: 'name' });
+  Object.assign(input.dataSources.records.fields.value, { queryField: 'value' });
+  return {
+    ...input,
+    dataSources: { ...input.dataSources, records: { ...input.dataSources.records, source } },
+  };
+}
 
 it('refuses detail export when the main binding is lost or its result is incomplete', (): void => {
   const { page, table } = hierarchyFixture();
@@ -65,13 +80,8 @@ it('matches case-insensitive literal text across fields before pagination', (): 
   expect(searchTableRows(rows, ['name', 'city'], '深圳')).toEqual([rows[0]]);
 });
 it('exports all matched rows without querying unrelated sources and freezes submitted search', async (): Promise<void> => {
-  const input = JSON.parse(
-    readFileSync(
-      new URL('../../../page/fixtures/contract-valid/table-toolbar-page.json', import.meta.url),
-      'utf8',
-    ),
-  );
-  input.dataSources.unrelated = structuredClone(input.dataSources.records);
+  const input = structuredClone(toolbar);
+  Object.assign(input.dataSources, { unrelated: structuredClone(input.dataSources.records) });
   const parsed = parsePage(input);
   if (!parsed.ok) {
     throw new Error(JSON.stringify(parsed.errors));
@@ -186,19 +196,11 @@ it('preserves multi-level headers, aligned secondary slots, raw numeric scales a
 it.each([10, 500])(
   'exports every row in batches of 1000 with a screen page size of %i',
   async (pageSize): Promise<void> => {
-    const input = JSON.parse(
-      readFileSync(
-        new URL('../../../page/fixtures/contract-valid/table-toolbar-page.json', import.meta.url),
-        'utf8',
-      ),
-    );
     const rows = Array.from({ length: 10001 }, (_, i): { name: string; value: number } => ({
       name: String(i),
       value: i,
     }));
-    input.dataSources.records.fields.name.queryField = 'name';
-    input.dataSources.records.fields.value.queryField = 'value';
-    input.dataSources.records.source = {
+    const input = toolbarWithQuery({
       type: 'query',
       query: {
         language: 'dqe',
@@ -212,8 +214,8 @@ it.each([10, 500])(
           ],
         },
       },
-    };
-    input.sections[0].components[0].props.pagination = { mode: 'query' };
+    });
+    Object.assign(input.sections[0].components[0].props, { pagination: { mode: 'query' } });
     const parsed = parsePage(input);
     if (!parsed.ok) {
       throw new Error(JSON.stringify(parsed.errors));
@@ -259,7 +261,7 @@ it.each([10, 500])(
   },
 );
 it('preserves an upstream page window and executes only the selected table dependency chain', async (): Promise<void> => {
-  const input = JSON.parse(
+  const input: unknown = JSON.parse(
     readFileSync(
       new URL(
         '../../../page/fixtures/contract-valid/query-result-page-window-page.json',
@@ -333,22 +335,14 @@ it('preserves an upstream page window and executes only the selected table depen
   expect(requiredFixture(data.main, 'main data').snapshot.rows[0]['project-id']).toBe('A');
 });
 it('cancels preparation even when a gateway ignores the abort signal', async (): Promise<void> => {
-  const input = JSON.parse(
-    readFileSync(
-      new URL('../../../page/fixtures/contract-valid/table-toolbar-page.json', import.meta.url),
-      'utf8',
-    ),
-  );
-  input.dataSources.records.fields.name.queryField = 'name';
-  input.dataSources.records.fields.value.queryField = 'value';
-  input.dataSources.records.source = {
+  const input = toolbarWithQuery({
     type: 'query',
     resultScope: 'complete',
     query: {
       language: 'dqe',
       body: { dsl_list: [{ output_dims: ['name'], output_metrics: ['value'] }] },
     },
-  };
+  });
   const parsed = parsePage(input);
   if (!parsed.ok) {
     throw new Error(JSON.stringify(parsed.errors));
@@ -393,22 +387,14 @@ it.each([
       return controller.signal;
     });
     try {
-      const input = JSON.parse(
-        readFileSync(
-          new URL('../../../page/fixtures/contract-valid/table-toolbar-page.json', import.meta.url),
-          'utf8',
-        ),
-      );
-      input.dataSources.records.fields.name.queryField = 'name';
-      input.dataSources.records.fields.value.queryField = 'value';
-      input.dataSources.records.source = {
+      const input = toolbarWithQuery({
         type: 'query',
         resultScope: 'complete',
         query: {
           language: 'dqe',
           body: { dsl_list: [{ output_dims: ['name'], output_metrics: ['value'] }] },
         },
-      };
+      });
       const parsed = parsePage(input);
       if (!parsed.ok) {
         throw new Error(JSON.stringify(parsed.errors));
@@ -435,7 +421,7 @@ it.each([
           settled();
           return { data, error: undefined };
         },
-        (error) => {
+        (error: unknown): { data: undefined; error: unknown } => {
           settled();
           return { data: undefined, error };
         },
@@ -460,7 +446,7 @@ it.each([
 );
 
 it('exports generated row numbers across all sorted matches with a merged header', async (): Promise<void> => {
-  const input = JSON.parse(
+  const input: unknown = JSON.parse(
     readFileSync(
       new URL(
         '../../../../pages/capabilities/table/table-presentation-and-columns.json',

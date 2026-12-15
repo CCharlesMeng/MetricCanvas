@@ -919,7 +919,7 @@ describe('union-keys-orchestration', (): void => {
   it.each([0, 1])(
     '总数%s：并集等待同轮全部来源；筛选取消旧请求，迟到回执不混入组织或得分',
     async (totalCount): Promise<void> => {
-      const input = JSON.parse(
+      const input: unknown = JSON.parse(
         readFileSync(
           new URL('../../../page/fixtures/contract-valid/union-keys-demo.json', import.meta.url),
           'utf8',

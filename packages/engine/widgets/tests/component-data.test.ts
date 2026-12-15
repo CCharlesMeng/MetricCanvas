@@ -66,7 +66,7 @@ async function loadServerComponent(
   });
   const code = bundled.outputFiles[0].text.replace(
     /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-    (_match, _quote, specifier: string): string =>
+    (_match, _quote: string, specifier: string): string =>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
   );
   const mod = (await import(

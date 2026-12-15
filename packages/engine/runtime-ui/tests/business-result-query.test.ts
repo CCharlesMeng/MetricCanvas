@@ -70,7 +70,7 @@ function syntheticGateway(requests: EffectiveQuery[]): RuntimeDataGateway {
       const row = Object.fromEntries(
         Object.entries(query.fieldMappings)
           .filter(([, field]): boolean => 'queryField' in field)
-          .map(([id, field]): [string, string] | [string, number] | [string, null] => {
+          .map(([id, field]): [string, string | number | null] => {
             if (field.type === 'number' || field.type === 'money') {
               return [id, 10];
             }

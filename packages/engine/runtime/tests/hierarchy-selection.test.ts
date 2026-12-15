@@ -822,7 +822,7 @@ describe('hierarchy-global-selection', (): void => {
   });
 
   it('shows the actual authorization page parents when its Region is global', async (): Promise<void> => {
-    const document = JSON.parse(
+    const document: unknown = JSON.parse(
       readFileSync(
         new URL(
           '../../../../pages/business/dashboard/ioc/approval/authorization-norms.json',

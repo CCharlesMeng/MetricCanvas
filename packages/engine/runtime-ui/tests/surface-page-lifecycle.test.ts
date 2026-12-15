@@ -29,6 +29,8 @@ import { pageWatchedURLKeys, samePageURLInputs } from '../src/url-search';
 import { createLifecycleHarness, validInlineDocument } from './lifecycle/harness';
 import { requiredFixture } from '../../runtime/tests/required-fixture';
 
+type FetchData = RuntimeDataGateway['fetchData'];
+
 describe('surface/page-lifecycle', (): void => {
   it('validates documents and surfaces configuration/bootstrap/schema issues', (): void => {
     const valid = parseAndValidateDocument(validInlineDocument(), '', undefined, undefined);
@@ -435,7 +437,7 @@ describe('surface/page-lifecycle', (): void => {
     const seenCandidateLocales: Array<string | undefined> = [];
     const seenMetricLocales: Array<string | undefined> = [];
     const gateway: RuntimeDataGateway = {
-      fetchData: vi.fn(async (_query, diagnostics): Promise<DataGatewayResult> => {
+      fetchData: vi.fn<FetchData>(async (_query, diagnostics): Promise<DataGatewayResult> => {
         seenDataLocales.push(diagnostics?.locale);
         return { rows: [{ amount: activeLocale === 'en-US' ? 200 : 100 }], totalCount: 1 };
       }),

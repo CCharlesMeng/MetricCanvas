@@ -7,7 +7,7 @@ import { prepareTableExport } from '../../src/table/export/prepare';
 import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 it('exports omitted main and explicit supplemental slots with original numbers and matching formats', async (): Promise<void> => {
-  const raw = JSON.parse(
+  const raw: unknown = JSON.parse(
     readFileSync('packages/page/fixtures/contract-valid/number-precision-five.json', 'utf8'),
   );
   const parsed = parsePage(raw);

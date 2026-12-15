@@ -1003,7 +1003,7 @@ describe('filter-group-export', (): void => {
     const compiled = bundled.outputFiles[0].text;
     const code = compiled.replace(
       /(['"])(svelte(?:\/[^'"]+)?)\1/g,
-      (_match, _quote, specifier: string): string =>
+      (_match, _quote: string, specifier: string): string =>
         JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
     );
     const { default: FilterGroup } = (await import(
@@ -1067,7 +1067,7 @@ describe('filter-group-export', (): void => {
 });
 
 describe('filter-group-presentation', (): void => {
-  const document = JSON.parse(
+  const document: unknown = JSON.parse(
     readFileSync(
       new URL(
         '../../../../pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',

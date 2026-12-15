@@ -126,7 +126,7 @@ describe('page-owned authentication request observation', (): void => {
     const observe = vi.fn();
     const first = createAuthRequiredGateway(base, observe);
     const second = createAuthRequiredGateway(base, observe);
-    const abandoned = first.gateway.fetchData(query).catch((error) => error);
+    const abandoned = first.gateway.fetchData(query).catch((error: unknown): unknown => error);
     await Promise.resolve();
     first.dispose();
     expect(await abandoned).toHaveProperty('code', 'DQE_CANCELLED');
@@ -155,7 +155,7 @@ describe('page-owned authentication request observation', (): void => {
     );
     const result = session.gateway
       .fetchData(query, undefined, caller.signal)
-      .catch((error) => error);
+      .catch((error: unknown): unknown => error);
     await Promise.resolve();
     caller.abort();
     expect(await result).toHaveProperty('code', 'DQE_CANCELLED');
@@ -181,7 +181,7 @@ describe('page-owned authentication request observation', (): void => {
     const results = [
       session.gateway.fetchData(query),
       session.gateway.fetchDimensionValues('region'),
-    ].map((call) => call.catch((error) => error));
+    ].map((call): Promise<unknown> => call.catch((error: unknown): unknown => error));
     await vi.waitFor((): void => expect(transport).toHaveBeenCalledTimes(1));
     respond(new Response(null, { status: 419 }));
     await Promise.all(results);

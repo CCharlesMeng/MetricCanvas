@@ -30,6 +30,7 @@ import {
 import { createQueryComparisonPreview } from '../../../../apps/playground/fixtures/query-comparison-gateway';
 import { executionSourceKey } from '../src/execution';
 import type { DataGatewayResult } from '@metriccanvas/data-execution';
+import dashboardPeriod from '../../../page/fixtures/contract-valid/dashboard-period-filter.json';
 import { type FixtureBatch, requiredFixture } from './required-fixture';
 
 type PeriodConditions = Map<string, { type: 'timeRange' } & ReturnType<typeof resolvePeriodSelection>>;
@@ -110,21 +111,13 @@ describe('period-execution', (): void => {
   it('reuses fixed-month results when only the selection mode changes for the same window', async (): Promise<void> => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 0, 15));
-    const input = JSON.parse(
-      readFileSync(
-        new URL(
-          '../../../page/fixtures/contract-valid/dashboard-period-filter.json',
-          import.meta.url,
-        ),
-        'utf8',
-      ),
-    );
+    const input = structuredClone(dashboardPeriod);
     input.schemaVersion = '6.95';
-    input.dataSources.sales.source.query.filterBindings['period-filter'].periodPolicy = {
-      kind: 'fixed',
-      period: 'month',
-    };
-    delete input.dataSources.sales.source.query.body.dsl_list[0].filter.time.period;
+    const query = input.dataSources.sales.source.query;
+    Object.assign(query.filterBindings['period-filter'], {
+      periodPolicy: { kind: 'fixed', period: 'month' },
+    });
+    Reflect.deleteProperty(query.body.dsl_list[0].filter.time, 'period');
     const parsed = parsePage(input);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));

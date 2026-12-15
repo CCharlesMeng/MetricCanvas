@@ -662,7 +662,7 @@ describe('currency-coordinator', (): void => {
 describe('exclusion-candidates', (): void => {
   type RuntimeDataGateway = __m_RuntimeDataGateway_2;
   function page(version = '6.125', operator: '!=' | '=' = '!='): Page {
-    const raw = JSON.parse(
+    const raw: unknown = JSON.parse(
       readFileSync(
         'packages/page/fixtures/contract-valid/filter-source-query-pagination.json',
         'utf8',
@@ -805,7 +805,7 @@ describe('exclusion-candidates', (): void => {
   });
 
   function conditionalFilters(): FilterDeclaration[] {
-    const raw = JSON.parse(
+    const raw: unknown = JSON.parse(
       readFileSync(
         'packages/page/fixtures/contract-valid/filter-conditional-exclusion-default.json',
         'utf8',
@@ -975,12 +975,19 @@ describe('key-office-filter', (): void => {
   const candidateContextKey = __m_candidateContextKey_2;
   type FilterDeclaration = __m_FilterDeclaration_2;
   // Generic boolean candidate dependency remains available outside the standard key-office identifiers.
-  const raw = JSON.parse(
+  const source: unknown = JSON.parse(
     readFileSync(
       'packages/page/fixtures/contract-valid/key-office-filter-demo.json',
       'utf8',
     ).replaceAll('key-office', 'focus-only'),
   );
+  function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  }
+  if (!isRecord(source) || !Array.isArray(source.filters) || !source.filters.every(isRecord)) {
+    throw new Error('Missing key-office filters');
+  }
+  const raw = { ...source, filters: source.filters };
   raw.filters[0].candidateContext = { filterIds: ['focus-only'], reconcile: 'intersection' };
   raw.filters[1].enabledWhen = { filter: 'region', part: 'values', op: 'isNotEmpty' };
   const parsed = parsePage(raw);
@@ -1024,7 +1031,11 @@ describe('key-office-filter', (): void => {
         ]).length,
       ).toBeGreaterThan(0);
       const copy = structuredClone(raw);
-      copy.filters[1].enabledWhen.filter = 'missing';
+      const condition = copy.filters[1].enabledWhen;
+      if (!isRecord(condition)) {
+        throw new Error('Missing key-office condition');
+      }
+      condition.filter = 'missing';
       expect(parsePage(copy).ok).toBe(false);
       const search: FilterDeclaration = { id: 'search', type: 'search' };
       expect(
@@ -1212,7 +1223,7 @@ describe('key-office-filter', (): void => {
   });
 
   it('default Region candidate requests preserve the complete organization tree while checked', async (): Promise<void> => {
-    const document = JSON.parse(
+    const document: unknown = JSON.parse(
       readFileSync('packages/page/fixtures/contract-valid/key-office-filter-demo.json', 'utf8'),
     );
     const parsed = parsePage(document);

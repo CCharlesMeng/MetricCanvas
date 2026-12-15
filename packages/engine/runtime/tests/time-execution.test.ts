@@ -21,6 +21,7 @@ import {
 } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { readFileSync } from 'node:fs';
+import timePoint from '../../../page/fixtures/contract-valid/time-point-min-page.json';
 import { effectiveDqeItem } from '@metriccanvas/data-execution/dqe';
 import {
   type ExecutionBootstrap,
@@ -675,12 +676,7 @@ describe('time-param-initialization', (): void => {
 
 describe('time-point-min-execution', (): void => {
   it('执行回执也必须遵守页面时间点下限，不能绕过输入控件', (): void => {
-    const document = JSON.parse(
-      readFileSync(
-        new URL('../../../page/fixtures/contract-valid/time-point-min-page.json', import.meta.url),
-        'utf8',
-      ),
-    );
+    const document = structuredClone(timePoint);
     const request: ExecutionRequest = {
       target: {
         kind: 'draft',
