@@ -24,8 +24,8 @@ function data(): MainDataSlots {
     },
   };
 }
-function series(option: unknown): { name?: string; data: unknown[]; label?: unknown }[] {
-  return (option as { series: { data: unknown[] }[] }).series;
+function series(option: unknown): Array<{ name?: string; data: unknown[]; label?: unknown }> {
+  return (option as { series: Array<{ data: unknown[] }> }).series;
 }
 
 describe('constant consumer values', (): void => {
@@ -36,22 +36,25 @@ describe('constant consumer values', (): void => {
       xField: 'category',
       series: [{ field: 'actual' }, { value: 2, label: '基线' }],
     });
-    expect(series(option).map((s) => s.data)).toEqual([
+    expect(series(option).map((s): unknown[] => s.data)).toEqual([
       [1, undefined, 4],
       [2, 2, 2],
     ]);
     expect(series(option)[1].name).toBe('基线');
     expect(input).toEqual(original);
   });
-  it.each([false, true])('includes constants in stacked/horizontal bars (%s)', (horizontal): void => {
-    const option = barOption(data(), {
-      categoryField: 'category',
-      stacked: true,
-      horizontal,
-      series: [{ field: 'actual' }, { value: 2 }],
-    });
-    expect(series(option)[1].data).toEqual([2, 2, 2]);
-  });
+  it.each([false, true])(
+    'includes constants in stacked/horizontal bars (%s)',
+    (horizontal): void => {
+      const option = barOption(data(), {
+        categoryField: 'category',
+        stacked: true,
+        horizontal,
+        series: [{ field: 'actual' }, { value: 2 }],
+      });
+      expect(series(option)[1].data).toEqual([2, 2, 2]);
+    },
+  );
   it('handles mixed axes and zero without losing the constant series', (): void => {
     const option = barOption(data(), {
       categoryField: 'category',

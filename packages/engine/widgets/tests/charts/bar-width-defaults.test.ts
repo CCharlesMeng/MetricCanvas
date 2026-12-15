@@ -9,6 +9,7 @@ import {
 import { barOption, barSeriesOrder } from '../../src/components/bar-chart/options';
 import { chartSource } from '../../src/shared/charts/chart-option-extension';
 import type { MainDataSlots } from '../../src/shared/component-data';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 const parsed = parsePage(scene);
 if (!parsed.ok) {
@@ -20,7 +21,10 @@ const data: MainDataSlots = {
     snapshot: { status: 'ready', rows: scene.dataSources['barw-sample'].source.rows },
   },
 };
-const barsSection = parsed.page.sections.find((section): boolean => section.id === 'bars')!;
+const barsSection = requiredFixture(
+  parsed.page.sections.find((section): boolean => section.id === 'bars'),
+  'bars',
+);
 const charts = flattenPageComponents({ ...parsed.page, sections: [barsSection] }).filter(
   (component) => component.type === 'barChart',
 );
@@ -29,13 +33,13 @@ it('消费完整验收页：六类柱图默认16px，显式32px覆盖保留', ()
   expect(charts).toHaveLength(7);
   for (const component of charts) {
     const source = chartSource(
-      () => barOption(data, component.props),
+      (): echarts.EChartsOption => barOption(data, component.props),
       component.props,
       { componentId: component.id, componentType: 'barChart', path: '/props/echartsOption' },
       barSeriesOrder(component.props),
     );
     expect(source.failure).toBeUndefined();
-    const option = source.extended ?? source.base!;
+    const option = source.extended ?? requiredFixture(source.base, 'source.base');
     for (const series of Array.isArray(option.series) ? option.series : []) {
       if (series.type === 'bar') {
         expect(series.barWidth, component.id).toBe(component.id === 'barw-override' ? 32 : 16);
@@ -52,7 +56,10 @@ for (const width of [390, 1440]) {
     ['barw-horizontal', 'horizontal'],
   ] as const) {
     it(`${id}在${width}px画布中实际绘制16px柱宽`, (): void => {
-      const component = charts.find((component): boolean => component.id === id)!;
+      const component = requiredFixture(
+        charts.find((component): boolean => component.id === id),
+        `chart ${id}`,
+      );
       const chart = echarts.init(null, undefined, {
         renderer: 'svg',
         ssr: true,
@@ -68,8 +75,11 @@ for (const width of [390, 1440]) {
         ];
         expect(paths).toHaveLength(3);
         for (const [, path] of paths) {
-          const rectangle = /l(-?[\d.]+) 0l0 (-?[\d.]+)/.exec(path)!;
-          expect(Math.abs(Number(rectangle[kind === 'horizontal' ? 2 : 1]))).toBe(16);
+          const rectangle = requiredFixture(
+            /l(?<width>-?[\d.]+) 0l0 (?<height>-?[\d.]+)/.exec(path)?.groups,
+            'bar path',
+          );
+          expect(Math.abs(Number(rectangle[kind === 'horizontal' ? 'height' : 'width']))).toBe(16);
         }
       } finally {
         chart.dispose();

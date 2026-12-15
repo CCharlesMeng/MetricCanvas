@@ -4,7 +4,7 @@ import { mergeSpans, tableRowTier } from '../src/components/table/model/presenta
 import type { AlignedTableRow } from '../src/components/table/model/rows';
 
 const rows = (values: Row[]): AlignedTableRow[] =>
-  values.map((main) => ({ main, bySlot: { main } }));
+  values.map((main): { main: Row; bySlot: { main: Row } } => ({ main, bySlot: { main } }));
 
 describe('行类别档位', (): void => {
   it('识别闭集内的小计与合计', (): void => {

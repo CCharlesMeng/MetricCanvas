@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { MainDataSlots } from '../../src/shared/component-data';
 import { pieOption } from '../../src/components/pie-chart/options';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 const data: MainDataSlots = {
   main: {
@@ -22,7 +23,7 @@ const data: MainDataSlots = {
 const props = { categoryField: 'region', valueField: 'amount' };
 
 interface PieSeries {
-  data: { name: string; value: number; itemStyle?: { color?: string } }[];
+  data: Array<{ name: string; value: number; itemStyle?: { color?: string } }>;
   radius?: string | [string, string];
   center?: [string, string];
   label?: { show?: boolean; formatter?: (params: { name: string; value: number }) => string };
@@ -106,7 +107,9 @@ describe('pieOption · 形态类别色板', (): void => {
     const palette = ['#5b72ea', '#3cc6c1', '#fec72a', '#4ba0f7'];
 
     expect(
-      slices(pieOption(data, props, palette)).map((slice) => [slice.name, slice.itemStyle?.color]),
+      slices(pieOption(data, props, palette)).map(
+        (slice): Array<string | undefined> => [slice.name, slice.itemStyle?.color],
+      ),
     ).toEqual([
       ['华东', '#5b72ea'],
       ['华南', '#3cc6c1'],
@@ -116,8 +119,13 @@ describe('pieOption · 形态类别色板', (): void => {
 
   it('同一类别换了行序也取到同一个颜色(同色同序)', (): void => {
     const palette = ['#5b72ea', '#3cc6c1', '#fec72a'];
-    const byName = (option: unknown) =>
-      new Map(slices(option).map((slice) => [slice.name, slice.itemStyle?.color]));
+    const byName = (option: unknown): Map<string, string | undefined> =>
+      new Map(
+        slices(option).map((slice): [string, string | undefined] => [
+          slice.name,
+          slice.itemStyle?.color,
+        ]),
+      );
 
     // 类别域按首次出现顺序定,不按行序定:同一批类别的取色因此稳定
     const first = byName(pieOption(data, props, palette));
@@ -188,7 +196,10 @@ describe('pieOption · 外围百分比格式', (): void => {
       },
     };
     const original = structuredClone(input);
-    const formatter = series(pieOption(input, props)).label!.formatter!;
+    const formatter = requiredFixture(
+      series(pieOption(input, props)).label?.formatter,
+      'pie label formatter',
+    );
     expect(formatter).toBeTypeOf('function');
     expect(formatter({ name: '甲', value: 1.2499 })).toBe('甲: 1.25%');
     expect(formatter({ name: '乙', value: 98.7501 })).toBe('乙: 98.8%');
@@ -200,7 +211,10 @@ describe('pieOption · 外围百分比格式', (): void => {
     const input: MainDataSlots = {
       main: { ...data.main, snapshot: { status: 'ready', rows: [{ region: '零', amount: 0 }] } },
     };
-    const formatter = series(pieOption(input, props)).label!.formatter!;
+    const formatter = requiredFixture(
+      series(pieOption(input, props)).label?.formatter,
+      'pie label formatter',
+    );
     expect(formatter).toBeTypeOf('function');
     expect(formatter({ name: '零', value: 0 })).toBe('零: —');
   });

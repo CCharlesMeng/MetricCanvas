@@ -7,6 +7,7 @@ import {
 import scene from '../../../../page/fixtures/contract-valid/bar-line-marker-color.json';
 import { barOption } from '../../src/components/bar-chart/options';
 import type { MainDataSlots } from '../../src/shared/component-data';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 const red = '#f5222d';
 const green = '#52c41a';
@@ -14,9 +15,10 @@ const parsed = parsePage(scene);
 if (!parsed.ok) {
   throw Error(JSON.stringify(parsed.errors));
 }
-const chart = flattenPageComponents(parsed.page).find(
-  (component) => component.type === 'barChart',
-)!;
+const chart = requiredFixture(
+  flattenPageComponents(parsed.page).find((component) => component.type === 'barChart'),
+  'bar chart',
+);
 const [column, line] = chart.props.series;
 const data: MainDataSlots = {
   main: {

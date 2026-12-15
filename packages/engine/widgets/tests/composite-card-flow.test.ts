@@ -1,13 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { compositeCardFlow } from '../src/components/composite-card/flow';
 
+interface DividerPosition {
+  row: number;
+  above: boolean;
+  before: boolean;
+}
+
 /** 只看分隔线那三位:位置由落位派生,断言因此写在落位上而不是坐标上。 */
-function dividers(spans: number[]) {
-  return compositeCardFlow(spans).map((slot) => ({
-    row: slot.row,
-    above: slot.precededByRow,
-    before: slot.precededInRow,
-  }));
+function dividers(spans: number[]): DividerPosition[] {
+  return compositeCardFlow(spans).map(
+    (slot): DividerPosition => ({
+      row: slot.row,
+      above: slot.precededByRow,
+      before: slot.precededInRow,
+    }),
+  );
 }
 
 describe('compositeCardFlow · 12 列自动流落位', (): void => {
@@ -75,7 +83,10 @@ describe('compositeCardFlow · 分隔线位置由结构派生', (): void => {
 
   it('横线只向行内有邻居的那一侧跨过列间距,相邻两段因此连成一条', (): void => {
     expect(
-      compositeCardFlow([12, 6, 6]).map((slot): boolean[] => [slot.precededInRow, slot.followedInRow]),
+      compositeCardFlow([12, 6, 6]).map((slot): boolean[] => [
+        slot.precededInRow,
+        slot.followedInRow,
+      ]),
     ).toEqual([
       [false, false],
       [false, true],

@@ -24,7 +24,7 @@ beforeAll(async (): Promise<void> => {
       {
         name: 'svelte-server',
         setup(plugin): void {
-          plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
+          plugin.onLoad({ filter: /\.svelte$/ }, (args): { contents: string; loader: 'js' } => ({
             contents: compile(readFileSync(args.path, 'utf8'), {
               generate: 'server',
               filename: args.path,

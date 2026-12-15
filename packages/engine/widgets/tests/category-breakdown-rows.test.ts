@@ -78,7 +78,7 @@ describe('categoryBreakdownView', (): void => {
       '#4ba0f7',
     ]);
 
-    expect(view.rows.map((row) => [row.category, row.swatch])).toEqual([
+    expect(view.rows.map((row): Array<string | undefined> => [row.category, row.swatch])).toEqual([
       ['卓越', '#5b72ea'],
       ['战略', '#3cc6c1'],
       ['核心', '#fec72a'],
@@ -96,7 +96,11 @@ describe('categoryBreakdownView', (): void => {
       ['#5b72ea', '#3cc6c1'],
     );
 
-    expect(view.rows.map((row): string | undefined => row.swatch)).toEqual(['#5b72ea', '#3cc6c1', '#5b72ea']);
+    expect(view.rows.map((row): string | undefined => row.swatch)).toEqual([
+      '#5b72ea',
+      '#3cc6c1',
+      '#5b72ea',
+    ]);
   });
 
   it('空行集只剩列头', (): void => {

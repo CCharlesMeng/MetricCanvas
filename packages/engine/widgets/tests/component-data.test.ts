@@ -39,15 +39,21 @@ async function loadServerComponent(
       {
         name: 'svelte-server',
         setup(plugin): void {
-          plugin.onResolve({ filter: /\.svg\?inline$/ }, (args) => ({
-            path: args.path,
-            namespace: 'svg-inline',
-          }));
-          plugin.onLoad({ filter: /.*/, namespace: 'svg-inline' }, () => ({
-            contents: 'export default "data:image/svg+xml,";',
-            loader: 'js',
-          }));
-          plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
+          plugin.onResolve(
+            { filter: /\.svg\?inline$/ },
+            (args): { path: string; namespace: string } => ({
+              path: args.path,
+              namespace: 'svg-inline',
+            }),
+          );
+          plugin.onLoad(
+            { filter: /.*/, namespace: 'svg-inline' },
+            (): { contents: string; loader: 'js' } => ({
+              contents: 'export default "data:image/svg+xml,";',
+              loader: 'js',
+            }),
+          );
+          plugin.onLoad({ filter: /\.svelte$/ }, (args): { contents: string; loader: 'js' } => ({
             contents: compile(readFileSync(args.path, 'utf8'), {
               generate: 'server',
               filename: args.path,
@@ -245,9 +251,7 @@ describe('cellFallbacks 非表格组件消费一致性', (): void => {
       valueField: 'amount',
       legend: { type: 'table', columns: [{ label: '金额', field: 'amount' }] },
     });
-    expect(categoryBreakdownView(pieLegend.data, pieLegend.props).rows[0].category).toBe(
-      '2026-04',
-    );
+    expect(categoryBreakdownView(pieLegend.data, pieLegend.props).rows[0].category).toBe('2026-04');
 
     const detail = buildRankingDetailRows(slots, {
       nameField: 'period',

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { EChartsOption } from 'echarts';
 import { loadingChartOption, loadingChartSource } from '../../src/shared/charts/chart-loading';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 function barValues(option: EChartsOption) {
   const series = Array.isArray(option.series) ? option.series : [];
@@ -33,7 +34,9 @@ it('paints configured native shapes without changing the input option or its dat
   ]);
   expect(barValues(result)).toHaveLength(6);
   expect(
-    barValues(result)?.every((value): boolean => typeof value === 'number' && value > 0 && value < 100),
+    barValues(result)?.every(
+      (value): boolean => typeof value === 'number' && value > 0 && value < 100,
+    ),
   ).toBe(true);
   expect(result.xAxis).toEqual([
     expect.objectContaining({ type: 'category', data: ['', '', '', '', '', ''] }),
@@ -77,7 +80,7 @@ it('keeps fractional axis ranges, custom series and map geometry in the screen p
     expect.objectContaining({ type: 'map', map: 'china', data: [] }),
   ]);
   expect(
-    barValues(result.base!)?.every(
+    barValues(requiredFixture(result.base, 'result.base'))?.every(
       (value): boolean => typeof value === 'number' && value > 0 && value < 0.01,
     ),
   ).toBe(true);

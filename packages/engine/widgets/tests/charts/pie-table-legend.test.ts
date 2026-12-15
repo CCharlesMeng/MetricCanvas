@@ -157,8 +157,12 @@ describe('pie table legend', (): void => {
     const changed = structuredClone(data);
     changed.main.snapshot.rows.reverse();
     changed.main.snapshot.rows[2].count = 100;
-    expect(table(config, changed).rows.map((row) => [row.category, row.swatch])).toEqual(
-      table(config).rows.map((row) => [row.category, row.swatch]),
+    expect(
+      table(config, changed).rows.map(
+        (row): Array<string | undefined> => [row.category, row.swatch],
+      ),
+    ).toEqual(
+      table(config).rows.map((row): Array<string | undefined> => [row.category, row.swatch]),
     );
   });
 
@@ -244,7 +248,11 @@ describe('pie table legend', (): void => {
       [undefined, 'green', undefined],
       [undefined, 'green', undefined],
     ]);
-    expect(view.rows.map(({ valueColors, ...row }) => row)).toEqual(table(baseline, input).rows);
+    expect(
+      view.rows.map(
+        ({ valueColors, ...row }): { category: string; swatch?: string; values: string[] } => row,
+      ),
+    ).toEqual(table(baseline, input).rows);
     const [coloredSeries] = pieOption(input, colored, palette).series as PieSeriesOption[];
     const [baselineSeries] = pieOption(input, baseline, palette).series as PieSeriesOption[];
     expect(coloredSeries.data).toEqual(baselineSeries.data);

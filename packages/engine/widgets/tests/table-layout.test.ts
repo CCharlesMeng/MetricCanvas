@@ -40,7 +40,7 @@ async function loadTable(): Promise<Component<Record<string, unknown>>> {
       {
         name: 'svelte-server',
         setup(plugin): void {
-          plugin.onLoad({ filter: /\.svelte$/ }, (args) => ({
+          plugin.onLoad({ filter: /\.svelte$/ }, (args): { contents: string; loader: 'js' } => ({
             contents: compile(readFileSync(args.path, 'utf8'), {
               generate: 'server',
               filename: args.path,
@@ -66,8 +66,9 @@ async function loadTable(): Promise<Component<Record<string, unknown>>> {
 
 describe('table-layout pure helpers', (): void => {
   it('computes unique expansion keys excluding duplicates and undefined', (): void => {
-    const keys = computeValidExpansionKeys([{ id: 'a' }, { id: 'b' }, { id: 'b' }, {}], (row): string | undefined =>
-      typeof row.id === 'string' ? row.id : undefined,
+    const keys = computeValidExpansionKeys(
+      [{ id: 'a' }, { id: 'b' }, { id: 'b' }, {}],
+      (row): string | undefined => (typeof row.id === 'string' ? row.id : undefined),
     );
     expect([...keys]).toEqual(['a']);
     expect([...computeValidExpansionKeys([{ id: 'a' }], undefined)]).toEqual([]);

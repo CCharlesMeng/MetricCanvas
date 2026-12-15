@@ -10,6 +10,7 @@ import { lineOption } from '../src/components/line-chart/options';
 import { CHART_FONT_FAMILY, withChartTextStyle } from '../src/shared/charts/chart-option';
 import { cartesianFrame, pointValueLabel } from '../src/shared/charts/chart-presentation';
 import { init } from 'echarts';
+import { requiredFixture } from '../../runtime/tests/required-fixture';
 
 describe('numeric color rules', (): void => {
   it.each([
@@ -105,7 +106,7 @@ const data: MainDataSlots = {
     },
     snapshot: {
       status: 'ready',
-      rows: Array.from({ length: 60 }, (_, i) => ({
+      rows: Array.from({ length: 60 }, (_, i): { name: string; value: number | null } => ({
         name: `代表处${i}`,
         value: i === 59 ? null : i - 2,
       })),
@@ -121,7 +122,7 @@ describe('all labels and persistent values', (): void => {
         ...data.main,
         snapshot: {
           status: 'ready',
-          rows: Array.from({ length: 30 }, (_, i) => ({
+          rows: Array.from({ length: 30 }, (_, i): { name: string; value: number } => ({
             name: `分类${i}`,
             value: i === 0 ? -2 : i,
           })),
@@ -167,7 +168,7 @@ describe('all labels and persistent values', (): void => {
           const point = chart.convertToPixel({ seriesIndex }, [index, value]) as number[];
           const transform = /translate\([\d.-]+ ([\d.-]+)\)/u.exec(label[1]);
           expect(transform).not.toBeNull();
-          const gap = Math.abs(Number(transform![1]) - point[1]);
+          const gap = Math.abs(Number(requiredFixture(transform, 'label position')[1]) - point[1]);
           expect(
             gap,
             `series ${seriesIndex}, category ${index}, value ${label[2]}`,
@@ -210,7 +211,9 @@ describe('all labels and persistent values', (): void => {
         }
         const valueLabels = texts.filter(isPointValueText);
         expect(valueLabels).toHaveLength(59 * (index === 2 ? 2 : 1));
-        expect(valueLabels.filter((text): boolean => text[2] === '0')).toHaveLength(index === 2 ? 2 : 1);
+        expect(valueLabels.filter((text): boolean => text[2] === '0')).toHaveLength(
+          index === 2 ? 2 : 1,
+        );
         chart.resize({ width: 800, height: frame.minHeight });
         const once = [...chart.renderToSVGString().matchAll(/<text([^>]+)>(.*?)<\/text>/gu)]
           .filter(isPointValueText)
@@ -291,7 +294,7 @@ describe('all labels and persistent values', (): void => {
     });
     const wide = cartesianFrame(option, 1190, true);
     const narrow = cartesianFrame(option, 260, true);
-    expect(narrow.minHeight).toBeGreaterThan(wide.minHeight!);
+    expect(narrow.minHeight).toBeGreaterThan(requiredFixture(wide.minHeight, 'wide.minHeight'));
     expect(wide.minHeight).toBeGreaterThan(280);
   });
 
@@ -309,7 +312,7 @@ describe('all labels and persistent values', (): void => {
   });
 
   it('auto-scrolls multi-row legends beyond 2 rows and reserves legend + axis-name + 12px grid.top', (): void => {
-    const manySeries = Array.from({ length: 6 }, (_, index) => ({
+    const manySeries = Array.from({ length: 6 }, (_, index): { field: string; label: string } => ({
       field: 'value',
       label: `长系列名称${index + 1}`,
     }));
@@ -332,7 +335,7 @@ describe('all labels and persistent values', (): void => {
     );
     expect(explicitPlain.option.legend).toMatchObject({ type: 'plain' });
     expect((explicitPlain.option.grid as { top?: number }).top).toBeGreaterThan(
-      (framed.option.grid as { top?: number }).top!,
+      requiredFixture((framed.option.grid as { top?: number }).top, 'grid top'),
     );
   });
 });

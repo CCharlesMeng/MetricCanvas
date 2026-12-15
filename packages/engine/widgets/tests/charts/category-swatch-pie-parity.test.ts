@@ -53,15 +53,16 @@ function pieColors(rows: Row[]): Map<string, string | undefined> {
       series: Array<{ data: PieSlice[] }>;
     }
   ).series[0];
-  return new Map(series.data.map((slice) => [slice.name, slice.itemStyle?.color]));
+  return new Map(
+    series.data.map((slice): [string, string | undefined] => [slice.name, slice.itemStyle?.color]),
+  );
 }
 
 function swatchColors(rows: Row[]): Map<string, string | undefined> {
   return new Map(
-    categoryBreakdownView(slots(rows), breakdownProps, palette).rows.map((row) => [
-      row.category,
-      row.swatch,
-    ]),
+    categoryBreakdownView(slots(rows), breakdownProps, palette).rows.map(
+      (row): [string, string | undefined] => [row.category, row.swatch],
+    ),
   );
 }
 
@@ -95,23 +96,29 @@ describe('分类明细色点 × 饼图扇区 · 同色同序', (): void => {
 
     // 按位置取色的实现在这里就会露出来:两个「卓越」会拿到 0 号与 2 号两种色。
     const swatches = categoryBreakdownView(slots(repeated), breakdownProps, palette).rows;
-    expect(swatches.map((row): string | undefined => row.swatch)).toEqual(['#5b72ea', '#3cc6c1', '#5b72ea']);
+    expect(swatches.map((row): string | undefined => row.swatch)).toEqual([
+      '#5b72ea',
+      '#3cc6c1',
+      '#5b72ea',
+    ]);
     expect(swatchColors(repeated)).toEqual(pieColors(repeated));
   });
 
   it('色板缺席时两处一并不着色,不会一边有色一边没有', (): void => {
     const uncolored = new Map(
-      categoryBreakdownView(slots(rows), breakdownProps).rows.map((row) => [
-        row.category,
-        row.swatch,
-      ]),
+      categoryBreakdownView(slots(rows), breakdownProps).rows.map(
+        (row): [string, string | undefined] => [row.category, row.swatch],
+      ),
     );
     const uncoloredPie = new Map(
       (
         pieOption(slots(rows), pieProps) as {
           series: Array<{ data: PieSlice[] }>;
         }
-      ).series[0].data.map((slice) => [slice.name, slice.itemStyle?.color]),
+      ).series[0].data.map((slice): [string, string | undefined] => [
+        slice.name,
+        slice.itemStyle?.color,
+      ]),
     );
 
     expect(uncolored).toEqual(uncoloredPie);

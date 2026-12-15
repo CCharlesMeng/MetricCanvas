@@ -77,10 +77,11 @@ function flattenedInCardScope(): Map<string, string> {
   const scopes = [...css.matchAll(/^  \.(?:composite-card|composite-grid)\s*\{([^}]*)\}/gm)];
   expect(scopes, '组合卡卡壳与内容网格作用域必须存在').toHaveLength(2);
   return new Map(
-    scopes.flatMap((scope) =>
-      [...scope[1].matchAll(/(--mc-[a-z0-9-]+)\s*:\s*([^;]+);/g)]
-        .filter((match): boolean => isSurfaceToken(match[1]))
-        .map((match) => [match[1], match[2].trim()] as const),
+    scopes.flatMap(
+      (scope): Array<readonly [string, string]> =>
+        [...scope[1].matchAll(/(--mc-[a-z0-9-]+)\s*:\s*([^;]+);/g)]
+          .filter((match): boolean => isSurfaceToken(match[1]))
+          .map((match): readonly [string, string] => [match[1], match[2].trim()] as const),
     ),
   );
 }
@@ -112,11 +113,15 @@ describe('组合卡的卡内表面压平', (): void => {
     const read = new Set(
       Object.values(WIDGET_FILES).flatMap((file): string[] => surfaceTokensRead(source(file))),
     );
-    expect([...flattenedInCardScope().keys()].filter((token): boolean => !read.has(token))).toEqual([]);
+    expect([...flattenedInCardScope().keys()].filter((token): boolean => !read.has(token))).toEqual(
+      [],
+    );
   });
 
   it('压平值让表面真的消失，而不是换成另一张卡面', (): void => {
-    const kept = [...flattenedInCardScope()].filter(([, value]): boolean => !FLAT_VALUES.has(value));
+    const kept = [...flattenedInCardScope()].filter(
+      ([, value]): boolean => !FLAT_VALUES.has(value),
+    );
     expect(kept).toEqual([]);
   });
 
@@ -148,7 +153,9 @@ describe('组合卡的卡内表面压平', (): void => {
     const definitions = sourceFiles(path.join(here, '../../')).filter((file): boolean =>
       /--mc-key-value-panel-[a-z-]+\s*:/.test(readFileSync(file, 'utf8')),
     );
-    expect(definitions.map((file): string => path.basename(file))).toEqual(['CompositeCard.svelte']);
+    expect(definitions.map((file): string => path.basename(file))).toEqual([
+      'CompositeCard.svelte',
+    ]);
   });
 
   it('饼图与分类明细没有自己的表面，因此不需要压平', (): void => {

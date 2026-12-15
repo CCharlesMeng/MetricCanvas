@@ -33,7 +33,11 @@ describe('mapLegendLevels', (): void => {
   });
 
   it('展示序从高到低,与分档色列同序', (): void => {
-    expect(mapLegendLevels(bands, scale).map((level) => [level.label, level.color])).toEqual([
+    expect(
+      mapLegendLevels(bands, scale).map(
+        (level): Array<string | undefined> => [level.label, level.color],
+      ),
+    ).toEqual([
       ['80%以上', '#7184e7'],
       ['51%~80%', '#acb9f0'],
       ['1%~50%', '#d9dff6'],
@@ -152,7 +156,9 @@ describe('mapOption · 分档着色由档位决定', (): void => {
     );
 
     expect(mapped.type).toBe('piecewise');
-    expect(mapped.pieces?.map((piece) => [piece.gte, piece.color])).toEqual([
+    expect(
+      mapped.pieces?.map((piece): Array<string | number | undefined> => [piece.gte, piece.color]),
+    ).toEqual([
       [81, '#7184e7'],
       [51, '#acb9f0'],
       [1, '#d9dff6'],

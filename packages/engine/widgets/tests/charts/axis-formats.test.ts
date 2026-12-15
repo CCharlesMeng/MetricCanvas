@@ -50,7 +50,10 @@ describe('numeric axis display formats', (): void => {
 });
 
 it('windows large category sets without discarding series or category rows', (): void => {
-  const rows = Array.from({ length: 714 }, (_, i) => ({ month: `category-${i}`, tokens: i + 1 }));
+  const rows = Array.from({ length: 714 }, (_, i): { month: string; tokens: number } => ({
+    month: `category-${i}`,
+    tokens: i + 1,
+  }));
   const full = { main: { ...data.main, snapshot: { status: 'ready' as const, rows } } };
   for (const horizontal of [false, true]) {
     const option = barOption(full, {

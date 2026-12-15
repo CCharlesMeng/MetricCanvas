@@ -14,6 +14,7 @@ import {
   mergeChartOption,
   logChartFailure,
 } from '../../src/shared/charts/chart-option-extension';
+import { requiredFixture } from '../../../runtime/tests/required-fixture';
 
 function parsed() {
   const result = parsePage(scene);
@@ -38,7 +39,11 @@ describe('ECharts 呈现合并', (): void => {
     }
     const base = barOption(data, bar.props);
     const original = structuredClone(scene);
-    const merged = mergeChartOption(base, bar.props.echartsOption!, barSeriesOrder(bar.props));
+    const merged = mergeChartOption(
+      base,
+      requiredFixture(bar.props.echartsOption, 'bar.props.echartsOption'),
+      barSeriesOrder(bar.props),
+    );
     expect(
       Array.isArray(merged.series) &&
         merged.series.map((series) => [
@@ -87,7 +92,7 @@ describe('ECharts 呈现合并', (): void => {
       ),
     ).toMatchObject({ failure: { stage: 'build', cause } });
     const source = chartSource(
-      () => ({ series: [] }),
+      (): { series: never[] } => ({ series: [] }),
       { series: [{}], echartsOption: { series: [{ data: [5] }] } },
       diagnostic,
     );
@@ -138,7 +143,7 @@ it('merge-stage exceptions remain recoverable values rather than escaping the pa
     },
   });
   const result = chartSource(
-    () => base,
+    (): {} => base,
     { series: [{}], echartsOption: { color: ['red'] } },
     { componentId: 'fault', componentType: 'lineChart', path: '/props/echartsOption' },
   );

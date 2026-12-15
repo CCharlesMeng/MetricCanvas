@@ -9,7 +9,13 @@ function slots(values: Array<number | null | string>): MainDataSlots {
     main: {
       snapshot: {
         status: 'ready',
-        rows: values.map((amount, index) => ({ office: String(index), amount, other: index * 10 })),
+        rows: values.map(
+          (amount, index): { office: string; amount: string | number | null; other: number } => ({
+            office: String(index),
+            amount,
+            other: index * 10,
+          }),
+        ),
       },
       fields: {
         office: { type: 'string', role: 'dimension' },

@@ -1,7 +1,10 @@
 import type { Row } from '@metriccanvas/page/internal';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MainDataSlots } from '../../src/shared/component-data';
-import { resetDebugWarningSink, setDebugWarningSink } from '../../src/shared/contexts/debug-warnings';
+import {
+  resetDebugWarningSink,
+  setDebugWarningSink,
+} from '../../src/shared/contexts/debug-warnings';
 import { groupChartRows } from '../../src/shared/charts/chart-series-grouping';
 import { barLegendProjection, barOption } from '../../src/components/bar-chart/options';
 import { lineOption } from '../../src/components/line-chart/options';
@@ -48,7 +51,12 @@ describe('lineChart / barChart 长表 seriesField 分组渲染', (): void => {
     expect((option.xAxis as { data: string[] }).data).toEqual(['2026-01', '2026-02', '2026-03']);
     expect(option.legend).toEqual({ top: 0, left: 0 });
     const series = option.series as Array<{ name: string; data: Array<number | null> }>;
-    expect(series.map((s) => ({ name: s.name, data: s.data }))).toEqual([
+    expect(
+      series.map((s): { name: string; data: Array<number | null> } => ({
+        name: s.name,
+        data: s.data,
+      })),
+    ).toEqual([
       { name: '产品A（万元）', data: [100, 150, 180] },
       { name: '产品B（万元）', data: [200, null, 220] },
     ]);
@@ -76,7 +84,9 @@ describe('lineChart / barChart 长表 seriesField 分组渲染', (): void => {
       data: unknown[];
       markPoint?: { data: Array<{ value: number }> };
     }>;
-    expect(series.map((s) => ({ name: s.name, data: s.data }))).toEqual([
+    expect(
+      series.map((s): { name: string; data: unknown[] } => ({ name: s.name, data: s.data })),
+    ).toEqual([
       { name: '华为 NA', data: [2400, 1950] },
       { name: '商业客户', data: [1720, 1440] },
     ]);
