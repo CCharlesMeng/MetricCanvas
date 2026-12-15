@@ -99,7 +99,7 @@ function oneRowKeyIssues(
   record: Json,
   fieldMap: Record<string, string>,
 ): AnalysisIssue[] {
-  const definition = record.source.fields[fieldMap[field]!];
+  const definition = record.source.fields[fieldMap[field]];
   if (!definition) {
     return [
       issue(
@@ -150,7 +150,9 @@ export function mappedConsumerIssues(
   resultRef: string,
   fieldMap: Record<string, string>,
 ): AnalysisIssue[] {
-  const uses = report.uses.filter((use): string | false | undefined => use.source === sourceId && use.field);
+  const uses = report.uses.filter(
+    (use): use is typeof use & { field: string } => use.source === sourceId && Boolean(use.field),
+  );
   return uses
     .filter(
       (use): boolean =>
@@ -158,7 +160,7 @@ export function mappedConsumerIssues(
           (link): boolean =>
             link.useId === use.useId &&
             link.resultRef === resultRef &&
-            link.outputField === fieldMap[use.field!],
+            link.outputField === fieldMap[use.field],
         ),
     )
     .map((use): AnalysisIssue =>

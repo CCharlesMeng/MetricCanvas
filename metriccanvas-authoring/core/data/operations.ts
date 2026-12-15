@@ -363,8 +363,8 @@ function formatQueryResult(queried: QueryDataResult, normalized: boolean): DataO
   if (normalized) {
     const sources: Record<string, unknown> = {};
     for (let index = 0; index < queried.units.length; index++) {
-      const unit = queried.units[index]!;
-      sources[unit.dataSourceId] = buildQuerySource(unit, queried.executions[index]!);
+      const unit = queried.units[index];
+      sources[unit.dataSourceId] = buildQuerySource(unit, queried.executions[index]);
     }
     data.sources = sources;
     data.coverage = queried.executions.map(buildCoverage);
@@ -422,7 +422,7 @@ function parseExecutions(rawExecutions: unknown): ParsedExecutionsResult {
   const executions: DqeExecutionResult[] = [];
   const diagnostics: Array<Record<string, unknown>> = [];
   for (let index = 0; index < items.length; index++) {
-    const normalized = normalizeExecutionItem(items[index]!, index);
+    const normalized = normalizeExecutionItem(items[index], index);
     if (normalized.ok) {
       executions.push(normalized.value);
     } else {

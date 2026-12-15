@@ -208,7 +208,7 @@ function resolveTableColumn(
   if (matches.length !== 1) {
     throw new EditFailure('COLUMN_NOT_FOUND', '/fieldId');
   }
-  return { table: component, column: matches[0]!, columns };
+  return { table: component, column: matches[0], columns };
 }
 
 function setTableLink(page: JsonRecord, op: JsonRecord): unknown[] {
@@ -226,12 +226,12 @@ function setTableLink(page: JsonRecord, op: JsonRecord): unknown[] {
     page.schemaVersion = versionPolicy.current;
   }
   const othersLinked = columns.some((col) => col !== column && col.link);
-  if (othersLinked && (navigation.length === 0 || !deepEqual(navigation[0]!.navigate, desired))) {
+  if (othersLinked && (navigation.length === 0 || !deepEqual(navigation[0].navigate, desired))) {
     throw new EditFailure('TABLE_NAVIGATION_SHARED', '/navigate');
   }
   column.link = true;
   if (navigation.length > 0) {
-    navigation[0]!.navigate = clone(desired);
+    navigation[0].navigate = clone(desired);
   } else {
     table.props.actions = [...actions, { on: 'click', navigate: clone(desired) }];
   }
@@ -669,7 +669,7 @@ export function applyPageOperation(
     const adjustments =
       op.type === 'add_ai_summary'
         ? addAiSummary(document, op, summaryEnabled)
-        : ALL_PAGE_OPERATION_HANDLERS[op.type]!(document, op);
+        : ALL_PAGE_OPERATION_HANDLERS[op.type](document, op);
     return { candidate: document, issues: [], adjustments };
   } catch (error) {
     if (error instanceof EditFailure) {

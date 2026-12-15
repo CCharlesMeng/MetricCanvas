@@ -142,8 +142,8 @@ export function comparePointers(left: string, right: string): number {
   const b = decodePointerSegments(right);
   const len = Math.min(a.length, b.length);
   for (let i = 0; i < len; i++) {
-    const segA = a[i]!;
-    const segB = b[i]!;
+    const segA = a[i];
+    const segB = b[i];
     if (segA === segB) {
       continue;
     }

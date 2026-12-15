@@ -456,7 +456,8 @@ function selectedDependencies(
   }
   const value = valueAt(page, options.at);
   const owner = ownerFor(entry, options.at);
-  const children = entry.objects.filter((object): boolean => object.path.startsWith(options.at! + '/'));
+  const prefix = `${options.at}/`;
+  const children = entry.objects.filter((object): boolean => object.path.startsWith(prefix));
   const own = componentDependencies(page, owner.path, value);
   const nested = children.flatMap((object): QueryResult[] =>
     componentDependencies(page, object.path, valueAt(page, object.path)),
@@ -468,7 +469,7 @@ function selectedDependencies(
     complete: true,
     dependenciesResolved: 'not-assessed',
     scope: 'declared component dependencies; read runtime entries before transplant',
-    items: [...new Map(items.map((item) => [JSON.stringify(item), item])).values()],
+    items: [...new Map(items.map((item): [string, QueryResult] => [JSON.stringify(item), item])).values()],
   };
 }
 
@@ -558,7 +559,7 @@ export function showExample(
     data: (): QueryResult => selectedPayload(entry, page, options),
     query: (): QueryResult => selectedPayload(entry, page, options),
   };
-  const result = handlers[select]!();
+  const result = handlers[select]();
   return select === 'snippet' || select === 'dependencies'
     ? { ...result, ...exampleContext(model, entry, options.at) }
     : result;

@@ -32,9 +32,12 @@ export function findDocumentSchema(
   if (options.owner && options.owner !== context.owner) {
     throw new TypeError('Explicit owner conflicts with target document context');
   }
+  if (!context.id) {
+    throw new TypeError('Resolved document context requires a schema resource');
+  }
   const { at: _at, ...selection } = options;
   const result = options.query
-    ? scopedFind(model, { ...selection, owner: context.owner }, context.id!)
+    ? scopedFind(model, { ...selection, owner: context.owner }, context.id)
     : { kind: 'schema', items: [{ id: context.id, owner: context.owner }] };
   return {
     ...result,

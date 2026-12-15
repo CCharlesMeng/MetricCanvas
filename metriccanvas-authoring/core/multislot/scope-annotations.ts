@@ -112,7 +112,11 @@ function placeRefreshedNoteGroups(
   for (const [sectionId, members] of groups.entries()) {
     const targetSection = (document.sections as JsonRecord[]).find(
       (item): boolean => item.id === sectionId,
-    )!;
+    );
+    if (!targetSection) {
+      adjustments.push({ code: 'SCOPE_NOTE_REVIEW_REQUIRED', path: '/sections' });
+      continue;
+    }
     const newId =
       sectionId === originSection.id
         ? noteId
@@ -124,11 +128,11 @@ function placeRefreshedNoteGroups(
     const body = scopeBody(Object.values(members).map((item: JsonRecord) => item.request));
     const mergedKey = Object.keys(retained).find(
       (key): boolean =>
-        retained[key]!.body === body &&
+        retained[key].body === body &&
         (targetSection.components as JsonRecord[]).some((comp): boolean => comp.id === key),
     );
     if (mergedKey !== undefined) {
-      Object.assign(retained[mergedKey]!.members, clone(members));
+      Object.assign(retained[mergedKey].members, clone(members));
       continue;
     }
     const insertAt = targetSection === originSection ? position : targetSection.components.length;

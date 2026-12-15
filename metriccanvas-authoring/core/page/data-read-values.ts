@@ -40,7 +40,7 @@ function configValue(
     return value;
   }
   return Object.fromEntries(
-    Object.entries(value).map(([key, child]) => [
+    Object.entries(value).map(([key, child]): [string, unknown] => [
       key,
       omittedKey(key, context)
         ? excludedValue(excluded, `${at}/${encode(key)}`)
@@ -149,7 +149,7 @@ export function contractReading(contract: unknown, schema: Json): Json {
   if (own(contract).items) {
     result.items = {
       fields: Object.fromEntries(
-        Object.entries(own(own(contract).items).fields ?? {}).map(([key, child]) => [
+        Object.entries(own(own(contract).items).fields ?? {}).map(([key, child]): [string, Json] => [
           key,
           contractReading(child, schema),
         ]),
@@ -188,7 +188,11 @@ function existingRows(definition: Json): { rows: Json[]; origin: string } | unde
   return undefined;
 }
 export function sampleReading(page: Json, options: DataReadOptions): Json {
-  const declared = existingRows(page.dataSources?.[options.source!] ?? {});
+  const { source, fields } = options;
+  if (source === undefined || fields === undefined) {
+    throw new TypeError('Reading samples requires --source and --fields');
+  }
+  const declared = existingRows(page.dataSources?.[source] ?? {});
   if (!declared) {
     return {
       status: 'not-available',
@@ -199,7 +203,7 @@ export function sampleReading(page: Json, options: DataReadOptions): Json {
   }
   const items = declared.rows.slice(0, options.limit).map((row: Json, index: number) => ({
     index,
-    values: Object.fromEntries(options.fields!.map((field) => [field, boundedSample(row[field])])),
+    values: Object.fromEntries(fields.map((field): [string, unknown] => [field, boundedSample(row[field])])),
   }));
   const complete = items.every((item): boolean =>
     Object.values(item.values).every((value): boolean => own(value).status !== 'omitted'),

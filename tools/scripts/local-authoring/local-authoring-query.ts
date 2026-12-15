@@ -117,10 +117,10 @@ function validateExampleScope(
 
 function resourceKind(id: string | undefined): string {
   const kind = id?.split(':')[0];
-  if (!['schema', 'example', 'semantic', 'rule', 'guide'].includes(kind ?? '')) {
+  if (!kind || !['schema', 'example', 'semantic', 'rule', 'guide'].includes(kind)) {
     throw new TypeError('show requires a returned resource id');
   }
-  return kind!;
+  return kind;
 }
 
 function find(model: QueryKnowledge, options: KnowledgeQuery, kind: string): QueryResult {

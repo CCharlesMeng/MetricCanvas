@@ -68,9 +68,9 @@ function nextFence(current: string, line: string): string {
     return current;
   }
   if (!current) {
-    return delimiter[1]!;
+    return delimiter[1];
   }
-  return delimiter[1]![0] === current[0] && delimiter[1]!.length >= current.length ? '' : current;
+  return delimiter[1][0] === current[0] && delimiter[1].length >= current.length ? '' : current;
 }
 
 function declarationsText(text: string): string {
@@ -94,7 +94,7 @@ function sections(text: string): Section[] {
     const heading = !fence && line.match(/^#{1,6}\s+(.+?)\s*#*\s*$/);
     if (heading) {
       result.push(current);
-      current = { title: heading[1]!, text: '' };
+      current = { title: heading[1], text: '' };
     }
     current.text += line + '\n';
   }
@@ -126,8 +126,8 @@ function declarationFields(text: string): Map<string, string> {
     if (!pair) {
       throw new Error(`Invalid example-guide declaration: ${part}`);
     }
-    const key = pair[1]!;
-    const value = pair[2]!.trim();
+    const key = pair[1];
+    const value = pair[2].trim();
     if (!['task', 'page', 'components', 'lifecycle', 'verified'].includes(key) || result.has(key)) {
       throw new Error(`Unknown or duplicate example-guide declaration: ${key}`);
     }
@@ -177,11 +177,11 @@ function pageIdentities(pages: Map<string, string>): Map<string, PageIdentity> {
   return result;
 }
 
-function assertAssociation(
+function verifiedPage(
   entry: Declaration,
   section: Section,
   pages: Map<string, PageIdentity>,
-): void {
+): PageIdentity {
   const page = pages.get(entry.page);
   if (!page) {
     throw new Error(`Unknown example-guide page: ${entry.page}`);
@@ -198,6 +198,7 @@ function assertAssociation(
       throw new Error(`Ambiguous example-guide component ${entry.page}: ${component}`);
     }
   }
+  return page;
 }
 
 function summary(text: string): string {
@@ -226,19 +227,19 @@ function guideFields(content: string): Record<ExampleGuideRole, ExampleGuideFiel
       /^\s*(?:\*\*)?(复用用途|参考对象|移植边界|可观察预期与环境|可观察预期)(?:\*\*)?[：:]\s*([^]*)$/,
     );
     if (match) {
-      active = roles[match[1]!];
+      active = roles[match[1]];
     }
     if (!active) {
       continue;
     }
-    const value = match ? match[2]! : paragraph[0];
+    const value = match ? match[2] : paragraph[0];
     if (!value.trim()) {
       continue;
     }
     const field = result[active];
     field.status = 'provided';
     field.summary = summary([field.summary, value].join(' '));
-    field.passages.push({ start: paragraph.index!, end: paragraph.index! + paragraph[0].length });
+    field.passages.push({ start: paragraph.index, end: paragraph.index + paragraph[0].length });
   }
   return result;
 }
@@ -288,7 +289,7 @@ function sectionDeclarations(file: string, section: Section): GuideDeclaration[]
     if (!section.title) {
       throw new Error(`example-guide requires a Markdown heading: ${file}`);
     }
-    result.push({ file, section, entry: declaration(match[1]!) });
+    result.push({ file, section, entry: declaration(match[1]) });
   }
   return result;
 }
@@ -330,8 +331,8 @@ export function buildExampleGuides(
   const index: ExampleGuideIndex = { byPageId: new Map(), references: new Map() };
   const identities = pageIdentities(pages);
   for (const { file, section, entry } of readmeDeclarations(readmes)) {
-    assertAssociation(entry, section, identities);
-    const { guide, content } = buildGuide(file, section, entry, identities.get(entry.page)!);
+    const page = verifiedPage(entry, section, identities);
+    const { guide, content } = buildGuide(file, section, entry, page);
     const guides = index.byPageId.get(entry.page) ?? [];
     guides.push(guide);
     index.byPageId.set(entry.page, guides);

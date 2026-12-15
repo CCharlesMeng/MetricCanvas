@@ -78,7 +78,7 @@ function documentChild(value: unknown, key: string, at: string, last: boolean): 
 function documentFrames(document: unknown, keys: string[]): Frame[] {
   const frames: Frame[] = [{ at: '', value: document }];
   keys.forEach((key, index): void => {
-    const parent = frames[index]!;
+    const parent = frames[index];
     const at = `${parent.at}/${token(key)}`;
     frames.push({ at, value: documentChild(parent.value, key, at, index === keys.length - 1) });
   });
@@ -119,7 +119,7 @@ function resource(node: Location): DocumentContextCandidate {
 
 function candidates(surfaces: Surface[]): DocumentContextCandidate[] {
   const entries = surfaces.flatMap((surface): DocumentContextCandidate[] => surface.nodes.map(resource));
-  return [...new Map(entries.map((entry) => [entry.id, entry])).values()];
+  return [...new Map(entries.map((entry): [string, DocumentContextCandidate] => [entry.id, entry])).values()];
 }
 
 function combinations(left: Surface[], right: Surface[]): Surface[] {
@@ -255,7 +255,7 @@ function atRelative(value: unknown, path: string): unknown {
 }
 
 function discriminatorConditions(model: QueryKnowledge, options: Surface[]): Condition[] {
-  const maps = options.map((option) => surfaceLiterals(model, option));
+  const maps = options.map((option): Map<string, unknown[]> => surfaceLiterals(model, option));
   const paths = [...new Set(maps.flatMap((map): string[] => [...map.keys()]))];
   return paths
     .filter(
@@ -263,9 +263,9 @@ function discriminatorConditions(model: QueryKnowledge, options: Surface[]): Con
         maps.every((map): boolean => map.has(path)) &&
         new Set(maps.map((map): string => JSON.stringify(map.get(path)))).size > 1,
     )
-    .map((documentAt) => ({
+    .map((documentAt): Condition => ({
       documentAt,
-      values: [...new Set(maps.flatMap((map) => map.get(documentAt)!))],
+      values: [...new Set(maps.flatMap((map): unknown[] => map.get(documentAt) ?? []))],
     }));
 }
 
@@ -279,7 +279,7 @@ function filterDiscriminators(
     const map = surfaceLiterals(model, option);
     return conditions.every((condition): boolean => {
       const actual = atRelative(value, condition.documentAt);
-      return actual === undefined || map.get(condition.documentAt)!.includes(actual);
+      return actual === undefined || map.get(condition.documentAt)?.includes(actual) === true;
     });
   });
 }
@@ -296,7 +296,7 @@ function structuralEvidence(options: Surface[], value: unknown): Surface[] {
   return options.filter((_, index): boolean =>
     Object.keys(value).some(
       (key): boolean =>
-        keys[index]!.has(key) && keys.every((set, other): boolean => other === index || !set.has(key)),
+        keys[index].has(key) && keys.every((set, other): boolean => other === index || !set.has(key)),
     ),
   );
 }
@@ -395,7 +395,7 @@ function navigationChildren(node: Location, key: string, value: unknown): Locati
 }
 
 function uniqueLocations(nodes: Location[]): Location[] {
-  return [...new Map(nodes.map((node) => [node.pointer, node])).values()];
+  return [...new Map(nodes.map((node): [string, Location] => [node.pointer, node])).values()];
 }
 
 function missingContext(at: string, frame: Frame, node: Location): DocumentContext {
@@ -423,7 +423,7 @@ export function resolveDocumentContext(
   const frames = documentFrames(document, keys);
   let node = schemaLocation(model, '#', ['page']);
   for (const [index, key] of keys.entries()) {
-    const frame = frames[index]!;
+    const frame = frames[index];
     const expanded = expand(model, node, frame);
     if (expanded.problem) {
       return { ...expanded.problem, documentAt: at, enclosingOwners: node.owners };
@@ -446,9 +446,9 @@ export function resolveDocumentContext(
         candidates: next.map(resource),
       };
     }
-    node = next[0]!;
+    node = next[0];
   }
-  return targetContext(model, node, frames.at(-1)!, at);
+  return targetContext(model, node, frames[keys.length], at);
 }
 
 /** The root component slot defines component identity; property names do not. */

@@ -208,8 +208,8 @@ function labelVisualWeight(text: string): number {
 export function orderedPairDimensions(
   dimensions: Array<readonly [string, JsonRecord]>,
 ): [readonly [string, JsonRecord], readonly [string, JsonRecord]] {
-  const axis = dimensions.find(([id, field]): boolean => isTimeDimension(id, field)) ?? dimensions[0]!;
-  const series = dimensions.find(([id]): boolean => id !== axis[0]) ?? dimensions[1]!;
+  const axis = dimensions.find(([id, field]): boolean => isTimeDimension(id, field)) ?? dimensions[0];
+  const series = dimensions.find(([id]): boolean => id !== axis[0]) ?? dimensions[1];
   return [axis, series];
 }
 
@@ -220,7 +220,7 @@ export function shouldUseHorizontalBar(
   if (dimensions.length !== 1 || !rows || rows.length === 0) {
     return false;
   }
-  const [fieldId, field] = dimensions[0]!;
+  const [fieldId, field] = dimensions[0];
   const labels = rows
     .map((row): unknown => rowFieldValue(row, fieldId, field))
     .filter((v) => v !== null && v !== undefined)
@@ -305,7 +305,7 @@ function resultShape(
   let seriesCount: number | null = null;
   if (rows && rows.length > 0) {
     if (dimensions.length === 1) {
-      categoryCount = distinctFieldCount(dimensions[0]![0], dimensions[0]![1], rows);
+      categoryCount = distinctFieldCount(dimensions[0][0], dimensions[0][1], rows);
     } else if (dimensions.length === 2) {
       const [axis, series] = orderedPairDimensions(dimensions);
       categoryCount = distinctFieldCount(axis[0], axis[1], rows);
@@ -355,7 +355,7 @@ function checkRowAndPropConstraints(
     }
   }
   for (const prop of entry.requiredProps) {
-    const leaf = prop.split('.').at(-1)!;
+    const leaf = prop.slice(prop.lastIndexOf('.') + 1);
     if (!leaf.toLowerCase().endsWith('field') && leaf !== 'label' && leaf !== 'title') {
       reasons.push(`必填 props「${prop}」无法由结果字段契约自动补齐`);
     }
@@ -535,13 +535,11 @@ export function recommendComponents(
   },
 ): ComponentCandidate[] {
   const shape = resultShape(fields, options.rowCount, options.rows);
-  const catalogOrder = new Map<string, number>();
-  const entryByType = new Map<string, ComponentCatalogEntry>();
   const evaluated = componentCatalog.map((entry, index) => {
-    catalogOrder.set(entry.type, index);
-    entryByType.set(entry.type, entry);
     const reasons = hardGateReasons(entry, shape);
     return {
+      entry,
+      index,
       componentType: entry.type,
       defaultSpan: entry.defaultSpan,
       ok: reasons.length === 0,
@@ -554,15 +552,13 @@ export function recommendComponents(
   const rejected = evaluated.filter((item): boolean => !item.ok);
   allowed.sort((a, b): number => {
     const scoreDiff =
-      candidateScore(entryByType.get(b.componentType)!, b.pinned, shape, options.intent) -
-      candidateScore(entryByType.get(a.componentType)!, a.pinned, shape, options.intent);
-    return scoreDiff !== 0
-      ? scoreDiff
-      : catalogOrder.get(a.componentType)! - catalogOrder.get(b.componentType)!;
+      candidateScore(b.entry, b.pinned, shape, options.intent) -
+      candidateScore(a.entry, a.pinned, shape, options.intent);
+    return scoreDiff !== 0 ? scoreDiff : a.index - b.index;
   });
   const pinnedBlocked = options.pinned !== null && !allowed.some((item): boolean => item.pinned);
-  const recommendedType = pinnedBlocked || allowed.length === 0 ? null : allowed[0]!.componentType;
-  return [...allowed, ...rejected].map((item) => ({
+  const recommendedType = pinnedBlocked || allowed.length === 0 ? null : allowed[0].componentType;
+  return [...allowed, ...rejected].map(({ entry: _entry, index: _index, ...item }): ComponentCandidate => ({
     ...item,
     recommended: item.componentType === recommendedType,
   }));
@@ -607,8 +603,8 @@ function fillRowSpans(row: readonly number[], columnCount: number): number[] {
     .sort((a, b): number => (b.remainder !== a.remainder ? b.remainder - a.remainder : a.index - b.index))
     .map((item): number => item.index);
   for (let given = 0; given < leftover; given++) {
-    const idx = byRemainder[given % byRemainder.length]!;
-    spans[idx] = spans[idx]! + 1;
+    const idx = byRemainder[given % byRemainder.length];
+    spans[idx] = spans[idx] + 1;
   }
   return spans;
 }
@@ -669,7 +665,7 @@ function flushDefaultWidthRow(
     }
     const spans = packSectionSpans(currentSpans);
     for (let i = 0; i < row.length; i++) {
-      row[i]!.layout.span = spans[i];
+      row[i].layout.span = spans[i];
     }
     adjustments?.push({
       code: 'INCOMPLETE_ROW_PACKED',
@@ -681,7 +677,7 @@ function flushDefaultWidthRow(
   }
   const spans = packSectionSpans(currentSpans);
   for (let i = 0; i < row.length; i++) {
-    row[i]!.layout.span = spans[i];
+    row[i].layout.span = spans[i];
   }
 }
 
@@ -722,20 +718,20 @@ export function packDefaultWidths(
   const isFreeCard = (c: JsonRecord): boolean => c.type === 'metricCard' && !pinned.has(c.id);
   let idx = 0;
   while (idx < components.length) {
-    if (isFreeCard(components[idx]!)) {
+    if (isFreeCard(components[idx])) {
       const run: JsonRecord[] = [];
-      while (idx < components.length && isFreeCard(components[idx]!)) {
-        run.push(components[idx++]!);
+      while (idx < components.length && isFreeCard(components[idx])) {
+        run.push(components[idx++]);
       }
       const spans = packMetricCardRowSpans(run.length);
       for (let i = 0; i < run.length; i++) {
-        run[i]!.layout.span = spans[i];
+        run[i].layout.span = spans[i];
       }
       continue;
     }
     const nonCardRun: JsonRecord[] = [];
-    while (idx < components.length && !isFreeCard(components[idx]!)) {
-      nonCardRun.push(components[idx++]!);
+    while (idx < components.length && !isFreeCard(components[idx])) {
+      nonCardRun.push(components[idx++]);
     }
     packComponentRows(nonCardRun, pinned, true, options.adjustments, options.sectionIndex);
   }
@@ -743,7 +739,7 @@ export function packDefaultWidths(
 
 function appendSectionTransitionImpacts(sections: JsonRecord[], impacts: string[]): void {
   for (let index = 0; index < sections.length; index++) {
-    const section = sections[index]!;
+    const section = sections[index];
     const prefix = `/sections/${index}`;
     if (section.title) {
       impacts.push(`${prefix}: 分区标题仍由分区呈现，不转抄为组件标题。`);
@@ -890,7 +886,7 @@ export function buildPagedJoin(
     source.projection as Record<string, JsonRecord>,
   )) {
     const member = source.members[projection.member];
-    const definition = clone(sources[member.source]!.fields[projection.field]);
+    const definition = clone(sources[member.source].fields[projection.field]);
     delete definition.queryField;
     if (projection.member !== source.domainMember) {
       definition.nullable = true;
@@ -920,7 +916,7 @@ export function referencedDefinitions(
   }
   const out: Record<string, JsonRecord> = {};
   for (const key of ids) {
-    out[key] = clone(sources[key]!);
+    out[key] = clone(sources[key]);
   }
   return out;
 }

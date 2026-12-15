@@ -191,9 +191,9 @@ function composeBlock(
   if (
     (component.type === 'pieChart' || block.match) &&
     record &&
-    incompleteInitial(sources[block.source]!, record)
+    incompleteInitial(sources[block.source], record)
   ) {
-    delete sources[block.source]!.source.initial;
+    delete sources[block.source].source.initial;
   }
   const adjustments = [
     ...blockAdjustments,
@@ -232,7 +232,7 @@ function composeSection(
   const outcomes: JsonRecord[] = [];
   const used: string[] = [];
   for (let bi = 0; bi < section.blocks.length; bi++) {
-    const block = section.blocks[bi]!;
+    const block = section.blocks[bi];
     try {
       outcomes.push(
         composeBlock(
@@ -250,7 +250,7 @@ function composeSection(
           composeAdjustments,
         ),
       );
-      const last = target.components[target.components.length - 1]!;
+      const last = target.components[target.components.length - 1];
       used.push(...(Object.values(last.data ?? {}) as string[]));
     } catch (error) {
       if (error instanceof StructureError) {
@@ -358,7 +358,7 @@ export function composeCandidate(
     outcomes.push(
       ...composeSection(
         document,
-        request.sections[si]!,
+        request.sections[si],
         si,
         sources,
         combinations,

@@ -9,7 +9,7 @@ import { rawSha256 } from '../authoring-analysis-adapter';
 export function runAssociateDataCli(args: string[]): number {
   const [operation, pageFlag, page, inputFlag, inputFile] = args;
   if (
-    !['page.analyze', 'page.rebind', 'page.presentation'].includes(operation!) ||
+    !['page.analyze', 'page.rebind', 'page.presentation'].includes(operation) ||
     pageFlag !== '--page' ||
     inputFlag !== '--input' ||
     !page ||
@@ -28,7 +28,7 @@ export function runAssociateDataCli(args: string[]): number {
     const result =
       operation === 'page.presentation'
         ? runPresentationOperation({ ...input, document: JSON.parse(documentJson) })
-        : runAnalysisOperation(operation!, { ...input, documentJson, baseline });
+        : runAnalysisOperation(operation, { ...input, documentJson, baseline });
     process.stdout.write(JSON.stringify(result) + '\n');
     return result.status === 'error' ? 2 : 0;
   } catch (cause) {

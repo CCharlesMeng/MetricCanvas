@@ -63,7 +63,7 @@ function slots(page: Page, data: Record<string, string | undefined>): FieldResol
             [
               slot,
               {
-                fields: page.dataSources[id]!.fields,
+                fields: page.dataSources[id].fields,
               },
             ],
           ]
@@ -143,13 +143,18 @@ function findingKey(finding: PresentationFinding): string {
 }
 
 function contractKey(page: Page, finding: PresentationFinding): string {
-  const source = page.dataSources[finding.sourceId!];
+  if (finding.sourceId === undefined) {
+    return '';
+  }
+  const source = page.dataSources[finding.sourceId];
   if (!source) {
     return '';
   }
-  const field = source.fields[finding.fieldId!] as unknown as Record<string, unknown>;
+  const field = finding.fieldId === undefined
+    ? undefined
+    : source.fields[finding.fieldId] as unknown as Record<string, unknown>;
   const numeric = Object.fromEntries(
-    ['type', 'role', 'unit', 'currency', 'defaultFormat', 'queryField'].map((key) => [
+    ['type', 'role', 'unit', 'currency', 'defaultFormat', 'queryField'].map((key): [string, unknown] => [
       key,
       field?.[key],
     ]),
@@ -174,8 +179,8 @@ function expansionFindings(
     ? flattenPageComponents(options.baseline).find((c): boolean => c.id === component.id)
     : undefined;
   const baseline =
-    prior?.type === 'table' && prior.props.rowExpansion
-      ? rowExpansionPage(options.baseline!, prior).page
+    options.baseline && prior?.type === 'table' && prior.props.rowExpansion
+      ? rowExpansionPage(options.baseline, prior).page
       : undefined;
   const prefix = `${path}/props/rowExpansion/table`;
   const child = '/sections/0/components/0/props';
@@ -196,7 +201,7 @@ function newFindings(
   }
   const available = new Map<string, number>();
   for (const old of prior) {
-    if (!baseline.dataSources[old.sourceId!]) {
+    if (old.sourceId === undefined || !baseline.dataSources[old.sourceId]) {
       continue;
     } // Row-expansion private scopes already compare their own baseline.
     const key = findingKey(old) + contractKey(baseline, old);

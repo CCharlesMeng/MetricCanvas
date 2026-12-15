@@ -204,7 +204,7 @@ function usages(model: QueryKnowledge, owner: string): LocatedNode[] {
   const result: LocatedNode[] = [];
   const seen = new Set<string>();
   for (let index = 0; index < queue.length; index++) {
-    const node = queue[index]!;
+    const node = queue[index];
     if (seen.has(node.pointer)) {
       continue;
     }
@@ -405,7 +405,7 @@ function ruleItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
   const terms = literals.length ? literals : [property];
   return source.semantics.flatMap((text, index) =>
     terms.some((term): boolean => text.toLowerCase().includes(term.toLowerCase()))
-      ? [{ id: `semantic:${module}:${index}`, title: text.split('\n')[0]!.replace(/^#+\s*/, '') }]
+      ? [{ id: `semantic:${module}:${index}`, title: text.split('\n')[0].replace(/^#+\s*/, '') }]
       : [],
   );
 }
@@ -417,9 +417,7 @@ function exampleItems(model: QueryKnowledge, node: LocatedNode): QueryResult[] {
   return files
     .filter((file): boolean => terms.some((term): boolean => file.toLowerCase().includes(term.toLowerCase())))
     .map((file) => ({
-      id: `example:${file
-        .split('/')
-        .at(-1)!
+      id: `example:${file.slice(file.lastIndexOf('/') + 1)
         .replace(/\.json$/, '')}`,
     }));
 }

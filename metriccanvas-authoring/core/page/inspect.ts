@@ -13,12 +13,36 @@ import {
 } from '../../../packages/page/src/query/data-source-references';
 import { walkDocumentComponents } from '../../../packages/page/src/components/component-walk';
 import { pageSchema } from '../../../packages/page/src/schema';
-import { scanPageData } from './data-scan';
+import { scanPageData, type DataUse } from './data-scan';
 import type { DataSource } from '../../../packages/page/src/query/data-source';
 import type { PageDocument } from '../../../packages/page/src/page-document';
 
+type InspectionFieldUse = {
+  [Key in 'componentId' | 'source' | 'field' | 'path' | 'slot' | 'kind']: DataUse[Key];
+};
+type Upgrade = ReturnType<typeof upgradePageDocument>;
+type PageInspection = {
+  declaredVersion: NonNullable<unknown> | null;
+  targetVersion: string;
+  readableVersions: string[];
+  readable: boolean;
+  requiredVersion: string;
+  capabilityErrors: ReturnType<typeof capabilityFloorErrors>;
+  validationErrors: Upgrade['errors'];
+  fieldUses: InspectionFieldUse[];
+  components: object[];
+  dataCoverage: {
+    diagnostics: ReturnType<typeof scanPageData>['diagnostics'];
+    sources: object[];
+    declarationScope: string;
+  } | null;
+  upgrade: Pick<Upgrade, 'changes' | 'warnings' | 'errors'> & { possible: boolean };
+  status: string;
+  note: string;
+};
+
 /** Complete static reading projection. No query execution, rows or document writes. */
-export function inspectPageSchema(input: unknown, evaluation?: TemporalEvaluation) {
+export function inspectPageSchema(input: unknown, evaluation?: TemporalEvaluation): PageInspection {
   const declared =
     input && typeof input === 'object'
       ? (input as Record<string, unknown>).schemaVersion
@@ -26,10 +50,10 @@ export function inspectPageSchema(input: unknown, evaluation?: TemporalEvaluatio
   const parsed = normalizePageDocument(input, { evaluation });
   const upgrade = upgradePageDocument(input, undefined, evaluation);
   const scan = parsed.ok ? scanPageData(parsed.document, pageSchema) : undefined;
-  const fields = scan?.uses.filter((use) => use.field && use.source) ?? [];
+  const fields = scan?.uses.filter((use): string | undefined => use.field && use.source) ?? [];
   const components: object[] = [];
   if (parsed.ok) {
-    walkDocumentComponents(parsed.document, (component, path) => {
+    walkDocumentComponents(parsed.document, (component, path): void => {
       const match = /^\/sections\/(\d+)\//.exec(path);
       components.push({
         id: component.id,
@@ -50,7 +74,7 @@ export function inspectPageSchema(input: unknown, evaluation?: TemporalEvaluatio
     requiredVersion: `${versionPolicy.major}.${requiredMinorVersion(input)}`,
     capabilityErrors: capabilityFloorErrors(input),
     validationErrors: parsed.ok ? [] : parsed.errors,
-    fieldUses: fields.map(({ componentId, source, field, path, slot, kind }) => ({
+    fieldUses: fields.map(({ componentId, source, field, path, slot, kind }): InspectionFieldUse => ({
       componentId,
       source,
       field,

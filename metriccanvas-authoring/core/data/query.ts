@@ -180,7 +180,7 @@ export function mapQueryFields(
 
   const units: ExecutableUnit[] = [];
   for (let index = 0; index < queried.units.length; index++) {
-    let unit = queried.units[index]!;
+    let unit = queried.units[index];
     try {
       if (hasDescriptions) {
         unit = mapSourceDescription(unit, descriptions[index], queried.dataContextVersion);
@@ -231,8 +231,8 @@ export function finalizeQueryData(
   const profile = options.presentationProfile ?? 'legacy';
 
   for (let index = 0; index < queried.units.length; index++) {
-    const unit = queried.units[index]!;
-    const execution = executions[index]!;
+    const unit = queried.units[index];
+    const execution = executions[index];
     if (options.validateRows) {
       try {
         validateMappedRows(unit.fields, execution.rows);

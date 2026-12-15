@@ -40,7 +40,7 @@ const CORE_COMMANDS = new Set([
 
 const SNAPSHOT_USAGE =
   'Usage: node cli.mjs snapshot <page.json> [new-attempt-dir] | --check <attempt-dir>';
-const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+const digest = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
 async function runSnapshotOnly(args: string[]): Promise<number> {
   try {
@@ -55,7 +55,7 @@ async function runSnapshotOnly(args: string[]): Promise<number> {
       return 0;
     }
     if (args.length === 2 && args[0] === '--check') {
-      const folder = path.resolve(args[1]!);
+      const folder = path.resolve(args[1]);
       const manifest = JSON.parse(
         await readFile(path.join(folder, 'snapshot-manifest.txt'), 'utf8'),
       ) as {
@@ -72,8 +72,8 @@ async function runSnapshotOnly(args: string[]): Promise<number> {
       console.log(JSON.stringify({ ok: true, folder, file: manifest.file, sha256: actual }));
       return 0;
     }
-    if ((args.length === 1 || args.length === 2) && !args[0]!.startsWith('--')) {
-      const source = path.resolve(args[0]!);
+    if ((args.length === 1 || args.length === 2) && !args[0].startsWith('--')) {
+      const source = path.resolve(args[0]);
       const bytes = await readFile(source);
       if (!source.endsWith('.json')) {
         throw new Error('Snapshot source must be a JSON page file');
@@ -144,7 +144,7 @@ function runReadCli(args: string[]): number {
     console.error(JSON.stringify({ error: 'Usage: node cli.mjs read [<governed-key> | --list]' }));
     return 2;
   }
-  const target = resolveGovernedTarget(governedRoot, args[0]!);
+  const target = resolveGovernedTarget(governedRoot, args[0]);
   if (!target) {
     console.error(JSON.stringify({ error: `Unknown governed resource: ${args[0]}` }));
     return 1;

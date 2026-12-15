@@ -56,16 +56,20 @@ function selectedLocation(
         'Component id is missing or ambiguous; use the component directory and an exact --at',
       );
     }
-    return matches[0]!;
+    return matches[0];
   }
-  pointerValue(page, options.at!);
+  const at = options.at;
+  if (at === undefined) {
+    throw new TypeError('Select exactly one --at or unique --component');
+  }
+  pointerValue(page, at);
   const matches = locations
-    .filter((location): boolean => within(options.at!, location.path))
+    .filter((location): boolean => within(at, location.path))
     .sort((a, b): number => b.path.length - a.path.length);
   if (!matches.length) {
     throw new TypeError('--at must locate a real component or its configuration');
   }
-  return matches[0]!;
+  return matches[0];
 }
 function trustedUse(page: Json, use: DataUse): boolean {
   if (use.source !== undefined && typeof use.source !== 'string') {

@@ -141,7 +141,7 @@ function itemIdentity(item: unknown): unknown {
   return Object.fromEntries(
     ['id', 'at', 'path', 'pointer', 'owner', 'documentAt', 'componentId']
       .filter((key): boolean => typeof value[key] === 'string')
-      .map((key) => [key, value[key]]),
+      .map((key): [string, unknown] => [key, value[key]]),
   );
 }
 

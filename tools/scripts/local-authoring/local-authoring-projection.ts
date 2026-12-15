@@ -3,6 +3,7 @@ import { readdir, readFile, realpath } from 'node:fs/promises';
 import { builtinModules } from 'node:module';
 import path from 'node:path';
 import { build, type Plugin } from 'esbuild';
+import { requiredOutput } from '../authoring-contracts/output-map';
 import { upgradeTableCandidateSearch } from '../../../packages/page/src/table/candidate-search';
 import { upgradePageDocument } from '../../../packages/page/src/upgrade/upgrade-document';
 import { normalizePageDocument, validate } from '../../../packages/page/src/validate';
@@ -88,7 +89,7 @@ export function localPageReference(
 ): Map<string, string> {
   const includeErrors = options.includeErrors ?? true;
   const outputs = new Map(reference);
-  outputs.set('index.json', projectReferenceIndex(outputs.get('index.json')!, includeErrors));
+  outputs.set('index.json', projectReferenceIndex(requiredOutput(outputs, 'index.json'), includeErrors));
   for (const [file, content] of [...outputs]) {
     if (file.startsWith('errors/') && file.endsWith('.json')) {
       if (!includeErrors) {
@@ -132,10 +133,10 @@ const validatorBuildParameters = {
   bundle: true,
   platform: 'node' as const,
   format: 'esm' as const,
-  write: false,
+  write: false as const,
   target: 'node22',
   minify: true,
-  metafile: true,
+  metafile: true as const,
   legalComments: 'none' as const,
   banner: {
     js: 'import {createRequire} from "node:module"; const require = createRequire(import.meta.url);',
@@ -181,7 +182,7 @@ function stableModulePlugin(
         return { path: id, namespace: 'local-skill', sideEffects: resolved.sideEffects };
       });
       builder.onLoad({ filter: /.*/, namespace: 'local-skill' }, async (args) => {
-        const physical = sourceFiles.get(args.path)!;
+        const physical = requiredOutput(sourceFiles, args.path);
         const raw = await readFile(physical, 'utf8');
         inputDigests.set(physical, hash(raw));
         const contents = args.path.endsWith('/zod/v4/locales/index.js')
@@ -207,9 +208,9 @@ async function dependencyLicense(
     const metadataFile = path.join(folder, 'package.json');
     const packageText = await readFile(metadataFile, 'utf8').catch((): undefined => undefined);
     const metadata = packageText ? JSON.parse(packageText) : undefined;
-    if (metadata?.name && metadata?.version) {
+    if (packageText && metadata?.name && metadata?.version) {
       files.add(metadataFile);
-      inputDigests.set(metadataFile, hash(packageText!));
+      inputDigests.set(metadataFile, hash(packageText));
       const names = (await readdir(folder))
         .filter((name): boolean => /^(?:LICENSE|COPYING)(?:\.|$)/i.test(name))
         .sort();
@@ -243,7 +244,7 @@ async function bundledLicenses(
   const licenses = new Map<string, string>();
   for (const input of inputs.filter((file): boolean => file.includes('node_modules/'))) {
     const license = await dependencyLicense(
-      path.dirname(sourceFiles.get(input.replace(/^local-skill:/, ''))!),
+      path.dirname(requiredOutput(sourceFiles, input.replace(/^local-skill:/, ''))),
       files,
       inputDigests,
     );
@@ -287,7 +288,7 @@ async function buildLocalValidator(
     plugins: [stableModulePlugin(buildRoot, sourceFiles, directories, inputDigests)],
   });
   const builtins = new Set(builtinModules.flatMap((name): string[] => [name, `node:${name}`]));
-  for (const output of Object.values(result.metafile!.outputs)) {
+  for (const output of Object.values(result.metafile.outputs)) {
     const badExternal = output.imports.some(
       (item): boolean =>
         (item.external && !builtins.has(item.path)) ||
@@ -298,7 +299,7 @@ async function buildLocalValidator(
     }
   }
   const outputs = new Map<string, string>();
-  for (const item of result.outputFiles!) {
+  for (const item of result.outputFiles) {
     outputs.set(
       path.relative(buildRoot, item.path).split(path.sep).join('/'),
       '// Generated product validator; Node.js >=22; do not edit.\n' +
@@ -309,7 +310,7 @@ async function buildLocalValidator(
   const files = new Set(sourceFiles.values());
   outputs.set(
     'scripts/THIRD-PARTY-LICENSES.md',
-    await bundledLicenses(Object.keys(result.metafile!.inputs), sourceFiles, files, inputDigests),
+    await bundledLicenses(Object.keys(result.metafile.inputs), sourceFiles, files, inputDigests),
   );
   if (!outputs.has(outfile)) {
     throw new Error('Missing standalone validator');
@@ -328,7 +329,7 @@ export function localKnowledgeManifest(
     schemaVersion,
     productContractVersion: productVersion,
     node: '>=22',
-    schemaSha256: hash(outputs.get('references/page-metadata/schema.json')!),
+    schemaSha256: hash(requiredOutput(outputs, 'references/page-metadata/schema.json')),
     ...(authoringSchema !== undefined ? { authoringSchemaSha256: hash(authoringSchema) } : {}),
     files: [...outputs]
       .map(([file, content]) => ({ file, sha256: hash(content) }))
@@ -355,7 +356,7 @@ export function referenceProjection(outputs: Map<string, string>): Map<string, s
   return new Map(
     [...outputs]
       .filter(([file]): boolean => file.startsWith('page/reference/'))
-      .map(([file, content]) => {
+      .map(([file, content]): [string, string] => {
         const relative = file.slice('page/reference/'.length);
         // Valid recommended examples retain their declared capability floor. Only
         // legacy authoring shapes or an actual validation failure need rewriting.

@@ -469,7 +469,7 @@ function relocateInputs(
     files: [...result.files].map(relocate),
     directories: [...result.directories].map(relocate),
     inputDigests: new Map(
-      [...(result.inputDigests ?? [])].map(([file, value]) => [relocate(file), value]),
+      [...(result.inputDigests ?? [])].map(([file, value]): [string, string] => [relocate(file), value]),
     ),
   };
 }

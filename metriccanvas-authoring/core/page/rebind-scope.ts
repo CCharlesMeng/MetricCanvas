@@ -13,7 +13,7 @@ function mappedDimensions(dimensions: unknown, fields: Json): string[] | undefin
     if (matches.length !== 1) {
       return undefined;
     }
-    result.push(matches[0]![0]);
+    result.push(matches[0][0]);
   }
   return result.sort();
 }
@@ -65,7 +65,7 @@ function declaredScope(record: Json, fieldMap: Record<string, string>): Json | u
   if (!output) {
     return undefined;
   }
-  const inverse = new Map(Object.entries(fieldMap).map(([before, after]) => [after, before]));
+  const inverse = new Map(Object.entries(fieldMap).map(([before, after]): [string, string] => [after, before]));
   const groupBy = output.map((id): string | undefined => inverse.get(id));
   if (groupBy.some((id): id is undefined => id === undefined)) {
     return undefined;
@@ -86,11 +86,12 @@ export function rebindScopeIssues(
   const after = declaredScope(record, fieldMap);
   const origin = baselineScope?.provenance;
   const supplied =
+    baselineScope &&
     origin?.documentSha256 === documentSha256 &&
     origin?.sourceId === sourceId &&
     typeof origin.reference === 'string' &&
     origin.reference.trim()
-      ? { groupBy: [...baselineScope!.groupBy].sort(), time: normalizedTime(baselineScope!.time) }
+      ? { groupBy: [...baselineScope.groupBy].sort(), time: normalizedTime(baselineScope.time) }
       : undefined;
   if (!after || (!observed && !supplied)) {
     return [
@@ -143,7 +144,7 @@ function replacementScopeIssues(
   record: Json,
   fieldMap: Record<string, string>,
 ): AnalysisIssue[] {
-  const inverse = new Map(Object.entries(fieldMap).map(([oldId, newId]) => [newId, oldId]));
+  const inverse = new Map(Object.entries(fieldMap).map(([oldId, newId]): [string, string] => [newId, oldId]));
   const actual = {
     groupBy: query.groupBy.map((id: string): string | undefined => inverse.get(id)).sort(),
     time: query.time,

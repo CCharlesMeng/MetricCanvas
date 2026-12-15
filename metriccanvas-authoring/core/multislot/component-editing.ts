@@ -38,7 +38,7 @@ export function componentById(page: JsonRecord, componentId: string): JsonRecord
   if (matches.length !== 1) {
     throw new EditFailure('COMPONENT_NOT_FOUND', '/componentId');
   }
-  return matches[0]!;
+  return matches[0];
 }
 
 function patchObject(target: JsonRecord, changes: JsonRecord, allowed: ReadonlySet<string>): void {
@@ -91,7 +91,7 @@ function setSeriesLabel(page: JsonRecord, op: JsonRecord): unknown[] {
   if (op.index >= series.length) {
     throw new EditFailure('SERIES_NOT_FOUND', '/index');
   }
-  series[op.index]!.label = op.label;
+  series[op.index].label = op.label;
   return [];
 }
 
@@ -105,7 +105,7 @@ function setMetricRow(page: JsonRecord, op: JsonRecord): unknown[] {
   if (op.index >= rows.length) {
     throw new EditFailure('ROW_NOT_FOUND', '/index');
   }
-  patchObject(rows[op.index]!, op.properties, new Set(['label', 'context', 'unit']));
+  patchObject(rows[op.index], op.properties, new Set(['label', 'context', 'unit']));
   return [];
 }
 
@@ -121,7 +121,7 @@ function setTableColumn(page: JsonRecord, op: JsonRecord): unknown[] {
   if (matches.length !== 1) {
     throw new EditFailure('COLUMN_NOT_FOUND', '/fieldId');
   }
-  patchObject(matches[0]!, op.properties, new Set(['title', 'width', 'fixed', 'align']));
+  patchObject(matches[0], op.properties, new Set(['title', 'width', 'fixed', 'align']));
   return [];
 }
 
@@ -310,7 +310,7 @@ function addFieldText(page: JsonRecord, op: JsonRecord): unknown[] {
   if (total !== 1 || rows.length !== 1) {
     throw new EditFailure('FIELD_TEXT_REQUIRES_SINGLE_ROW', '/dataSourceId');
   }
-  const val = rows[0]![op.fieldId];
+  const val = rows[0][op.fieldId];
   if (typeof val !== 'string' || !val.trim()) {
     throw new EditFailure('LONG_TEXT_VALUE_REQUIRED', '/fieldId');
   }
@@ -518,10 +518,10 @@ function removeContentComponent(page: JsonRecord, op: JsonRecord): unknown[] {
     if (index < 0) {
       continue;
     }
-    if (!REMOVABLE_TYPES.has(comps[index]!.type)) {
+    if (!REMOVABLE_TYPES.has(comps[index].type)) {
       throw new EditFailure('REMOVE_COMPONENT_TYPE_UNSUPPORTED');
     }
-    if (index + 1 < comps.length && comps[index + 1]!.layout?.connectPrevious) {
+    if (index + 1 < comps.length && comps[index + 1].layout?.connectPrevious) {
       throw new EditFailure('COMPONENT_REFERENCED_BY_CONNECTION', '/componentId');
     }
     comps.splice(index, 1);

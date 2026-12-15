@@ -20,6 +20,7 @@ export function markdownBlocks(content: string): DocumentBlock[] {
   const starts = [0];
   let fenced = false;
   lines.forEach((line, i): void => {
+    const start = starts[starts.length - 1];
     if (/^\s*(```|~~~)/.test(line)) {
       fenced = !fenced;
     }
@@ -27,15 +28,15 @@ export function markdownBlocks(content: string): DocumentBlock[] {
       !fenced &&
       i > 0 &&
       (/^#{1,6}\s/.test(line) ||
-        i - starts.at(-1)! >= 40 ||
-        (!line.trim() && i - starts.at(-1)! >= 16))
+        i - start >= 40 ||
+        (!line.trim() && i - start >= 16))
     ) {
       starts.push(i);
     }
   });
   let heading = 'document';
   return starts
-    .map((from, i) => {
+    .map((from, i): DocumentBlock => {
       const to = starts[i + 1] ?? lines.length;
       if (/^#{1,6}\s/.test(lines[from])) {
         heading = lines[from].replace(/^#+\s*/, '');

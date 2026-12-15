@@ -1,3 +1,4 @@
+import { requiredOutput } from '../authoring-contracts/output-map';
 import { buildContractBindings } from './local-authoring-contract-query';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -109,9 +110,9 @@ export async function localAuthoringKnowledge(
   const map = JSON.parse(
     await readFile(path.join(root, 'docs/page-metadata/reference-map.json'), 'utf8'),
   );
-  const index = JSON.parse(reference.get('index.json')!);
-  const schema = JSON.parse(reference.get('schema.json')!);
-  const rules = JSON.parse(reference.get('rules.json')!).invariants;
+  const index = JSON.parse(requiredOutput(reference, 'index.json'));
+  const schema = JSON.parse(requiredOutput(reference, 'schema.json'));
+  const rules = JSON.parse(requiredOutput(reference, 'rules.json')).invariants;
   const modules: AuthoringKnowledge['modules'] = {};
   for (const [file, module] of Object.entries(index.modules) as Array<[string, Json]>) {
     const id = path.posix.basename(file, '.md');
@@ -119,17 +120,18 @@ export async function localAuthoringKnowledge(
       throw new Error(`Duplicate local knowledge module: ${id}`);
     }
     const moduleRules = rules.filter((rule: Json) => (module.rules ?? []).includes(rule.id));
+    const text = requiredOutput(reference, file);
     modules[id] = await cache.derive(
       `module:${id}`,
       {
         file,
         module,
-        text: reference.get(file),
+        text,
         rules: moduleRules,
         headings: map.authoringSemanticHeadings?.[file],
       },
       () => {
-        const semantics = semanticSections(reference.get(file)!);
+        const semantics = semanticSections(text);
         validateSemanticHeadings(file, semantics, map.authoringSemanticHeadings?.[file]);
         return {
           file: `references/page-metadata/${file}`,
@@ -153,7 +155,7 @@ export async function localAuthoringKnowledge(
         note:
           map.fieldNotes[pointer] ??
           node.description ??
-          map.fieldNotes[fieldPath.split('.').at(-1)!],
+          map.fieldNotes[fieldPath.slice(fieldPath.lastIndexOf('.') + 1)],
         enums: Object.fromEntries(
           (node.enum ?? ('const' in node ? [node.const] : [])).map((value: unknown) => [
             JSON.stringify(value),
@@ -198,6 +200,6 @@ export async function localAuthoringKnowledge(
     ...sources.guides.references,
     ...[...reference]
       .filter(([file]): boolean => file.startsWith('examples/'))
-      .map(([file, text]) => [`references/page-metadata/${file}`, text] as [string, string]),
+      .map(([file, text]): [string, string] => [`references/page-metadata/${file}`, text] as [string, string]),
   ]);
 }

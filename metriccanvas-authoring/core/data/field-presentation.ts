@@ -241,15 +241,18 @@ function alignGroupFormats(
   chosen: ReadonlyMap<string, string[]>,
 ): void {
   for (const keys of chosen.values()) {
-    let common = fields[keys[0]!]!.defaultFormat!;
+    let common: string | undefined;
     for (const key of keys) {
-      const candidate = fields[key]!.defaultFormat!;
-      if ((SCALE_ORDER[candidate] ?? 0) < (SCALE_ORDER[common] ?? 0)) {
+      const candidate = fields[key].defaultFormat;
+      if (candidate === undefined) {
+        throw new Error('A grouped field requires a selected format');
+      }
+      if (common === undefined || (SCALE_ORDER[candidate] ?? 0) < (SCALE_ORDER[common] ?? 0)) {
         common = candidate;
       }
     }
     for (const key of keys) {
-      fields[key]!.defaultFormat = common;
+      fields[key].defaultFormat = common;
     }
   }
 }

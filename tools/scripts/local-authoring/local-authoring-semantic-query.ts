@@ -10,7 +10,7 @@ import { textWindows } from './local-authoring-text-windows';
 export function buildPassageIndex(model: QueryKnowledge): KnowledgePassage[] {
   return Object.entries(model.modules).flatMap(([module, value]) =>
     value.semantics.flatMap((text, section) => {
-      const title = text.split('\n')[0]!.replace(/^#+\s*/, '');
+      const title = text.split('\n')[0].replace(/^#+\s*/, '');
       return paragraphRanges(text).map(([start, end], index) => ({
         id: `semantic:${module}:${section}:${index}`,
         module,

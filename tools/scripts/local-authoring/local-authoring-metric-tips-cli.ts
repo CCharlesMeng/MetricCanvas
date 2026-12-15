@@ -12,13 +12,13 @@ type Catalog = ReturnType<typeof indexMetricDirectory>;
 type PageInput = { path: string; directory: string };
 type Candidate = { path: string; document: Record<string, unknown> };
 type PageReport = { report: Record<string, unknown>; output?: Candidate };
-const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex');
+const hash = (bytes: Buffer): string => createHash('sha256').update(bytes).digest('hex');
 const minimumMinor = pageCapabilities['metric-card-row-definition-tip'].minor;
 
 function walkDirectory(root: string, directory = ''): PageInput[] {
   return readdirSync(join(root, directory), { withFileTypes: true })
-    .sort((left, right) => left.name.localeCompare(right.name))
-    .flatMap((entry) => {
+    .sort((left, right): number => left.name.localeCompare(right.name))
+    .flatMap((entry): PageInput[] => {
       if (entry.isDirectory()) {
         return walkDirectory(root, join(directory, entry.name));
       }
@@ -96,12 +96,12 @@ function validateCandidate(
   };
 }
 
-function writeCandidates(outputDir: string, results: PageReport[]) {
-  const candidates = results.flatMap(({ output }) => (output ? [output] : []));
+function writeCandidates(outputDir: string, results: PageReport[]): void {
+  const candidates = results.flatMap(({ output }): Candidate[] => (output ? [output] : []));
   if (!candidates.length) {
     return;
   }
-  if (new Set(candidates.map((candidate) => candidate.path)).size !== candidates.length) {
+  if (new Set(candidates.map((candidate): string => candidate.path)).size !== candidates.length) {
     throw new Error('候选页面输出路径重复，请拆分输入批次');
   }
   mkdirSync(outputDir);
@@ -131,7 +131,8 @@ function run(args: string[]) {
       output: '默认输出 JSON 试跑清单。指定 --out-dir 时写出已通过校验的候选页。',
     };
   }
-  if (Boolean(values.page?.length) === Boolean(values['pages-dir'])) {
+  const pages = values.page ?? [];
+  if (Boolean(pages.length) === Boolean(values['pages-dir'])) {
     throw new TypeError('请在 --page 与 --pages-dir 中选择一种输入');
   }
   if (values['out-dir'] && !values.catalog) {
@@ -139,13 +140,13 @@ function run(args: string[]) {
   }
   const inputs = values['pages-dir']
     ? walkDirectory(resolve(values['pages-dir']))
-    : [...new Set(values.page!.map((file) => resolve(file)))].map((path) => ({
+    : [...new Set(pages.map((file): string => resolve(file)))].map((path) => ({
         path,
         directory: '',
       }));
   const bytes = values.catalog ? readFileSync(values.catalog) : undefined;
   const catalog = bytes ? indexMetricDirectory(JSON.parse(bytes.toString('utf8'))) : undefined;
-  const results = inputs.map((file) => planPage(file, catalog, values.upgrade === true));
+  const results = inputs.map((file): PageReport => planPage(file, catalog, values.upgrade === true));
   const out = values['out-dir'] ? resolve(values['out-dir']) : undefined;
   if (out) {
     writeCandidates(out, results);

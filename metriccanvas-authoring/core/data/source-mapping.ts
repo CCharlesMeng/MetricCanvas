@@ -32,7 +32,7 @@ const COPYABLE_FIELD_KEYS = [
 const ASCII_ONLY_RE = /^[\x00-\x7F]*$/;
 const IDENTIFIER_START_RE = /^[A-Za-z_]/;
 
-function requireMapping(condition: boolean, code: string): void {
+function requireMapping(condition: boolean, code: string): asserts condition {
   if (!condition) {
     throw new SourceMappingError(code);
   }
@@ -85,7 +85,7 @@ function disambiguateByKeys(
       if ((counts.get(name) ?? 0) <= 1) {
         return name;
       }
-      const part = idPart(String(entries[i]![key]));
+      const part = idPart(String(entries[i][key]));
       return part ? `${name}-${part}` : name;
     });
   }
@@ -100,7 +100,7 @@ function disambiguateByDigests(initialNames: string[], digests: readonly string[
       break;
     }
     names = names.map((name, i): string =>
-      (counts.get(name) ?? 0) > 1 ? `${name}-${digests[i]!.slice(0, length)}` : name,
+      (counts.get(name) ?? 0) > 1 ? `${name}-${digests[i].slice(0, length)}` : name,
     );
   }
   return names;
@@ -121,7 +121,7 @@ function allocateFieldIds(
     const suffix =
       idPart(String(f.queryField)) ||
       idPart(String(f.logicalId)) ||
-      `identity-${digests[i]!.slice(0, 10)}`;
+      `identity-${digests[i].slice(0, 10)}`;
     return `${prefix}-field-${suffix}`;
   });
   const afterKeys = disambiguateByKeys(bases, entries);
@@ -129,7 +129,7 @@ function allocateFieldIds(
   requireMapping(new Set(names).size === names.length, 'SOURCE_FIELD_IDENTITY_DUPLICATE');
   const bySemantic = new Map<string, string>();
   for (let i = 0; i < entries.length; i++) {
-    bySemantic.set(String(entries[i]!.semanticName), names[i]!);
+    bySemantic.set(String(entries[i].semanticName), names[i]);
   }
   return bySemantic;
 }
@@ -254,10 +254,12 @@ export function mapSourceDescription(
   const queryNames = new Set<string>();
 
   for (const original of originals) {
-    const field = descriptors.get(original.queryField)!;
+    const field = descriptors.get(original.queryField);
+    requireMapping(field !== undefined, 'SOURCE_SEMANTIC_MAPPING_MISMATCH');
     validateContractCompatibility(original, field);
     validateScaleAndFormat(field);
-    const fieldId = fieldIds.get(String(field.semanticName))!;
+    const fieldId = fieldIds.get(String(field.semanticName));
+    requireMapping(fieldId !== undefined, 'SOURCE_SEMANTIC_MAPPING_MISMATCH');
     const queryField = String(field.queryField);
     requireMapping(
       !(fieldId in fields) && !queryNames.has(queryField),
@@ -273,7 +275,7 @@ function collectQuerySelections(
   queryBody: Record<string, unknown>,
 ): Array<['dimension' | 'measure', unknown]> {
   const dslList = queryBody.dsl_list as Array<Record<string, unknown>>;
-  const item = dslList[0]!;
+  const item = dslList[0];
   const dims = (item.output_dims as unknown[]).map((v): ['dimension', unknown] => ['dimension', v]);
   const metrics = (item.output_metrics as unknown[]).map((v): ['measure', unknown] => [
     'measure',
@@ -292,8 +294,8 @@ export function deriveSourceFields(unit: ExecutableUnit): ExecutableUnit {
   const identities = new Set<string>();
 
   for (let i = 0; i < originals.length; i++) {
-    const original = originals[i]!;
-    const [role, selected] = selections[i]!;
+    const original = originals[i];
+    const [role, selected] = selections[i];
     const identityValue = isRecord(selected) ? selected.formula : selected;
     const timeLevel =
       role === 'dimension' &&

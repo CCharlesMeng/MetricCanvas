@@ -201,7 +201,7 @@ function associationIssues(
   const issues: AnalysisIssue[] = [];
   const requirements = keyed(input.requirements ?? [], 'id', '/requirements', issues);
   const units = keyed(input.dataRequests ?? [], 'dataSourceId', '/dataRequests', issues);
-  const byUse = new Map(uses.map((use) => [use.useId, use]));
+  const byUse = new Map(uses.map((use): [string, StableDataUse] => [use.useId, use]));
   const seen = new Set<string>();
   for (const [i, link] of (input.links ?? []).entries()) {
     const path = `/links/${i}`;
@@ -215,10 +215,9 @@ function associationIssues(
     seen.add(key);
     const invalid = linkIdentityIssues(link, path, use, requirements, units);
     issues.push(...invalid);
-    if (!invalid.length) {
-      issues.push(
-        ...linkedResultIssues(link, use!, units.get(link.dataRequestId)!, input, sources, path),
-      );
+    const unit = units.get(link.dataRequestId);
+    if (!invalid.length && use && unit) {
+      issues.push(...linkedResultIssues(link, use, unit, input, sources, path));
     }
   }
   return issues;
@@ -334,7 +333,7 @@ function materialIssues(input: AnalysisInput): AnalysisIssue[] {
       const valid = lines && entry.from >= 1 && entry.to >= entry.from && entry.to <= lines.length;
       if (
         !valid ||
-        !lines!
+        !lines
           .slice(entry.from - 1, entry.to)
           .join('\n')
           .includes(entry.quote)

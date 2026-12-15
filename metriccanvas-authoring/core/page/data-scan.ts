@@ -576,7 +576,7 @@ export function scanPageData(
     use.kind === 'related-data-source' ? relatedSourceFields(use, sources) : [use],
   );
   const unique = [
-    ...new Map(expanded.map((use) => [`${use.path}:${use.kind}:${use.field ?? ''}`, use])).values(),
+    ...new Map(expanded.map((use): [string, DataUse] => [`${use.path}:${use.kind}:${use.field ?? ''}`, use])).values(),
   ];
   for (const use of unique) {
     if (use.field && use.source && !useFieldContract(use, sources)) {
@@ -638,7 +638,7 @@ function withoutRows(value: unknown): unknown {
   return Object.fromEntries(
     Object.entries(value)
       .filter(([key]): boolean => key !== 'initial')
-      .map(([key, item]) => [key, withoutRows(item)]),
+      .map(([key, item]): [string, unknown] => [key, withoutRows(item)]),
   );
 }
 

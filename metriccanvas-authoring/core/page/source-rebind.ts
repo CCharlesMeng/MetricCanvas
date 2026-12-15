@@ -117,7 +117,7 @@ function fieldMapIssues(
       ...oneFieldIssues(
         field,
         before.fields[field],
-        after.fields[fieldMap[field]!],
+        after.fields[fieldMap[field]],
         fieldMap[field],
       ),
     );
@@ -193,7 +193,7 @@ function replacementSource(before: Json, after: Json, fieldMap: Record<string, s
     Object.hasOwn(before.fields, 'dimensions') || Object.hasOwn(before.fields, 'measures');
   const fields = grouped
     ? Object.fromEntries(
-        Object.entries(before.fields).map(([group, definitions]) => [
+        Object.entries(before.fields).map(([group, definitions]): [string, Json] => [
           group,
           mapFields(definitions as Json, after.fields, fieldMap),
         ]),
@@ -206,7 +206,7 @@ function mapFields(before: Json, after: Json, fieldMap: Record<string, string>):
   return Object.fromEntries(
     Object.entries(before).map(([id, field]) => [
       id,
-      { ...(field as Json), queryField: after[fieldMap[id]!].queryField ?? fieldMap[id] },
+      { ...(field as Json), queryField: after[fieldMap[id]].queryField ?? fieldMap[id] },
     ]),
   );
 }
@@ -292,15 +292,15 @@ export function rebindPageSource(input: RebindInput): {
     execution: 'not-run' as const,
     saveStatus: 'not_requested' as const,
   });
-  if (preliminary.length) {
+  if (preliminary.length || !record) {
     return failed(preliminary);
   }
   const affected = impact(input.document, input.schema, input.sourceId);
   const normalizedBefore = expandedSource(before);
-  const normalizedRecord = { ...record!, source: expandedSource(record!.source) };
+  const normalizedRecord = { ...record, source: expandedSource(record.source) };
   const issues = [
     ...fieldMapIssues(normalizedBefore, normalizedRecord.source, input.fieldMap),
-    ...bindingIssues(before, record!.source),
+    ...bindingIssues(before, record.source),
     ...rebindScopeIssues(
       normalizedBefore,
       normalizedRecord,

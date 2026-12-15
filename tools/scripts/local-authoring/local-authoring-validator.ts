@@ -106,7 +106,7 @@ export function runLintCli(args: string[]): number {
     return args.length === 1 && args[0] === '--help' ? 0 : 2;
   }
   try {
-    const doc = JSON.parse(readFileSync(resolve(args[0]!), 'utf8'));
+    const doc = JSON.parse(readFileSync(resolve(args[0]), 'utf8'));
     const report = lintPageTables(doc);
     console.log(JSON.stringify(report));
     return report.ok ? 0 : 1;

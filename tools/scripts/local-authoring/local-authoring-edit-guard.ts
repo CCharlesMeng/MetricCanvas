@@ -75,11 +75,11 @@ export async function runSnapshotCli(args: string[]): Promise<number> {
       return 0;
     }
     if (args.length === 2 && args[0] === '--check') {
-      console.log(JSON.stringify(await checkSnapshot(args[1]!)));
+      console.log(JSON.stringify(await checkSnapshot(args[1])));
       return 0;
     }
-    if ((args.length === 1 || args.length === 2) && !args[0]!.startsWith('--')) {
-      console.log(JSON.stringify(await capturePageSnapshot(args[0]!, args[1])));
+    if ((args.length === 1 || args.length === 2) && !args[0].startsWith('--')) {
+      console.log(JSON.stringify(await capturePageSnapshot(args[0], args[1])));
       return 0;
     }
     throw new Error(SNAPSHOT_USAGE);
@@ -104,8 +104,8 @@ function parseFinishOptions(args: string[]): FinishOptions {
   const map: Record<string, string> = {};
   const allow: string[] = [];
   for (let i = 0; i < args.length; i += 2) {
-    const key = args[i]!;
-    const value = args[i + 1]!;
+    const key = args[i];
+    const value = args[i + 1];
     if (key === '--allow') {
       allow.push(value);
     } else {

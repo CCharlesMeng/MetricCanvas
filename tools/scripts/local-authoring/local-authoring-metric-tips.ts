@@ -92,7 +92,7 @@ function catalogDimensions(value: unknown, path: string): Record<string, string[
         !name.trim() ||
         !Array.isArray(values) ||
         !values.length ||
-        !values.every((value) => typeof value === 'string')
+        !values.every((value): value is string => typeof value === 'string')
       ) {
         throw new TypeError(`${path}.dimensions.${name} 需为非空字符串数组`);
       }
@@ -105,10 +105,10 @@ function dynamicDimensions(query: DocumentObject): Set<unknown> {
   const declarations = [query.filterBindings, query.paramBindings, query.queryResultBindings];
   return new Set(
     declarations
-      .flatMap((value) => Object.values(record(value) ?? {}))
+      .flatMap((value): unknown[] => Object.values(record(value) ?? {}))
       .map(record)
       .filter((binding): boolean => binding?.target === 'dimension')
-      .map((binding) => binding?.queryField),
+      .map((binding): unknown => binding?.queryField),
   );
 }
 
@@ -148,7 +148,7 @@ function dimensionValues(dimension: DocumentObject | undefined): string[] | unde
   if (
     Array.isArray(values) &&
     values.length &&
-    values.every((value) => typeof value === 'string')
+    values.every((value): value is string => typeof value === 'string')
   ) {
     return values;
   }
@@ -291,7 +291,7 @@ function planRow(
     return { ...at, status: row.showDefinition ? 'existing' : 'disabled' } as const;
   }
   const bindings = rowRequests(page, card, row);
-  const metrics = bindings.filter((metric) => metric !== undefined);
+  const metrics = bindings.filter((metric): metric is BoundMetric => metric !== undefined);
   const requests = metrics.map((metric): MetricRequest => metric.request);
   if (!metrics.length || metrics.length !== bindings.length) {
     return { ...at, status: 'review', reason: 'unsupported-binding', requests } as const;

@@ -566,6 +566,13 @@ describe('local-authoring-data-read', (): void => {
         bindings.items.filter((item: Json): boolean => item.kind === 'source').map((item: Json): unknown => item.id),
       ).toContain('row');
     });
+    it('直接读取局部页面也必须给出唯一的读取范围', (): void => {
+      const document = page();
+      expect((): ReadResponse => read(document, {})).toThrow('require --select');
+      expect((): ReadResponse => read(document, { '--select': ['fields', 'samples'] })).toThrow(
+        'Exactly one nonempty --select',
+      );
+    });
     it('旧scan与完整报告命令保持原范围，新选项仅scan可用', (): void => {
       const document = page();
       const scan = scanPageData(document, schema);

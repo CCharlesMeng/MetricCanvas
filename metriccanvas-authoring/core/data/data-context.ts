@@ -234,8 +234,12 @@ function resolveAliases<T>(
       continue;
     }
     if (names.size === 1) {
-      const onlyName = names.values().next().value as string;
-      index.set(alias, canonical.get(onlyName)!);
+      const [onlyName] = names;
+      const item = canonical.get(onlyName);
+      if (item === undefined) {
+        throw new Error('Alias refers to an unknown canonical name');
+      }
+      index.set(alias, item);
     } else {
       ambiguous.set(alias, [...names].sort());
     }

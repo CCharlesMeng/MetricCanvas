@@ -46,7 +46,7 @@ function semanticSources(
     module: selection.module,
     section,
     file: module.file,
-    sha256: digest(module.semantics[section]!),
+    sha256: digest(module.semantics[section]),
   }));
 }
 
@@ -87,7 +87,7 @@ export function buildContractBindings(
     return {
       ...entry,
       aspect,
-      semantics: [...new Map(semantics.map((source) => [source.id, source])).values()],
+      semantics: [...new Map(semantics.map((source): [string, ContractSource] => [source.id, source])).values()],
     };
   });
 }
@@ -112,7 +112,7 @@ function structureItems(model: QueryKnowledge, entry: ContractBinding): QueryRes
   return entry.structures.map((pointer) => {
     const shape = showSchema(model, { id: `schema:${pointer}`, select: 'shape' });
     const items = shape.items as QueryResult[];
-    const values = items.filter((item): boolean => item.kind === 'enum').map((item) => item.value);
+    const values = items.filter((item): boolean => item.kind === 'enum').map((item): unknown => item.value);
     return {
       ...shape,
       kind: 'structure',
@@ -127,7 +127,7 @@ function documentValue(document: unknown, at: string): unknown {
     .slice(1)
     .split('/')
     .reduce(
-      (value: unknown, key) =>
+      (value: unknown, key): unknown =>
         (value as Record<string, unknown> | null)?.[key.replaceAll('~1', '/').replaceAll('~0', '~')],
       document,
     );

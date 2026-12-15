@@ -1,5 +1,6 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { requiredOutput } from '../authoring-contracts/output-map';
 import { pageFilesById } from '../page-files.mjs';
 import {
   declaredExampleGuidePages,
@@ -61,7 +62,8 @@ export async function exampleGuideSources(
     const source = `page/reference/examples/${id}.json`;
     const normalized = referenceProjection(new Map([[source, text]]));
     // The real Playground document wins over a conformance alias for the same recipe.
-    augmented.set(`examples/${id}.json`, normalized.get(`examples/${id}.json`)!);
+    const key = `examples/${id}.json`;
+    augmented.set(key, requiredOutput(normalized, key));
   }
   return {
     reference: augmented,

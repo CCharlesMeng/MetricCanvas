@@ -43,7 +43,7 @@ function insertOrMoveSection(
     before === undefined ? sections.length : sections.findIndex((sec): boolean => sec.id === before);
   if (
     before !== undefined &&
-    (sections[position]!.components as JsonRecord[]).some((c): boolean => c.type === 'reportHeader')
+    (sections[position].components as JsonRecord[]).some((c): boolean => c.type === 'reportHeader')
   ) {
     throw new StructureError('SECTION_HEADER_PROTECTED');
   }
@@ -308,7 +308,7 @@ function executeSingleBatchOperation(
     result.issues = issues;
     if (candidate !== null && issues.length === 0) {
       const priorTypes = new Map(
-        walkAllPageComponents(document).map((c) => [c.id as string, c.type as string]),
+        walkAllPageComponents(document).map((c): [string, string] => [c.id as string, c.type as string]),
       );
       const newTables = new Set(
         walkAllPageComponents(candidate)
@@ -423,7 +423,7 @@ export function editCandidate(
   for (let index = 0; index < operations.length; index++) {
     const step = executeSingleBatchOperation(
       document,
-      operations[index]!,
+      operations[index],
       index,
       operationSchema,
       states,
@@ -433,7 +433,7 @@ export function editCandidate(
     );
     document = step.document;
     results.push(step.result);
-    states.set(operations[index]!.id, step.result.status);
+    states.set(operations[index].id, step.result.status);
   }
   const changed = !deepEqual(document, original);
   const anyFailed = results.some((r): boolean => r.status === 'failed' || r.status === 'skipped');

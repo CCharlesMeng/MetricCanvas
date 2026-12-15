@@ -38,7 +38,7 @@ function readModel(root: string): { model: QueryKnowledge; manifest: Manifest } 
     readFileSync(path.join(root, 'references/knowledge.json'), 'utf8'),
   );
   const content = readFileSync(path.join(root, file), 'utf8');
-  if (manifest.files.find((item) => item.file === file)?.sha256 !== digest(content)) {
+  if (manifest.files.find((item): boolean => item.file === file)?.sha256 !== digest(content)) {
     throw new Error('Knowledge hash mismatch; replace the complete Skill');
   }
   const model: QueryKnowledge = decodeKnowledge(content);
@@ -56,7 +56,7 @@ function loadExample(root: string, manifest: Manifest, entry: KnowledgeExample):
     throw new Error('Invalid indexed example path');
   }
   const content = readFileSync(path.join(root, entry.file), 'utf8');
-  const expected = manifest.files.find((file) => file.file === entry.file)?.sha256;
+  const expected = manifest.files.find((file): boolean => file.file === entry.file)?.sha256;
   if (expected !== digest(content) || entry.sha256 !== expected) {
     throw new Error('Example hash mismatch; replace the complete Skill');
   }
@@ -71,7 +71,7 @@ function loadGuide(root: string, manifest: Manifest, guide: ExampleGuide): strin
   const text = readFileSync(path.join(root, file), 'utf8');
   if (
     digest(text) !== guide.content.sha256 ||
-    manifest.files.find((entry) => entry.file === file)?.sha256 !== guide.content.sha256
+    manifest.files.find((entry): boolean => entry.file === file)?.sha256 !== guide.content.sha256
   ) {
     throw new Error('Guide hash mismatch; replace the complete Skill');
   }
@@ -99,12 +99,12 @@ function options(args: string[]): CliQuery {
     throw new TypeError('Options require --name value pairs');
   }
   for (let i = 0; i < args.length; i += 2) {
-    const rawKey = args[i]!.replace(/^--/, '');
+    const rawKey = args[i].replace(/^--/, '');
     const key = rawKey === 'next' ? 'cursor' : rawKey;
-    if (!args[i]!.startsWith('--') || !allowed.includes(key) || Object.hasOwn(value, key)) {
+    if (!args[i].startsWith('--') || !allowed.includes(key) || Object.hasOwn(value, key)) {
       throw new TypeError(`Unknown or repeated option: ${args[i]}`);
     }
-    value[key] = args[i + 1]!;
+    value[key] = args[i + 1];
   }
   return validatedOptions(value);
 }
@@ -142,27 +142,27 @@ function queryOptions(command: 'find' | 'show' | 'resolve', rest: string[]): Cli
 
 function legacy(model: QueryKnowledge, command: string, rest: string[]): unknown {
   if (command === 'list' && rest.length === 2 && rest[0] === '--module') {
-    if (!Object.hasOwn(model.modules, rest[1]!)) {
+    if (!Object.hasOwn(model.modules, rest[1])) {
       throw new TypeError(`Unknown module: ${rest[1]}`);
     }
     return Object.entries(model.topics)
-      .filter(([, topic]) => topic.module === rest[1])
+      .filter(([, topic]): boolean => topic.module === rest[1])
       .map(([id, t]) => ({ id, title: t.title, dependencies: t.dependencies }));
   }
   if (
     command !== 'show' ||
     !rest.length ||
     rest.length % 2 ||
-    rest.some((arg, i) => i % 2 === 0 && !['--topic', '--pointer'].includes(arg))
+    rest.some((arg, i): boolean => i % 2 === 0 && !['--topic', '--pointer'].includes(arg))
   ) {
     throw new TypeError('Use --help for knowledge queries');
   }
-  const values = (flag: string) => rest.filter((_, i) => i % 2 === 1 && rest[i - 1] === flag);
+  const values = (flag: string): string[] => rest.filter((_, i): boolean => i % 2 === 1 && rest[i - 1] === flag);
   return knowledgeSelection(model, values('--topic'), values('--pointer'));
 }
 
 function commandHelp(command: string): typeof HELP {
-  const commands = HELP.commands.filter((usage) => usage.startsWith(command + ' '));
+  const commands = HELP.commands.filter((usage): boolean => usage.startsWith(command + ' '));
   if (!commands.length) {
     throw new TypeError('Unknown command; use --help for knowledge queries');
   }
@@ -174,7 +174,7 @@ function run(args: string[]): unknown {
     return HELP;
   }
   if (args.length === 2 && args[1] === '--help') {
-    return commandHelp(args[0]!);
+    return commandHelp(args[0]);
   }
   const scriptDir = path.dirname(fileURLToPath(import.meta.url));
   const root =
@@ -187,7 +187,7 @@ function run(args: string[]): unknown {
   }
   const [command, ...rest] = args;
   if (command === 'list' || rest.includes('--topic') || rest.includes('--pointer')) {
-    return legacy(model, command!, rest);
+    return legacy(model, command, rest);
   }
   if (command !== 'find' && command !== 'show' && command !== 'resolve') {
     throw new TypeError('Use --help for knowledge queries');
@@ -204,14 +204,14 @@ function runQuery(
 ): unknown {
   const { document, ...selection } = options;
   const context = {
-    readGuide: (guide: ExampleGuide) => loadGuide(root, manifest, guide),
+    readGuide: (guide: ExampleGuide): string => loadGuide(root, manifest, guide),
     ...(document !== undefined ? { document: targetDocument(document) } : {}),
   };
   return queryKnowledge(
     model,
     command,
     selection,
-    (entry) => loadExample(root, manifest, entry),
+    (entry): unknown => loadExample(root, manifest, entry),
     context,
   );
 }

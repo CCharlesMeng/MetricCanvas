@@ -20,7 +20,7 @@ const baseline = object(
   },
   ['documentSha256', 'source'],
 );
-const dataRequest = structuredClone(plan.oneOf[0]!.properties.dataRequests.items);
+const dataRequest = structuredClone(plan.oneOf[0].properties.dataRequests.items);
 const requirement = object(
   {
     id: text,

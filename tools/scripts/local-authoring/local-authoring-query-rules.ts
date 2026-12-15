@@ -72,7 +72,7 @@ export function buildRuleBindings(
   model: QueryKnowledge,
   bindings: Record<string, { owners: string[] }> = {},
 ): KnowledgeRule[] {
-  const rules = Object.values(model.modules).flatMap((module) => module.rules) as Array<{
+  const rules = Object.values(model.modules).flatMap((module): unknown[] => module.rules) as Array<{
     id: string;
     description: string;
     valid?: string[];

@@ -105,7 +105,7 @@ function checkQueryWindow(
   record: JsonRecord,
   complete: boolean,
 ): void {
-  const source = sources[block.source]!;
+  const source = sources[block.source];
   const raw = source.source;
   if (raw.type !== 'query' || raw.resultScope === 'complete') {
     throw new StructureError('TABLE_SLOT_PAGINATION_UNVERIFIED', '/pagination');
@@ -135,7 +135,7 @@ function checkPaginationEvidence(
   sources: Record<string, JsonRecord>,
   records: Record<string, JsonRecord | null | undefined>,
 ): void {
-  const record = records[block.source]!;
+  const record = slotRecord(block.source, sources, records);
   const complete = record.totalCount !== null && record.totalCount === record.rows.length;
   const mode = block.pagination?.mode;
   if (mode === 'local' && !complete) {
@@ -159,7 +159,7 @@ function validatedSlots(
   let expectedType: string | null = null;
   for (const [slot, sourceId] of Object.entries(slots)) {
     const record = slotRecord(sourceId, sources, records);
-    const source = sources[sourceId]!;
+    const source = sources[sourceId];
     const field = keyContract(source, block.rowKey, expectedType);
     expectedType = field.type;
     keys[slot] = extractSlotKeys(source, record, block.rowKey);
@@ -180,7 +180,7 @@ function alignAuxiliarySlotColumns(
   for (const column of component.props.columns as JsonRecord[]) {
     const binding = column.field as JsonRecord;
     if (binding.data !== 'main') {
-      const field = sources[component.data[binding.data]]!.fields[binding.field]!;
+      const field = sources[component.data[binding.data]].fields[binding.field];
       column.align = field.role === 'measure' ? 'right' : 'left';
     }
   }
@@ -206,11 +206,11 @@ export function buildMultislotTable(
   const { slots } = validatedSlots(block, sources, records);
   const columns: JsonRecord[] = [];
   for (const [slot, sourceId] of Object.entries(slots)) {
-    const fields = sources[sourceId]!.fields;
+    const fields = sources[sourceId].fields;
     const slotRefs: string[] = slot === 'main' ? block.fields : block.tableSlots[slot].fields;
     for (const ref of slotRefs) {
       const key = fieldId(fields, ref);
-      columns.push({ field: { data: slot, field: key }, title: fields[key]!.label ?? key });
+      columns.push({ field: { data: slot, field: key }, title: fields[key].label ?? key });
     }
   }
   const props: JsonRecord = { title: block.title, rowKey: block.rowKey, columns };
@@ -224,7 +224,7 @@ export function buildMultislotTable(
     data: slots,
     props,
   };
-  applyPresentation(block, sources[block.source]!, component);
+  applyPresentation(block, sources[block.source], component);
   if (block.presentation) {
     alignAuxiliarySlotColumns(component, sources);
   }
@@ -237,10 +237,10 @@ export function slotCoverage(
   records: Record<string, JsonRecord | null | undefined>,
 ): JsonRecord[] {
   const { slots, keys } = validatedSlots(block, sources, records);
-  const mainKeys = keys.main!;
+  const mainKeys = keys.main;
   return Object.entries(slots).map(([slot, sourceId]) => {
-    const slotKeys = keys[slot]!;
-    const record = records[sourceId]!;
+    const slotKeys = keys[slot];
+    const record = slotRecord(sourceId, sources, records);
     let missingKeys = 0;
     for (const key of mainKeys) {
       if (!slotKeys.has(key)) {
@@ -391,7 +391,7 @@ export function extendMultislotTable(
     actual.data = proposed.data;
     actual.props.rowKey = proposed.props.rowKey;
     for (const column of proposed.props.columns as JsonRecord[]) {
-      const firstToken = [...collectColumnBindings([column])][0]!;
+      const firstToken = [...collectColumnBindings([column])][0];
       if (!oldColumns.has(firstToken)) {
         actual.props.columns.push(column);
       }

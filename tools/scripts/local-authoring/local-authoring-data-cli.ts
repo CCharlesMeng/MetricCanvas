@@ -199,10 +199,10 @@ function prepareCandidates(
   const projected = projectDataSources(proposals);
   const lines = md.split('\n');
   for (const [id, definition] of Object.entries(proposals)) {
-    const entries = report.entries.filter((entry) => entry.use.source === id);
+    const entries = report.entries.filter((entry): boolean => entry.use.source === id);
     if (
       !entries.length ||
-      entries.some((entry) => entry.matching !== 'matched' || entry.missing?.length)
+      entries.some((entry): number | true | undefined => entry.matching !== 'matched' || entry.missing?.length)
     ) {
       errors.push(`${id}: all affected data uses must be matched without unresolved gaps`);
     }
@@ -218,7 +218,7 @@ function prepareCandidates(
   candidate.dataSources = { ...candidate.dataSources, ...proposals };
   const parsed = parsePage(candidate);
   if (!parsed.ok) {
-    errors.push(...parsed.errors.map((error) => `${error.type} ${error.path} ${error.message}`));
+    errors.push(...parsed.errors.map((error): string => `${error.type} ${error.path} ${error.message}`));
   }
   if (errors.length) {
     process.exitCode = 1;
@@ -243,12 +243,12 @@ function fieldMappingErrors(
   const errors: string[] = [];
   for (const [fieldId, field] of Object.entries(fields)) {
     const evidence = entries
-      .filter((entry) => entry.use.field === fieldId)
+      .filter((entry): boolean => entry.use.field === fieldId)
       .flatMap((entry) => entry.evidence);
     const queryField = field?.queryField;
     if (
       typeof queryField !== 'string' ||
-      !evidence.some((item) =>
+      !evidence.some((item): boolean =>
         lines
           .slice(item.from - 1, item.to)
           .join('\n')
@@ -269,7 +269,7 @@ function candidateFieldErrors(
 ): string[] {
   const errors = fieldMappingErrors(
     fields,
-    entries.filter((entry) => entry.use.recordListField === undefined),
+    entries.filter((entry): boolean => entry.use.recordListField === undefined),
     lines,
     id,
   );
@@ -280,7 +280,7 @@ function candidateFieldErrors(
     errors.push(
       ...fieldMappingErrors(
         field.items?.fields ?? {},
-        entries.filter((entry) => entry.use.recordListField === fieldId),
+        entries.filter((entry): boolean => entry.use.recordListField === fieldId),
         lines,
         `${id}/${fieldId}/items`,
       ),

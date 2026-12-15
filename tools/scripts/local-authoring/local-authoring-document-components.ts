@@ -45,6 +45,8 @@ const literal = (value: unknown): string | undefined =>
   typeof value === 'string' ? value : undefined;
 const encode = (value: string): string => value.replaceAll('~', '~0').replaceAll('/', '~1');
 
+function short(value: string): string;
+function short(value: string | undefined): string | undefined;
 function short(value: string | undefined): string | undefined {
   if (value === undefined) {
     return undefined;
@@ -88,7 +90,7 @@ function ancestorLabels(documentAt: string, contexts: TabContext[]): string[] {
     if (!documentAt.startsWith(prefix)) {
       return [];
     }
-    const index = documentAt.slice(prefix.length).split('/')[0]!;
+    const index = documentAt.slice(prefix.length).split('/')[0];
     if (!/^(0|[1-9][0-9]*)$/u.test(index)) {
       return [];
     }
@@ -168,7 +170,7 @@ function card(entry: LocatedComponent, labels: string[]): DocumentComponentCard 
     ...(componentId === undefined ? {} : { componentId }),
     ...(type === undefined ? {} : { type }),
     ...(title === undefined ? {} : { title }),
-    ...(labels.length ? { tabLabels: labels.map((label): string => short(label)!) } : {}),
+    ...(labels.length ? { tabLabels: labels.map((label): string => short(label)) } : {}),
     ...sourceSlots(entry.component),
   };
 }

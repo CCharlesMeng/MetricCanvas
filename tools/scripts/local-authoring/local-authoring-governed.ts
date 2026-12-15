@@ -163,7 +163,7 @@ export async function localGovernedDashboardOutputs(repoRoot: string): Promise<O
   const dashboardSlices = await collectProfileSchemaSlices(
     repoRoot,
     'dashboard',
-    (rel) => !RELAY_ONLY_SCHEMA_SLICES.has(rel),
+    (rel): boolean => !RELAY_ONLY_SCHEMA_SLICES.has(rel),
     'references/governed/',
   );
   for (const [file, text] of dashboardSlices) {
@@ -181,7 +181,7 @@ export async function localGovernedDashboardOutputs(repoRoot: string): Promise<O
   const reportSlices = await collectProfileSchemaSlices(
     repoRoot,
     'report',
-    (rel) =>
+    (rel): boolean =>
       REPORT_UNIQUE_SCHEMA_SLICES.includes(rel as (typeof REPORT_UNIQUE_SCHEMA_SLICES)[number]),
     'references/governed/report/',
   );

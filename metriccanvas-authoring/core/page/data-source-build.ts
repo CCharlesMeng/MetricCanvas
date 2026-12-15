@@ -56,7 +56,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function unwrapSingleDsl(
   rawDsl: Record<string, unknown>,
   adjustments: PageAdjustment[],
-): { dsl?: Record<string, unknown>; error?: Record<string, unknown> } {
+): { dsl: Record<string, unknown> } | { error: Record<string, unknown> } {
   if (!Array.isArray(rawDsl.dsl_list)) {
     return { dsl: structuredClone(rawDsl) };
   }
@@ -107,7 +107,7 @@ function collectDeclaredFields(
     }
   }
   if (result.length === 0 && sampleRows.length > 0) {
-    for (const key of Object.keys(sampleRows[0]!)) {
+    for (const key of Object.keys(sampleRows[0])) {
       const inferredType = inferSampleValueType(key, sampleRows);
       push(key, inferredType === 'number' ? 'measure' : 'dimension');
     }
@@ -458,8 +458,8 @@ export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourc
   }
   const adjustments: PageAdjustment[] = [];
   const unwrapped = unwrapSingleDsl(input.dsl, adjustments);
-  if (unwrapped.error || !unwrapped.dsl) {
-    return { status: 'error', data: {}, diagnostics: [unwrapped.error!] };
+  if ('error' in unwrapped) {
+    return { status: 'error', data: {}, diagnostics: [unwrapped.error] };
   }
   const dsl = unwrapped.dsl;
   const dqeFilterErrors = collectDqeDslFilterErrors(dsl, '/dsl');

@@ -40,10 +40,16 @@ export function dataReadOptions(options: Record<string, string[]>): DataReadOpti
   if (fields?.some((field): boolean => !field)) {
     throw new TypeError('--field must be nonempty');
   }
+  const at = single(options, '--at');
+  const component = single(options, '--component');
+  const select = single(options, '--select');
+  if (!select) {
+    throw new TypeError('Local reading options require --select');
+  }
   return {
-    at: single(options, '--at'),
-    component: single(options, '--component'),
-    select: single(options, '--select')!,
+    at,
+    component,
+    select,
     source: single(options, '--source'),
     fields,
     limit,

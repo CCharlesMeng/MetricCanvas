@@ -76,7 +76,7 @@ export function resultReference(record: Json): Json {
     returnedCount: record.returnedCount ?? null,
     totalCount: record.totalCount ?? null,
     fields: Object.fromEntries(
-      Object.entries(fields).map(([id, field]) => [id, projectField(field as Json)]),
+      Object.entries(fields).map(([id, field]): [string, Json] => [id, projectField(field as Json)]),
     ),
   };
 }

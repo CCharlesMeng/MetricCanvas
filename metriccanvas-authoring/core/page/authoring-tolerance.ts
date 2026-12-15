@@ -197,7 +197,7 @@ function tryMigrateLegacyRootIocHeader(
     return doc;
   }
   const candidate = structuredClone(doc);
-  const firstSection = (candidate.sections as Array<Record<string, unknown>>)[0]!;
+  const firstSection = (candidate.sections as Array<Record<string, unknown>>)[0];
   const components = firstSection.components as unknown[];
   components.unshift({
     id: pickHeaderId(ids),

@@ -535,7 +535,7 @@ function bindMatchedSources(
       continue;
     }
     const hasExplicitMap = Object.hasOwn(sourceMap, templateId);
-    const mappedKey = hasExplicitMap ? sourceMap[templateId]! : templateId;
+    const mappedKey = hasExplicitMap ? sourceMap[templateId] : templateId;
     const incoming = sources[mappedKey];
     if (!isRecord(incoming)) {
       if (hasExplicitMap) {

@@ -7,14 +7,14 @@ if (!base || !/^[a-f0-9]{40}$/.test(base)) {
   throw new Error('Usage: tsx local-authoring-retrieval-benchmark.ts <baseline-commit>');
 }
 const root = 'metriccanvas-authoring/skill/metriccanvas-local-authoring/';
-const baseline = (file: string) => execFileSync('git', ['show', `${base}:${root}${file}`]);
-const current = (file: string) => readFileSync(root + file);
+const baseline = (file: string): NonSharedBuffer => execFileSync('git', ['show', `${base}:${root}${file}`]);
+const current = (file: string): NonSharedBuffer => readFileSync(root + file);
 const mandatory = [
   'SKILL.md',
   'references/local-workflow.md',
   'references/page-metadata/README.md',
   ...['data-sources', 'fields', 'queries-and-bindings'].map(
-    (id) => `references/page-metadata/${id}.md`,
+    (id): string => `references/page-metadata/${id}.md`,
   ),
 ];
 const scenarios: Array<[string, string[], string[]]> = [
@@ -48,14 +48,14 @@ const cases = scenarios.map(([task, topics, modules]) => {
   const files =
     task === '未确认形态'
       ? ['SKILL.md', 'references/page-form.md']
-      : [...new Set([...mandatory, ...modules.map((id) => `references/page-metadata/${id}.md`)])];
-  const before = files.reduce((sum, file) => sum + baseline(file).byteLength, 0);
+      : [...new Set([...mandatory, ...modules.map((id): string => `references/page-metadata/${id}.md`)])];
+  const before = files.reduce((sum, file): number => sum + baseline(file).byteLength, 0);
   const result = topics.length
     ? execFileSync(process.execPath, [
         root + 'scripts/cli.mjs',
         'knowledge',
         'show',
-        ...topics.flatMap((id) => ['--topic', id]),
+        ...topics.flatMap((id): string[] => ['--topic', id]),
       ])
     : current('references/page-form.md');
   const after = current('SKILL.md').byteLength + result.byteLength;

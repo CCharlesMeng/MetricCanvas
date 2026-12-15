@@ -116,7 +116,7 @@ export function knowledgeSelection(
     for (const key of ['properties', 'patternProperties']) {
       if (schema[key]) {
         facts[key] = Object.fromEntries(
-          Object.keys(schema[key]).map((name) => [
+          Object.keys(schema[key]).map((name): [string, string] => [
             name,
             `${node.pointer}/${key}/${name.replaceAll('~', '~0').replaceAll('/', '~1')}`,
           ]),
@@ -167,7 +167,7 @@ export function knowledgeSelection(
     unresolvedRefs: [
       ...new Set(
         compact
-          .map((n) => n.facts.$ref)
+          .map((n): unknown => n.facts.$ref)
           .filter(
             (ref): ref is string =>
               typeof ref === 'string' && !selected.some((n): boolean => n.pointer === ref),

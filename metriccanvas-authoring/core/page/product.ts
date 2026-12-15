@@ -109,9 +109,12 @@ export function runAuthoringPageOperation(operation: string, input: unknown): Au
     }
   }
   if (!validator(input)) {
+    if (!validator.errors?.length) {
+      return result({}, [{ code: 'INVALID_REQUEST', path: '', message: 'Invalid operation input' }]);
+    }
     return result(
       {},
-      validator.errors!.map((error) => ({
+      validator.errors.map((error) => ({
         code: 'INVALID_REQUEST',
         path: error.instancePath,
         message: error.message ?? 'Invalid operation input',
