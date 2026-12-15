@@ -30,7 +30,7 @@ export function appendIocComponentFixtures(
     fixtures.set(key, upgraded.document);
     outputs.set(
       `page/conformance/valid/${key}.json`,
-      JSON.stringify(upgraded.document, null, 2) + '\n',
+      `${JSON.stringify(upgraded.document, null, 2)}\n`,
     );
   }
 }

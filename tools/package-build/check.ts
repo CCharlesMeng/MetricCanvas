@@ -37,9 +37,9 @@ function checkImports(code: string, file: string, packageRoot: string): void {
     }
     if (literal && ts.isStringLiteral(literal) && literal.text.startsWith('.')) {
       const target = resolve(dirname(file), literal.text);
-      assert(target.startsWith(packageRoot + '/'), `${file} escapes the package: ${literal.text}`);
+      assert(target.startsWith(`${packageRoot}/`), `${file} escapes the package: ${literal.text}`);
       assert(existsSync(target), `${file} has a missing relative import: ${literal.text}`);
-      assert(/\.(js|svelte)$/.test(target), `${file} has an uncompiled import: ${literal.text}`);
+      assert(/\.(?:js|svelte)$/.test(target), `${file} has an uncompiled import: ${literal.text}`);
     }
     ts.forEachChild(node, visit);
   }
@@ -49,7 +49,7 @@ function checkImports(code: string, file: string, packageRoot: string): void {
 try {
   for (const [name, artifact] of Object.entries(artifacts)) {
     const cwd = dirname(join(root, artifact.manifest));
-    const archive = join(temp, name.slice('@metriccanvas/'.length) + '.tgz');
+    const archive = join(temp, `${name.slice('@metriccanvas/'.length)}.tgz`);
     execFileSync('pnpm', ['pack', '--out', archive], { cwd, stdio: 'pipe' });
     const unpacked = join(temp, name.slice('@metriccanvas/'.length));
     mkdirSync(unpacked);
@@ -108,7 +108,7 @@ try {
       );
       assert(
         !(
-          /\.(test|spec)\.|\.map$/.test(relative) ||
+          /\.(?:test|spec)\.|\.map$/.test(relative) ||
           (/\.ts$/.test(relative) && !/\.d\.ts$/.test(relative))
         ),
         `Source/test included: ${relative}`,

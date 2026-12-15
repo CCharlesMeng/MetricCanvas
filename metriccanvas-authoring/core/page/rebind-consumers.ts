@@ -30,7 +30,7 @@ export function pinnedConsumerIssues(
       component.type === 'table' &&
       tablePinnedSlots(component.props).some((slot): boolean => component.data?.[slot] === sourceId)
     ) {
-      locations.push(path + '/props/pinnedTop');
+      locations.push(`${path}/props/pinnedTop`);
     }
   });
   if (!locations.length) {
@@ -59,7 +59,7 @@ export function nestedConsumerIssues(document: Json, sourceId: string): Analysis
       issues.push(
         issue(
           'REBIND_CONTEXT_UNSUPPORTED',
-          path + '/props/rowExpansion/data',
+          `${path}/props/rowExpansion/data`,
           'A row-expansion source needs per-parent context evidence; one ordinary record cannot attest every parent',
         ),
       );

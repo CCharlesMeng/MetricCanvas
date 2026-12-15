@@ -21,7 +21,7 @@ export function markdownBlocks(content: string): DocumentBlock[] {
   let fenced = false;
   lines.forEach((line, i): void => {
     const start = starts[starts.length - 1];
-    if (/^\s*(```|~~~)/.test(line)) {
+    if (/^\s*(?:```|~~~)/.test(line)) {
       fenced = !fenced;
     }
     if (

@@ -11,7 +11,7 @@ const directories = new Map([
   ['apps/platform/src/', 'platform'],
   ['apps/playground/src/', 'playground'],
   ...['runtime', 'runtime-ui', 'widgets', 'data-gateway'].map((layer) => [
-    'packages/engine/' + layer + '/src/',
+    `packages/engine/${layer}/src/`,
     layer,
   ]),
 ]);

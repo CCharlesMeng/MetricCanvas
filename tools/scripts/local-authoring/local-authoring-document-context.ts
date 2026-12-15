@@ -54,7 +54,7 @@ function pointerTokens(at: string): string[] {
 
 function documentChild(value: unknown, key: string, at: string, last: boolean): unknown {
   if (Array.isArray(value)) {
-    if (!/^(0|[1-9][0-9]*)$/u.test(key)) {
+    if (!/^(?:0|[1-9][0-9]*)$/u.test(key)) {
       throw new TypeError(`Invalid array position: ${at}`);
     }
     const index = Number(key);

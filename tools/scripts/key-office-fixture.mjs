@@ -1,6 +1,6 @@
-import { build } from 'esbuild';
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { build } from 'esbuild';
 /** Produce the same synthetic Adapter for a workspace-free embedded test host. */
 const root = resolve(import.meta.dirname, '../..');
 const result = await build({

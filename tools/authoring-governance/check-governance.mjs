@@ -585,7 +585,7 @@ if (isMain) {
   const repoRoot = resolve(governanceRoot, '../..');
   const result = runFullGovernanceChecks(repoRoot, governanceRoot);
   if (!result.ok) {
-    console.error('GOVERNANCE_FAILED:\n' + result.violations.join('\n'));
+    console.error(`GOVERNANCE_FAILED:\n${result.violations.join('\n')}`);
     process.exit(1);
   }
   console.log(JSON.stringify({ status: 'ok', ...result.summary }));

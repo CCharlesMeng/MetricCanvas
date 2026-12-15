@@ -53,7 +53,7 @@ function short(value: string | undefined): string | undefined {
   }
   const text = value.replace(/\s+/gu, ' ').trim();
   const prefix = [...text.slice(0, maxText * 2)].slice(0, maxText).join('');
-  return prefix.length === text.length ? text : prefix + '…';
+  return prefix.length === text.length ? text : `${prefix}…`;
 }
 
 function scopePointer(at: string | undefined): string {
@@ -91,7 +91,7 @@ function ancestorLabels(documentAt: string, contexts: TabContext[]): string[] {
       return [];
     }
     const index = documentAt.slice(prefix.length).split('/')[0];
-    if (!/^(0|[1-9][0-9]*)$/u.test(index)) {
+    if (!/^(?:0|[1-9][0-9]*)$/u.test(index)) {
       return [];
     }
     const label = context.labels[Number(index)];
@@ -184,7 +184,7 @@ export function findDocumentComponents(
   const entries = locatedComponents(document);
   const tabs = tabContexts(entries);
   const items = entries
-    .filter((entry): boolean => entry.documentAt === at || entry.documentAt.startsWith(at + '/'))
+    .filter((entry): boolean => entry.documentAt === at || entry.documentAt.startsWith(`${at}/`))
     .flatMap((entry): DocumentComponentCard[] => {
       const labels = ancestorLabels(entry.documentAt, tabs);
       return matches(entry, labels, options) ? [card(entry, labels)] : [];

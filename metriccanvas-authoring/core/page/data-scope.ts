@@ -35,7 +35,7 @@ function requestedLocations(locations: ComponentLocation[], ids: string[]): Comp
 }
 
 function within(path: string, parent: string): boolean {
-  return path === parent || path.startsWith(parent + '/');
+  return path === parent || path.startsWith(`${parent}/`);
 }
 
 function sourceScope(page: Json, seeds: string[]): Set<string> {

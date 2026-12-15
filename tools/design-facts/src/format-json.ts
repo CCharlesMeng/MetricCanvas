@@ -33,7 +33,7 @@ function write(value: Json, indent: string): string {
     if (hasOnlyScalars(value)) {
       return `[${value.map((item): string => JSON.stringify(item)).join(', ')}]`;
     }
-    const inner = indent + '  ';
+    const inner = `${indent}  `;
     return `[\n${value.map((item): string => inner + write(item, inner)).join(',\n')}\n${indent}]`;
   }
 
@@ -44,7 +44,7 @@ function write(value: Json, indent: string): string {
   if (hasOnlyScalars(value)) {
     return `{ ${entries.map(([key, item]): string => `${JSON.stringify(key)}: ${JSON.stringify(item)}`).join(', ')} }`;
   }
-  const inner = indent + '  ';
+  const inner = `${indent}  `;
   return `{\n${entries
     .map(([key, item]): string => `${inner}${JSON.stringify(key)}: ${write(item, inner)}`)
     .join(',\n')}\n${indent}}`;

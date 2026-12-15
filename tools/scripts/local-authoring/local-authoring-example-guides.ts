@@ -96,7 +96,7 @@ function sections(text: string): Section[] {
       result.push(current);
       current = { title: heading[1], text: '' };
     }
-    current.text += line + '\n';
+    current.text += `${line}\n`;
   }
   return [...result, current];
 }
@@ -203,7 +203,7 @@ function verifiedPage(
 
 function summary(text: string): string {
   const plain = text.replace(/\s+/g, ' ').trim();
-  return plain.length > 180 ? plain.slice(0, 180) + '…' : plain;
+  return plain.length > 180 ? `${plain.slice(0, 180)}…` : plain;
 }
 
 /** Preserve the source target as text: repository-relative and localhost links are not install links. */

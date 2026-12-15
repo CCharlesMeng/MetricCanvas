@@ -1,8 +1,8 @@
-import { requiredOutput } from '../authoring-contracts/output-map';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { requiredOutput } from '../authoring-contracts/output-map';
 import {
   pageCapabilities,
   supportedVersions,
@@ -15,7 +15,7 @@ import { addMcKnowledge, knowledgeDenominator } from './mc-content-knowledge';
 import { schemaCatalog } from './mc-content-schema-catalog';
 
 type Outputs = Map<string, string>;
-const json = (value: unknown): string => JSON.stringify(value, null, 2) + '\n';
+const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 const hash = (value: string | Buffer): string => createHash('sha256').update(value).digest('hex');
 
 export async function copyTree(root: string, prefix = ''): Promise<Outputs> {

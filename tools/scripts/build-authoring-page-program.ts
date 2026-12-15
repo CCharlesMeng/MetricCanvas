@@ -29,10 +29,10 @@ export async function authoringPageProgramOutputs(root: string): Promise<Map<str
   const licenses = requiredOutput(outputs, 'scripts/THIRD-PARTY-LICENSES.md');
   outputs.delete('scripts/THIRD-PARTY-LICENSES.md');
   outputs.set('scripts/AUTHORING-PAGE-LICENSES.md', licenses);
-  outputs.set('evaluation-schema.json', JSON.stringify(EVALUATION_SCHEMA, null, 2) + '\n');
+  outputs.set('evaluation-schema.json', `${JSON.stringify(EVALUATION_SCHEMA, null, 2)}\n`);
   outputs.set(
     'program-info.json',
-    JSON.stringify({ schemaVersion: versionPolicy.current, node: '>=22' }, null, 2) + '\n',
+    `${JSON.stringify({ schemaVersion: versionPolicy.current, node: '>=22' }, null, 2)}\n`,
   );
   outputs.set(
     'version-policy.json',
@@ -71,8 +71,8 @@ export async function authoringPageProgramOutputs(root: string): Promise<Map<str
     JSON.stringify([...SELF_TESTS, ...extensionSelfTests(), ...PRESENTATION_SELF_TESTS], null, 2) +
       '\n',
   );
-  outputs.set('governance-operations.json', JSON.stringify(GOVERNANCE_OPERATIONS, null, 2) + '\n');
-  outputs.set('governance-self-tests.json', JSON.stringify(GOVERNANCE_SELF_TESTS, null, 2) + '\n');
+  outputs.set('governance-operations.json', `${JSON.stringify(GOVERNANCE_OPERATIONS, null, 2)}\n`);
+  outputs.set('governance-self-tests.json', `${JSON.stringify(GOVERNANCE_SELF_TESTS, null, 2)}\n`);
   return outputs;
 }
 

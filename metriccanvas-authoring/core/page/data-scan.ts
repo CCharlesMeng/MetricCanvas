@@ -64,7 +64,7 @@ function bindingUses(value: unknown, path: string, context: ScanContext): DataUs
           main,
           {
             ...context,
-            path: path + '/match/field',
+            path: `${path}/match/field`,
             kind: 'match',
             slot: binding.data ?? 'main',
             field: binding.match.field,
@@ -231,7 +231,7 @@ function auxiliaryFieldUses(
   if (typeof value.row === 'string' && value.op) {
     uses.push({
       ...context,
-      path: path + '/row',
+      path: `${path}/row`,
       kind: 'condition-or-row-field',
       slot: 'main',
       field: value.row,
@@ -384,7 +384,7 @@ function rowExpansionContext(
   if (input?.type === 'query' && typeof input.source === 'string') {
     uses.push({
       ...context,
-      path: path + '/source',
+      path: `${path}/source`,
       kind: 'row-expansion-source',
       source: input.source,
     });
@@ -394,7 +394,7 @@ function rowExpansionContext(
   if (input?.type === 'recordList' && typeof input.field === 'string') {
     uses.push({
       ...context,
-      path: path + '/field',
+      path: `${path}/field`,
       kind: 'field',
       slot: 'main',
       field: input.field,
@@ -416,13 +416,13 @@ function scanHierarchySelection(
   }
   uses.push({
     ...context,
-    path: path + '/filter',
+    path: `${path}/filter`,
     kind: 'filter-reference',
     declaration: { filterId: selection.filter },
   });
   uses.push({
     ...context,
-    path: path + '/parentField',
+    path: `${path}/parentField`,
     kind: 'field',
     slot: 'main',
     field: selection.parentField,
@@ -433,18 +433,18 @@ function scanHierarchySelection(
   }
   uses.push({
     ...context,
-    path: path + '/parentLookup/source',
+    path: `${path}/parentLookup/source`,
     kind: 'row-lookup-source',
     source: lookup.source,
   });
   uses.push({
     ...context,
-    path: path + '/parentLookup/field',
+    path: `${path}/parentLookup/field`,
     kind: 'field',
     source: lookup.source,
     field: lookup.field,
   });
-  rowInputUses(lookup, path + '/parentLookup', context, uses, diagnostics);
+  rowInputUses(lookup, `${path}/parentLookup`, context, uses, diagnostics);
 }
 function scanRowExpansion(
   component: Json,
@@ -458,11 +458,11 @@ function scanRowExpansion(
   if (component.type !== 'table' || !expansion) {
     return;
   }
-  const location = path + '/props/rowExpansion';
-  scanHierarchySelection(expansion.selection, location + '/selection', context, uses, diagnostics);
+  const location = `${path}/props/rowExpansion`;
+  scanHierarchySelection(expansion.selection, `${location}/selection`, context, uses, diagnostics);
   const child = rowExpansionContext(
     expansion.data,
-    location + '/data',
+    `${location}/data`,
     { ...context, source: component.data?.main },
     uses,
     diagnostics,
@@ -475,8 +475,8 @@ function scanRowExpansion(
     diagnostics.push({ path: location, type: 'UNSUPPORTED_ROW_EXPANSION_CONTEXT' });
     return;
   }
-  visitSchema(expansion.table, definition, schema, location + '/table', child, uses);
-  auxiliaryUses(expansion.table, location + '/table', child, uses);
+  visitSchema(expansion.table, definition, schema, `${location}/table`, child, uses);
+  auxiliaryUses(expansion.table, `${location}/table`, child, uses);
 }
 
 function resolveComponentUses(component: Json, uses: DataUse[], diagnostics: Json[]): void {

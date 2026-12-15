@@ -49,7 +49,7 @@ export class KnowledgePartCache {
       return build();
     }
     const key = digest(JSON.stringify({ algorithm: this.algorithm, part, input }));
-    const file = path.join(this.directory, key + '.json');
+    const file = path.join(this.directory, `${key}.json`);
     const cached = await this.read<T>(file, key);
     if (cached.found) {
       stats.hits++;

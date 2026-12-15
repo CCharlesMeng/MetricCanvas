@@ -5,7 +5,7 @@ import { canonicalizeJson } from '../../../packages/page/src/canonical-json';
 
 export async function authoringPresentationPolicy(root: string): Promise<string> {
   const source = path.join(root, 'metriccanvas-authoring/core/presentation/policy.json');
-  return canonicalizeJson(JSON.parse(await readFile(source, 'utf8'))) + '\n';
+  return `${canonicalizeJson(JSON.parse(await readFile(source, 'utf8')))}\n`;
 }
 
 export async function exportAuthoringPresentationPolicy(

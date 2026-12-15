@@ -1,10 +1,10 @@
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import {
   iocHeaderDeclaration,
   resolveHeaderBinding,
 } from '../../../packages/page/src/ioc/header-binding';
-import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { parsePage } from '../../../packages/page/src/validate';
 import { pageFilesById } from '../page-files.mjs';
 import type { Component } from '../../../packages/page/src/page';
@@ -99,7 +99,7 @@ export async function localPagePatternOutputs(root: string): Promise<Map<string,
     const content = await readFile(file, 'utf8');
     outputs.set(
       `references/page-patterns/${source.id}.json`,
-      JSON.stringify(pagePattern(source, content), null, 2) + '\n',
+      `${JSON.stringify(pagePattern(source, content), null, 2)}\n`,
     );
   }
   return outputs;

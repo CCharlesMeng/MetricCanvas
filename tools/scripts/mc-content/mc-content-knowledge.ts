@@ -1,10 +1,10 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import {
   versionPolicy,
   requiredMinorVersion,
   pageCapabilities,
 } from '../../../packages/page/src/version';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
 import { type OutputMap as Outputs, requiredOutput } from '../authoring-contracts/output-map';
 import {
   localPageReference,
@@ -16,7 +16,7 @@ import {
   knowledgeSelection,
 } from '../local-authoring/local-authoring-knowledge-core';
 
-const json = (value: unknown): string => JSON.stringify(value, null, 2) + '\n';
+const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 
 /** Both consumers use the product reference, never an installed Skill directory. */
 export async function addMcKnowledge(

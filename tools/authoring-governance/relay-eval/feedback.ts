@@ -71,8 +71,8 @@ function attachments(root: string, hashes: Record<string, string>): Record<strin
   if (existsSync(dir)) {
     ensure(lstatSync(dir).isDirectory(), 'restricted evidence directory');
     for (const name of readdirSync(dir)) {
-      const key = 'evidence/' + name;
-      ensure(/^[a-zA-Z0-9_-]+\.(txt|json)$/.test(name), 'restricted attachment path');
+      const key = `evidence/${name}`;
+      ensure(/^[a-zA-Z0-9_-]+\.(?:txt|json)$/.test(name), 'restricted attachment path');
       const content = safeText(join(dir, name));
       ensure(sha256(content) === hashes[key], 'attachment digest mismatch');
       ensure(content.trim(), 'empty attachment');
@@ -97,7 +97,7 @@ function standard(root: string): Feedback {
     'redaction or digest missing',
   );
   const evidence = attachments(root, manifest.files);
-  const allowed = new Set([...files.map((f): string => f + '.jsonl'), ...Object.keys(evidence)]);
+  const allowed = new Set([...files.map((f): string => `${f}.jsonl`), ...Object.keys(evidence)]);
   ensure(
     Object.keys(manifest.files).every((path): boolean => allowed.has(path)),
     'unexpected attachment',
@@ -109,9 +109,9 @@ function standard(root: string): Feedback {
     'unexpected file',
   );
   const read = (file: string): RecordRow[] => {
-    const name = file + '.jsonl';
+    const name = `${file}.jsonl`;
     const text = safeText(join(root, name));
-    ensure(sha256(text) === manifest.files[name], 'digest mismatch: ' + name);
+    ensure(sha256(text) === manifest.files[name], `digest mismatch: ${name}`);
     return text
       .split(/\r?\n/)
       .filter((line): string => line.trim())
@@ -202,7 +202,7 @@ function validateRows(batch: Feedback): void {
         Object.values(row).every((v): boolean => typeof v === 'string'),
         'only redacted scalar summaries accepted',
       );
-      const key = kind + '/' + rowId(kind, row);
+      const key = `${kind}/${rowId(kind, row)}`;
       ensure(!seen.has(key), 'duplicate row');
       seen.add(key);
       if (row.attachment) {
@@ -230,7 +230,7 @@ function validate(batch: Feedback): void {
 function validateReferences(batch: Feedback): void {
   const tasks = new Set(batch.tasks.map((t): string => t.taskId));
   const runs = new Map(batch.runs.map((r): [string, string] => [r.runId, r.taskId]));
-  const turns = new Set(batch.turns.map((t): string => t.runId + '/' + t.turnId));
+  const turns = new Set(batch.turns.map((t): string => `${t.runId}/${t.turnId}`));
   for (const run of batch.runs) {
     ensure(tasks.has(run.taskId), 'dangling task');
     if (run.retryOf) {
@@ -244,11 +244,11 @@ function validateReferences(batch: Feedback): void {
     }
     ensure(runs.has(row.runId), 'dangling run');
     if (row.turnId) {
-      ensure(turns.has(row.runId + '/' + row.turnId), 'dangling turn');
+      ensure(turns.has(`${row.runId}/${row.turnId}`), 'dangling turn');
     }
     if (row.parentTurnId) {
       ensure(
-        row.parentTurnId !== row.turnId && turns.has(row.runId + '/' + row.parentTurnId),
+        row.parentTurnId !== row.turnId && turns.has(`${row.runId}/${row.parentTurnId}`),
         'dangling parent',
       );
     }
@@ -275,7 +275,7 @@ function detectConflict(history: Feedback[], batch: Feedback): void {
       for (const row of old[kind]) {
         const current = incoming.get(rowId(kind, row));
         if (current !== undefined && current !== canonical(row)) {
-          throw new Error('record conflict: ' + kind + '/' + rowId(kind, row));
+          throw new Error(`record conflict: ${kind}/${rowId(kind, row)}`);
         }
       }
     }
@@ -302,7 +302,7 @@ export function importFeedback(path: string, ledger: string): { batch: Feedback;
     ensure(Buffer.byteLength(canonical(batch)) <= 1_000_000, 'batch too large');
     const tmp = join(lock, randomUUID());
     writeFileSync(tmp, canonical(batch), { flag: 'wx', mode: 0o600 });
-    renameSync(tmp, join(ledger, sha256(batch.batchId) + '.json'));
+    renameSync(tmp, join(ledger, `${sha256(batch.batchId)}.json`));
     return { batch, duplicate: false };
   } finally {
     rmSync(lock, { recursive: true, force: true });

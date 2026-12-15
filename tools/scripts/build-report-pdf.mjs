@@ -1,8 +1,8 @@
-import { build } from 'esbuild';
 import { createRequire } from 'node:module';
 import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const ui = join(root, 'packages/engine/runtime-ui/src/report-export');
@@ -28,7 +28,7 @@ async function collectTheme(directory) {
     if (entry.isDirectory()) {
       await collectTheme(path);
     } else if (
-      /\.(svelte|ts)$/.test(entry.name) &&
+      /\.(?:svelte|ts)$/.test(entry.name) &&
       !/(?:source|capture|theme-properties)\.ts$/.test(entry.name)
     ) {
       for (const match of (await readFile(path, 'utf8')).matchAll(/--mc-[a-z0-9-]+/g)) {

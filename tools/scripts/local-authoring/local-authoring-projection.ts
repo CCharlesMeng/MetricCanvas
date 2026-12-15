@@ -20,7 +20,7 @@ import {
 } from './local-authoring-build-cache';
 import { validateReferenceLinks } from '../page-reference';
 
-const json = (value: unknown): string => JSON.stringify(value, null, 2) + '\n';
+const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 const hash = (value: string): string => createHash('sha256').update(value).digest('hex');
 
 function projectReferenceIndex(raw: string, includeErrors: boolean): string {
@@ -61,7 +61,7 @@ function projectReferenceMarkdown(file: string, content: string, includeErrors: 
     );
   }
   if (file === 'components/README.md') {
-    text = text.split('\n## Schema、确定性装配和运行证据')[0] + '\n';
+    text = `${text.split('\n## Schema、确定性装配和运行证据')[0]}\n`;
   }
   if (file === 'actions-and-navigation.md') {
     text = text.replace(/^`t11-evidence\.md`.*\n/m, '');
@@ -79,7 +79,7 @@ function projectReferenceMarkdown(file: string, content: string, includeErrors: 
   ) {
     throw new Error(`Local Skill reference retains a repository path: ${file}`);
   }
-  return text.trimEnd() + '\n';
+  return `${text.trimEnd()}\n`;
 }
 
 /** Preserve product semantics, remove online-only routing and non-distributed provenance. */
@@ -339,7 +339,7 @@ export function localKnowledgeManifest(
 
 function stableExampleVersion(document: unknown, originalVersion: unknown): string {
   const declared =
-    typeof originalVersion === 'string' && /^6\.(0|[1-9]\d*)$/.test(originalVersion)
+    typeof originalVersion === 'string' && /^6\.(?:0|[1-9]\d*)$/.test(originalVersion)
       ? Number(originalVersion.split('.')[1])
       : 0;
   const floor = Math.max(declared, requiredMinorVersion(document));
@@ -394,7 +394,7 @@ export function referenceProjection(outputs: Map<string, string>): Map<string, s
           if (errors.length) {
             throw new Error(`Invalid current Skill example ${relative}: ${JSON.stringify(errors)}`);
           }
-          return [relative, JSON.stringify(document, null, 2) + '\n'];
+          return [relative, `${JSON.stringify(document, null, 2)}\n`];
         }
         return [relative, content];
       }),

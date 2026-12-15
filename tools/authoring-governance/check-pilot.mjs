@@ -538,7 +538,7 @@ if (isMain) {
   const repoRoot = resolve(governanceRoot, '../..');
   const result = runPilotChecks(repoRoot, governanceRoot);
   if (!result.ok) {
-    console.error('PILOT_GOVERNANCE_FAILED:\n' + result.violations.join('\n'));
+    console.error(`PILOT_GOVERNANCE_FAILED:\n${result.violations.join('\n')}`);
     process.exit(1);
   }
   console.log(

@@ -112,20 +112,20 @@ async function stage(from, to) {
       continue;
     }
     // 协议 CLI 是仓内工具；说明、测试与构建脚本不进入库代码。
-    if (entry.name === 'validate-cli.ts' || /\.(test|spec)\.|\.md$/.test(entry.name)) {
+    if (entry.name === 'validate-cli.ts' || /\.(?:test|spec)\.|\.md$/.test(entry.name)) {
       continue;
     }
     const content = await readFile(source, 'utf8');
     if (entry.name.endsWith('.svg')) {
       const uri = `data:image/svg+xml;base64,${Buffer.from(content).toString('base64')}`;
       await writeFile(
-        destination + '.ts',
+        `${destination}.ts`,
         `const url: string = ${JSON.stringify(uri)};\nexport default url;\n`,
       );
     } else if (entry.name.endsWith('.json')) {
       // 保持地图的动态模块边界，避免要求集成应用安装 JSON / SVG loader。
       await writeFile(
-        destination + '.ts',
+        `${destination}.ts`,
         `const data: unknown = ${JSON.stringify(JSON.parse(content))};\nexport default data;\n`,
       );
     } else if (entry.name.endsWith('.svelte')) {

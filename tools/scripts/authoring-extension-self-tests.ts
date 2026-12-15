@@ -4,7 +4,7 @@ import { runAnalysisOperation } from './authoring-analysis-program';
 
 /** Fixed business vectors; only current release byte/Schema identities are prepared at build time. */
 export function extensionSelfTests() {
-  const documentJson = JSON.stringify(sample.document, null, 2) + '\n';
+  const documentJson = `${JSON.stringify(sample.document, null, 2)}\n`;
   const baseline = { documentSha256: rawSha256(documentJson), source: 'file' };
   const record = {
     resultRef: sample.resultRef,

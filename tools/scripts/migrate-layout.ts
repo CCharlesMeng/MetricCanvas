@@ -17,7 +17,7 @@ export async function migrateLayoutFile(inputPath: string, outputPath: string): 
   const output = resolve(outputPath);
   const temporary = join(dirname(output), `.${basename(output)}.${randomUUID()}.tmp`);
   try {
-    await writeFile(temporary, JSON.stringify(result.document, null, 2) + '\n', { flag: 'wx' });
+    await writeFile(temporary, `${JSON.stringify(result.document, null, 2)}\n`, { flag: 'wx' });
     // 同目录硬链接原子创建目标：目标存在即失败，不覆盖，也不暴露半写文件。
     await link(temporary, output);
   } finally {

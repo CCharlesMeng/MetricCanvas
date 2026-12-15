@@ -37,11 +37,11 @@ export function installed(packDir, installedDir) {
       release.releaseId !== expected.releaseId ||
       release.profile !== profile
     ) {
-      throw new Error('Wrong package: ' + profile);
+      throw new Error(`Wrong package: ${profile}`);
     }
     const verified = cli(executable, ['check-release']);
     if (!verified.ok || verified.releaseId !== expected.releaseId) {
-      throw new Error('Installation drift: ' + profile);
+      throw new Error(`Installation drift: ${profile}`);
     }
     profiles[profile] = {
       root,

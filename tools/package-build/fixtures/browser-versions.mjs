@@ -11,5 +11,5 @@ export default async function () {
     versions[channel] = browser.version();
     await browser.close();
   }
-  writeFileSync('browser-versions.json', JSON.stringify(versions, null, 2) + '\n');
+  writeFileSync('browser-versions.json', `${JSON.stringify(versions, null, 2)}\n`);
 }

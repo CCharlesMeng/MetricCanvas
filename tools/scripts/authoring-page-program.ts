@@ -1,9 +1,9 @@
+import { createInterface } from 'node:readline';
 import { runAuthoringPageOperation } from '../../metriccanvas-authoring/core/page/product';
 import { runGovernanceOperation } from '../../metriccanvas-authoring/core/page/governance-operations';
 import { checkTemporalEvaluation } from '../../metriccanvas-authoring/core/page/evaluation-context';
 import { runAnalysisOperation } from './authoring-analysis-program';
 import { runPresentationOperation } from '../../metriccanvas-authoring/core/presentation/operation';
-import { createInterface } from 'node:readline';
 
 function runRequest(request: { operation: string; input: Record<string, unknown> }) {
   if (request.operation === 'internal.evaluation.validate') {
@@ -48,10 +48,10 @@ try {
       chunks.push(Buffer.from(chunk));
     }
     const result = runRequest(JSON.parse(Buffer.concat(chunks).toString('utf8')));
-    process.stdout.write(JSON.stringify(result) + '\n');
+    process.stdout.write(`${JSON.stringify(result)}\n`);
     process.exitCode = result.status === 'error' ? 2 : 0;
   }
 } catch (cause) {
-  process.stderr.write(String(cause) + '\n');
+  process.stderr.write(`${String(cause)}\n`);
   process.exitCode = 3;
 }

@@ -16,7 +16,7 @@ function example(entry: KnowledgeExample): unknown {
   if (!/^references\/page-metadata\/examples\/[a-zA-Z0-9_-]+\.json$/.test(entry.file)) {
     throw new Error('Invalid indexed example path');
   }
-  const content = readFileSync(new URL('../' + entry.file, import.meta.url), 'utf8');
+  const content = readFileSync(new URL(`../${entry.file}`, import.meta.url), 'utf8');
   if (digest(content) !== entry.sha256) {
     throw new Error('Example hash mismatch');
   }
@@ -29,7 +29,7 @@ function guideText(guide: ExampleGuide): string {
   ) {
     throw new Error('Invalid indexed guide path');
   }
-  const text = readFileSync(new URL('../' + guide.content.file, import.meta.url), 'utf8');
+  const text = readFileSync(new URL(`../${guide.content.file}`, import.meta.url), 'utf8');
   if (digest(text) !== guide.content.sha256) {
     throw new Error('Guide hash mismatch');
   }

@@ -1,6 +1,6 @@
-import { requiredOutput } from './output-map';
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { requiredOutput } from './output-map';
 import { versionPolicy } from '../../../packages/page/src/internal.ts';
 import {
   syncGeneratedTree,
@@ -53,7 +53,7 @@ function isBundleArtifact(file: string, internalRoot: string): boolean {
   return (
     file !== 'bundle.lock.json' &&
     !file.startsWith('bundle-locks/') &&
-    !file.startsWith(internalRoot + '/') &&
+    !file.startsWith(`${internalRoot}/`) &&
     !file.startsWith('test-harness/model-evals/local-runs/') &&
     !file.includes('__pycache__') &&
     !file.endsWith('.pyc') &&
@@ -261,13 +261,13 @@ async function collectBundleLockDrift(drift: string[]): Promise<void> {
     await collectFileDrift(
       path.join(bundleRoot, file),
       content,
-      'metriccanvas-authoring/' + file,
+      `metriccanvas-authoring/${file}`,
       drift,
     );
   }
   for (const file of await listFilesIfPresent(path.join(bundleRoot, 'bundle-locks'))) {
-    if (!outputs.has('bundle-locks/' + file)) {
-      drift.push('metriccanvas-authoring/bundle-locks/' + file + ': unexpected');
+    if (!outputs.has(`bundle-locks/${file}`)) {
+      drift.push(`metriccanvas-authoring/bundle-locks/${file}: unexpected`);
     }
   }
 }
@@ -354,7 +354,7 @@ async function collectSkillDrift(
       }
       const files = new Map(
         [...skill.generated]
-          .filter(([file]): boolean => file.startsWith(subtree + '/'))
+          .filter(([file]): boolean => file.startsWith(`${subtree}/`))
           .map(([file, content]): [string, string] => [file.slice(subtree.length + 1), content]),
       );
       await collectTreeDrift(

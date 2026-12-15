@@ -55,8 +55,8 @@ function scopedFind(model: QueryKnowledge, options: KnowledgeQuery, id: string):
     items: (result.items as Array<{ path: string }>).filter(
       (item): boolean =>
         item.path === scope ||
-        item.path.startsWith(scope + '.') ||
-        item.path.startsWith(scope + '[]'),
+        item.path.startsWith(`${scope}.`) ||
+        item.path.startsWith(`${scope}[]`),
     ),
   };
 }

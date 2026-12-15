@@ -45,7 +45,7 @@ export function draftDataAnalysis(
         (s): s is string => typeof s === 'string',
       );
       const candidates = findBlocks(blocks, terms, 3);
-      const group = `${use.source ?? 'unknown'}:${use.recordListField ? use.recordListField + ':' : ''}${use.field}`;
+      const group = `${use.source ?? 'unknown'}:${use.recordListField ? `${use.recordListField}:` : ''}${use.field}`;
       gaps.set(group, {
         id: group,
         blocks: 'matching',

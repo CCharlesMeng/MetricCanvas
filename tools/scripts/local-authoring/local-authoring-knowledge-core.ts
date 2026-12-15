@@ -32,7 +32,7 @@ export function encodeKnowledge(model: AuthoringKnowledge): string {
   const compressed = gzipSync(JSON.stringify(model));
   // RFC 1952 OS=unknown keeps artifact hashes independent of the generator's OS.
   compressed[9] = 255;
-  return JSON.stringify({ encoding: 'gzip-base64', data: compressed.toString('base64') }) + '\n';
+  return `${JSON.stringify({ encoding: 'gzip-base64', data: compressed.toString('base64') })}\n`;
 }
 
 export function decodeKnowledge(content: string): AuthoringKnowledge {
@@ -93,7 +93,7 @@ export function knowledgeSelection(
   }
   const roots = [...new Set([...topics.flatMap((id): string[] => model.topics[id].roots), ...pointers])];
   const selected = model.nodes.filter((node): boolean =>
-    roots.some((root): boolean => node.pointer === root || root.startsWith(node.pointer + '/')),
+    roots.some((root): boolean => node.pointer === root || root.startsWith(`${node.pointer}/`)),
   );
   const compact = selected.map((node) => {
     const schema = atPointer(model.schema, node.pointer);

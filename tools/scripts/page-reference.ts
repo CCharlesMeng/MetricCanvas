@@ -37,7 +37,7 @@ const cell = (value: unknown): string =>
   String(value ?? '')
     .replaceAll('|', '&#124;')
     .replaceAll('\n', '<br>');
-const json = (value: unknown): string => JSON.stringify(value, null, 2) + '\n';
+const json = (value: unknown): string => `${JSON.stringify(value, null, 2)}\n`;
 type JsonObject = Record<string, unknown>;
 type Container = JsonObject | unknown[];
 
@@ -1277,7 +1277,7 @@ function renderBranchWitnesses(
         body += '缺少见证。\n';
       }
     }
-    output.set(file, body.trimEnd() + '\n');
+    output.set(file, `${body.trimEnd()}\n`);
   }
 }
 

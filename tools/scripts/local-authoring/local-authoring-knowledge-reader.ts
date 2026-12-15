@@ -162,7 +162,7 @@ function legacy(model: QueryKnowledge, command: string, rest: string[]): unknown
 }
 
 function commandHelp(command: string): typeof HELP {
-  const commands = HELP.commands.filter((usage): boolean => usage.startsWith(command + ' '));
+  const commands = HELP.commands.filter((usage): boolean => usage.startsWith(`${command} `));
   if (!commands.length) {
     throw new TypeError('Unknown command; use --help for knowledge queries');
   }
@@ -232,7 +232,7 @@ export function runKnowledgeCli(args: string[]): number {
     console.error(
       JSON.stringify({ error: error instanceof Error ? error.message : String(error) }),
     );
-    return error instanceof TypeError || /Unknown (topic|schema pointer)/.test(String(error))
+    return error instanceof TypeError || /Unknown (?:topic|schema pointer)/.test(String(error))
       ? 1
       : 2;
   }

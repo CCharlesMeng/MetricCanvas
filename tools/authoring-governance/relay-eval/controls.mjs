@@ -89,7 +89,7 @@ export function efficiencyPage({ page, caseDef }, negative) {
     id: 'summary',
     container: 'plain',
     components: Object.entries(source.fields).map(([field, def], i) => ({
-      id: 'summary-' + i,
+      id: `summary-${i}`,
       type: 'metricCard',
       layout: { span: 3 },
       data: { main: kpi.suggestedId },

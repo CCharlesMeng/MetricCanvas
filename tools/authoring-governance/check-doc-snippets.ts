@@ -556,7 +556,7 @@ if (isMain) {
     : resolve(fileURLToPath(import.meta.url), '..');
   const result = checkAllDocSnippets(governanceRoot);
   if (result.violations.length > 0) {
-    console.error('DOC_SNIPPETS_CHECK_FAILED:\n' + result.violations.join('\n'));
+    console.error(`DOC_SNIPPETS_CHECK_FAILED:\n${result.violations.join('\n')}`);
     process.exit(1);
   }
   console.log(

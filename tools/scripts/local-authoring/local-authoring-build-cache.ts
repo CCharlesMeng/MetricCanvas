@@ -200,7 +200,7 @@ function isConfig(name: string): boolean {
 
 function resolutionBoundary(root: string, folder: string): string {
   const dependency = folder.indexOf(`${path.sep}node_modules${path.sep}`);
-  return dependency < 0 ? root : folder.slice(0, dependency) + '/node_modules';
+  return dependency < 0 ? root : `${folder.slice(0, dependency)}/node_modules`;
 }
 
 /** Fixed absent metadata probes detect a newly introduced resolver config. */

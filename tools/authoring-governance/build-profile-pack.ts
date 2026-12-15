@@ -597,7 +597,7 @@ function buildToolsGuide(profile: AuthoringProfile, interfaceVersion: string): s
       '", "id": "demo-page", "layout": "' +
       layoutName +
       '", "...": "..." },',
-    '    "expectedLayout": "' + layoutName + '",',
+    `    "expectedLayout": "${layoutName}",`,
     '    "evaluation": { "instant": "2026-09-02T00:00:00Z", "timeZone": "Asia/Shanghai" }',
     '  }',
     '}',

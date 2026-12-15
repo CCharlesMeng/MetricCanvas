@@ -5,7 +5,7 @@ import { versionPolicy } from '../../packages/page/src/version';
 
 if (process.argv.includes('--version')) {
   process.stdout.write(
-    JSON.stringify({ schemaVersion: versionPolicy.current, node: '>=22' }) + '\n',
+    `${JSON.stringify({ schemaVersion: versionPolicy.current, node: '>=22' })}\n`,
   );
 } else {
   try {
@@ -17,7 +17,7 @@ if (process.argv.includes('--version')) {
     if (request.operation) {
       const result = applyPresentationOperation(request.document, request.operation);
       process.stdout.write(
-        JSON.stringify({ ...result, schemaVersion: versionPolicy.current }) + '\n',
+        `${JSON.stringify({ ...result, schemaVersion: versionPolicy.current })}\n`,
       );
     } else {
       const parsed = parsePage(request.document);

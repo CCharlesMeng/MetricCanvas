@@ -95,7 +95,7 @@ function linkIdentityIssues(
     issues.push(
       issue(
         'ANALYSIS_REQUIREMENT_UNKNOWN',
-        location + '/requirementId',
+        `${location}/requirementId`,
         'Unknown requirement identity',
       ),
     );
@@ -104,7 +104,7 @@ function linkIdentityIssues(
     issues.push(
       issue(
         'ANALYSIS_REQUEST_UNKNOWN',
-        location + '/dataRequestId',
+        `${location}/dataRequestId`,
         'Unknown data request unit identity',
       ),
     );
@@ -113,7 +113,7 @@ function linkIdentityIssues(
     issues.push(
       issue(
         'ANALYSIS_USE_UNKNOWN',
-        location + '/useId',
+        `${location}/useId`,
         'Unknown or ambiguous semantic data-use identity',
       ),
     );
@@ -137,7 +137,7 @@ function fieldIssues(
     return [
       issue(
         'ANALYSIS_OUTPUT_FIELD_UNKNOWN',
-        location + '/outputField',
+        `${location}/outputField`,
         'The supplied output field and page use must both have explicit contracts',
       ),
     ];
@@ -148,7 +148,7 @@ function fieldIssues(
   return incompatible.map((key): AnalysisIssue =>
     issue(
       'ANALYSIS_FIELD_CONTRACT_MISMATCH',
-      location + '/outputField',
+      `${location}/outputField`,
       `Explicit field contracts differ at ${key}; no semantic equivalence was inferred`,
     ),
   );
@@ -166,7 +166,7 @@ function linkedResultIssues(
     return [];
   }
   const record = input.resultRecords?.[link.resultRef];
-  const issues = resultAssociationIssues(record, input.context, location + '/resultRef');
+  const issues = resultAssociationIssues(record, input.context, `${location}/resultRef`);
   if (issues.length || !record) {
     return issues;
   }
@@ -174,7 +174,7 @@ function linkedResultIssues(
     issues.push(
       issue(
         'RESULT_REFERENCE_MISMATCH',
-        location + '/resultRef',
+        `${location}/resultRef`,
         'Record key and resultRef disagree',
       ),
     );
@@ -185,7 +185,7 @@ function linkedResultIssues(
     issues.push(
       issue(
         'ANALYSIS_REQUEST_SCOPE_MISMATCH',
-        location + '/dataRequestId',
+        `${location}/dataRequestId`,
         'Result request scope differs from the explicit data request unit',
       ),
     );

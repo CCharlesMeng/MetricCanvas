@@ -334,7 +334,7 @@ function selectedOutline(
 
 function ownerFor(entry: KnowledgeExample, at: string): ExampleObject {
   const owner = entry.objects
-    .filter((object): boolean => at === object.path || at.startsWith(object.path + '/'))
+    .filter((object): boolean => at === object.path || at.startsWith(`${object.path}/`))
     .sort((left, right): number => right.path.length - left.path.length)[0];
   if (!owner) {
     throw new TypeError(`Example position has no component context: ${at}`);
@@ -438,10 +438,10 @@ function componentDependencies(page: Json, componentAt: string, value: unknown):
 function ancestorDependencies(page: Json, at: string): QueryResult[] {
   const parts = at.slice(1).split('/');
   return parts.flatMap((_, index): { kind: string; role: string; at: string }[] => {
-    const path = '/' + parts.slice(0, index + 1).join('/');
+    const path = `/${parts.slice(0, index + 1).join('/')}`;
     const ancestor = record(valueAt(page, path));
     return Object.hasOwn(ancestor, 'visibleWhen')
-      ? [{ kind: 'condition', role: 'runtime', at: path + '/visibleWhen' }]
+      ? [{ kind: 'condition', role: 'runtime', at: `${path}/visibleWhen` }]
       : [];
   });
 }
@@ -515,7 +515,7 @@ function exampleContext(
     return {};
   }
   const object = entry.objects
-    .filter((item): boolean => at === item.path || at.startsWith(item.path + '/'))
+    .filter((item): boolean => at === item.path || at.startsWith(`${item.path}/`))
     .sort((left, right): number => right.path.length - left.path.length)[0];
   if (!object) {
     return {};

@@ -82,7 +82,7 @@ function trustedUse(page: Json, use: DataUse): boolean {
   if (marker < 0) {
     return false;
   }
-  const data = pointerValue(page, use.path.slice(0, marker) + '/data');
+  const data = pointerValue(page, `${use.path.slice(0, marker)}/data`);
   const slot = use.path
     .slice(marker + 6)
     .replaceAll('~1', '/')

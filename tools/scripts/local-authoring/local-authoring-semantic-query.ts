@@ -160,7 +160,7 @@ export function showSemantic(model: QueryKnowledge, options: KnowledgeQuery): Qu
 
 function semanticSelection(model: QueryKnowledge, id: string): KnowledgePassage[] {
   const selected = passages(model).filter(
-    (passage): boolean => passage.id === id || passage.id.startsWith(id + ':'),
+    (passage): boolean => passage.id === id || passage.id.startsWith(`${id}:`),
   );
   if (!/^semantic:[^:]+:\d+(?::\d+)?$/.test(id) || !selected.length) {
     throw new TypeError(`Unknown semantic id: ${id}`);

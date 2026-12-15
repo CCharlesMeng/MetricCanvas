@@ -37,7 +37,7 @@ export function regressionDraft(
   if (!items.length) {
     throw new Error('Requires traceable issue');
   }
-  const caseId = 'feedback-' + items[0]!.workItemId.slice(0, 16);
+  const caseId = `feedback-${items[0]!.workItemId.slice(0, 16)}`;
   const args = [
     '-B',
     harness,

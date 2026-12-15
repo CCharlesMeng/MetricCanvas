@@ -141,7 +141,7 @@ function detectShape(value: string): ValueShape {
   if (/^#[0-9a-fA-F]{3,8}$/.test(value)) {
     return 'color';
   }
-  if (/^(rgb|rgba|hsl|hsla|color)\(/i.test(value)) {
+  if (/^(?:rgb|rgba|hsl|hsla|color)\(/i.test(value)) {
     return 'color';
   }
   if (/^url\(/i.test(value)) {

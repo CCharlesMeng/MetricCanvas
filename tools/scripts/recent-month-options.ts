@@ -3,7 +3,7 @@ import { pathToFileURL } from 'node:url';
 
 /** Authoring-only calendar list. The caller supplies the business-local month. */
 export function recentMonthOptions(anchor: string): ChoiceOption[] {
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(anchor)) {
+  if (!/^\d{4}-(?:0[1-9]|1[0-2])$/.test(anchor)) {
     throw new Error('月份锚点必须为 YYYY-MM');
   }
   const year = Number(anchor.slice(0, 4));

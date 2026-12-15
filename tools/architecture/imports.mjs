@@ -136,7 +136,7 @@ function sourceFile(tree, name) {
     .replace(/\.jsx?$/, '');
   const candidates = [
     stem,
-    ...extensions.flatMap((ext) => [stem + ext, path.join(stem, 'index' + ext)]),
+    ...extensions.flatMap((ext) => [stem + ext, path.join(stem, `index${ext}`)]),
   ];
   const source = candidates.find((file) => tree.has(file));
   if (source) {

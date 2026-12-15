@@ -98,7 +98,7 @@ function arm(pack, items, label, negative, output) {
     const result = scoreOutput(pack, item.caseDef, page, label);
     const reference = controls[i];
     const synthetic = negative ? { ...reference, ...faults[i] } : reference;
-    const calibration = gradeFacts(item.caseDef.id, reference, synthetic, 'synthetic/' + batchId);
+    const calibration = gradeFacts(item.caseDef.id, reference, synthetic, `synthetic/${batchId}`);
     const run = relayRun(result, 1);
     const unverified = gradeFacts(item.caseDef.id, reference, {}, '');
     return {

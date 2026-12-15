@@ -29,10 +29,10 @@ export function runAssociateDataCli(args: string[]): number {
       operation === 'page.presentation'
         ? runPresentationOperation({ ...input, document: JSON.parse(documentJson) })
         : runAnalysisOperation(operation, { ...input, documentJson, baseline });
-    process.stdout.write(JSON.stringify(result) + '\n');
+    process.stdout.write(`${JSON.stringify(result)}\n`);
     return result.status === 'error' ? 2 : 0;
   } catch (cause) {
-    process.stderr.write(String(cause) + '\n');
+    process.stderr.write(`${String(cause)}\n`);
     return 3;
   }
 }

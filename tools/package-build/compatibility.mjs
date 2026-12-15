@@ -22,7 +22,7 @@ import { prepareSourceHistory, sourceCheckCommands } from './compatibility-profi
 const root = realpathSync(fileURLToPath(new URL('../..', import.meta.url)));
 const require = createRequire(import.meta.url);
 const json = (file) => JSON.parse(readFileSync(file, 'utf8'));
-const writeJson = (file, value) => writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+const writeJson = (file, value) => writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
 const current = json(require.resolve('svelte/package.json')).version;
 const selected = process.argv.find((arg) => arg.startsWith('--svelte='))?.slice('--svelte='.length);
 const requestedTree =
@@ -64,7 +64,7 @@ const requestedOutput = resolve(
 mkdirSync(requestedOutput, { recursive: true });
 const output = realpathSync(requestedOutput);
 assert(
-  output !== root && !output.startsWith(root + '/'),
+  output !== root && !output.startsWith(`${root}/`),
   'Compatibility consumers must live outside the workspace',
 );
 const summary = {
@@ -240,7 +240,7 @@ for (const version of versions) {
       '@playwright/test': '1.62.0',
     },
     // 产品和 UI 版本尚未发到 registry；只把彼此的依赖来源固定为这次真实 tarball。
-    overrides: Object.fromEntries(Object.keys(archives).map((name) => [name, '$' + name])),
+    overrides: Object.fromEntries(Object.keys(archives).map((name) => [name, `$${name}`])),
   });
   run(
     'npm',
@@ -256,7 +256,7 @@ for (const version of versions) {
   assert.equal(json(engineRequire.resolve('svelte/package.json')).version, version);
   for (const name of names) {
     assert(
-      realpathSync(join(consumer, 'node_modules/@metriccanvas', name)).startsWith(consumer + '/'),
+      realpathSync(join(consumer, 'node_modules/@metriccanvas', name)).startsWith(`${consumer}/`),
       'Installed package points back into workspace',
     );
   }

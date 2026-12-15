@@ -35,7 +35,7 @@ export function categoryOf(file) {
   if (generatedFiles.has(file) || generatedPrefixes.some((prefix) => file.startsWith(prefix))) {
     return 'generated';
   }
-  if (/^(docs|artifacts)\//.test(file) || /\/(?:prototype|prototypes)\//.test(file)) {
+  if (/^(?:docs|artifacts)\//.test(file) || /\/(?:prototype|prototypes)\//.test(file)) {
     return 'historical';
   }
   if (/(?:^|\/)(?:tests?|fixtures?|test-harness)(?:\/|$)|\.test\.[cm]?[jt]sx?$/.test(file)) {
@@ -133,7 +133,7 @@ function baselineMetadata(repository, ref) {
     .filter((entry) => supported(entry.file));
   const blobs = execFileSync('git', ['cat-file', '--batch'], {
     cwd: repository,
-    input: entries.map((entry) => entry.oid).join('\n') + '\n',
+    input: `${entries.map((entry) => entry.oid).join('\n')}\n`,
     maxBuffer: 128 * 1024 * 1024,
   });
   let offset = 0;
@@ -540,13 +540,13 @@ function main() {
   });
   const report = audit(root, resolveMetricCanvasPython(root), values.baseline);
   if (values.output) {
-    writeFileSync(resolve(values.output), JSON.stringify(report, null, 2) + '\n');
+    writeFileSync(resolve(values.output), `${JSON.stringify(report, null, 2)}\n`);
   }
   if (values['write-debt']) {
     const currentLedger = readFullLedger(root);
     const tightened = tightenLedger(report, currentLedger);
     if (tightened.changed) {
-      writeFileSync(resolve(root, ledgerPath), JSON.stringify(tightened.ledger, null, 2) + '\n');
+      writeFileSync(resolve(root, ledgerPath), `${JSON.stringify(tightened.ledger, null, 2)}\n`);
       console.log(`Complexity debt ledger tightened (${ledgerPath}).`);
     } else {
       console.log('Complexity debt ledger already tight (no debt reduction to write).');

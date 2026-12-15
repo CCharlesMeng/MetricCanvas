@@ -1,5 +1,5 @@
-import { requiredOutput } from './output-map';
 import { createHash } from 'node:crypto';
+import { requiredOutput } from './output-map';
 
 export const MIRROR_LOCK_FILE = 'contracts/authoring-mirrors.lock.json';
 

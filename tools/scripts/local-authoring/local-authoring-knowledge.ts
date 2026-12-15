@@ -1,9 +1,8 @@
-import { requiredOutput } from '../authoring-contracts/output-map';
-import { buildContractBindings } from './local-authoring-contract-query';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { requiredOutput } from '../authoring-contracts/output-map';
+import { buildContractBindings } from './local-authoring-contract-query';
 import { atPointer, referenceNodes, type ReferenceMap } from '../page-reference';
-
 import {
   digest,
   encodeKnowledge,

@@ -32,10 +32,10 @@ export function pathResolver(tree) {
       return {};
     }
     if (!configs.has(config)) {
-      const parsed = ts.getParsedCommandLineOfConfigFile('/repo/' + config, {}, host);
+      const parsed = ts.getParsedCommandLineOfConfigFile(`/repo/${config}`, {}, host);
       const error = parsed.errors.find((item) => item.code !== 18003);
       if (error) {
-        throw Error(config + ': ' + ts.flattenDiagnosticMessageText(error.messageText, '\n'));
+        throw Error(`${config}: ${ts.flattenDiagnosticMessageText(error.messageText, '\n')}`);
       }
       configs.set(config, parsed.options);
     }

@@ -17,9 +17,9 @@ const scan = (files) => {
 };
 
 test('growing a cycle and adding a chord inside the same cycle both fail; removing an edge passes', () => {
-  const a = exec + 'a.ts';
-  const b = exec + 'b.ts';
-  const c = exec + 'c.ts';
+  const a = `${exec}a.ts`;
+  const b = `${exec}b.ts`;
+  const c = `${exec}c.ts`;
   const pair = scan([
     [a, "import './b'"],
     [b, "import './a'"],
@@ -43,10 +43,10 @@ test('growing a cycle and adding a chord inside the same cycle both fail; removi
 });
 
 test('exposes transitive re-export violations and a second route to an existing forbidden target', () => {
-  const a = exec + 'a.ts';
-  const b = page + 'b.ts';
-  const c = page + 'c.ts';
-  const d = view + 'private.ts';
+  const a = `${exec}a.ts`;
+  const b = `${page}b.ts`;
+  const c = `${page}c.ts`;
+  const d = `${view}private.ts`;
   const common = [
     [
       'packages/engine/package.json',
@@ -75,8 +75,8 @@ test('exposes transitive re-export violations and a second route to an existing 
 });
 
 test('keeps explicit type imports out of cycles and retains side-effect imports under verbatimModuleSyntax', () => {
-  const a = exec + 'a.ts';
-  const b = exec + 'b.ts';
+  const a = `${exec}a.ts`;
+  const b = `${exec}b.ts`;
   const tree = new Map([
     [a, "import type { B } from './b'; export type { B } from './b'; type C = import('./b').B"],
     [b, "import './a'"],
@@ -89,8 +89,8 @@ test('keeps explicit type imports out of cycles and retains side-effect imports 
 });
 
 test('resolves Svelte module scripts, literal dynamic template imports and extension substitutions', () => {
-  const a = view + 'View.svelte';
-  const b = view + 'bridge.ts';
+  const a = `${view}View.svelte`;
+  const b = `${view}bridge.ts`;
   const types = "<script module lang='ts'>import type { Value } from './bridge';</script>";
   const files = [
     [a, types + '<button onclick={() => import(`./bridge.js`)}>Open</button>'],
@@ -104,8 +104,8 @@ test('resolves Svelte module scripts, literal dynamic template imports and exten
 });
 
 test('resolves an inherited TypeScript paths mapping from the source snapshot', () => {
-  const a = page + 'caller.ts';
-  const b = view + 'View.svelte';
+  const a = `${page}caller.ts`;
+  const b = `${view}View.svelte`;
   const tree = new Map([
     [
       'tsconfig.base.json',
@@ -131,9 +131,9 @@ test('resolves an inherited TypeScript paths mapping from the source snapshot', 
 });
 
 test('rejects value and type-only cross-layer deep imports while allowing declared entries and same-layer imports', () => {
-  const caller = view + 'caller.ts';
-  const widgetInternal = widgets + 'shared/foo.ts';
-  const runtimeInternal = runtime + 'table/foo.ts';
+  const caller = `${view}caller.ts`;
+  const widgetInternal = `${widgets}shared/foo.ts`;
+  const runtimeInternal = `${runtime}table/foo.ts`;
   assert.deepEqual(
     [
       ...scan([
@@ -166,13 +166,13 @@ test('rejects value and type-only cross-layer deep imports while allowing declar
           "import { e } from './sub/b';",
         ].join('\n'),
       ],
-      [widgets + 'index.ts', 'export const a = 1;'],
-      [widgets + 'internal.ts', 'export const b = 2;'],
-      [widgets + 'internal-skeleton.ts', 'export const s = 6;'],
-      [widgets + 'internal-summary.ts', 'export const r = 7;'],
-      [runtime + 'index.ts', 'export const c = 3;'],
-      [runtime + 'internal.ts', 'export type D = 4;'],
-      [view + 'sub/b.ts', 'export const e = 5;'],
+      [`${widgets}index.ts`, 'export const a = 1;'],
+      [`${widgets}internal.ts`, 'export const b = 2;'],
+      [`${widgets}internal-skeleton.ts`, 'export const s = 6;'],
+      [`${widgets}internal-summary.ts`, 'export const r = 7;'],
+      [`${runtime}index.ts`, 'export const c = 3;'],
+      [`${runtime}internal.ts`, 'export type D = 4;'],
+      [`${view}sub/b.ts`, 'export const e = 5;'],
     ]).size,
     0,
   );
@@ -184,35 +184,35 @@ test('forbids @metriccanvas/engine and @metriccanvas/embed public entries from i
     manifest('@metriccanvas/page', { '.': './src/index.ts', './internal': './src/internal.ts' }),
   ];
   const pageEntries = [
-    [page + 'index.ts', 'export type Stable = number;'],
-    [page + 'internal.ts', 'export type Internal = string;'],
+    [`${page}index.ts`, 'export type Stable = number;'],
+    [`${page}internal.ts`, 'export type Internal = string;'],
   ];
   assert.deepEqual(
     [
       ...scan([
         pageManifest,
         ...pageEntries,
-        [view + 'index.ts', "export type { Internal } from '@metriccanvas/page/internal';"],
+        [`${view}index.ts`, "export type { Internal } from '@metriccanvas/page/internal';"],
       ]).values(),
     ],
-    [{ rule: 'public internal leak', path: [view + 'index.ts', page + 'internal.ts'] }],
+    [{ rule: 'public internal leak', path: [`${view}index.ts`, `${page}internal.ts`] }],
   );
   assert.deepEqual(
     [
       ...scan([
         pageManifest,
         ...pageEntries,
-        [embed + 'types.ts', "export type { Internal } from '@metriccanvas/page/internal';"],
+        [`${embed}types.ts`, "export type { Internal } from '@metriccanvas/page/internal';"],
       ]).values(),
     ],
-    [{ rule: 'public internal leak', path: [embed + 'types.ts', page + 'internal.ts'] }],
+    [{ rule: 'public internal leak', path: [`${embed}types.ts`, `${page}internal.ts`] }],
   );
   assert.equal(
     scan([
       pageManifest,
       ...pageEntries,
-      [view + 'index.ts', "export type { Stable } from '@metriccanvas/page';"],
-      [embed + 'types.ts', "export type { Stable } from '@metriccanvas/page';"],
+      [`${view}index.ts`, "export type { Stable } from '@metriccanvas/page';"],
+      [`${embed}types.ts`, "export type { Stable } from '@metriccanvas/page';"],
     ]).size,
     0,
   );
@@ -225,7 +225,7 @@ test('guards apps/platform, apps/playground, and metric-canvas against deep impo
         'apps/playground/src/lib/bypass.ts',
         "export { x } from '../../../../packages/engine/runtime-ui/src/private';",
       ],
-      [view + 'private.ts', 'export const x = 1;'],
+      [`${view}private.ts`, 'export const x = 1;'],
       ['apps/platform/src/lib/cross.ts', "export { y } from '../../../playground/src/lib/helper';"],
       ['apps/playground/src/lib/helper.ts', 'export const y = 2;'],
     ]).values(),
@@ -235,7 +235,7 @@ test('guards apps/platform, apps/playground, and metric-canvas against deep impo
       (item) =>
         item.rule === 'deep import' &&
         item.path[0] === 'apps/playground/src/lib/bypass.ts' &&
-        item.path[1] === view + 'private.ts',
+        item.path[1] === `${view}private.ts`,
     ),
   );
   assert.ok(
@@ -258,13 +258,13 @@ test('forbids packages/ui from importing page, engine, or apps via value, type, 
         './ui': './runtime-ui/src/index.ts',
       }),
     ],
-    [page + 'index.ts', 'export const pageVersion = 1; export type PageDoc = { id: string };'],
-    [runtime + 'index.ts', 'export type RuntimeState = { ready: boolean };'],
-    [view + 'index.ts', 'export const mount = () => {}; export type ViewHandle = { id: string };'],
+    [`${page}index.ts`, 'export const pageVersion = 1; export type PageDoc = { id: string };'],
+    [`${runtime}index.ts`, 'export type RuntimeState = { ready: boolean };'],
+    [`${view}index.ts`, 'export const mount = () => {}; export type ViewHandle = { id: string };'],
     ['apps/platform/src/entry.ts', 'export const boot = () => {};'],
   ];
 
-  const valueLeak = ui + 'value-leak.ts';
+  const valueLeak = `${ui}value-leak.ts`;
   const valueFindings = [
     ...scan([
       ...manifests,
@@ -275,11 +275,11 @@ test('forbids packages/ui from importing page, engine, or apps via value, type, 
     valueFindings.some(
       (item) =>
         item.rule === 'ui boundary' &&
-        item.path.join('|') === [valueLeak, page + 'index.ts'].join('|'),
+        item.path.join('|') === [valueLeak, `${page}index.ts`].join('|'),
     ),
   );
 
-  const typeLeak = ui + 'type-leak.ts';
+  const typeLeak = `${ui}type-leak.ts`;
   const typeTree = new Map([
     ...manifests,
     [
@@ -300,7 +300,7 @@ test('forbids packages/ui from importing page, engine, or apps via value, type, 
   assert.equal(typeReferences, 3);
   assert.equal(typeGraph.get(typeLeak)?.size, 0);
   const typeFindings = [...findingsFor(typeGraph, typeAllImports).values()];
-  for (const target of [page + 'index.ts', runtime + 'index.ts', view + 'index.ts']) {
+  for (const target of [`${page}index.ts`, `${runtime}index.ts`, `${view}index.ts`]) {
     assert.ok(
       typeFindings.some(
         (item) =>
@@ -310,8 +310,8 @@ test('forbids packages/ui from importing page, engine, or apps via value, type, 
     );
   }
 
-  const dynamicLeak = ui + 'dynamic-leak.ts';
-  const svelteLeak = ui + 'SvelteLeak.svelte';
+  const dynamicLeak = `${ui}dynamic-leak.ts`;
+  const svelteLeak = `${ui}SvelteLeak.svelte`;
   const dynamicFindings = [
     ...scan([
       ...manifests,
@@ -326,7 +326,7 @@ test('forbids packages/ui from importing page, engine, or apps via value, type, 
     dynamicFindings.some(
       (item) =>
         item.rule === 'ui boundary' &&
-        item.path.join('|') === [dynamicLeak, view + 'index.ts'].join('|'),
+        item.path.join('|') === [dynamicLeak, `${view}index.ts`].join('|'),
     ),
   );
   assert.ok(
@@ -340,27 +340,27 @@ test('forbids packages/ui from importing page, engine, or apps via value, type, 
   assert.equal(
     scan([
       [
-        ui + 'Button.svelte',
+        `${ui}Button.svelte`,
         "<script lang='ts'>import { onMount } from 'svelte'; import { icon } from './icon';</script>",
       ],
-      [ui + 'icon.ts', 'export const icon = "ok";'],
+      [`${ui}icon.ts`, 'export const icon = "ok";'],
     ]).size,
     0,
   );
 });
 
 test('allows intentional same-layer widget composition such as PieChart composing CategoryBreakdown', () => {
-  const pie = widgets + 'components/pie-chart/PieChart.svelte';
-  const breakdown = widgets + 'components/category-breakdown/CategoryBreakdown.svelte';
-  const rows = widgets + 'components/category-breakdown/rows.ts';
+  const pie = `${widgets}components/pie-chart/PieChart.svelte`;
+  const breakdown = `${widgets}components/category-breakdown/CategoryBreakdown.svelte`;
+  const rows = `${widgets}components/category-breakdown/rows.ts`;
   const findings = scan([
     ['packages/ui/package.json', manifest('@metriccanvas/ui', { '.': './src/index.ts' })],
     [
       'packages/page/package.json',
       manifest('@metriccanvas/page', { './internal': './src/internal.ts' }),
     ],
-    [ui + 'index.ts', 'export const Button = {};'],
-    [page + 'internal.ts', 'export type CategoryBreakdownProps = { title?: string };'],
+    [`${ui}index.ts`, 'export const Button = {};'],
+    [`${page}internal.ts`, 'export type CategoryBreakdownProps = { title?: string };'],
     [
       rows,
       "import type { CategoryBreakdownProps } from '@metriccanvas/page/internal'; export type Row = CategoryBreakdownProps;",

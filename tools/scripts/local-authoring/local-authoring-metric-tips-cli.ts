@@ -92,7 +92,7 @@ function validateCandidate(
   }
   return {
     report: { ...detail, status: 'ready', changes: plan.changes },
-    output: { path: join(input.directory, checked.page.id + '.json'), document: plan.candidate },
+    output: { path: join(input.directory, `${checked.page.id}.json`), document: plan.candidate },
   };
 }
 
@@ -108,7 +108,7 @@ function writeCandidates(outputDir: string, results: PageReport[]): void {
   for (const candidate of candidates) {
     const file = join(outputDir, candidate.path);
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, JSON.stringify(candidate.document, null, 2) + '\n', { flag: 'wx' });
+    writeFileSync(file, `${JSON.stringify(candidate.document, null, 2)}\n`, { flag: 'wx' });
   }
 }
 
@@ -162,7 +162,7 @@ function run(args: string[]) {
 
 export function runMetricTipsCli(args: string[]): number {
   try {
-    process.stdout.write(JSON.stringify(run(args), null, 2) + '\n');
+    process.stdout.write(`${JSON.stringify(run(args), null, 2)}\n`);
     return 0;
   } catch (error) {
     process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');

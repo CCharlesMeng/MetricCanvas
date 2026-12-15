@@ -1,5 +1,5 @@
 export const within = (path: string, parent: string): boolean =>
-  path === parent || path.startsWith(parent + '/');
+  path === parent || path.startsWith(`${parent}/`);
 export const encode = (key: string): string => key.replaceAll('~', '~0').replaceAll('/', '~1');
 
 export function pointerValue(document: unknown, pointer: string): unknown {
@@ -11,7 +11,7 @@ export function pointerValue(document: unknown, pointer: string): unknown {
     .split('/')
     .reduce<unknown>((value, token): unknown => {
       const key = token.replaceAll('~1', '/').replaceAll('~0', '~');
-      if (Array.isArray(value) && !/^(0|[1-9]\d*)$/u.test(key)) {
+      if (Array.isArray(value) && !/^(?:0|[1-9]\d*)$/u.test(key)) {
         throw new TypeError('Invalid array position');
       }
       if (!value || typeof value !== 'object' || !Object.hasOwn(value, key)) {

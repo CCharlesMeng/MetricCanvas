@@ -1,6 +1,6 @@
-import { Ajv } from 'ajv';
 import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, relative, resolve } from 'node:path';
+import { Ajv } from 'ajv';
 
 export const PROFILE_CONTENT_ERROR_CODES = [
   'CONTENT_KEY_NOT_FOUND',
