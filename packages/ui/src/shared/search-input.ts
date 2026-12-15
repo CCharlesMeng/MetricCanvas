@@ -27,7 +27,9 @@ export function createSearchInput(
     let composing = false;
 
     function input(event: Event) {
-      if (enabled && !composing && !(event as InputEvent).isComposing) set(node.value);
+      if (enabled && !composing && !(event as InputEvent).isComposing) {
+        set(node.value);
+      }
     }
 
     function startComposition() {
@@ -41,10 +43,14 @@ export function createSearchInput(
     }
 
     function onToggle(event: Event) {
-      if ((event as ToggleEvent).newState !== 'closed') return;
+      if ((event as ToggleEvent).newState !== 'closed') {
+        return;
+      }
       composing = false;
       cancel();
-      if (valueOnClose) node.value = valueOnClose();
+      if (valueOnClose) {
+        node.value = valueOnClose();
+      }
     }
 
     node.addEventListener('input', input);
@@ -55,7 +61,9 @@ export function createSearchInput(
     return {
       update(next: boolean) {
         enabled = next;
-        if (!enabled) cancel();
+        if (!enabled) {
+          cancel();
+        }
       },
       destroy() {
         cancel();

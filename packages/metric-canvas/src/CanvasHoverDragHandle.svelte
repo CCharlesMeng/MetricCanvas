@@ -22,7 +22,9 @@
   let actions = $state<HTMLDivElement>();
 
   $effect(() => {
-    if (!target || !actions) return;
+    if (!target || !actions) {
+      return;
+    }
     return observeSelectionActions(target, actions);
   });
 </script>

@@ -9,7 +9,7 @@
     accordion = false,
     compact = false,
     onchange,
-    children
+    children,
   }: {
     value?: CollapseValue;
     accordion?: boolean;
@@ -19,7 +19,9 @@
   } = $props();
 
   let names = $derived.by(() => {
-    if (Array.isArray(value)) return value;
+    if (Array.isArray(value)) {
+      return value;
+    }
     return value === '' ? [] : [value];
   });
 
@@ -44,7 +46,7 @@
     toggle,
     get compact() {
       return compact;
-    }
+    },
   });
 </script>
 

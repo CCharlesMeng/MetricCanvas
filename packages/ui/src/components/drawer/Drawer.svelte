@@ -7,7 +7,9 @@
     return appRoot ? appRoot.querySelector<HTMLElement>('.shell-main') : element.ownerDocument.body;
   }
   function lockScroll(target: HTMLElement | null) {
-    if (!target) return undefined;
+    if (!target) {
+      return undefined;
+    }
     const lock = locks.get(target) ?? { count: 0, overflow: target.style.overflow };
     locks.set(target, lock);
     lock.count++;
@@ -35,7 +37,7 @@
     width = '560px',
     mask = true,
     maskClosable = true,
-    closeOnPressEscape = true
+    closeOnPressEscape = true,
   }: {
     open: boolean;
     title: string;
@@ -52,23 +54,32 @@
   let pressedBackdrop = false;
 
   $effect(() => {
-    if (!open || !panel) return;
+    if (!open || !panel) {
+      return;
+    }
     const element = panel;
     const root = element.getRootNode() as ShadowRoot | Document;
     const trigger = root.activeElement;
     const unlock = mask ? lockScroll(resolveScrollTarget(element)) : undefined;
-    if (mask) element.showModal();
-    else element.show();
+    if (mask) {
+      element.showModal();
+    } else {
+      element.show();
+    }
     return () => {
       element.close();
       unlock?.();
       pressedBackdrop = false;
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+      if (trigger instanceof HTMLElement && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
     };
   });
 
   function isBackdrop(event: MouseEvent) {
-    if (!mask || event.target !== panel) return false;
+    if (!mask || event.target !== panel) {
+      return false;
+    }
     const rect = panel.getBoundingClientRect();
     return (
       event.clientX < rect.left ||
@@ -79,22 +90,26 @@
   }
 
   function keydown(event: KeyboardEvent) {
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented) {
+      return;
+    }
     if (!mask && event.key === 'Escape' && closeOnPressEscape) {
       event.preventDefault();
       onclose('escape');
     }
-    if (!mask || event.key !== 'Tab') return;
+    if (!mask || event.key !== 'Tab') {
+      return;
+    }
     const controls = [
       ...panel.querySelectorAll<HTMLElement>(
-        'button, input, select, textarea, a[href], [tabindex], [contenteditable="true"]'
-      )
+        'button, input, select, textarea, a[href], [tabindex], [contenteditable="true"]',
+      ),
     ].filter(
       (el) =>
         el.tabIndex >= 0 &&
         !el.matches(':disabled') &&
         !el.closest('[inert]') &&
-        el.checkVisibility({ visibilityProperty: true })
+        el.checkVisibility({ visibilityProperty: true }),
     );
     const active = (panel.getRootNode() as Document | ShadowRoot).activeElement;
     const from = event.shiftKey ? controls[0] : controls.at(-1);

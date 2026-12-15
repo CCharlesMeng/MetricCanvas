@@ -6,13 +6,36 @@
   import { resolveAuthoringSections } from './authoring-layout';
   import type { AuthoringComponentLocator, AuthoringOptions } from './types';
 
-  let { selected, draftSections, inlineControls, allowDelete, onintent, enabled = true, ...runtime }: RuntimeViewProps & AuthoringOptions & {
-    /** 暂停编辑时保留同一个渲染会话，避免丢失筛选与分页状态。 */
-    enabled?: boolean;
-  } = $props();
+  let {
+    selected,
+    draftSections,
+    inlineControls,
+    allowDelete,
+    onintent,
+    enabled = true,
+    ...runtime
+  }: RuntimeViewProps &
+    AuthoringOptions & {
+      /** 暂停编辑时保留同一个渲染会话，避免丢失筛选与分页状态。 */
+      enabled?: boolean;
+    } = $props();
   let dragSource = $state<AuthoringComponentLocator | null>(null);
-  $effect(() => { if (!enabled) dragSource = null; });
-  const authoring = $derived(enabled ? { selected, draftSections, inlineControls, allowDelete, onintent } : undefined);
+  $effect(() => {
+    if (!enabled) {
+      dragSource = null;
+    }
+  });
+  const authoring = $derived(
+    enabled
+      ? {
+          selected,
+          draftSections,
+          inlineControls,
+          allowDelete,
+          onintent,
+        }
+      : undefined,
+  );
 </script>
 
 <svelte:window ondragend={() => dragSource = null} ondrop={() => dragSource = null} />

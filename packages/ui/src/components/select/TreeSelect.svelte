@@ -1,16 +1,49 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import LoadingPlaceholder from '../../shared/LoadingPlaceholder.svelte';
-  import { detailsPopover } from "../../shared/details-popover";
+  import { detailsPopover } from '../../shared/details-popover';
   import { formatUiTemplate, useUiMessages } from '../../shared/messages';
-  import type {UiTreeNode} from '../../types';
+  import type { UiTreeNode } from '../../types';
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let {label,value,options,disabled=false,loading=false,error,required=false,onchange}: {label:string;value:string[];options:readonly UiTreeNode[];disabled?:boolean;loading?:boolean;error?:string;required?:boolean;onchange:(value:string[])=>void}=$props();
-  const selectedLabel = $derived(value.length ? formatUiTemplate(ui.selectedCount, value.length) : ui.all);
-  let collapsed=$state<Record<string,boolean>>({});
-  const selected=$derived(new Set(value));
-  function toggle(node:UiTreeNode){if(disabled||loading||node.disabled||node.value===undefined||(required&&value.length===1&&selected.has(node.value)))return;onchange(selected.has(node.value)?value.filter(v=>v!==node.value):[...value,node.value]);}
+  let {
+    label,
+    value,
+    options,
+    disabled = false,
+    loading = false,
+    error,
+    required = false,
+    onchange,
+  }: {
+    label: string;
+    value: string[];
+    options: readonly UiTreeNode[];
+    disabled?: boolean;
+    loading?: boolean;
+    error?: string;
+    required?: boolean;
+    onchange: (value: string[]) => void;
+  } = $props();
+  const selectedLabel = $derived(
+    value.length ? formatUiTemplate(ui.selectedCount, value.length) : ui.all,
+  );
+  let collapsed = $state<Record<string, boolean>>({});
+  const selected = $derived(new Set(value));
+  function toggle(node: UiTreeNode) {
+    if (
+      disabled ||
+      loading ||
+      node.disabled ||
+      node.value === undefined ||
+      (required && value.length === 1 && selected.has(node.value))
+    ) {
+      return;
+    }
+    onchange(
+      selected.has(node.value) ? value.filter((v) => v !== node.value) : [...value, node.value],
+    );
+  }
 </script>
 <details use:detailsPopover class="tree-select" inert={disabled||undefined}><summary aria-label={label} aria-disabled={disabled||loading}>{selectedLabel}<span aria-hidden="true">▾</span></summary><div popover="auto" class="nodes" role="tree" aria-label={label}>
   {#if loading}<LoadingPlaceholder />{/if}{#if error}<span role="alert">{error}</span>{/if}

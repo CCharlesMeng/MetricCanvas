@@ -1,9 +1,6 @@
 import type { Component } from '@metriccanvas/page/internal';
 
-export type AuthoringClickAction =
-  | 'ignore'
-  | 'passthrough_and_select'
-  | 'intercept_and_select';
+export type AuthoringClickAction = 'ignore' | 'passthrough_and_select' | 'intercept_and_select';
 
 const AUTHORING_CHROME_SELECTOR =
   '.authoring-controls, .authoring-toolbar, .selection-actions, .hover-drag-handle';
@@ -31,10 +28,18 @@ function isClosestTarget(target: EventTarget | null): target is EventTarget & Cl
  * 4. 其余区域（标题、留白、数据单元格、仪表盘表盘等）：拦截并选中组件。
  */
 export function classifyAuthoringClick(target: EventTarget | null): AuthoringClickAction {
-  if (!isClosestTarget(target)) return 'intercept_and_select';
-  if (target.closest(AUTHORING_CHROME_SELECTOR)) return 'ignore';
-  if (target.closest(NAVIGATION_CONTROL_SELECTOR)) return 'intercept_and_select';
-  if (target.closest(VIEW_CONTROL_SELECTOR)) return 'passthrough_and_select';
+  if (!isClosestTarget(target)) {
+    return 'intercept_and_select';
+  }
+  if (target.closest(AUTHORING_CHROME_SELECTOR)) {
+    return 'ignore';
+  }
+  if (target.closest(NAVIGATION_CONTROL_SELECTOR)) {
+    return 'intercept_and_select';
+  }
+  if (target.closest(VIEW_CONTROL_SELECTOR)) {
+    return 'passthrough_and_select';
+  }
   return 'intercept_and_select';
 }
 

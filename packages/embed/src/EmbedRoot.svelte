@@ -2,15 +2,11 @@
   import { ExportViewError } from '@metriccanvas/engine';
   import { RuntimeView } from '@metriccanvas/engine/ui';
   import { untrack } from 'svelte';
-  import type {
-    ReportDownloadOptions,
-    RuntimeInput,
-    RuntimeEvent
-  } from './types';
+  import type { ReportDownloadOptions, RuntimeInput, RuntimeEvent } from './types';
 
   let {
     initialInput,
-    onEvent
+    onEvent,
   }: {
     initialInput: RuntimeInput;
     onEvent?: (event: RuntimeEvent) => void;
@@ -37,7 +33,9 @@
   let runtimeView: ReturnType<typeof RuntimeView> | undefined;
 
   export async function downloadReport(options?: ReportDownloadOptions): Promise<void> {
-    if (!runtimeView) throw new ExportViewError('EXPORT_NOT_READY', '页面实例尚未就绪');
+    if (!runtimeView) {
+      throw new ExportViewError('EXPORT_NOT_READY', '页面实例尚未就绪');
+    }
     return runtimeView.downloadReport(options);
   }
 
@@ -86,7 +84,9 @@
       INDEPENDENT_INPUT_KEYS.some((key) => next[key] !== previousInput[key]);
     const keepSession = hasHostUpdate && sameRenderInput(next, previousInput);
     previousInput = next;
-    if (keepSession) return;
+    if (keepSession) {
+      return;
+    }
     gateway = next.dataGateway;
     input = next;
   }

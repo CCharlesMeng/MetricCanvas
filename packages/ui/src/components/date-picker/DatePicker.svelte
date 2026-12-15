@@ -47,7 +47,19 @@
     value: DateRangeValue | null;
     onchange: (value: DateRangeValue | null) => void;
   }
-  let { label, precision, min, max:maximum, blockedRanges=[], disableFuture = true, range = false, required = false, disabled = false, value, onchange }: Props = $props();
+  let {
+    label,
+    precision,
+    min,
+    max: maximum,
+    blockedRanges = [],
+    disableFuture = true,
+    range = false,
+    required = false,
+    disabled = false,
+    value,
+    onchange,
+  }: Props = $props();
   const id = $props.id();
   let anchor: HTMLDivElement;
   let panel = $state<HTMLDivElement>();
@@ -64,8 +76,14 @@
   let left = $state(0);
   let top = $state(0);
   let clock = $state(new Date());
-  function resolveMaxBound(capValue: string | undefined, todayValue: string, limitFuture: boolean): string | undefined {
-    if (capValue && (!limitFuture || capValue < todayValue)) return capValue;
+  function resolveMaxBound(
+    capValue: string | undefined,
+    todayValue: string,
+    limitFuture: boolean,
+  ): string | undefined {
+    if (capValue && (!limitFuture || capValue < todayValue)) {
+      return capValue;
+    }
     return limitFuture ? todayValue : undefined;
   }
   function resolveSelectedEdge(
@@ -74,40 +92,88 @@
     fallback: string,
     edge: 'from' | 'to',
   ): string {
-    if (!startValue) return fallback;
-    if (!hoverValue) return startValue;
-    if (edge === 'from') return hoverValue < startValue ? hoverValue : startValue;
+    if (!startValue) {
+      return fallback;
+    }
+    if (!hoverValue) {
+      return startValue;
+    }
+    if (edge === 'from') {
+      return hoverValue < startValue ? hoverValue : startValue;
+    }
     return hoverValue > startValue ? hoverValue : startValue;
   }
   const today = $derived(calendarValue(clock, precision));
   const cap = $derived(maximum ? calendarBound(maximum, precision, true) : undefined);
   const floor = $derived(min ? calendarBound(min, precision) : undefined);
   const max = $derived(resolveMaxBound(cap, today, disableFuture));
-  const boards = $derived(range ? [view, precision === 'month' ? { year: view.year + 1, month: 1 } : shiftCalendar(view, 1)] : [view]);
+  const boards = $derived(
+    range
+      ? [view, precision === 'month' ? { year: view.year + 1, month: 1 } : shiftCalendar(view, 1)]
+      : [view],
+  );
   const selectedFrom = $derived(resolveSelectedEdge(start, hover, value?.from ?? '', 'from'));
   const selectedTo = $derived(resolveSelectedEdge(start, hover, value?.to ?? '', 'to'));
 
-  function resetDraft() { from = value?.from ?? ''; to = value?.to ?? ''; start = ''; hover = ''; error = ''; }
-  $effect(() => { value; precision; range; min; maximum; blockedRanges; disableFuture; untrack(() => { resetDraft(); open = false; }); });
-  $effect(() => { if (disabled) open = false; });
+  function resetDraft() {
+    from = value?.from ?? '';
+    to = value?.to ?? '';
+    start = '';
+    hover = '';
+    error = '';
+  }
+  $effect(() => {
+    value;
+    precision;
+    range;
+    min;
+    maximum;
+    blockedRanges;
+    disableFuture;
+    untrack(() => {
+      resetDraft();
+      open = false;
+    });
+  });
+  $effect(() => {
+    if (disabled) {
+      open = false;
+    }
+  });
 
   function position() {
-    if (!anchor || !panel) return;
+    if (!anchor || !panel) {
+      return;
+    }
     const rect = popoverPosition(anchor, panel);
-    left = rect.left; top = rect.top;
-    if (!rect.visible) open = false;
+    left = rect.left;
+    top = rect.top;
+    if (!rect.visible) {
+      open = false;
+    }
   }
   // The top-layer popover stays in its original root: Svelte styles and ShadowRoot
   // inheritance remain intact. Listeners/observer exist only while it is open.
   $effect(() => {
-    if (!open || !panel || !anchor) return;
+    if (!open || !panel || !anchor) {
+      return;
+    }
     const openedPanel = panel;
     const doc = anchor.ownerDocument;
     const win = doc.defaultView!;
     openedPanel.showPopover();
     position();
-    const outside = (event: Event) => { if (!event.composedPath().includes(anchor) && !event.composedPath().includes(openedPanel)) open = false; };
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); close(true); } };
+    const outside = (event: Event) => {
+      if (!event.composedPath().includes(anchor) && !event.composedPath().includes(openedPanel)) {
+        open = false;
+      }
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        close(true);
+      }
+    };
     doc.addEventListener('pointerdown', outside, true);
     doc.addEventListener('focusin', outside, true);
     doc.addEventListener('keydown', escape, true);
@@ -115,12 +181,21 @@
     win.addEventListener('resize', position);
     win.visualViewport?.addEventListener('resize', position);
     win.visualViewport?.addEventListener('scroll', position);
-    const inertObserver=new MutationObserver(()=>{if(anchor.closest('[inert]'))open=false;});
-    for(let node:HTMLElement|null=anchor;node;node=node.parentElement) inertObserver.observe(node,{attributes:true,attributeFilter:['inert']});
+    const inertObserver = new MutationObserver(() => {
+      if (anchor.closest('[inert]')) {
+        open = false;
+      }
+    });
+    for (let node: HTMLElement | null = anchor; node; node = node.parentElement) {
+      inertObserver.observe(node, { attributes: true, attributeFilter: ['inert'] });
+    }
     const observer = new ResizeObserver(position);
-    observer.observe(anchor); observer.observe(openedPanel);
+    observer.observe(anchor);
+    observer.observe(openedPanel);
     return () => {
-      if (openedPanel.matches(':popover-open')) openedPanel.hidePopover();
+      if (openedPanel.matches(':popover-open')) {
+        openedPanel.hidePopover();
+      }
       doc.removeEventListener('pointerdown', outside, true);
       doc.removeEventListener('focusin', outside, true);
       doc.removeEventListener('keydown', escape, true);
@@ -128,28 +203,52 @@
       win.removeEventListener('resize', position);
       win.visualViewport?.removeEventListener('resize', position);
       win.visualViewport?.removeEventListener('scroll', position);
-      observer.disconnect(); inertObserver.disconnect();
+      observer.disconnect();
+      inertObserver.disconnect();
     };
   });
 
   function show() {
-    if (disabled || open) return;
-    if (range && (precision === 'year' || precision === 'quarter')) { error = ui.yearQuarterSingleOnly; return; }
+    if (disabled || open) {
+      return;
+    }
+    if (range && (precision === 'year' || precision === 'quarter')) {
+      error = ui.yearQuarterSingleOnly;
+      return;
+    }
     clock = new Date();
-    resetDraft(); level = precision;
+    resetDraft();
+    level = precision;
     const initial = value?.from ?? today;
     active = floor && initial < floor ? floor : initial;
-    if (max && active > max) active = max;
-    view = calendarView(active); open = true;
+    if (max && active > max) {
+      active = max;
+    }
+    view = calendarView(active);
+    open = true;
   }
-  function close(focus = false) { open = false; start = ''; hover = ''; if (focus) firstInput?.focus(); }
+  function close(focus = false) {
+    open = false;
+    start = '';
+    hover = '';
+    if (focus) {
+      firstInput?.focus();
+    }
+  }
   function resolveSubmitError(result: ReturnType<typeof calendarDraft>): string {
-    if (!result.ok) return result.error;
-    if (!result.value) return '';
+    if (!result.ok) {
+      return result.error;
+    }
+    if (!result.value) {
+      return '';
+    }
     if (min && calendarSpan(result.value.from, precision).from < calendarBound(min, 'date')) {
       return ui.periodBeforeMin;
     }
-    if (maximum && calendarSpan(result.value.to, precision).to > calendarBound(maximum, 'date', true)) {
+    if (
+      maximum &&
+      calendarSpan(result.value.to, precision).to > calendarBound(maximum, 'date', true)
+    ) {
       return ui.periodAfterMax;
     }
     if (calendarExclusion(result.value, precision, blockedRanges)) {
@@ -158,43 +257,104 @@
     return '';
   }
   function submit(event?: Event) {
-    if (disabled) return;
-    if (range && (precision === 'year' || precision === 'quarter')) { error = ui.yearQuarterSingleOnly; return; }
+    if (disabled) {
+      return;
+    }
+    if (range && (precision === 'year' || precision === 'quarter')) {
+      error = ui.yearQuarterSingleOnly;
+      return;
+    }
     clock = new Date();
-    const result = calendarDraft(calendarInputValue(from, precision).trim(), calendarInputValue(to, precision).trim(), precision, range, required, floor, max, locale);
+    const result = calendarDraft(
+      calendarInputValue(from, precision).trim(),
+      calendarInputValue(to, precision).trim(),
+      precision,
+      range,
+      required,
+      floor,
+      max,
+      locale,
+    );
     error = resolveSubmitError(result);
     if (result.ok && !error) {
       // Enter commits without blurring. A later native change event for the
       // same applied value must not close a newly opened calendar.
-      if (event?.type === 'change' && result.value?.from === value?.from && result.value?.to === value?.to) return;
-      onchange(result.value); close();
+      if (
+        event?.type === 'change' &&
+        result.value?.from === value?.from &&
+        result.value?.to === value?.to
+      ) {
+        return;
+      }
+      onchange(result.value);
+      close();
     }
   }
-  function clear() { if (required || disabled) return; onchange(null); resetDraft(); close(true); }
+  function clear() {
+    if (required || disabled) {
+      return;
+    }
+    onchange(null);
+    resetDraft();
+    close(true);
+  }
   function boundsOptions() {
-    return { level, precision, range, min, maximum, floor, max, blockedRanges };
+    return {
+      level,
+      precision,
+      range,
+      min,
+      maximum,
+      floor,
+      max,
+      blockedRanges,
+    };
   }
   function canNavigate(months: number) {
     return canNavigateCalendarView(view, months, { level, floor, max, range });
   }
-  function navigate(months: number) { if (canNavigate(months)) view = shiftCalendar(view, months); }
+  function navigate(months: number) {
+    if (canNavigate(months)) {
+      view = shiftCalendar(view, months);
+    }
+  }
   function cellDisabled(cell: CalendarCell) {
     return isCalendarCellDisabled(cell, boundsOptions());
   }
   function years() {
     const first = Math.floor(view.year / 10) * 10;
-    return Array.from({ length: 3 }, (_, row) => Array.from({ length: 4 }, (_, col) => {
-      const year = first + row * 4 + col;
-      return { value: String(year).padStart(4,'0'), label: year, adjacent: null };
-    })).map((row, i) => i === 2 ? row.slice(0, 2) : row);
+    return Array.from({ length: 3 }, (_, row) =>
+      Array.from({ length: 4 }, (_, col) => {
+        const year = first + row * 4 + col;
+        return { value: String(year).padStart(4, '0'), label: year, adjacent: null };
+      }),
+    ).map((row, i) => (i === 2 ? row.slice(0, 2) : row));
   }
   function choose(cell: CalendarCell) {
-    if (disabled || cellDisabled(cell)) return;
-    if (level === 'year' && precision !== 'year') { view = { ...view, year: cell.label }; level = precision === 'quarter' ? 'quarter' : 'month'; return; }
-    if (level === 'month' && precision === 'date') { view = calendarView(cell.value); level = 'date'; return; }
+    if (disabled || cellDisabled(cell)) {
+      return;
+    }
+    if (level === 'year' && precision !== 'year') {
+      view = { ...view, year: cell.label };
+      level = precision === 'quarter' ? 'quarter' : 'month';
+      return;
+    }
+    if (level === 'month' && precision === 'date') {
+      view = calendarView(cell.value);
+      level = 'date';
+      return;
+    }
     active = cell.value;
-    if (!range) { from = cell.value; submit(); return; }
-    if (!start) { start = cell.value; hover = ''; return; }
+    if (!range) {
+      from = cell.value;
+      submit();
+      return;
+    }
+    if (!start) {
+      start = cell.value;
+      hover = '';
+      return;
+    }
     from = start < cell.value ? start : cell.value;
     to = start < cell.value ? cell.value : start;
     submit();
@@ -202,32 +362,61 @@
   function cellClass(cell: CalendarCell) {
     const picking = level === precision;
     const current = picking && !range && cell.value === value?.from;
-    const inRange = picking && range && !!selectedFrom && !!selectedTo && cell.value >= selectedFrom && cell.value <= selectedTo;
-    return [cell.adjacent ?? (level === 'date' ? 'available' : ''),
-      picking && cell.value === today ? 'today' : '', current ? 'current' : '',
-      inRange ? 'in-range' : '', picking && range && cell.value === selectedFrom ? 'start-date' : '',
-      picking && range && cell.value === selectedTo ? 'end-date' : ''].filter(Boolean).join(' ');
+    const inRange =
+      picking &&
+      range &&
+      !!selectedFrom &&
+      !!selectedTo &&
+      cell.value >= selectedFrom &&
+      cell.value <= selectedTo;
+    return [
+      cell.adjacent ?? (level === 'date' ? 'available' : ''),
+      picking && cell.value === today ? 'today' : '',
+      current ? 'current' : '',
+      inRange ? 'in-range' : '',
+      picking && range && cell.value === selectedFrom ? 'start-date' : '',
+      picking && range && cell.value === selectedTo ? 'end-date' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
   }
   async function focusCell(targetValue: string, fallbackValue?: string) {
     await tick();
-    if (!panel) return;
-    const enabledButtons = [...panel.querySelectorAll<HTMLButtonElement>('[data-calendar-value]')].filter(
-      (button) => !button.disabled && button.dataset.calendarValue,
-    );
+    if (!panel) {
+      return;
+    }
+    const enabledButtons = [
+      ...panel.querySelectorAll<HTMLButtonElement>('[data-calendar-value]'),
+    ].filter((button) => !button.disabled && button.dataset.calendarValue);
     const resolvedValue = resolveCalendarFocusTarget(
       targetValue,
       enabledButtons.map((button) => button.dataset.calendarValue ?? ''),
       fallbackValue,
     );
-    if (!resolvedValue) return;
+    if (!resolvedValue) {
+      return;
+    }
     const button = enabledButtons.find((item) => item.dataset.calendarValue === resolvedValue);
     button?.focus();
     button?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   async function inputKey(event: KeyboardEvent) {
-    if (event.key === 'ArrowDown') { event.preventDefault(); show(); await tick(); await focusCell(active); }
-    else if (event.key === 'Enter') { event.preventDefault(); if (from) submit(); else show(); }
-    else if (event.key === 'Escape') { resetDraft(); close(); }
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      show();
+      await tick();
+      await focusCell(active);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      if (from) {
+        submit();
+      } else {
+        show();
+      }
+    } else if (event.key === 'Escape') {
+      resetDraft();
+      close();
+    }
   }
   async function cellKey(event: KeyboardEvent, cell: CalendarCell) {
     const result = resolveCalendarKeyTarget({
@@ -237,11 +426,16 @@
       cell,
       view,
     });
-    if (result.kind === 'noop') return;
+    if (result.kind === 'noop') {
+      return;
+    }
     event.preventDefault();
-    if (result.kind === 'blocked') return;
+    if (result.kind === 'blocked') {
+      return;
+    }
     if (result.kind === 'row-edge') {
-      const row = event.currentTarget instanceof HTMLElement ? event.currentTarget.closest('tr') : null;
+      const row =
+        event.currentTarget instanceof HTMLElement ? event.currentTarget.closest('tr') : null;
       const cells = row?.querySelectorAll<HTMLButtonElement>('[data-calendar-value]:not(:disabled)');
       const target = result.edge === 'first' ? cells?.[0] : cells?.[cells.length - 1];
       target?.focus();
@@ -249,19 +443,29 @@
     }
     active = result.active;
     view = result.view;
-    if (result.updateHover && start) hover = active;
+    if (result.updateHover && start) {
+      hover = active;
+    }
     await focusCell(active, cell.value);
   }
 
   const startPlaceholder = $derived.by((): string => {
-    if (range) return precision === 'month' ? ui.startMonthPlaceholder : ui.startDatePlaceholder;
+    if (range) {
+      return precision === 'month' ? ui.startMonthPlaceholder : ui.startDatePlaceholder;
+    }
     return precision === 'month' ? ui.selectMonthPlaceholder : ui.selectDatePlaceholder;
   });
 
   function calendarRows(board: (typeof boards)[number]) {
-    if (level === 'date') return calendarDays(board);
-    if (level === 'month') return calendarMonths(board.year);
-    if (level === 'quarter') return calendarQuarters(board.year);
+    if (level === 'date') {
+      return calendarDays(board);
+    }
+    if (level === 'month') {
+      return calendarMonths(board.year);
+    }
+    if (level === 'quarter') {
+      return calendarQuarters(board.year);
+    }
     return years();
   }
 </script>

@@ -9,7 +9,7 @@
     title,
     hint = '',
     disabled = false,
-    children
+    children,
   }: {
     name: CollapseItemName;
     title: string;

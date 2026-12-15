@@ -1,19 +1,57 @@
 <svelte:options css="injected" />
 <script lang="ts">
   import LoadingPlaceholder from '../../shared/LoadingPlaceholder.svelte';
-  import { detailsPopover } from "../../shared/details-popover";
+  import { detailsPopover } from '../../shared/details-popover';
   import { formatUiTemplate, useUiMessages } from '../../shared/messages';
-  import type {UiOption} from '../../types';
+  import type { UiOption } from '../../types';
   const readUi = useUiMessages();
   const ui = $derived(readUi());
-  let {label,value,options,disabled=false,loading=false,error,searchable=false,required=false,onchange}: {
-    label:string;value:string[];options:readonly UiOption[];disabled?:boolean;loading?:boolean;error?:string;
-    searchable?:boolean;required?:boolean;onchange:(values:string[])=>void;
-  }=$props();
-  let keyword=$state('');
-  const filtered=$derived(options.filter(option=>!searchable||`${option.label} ${option.value}`.toLowerCase().includes(keyword.toLowerCase())));
-  const summary=$derived(value.length?value.map(v=>options.find(o=>o.value===v)?.label??v).join(ui.listSeparator):ui.all);
-  function toggle(option:UiOption){if(disabled||loading||option.disabled)return;const next=value.includes(option.value)?value.filter(v=>v!==option.value):[...value,option.value];if(required&&next.length!==1)return;onchange(next);}
+  let {
+    label,
+    value,
+    options,
+    disabled = false,
+    loading = false,
+    error,
+    searchable = false,
+    required = false,
+    onchange,
+  }: {
+    label: string;
+    value: string[];
+    options: readonly UiOption[];
+    disabled?: boolean;
+    loading?: boolean;
+    error?: string;
+    searchable?: boolean;
+    required?: boolean;
+    onchange: (values: string[]) => void;
+  } = $props();
+  let keyword = $state('');
+  const filtered = $derived(
+    options.filter(
+      (option) =>
+        !searchable ||
+        `${option.label} ${option.value}`.toLowerCase().includes(keyword.toLowerCase()),
+    ),
+  );
+  const summary = $derived(
+    value.length
+      ? value.map((v) => options.find((o) => o.value === v)?.label ?? v).join(ui.listSeparator)
+      : ui.all,
+  );
+  function toggle(option: UiOption) {
+    if (disabled || loading || option.disabled) {
+      return;
+    }
+    const next = value.includes(option.value)
+      ? value.filter((v) => v !== option.value)
+      : [...value, option.value];
+    if (required && next.length !== 1) {
+      return;
+    }
+    onchange(next);
+  }
 </script>
 <details use:detailsPopover class="multi" inert={disabled||undefined}><summary aria-label={label} aria-disabled={disabled||loading}>{summary}<span aria-hidden="true">▾</span></summary>
   <div popover="auto" class="options" role="group" aria-label={label}>

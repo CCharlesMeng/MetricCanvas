@@ -8,17 +8,69 @@
   import { createSearchInput } from '../../shared/search-input';
   import type { UiTreeOption } from '../../types';
   import Icon from './SelectionIcon.svelte';
-  import { selectionNodes, flattenNodes, filterNodes, selectionState, toggleSelection, withSelectedOptions, type SelectionNode, type TreeSelection } from './selection';
+  import {
+    selectionNodes,
+    flattenNodes,
+    filterNodes,
+    selectionState,
+    toggleSelection,
+    withSelectedOptions,
+    type SelectionNode,
+    type TreeSelection,
+  } from './selection';
 
   const readUi = useUiMessages();
   const ui = $derived(readUi());
 
-  let {options, value = [], label, multiple = true, tree = false, searchable = true,
-    treeSelection = 'independent', clearable = false, disabled = false, loading = false, placeholder, allSelectedLabel, statusText, statusError = false, required = false, showExclusions = false, onretry, onchange, paging}:
-    {options: UiTreeOption[]; value?: string[]; label: string; multiple?: boolean; tree?: boolean;
-     loading?: boolean; searchable?: boolean; treeSelection?: TreeSelection; disabled?: boolean; placeholder?: string; allSelectedLabel?: string;
-     statusText?: string; statusError?: boolean; clearable?: boolean; required?: boolean; showExclusions?: boolean; onretry?:()=>void; onchange?: (value: string[]) => void;
-     paging?: {onopen:(open:boolean)=>void; onsearch:(term:string)=>void; onmore?:()=>void; complete:boolean; loadingMore:boolean; failed:boolean; waiting?:boolean}} = $props();
+  let {
+    options,
+    value = [],
+    label,
+    multiple = true,
+    tree = false,
+    searchable = true,
+    treeSelection = 'independent',
+    clearable = false,
+    disabled = false,
+    loading = false,
+    placeholder,
+    allSelectedLabel,
+    statusText,
+    statusError = false,
+    required = false,
+    showExclusions = false,
+    onretry,
+    onchange,
+    paging,
+  }: {
+    options: UiTreeOption[];
+    value?: string[];
+    label: string;
+    multiple?: boolean;
+    tree?: boolean;
+    loading?: boolean;
+    searchable?: boolean;
+    treeSelection?: TreeSelection;
+    disabled?: boolean;
+    placeholder?: string;
+    allSelectedLabel?: string;
+    statusText?: string;
+    statusError?: boolean;
+    clearable?: boolean;
+    required?: boolean;
+    showExclusions?: boolean;
+    onretry?: () => void;
+    onchange?: (value: string[]) => void;
+    paging?: {
+      onopen: (open: boolean) => void;
+      onsearch: (term: string) => void;
+      onmore?: () => void;
+      complete: boolean;
+      loadingMore: boolean;
+      failed: boolean;
+      waiting?: boolean;
+    };
+  } = $props();
   const effectivePlaceholder = $derived(placeholder ?? ui.selectPlaceholder);
 
   let trigger: HTMLButtonElement;
@@ -37,127 +89,276 @@
   const matching = $derived(paging ? nodes : filterNodes(nodes, keyword));
   const visible = $derived(showExclusions ? withSelectedOptions(matching, value, keyword) : matching);
   const candidatesReady = $derived(!loading && !statusText);
-  const labels = $derived(new Map(flat.map(node => [node.value, node])));
+  const labels = $derived(new Map(flat.map((node) => [node.value, node])));
   const policy = $derived(tree ? treeSelection : 'independent');
-  const selectable = $derived(flat.filter(node => !node.disabled && node.selectable !== false && (policy !== 'leaf' || !node.children?.length)));
-  const allSelected = $derived(selectable.length > 0 && selectable.every(node => value.includes(node.value)));
+  const selectable = $derived(
+    flat.filter(
+      (node) =>
+        !node.disabled && node.selectable !== false && (policy !== 'leaf' || !node.children?.length),
+    ),
+  );
+  const allSelected = $derived(
+    selectable.length > 0 && selectable.every((node) => value.includes(node.value)),
+  );
   const allSelectedText = $derived(!open && multiple && allSelected ? allSelectedLabel : undefined);
-  const someSelected = $derived(selectable.some(node => value.includes(node.value)));
+  const someSelected = $derived(selectable.some((node) => value.includes(node.value)));
   const canClear = $derived(clearable && !required && value.length > 0);
   const searchActive = $derived(searchable && keyword.trim().length > 0);
-  const search = createSearchInput(term => paging?.onsearch(term));
-  $effect(() => { if (!searchable) keyword = ''; });
-  $effect(() => { if (disabled && open) close(false); });
-  $effect(() => { if (open) return observePopover(trigger, place, popup); });
-  $effect(()=>{if(!open||!trigger)return;const observer=new MutationObserver(()=>{if(trigger.closest('[inert]'))close(false);});for(let node:HTMLElement|null=trigger;node;node=node.parentElement)observer.observe(node,{attributes:true,attributeFilter:['inert']});return()=>observer.disconnect();});
+  const search = createSearchInput((term) => paging?.onsearch(term));
+  $effect(() => {
+    if (!searchable) {
+      keyword = '';
+    }
+  });
+  $effect(() => {
+    if (disabled && open) {
+      close(false);
+    }
+  });
+  $effect(() => {
+    if (open) {
+      return observePopover(trigger, place, popup);
+    }
+  });
+  $effect(() => {
+    if (!open || !trigger) {
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      if (trigger.closest('[inert]')) {
+        close(false);
+      }
+    });
+    for (let node: HTMLElement | null = trigger; node; node = node.parentElement) {
+      observer.observe(node, { attributes: true, attributeFilter: ['inert'] });
+    }
+    return () => observer.disconnect();
+  });
   // Reposition after filtering/expanding, without persisting any business selection.
-  $effect(() => { visible; expanded; if (open) tick().then(place); });
-  $effect(() => { paging?.onopen(open); });
+  $effect(() => {
+    visible;
+    expanded;
+    if (open) {
+      tick().then(place);
+    }
+  });
+  $effect(() => {
+    paging?.onopen(open);
+  });
 
   function observeMore(node: HTMLElement, more: () => void) {
     let active = true;
-    const observer = new IntersectionObserver(entries => {
-      if (active && entries.some(entry => entry.isIntersecting)) more();
-    }, {root:node.parentElement});
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (active && entries.some((entry) => entry.isIntersecting)) {
+          more();
+        }
+      },
+      { root: node.parentElement },
+    );
     observer.observe(node);
-    return {destroy:() => { active = false; observer.disconnect(); }};
+    return {
+      destroy: () => {
+        active = false;
+        observer.disconnect();
+      },
+    };
   }
 
   function place() {
-    if (!open) return;
+    if (!open) {
+      return;
+    }
     const rect = popoverPosition(trigger, popup);
-    left = rect.left; top = rect.top; width = rect.width;
-    if (!rect.visible) close(false);
+    left = rect.left;
+    top = rect.top;
+    width = rect.width;
+    if (!rect.visible) {
+      close(false);
+    }
   }
   async function show() {
-    if (disabled || popup.matches(':popover-open')) return;
+    if (disabled || popup.matches(':popover-open')) {
+      return;
+    }
     keyword = '';
-    popup.showPopover(); open = true;
-    await tick(); place();
+    popup.showPopover();
+    open = true;
     await tick();
-    if(!popup?.matches(':popover-open'))return;
-    if (searchable) searchInput?.focus({preventScroll:true});
-    else popup.querySelector<HTMLElement>('[data-selection-choice]:not(:disabled)')?.focus({preventScroll:true});
+    place();
+    await tick();
+    if (!popup?.matches(':popover-open')) {
+      return;
+    }
+    if (searchable) {
+      searchInput?.focus({ preventScroll: true });
+    } else {
+      popup
+        .querySelector<HTMLElement>('[data-selection-choice]:not(:disabled)')
+        ?.focus({ preventScroll: true });
+    }
   }
-  function rememberTriggerState() { pointerWasOpen = popup.matches(':popover-open'); }
+  function rememberTriggerState() {
+    pointerWasOpen = popup.matches(':popover-open');
+  }
   function toggleFromClick(event: MouseEvent) {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
     // Native light-dismiss may run before click. Decide from the pointer-down state.
-    if (event.detail === 0 ? popup.matches(':popover-open') : pointerWasOpen) close();
-    else void show();
+    if (event.detail === 0 ? popup.matches(':popover-open') : pointerWasOpen) {
+      close();
+    } else {
+      void show();
+    }
   }
   function close(focus = true) {
-    popup?.hidePopover(); open = false;
-    if (focus && !disabled) trigger?.focus();
+    popup?.hidePopover();
+    open = false;
+    if (focus && !disabled) {
+      trigger?.focus();
+    }
   }
-  function branchOpen(node: SelectionNode) { return searchActive || expanded.has(node.value); }
+  function branchOpen(node: SelectionNode) {
+    return searchActive || expanded.has(node.value);
+  }
   function expand(node: SelectionNode, force?: boolean) {
     const next = new Set(expanded);
-    if (force ?? !next.has(node.value)) next.add(node.value); else next.delete(node.value);
+    if (force ?? !next.has(node.value)) {
+      next.add(node.value);
+    } else {
+      next.delete(node.value);
+    }
     expanded = next;
   }
   function choose(node: SelectionNode) {
-    if (disabled || node.disabled) return;
-    if ((!multiple || policy === 'independent') && node.selectable === false || policy === 'leaf' && node.children?.length && !multiple) { expand(node); return; }
-    const original = tree ? flat.find(candidate => candidate.value === node.value) ?? node : node;
+    if (disabled || node.disabled) {
+      return;
+    }
+    if (
+      ((!multiple || policy === 'independent') && node.selectable === false) ||
+      (policy === 'leaf' && node.children?.length && !multiple)
+    ) {
+      expand(node);
+      return;
+    }
+    const original = tree ? (flat.find((candidate) => candidate.value === node.value) ?? node) : node;
     const next = toggleSelection(value, original, multiple, policy);
-    if (required && next.length === 0) return;
-    if (next.join('\0') !== value.join('\0')) onchange?.(next);
-    if (!multiple) close();
+    if (required && next.length === 0) {
+      return;
+    }
+    if (next.join('\0') !== value.join('\0')) {
+      onchange?.(next);
+    }
+    if (!multiple) {
+      close();
+    }
   }
   function remove(candidate: string) {
-    if (disabled || required && value.length <= 1) return;
-    onchange?.(value.filter(item => item !== candidate));
+    if (disabled || (required && value.length <= 1)) {
+      return;
+    }
+    onchange?.(value.filter((item) => item !== candidate));
     tick().then(() => trigger?.focus());
   }
   function clearExclusions() {
     onchange?.([]);
-    (searchInput ?? popup).focus({preventScroll:true});
+    (searchInput ?? popup).focus({ preventScroll: true });
   }
   function scrollTags(event: WheelEvent) {
-    if (!tagStrip || tagStrip.scrollWidth <= tagStrip.clientWidth) return;
-    event.preventDefault(); tagStrip.scrollLeft += event.deltaX || event.deltaY;
+    if (!tagStrip || tagStrip.scrollWidth <= tagStrip.clientWidth) {
+      return;
+    }
+    event.preventDefault();
+    tagStrip.scrollLeft += event.deltaX || event.deltaY;
   }
   function handlePopupTab(event: KeyboardEvent) {
-    if (event.key !== 'Tab') return false;
-    if (!showExclusions) close();
+    if (event.key !== 'Tab') {
+      return false;
+    }
+    if (!showExclusions) {
+      close();
+    }
     return true;
   }
   function closeExclusionsOnBlur(event: FocusEvent) {
-    if (showExclusions && event.relatedTarget instanceof Node && !popup.contains(event.relatedTarget)) close(false);
+    if (
+      showExclusions &&
+      event.relatedTarget instanceof Node &&
+      !popup.contains(event.relatedTarget)
+    ) {
+      close(false);
+    }
   }
   function nextChoicePosition(key: string, index: number, count: number): number {
-    if (key === 'Home') return 0;
-    if (key === 'End') return count - 1;
-    if (key === 'ArrowDown') return (index + 1) % count;
-    if (key === 'ArrowUp') return index <= 0 ? count - 1 : index - 1;
+    if (key === 'Home') {
+      return 0;
+    }
+    if (key === 'End') {
+      return count - 1;
+    }
+    if (key === 'ArrowDown') {
+      return (index + 1) % count;
+    }
+    if (key === 'ArrowUp') {
+      return index <= 0 ? count - 1 : index - 1;
+    }
     return -1;
   }
   function popupKeys(event: KeyboardEvent) {
-    if (event.key === 'Escape') { event.preventDefault(); close(); return; }
-    if (handlePopupTab(event)) return;
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      close();
+      return;
+    }
+    if (handlePopupTab(event)) {
+      return;
+    }
     const target = event.target as HTMLElement;
-    const choices = [...popup.querySelectorAll<HTMLButtonElement>('[data-selection-choice]:not(:disabled)')];
+    const choices = [
+      ...popup.querySelectorAll<HTMLButtonElement>('[data-selection-choice]:not(:disabled)'),
+    ];
     const index = choices.indexOf(target as HTMLButtonElement);
     if (tree && (event.key === 'ArrowRight' || event.key === 'ArrowLeft') && index >= 0) {
-      const node = flat.find(node => node.value === target.dataset.value);
-      if (!node) return;
+      const node = flat.find((node) => node.value === target.dataset.value);
+      if (!node) {
+        return;
+      }
       event.preventDefault();
       if (event.key === 'ArrowRight' && node.children?.length) {
-        if (!branchOpen(node)) expand(node, true); else choices[index + 1]?.focus();
+        if (!branchOpen(node)) {
+          expand(node, true);
+        } else {
+          choices[index + 1]?.focus();
+        }
       } else if (event.key === 'ArrowLeft') {
-        if (node.children?.length && branchOpen(node) && !searchActive) expand(node, false);
-        else target.closest('[role="group"]')?.parentElement?.querySelector<HTMLButtonElement>(':scope > .mc-ui-tree-node__content [data-selection-choice]')?.focus();
+        if (node.children?.length && branchOpen(node) && !searchActive) {
+          expand(node, false);
+        } else {
+          target
+            .closest('[role="group"]')
+            ?.parentElement?.querySelector<HTMLButtonElement>(
+              ':scope > .mc-ui-tree-node__content [data-selection-choice]',
+            )
+            ?.focus();
+        }
       }
       return;
     }
-    if (target.tagName === 'INPUT' && !['ArrowDown', 'ArrowUp'].includes(event.key)) return;
+    if (target.tagName === 'INPUT' && !['ArrowDown', 'ArrowUp'].includes(event.key)) {
+      return;
+    }
     const position = nextChoicePosition(event.key, index, choices.length);
-    if (position >= 0) { event.preventDefault(); choices[position]?.focus(); }
+    if (position >= 0) {
+      event.preventDefault();
+      choices[position]?.focus();
+    }
   }
 
   function checkboxIcon(checked: boolean, partial: boolean): 'halfselect' | 'checked-sur' | 'check' {
-    if (partial) return 'halfselect';
+    if (partial) {
+      return 'halfselect';
+    }
     return checked ? 'checked-sur' : 'check';
   }
 </script>

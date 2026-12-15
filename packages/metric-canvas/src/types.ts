@@ -34,7 +34,7 @@ export type NormalizedAuthoringDropTarget =
 export function normalizeAuthoringDropTarget(
   source: AuthoringComponentPosition,
   destination: AuthoringDropTarget,
-  destinationComponentCount: number
+  destinationComponentCount: number,
 ): NormalizedAuthoringDropTarget {
   if (
     !Number.isInteger(destination.index) ||
@@ -54,11 +54,10 @@ export function normalizeAuthoringDropTarget(
     destination: {
       sectionId: destination.sectionId,
       index:
-        source.sectionId === destination.sectionId &&
-        destination.index > source.index
+        source.sectionId === destination.sectionId && destination.index > source.index
           ? destination.index - 1
-          : destination.index
-    }
+          : destination.index,
+    },
   };
 }
 

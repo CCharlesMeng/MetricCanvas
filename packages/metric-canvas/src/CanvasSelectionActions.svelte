@@ -37,14 +37,18 @@
   const ui = $derived(readUi());
   let actions = $state<HTMLDivElement>();
   $effect(() => {
-    if (!target || !actions) return;
+    if (!target || !actions) {
+      return;
+    }
     return observeSelectionActions(target, actions);
   });
   function gcd(a: number, b: number): number {
     return b === 0 ? a : gcd(b, a % b);
   }
   function formatSpan(current: number, total: number): string {
-    if (current >= total) return '100%';
+    if (current >= total) {
+      return '100%';
+    }
     const d = gcd(current, total);
     return `${current / d}/${total / d}`;
   }

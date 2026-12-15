@@ -1,15 +1,30 @@
 <script lang="ts">
   import { formatUiMessage, type Component, type PageSection } from '@metriccanvas/page/internal';
-  import { RuntimeSection, sectionGridColumnCount, useUiMessages, type ComponentContent } from '@metriccanvas/engine/ui/composition';
+  import {
+    RuntimeSection,
+    sectionGridColumnCount,
+    useUiMessages,
+    type ComponentContent,
+  } from '@metriccanvas/engine/ui/composition';
   import { onDestroy } from 'svelte';
   import CanvasHoverDragHandle from './CanvasHoverDragHandle.svelte';
   import CanvasSelectionActions from './CanvasSelectionActions.svelte';
   import type { Attachment } from 'svelte/attachments';
-  import { authoringComponentDropIndex, authoringDropSlots, normalizeAuthoringDropTarget } from './authoring-layout';
+  import {
+    authoringComponentDropIndex,
+    authoringDropSlots,
+    normalizeAuthoringDropTarget,
+  } from './authoring-layout';
   import { classifyAuthoringClick, isAuthoringMovableComponent } from './interaction-routing';
   import type { AuthoringComponentLocator, AuthoringOptions } from './types';
 
-  let { section, authoring, componentContent, dragSource, onDragSourceChange }: {
+  let {
+    section,
+    authoring,
+    componentContent,
+    dragSource,
+    onDragSourceChange,
+  }: {
     section: PageSection;
     authoring?: AuthoringOptions;
     componentContent: ComponentContent;
@@ -25,23 +40,29 @@
   $effect(() => {
     if (!dragSource) {
       activeDropIndex = null;
-      if (hadDragSource) clearHover();
+      if (hadDragSource) {
+        clearHover();
+      }
     }
     hadDragSource = dragSource !== null;
   });
-  $effect(() => { if (!authoring || !contextualActions) clearHover(); });
+  $effect(() => {
+    if (!authoring || !contextualActions) {
+      clearHover();
+    }
+  });
   onDestroy(() => cancelHoverClose());
   let selectionRegistration = 0;
   let selectionCell = $state<HTMLElement | null>(null);
-  const selectedIndex = $derived(section.components.findIndex(component => selected(component.id)));
+  const selectedIndex = $derived(section.components.findIndex((component) => selected(component.id)));
   const selectedComponent = $derived(section.components[selectedIndex]);
   const contextualActions = $derived(authoring !== undefined && authoring.inlineControls === false);
   const showHoverDrag = $derived(
     authoring !== undefined &&
-    contextualActions &&
-    hoverState !== null &&
-    hoverState.component.id !== selectedComponent?.id &&
-    isAuthoringMovableComponent(hoverState.component)
+      contextualActions &&
+      hoverState !== null &&
+      hoverState.component.id !== selectedComponent?.id &&
+      isAuthoringMovableComponent(hoverState.component),
   );
   const columnCount = $derived(sectionGridColumnCount(section.columnTracks));
   const dropSlots = $derived(authoringDropSlots(section.components.length));
@@ -67,15 +88,21 @@
 
   function scheduleHoverClose(cell: HTMLElement) {
     cancelHoverClose();
-    if (dragSource?.sectionId === section.id && dragSource.componentId === hoverState?.component.id) return;
+    if (dragSource?.sectionId === section.id && dragSource.componentId === hoverState?.component.id) {
+      return;
+    }
     hoverCloseTimer = setTimeout(() => {
       hoverCloseTimer = undefined;
-      if (hoverState?.cell === cell) hoverState = null;
+      if (hoverState?.cell === cell) {
+        hoverState = null;
+      }
     }, 140);
   }
 
   function handleCellKeydown(event: KeyboardEvent, node: HTMLElement, component: Component) {
-    if (event.target !== node) return;
+    if (event.target !== node) {
+      return;
+    }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       authoring?.onintent({ type: 'select_component', locator: locator(component.id) });
@@ -88,9 +115,13 @@
 
   function attachCell(component: Component, index: number): Attachment<HTMLElement> {
     return (node) => {
-      if (!authoring) return;
+      if (!authoring) {
+        return;
+      }
       const registration = selected(component.id) ? ++selectionRegistration : 0;
-      if (registration) selectionCell = node;
+      if (registration) {
+        selectionCell = node;
+      }
       node.classList.add('authoring-cell');
       node.classList.toggle('authoring-selected', selected(component.id));
       node.classList.toggle('authoring-dragging', dragSource?.componentId === component.id);
@@ -99,26 +130,53 @@
       const observer = new ResizeObserver(measure);
       observer.observe(node);
       node.tabIndex = 0;
-      node.setAttribute('aria-label', formatUiMessage(readUi().authoringComponentAria, componentTitle(component) ?? component.id));
+      node.setAttribute(
+        'aria-label',
+        formatUiMessage(readUi().authoringComponentAria, componentTitle(component) ?? component.id),
+      );
       const listeners = [
         ['click', (event: MouseEvent) => select(event, component.id), true],
         ['pointerenter', () => enterHover(node, component), false],
         ['pointerleave', () => scheduleHoverClose(node), false],
-        ['dragstart', (event: DragEvent) => { if (!(event.target instanceof Element) || !event.target.closest('.authoring-drag-handle')) event.preventDefault(); }, false],
+        [
+          'dragstart',
+          (event: DragEvent) => {
+            if (
+              !(event.target instanceof Element) ||
+              !event.target.closest('.authoring-drag-handle')
+            ) {
+              event.preventDefault();
+            }
+          },
+          false,
+        ],
         ['keydown', (event: KeyboardEvent) => handleCellKeydown(event, node, component), false],
         ['dragenter', (event: DragEvent) => dragOverComponent(event, index), false],
         ['dragover', (event: DragEvent) => dragOverComponent(event, index), false],
         ['dragleave', dragLeaveComponent, false],
         ['drop', (event: DragEvent) => dropOnComponent(event, index), false],
-        ['dragend', clearDragState, false]
+        ['dragend', clearDragState, false],
       ] as const;
-      for (const [name, listener, capture] of listeners) node.addEventListener(name, listener as EventListener, capture);
+      for (const [name, listener, capture] of listeners) {
+        node.addEventListener(name, listener as EventListener, capture);
+      }
       return () => {
-        if (registration && registration === selectionRegistration && selectionCell === node) selectionCell = null;
-        if (hoverState?.cell === node) clearHover();
-        for (const [name, listener, capture] of listeners) node.removeEventListener(name, listener as EventListener, capture);
+        if (registration && registration === selectionRegistration && selectionCell === node) {
+          selectionCell = null;
+        }
+        if (hoverState?.cell === node) {
+          clearHover();
+        }
+        for (const [name, listener, capture] of listeners) {
+          node.removeEventListener(name, listener as EventListener, capture);
+        }
         observer.disconnect();
-        node.classList.remove('authoring-cell', 'authoring-selected', 'authoring-dragging', 'authoring-full-row');
+        node.classList.remove(
+          'authoring-cell',
+          'authoring-selected',
+          'authoring-dragging',
+          'authoring-full-row',
+        );
         node.removeAttribute('tabindex');
         node.removeAttribute('aria-label');
         node.removeAttribute('draggable');
@@ -128,9 +186,12 @@
 
   function isFullRow(node: HTMLElement): boolean {
     const grid = node.parentElement;
-    if (!grid) return false;
+    if (!grid) {
+      return false;
+    }
     const style = getComputedStyle(grid);
-    const contentWidth = grid.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const contentWidth =
+      grid.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     return node.getBoundingClientRect().width >= contentWidth - 2;
   }
 
@@ -140,20 +201,23 @@
 
   function selected(componentId: string): boolean {
     return (
-      authoring?.selected?.sectionId === section.id &&
-      authoring.selected.componentId === componentId
+      authoring?.selected?.sectionId === section.id && authoring.selected.componentId === componentId
     );
   }
 
   function select(event: MouseEvent, componentId: string) {
-    if (!authoring) return;
+    if (!authoring) {
+      return;
+    }
     const action = classifyAuthoringClick(event.target);
-    if (action === 'ignore') return;
+    if (action === 'ignore') {
+      return;
+    }
     if (action === 'passthrough_and_select') {
       if (!selected(componentId)) {
         authoring.onintent({
           type: 'select_component',
-          locator: locator(componentId)
+          locator: locator(componentId),
         });
       }
       return;
@@ -162,34 +226,49 @@
     event.stopPropagation();
     authoring.onintent({
       type: 'select_component',
-      locator: locator(componentId)
+      locator: locator(componentId),
     });
   }
 
   function dragStart(event: DragEvent, componentId: string) {
-    if (!authoring) return;
+    if (!authoring) {
+      return;
+    }
     event.stopPropagation();
     const source = locator(componentId);
     onDragSourceChange(source);
-    event.dataTransfer?.setData(
-      'application/x-metriccanvas-component',
-      JSON.stringify(source)
-    );
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer?.setData('application/x-metriccanvas-component', JSON.stringify(source));
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+    }
   }
 
   function dragOverSlot(event: DragEvent, index: number) {
-    if (!authoring || !dragSource) return;
+    if (!authoring || !dragSource) {
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
-    const sourceIndex = section.components.findIndex(component => component.id === dragSource.componentId);
-    if (normalizeAuthoringDropTarget({ sectionId: dragSource.sectionId, index: sourceIndex }, { sectionId: section.id, index }, section.components.length).kind !== 'move') {
+    const sourceIndex = section.components.findIndex(
+      (component) => component.id === dragSource.componentId,
+    );
+    if (
+      normalizeAuthoringDropTarget(
+        { sectionId: dragSource.sectionId, index: sourceIndex },
+        { sectionId: section.id, index },
+        section.components.length,
+      ).kind !== 'move'
+    ) {
       activeDropIndex = null;
-      if (event.dataTransfer) event.dataTransfer.dropEffect = 'none';
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'none';
+      }
       return;
     }
     scrollNearEdge(event);
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'move';
+    }
     activeDropIndex = index;
   }
 
@@ -197,11 +276,12 @@
     const element = event.currentTarget as HTMLElement;
     const bounds = element.getBoundingClientRect();
     const vertical = isFullRow(element);
-    return authoringComponentDropIndex(componentIndex,
+    return authoringComponentDropIndex(
+      componentIndex,
       vertical ? event.clientY : event.clientX,
       vertical ? bounds.top : bounds.left,
-      vertical ? bounds.height : bounds.width);
-
+      vertical ? bounds.height : bounds.width,
+    );
   }
 
   function dragOverComponent(event: DragEvent, componentIndex: number) {
@@ -233,23 +313,33 @@
     ) {
       return;
     }
-    if (activeDropIndex === index) activeDropIndex = null;
+    if (activeDropIndex === index) {
+      activeDropIndex = null;
+    }
   }
 
   function dropAt(event: DragEvent, index: number) {
-    if (!authoring) return;
+    if (!authoring) {
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     const source = dragSource;
-    const sourceIndex = section.components.findIndex(component => component.id === source?.componentId);
-    if (source && normalizeAuthoringDropTarget(
-      { sectionId: source.sectionId, index: sourceIndex },
-      { sectionId: section.id, index }, section.components.length
-    ).kind === 'move') {
+    const sourceIndex = section.components.findIndex(
+      (component) => component.id === source?.componentId,
+    );
+    if (
+      source &&
+      normalizeAuthoringDropTarget(
+        { sectionId: source.sectionId, index: sourceIndex },
+        { sectionId: section.id, index },
+        section.components.length,
+      ).kind === 'move'
+    ) {
       authoring.onintent({
         type: 'move_component',
         locator: source,
-        destination: { sectionId: section.id, index }
+        destination: { sectionId: section.id, index },
       });
     }
     clearDragState();
@@ -261,40 +351,62 @@
   }
 
   function moveSelected(delta: number) {
-    if (!authoring || !selectedComponent || selectedIndex + delta < 0 || selectedIndex + delta >= section.components.length) return;
-    authoring.onintent({ type: 'move_component', locator: locator(selectedComponent.id),
-      destination: { sectionId: section.id, index: selectedIndex + (delta > 0 ? 2 : -1) } });
+    if (
+      !authoring ||
+      !selectedComponent ||
+      selectedIndex + delta < 0 ||
+      selectedIndex + delta >= section.components.length
+    ) {
+      return;
+    }
+    authoring.onintent({
+      type: 'move_component',
+      locator: locator(selectedComponent.id),
+      destination: { sectionId: section.id, index: selectedIndex + (delta > 0 ? 2 : -1) },
+    });
   }
 
   function remove(component: Component) {
-    if (authoring?.allowDelete) authoring.onintent({ type: 'delete_component', locator: locator(component.id) });
+    if (authoring?.allowDelete) {
+      authoring.onintent({ type: 'delete_component', locator: locator(component.id) });
+    }
   }
 
   function scrollNearEdge(event: DragEvent) {
     let node = event.currentTarget instanceof HTMLElement ? event.currentTarget.parentElement : null;
     while (node) {
-      if (node.scrollHeight > node.clientHeight && /auto|scroll/.test(getComputedStyle(node).overflowY)) {
+      if (
+        node.scrollHeight > node.clientHeight &&
+        /auto|scroll/.test(getComputedStyle(node).overflowY)
+      ) {
         const bounds = node.getBoundingClientRect();
-        if (event.clientY < bounds.top + 56) node.scrollTop -= 18;
-        else if (event.clientY > bounds.bottom - 56) node.scrollTop += 18;
+        if (event.clientY < bounds.top + 56) {
+          node.scrollTop -= 18;
+        } else if (event.clientY > bounds.bottom - 56) {
+          node.scrollTop += 18;
+        }
         return;
       }
       node = node.parentElement;
     }
   }
 
-  function componentTitle(component:Component):string|undefined {
-    return component.type==='iocHeader'?component.props.identity?.title:component.props.title;
+  function componentTitle(component: Component): string | undefined {
+    return component.type === 'iocHeader' ? component.props.identity?.title : component.props.title;
   }
 
   function editTitle(event: Event, component: Component) {
-    if (!authoring) return;
+    if (!authoring) {
+      return;
+    }
     const title = (event.currentTarget as HTMLInputElement).value;
-    if (title === (componentTitle(component) ?? '')) return;
+    if (title === (componentTitle(component) ?? '')) {
+      return;
+    }
     authoring.onintent({
       type: 'edit_component',
       locator: locator(component.id),
-      edit: { title }
+      edit: { title },
     });
   }
 
@@ -302,7 +414,7 @@
     authoring?.onintent({
       type: 'edit_component',
       locator: locator(component.id),
-      edit: { span: Math.min(columnCount, Math.max(1, component.layout.span + delta)) }
+      edit: { span: Math.min(columnCount, Math.max(1, component.layout.span + delta)) },
     });
   }
 </script>

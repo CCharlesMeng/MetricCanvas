@@ -1,18 +1,15 @@
-import {
-  mount as mountSvelte,
-  unmount
-} from 'svelte';
+import { mount as mountSvelte, unmount } from 'svelte';
 import { createDqeGateway } from '@metriccanvas/engine/dqe';
 import EmbedRoot from './EmbedRoot.svelte';
-import {resolveInitialSearch} from './initial-search';
-import {browserNavigation} from './browser-navigation';
+import { resolveInitialSearch } from './initial-search';
+import { browserNavigation } from './browser-navigation';
 import type {
   MountOptions,
   ReportDownloadFormat,
   ReportDownloadOptions,
   RuntimeEvent,
   RuntimeHandle,
-  RuntimeInput
+  RuntimeInput,
 } from './types';
 
 export { createDqeGateway };
@@ -26,29 +23,70 @@ export type {
   HeaderSharedState,
   HeaderSharedStateOptions,
 } from '@metriccanvas/engine/ui';
-export {projectNavigationInputs} from '@metriccanvas/engine';
-export { prepareExecution, loadExecution, createLastFilterRecorder, ExecutionError } from '@metriccanvas/engine';
-export type { ExecutionBootstrap, ExecutionRequest, ExecutionTarget, ExecutionPort, LastFilterContext, LastFilterRequest, LastFilterPort, LastFilterStatus } from '@metriccanvas/engine';
+export { projectNavigationInputs } from '@metriccanvas/engine';
+export {
+  prepareExecution,
+  loadExecution,
+  createLastFilterRecorder,
+  ExecutionError,
+} from '@metriccanvas/engine';
+export type {
+  ExecutionBootstrap,
+  ExecutionRequest,
+  ExecutionTarget,
+  ExecutionPort,
+  LastFilterContext,
+  LastFilterRequest,
+  LastFilterPort,
+  LastFilterStatus,
+} from '@metriccanvas/engine';
 export type { DqeGatewayConfig } from '@metriccanvas/engine/dqe';
 export type {
-  DataPeriodFact,DisplayInputsSource,DisplayInputsSnapshot,
+  DataPeriodFact,
+  DisplayInputsSource,
+  DisplayInputsSnapshot,
   MountOptions,
   ReportDownloadFormat,
   ReportDownloadOptions,
   RuntimeEvent,
   RuntimeHandle,
-  RuntimeInput
+  RuntimeInput,
 } from './types';
 export type { TypedError } from '@metriccanvas/page';
 export type {
   DataGateway,
   DimensionValuesGateway,
-  MetricDefinition, MetricDefinitionsGateway,
-  RuntimeDataGateway
+  MetricDefinition,
+  MetricDefinitionsGateway,
+  RuntimeDataGateway,
 } from '@metriccanvas/engine';
-export type { McExportRequest, McExportSheet, McExportResult, TableExportHandler } from '@metriccanvas/engine/ui';
-export type { AuthRequiredEvent, AiSummaryConfig, NavigationInputContract, RuntimeNavigation, RuntimeNavigationTarget, RuntimeReplaceSearchContext } from '@metriccanvas/engine/ui';
-export type { DisplayDictionaries, DisplayDictionary, MapGeography, MapViewport, RegionMapAdapter, RegionMapDisplayNames, RegionMapViewportRequest, SortOrder, SortOrders, ValueSet, ValueSets } from '@metriccanvas/engine/ui';
+export type {
+  McExportRequest,
+  McExportSheet,
+  McExportResult,
+  TableExportHandler,
+} from '@metriccanvas/engine/ui';
+export type {
+  AuthRequiredEvent,
+  AiSummaryConfig,
+  NavigationInputContract,
+  RuntimeNavigation,
+  RuntimeNavigationTarget,
+  RuntimeReplaceSearchContext,
+} from '@metriccanvas/engine/ui';
+export type {
+  DisplayDictionaries,
+  DisplayDictionary,
+  MapGeography,
+  MapViewport,
+  RegionMapAdapter,
+  RegionMapDisplayNames,
+  RegionMapViewportRequest,
+  SortOrder,
+  SortOrders,
+  ValueSet,
+  ValueSets,
+} from '@metriccanvas/engine/ui';
 
 interface EmbedRootExports {
   update(input: RuntimeInput): void;
@@ -79,23 +117,37 @@ const instances = new WeakMap<HTMLElement, MountedInstance>();
 const mountedContainers = new Set<WeakRef<HTMLElement>>();
 
 function isReportDownloadOptions(value: unknown): value is ReportDownloadOptions {
-  if (!value || typeof value !== 'object' || (typeof Node !== 'undefined' && value instanceof Node)) return false;
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    (typeof Node !== 'undefined' && value instanceof Node)
+  ) {
+    return false;
+  }
   const proto = Object.getPrototypeOf(value);
   return proto === Object.prototype || proto === null;
 }
 
-function resolveReportInstance(target: string | HTMLElement | undefined, label: string): MountedInstance {
+function resolveReportInstance(
+  target: string | HTMLElement | undefined,
+  label: string,
+): MountedInstance {
   let instance: MountedInstance | undefined;
   if (target === undefined) {
     instance = singleMountedInstance(label);
   } else if (typeof target === 'string') {
     const matched = liveMountedContainers().filter((container) => container.matches(target));
-    if (matched.length > 1) throw uniqueTargetError(target, matched.length);
-    instance = matched.length === 1 ? instances.get(matched[0]) : instances.get(resolveTarget(target));
+    if (matched.length > 1) {
+      throw uniqueTargetError(target, matched.length);
+    }
+    instance =
+      matched.length === 1 ? instances.get(matched[0]) : instances.get(resolveTarget(target));
   } else {
     instance = instances.get(resolveTarget(target));
   }
-  if (!instance) throw mountError(`找不到可下载${label}的 MetricCanvas 实例。`);
+  if (!instance) {
+    throw mountError(`找不到可下载${label}的 MetricCanvas 实例。`);
+  }
   return instance;
 }
 
@@ -113,7 +165,9 @@ export async function downloadReport(
     targetOrOptions === undefined ||
     (maybeOptions === undefined && isReportDownloadOptions(targetOrOptions));
   const target = omitTarget ? undefined : (targetOrOptions as string | HTMLElement);
-  const options = omitTarget ? (targetOrOptions as ReportDownloadOptions | undefined) ?? maybeOptions : maybeOptions;
+  const options = omitTarget
+    ? ((targetOrOptions as ReportDownloadOptions | undefined) ?? maybeOptions)
+    : maybeOptions;
   return resolveReportInstance(target, '报告').handle.downloadReport(options);
 }
 
@@ -130,24 +184,36 @@ function liveMountedContainers(): HTMLElement[] {
       mountedContainers.delete(reference);
       continue;
     }
-    if (instances.has(container)) containers.push(container);
+    if (instances.has(container)) {
+      containers.push(container);
+    }
   }
   return containers;
 }
 
 function singleMountedInstance(label: string): MountedInstance | undefined {
   const live = liveMountedContainers();
-  if (live.length > 1) throw mountError(`当前有多个 MetricCanvas 实例，请指定要下载${label}的挂载目标。`);
+  if (live.length > 1) {
+    throw mountError(`当前有多个 MetricCanvas 实例，请指定要下载${label}的挂载目标。`);
+  }
   return live[0] ? instances.get(live[0]) : undefined;
 }
 
-const NAV_CALLBACK_KEYS = ['resolveHref', 'resolveTargetInputs', 'replaceSearch', 'navigate', 'back'] as const;
+const NAV_CALLBACK_KEYS = [
+  'resolveHref',
+  'resolveTargetInputs',
+  'replaceSearch',
+  'navigate',
+  'back',
+] as const;
 
 function sameNavigationShape(
   left: RuntimeInput['navigation'],
   right: RuntimeInput['navigation'],
 ): boolean {
-  if (left === right) return true;
+  if (left === right) {
+    return true;
+  }
   return (
     NAV_CALLBACK_KEYS.every((key) => Boolean(left?.[key]) === Boolean(right?.[key])) &&
     left?.returnContext?.entryId === right?.returnContext?.entryId &&
@@ -166,7 +232,9 @@ function createForwardedNavigation(
       ? {
           returnContext: {
             entryId: current.returnContext.entryId,
-            ...(current.returnContext.label !== undefined ? { label: current.returnContext.label } : {}),
+            ...(current.returnContext.label !== undefined
+              ? { label: current.returnContext.label }
+              : {}),
             ...(current.returnContext.back
               ? { back: () => configuration.navigationInput?.returnContext?.back?.() }
               : {}),
@@ -175,12 +243,16 @@ function createForwardedNavigation(
       : {}),
   };
   for (const key of NAV_CALLBACK_KEYS) {
-    if (!current?.[key]) continue;
+    if (!current?.[key]) {
+      continue;
+    }
     (forwarded as Record<string, unknown>)[key] =
       key === 'resolveHref'
         ? (href: string) => configuration.navigationInput?.resolveHref?.(href) ?? href
         : (...args: unknown[]) =>
-            (configuration.navigationInput?.[key] as ((...a: unknown[]) => unknown) | undefined)?.(...args);
+            (configuration.navigationInput?.[key] as ((...a: unknown[]) => unknown) | undefined)?.(
+              ...args,
+            );
   }
   return browserNavigation(forwarded, browser);
 }
@@ -198,21 +270,31 @@ function readInput(input: RuntimeInput, configuration: MountConfiguration): Runt
 function createRuntimeHandle(attached: AttachedRuntime | undefined): RuntimeHandle {
   return {
     update(input) {
-      if (!attached) throw mountError('MetricCanvas 实例已销毁，不能再次更新。');
-      if ('onEvent' in input) attached.configuration.onEvent = input.onEvent;
+      if (!attached) {
+        throw mountError('MetricCanvas 实例已销毁，不能再次更新。');
+      }
+      if ('onEvent' in input) {
+        attached.configuration.onEvent = input.onEvent;
+      }
       attached.root.update(readInput(input, attached.configuration));
     },
     async downloadReport(options) {
-      if (!attached) throw mountError('MetricCanvas 实例已销毁，无法下载报告。');
+      if (!attached) {
+        throw mountError('MetricCanvas 实例已销毁，无法下载报告。');
+      }
       return attached.root.downloadReport(options);
     },
     async downloadReportPdf() {
-      if (!attached) throw mountError('MetricCanvas 实例已销毁，无法下载 PDF。');
+      if (!attached) {
+        throw mountError('MetricCanvas 实例已销毁，无法下载 PDF。');
+      }
       return attached.root.downloadReportPdf();
     },
     destroy() {
       const instance = attached;
-      if (!instance) return;
+      if (!instance) {
+        return;
+      }
       attached = undefined;
       instance.configuration.onEvent = undefined;
       instance.configuration.navigationInput = undefined;
@@ -223,14 +305,11 @@ function createRuntimeHandle(attached: AttachedRuntime | undefined): RuntimeHand
       } finally {
         instance.host.remove();
       }
-    }
+    },
   };
 }
 
-export function mount(
-  target: string | HTMLElement,
-  options: MountOptions
-): RuntimeHandle {
+export function mount(target: string | HTMLElement, options: MountOptions): RuntimeHandle {
   const container = resolveTarget(target);
   const existing = instances.get(container);
   if (existing) {
@@ -263,8 +342,8 @@ export function mount(
         onEvent: (event: RuntimeEvent) => {
           const { onEvent } = configuration;
           onEvent?.(event);
-        }
-      }
+        },
+      },
     }) as EmbedRootExports;
   } catch (cause) {
     host.remove();
@@ -272,21 +351,36 @@ export function mount(
   }
 
   const containerRef = new WeakRef(container);
-  const handle = createRuntimeHandle({ container, containerRef, host, root, configuration });
+  const handle = createRuntimeHandle({
+    container,
+    containerRef,
+    host,
+    root,
+    configuration,
+  });
   instances.set(container, {
     handle,
     update(nextOptions) {
       configuration.onEvent = nextOptions.onEvent;
       handle.update(nextOptions);
-    }
+    },
   });
   mountedContainers.add(containerRef);
   return handle;
 }
 
 const OPTIONAL_INPUT_KEYS = [
-  'displayInputs', 'displayDictionaries', 'sortOrders', 'valueSets', 'regionMap',
-  'execution', 'filterEditing', 'dataGateway', 'aiSummary', 'locale', 'headerSharedState',
+  'displayInputs',
+  'displayDictionaries',
+  'sortOrders',
+  'valueSets',
+  'regionMap',
+  'execution',
+  'filterEditing',
+  'dataGateway',
+  'aiSummary',
+  'locale',
+  'headerSharedState',
 ] as const;
 
 function runtimeInput(input: RuntimeInput, navigation: RuntimeInput['navigation']): RuntimeInput {
@@ -299,28 +393,37 @@ function runtimeInput(input: RuntimeInput, navigation: RuntimeInput['navigation'
     initialSearch: resolveInitialSearch(input.initialSearch, window.location),
   };
   for (const key of OPTIONAL_INPUT_KEYS) {
-    if (input[key] !== undefined) (next as unknown as Record<string, unknown>)[key] = input[key];
+    if (input[key] !== undefined) {
+      (next as unknown as Record<string, unknown>)[key] = input[key];
+    }
   }
   return next;
 }
 
-
 function queryShadowMatches(selector: string, root: ParentNode, matches: Set<Element>): void {
   for (const element of root.querySelectorAll('*')) {
     const shadow = element.shadowRoot;
-    if (!shadow || (element instanceof HTMLElement && 'metriccanvasRuntime' in element.dataset)) continue;
-    for (const hit of shadow.querySelectorAll(selector)) matches.add(hit);
+    if (!shadow || (element instanceof HTMLElement && 'metriccanvasRuntime' in element.dataset)) {
+      continue;
+    }
+    for (const hit of shadow.querySelectorAll(selector)) {
+      matches.add(hit);
+    }
     queryShadowMatches(selector, shadow, matches);
   }
 }
 
 function queryTargetMatches(selector: string): Element[] {
   const light = document.querySelectorAll(selector);
-  if (light.length > 0) return Array.from(light);
+  if (light.length > 0) {
+    return Array.from(light);
+  }
   const matches = new Set<Element>();
   queryShadowMatches(selector, document, matches);
   for (const container of liveMountedContainers()) {
-    if (container.isConnected && container.matches(selector)) matches.add(container);
+    if (container.isConnected && container.matches(selector)) {
+      matches.add(container);
+    }
   }
   return Array.from(matches);
 }
@@ -362,6 +465,10 @@ function mountError(message: string): Error {
 
 export { ExportViewError } from '@metriccanvas/engine';
 
-export type { AiSummaryGenerate, AiSummaryContextInfo, AiSummaryDataSource } from '@metriccanvas/engine/ui';
+export type {
+  AiSummaryGenerate,
+  AiSummaryContextInfo,
+  AiSummaryDataSource,
+} from '@metriccanvas/engine/ui';
 
-export {withOperationMapRegion,type OperationMapRegionAdapter} from '@metriccanvas/engine';
+export { withOperationMapRegion, type OperationMapRegionAdapter } from '@metriccanvas/engine';

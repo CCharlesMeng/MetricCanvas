@@ -6,7 +6,13 @@
   import Icon from '../date-picker/DatePickerIcon.svelte';
 
   const readUi = useUiMessages();
-  let { open, title, children, footer, onclose }: {
+  let {
+    open,
+    title,
+    children,
+    footer,
+    onclose,
+  }: {
     open: boolean;
     title: string;
     children: Snippet;

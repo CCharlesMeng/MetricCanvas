@@ -9,7 +9,11 @@ function rectsOverlap(a: RectBox, b: RectBox): boolean {
   return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 }
 
-function collectVisibleBounds(target: HTMLElement, ancestors: readonly HTMLElement[], view: Window): RectBox {
+function collectVisibleBounds(
+  target: HTMLElement,
+  ancestors: readonly HTMLElement[],
+  view: Window,
+): RectBox {
   const visible: RectBox = { left: 0, top: 0, right: view.innerWidth, bottom: view.innerHeight };
   for (const node of ancestors) {
     const style = view.getComputedStyle(node);
@@ -38,18 +42,28 @@ function isTargetVisible(cell: DOMRect, visible: RectBox): boolean {
 }
 
 function overlapsOpenPopup(target: HTMLElement, actions: HTMLElement, candidate: RectBox): boolean {
-  const popups = target.querySelectorAll<HTMLElement>(':popover-open, details[open] > .overflow-panel');
+  const popups = target.querySelectorAll<HTMLElement>(
+    ':popover-open, details[open] > .overflow-panel',
+  );
   for (const popup of popups) {
-    if (popup === actions || actions.contains(popup)) continue;
+    if (popup === actions || actions.contains(popup)) {
+      continue;
+    }
     const rect = popup.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) continue;
-    if (rectsOverlap(candidate, rect)) return true;
+    if (rect.width <= 0 || rect.height <= 0) {
+      continue;
+    }
+    if (rectsOverlap(candidate, rect)) {
+      return true;
+    }
   }
   return false;
 }
 
 function hideIfOpen(actions: HTMLElement): void {
-  if (actions.matches(':popover-open')) actions.hidePopover();
+  if (actions.matches(':popover-open')) {
+    actions.hidePopover();
+  }
 }
 
 /**
@@ -62,25 +76,41 @@ export function observeSelectionActions(target: HTMLElement, actions: HTMLElemen
   let frame = 0;
   let disposed = false;
   const ancestors: HTMLElement[] = [];
-  for (let node = target.parentElement; node; node = node.parentElement) ancestors.push(node);
+  for (let node = target.parentElement; node; node = node.parentElement) {
+    ancestors.push(node);
+  }
 
   function update() {
     frame = 0;
-    if (disposed || !target.isConnected || !actions.isConnected) return;
+    if (disposed || !target.isConnected || !actions.isConnected) {
+      return;
+    }
     const visible = collectVisibleBounds(target, ancestors, view);
     const cell = target.getBoundingClientRect();
     if (!isTargetVisible(cell, visible)) {
       hideIfOpen(actions);
       return;
     }
-    if (!actions.matches(':popover-open')) actions.showPopover();
+    if (!actions.matches(':popover-open')) {
+      actions.showPopover();
+    }
     actions.style.maxWidth = `${Math.max(0, visible.right - visible.left - 8)}px`;
     const box = actions.getBoundingClientRect();
     const above = cell.top - box.height - 6;
     const preferred = above >= visible.top ? above : cell.bottom + 6;
-    const left = Math.max(visible.left + 4, Math.min(cell.right - box.width, visible.right - box.width - 4));
+    const left = Math.max(
+      visible.left + 4,
+      Math.min(cell.right - box.width, visible.right - box.width - 4),
+    );
     const top = Math.max(visible.top, Math.min(preferred, visible.bottom - box.height));
-    if (overlapsOpenPopup(target, actions, { left, top, right: left + box.width, bottom: top + box.height })) {
+    if (
+      overlapsOpenPopup(target, actions, {
+        left,
+        top,
+        right: left + box.width,
+        bottom: top + box.height,
+      })
+    ) {
       hideIfOpen(actions);
       return;
     }
@@ -90,11 +120,15 @@ export function observeSelectionActions(target: HTMLElement, actions: HTMLElemen
   }
 
   function schedule() {
-    if (!disposed && !frame) frame = view.requestAnimationFrame(update);
+    if (!disposed && !frame) {
+      frame = view.requestAnimationFrame(update);
+    }
   }
 
   const observer = new ResizeObserver(schedule);
-  for (const node of [target, actions, ...ancestors]) observer.observe(node);
+  for (const node of [target, actions, ...ancestors]) {
+    observer.observe(node);
+  }
   view.addEventListener('scroll', schedule, true);
   view.addEventListener('resize', schedule);
   target.addEventListener('toggle', schedule, true);
@@ -109,6 +143,8 @@ export function observeSelectionActions(target: HTMLElement, actions: HTMLElemen
     target.removeEventListener('toggle', schedule, true);
     target.removeEventListener('click', schedule);
     view.cancelAnimationFrame(frame);
-    if (actions.isConnected) hideIfOpen(actions);
+    if (actions.isConnected) {
+      hideIfOpen(actions);
+    }
   };
 }
