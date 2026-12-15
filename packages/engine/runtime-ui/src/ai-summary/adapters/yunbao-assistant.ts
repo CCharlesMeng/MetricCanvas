@@ -9,7 +9,7 @@ export async function generate(
   question: string,
   contextInfo: AiSummaryContextInfo,
 ): Promise<string> {
-  await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 1200));
+  await new Promise((resolve): ReturnType<typeof setTimeout> => setTimeout(resolve, 1200));
   const dates = Object.values(contextInfo.timeFilters)
     .map((value): string => {
       if (value.type === 'timePoint') {

@@ -176,7 +176,7 @@ export async function withReportView<T>(
 }
 async function waitForPendingTables(target: HTMLElement, signal: AbortSignal): Promise<void> {
   while (target.querySelector('[data-export-table-pending="true"]')) {
-    await abortable(new Promise<void>((resolve): NodeJS.Timeout => setTimeout(resolve, 0)), signal);
+    await abortable(new Promise<void>((resolve): ReturnType<typeof setTimeout> => setTimeout(resolve, 0)), signal);
   }
 }
 async function mountExportViewSteps(
