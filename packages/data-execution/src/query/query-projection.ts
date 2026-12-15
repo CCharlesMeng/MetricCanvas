@@ -90,7 +90,7 @@ function protectedQueryNames(
 }
 
 function complexDimensions(value: unknown): boolean {
-  return Array.isArray(value) && value.some((dimension) => typeof dimension !== 'string');
+  return Array.isArray(value) && value.some((dimension: unknown) => typeof dimension !== 'string');
 }
 
 function requiresWholeQuery(query: DqeQueryDefinition): boolean {
@@ -186,12 +186,14 @@ export function presentationQuerySources(
     }
   }
   return new Map(
-    [...projected.sources].map(([id, source]) => [
-      id,
-      projected.full.has(id) || !metrics.has(id) || !projected.required.has(id)
-        ? source
-        : projectQuery(source, projected.required.get(id)!),
-    ]),
+    [...projected.sources].map(([id, source]) => {
+      const fields = projected.required.get(id);
+      const projectedSource =
+        projected.full.has(id) || !metrics.has(id) || !fields
+          ? source
+          : projectQuery(source, fields);
+      return [id, projectedSource];
+    }),
   );
 }
 

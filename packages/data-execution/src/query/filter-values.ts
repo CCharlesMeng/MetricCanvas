@@ -244,7 +244,10 @@ function rangeInitial(
   now: Date,
 ): FilterValue | undefined {
   if (decl.display === 'modes') {
-    return { type: 'timeRange', ...initialModeRange(decl, decl.defaultMode!, now) };
+    if (!decl.defaultMode) {
+      throw new Error('时间模式未配置');
+    }
+    return { type: 'timeRange', ...initialModeRange(decl, decl.defaultMode, now) };
   }
   if (!decl.default || isFinalizationDefault(decl.default)) {
     return;

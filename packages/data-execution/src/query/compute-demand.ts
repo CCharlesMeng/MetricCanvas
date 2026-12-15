@@ -12,9 +12,9 @@ export function referencedStrings(value: unknown, found = new Set<string>()): Se
   if (typeof value === 'string') {
     found.add(value);
   } else if (Array.isArray(value)) {
-    value.forEach((item) => referencedStrings(item, found));
+    value.forEach((item: unknown) => referencedStrings(item, found));
   } else if (value && typeof value === 'object') {
-    Object.values(value).forEach((item) => referencedStrings(item, found));
+    Object.values(value).forEach((item: unknown) => referencedStrings(item, found));
   }
   return found;
 }
@@ -95,12 +95,13 @@ function requiredOperators(
 
 function projectSource(source: DataSource, needed: Set<string>, demand: Demand): DataSource {
   const compute = requiredOperators(source, needed, demand);
+  const original = source.compute ?? [];
   for (const id of [...queryResultDependencies(source), ...definitionSourceIds(source)]) {
     requireSource(demand, id);
   }
   if (
-    compute.length === (source.compute ?? []).length &&
-    compute.every((operator, index) => operator === source.compute![index])
+    compute.length === original.length &&
+    compute.every((operator, index) => operator === original[index])
   ) {
     return source;
   }
@@ -110,7 +111,7 @@ function projectSource(source: DataSource, needed: Set<string>, demand: Demand):
     ),
   );
   const removed = new Set(
-    (source.compute ?? []).flatMap((operator) =>
+    original.flatMap((operator) =>
       operator.op === 'joinAggregate'
         ? operator.values.map((value) => value.output).filter((output) => !outputs.has(output))
         : [],
@@ -130,13 +131,19 @@ function demandSize(demand: Demand): number {
   );
 }
 
+type ComputeProjection = {
+  sources: Map<string, DataSource>;
+  required: Map<string, Set<string>>;
+  full: Set<string>;
+};
+
 /** Fixed point over field needs, shared consumers, and transitive execution prerequisites. */
 export function projectComputeDemand(
   sources: ReadonlyMap<string, DataSource>,
   required: ReadonlyMap<string, Set<string>>,
   full: ReadonlySet<string>,
   views?: ReadonlyMap<string, TableQueryView>,
-) {
+): ComputeProjection {
   const demand: Demand = {
     fields: new Map([...required].map(([id, fields]) => [id, new Set(fields)])),
     full: new Set(full),

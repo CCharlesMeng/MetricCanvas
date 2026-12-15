@@ -216,7 +216,10 @@ export async function executePeriodAggregation(
   read: ReadQuery,
   signal?: AbortSignal,
 ): Promise<DataSnapshot> {
-  const config = query.periodAggregation!;
+  const config = query.periodAggregation;
+  if (!config) {
+    return invalid('缺少期间聚合配置');
+  }
   return withAbortSignals([signal, AbortSignal.timeout(MIN_DQE_TIMEOUT_MS)], async (bounded) => {
     const groups = new Map<string, Accumulator>();
     let count = 0;

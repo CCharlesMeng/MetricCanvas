@@ -45,7 +45,10 @@ function merge(previous: Predicate | undefined, value: Predicate): Predicate | u
       });
     }
     const bounds = stringBounds(previous.value, value.value);
-    return bounds ? { ...value, value: { from: bounds.from!, to: bounds.to! } } : undefined;
+    if (bounds?.from === undefined || bounds.to === undefined) {
+      return undefined;
+    }
+    return { ...value, value: { from: bounds.from, to: bounds.to } };
   }
   if (previous.target === 'metricRange' && value.target === 'metricRange') {
     const bounds = numericBounds(previous, value);
@@ -104,9 +107,10 @@ function intersectPredicates(
 ): EffectiveQuery['filterValues'] | undefined {
   const merged = new Map<string, Predicate>();
   for (const candidate of predicates) {
+    // A cleared control contributes no constraint.
     if (candidate.target === 'dimension' && !candidate.values.length) {
       continue;
-    } // cleared control
+    }
     const value = merge(merged.get(key(candidate)), structuredClone(candidate));
     if (!value) {
       return;

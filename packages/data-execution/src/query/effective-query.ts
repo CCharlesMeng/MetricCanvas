@@ -119,8 +119,7 @@ export function composeEffectiveQuery(
     ) {
       continue;
     }
-    const metric = selectedMetric(target, values);
-    filterValues.push(...bindingPredicates(target, value, metric, binding));
+    filterValues.push(...bindingPredicates(target, value, values, binding));
   }
   const tableFilters: EffectiveQuery['filterValues'] = [];
   // Header fields without queryField mappings cannot be pushed down.
@@ -203,7 +202,7 @@ function validateOverrideBindings(
 function bindingPredicates(
   binding: FilterBinding,
   value: FilterValue | undefined,
-  metric: string | undefined,
+  values: FilterValues,
   context: QueryBinding,
 ): Predicates {
   switch (binding.target) {
@@ -238,8 +237,10 @@ function bindingPredicates(
         : [];
     case 'boolean':
       return booleanPredicates(binding, value);
-    case 'numberRange':
-      return value?.type === 'numberRange' ? metricRangePredicates(metric!, value) : [];
+    case 'numberRange': {
+      const metric = selectedMetric(binding, values);
+      return value?.type === 'numberRange' ? metricRangePredicates(metric, value) : [];
+    }
   }
 }
 
@@ -262,7 +263,7 @@ function timePredicates(
   context: QueryBinding,
 ): Predicates {
   if (binding.periodComparison) {
-    return comparisonPredicates(binding, value, context);
+    return comparisonPredicates(binding, binding.periodComparison, value, context);
   }
   if (binding.periodPolicy) {
     if (value?.type !== 'timeRange' || !value.selection) {
@@ -500,10 +501,10 @@ function unrestrictedDimension(
     enabled.every((option) => value.values.includes(option.value))
   );
 }
-function selectedMetric(binding: FilterBinding, values: FilterValues): string | undefined {
-  if (binding.target !== 'numberRange') {
-    return undefined;
-  }
+function selectedMetric(
+  binding: Extract<FilterBinding, { target: 'numberRange' }>,
+  values: FilterValues,
+): string {
   let metric = binding.metric;
   if (binding.metricByFilter) {
     const filterValue = values.get(binding.metricByFilter.filterId);
@@ -518,6 +519,7 @@ function selectedMetric(binding: FilterBinding, values: FilterValues): string | 
 
 function comparisonPredicates(
   binding: Extract<FilterBinding, { target: 'time' }>,
+  comparison: NonNullable<typeof binding.periodComparison>,
   value: FilterValue | undefined,
   context: QueryBinding,
 ): Predicates {
@@ -526,7 +528,7 @@ function comparisonPredicates(
   }
   const range = resolvePeriodComparison(
     { ...value, selection: value.selection },
-    binding.periodComparison!,
+    comparison,
     context.displayInputs,
     context.filterRevision,
   );
@@ -534,11 +536,11 @@ function comparisonPredicates(
     {};
   if (binding.queryField) {
     target = { queryField: binding.queryField, valueFormat: binding.valueFormat };
-  } else if (binding.periodComparison!.fact) {
+  } else if (comparison.fact) {
     target = { period: 'day' as const };
   }
   const time =
-    !binding.queryField && !binding.periodComparison!.fact
+    !binding.queryField && !comparison.fact
       ? { from: range.from.slice(0, 7), to: range.to.slice(0, 7) }
       : range;
   return [{ target: 'time', ...target, value: time }];

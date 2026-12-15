@@ -47,10 +47,14 @@ export function timeFill(
   };
   const format = (index: number): string => {
     const date = month ? undefined : new Date(index * 86400000);
-    const year = month ? Math.floor(index / 12) : date!.getUTCFullYear();
-    const m = month ? (index % 12) + 1 : date!.getUTCMonth() + 1;
+    const year = date ? date.getUTCFullYear() : Math.floor(index / 12);
+    const m = date ? date.getUTCMonth() + 1 : (index % 12) + 1;
     const separator = operator.format === 'iso' ? '-' : '';
-    return `${String(year).padStart(4, '0')}${separator}${String(m).padStart(2, '0')}${month ? '' : separator + String(date!.getUTCDate()).padStart(2, '0')}`;
+    const parts = [String(year).padStart(4, '0'), String(m).padStart(2, '0')];
+    if (date) {
+      parts.push(String(date.getUTCDate()).padStart(2, '0'));
+    }
+    return parts.join(separator);
   };
   let from: number;
   let to: number;
