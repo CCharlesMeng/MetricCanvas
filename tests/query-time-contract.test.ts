@@ -52,8 +52,17 @@ describe('authoring and runtime query time contract', (): void => {
   });
 });
 
+interface InvalidTimeFixture {
+  dataSources: {
+    'invalid-time': {
+      source: { query: { body: EffectiveQuery['body'] } };
+      fields: EffectiveQuery['fieldMappings'];
+    };
+  };
+}
+
 it('executes the exact Playground rejection fixture before transport', async (): Promise<void> => {
-  const page = JSON.parse(
+  const page: InvalidTimeFixture = JSON.parse(
     readFileSync('pages/capabilities/authoring/authoring-capabilities.json', 'utf8'),
   );
   const source = page.dataSources['invalid-time'];

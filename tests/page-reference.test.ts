@@ -33,7 +33,9 @@ import {
 import { requiredMinorVersion, supportedVersions } from '../packages/page/src/version';
 
 const root = process.cwd();
-const bundle = JSON.parse(await readFile('metriccanvas-authoring/bundle.json', 'utf8'));
+const bundle: typeof import('../metriccanvas-authoring/bundle.json') = JSON.parse(
+  await readFile('metriccanvas-authoring/bundle.json', 'utf8'),
+);
 const skills: Array<{ id: string; entrypoint: string; referenceProjection?: string }> =
   bundle.skills ?? [{ id: 'metriccanvas-page-builder', entrypoint: bundle.skill.entrypoint }];
 const authorMap = JSON.parse(
@@ -86,8 +88,16 @@ const reference = await buildPageReference(
   versionPolicy.current,
 );
 
+interface ReferenceIndex {
+  semanticGaps: Record<'fields' | 'enums' | 'examples' | 'branches', JsonObject[]>;
+  branchCoverage: Array<{ schemaPointer: string; negativeWitness?: { file: string } }>;
+  exampleCoverage: Array<Parameters<typeof expectExampleComponent>[1]>;
+  nodes: Array<{ pointer: string }>;
+  components: Array<{ type: string }>;
+}
+
 function expectProjectedExample(content: string, actual: string, file: string): void {
-  const original = JSON.parse(content);
+  const original: JsonObject & { schemaVersion: string } = JSON.parse(content);
   if (
     String(original.schemaVersion).startsWith('6.') &&
     !original.iocHeader &&
@@ -113,7 +123,7 @@ function expectProjectedExample(content: string, actual: string, file: string): 
   if (!normalized.ok) {
     throw new Error(file);
   }
-  const projected = JSON.parse(actual);
+  const projected: JsonObject & { schemaVersion: string } = JSON.parse(actual);
   expect({ ...projected, schemaVersion: versionPolicy.current }, file).toEqual({
     ...normalized.document,
     schemaVersion: versionPolicy.current,
@@ -182,15 +192,16 @@ describe('页面参考手册生成与分发', (): void => {
     expect(JSON.stringify(document)).toBe(before);
   });
   it('退役参考全部保留在冻结来源', async (): Promise<void> => {
-    const manifest = JSON.parse(
-      await readFile(
-        'docs/archive/unified-authoring/2026-09-15-unified-authoring-s0-sources.json',
-        'utf8',
-      ),
-    );
+    const manifest: typeof import('../docs/archive/unified-authoring/2026-09-15-unified-authoring-s0-sources.json') =
+      JSON.parse(
+        await readFile(
+          'docs/archive/unified-authoring/2026-09-15-unified-authoring-s0-sources.json',
+          'utf8',
+        ),
+      );
     expect(manifest.files).toHaveLength(275);
     // Generated contract paths continue to evolve; verify the original bytes archived from sourceCommit.
-    const frozen = JSON.parse(
+    const frozen: Record<string, string> = JSON.parse(
       gunzipSync(
         await readFile(
           'docs/archive/authoring-foundation-2026-09/2026-09-15-unified-authoring-s0-frozen.json.gz',
@@ -256,7 +267,9 @@ describe('页面参考手册生成与分发', (): void => {
     expect((): ReturnType<typeof referenceNodes> => referenceNodes(schema, { ...authorMap, modules: {} })).toThrow('Unowned');
   });
   it('所有当前可达定义、组件和枚举都进入检索与文档，单独复制也无断链', async (): Promise<void> => {
-    const index = JSON.parse(requiredFixture(reference.get('index.json'), 'index.json'));
+    const index: ReferenceIndex = JSON.parse(
+      requiredFixture(reference.get('index.json'), 'index.json'),
+    );
     expect(index.semanticGaps.fields).toEqual([]);
     expect(index.semanticGaps.enums).toEqual([]);
     expect(index.semanticGaps.examples).toEqual([]);
@@ -265,12 +278,15 @@ describe('页面参考手册生成与分发', (): void => {
       index.branchCoverage.filter((b: { negativeWitness?: unknown }): unknown => b.negativeWitness),
     ).toHaveLength(Object.keys(authorMap.branchExceptions ?? {}).length);
     for (const example of index.exampleCoverage) {
-      const document = JSON.parse(requiredFixture(reference.get(example.file), 'reference entry'));
+      const document: JsonObject & { id: string; schemaVersion: string } = JSON.parse(
+        requiredFixture(reference.get(example.file), 'reference entry'),
+      );
       expectExampleComponent(document, example);
     }
     for (const [file, content] of inputs) {
       if (file.startsWith('page/conformance/invalid/')) {
-        const vector = JSON.parse(content);
+        const vector: { input: JsonObject; expected: Array<{ type: string; path: string }> } =
+          JSON.parse(content);
         expect(
           validate(vector.input).map(
             ({ type, path }): Pick<ReturnType<typeof validate>[number], 'type' | 'path'> => ({
@@ -282,7 +298,13 @@ describe('页面参考手册生成与分发', (): void => {
         ).toEqual(
           vector.expected.map(({ type, path }: { type: string; path: string }): { type: string; path: string } => ({ type, path })),
         );
-        const excerpt = JSON.parse(requiredFixture(reference.get(`errors/${path.posix.basename(file)}`), 'reference entry'));
+        const excerpt: { fullInput: string; expected: Array<{ paths: string[] }> } =
+          JSON.parse(
+            requiredFixture(
+              reference.get(`errors/${path.posix.basename(file)}`),
+              'reference entry',
+            ),
+          );
         expect(excerpt.fullInput, file).toBe(file);
         expect(
           new Set(excerpt.expected.flatMap((issue: { paths: string[] }): string[] => issue.paths)),
@@ -435,9 +457,10 @@ describe('页面参考手册生成与分发', (): void => {
 });
 
 it('standalone component examples retain the fixed controls required by their query graph', async (): Promise<void> => {
-  const source = JSON.parse(
-    await readFile('packages/page/fixtures/contract-valid/chart-local-filter-page.json', 'utf8'),
-  );
+  const source: typeof import('../packages/page/fixtures/contract-valid/chart-local-filter-page.json') =
+    JSON.parse(
+      await readFile('packages/page/fixtures/contract-valid/chart-local-filter-page.json', 'utf8'),
+    );
   const component = flattenPageComponents(source).find((c): boolean => c.type === 'mapChart');
   const map = minimalExample(source, component);
   expect(map).toBeDefined();
@@ -453,10 +476,16 @@ it('standalone component examples retain the fixed controls required by their qu
 
 it('missing-constant branch witnesses do not become the default component example', (): void => {
   for (const type of ['barChart', 'lineChart', 'pieChart', 'mapChart', 'gauge']) {
-    const example = JSON.parse(requiredFixture(reference.get(`examples/component-${type}.json`), 'reference entry'));
-    const component = requiredFixture(flattenPageComponents<{ type: string; props: Record<string, unknown> }>(
-      example,
-    ).find((c): boolean => c.type === type), `component-${type} example`);
+    const example: { sections: Array<{ components: Array<{ type: string; props: JsonObject }> }> } =
+      JSON.parse(
+        requiredFixture(reference.get(`examples/component-${type}.json`), 'reference entry'),
+      );
+    const component = requiredFixture(
+      flattenPageComponents<{ type: string; props: Record<string, unknown> }>(example).find(
+        (c): boolean => c.type === type,
+      ),
+      `component-${type} example`,
+    );
     const props = component.props as Record<string, unknown>;
     if (Object.hasOwn(props, 'value')) {
       expect(props.value).not.toBeNull();

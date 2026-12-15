@@ -18,7 +18,9 @@ import { type EffectiveQuery } from '../packages/page/src/query';
 import { createPartnerHealthPreview, partnerHealthResult } from './fixtures/partner-health/gateway';
 
 describe('partner-health-current-page', (): void => {
-  const document = JSON.parse(readFileSync('pages/partner-health.json', 'utf8'));
+  const document: typeof import('../pages/partner-health.json') = JSON.parse(
+    readFileSync('pages/partner-health.json', 'utf8'),
+  );
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -197,7 +199,8 @@ describe('partner-health-current-page', (): void => {
 describe('partner-health-interactions', (): void => {
   const parsePage = __m_parsePage_2;
   const path = 'pages/capabilities/table/table-joins-union-and-recovery.json';
-  const document = JSON.parse(readFileSync(path, 'utf8'));
+  const document: typeof import('../pages/capabilities/table/table-joins-union-and-recovery.json') =
+    JSON.parse(readFileSync(path, 'utf8'));
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -490,7 +493,7 @@ describe('partner-health-object-preview', (): void => {
 describe('partner-health-scores', (): void => {
   const parsePage = __m_parsePage_3;
   // 冻结原得分计算修订；当前业务页面由用户提供的完整新文档替换。
-  const document = JSON.parse(
+  const document: typeof import('./fixtures/partner-health-scoring.json') = JSON.parse(
     readFileSync(new URL('./fixtures/partner-health-scoring.json', import.meta.url), 'utf8'),
   );
   const parsed = parsePage(document);
@@ -504,7 +507,7 @@ describe('partner-health-scores', (): void => {
     'representative-comparison',
     'health-detail-region',
     'health-detail-representative',
-  ];
+  ] as const;
   const scoreValues = {
     'perception-willingness': 20,
     'perception-feedback': 4,

@@ -12,7 +12,33 @@ const script = resolve('.agents/skills/repair-page-metadata/scripts/inspect-page
 const standaloneValidator = resolve(
   'metriccanvas-authoring/skill/metriccanvas-local-authoring/scripts/cli.mjs',
 );
-const sample = JSON.parse(
+interface NavigationFixture {
+  id: string;
+  schemaVersion: string;
+  sections: {
+    0: {
+      components: {
+        0: {
+          props: {
+            actions: {
+              0: {
+                navigate: {
+                  href: string;
+                  query?: Record<
+                    string,
+                    { source: string; field?: string; id?: string; part?: string }
+                  >;
+                };
+              };
+            };
+          };
+        };
+      };
+    };
+  };
+}
+
+const sample: NavigationFixture = JSON.parse(
   readFileSync('packages/page/fixtures/contract-valid/url-navigation-page.json', 'utf8'),
 );
 afterAll((): void => rmSync(folder, { recursive: true, force: true }));

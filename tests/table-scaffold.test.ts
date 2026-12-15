@@ -10,9 +10,10 @@ import { parsePage } from '../packages/page/src/index';
 import { lintPageTables } from '../packages/page/src/lint/table-linter';
 
 const repoRoot = resolve(import.meta.dirname, '..');
-const authoringSchema = JSON.parse(
-  readFileSync(resolve(repoRoot, 'contracts/metriccanvas/page/schema.authoring.json'), 'utf8'),
-);
+const authoringSchema: typeof import('../contracts/metriccanvas/page/schema.authoring.json') =
+  JSON.parse(
+    readFileSync(resolve(repoRoot, 'contracts/metriccanvas/page/schema.authoring.json'), 'utf8'),
+  );
 const validateAuthoring = new Ajv({ allErrors: true, strict: false }).compile(authoringSchema);
 
 describe('deterministic table.scaffold builder (Phase 2)', (): void => {

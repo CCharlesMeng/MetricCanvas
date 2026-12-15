@@ -283,6 +283,15 @@ describe('relay-eval cases & scorer', (): void => {
   });
 });
 
+type OpportunityFixture = {
+  sections: { 0: { components: { 0: { props: { filterIds: string[] } } } } };
+  filters: Array<{ id: string }>;
+  dataSources: Record<
+    string,
+    { source: { initial?: { rows: object[] }; query: { filterBindings: Record<string, object> } } }
+  >;
+};
+
 describe('Dashboard EDD evidence and repeat accounting', (): void => {
   const caseDef = IOC_REAL_BENCHMARK[3];
   const plan = {
@@ -295,7 +304,9 @@ describe('Dashboard EDD evidence and repeat accounting', (): void => {
   };
   const interaction = { status: 'pass' as const, evidence: 'synthetic/interaction' };
   function control(range = true): ReturnType<typeof scoreCaseOutput> {
-    const doc = JSON.parse(readFileSync(IOC_REAL_SOURCE_PAGES.opportunityList, 'utf8'));
+    const doc: OpportunityFixture = JSON.parse(
+      readFileSync(IOC_REAL_SOURCE_PAGES.opportunityList, 'utf8'),
+    );
     const ids: string[] = doc.sections[0].components[0].props.filterIds;
     ids.splice(0, 2, 'key-office', 'mtime');
     if (!range) {

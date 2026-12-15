@@ -58,7 +58,7 @@ import { fieldValue } from '../packages/engine/widgets/src/shared/component-data
 
 describe('partner-health-union', (): void => {
   // 冻结的2026-11-02计分/仿真契约回归；不作为已迁移业务页当前口径的验收。
-  const document = JSON.parse(
+  const document: typeof import('./fixtures/partner-health/page-20261102.json') = JSON.parse(
     readFileSync('tests/fixtures/partner-health/page-20261102.json', 'utf8'),
   );
   const parsed = parsePage(document);
@@ -167,7 +167,7 @@ describe('partner-health-union', (): void => {
         },
       };
       expect(partnerHealthUnionGateway('partner-health', real)).toBe(real);
-      const preview = JSON.parse(
+      const preview: { dataSources: Record<string, object>; sections: object[] } = JSON.parse(
         readFileSync(
           'apps/playground/fixtures/organization-union/partner-health-union-null-probe.json',
           'utf8',
@@ -664,7 +664,7 @@ describe('partner-health-http', (): void => {
 describe('partner-health-overview', (): void => {
   const parsePage = __m_parsePage_3;
   // 冻结的2026-11-02计分/仿真契约回归；不作为已迁移业务页当前口径的验收。
-  const document = JSON.parse(
+  const document: typeof import('./fixtures/partner-health/page-20261102.json') = JSON.parse(
     readFileSync('tests/fixtures/partner-health/page-20261102.json', 'utf8'),
   );
   const parsed = parsePage(document);
@@ -814,7 +814,9 @@ describe('partner-health-overview', (): void => {
 
 describe('partner-health-preview', (): void => {
   // 冻结原得分计算修订；用户覆盖业务页面不应改变已有计算能力的回归输入。
-  const document = JSON.parse(readFileSync('tests/fixtures/partner-health-scoring.json', 'utf8'));
+  const document: typeof import('./fixtures/partner-health-scoring.json') = JSON.parse(
+    readFileSync('tests/fixtures/partner-health-scoring.json', 'utf8'),
+  );
   const parsed = parsePage(document);
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
