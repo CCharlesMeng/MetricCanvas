@@ -14,6 +14,7 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   RULES,
+  RULESET_VERSION,
   analyze,
   categoryOf,
   inScope,
@@ -297,6 +298,7 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
     'tools/scripts/check-coding-standard.mjs',
     'tools/scripts/check-coding-standard.test.mjs',
     'tools/scripts/coding-standard-syntax.mjs',
+    'tools/scripts/coding-standard-layout.mjs',
   ]) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
@@ -342,6 +344,29 @@ test('保留未扫描路径和小数字面量原始写法', () => {
   assert.equal(fresh('const a = .5;', 'const a = .50;').length, 1);
 });
 
+function verifyReviewCli(run, cwd, b) {
+  writeFileSync(b, 'if (ready) run();');
+  const notes = join(cwd, 'notes');
+  mkdirSync(notes);
+  for (let i = 0; i < 51; i++) {
+    writeFileSync(join(notes, String(i) + '.md'), '');
+  }
+  const reviewOnly = run();
+  assert.equal(reviewOnly.status, 0, reviewOnly.stderr);
+  const preview = JSON.parse(reviewOnly.stdout);
+  assert.equal(preview.ruleset, RULESET_VERSION);
+  assert.deepEqual(
+    preview.hints.map((row) => [row.rule, row.file, row.col]),
+    [
+      ['directory-size', 'notes/', 1],
+      ['control-braces', 'b.ts', 12],
+    ],
+  );
+  writeFileSync(b, 'if (ready) { run(); }');
+  rmSync(join(notes, '50.md'));
+  assert.deepEqual(JSON.parse(run().stdout).hints, []);
+}
+
 test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文件，拒绝空基线', (t) => {
   const cwd = mkdtempSync(join(ROOT, 'node_modules', 'r10-test-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
@@ -360,13 +385,15 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
   copyFileSync(SCRIPT, script);
   const syntax = 'tools/scripts/coding-standard-syntax.mjs';
   copyFileSync(join(ROOT, syntax), join(cwd, syntax));
+  const layout = 'tools/scripts/coding-standard-layout.mjs';
+  copyFileSync(join(ROOT, layout), join(cwd, layout));
   const a = join(cwd, 'a.ts');
   const b = join(cwd, 'b.ts');
   const c = join(cwd, 'c.ts');
   writeFileSync(a, 'var a = 1;');
   writeFileSync(b, 'let a = 1;');
   assert.equal(run().status, 2);
-  git('add', 'a.ts', 'b.ts', syntax, 'tools/scripts/check-coding-standard.mjs');
+  git('add', 'a.ts', 'b.ts', syntax, layout, 'tools/scripts/check-coding-standard.mjs');
   git('commit', '-m', 'base');
   renameSync(a, c);
   assert.equal(run().status, 0);
@@ -381,6 +408,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
     JSON.parse(result.stdout).hard.map((row) => row.file),
     ['b.ts'],
   );
+  verifyReviewCli(run, cwd, b);
   const path = '中文.ts';
   const invalid = join(cwd, path);
   writeFileSync(invalid, '\uFEFF// 保留 BOM 和合法的替代字符 \uFFFD');
@@ -518,4 +546,227 @@ test('创作源码与手写契约覆盖 Biome 排除的语法，生成脚本留�
   assert.equal(categoryOf('metriccanvas-authoring/core/data/x.ts'), 'product');
   assert.equal(inScope('metriccanvas-authoring/scripts/page-validation-bridge.mjs'), false);
   assert.equal(inScope('metriccanvas-authoring/skill/example/scripts/cli.mjs'), false);
+});
+
+function review(text, rule, file = 'probe.ts') {
+  return scan(new Map([[file, text]])).filter((row) => row.rule === rule);
+}
+
+test('v5 目录直接子项包含未扫描路径，嵌套目录计一次，区分 50 与 51', () => {
+  const tree = new Map([['src/sub/file.ts', 'run();']]);
+  const paths = new Set(tree.keys());
+  for (let i = 0; i < 49; i++) {
+    paths.add('src/' + i + '.json');
+  }
+  paths.add('src/sub/path/image.svg');
+  assert.deepEqual(scan(tree, paths), []);
+  paths.add('src/final.md');
+  const rows = scan(tree, paths);
+  assert.deepEqual(
+    rows.map((r) => [r.file, r.rule, r.level, r.detail]),
+    [['src/', 'directory-size', 'hint', '51']],
+  );
+  assert.deepEqual(newFindings(rows, scan(tree, paths)), []);
+  paths.add('src/new.txt');
+  assert.equal(newFindings(rows, scan(tree, paths))[0].detail, '52');
+});
+
+test('v5 函数总行与有效语句行独立统计，扣除注释、空行和内部实现', () => {
+  const body = (n) => 'function f() {\n' + '  run();\n'.repeat(n) + '}';
+  assert.deepEqual(review(body(50), 'function-code-lines'), []);
+  assert.equal(review(body(51), 'function-code-lines')[0].detail, '51');
+  const long = (n) => 'function f() {\n' + '  // note\n'.repeat(n) + '}';
+  assert.deepEqual(review(long(98), 'function-lines'), []);
+  assert.equal(review(long(99), 'function-lines')[0].detail, '101');
+  assert.deepEqual(review(long(99), 'function-code-lines'), []);
+  const inner = 'function outer() {\n' + body(105) + '\n}';
+  for (const id of ['function-lines', 'function-code-lines']) {
+    assert.deepEqual(
+      review(inner, id).map((r) => r.line),
+      [2],
+    );
+  }
+  assert.deepEqual(
+    review('function f() {\n' + '  run(); use();\n'.repeat(50) + '}', 'function-code-lines'),
+    [],
+  );
+});
+
+test('v5 语句块、关键字、运算符及列表的定位和例外', () => {
+  for (const [id, bad, needle, good] of [
+    ['control-braces', 'if (a) go(); else { quit(); }', 'go', 'if (a) {} else if (b) {}'],
+    ['control-braces', 'for (;;) go();', 'go', 'for (;;) { go(); }'],
+    ['control-braces', 'do run(); while (x);', 'run', 'do {} while (x);'],
+    ['control-braces', 'while (ok) work();', 'work', 'while (ok) {}'],
+    ['opening-brace', 'function f()\n{}', '{', 'const cfg =\n  {};'],
+    ['opening-brace', 'if (x)\n{}', '{', 'if (x) // why\n{}'],
+    ['joined-clause', 'if (a) {}\nelse {}', 'else', 'if (a) {} else {}'],
+    ['joined-clause', 'try {}\ncatch (e) {}', 'catch', 'try {} // reason\ncatch (e) {}'],
+    ['operator-break', 'a\n  + b;', '+', 'a +\n  b;'],
+    ['keyword-space', 'if(x) {}', '(', 'if (x) {}'],
+    ['operator-space', 'a+b;', '+', '-a + -b;'],
+    ['separator-space', 'call(a,b);', ',', 'call(a, b);'],
+    ['explicit-semicolon', 'run()\n', ')', 'run();'],
+    ['trailing-comma', 'const a = [\n  one\n];', 'one', 'const a = [\n  one,\n];'],
+    ['trailing-comma', 'call(\n  one\n);', 'one', 'function f(\n  ...args: string[]\n) {}'],
+    [
+      'default-parameter-order',
+      'function f(a = 0, b) {}',
+      'a =',
+      'function f(a, b = 1, ...rest) {}',
+    ],
+    ['logical-grouping', 'a || b && c;', '&&', 'a || (b && c);'],
+  ]) {
+    const at = bad.indexOf(needle);
+    const lines = bad.slice(0, at).split('\n');
+    assert.deepEqual(
+      review(bad, id).map((r) => [r.line, r.col, r.level]),
+      [[lines.length, lines.at(-1).length + 1, 'hint']],
+      id + ' ' + bad,
+    );
+    assert.deepEqual(review(good, id), [], id + ' ' + good);
+  }
+  for (const source of ['x\n  .y();', 'const x = -a;', 'a?.b<T>(value);']) {
+    for (const id of ['operator-break', 'operator-space']) {
+      assert.deepEqual(review(source, id), []);
+    }
+  }
+});
+
+test('v5 注释、指令和物理行保留模板字面量与正则内容', () => {
+  const text = [
+    '//brief',
+    '/*note*/',
+    '// TODO: check',
+    '/** docs */',
+    '/// <reference types="node" />',
+    '// -----',
+    'const s = "//TODO";',
+    'const url = /https?:\\/\\//;',
+  ].join('\n');
+  assert.deepEqual(
+    review(text, 'comment-space').map((r) => r.line),
+    [1, 2],
+  );
+  assert.deepEqual(
+    review(text, 'review-todo').map((r) => r.line),
+    [3],
+  );
+  const comment = '// ' + '@ts-';
+  for (const tag of ['ignore', 'expect-error', 'nocheck', 'check']) {
+    assert.equal(review(comment + tag, 'directive-reason').length, 1);
+    assert.deepEqual(review(comment + tag + ': legacy declaration', 'directive-reason'), []);
+  }
+  assert.equal(review(comment + 'ignore: reason', 'review-ts-ignore', 'x.svelte.ts').length, 0);
+  assert.equal(
+    review(
+      '<script lang="ts">' + comment + 'ignore: reason\n</script>',
+      'review-ts-ignore',
+      'X.svelte',
+    ).length,
+    1,
+  );
+  const template =
+    'const raw = ' +
+    String.fromCharCode(96) +
+    'a\n\t//TODO\n\n\n\nz' +
+    String.fromCharCode(96) +
+    ';';
+  for (const id of ['comment-space', 'review-todo', 'indentation', 'blank-lines']) {
+    assert.deepEqual(review(template, id), []);
+  }
+  assert.deepEqual(
+    review('  go();\n   run();\n\tgo();', 'indentation').map((r) => r.line),
+    [2, 3],
+  );
+  assert.deepEqual(review('a();\n\n\nb();', 'blank-lines'), []);
+  assert.equal(review('a();\n\n\n\nb();', 'blank-lines')[0].line, 4);
+  assert.equal(review('function f() {\n\n  run();\n}', 'block-padding')[0].line, 2);
+  assert.equal(review('// ' + '字'.repeat(158), 'line-width')[0].col, 161);
+  assert.deepEqual(review('// ' + '😀'.repeat(157), 'line-width'), []);
+});
+
+test('v5 字符串、属性、TS 成员和正则的语法边界', () => {
+  for (const [id, bad, good] of [
+    ['single-quotes', 'const s = "x";', 'const s = "don\'t";'],
+    [
+      'property-quotes',
+      "const a = { 'title': x };",
+      "const a = { 'x-y': x, ['title']: v, '1': z };",
+    ],
+    [
+      'property-shorthand',
+      'const item = { value: value };',
+      'const item = { name: value, __proto__: __proto__ };',
+    ],
+    [
+      'type-separator',
+      'interface A { a: number, b: string }',
+      'type A = { a: number; b: string };',
+    ],
+    ['type-separator', 'type A = {\n a: number\n};', 'interface A {\n a: number;\n}'],
+    ['complex-array', 'type Values = (A | B)[];', 'type Values = readonly T[];'],
+    ['regex-space', 'const r = /a  b/;', 'const r = /[  ]a {2}\\s\\s/;'],
+    ['regex-capture', 'const r = /(a)\\1/;', 'const r = /(?:a)(?<tag>b)(?=z)\\(x[()]/;'],
+  ]) {
+    assert.equal(review(bad, id).length, 1, id);
+    assert.deepEqual(review(good, id), [], id);
+  }
+  assert.deepEqual(review('const node = <div title="hello" />;', 'single-quotes', 'x.tsx'), []);
+  assert.deepEqual(review('({ value: value } = data);', 'property-shorthand'), []);
+});
+
+test('v5 Svelte 位置、模板括号、逐次增量与语句自动终止', () => {
+  const input =
+    '<script lang="ts">\r\n  if (x) go();\r\n</script>\r\n<button onclick={() => { if (ok) run(); }}>Go</button>';
+  const results = review(input, 'control-braces', 'P.svelte');
+  assert.deepEqual(
+    results.map((r) => [r.line, r.col]),
+    [
+      [2, 10],
+      [4, input.split('\n')[3].indexOf('run') + 1],
+    ],
+  );
+  assert.deepEqual(review(input, 'explicit-semicolon', 'P.svelte'), []);
+  assert.deepEqual(newFindings(results, review('\n' + input, 'control-braces', 'P.svelte')), []);
+  assert.deepEqual(review('go()\n  (input);', 'explicit-semicolon'), []);
+});
+
+test('v5 校准首尾空白、文档注释、代码注释与物理换行', () => {
+  assert.deepEqual(review('/**\n * text\n */\nconst n = 1;', 'indentation'), []);
+  assert.deepEqual(review('run();\n\n\n', 'blank-lines'), []);
+  assert.deepEqual(
+    review('// example: const a = 1;\n/** const b = 2; */', 'review-code-comment'),
+    [],
+  );
+  assert.equal(review('// const a = 1;', 'review-code-comment')[0].line, 1);
+  assert.deepEqual(review('run();\r'.repeat(2000), 'max-file-lines'), []);
+  assert.equal(review('run();\r'.repeat(2001), 'max-file-lines')[0].detail, '2001');
+  assert.equal(review('interface Item {\n\n  id: number;\n}', 'block-padding')[0].line, 2);
+});
+
+test('v5 括号、赋值和类型成员顺序覆盖明确语法位置', () => {
+  for (const [id, bad, good] of [
+    ['parenthesis-space', 'if ( flag ) {}', 'if (\n  flag\n) {}'],
+    ['parenthesis-space', 'call( x);', 'call(/* note */ x);'],
+    ['initializer-space', 'const x=1;', 'const x = -1;'],
+    ['member-order', 'class A { run() {} x = 1; }', 'class A { x = 1; constructor() {} run() {} }'],
+    [
+      'member-order',
+      'interface A { run(): void; id: number }',
+      'interface A { id: number; run(): void }',
+    ],
+  ]) {
+    assert.equal(review(bad, id).length, 1, id);
+    assert.deepEqual(review(good, id), [], id);
+  }
+  assert.deepEqual(review('function f(this: Ctx,{x},b,c,d,...rest) {}', 'max-params'), []);
+  assert.equal(review('function f(this: Ctx,{x},b,c,d,e,...rest) {}', 'max-params')[0].detail, '6');
+});
+
+test('v5 解构剩余项不建议非法尾逗号，声明标签不要求脚本分号', () => {
+  for (const text of ['([...rest\n] = list);', '({...rest\n} = source);']) {
+    assert.deepEqual(review(text, 'trailing-comma'), []);
+  }
+  assert.deepEqual(review('{const x = source}', 'explicit-semicolon', 'P.svelte'), []);
 });

@@ -1,6 +1,6 @@
 # R10 编码规范（增量检查）
 
-规则集 `r10-v4` 适用于JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
+规则集 `r10-v5` 适用于 JS、TS、JSX、TSX、Svelte 组件的实例脚本、模块脚本与模板表达式、工程脚本（`tools/`、根目录配置）及测试。门禁只拦截相对基线新增的硬规则命中，存量不批量改写。本地 lint 比较工作树与 HEAD，常规 CI 比较候选与本次变更基线。
 
 ## 命令
 
@@ -53,6 +53,23 @@ node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
 | `block-depth`、`callback-depth` | G.MET.03–04 在第五层报告。控制语句按条件、循环、switch、try 统计，else-if 同层，跨函数重计。回调按直接传入调用或构造器的实现统计，别名及跨函数传递需复核。 |
 | `enum-name`、`review-enum-bits` | G.ENU.01/03-TS 核对枚举成员大写下划线、反向映射、公开取值。仅数值组成的位运算需检视掩码，含引用的计算值由硬规则处理。 |
 
+## v5 补充检视
+
+下表的项目仅提示，命中后要核实例外。检查器不改写文件。格式化以 Biome 配置为准，操作符断行、尾逗号、引号和类型分隔符可能与格式化器行为冲突。批改前先实测连续两次格式化和 lint。
+
+| 条款 | 检视内容与边界 |
+|---|---|
+| G.PRJ.02–03 | `directory-size` 按 Git 路径统计直属文件和不同子目录，超过 50 项提示，含未扫描后缀，工作树还含未忽略的新文件。目录使用尾随斜线及 1 行 1 列作定位。核实生成归属再决定是否拆分。`max-file-lines` 保留 2000 行边界，末尾换行不额外计一行。 |
+| G.MET.01、06 | `function-lines` 从函数头到末尾，扣除内层实现单独占用的行，超过 100 行提示。`function-code-lines` 统计函数体中不同的执行语句起始行，排除空语句、块、接口、类型别名和内层实现，超过 50 行提示。这是业务有效行的估计，需人工复核多行表达式和框架代码。`default-parameter-order` 提示默认值之后仍有必传形参，不将剩余参数当必传。 |
+| G.CMT.02–03、G.CMT.01–02-TS、G.OTH.03 | `comment-space`、`review-todo` 和 `review-code-comment` 检查普通注释正文间隔、待办标记、疑似声明与返回语句。示例、文档和交付范围另审。`directive-reason` 提示四类 TS 指令同一行无理由文本，`review-ts-ignore` 补 Biome 未覆盖文件。已有消音禁令继续生效。 |
+| G.FMT.01–03、06–07 | `indentation` 提示代码行首制表符或奇数空格，不计算完整缩进层级。`line-width` 按原文件物理行的 Unicode 码点计数，超过 160 才提示，排版目标仍为 100。`operator-break` 只查二元操作符前换行。`joined-clause` 检查 else、catch 与前块同行，保留中间注释。`blank-lines` 及 `block-padding` 检查超过两行的连续留白、语句块和类型体首尾纯空白。 |
+| G.FMT.08–12 | `keyword-space`、`operator-space`、`initializer-space`、`separator-space`、`parenthesis-space` 分查控制关键字、二元运算、初始化、列表逗号和同行括号。单目、可选链、泛型和复杂对齐需另核。`control-braces`、`opening-brace` 检查条件及循环块和左括号换行，保留 else-if 链。`trailing-comma` 仅查多行收尾的对象、数组、实参与形参，排除剩余形参和解构剩余项。`explicit-semicolon` 检查可终止的语句，不能识别所有跨行调用意图。 |
+| G.TYP.04、G.OBJ.02–03 | `single-quotes` 提示普通双引号字符串，保留内含单引号和 JSX 属性。`property-quotes`、`property-shorthand` 提示对象标识符键及同名简写，排除解构赋值、计算键与改变原型语义的简写。 |
+| G.EXP.04–06 | `logical-grouping` 只查逻辑与、或直接混用。`regex-space`、`regex-capture` 检查正则字面量的连续空格和未命名捕获，后者附数字引用候选数。排除转义、字符类和 v 标志，构造器及外部替换引用需另审。 |
+| G.TYP.02–03、05-TS | `member-order` 按签名、字段、构造、取值、设值、方法提示顺序变化，保留重载并检查初始化依赖。`type-separator` 检查接口和类型字面量成员分号，单行末项建议省略，多行补齐。`complex-array` 提示联合、交叉、函数及对象字面量元素的数组，保留只读语义。 |
+
+`scan(tree, paths)` 和 CLI 默认含上表提示。直接调用 `analyze(file, text)` 保留既有单文件语法结果，传 `{ review: true }` 同时返回本表单文件提示。传入完整 Git 路径清单才能计算未扫描文件及子目录。新增检视项按所在行去首尾空白的摘要和细节逐次抵扣，移动行号不影响结果，改写同行内容可能触发复核。既有硬规则及提示继续用下列语法指纹。
+
 ## 比较口径
 
 - 命中按（规则、语法片段指纹、细节）计数，**同一文件内**与基线抵消：行号偏移、重排、空白/换行/注释变化、格式化器改写（数字与字符串按值归一，decimal-zero 单独保留原始字面量）都不算新增。
@@ -81,5 +98,5 @@ node tools/scripts/check-coding-standard.mjs [--head <提交>] [--list]
 
 ## 维护
 
-- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard-syntax.mjs`（含正反例）与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
+- 改规则：同步 `tools/scripts/check-coding-standard.mjs` 的 `RULES` 及其引用的 `coding-standard-syntax.mjs`（含正反例）、`coding-standard-layout.mjs`与本文，并递增规则集版本；`tools/scripts/check-coding-standard.test.mjs` 会校验每条硬规则的正反例，并用同版本规则复验检查器自身。
 - 撤回单条规则：在 `RULES` 中移除或把 `level` 改为 `hint`，无需改动其余门禁。

@@ -14,9 +14,10 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'svelte/compiler';
 import ts from 'typescript';
+import * as layout from './coding-standard-layout.mjs';
 import { SYNTAX_RULES } from './coding-standard-syntax.mjs';
 
-export const RULESET_VERSION = 'r10-v4';
+export const RULESET_VERSION = 'r10-v5';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const S = ts.SyntaxKind;
 
@@ -182,6 +183,7 @@ const FILE_LINES_RULE = 'max-file-lines';
 const HINT_IDS = new Set([
   ...RULES.filter((r) => r.level === 'hint').map((r) => r.id),
   FILE_LINES_RULE,
+  ...Object.keys(layout.REVIEW_MESSAGES),
 ]);
 
 // ---- 范围 -----------------------------------------------------------------
@@ -319,9 +321,8 @@ function fingerprint(node, ast) {
   return createHash('sha256').update(JSON.stringify(tokens)).digest('hex').slice(0, 24);
 }
 
-function applicableRules(file, typed) {
+function applicableRules(file, typed, covered) {
   const category = categoryOf(file);
-  const covered = BIOME_COVERED.test(file) && !AUTHORING_SOURCE.test(file);
   const nonProductComponent = file.endsWith('.svelte') && category !== 'product';
   return RULES.filter(
     (r) =>
@@ -332,22 +333,34 @@ function applicableRules(file, typed) {
 }
 
 /** 分析单个文件，返回 [{file,line,col,rule,level,detail,id}]。解析失败直接抛错（失败即关闭）。 */
-export function analyze(file, text) {
+export function analyze(file, text, { review = false } = {}) {
   const rows = [];
   const lineStarts = ts.computeLineStarts(text);
   const push = (rule, offset, id, detail = '') => {
     const { line, character } = ts.computeLineAndCharacterOfPosition(lineStarts, offset);
     rows.push({ file, line: line + 1, col: character + 1, rule, level: levelOf(rule), detail, id });
   };
-  const lineCount = lineStarts.length - Number(text.endsWith('\n'));
+  const lineCount = lineStarts.length - Number(/[\r\n\u2028\u2029]$/.test(text));
   if (lineCount > MAX_FILE_LINES) push(FILE_LINES_RULE, 0, 'size', String(lineCount));
+  const covered = BIOME_COVERED.test(file) && !AUTHORING_SOURCE.test(file);
+  const report = review && layout.reviewReporter(text, lineStarts, push);
   for (const block of sourceBlocks(file, text)) {
     const { ast, root, offset } = parseBlock(file, text, block);
-    const rules = applicableRules(file, block.typed);
+    const rules = applicableRules(file, block.typed, covered);
+    const checks = review
+      ? layout.createReview(ast, covered, block.expression === false, (rule, at, detail) =>
+          report(rule, offset + at, detail),
+        )
+      : undefined;
     const ctx = { ast };
     const visit = (n) => {
+      checks?.visit(n);
       for (const rule of rules) {
-        for (const hit of [rule.match(n, ctx) ?? []].flat()) {
+        const hits = rule.match(n, ctx);
+        if (!hits) {
+          continue;
+        }
+        for (const hit of Array.isArray(hits) ? hits : [hits]) {
           push(
             rule.id,
             offset + hit.at.getStart(ast),
@@ -361,14 +374,26 @@ export function analyze(file, text) {
       ts.forEachChild(n, visit);
     };
     visit(root);
+    checks?.finish();
   }
   return rows;
 }
 
 const levelOf = (rule) => (HINT_IDS.has(rule) ? 'hint' : 'hard');
 
-export function scan(tree) {
-  return [...tree].flatMap(([file, text]) => analyze(file, text));
+export function scan(tree, paths = tree.keys(), cache = new Map()) {
+  const rows = layout.directoryFindings(paths);
+  for (const [file, text] of tree) {
+    let item = cache.get(file);
+    if (item?.text !== text) {
+      item = { text, findings: analyze(file, text, { review: true }) };
+      cache.set(file, item);
+    }
+    for (const row of item.findings) {
+      rows.push(row);
+    }
+  }
+  return rows;
 }
 
 // ---- 增量比较 -------------------------------------------------------------
@@ -508,7 +533,7 @@ function countBy(rows) {
 
 const describe = (r) => {
   const rule = RULE_BY_ID.get(r.rule);
-  return `${r.file}:${r.line}:${r.col} [${r.rule}] ${rule?.message ?? '物理行数超过 2000，建议拆分'}`;
+  return `${r.file}:${r.line}:${r.col} [${r.rule}] ${rule?.message ?? layout.REVIEW_MESSAGES[r.rule] ?? '物理行数超过 2000，建议拆分'}`;
 };
 
 function loadTree(head, paths) {
@@ -532,7 +557,8 @@ export function run(argv) {
   const headPaths = new Set();
   const head = loadTree(opts.head, headPaths);
   if (!head.size) throw new Error('空扫描范围');
-  const rows = scan(head);
+  const cache = new Map();
+  const rows = scan(head, headPaths, cache);
   if (!opts.base) {
     const hard = rows.filter((r) => r.level === 'hard');
     console.log(
@@ -543,7 +569,11 @@ export function run(argv) {
         hints: countBy(rows.filter((r) => r.level === 'hint')),
       }),
     );
-    if (opts.list) for (const r of hard) console.log(describe(r));
+    if (opts.list) {
+      for (const r of rows) {
+        console.log(describe(r));
+      }
+    }
     return 0;
   }
   let base = resolveCommit(opts.base);
@@ -553,7 +583,8 @@ export function run(argv) {
     }).trim();
   const basePaths = new Set();
   const original = committedTree(base, basePaths);
-  const fresh = newFindings(scan(original), rows, { base: original, head, basePaths, headPaths });
+  const trees = { base: original, head, basePaths, headPaths };
+  const fresh = newFindings(scan(original, basePaths, cache), rows, trees);
   const result = {
     ruleset: RULESET_VERSION,
     base,
