@@ -35,7 +35,10 @@ function parsed(): { components: Component[]; data: MainDataSlots } {
 describe('ECharts 呈现合并', (): void => {
   it('按声明序补充重排后的柱系列，不污染基础 option 和数据', (): void => {
     const { components, data } = parsed();
-    const bar = components.find((component) => component.type === 'barChart');
+    const bar = components.find(
+      (component): component is Extract<typeof component, { type: 'barChart' }> =>
+        component.type === 'barChart',
+    );
     if (bar?.type !== 'barChart') {
       throw Error('fixture missing bar');
     }
@@ -46,9 +49,10 @@ describe('ECharts 呈现合并', (): void => {
       requiredFixture(bar.props.echartsOption, 'bar.props.echartsOption'),
       barSeriesOrder(bar.props),
     );
+    type SeriesStyle<T> = Extract<T, { itemStyle?: object }>['itemStyle'];
     expect(
       Array.isArray(merged.series) &&
-        merged.series.map((series) => [
+        merged.series.map((series): Array<typeof series.name | SeriesStyle<typeof series>> => [
           series.name,
           'itemStyle' in series ? series.itemStyle : undefined,
         ]),
@@ -113,7 +117,10 @@ describe('ECharts 呈现合并', (): void => {
   });
   it('饼图扇区与点击共享有效行，保留真实零和重复类别身份', (): void => {
     const { components, data } = parsed();
-    const pie = components.find((component) => component.type === 'pieChart');
+    const pie = components.find(
+      (component): component is Extract<typeof component, { type: 'pieChart' }> =>
+        component.type === 'pieChart',
+    );
     if (pie?.type !== 'pieChart') {
       throw Error('fixture missing pie');
     }

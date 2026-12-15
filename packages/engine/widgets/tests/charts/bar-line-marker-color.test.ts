@@ -16,7 +16,10 @@ if (!parsed.ok) {
   throw Error(JSON.stringify(parsed.errors));
 }
 const chart = requiredFixture(
-  flattenPageComponents(parsed.page).find((component) => component.type === 'barChart'),
+  flattenPageComponents(parsed.page).find(
+    (component): component is Extract<typeof component, { type: 'barChart' }> =>
+      component.type === 'barChart',
+  ),
   'bar chart',
 );
 const [column, line] = chart.props.series;

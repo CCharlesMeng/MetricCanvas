@@ -26,7 +26,7 @@ const barsSection = requiredFixture(
   'bars',
 );
 const charts = flattenPageComponents({ ...parsed.page, sections: [barsSection] }).filter(
-  (component) => component.type === 'barChart',
+  (component): component is Extract<typeof component, { type: 'barChart' }> => component.type === 'barChart',
 );
 
 it('消费完整验收页：六类柱图默认16px，显式32px覆盖保留', (): void => {

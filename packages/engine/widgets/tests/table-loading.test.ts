@@ -47,7 +47,7 @@ async function loadTableComponent(): Promise<Component<Record<string, unknown>>>
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
   );
   const mod = (await import(
-    `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
+    `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`,
   )) as { default: Component<Record<string, unknown>> };
   return mod.default;
 }

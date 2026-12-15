@@ -35,8 +35,8 @@ const data: MainDataSlots = {
 
 interface NumericAxis {
   scale: { getTicks(): Array<{ value: number }> };
-  dataToCoord(value: number): number;
   model: { get(path: string): unknown };
+  dataToCoord(value: number): number;
 }
 
 // Tick coordinates are an internal ECharts diagnostic, rather than an option assertion.

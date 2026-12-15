@@ -43,7 +43,7 @@ it('static export numbers the expanded row set from one regardless of the captur
       JSON.stringify(pathToFileURL(require.resolve(specifier)).href),
   );
   const { default: Table, STATIC_EXPORT_CONTEXT } = (await import(
-    `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
+    `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`,
   )) as { default: Component<typeof props>; STATIC_EXPORT_CONTEXT: symbol };
   const props = {
     data: {

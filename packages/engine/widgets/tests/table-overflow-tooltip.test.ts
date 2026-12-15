@@ -1,7 +1,37 @@
-import { describe, expect, it, vi } from 'vitest';
+import { type Mock, describe, expect, it, vi } from 'vitest';
 import { hasCellOverflow, overflowTooltip } from '../src/components/table/body/overflow-tooltip';
 
-function fixture(rect = { left: 700, right: 800, top: 550, bottom: 571 }) {
+type Viewport = EventTarget & { innerWidth: number; innerHeight: number };
+type TooltipDocument = EventTarget & { defaultView: Viewport };
+type Anchor<Rect> = EventTarget & {
+  scrollWidth: number;
+  clientWidth: number;
+  scrollHeight: number;
+  clientHeight: number;
+  getBoundingClientRect: () => Rect;
+};
+type Panel = EventTarget & {
+  textContent: string;
+  style: { left: string; top: string };
+  showPopover: Mock<() => void>;
+  hidePopover: Mock<() => void>;
+  matches: () => boolean;
+  contains: (target: EventTarget) => boolean;
+  getBoundingClientRect: () => { width: number; height: number };
+};
+interface TooltipFixture<Rect> {
+  anchor: Anchor<Rect>;
+  panel: Panel;
+  root: EventTarget & {
+    ownerDocument: TooltipDocument;
+    querySelector: (selector: string) => Anchor<Rect> | Panel;
+  };
+  doc: TooltipDocument;
+  win: Viewport;
+  action: ReturnType<typeof overflowTooltip>;
+}
+
+function fixture(rect = { left: 700, right: 800, top: 550, bottom: 571 }): TooltipFixture<typeof rect> {
   const win = Object.assign(new EventTarget(), { innerWidth: 800, innerHeight: 600 });
   const doc = Object.assign(new EventTarget(), { defaultView: win });
   const anchor = Object.assign(new EventTarget(), {

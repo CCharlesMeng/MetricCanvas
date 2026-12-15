@@ -90,7 +90,11 @@ it('renders horizontal mean labels and includes values outside the zoom window',
   const result = barOption(slots(Array.from({ length: 21 }, (_, index): number => index)), props);
   expect(result.series).toMatchObject([
     expect.anything(),
-    { data: Array.from({ length: 21 }, () => expect.closeTo(10)) },
+    {
+      data: Array.from({ length: 21 }, (): { asymmetricMatch: (other: unknown) => boolean } =>
+        expect.closeTo(10),
+      ),
+    },
   ]);
   expect(result.dataZoom).toBeDefined();
 });
