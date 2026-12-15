@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -9,7 +10,7 @@ import { DEFAULT_DQE_SIM_HOST } from '../tools/dqe-sim/src/server';
 const rootPackage = JSON.parse(
   readFileSync(resolve(import.meta.dirname, '../package.json'), 'utf8'),
 ) as { scripts: Record<string, string> };
-const platformDescriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
+const platformDescriptor = requiredFixture(Object.getOwnPropertyDescriptor(process, 'platform'), 'process.platform descriptor');
 
 describe('本地开发服务端口契约', () => {
   afterEach(() => {

@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -29,12 +30,12 @@ const authoring = new Map(
     ([file]): boolean => !file.startsWith('exported/') || file.endsWith('.json'),
   ),
 );
-const snapshot = JSON.parse(content.get('mc-closed-sets/snapshot.json')!);
-const toolNames = Object.keys(JSON.parse(content.get('index.json')!).tool);
+const snapshot = JSON.parse(requiredFixture(content.get('mc-closed-sets/snapshot.json'), 'snapshot.json'));
+const toolNames = Object.keys(JSON.parse(requiredFixture(content.get('index.json'), 'index.json')).tool);
 const raw = {
   ...snapshot,
   tools: Object.fromEntries(
-    toolNames.map((name) => [name, JSON.parse(content.get(`tool-contracts/${name}.json`)!)]),
+    toolNames.map((name) => [name, JSON.parse(requiredFixture(content.get(`tool-contracts/${name}.json`), 'content entry'))]),
   ),
 };
 const map = JSON.parse(readFileSync('docs/page-metadata/reference-map.json', 'utf8'));
@@ -61,14 +62,14 @@ describe('MC coverage uses the product denominator', (): void => {
   });
   it('detects an unreachable layout or semantic topic', (): void => {
     const broken = new Map(content);
-    const index = JSON.parse(broken.get('index.json')!);
+    const index = JSON.parse(requiredFixture(broken.get('index.json'), 'index.json'));
     delete index.layout.dashboard;
     broken.set('index.json', JSON.stringify(index));
     expect((): object => check(broken)).toThrow(/unreachable layout/);
   });
   it('detects a tool branch lost after registration', (): void => {
     const broken = new Map(content);
-    const tool = JSON.parse(broken.get('tool-contracts/edit_page.json')!);
+    const tool = JSON.parse(requiredFixture(broken.get('tool-contracts/edit_page.json'), 'edit_page.json'));
     delete tool.inputSchema.properties.request;
     broken.set('tool-contracts/edit_page.json', JSON.stringify(tool));
     expect((): object => check(broken)).toThrow(/tool registration drift/);

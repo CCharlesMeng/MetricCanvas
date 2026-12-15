@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { expect, it, describe, vi } from 'vitest';
 import { parsePage } from '../packages/page/src';
@@ -215,7 +216,7 @@ describe('partner-health-interactions', (): void => {
       if (source.source.type !== 'inline') {
         throw Error('requires inline input');
       }
-      const rows = applyComputation(source.compute!, source.source.rows);
+      const rows = applyComputation(requiredFixture(source.compute, 'compute'), source.source.rows);
       const changed = vi.fn();
       const controller = createTableController(page, (): null => null, changed);
       controller.sort(table, [{ field: 'total-score', direction: 'asc' }]);
@@ -243,7 +244,7 @@ describe('partner-health-interactions', (): void => {
       if (source.source.type !== 'inline') {
         throw Error('requires inline input');
       }
-      const rows = applyComputation(source.compute!, source.source.rows);
+      const rows = applyComputation(requiredFixture(source.compute, 'compute'), source.source.rows);
       const option = barOption(
         { main: { fields: source.fields, snapshot: { status: 'ready', rows } } },
         chart.props,
@@ -271,9 +272,9 @@ describe('partner-health-interactions', (): void => {
             }>;
           }>;
         };
-        const detail = input.sections
-          .find((s): boolean => s.id === 'partner-health-interactions')!
-          .components.find((c): boolean => c.id === 'region-table')!.props.columns[2].openDetail!;
+        const section = input.sections.find((item): boolean => item.id === 'partner-health-interactions');
+        const table = section?.components.find((item): boolean => item.id === 'region-table');
+        const detail = requiredFixture(table?.props.columns[2].openDetail, 'region-table openDetail');
         if (kind === 'unknown') {
           detail.title = { parts: [{ field: 'not-a-field' }] };
         }
@@ -518,7 +519,7 @@ describe('partner-health-scores', (): void => {
         { region: '甲', ...score },
         { region: '乙', ...score, 'raw-perception-feedback': 0 },
       ];
-      const result = applyComputation(page.dataSources[id].compute!, rows);
+      const result = applyComputation(requiredFixture(page.dataSources[id].compute, 'compute'), rows);
       expect(result[0]).toMatchObject({
         'perception-score': 24,
         'satisfaction-score': 26,
@@ -530,7 +531,7 @@ describe('partner-health-scores', (): void => {
       expect(rows[0]).not.toHaveProperty('total-score');
     });
     it.each(sources)('%s 部分缺项与全部缺项均按零计算', (id): void => {
-      const result = applyComputation(page.dataSources[id].compute!, [
+      const result = applyComputation(requiredFixture(page.dataSources[id].compute, 'compute'), [
         { region: '甲', 'raw-perception-willingness': 20, 'raw-risk-control': -2 },
         { region: '乙' },
       ]);

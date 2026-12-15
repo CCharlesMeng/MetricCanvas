@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decodeKnowledge } from '../tools/scripts/local-authoring/local-authoring-knowledge-core';
@@ -474,6 +475,16 @@ describe('local-authoring-contract-query', (): void => {
   }
 
   describe('目标字段关联的结构和行为契约', (): void => {
+    function contractByAspect(
+      knowledge: QueryKnowledge,
+      aspect: string,
+    ): NonNullable<QueryKnowledge['contracts']>[number] {
+      return requiredFixture(
+        knowledge.contracts?.find((item): boolean => item.aspect === aspect),
+        aspect,
+      );
+    }
+
     it('直接关联绑定位置，不先找例子，返回完整原文而不读取数据行', (): void => {
       const document = page();
       const before = JSON.stringify(document);
@@ -486,7 +497,7 @@ describe('local-authoring-contract-query', (): void => {
         acceptance: 'not-assessed',
         unresolved: [],
       });
-      const entry = model.contracts!.find((item): boolean => item.aspect === 'numeric-format')!;
+      const entry = contractByAspect(model, 'numeric-format');
       for (const semantic of entry.semantics) {
         expect(semanticText(result, semantic.id)).toBe(
           model.modules[semantic.module].semantics[semantic.section],
@@ -503,7 +514,7 @@ describe('local-authoring-contract-query', (): void => {
 
     it('普通精度保留产品边界，创作工具与符号方向留在各自章节', (): void => {
       const result = resolve();
-      const entry = model.contracts!.find((item): boolean => item.aspect === 'numeric-format')!;
+      const entry = contractByAspect(model, 'numeric-format');
       const text = entry.semantics.map((source): string => semanticText(result, source.id)).join('\n');
       expect(text).toContain('组件绑定的显式format优先');
       expect(text).toContain('0.42不自动变42%');
@@ -520,7 +531,7 @@ describe('local-authoring-contract-query', (): void => {
 
     it('signed一次关联共同规则和符号方向，无需先消费numeric', (): void => {
       const result = resolve(page(), 'signed-number');
-      const entry = model.contracts!.find((item): boolean => item.aspect === 'signed-number')!;
+      const entry = contractByAspect(model, 'signed-number');
       const text = entry.semantics.map((source): string => semanticText(result, source.id)).join('\n');
       expect(text).toContain('组件绑定的显式format优先');
       expect(text).toContain('missingText');
@@ -545,7 +556,7 @@ describe('local-authoring-contract-query', (): void => {
         enum?: unknown[];
         items?: unknown[];
       }>;
-      const structure = items.find((item) => item.kind === 'structure' && item.enum)!;
+      const structure = requiredFixture(items.find((item) => item.kind === 'structure' && item.enum), 'items entry');
       const original = showSchema(model, { id: structure.id, select: 'shape' }).items as Array<{
         kind: string;
         value?: unknown;
@@ -561,7 +572,7 @@ describe('local-authoring-contract-query', (): void => {
       document.schemaVersion = '6.106';
       const before = JSON.stringify(document);
       const result = resolve(document);
-      const entry = model.contracts!.find((item): boolean => item.aspect === 'numeric-format')!;
+      const entry = contractByAspect(model, 'numeric-format');
       const text = entry.semantics.map((source): string => semanticText(result, source.id)).join('\n');
       expect(text).toContain('6.106 及更早版本不能声明新预设');
       expect(text).toContain('6.107');
@@ -728,8 +739,7 @@ describe('local-authoring-contract-query', (): void => {
 
     it('已生成正文身份漂移不能静默继续读取', (): void => {
       const changed = structuredClone(model);
-      const selected = changed.contracts!.find((entry): boolean => entry.aspect === 'numeric-format')!
-        .semantics[0];
+      const selected = contractByAspect(changed, 'numeric-format').semantics[0];
       changed.modules[selected.module].semantics[selected.section] += '\nchanged';
       expect(() =>
         resolveDocumentContract(changed, { at: fieldAt, aspect: 'numeric-format' }, page()),

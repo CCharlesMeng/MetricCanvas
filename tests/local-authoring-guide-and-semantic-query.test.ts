@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { describe, expect, it } from 'vitest';
 import {
   buildExampleGuides,
@@ -83,11 +84,11 @@ describe('local-authoring-guide-query', (): void => {
       nodes: [],
       examples,
     };
-    const guide = examples[0].guides![0];
+    const guide = requiredFixture(examples[0].guides, 'guides')[0];
     let reads = 0;
     const read = (): string => {
       reads++;
-      return index.references.get(guide.content.file)!;
+      return requiredFixture(index.references.get(guide.content.file), 'references entry');
     };
     return {
       model,
@@ -147,7 +148,7 @@ describe('local-authoring-guide-query', (): void => {
       const expected = exampleGuideText(
         guide,
         'expectations',
-        index.references.get(guide.content.file)!,
+        requiredFixture(index.references.get(guide.content.file), 'references entry'),
       );
       expect(pagedText(model, guide.id, read)).toBe(expected);
       const result = showGuide(model, { id: guide.id, select: 'expectations' }, read);
@@ -202,7 +203,7 @@ describe('local-authoring-guide-query', (): void => {
 
     it('没有指南的示例保持旧适用性与预期响应', (): void => {
       const { model } = fixture();
-      delete model.examples![0].guides;
+      delete requiredFixture(model.examples, 'examples')[0].guides;
       const unread = (): never => {
         throw new Error('Page should stay local');
       };
@@ -254,7 +255,7 @@ describe('local-authoring-guide-query', (): void => {
 
     it('多个指南卡经 find 预算可继续分页，不用裁剪正文或遗漏指南', (): void => {
       const { model, guide } = fixture();
-      model.examples![0].guides = Array.from({ length: 30 }, (_, index) => ({
+      requiredFixture(model.examples, 'examples')[0].guides = Array.from({ length: 30 }, (_, index) => ({
         ...guide,
         id: `guide:sample:task-${index}`,
       }));
@@ -559,7 +560,7 @@ describe('local-authoring-example-query', (): void => {
         expect(windows.length).toBeGreaterThan(1);
         expect(windows.map((window): string => window.text).join('')).toBe(text);
         expect(windows[0].start).toBe(0);
-        expect(windows.at(-1)!.end).toBe(text.length);
+        expect(requiredFixture(windows.at(-1), 'at result').end).toBe(text.length);
         windows.forEach((window, index): void => {
           expect(window.length).toBe(text.length);
           expect(window.text).toBe(text.slice(window.start, window.end));
@@ -1070,7 +1071,7 @@ describe('local-authoring-example-guides', (): void => {
 
     it('只提取显式关联，默认候选且不从校验通过推断验证层级', (): void => {
       const index = build('## 历史\n/pages/first 校验通过、浏览器成功。\n' + scenario('first'));
-      const guide = index.byPageId.get('first')![0];
+      const guide = requiredFixture(index.byPageId.get('first'), 'first')[0];
       expect(index.byPageId.size).toBe(1);
       expect(guide).toMatchObject({
         id: 'guide:first:task',
@@ -1080,7 +1081,7 @@ describe('local-authoring-example-guides', (): void => {
         verification: { basis: 'author-declared', current: 'not-assessed' },
       });
       expect(guide.fields.purpose).toMatchObject({ status: 'provided', summary: '格式显示。' });
-      const content = index.references.get(guide.content.file)!;
+      const content = requiredFixture(index.references.get(guide.content.file), 'references entry');
       expect(exampleGuideText(guide, 'expectations', content)).toBe(
         '可观察预期与环境：点击筛选，再导出。\n\n第二步切换 Tab，状态保持。',
       );
@@ -1096,12 +1097,12 @@ describe('local-authoring-example-guides', (): void => {
         scenario('first').replace('格式显示。', '时间显示。') + scenario('second'),
       );
       expect(after.byPageId.get('second')).toEqual(before.byPageId.get('second'));
-      const guide = before.byPageId.get('second')![0];
+      const guide = requiredFixture(before.byPageId.get('second'), 'second')[0];
       expect(after.references.get(guide.content.file)).toBe(
         before.references.get(guide.content.file),
       );
-      expect(after.byPageId.get('first')![0].content.sha256).not.toBe(
-        before.byPageId.get('first')![0].content.sha256,
+      expect(requiredFixture(after.byPageId.get('first'), 'first')[0].content.sha256).not.toBe(
+        requiredFixture(before.byPageId.get('first'), 'first')[0].content.sha256,
       );
       expect(JSON.stringify(before.byPageId.get('second'))).not.toContain('first');
     });
@@ -1112,15 +1113,15 @@ describe('local-authoring-example-guides', (): void => {
         '<!-- example-guide: task=shared; page=second; components=table -->\n\n入口 /pages/first 和 /pages/second',
       );
       const index = build(shared + scenario('first', 'other'));
-      expect(index.byPageId.get('first')!.map((guide): string => guide.task)).toEqual(['task', 'other']);
-      expect(index.byPageId.get('second')![0].id).toBe('guide:second:shared');
+      expect(requiredFixture(index.byPageId.get('first'), 'first').map((guide): string => guide.task)).toEqual(['task', 'other']);
+      expect(requiredFixture(index.byPageId.get('second'), 'second')[0].id).toBe('guide:second:shared');
       expect(index.references.size).toBe(3);
     });
 
     it('缺项保留 not-provided，显式验证仅记录作者声明', (): void => {
       const text =
         '## 缺项\n<!-- example-guide: task=one; page=first; verified=structure,sim -->\n/pages/first\n\n复用用途：用途。\n';
-      const guide = build(text).byPageId.get('first')![0];
+      const guide = requiredFixture(build(text).byPageId.get('first'), 'first')[0];
       expect(guide.fields.references).toEqual({
         status: 'not-provided',
         summary: '',
@@ -1135,17 +1136,17 @@ describe('local-authoring-example-guides', (): void => {
         '## 写法示例\n```md\n<!-- example-guide: task=sample; page=missing -->\n### 示例标题\n~~~\n```\n\n行内 `<!-- example-guide: task=inline; page=missing -->`。\n';
       const index = build(sample + scenario('first'));
       expect([...index.byPageId.keys()]).toEqual(['first']);
-      expect(index.byPageId.get('first')![0].task).toBe('task');
+      expect(requiredFixture(index.byPageId.get('first'), 'first')[0].task).toBe('task');
     });
 
     it('作者声明关联实际页面内容，页面变化也不冒充本轮验收', (): void => {
       const text = scenario('first');
-      const before = build(text).byPageId.get('first')![0];
+      const before = requiredFixture(build(text).byPageId.get('first'), 'first')[0];
       const changed = page('first').replace('"props":{}', '"props":{"title":"changed"}');
-      const after = buildExampleGuides(
+      const after = requiredFixture(buildExampleGuides(
         new Map([['pages/demo/README.md', text]]),
         new Map([['examples/first.json', changed]]),
-      ).byPageId.get('first')![0];
+      ).byPageId.get('first'), 'first')[0];
       expect(after.source.pageSha256).not.toBe(before.source.pageSha256);
       expect(after.content).toEqual(before.content);
       expect(after.verification.current).toBe('not-assessed');
@@ -1156,7 +1157,7 @@ describe('local-authoring-example-guides', (): void => {
         'components=table',
         'components=table; lifecycle=recommended; verified=structure',
       );
-      expect(build(complete).byPageId.get('first')![0].verified).toEqual(['structure']);
+      expect(requiredFixture(build(complete).byPageId.get('first'), 'first')[0].verified).toEqual(['structure']);
       expect(() => build(complete.replace('移植边界：', '边界：'))).toThrow(
         'Incomplete recommended',
       );
@@ -1171,8 +1172,8 @@ describe('local-authoring-example-guides', (): void => {
         '[页面](first.json)、[入口](http://localhost:5173/pages/first)。',
       );
       const index = build(input);
-      const guide = index.byPageId.get('first')![0];
-      const content = index.references.get(guide.content.file)!;
+      const guide = requiredFixture(index.byPageId.get('first'), 'first')[0];
+      const content = requiredFixture(index.references.get(guide.content.file), 'references entry');
       expect(content).toContain('页面（原入口：`first.json`）');
       expect(content).toContain('`http://localhost:5173/pages/first`');
       expect(content).not.toMatch(/\]\(/);
@@ -1232,12 +1233,12 @@ describe('local-authoring-example-guides', (): void => {
         'table-presentation-and-columns',
         'table-search-and-filters',
       ]);
-      const searchGuides = index.byPageId.get('table-search-and-filters')!;
-      const presGuides = index.byPageId.get('table-presentation-and-columns')!;
-      const enums = searchGuides.find((item): boolean => item.task === 'column-enums')!;
-      const placeholder = searchGuides.find((item): boolean => item.task === 'placeholder-last')!;
-      const time = presGuides.find((item): boolean => item.task === 'time-format')!;
-      const limit = presGuides.find((item): boolean => item.task === 'absolute-display-limit')!;
+      const searchGuides = requiredFixture(index.byPageId.get('table-search-and-filters'), 'table-search-and-filters');
+      const presGuides = requiredFixture(index.byPageId.get('table-presentation-and-columns'), 'table-presentation-and-columns');
+      const enums = requiredFixture(searchGuides.find((item): boolean => item.task === 'column-enums'), 'searchGuides entry');
+      const placeholder = requiredFixture(searchGuides.find((item): boolean => item.task === 'placeholder-last'), 'searchGuides entry');
+      const time = requiredFixture(presGuides.find((item): boolean => item.task === 'time-format'), 'presGuides entry');
+      const limit = requiredFixture(presGuides.find((item): boolean => item.task === 'absolute-display-limit'), 'presGuides entry');
       expect(time.components).toEqual(['times']);
       expect(enums.components).toEqual(['business-types']);
       expect(Object.values(time.fields).every((field): boolean => field.status === 'provided')).toBe(true);

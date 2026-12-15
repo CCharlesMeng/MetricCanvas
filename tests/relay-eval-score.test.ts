@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { lintPageTables } from '../packages/page/src/lint/table-linter';
@@ -29,17 +30,17 @@ describe('relay-eval cases & scorer', (): void => {
   it('validates case-02 and bench-06 seed pages cleanly with zero errors and zero warnings', (): void => {
     const editCase = RELAY_EVAL_CASES.find((c): boolean => c.id === 'case-02-iterative-patch-filters');
     expect(editCase?.seedPage).toBeDefined();
-    const res1 = parsePage(editCase!.seedPage);
+    const res1 = parsePage(requiredFixture(editCase, 'editCase').seedPage);
     expect(res1.ok).toBe(true);
-    expect(lintPageTables(editCase!.seedPage).warnings).toEqual([]);
+    expect(lintPageTables(requiredFixture(editCase, 'editCase').seedPage).warnings).toEqual([]);
 
     const bench06 = DASHBOARD_FULL_BENCHMARK.find(
       (c): boolean => c.id === 'bench-06-incremental-board-edit',
     );
     expect(bench06?.seedPage).toBeDefined();
-    const res2 = parsePage(bench06!.seedPage);
+    const res2 = parsePage(requiredFixture(bench06, 'bench06').seedPage);
     expect(res2.ok).toBe(true);
-    expect(lintPageTables(bench06!.seedPage).warnings).toEqual([]);
+    expect(lintPageTables(requiredFixture(bench06, 'bench06').seedPage).warnings).toEqual([]);
   });
 
   it('covers 18/18 (100%) Dashboard components across the 6-case full benchmark suite', (): void => {
@@ -226,7 +227,7 @@ describe('relay-eval cases & scorer', (): void => {
     }
     const editCase = IOC_REAL_BENCHMARK.find((c): boolean => c.id === 'ioc-05-efficiency-incremental-edit');
     expect(editCase?.seedPage).toBeDefined();
-    expect(parsePage(editCase!.seedPage).ok).toBe(true);
+    expect(parsePage(requiredFixture(editCase, 'editCase').seedPage).ok).toBe(true);
 
     const case01 = IOC_REAL_BENCHMARK[0];
     const eff = computeEfficiencyMetrics([], 10);

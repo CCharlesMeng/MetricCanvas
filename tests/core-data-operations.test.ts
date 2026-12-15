@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { buildSync } from 'esbuild';
@@ -390,9 +391,9 @@ describe('core data operations: stableFieldIds & sourceDescriptions', (): void =
     expect(missingDesc.status).toBe('error');
     expect(missingDesc.diagnostics[0]?.code).toBe('SOURCE_DESCRIPTION_UNAVAILABLE');
 
-    const { context } = parseDataContext(baseQueryInput().dataContext);
-    const unit = deriveExecutableUnits(baseQueryInput().spec, context!)[0];
-    const baseDesc = makeSourceDescriptor(effectiveQuery(unit), context!.version);
+    const context = requiredFixture(parseDataContext(baseQueryInput().dataContext).context, 'data context');
+    const unit = deriveExecutableUnits(baseQueryInput().spec, context)[0];
+    const baseDesc = makeSourceDescriptor(effectiveQuery(unit), context.version);
 
     for (const item of sourceFormatConformance.cases) {
       const candidate = structuredClone(baseDesc);
@@ -402,10 +403,10 @@ describe('core data operations: stableFieldIds & sourceDescriptions', (): void =
         defaultFormat: item.format,
       };
       if (item.accepted) {
-        const mapped = mapSourceDescription(unit, candidate, context!.version);
+        const mapped = mapSourceDescription(unit, candidate, context.version);
         expect(Object.values(mapped.fields)[1]?.defaultFormat).toBe(item.format);
       } else {
-        expect(() => mapSourceDescription(unit, candidate, context!.version)).toThrow();
+        expect(() => mapSourceDescription(unit, candidate, context.version)).toThrow();
       }
     }
   });
@@ -414,7 +415,7 @@ describe('core data operations: stableFieldIds & sourceDescriptions', (): void =
     const base = baseQueryInput();
     const prepared = prepareQueryData(base.spec, base.dataContext);
     const unit = prepared.units[0];
-    const descriptor = makeSourceDescriptor(effectiveQuery(unit), prepared.dataContextVersion!, {
+    const descriptor = makeSourceDescriptor(effectiveQuery(unit), requiredFixture(prepared.dataContextVersion, 'dataContextVersion'), {
       aliases: { 区域: 'total_amount', Tokens请求量: 'total-amount' },
       overrides: {
         Tokens请求量: { type: 'money', currency: 'CNY', scale: 'currency-base' },
@@ -606,7 +607,7 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
   const prepared = prepareQueryData(base.spec, base.dataContext);
   const desc = makeSourceDescriptor(
     effectiveQuery(prepared.units[0]),
-    prepared.dataContextVersion!,
+    requiredFixture(prepared.dataContextVersion, 'dataContextVersion'),
     {
       aliases: { 区域: 'region_code', Tokens请求量: 'token_calls' },
       overrides: { Tokens请求量: { unit: '%', scale: 'percent', defaultFormat: 'number-2' } },

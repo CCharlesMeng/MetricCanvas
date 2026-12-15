@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { pageSchema } from '../packages/page/src/schema';
 import { scanPresentationBindings } from '../metriccanvas-authoring/core/page/data-scan';
@@ -64,7 +65,7 @@ describe('AI authoring presentation policy, not page legality', (): void => {
   });
   it('uses final explicit binding, retaining compatible source defaults', (): void => {
     const raw = document('percent-2', '%');
-    raw.sections[0].components[0].props.series![0].field = {
+    requiredFixture(raw.sections[0].components[0].props.series, 'series')[0].field = {
       data: 'main',
       field: 'amount',
       format: 'number-1',
@@ -125,8 +126,8 @@ describe('scoped authoring review preserves old independent views', (): void => 
     if (!prior.ok) {
       throw new Error('invalid baseline');
     }
-    raw.sections[0].components[1].props.columns![0].title = '只改标题';
-    Object.assign(raw.sections[0].components[1].props.columns![0], { width: 180 });
+    requiredFixture(raw.sections[0].components[1].props.columns, 'columns')[0].title = '只改标题';
+    Object.assign(requiredFixture(raw.sections[0].components[1].props.columns, 'columns')[0], { width: 180 });
     const current = parsePage(raw);
     if (!current.ok) {
       throw new Error('invalid candidate');
@@ -142,7 +143,7 @@ describe('scoped authoring review preserves old independent views', (): void => 
     if (!prior.ok) {
       throw new Error('invalid baseline');
     }
-    raw.sections[0].components[0].props.series![0].field = {
+    requiredFixture(raw.sections[0].components[0].props.series, 'series')[0].field = {
       data: 'main',
       field: 'amount',
       format: 'number-1',
@@ -183,7 +184,7 @@ it('preserves preexisting percentage raw views on unrelated title edits', (): vo
   if (!prior.ok) {
     throw new Error('invalid baseline');
   }
-  raw.sections[0].components[1].props.columns![0].title = '新标题';
+  requiredFixture(raw.sections[0].components[1].props.columns, 'columns')[0].title = '新标题';
   const next = parsePage(raw);
   if (!next.ok) {
     throw new Error('invalid candidate');
@@ -195,7 +196,7 @@ it('preserves preexisting percentage raw views on unrelated title edits', (): vo
 it('raw intent never exempts scaled compact or adaptive currency formats', (): void => {
   for (const format of ['compact-wan-1', 'cny-adaptive']) {
     const raw = document('percent-2', '%');
-    raw.sections[0].components[0].props.series![0].field = {
+    requiredFixture(raw.sections[0].components[0].props.series, 'series')[0].field = {
       data: 'main',
       field: 'amount',
       format,
@@ -256,7 +257,7 @@ it('uses real Schema bindings for arrays, secondary, pinned and escaped byFilter
 
 it('detects actual secondary binding overrides and row-expansion private fields', (): void => {
   const raw = document('percent-2', '%');
-  Object.assign(raw.sections[0].components[1].props.columns![0], {
+  Object.assign(requiredFixture(raw.sections[0].components[1].props.columns, 'columns')[0], {
     secondaryField: { data: 'main', field: 'amount', format: 'number-1' },
   });
   const parsed = parsePage(raw);

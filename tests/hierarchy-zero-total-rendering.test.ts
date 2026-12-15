@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { afterEach, expect, it, vi } from 'vitest';
 import { parsePage } from '../packages/page/src/index';
 import type { DataSnapshot, Page, Row } from '../packages/page/src/internal';
@@ -170,7 +171,7 @@ it('renders an expanded child whose object receipt also reports zero total', asy
     const rows = controller.hierarchyRows(table, snapshot.rows);
     expansion.sync(rows, { filters, params: new Map() }, controller.hierarchy(table));
     expansion.toggle(rows[0]);
-    const child = expansion.get(rows[0])!;
+    const child = requiredFixture(expansion.get(rows[0]), 'expansion entry');
     await vi.waitFor((): void =>
       expect(child.snapshots.get(child.table.data.main)).toMatchObject({
         status: 'ready',

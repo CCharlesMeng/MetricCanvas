@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { bundleLockOutputs } from '../tools/scripts/authoring-contracts/bundle-lock';
@@ -15,11 +16,11 @@ it('separates owners, preserves all hashes and keeps deterministic bounded roots
     'README.md',
   ].map(artifact);
   const outputs = bundleLockOutputs(identity, artifacts);
-  const index = JSON.parse(outputs.get('bundle.lock.json')!);
+  const index = JSON.parse(requiredFixture(outputs.get('bundle.lock.json'), 'bundle.lock.json'));
   expect(index).toMatchObject({ lockVersion: 2, ...identity });
   expect(index.artifacts).toBeUndefined();
   const combined = index.groups.flatMap((group: { file: string; sha256: string }) => {
-    const content = outputs.get(group.file)!;
+    const content = requiredFixture(outputs.get(group.file), 'outputs entry');
     expect(Buffer.byteLength(content)).toBeLessThanOrEqual(1_000_000);
     expect(createHash('sha256').update(content).digest('hex')).toBe(group.sha256);
     return JSON.parse(content).artifacts;

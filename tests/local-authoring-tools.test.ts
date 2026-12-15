@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -695,8 +696,8 @@ describe('local-authoring-row-expansion', (): void => {
     for (const id of Object.keys(candidate.fields)) {
       candidate.fields[id].queryField = aliases[id];
     }
-    for (const id of Object.keys(candidate.fields.orders.items!.fields)) {
-      candidate.fields.orders.items!.fields[id].queryField =
+    for (const id of Object.keys(requiredFixture(candidate.fields.orders.items, 'items').fields)) {
+      requiredFixture(candidate.fields.orders.items, 'items').fields[id].queryField =
         id === 'amount' ? 'nested_total' : aliases[id];
     }
     candidate.source = {
@@ -844,21 +845,21 @@ describe('local-authoring-row-expansion', (): void => {
       const md = '# 金额\n父行金额与订单金额使用各自粒度。';
       const report = draftAnalysis(page, schema, hashBytes(JSON.stringify(page)), md);
       const entries = report.entries as AnalysisEntry[];
-      const parent = entries.find(
+      const parent = requiredFixture(entries.find(
         (entry): boolean => entry.use.field === 'amount' && !entry.use.recordListField,
-      )!;
-      const child = entries.find(
+      ), 'entries entry');
+      const child = requiredFixture(entries.find(
         (entry): boolean => entry.use.field === 'amount' && entry.use.recordListField === 'orders',
-      )!;
+      ), 'entries entry');
       expect(parent.fieldContract).toEqual(fields.amount);
       expect(child.fieldContract).toEqual(fields.orders.items.fields.amount);
       expect(parent.missing).toEqual(['customers:amount']);
       expect(child.missing).toEqual(['customers:orders:amount']);
       expect(checkAnalysis(report, report, md)).toEqual([]);
       const changed = structuredClone(report);
-      (changed.entries as AnalysisEntry[]).find(
+      requiredFixture((changed.entries as AnalysisEntry[]).find(
         (entry): boolean => entry.use.recordListField === 'orders',
-      )!.use.recordListField = 'other';
+      ), 'local-authoring-tools input').use.recordListField = 'other';
       expect(checkAnalysis(changed, report, md)).toContainEqual(
         expect.stringContaining('changed use identity recordListField'),
       );
@@ -877,9 +878,9 @@ describe('local-authoring-row-expansion', (): void => {
       });
       const report = draftAnalysis(page, schema, hashBytes(JSON.stringify(page)), '');
       expect(
-        (report.entries as AnalysisEntry[]).find(
+        requiredFixture((report.entries as AnalysisEntry[]).find(
           (entry): boolean => entry.use.path === expansionPath + '/table/columns/1/field',
-        )!.fieldContract,
+        ), 'local-authoring-tools input').fieldContract,
       ).toBeNull();
     });
 
@@ -953,10 +954,10 @@ describe('local-authoring-row-expansion', (): void => {
         candidate.source.query.body.dsl_list[0].output_metrics = ['nested_total'];
       }
       if (mode === 'child-from-parent') {
-        candidate.fields.orders.items!.fields.amount.queryField = 'parent_total';
+        requiredFixture(candidate.fields.orders.items, 'items').fields.amount.queryField = 'parent_total';
       }
       if (mode === 'uncited-child') {
-        candidate.fields.orders.items!.fields.amount.queryField = 'uncited';
+        requiredFixture(candidate.fields.orders.items, 'items').fields.amount.queryField = 'uncited';
       }
       const result = runPrepare(page, candidate);
       expect(result.status).toBe(status);

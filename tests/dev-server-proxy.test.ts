@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { once } from 'node:events';
 import { createServer as createHttpServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -10,7 +11,7 @@ import {
 } from '../tools/dqe-sim/src/server';
 
 const cleanup: Array<() => Promise<void>> = [];
-const platformDescriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
+const platformDescriptor = requiredFixture(Object.getOwnPropertyDescriptor(process, 'platform'), 'process.platform descriptor');
 afterEach(async (): Promise<void> => {
   for (const close of cleanup.splice(0).reverse()) {
     await close();
@@ -98,7 +99,7 @@ it.each([
   });
   cleanup.push((): Promise<void> => frontend.close());
   await frontend.listen();
-  const origin = `http://127.0.0.1:${(frontend.httpServer!.address() as AddressInfo).port}`;
+  const origin = `http://127.0.0.1:${(requiredFixture(frontend.httpServer, 'httpServer').address() as AddressInfo).port}`;
   const requests = [
     { url: `${DQE_EXECUTE_PATH}?debug=1`, method: 'POST', status: 200, body: '{}' },
     { url: `${DQE_EXECUTE_PATH}?auth=401`, method: 'POST', status: 401, body: '{}' },
@@ -205,7 +206,7 @@ it('两个前端通过同源路径代理 DQE 和 SSE，平台远端目标使用�
     });
     cleanup.push((): Promise<void> => frontend.close());
     await frontend.listen();
-    const origin = `http://127.0.0.1:${(frontend.httpServer!.address() as AddressInfo).port}`;
+    const origin = `http://127.0.0.1:${(requiredFixture(frontend.httpServer, 'httpServer').address() as AddressInfo).port}`;
     const response = await fetch(origin + DQE_EXECUTE_PATH, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

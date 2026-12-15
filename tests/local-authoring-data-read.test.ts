@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync, cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { describe, expect, it, afterAll, beforeAll } from 'vitest';
 import {
@@ -744,7 +745,7 @@ describe('local-authoring-data-read-cli', (): void => {
       cursor = page.next;
       expect(result.length).toBeLessThan(100);
     } while (cursor);
-    expect(result.at(-1)!.complete).toBe(true);
+    expect(requiredFixture(result.at(-1), 'at result').complete).toBe(true);
     return result;
   }
   function reject(file: string, args: string[]): void {

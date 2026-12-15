@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { createHash } from 'node:crypto';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -37,7 +38,7 @@ it('embeds large images once across import suffixes without resource URLs', asyn
         ...config.build,
         write: false,
         reportCompressedSize: false,
-        lib: { ...(config.build!.lib as object), entry: resolve(root, 'entry.js') },
+        lib: { ...(requiredFixture(config.build, 'build').lib as object), entry: resolve(root, 'entry.js') },
       },
     });
     const bundle = Array.isArray(result) ? result[0] : result;
@@ -89,7 +90,7 @@ it('embeds decorative images on both sides of the former 8 KiB boundary', async 
         ...config.build,
         write: false,
         reportCompressedSize: false,
-        lib: { ...(config.build!.lib as object), entry: resolve(root, 'entry.js') },
+        lib: { ...(requiredFixture(config.build, 'build').lib as object), entry: resolve(root, 'entry.js') },
       },
     });
     const bundle = Array.isArray(result) ? result[0] : result;
@@ -140,7 +141,7 @@ it.each([1, 2])(
             ...config.build,
             write: false,
             reportCompressedSize: false,
-            lib: { ...(config.build!.lib as object), entry: resolve(root, 'entry.js') },
+            lib: { ...(requiredFixture(config.build, 'build').lib as object), entry: resolve(root, 'entry.js') },
           },
         }).then((): undefined => undefined),
       ).rejects.toThrow(/exceeds the 1,000,000-byte JS limit/);

@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { appendIocComponentFixtures } from '../tools/scripts/page-conformance-sources';
@@ -24,7 +25,7 @@ it('retains published IOC component resources after all four key-office pages mi
     names.map((name): string => `page/conformance/valid/ioc-component-${name}.json`),
   );
   for (const name of names) {
-    const page = JSON.parse(outputs.get(`page/conformance/valid/ioc-component-${name}.json`)!);
+    const page = JSON.parse(requiredFixture(outputs.get(`page/conformance/valid/ioc-component-${name}.json`), 'outputs entry'));
     expect(page.id).toBe(name);
     expect(page.sections[0].components[0].type).toBe('iocHeader');
   }
@@ -44,6 +45,6 @@ it('keeps legacy aliases without adding aliases for unrelated current component 
   appendIocComponentFixtures(fixtures, outputs);
   expect([...outputs.keys()]).toEqual(['page/conformance/valid/ioc-component-legacy.json']);
   expect(
-    JSON.parse(outputs.get('page/conformance/valid/ioc-component-legacy.json')!),
+    JSON.parse(requiredFixture(outputs.get('page/conformance/valid/ioc-component-legacy.json'), 'ioc-component-legacy.json')),
   ).not.toHaveProperty('iocHeader');
 });

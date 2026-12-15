@@ -26,11 +26,12 @@ it('the actual isolated content service starts and serves IOC region candidates 
     await new Promise<void>((resolve, reject) =>
       reservation.close((error): void => (error ? reject(error) : resolve())),
     );
-    processUnderTest = spawn(process.execPath, ['packages/embed/tests/serve.mjs'], {
+    const child = spawn(process.execPath, ['packages/embed/tests/serve.mjs'], {
       cwd: consumer,
       env: { ...process.env, MC_EMBED_EXAMPLE_PORT: String(address.port) },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
+    processUnderTest = child;
     let output = '';
     await new Promise<void>((resolve, reject): void => {
       const deadline = setTimeout(
@@ -41,10 +42,10 @@ it('the actual isolated content service starts and serves IOC region candidates 
         clearTimeout(deadline);
         reject(Error(message + output));
       };
-      processUnderTest!.once('error', (error): void => failed(error.message));
-      processUnderTest!.once('exit', (code): void => failed('Content service exited ' + code + ': '));
-      processUnderTest!.stderr?.on('data', (chunk): string => (output += chunk));
-      processUnderTest!.stdout?.on('data', (chunk): void => {
+      child.once('error', (error): void => failed(error.message));
+      child.once('exit', (code): void => failed('Content service exited ' + code + ': '));
+      child.stderr?.on('data', (chunk): string => (output += chunk));
+      child.stdout?.on('data', (chunk): void => {
         output += chunk;
         if (output.includes('DQE 端点')) {
           clearTimeout(deadline);
@@ -64,10 +65,11 @@ it('the actual isolated content service starts and serves IOC region candidates 
     expect(body.candidates.at(-1).value).toBe('NJ-01');
   } finally {
     if (processUnderTest && processUnderTest.exitCode === null) {
-      const closed = new Promise<void>((resolve) =>
-        processUnderTest!.once('exit', (): void => resolve()),
-      );
-      processUnderTest.kill();
+      const child = processUnderTest;
+      const closed = new Promise<void>((resolve): void => {
+        child.once('exit', (): void => resolve());
+      });
+      child.kill();
       await closed;
     }
     await rm(temporary, { recursive: true, force: true });

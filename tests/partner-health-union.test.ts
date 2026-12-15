@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, afterAll, beforeAll, vi, afterEach, beforeEach } from 'vitest';
 import { parsePage } from '../packages/page/src/index';
@@ -118,28 +119,28 @@ describe('partner-health-union', (): void => {
         };
         const aligned = projectTableRows(data, table.props);
         const columns = tableColumnLeaves(table.props.columns);
-        const total = columns.find(
+        const total = requiredFixture(columns.find(
           (c): boolean =>
             typeof c.field === 'object' && 'field' in c.field && c.field.field === 'total-score',
-        )!;
+        ), 'columns entry');
         expect(
           alignedCellText(
             total.field,
             data,
-            aligned.find((r): boolean => r.main.region === `${prefix}-03`)!,
+            requiredFixture(aligned.find((r): boolean => r.main.region === `${prefix}-03`), 'aligned entry'),
           ),
         ).toBe('0');
-        const missing = columns.find(
+        const missing = requiredFixture(columns.find(
           (c): boolean =>
             typeof c.field === 'object' &&
             'field' in c.field &&
             c.field.field === 'satisfaction-evaluation',
-        )!;
+        ), 'columns entry');
         expect(
           alignedCellText(
             missing.field,
             data,
-            aligned.find((r): boolean => r.main.region === `${prefix}-04`)!,
+            requiredFixture(aligned.find((r): boolean => r.main.region === `${prefix}-04`), 'aligned entry'),
           ),
         ).toBe('—');
       },
@@ -823,7 +824,7 @@ describe('partner-health-preview', (): void => {
           ]),
       ),
     );
-    return applyComputation(source.compute!, rows);
+    return applyComputation(requiredFixture(source.compute, 'compute'), rows);
   }
 
   describe('伙伴健康度完整预览使用页面协议', (): void => {

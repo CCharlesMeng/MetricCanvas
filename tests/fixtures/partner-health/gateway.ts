@@ -91,7 +91,7 @@ function scoreRows(item: PartnerHealthQuery, selected: Office[]): RawRow[] {
     const row: RawRow = Object.fromEntries(item.output_dims.map((dim) => [dim, fields[dim]]));
     const scores = presetScores(group);
     for (const metric of item.output_metrics) {
-      row[metric] = periodScore(scores[scoreMetrics.indexOf(metric)]!, item);
+      row[metric] = periodScore(scores[scoreMetrics.indexOf(metric)], item);
     }
     return row;
   });
@@ -143,7 +143,7 @@ function objectResult(item: PartnerHealthObjectQuery) {
       Object.fromEntries(
         item.output_fields.map((field) => [
           field,
-          row[field === score.field ? score.metric : field]!,
+          row[field === score.field ? score.metric : field],
         ]),
       ),
     ),

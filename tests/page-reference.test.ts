@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { upgradePageDocument } from '../packages/page/src/upgrade/upgrade-document';
 import { upgradeTableCandidateSearch } from '../packages/page/src/table/candidate-search';
 import {
@@ -44,7 +45,7 @@ for (const example of new Set(
   if ((featureConformancePages as readonly string[]).includes(example)) {
     inputs.set(
       `page/conformance/valid/${example}.json`,
-      await readFile(pageFilesById('pages').get(`${example}`)!, 'utf8'),
+      await readFile(requiredFixture(pageFilesById('pages').get(`${example}`), example), 'utf8'),
     );
   }
 }
@@ -251,7 +252,7 @@ describe('页面参考手册生成与分发', (): void => {
     expect(() => referenceNodes(schema, { ...authorMap, modules: {} })).toThrow('Unowned');
   });
   it('所有当前可达定义、组件和枚举都进入检索与文档，单独复制也无断链', async (): Promise<void> => {
-    const index = JSON.parse(reference.get('index.json')!);
+    const index = JSON.parse(requiredFixture(reference.get('index.json'), 'index.json'));
     expect(index.semanticGaps.fields).toEqual([]);
     expect(index.semanticGaps.enums).toEqual([]);
     expect(index.semanticGaps.examples).toEqual([]);
@@ -260,7 +261,7 @@ describe('页面参考手册生成与分发', (): void => {
       index.branchCoverage.filter((b: { negativeWitness?: unknown }) => b.negativeWitness),
     ).toHaveLength(Object.keys(authorMap.branchExceptions ?? {}).length);
     for (const example of index.exampleCoverage) {
-      const document = JSON.parse(reference.get(example.file)!);
+      const document = JSON.parse(requiredFixture(reference.get(example.file), 'reference entry'));
       expectExampleComponent(document, example);
     }
     for (const [file, content] of inputs) {
@@ -272,7 +273,7 @@ describe('页面参考手册生成与分发', (): void => {
         ).toEqual(
           vector.expected.map(({ type, path }: { type: string; path: string }) => ({ type, path })),
         );
-        const excerpt = JSON.parse(reference.get(`errors/${path.posix.basename(file)}`)!);
+        const excerpt = JSON.parse(requiredFixture(reference.get(`errors/${path.posix.basename(file)}`), 'reference entry'));
         expect(excerpt.fullInput, file).toBe(file);
         expect(
           new Set(excerpt.expected.flatMap((issue: { paths: string[] }): string[] => issue.paths)),
@@ -443,10 +444,10 @@ it('standalone component examples retain the fixed controls required by their qu
 
 it('missing-constant branch witnesses do not become the default component example', (): void => {
   for (const type of ['barChart', 'lineChart', 'pieChart', 'mapChart', 'gauge']) {
-    const example = JSON.parse(reference.get(`examples/component-${type}.json`)!);
-    const component = flattenPageComponents<{ type: string; props: Record<string, unknown> }>(
+    const example = JSON.parse(requiredFixture(reference.get(`examples/component-${type}.json`), 'reference entry'));
+    const component = requiredFixture(flattenPageComponents<{ type: string; props: Record<string, unknown> }>(
       example,
-    ).find((c): boolean => c.type === type)!;
+    ).find((c): boolean => c.type === type), example);
     const props = component.props as Record<string, unknown>;
     if (Object.hasOwn(props, 'value')) {
       expect(props.value).not.toBeNull();

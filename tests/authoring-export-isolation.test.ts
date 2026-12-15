@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -569,7 +570,7 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
         const policyFile = path.join(folder, 'packages/page/src/version-bounds.ts');
         const policy = readFileSync(policyFile, 'utf8');
-        const match = /export const CURRENT_MINOR = (\d+);/.exec(policy)!;
+        const match = requiredFixture(/export const CURRENT_MINOR = (\d+);/.exec(policy), 'version match');
         const manifestFile = path.join(
           folder,
           'metriccanvas-authoring/mc-content/mc-content.version.json',
@@ -814,7 +815,7 @@ describe.sequential('当前契约检查无需旧服务源码', (): void => {
         cpSync(isolated, folder, { recursive: true, verbatimSymlinks: true });
         const policyFile = path.join(folder, 'packages/page/src/version-bounds.ts');
         const policy = readFileSync(policyFile, 'utf8');
-        const match = /export const CURRENT_MINOR = (\d+);/.exec(policy)!;
+        const match = requiredFixture(/export const CURRENT_MINOR = (\d+);/.exec(policy), 'version match');
         writeFileSync(
           policyFile,
           policy.replace(match[0], `export const CURRENT_MINOR = ${Number(match[1]) + 1};`),

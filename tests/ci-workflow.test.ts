@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -470,7 +471,7 @@ function collectExpandedCiCommands(): string {
   const visited = new Set<string>();
   const collected: string[] = [];
   while (queue.length > 0) {
-    const cmd = queue.shift()!;
+    const cmd = requiredFixture(queue.shift(), 'shift result');
     if (visited.has(cmd)) {
       continue;
     }

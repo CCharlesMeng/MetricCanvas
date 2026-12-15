@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { afterAll, describe, expect, it, vi, beforeAll } from 'vitest';
 import {
   cp,
@@ -473,9 +474,9 @@ describe('local-authoring-build-cache', (): void => {
   });
 
   function projectExample(document: unknown): string {
-    return referenceProjection(
+    return requiredFixture(referenceProjection(
       new Map([['page/reference/examples/sample.json', JSON.stringify(document, null, 2) + '\n']]),
-    ).get('examples/sample.json')!;
+    ).get('examples/sample.json'), 'sample.json');
   }
 
   it('retains the bytes and version of a valid example when the current minor changes independently', (): void => {

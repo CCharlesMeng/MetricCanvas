@@ -1,3 +1,4 @@
+import { requiredFixture } from './fixtures/required-fixture';
 import { pageFilesById } from '../tools/scripts/page-files.mjs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -77,7 +78,7 @@ describe('local-authoring-skill', (): void => {
   describe('独立本地创作 Skill', (): void => {
     it('仓外使用复数正式声明，并保留 6.52 单数旧拼写的读取与版本约束', async (): Promise<void> => {
       const page = JSON.parse(
-        files.get('references/page-metadata/examples/report-ai-summary.json')!,
+        requiredFixture(files.get('references/page-metadata/examples/report-ai-summary.json'), 'report-ai-summary.json'),
       );
       const target = path.join(await mkdtemp(path.join(isolated, 'summary-')), `${page.id}.json`);
       await writeFile(target, JSON.stringify(page));
@@ -106,7 +107,7 @@ describe('local-authoring-skill', (): void => {
     });
     it('仓外安装能校验区域摘要与顶部位置，不依赖仓库源码', async (): Promise<void> => {
       const page = JSON.parse(
-        files.get('references/page-metadata/examples/report-ai-summary-regions.json')!,
+        requiredFixture(files.get('references/page-metadata/examples/report-ai-summary-regions.json'), 'report-ai-summary-regions.json'),
       );
       const target = path.join(await mkdtemp(path.join(isolated, 'regions-')), `${page.id}.json`);
       await writeFile(target, JSON.stringify(page));
@@ -130,7 +131,7 @@ describe('local-authoring-skill', (): void => {
       [undefined, 'dashboard', 1],
       [undefined, 'report', 0],
     ] as const)('仓外按确认形态核对：文档 %s，确认 %s', async (layout, expected, status): Promise<void> => {
-      const page = JSON.parse(files.get('references/page-metadata/examples/inline-report.json')!);
+      const page = JSON.parse(requiredFixture(files.get('references/page-metadata/examples/inline-report.json'), 'inline-report.json'));
       delete page.layoutForm;
       if (layout) {
         page.layout = layout;
@@ -165,7 +166,7 @@ describe('local-authoring-skill', (): void => {
     it('仓外安装递归校验嵌套目录，并拒绝跨目录同名页面', async (): Promise<void> => {
       const directory = await mkdtemp(path.join(isolated, 'nested-pages-'));
       const document = JSON.parse(
-        files.get('references/page-metadata/examples/inline-report.json')!,
+        requiredFixture(files.get('references/page-metadata/examples/inline-report.json'), 'inline-report.json'),
       );
       await mkdir(path.join(directory, 'business/report'), { recursive: true });
       await writeFile(
@@ -183,13 +184,13 @@ describe('local-authoring-skill', (): void => {
 
     it('成型页面范式覆盖真实布局和全部嵌套组件，且仓外知识仅保留结构', async (): Promise<void> => {
       for (const source of pagePatternSources) {
-        const content = await readFile(pageFilesById('pages').get(source.pageId)!, 'utf8');
+        const content = await readFile(requiredFixture(pageFilesById('pages').get(source.pageId), source.pageId), 'utf8');
         const parsed = parsePage(JSON.parse(content));
         expect(parsed.ok).toBe(true);
         if (!parsed.ok) {
           continue;
         }
-        const pattern = JSON.parse(files.get(`references/page-patterns/${source.id}.json`)!);
+        const pattern = JSON.parse(requiredFixture(files.get(`references/page-patterns/${source.id}.json`), 'files entry'));
         expect(pattern.source).toEqual({
           pageId: source.pageId,
           sha256: createHash('sha256').update(content).digest('hex'),
@@ -228,10 +229,10 @@ describe('local-authoring-skill', (): void => {
           flattenPageComponents(parsed.page).map((component) => component.type),
         );
       }
-      const detail = JSON.parse(files.get('references/page-patterns/dashboard-detail.json')!);
+      const detail = JSON.parse(requiredFixture(files.get('references/page-patterns/dashboard-detail.json'), 'dashboard-detail.json'));
       expect(detail.legacyHeader).toBe('content');
       for (const id of ['dashboard-map', 'dashboard-analysis', 'dashboard-list']) {
-        const example = JSON.parse(files.get(`references/page-patterns/${id}.json`)!);
+        const example = JSON.parse(requiredFixture(files.get(`references/page-patterns/${id}.json`), 'files entry'));
         expect(example.iocHeader).toMatchObject({
           hasIdentity: true,
           presentation: { layout: 'inline', collapse: 'overflow' },
@@ -247,7 +248,7 @@ describe('local-authoring-skill', (): void => {
 
     it('范式生成拒绝形态漂移、损坏页面与身份错配，且不复制自由文本', async (): Promise<void> => {
       const source = pagePatternSources[5];
-      const page = JSON.parse(await readFile(pageFilesById('pages').get(source.pageId)!, 'utf8'));
+      const page = JSON.parse(await readFile(requiredFixture(pageFilesById('pages').get(source.pageId), source.pageId), 'utf8'));
       page.sections[0].components[0].props.title = 'PRIVATE-CONTENT-MUST-STAY-IN-SOURCE';
       expect(JSON.stringify(pagePattern(source, JSON.stringify(page)))).not.toContain(
         'PRIVATE-CONTENT',
@@ -273,7 +274,7 @@ describe('local-authoring-skill', (): void => {
         'references/page-metadata/examples/query-numeric-tolerance.json',
       );
       expect(sourcePage).toBeDefined();
-      const page = JSON.parse(sourcePage!);
+      const page = JSON.parse(requiredFixture(sourcePage, 'sourcePage'));
       const target = path.join(await mkdtemp(path.join(isolated, 'scalar-')), `${page.id}.json`);
       const row = page.dataSources.samples.source.initial.rows[0];
       if (kind !== '原始页面') {
@@ -298,7 +299,7 @@ describe('local-authoring-skill', (): void => {
 
     it('仓外支持独立置顶槽，并拒绝将明细主槽作为汇总', async (): Promise<void> => {
       const page = JSON.parse(
-        files.get('references/page-metadata/examples/table-pinned-summary-page.json')!,
+        requiredFixture(files.get('references/page-metadata/examples/table-pinned-summary-page.json'), 'table-pinned-summary-page.json'),
       );
       const target = path.join(isolated, page.id + '.json');
       await writeFile(target, JSON.stringify(page));
@@ -311,7 +312,7 @@ describe('local-authoring-skill', (): void => {
     // Three cold CLI processes, each still bounded by run()'s 10s deadline.
     it('仓外支持 output_dims 现成计数作为度量，并拒绝旧版本及维度系列', async (): Promise<void> => {
       const document = JSON.parse(
-        files.get('references/page-metadata/examples/stored-count-measures.json')!,
+        requiredFixture(files.get('references/page-metadata/examples/stored-count-measures.json'), 'stored-count-measures.json'),
       );
       const target = path.join(isolated, `${document.id}.json`);
       await writeFile(target, JSON.stringify(document));
@@ -333,7 +334,7 @@ describe('local-authoring-skill', (): void => {
       expect(files.get('references/report-patterns.md')).toContain(
         '](page-patterns/report-composition.md)',
       );
-      const manifest = JSON.parse(files.get('references/knowledge.json')!);
+      const manifest = JSON.parse(requiredFixture(files.get('references/knowledge.json'), 'knowledge.json'));
       expect(
         manifest.files.some(
           (entry: { file: string }): boolean =>
@@ -344,15 +345,15 @@ describe('local-authoring-skill', (): void => {
 
     it('整目录复制后知识链接与机器索引闭合，所有生成内容有一致的版本和哈希', (): void => {
       validateReferenceLinks(files);
-      const manifest = JSON.parse(files.get('references/knowledge.json')!);
+      const manifest = JSON.parse(requiredFixture(files.get('references/knowledge.json'), 'knowledge.json'));
       expect(manifest.schemaVersion).toBe(versionPolicy.current);
       for (const entry of manifest.files) {
         expect(files.has(entry.file), entry.file).toBe(true);
-        expect(createHash('sha256').update(files.get(entry.file)!).digest('hex'), entry.file).toBe(
+        expect(createHash('sha256').update(requiredFixture(files.get(entry.file), 'files entry')).digest('hex'), entry.file).toBe(
           entry.sha256,
         );
       }
-      const reference = JSON.parse(files.get('references/page-metadata/index.json')!);
+      const reference = JSON.parse(requiredFixture(files.get('references/page-metadata/index.json'), 'index.json'));
       expect(reference.schemaVersion).toBe(manifest.schemaVersion);
       for (const module of Object.keys(reference.modules)) {
         expect(files.has(`references/page-metadata/${module}`), module).toBe(true);
@@ -387,7 +388,7 @@ describe('local-authoring-skill', (): void => {
       ['directory', 0],
     ] as const)('无仓库和依赖的 CLI 场景：%s', async (scenario, status): Promise<void> => {
       const caseFolder = await mkdtemp(path.join(isolated, 'cli-'));
-      const page = JSON.parse(files.get('references/page-metadata/examples/inline-report.json')!);
+      const page = JSON.parse(requiredFixture(files.get('references/page-metadata/examples/inline-report.json'), 'inline-report.json'));
       let target = path.join(caseFolder, `${page.id}.json`);
       let expectedErrors: unknown[] | undefined;
       if (scenario === 'file-name') {
@@ -423,14 +424,14 @@ describe('local-authoring-skill', (): void => {
 
     it('治理黄金样例与短片段均可通过产品校验，地名清单无仓外依赖', async (): Promise<void> => {
       const page = JSON.parse(
-        files.get('references/governed/examples/golden-dashboard-ioc-overview.json')!,
+        requiredFixture(files.get('references/governed/examples/golden-dashboard-ioc-overview.json'), 'golden-dashboard-ioc-overview.json'),
       );
       expect(parsePage(page).ok).toBe(true);
-      const names = JSON.parse(files.get('references/map-regions.json')!);
+      const names = JSON.parse(requiredFixture(files.get('references/map-regions.json'), 'map-regions.json'));
       expect(names.maps.world.regions).toContain('China');
       expect(names.maps.world.sourceSha256).toMatch(/^[a-f0-9]{64}$/);
       const snippets = [
-        ...files.get('references/component-recipes.md')!.matchAll(/```json\n([\s\S]*?)\n```/g),
+        ...requiredFixture(files.get('references/component-recipes.md'), 'component-recipes.md').matchAll(/```json\n([\s\S]*?)\n```/g),
       ];
       expect(snippets.length).toBe(3);
       const dimension = { type: 'string', role: 'dimension' };
@@ -461,7 +462,7 @@ describe('local-authoring-skill', (): void => {
 
     it('默认快照在页面发现树之外，返回的文件路径可直接校验', async (): Promise<void> => {
       const pages = await mkdtemp(path.join(isolated, 'pages-'));
-      const content = files.get('references/page-metadata/examples/inline-report.json')!;
+      const content = requiredFixture(files.get('references/page-metadata/examples/inline-report.json'), 'inline-report.json');
       const target = path.join(pages, `${JSON.parse(content).id}.json`);
       await writeFile(target, content);
       const discovered = [...pageFilesById(pages)];
@@ -616,7 +617,7 @@ console.log(JSON.stringify(out));
     it('仓外安装携带治理后 Dashboard 知识树、L1 黄金样例、scaffold-table.mjs 与 --lint 静态诊断', async (): Promise<void> => {
       expect(files.has('references/governed/mc-content.md')).toBe(true);
       expect(files.has('references/governed/catalog.json')).toBe(true);
-      const catalog = JSON.parse(files.get('references/governed/catalog.json')!) as {
+      const catalog = JSON.parse(requiredFixture(files.get('references/governed/catalog.json'), 'catalog.json')) as {
         profile: string;
         examples: Array<{ id: string; file: string; pattern: string }>;
       };
@@ -874,7 +875,7 @@ describe('local-authoring-consumption-scenarios', (): void => {
       cursor = result.next;
       expect(results.length).toBeLessThan(100);
     } while (cursor);
-    expect(results.at(-1)!.complete).toBe(true);
+    expect(requiredFixture(results.at(-1), 'at result').complete).toBe(true);
     return results;
   }
   function exampleFile(id: string): string {
@@ -948,13 +949,13 @@ describe('local-authoring-consumption-scenarios', (): void => {
         .flatMap((outline) => outline.items)
         .find((item): boolean => item.id === scenario.component);
       expect(component).toMatchObject({ id: scenario.component, type: scenario.owner });
-      const at = scenario.rootAt ?? component!.path + scenario.at;
+      const at = scenario.rootAt ?? requiredFixture(component, 'component').path + scenario.at;
       const snippet = read(scenario.name, ['show', '--id', id, '--select', 'snippet', '--at', at]);
       expect(snippet).toMatchObject({ id, at, complete: true, value: scenario.expected });
       scenarioSemantic(scenario, id);
       expect(readFileSync(exampleFile(scenario.page))).toEqual(original);
-      expect(telemetry.get(scenario.name)!.calls).toBeGreaterThanOrEqual(5);
-      expect(telemetry.get(scenario.name)!.bytes).toBeGreaterThan(0);
+      expect(requiredFixture(telemetry.get(scenario.name), 'telemetry entry').calls).toBeGreaterThanOrEqual(5);
+      expect(requiredFixture(telemetry.get(scenario.name), 'telemetry entry').bytes).toBeGreaterThan(0);
     });
 
     it('多来源目录的末页包含第二成员，不把首屏或not-assessed当完成', (): void => {
@@ -986,7 +987,7 @@ describe('local-authoring-consumption-scenarios', (): void => {
         'memberId',
         'localRowId',
       ]);
-      expect(responses.at(-1)!.items).toContainEqual(
+      expect(requiredFixture(responses.at(-1), 'at result').items).toContainEqual(
         expect.objectContaining({ id: 'commercial', type: 'query' }),
       );
       const changedArgs = args.map((value): string =>
@@ -1144,7 +1145,7 @@ describe('local-authoring-table-filter-search', (): void => {
       const raw = JSON.stringify(document);
       const file = 'page/reference/examples/legacy-search.json';
       const inputs = new Map([[file, raw]]);
-      const result = JSON.parse(referenceProjection(inputs).get('examples/legacy-search.json')!);
+      const result = JSON.parse(requiredFixture(referenceProjection(inputs).get('examples/legacy-search.json'), 'legacy-search.json'));
       expect(parsePage(result).ok).toBe(true);
       expect(result.sections[0].components[0].props.columns[1].filterable.showSearch).toBe(
         kind === 'dynamic' ? true : undefined,
