@@ -42,18 +42,26 @@ export function parseFilterSearch(
     const read: ReadURLPart = (part) => (keys[part] ? query.get(keys[part]!) : null);
     if (declaration.type === 'timeRange' && declaration.display === 'modes') {
       const value = readModeFilter(declaration, query, keys, read);
-      if (value) result.set(declaration.id, value);
+      if (value) {
+        result.set(declaration.id, value);
+      }
       continue;
     }
     if (declaration.type === 'timeRange' && declaration.display === 'period') {
       const period = readPeriodFilter(declaration, read, now);
-      if (period) result.set(declaration.id, period);
+      if (period) {
+        result.set(declaration.id, period);
+      }
       continue;
     }
     const value = readFilterValue(declaration, query, keys, read, now);
-    if (!value) continue;
+    if (!value) {
+      continue;
+    }
     const valid = normalizeFilterValue(value, declaration, now);
-    if (valid) result.set(declaration.id, valid);
+    if (valid) {
+      result.set(declaration.id, valid);
+    }
   }
   return result;
 }
@@ -63,7 +71,9 @@ export function requestsRollingFinalization(
   declaration: FilterDeclaration,
   query: URLSearchParams,
 ): boolean {
-  if (!rollingFinalizationName(declaration)) return false;
+  if (!rollingFinalizationName(declaration)) {
+    return false;
+  }
   const { value, from, to } = filterURLKeys(declaration);
   return query.get(value!) === 'last12Months' && !query.has(from!) && !query.has(to!);
 }
@@ -73,7 +83,9 @@ export function hasExplicitDimensionClear(
   query: URLSearchParams,
   key: string,
 ): boolean {
-  if (!isConditionalDimension(declaration)) return false;
+  if (!isConditionalDimension(declaration)) {
+    return false;
+  }
   const values = query.getAll(key);
   return values.length === 1 && values[0] === '';
 }
@@ -113,13 +125,17 @@ export function resolveURLRestoreValues(
   search: string,
   declarations: readonly FilterDeclaration[],
 ): Map<string, FilterValue> {
-  for (const declaration of declarations) ctx.byId.set(declaration.id, declaration);
+  for (const declaration of declarations) {
+    ctx.byId.set(declaration.id, declaration);
+  }
   const next = new Map(
     parseFilterSearch(search, declarations, ctx.editing.now?.(), ctx.editing.iocRegion),
   );
   for (const declaration of declarations) {
     const local = ctx.current.get(declaration.id);
-    if (declaration.urlParams === false && local) next.set(declaration.id, local);
+    if (declaration.urlParams === false && local) {
+      next.set(declaration.id, local);
+    }
   }
   restoreMissingDates(ctx, next, declarations);
   restoreSingleSelections(ctx, next, declarations, search);
@@ -149,7 +165,9 @@ function appendFilterValueURL(
   declaration: FilterDeclaration | undefined,
 ): void {
   const put = (part: string, item: string | number | boolean | undefined) => {
-    if (item !== undefined && keys[part]) query.append(keys[part]!, String(item));
+    if (item !== undefined && keys[part]) {
+      query.append(keys[part]!, String(item));
+    }
   };
   if (value.type === 'dimension') {
     appendDimensionURL(query, keys, value, declaration);
@@ -183,7 +201,9 @@ function appendDimensionURL(
   const levelKey = value.level === undefined ? undefined : keys[`node/${value.level}`];
   const valueKey = levelKey ?? keys.value;
   if (valueKey) {
-    for (const item of value.values) query.append(valueKey, item);
+    for (const item of value.values) {
+      query.append(valueKey, item);
+    }
   }
   if (valueKey && !value.values.length && isConditionalDimension(declaration)) {
     query.append(valueKey, '');
@@ -239,7 +259,9 @@ function readFilterValue(
       return readPointFilter(declaration, read, now);
     case 'boolean': {
       const raw = read('value');
-      if (raw !== 'true' && raw !== 'false') return;
+      if (raw !== 'true' && raw !== 'false') {
+        return;
+      }
       return { type: 'boolean', value: raw === 'true' };
     }
     default: {
@@ -267,7 +289,9 @@ function readDimensionFilter(
       : undefined;
   }
   const valueKey = keys.value;
-  if (!valueKey) return;
+  if (!valueKey) {
+    return;
+  }
   const values = query.getAll(valueKey).filter((v) => v !== '');
   if (
     !values.length &&
@@ -315,12 +339,18 @@ function readPeriodFilter(
   now: Date,
 ): FilterValue | undefined {
   const raw = read('value');
-  if (!raw) return;
+  if (!raw) {
+    return;
+  }
   const split = raw.indexOf(':');
   const selection =
     split < 0 ? { mode: raw } : { mode: raw.slice(0, split), value: raw.slice(split + 1) };
-  if (!isPeriodSelection(selection)) return;
-  if (selection.mode !== 'last12Months' && selection.value === undefined) return;
+  if (!isPeriodSelection(selection)) {
+    return;
+  }
+  if (selection.mode !== 'last12Months' && selection.value === undefined) {
+    return;
+  }
   try {
     const range = explicitPeriodRange(
       selection,
@@ -328,9 +358,13 @@ function readPeriodFilter(
       now,
       declaration.precision === 'month' ? 'month' : 'date',
     );
-    if (!range) return;
+    if (!range) {
+      return;
+    }
     const value = { type: 'timeRange' as const, ...range };
-    if (!timeFilterBoundaryError(declaration, value, now)) return value;
+    if (!timeFilterBoundaryError(declaration, value, now)) {
+      return value;
+    }
   } catch {
     /* An invalid URL value does not replace a declared value. */
   }
@@ -345,7 +379,9 @@ function readModeFilter(
   const mode = query.get(`${declaration.id}.mode`);
   const from = read('from');
   const to = read('to');
-  if (!mode && !from && !to) return;
+  if (!mode && !from && !to) {
+    return;
+  }
   if (
     !mode ||
     !from ||
@@ -371,13 +407,17 @@ function explicitPeriodRange(
   if (selection.mode !== 'last12Months' || (from === null && to === null)) {
     return resolvePeriodSelection(selection, now, precision);
   }
-  if (!from || !to) return;
+  if (!from || !to) {
+    return;
+  }
   const resolved = resolvePeriodSelection(
     { mode: 'last12Months', anchor: to.slice(0, 7) },
     now,
     precision,
   );
-  if (resolved.from === from && resolved.to === to) return resolved;
+  if (resolved.from === from && resolved.to === to) {
+    return resolved;
+  }
 }
 
 function restoreMissingDates(
@@ -386,12 +426,18 @@ function restoreMissingDates(
   declarations: readonly FilterDeclaration[],
 ): void {
   for (const declaration of declarations) {
-    if (!requiresURLFallback(declaration)) continue;
+    if (!requiresURLFallback(declaration)) {
+      continue;
+    }
     const now = ctx.editing.now?.();
     const value = next.get(declaration.id);
-    if (value && !finalizationIssue(ctx.editing, declaration, value, now)) continue;
+    if (value && !finalizationIssue(ctx.editing, declaration, value, now)) {
+      continue;
+    }
     next.delete(declaration.id);
-    if (ctx.preparation.has(declaration.id)) continue;
+    if (ctx.preparation.has(declaration.id)) {
+      continue;
+    }
     const fallback =
       ctx.current.get(declaration.id) ??
       initialFilterValues(
@@ -401,7 +447,9 @@ function restoreMissingDates(
         undefined,
         ctx.editing.finalizationDates?.(),
       ).get(declaration.id);
-    if (fallback) next.set(declaration.id, fallback);
+    if (fallback) {
+      next.set(declaration.id, fallback);
+    }
   }
 }
 
@@ -413,22 +461,34 @@ function restoreSingleSelections(
 ): void {
   const query = new URLSearchParams(stripQuestionMark(search));
   for (const declaration of declarations) {
-    if (declaration.type !== 'dimension' || declaration.selection?.mode !== 'single') continue;
+    if (declaration.type !== 'dimension' || declaration.selection?.mode !== 'single') {
+      continue;
+    }
     const keys = filterURLKeys(declaration, ctx.editing.iocRegion);
-    if (!keys.value || readLevelURLSelection(keys, query)) continue;
-    if (query.getAll(keys.value).filter(Boolean).length <= 1) continue;
+    if (!keys.value || readLevelURLSelection(keys, query)) {
+      continue;
+    }
+    if (query.getAll(keys.value).filter(Boolean).length <= 1) {
+      continue;
+    }
     const fallback =
       ctx.current.get(declaration.id) ?? initialFilterValues([declaration]).get(declaration.id);
-    if (fallback) next.set(declaration.id, fallback);
+    if (fallback) {
+      next.set(declaration.id, fallback);
+    }
   }
 }
 
 function restoreDimensionOptions(ctx: FilterStoreContext, next: Map<string, FilterValue>): void {
   for (const id of ctx.dimensionOptions.keys()) {
-    if (acceptedDimensionOption(ctx.dimensionOptions, id, next.get(id))) continue;
+    if (acceptedDimensionOption(ctx.dimensionOptions, id, next.get(id))) {
+      continue;
+    }
     const declaration = ctx.byId.get(id);
     const fallback =
       ctx.current.get(id) ?? (declaration ? initialFilterValues([declaration]).get(id) : undefined);
-    if (fallback) next.set(id, fallback);
+    if (fallback) {
+      next.set(id, fallback);
+    }
   }
 }

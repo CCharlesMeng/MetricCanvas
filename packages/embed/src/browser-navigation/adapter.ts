@@ -12,26 +12,40 @@ function sameSearchParams(left: string, right: string): boolean {
   const rightParams = new URLSearchParams(right);
   const leftKeys = new Set(leftParams.keys());
   const rightKeys = new Set(rightParams.keys());
-  if (leftKeys.size !== rightKeys.size) return false;
+  if (leftKeys.size !== rightKeys.size) {
+    return false;
+  }
   for (const key of leftKeys) {
     const leftValues = leftParams.getAll(key);
     const rightValues = rightParams.getAll(key);
-    if (leftValues.length !== rightValues.length) return false;
-    if (leftValues.some((value, index) => value !== rightValues[index])) return false;
+    if (leftValues.length !== rightValues.length) {
+      return false;
+    }
+    if (leftValues.some((value, index) => value !== rightValues[index])) {
+      return false;
+    }
   }
   return true;
 }
 
 /** Semantic URL comparison that ignores pure percent-encoding differences (e.g. `:` vs `%3A`). */
 export function sameBrowserURL(leftHref: string, rightHref: string): boolean {
-  if (leftHref === rightHref) return true;
+  if (leftHref === rightHref) {
+    return true;
+  }
   const left = new URL(leftHref);
   const right = new URL(rightHref);
-  if (left.origin !== right.origin || left.pathname !== right.pathname) return false;
-  if (!sameSearchParams(left.search, right.search)) return false;
+  if (left.origin !== right.origin || left.pathname !== right.pathname) {
+    return false;
+  }
+  if (!sameSearchParams(left.search, right.search)) {
+    return false;
+  }
   const leftRoute = HASH_ROUTE_PATTERN.exec(left.hash);
   const rightRoute = HASH_ROUTE_PATTERN.exec(right.hash);
-  if (!leftRoute || !rightRoute) return left.hash === right.hash;
+  if (!leftRoute || !rightRoute) {
+    return left.hash === right.hash;
+  }
   return (
     leftRoute[1] === rightRoute[1] &&
     (leftRoute[3] ?? '') === (rightRoute[3] ?? '') &&
@@ -46,7 +60,9 @@ function appendUnknownParams(
   shadowed?: ReadonlySet<string>,
 ): void {
   for (const [key, value] of source) {
-    if (!managed.has(key) && !shadowed?.has(key)) target.append(key, value);
+    if (!managed.has(key) && !shadowed?.has(key)) {
+      target.append(key, value);
+    }
   }
 }
 
@@ -63,11 +79,15 @@ export function browserSearchURL(
   // The session contains a historical copy of host parameters. Only page-owned keys can be written.
   if (managed) {
     for (const key of new Set(incoming.keys())) {
-      if (!managed.has(key)) incoming.delete(key);
+      if (!managed.has(key)) {
+        incoming.delete(key);
+      }
     }
   }
   if (!route) {
-    if (managed) appendUnknownParams(incoming, url.searchParams, managed);
+    if (managed) {
+      appendUnknownParams(incoming, url.searchParams, managed);
+    }
     url.search = managed ? incoming.toString() : search;
     return url;
   }

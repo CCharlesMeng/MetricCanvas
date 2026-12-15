@@ -36,10 +36,7 @@ import {
   replaceRuntimeSearch,
   sameURLSearch,
 } from '../url-search';
-import {
-  decideFilterSearch,
-  type FilterSearchDecision,
-} from './filter-search-policy';
+import { decideFilterSearch, type FilterSearchDecision } from './filter-search-policy';
 import type { PageState, UrlSyncSnapshot } from './types';
 
 export interface InitialFilterURLResult {
@@ -66,8 +63,12 @@ export function readInitialFilterURL(
   const query = new URLSearchParams(search);
   const pendingRegion = bootstrap ? undefined : pendingIocRegionURL(page, search);
   const filters = (page.filters ?? []).filter((filter) => {
-    if (pendingRegion && isIocRegionFilterId(filter.id)) return false;
-    if (bootstrap || !requestsRollingFinalization(filter, query)) return true;
+    if (pendingRegion && isIocRegionFilterId(filter.id)) {
+      return false;
+    }
+    if (bootstrap || !requestsRollingFinalization(filter, query)) {
+      return true;
+    }
     rollingInputs.add(filter.id);
     return false;
   });
@@ -87,7 +88,9 @@ export function mergedSearch(
   const iocRegion = usesIocRegion(page);
   const activeKeys = onlyFilterIds ? new Set<string>() : undefined;
   for (const declaration of declarations) {
-    if (preparingFilters.includes(declaration.id)) continue;
+    if (preparingFilters.includes(declaration.id)) {
+      continue;
+    }
     const keys = filterURLKeys(declaration, iocRegion);
     if (
       onlyFilterIds &&
@@ -102,7 +105,9 @@ export function mergedSearch(
     }
   }
   for (const [key, value] of new URLSearchParams(state.toURL(declarations))) {
-    if (!activeKeys || activeKeys.has(key)) params.append(key, value);
+    if (!activeKeys || activeKeys.has(key)) {
+      params.append(key, value);
+    }
   }
   return params.toString();
 }
@@ -122,7 +127,9 @@ export function initialSearchWithFinalization(
     deferredIds: new Set(preparation.deferred.keys()),
     hasPendingPreparation: preparation.pending.size > 0,
   });
-  if (!decision.writeURL) return initial;
+  if (!decision.writeURL) {
+    return initial;
+  }
   const next = mergedSearch(
     page,
     declarations,
@@ -138,7 +145,9 @@ export function initialSearchWithFinalization(
 }
 
 export function targetInputKeyForPage(pageState: PageState): string {
-  if (pageState.phase !== 'ready') return '[]';
+  if (pageState.phase !== 'ready') {
+    return '[]';
+  }
   const hrefs = [
     ...new Set(
       declaredNavigationTargets(pageState.page)
@@ -225,7 +234,9 @@ export class UrlParamSyncController {
   }
 
   setNavigationMessage(message: string): void {
-    if (this.state.navigationMessage === message) return;
+    if (this.state.navigationMessage === message) {
+      return;
+    }
     this.publish({ navigationMessage: message });
   }
 
@@ -279,28 +290,33 @@ export class UrlParamSyncController {
   }
 
   syncPreservedHostSearch(page: Page, incomingSearch: string): void {
-    if (!this.sessionSearchBound) return;
+    if (!this.sessionSearchBound) {
+      return;
+    }
     this.sessionSearch = mergePreservedHostSearch(page, this.sessionSearch, incomingSearch);
   }
 
   syncedTabSearch(value: string): string {
-    if (!this.sessionPage) return value;
+    if (!this.sessionPage) {
+      return value;
+    }
     return tabSearch(value, this.tabSelectionsRef(), this.sessionPage);
   }
 
   syncTabSearch(selections: Record<string, string>): void {
-    if (!this.sessionPage) return;
+    if (!this.sessionPage) {
+      return;
+    }
     const nextSearch = tabSearch(this.sessionSearch, selections, this.sessionPage);
-    if (sameURLSearch(nextSearch, this.sessionSearch)) return;
+    if (sameURLSearch(nextSearch, this.sessionSearch)) {
+      return;
+    }
     this.sessionSearch = nextSearch;
     replaceRuntimeSearch(this.sessionNavigation, nextSearch, this.sessionPage);
     this.sessionEmit?.({ type: 'tab-change', search: nextSearch });
   }
 
-  applyFilterSearch(
-    decision: FilterSearchDecision,
-    context: FilterSearchExecutionContext,
-  ): string {
+  applyFilterSearch(decision: FilterSearchDecision, context: FilterSearchExecutionContext): string {
     const { page, declarations, preparingFilters, state, navigationAdapter, emit } = context;
     const merged = mergedSearch(
       page,
@@ -356,10 +372,7 @@ export class UrlParamSyncController {
             }
           })
           .catch((cause) => {
-            if (
-              !controller.signal.aborted &&
-              preservedQueryError(cause).code !== 'DQE_CANCELLED'
-            ) {
+            if (!controller.signal.aborted && preservedQueryError(cause).code !== 'DQE_CANCELLED') {
               warnRuntimeFallback('NAVIGATION_TARGET_INPUTS', '读取目标页面输入契约失败', {
                 href,
                 cause,
@@ -402,7 +415,9 @@ export class UrlParamSyncController {
       targetInputs.get(target.href),
       this.deps.getCandidateClock(),
     );
-    if (!result.ok) return result;
+    if (!result.ok) {
+      return result;
+    }
     const navigation = this.deps.getNavigation();
     try {
       return { ok: true, href: navigation?.resolveHref?.(result.href) ?? result.href };
@@ -447,7 +462,9 @@ export class UrlParamSyncController {
     entry?: Pick<RuntimeNavigationTarget, 'replace' | 'sourcePageId'>,
     office?: OfficeNavigationInput,
   ): void {
-    if (event && isModifiedClickEvent(event)) return;
+    if (event && isModifiedClickEvent(event)) {
+      return;
+    }
     const pageState = this.deps.getPageState();
     const sourcePageId = pageState.phase === 'ready' ? pageState.page.id : undefined;
     this.deps.setPendingOffice(office);
