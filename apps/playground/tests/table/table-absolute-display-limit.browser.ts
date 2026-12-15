@@ -16,7 +16,7 @@ test('absolute display limits use raw values and share arrows, colors, compact t
   page,
 }, info): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto(
     `/pages/${fixture.id}?section=table-absolute-display-limit,tadl-variants#table-absolute-display-limit`,
@@ -41,8 +41,8 @@ test('absolute display limits use raw values and share arrows, colors, compact t
   await expect(cells.nth(1).getByLabel('下箭头')).toHaveText('↓');
   const alignment = await table
     .locator('.cell-trend-value.with-trend-arrow')
-    .evaluateAll((groups) =>
-      groups.map((group) => {
+    .evaluateAll((groups): number[] =>
+      groups.map((group): number => {
         const arrowElement = group.querySelector('.cell-trend-arrow');
         if (!arrowElement) {
           throw Error('缺少趋势箭头');

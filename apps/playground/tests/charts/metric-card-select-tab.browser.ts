@@ -8,7 +8,7 @@ const { executeLoadingStructure } = requireTs(
   '../../../../tools/dqe-sim/src/loading-structure.ts',
 ) as typeof import('../../../../tools/dqe-sim/src/loading-structure');
 
-async function captureDetailRequests(page: Page) {
+async function captureDetailRequests(page: Page): Promise<string[][]> {
   const regions: string[][] = [];
   await page.route('**/dsl/execute', async (route): Promise<void> => {
     const { dsl_list: items } = route.request().postDataJSON();
@@ -131,7 +131,10 @@ test('metric value switches Tab in the JSON preview without an address adapter',
   expect(regions).toEqual([['CN']]);
 });
 
-test('the metric anchor and click use the same eligible navigation', async ({ page, context }): Promise<void> => {
+test('the metric anchor and click use the same eligible navigation', async ({
+  page,
+  context,
+}): Promise<void> => {
   await page.goto('/pages/layout-cards-tabs-and-i18n?section=orders#orders');
   const orders = page.locator('[data-section-id="orders"]');
   const link = orders.getByRole('link', { name: '区域超期单数 12' });

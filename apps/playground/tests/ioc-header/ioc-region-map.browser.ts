@@ -2,8 +2,17 @@ import type { ChartHost, MapOptions } from '../echart-helper';
 import { expect, test, type Locator } from '@playwright/test';
 import { requireFixture } from '../fixture-values';
 
-function chartState(chart: Locator, name?: string) {
-  return chart.evaluate((element, name) => {
+type MapState = {
+  point: [number, number, number | null] | undefined;
+  label: string;
+  areas: Array<{ value?: number }>;
+  zoom: number;
+  center: number[];
+  position: [number, number] | undefined;
+};
+
+function chartState(chart: Locator, name?: string): Promise<MapState> {
+  return chart.evaluate((element, name): MapState => {
     const instance = (element as unknown as ChartHost<MapOptions, HitTest>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
@@ -70,7 +79,7 @@ test('共享结果行驱动地图点，点击切换页头 Region 和列表', asy
   );
   await expect(trigger).toHaveText('全球');
   await expect
-    .poll(() => chartState(global, '欧洲地区部'))
+    .poll((): Promise<MapState> => chartState(global, '欧洲地区部'))
     .toMatchObject({ point: [21, 52.13, 38.5] });
   const initial = await chartState(global, '拉美地区部');
   expect(initial.areas).toEqual(
@@ -83,7 +92,7 @@ test('共享结果行驱动地图点，点击切换页头 Region 和列表', asy
   await expect(trigger).toHaveText('欧洲地区部');
   await expect(table.getByText('法国代表处', { exact: true })).toBeVisible();
   await expect
-    .poll(() => chartState(overseas))
+    .poll((): Promise<MapState> => chartState(overseas))
     .toMatchObject({ center: [20.7129, 60.166], zoom: 6.4 });
 
   await clickPoint(overseas, '德国代表处');
@@ -113,20 +122,22 @@ test('地图简称保留页头、明细和点击使用的组织全称', async ({
     '[data-component="global-overview/global-regions"], [data-component="regional-overview/regional-offices"]',
   );
   await expect
-    .poll(() => chartState(global, '中国地区部'))
+    .poll((): Promise<MapState> => chartState(global, '中国地区部'))
     .toMatchObject({ label: '中国区 {metric|31.2%}' });
   await expect
-    .poll(() => chartState(global, '拉美地区部'))
+    .poll((): Promise<MapState> => chartState(global, '拉美地区部'))
     .toMatchObject({ label: '拉美地区部 {metric|44.1%}' });
   await expect(table.getByText('中国地区部', { exact: true })).toBeVisible();
   await clickPoint(global, '欧洲地区部');
   await expect(trigger).toHaveText('欧洲地区部');
   await expect
-    .poll(() => chartState(overseas))
+    .poll((): Promise<MapState> => chartState(overseas))
     .toMatchObject({ center: [20.7129, 60.166], zoom: 6.4 });
-  await expect.poll(() => chartState(overseas, '德国代表处')).toMatchObject({ label: '德国' });
   await expect
-    .poll(() => chartState(overseas, '法国代表处'))
+    .poll((): Promise<MapState> => chartState(overseas, '德国代表处'))
+    .toMatchObject({ label: '德国' });
+  await expect
+    .poll((): Promise<MapState> => chartState(overseas, '法国代表处'))
     .toMatchObject({ label: '法国代表处' });
   await clickPoint(overseas, '德国代表处');
   await expect(trigger).toHaveText('德国代表处');

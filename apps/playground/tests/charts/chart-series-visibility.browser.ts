@@ -4,6 +4,18 @@ import { expect, test, type Locator } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { closeSelection, openSelection } from '../selection-actions';
 
+type SeriesState = {
+  series: Array<{
+    name: string;
+    type: string;
+    data: unknown[];
+    itemStyle: object | undefined;
+    lineStyle: object | undefined;
+  }>;
+  legend: unknown[];
+  axes: Array<{ show: boolean; name: string }>;
+};
+
 const fixture = JSON.parse(
   readFileSync(
     new URL(
@@ -14,11 +26,16 @@ const fixture = JSON.parse(
   ),
 );
 
-async function chartState(chart: Locator) {
-  return chart.evaluate(async (element) => {
-    const instance = (element as unknown as ChartHost<ChartAxes & { series: Array<{ name: string; type: string; data: unknown[] }>; legend: Array<{ data: unknown[] }> }>)[
-      Symbol.for('metriccanvas.echartInstance')
-    ];
+async function chartState(chart: Locator): Promise<SeriesState> {
+  return chart.evaluate(async (element): Promise<SeriesState> => {
+    const instance = (
+      element as unknown as ChartHost<
+        ChartAxes & {
+          series: Array<{ name: string; type: string; data: unknown[] }>;
+          legend: Array<{ data: unknown[] }>;
+        }
+      >
+    )[Symbol.for('metriccanvas.echartInstance')];
     const option = instance.getOption();
     return {
       series: option.series.map(
@@ -28,7 +45,13 @@ async function chartState(chart: Locator) {
           data: unknown[];
           itemStyle?: object;
           lineStyle?: object;
-        }) => ({
+        }): {
+          name: string;
+          type: string;
+          data: unknown[];
+          itemStyle: object | undefined;
+          lineStyle: object | undefined;
+        } => ({
           name: item.name,
           type: item.type,
           data: item.data,
@@ -37,10 +60,12 @@ async function chartState(chart: Locator) {
         }),
       ),
       legend: option.legend[0]?.data,
-      axes: option.yAxis.map((axis: { show: boolean; name: string }) => ({
-        show: axis.show,
-        name: axis.name,
-      })),
+      axes: option.yAxis.map(
+        (axis: { show: boolean; name: string }): { show: boolean; name: string } => ({
+          show: axis.show,
+          name: axis.name,
+        }),
+      ),
     };
   });
 }
@@ -98,7 +123,10 @@ test('top filters remove and restore the actual series, legend, tooltip and unus
   expect((await chartState(mixed)).series).toEqual(before.series);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
-    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth))
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth),
+    )
     .toBe(true);
   await page.screenshot({ path: info.outputPath('series-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);

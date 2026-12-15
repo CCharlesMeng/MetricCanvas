@@ -40,7 +40,9 @@ test('switches change items by applied period while preserving both metric value
   await expect(card.locator('.change-label')).toHaveText(['环比', '环比', '较目标']);
 });
 
-test('PDF and PNG use the projected change items for the captured period', async ({ page }): Promise<void> => {
+test('PDF and PNG use the projected change items for the captured period', async ({
+  page,
+}): Promise<void> => {
   await page.goto('/pages/layout-cards-tabs-and-i18n?section=mccv-metrics#mccv-metrics');
   await page.waitForFunction((): boolean => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(async (input): Promise<void> => {
@@ -110,7 +112,7 @@ test('PDF and PNG use the projected change items for the captured period', async
     const download = await downloadEvent;
     expect(download.suggestedFilename()).toMatch(new RegExp('\\.' + format + '$'));
     expect((await readFile(await download.path())).subarray(0, 4).toString('hex')).toBe(signature);
-    expect(await page.evaluate(() => Reflect.get(window, 'metricChangeExport'))).toEqual({
+    expect(await page.evaluate((): unknown => Reflect.get(window, 'metricChangeExport'))).toEqual({
       changeLabels,
       metricValues: ['82%', '91%'],
     });
@@ -140,7 +142,12 @@ test('renders the current value and table while a separate comparison request is
       host.addEventListener('release-comparison', (): void => resolve(), { once: true }),
     );
     const gateway: RuntimeDataGateway = {
-      async fetchData(query) {
+      async fetchData(
+        query,
+      ): Promise<{
+        rows: Array<{ name: string; rate: number; change: number; mom: number }>;
+        totalCount: number;
+      }> {
         const metrics = query.body.dsl_list[0].output_metrics;
         if (Array.isArray(metrics) && metrics.includes('mom')) {
           host.dataset.comparison = 'pending';

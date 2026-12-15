@@ -11,36 +11,40 @@ const viewportSections = [
   'short',
 ].map(fixture.section);
 
-async function viewportFacts(widget: Locator) {
-  return widget.evaluate((root) => {
-    const scroll = root.querySelector<HTMLElement>('.scroll');
-    if (!scroll) {
-      throw Error('缺少滚动区');
-    }
-    const table = scroll.querySelector('table');
-    if (!table) {
-      throw Error('缺少表格');
-    }
-    const rows = Array.from(
-      table.querySelectorAll<HTMLElement>(
-        ':scope > tbody > tr:not(.row-expansion-row):not([data-pinned-top])',
-      ),
-    );
-    const headElement = table.querySelector('thead');
-    if (!headElement) {
-      throw Error('缺少表头');
-    }
-    const head = headElement.getBoundingClientRect().height;
-    const firstTwelve = rows
-      .slice(0, 12)
-      .reduce((sum, row): number => sum + row.getBoundingClientRect().height, 0);
-    return {
-      height: scroll.clientHeight,
-      cap: head + firstTwelve,
-      overflow: scroll.scrollHeight - scroll.clientHeight,
-      count: rows.length,
-    };
-  });
+async function viewportFacts(
+  widget: Locator,
+): Promise<{ height: number; cap: number; overflow: number; count: number }> {
+  return widget.evaluate(
+    (root): { height: number; cap: number; overflow: number; count: number } => {
+      const scroll = root.querySelector<HTMLElement>('.scroll');
+      if (!scroll) {
+        throw Error('缺少滚动区');
+      }
+      const table = scroll.querySelector('table');
+      if (!table) {
+        throw Error('缺少表格');
+      }
+      const rows = Array.from(
+        table.querySelectorAll<HTMLElement>(
+          ':scope > tbody > tr:not(.row-expansion-row):not([data-pinned-top])',
+        ),
+      );
+      const headElement = table.querySelector('thead');
+      if (!headElement) {
+        throw Error('缺少表头');
+      }
+      const head = headElement.getBoundingClientRect().height;
+      const firstTwelve = rows
+        .slice(0, 12)
+        .reduce((sum, row): number => sum + row.getBoundingClientRect().height, 0);
+      return {
+        height: scroll.clientHeight,
+        cap: head + firstTwelve,
+        overflow: scroll.scrollHeight - scroll.clientHeight,
+        count: rows.length,
+      };
+    },
+  );
 }
 
 for (const section of viewportSections) {
@@ -72,13 +76,16 @@ for (const section of viewportSections) {
       return;
     }
     expect((await viewportFacts(widget)).overflow).toBeGreaterThan(100);
-    await widget.locator('.scroll').evaluate((scroll) => {
+    await widget.locator('.scroll').evaluate((scroll): void => {
       scroll.scrollTop = scroll.scrollHeight;
     });
     await expect
-      .poll((): Promise<number> => widget.locator('.scroll').evaluate((scroll) => scroll.scrollTop))
+      .poll(
+        (): Promise<number> =>
+          widget.locator('.scroll').evaluate((scroll): number => scroll.scrollTop),
+      )
       .toBeGreaterThan(100);
-    const positions = await widget.evaluate((root) => {
+    const positions = await widget.evaluate((root): { header: number; last: number } => {
       const scrollElement = root.querySelector('.scroll');
       if (!scrollElement) {
         throw Error('缺少滚动区');
@@ -157,7 +164,7 @@ test('固定表格外框能滚到最后一行，放大还原时保持高度，�
     })
     .toBeLessThan(2);
   await fixed.scrollIntoViewIfNeeded();
-  await fixed.locator('.scroll').evaluate((scroll) => {
+  await fixed.locator('.scroll').evaluate((scroll): void => {
     scroll.scrollTop = scroll.scrollHeight;
   });
   await expect(fixed.getByRole('cell', { name: '记录 20', exact: true })).toBeInViewport();

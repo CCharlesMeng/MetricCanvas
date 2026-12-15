@@ -3,6 +3,15 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { createRequire } from 'node:module';
 
+type ComparisonCall = {
+  sourceIds?: string[];
+  query: {
+    pagination: { offset: number; limit: number };
+    filterValues: Array<{ target: string; queryField: string; values: string[] }>;
+    tableFilters?: unknown[];
+  };
+};
+
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
 
@@ -30,7 +39,7 @@ test('inline period comparison supports global sort, numeric range filter, all p
   const downloaded = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await downloaded).path()));
+  await workbook.xlsx.readFile(await (await downloaded).path());
   const sheet = workbook.worksheets[0];
   expect(sheet.rowCount).toBe(9);
   expect(sheet.getCell('A2').text).toBe('末行');
@@ -71,19 +80,12 @@ test('query-page period comparison paginates bounded keys, pushes current metric
       calls.push((event as CustomEvent).detail),
     );
   });
-  const calls = () =>
+  const calls = (): Promise<ComparisonCall[]> =>
     page.evaluate(
-      () =>
+      (): ComparisonCall[] =>
         (
           window as unknown as {
-            __comparisonCalls: Array<{
-              sourceIds?: string[];
-              query: {
-                pagination: { offset: number; limit: number };
-                filterValues: Array<{ target: string; queryField: string; values: string[] }>;
-                tableFilters?: unknown[];
-              };
-            }>;
+            __comparisonCalls: ComparisonCall[];
           }
         ).__comparisonCalls,
     );
@@ -105,8 +107,9 @@ test('query-page period comparison paginates bounded keys, pushes current metric
   expect(secondCalls[0].query.pagination).toEqual({ offset: 10, limit: 10 });
   for (const call of secondCalls.slice(1)) {
     const keys =
-      call.query.filterValues.find((v): boolean => v.target === 'dimension' && v.queryField === 'customer')
-        ?.values ?? [];
+      call.query.filterValues.find(
+        (v): boolean => v.target === 'dimension' && v.queryField === 'customer',
+      )?.values ?? [];
     expect(keys).toHaveLength(10);
   }
 
@@ -115,7 +118,7 @@ test('query-page period comparison paginates bounded keys, pushes current metric
   const downloaded = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await downloaded).path()));
+  await workbook.xlsx.readFile(await (await downloaded).path());
   const sheet = workbook.worksheets[0];
   expect(sheet.rowCount).toBe(24);
   expect(sheet.getCell('G2').value).toBe(10);
@@ -128,15 +131,20 @@ test('query-page period comparison paginates bounded keys, pushes current metric
   await header.getByRole('textbox', { name: '数值下限' }).press('Enter');
   await expect
     .poll(
-      async () =>
+      async (): Promise<unknown[] | undefined> =>
         (await calls())
-          .filter((c): boolean | undefined => c.sourceIds?.some((id): boolean => id === 'current' || id.endsWith('-current')))
+          .filter((c): boolean | undefined =>
+            c.sourceIds?.some((id): boolean => id === 'current' || id.endsWith('-current')),
+          )
           .at(-1)?.query.tableFilters,
     )
     .toContainEqual({ target: 'metricRange', metric: 'sales', from: 300 });
   expect(
     (await calls())
-      .filter((c): boolean => !c.sourceIds?.some((id): boolean => id === 'current' || id.endsWith('-current')))
+      .filter(
+        (c): boolean =>
+          !c.sourceIds?.some((id): boolean => id === 'current' || id.endsWith('-current')),
+      )
       .every((c): boolean => !c.query.tableFilters?.length),
   ).toBe(true);
 

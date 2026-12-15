@@ -8,7 +8,7 @@ for (const viewport of [1440, 1920, 390] as const) {
     page,
   }): Promise<void> => {
     const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('pageerror', (error): number => errors.push(error.message));
     await page.setViewportSize({ width: viewport, height: 1000 });
     await page.goto('/pages/table-hierarchy-and-expansion#order-overview');
     const runtime = page.locator('[data-section-id="order-overview"]');
@@ -30,7 +30,9 @@ for (const viewport of [1440, 1920, 390] as const) {
           ? Math.min(560, viewport - 48)
           : Math.min(1440, viewport * 0.9, viewport - 32);
       expect(box.width).toBeCloseTo(target, 0);
-      expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      expect(
+        await dialog.evaluate((el): number => el.scrollWidth - el.clientWidth),
+      ).toBeLessThanOrEqual(1);
 
       if (surface === 'modal' && viewport === 1440) {
         await dialog.getByRole('button', { name: '下一页', exact: true }).click();
@@ -38,15 +40,15 @@ for (const viewport of [1440, 1920, 390] as const) {
       }
       if (surface === 'modal' && viewport === 390) {
         const scroll = dialog.locator('.scroll');
-        const geometry = await scroll.evaluate((el) => ({
+        const geometry = await scroll.evaluate((el): { width: number; content: number } => ({
           width: el.clientWidth,
           content: el.scrollWidth,
         }));
         expect(geometry.content).toBeGreaterThan(geometry.width);
-        await scroll.evaluate((el) => {
+        await scroll.evaluate((el): void => {
           el.scrollLeft = 200;
         });
-        expect(await scroll.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+        expect(await scroll.evaluate((el): number => el.scrollLeft)).toBeGreaterThan(0);
       }
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);

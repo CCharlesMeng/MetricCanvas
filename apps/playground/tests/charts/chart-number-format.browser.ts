@@ -18,7 +18,7 @@ test('chart labels and real hover tooltips share the declared numeric format', a
   page,
 }, info): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/pages/${fixture.id}?section=numf-charts#numf-charts`);
   const section = page.locator('[data-section-id="numf-charts"]');
@@ -29,7 +29,7 @@ test('chart labels and real hover tooltips share the declared numeric format', a
     index: number,
   ): Promise<void> => {
     await chart.scrollIntoViewIfNeeded();
-    const pos = await chart.evaluate((element, categoryIndex) => {
+    const pos = await chart.evaluate((element, categoryIndex): { x: number; y: number } => {
       const instance = (element as unknown as ChartHost)[Symbol.for('metriccanvas.echartInstance')];
       const box = element.getBoundingClientRect();
       return {
@@ -158,8 +158,13 @@ test('pie outer percentages use the common formatter on the actual canvas', asyn
   for (const label of ['甲: —', '乙: —']) {
     await expect
       .poll(async (): Promise<boolean> => {
-        const paint = (await page.evaluate(() => window.__piePaints))
-          .filter((paint) => paint.text === label)
+        const paint = (
+          await page.evaluate(
+            (): Array<{ text: string; left: number; right: number; width: number }> =>
+              window.__piePaints,
+          )
+        )
+          .filter((paint): boolean => paint.text === label)
           .at(-1);
         return paint !== undefined && paint.left >= 0 && paint.right <= paint.width;
       })

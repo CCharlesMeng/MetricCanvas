@@ -1,3 +1,4 @@
+import type { DqeReceipt } from '../fixture-values';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 interface ObjectQuery {
@@ -13,25 +14,30 @@ async function mockAuthorization(page: Page, count = 1): Promise<void> {
       await route.fulfill({
         json: {
           retCode: 'CBC.0000',
-          results: queries.map((query) => {
+          results: queries.map((query): DqeReceipt<Record<string, string>> => {
             const fields = query.output_fields ?? [];
             const child = fields.includes('代表处');
-            const rows = Array.from({ length: child ? 1 : count }, (_, index) => ({
-              地区部: count === 1 ? '华东地区部' : `地区部${index + 1}`,
-              代表处: '江苏代表处',
-              地总是否向代表处授权: '是',
-              地区部是否销售管理规定: '是',
-              地区部是否转授权: '是',
-              地区部是否有任命: '是',
-              是否销售管理规定: '是',
-              是否转授权: '是',
-              是否有任命: '是',
-            }));
+            const rows = Array.from(
+              { length: child ? 1 : count },
+              (_, index): Record<string, string> => ({
+                地区部: count === 1 ? '华东地区部' : `地区部${index + 1}`,
+                代表处: '江苏代表处',
+                地总是否向代表处授权: '是',
+                地区部是否销售管理规定: '是',
+                地区部是否转授权: '是',
+                地区部是否有任命: '是',
+                是否销售管理规定: '是',
+                是否转授权: '是',
+                是否有任命: '是',
+              }),
+            );
             return {
               code: 'SUCCESS',
               total_count: rows.length,
-              data: rows.map((row) =>
-                Object.fromEntries(fields.map((field) => [field, row[field as keyof typeof row]])),
+              data: rows.map((row): { [k: string]: string } =>
+                Object.fromEntries(
+                  fields.map((field): [string, string] => [field, row[field as keyof typeof row]]),
+                ),
               ),
             };
           }),
@@ -118,7 +124,7 @@ test('a source read exception leaves the authorization table visible and reports
       diagnostics.push(message.text());
     }
   });
-  await page.addInitScript(() =>
+  await page.addInitScript((): typeof AbortSignal =>
     Object.defineProperty(AbortSignal, 'any', {
       value(): never {
         throw new TypeError('synthetic source read exception');
@@ -145,7 +151,9 @@ test('a source read exception leaves the authorization table visible and reports
 test('loads the authorization parent and child and exports their rows without AbortSignal.any', async ({
   page,
 }): Promise<void> => {
-  await page.addInitScript(() => Object.defineProperty(AbortSignal, 'any', { value: undefined }));
+  await page.addInitScript((): typeof AbortSignal =>
+    Object.defineProperty(AbortSignal, 'any', { value: undefined }),
+  );
   await mockAuthorization(page);
   await page.goto('/pages/authorization-norms');
   const parent = page.locator(

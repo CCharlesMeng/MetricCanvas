@@ -1,12 +1,27 @@
 import type { ChartHost } from '../echart-helper';
 import { expect, test } from '@playwright/test';
-import { deferredResponse } from '../fixture-values';
+import { type DqeReceipt, deferredResponse } from '../fixture-values';
+
+type SeriesPresentation = {
+  averageType: string | undefined;
+  averageMarkers: boolean | undefined;
+  averageValues: Array<number | null>;
+  monthlyColor: string | undefined;
+  monthlyMarkers: {
+    symbol: string | undefined;
+    show: boolean | undefined;
+    all: boolean | undefined;
+  };
+  monthlyPointColors: Array<string | undefined>;
+};
+
+type DimensionFilter = { dim_name: string; dim_value_list: string[]; is_exclude?: boolean };
 
 type Query = {
   output_dims: string[];
   output_metrics: string[];
   filter: {
-    dims: { dim_name: string; dim_value_list: string[]; is_exclude?: boolean }[];
+    dims: DimensionFilter[];
     time: {
       period: string;
       start?: string;
@@ -109,7 +124,7 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
   expect(
     aggregate
       .filter((query): boolean => query.output_metrics.includes(closureMetric))
-      .flatMap((query) => query.filter.dims),
+      .flatMap((query): DimensionFilter[] => query.filter.dims),
   ).toEqual(
     expect.arrayContaining([
       expect.objectContaining({ dim_name: '决策业务类型', dim_value_list: ['商务'] }),
@@ -151,45 +166,46 @@ test('both tables share the backend aggregate and the chart shows a horizontal m
   await page.locator(chartSelector).scrollIntoViewIfNeeded();
   await expect(page.locator(chartSelector)).toHaveAttribute('_echarts_instance_', /.+/);
   await expect
-    .poll(() =>
-      page.evaluate((selector) => {
-        const el = document.querySelector(selector);
-        const chart = el
-          ? (el as unknown as ChartHost<{ series: Array<{ name: string }> }, VisualReader>)[
-              Symbol.for('metriccanvas.echartInstance')
-            ]
-          : undefined;
-        const series = (chart?.getOption().series ?? []) as {
-          name: string;
-          type: string;
-          symbol?: string;
-          showSymbol?: boolean;
-          showAllSymbol?: boolean;
-          lineStyle?: { color: string };
-          data: (number | null)[];
-        }[];
-        const average = series.find((item): boolean => item.name === '净商务折扣（原价）均值');
-        const seriesIndex = series.findIndex((item): boolean => item.name === '环比');
-        const monthly = series[seriesIndex];
-        return {
-          averageType: average?.type,
-          averageMarkers: average?.showSymbol,
-          averageValues: [...new Set(average?.data)],
-          monthlyColor: monthly?.lineStyle?.color ?? chart?.getVisual({ seriesIndex }, 'color'),
-          monthlyMarkers: {
-            symbol: monthly?.symbol,
-            show: monthly?.showSymbol,
-            all: monthly?.showAllSymbol,
-          },
-          monthlyPointColors: [
-            ...new Set(
-              monthly?.data.map((_, dataIndex): string | undefined =>
-                chart?.getVisual({ seriesIndex, dataIndex }, 'color'),
+    .poll(
+      (): Promise<SeriesPresentation> =>
+        page.evaluate((selector): SeriesPresentation => {
+          const el = document.querySelector(selector);
+          const chart = el
+            ? (el as unknown as ChartHost<{ series: Array<{ name: string }> }, VisualReader>)[
+                Symbol.for('metriccanvas.echartInstance')
+              ]
+            : undefined;
+          const series = (chart?.getOption().series ?? []) as Array<{
+            name: string;
+            type: string;
+            symbol?: string;
+            showSymbol?: boolean;
+            showAllSymbol?: boolean;
+            lineStyle?: { color: string };
+            data: Array<number | null>;
+          }>;
+          const average = series.find((item): boolean => item.name === '净商务折扣（原价）均值');
+          const seriesIndex = series.findIndex((item): boolean => item.name === '环比');
+          const monthly = series[seriesIndex];
+          return {
+            averageType: average?.type,
+            averageMarkers: average?.showSymbol,
+            averageValues: [...new Set(average?.data)],
+            monthlyColor: monthly?.lineStyle?.color ?? chart?.getVisual({ seriesIndex }, 'color'),
+            monthlyMarkers: {
+              symbol: monthly?.symbol,
+              show: monthly?.showSymbol,
+              all: monthly?.showAllSymbol,
+            },
+            monthlyPointColors: [
+              ...new Set(
+                monthly?.data.map((_, dataIndex): string | undefined =>
+                  chart?.getVisual({ seriesIndex, dataIndex }, 'color'),
+                ),
               ),
-            ),
-          ],
-        };
-      }, chartSelector),
+            ],
+          };
+        }, chartSelector),
     )
     .toEqual({
       averageType: 'line',
@@ -297,23 +313,25 @@ for (const period of ['quarter:2026-Q3', 'year:2026']) {
     await page.locator(chartSelector).scrollIntoViewIfNeeded();
     await expect(page.locator(chartSelector)).toHaveAttribute('_echarts_instance_', /.+/);
     await expect
-      .poll(() =>
-        page.evaluate((selector): string | undefined => {
-          const el = document.querySelector(selector);
-          const chart = el
-            ? (el as unknown as ChartHost<{ series: Array<{ name: string }> }, VisualReader>)[
-                Symbol.for('metriccanvas.echartInstance')
-              ]
-            : undefined;
-          const seriesIndex =
-            chart
-              ?.getOption()
-              .series.findIndex((entry: { name: string }): boolean => entry.name === '同比') ?? -1;
-          if (!chart || seriesIndex < 0) {
-            return;
-          }
-          return chart.getVisual({ seriesIndex }, 'color');
-        }, chartSelector),
+      .poll(
+        (): Promise<string | undefined> =>
+          page.evaluate((selector): string | undefined => {
+            const el = document.querySelector(selector);
+            const chart = el
+              ? (el as unknown as ChartHost<{ series: Array<{ name: string }> }, VisualReader>)[
+                  Symbol.for('metriccanvas.echartInstance')
+                ]
+              : undefined;
+            const seriesIndex =
+              chart
+                ?.getOption()
+                .series.findIndex((entry: { name: string }): boolean => entry.name === '同比') ??
+              -1;
+            if (!chart || seriesIndex < 0) {
+              return;
+            }
+            return chart.getVisual({ seriesIndex }, 'color');
+          }, chartSelector),
       )
       .toBe('#fec72a');
   });
@@ -326,7 +344,7 @@ test('opening the header candidates before finalization waits for the applied pe
   const nameField = '模拟报表名';
   const dateField = '模拟定稿日';
   await page.addInitScript(
-    ({ endpoint, nameField, dateField }) =>
+    ({ endpoint, nameField, dateField }): typeof window =>
       Object.assign(window, {
         __METRICCANVAS__: {
           dqeEndpoint: endpoint,
@@ -365,7 +383,7 @@ test('opening the header candidates before finalization waits for the applied pe
       finalizationRequested = true;
       await delayed;
     }
-    const results = items.map((item) => {
+    const results = items.map((item): DqeReceipt<Record<string, string | number>> => {
       const field = item.output_dims[0];
       let data: Record<string, string | number>[] = [];
       if (field === nameField) {
@@ -391,9 +409,12 @@ test('opening the header candidates before finalization waits for the applied pe
     expect(candidate).toHaveLength(0);
     release();
     await expect(menu.getByRole('option', { name: '模拟服务 A', exact: true })).toBeVisible();
-    expect(candidate.map((item) => item.filter.time)).toEqual([
-      { period: 'month', start: '2026-10', end: '2026-10', is_aggregate: false },
-    ]);
+    expect(
+      candidate.map(
+        (item): { period: string; start?: string; end?: string; is_aggregate?: boolean } =>
+          item.filter.time,
+      ),
+    ).toEqual([{ period: 'month', start: '2026-10', end: '2026-10', is_aggregate: false }]);
     expect(candidate[0].filter.dims).toContainEqual({
       dim_name: 'geo_pc_code',
       dim_value_list: ['R99'],
@@ -411,7 +432,7 @@ test('an unrestricted Region preloads the first 20 cloud services and waits for 
   await page.route('**/dsl/execute', async (route): Promise<void> => {
     const items = route.request().postDataJSON().dsl_list as Query[];
     const results = await Promise.all(
-      items.map(async (item) => {
+      items.map(async (item): Promise<DqeReceipt<{ 云服务: string; 净付费金额: number }>> => {
         if (item.output_dims[0] !== '云服务') {
           return { code: 'SUCCESS', data: [], total_count: 0 };
         }
@@ -422,7 +443,10 @@ test('an unrestricted Region preloads the first 20 cloud services and waits for 
         }
         const data = Array.from(
           { length: Math.min(Number(item.order.limit), 24 - offset) },
-          (_, index) => ({ 云服务: `模拟服务 ${offset + index + 1}`, 净付费金额: 100 }),
+          (_, index): { 云服务: string; 净付费金额: number } => ({
+            云服务: `模拟服务 ${offset + index + 1}`,
+            净付费金额: 100,
+          }),
         );
         return { code: 'SUCCESS', data, total_count: 24 };
       }),
@@ -505,10 +529,11 @@ test('云服务排除项关闭 URL 同步，默认值和手动排除继续下推
   await page.route('**/dsl/execute', async (route): Promise<void> => {
     const items: Query[] = route.request().postDataJSON().dsl_list;
     requests.push(...items);
-    const results = items.map((item) =>
-      item.output_dims[0] === '云服务'
-        ? { code: 'SUCCESS', data: [{ 云服务: service, 净付费金额: 100 }], total_count: 1 }
-        : { code: 'SUCCESS', data: [], total_count: 0 },
+    const results = items.map(
+      (item): DqeReceipt<{ 云服务: string; 净付费金额: number }> =>
+        item.output_dims[0] === '云服务'
+          ? { code: 'SUCCESS', data: [{ 云服务: service, 净付费金额: 100 }], total_count: 1 }
+          : { code: 'SUCCESS', data: [], total_count: 0 },
     );
     await route.fulfill({ json: { retCode: 'CBC.0000', results } });
   });
@@ -542,7 +567,7 @@ test('云服务排除项关闭 URL 同步，默认值和手动排除继续下推
   const discountExclusions = (): string[] =>
     requests
       .filter((item): boolean => item.output_metrics.includes('净商务折扣（原价）'))
-      .flatMap((item) =>
+      .flatMap((item): DimensionFilter[] =>
         item.filter.dims.filter(
           (predicate): boolean => predicate.dim_name === '云服务' && predicate.is_exclude === true,
         ),

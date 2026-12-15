@@ -1,11 +1,15 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { DqeReceipt } from '../fixture-values';
+import { type Locator, expect, test, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
 import businessPage from '../../../../pages/business/dashboard/ioc/approval/rep-office-execution-efficiency.json' with {
   type: 'json',
 };
+
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(
   import.meta.url,
 )('../../../../packages/engine/node_modules/exceljs');
+
+type SearchFilter = { field: string; values: Array<string | number>; operator: string | undefined };
 
 interface QueryItem {
   query_type?: string;
@@ -14,43 +18,50 @@ interface QueryItem {
   output_metrics?: string[];
   output_fields?: string[];
   filter?: {
-    dims?: { dim_name: string; dim_value_list: (string | number)[]; operator?: string }[];
-    fields?: { field_name: string; value_list: (string | number)[]; operator?: string }[];
+    dims?: Array<{ dim_name: string; dim_value_list: Array<string | number>; operator?: string }>;
+    fields?: Array<{ field_name: string; value_list: Array<string | number>; operator?: string }>;
   };
   order?: { offset?: number; limit?: number };
 }
-const records = Array.from({ length: 24 }, (_, index) => ({
-  商务编号: `B${String(index + 1).padStart(3, '0')}`,
-  项目名称: `合成项目${index + 1}`,
-  代表处: '合成代表处',
-  地区部: '合成地区部',
-  责任人名称: (index + 1) % 12 === 0 ? '合成责任人乙' : '合成责任人甲',
-  客户名称: (index + 1) % 11 === 0 ? '合成客户乙' : '合成客户甲',
-  商务类型: 0,
-  紧急决策开关: '否',
-  '账期(month)': '2026-10',
-  阶段名称: '阶段A',
-  商审决策时长: index + 1,
-  商审决策人数: 3,
-}));
+const records = Array.from(
+  { length: 24 },
+  (_, index): SyntheticRow => ({
+    商务编号: `B${String(index + 1).padStart(3, '0')}`,
+    项目名称: `合成项目${index + 1}`,
+    代表处: '合成代表处',
+    地区部: '合成地区部',
+    责任人名称: (index + 1) % 12 === 0 ? '合成责任人乙' : '合成责任人甲',
+    客户名称: (index + 1) % 11 === 0 ? '合成客户乙' : '合成客户甲',
+    商务类型: 0,
+    紧急决策开关: '否',
+    '账期(month)': '2026-10',
+    阶段名称: '阶段A',
+    商审决策时长: index + 1,
+    商审决策人数: 3,
+  }),
+);
 type SyntheticRow = Record<string, string | number>;
 
-function execute(item: QueryItem) {
+function execute(item: QueryItem): DqeReceipt<SyntheticRow> {
   const object = item.query_type === 'object';
   if (object && item.object_type !== 'Business/Basic Business Information') {
     return { code: 'SUCCESS', data: [], total_count: 0 };
   }
   const filters = object
-    ? (item.filter?.fields ?? []).map((filter) => ({
-        field: filter.field_name,
-        values: filter.value_list,
-        operator: filter.operator,
-      }))
-    : (item.filter?.dims ?? []).map((filter) => ({
-        field: filter.dim_name,
-        values: filter.dim_value_list,
-        operator: filter.operator,
-      }));
+    ? (item.filter?.fields ?? []).map(
+        (filter): SearchFilter => ({
+          field: filter.field_name,
+          values: filter.value_list,
+          operator: filter.operator,
+        }),
+      )
+    : (item.filter?.dims ?? []).map(
+        (filter): SearchFilter => ({
+          field: filter.dim_name,
+          values: filter.dim_value_list,
+          operator: filter.operator,
+        }),
+      );
   const matching = records.filter((row): boolean =>
     filters.every((filter): boolean =>
       filter.operator === 'contains'
@@ -69,13 +80,18 @@ function execute(item: QueryItem) {
     total_count: rows.length,
     data: rows
       .slice(offset, offset + limit)
-      .map((row) =>
-        Object.fromEntries(fields.map((field) => [field, (row as SyntheticRow)[field] ?? 1])),
+      .map((row): { [k: string]: string | number } =>
+        Object.fromEntries(
+          fields.map((field): [string, string | number] => [
+            field,
+            (row as SyntheticRow)[field] ?? 1,
+          ]),
+        ),
       ),
   };
 }
 
-function receipt(item: QueryItem, mode: string) {
+function receipt(item: QueryItem, mode: string): DqeReceipt<SyntheticRow> {
   const result = execute(item);
   if (
     mode === 'overflow' &&
@@ -89,11 +105,14 @@ function receipt(item: QueryItem, mode: string) {
 function slotSearchDocument(): unknown {
   const document = structuredClone(businessPage);
   const section = document.sections.find((item): boolean => item.id === 'detail-section');
-  const props = section?.components.find((component): boolean => component.id === 'detail-tabs')?.props;
+  const props = section?.components.find(
+    (component): boolean => component.id === 'detail-tabs',
+  )?.props;
   if (!props || !('tabs' in props)) {
     throw new Error('Expected detail tabs');
   }
-  const toolbar = props.tabs.find((tab): boolean => tab.id === 'approval-detail')?.component.props.toolbar;
+  const toolbar = props.tabs.find((tab): boolean => tab.id === 'approval-detail')?.component.props
+    .toolbar;
   if (!toolbar) {
     throw new Error('Expected approval detail search toolbar');
   }
@@ -113,15 +132,24 @@ function slotSearchDocument(): unknown {
   return document;
 }
 
-async function open(page: Page, mode = 'ready') {
+async function open(
+  page: Page,
+  mode = 'ready',
+): Promise<{ table: Locator; requests: QueryItem[] }> {
   const requests: QueryItem[] = [];
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route): Promise<void> => {
-    const items: QueryItem[] = route.request().postDataJSON().dsl_list;
-    requests.push(...items);
-    await route.fulfill({
-      json: { retCode: 'CBC.0000', results: items.map((item) => receipt(item, mode)) },
-    });
-  });
+  await page.route(
+    '**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
+    async (route): Promise<void> => {
+      const items: QueryItem[] = route.request().postDataJSON().dsl_list;
+      requests.push(...items);
+      await route.fulfill({
+        json: {
+          retCode: 'CBC.0000',
+          results: items.map((item): DqeReceipt<SyntheticRow> => receipt(item, mode)),
+        },
+      });
+    },
+  );
   await page.goto('/preview');
   await page
     .getByRole('textbox', { name: 'Page JSON 编辑器' })
@@ -150,7 +178,9 @@ test('business approval detail searches owner and customer across all pages and 
   await expect(table).toContainText('总条数： 2');
   const lookups = requests
     .slice(beforeSearch)
-    .filter((item): boolean | undefined => item.filter?.fields?.some((filter): boolean => filter.field_name === '责任人名称'));
+    .filter((item): boolean | undefined =>
+      item.filter?.fields?.some((filter): boolean => filter.field_name === '责任人名称'),
+    );
   expect(lookups).toHaveLength(1);
   expect(lookups[0].filter?.fields).toEqual([
     { field_name: '责任人名称', value_list: ['责任人乙'], operator: 'contains' },
@@ -160,7 +190,7 @@ test('business approval detail searches owner and customer across all pages and 
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const file = await downloaded;
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await file.path()));
+  await workbook.xlsx.readFile(await file.path());
   const sheet = workbook.worksheets[0];
   expect(sheet.rowCount).toBe(3);
   expect(sheet.getRow(2).values).toEqual(expect.arrayContaining(['B024', '合成责任人乙']));

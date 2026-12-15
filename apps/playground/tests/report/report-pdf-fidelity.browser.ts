@@ -8,7 +8,27 @@ import sdtInput from '../../../../pages/business/report/sdt/commercial-sdt-effic
 import reportDateFixture from '../../../../packages/page/fixtures/contract-valid/report-date-filters-page.json' with {
   type: 'json',
 };
-import { requireFixture } from '../fixture-values';
+import { type FixtureResult, type FixtureRow, requireFixture } from '../fixture-values';
+
+type ExportBoxes = Array<{ id?: string; cells: Array<Record<string, number>> }>;
+type ReportBlock<Props> = {
+  id: string;
+  type: string;
+  layout: { span: number };
+  data: { main: string };
+  props: Props;
+};
+type ExportAppearance = {
+  liveBg: string;
+  frozenCharts: Array<{ rows: number; bars: number }>;
+  exportBackgrounds: string[];
+  encodedImages: string[];
+};
+
+type SectionBounds = {
+  id: string | undefined;
+  cells: Array<{ left: number; top: number; width: number; height: number }>;
+};
 
 const markerFont = readFileSync(
   new URL('./fixtures/report-export-marker.woff', import.meta.url),
@@ -131,7 +151,8 @@ for (const [format, fontSource] of [
     await page.locator(`#font-fidelity [${attribute}]`).click();
     expect((await download).suggestedFilename()).toBe(`report-font-fidelity.${format}`);
     const ink = await page.evaluate(
-      () => Reflect.get(window, '__reportFontInk') as { glyphs: number; width: number },
+      (): { glyphs: number; width: number } =>
+        Reflect.get(window, '__reportFontInk') as { glyphs: number; width: number },
     );
     expect(ink.glyphs).toBe(4);
     expect(Math.abs(ink.width - titleWidth)).toBeLessThanOrEqual(4);
@@ -166,10 +187,10 @@ async function mountRuntimeExportFixture(
         dataSources?: Record<string, { fields?: Record<string, { type: string; label?: string }> }>;
       };
       const gateway = {
-        async fetchData(_q: unknown, ctx: { dataSourceIds: string[] }) {
+        async fetchData(_q: unknown, ctx: { dataSourceIds: string[] }): Promise<FixtureResult> {
           const fields = typed.dataSources?.[ctx.dataSourceIds[0]]?.fields ?? {};
           const row = Object.fromEntries(
-            Object.entries(fields).map(([name, field]) => {
+            Object.entries(fields).map(([name, field]): [string, string] | [string, number] => {
               if (field.type === 'number' || field.type === 'money') {
                 return [name, 10];
               }
@@ -319,7 +340,7 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: '导出 PDF', exact: true }).click();
   await download;
-  const appear = await page.evaluate(() => {
+  const appear = await page.evaluate((): ExportAppearance => {
     const data = (
       window as unknown as {
         __pdfAppear: {
@@ -363,7 +384,7 @@ test('report PDF freezes charts, aligns iframe background and preserves isolated
   });
   await expect(page.locator('#bg-fixture [data-report-pdf-download]')).toBeVisible();
   const bgDownload = page.waitForEvent('download');
-  const pixels = await page.evaluate(async () => {
+  const pixels = await page.evaluate(async (): Promise<{ left: number[]; right: number[] }> => {
     const handle = (
       window as unknown as {
         __activePdfFixture: { export(cb: (v: HTMLElement) => void): Promise<unknown> };
@@ -419,23 +440,25 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
       dataSources: Record<string, { fields: Record<string, { type: string; label?: string }> }>;
     };
     const handle = mountPdf(host, input, {
-      async fetchData(_q: unknown, ctx: { dataSourceIds: string[] }) {
+      async fetchData(_q: unknown, ctx: { dataSourceIds: string[] }): Promise<FixtureResult> {
         const id = ctx.dataSourceIds[0];
         const fields = typed.dataSources[id].fields;
-        const rows = Array.from({ length: id.includes('trend') ? 6 : 10 }, (_, index) =>
-          Object.fromEntries(
-            Object.entries(fields).map(([name, field]) => {
-              if (field.type === 'number' || field.type === 'money') {
-                return [name, Number(((index + 1) * 0.51).toFixed(2))];
-              }
-              return [
-                name,
-                name === 'time'
-                  ? `2026-${String(index + 5).padStart(2, '0')}`
-                  : `${field.label ?? name} ${index + 1}`,
-              ];
-            }),
-          ),
+        const rows = Array.from(
+          { length: id.includes('trend') ? 6 : 10 },
+          (_, index): FixtureRow =>
+            Object.fromEntries(
+              Object.entries(fields).map(([name, field]): [string, string] | [string, number] => {
+                if (field.type === 'number' || field.type === 'money') {
+                  return [name, Number(((index + 1) * 0.51).toFixed(2))];
+                }
+                return [
+                  name,
+                  name === 'time'
+                    ? `2026-${String(index + 5).padStart(2, '0')}`
+                    : `${field.label ?? name} ${index + 1}`,
+                ];
+              }),
+            ),
         );
         return { rows, totalCount: rows.length };
       },
@@ -446,27 +469,35 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
   await expect(page.locator('#sdt-continuous h1')).toContainText('商务SDT');
   await page.locator('#sdt-continuous canvas').first().waitFor();
   const sdtDownload = page.waitForEvent('download');
-  const sdtResult = await page.evaluate(async () => {
-    const handle = (
-      window as unknown as {
-        __sdtContinuous: { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+  const sdtResult = await page.evaluate(
+    async (): Promise<{
+      pageCount: number;
+      width: number;
+      height: number;
+      sections: number;
+      rows: number;
+    }> => {
+      const handle = (
+        window as unknown as {
+          __sdtContinuous: { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+        }
+      ).__sdtContinuous;
+      let facts: { width: number; height: number; sections: number; rows: number } | undefined;
+      const pdf = await handle.export((view): void => {
+        const rect = view.getBoundingClientRect();
+        facts = {
+          width: rect.width,
+          height: rect.height,
+          sections: view.querySelectorAll('[data-section-id]').length,
+          rows: view.querySelectorAll('tbody tr').length,
+        };
+      });
+      if (!facts) {
+        throw Error('导出未提供布局信息');
       }
-    ).__sdtContinuous;
-    let facts: { width: number; height: number; sections: number; rows: number } | undefined;
-    const pdf = await handle.export((view): void => {
-      const rect = view.getBoundingClientRect();
-      facts = {
-        width: rect.width,
-        height: rect.height,
-        sections: view.querySelectorAll('[data-section-id]').length,
-        rows: view.querySelectorAll('tbody tr').length,
-      };
-    });
-    if (!facts) {
-      throw Error('导出未提供布局信息');
-    }
-    return { ...facts, ...pdf };
-  });
+      return { ...facts, ...pdf };
+    },
+  );
   await sdtDownload;
   expect(sdtResult.sections).toBe(6);
   expect(sdtResult.rows).toBeGreaterThanOrEqual(40);
@@ -541,51 +572,53 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
   });
 
   const seamDownload = page.waitForEvent('download');
-  const seamResult = await page.evaluate(async () => {
-    const handle = (
-      window as unknown as {
-        __sdtContinuous: { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+  const seamResult = await page.evaluate(
+    async (): Promise<{ sourceRows: number; mismatch: number; pageCount: number }> => {
+      const handle = (
+        window as unknown as {
+          __sdtContinuous: { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+        }
+      ).__sdtContinuous;
+      const pdf = await handle.export((): void => {});
+      const raster = (window as unknown as { __seamRaster: HTMLCanvasElement }).__seamRaster;
+      const reference = document.createElement('canvas');
+      reference.width = 1436;
+      reference.height = 7000;
+      const drawing = reference.getContext('2d');
+      if (!drawing) {
+        throw Error('缺少参考绘图上下文');
       }
-    ).__sdtContinuous;
-    const pdf = await handle.export((): void => {});
-    const raster = (window as unknown as { __seamRaster: HTMLCanvasElement }).__seamRaster;
-    const reference = document.createElement('canvas');
-    reference.width = 1436;
-    reference.height = 7000;
-    const drawing = reference.getContext('2d');
-    if (!drawing) {
-      throw Error('缺少参考绘图上下文');
-    }
-    drawing.drawImage(raster, 0, 0, 1436, 7000);
-    const expectedPixels = drawing.getImageData(4, 0, 1, 7000).data;
-    const slices = (window as unknown as { __seamSlices: string[] }).__seamSlices;
-    let row = 0;
-    let mismatch = 0;
-    for (const url of slices) {
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = image.width;
-      canvas.height = image.height;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        throw Error('缺少二维绘图上下文');
-      }
-      ctx.drawImage(image, 0, 0);
-      const pixels = ctx.getImageData(4, 0, 1, canvas.height).data;
-      for (let y = 0; y < canvas.height; y++, row++) {
-        if (
-          [0, 1, 2].some(
-            (ch): boolean => Math.abs(expectedPixels[row * 4 + ch] - pixels[y * 4 + ch]) > 2,
-          )
-        ) {
-          mismatch++;
+      drawing.drawImage(raster, 0, 0, 1436, 7000);
+      const expectedPixels = drawing.getImageData(4, 0, 1, 7000).data;
+      const slices = (window as unknown as { __seamSlices: string[] }).__seamSlices;
+      let row = 0;
+      let mismatch = 0;
+      for (const url of slices) {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          throw Error('缺少二维绘图上下文');
+        }
+        ctx.drawImage(image, 0, 0);
+        const pixels = ctx.getImageData(4, 0, 1, canvas.height).data;
+        for (let y = 0; y < canvas.height; y++, row++) {
+          if (
+            [0, 1, 2].some(
+              (ch): boolean => Math.abs(expectedPixels[row * 4 + ch] - pixels[y * 4 + ch]) > 2,
+            )
+          ) {
+            mismatch++;
+          }
         }
       }
-    }
-    return { ...pdf, sourceRows: row / 2, mismatch };
-  });
+      return { ...pdf, sourceRows: row / 2, mismatch };
+    },
+  );
   await seamDownload;
   expect(seamResult.sourceRows).toBe(3500);
   expect(seamResult.mismatch).toBe(0);
@@ -600,7 +633,10 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/preview?prototype=report-date');
 
-  const metric = (id: string, title: string) => ({
+  const metric = (
+    id: string,
+    title: string,
+  ): ReportBlock<{ title: string; rows: Array<{ label: string; valueField: string }> }> => ({
     id,
     type: 'metricCard',
     layout: { span: 6 },
@@ -619,7 +655,10 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
         },
         source: {
           type: 'inline',
-          rows: Array.from({ length: 12 }, (_, i) => ({ name: `${i + 1}月`, value: (i + 1) * 10 })),
+          rows: Array.from({ length: 12 }, (_, i): { name: string; value: number } => ({
+            name: `${i + 1}月`,
+            value: (i + 1) * 10,
+          })),
         },
       },
     },
@@ -662,13 +701,25 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
       {
         id: 'charts',
         container: 'plain',
-        components: ['bar-a', 'bar-b'].map((id) => ({
-          id,
-          type: 'barChart',
-          layout: { span: 6 },
-          data: { main: 'sample' },
-          props: { title: id, categoryField: 'name', series: [{ field: 'value', label: '金额' }] },
-        })),
+        components: ['bar-a', 'bar-b'].map(
+          (
+            id,
+          ): ReportBlock<{
+            title: string;
+            categoryField: string;
+            series: Array<{ field: string; label: string }>;
+          }> => ({
+            id,
+            type: 'barChart',
+            layout: { span: 6 },
+            data: { main: 'sample' },
+            props: {
+              title: id,
+              categoryField: 'name',
+              series: [{ field: 'value', label: '金额' }],
+            },
+          }),
+        ),
       },
     ],
   };
@@ -676,27 +727,31 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
   await expect(page.locator('#runtime-fidelity [data-section-id="charts"] canvas')).toHaveCount(2);
 
   await page.evaluate((): void => {
-    const factsFn = (root: HTMLElement) =>
-      Array.from(root.querySelectorAll<HTMLElement>('[data-section-id]')).map((section) => {
-        const origin = section.getBoundingClientRect();
-        const box = (el: HTMLElement) => {
-          const r = el.getBoundingClientRect();
-          return {
-            left: r.left - origin.left,
-            top: r.top - origin.top,
-            width: r.width,
-            height: r.height,
+    const factsFn = (root: HTMLElement): SectionBounds[] =>
+      Array.from(root.querySelectorAll<HTMLElement>('[data-section-id]')).map(
+        (section): SectionBounds => {
+          const origin = section.getBoundingClientRect();
+          const box = (
+            el: HTMLElement,
+          ): { left: number; top: number; width: number; height: number } => {
+            const r = el.getBoundingClientRect();
+            return {
+              left: r.left - origin.left,
+              top: r.top - origin.top,
+              width: r.width,
+              height: r.height,
+            };
           };
-        };
-        return {
-          id: section.dataset.sectionId,
-          cells: Array.from(
-            section.querySelectorAll<HTMLElement>(
-              '.cell,.metric-card,.composite-grid,.slot,.echart,.report-cover,.header-flow-background,h1',
-            ),
-          ).map(box),
-        };
-      });
+          return {
+            id: section.dataset.sectionId,
+            cells: Array.from(
+              section.querySelectorAll<HTMLElement>(
+                '.cell,.metric-card,.composite-grid,.slot,.echart,.report-cover,.header-flow-background,h1',
+              ),
+            ).map(box),
+          };
+        },
+      );
     Object.assign(window, { __runtimeFacts: factsFn });
     document.addEventListener(
       'load',
@@ -726,42 +781,49 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
   });
 
   const download = page.waitForEvent('download');
-  const result = await page.evaluate(async () => {
-    await document.fonts.ready;
-    await new Promise((resolve): number =>
-      requestAnimationFrame((): number => requestAnimationFrame(resolve)),
-    );
-    const factsFn = (
-      window as unknown as {
-        __runtimeFacts: (
-          r: HTMLElement,
-        ) => Array<{ id?: string; cells: Array<Record<string, number>> }>;
+  const result = await page.evaluate(
+    async (): Promise<{
+      screen: ExportBoxes;
+      prepared: ExportBoxes;
+      copied: ExportBoxes;
+      toolbarHeight: number;
+    }> => {
+      await document.fonts.ready;
+      await new Promise((resolve): number =>
+        requestAnimationFrame((): number => requestAnimationFrame(resolve)),
+      );
+      const factsFn = (
+        window as unknown as {
+          __runtimeFacts: (r: HTMLElement) => ExportBoxes;
+        }
+      ).__runtimeFacts;
+      const source = document.querySelector<HTMLElement>('#runtime-fidelity');
+      if (!source) {
+        throw Error('缺少屏幕参考视图');
       }
-    ).__runtimeFacts;
-    const source = document.querySelector<HTMLElement>('#runtime-fidelity');
-    if (!source) {
-      throw Error('缺少屏幕参考视图');
-    }
-    const screen = factsFn(source);
-    const handle = (
-      window as unknown as {
-        __activePdfFixture: {
-          export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }>;
-        };
+      const screen = factsFn(source);
+      const handle = (
+        window as unknown as {
+          __activePdfFixture: {
+            export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }>;
+          };
+        }
+      ).__activePdfFixture;
+      let prepared: ExportBoxes = [];
+      await handle.export((view): void => {
+        prepared = factsFn(view);
+      });
+      const copied = (window as unknown as { __runtimeCopied: typeof prepared }).__runtimeCopied;
+      const toolbar = document.querySelector<HTMLElement>(
+        '#runtime-fidelity [data-report-toolbar]',
+      );
+      if (!toolbar) {
+        throw Error('缺少报告工具栏');
       }
-    ).__activePdfFixture;
-    let prepared: Array<{ id?: string; cells: Array<Record<string, number>> }> = [];
-    await handle.export((view): void => {
-      prepared = factsFn(view);
-    });
-    const copied = (window as unknown as { __runtimeCopied: typeof prepared }).__runtimeCopied;
-    const toolbar = document.querySelector<HTMLElement>('#runtime-fidelity [data-report-toolbar]');
-    if (!toolbar) {
-      throw Error('缺少报告工具栏');
-    }
-    const toolbarHeight = toolbar.getBoundingClientRect().height;
-    return { screen, prepared, copied, toolbarHeight };
-  });
+      const toolbarHeight = toolbar.getBoundingClientRect().height;
+      return { screen, prepared, copied, toolbarHeight };
+    },
+  );
   await download;
 
   const expectSameBoxes = (
@@ -789,7 +851,7 @@ test('runtime PDF layout preserves subpixel box alignment and gradient/parallel 
       '导出区域',
     );
     if (id === 'cover') {
-      const adjusted = scr.cells.map((box, index) => ({
+      const adjusted = scr.cells.map((box, index): { top: number; height: number } => ({
         ...box,
         top: index ? box.top - result.toolbarHeight : box.top,
         height: index ? box.height : box.height - result.toolbarHeight,

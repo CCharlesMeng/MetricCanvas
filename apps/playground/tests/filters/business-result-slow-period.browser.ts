@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { DqeReceipt, FixtureRow } from '../fixture-values';
+import { type Locator, expect, test, type Page } from '@playwright/test';
 
 const endpoint = '/synthetic-business-finalization';
 const nameField = '合成报表名';
@@ -20,7 +21,7 @@ type Query = {
   filter: { time?: { period: string; start?: string } };
 };
 
-function gate(blocked: boolean) {
+function gate(blocked: boolean): { ready: Promise<void>; release: () => void } {
   let release = (): void => {};
   const ready = blocked
     ? new Promise<void>((resolve): void => {
@@ -30,7 +31,7 @@ function gate(blocked: boolean) {
   return { ready, release: (): void => release() };
 }
 
-function receipt(query: Query) {
+function receipt(query: Query): DqeReceipt {
   const region =
     query.output_dims.includes('地区部') || query.output_dims.includes('region-dept-code');
   const office = query.output_dims.includes('代表处');
@@ -38,14 +39,17 @@ function receipt(query: Query) {
   if (office && query.output_metrics.includes(monthlyMetric)) {
     names.push('D');
   }
-  const data = names.map((name, index) =>
-    Object.fromEntries([
-      ...query.output_dims.map((dim): string[] => [dim, dimensionValue(dim, name, index)]),
-      ...query.output_metrics.map((metric) => [metric, metric === monthlyMetric ? 2.37 : 42]),
-    ]),
+  const data = names.map(
+    (name, index): FixtureRow =>
+      Object.fromEntries([
+        ...query.output_dims.map((dim): string[] => [dim, dimensionValue(dim, name, index)]),
+        ...query.output_metrics.map(
+          (metric): Array<string | number> => [metric, metric === monthlyMetric ? 2.37 : 42],
+        ),
+      ]),
   );
   if (office && query.output_dims.includes('决策业务类型')) {
-    data.push(...data.map((row) => ({ ...row, 决策业务类型: '合同' })));
+    data.push(...data.map((row): FixtureRow => ({ ...row, 决策业务类型: '合同' })));
   }
   return { code: 'SUCCESS', data, total_count: data.length };
 }
@@ -72,35 +76,43 @@ function dimensionValue(field: string, suffix: string, index: number): string {
 async function installDqe(
   page: Page,
   options: { holdDate?: boolean; holdMonth?: boolean; workspace?: string } = {},
-) {
+): Promise<{
+  date: ReturnType<typeof gate>;
+  month: ReturnType<typeof gate>;
+  business: Query[];
+  dates: () => number;
+}> {
   const date = gate(!!options.holdDate);
   const month = gate(!!options.holdMonth);
   const business: Query[] = [];
   let dates = 0;
-  await page.addInitScript((config) => Object.assign(window, { __METRICCANVAS__: config }), {
-    dqeEndpoint: endpoint,
-    pageMetadataBaseUrl: '/pages',
-    authToken: 'synthetic',
-    operatorId: 'synthetic',
-    workspaceId: options.workspace ?? 'synthetic',
-    finalizationSource: {
-      nameField,
-      dateField,
-      body: {
-        dsl_list: [
-          {
-            output_dims: [nameField, dateField],
-            output_metrics: [],
-            filter: { dims: [], metrics: [] },
-          },
-        ],
+  await page.addInitScript(
+    (config): typeof window => Object.assign(window, { __METRICCANVAS__: config }),
+    {
+      dqeEndpoint: endpoint,
+      pageMetadataBaseUrl: '/pages',
+      authToken: 'synthetic',
+      operatorId: 'synthetic',
+      workspaceId: options.workspace ?? 'synthetic',
+      finalizationSource: {
+        nameField,
+        dateField,
+        body: {
+          dsl_list: [
+            {
+              output_dims: [nameField, dateField],
+              output_metrics: [],
+              filter: { dims: [], metrics: [] },
+            },
+          ],
+        },
       },
     },
-  });
+  );
   await page.route('**' + endpoint, async (route): Promise<void> => {
     const queries: Query[] = route.request().postDataJSON().dsl_list;
     const results = await Promise.all(
-      queries.map(async (query) => {
+      queries.map(async (query): Promise<DqeReceipt> => {
         if (query.output_dims.includes(nameField)) {
           dates++;
           await date.ready;
@@ -124,7 +136,7 @@ async function installDqe(
   return { date, month, business, dates: (): number => dates };
 }
 
-function heading(page: Page, mode: keyof typeof periodHeadings) {
+function heading(page: Page, mode: keyof typeof periodHeadings): Locator {
   return page.locator('.table-widget thead th').filter({ hasText: periodHeadings[mode] });
 }
 

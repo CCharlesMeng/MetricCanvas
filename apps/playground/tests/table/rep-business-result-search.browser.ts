@@ -13,12 +13,15 @@ const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs')
   import.meta.url,
 )('../../../../packages/engine/node_modules/exceljs');
 
-async function downloadedWorkbook(page: Page, action: () => Promise<void>) {
+async function downloadedWorkbook(
+  page: Page,
+  action: () => Promise<void>,
+): Promise<InstanceType<typeof ExcelJS.Workbook>['worksheets'][number]> {
   const downloaded = page.waitForEvent('download');
   await action();
   const file = await downloaded;
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await file.path()));
+  await workbook.xlsx.readFile(await file.path());
   return workbook.worksheets[0];
 }
 
@@ -53,12 +56,19 @@ test('default risk query reads only one window and fetches the requested last pa
   const { table, requests } = await openResult(page, 'contract');
   await expect(table).toContainText('总条数： 2410');
   await expect(table.locator('.table-widget')).toHaveAttribute('aria-busy', 'false');
-  expect(recordRequests(requests, 'contract').map((item) => item.order)).toEqual([
-    expect.objectContaining({ offset: 0, limit: 10 }),
-  ]);
+  expect(
+    recordRequests(requests, 'contract').map(
+      (
+        item,
+      ): { offset?: number; limit?: number; order_by_field?: string; type?: string } | undefined =>
+        item.order,
+    ),
+  ).toEqual([expect.objectContaining({ offset: 0, limit: 10 })]);
   await table.getByRole('button', { name: '241', exact: true }).click();
   await expect(table.getByRole('cell', { name: 'C01205', exact: true })).toHaveCount(2);
-  expect(recordRequests(requests, 'contract').map((item): number | undefined => item.order?.offset)).toEqual([0, 2400]);
+  expect(
+    recordRequests(requests, 'contract').map((item): number | undefined => item.order?.offset),
+  ).toEqual([0, 2400]);
 });
 
 test('a main-query risk filter stays on demand and returns the filtered total', async ({
@@ -95,7 +105,9 @@ test('1205 business keys: all three members sort globally, filters survive switc
   await expect(table).toContainText('总条数： 1');
   await expect(table.getByRole('cell', { name: 'B01205', exact: true })).toBeVisible();
   const main = recordRequests(requests, 'business');
-  expect(main.map((item): number | undefined => item.order?.offset)).toEqual(expect.arrayContaining([0, 500, 1000]));
+  expect(main.map((item): number | undefined => item.order?.offset)).toEqual(
+    expect.arrayContaining([0, 500, 1000]),
+  );
   expect(main.some((item): boolean => item.order?.limit === 10)).toBe(true);
   expect(main.every((item): boolean => [10, 500].includes(item.order?.limit ?? 0))).toBe(true);
   expect(await table.getByRole('cell', { name: 'B01206', exact: true }).count()).toBe(0);
@@ -113,8 +125,9 @@ test('business last page, contains search outside the first 1000 keys and comple
   await table.getByRole('button', { name: '清空表格搜索' }).click();
   await expect(table).toContainText('总条数： 1206');
   await resultSort(table, 'effectiveDate', 'desc');
-  const sheet = await downloadedWorkbook(page, (): Promise<void> =>
-    table.getByRole('button', { name: '导出', exact: true }).click(),
+  const sheet = await downloadedWorkbook(
+    page,
+    (): Promise<void> => table.getByRole('button', { name: '导出', exact: true }).click(),
   );
   expect(sheet.rowCount).toBe(1207);
   expect(sheet.getRow(2).values).toEqual(expect.arrayContaining(['B01205']));
@@ -158,7 +171,9 @@ test('2410 risk records: reads every batch, sorts supplemental dates and filters
     (item): boolean => item.object_type === 'Contract/Customer Contract Basic Information',
   );
   expect(
-    basic.every((item): boolean => !item.filter?.fields?.some((rule): boolean => rule.field_name === '账期')),
+    basic.every(
+      (item): boolean => !item.filter?.fields?.some((rule): boolean => rule.field_name === '账期'),
+    ),
   ).toBe(true);
   await page.screenshot({
     path: info.outputPath('risk-supplemental-sort-filter.png'),
@@ -178,8 +193,9 @@ test('project/customer/contract contains search, zero results, clearing and full
   await page.clock.runFor(350);
   await expect(table.locator('.table-widget')).toHaveAttribute('aria-busy', 'false');
   await expect(table).toContainText('总条数： 2410');
-  const sheet = await downloadedWorkbook(page, (): Promise<void> =>
-    table.getByRole('button', { name: '导出', exact: true }).click(),
+  const sheet = await downloadedWorkbook(
+    page,
+    (): Promise<void> => table.getByRole('button', { name: '导出', exact: true }).click(),
   );
   expect(sheet.rowCount).toBe(2411);
   expect(sheet.getRow(2).values).toEqual(expect.arrayContaining(['C01205', '合成目标项目']));
@@ -216,11 +232,15 @@ test('12002 risk records remain browsable beyond both batch size and the Excel r
   await table.getByRole('button', { name: '1201', exact: true }).click();
   await expect(table.getByRole('cell', { name: 'C06001', exact: true })).toHaveCount(2);
   await expect(table.locator('tbody tr')).toHaveCount(2);
-  expect(recordRequests(requests, 'contract').map((item): number | undefined => item.order?.offset)).toContain(12000);
+  expect(
+    recordRequests(requests, 'contract').map((item): number | undefined => item.order?.offset),
+  ).toContain(12000);
 });
 
 for (const state of ['empty', 'error'] as const) {
-  test(`complete risk ${state} does not show a partial ready result`, async ({ page }): Promise<void> => {
+  test(`complete risk ${state} does not show a partial ready result`, async ({
+    page,
+  }): Promise<void> => {
     const { table } = await openResult(page, 'contract', { state });
     await expect(table.getByText('暂无数据', { exact: true })).toBeVisible();
     await expect(table.locator('tbody td[data-column-field="contractId"]')).toHaveCount(0);

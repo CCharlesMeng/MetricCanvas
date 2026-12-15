@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { type Locator, expect, test } from '@playwright/test';
 import { requiredBox } from '../fixture-values';
 // @test-governance-allow-assertion-change: Wave T3 upgraded non-retrying expect(await ...) to retrying await expect.poll(...).
 
@@ -123,7 +123,7 @@ test('左右两组主次指标各自开启问号，共享结果字段仍按行�
     ['框架执行率', 'DEMO-FRAMEWORK-EXECUTION'],
   ];
   const panel = page.getByRole('dialog');
-  const rowTip = (name: string) =>
+  const rowTip = (name: string): Locator =>
     page.locator('.row-label').getByRole('button', { name: `查看${name}的指标定义`, exact: true });
   const left = requiredBox(await rowTip(cases[0][0]).boundingBox());
   const right = requiredBox(await rowTip(cases[3][0]).boundingBox());

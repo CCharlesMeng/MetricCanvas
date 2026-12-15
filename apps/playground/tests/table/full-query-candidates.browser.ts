@@ -6,7 +6,9 @@ async function openFilter(header: Locator): Promise<void> {
   }
 }
 
-async function observeRequests(page: Page) {
+async function observeRequests(
+  page: Page,
+): Promise<() => Promise<Array<{ phase: string; kind: string; offset: number }>>> {
   await page.addInitScript((): void => {
     const requests: Array<{ phase: string; kind: string; offset: number; tag?: string }> = [];
     Object.assign(window, { syntheticColumnRequests: requests });
@@ -14,20 +16,25 @@ async function observeRequests(page: Page) {
       requests.push((event as CustomEvent).detail),
     );
   });
-  return () =>
-    page.evaluate(() =>
-      (
-        window as typeof window & {
-          syntheticColumnRequests: Array<{
-            phase: string;
-            kind: string;
-            offset: number;
-            tag?: string;
-          }>;
-        }
-      ).syntheticColumnRequests
-        .filter((item): boolean => item.tag === undefined || item.tag === 'tccq')
-        .map(({ phase, kind, offset }) => ({ phase, kind, offset })),
+  return (): Promise<Array<{ phase: string; kind: string; offset: number }>> =>
+    page.evaluate(
+      (): Array<{ phase: string; kind: string; offset: number }> =>
+        (
+          window as typeof window & {
+            syntheticColumnRequests: Array<{
+              phase: string;
+              kind: string;
+              offset: number;
+              tag?: string;
+            }>;
+          }
+        ).syntheticColumnRequests
+          .filter((item): boolean => item.tag === undefined || item.tag === 'tccq')
+          .map(({ phase, kind, offset }): { phase: string; kind: string; offset: number } => ({
+            phase,
+            kind,
+            offset,
+          })),
     );
 }
 
@@ -41,8 +48,11 @@ test('renders first, preloads on idle, and pages immediately while a candidate r
   const table = page.locator('[data-component="table-column-candidates-query/tccq-records-table"]');
   await expect(table).toContainText('总条数： 620');
   await expect
-    .poll(async (): Promise<boolean> =>
-      (await requests()).some((event): boolean => event.kind === 'candidate' && event.phase === 'start'),
+    .poll(
+      async (): Promise<boolean> =>
+        (await requests()).some(
+          (event): boolean => event.kind === 'candidate' && event.phase === 'start',
+        ),
     )
     .toBe(true);
   expect((await requests())[0]).toMatchObject({ kind: 'table', phase: 'start', offset: 0 });
@@ -68,8 +78,9 @@ test('opening another column preempts a hung preload and leaves the rendered tab
   await expect
     .poll(
       async (): Promise<number> =>
-        (await requests()).filter((event): boolean => event.kind === 'candidate' && event.phase === 'start')
-          .length,
+        (await requests()).filter(
+          (event): boolean => event.kind === 'candidate' && event.phase === 'start',
+        ).length,
     )
     .toBe(1);
   const offices = table.locator('th[data-column-field="office"]');
@@ -77,15 +88,19 @@ test('opening another column preempts a hung preload and leaves the rendered tab
   await expect(offices.locator('.text-skeleton')).toBeVisible();
   await expect(offices.getByText('候选项加载中…')).toHaveCount(0);
   await expect
-    .poll(async (): Promise<boolean> =>
-      (await requests()).some((event): boolean => event.kind === 'candidate' && event.phase === 'abort'),
+    .poll(
+      async (): Promise<boolean> =>
+        (await requests()).some(
+          (event): boolean => event.kind === 'candidate' && event.phase === 'abort',
+        ),
     )
     .toBe(true);
   await expect
     .poll(
       async (): Promise<number> =>
-        (await requests()).filter((event): boolean => event.kind === 'candidate' && event.phase === 'start')
-          .length,
+        (await requests()).filter(
+          (event): boolean => event.kind === 'candidate' && event.phase === 'start',
+        ).length,
     )
     .toBe(2);
   await expect(table.locator('tbody tr')).toHaveCount(20);
@@ -110,7 +125,8 @@ test('remote candidates read across 200-row batches and keep alternatives after 
     .poll(
       async (): Promise<number> =>
         (await requests()).filter(
-          (event): boolean => event.kind === 'candidate' && event.phase === 'start' && event.offset === 600,
+          (event): boolean =>
+            event.kind === 'candidate' && event.phase === 'start' && event.offset === 600,
         ).length,
     )
     .toBe(2);
@@ -214,7 +230,14 @@ test('source truncation shows a retryable failure while the ordinary table remai
   });
 });
 
-async function openProgressiveRegion(page: Page, state: string) {
+async function openProgressiveRegion(
+  page: Page,
+  state: string,
+): Promise<{
+  region: Locator;
+  table: Locator;
+  requests: () => Promise<Array<{ phase: string; kind: string; offset: number }>>;
+}> {
   const requests = await observeRequests(page);
   await page.goto(
     `/pages/table-search-and-filters?section=table-column-candidates-query&state=${state}#table-column-candidates-query`,
@@ -223,10 +246,11 @@ async function openProgressiveRegion(page: Page, state: string) {
   const region = table.locator('th[data-column-field="region"]');
   await expect(table.locator('tbody tr')).toHaveCount(20);
   await expect
-    .poll(async (): Promise<number[]> =>
-      (await requests())
-        .filter((event): boolean => event.kind === 'candidate' && event.phase === 'start')
-        .map((event): number => event.offset),
+    .poll(
+      async (): Promise<number[]> =>
+        (await requests())
+          .filter((event): boolean => event.kind === 'candidate' && event.phase === 'start')
+          .map((event): number => event.offset),
     )
     .toEqual([0, 200]);
   await region.locator('summary').click();
@@ -246,7 +270,8 @@ test('an open menu reuses the partial preload and keeps focus while appending ve
   page,
 }): Promise<void> => {
   const execution = page.waitForRequest(
-    (request): boolean => request.method() === 'POST' && new URL(request.url()).searchParams.has('hold'),
+    (request): boolean =>
+      request.method() === 'POST' && new URL(request.url()).searchParams.has('hold'),
   );
   const { region, requests } = await openProgressiveRegion(page, 'progressive-candidates');
   const held = await execution;

@@ -7,7 +7,10 @@ type WindowRequest = {
   dataSourceIds?: string[];
 };
 
-async function observeWindows(page: Page, targetSource?: string) {
+async function observeWindows(
+  page: Page,
+  targetSource?: string,
+): Promise<() => Promise<number[][]>> {
   await page.addInitScript((): void => {
     const requests: WindowRequest[] = [];
     Object.assign(window, { candidateWindows: requests });
@@ -15,9 +18,9 @@ async function observeWindows(page: Page, targetSource?: string) {
       requests.push((event as CustomEvent<WindowRequest>).detail),
     );
   });
-  return () =>
+  return (): Promise<number[][]> =>
     page.evaluate(
-      (sourceId) =>
+      (sourceId): number[][] =>
         (window as unknown as { candidateWindows: WindowRequest[] }).candidateWindows
           .filter(
             (request): boolean | undefined =>
@@ -28,7 +31,15 @@ async function observeWindows(page: Page, targetSource?: string) {
     );
 }
 
-async function openMenu(page: Page, state = 'ready') {
+async function openMenu(
+  page: Page,
+  state = 'ready',
+): Promise<{
+  group: Locator;
+  menu: Locator;
+  list: Locator;
+  requestWindows: () => Promise<number[][]>;
+}> {
   const requestWindows = await observeWindows(page, 'fscp-service-options');
   await page.goto(
     `/pages/filters-controls-exclusions-and-visibility?state=${state}#fscp-filters-chart`,
@@ -156,7 +167,9 @@ test('requests one candidate window, loads more on scroll and keeps exclusions a
   await expect(list.getByRole('option', { name: '甲云服务01', exact: true })).toHaveCount(0);
 });
 
-test('retries the failed window without discarding visible choices', async ({ page }): Promise<void> => {
+test('retries the failed window without discarding visible choices', async ({
+  page,
+}): Promise<void> => {
   const { menu, list, requestWindows } = await openMenu(page, 'page-failure');
   await expect(list.getByRole('option', { name: '甲云服务10', exact: true })).toBeVisible();
   await scrollToEnd(list);
@@ -171,7 +184,9 @@ test('retries the failed window without discarding visible choices', async ({ pa
   ]);
 });
 
-test('shows an empty candidate window and does not request a continuation', async ({ page }): Promise<void> => {
+test('shows an empty candidate window and does not request a continuation', async ({
+  page,
+}): Promise<void> => {
   const { menu, requestWindows } = await openMenu(page, 'empty');
   await expect(menu.getByRole('status')).toHaveText('无候选项');
   expect(await requestWindows()).toEqual([[0, 10]]);

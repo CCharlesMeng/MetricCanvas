@@ -18,14 +18,18 @@ function sourceFiles(root: string): string[] {
 
 describe('Runtime UI Module Seam', (): void => {
   it('统一运行时不得通过全局 class 选择器修改纯渲染组件内部 DOM', (): void => {
-    const violations = sourceFiles(runtimeUiRoot).flatMap((file) => {
-      const source = readFileSync(file, 'utf8');
-      // Neutral DatePicker styles now belong to @metriccanvas/ui, outside this module.
-      return [...source.matchAll(/:global\(\.([^)]+)\)/gu)].map((match) => ({
-        file,
-        selector: match[0],
-      }));
-    });
+    const violations = sourceFiles(runtimeUiRoot).flatMap(
+      (file): Array<{ file: string; selector: string }> => {
+        const source = readFileSync(file, 'utf8');
+        // Neutral DatePicker styles now belong to @metriccanvas/ui, outside this module.
+        return [...source.matchAll(/:global\(\.([^)]+)\)/gu)].map(
+          (match): { file: string; selector: string } => ({
+            file,
+            selector: match[0],
+          }),
+        );
+      },
+    );
 
     expect(violations).toEqual([]);
   });

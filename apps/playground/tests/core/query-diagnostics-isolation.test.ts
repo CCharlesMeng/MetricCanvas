@@ -37,11 +37,14 @@ describe('查询诊断的渲染通道隔离', (): void => {
     const violations = renderChannelRoots
       .filter(existsSync)
       .flatMap(sourceFiles)
-      .flatMap((file) => {
+      .flatMap((file): Array<{ file: string; token: string }> => {
         const source = readFileSync(file, 'utf8').toLowerCase();
         return forbiddenTokens
           .filter((token): boolean => source.includes(token.toLowerCase()))
-          .map((token) => ({ file: relative(repoRoot, file), token }));
+          .map((token): { file: string; token: string } => ({
+            file: relative(repoRoot, file),
+            token,
+          }));
       });
 
     expect(violations).toEqual([]);

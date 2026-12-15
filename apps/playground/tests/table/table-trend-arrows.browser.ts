@@ -3,18 +3,39 @@ import { createRequire } from 'node:module';
 import { expect, test } from '@playwright/test';
 const require = createRequire(import.meta.url);
 const ExcelJS = createRequire(require.resolve('@metriccanvas/engine/ui'))('exceljs');
-const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/table/table-presentation-and-columns.json', import.meta.url), 'utf8'));
+const fixture = JSON.parse(
+  readFileSync(
+    new URL(
+      '../../../../pages/capabilities/table/table-presentation-and-columns.json',
+      import.meta.url,
+    ),
+    'utf8',
+  ),
+);
 
-test('table arrows share precision and units while staying independent of colors and export values', async ({ page }, info): Promise<void> => {
+test('table arrows share precision and units while staying independent of colors and export values', async ({
+  page,
+}, info): Promise<void> => {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', (error): number => errors.push(error.message));
   await page.setViewportSize({ width: 1440, height: 1100 });
-  await page.goto(`/pages/${fixture.id}?section=table-trend-arrows,tta-variants#table-trend-arrows`);
+  await page.goto(
+    `/pages/${fixture.id}?section=table-trend-arrows,tta-variants#table-trend-arrows`,
+  );
   const table = page.locator('[data-component="table-trend-arrows/trend-table"]');
   const rows = table.locator('tbody tr');
   const growth = rows.locator('[data-column-field="growth"]');
   const cost = rows.locator('[data-column-field="cost"]');
-  await expect(growth).toHaveText(['↑ +2.5 万元', '↓ -1.2 万元', '0 万元', '—', '0 万元', '0 万元', '↑ +0.1 万元', '↓ -0.1 万元']);
+  await expect(growth).toHaveText([
+    '↑ +2.5 万元',
+    '↓ -1.2 万元',
+    '0 万元',
+    '—',
+    '0 万元',
+    '0 万元',
+    '↑ +0.1 万元',
+    '↓ -0.1 万元',
+  ]);
   await expect(cost.first()).toHaveText('+2.5 天 ↓');
   await expect(cost.nth(1)).toHaveText('-1.2 天 ↑');
   await expect(cost.first().getByLabel('下箭头')).toHaveText('↓');
@@ -36,14 +57,26 @@ test('table arrows share precision and units while staying independent of colors
   await expect(rows.locator('[data-column-field="rate"]').nth(3)).toHaveText('—');
   await expect(rows.locator('[data-column-field="tiny"]').nth(1)).toHaveText('↓ -1.2 天');
   await expect(rate).toHaveCSS('color', 'rgb(82, 196, 26)');
-  await expect(page.locator('[data-component="tta-variants/compact-trend-table"] .cell-trend-arrow')).toHaveCount(4);
-  await expect(page.locator('[data-component="tta-variants/compact-trend-table"] td[data-column-field="growth"]').first()).toHaveText('↓ +2.5 天');
-  await expect(page.locator('[data-component="tta-variants/rate-trend-table"] .rate-cell .cell-trend-arrow')).toHaveCount(7);
-  await expect(page.locator('[data-component="tta-variants/rate-trend-table"] td[data-column-field="cost"]').first()).toHaveText('↑ +2.5 天');
+  await expect(
+    page.locator('[data-component="tta-variants/compact-trend-table"] .cell-trend-arrow'),
+  ).toHaveCount(4);
+  await expect(
+    page
+      .locator('[data-component="tta-variants/compact-trend-table"] td[data-column-field="growth"]')
+      .first(),
+  ).toHaveText('↓ +2.5 天');
+  await expect(
+    page.locator('[data-component="tta-variants/rate-trend-table"] .rate-cell .cell-trend-arrow'),
+  ).toHaveCount(7);
+  await expect(
+    page
+      .locator('[data-component="tta-variants/rate-trend-table"] td[data-column-field="cost"]')
+      .first(),
+  ).toHaveText('↑ +2.5 天');
   const download = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await download).path()));
+  await workbook.xlsx.readFile(await (await download).path());
   const sheet = workbook.worksheets[0];
   expect(sheet.getCell('B3').value).toBe(2.5);
   expect(sheet.getCell('B3').numFmt).toMatch(/^"↑ /);

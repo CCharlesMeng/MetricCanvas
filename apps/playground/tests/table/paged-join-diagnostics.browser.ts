@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createRequire } from 'node:module';
-import { requireFixture } from '../fixture-values';
+import { type DqeReceipt, requireFixture } from '../fixture-values';
 const requireTs = createRequire(import.meta.url);
 requireTs('tsx/cjs');
 const { executeDqeItem } = requireTs(
@@ -16,11 +16,13 @@ for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as cons
     page.on('console', (message): void => {
       if (message.type() === 'error' || message.type() === 'warning') {
         logs.push(
-          Promise.all(message.args().map((arg) => arg.jsonValue().catch((): null => null))),
+          Promise.all(
+            message.args().map((arg): Promise<unknown> => arg.jsonValue().catch((): null => null)),
+          ),
         );
       }
     });
-    await page.addInitScript(() =>
+    await page.addInitScript((): typeof window =>
       Object.assign(window, {
         __METRICCANVAS__: {
           dqeEndpoint: '/synthetic-join-dqe',
@@ -65,7 +67,7 @@ for (const mode of ['ready', 'null', 'duplicate', 'truncated', 'budget'] as cons
           output_dims?: string[];
           output_metrics?: string[];
           filter?: { time?: { start?: string } };
-        }) =>
+        }): ReturnType<typeof executeDqeItem> | DqeReceipt =>
           isPjdItem(item) ? executeDqeItem(item) : { code: 'SUCCESS', data: [], total_count: 0 },
       );
       for (let idx = 0; idx < body.dsl_list.length; idx++) {

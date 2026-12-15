@@ -54,7 +54,7 @@ test('row expansion cache reuses collapsed child page and resets on parent pagin
   await page.addInitScript((): void => {
     const cacheRequests: unknown[] = [];
     Object.assign(window, { __rowCacheRequests: cacheRequests });
-    window.addEventListener('metriccanvas:row-cache-query', (event) => {
+    window.addEventListener('metriccanvas:row-cache-query', (event): void => {
       cacheRequests.push((event as CustomEvent).detail);
     });
   });

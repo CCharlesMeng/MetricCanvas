@@ -5,7 +5,7 @@ import { requiredBox } from '../fixture-values';
 async function expectCenteredToTheRight(heading: Locator, control: Locator): Promise<void> {
   await expect(control).toBeVisible();
   await expect
-    .poll(async () => {
+    .poll(async (): Promise<{ centerDifference: number; onTheRight: boolean }> => {
       const title = requiredBox(await heading.boundingBox());
       const filter = requiredBox(await control.boundingBox());
       return {

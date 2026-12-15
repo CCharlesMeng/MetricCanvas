@@ -1,5 +1,5 @@
 import type { ChartHost, MapOptions } from '../echart-helper';
-import { test, expect } from '@playwright/test';
+import { type Locator, test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -16,7 +16,7 @@ test('semantic values react to the device while explicit SLO and headcount forma
 }, testInfo): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto(`/pages/${fixture.id}?section=rules#rules`);
-  const component = (id: string) => page.locator(`[data-component="rules/${id}"]`);
+  const component = (id: string): Locator => page.locator(`[data-component="rules/${id}"]`);
   for (const [id, expected] of [
     ['cny-card', '1.23万'],
     ['usd-card', '12.3K'],
@@ -52,7 +52,10 @@ test('semantic values react to the device while explicit SLO and headcount forma
   await expect(component('limit-card').locator('.row-value')).toHaveText('>500%');
   await expect(component('people-card').locator('.row-value')).toHaveText('12,345');
   await expect
-    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth))
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth),
+    )
     .toBe(true);
   await page.screenshot({
     path: testInfo.outputPath('semantic-numeric-mobile.png'),
@@ -81,7 +84,7 @@ test('growth uses original baselines, preserves the table and exposes the declar
   const download = await downloaded;
   expect(download.suggestedFilename()).toBe('数值呈现规则.xlsx');
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await download.path()));
+  await workbook.xlsx.readFile(await download.path());
   const sheet = workbook.worksheets[0];
   expect(sheet.getCell('D8').value).toBe(650);
   expect(sheet.getCell('D8').numFmt).toBe('">500%"');
@@ -118,7 +121,7 @@ test('map tooltip applies the default limit to an explicit raw percent format', 
   await page.goto(`/pages/${fixture.id}?section=rules`);
   const chart = page.locator('[data-component="rules/rate-map"] [_echarts_instance_]');
   await chart.scrollIntoViewIfNeeded();
-  const [x, y] = await chart.evaluate((element) => {
+  const [x, y] = await chart.evaluate((element): [number, number] => {
     const instance = (element as unknown as ChartHost<MapOptions>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
@@ -151,7 +154,7 @@ test('percentage formatting and adaptive money currency switch render, sort and 
   const downloaded = page.waitForEvent('download');
   await moneyTable.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await downloaded).path()));
+  await workbook.xlsx.readFile(await (await downloaded).path());
   const sheet = workbook.worksheets[0];
   expect(sheet.getCell('B1').value).toBe('金额（美元）');
   expect(sheet.getCell('B2').value).toBe(250000000);

@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type Component,
+  type TableComponent,
   resolvePeriodSelection,
   tableLeafColumns,
   type QueryDataSource,
@@ -63,30 +65,24 @@ it('shows global totals, a department-scoped office total, and no total for an i
     const filters = conditions(scene.level, scene.values);
     const tables = compilePresentation(page)
       .evaluate({ filters })
-      .sections.flatMap((section) => section.components)
-      .filter((component) => component.type === 'table');
+      .sections.flatMap((section): Component[] => section.components)
+      .filter((component): component is TableComponent => component.type === 'table');
     expect(tables).toHaveLength(scene.tables);
-    expect(tables.filter((table) => table.props.pinnedTop)).toHaveLength(scene.pinned);
+    expect(tables.filter((table): typeof table.props.pinnedTop => table.props.pinnedTop)).toHaveLength(
+      scene.pinned,
+    );
     for (const table of tables) {
       expect(
         tableLeafColumns(table.props.columns).find((column): boolean => column.field === 'net-discount-yoy')
           ?.pinnedTop,
-      ).toEqual(
-        table.props.pinnedTop ? { field: { data: 'yoy', field: 'net-discount-yoy' } } : undefined,
-      );
+      ).toEqual(table.props.pinnedTop ? { field: { data: 'yoy', field: 'net-discount-yoy' } } : undefined);
       for (const [slot, id] of Object.entries(table.data)) {
         if (slot === 'main') {
           continue;
         }
         const source = page.dataSources[id] as QueryDataSource;
         const item = effectiveDqeItem(
-          composeEffectiveQuery(
-            { dataSource: source, filters: page.filters, now },
-            filters,
-            0,
-            [],
-            {},
-          ),
+          composeEffectiveQuery({ dataSource: source, filters: page.filters, now }, filters, 0, [], {}),
         );
         expect(source.source.resultScope).toBe('complete');
         expect(item.output_dims).toEqual(scene.level === 'region-dept' ? ['地区部'] : []);
@@ -101,11 +97,7 @@ it('shows global totals, a department-scoped office total, and no total for an i
           filter.dims.filter((dim): boolean =>
             ['region_dept_code', 'rep_office_code', 'geo_pc_code'].includes(dim.dim_name),
           ),
-        ).toEqual(
-          scene.level === 'region-dept'
-            ? [{ dim_name: 'region_dept_code', dim_value_list: ['R1'] }]
-            : [],
-        );
+        ).toEqual(scene.level === 'region-dept' ? [{ dim_name: 'region_dept_code', dim_value_list: ['R1'] }] : []);
       }
     }
   }
@@ -134,9 +126,7 @@ it('queries three aligned raw periods with the same site and region, never backe
         { dim_name: 'region_dept_code', dim_value_list: ['R1'] },
       ]),
     });
-    expect(item.output_metrics).toEqual(
-      suffix === 'current' ? ['净商务折扣', '净商务折扣均值'] : ['净商务折扣'],
-    );
+    expect(item.output_metrics).toEqual(suffix === 'current' ? ['净商务折扣', '净商务折扣均值'] : ['净商务折扣']);
     expect(item.order).toEqual({});
   }
 });

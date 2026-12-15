@@ -29,7 +29,7 @@ async function exportedRowCount(page: Page, target: Locator): Promise<number> {
   const pending = page.waitForEvent('download');
   await target.getByRole('button', { name: '导出', exact: true }).click();
   const workbook = new ExcelJS.Workbook();
-  await workbook.xlsx.readFile((await (await pending).path()));
+  await workbook.xlsx.readFile(await (await pending).path());
   return workbook.worksheets[0].rowCount - 1;
 }
 
@@ -86,9 +86,10 @@ test('remote query table sends default column filters on first fetch, pagination
   await expect(target.getByRole('cell', { name: 'R001', exact: true })).toBeVisible();
   await expect(target.getByRole('cell', { name: 'R003', exact: true })).toBeVisible();
 
-  const mainQueries = () =>
+  const mainQueries = (): typeof requests =>
     requests.filter(
-      (item): boolean => item.object_type === 'Demo/Approval Details' && item.output_fields?.length === 4,
+      (item): boolean =>
+        item.object_type === 'Demo/Approval Details' && item.output_fields?.length === 4,
     );
   expect(
     mainQueries().find((query): boolean => (query.filter?.fields?.length ?? 0) > 0)?.filter?.fields,

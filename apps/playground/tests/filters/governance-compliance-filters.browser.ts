@@ -1,7 +1,10 @@
+import type { DqeReceipt } from '../fixture-values';
 import type { ChartHost, ChartAxes } from '../echart-helper';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { prepareIocHeaderFilters } from '../../../../packages/embed/examples/ioc-header-candidate-bridge';
+
+type AxisPresentation = { name: string; nameLocation: string; nameRotate: number; tick: string };
 
 type QueryItem = {
   output_dims?: string[];
@@ -19,22 +22,30 @@ const filters = [
 
 async function responses(page: Page, state: 'ready' | 'empty' | 'error'): Promise<QueryItem[]> {
   const items: QueryItem[] = [];
-  await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async (route): Promise<void> => {
-    const queries: QueryItem[] = route.request().postDataJSON().dsl_list;
-    items.push(...queries);
-    await route.fulfill({
-      json: { retCode: 'CBC.0000', results: queries.map((query) => response(query, state)) },
-    });
-  });
+  await page.route(
+    '**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
+    async (route): Promise<void> => {
+      const queries: QueryItem[] = route.request().postDataJSON().dsl_list;
+      items.push(...queries);
+      await route.fulfill({
+        json: {
+          retCode: 'CBC.0000',
+          results: queries.map((query): DqeReceipt => response(query, state)),
+        },
+      });
+    },
+  );
   return items;
 }
 
-function response(query: QueryItem, state: 'ready' | 'empty' | 'error') {
+function response(query: QueryItem, state: 'ready' | 'empty' | 'error'): DqeReceipt {
   if (!query.output_metrics?.length) {
     return {
       code: 'SUCCESS',
-      data: ['全球', '海外地区部', '巴黎代表处'].map((value) =>
-        Object.fromEntries((query.output_dims ?? []).map((field) => [field, value])),
+      data: ['全球', '海外地区部', '巴黎代表处'].map((value): { [k: string]: string } =>
+        Object.fromEntries(
+          (query.output_dims ?? []).map((field): [string, string] => [field, value]),
+        ),
       ),
       total_count: 3,
     };
@@ -51,7 +62,7 @@ function response(query: QueryItem, state: 'ready' | 'empty' | 'error') {
         ? [
             Object.fromEntries([
               ...(query.output_dims ?? []).map((field): string[] => [field, office]),
-              ...(query.output_metrics ?? []).map((field) => [field, 0.5]),
+              ...(query.output_metrics ?? []).map((field): Array<string | number> => [field, 0.5]),
             ]),
           ]
         : [],
@@ -74,7 +85,10 @@ for (const state of ['ready', 'empty', 'error'] as const) {
       await expect(group.getByRole('button', { name: '海外', exact: true })).toBeVisible();
     }
     await expect
-      .poll((): number => items.filter((query): number | undefined => query.output_metrics?.length).length)
+      .poll(
+        (): number =>
+          items.filter((query): number | undefined => query.output_metrics?.length).length,
+      )
       .toBeGreaterThanOrEqual(6);
     const table = page.locator('[data-component$="/rep-office-norms-table"]');
     await expect(
@@ -109,10 +123,16 @@ test('specific department and office URLs hide controls and omit site predicates
     const before = items.length;
     await page.goto(`/pages/governance-compliance?${search}&${region}`);
     await expect
-      .poll((): number => items.slice(before).filter((query): number | undefined => query.output_metrics?.length).length)
+      .poll(
+        (): number =>
+          items.slice(before).filter((query): number | undefined => query.output_metrics?.length)
+            .length,
+      )
       .toBeGreaterThanOrEqual(6);
     await expect(page.locator('[data-filter-group]')).toHaveCount(0);
-    for (const query of items.slice(before).filter((query): number | undefined => query.output_metrics?.length)) {
+    for (const query of items
+      .slice(before)
+      .filter((query): number | undefined => query.output_metrics?.length)) {
       expect(query.filter?.dims?.some((dim): boolean => dim.dim_name === '国内或海外')).toBe(false);
     }
   }
@@ -132,7 +152,9 @@ for (const regionName of ['全球', '海外地区部']) {
       ),
     );
     expect(document.filters[0].id).toBe('key-rep-only');
-    const region = document.filters.find((filter: { id: string }): boolean => filter.id === 'region');
+    const region = document.filters.find(
+      (filter: { id: string }): boolean => filter.id === 'region',
+    );
     region.default = [regionName];
     region.defaultLevel = regionName === '全球' ? 'geo' : 'region-dept';
     // Synthetic authorized membership, supplied only at the integration boundary.
@@ -142,7 +164,10 @@ for (const regionName of ['全球', '海外地区部']) {
         async fetchData(): Promise<never> {
           throw Error('Only the membership endpoint is used before mounting');
         },
-        async fetchFilterCandidates() {
+        async fetchFilterCandidates(): Promise<{
+          kind: 'values';
+          candidates: Array<{ value: string; label: string }>;
+        }> {
           return {
             kind: 'values',
             candidates: [{ value: '合成重点代表处', label: '合成重点代表处' }],
@@ -169,10 +194,13 @@ for (const regionName of ['全球', '海外地区部']) {
       });
     }
     const items = await responses(page, 'ready');
-    const business = (): QueryItem[] => items.filter((query): boolean => expectedQueries.has(querySignature(query)));
+    const business = (): QueryItem[] =>
+      items.filter((query): boolean => expectedQueries.has(querySignature(query)));
     await page.goto('/preview');
     await page.getByRole('textbox', { name: 'Page JSON 编辑器' }).fill(JSON.stringify(prepared));
-    await expect.poll((): Set<string> => new Set(business().map(querySignature))).toEqual(expectedQueries);
+    await expect
+      .poll((): Set<string> => new Set(business().map(querySignature)))
+      .toEqual(expectedQueries);
     const table = page.locator('[data-component$="/rep-office-norms-table"]');
     await expect(table.getByText('合成代表处', { exact: true })).toBeVisible();
     const before = business().length;
@@ -203,8 +231,8 @@ function querySignature(query: QueryItem): string {
   return JSON.stringify([query.output_dims, query.output_metrics]);
 }
 
-async function numericAxes(chart: Locator) {
-  return chart.evaluate(async (element) => {
+async function numericAxes(chart: Locator): Promise<AxisPresentation[]> {
+  return chart.evaluate(async (element): Promise<AxisPresentation[]> => {
     const option = (element as unknown as ChartHost<ChartAxes>)[
       Symbol.for('metriccanvas.echartInstance')
     ].getOption();
@@ -214,7 +242,7 @@ async function numericAxes(chart: Locator) {
         nameLocation: string;
         nameRotate: number;
         axisLabel: { formatter: string | ((value: number) => string) };
-      }) => ({
+      }): AxisPresentation => ({
         name: axis.name,
         nameLocation: axis.nameLocation,
         nameRotate: axis.nameRotate,
@@ -234,7 +262,10 @@ test('all four charts put units above both numeric axes without repeating them o
   await page.addInitScript((): void => performance.setResourceTimingBufferSize(10000));
   await page.goto(`/pages/governance-compliance?${search}&region-dept=全球`);
   await expect
-    .poll((): number => items.filter((query): number | undefined => query.output_metrics?.length).length)
+    .poll(
+      (): number =>
+        items.filter((query): number | undefined => query.output_metrics?.length).length,
+    )
     .toBeGreaterThanOrEqual(6);
   for (const [id, units] of [
     ['sdt-duration-card', ['天', '天']],
@@ -246,17 +277,26 @@ test('all four charts put units above both numeric axes without repeating them o
     await expect(chart).toHaveAttribute('_echarts_instance_', /.+/);
     // @test-governance-allow-assertion-change: chart-axis-presentation moves % unit into axisLabel ticks rather than axis.name
     await expect
-      .poll(() => numericAxes(chart))
+      .poll((): Promise<AxisPresentation[]> => numericAxes(chart))
       .toEqual(
-        units.map((name) => ({
-          name: name === '%' ? undefined : name,
-          nameLocation: 'end',
-          nameRotate: 0,
-          tick:
-            name === '%'
-              ? expect.stringMatching(/^[+\-]?\d[\d,.eE+\-]*%$/)
-              : expect.stringMatching(/^[+\-]?\d[\d,.eE+\-]*$/),
-        })),
+        units.map(
+          (
+            name,
+          ): {
+            name: typeof name | undefined;
+            nameLocation: string;
+            nameRotate: number;
+            tick: ReturnType<typeof expect.stringMatching>;
+          } => ({
+            name: name === '%' ? undefined : name,
+            nameLocation: 'end',
+            nameRotate: 0,
+            tick:
+              name === '%'
+                ? expect.stringMatching(/^[+\-]?\d[\d,.eE+\-]*%$/)
+                : expect.stringMatching(/^[+\-]?\d[\d,.eE+\-]*$/),
+          }),
+        ),
       );
   }
   await page.screenshot({ path: info.outputPath('axis-top-units.png'), fullPage: true });

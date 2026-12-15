@@ -3,6 +3,15 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { requireFixture } from '../fixture-values';
 
+type TextLayout = {
+  width: number;
+  clientWidth: number;
+  scrollWidth: number;
+  overflow: string;
+  textOverflow: string;
+  whiteSpace: string;
+};
+
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(
   import.meta.url,
 )('../../../../packages/engine/node_modules/exceljs');
@@ -15,7 +24,7 @@ const fixture = JSON.parse(
     'utf8',
   ),
 );
-const sourceRows: { id: string; opinion: string | null }[] =
+const sourceRows: Array<{ id: string; opinion: string | null }> =
   fixture.dataSources.opinions.source.rows;
 const longText = requireFixture(sourceRows[0].opinion, '首行意见');
 const shortText = requireFixture(
@@ -23,15 +32,17 @@ const shortText = requireFixture(
   '未配置行意见',
 );
 
-async function textMetrics(cell: Locator) {
-  return cell.locator('.cell-text').evaluate((element) => ({
-    width: element.getBoundingClientRect().width,
-    clientWidth: element.clientWidth,
-    scrollWidth: element.scrollWidth,
-    overflow: getComputedStyle(element).overflow,
-    textOverflow: getComputedStyle(element).textOverflow,
-    whiteSpace: getComputedStyle(element).whiteSpace,
-  }));
+async function textMetrics(cell: Locator): Promise<TextLayout> {
+  return cell.locator('.cell-text').evaluate(
+    (element): TextLayout => ({
+      width: element.getBoundingClientRect().width,
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+      overflow: getComputedStyle(element).overflow,
+      textOverflow: getComputedStyle(element).textOverflow,
+      whiteSpace: getComputedStyle(element).whiteSpace,
+    }),
+  );
 }
 
 async function hoverText(text: Locator): Promise<void> {

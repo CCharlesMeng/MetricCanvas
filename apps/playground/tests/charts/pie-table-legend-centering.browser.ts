@@ -2,8 +2,17 @@ import type { ChartHost } from '../echart-helper';
 import { expect, test, type Locator } from '@playwright/test';
 import { requiredBox, requireFixture } from '../fixture-values';
 
-async function measurePie(chart: Locator, position: 'left' | 'right') {
-  return chart.evaluate((card, position) => {
+type PieGeometry = {
+  diameter: number;
+  thickness: number;
+  stacked: boolean;
+  centered: boolean;
+  gap: number;
+  slice: { x: number; y: number };
+} | null;
+
+async function measurePie(chart: Locator, position: 'left' | 'right'): Promise<PieGeometry> {
+  return chart.evaluate((card, position): PieGeometry => {
     const plot = card.querySelector<HTMLElement>('[_echarts_instance_]');
     if (!plot) {
       throw Error('缺少图表容器');
@@ -66,7 +75,7 @@ async function expectCentered(
 ): Promise<void> {
   await expect(chart.locator('[_echarts_instance_]')).toBeVisible({ timeout: 15000 });
   await expect
-    .poll(() => measurePie(chart, position))
+    .poll((): Promise<PieGeometry> => measurePie(chart, position))
     .toMatchObject({ stacked, centered: true, gap });
 }
 

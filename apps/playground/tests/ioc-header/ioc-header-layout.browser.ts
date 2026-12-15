@@ -2,6 +2,15 @@ import { expect, test, type Locator } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { requiredBox, requireFixture } from '../fixture-values';
 
+type HeaderGeometry = {
+  rightAligned: boolean;
+  separateRow: boolean;
+  sameRow: boolean;
+  gap: number;
+  headingGap: number;
+  rowTitleGap: number;
+};
+
 for (const [pageId, expectedGap, query] of [
   ['charts-presentation-and-series', 0, '?section=page-header-section,vis-charts'],
   ['table-hierarchy-and-expansion', 0, ''],
@@ -22,7 +31,7 @@ for (const [pageId, expectedGap, query] of [
     await expect(header).toBeVisible();
     await expect(firstBody).toBeVisible();
     await expect
-      .poll(async () => {
+      .poll(async (): Promise<{ belowHeader: number; belowLeadingSection: number }> => {
         const headerBox = requiredBox(await header.boundingBox());
         const leadingBox = requiredBox(await leading.boundingBox());
         const firstBodyBox = requiredBox(await firstBody.boundingBox());
@@ -181,27 +190,29 @@ test('dedicated IOC header stays pinned as the scroll position changes before an
   await page.evaluate((): void => window.scrollTo(0, 400));
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
 
-  const samples = await page.evaluate(() => {
-    const header = document.querySelector('[data-ioc-header]');
-    if (!header) {
-      throw Error('缺少页头');
-    }
-    const body = document.querySelector('[data-leading-header-section] ~ .page-sections');
-    if (!body) {
-      throw Error('缺少正文');
-    }
-    const position = () => ({
-      scroll: scrollY,
-      header: header.getBoundingClientRect().top,
-      height: header.getBoundingClientRect().height,
-      body: body.getBoundingClientRect().top,
-    });
-    const initial = position();
-    window.scrollBy(0, 60);
-    const down = position();
-    window.scrollBy(0, -25);
-    return [initial, down, position()];
-  });
+  const samples = await page.evaluate(
+    (): Array<{ scroll: number; header: number; height: number; body: number }> => {
+      const header = document.querySelector('[data-ioc-header]');
+      if (!header) {
+        throw Error('缺少页头');
+      }
+      const body = document.querySelector('[data-leading-header-section] ~ .page-sections');
+      if (!body) {
+        throw Error('缺少正文');
+      }
+      const position = (): { scroll: number; header: number; height: number; body: number } => ({
+        scroll: scrollY,
+        header: header.getBoundingClientRect().top,
+        height: header.getBoundingClientRect().height,
+        body: body.getBoundingClientRect().top,
+      });
+      const initial = position();
+      window.scrollBy(0, 60);
+      const down = position();
+      window.scrollBy(0, -25);
+      return [initial, down, position()];
+    },
+  );
 
   expect(samples.map((sample): number => sample.scroll)).toEqual([400, 460, 435]);
   expect(samples.map((sample): number => sample.header)).toEqual([0, 0, 0]);
@@ -264,7 +275,7 @@ test('business result packs primary filters after the title and right-aligns the
   const cloudService = discount.getByRole('button', { name: '云服务排除项', exact: true });
   const customer = primary.locator('[data-ioc-filter="customer-class"] button[aria-haspopup]');
   await expect
-    .poll(async () => {
+    .poll(async (): Promise<HeaderGeometry> => {
       const headingBox = requiredBox(
         await header.getByRole('heading', { name: '业务结果指标情况' }).boundingBox(),
       );
@@ -458,12 +469,15 @@ test('more filters stays inside the viewport when its trigger wraps onto another
       'utf8',
     ),
   );
-  document.filters = Array.from({ length: 6 }, (_, index) => ({
-    id: `flag-${index}`,
-    type: 'boolean',
-    label: `条件${index + 1}`,
-    default: false,
-  }));
+  document.filters = Array.from(
+    { length: 6 },
+    (_, index): { id: string; type: string; label: string; default: boolean } => ({
+      id: `flag-${index}`,
+      type: 'boolean',
+      label: `条件${index + 1}`,
+      default: false,
+    }),
+  );
   document.dataSources = {};
   document.sections[0].components[0].props.identity = { title: '溢出排版' };
   document.sections[0].components[0].props.filterIds = document.filters.map(

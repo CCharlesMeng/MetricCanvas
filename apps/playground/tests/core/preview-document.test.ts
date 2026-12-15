@@ -18,9 +18,9 @@ describe('Page JSON 即时预览文档', (): void => {
     }
 
     expect(parsed.page.sections).toHaveLength(5);
-    expect(parsed.page.sections[0]?.components.map((component) => component.type)).toEqual([
-      'reportHeader',
-    ]);
+    expect(
+      parsed.page.sections[0]?.components.map((component): typeof component.type => component.type),
+    ).toEqual(['reportHeader']);
   });
 
   it('JSON 解析成功后调用 validator，并返回契约错误', (): void => {

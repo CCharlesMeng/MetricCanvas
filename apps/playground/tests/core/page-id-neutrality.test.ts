@@ -131,13 +131,19 @@ describe('页面 id 中立性', (): void => {
 
   it('产品源码不得根据任何正式页面 id 分支', (): void => {
     const pageIds = playgroundPageEntries(repoRoot)
-      .map((item) => JSON.parse(readFileSync(item.fullPath, 'utf8')) as { id: string })
+      .map(
+        (item): { id: string } => JSON.parse(readFileSync(item.fullPath, 'utf8')) as { id: string },
+      )
       .map((page): string => page.id);
-    const violations = productSourceRoots.flatMap(productSourceFiles).flatMap((file) => {
-      const source = pageIdCheckSource(file, readFileSync(file, 'utf8'));
-      const values = literalPageIds(source);
-      return pageIds.filter((id): boolean => values.has(id)).map((id) => ({ file, id }));
-    });
+    const violations = productSourceRoots
+      .flatMap(productSourceFiles)
+      .flatMap((file): Array<{ file: string; id: string }> => {
+        const source = pageIdCheckSource(file, readFileSync(file, 'utf8'));
+        const values = literalPageIds(source);
+        return pageIds
+          .filter((id): boolean => values.has(id))
+          .map((id): { file: string; id: string } => ({ file, id }));
+      });
 
     expect(violations).toEqual([]);
   });

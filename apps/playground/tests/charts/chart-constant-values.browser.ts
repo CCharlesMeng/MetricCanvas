@@ -142,30 +142,37 @@ test('constant chart series render canvases, tooltips, responsive layouts and fr
     '2个',
   );
   const download = page.waitForEvent('download');
-  const exported = await page.evaluate(async () => {
-    const handle = (
-      window as unknown as {
-        __constantExport: { export(cb: (v: HTMLElement) => void): Promise<unknown> };
-      }
-    ).__constantExport;
-    let values: {
+  const exported = await page.evaluate(
+    async (): Promise<{
       gauge?: string | null;
       empty?: string | null;
       show?: string | null;
       chartImages: number;
-    } = { chartImages: 0 };
-    await handle.export((view): void => {
-      const text = (id: string): string | undefined =>
-        view.querySelector(`[data-component="charts/${id}"] strong`)?.textContent;
-      values = {
-        gauge: text('gauge'),
-        empty: text('gauge-empty-default'),
-        show: text('gauge-empty-show'),
-        chartImages: view.querySelectorAll('.echart img').length,
-      };
-    });
-    return values;
-  });
+    }> => {
+      const handle = (
+        window as unknown as {
+          __constantExport: { export(cb: (v: HTMLElement) => void): Promise<unknown> };
+        }
+      ).__constantExport;
+      let values: {
+        gauge?: string | null;
+        empty?: string | null;
+        show?: string | null;
+        chartImages: number;
+      } = { chartImages: 0 };
+      await handle.export((view): void => {
+        const text = (id: string): string | undefined =>
+          view.querySelector(`[data-component="charts/${id}"] strong`)?.textContent;
+        values = {
+          gauge: text('gauge'),
+          empty: text('gauge-empty-default'),
+          show: text('gauge-empty-show'),
+          chartImages: view.querySelectorAll('.echart img').length,
+        };
+      });
+      return values;
+    },
+  );
   await download;
   expect(exported).toMatchObject({ gauge: '2个', empty: '—', show: '2' });
   expect(exported.chartImages).toBeGreaterThanOrEqual(4);

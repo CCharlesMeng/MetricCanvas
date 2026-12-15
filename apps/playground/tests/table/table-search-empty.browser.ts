@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-test('table search shows an empty state and recovers after clearing', async ({ page }): Promise<void> => {
+test('table search shows an empty state and recovers after clearing', async ({
+  page,
+}): Promise<void> => {
   await page.goto('/pages/table-search-and-filters#table-search-options-demo');
   for (const id of ['local-table', 'query-table', 'legacy-table']) {
     const table = page.locator(`[data-component="table-search-options-demo/${id}"]`);
@@ -24,9 +26,9 @@ test('rapid typing in a query table sends a single DQE search for the final term
     if (!request.url().endsWith('/dsl/execute') || request.method() !== 'POST') {
       return;
     }
-    const items = request.postDataJSON().dsl_list as {
-      filter?: { dims?: { dim_name: string; operator?: string; dim_value_list: string[] }[] };
-    }[];
+    const items = request.postDataJSON().dsl_list as Array<{
+      filter?: { dims?: Array<{ dim_name: string; operator?: string; dim_value_list: string[] }> };
+    }>;
     for (const item of items) {
       const search = item.filter?.dims?.find(
         (dim): boolean => dim.dim_name === 'search_demo_name' && dim.operator === 'contains',
@@ -48,7 +50,9 @@ test('rapid typing in a query table sends a single DQE search for the final term
   expect(terms).toEqual(['星河项目二期']);
 });
 
-test('applied table search hides the independent summary until cleared', async ({ page }): Promise<void> => {
+test('applied table search hides the independent summary until cleared', async ({
+  page,
+}): Promise<void> => {
   await page.goto(
     '/pages/table-presentation-and-columns?section=table-pinned-summary#table-pinned-summary',
   );

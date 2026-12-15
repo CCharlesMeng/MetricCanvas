@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage, validate } from '@metriccanvas/page';
 import {
+  type Component,
+  type AiSummaryComponent,
+  type TextComponent,
+  type DqeQueryDefinition,
+  type TableColumnNode,
   isDqeQueryDefinition,
   type MetricCardComponent,
   type TableColumn,
@@ -19,22 +24,20 @@ describe('客户活动风险简报页面文档', (): void => {
     }
 
     const page = parsed.page;
-    const components = page.sections.flatMap((section) => section.components);
+    const components = page.sections.flatMap((section): Component[] => section.components);
     expect(page.id).toBe('customer-activity-risk-briefing');
     expect(page.sections.some((section): boolean => section.id === 'report-footer')).toBe(false);
-    expect(
-      components.filter((component): component is TableComponent => component.type === 'table'),
-    ).toHaveLength(16);
-    expect(
-      Object.values(page.dataSources).every((source): boolean => source.source.type === 'query'),
-    ).toBe(true);
+    expect(components.filter((component): component is TableComponent => component.type === 'table')).toHaveLength(
+      16,
+    );
+    expect(Object.values(page.dataSources).every((source): boolean => source.source.type === 'query')).toBe(true);
     expect(page.filters).toHaveLength(9);
     expect(page.filters?.every((filter): boolean => filter.visible === false)).toBe(true);
 
     const overview = page.sections.find((section): boolean => section.id === 'customer-overviews');
     expect(overview?.components).toHaveLength(2);
     expect(
-      overview?.components.map((component) => ({
+      overview?.components.map((component): { span: number; rows: number } => ({
         span: component.layout.span,
         rows: component.type === 'metricCard' ? component.props.rows.length : 0,
       })),
@@ -43,7 +46,7 @@ describe('客户活动风险简报页面文档', (): void => {
       { span: 6, rows: 3 },
     ]);
 
-    const overviewQueries = ['overview-na', 'overview-top'].map((id) => {
+    const overviewQueries = ['overview-na', 'overview-top'].map((id): DqeQueryDefinition => {
       const source = page.dataSources[id].source;
       expect(source.type).toBe('query');
       if (source.type !== 'query') {
@@ -67,7 +70,7 @@ describe('客户活动风险简报页面文档', (): void => {
     expect(progressTables).toHaveLength(4);
     for (const progressTable of progressTables) {
       const leafColumns = progressTable.props.columns
-        .flatMap((column) =>
+        .flatMap((column): TableColumnNode[] =>
           'kind' in column && column.kind === 'group' ? column.children : [column],
         )
         .filter((column): column is TableColumn => column.kind !== 'group');
@@ -79,16 +82,14 @@ describe('客户活动风险简报页面文档', (): void => {
       ).toBe(true);
     }
 
-    const riskSummaries = components.filter((component): boolean =>
-      component.id.endsWith('-risk-summary'),
-    );
+    const riskSummaries = components.filter((component): boolean => component.id.endsWith('-risk-summary'));
     expect(riskSummaries.map((component): string => component.id)).toEqual([
       'inspection-risk-summary',
       'visit-risk-summary',
       'summit-risk-summary',
       'inactive-risk-summary',
     ]);
-    expect(riskSummaries.every((component) => component.type === 'text')).toBe(true);
+    expect(riskSummaries.every((component): component is TextComponent => component.type === 'text')).toBe(true);
     for (const riskSummary of riskSummaries) {
       if (riskSummary.type !== 'text') {
         throw new Error(`${riskSummary.id} 不是静态文本`);
@@ -97,19 +98,19 @@ describe('客户活动风险简报页面文档', (): void => {
       expect(riskSummary.props).toMatchObject({ title: '风险总结', variant: 'insight' });
       expect(riskSummary.props.body?.trim()).not.toBe('');
     }
-    expect(components.some((component) => component.type === 'aiSummary')).toBe(false);
+    expect(components.some((component): component is AiSummaryComponent => component.type === 'aiSummary')).toBe(
+      false,
+    );
 
     const activityCards = components.filter(
       (component): component is MetricCardComponent =>
         component.type === 'metricCard' && component.props.variant === 'activityProgress',
     );
     expect(
-      activityCards.map((component) => ({
-        ringPercent: (component.props.progress as { ringPercent?: number } | undefined)
-          ?.ringPercent,
+      activityCards.map((component): { ringPercent: number | undefined; changeUnit: string | undefined } => ({
+        ringPercent: (component.props.progress as { ringPercent?: number } | undefined)?.ringPercent,
         changeUnit:
-          component.props.rows[0]?.changes?.[0] &&
-          (component.props.rows[0].changes[0] as { unit?: string }).unit,
+          component.props.rows[0]?.changes?.[0] && (component.props.rows[0].changes[0] as { unit?: string }).unit,
       })),
     ).toEqual([
       { ringPercent: 75, changeUnit: '次' },
@@ -117,13 +118,10 @@ describe('客户活动风险简报页面文档', (): void => {
       { ringPercent: 75, changeUnit: '次' },
     ]);
 
-    const tables = components.filter(
-      (component): component is TableComponent => component.type === 'table',
-    );
+    const tables = components.filter((component): component is TableComponent => component.type === 'table');
     expect(
       tables.every(
-        (component): boolean =>
-          (component.props as typeof component.props & { fit?: string }).fit === 'container',
+        (component): boolean => (component.props as typeof component.props & { fit?: string }).fit === 'container',
       ),
     ).toBe(true);
     expect(
@@ -132,16 +130,14 @@ describe('客户活动风险简报页面文档', (): void => {
         .every((component): boolean => component.layout.connectPrevious === true),
     ).toBe(true);
 
-    const detailColumns = tables.flatMap((component) =>
-      component.props.columns.flatMap((column) =>
+    const detailColumns = tables.flatMap((component): TableColumnNode[] =>
+      component.props.columns.flatMap((column): TableColumnNode[] =>
         column.kind === 'group' ? column.children : [column],
       ),
     );
     expect(
       detailColumns
-        .filter(
-          (column): column is TableColumn => column.kind !== 'group' && column.title === '序号',
-        )
+        .filter((column): column is TableColumn => column.kind !== 'group' && column.title === '序号')
         .every((column): boolean => column.align === 'left'),
     ).toBe(true);
     expect(

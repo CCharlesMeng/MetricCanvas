@@ -1,45 +1,44 @@
+import type { DqeReceipt } from '../fixture-values';
 import { expect, test, type Page } from '@playwright/test';
+
+type ReportQuery = {
+  filter: { time: { start: string; end: string } };
+  output_dims: string[];
+  output_metrics: string[];
+};
 
 const compactMonth = (value: string): string => value.replace(/-/g, '');
 
-async function interceptSdtDqe(page: Page) {
-  const requests: Array<{
-    filter: { time: { start: string; end: string } };
-    output_dims: string[];
-    output_metrics: string[];
-  }> = [];
+async function interceptSdtDqe(page: Page): Promise<ReportQuery[]> {
+  const requests: ReportQuery[] = [];
   await page.route('**/dsl/execute', async (route): Promise<void> => {
-    const items = route.request().postDataJSON().dsl_list;
+    const items: ReportQuery[] = route.request().postDataJSON().dsl_list;
     requests.push(...items);
-    const results = items.map(
-      (item: {
-        filter: { time: { end: string } };
-        output_dims: string[];
-        output_metrics: string[];
-      }) => {
-        const end = compactMonth(item.filter.time.end);
-        const month = Number(end.slice(-2));
-        const data =
-          end === '202608'
-            ? []
-            : [
-                Object.fromEntries([
-                  ...item.output_dims.map((field): string[] => [
-                    field,
-                    field === '账期(month)' ? item.filter.time.end : `合成验收-${field}`,
-                  ]),
-                  ...item.output_metrics.map((field) => [field, month]),
+    const results = items.map((item): DqeReceipt => {
+      const end = compactMonth(item.filter.time.end);
+      const month = Number(end.slice(-2));
+      const data =
+        end === '202608'
+          ? []
+          : [
+              Object.fromEntries([
+                ...item.output_dims.map((field): string[] => [
+                  field,
+                  field === '账期(month)' ? item.filter.time.end : `合成验收-${field}`,
                 ]),
-              ];
-        return { code: 'SUCCESS', data, total_count: data.length };
-      },
-    );
+                ...item.output_metrics.map((field): Array<string | number> => [field, month]),
+              ]),
+            ];
+      return { code: 'SUCCESS', data, total_count: data.length };
+    });
     await route.fulfill({ json: { retCode: 'CBC.0000', results } });
   });
   return requests;
 }
 
-test('商务 SDT 单月报告绑定 14 个查询、禁止超界月份与窄屏下限回退', async ({ page }, info): Promise<void> => {
+test('商务 SDT 单月报告绑定 14 个查询、禁止超界月份与窄屏下限回退', async ({
+  page,
+}, info): Promise<void> => {
   await page.clock.install({ time: new Date('2026-10-15T12:00:00+08:00') });
   const requests = await interceptSdtDqe(page);
   await page.goto('/pages/business-sdt-report-monthly');
@@ -83,7 +82,9 @@ test('SDT 终版报告默认 2026-10 且未来月份输入不触发查询', asyn
   await expect.poll((): number => requests.length).toBe(30);
 });
 
-test('其余正式报告页与 inline 参数报告完整渲染且表格工具栏本地检索与导出独立', async ({ page }): Promise<void> => {
+test('其余正式报告页与 inline 参数报告完整渲染且表格工具栏本地检索与导出独立', async ({
+  page,
+}): Promise<void> => {
   const errors: string[] = [];
   page.on('pageerror', (error): number => errors.push(error.message));
   for (const pageId of [
@@ -94,10 +95,12 @@ test('其余正式报告页与 inline 参数报告完整渲染且表格工具栏
     await page.goto(`/pages/${pageId}`);
     await expect(page.locator('[data-page-layout-form="report"]')).toBeVisible({ timeout: 15_000 });
     await expect
-      .poll((): Promise<boolean> =>
-        page.evaluate(
-          (): boolean => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
-        ),
+      .poll(
+        (): Promise<boolean> =>
+          page.evaluate(
+            (): boolean =>
+              document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+          ),
       )
       .toBe(true);
   }

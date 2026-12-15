@@ -16,7 +16,9 @@ const colors = [
   ['', '', '', red, ''],
 ];
 
-test('colors the numeric cells while keeping swatches aligned with sectors', async ({ page }): Promise<void> => {
+test('colors the numeric cells while keeping swatches aligned with sectors', async ({
+  page,
+}): Promise<void> => {
   await page.setViewportSize({ width: 1360, height: 860 });
   await page.goto(route);
   const chart = page.locator('[data-component="pie-legend-color-rule/changes"]');
@@ -34,8 +36,10 @@ test('colors the numeric cells while keeping swatches aligned with sectors', asy
   await expect(growth.nth(0)).toHaveCSS('color', 'rgb(82, 196, 26)');
   await expect(decline.nth(0)).toHaveCSS('color', 'rgb(245, 34, 45)');
   expect(
-    await rows.evaluateAll((elements) =>
-      elements.map((row): string[] => Array.from(row.querySelectorAll('td'), (cell): string => cell.style.color)),
+    await rows.evaluateAll((elements): string[][] =>
+      elements.map((row): string[] =>
+        Array.from(row.querySelectorAll('td'), (cell): string => cell.style.color),
+      ),
     ),
   ).toEqual(colors);
 
@@ -46,19 +50,20 @@ test('colors the numeric cells while keeping swatches aligned with sectors', asy
     );
   const plot = chart.locator('[_echarts_instance_]');
   await expect
-    .poll(() =>
-      plot.evaluate((element): string[] | undefined => {
-        const series = (element as unknown as ChartHost<{ series: unknown[] }>)[
-          Symbol.for('metriccanvas.echartInstance')
-        ]?.getOption().series as
-          | Array<{ data: Array<{ itemStyle: { color: string } }> }>
-          | undefined;
-        return series?.[0]?.data.map((sector): string => {
-          const probe = document.createElement('span');
-          probe.style.color = sector.itemStyle.color;
-          return probe.style.color;
-        });
-      }),
+    .poll(
+      (): Promise<string[] | undefined> =>
+        plot.evaluate((element): string[] | undefined => {
+          const series = (element as unknown as ChartHost<{ series: unknown[] }>)[
+            Symbol.for('metriccanvas.echartInstance')
+          ]?.getOption().series as
+            | Array<{ data: Array<{ itemStyle: { color: string } }> }>
+            | undefined;
+          return series?.[0]?.data.map((sector): string => {
+            const probe = document.createElement('span');
+            probe.style.color = sector.itemStyle.color;
+            return probe.style.color;
+          });
+        }),
     )
     .toEqual(swatches);
 });
@@ -125,6 +130,8 @@ test('paints the same legend cells in PDF and PNG export', async ({ page }): Pro
     const download = await pending;
     const file = await readFile(await download.path());
     expect(file.subarray(0, 4).toString('hex')).toBe(signature);
-    expect(await page.evaluate(() => Reflect.get(window, 'pieLegendExportColors'))).toEqual(colors);
+    expect(
+      await page.evaluate((): unknown => Reflect.get(window, 'pieLegendExportColors')),
+    ).toEqual(colors);
   }
 });

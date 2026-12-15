@@ -2,8 +2,16 @@ import type { ChartHost, ChartAxes } from '../echart-helper';
 import { expect, test, type Locator } from '@playwright/test';
 // @test-governance-allow-assertion-change: Wave T3 replaced regex .test() lookup on ECharts module URL with Symbol.for lookup (no test cases removed).
 
-async function axes(chart: Locator, horizontal = false) {
-  return chart.evaluate(async (element, horizontal) => {
+type AxisPresentation = {
+  name: string;
+  show: boolean;
+  location: string;
+  rotate: number;
+  tick: string;
+};
+
+async function axes(chart: Locator, horizontal = false): Promise<AxisPresentation[]> {
+  return chart.evaluate(async (element, horizontal): Promise<AxisPresentation[]> => {
     const option = (element as unknown as ChartHost<ChartAxes, TextReader>)[
       Symbol.for('metriccanvas.echartInstance')
     ].getOption();
@@ -14,7 +22,7 @@ async function axes(chart: Locator, horizontal = false) {
         nameLocation: string;
         nameRotate: number;
         axisLabel: { formatter: string | ((value: number) => string) };
-      }) => ({
+      }): AxisPresentation => ({
         name: axis.name,
         show: axis.show,
         location: axis.nameLocation,
@@ -55,7 +63,9 @@ async function unitAlignment(chart: Locator): Promise<number> {
       .getZr()
       .storage.getDisplayList()
       .filter((item: { type: string }): boolean => item.type === 'tspan');
-    const bounds = (item: (typeof texts)[number]) => {
+    const bounds = (
+      item: (typeof texts)[number],
+    ): { x: number; width: number; applyTransform(matrix: unknown): void } => {
       const rect = item.getBoundingRect().clone();
       rect.applyTransform(item.transform);
       return rect;
@@ -65,7 +75,9 @@ async function unitAlignment(chart: Locator): Promise<number> {
       .map(bounds)
       .sort((a: { x: number }, b: { x: number }): number => a.x - b.x);
     const ticks = texts
-      .filter((item: { style: { text: string } }): boolean => /^-?\d+(\.\d+)?$/.test(item.style.text))
+      .filter((item: { style: { text: string } }): boolean =>
+        /^-?\d+(\.\d+)?$/.test(item.style.text),
+      )
       .map(bounds)
       .sort((a: { x: number }, b: { x: number }): number => a.x - b.x);
     const lastTick = ticks.at(-1);
@@ -105,7 +117,10 @@ test('numeric axes share unit placement, scale, visibility and explicit override
   const mixed = page.locator('[data-component="axis-charts/axis-mixed"] .echart');
   expect((await axes(mixed))[1].tick).toBe('5000%');
   await expect
-    .poll((): Promise<boolean> => horizontalUnitFits(page.locator('[data-component="axis-charts/bytes"] .echart')))
+    .poll(
+      (): Promise<boolean> =>
+        horizontalUnitFits(page.locator('[data-component="axis-charts/bytes"] .echart')),
+    )
     .toBe(true);
   await page.screenshot({ path: info.outputPath('axis-units-desktop.png'), fullPage: true });
   const axisToggle = page
@@ -119,10 +134,16 @@ test('numeric axes share unit placement, scale, visibility and explicit override
   expect((await axes(mixed))[1]).toMatchObject({ name: undefined, tick: '5000%' });
   await page.setViewportSize({ width: 390, height: 844 });
   await expect
-    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth))
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth),
+    )
     .toBe(true);
   await expect
-    .poll((): Promise<boolean> => horizontalUnitFits(page.locator('[data-component="axis-charts/bytes"] .echart')))
+    .poll(
+      (): Promise<boolean> =>
+        horizontalUnitFits(page.locator('[data-component="axis-charts/bytes"] .echart')),
+    )
     .toBe(true);
   await expect.poll((): Promise<number> => unitAlignment(baseline)).toBeLessThan(0.5);
   await page.screenshot({ path: info.outputPath('axis-units-mobile.png'), fullPage: true });

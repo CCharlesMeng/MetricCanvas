@@ -1,3 +1,4 @@
+import type { DqeReceipt } from '../fixture-values';
 import type { ChartHost } from '../echart-helper';
 import { expect, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -17,22 +18,22 @@ const business: { dataSources: Record<string, { fields: Record<string, Field> }>
   readFileSync(new URL('../../../../pages/partner-health.json', import.meta.url), 'utf8'),
 );
 const fieldTypes = new Map<string, string>(
-  Object.values(business.dataSources).flatMap((value) =>
+  Object.values(business.dataSources).flatMap((value): [string, string][] =>
     Object.values(value.fields)
       .filter((field): string | undefined => field.queryField)
-      .map((field) => [field.queryField, field.type] as [string, string]),
+      .map((field): [string, string] => [field.queryField, field.type] as [string, string]),
   ),
 );
 
-function simulatedResult(query: Query) {
+function simulatedResult(query: Query): DqeReceipt<Record<string, string | number>> {
   const fields: string[] = query.output_fields ?? [
     ...(query.output_dims ?? []),
     ...(query.output_metrics ?? []),
   ];
   const indices = [8, 2, 12, 4, 10, 6, 1, 9, 3, 11, 5, 7];
-  const data = indices.map((index) =>
+  const data = indices.map((index): { [k: string]: string | number } =>
     Object.fromEntries(
-      fields.map((field) => {
+      fields.map((field): [string, string | number] => {
         if (field === '国内或海外') {
           return [field, '国内'];
         }
@@ -151,7 +152,10 @@ test('computed health scores sort before local pagination, compose row titles an
   );
   await dialog.getByRole('button', { name: '关闭', exact: true }).click();
   await expect
-    .poll(() => page.evaluate(() => Reflect.get(window, 'healthTotalPaints')))
+    .poll(
+      (): Promise<unknown> =>
+        page.evaluate((): unknown => Reflect.get(window, 'healthTotalPaints')),
+    )
     .toEqual(expect.arrayContaining(['36', '29', '39']));
   await page.screenshot({
     path: info.outputPath('partner-health-interactions.png'),
@@ -161,7 +165,9 @@ test('computed health scores sort before local pagination, compose row titles an
   expect(errors).toEqual([]);
 });
 
-test('legend filters move the stack totals without changing their values', async ({ page }): Promise<void> => {
+test('legend filters move the stack totals without changing their values', async ({
+  page,
+}): Promise<void> => {
   const chartSelector =
     '[data-component="partner-health-interactions/regional-chart"] [_echarts_instance_]';
   await page.setViewportSize({ width: 1440, height: 1100 });
@@ -170,12 +176,19 @@ test('legend filters move the stack totals without changing their values', async
   );
   await page.locator(chartSelector).scrollIntoViewIfNeeded();
   await expect(page.locator(chartSelector)).toBeVisible({ timeout: 15_000 });
-  const chartState = (name?: string) =>
+  const chartState = (
+    name?: string,
+  ): Promise<{ totals: number[]; anchors: number[]; selected: Record<string, boolean> }> =>
     page.evaluate(
-      ({ selector, name }) => {
+      ({
+        selector,
+        name,
+      }): { totals: number[]; anchors: number[]; selected: Record<string, boolean> } => {
         const element = document.querySelector(selector);
         const chart = element
-          ? (element as unknown as ChartHost<PartnerOptions, PartnerRenderer>)[Symbol.for('metriccanvas.echartInstance')]
+          ? (element as unknown as ChartHost<PartnerOptions, PartnerRenderer>)[
+              Symbol.for('metriccanvas.echartInstance')
+            ]
           : undefined;
         if (!chart) {
           throw new Error('Expected the partner chart to be mounted');
@@ -186,7 +199,9 @@ test('legend filters move the stack totals without changing their values', async
         const option = chart.getOption();
         const series: Array<{ markPoint?: { data: Array<{ coord: [string, number] }> } }> =
           option.series;
-        const markers = series.flatMap((item) => item.markPoint?.data ?? []);
+        const markers = series.flatMap(
+          (item): Array<{ coord: [string, number] }> => item.markPoint?.data ?? [],
+        );
         const display: Array<{ type: string; style: { fill: string; text: string } }> = chart
           .getZr()
           .storage.getDisplayList(true);
@@ -205,21 +220,32 @@ test('legend filters move the stack totals without changing their values', async
   const initial = await chartState();
   expect(initial.totals).toHaveLength(12);
   await chartState('风险管控');
-  await expect.poll(async (): Promise<number[]> => (await chartState()).totals).toEqual(initial.totals);
+  await expect
+    .poll(async (): Promise<number[]> => (await chartState()).totals)
+    .toEqual(initial.totals);
   await chartState('伙伴能力与贡献');
-  await expect.poll(async (): Promise<number> => (await chartState()).anchors[0]).toBeLessThan(initial.anchors[0]);
-  await expect.poll(async (): Promise<number[]> => (await chartState()).totals).toEqual(initial.totals);
+  await expect
+    .poll(async (): Promise<number> => (await chartState()).anchors[0])
+    .toBeLessThan(initial.anchors[0]);
+  await expect
+    .poll(async (): Promise<number[]> => (await chartState()).totals)
+    .toEqual(initial.totals);
   await page.setViewportSize({ width: 900, height: 1100 });
   await expect
-    .poll(async () => (await chartState()).selected)
+    .poll(async (): Promise<Record<string, boolean>> => (await chartState()).selected)
     .toMatchObject({ 风险管控: false, 伙伴能力与贡献: false });
   await chartState('伙伴对华为的感知');
   await chartState('客户对伙伴的满意度');
   await expect.poll(async (): Promise<number[]> => (await chartState()).totals).toEqual([]);
   await chartState('风险管控');
-  await expect.poll(async (): Promise<number[]> => (await chartState()).totals).toEqual(initial.totals);
   await expect
-    .poll(async (): Promise<boolean> => (await chartState()).anchors.every((anchor): boolean => anchor <= 0))
+    .poll(async (): Promise<number[]> => (await chartState()).totals)
+    .toEqual(initial.totals);
+  await expect
+    .poll(
+      async (): Promise<boolean> =>
+        (await chartState()).anchors.every((anchor): boolean => anchor <= 0),
+    )
     .toBe(true);
 });
 
@@ -231,7 +257,9 @@ interface PartnerOptions {
 interface PartnerRenderer {
   getZr(): {
     storage: {
-      getDisplayList(update: boolean): Array<{ type: string; style: { fill: string; text: string } }>;
+      getDisplayList(
+        update: boolean,
+      ): Array<{ type: string; style: { fill: string; text: string } }>;
     };
   };
 }

@@ -1,3 +1,4 @@
+import type { JsonValue } from '@metriccanvas/page/internal';
 import { expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import { createSourceProgram } from '../../../../packages/data-execution/src/runtime';
@@ -30,7 +31,7 @@ it('registers full-query reads through the application gateway, preserves metric
       totalCount: 1,
       candidates: [{ value: '办事处80', label: '办事处80' }],
     });
-    expect(preview.requests.map((item) => item.order)).toEqual([
+    expect(preview.requests.map((item): JsonValue => item.order)).toEqual([
       { order_by_field: '编号', type: 'asc', offset: 0, limit: 200 },
       { order_by_field: '编号', type: 'asc', offset: 200, limit: 200 },
       { order_by_field: '编号', type: 'asc', offset: 400, limit: 200 },

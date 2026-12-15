@@ -19,7 +19,7 @@ import { requireFixture } from '../fixture-values';
 
 it('the actual Playground page chooses an office inside one tree and resolves its parent over Sim HTTP', async (): Promise<void> => {
   const server = createDqeSimServer({ logger: false });
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
   try {
     const address = server.address();
     if (!address || typeof address === 'string') {
@@ -96,7 +96,7 @@ it('the actual Playground page chooses an office inside one tree and resolves it
     expect(tree.map((node): string => node.label)).toContain('定位无结果（异常验收）');
   } finally {
     server.closeAllConnections();
-    await new Promise<void>((resolve, reject) =>
+    await new Promise<void>((resolve, reject): typeof server =>
       server.close((error): void => (error ? reject(error) : resolve())),
     );
   }

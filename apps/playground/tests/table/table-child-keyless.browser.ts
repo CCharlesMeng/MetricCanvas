@@ -5,12 +5,14 @@ import { chooseTree, closeSelection } from '../selection-actions';
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(
   import.meta.url,
 )('../../../../packages/engine/node_modules/exceljs');
-async function workbook(table: ReturnType<Page['locator']>) {
+async function workbook(
+  table: ReturnType<Page['locator']>,
+): Promise<InstanceType<typeof ExcelJS.Workbook>> {
   const pending = table.page().waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
   const file = await pending;
   const book = new ExcelJS.Workbook();
-  await book.xlsx.readFile((await file.path()));
+  await book.xlsx.readFile(await file.path());
   return book;
 }
 function counts(book: InstanceType<typeof ExcelJS.Workbook>): number[] {

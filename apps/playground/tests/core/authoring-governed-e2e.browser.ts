@@ -4,7 +4,7 @@
  * + Mock DQE HTTP route, verifying rendering and live interactions in headless Chromium.
  */
 import { expect, type Page, test } from '@playwright/test';
-import { requireFixture } from '../fixture-values';
+import { type DqeReceipt, type FixtureRow, requireFixture } from '../fixture-values';
 import { scaffoldTablePage } from '../../../../metriccanvas-authoring/core/page/table-scaffold';
 import metricCardPanoramaPage from '../../../../pages/capabilities/metric-card/metric-card-panorama.json' with {
   type: 'json',
@@ -44,12 +44,15 @@ interface DslItem {
   };
 }
 
-const SYNTHETIC_ITEMS = Array.from({ length: 12 }, (_, idx) => ({
-  业务ID: `BK-${String(idx + 1).padStart(2, '0')}`,
-  编号: `ITEM-${String(idx + 1).padStart(2, '0')}`,
-  状态: idx % 2 === 0 ? '进行中' : '已完成',
-  责任人: `责任人-${idx + 1}`,
-}));
+const SYNTHETIC_ITEMS = Array.from(
+  { length: 12 },
+  (_, idx): { 业务ID: string; 编号: string; 状态: string; 责任人: string } => ({
+    业务ID: `BK-${String(idx + 1).padStart(2, '0')}`,
+    编号: `ITEM-${String(idx + 1).padStart(2, '0')}`,
+    状态: idx % 2 === 0 ? '进行中' : '已完成',
+    责任人: `责任人-${idx + 1}`,
+  }),
+);
 
 async function loadInPreview(page: Page, document: unknown): Promise<void> {
   await page.goto('/preview', { waitUntil: 'domcontentloaded' });
@@ -105,8 +108,10 @@ function projectSyntheticQuery(query: DslItem): {
   return {
     code: 'SUCCESS',
     total_count: sorted.length,
-    data: sliced.map((row) =>
-      Object.fromEntries(fields.map((f) => [f, row[f as keyof typeof row] ?? null])),
+    data: sliced.map((row): { [k: string]: string } =>
+      Object.fromEntries(
+        fields.map((f): [string, string] => [f, row[f as keyof typeof row] ?? null]),
+      ),
     ),
   };
 }
@@ -129,7 +134,7 @@ test('renders governed L1 map+ranking, line+gauge+kv, and report overview withou
     await route.fulfill({
       json: {
         retCode: 'CBC.0000',
-        results: body.dsl_list.map((item) => {
+        results: body.dsl_list.map((item): DqeReceipt => {
           if (item.output_metrics?.includes('框架执行率')) {
             return {
               code: 'SUCCESS',
@@ -317,9 +322,11 @@ import { opportunityPage } from '../../../../tools/authoring-governance/relay-ev
 import { queryRows } from '../../../../tools/authoring-governance/relay-eval/opportunity';
 
 type OpportunityQuery = DslItem & {
-  filter?: { metrics?: { metric_name: string; metric_value_list: number[]; operator: string }[] };
+  filter?: {
+    metrics?: Array<{ metric_name: string; metric_value_list: number[]; operator: string }>;
+  };
 };
-function respondToOpportunity(query: OpportunityQuery) {
+function respondToOpportunity(query: OpportunityQuery): DqeReceipt {
   const region = query.filter?.dims?.find((d): boolean => d.dim_name === 'region_dept_name')
     ?.dim_value_list?.[0];
   const minimum = query.filter?.metrics?.find(
@@ -334,9 +341,8 @@ function respondToOpportunity(query: OpportunityQuery) {
   return {
     code: 'SUCCESS',
     total_count: rows.length,
-    data: rows
-      .slice(offset, offset + (query.order?.limit ?? 5))
-      .map(([id, area, amount, odds]) => ({
+    data: rows.slice(offset, offset + (query.order?.limit ?? 5)).map(
+      ([id, area, amount, odds]): FixtureRow => ({
         ...opportunitySeed.dataSources['opportunity-list'].source.initial.rows[0],
         opportunity_code: 'KEY-' + id,
         opportunity_name: 'Name-' + id,
@@ -344,7 +350,8 @@ function respondToOpportunity(query: OpportunityQuery) {
         bidding_amount: amount,
         winodds: odds / 100,
         page_title: id,
-      })),
+      }),
+    ),
   };
 }
 

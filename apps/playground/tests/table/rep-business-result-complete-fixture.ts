@@ -1,5 +1,21 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { requireFixture } from '../fixture-values';
+import { type DqeReceipt, requireFixture } from '../fixture-values';
+
+type ResultRows = {
+  businessDomain: Row[];
+  contractDomain: Row[];
+  businessBasic: Row[];
+  businessApproval: Row[];
+  contractBasic: Row[];
+};
+type ResultFixture = {
+  table: Locator;
+  panel: Locator;
+  requests: QueryItem[];
+  count: number;
+  heldBusiness: Array<() => Promise<void>>;
+  releaseHeld: () => Promise<void>;
+};
 
 type Value = string | number;
 type Row = Record<string, Value>;
@@ -96,7 +112,11 @@ function risk(row: Row, index: number): Row {
     评审结论: 'DECISION_FINISHED',
   };
 }
-function populations(count: number, missingBasic: boolean, tab: 'business' | 'contract') {
+function populations(
+  count: number,
+  missingBasic: boolean,
+  tab: 'business' | 'contract',
+): ResultRows {
   const businesses =
     tab === 'business'
       ? Array.from({ length: count }, (_, index): Row => business(index, count))
@@ -123,8 +143,7 @@ function populations(count: number, missingBasic: boolean, tab: 'business' | 'co
     contractBasic: [...contractBasic, contract(count, count)],
   };
 }
-type Populations = ReturnType<typeof populations>;
-function sourceRows(item: QueryItem, data: Populations): Row[] {
+function sourceRows(item: QueryItem, data: ResultRows): Row[] {
   if (item.output_dims?.includes('商务编码')) {
     return data.businessDomain;
   }
@@ -159,7 +178,7 @@ function matches(row: Row, item: QueryItem): boolean {
     )
   );
 }
-function execute(item: QueryItem, data: Populations, empty: boolean) {
+function execute(item: QueryItem, data: ResultRows, empty: boolean): DqeReceipt<Row> {
   const rows = empty ? [] : sourceRows(item, data).filter((row): boolean => matches(row, item));
   const sort = item.order?.order_by_field;
   if (sort) {
@@ -180,14 +199,20 @@ function execute(item: QueryItem, data: Populations, empty: boolean) {
     total_count: rows.length,
     data: rows
       .slice(offset, offset + limit)
-      .map((row) => Object.fromEntries(fields.map((field) => [field, row[field]]))),
+      .map((row): { [k: string]: Value } =>
+        Object.fromEntries(fields.map((field): [string, Value] => [field, row[field]])),
+      ),
   };
 }
-export async function openResult(page: Page, tab: 'business' | 'contract', options: Options = {}) {
+export async function openResult(
+  page: Page,
+  tab: 'business' | 'contract',
+  options: Options = {},
+): Promise<ResultFixture> {
   const count = options.count ?? 1205;
   const data = populations(count, options.missingBasic ?? false, tab);
   const requests: QueryItem[] = [];
-  const heldBusiness: (() => Promise<void>)[] = [];
+  const heldBusiness: Array<() => Promise<void>> = [];
   let releaseHeld: (() => Promise<void>) | undefined;
   await page.route(
     '**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute',
@@ -210,7 +235,7 @@ export async function openResult(page: Page, tab: 'business' | 'contract', optio
             route.fulfill({
               json: {
                 retCode: 'CBC.0000',
-                results: items.map((item) => execute(item, data, false)),
+                results: items.map((item): DqeReceipt<Row> => execute(item, data, false)),
               },
             }),
         );
@@ -223,14 +248,19 @@ export async function openResult(page: Page, tab: 'business' | 'contract', optio
       ) {
         releaseHeld = (): Promise<void> =>
           route.fulfill({
-            json: { retCode: 'CBC.0000', results: items.map((item) => execute(item, data, false)) },
+            json: {
+              retCode: 'CBC.0000',
+              results: items.map((item): DqeReceipt<Row> => execute(item, data, false)),
+            },
           });
         return;
       }
       await route.fulfill({
         json: {
           retCode: 'CBC.0000',
-          results: items.map((item) => execute(item, data, options.state === 'empty')),
+          results: items.map(
+            (item): DqeReceipt<Row> => execute(item, data, options.state === 'empty'),
+          ),
         },
       });
     },

@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { requireFixture, requiredBox } from '../fixture-values';
+import { type DqeReceipt, requireFixture, requiredBox } from '../fixture-values';
 
 type Predicate = { dim_name: string; dim_value_list: string[]; is_exclude?: boolean };
 type QueryItem = {
@@ -33,7 +33,7 @@ function businessTypePredicates(request: QueryItem): Predicate[] {
 
 const longCloudService = '合成云服务22（跨区域智能网络与分布式数据治理企业级服务）';
 
-function cloudServiceWindow(item: QueryItem) {
+function cloudServiceWindow(item: QueryItem): DqeReceipt<{ 云服务: string; 净付费金额: number }> {
   const values = Array.from(
     { length: 25 },
     (_, index): string => `合成云服务${String(index + 1).padStart(2, '0')}`,
@@ -48,7 +48,7 @@ function cloudServiceWindow(item: QueryItem) {
     code: 'SUCCESS',
     data: matches
       .slice(offset, offset + limit)
-      .map((value) => ({ 云服务: value, 净付费金额: 100 })),
+      .map((value): { 云服务: string; 净付费金额: number } => ({ 云服务: value, 净付费金额: 100 })),
     total_count: matches.length,
   };
 }
@@ -57,7 +57,7 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
   await page.setViewportSize({ width: 1600, height: 850 });
   const requests: QueryItem[] = [];
   const cloudPages: number[] = [];
-  await page.addInitScript(() =>
+  await page.addInitScript((): typeof window =>
     Object.assign(window, {
       __METRICCANVAS__: {
         dqeEndpoint: '/synthetic-business-type-dqe',
@@ -70,7 +70,7 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
   );
   await page.route('**/synthetic-business-type-dqe', async (route): Promise<void> => {
     const items: QueryItem[] = route.request().postDataJSON().dsl_list;
-    const results = items.map((item) => {
+    const results = items.map((item): DqeReceipt => {
       const dimension = item.output_dims[0];
       const region = regionValues[dimension];
       if (region) {
@@ -111,17 +111,18 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
     dim_value_list: ['SUB_SERVICE_TYPE_PUBLIC_REGION'],
   };
   await expect
-    .poll(() =>
-      requests
-        .filter((request): boolean =>
-          businessTypePredicates(request).some(
-            (item): boolean => item.dim_name === childPredicate.dim_name,
-          ),
-        )
-        .map((request) => ({
-          dimensions: request.output_dims,
-          predicates: businessTypePredicates(request),
-        })),
+    .poll(
+      (): Array<{ dimensions: string[]; predicates: Predicate[] }> =>
+        requests
+          .filter((request): boolean =>
+            businessTypePredicates(request).some(
+              (item): boolean => item.dim_name === childPredicate.dim_name,
+            ),
+          )
+          .map((request): { dimensions: string[]; predicates: Predicate[] } => ({
+            dimensions: request.output_dims,
+            predicates: businessTypePredicates(request),
+          })),
     )
     .toEqual(
       expect.arrayContaining([
@@ -156,7 +157,7 @@ test('业务类型按层下推并与分页的云服务排除一起作用', async
 
   requests.length = 0;
   await selectBusinessType(control, '全部业务类型');
-  await expect.poll(() => requests.map(businessTypePredicates)).toContainEqual([]);
+  await expect.poll((): Predicate[][] => requests.map(businessTypePredicates)).toContainEqual([]);
 
   await selectBusinessType(control, child, parent);
   const cloudControl = header.locator('[data-filter-id="cloud-service"]');

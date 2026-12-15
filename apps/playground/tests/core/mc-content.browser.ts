@@ -77,7 +77,7 @@ test('semantic chart-filter migration replays with the real engine and local DQE
     4,
   );
   const requests: string[] = [];
-  await page.addInitScript(() =>
+  await page.addInitScript((): typeof window =>
     Object.assign(window, {
       __METRICCANVAS__: {
         dqeEndpoint: '/synthetic-mc-dqe',
@@ -121,4 +121,13 @@ test('semantic chart-filter migration replays with the real engine and local DQE
   await page
     .locator('.render-panel')
     .screenshot({ path: info.outputPath('semantic-migration-sim.png') });
+});
+
+test('the browser context requests reduced motion before navigation', async ({
+  page,
+}): Promise<void> => {
+  const reduced = await page.evaluate(
+    (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  expect(reduced).toBe(true);
 });

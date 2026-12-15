@@ -1,16 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 import { requireFixture } from '../fixture-values';
+type FilterRequest = {
+  target: string;
+  queryField?: string;
+  values?: string[];
+  value?: { from: string; to: string };
+};
+
 type Trace = {
   kind: string;
   at: number;
   value: {
     query?: {
-      filterValues: Array<{
-        target: string;
-        queryField?: string;
-        values?: string[];
-        value?: { from: string; to: string };
-      }>;
+      filterValues: FilterRequest[];
     };
     context?: { dataSourceIds?: string[] };
   };
@@ -105,7 +107,9 @@ for (const [requested, applied] of [
     await expect(month).toHaveValue(applied);
     await page.getByRole('button', { name: '近一年', exact: true }).click();
     await expect
-      .poll(() => mainQueries(traces).at(-1)?.value.query?.filterValues)
+      .poll(
+        (): FilterRequest[] | undefined => mainQueries(traces).at(-1)?.value.query?.filterValues,
+      )
       .toContainEqual({
         target: 'time',
         period: 'month',
@@ -161,7 +165,7 @@ test('a quarter selected during initialization wins over the late month default'
   await page.getByRole('button', { name: '月', exact: true }).click();
   await expect(page.locator('[data-period-filter]').getByRole('combobox')).toHaveValue('2026-04');
   await expect
-    .poll(() => mainQueries(traces).at(-1)?.value.query?.filterValues)
+    .poll((): FilterRequest[] | undefined => mainQueries(traces).at(-1)?.value.query?.filterValues)
     .toContainEqual({ target: 'time', period: 'month', value: { from: '2026-04', to: '2026-04' } });
 });
 // @test-governance-allow-assertion-change: retire legacy /compat/ ioc-legacy-key-office UI tests per Wave T3 plan §4 (unit-tested in packages/page)

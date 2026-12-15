@@ -1,6 +1,19 @@
 import type { ChartHost, MapOptions } from '../echart-helper';
 import { expect, type Locator, type Route, test } from '@playwright/test';
-import { requireFixture, requiredBox, deferredResponse } from '../fixture-values';
+import { type DqeReceipt, requireFixture, requiredBox, deferredResponse } from '../fixture-values';
+
+type MapPoint =
+  | {
+      label: string;
+      position: string;
+      metricLabel: Record<string, unknown> | undefined;
+      value: number | null;
+      coloredAreas: number;
+      x: number;
+      y: number;
+    }
+  | undefined;
+type MapViewport = { center: number[]; zoom: number; bounds: number[][]; pixelsPerDegree: number };
 
 const region = '欧洲地区部';
 const mapDisplayName = '欧洲';
@@ -33,12 +46,14 @@ function delayFor(item: DqeItem): 'discount' | 'margin' | undefined {
   }
 }
 
-function syntheticResult(item: DqeItem, department = region, office = '德国代表处') {
+function syntheticResult(item: DqeItem, department = region, office = '德国代表处'): DqeReceipt {
   const dimensions = (item.output_dims ?? []).map((field): string[] => [
     field,
     field === '代表处' ? office : department,
   ]);
-  const measures = (item.output_metrics ?? []).map((field) => [field, metrics[field] ?? 10]);
+  const measures = (item.output_metrics ?? []).map(
+    (field): Array<string | number> => [field, metrics[field] ?? 10],
+  );
   return {
     code: 'SUCCESS',
     data: [Object.fromEntries([...dimensions, ...measures])],
@@ -46,8 +61,8 @@ function syntheticResult(item: DqeItem, department = region, office = '德国代
   };
 }
 
-function mapPoint(chart: Locator, name = region) {
-  return chart.evaluate((element, name) => {
+function mapPoint(chart: Locator, name = region): Promise<MapPoint> {
+  return chart.evaluate((element, name): MapPoint => {
     const instance = (element as unknown as ChartHost<MapOptions>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
@@ -75,8 +90,8 @@ function mapPoint(chart: Locator, name = region) {
   }, name);
 }
 
-function mapViewport(chart: Locator) {
-  return chart.evaluate((element) => {
+function mapViewport(chart: Locator): Promise<MapViewport> {
+  return chart.evaluate((element): MapViewport => {
     const chart = (element as unknown as ChartHost<MapOptions>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
@@ -113,7 +128,10 @@ test('合同商务地图先显示点位，再显示折扣和同一组织的四�
       pending.delete(delay);
     }
     await route.fulfill({
-      json: { retCode: 'CBC.0000', results: items.map((item) => syntheticResult(item)) },
+      json: {
+        retCode: 'CBC.0000',
+        results: items.map((item): DqeReceipt => syntheticResult(item)),
+      },
     });
   }
   await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', respond);
@@ -127,7 +145,7 @@ test('合同商务地图先显示点位，再显示折扣和同一组织的四�
     const card = page.locator('[data-component="overview-content/discount-card-overview"]');
     await expect(chart).toBeVisible({ timeout: 15_000 });
     await expect
-      .poll(() => mapPoint(chart))
+      .poll((): Promise<MapPoint> => mapPoint(chart))
       .toMatchObject({ label: mapDisplayName, value: null, coloredAreas: 0 });
     expect(pending).toEqual(new Set(['discount', 'margin']));
     await expect(table.getByText(mapDisplayName, { exact: true })).toBeVisible();
@@ -140,7 +158,7 @@ test('合同商务地图先显示点位，再显示折扣和同一组织的四�
 
     discount.resolve();
     await expect
-      .poll(() => mapPoint(chart))
+      .poll((): Promise<MapPoint> => mapPoint(chart))
       .toMatchObject({
         label: `${mapDisplayName} {metric|36.4%}`,
         value: 36.4,
@@ -213,7 +231,7 @@ test('合同商务地图把图钉放进代表处标签，点击后聚焦代表�
       return route.fulfill({
         json: {
           retCode: 'CBC.0000',
-          results: items.map((item) => syntheticResult(item, department, office)),
+          results: items.map((item): DqeReceipt => syntheticResult(item, department, office)),
         },
       });
     },
@@ -226,10 +244,12 @@ test('合同商务地图把图钉放进代表处标签，点击后聚焦代表�
     '[data-component="overview-content/china-department-map"] [_echarts_instance_]',
   );
   await expect(chart).toBeVisible({ timeout: 15_000 });
-  await expect.poll(() => mapViewport(chart)).toMatchObject({ center: [107, 32], zoom: 1.25 });
+  await expect
+    .poll((): Promise<MapViewport> => mapViewport(chart))
+    .toMatchObject({ center: [107, 32], zoom: 1.25 });
   const departmentScale = (await mapViewport(chart)).pixelsPerDegree;
   await expect
-    .poll(() => mapPoint(chart, office))
+    .poll((): Promise<MapPoint> => mapPoint(chart, office))
     .toMatchObject({
       label: '{pin|} 上海代表处 {metric|36.4%}',
       position: 'inside',
@@ -278,7 +298,10 @@ for (const [mtime, mapId, comparisons] of [
     await page.route('**/v1/dsl/execute', (route): Promise<void> => {
       const items: DqeItem[] = route.request().postDataJSON().dsl_list;
       return route.fulfill({
-        json: { retCode: 'CBC.0000', results: items.map((item) => syntheticResult(item)) },
+        json: {
+          retCode: 'CBC.0000',
+          results: items.map((item): DqeReceipt => syntheticResult(item)),
+        },
       });
     });
     await page.goto(
@@ -286,7 +309,7 @@ for (const [mtime, mapId, comparisons] of [
     );
     const card = page.locator('[data-component="overview-content/discount-card-overview"]');
     const chart = page.locator(`[data-component="overview-content/${mapId}"] [_echarts_instance_]`);
-    await expect.poll(() => mapPoint(chart)).toMatchObject({ value: 36.4 });
+    await expect.poll((): Promise<MapPoint> => mapPoint(chart)).toMatchObject({ value: 36.4 });
     await hoverPoint(chart);
     const rows = page.locator('[data-map-tooltip-row]');
     await expect(rows).toHaveCount(4);
@@ -310,7 +333,10 @@ test('合同商务总览放大表格后切换页头区域，保持表格覆盖�
     (route): Promise<void> => {
       const items: DqeItem[] = route.request().postDataJSON().dsl_list;
       return route.fulfill({
-        json: { retCode: 'CBC.0000', results: items.map((item) => syntheticResult(item)) },
+        json: {
+          retCode: 'CBC.0000',
+          results: items.map((item): DqeReceipt => syntheticResult(item)),
+        },
       });
     },
   );
@@ -397,7 +423,9 @@ test('代表处冷启动等待所属地区部事实时预留左侧地图槽位�
       return route.fulfill({
         json: {
           retCode: 'CBC.0000',
-          results: items.map((item) => syntheticResult(item, '中国地区部', '上海代表处')),
+          results: items.map(
+            (item): DqeReceipt => syntheticResult(item, '中国地区部', '上海代表处'),
+          ),
         },
       });
     },
@@ -443,7 +471,9 @@ test('已选中代表处后切走再回到合同商务总览，地图保持展�
       return route.fulfill({
         json: {
           retCode: 'CBC.0000',
-          results: items.map((item) => syntheticResult(item, '中国地区部', '上海代表处')),
+          results: items.map(
+            (item): DqeReceipt => syntheticResult(item, '中国地区部', '上海代表处'),
+          ),
         },
       });
     },
@@ -482,6 +512,8 @@ test('已选中代表处后切走再回到合同商务总览，地图保持展�
   const officeTable = page.locator('[data-component="overview-content/office-overview-table"]');
   await expect(chinaMap).toBeVisible({ timeout: 15_000 });
   await expect(officeTable).toBeVisible();
-  await expect.poll(() => mapPoint(chinaMap, '上海代表处')).toMatchObject({ value: 36.4 });
+  await expect
+    .poll((): Promise<MapPoint> => mapPoint(chinaMap, '上海代表处'))
+    .toMatchObject({ value: 36.4 });
   expect(new URL(page.url()).searchParams.get('rep-office')).toBeNull();
 });

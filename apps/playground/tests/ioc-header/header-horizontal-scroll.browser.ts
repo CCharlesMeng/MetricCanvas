@@ -1,5 +1,20 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
+type TabFixture = {
+  id: string;
+  label: string;
+  component: { id: string; type: string; layout: { span: number }; props: { body: string } };
+};
+type FilterFixture = {
+  id: string;
+  type: string;
+  dimension: string;
+  label: string;
+  selection: { mode: string };
+  default: string[];
+  options: Array<{ value: string; label: string }>;
+};
+
 async function preview(page: Page, components: unknown[], filters: unknown[] = []): Promise<void> {
   await page.goto('/preview');
   await page.getByRole('textbox', { name: 'Page JSON 编辑器' }).fill(
@@ -24,16 +39,18 @@ async function preview(page: Page, components: unknown[], filters: unknown[] = [
 }
 
 async function horizontalOnly(strip: Locator): Promise<void> {
-  const facts = await strip.evaluate((element) => {
-    const style = getComputedStyle(element);
-    element.scrollLeft = element.scrollWidth;
-    return {
-      vertical: style.overflowY,
-      width: element.clientWidth,
-      scrollWidth: element.scrollWidth,
-      left: element.scrollLeft,
-    };
-  });
+  const facts = await strip.evaluate(
+    (element): { vertical: string; width: number; scrollWidth: number; left: number } => {
+      const style = getComputedStyle(element);
+      element.scrollLeft = element.scrollWidth;
+      return {
+        vertical: style.overflowY,
+        width: element.clientWidth,
+        scrollWidth: element.scrollWidth,
+        left: element.scrollLeft,
+      };
+    },
+  );
   expect(facts.vertical).toBe('hidden');
   expect(facts.scrollWidth).toBeGreaterThan(facts.width);
   expect(facts.left).toBeGreaterThan(0);
@@ -42,24 +59,36 @@ async function horizontalOnly(strip: Locator): Promise<void> {
 test('Tab title strips keep full button height and horizontal navigation', async ({
   page,
 }): Promise<void> => {
-  const components = ['compact', 'analysisStack'].map((variant) => ({
-    id: variant.toLowerCase(),
-    type: 'tabContainer',
-    layout: { span: 12 },
-    props: {
+  const components = ['compact', 'analysisStack'].map(
+    (
       variant,
-      tabs: Array.from({ length: 12 }, (_, index) => ({
-        id: `tab-${index}`,
-        label: `业务分析页签 ${index}`,
-        component: {
-          id: `${variant.toLowerCase()}-text-${index}`,
-          type: 'text',
-          layout: { span: 12 },
-          props: { body: `内容 ${index}` },
-        },
-      })),
-    },
-  }));
+    ): {
+      id: string;
+      type: string;
+      layout: { span: number };
+      props: { variant: string; tabs: TabFixture[] };
+    } => ({
+      id: variant.toLowerCase(),
+      type: 'tabContainer',
+      layout: { span: 12 },
+      props: {
+        variant,
+        tabs: Array.from(
+          { length: 12 },
+          (_, index): TabFixture => ({
+            id: `tab-${index}`,
+            label: `业务分析页签 ${index}`,
+            component: {
+              id: `${variant.toLowerCase()}-text-${index}`,
+              type: 'text',
+              layout: { span: 12 },
+              props: { body: `内容 ${index}` },
+            },
+          }),
+        ),
+      },
+    }),
+  );
   await preview(page, components);
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
@@ -67,7 +96,7 @@ test('Tab title strips keep full button height and horizontal navigation', async
       const container = page.locator(`.tab-container.${variant}`);
       const strip = container.getByRole('tablist');
       await horizontalOnly(strip);
-      const height = await strip.evaluate((element) => {
+      const height = await strip.evaluate((element): { available: number; button: number } => {
         const button = element.querySelector('button');
         if (!button) {
           throw Error('缺少页签按钮');
@@ -84,18 +113,21 @@ test('Tab title strips keep full button height and horizontal navigation', async
 test('compact IOC header wraps without scrollbars and keeps selection popovers usable', async ({
   page,
 }): Promise<void> => {
-  const filters = Array.from({ length: 10 }, (_, index) => ({
-    id: `filter-${index}`,
-    type: 'dimension',
-    dimension: `dimension-${index}`,
-    label: `业务筛选 ${index}`,
-    selection: { mode: 'single' },
-    default: ['A'],
-    options: [
-      { value: 'A', label: '选项甲' },
-      { value: 'B', label: '选项乙' },
-    ],
-  }));
+  const filters = Array.from(
+    { length: 10 },
+    (_, index): FilterFixture => ({
+      id: `filter-${index}`,
+      type: 'dimension',
+      dimension: `dimension-${index}`,
+      label: `业务筛选 ${index}`,
+      selection: { mode: 'single' },
+      default: ['A'],
+      options: [
+        { value: 'A', label: '选项甲' },
+        { value: 'B', label: '选项乙' },
+      ],
+    }),
+  );
   await preview(
     page,
     [

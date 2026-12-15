@@ -153,7 +153,7 @@ describe('运行配置注入面', (): void => {
   it('平台会话保留候选上限并传给同一注入网关，调整上限不影响普通表格查询', async (): Promise<void> => {
     let config = { ...completeConfig, columnCandidatesMaxRows: 1200 };
     const fetchImpl = vi.fn(async (): Promise<Response> => successResponse());
-    const session = createPlatformSession({ readConfig: () => config, fetchImpl });
+    const session = createPlatformSession({ readConfig: (): typeof config => config, fetchImpl });
     const gateway = createInjectedDqeGateway(session.fetchImpl, undefined, session.readConfig);
     const candidates = {
       query,

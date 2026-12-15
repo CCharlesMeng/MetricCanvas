@@ -16,7 +16,11 @@ async function settleCharts(charts: ReturnType<Page['locator']>): Promise<void> 
     .poll(
       async (): Promise<boolean> => {
         const items = await charts.all();
-        const current = Buffer.concat(await Promise.all(items.map((chart) => chart.screenshot())));
+        const current = Buffer.concat(
+          await Promise.all(
+            items.map((chart): Promise<Buffer<ArrayBufferLike>> => chart.screenshot()),
+          ),
+        );
         const stable = current.equals(previous);
         previous = current;
         return stable;
@@ -209,7 +213,7 @@ test('报告 PDF 与 PNG 导出在离屏捕获后冻结列显隐筛选', async (
     expect(bytes.toString('utf8', 0, 5)).toContain(magic);
   }
   const facts = await page.evaluate(
-    () =>
+    (): Array<{ headers: string[] }> =>
       (window as unknown as { __columnExportFacts: Array<{ headers: string[] }> })
         .__columnExportFacts,
   );
@@ -287,12 +291,18 @@ test('局部数据源失败且含 aiSummary 时报告仍可导出可用内容 PD
       },
     });
     const handle = mountPdf(host, doc, {
-      async fetchData(_q: unknown, ctx?: { dataSourceIds?: string[] }) {
+      async fetchData(
+        _q: unknown,
+        ctx?: { dataSourceIds?: string[] },
+      ): Promise<{ rows: Array<{ entry: string; amount: number }>; totalCount: number }> {
         if (ctx?.dataSourceIds?.some((id): boolean => id.startsWith('failed'))) {
           throw new Error('simulated unavailable source');
         }
         return {
-          rows: Array.from({ length: 10 }, (_, i) => ({ entry: `available-${i}`, amount: i + 1 })),
+          rows: Array.from({ length: 10 }, (_, i): { entry: string; amount: number } => ({
+            entry: `available-${i}`,
+            amount: i + 1,
+          })),
           totalCount: 10,
         };
       },
@@ -303,26 +313,34 @@ test('局部数据源失败且含 aiSummary 时报告仍可导出可用内容 PD
     page.locator('#partial-pdf-fixture').getByText('available-0', { exact: true }),
   ).toBeVisible();
   const downloaded = page.waitForEvent('download', { timeout: 65_000 });
-  const exportFacts = await page.evaluate(async () => {
-    const handle = (
-      window as unknown as {
-        __partialHandle: { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+  const exportFacts = await page.evaluate(
+    async (): Promise<{
+      pageCount: number;
+      rows: number;
+      customErrors: number;
+      controls: number;
+      text: string;
+    }> => {
+      const handle = (
+        window as unknown as {
+          __partialHandle: { export(cb: (v: HTMLElement) => void): Promise<{ pageCount: number }> };
+        }
+      ).__partialHandle;
+      let facts: { rows: number; customErrors: number; controls: number; text: string } | undefined;
+      const pdf = await handle.export((view): void => {
+        facts = {
+          rows: view.querySelectorAll('[data-export-component="sales-table"] tbody tr').length,
+          customErrors: view.querySelectorAll('[data-export-error]').length,
+          controls: view.querySelectorAll('button,input,select').length,
+          text: view.textContent ?? '',
+        };
+      });
+      if (!facts) {
+        throw Error('导出未提供布局信息');
       }
-    ).__partialHandle;
-    let facts: { rows: number; customErrors: number; controls: number; text: string } | undefined;
-    const pdf = await handle.export((view): void => {
-      facts = {
-        rows: view.querySelectorAll('[data-export-component="sales-table"] tbody tr').length,
-        customErrors: view.querySelectorAll('[data-export-error]').length,
-        controls: view.querySelectorAll('button,input,select').length,
-        text: view.textContent ?? '',
-      };
-    });
-    if (!facts) {
-      throw Error('导出未提供布局信息');
-    }
-    return { ...facts, ...pdf };
-  });
+      return { ...facts, ...pdf };
+    },
+  );
   const bytes = await readFile(await (await downloaded).path());
   expect(bytes.subarray(0, 5).toString()).toBe('%PDF-');
   expect(exportFacts.rows).toBe(10);

@@ -2,10 +2,30 @@
 // Spec: docs/page-metadata/components/tabs.md
 import { expect, test, type Locator } from '@playwright/test';
 
+type PanelGeometry = {
+  overflowX: string;
+  overflowY: string;
+  height: number;
+  scrollHeight: number;
+  bottom: number;
+  containerBottom: number;
+  lastTableBottom: number;
+};
+
+type VerticalBounds = { top: number; bottom: number; height: number };
+type PanelBounds = {
+  upper: VerticalBounds;
+  lower: VerticalBounds;
+  upperHost: VerticalBounds;
+  panel: VerticalBounds;
+  container: VerticalBounds;
+  section: VerticalBounds;
+};
+
 async function expectUnclippedMultiple(container: Locator): Promise<void> {
   const panel = container.locator('[data-tab-panel="multiple"]');
   await expect(panel.locator('.table-widget')).toHaveCount(2);
-  const geometry = await panel.evaluate((el) => {
+  const geometry = await panel.evaluate((el): PanelGeometry => {
     const style = getComputedStyle(el);
     const tabContainer = el.closest('.tab-container');
     if (!tabContainer) {
@@ -32,14 +52,14 @@ async function expectUnclippedMultiple(container: Locator): Promise<void> {
   expect(geometry.bottom).toBeLessThanOrEqual(geometry.containerBottom + 1);
 }
 
-async function growthBoxes(container: Locator) {
-  return container.evaluate((el) => {
+async function growthBoxes(container: Locator): Promise<PanelBounds> {
+  return container.evaluate((el): PanelBounds => {
     const panel = el.querySelector('[data-tab-panel="multiple"]');
     if (!panel) {
       throw Error('缺少多表面板');
     }
     const [upper, lower] = panel.querySelectorAll('.table-widget');
-    const rect = (node: Element | null) => {
+    const rect = (node: Element | null): { top: number; bottom: number; height: number } => {
       if (!node) {
         throw Error('缺少布局测量节点');
       }

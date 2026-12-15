@@ -2,19 +2,33 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parsePage, type PageDocument } from '@metriccanvas/page';
-import { isQueryDataSource } from '@metriccanvas/page/internal';
+import {
+  type DqeRequestBody,
+  type QueryDataSourceFieldDefinition,
+  type JsonValue,
+  isQueryDataSource,
+} from '@metriccanvas/page/internal';
 import { createPageDataExecutor } from '../../../../packages/data-execution/src/execute';
-import { installLocalDevRuntimeConfig, installRuntimeConfig } from '../../src/lib/runtime-config';
+import {
+  type createPlaygroundDqeGateway,
+  installLocalDevRuntimeConfig,
+  installRuntimeConfig,
+} from '../../src/lib/runtime-config';
 import { scenarioEnvironment } from '../../src/lib/scenario-environment';
 import { pageExternalInputs } from '../../fixtures/preview-inputs';
 import { createPartnerHealthUnionPreview } from '../../fixtures/organization-union/gateway';
-import { requireFixture } from '../fixture-values';
+import { type DqeReceipt, requireFixture } from '../fixture-values';
 
-const { transport } = vi.hoisted(() => ({ transport: vi.fn<typeof fetch>() }));
-vi.mock('../../src/lib/services', async () => {
-  const { createPlaygroundDqeGateway } = await import('../../src/lib/runtime-config');
-  return { dataGateway: createPlaygroundDqeGateway(transport) };
-});
+const { transport } = vi.hoisted((): { transport: ReturnType<typeof vi.fn<typeof fetch>> } => ({
+  transport: vi.fn<typeof fetch>(),
+}));
+vi.mock(
+  '../../src/lib/services',
+  async (): Promise<{ dataGateway: ReturnType<typeof createPlaygroundDqeGateway> }> => {
+    const { createPlaygroundDqeGateway } = await import('../../src/lib/runtime-config');
+    return { dataGateway: createPlaygroundDqeGateway(transport) };
+  },
+);
 
 const document: PageDocument = JSON.parse(
   readFileSync('tests/fixtures/partner-health/page-20261102.json', 'utf8'),
@@ -24,20 +38,32 @@ if (!parsed.ok) {
   throw new Error(JSON.stringify(parsed.errors));
 }
 const endpoint = '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
-const queryCases = Object.entries(parsed.page.dataSources).flatMap(([id, definition]) => {
-  if (!isQueryDataSource(definition)) {
-    return [];
-  }
-  const query = definition.source.query;
-  const branches = query.body
-    ? { default: { body: query.body } }
-    : requireFixture(query.queryModes, '查询模式').cases;
-  return Object.entries(branches).map(([mode, branch]) => ({
-    id: `${id}/${mode}`,
-    body: branch.body,
-    fields: definition.fields,
-  }));
-});
+const queryCases = Object.entries(parsed.page.dataSources).flatMap(
+  ([id, definition]): Array<{
+    id: string;
+    body: DqeRequestBody;
+    fields: Record<string, QueryDataSourceFieldDefinition>;
+  }> => {
+    if (!isQueryDataSource(definition)) {
+      return [];
+    }
+    const query = definition.source.query;
+    const branches = query.body
+      ? { default: { body: query.body } }
+      : requireFixture(query.queryModes, '查询模式').cases;
+    return Object.entries(branches).map(
+      ([mode, branch]): {
+        id: string;
+        body: DqeRequestBody;
+        fields: Record<string, QueryDataSourceFieldDefinition>;
+      } => ({
+        id: `${id}/${mode}`,
+        body: branch.body,
+        fields: definition.fields,
+      }),
+    );
+  },
+);
 
 beforeEach((): void => {
   installLocalDevRuntimeConfig();
@@ -67,10 +93,16 @@ describe('伙伴健康度使用共享DQE传输', (): void => {
       expect(url).toBe(endpoint);
       expect(init?.method).toBe('POST');
       expect(JSON.parse(String(init?.body))).toEqual({
-        dsl_list: body.dsl_list.map((query) => ({
-          ...query,
-          filter: query.filter ?? { fields: [] },
-        })),
+        dsl_list: body.dsl_list.map(
+          (
+            query,
+          ): {
+            filter: string | number | boolean | JsonValue[] | { [key: string]: JsonValue };
+          } => ({
+            ...query,
+            filter: query.filter ?? { fields: [] },
+          }),
+        ),
       });
       expect(result.rows).toEqual([]);
     },
@@ -98,7 +130,9 @@ describe('伙伴健康度使用共享DQE传输', (): void => {
       const body = JSON.parse(String(init?.body));
       return Response.json({
         retCode: 'CBC.0000',
-        results: body.dsl_list.map(() => ({ code: 'SUCCESS', data: [], total_count: 0 })),
+        results: body.dsl_list.map(
+          (): DqeReceipt<never> => ({ code: 'SUCCESS', data: [], total_count: 0 }),
+        ),
       });
     });
     const candidates = createPartnerHealthUnionPreview().dataGateway;

@@ -21,3 +21,7 @@ export function deferredResponse(): { promise: Promise<void>; resolve: () => voi
   });
   return { promise, resolve: requireFixture(gate.resolve, '响应释放函数') };
 }
+
+export type FixtureRow = Record<string, string | number | boolean | null>;
+export type DqeReceipt<Row = FixtureRow> = { code: string; data: Row[]; total_count: number };
+export type FixtureResult = { rows: FixtureRow[]; totalCount: number };

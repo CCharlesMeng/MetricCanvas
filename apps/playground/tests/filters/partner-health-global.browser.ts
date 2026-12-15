@@ -1,3 +1,4 @@
+import type { DqeReceipt } from '../fixture-values';
 import { expect, test } from '@playwright/test';
 import { currentHealthResult } from '../../../../tests/fixtures/partner-health/current-responses';
 
@@ -75,8 +76,10 @@ for (const state of ['empty', 'error']) {
       await route.fulfill({
         json: {
           retCode: 'CBC.0000',
-          results: body.dsl_list.map((query: Parameters<typeof currentHealthResult>[0]) =>
-            currentHealthResult(query, state),
+          results: body.dsl_list.map(
+            (
+              query: Parameters<typeof currentHealthResult>[0],
+            ): DqeReceipt<Record<string, string | number>> => currentHealthResult(query, state),
           ),
         },
       });

@@ -11,13 +11,17 @@ declare global {
   }
 }
 
-async function categoryPaints(page: Page, chart: string) {
+async function categoryPaints(
+  page: Page,
+  chart: string,
+): Promise<Array<{ chart: string; text: string; x: number } | undefined>> {
   return page.evaluate(
-    (id) =>
-      ['乙代表处', '丙代表处', '甲代表处'].map((text) =>
-        window.__sortCategoryPaints.find(
-          (paint): boolean => paint.chart === id && paint.text === text,
-        ),
+    (id): Array<{ chart: string; text: string; x: number } | undefined> =>
+      ['乙代表处', '丙代表处', '甲代表处'].map(
+        (text): { chart: string; text: string; x: number } | undefined =>
+          window.__sortCategoryPaints.find(
+            (paint): boolean => paint.chart === id && paint.text === text,
+          ),
       ),
     chart,
   );
@@ -76,7 +80,7 @@ test('query default direction is visible before clicking, with constant baseline
     expect(paints[1].x).toBeLessThan(paints[2].x);
     for (const [point, value] of values.entries()) {
       await chart.scrollIntoViewIfNeeded();
-      const pos = await chart.evaluate((element, categoryIndex) => {
+      const pos = await chart.evaluate((element, categoryIndex): { x: number; y: number } => {
         const instance = (element as unknown as ChartHost)[
           Symbol.for('metriccanvas.echartInstance')
         ];

@@ -28,6 +28,8 @@ describe('report PDF continuous pagination', (): void => {
     [NaN, 100],
     [100, Infinity],
   ])('rejects invalid dimensions %s / %s', (height, pageHeight): void => {
-    expect(() => planPdfPages(height, pageHeight)).toThrow('尺寸无效');
+    expect((): ReturnType<typeof planPdfPages> => planPdfPages(height, pageHeight)).toThrow(
+      '尺寸无效',
+    );
   });
 });

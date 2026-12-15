@@ -5,10 +5,18 @@ import example from '../../../../packages/page/fixtures/contract-valid/bar-categ
   type: 'json',
 };
 
+type CategoryState = {
+  categories: string[];
+  values: unknown[];
+  totals: Array<Array<string | number>>;
+  selected: Record<string, boolean>;
+  firstBar: [number, number];
+};
+
 const descending = ['B 区', 'A 区', 'C 区', 'E 区', 'D 区'];
 
-function chartState(chart: Locator, legend?: string) {
-  return chart.evaluate((element, legend) => {
+function chartState(chart: Locator, legend?: string): Promise<CategoryState> {
+  return chart.evaluate((element, legend): CategoryState => {
     const instance = (element as unknown as ChartHost<ChartAxes & CategoryOptions>)[
       Symbol.for('metriccanvas.echartInstance')
     ];
@@ -26,18 +34,22 @@ function chartState(chart: Locator, legend?: string) {
       data: unknown[];
       markPoint?: { data: Array<{ name: string; value: number }> };
     }> = option.series;
-    const totals = series.flatMap((item) => item.markPoint?.data ?? []);
+    const totals = series.flatMap(
+      (item): Array<{ name: string; value: number }> => item.markPoint?.data ?? [],
+    );
     return {
       categories: axis.data,
       values: series[0].data,
-      totals: totals.map((point) => [point.name, point.value]),
+      totals: totals.map((point): Array<string | number> => [point.name, point.value]),
       selected: option.legend[0].selected,
       firstBar: instance.convertToPixel({ seriesIndex: 0 }, [0, 4]) as [number, number],
     };
   }, legend);
 }
 
-test('sorts each chart independently and drills into the displayed row', async ({ page }): Promise<void> => {
+test('sorts each chart independently and drills into the displayed row', async ({
+  page,
+}): Promise<void> => {
   await page.setViewportSize({ width: 1440, height: 1050 });
   await page.goto(
     '/pages/charts-presentation-and-series?section=bar-category-order#bar-category-order',
@@ -58,7 +70,7 @@ test('sorts each chart independently and drills into the displayed row', async (
     ['E 区', 0],
   ];
   await expect
-    .poll(() => chartState(stacked))
+    .poll((): Promise<CategoryState> => chartState(stacked))
     .toMatchObject({
       categories: descending,
       values: [9, 6, 3, 0, undefined],
@@ -88,7 +100,7 @@ test('sorts each chart independently and drills into the displayed row', async (
   await dialog.getByRole('button', { name: '关闭', exact: true }).click();
   await chartState(stacked, '已签');
   await expect
-    .poll(() => chartState(stacked))
+    .poll((): Promise<CategoryState> => chartState(stacked))
     .toMatchObject({ categories: descending, totals, selected: { 已签: false } });
 });
 
@@ -108,7 +120,9 @@ test('previews a supported capability under an older declaration and reports act
   await expect(page.getByRole('alert')).toContainText('文档声明的是 6.131');
   const stacked = page.locator('[data-component="main/by-total"] [_echarts_instance_]');
   await expect(stacked).toBeVisible();
-  await expect.poll(() => chartState(stacked)).toMatchObject({ categories: descending });
+  await expect
+    .poll((): Promise<CategoryState> => chartState(stacked))
+    .toMatchObject({ categories: descending });
   await diagnostic;
   await expect(editor).toHaveValue(JSON.stringify(input));
 
@@ -185,7 +199,10 @@ test('uses the sorted chart in PDF and PNG downloads', async ({ page }): Promise
     expect(download.suggestedFilename()).toMatch(new RegExp('\\.' + format + '$'));
     const file = await readFile(await download.path());
     expect(file.subarray(0, 4).toString('hex')).toBe(signature);
-    const result = await page.evaluate(() => Reflect.get(window, 'barOrderExport'));
+    const result = await page.evaluate(
+      (): { labels: string | undefined; imageWidth: number | undefined } =>
+        Reflect.get(window, 'barOrderExport'),
+    );
     expect(result.labels).toContain(descending.join(' '));
     expect(result.imageWidth).toBeGreaterThan(0);
   }

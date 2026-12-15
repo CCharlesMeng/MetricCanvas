@@ -1,9 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Locator, expect, test, type Page } from '@playwright/test';
 import { createRequire } from 'node:module';
 const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs') = createRequire(
   import.meta.url,
 )('../../../../packages/engine/node_modules/exceljs');
-const table = (page: Page, id: string) =>
+const table = (page: Page, id: string): Locator =>
   page.locator(`[data-component="dimop-results/${id}-table"]`);
 const entry = '/pages/filters-controls-exclusions-and-visibility#dimop-results';
 test('ordinary inclusion, exclusion, multiselect, clear and XLSX share the selected set', async ({
@@ -59,7 +59,9 @@ test('switching the hierarchy field excludes the office and clearing removes onl
   await expect(table(page, 'hierarchy')).toContainText('总条数： 3');
   await expect(table(page, 'excluded')).toContainText('总条数： 1');
 });
-test('synthetic failures emit runtime diagnostics and empty responses do not', async ({ page }): Promise<void> => {
+test('synthetic failures emit runtime diagnostics and empty responses do not', async ({
+  page,
+}): Promise<void> => {
   await page.addInitScript((): void => {
     window.__dimensionEvents = [];
     window.addEventListener('metriccanvas:dimension-operator-runtime', (event): number =>
@@ -68,15 +70,16 @@ test('synthetic failures emit runtime diagnostics and empty responses do not', a
   });
   await page.goto('/pages/filters-controls-exclusions-and-visibility?state=error#dimop-results');
   await expect
-    .poll((): Promise<number> =>
-      page.evaluate(
-        (): number =>
-          window.__dimensionEvents.filter(
-            (event): boolean =>
-              event.type === 'data-error' &&
-              ['included', 'explicit', 'excluded', 'hierarchy'].includes(event.dataSourceId),
-          ).length,
-      ),
+    .poll(
+      (): Promise<number> =>
+        page.evaluate(
+          (): number =>
+            window.__dimensionEvents.filter(
+              (event): boolean =>
+                event.type === 'data-error' &&
+                ['included', 'explicit', 'excluded', 'hierarchy'].includes(event.dataSourceId),
+            ).length,
+        ),
     )
     .toBe(4);
   await page.goto('/pages/filters-controls-exclusions-and-visibility?state=empty#dimop-results');

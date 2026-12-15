@@ -43,7 +43,7 @@ async function hoverOffice(page: Page, office: string): Promise<void> {
   await expect
     .poll(async (): Promise<boolean> => {
       const next = await page.evaluate(
-        ({ selector, office }) => {
+        ({ selector, office }): { x: number; y: number } | null => {
           const element = document.querySelector(`${selector} [_echarts_instance_]`);
           const rect = element?.getBoundingClientRect();
           const instance = element
@@ -92,7 +92,7 @@ async function expectPair(
 }
 async function toggleMeanLegend(page: Page): Promise<void> {
   const canvas = page.locator(selector).locator('canvas').first();
-  const point = await page.evaluate(() => {
+  const point = await page.evaluate((): { text: string; x: number; y: number } => {
     const paint = window.__pairedAveragePaints
       .filter((item): boolean => item.text === '均值（次）')
       .at(-1);

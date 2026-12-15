@@ -3,6 +3,8 @@ import document from '../../../../pages/capabilities/table/table-joins-union-and
   type: 'json',
 };
 
+type PagedJoinCall = { pagination?: { limit: number; offset: number } };
+
 for (const nulls of ['first', 'last']) {
   test(`nullable amount keeps backend nulls ${nulls} through sorting and paging`, async ({
     page,
@@ -82,20 +84,21 @@ test('query join keeps a ten-row page, performs source replacement and has no id
   const table = page.locator('[data-component="paged-join-on-demand/pjod-projects-table"]');
   await expect(table).toContainText('总条数： 80', { timeout: 20_000 });
   await expect(table.locator('tbody tr')).toHaveCount(10);
-  const calls = () =>
+  const calls = (): Promise<PagedJoinCall[]> =>
     page.evaluate(
-      () =>
+      (): PagedJoinCall[] =>
         (
           window as typeof window & {
-            pagedJoinCalls: Array<{ pagination?: { limit: number; offset: number } }>;
+            pagedJoinCalls: PagedJoinCall[];
           }
         ).pagedJoinCalls,
     );
-  await expect.poll(async () => await calls()).toHaveLength(2);
+  await expect.poll(async (): Promise<PagedJoinCall[]> => await calls()).toHaveLength(2);
   await page.evaluate(
     (): Promise<void> =>
       new Promise<void>((resolve): void => {
-        const flush = (): number => requestAnimationFrame((): number => requestAnimationFrame((): void => resolve()));
+        const flush = (): number =>
+          requestAnimationFrame((): number => requestAnimationFrame((): void => resolve()));
         if (typeof requestIdleCallback === 'function') {
           requestIdleCallback(flush);
         } else {
@@ -129,9 +132,9 @@ test('preloads the supplementary member before opening its menu and supports exp
   });
   await page.goto(`/pages/${document.id}?section=paged-join-on-demand#paged-join-on-demand`);
   const table = page.locator('[data-component="paged-join-on-demand/pjod-projects-table"]');
-  const requests = () =>
+  const requests = (): Promise<Array<{ field: string; queryField: string }>> =>
     page.evaluate(
-      () =>
+      (): Array<{ field: string; queryField: string }> =>
         (
           window as typeof window & {
             joinCandidateRequests: Array<{ field: string; queryField: string }>;
@@ -141,10 +144,12 @@ test('preloads the supplementary member before opening its menu and supports exp
   await expect(table).toContainText('总条数： 80', { timeout: 20_000 });
   await table.scrollIntoViewIfNeeded();
   await expect
-    .poll(async (): Promise<boolean> =>
-      (await requests()).some(
-        (request): boolean => request.field === 'project-status' && request.queryField === '项目状态',
-      ),
+    .poll(
+      async (): Promise<boolean> =>
+        (await requests()).some(
+          (request): boolean =>
+            request.field === 'project-status' && request.queryField === '项目状态',
+        ),
     )
     .toBe(true);
   const before = (await requests()).length;

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { requiredBox } from '../fixture-values';
+import { type DqeReceipt, type FixtureRow, requiredBox } from '../fixture-values';
 
 type QueryItem = {
   output_dims?: string[];
@@ -31,22 +31,26 @@ async function responses(
     await route.fulfill({
       json: {
         retCode: 'CBC.0000',
-        results: queries.map((query) => {
+        results: queries.map((query): DqeReceipt => {
           const count = query.output_dims?.includes('地区部') ? authorizedRegionDepts.length : 12;
           return {
             code: state === 'error' ? 'NO_PERMISSION' : 'SUCCESS',
             data:
               state === 'ready'
-                ? Array.from({ length: count }, (_, index) =>
-                    Object.fromEntries([
-                      ...(query.output_dims ?? []).map((field): string[] => [
-                        field,
-                        field === '地区部'
-                          ? authorizedRegionDepts[index]
-                          : `${field}示例 ${index + 1}`,
+                ? Array.from(
+                    { length: count },
+                    (_, index): FixtureRow =>
+                      Object.fromEntries([
+                        ...(query.output_dims ?? []).map((field): string[] => [
+                          field,
+                          field === '地区部'
+                            ? authorizedRegionDepts[index]
+                            : `${field}示例 ${index + 1}`,
+                        ]),
+                        ...(query.output_metrics ?? []).map(
+                          (field): Array<string | number> => [field, 0.5],
+                        ),
                       ]),
-                      ...(query.output_metrics ?? []).map((field) => [field, 0.5]),
-                    ]),
                   )
                 : [],
             total_count: state === 'ready' ? count : 0,

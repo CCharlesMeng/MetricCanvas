@@ -50,7 +50,10 @@ test('object bindings use main across single and multi-source tables, cards and 
   await expect(section.locator('.bar-chart').filter({ hasText: '图表共享默认槽' })).toBeVisible();
   for (const label of ['+1.23', '-1.23', '0']) {
     await expect
-      .poll(() => page.evaluate(() => Reflect.get(window, 'bindingChartLabels')))
+      .poll(
+        (): Promise<unknown> =>
+          page.evaluate((): unknown => Reflect.get(window, 'bindingChartLabels')),
+      )
       .toContain(label);
   }
   await page.screenshot({ path: testInfo.outputPath('wide.png'), fullPage: true });

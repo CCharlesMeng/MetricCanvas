@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type FieldValue,
   isQueryDataSource,
   type EffectiveQuery,
   type TableHeaderFilters,
@@ -48,15 +49,15 @@ describe('决策意见明细 Playground 预览', (): void => {
     const preview = createDecisionOpinionPreview({ generatedCount: 0, delayMs: 0 });
     const result = await preview.dataGateway.fetchData(request(0, 'all', [], 3));
     expect(result.totalCount).toBe(8);
-    expect(result.rows.map((row) => [row.memberId, row.localRowId])).toEqual([
+    expect(result.rows.map((row): FieldValue[] => [row.memberId, row.localRowId])).toEqual([
       ['commercial', '001'],
       ['contract', '001'],
       ['commercial', '002'],
     ]);
-    expect(result.rows.map((row) => row.decisionCount)).toEqual([130, 120, 100]);
+    expect(result.rows.map((row): FieldValue => row.decisionCount)).toEqual([130, 120, 100]);
     expect(result.rows[1].validOpinionRate).toBe(63);
     expect(result.rows[1].validOpinionRate).not.toBe(75);
-    expect(new Set(result.rows.map((row) => row.rowKey)).size).toBe(3);
+    expect(new Set(result.rows.map((row): FieldValue => row.rowKey)).size).toBe(3);
   });
 
   it.each(['decisionCount', 'validOpinionCount', 'validOpinionRate'])(
@@ -73,8 +74,8 @@ describe('决策意见明细 Playground 预览', (): void => {
         ]);
         const result = await preview.dataGateway.fetchData(request(12, 'all', sort));
         expect(result.totalCount).toBe(256);
-        expect(result.rows.map((row) => row.rowKey)).toEqual(
-          expected.slice(240).map((row) => row.rowKey),
+        expect(result.rows.map((row): FieldValue => row.rowKey)).toEqual(
+          expected.slice(240).map((row): FieldValue => row.rowKey),
         );
       }
       expect(preview.requests.every((item): boolean => item.limit === 16)).toBe(true);
@@ -154,7 +155,7 @@ describe('决策意见明细 Playground 预览', (): void => {
     const asc = await preview.dataGateway.fetchData(
       request(0, 'all', [{ field: 'validOpinionRate', direction: 'asc' }]),
     );
-    expect(desc.rows.map((row) => row.validOpinionRate)).toEqual([
+    expect(desc.rows.map((row): FieldValue => row.validOpinionRate)).toEqual([
       88,
       87.5,
       80,
@@ -164,7 +165,7 @@ describe('决策意见明细 Playground 预览', (): void => {
       20,
       null,
     ]);
-    expect(asc.rows.map((row) => row.validOpinionRate)).toEqual([
+    expect(asc.rows.map((row): FieldValue => row.validOpinionRate)).toEqual([
       20,
       63,
       70,

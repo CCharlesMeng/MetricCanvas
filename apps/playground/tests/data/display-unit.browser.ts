@@ -42,7 +42,9 @@ test('custom units appear on the real canvas, hover tooltips and table cells', a
     '-2 天',
     '2.5 万元',
   ]) {
-    await expect.poll((): Promise<string[]> => page.evaluate((): string[] => window.__unitTexts)).toContain(text);
+    await expect
+      .poll((): Promise<string[]> => page.evaluate((): string[] => window.__unitTexts))
+      .toContain(text);
   }
   const rows = section.locator('.table-widget tbody tr');
   await expect(rows).toHaveCount(5);
@@ -59,10 +61,8 @@ test('custom units appear on the real canvas, hover tooltips and table cells', a
     section.locator('[aria-label="表格式图例"]').getByText('12 家', { exact: true }),
   ).toBeVisible();
   await charts.first().scrollIntoViewIfNeeded();
-  const hoverFirst = await charts.first().evaluate((element) => {
-    const instance = (element as unknown as ChartHost)[
-      Symbol.for('metriccanvas.echartInstance')
-    ];
+  const hoverFirst = await charts.first().evaluate((element): { x: number; y: number } => {
+    const instance = (element as unknown as ChartHost)[Symbol.for('metriccanvas.echartInstance')];
     const box = element.getBoundingClientRect();
     return { x: Number(instance.convertToPixel({ xAxisIndex: 0 }, 0)), y: box.height / 2 };
   });
@@ -78,7 +78,10 @@ test('custom units appear on the real canvas, hover tooltips and table cells', a
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(rows.nth(1).getByText('12.5 天', { exact: true })).toBeVisible();
   await expect
-    .poll((): Promise<boolean> => page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth))
+    .poll(
+      (): Promise<boolean> =>
+        page.evaluate((): boolean => document.documentElement.scrollWidth <= window.innerWidth),
+    )
     .toBe(true);
   await page.screenshot({ path: testInfo.outputPath('unit-narrow.png'), fullPage: true });
   expect(errors).toEqual([]);

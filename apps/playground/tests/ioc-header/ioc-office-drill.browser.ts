@@ -1,15 +1,15 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Locator, expect, test, type Page } from '@playwright/test';
 import { chooseTree, closeSelection } from '../selection-actions';
 
 const overview = '/pages/ioc-header-office-drill-and-title-link';
 const detail = '/pages/navigation-target-capabilities';
 const previous = '/pages/ioc-header-controls-and-map';
-const region = (page: Page) => page.locator('[data-filter-id="region"]');
-const period = (page: Page) => page.locator('[data-filter-id="stat-period"]');
+const region = (page: Page): Locator => page.locator('[data-filter-id="region"]');
+const period = (page: Page): Locator => page.locator('[data-filter-id="stat-period"]');
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    window.addEventListener('metriccanvas:synthetic-header-controls', (event) => {
+test.beforeEach(async ({ page }): Promise<void> => {
+  await page.addInitScript((): void => {
+    window.addEventListener('metriccanvas:synthetic-header-controls', (event): void => {
       const received = JSON.parse(sessionStorage.getItem('office-drill-queries') ?? '[]');
       received.push((event as CustomEvent).detail);
       sessionStorage.setItem('office-drill-queries', JSON.stringify(received));
@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 test('selecting an office drills with the applied period and returns to the prior department', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(`${overview}?period=quarter%3A2026-Q2`);
   await chooseTree(region(page), '同码地区部');
   await closeSelection(region(page));
@@ -27,7 +27,9 @@ test('selecting an office drills with the applied period and returns to the prio
     'SAME',
   );
   await expect(page).toHaveURL(/ioc-header-office-drill-and-title-link.*region-dept=SAME/);
-  const before = await page.evaluate(() => sessionStorage.getItem('office-drill-queries'));
+  const before = await page.evaluate((): string | null =>
+    sessionStorage.getItem('office-drill-queries'),
+  );
 
   await chooseTree(region(page), '同码代表处');
   await expect(page).toHaveURL(new RegExp(`${detail}\\?`));
@@ -41,7 +43,9 @@ test('selecting an office drills with the applied period and returns to the prio
   await expect(
     page.locator('[data-filter-id="stat-period"]').getByRole('combobox', { name: '统计期间' }),
   ).toHaveValue('2026 年 Q2');
-  expect(await page.evaluate(() => sessionStorage.getItem('office-drill-queries'))).toBe(before);
+  expect(
+    await page.evaluate((): string | null => sessionStorage.getItem('office-drill-queries')),
+  ).toBe(before);
 
   await page.getByRole('button', { name: '返回上一页', exact: true }).click();
   await expect(page).toHaveURL(/ioc-header-office-drill-and-title-link.*region-dept=SAME/);
@@ -52,13 +56,16 @@ test('selecting an office drills with the applied period and returns to the prio
 
 test('opening an office in the overview replaces history before running overview queries', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(previous);
   await expect(region(page)).toContainText('全球');
   await expect
-    .poll(() => page.evaluate(() => sessionStorage.getItem('office-drill-queries')))
+    .poll(
+      (): Promise<string | null> =>
+        page.evaluate((): string | null => sessionStorage.getItem('office-drill-queries')),
+    )
     .not.toBeNull();
-  await page.evaluate(() => sessionStorage.removeItem('office-drill-queries'));
+  await page.evaluate((): void => sessionStorage.removeItem('office-drill-queries'));
   await page.goto(
     `${overview}?rep-office=SAME&period=last12Months&period-from=2025-10&period-to=2026-09`,
   );
@@ -68,32 +75,42 @@ test('opening an office in the overview replaces history before running overview
   expect(query.get('period-from')).toBe('2025-10');
   expect(query.get('period-to')).toBe('2026-09');
   await expect(region(page)).toContainText('同码代表处');
-  expect(await page.evaluate(() => sessionStorage.getItem('office-drill-queries'))).toBeNull();
+  expect(
+    await page.evaluate((): string | null => sessionStorage.getItem('office-drill-queries')),
+  ).toBeNull();
 
   await page.getByRole('button', { name: '返回上一页', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`${previous}(?:\\?|$)`));
 });
 
-test('a fresh tab with a direct office entry has no overview to return to', async ({ page }) => {
+test('a fresh tab with a direct office entry has no overview to return to', async ({
+  page,
+}): Promise<void> => {
   await page.goto(`${overview}?rep-office=SAME`);
   await expect(page).toHaveURL(new RegExp(`${detail}\\?`));
   await expect(region(page)).toContainText('同码代表处');
   await expect(page.locator('[data-dashboard-back]')).toHaveCount(0);
-  expect(await page.evaluate(() => sessionStorage.getItem('office-drill-queries'))).toBeNull();
+  expect(
+    await page.evaluate((): string | null => sessionStorage.getItem('office-drill-queries')),
+  ).toBeNull();
 });
 
-test('a value-only office link resolves the authorized level before drilling', async ({ page }) => {
+test('a value-only office link resolves the authorized level before drilling', async ({
+  page,
+}): Promise<void> => {
   await page.goto(`${overview}?region=上海代表处&period=quarter%3A2026-Q2`);
   await expect(page).toHaveURL(new RegExp(`${detail}\\?`));
   await expect(region(page)).toContainText('上海代表处');
   expect(new URL(page.url()).searchParams.get('rep-office')).toBe('上海代表处');
   expect(new URL(page.url()).searchParams.get('period')).toBe('quarter:2026-Q2');
-  expect(await page.evaluate(() => sessionStorage.getItem('office-drill-queries'))).toBeNull();
+  expect(
+    await page.evaluate((): string | null => sessionStorage.getItem('office-drill-queries')),
+  ).toBeNull();
 });
 
 test('shares selected office across Playground SPA pages and converges to parent department on officeNavigate overview', async ({
   page,
-}) => {
+}): Promise<void> => {
   await page.goto(previous);
   await expect(region(page)).toContainText('全球');
   await chooseTree(region(page), '上海代表处');

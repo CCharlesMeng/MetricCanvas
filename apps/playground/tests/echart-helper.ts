@@ -55,7 +55,7 @@ export type ChartHost<Options = unknown, Extra = unknown> = Record<
     dispatchAction(action: { type: string; name: string }): void;
     convertToPixel(
       finder: { geoIndex: number },
-      point: readonly (number | null)[],
+      point: ReadonlyArray<number | null>,
     ): [number, number];
     convertToPixel(finder: { xAxisIndex: number }, index: number | string): number;
     convertToPixel(finder: { seriesIndex: number }, point: number[]): [number, number];
