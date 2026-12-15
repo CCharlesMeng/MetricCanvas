@@ -213,7 +213,7 @@ function scriptBindings(source, ctx) {
 
 const CHECKS = new Map([
   [S.SourceFile, scriptBindings],
-  [S.BinaryExpression, browserWrite],
+  [S.BinaryExpression, (node, ctx) => browserWrite(node, ctx, libraryMember)],
   [S.CallExpression, standardCall],
   [S.NewExpression, (node, ctx) => outputReview(node, libraryMember(node.expression, ctx), ctx)],
   [S.PropertyAccessExpression, propertyWrite],

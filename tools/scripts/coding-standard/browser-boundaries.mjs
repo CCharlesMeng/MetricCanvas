@@ -3,6 +3,7 @@ import { sensitiveInput } from './disclosure.mjs';
 import { traceInput } from './node-boundaries.mjs';
 
 export const BROWSER_MESSAGES = {
+  'nonce-random-source': 'G.OTH.01 普通随机值用于脚本或样式元素的 nonce，复核随机源与生成责任',
   'template-input': 'G.EDV.05 外部输入参与组件模板编译，核实来源与允许的模板范围',
   'storage-sensitive-source': 'G.WST.01 网页存储的值来自需复核的来源，核对授权、脱敏和保存期限',
   'session-persistence': 'G.WST.02 会话存储值写入持久存储，核实清理策略和用户意愿',
@@ -102,7 +103,42 @@ function htmlValue(name, value, ctx) {
   }
 }
 
-export function browserWrite(node, ctx) {
+function ordinaryRandom(node, trace, member) {
+  if (!ts.isCallExpression(node)) {
+    return undefined;
+  }
+  const ref = node.expression;
+  const declaration = member(ref, trace.ctx);
+  if (declaration?.name?.text === 'random' && declaration.parent.name?.text === 'Math') {
+    return { source: 'ordinary', mode: 'direct' };
+  }
+  if (declaration?.name?.text === 'String' && node.arguments.length === 1) {
+    return trace.read(node.arguments[0]);
+  }
+  if (
+    ts.isPropertyAccessExpression(ref) &&
+    ref.name.text === 'toString' &&
+    libraryOwner(ref.name, trace.ctx) === 'Number'
+  ) {
+    return trace.read(ref.expression);
+  }
+  return undefined;
+}
+
+function nonceSource(target, value, ctx, member) {
+  const owner = ctx.builtinAt(target.expression);
+  if (owner !== 'HTMLScriptElement' && owner !== 'HTMLStyleElement') {
+    return;
+  }
+  if (libraryOwner(target.name, ctx) !== 'HTMLOrSVGElement') {
+    return;
+  }
+  if (traceInput(value, ctx, (node, trace) => ordinaryRandom(node, trace, member))) {
+    ctx.report('nonce-random-source', value, owner);
+  }
+}
+
+export function browserWrite(node, ctx, member) {
   const left = node.left;
   if (
     node.operatorToken.kind !== ts.SyntaxKind.EqualsToken ||
@@ -112,6 +148,8 @@ export function browserWrite(node, ctx) {
   }
   if (left.name.text === 'innerHTML' || left.name.text === 'outerHTML') {
     htmlValue(left.name, node.right, ctx);
+  } else if (left.name.text === 'nonce') {
+    nonceSource(left, node.right, ctx, member);
   }
 }
 

@@ -11,6 +11,8 @@ import {
 } from './module-review.mjs';
 
 export const CONVENTIONS = {
+  'late-file-notice': 'G.CMT.04 代码后出现显式文件声明，复核声明归属和适用位置',
+  'author-metadata': 'G.OTH.04 声明附带作者标签，核实公开范围与权属声明',
   ...MODULE_MESSAGES,
   'class-name': 'G.NAM.01 检视类和直接构造的函数名是否为大驼峰',
   'function-name': 'G.NAM.02 检视普通函数与类方法的小驼峰写法',
@@ -227,6 +229,30 @@ function finishFunctions(ctx) {
   }
 }
 
+function fileNotice(at, body, ctx) {
+  const tag = /^\s*[!*]?\s*SPDX-(?<kind>License-Identifier|FileCopyrightText):\s*\S/.exec(body);
+  const first = ctx.ast.statements[0];
+  if (tag && first && at > first.getStart(ctx.ast)) {
+    const category = tag.groups.kind === 'License-Identifier' ? 'license' : 'copyright';
+    ctx.report('late-file-notice', at, category);
+  }
+}
+
+function authorMetadata(statement, ctx) {
+  if (!statement.jsDoc?.length) {
+    return;
+  }
+  const tags = ts.getJSDocTags(statement);
+  if (tags.some((tag) => tag.tagName.text === 'example')) {
+    return;
+  }
+  for (const tag of tags) {
+    if (tag.tagName.text === 'author' && tag.comment) {
+      ctx.report('author-metadata', tag.getStart(ctx.ast));
+    }
+  }
+}
+
 export function createConventions(ctx) {
   const visitConfig = configVisitor(ctx);
   const local = { ast: ctx.ast, report: ctx.report, constructors: new Set(), functions: [] };
@@ -234,6 +260,9 @@ export function createConventions(ctx) {
     visit(node) {
       if (node.parent === ctx.ast && !ts.isImportDeclaration(node)) {
         local.lastGroup = undefined;
+      }
+      if (node.parent === ctx.ast) {
+        authorMetadata(node, ctx);
       }
       CHECKS.get(node.kind)?.(node, local);
       visitConfig?.(node);
@@ -247,6 +276,7 @@ export function createConventions(ctx) {
 
 export function commentPosition(match, body, ctx) {
   const at = match.index;
+  fileNotice(at, body, ctx);
   const prefix = ctx.text.slice(ctx.starts[ctx.line(at)], at);
   if (match[0].startsWith('//')) {
     if (!prefix.trim() || !body.trim()) {

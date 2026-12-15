@@ -310,4 +310,30 @@ export function registerBoundaryCases(projectFixture) {
   registerDisclosureCases(projectFixture);
   registerBrowserCases(projectFixture);
   registerTemplateCases(projectFixture);
+  registerRandomSourceCases(projectFixture);
+}
+
+function registerRandomSourceCases(projectFixture) {
+  test('v22 G.OTH.01 isolates ordinary random values assigned to browser nonce properties', (t) => {
+    const result = projectFixture(t, {
+      'main.ts': [
+        'declare const script: HTMLScriptElement, style: HTMLStyleElement;',
+        'const randomValue = Math.random();',
+        'script.nonce = String(randomValue);',
+        'style.nonce = Math.random().toString(36);',
+        'const other = { nonce: "" };',
+        'other.nonce = String(randomValue);',
+        'script.id = String(randomValue);',
+        'function local(Math: { random(): number }) { script.nonce = String(Math.random()); }',
+        'declare const supplied: string;',
+        'script.nonce = supplied;',
+        'const display = Math.random().toString(36);',
+      ].join('\n'),
+    }).run();
+    assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+    assert.deepEqual(selected(result, 'nonce-random-source'), [
+      [3, 16, 'HTMLScriptElement'],
+      [4, 15, 'HTMLStyleElement'],
+    ]);
+  });
 }

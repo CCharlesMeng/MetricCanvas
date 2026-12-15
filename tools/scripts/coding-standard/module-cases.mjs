@@ -211,3 +211,42 @@ test('v21 P.11 does not treat unrelated return objects or plugin options as dist
   ].join('\n');
   assert.deepEqual(positions('distribution-options', source, 'apps/platform/vite.config.ts'), []);
 });
+
+test('v22 G.CMT.04 locates explicit late file metadata without requiring or rewriting a header', () => {
+  const source = [
+    '#!/usr/bin/env node',
+    '// SPDX-License-Identifier: MIT',
+    'run();',
+    '// SPDX-FileCopyrightText: Synthetic fixture',
+    '/* SPDX-License-Identifier: MIT */',
+    "const sample = '// SPDX-License-Identifier: MIT';",
+    '// Example mentioning SPDX-License-Identifier: MIT',
+  ].join('\n');
+  assert.deepEqual(positions('late-file-notice', source, 'tool.mjs'), [
+    [4, 1, 'copyright'],
+    [5, 1, 'license'],
+  ]);
+  assert.deepEqual(positions('late-file-notice', '/** Documentation */\nrun();'), []);
+  assert.deepEqual(positions('late-file-notice', '// No file tag\nrun();'), []);
+});
+
+test('v22 G.OTH.04 reports documentation tag positions and omits identities and examples', () => {
+  const source = [
+    '/**',
+    ' * @author SyntheticFixtureLabel',
+    ' */',
+    'export function start() {}',
+    '/** @example',
+    ' * @author NotARecord',
+    ' */',
+    'export function next() {}',
+    "const text = '/** @author NotARecord */';",
+    '// @author NotARecord',
+    'run();',
+  ].join('\n');
+  assert.deepEqual(positions('author-metadata', source), [[2, 4, '']]);
+  assert.doesNotMatch(
+    JSON.stringify(scan(new Map([['probe.ts', source]]))),
+    /SyntheticFixtureLabel|NotARecord/,
+  );
+});
