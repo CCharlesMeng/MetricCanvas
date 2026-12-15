@@ -308,6 +308,7 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
     'tools/scripts/coding-standard/errors.mjs',
     'tools/scripts/coding-standard/globals.mjs',
     'tools/scripts/coding-standard/collections.mjs',
+    'tools/scripts/coding-standard/bindings.mjs',
   ]) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
@@ -412,6 +413,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
     'errors',
     'globals',
     'collections',
+    'bindings',
   ].map((name) => `tools/scripts/coding-standard/${name}.mjs`);
   for (const path of modules) {
     copyFileSync(join(ROOT, path), join(cwd, path));
@@ -1855,4 +1857,125 @@ test('v12 可重绑别名、异步遍历回调、同一个输出接收者和自�
   assert.deepEqual(lines('iteration-resize'), [6]);
   assert.deepEqual(lines('array-map-loop'), []);
   assert.deepEqual(lines('dictionary-index'), []);
+});
+
+test('v13 显式 any、别名与推断出的宽泛值按绑定分别记录，未知值和收窄结果保留', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'export type Dynamic = any;',
+      'const value=JSON.parse("{}");',
+      'const text: unknown=JSON.parse("{}");',
+      'const known=typeof text==="string"?text:"";',
+      'function read(input: Dynamic) {return input;}',
+      'function fallback(data: any){ return data; }',
+      'function echo<T>(data: T){ return data; }',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  const hits = (rule) =>
+    result.hints.filter((item) => item.rule === rule).map((item) => [item.line, item.detail]);
+  assert.deepEqual(hits('any-keyword'), [
+    [1, ''],
+    [6, ''],
+  ]);
+  assert.deepEqual(hits('any-binding'), [
+    [2, 'inferred'],
+    [5, 'annotated'],
+  ]);
+});
+
+test('v13 映射类型与标准工具的直接同形写法，保留键变换、值变换和混用修饰符', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'export type Maybe<T> = {[K in keyof T]?: T[K]};',
+      'type Must<T> = {[K in keyof T]-?: T[K]};',
+      'type Frozen<T> = {readonly [K in keyof T]: T[K]};',
+      'type Mixed<T> = {readonly [K in keyof T]?: T[K]};',
+      'type Renamed<T> = {[K in keyof T as K]?: T[K]};',
+      'type BooleanMap<T> = {[K in keyof T]?: boolean};',
+      'type Combined<T> = {[K in keyof T]?: T[keyof T]};',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  assert.deepEqual(
+    result.hints
+      .filter((item) => item.rule === 'utility-equivalent')
+      .map((item) => [item.line, item.detail]),
+    [
+      [1, 'Partial'],
+      [2, 'Required'],
+      [3, 'Readonly'],
+    ],
+  );
+});
+
+test('v13 脱离接收者的实例方法只追踪实际 this，排除箭头属性、重绑和内部独立方法', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'class Session { value=1; read(){return this.value;} plain(){return 1;} bound=()=>this.value;',
+      ' nested(){return {inner(){return this;}};} capture(){return ()=>this.value;} }',
+      'export const session=new Session();',
+      'const run=session.read;',
+      'const fixed=session.read.bind(session);',
+      'const getter=session.bound;',
+      'const inner=session.nested;',
+      'const simple=session.plain;',
+      'const captured=session.capture;',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  assert.deepEqual(
+    result.hints.filter((item) => item.rule === 'detached-method').map((item) => item.line),
+    [4, 9],
+  );
+});
+
+test('v13 局部常量到首次读取的距离保留紧邻读取、闭包、分支和有副作用的初值', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'export function read(ok: boolean){',
+      ' const delayed=3;',
+      ' const next=4;',
+      ' const copied=next;',
+      ' const state=Date.now();',
+      ' const captured=2;',
+      ' const flag=1;',
+      ' const fn=()=>captured;',
+      ' if(ok) return flag;',
+      ' return delayed+copied+state+fn();',
+      '}',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  assert.deepEqual(
+    result.hints
+      .filter((item) => item.rule === 'first-read-gap')
+      .map((item) => [item.line, item.detail]),
+    [[2, '7']],
+  );
+});
+
+test('v13 类型查询不算实际读取，简写属性引用按值绑定追踪并保留同名局部', (t) => {
+  const { run } = projectFixture(t, {
+    'main.ts': [
+      'export function info(){',
+      ' const heading="A";',
+      ' type Header=typeof heading;',
+      ' const make=()=>{const heading="B";return heading;};',
+      ' return {heading,make};',
+      '}',
+    ].join('\n'),
+  });
+  const result = run();
+  assert.equal(result.status, 0, JSON.stringify(result.unresolved));
+  assert.deepEqual(
+    result.hints
+      .filter((item) => item.rule === 'first-read-gap')
+      .map((item) => [item.line, item.detail]),
+    [[2, '1']],
+  );
 });

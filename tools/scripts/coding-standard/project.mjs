@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { relative, resolve, sep } from 'node:path';
 import ts from 'typescript';
+import { BINDING_MESSAGES, bindingReview } from './bindings.mjs';
 import { COLLECTION_MESSAGES, collectionReview } from './collections.mjs';
 import { PROJECT_FLOW_MESSAGES, typeFlowReview } from './errors.mjs';
 import { TYPE_MESSAGES, typeReview } from './expressions.mjs';
@@ -16,6 +17,7 @@ import { availableRoots } from './project-scope.mjs';
 export const PROJECT_MESSAGES = {
   ...GLOBAL_MESSAGES,
   ...COLLECTION_MESSAGES,
+  ...BINDING_MESSAGES,
   ...TYPE_MESSAGES,
   ...PROJECT_FLOW_MESSAGES,
   ...PROJECT_MODULE_MESSAGES,
@@ -309,6 +311,7 @@ function reviewSource(program, source, summary, root, bindings) {
     product: bindings.categoryOf?.(file) === 'product',
     test: bindings.categoryOf?.(file) === 'test',
     parameters: new Set(),
+    pendingReads: new Map(),
     builtinAt: (node) => builtin(ctx.checker.getTypeAtLocation(node), ctx),
     ...bindings,
   };
@@ -317,6 +320,7 @@ function reviewSource(program, source, summary, root, bindings) {
     modules.visit(node);
     globalReview(node, ctx);
     collectionReview(node, ctx);
+    bindingReview(node, ctx);
     typeReview(node, ctx);
     typeFlowReview(node, ctx);
     checks.get(node.kind)?.(node, ctx);
