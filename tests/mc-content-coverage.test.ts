@@ -1,3 +1,4 @@
+import type { JsonObject } from '../packages/page/src/query';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -35,7 +36,10 @@ const toolNames = Object.keys(JSON.parse(requiredFixture(content.get('index.json
 const raw = {
   ...snapshot,
   tools: Object.fromEntries(
-    toolNames.map((name) => [name, JSON.parse(requiredFixture(content.get(`tool-contracts/${name}.json`), 'content entry'))]),
+    toolNames.map((name): [string, JsonObject] => [
+      name,
+      JSON.parse(requiredFixture(content.get(`tool-contracts/${name}.json`), 'content entry')),
+    ]),
   ),
 };
 const map = JSON.parse(readFileSync('docs/page-metadata/reference-map.json', 'utf8'));

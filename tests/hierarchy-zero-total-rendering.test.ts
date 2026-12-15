@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { requiredFixture } from './fixtures/required-fixture';
 import { parsePage } from '../packages/page/src/index';
-import type { DataSnapshot, Page, Row } from '../packages/page/src/internal';
+import type { DataSnapshot, Page, PageParamValue, Row, TableComponent } from '../packages/page/src/internal';
 import { createSourceProgram, initialFilterValues, type FilterValue } from '../packages/data-execution/src/runtime';
 import { createTableController } from '../packages/engine/runtime-ui/src/table/controller';
 import { createRowExpansionController } from '../packages/engine/runtime/src/table/expansion';
@@ -9,8 +9,18 @@ import { prepareHierarchyExport } from '../packages/engine/runtime-ui/src/table/
 import { createZeroTotalPreview } from '../apps/playground/fixtures/zero-total-gateway';
 import document from '../pages/capabilities/query/query-execution-and-objects.json';
 
-afterEach(() => vi.restoreAllMocks());
-function fixture() {
+type TotalCountWarning = { totalCount: number; rowCount: number; completeness: string };
+
+type HierarchyFixture = {
+  page: Page;
+  table: TableComponent;
+  filters: Map<string, FilterValue>;
+  gateway: ReturnType<typeof createZeroTotalPreview>['dataGateway'];
+  controller: ReturnType<typeof createTableController>;
+};
+
+afterEach((): typeof vi => vi.restoreAllMocks());
+function fixture(): HierarchyFixture {
   const parsed = parsePage(structuredClone(document));
   if (!parsed.ok) {
     throw Error(JSON.stringify(parsed.errors));
@@ -27,8 +37,10 @@ function fixture() {
     (): null => null,
     (): void => {},
     (): Map<string, FilterValue> => filters,
-    () => ({}),
-    () => ({ filters, params: new Map(), gateway }),
+    (): Record<string, never> => ({}),
+    (): Pick<HierarchyFixture, 'filters' | 'gateway'> & {
+      params: Map<string, PageParamValue>;
+    } => ({ filters, params: new Map(), gateway }),
   );
   controller.captureTables(page.sections);
   return {
@@ -42,7 +54,7 @@ function fixture() {
 async function parentSnapshot(
   page: Page,
   gateway: ReturnType<typeof createZeroTotalPreview>['dataGateway'],
-) {
+): Promise<Extract<DataSnapshot, { status: 'ready' }>> {
   const program = createSourceProgram(page, { gateway });
   let snapshot: DataSnapshot | undefined;
   try {
@@ -180,7 +192,7 @@ it('renders an expanded child whose object receipt also reports zero total', asy
       }),
     );
     expect(snapshot.totalCount).toBe(0);
-    expect(warn.mock.calls.map((call) => call[1])).toContainEqual(
+    expect(warn.mock.calls.map((call): TotalCountWarning | undefined => call[1])).toContainEqual(
       expect.objectContaining({ totalCount: 0, rowCount: 1, completeness: 'unverified' }),
     );
     expansion.toggle(rows[0]);

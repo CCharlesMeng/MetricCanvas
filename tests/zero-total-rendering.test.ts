@@ -27,7 +27,7 @@ const ready: DataSnapshot = {
   ],
   totalCount: 0,
 };
-afterEach(() => vi.restoreAllMocks());
+afterEach((): typeof vi => vi.restoreAllMocks());
 
 async function read(
   purpose: 'screen' | 'complete' = 'screen',

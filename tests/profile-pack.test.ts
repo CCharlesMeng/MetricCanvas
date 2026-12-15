@@ -30,7 +30,22 @@ function collectAllFiles(dir: string, out: string[] = []): string[] {
   return out;
 }
 
-function invokeContentRead(packDir: string, cwd: string, input: Record<string, unknown>) {
+type ToolSchema = { format: string; examples: object[] };
+type SchemaViews = {
+  spec: ToolSchema & {
+    $defs: {
+      unit: { properties: { intent: { enum: string[] }; pinnedComponent: { enum: string[] } } };
+    };
+  };
+  executions: ToolSchema & { $defs: { canonicalExecution: object; rawDqeExecution: object } };
+  'components/table': { definitions: { tableComponent: object } };
+};
+
+function invokeContentRead<K extends keyof SchemaViews>(
+  packDir: string,
+  cwd: string,
+  input: { topic: 'schemas'; key: K },
+): { status: string; data: { truncated: boolean; json: SchemaViews[K] } } {
   return JSON.parse(
     execFileSync('node', [join(packDir, 'mc-tools/cli.mjs'), 'invoke', 'content.read'], {
       cwd,

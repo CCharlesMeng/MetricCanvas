@@ -1176,14 +1176,14 @@ describe('content.read 韧性与 dataSource.build 零 initial 接数算子', ():
       },
       sections: [],
     };
-    expect(collectDocumentDqeFilterErrors(badDoc).map((e) => e.code)).toEqual([
+    expect(collectDocumentDqeFilterErrors(badDoc).map((e): typeof e.code => e.code)).toEqual([
       'FILTER_DIMS_INVALID',
       'FILTER_METRICS_INVALID',
     ]);
-    expect(collectUntrustedDimensionBlockingErrors(badDoc).map((e) => e.code)).toEqual([
+    expect(collectUntrustedDimensionBlockingErrors(badDoc).map((e): typeof e.code => e.code)).toEqual([
       'UNTRUSTED_DIMENSION_FILTER_BLOCKS_QUERIES',
     ]);
-    expect(collectGroupedFieldsAuthoringErrors(badDoc).map((e) => e.code)).toEqual([
+    expect(collectGroupedFieldsAuthoringErrors(badDoc).map((e): typeof e.code => e.code)).toEqual([
       'GROUPED_QUERY_FIELDS_FORBIDDEN',
     ]);
   });

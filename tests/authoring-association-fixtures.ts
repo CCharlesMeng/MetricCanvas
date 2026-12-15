@@ -2,7 +2,57 @@ import type { AnalysisReport } from '../metriccanvas-authoring/core/page/analysi
 import { rawSha256 } from '../tools/scripts/authoring-analysis-adapter';
 import { runAnalysisOperation } from '../tools/scripts/authoring-analysis-program';
 
-export function ordinaryPage() {
+type SalesField = { type: string; role: string; queryField: string; nullable: boolean };
+type SalesQuery = {
+  language: string;
+  body: {
+    dsl_list: Array<{
+      output_dims: string[];
+      output_metrics: string[];
+      filter: {
+        dims: never[];
+        metrics: never[];
+        time: { period: string; start: string; end: string; is_aggregate: boolean };
+      };
+      order: { offset: number; limit: number };
+    }>;
+  };
+};
+type SalesSource = {
+  fields: { region: SalesField; value: SalesField & { unit: string; defaultFormat: string } };
+  source: {
+    type: string;
+    query: SalesQuery;
+    initial: {
+      capturedAt: string;
+      rows: Array<{ 地区: string; 金额: number }>;
+      totalCount: number;
+    };
+  };
+};
+type SalesColumn =
+  | { field: string; width: number }
+  | { field: { data: string; field: string; format: string }; width?: undefined };
+type SalesPage = {
+  schemaVersion: string;
+  id: string;
+  layout: string;
+  meta: { title: string };
+  dataSources: { sales: SalesSource; unrelated: SalesSource };
+  sections: Array<{
+    id: string;
+    container: string;
+    components: Array<{
+      id: string;
+      type: string;
+      layout: { span: number };
+      data: { main: string };
+      props: { rowKey: string; columns: SalesColumn[] };
+    }>;
+  }>;
+};
+
+export function ordinaryPage(): SalesPage {
   const fields = {
     region: { type: 'string', role: 'dimension', queryField: '地区', nullable: false },
     value: {
@@ -89,7 +139,40 @@ export function rawInput(document: unknown = ordinaryPage()): RawAnalysisInput {
   return { documentJson, baseline: { documentSha256: rawSha256(documentJson), source: 'file' } };
 }
 
-function salesResultFixture() {
+type SalesRequest = {
+  dataSourceId: string;
+  businessDomain: string;
+  metrics: Array<{ kind: string; name: string }>;
+  groupBy: string[];
+  filters: never[];
+  time: { granularity: string; start: string; end: string; providedBy: string };
+};
+type SalesContext = {
+  binding: { sessionId: string; turnId: string; pageId: string };
+  dataContextVersion: string;
+  validationPolicy: string;
+};
+type SalesRow = { 区域编码: string; 成交额: number };
+type SalesRecord = SalesContext & {
+  resultRef: string;
+  status: string;
+  request: SalesRequest;
+  source: {
+    fields: { 'region-output': SalesField; 'value-output': SalesField & { unit: string } };
+    source: {
+      type: string;
+      query: SalesQuery;
+      initial: { capturedAt: string; rows: SalesRow[] };
+    };
+  };
+  rows: SalesRow[];
+  returnedCount: number;
+  totalCount: number;
+  capturedAt: string;
+};
+type SalesFixture = { request: SalesRequest; context: SalesContext; record: SalesRecord };
+
+function salesResultFixture(): SalesFixture {
   const request = {
     dataSourceId: 'new-sales',
     businessDomain: '合成销售',
@@ -161,14 +244,47 @@ function salesResultFixture() {
   return { request, context, record };
 }
 
-export function linkedFixture() {
+type FixtureLink = {
+  requirementId: string;
+  dataRequestId: string;
+  useId: string;
+  outputField: string;
+  resultRef: string;
+};
+type SalesMap = { region: string; value: string };
+type LinkedFixture<T = SalesRecord, M = SalesMap> = {
+  input: RawAnalysisInput;
+  record: T;
+  report: AnalysisReport;
+  request: SalesRequest;
+  context: SalesContext;
+  fieldMap: SalesMap;
+  analyze: RawAnalysisInput & {
+    context: SalesContext;
+    requirements: Array<{ id: string; text: string }>;
+    dataRequests: SalesRequest[];
+    links: FixtureLink[];
+    resultRecords: Record<string, T>;
+    componentIds: string[];
+  };
+  rebind: RawAnalysisInput & {
+    report: AnalysisReport;
+    context: SalesContext;
+    resultRecords: Record<string, T>;
+    sourceId: string;
+    resultRef: string;
+    fieldMap: M;
+  };
+};
+
+export function linkedFixture(): LinkedFixture {
   const input = rawInput();
   const { request, context, record } = salesResultFixture();
   const draft = runAnalysisOperation('page.analyze', input).data as AnalysisReport;
   const fieldMap = { region: 'region-output', value: 'value-output' };
   const links = draft.uses
     .filter((use): string | false | undefined => use.source === 'sales' && use.field)
-    .map((use) => ({
+    .map((use): FixtureLink => ({
       requirementId: 'sales-report',
       dataRequestId: request.dataSourceId,
       useId: use.useId,
@@ -231,7 +347,7 @@ export interface MutableResult {
   };
 }
 
-export function auxiliaryFixture() {
+export function auxiliaryFixture(): LinkedFixture {
   const fixture = linkedFixture();
   const document = JSON.parse(fixture.input.documentJson);
   document.dataSources.previous = structuredClone(document.dataSources.sales);
@@ -246,7 +362,7 @@ export function auxiliaryFixture() {
   const draft = runAnalysisOperation('page.analyze', base).data as AnalysisReport;
   const links = draft.uses
     .filter((use): string | false | undefined => use.source === 'previous' && use.field)
-    .map((use) => ({
+    .map((use): FixtureLink => ({
       requirementId: 'sales-report',
       dataRequestId: fixture.request.dataSourceId,
       useId: use.useId,
@@ -262,7 +378,7 @@ export function auxiliaryFixture() {
   };
 }
 
-export function dependentFixture() {
+export function dependentFixture(): LinkedFixture<MutableResult> {
   const fixture = linkedFixture();
   const document = JSON.parse(fixture.input.documentJson);
   const record: MutableResult = structuredClone(fixture.record);
@@ -297,7 +413,7 @@ export function dependentFixture() {
   };
 }
 
-export function pinnedFixture() {
+export function pinnedFixture(): LinkedFixture<MutableResult, { value: string }> {
   const fixture = linkedFixture();
   const document = JSON.parse(fixture.input.documentJson);
   const record: MutableResult = structuredClone(fixture.record);
@@ -327,7 +443,7 @@ export function pinnedFixture() {
   const draft = runAnalysisOperation('page.analyze', base).data as AnalysisReport;
   const links = draft.uses
     .filter((use): string | false | undefined => use.source === 'summary' && use.field)
-    .map((use) => ({
+    .map((use): FixtureLink => ({
       requirementId: 'sales-report',
       dataRequestId: record.request.dataSourceId,
       useId: use.useId,

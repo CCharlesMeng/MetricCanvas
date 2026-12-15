@@ -9,7 +9,51 @@ import { inspectAuthoringPresentation } from '../metriccanvas-authoring/core/pre
 import { chartPresentationProbes } from './authoring-presentation-probes';
 import type { MainDataSlots } from '../packages/engine/widgets/src/shared/component-data';
 
-function document(format = 'compact-million-1', unit = 'Tokens') {
+type PresentationDocument = {
+  schemaVersion: string;
+  layout: string;
+  id: string;
+  dataSources: {
+    values: {
+      fields: {
+        dimension: { type: string; role: string };
+        amount: { type: string; role: string; unit: string; defaultFormat: string };
+      };
+      source: { type: string; rows: Array<{ dimension: string; amount: number }> };
+    };
+  };
+  sections: Array<{
+    id: string;
+    components: Array<
+      | {
+          id: string;
+          type: string;
+          data: { main: string };
+          layout: { span: number };
+          props: {
+            categoryField: string;
+            series: Array<{ field: string }>;
+            showValueLabels: boolean;
+            columns?: undefined;
+          };
+        }
+      | {
+          id: string;
+          type: string;
+          data: { main: string };
+          layout: { span: number };
+          props: {
+            columns: Array<{ field: string; title: string }>;
+            categoryField?: undefined;
+            series?: undefined;
+            showValueLabels?: undefined;
+          };
+        }
+    >;
+  }>;
+};
+
+function document(format = 'compact-million-1', unit = 'Tokens'): PresentationDocument {
   return {
     schemaVersion: '6.82',
     layout: 'dashboard',

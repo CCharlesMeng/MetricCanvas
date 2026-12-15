@@ -1,7 +1,7 @@
 import { mkdtempSync, writeFileSync, readFileSync, chmodSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
 const script = resolve(import.meta.dirname, '../tools/scripts/wait-ci.mjs');
@@ -11,7 +11,7 @@ function waitFixture(
   headSha = sha,
   status = 'completed',
   initial = 'in_progress',
-) {
+): { result: SpawnSyncReturns<string>; calls: string[][] } {
   const dir = mkdtempSync(join(tmpdir(), 'ci-wait-test-'));
   const executable = join(dir, 'gh');
   const log = join(dir, 'calls.jsonl');
@@ -39,7 +39,7 @@ if(args[1]==='view')console.log(JSON.stringify({
     const calls = readFileSync(log, 'utf8')
       .trim()
       .split('\n')
-      .map((line) => JSON.parse(line));
+      .map((line): string[] => JSON.parse(line));
     return { result, calls };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -50,7 +50,7 @@ describe('one quiet CI watcher', (): void => {
   it('discovers once, watches once, reads the final result once and suppresses repeated progress', (): void => {
     const { result, calls } = waitFixture();
     expect(result.status).toBe(0);
-    expect(calls.map((args) => args[1])).toEqual(['list', 'watch', 'view']);
+    expect(calls.map((args): string => args[1])).toEqual(['list', 'watch', 'view']);
     expect(calls[0]).toContain(sha);
     expect(result.stdout.match(/✓ Build/g)).toHaveLength(1);
     expect(result.stdout).toContain('"conclusion": "success"');
@@ -61,12 +61,12 @@ describe('one quiet CI watcher', (): void => {
   it('rejects a different commit before watching and rejects an unfinished final result', (): void => {
     const wrong = waitFixture('success', 'b'.repeat(40));
     expect(wrong.result.status).toBe(1);
-    expect(wrong.calls.map((args) => args[1])).toEqual(['list']);
+    expect(wrong.calls.map((args): string => args[1])).toEqual(['list']);
     expect(waitFixture('success', sha, 'in_progress').result.status).toBe(1);
   });
   it('reads a run that already finished without starting another watcher', (): void => {
     const { result, calls } = waitFixture('success', sha, 'completed', 'completed');
     expect(result.status).toBe(0);
-    expect(calls.map((args) => args[1])).toEqual(['list', 'view']);
+    expect(calls.map((args): string => args[1])).toEqual(['list', 'view']);
   });
 });

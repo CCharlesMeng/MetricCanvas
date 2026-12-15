@@ -1,3 +1,4 @@
+import type { JsonObject } from '../packages/page/src/query';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { readFile, readdir, access, cp, mkdtemp, rm } from 'node:fs/promises';
@@ -60,7 +61,10 @@ for (const file of await readdir('packages/page/fixtures/contract-valid')) {
 }
 appendIocComponentFixtures(
   new Map(
-    [...inputs].map(([file, content]) => [path.basename(file, '.json'), JSON.parse(content)]),
+    [...inputs].map(([file, content]): [string, JsonObject] => [
+      path.basename(file, '.json'),
+      JSON.parse(content),
+    ]),
   ),
   inputs,
 );
@@ -268,7 +272,12 @@ describe('页面参考手册生成与分发', (): void => {
       if (file.startsWith('page/conformance/invalid/')) {
         const vector = JSON.parse(content);
         expect(
-          validate(vector.input).map(({ type, path }) => ({ type, path })),
+          validate(vector.input).map(
+            ({ type, path }): Pick<ReturnType<typeof validate>[number], 'type' | 'path'> => ({
+              type,
+              path,
+            }),
+          ),
           file,
         ).toEqual(
           vector.expected.map(({ type, path }: { type: string; path: string }): { type: string; path: string } => ({ type, path })),
@@ -289,7 +298,7 @@ describe('页面参考手册生成与分发', (): void => {
       ).toBe(true);
     }
     expect(new Set(index.components.map((c: { type: string }): string => c.type))).toEqual(
-      new Set(componentCatalog.map((c) => c.type)),
+      new Set(componentCatalog.map((c): typeof c.type => c.type)),
     );
     validateReferenceLinks(new Map(reference));
     for (const module of Object.values(authorMap.modules)) {

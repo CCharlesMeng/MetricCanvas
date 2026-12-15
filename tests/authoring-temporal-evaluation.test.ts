@@ -37,7 +37,18 @@ beforeAll(async (): Promise<void> => {
 });
 afterAll((): void => rmSync(root, { recursive: true, force: true }));
 
-function invoke(operation: string, input: unknown, TZ: string) {
+type TemporalReceipt = {
+  status: 'ok' | 'error' | 'partial';
+  diagnostics: Array<{ path: string }>;
+  data: {
+    resolvedPage: { filters: Array<{ default: { from: string; to: string } }> };
+    issues?: Array<{ path: string }>;
+  };
+};
+type BoundaryDocument =
+  typeof import('../packages/page/fixtures/contract-valid/time-point-no-future.json');
+
+function invoke(operation: string, input: unknown, TZ: string): TemporalReceipt {
   const child = spawnSync(
     process.execPath,
     [path.join(root, 'scripts/authoring-page-program.mjs')],
@@ -55,9 +66,9 @@ function invoke(operation: string, input: unknown, TZ: string) {
   return receipt;
 }
 
-function acrossZones(operation: string, input: unknown) {
+function acrossZones(operation: string, input: unknown): TemporalReceipt {
   const before = JSON.stringify(input);
-  const results = zones.map((zone) => invoke(operation, input, zone));
+  const results = zones.map((zone): TemporalReceipt => invoke(operation, input, zone));
   for (const receipt of results.slice(1)) {
     expect(receipt).toEqual(results[0]);
   }
@@ -65,7 +76,7 @@ function acrossZones(operation: string, input: unknown) {
   return results[0];
 }
 
-function boundaryDocument() {
+function boundaryDocument(): BoundaryDocument {
   const document = structuredClone(source);
   document.filters[0].default = '2027-01';
   document.filters[1].default = '2027-01-01';

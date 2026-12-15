@@ -18,7 +18,13 @@ const charts = [
   ['contract-decision-site', 'contract-decision-trend'],
 ] as const;
 
-function setup(region: string) {
+type RegionSetup = {
+  filters: ReturnType<typeof initialFilterValues>;
+  presentation: ReturnType<typeof compilePresentation>;
+  query: (id: string) => ReturnType<typeof composeEffectiveQuery>;
+};
+
+function setup(region: string): RegionSetup {
   const parsed = parsePage(
     JSON.parse(
       readFileSync('pages/business/dashboard/ioc/commercial/governance-compliance.json', 'utf8'),

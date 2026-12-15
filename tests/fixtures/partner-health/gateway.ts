@@ -187,6 +187,6 @@ const previewFetch: typeof fetch = async (_input, init): Promise<Response> => {
   const body = JSON.parse(String(init?.body)) as { dsl_list: PreviewQuery[] };
   return Response.json({ retCode: 'CBC.0000', results: body.dsl_list.map(partnerHealthResult) });
 };
-export function createPartnerHealthPreview() {
+export function createPartnerHealthPreview(): { dataGateway: ReturnType<typeof createDqeGateway> } {
   return { dataGateway: createDqeGateway({ fetchImpl: previewFetch }) };
 }

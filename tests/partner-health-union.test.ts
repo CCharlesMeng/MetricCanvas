@@ -105,7 +105,7 @@ describe('partner-health-union', (): void => {
         }
         expect(snapshot.rows.map((r): FieldValue => r.region).sort()).toEqual(fixture.expectedOrganizations);
         expect(snapshot.totalCount).toBe(15);
-        const rows = new Map(snapshot.rows.map((row) => [row.region, row]));
+        const rows = new Map(snapshot.rows.map((row): [FieldValue, Row] => [row.region, row]));
         for (const [id, total] of Object.entries(fixture.expectedSelectedTotals)) {
           expect(rows.get(id)?.['total-score']).toBe(total);
         }
@@ -275,14 +275,14 @@ describe('partner-health-http', (): void => {
   const server = createDqeSimServer({ logger: false });
   let endpoint = '';
   beforeAll(async (): Promise<void> => {
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
     endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}${DQE_EXECUTE_PATH}`;
     vi.spyOn(console, 'warn').mockImplementation((): void => {});
   });
   afterAll(async (): Promise<void> => {
     vi.restoreAllMocks();
     server.closeAllConnections();
-    await new Promise<void>((resolve) => server.close((): void => resolve()));
+    await new Promise<void>((resolve): typeof server => server.close((): void => resolve()));
   });
 
   it.each(['ready', 'zeroTotal'])('%s：真实 HTTP 回执经过查询运行时得到15行并集', async (state): Promise<void> => {
@@ -559,10 +559,26 @@ describe('partner-health-http', (): void => {
       const option = barOption(data, chart.props);
       expect(option.xAxis).toMatchObject({ data: shared.rows.map((row): FieldValue => row.region) });
       expect(option.series).toMatchObject([
-        { data: shared.rows.map((row) => row['perception-score'] ?? undefined) },
-        { data: shared.rows.map((row) => row['satisfaction-score'] ?? undefined) },
-        { data: shared.rows.map((row) => row['contribution-score'] ?? undefined) },
-        { data: shared.rows.map((row) => row['risk-score'] ?? undefined) },
+        {
+          data: shared.rows.map(
+            (row): NonNullable<FieldValue> | undefined => row['perception-score'] ?? undefined,
+          ),
+        },
+        {
+          data: shared.rows.map(
+            (row): NonNullable<FieldValue> | undefined => row['satisfaction-score'] ?? undefined,
+          ),
+        },
+        {
+          data: shared.rows.map(
+            (row): NonNullable<FieldValue> | undefined => row['contribution-score'] ?? undefined,
+          ),
+        },
+        {
+          data: shared.rows.map(
+            (row): NonNullable<FieldValue> | undefined => row['risk-score'] ?? undefined,
+          ),
+        },
       ]);
       expect(shared.rows).toContainEqual(
         expect.objectContaining({ region: 'REP-12', 'perception-score': 9 }),
@@ -657,7 +673,13 @@ describe('partner-health-overview', (): void => {
   }
   const page = parsed.page;
 
-  async function readOverview(scope: string, state = 'ready') {
+  type OverviewResult = {
+    snapshot: DataSnapshot | undefined;
+    requests: Array<{ sourceId: string; body: unknown }>;
+    updates: Map<string, SourceUpdate>;
+  };
+
+  async function readOverview(scope: string, state = 'ready'): Promise<OverviewResult> {
     const preview = createPartnerHealthUnionPreview(state);
     const program = createSourceProgram(page, { gateway: preview.dataGateway });
     const conditions = initialFilterValues(page.filters ?? []);
@@ -772,7 +794,8 @@ describe('partner-health-overview', (): void => {
         filters: initialFilterValues(page.filters ?? []),
       });
       const cards = flattenPageComponents({ ...page, sections: presentation.sections }).filter(
-        (component) => component.type === 'metricCard',
+        (component): component is Extract<typeof component, { type: 'metricCard' }> =>
+          component.type === 'metricCard',
       );
       expect(cards).toHaveLength(5);
       for (const card of cards) {
@@ -947,7 +970,10 @@ describe('partner-health-scope', (): void => {
     });
     const presentation = compilePresentation(page).evaluate({ filters });
     const visible = flattenPageComponents({ ...page, sections: presentation.sections });
-    const cards = visible.filter((component) => component.type === 'metricCard');
+    const cards = visible.filter(
+      (component): component is Extract<typeof component, { type: 'metricCard' }> =>
+        component.type === 'metricCard',
+    );
     expect(cards).toHaveLength(5);
     expect(cards.map((card): string => card.data?.main)).toEqual(Array(5).fill(scope.source));
     expect(presentation.component('china-overseas-buttons').eligible).toBe(scope.buttons);
@@ -1021,7 +1047,7 @@ describe('partner-health-zero-total', (): void => {
     vi.spyOn(console, 'warn').mockImplementation((): void => {});
     vi.spyOn(console, 'error').mockImplementation((): void => {});
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach((): typeof vi => vi.restoreAllMocks());
 
   async function readScores(
     grain: string,

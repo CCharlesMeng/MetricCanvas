@@ -67,7 +67,7 @@ describe('本地开发服务端口契约', (): void => {
       Object.defineProperty(process, 'platform', { value: 'win32' });
       vi.stubEnv('PLAYGROUND_CLOUDIOC', 'true');
       vi.stubEnv('PLAYGROUND_CLOUDIOC_CFTK', cftk);
-      expect(() =>
+      expect((): ReturnType<typeof playgroundViteConfig> =>
         typeof playgroundViteConfig === 'function'
           ? playgroundViteConfig({ command: 'serve', mode: 'development' })
           : playgroundViteConfig,
@@ -263,7 +263,7 @@ describe.each([
     vi.stubEnv(`${prefix}_CFTK`, 'test-cftk');
     vi.stubEnv(`${prefix}_COOKIE`, 'session=valid');
     vi.stubEnv(`${prefix}_${suffix}`, value);
-    expect(() =>
+    expect((): ReturnType<typeof readCloudIocDevConfig> =>
       readCloudIocDevConfig({ command: 'serve', mode: 'development' }, resolve(`apps/${app}`), app),
     ).toThrow(
       new Error(`请在 apps/${app}/.env.local 中填写有效的 ${prefix}_${suffix}，再启动开发服务器`),

@@ -418,7 +418,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
   it('enforces duplicate/invalid keys, period mismatch, missing evidence, and query pagination windows', (): void => {
     const cases: Array<[() => RecordMap, string]> = [
       [
-        () => {
+        (): ReturnType<typeof makeMultislotComposePayload> => {
           const p = makeMultislotComposePayload();
           p.resultRecords.prior = makeQueryRecord([
             { region: 'a', amount: 1 },
@@ -429,7 +429,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
         'TABLE_SLOT_KEY_DUPLICATE',
       ],
       [
-        () => {
+        (): ReturnType<typeof makeMultislotComposePayload> => {
           const p = makeMultislotComposePayload();
           p.resultRecords.prior = makeQueryRecord([{ amount: 1 }]);
           return p;
@@ -437,7 +437,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
         'TABLE_SLOT_KEY_INVALID',
       ],
       [
-        () => {
+        (): ReturnType<typeof makeMultislotComposePayload> => {
           const p = makeMultislotComposePayload();
           p.resultRecords.prior = makeQueryRecord([{ region: 'b', amount: 1 }], {
             status: 'failed',
@@ -447,7 +447,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
         'TABLE_SLOT_EVIDENCE_REQUIRED',
       ],
       [
-        () => {
+        (): ReturnType<typeof makeMultislotComposePayload> => {
           const p = makeMultislotComposePayload();
           p.resultRecords.prior = makeQueryRecord([{ region: 'b', amount: 1 }], {
             period: { start: '2025-01', end: '2025-01', granularity: 'month' },
@@ -457,7 +457,7 @@ describe('multislot table rules, coverage, pagination, and extend_multislot_tabl
         'TABLE_SLOT_PERIOD_MISMATCH',
       ],
       [
-        () => {
+        (): ReturnType<typeof makeMultislotComposePayload> => {
           const p = makeMultislotComposePayload();
           delete p.request.sections[0].blocks[0].pagination;
           p.resultRecords.current.totalCount = 20;

@@ -465,7 +465,10 @@ function collectExpandedCiCommands(): string {
     ['platform', readScripts('apps/platform/package.json')],
   ]);
   const queue = [regular.jobs, full.jobs]
-    .flatMap((jobs) => Object.values(jobs as Record<string, { steps?: Array<{ run?: string }> }>))
+    .flatMap(
+      (jobs): Array<{ steps?: Array<{ run?: string }> }> =>
+        Object.values(jobs as Record<string, { steps?: Array<{ run?: string }> }>),
+    )
     .flatMap((job): string[] => (job.steps ?? []).map((step): string => step.run ?? ''))
     .filter(Boolean);
   const visited = new Set<string>();

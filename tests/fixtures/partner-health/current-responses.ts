@@ -8,9 +8,14 @@ const result = parsePage(
 if (!result.ok) {
   throw Error(JSON.stringify(result.errors));
 }
+type FieldTypeEntry = readonly [
+  unknown,
+  import('../../../packages/page/src/internal').QueryDataSourceFieldDefinition['type'],
+];
+
 const fieldTypes = new Map(
-  Object.values(result.page.dataSources).flatMap((source) =>
-    Object.values(source.fields).flatMap((field) =>
+  Object.values(result.page.dataSources).flatMap((source): FieldTypeEntry[] =>
+    Object.values(source.fields).flatMap((field): [] | [FieldTypeEntry] =>
       'queryField' in field ? [[field.queryField, field.type] as const] : [],
     ),
   ),
@@ -18,7 +23,10 @@ const fieldTypes = new Map(
 const indices = [8, 2, 12, 4, 10, 6, 1, 9, 3, 11, 5, 7];
 
 /** Synthetic overall scores differ from organization rows and arrive overseas first. */
-export function currentHealthResult(query: JsonObject, state = 'ready') {
+export function currentHealthResult(
+  query: JsonObject,
+  state = 'ready',
+): { code: string; data: Record<string, string | number>[]; total_count: number } {
   const fields = (query.output_fields ?? [
     ...((query.output_dims as string[]) ?? []),
     ...((query.output_metrics as string[]) ?? []),

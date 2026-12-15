@@ -294,7 +294,7 @@ describe('Dashboard EDD evidence and repeat accounting', (): void => {
     repeats: 1,
   };
   const interaction = { status: 'pass' as const, evidence: 'synthetic/interaction' };
-  function control(range = true) {
+  function control(range = true): ReturnType<typeof scoreCaseOutput> {
     const doc = JSON.parse(readFileSync(IOC_REAL_SOURCE_PAGES.opportunityList, 'utf8'));
     const ids: string[] = doc.sections[0].components[0].props.filterIds;
     ids.splice(0, 2, 'key-office', 'mtime');
@@ -369,7 +369,7 @@ describe('Dashboard EDD evidence and repeat accounting', (): void => {
   });
   it('requires independent attempts, complete evidence and a known version', (): void => {
     const sample = { ...control(), runtime: interaction };
-    const two = [1, 2].map((i) => relayRun(sample, i));
+    const two = [1, 2].map((i): ReturnType<typeof relayRun> => relayRun(sample, i));
     const three = { ...plan, repeats: 3 };
     const partial = evaluate(three, [...two, two[0]]);
     expect(partial.started).toBe(2);
@@ -503,7 +503,10 @@ describe('installed Dashboard business controls', (): void => {
   });
   it('replays G2 from the same G1 and carries each branch through G4', (): void => {
     const direct = runGoals();
-    const repaired = runGoals((s, p) => (p === goals[1] ? { minimum: 500 } : scriptedTurn(s, p)));
+    const repaired = runGoals(
+      (s, p): ReturnType<typeof scriptedTurn> =>
+        p === goals[1] ? { minimum: 500 } : scriptedTurn(s, p),
+    );
     expect(direct).toMatchObject({ stop: 'complete', corrections: 0, firstPass: 4, undo: 1 });
     expect(repaired).toMatchObject({
       stop: 'complete',
@@ -551,7 +554,8 @@ describe('offline feedback and first observable deviation', (): void => {
     proof: 'boundary',
     kind: 'context-omitted',
   };
-  const record = (events: object[]) => manual(JSON.stringify({ ...sample, events }));
+  const record = (events: object[]): ReturnType<typeof manual> =>
+    manual(JSON.stringify({ ...sample, events }));
   it.each([
     ['context-omitted', 'boundary', 'relay'],
     ['workflow-misdirected', 'replay', 'business-skill'],
@@ -585,7 +589,7 @@ describe('offline feedback and first observable deviation', (): void => {
     expect(report.drafts.map((d): string | undefined => d.owner)).toEqual(['tools', 'grader']);
     expect(report.drafts[0]?.occurrences).toHaveLength(2);
     expect(report.summaries[0]?.sessions[0]?.firstError?.turnId).toBe('2');
-    expect(() =>
+    expect((): ReturnType<typeof regressionDraft> =>
       regressionDraft(batch, 'task', 'unused', 'unused', {
         reason: 'preference',
         reviewer: 'example',
@@ -632,23 +636,27 @@ describe('offline feedback and first observable deviation', (): void => {
       expect(importFeedback(input, ledger).duplicate).toBe(false);
       expect(importFeedback(input, ledger).duplicate).toBe(true);
       emit({ format: 'unknown' });
-      expect(() => importFeedback(input, ledger)).toThrow('unknown format');
+      expect((): ReturnType<typeof importFeedback> => importFeedback(input, ledger)).toThrow('unknown format');
       emit({ files: { ...files, '../secret.txt': 'invalid' } });
-      expect(() => importFeedback(input, ledger)).toThrow('unexpected attachment');
+      expect((): ReturnType<typeof importFeedback> => importFeedback(input, ledger)).toThrow(
+        'unexpected attachment',
+      );
       emit();
       writeFileSync(join(input, 'tasks.jsonl'), '{}');
-      expect(() => importFeedback(input, ledger)).toThrow('digest');
+      expect((): ReturnType<typeof importFeedback> => importFeedback(input, ledger)).toThrow('digest');
       save('tasks.jsonl', { taskId: 'task', goal: 'changed' });
       emit();
-      expect(() => importFeedback(input, ledger)).toThrow('batch conflict');
+      expect((): ReturnType<typeof importFeedback> => importFeedback(input, ledger)).toThrow('batch conflict');
       emit({ batchId: 'two' });
-      expect(() => importFeedback(input, ledger)).toThrow('record conflict');
+      expect((): ReturnType<typeof importFeedback> => importFeedback(input, ledger)).toThrow('record conflict');
       save('runs.jsonl', { runId: 'other', taskId: 'not-present' });
       emit();
-      expect(() => importFeedback(input, ledger)).toThrow('dangling');
+      expect((): ReturnType<typeof importFeedback> => importFeedback(input, ledger)).toThrow('dangling');
       mkdirSync(join(input, 'evidence'));
       symlinkSync(join(input, 'tasks.jsonl'), join(input, 'evidence', 'link.txt'));
-      expect(() => importFeedback(input, ledger)).toThrow('restricted attachment');
+      expect((): ReturnType<typeof importFeedback> => importFeedback(input, ledger)).toThrow(
+        'restricted attachment',
+      );
       expect(readdirSync(ledger)).toHaveLength(1);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -660,7 +668,9 @@ describe('offline feedback and first observable deviation', (): void => {
     { apiKey: 'dummy' },
     { goal: 'Bearer sample-token' },
   ])('quarantines sensitive fields %j', (extra): void => {
-    expect(() => manual(JSON.stringify({ ...sample, ...extra }))).toThrow(/sensitive|restricted/);
+    expect(
+      (): ReturnType<typeof manual> => manual(JSON.stringify({ ...sample, ...extra })),
+    ).toThrow(/sensitive|restricted/);
   });
   it('counts a confirmed failed real task once and excludes unknown versions and fixed cases', (): void => {
     const b = record([event]);
@@ -714,7 +724,13 @@ describe('frozen Dashboard outputs', (): void => {
       releaseId: 'control',
       repeats: 3,
     };
-    const attempts = [1, 2, 3].map((trial) => ({
+    type ReplayAttempt = {
+      trial: number;
+      raw: typeof raw;
+      runtime: { status: 'pass'; evidence: string };
+    };
+
+    const attempts = [1, 2, 3].map((trial): ReplayAttempt => ({
       trial,
       raw,
       runtime: { status: 'pass' as const, evidence: 'simulated' },
@@ -725,7 +741,7 @@ describe('frozen Dashboard outputs', (): void => {
     expect(partial?.exitCode).toBe(2);
     const complete = {
       ...input,
-      attempts: attempts.map((item) => ({
+      attempts: attempts.map((item): ReplayAttempt & { raw: { conversationId: string } } => ({
         ...item,
         raw: { ...raw, conversationId: 's' + item.trial },
       })),
@@ -740,12 +756,12 @@ describe('frozen Dashboard outputs', (): void => {
   });
 });
 
-import { spawnSync } from 'node:child_process';
+import { spawnSync, type SpawnSyncReturns } from 'node:child_process';
 import { cpSync, existsSync } from 'node:fs';
 
 describe('standalone Dashboard feedback adapter', (): void => {
   const root = join(process.cwd(), 'tools/dashboard-feedback-adapter');
-  function invoke(input: string, output: string) {
+  function invoke(input: string, output: string): SpawnSyncReturns<string> {
     return spawnSync(process.execPath, [join(root, 'adapter.mjs'), input, output], {
       encoding: 'utf8',
     });
@@ -760,7 +776,50 @@ describe('standalone Dashboard feedback adapter', (): void => {
       rmSync(dir, { recursive: true, force: true });
     }
   }
-  function read(dir: string, file: string) {
+  type AdapterCheck = {
+    [key: string]: string | number | string[] | undefined;
+    expected: string;
+    actual: string;
+  };
+  type AdapterFiles = {
+    index: Array<{
+      folder: string;
+      unresolvedCriteria: number;
+      needsReview: boolean;
+      owners: Record<string, number>;
+    }>;
+    audit: {
+      investigations: Array<{ side: string; indices: number[] }>;
+      audit: { truncatedTools: number; matchedPreviewIndices: number[] };
+    };
+    trace: {
+      observations: Array<{
+        idx: number;
+        name: string;
+        type: string;
+        output_preview?: { ok: boolean; sha256: string };
+      }>;
+      score: { value: number };
+      user_input: string;
+    };
+    review: { checks: AdapterCheck[]; key: string };
+    'review.template': { checks: AdapterCheck[] };
+    score: {
+      scores: Array<{
+        id: string;
+        value: number;
+        metadata: {
+          target_trace_id: string;
+          output: { 得分: number; 判定条件明细: Record<string, string> };
+        };
+      }>;
+    };
+  };
+  type AdapterFile<K extends string> = K extends keyof AdapterFiles
+    ? AdapterFiles[K]
+    : { items: Array<{ issue: string; asset: string }> };
+
+  function read<K extends string>(dir: string, file: K): AdapterFile<K> {
     return JSON.parse(readFileSync(join(dir, file + '.json'), 'utf8'));
   }
   function save(dir: string, file: string, data: unknown): void {

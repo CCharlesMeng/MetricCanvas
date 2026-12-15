@@ -67,7 +67,10 @@ beforeAll(async (): Promise<void> => {
 });
 afterAll((): void => rmSync(root, { recursive: true, force: true }));
 
-function invoke(operation: string, input: unknown) {
+function invoke(
+  operation: string,
+  input: unknown,
+): TestReceipt<AnalysisReport | ReturnType<typeof rebindPageSource>> {
   const run = spawnSync(
     process.execPath,
     [
@@ -161,7 +164,9 @@ describe('report core and exact baseline identity', (): void => {
     const document = ordinaryPage();
     const first = analyze(rawInput(document));
     document.sections[0].components.reverse();
-    document.sections[0].components.forEach((component) => component.props.columns.reverse());
+    document.sections[0].components.forEach((component): typeof component.props.columns =>
+      component.props.columns.reverse(),
+    );
     const second = analyze(rawInput(document));
     expect(second.data.uses.map((u): string => u.useId).sort()).toEqual(
       first.data.uses.map((u): string => u.useId).sort(),

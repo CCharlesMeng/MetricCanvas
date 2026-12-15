@@ -1,5 +1,5 @@
 /** Observe the actual option builders and formatter, without rendering/DOM or result inference. */
-import type { BarChartProps, LineChartProps } from '../packages/page/src/internal';
+import type { BarChartProps, LineChartProps, ValueFormat } from '../packages/page/src/internal';
 import { barOption } from '../packages/engine/widgets/src/components/bar-chart/options';
 import { lineOption } from '../packages/engine/widgets/src/components/line-chart/options';
 import { resolveComponentValue } from '../packages/engine/widgets/src/shared/component-value';
@@ -29,11 +29,20 @@ function axisIndex(props: BarChartProps | LineChartProps, index: number): number
   return props.dualAxis && index > 0 ? 1 : 0;
 }
 
+type PresentationProbe = {
+  index: number;
+  format: ValueFormat | undefined;
+  axis: Surface;
+  unit: { actual: string | undefined; expected: string | undefined; matches: boolean };
+  label: Surface;
+  tooltip: Surface;
+};
+
 export function chartPresentationProbes(
   type: 'barChart' | 'lineChart',
   props: BarChartProps | LineChartProps,
   data: MainDataSlots,
-) {
+): PresentationProbe[] {
   const option =
     type === 'barChart'
       ? barOption(data, props as BarChartProps)
@@ -51,7 +60,7 @@ export function chartPresentationProbes(
   const axisFields = props.series.map((entry): ReturnType<typeof chartAxisField> =>
     chartAxisField(resolveComponentValue(entry, data), data.main.snapshot.rows, entry.unit),
   );
-  return props.series.map((entry, index) => {
+  return props.series.map((entry, index): PresentationProbe => {
     const resolved = resolveComponentValue(entry, data);
     const value = 1000000;
     const expected = formatValue(value, resolved.format);

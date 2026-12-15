@@ -42,7 +42,14 @@ net.connect = deny; net.createConnection = deny; tls.connect = deny; http.reques
 });
 afterAll((): void => rmSync(root, { recursive: true, force: true }));
 
-function invoke(operation: string, input: unknown) {
+type ParameterResult = ReturnType<typeof runPageParameterProgram>;
+type PageReceipt = ReturnType<typeof runAuthoringPageOperation> & {
+  data: Partial<Extract<ParameterResult, { selectedIds: string[] }>> &
+    Partial<Extract<ParameterResult, { resolvedPage: object }>> &
+    Partial<Extract<ParameterResult, { ok: false }>>;
+};
+
+function invoke(operation: string, input: unknown): PageReceipt {
   const child = spawnSync(
     process.execPath,
     ['--import', path.join(root, 'deny-network.mjs'), program],

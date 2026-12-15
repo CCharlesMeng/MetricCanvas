@@ -76,7 +76,10 @@ describe('partner-health-current-page', (): void => {
       expect(tabs.props.tabs.map((tab): string => tab.id)).toEqual(['region', 'representative']);
       expect(
         components
-          .filter((component) => component.type === 'metricCard')
+          .filter(
+            (component): component is Extract<typeof component, { type: 'metricCard' }> =>
+              component.type === 'metricCard',
+          )
           .map((card): string => card.data?.main),
       ).toEqual(Array(5).fill('health-overview'));
     },
@@ -173,7 +176,10 @@ describe('partner-health-current-page', (): void => {
     const components = flattenPageComponents({ ...page, sections: projection.sections });
     expect(
       components
-        .filter((component) => component.type === 'metricCard')
+        .filter(
+          (component): component is Extract<typeof component, { type: 'metricCard' }> =>
+            component.type === 'metricCard',
+        )
         .map((card): string => card.data?.main),
     ).toEqual(Array(5).fill(scope.source));
     const tabs = components.find((component): boolean => component.id === 'regional-comparison-tabs');

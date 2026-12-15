@@ -552,7 +552,7 @@ function buildParityCases(): Array<{ name: string; operation: string; input: unk
   const cases: Array<{ name: string; operation: string; input: unknown }> = DATA_SELF_TESTS.slice(
     0,
     3,
-  ).map((vec, idx) => ({
+  ).map((vec, idx): { name: string; operation: typeof vec.operation; input: typeof vec.input } => ({
     name: `self-test-${idx}-${vec.operation}`,
     operation: vec.operation,
     input: structuredClone(vec.input),

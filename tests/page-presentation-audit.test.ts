@@ -1,7 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import { auditPresentation, extractPreview } from '../tools/scripts/audit-page-presentation';
 
-function page() {
+type AuditPage = {
+  id: string;
+  schemaVersion: string;
+  layout: string;
+  dataSources: {
+    data: {
+      fields: {
+        month: { type: string; role: string };
+        amount: { type: string; role: string; unit: string; defaultFormat: string };
+      };
+      source: { type: string; rows: Array<{ month: string; amount: number }> };
+    };
+  };
+  sections: Array<{
+    id: string;
+    container: string;
+    components: Array<{
+      id: string;
+      type: string;
+      data: { main: string };
+      layout: { span: number };
+      props: { categoryField: string; series: Array<{ field: string }> };
+    }>;
+  }>;
+};
+
+function page(): AuditPage {
   return {
     id: 'axis-audit',
     schemaVersion: '6.11',

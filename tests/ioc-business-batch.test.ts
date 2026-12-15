@@ -71,7 +71,13 @@ it('currency change clears both original preset ranges in one transaction', (): 
   expect(changes).toBe(2);
   expect(state.toURL()).not.toContain('2000000');
   stop();
-  const amount = requiredFixture(page.filters?.find((f) => f.type === 'numberRange'), 'number range filter');
+  const amount = requiredFixture(
+    page.filters?.find(
+      (f): f is Extract<NonNullable<Page['filters']>[number], { type: 'numberRange' }> =>
+        f.type === 'numberRange',
+    ),
+    'number range filter',
+  );
   if (amount.type !== 'numberRange') {
     throw Error();
   }

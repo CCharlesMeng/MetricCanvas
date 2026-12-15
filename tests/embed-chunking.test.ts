@@ -11,7 +11,13 @@ function matches(test: unknown, id: string): boolean {
   return false;
 }
 
-function chunkFor(id: string) {
+type BuildOutput = NonNullable<
+  NonNullable<NonNullable<typeof config.build>['rolldownOptions']>['output']
+>;
+type GroupOptions = Exclude<NonNullable<Exclude<BuildOutput, unknown[]>['codeSplitting']>, boolean>;
+type ChunkGroup = NonNullable<GroupOptions['groups']>[number];
+
+function chunkFor(id: string): ChunkGroup['name'] | undefined {
   const output = config.build?.rolldownOptions?.output;
   if (!output || Array.isArray(output) || typeof output.codeSplitting !== 'object') {
     throw new Error('Expected the actual embed code-splitting groups');
