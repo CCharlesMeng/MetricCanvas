@@ -3,8 +3,15 @@ import { createHash } from 'node:crypto';
 import { isBuiltin } from 'node:module';
 import { posix } from 'node:path';
 import ts from 'typescript';
+import {
+  configVisitor,
+  MODULE_MESSAGES,
+  moduleDeclarations,
+  sourceTestEntry,
+} from './module-review.mjs';
 
 export const CONVENTIONS = {
+  ...MODULE_MESSAGES,
   'class-name': 'G.NAM.01 检视类和直接构造的函数名是否为大驼峰',
   'function-name': 'G.NAM.02 检视普通函数与类方法的小驼峰写法',
   'binding-name': 'G.NAM.03 检视局部变量与形参，先保留外部协议键和框架绑定',
@@ -221,6 +228,7 @@ function finishFunctions(ctx) {
 }
 
 export function createConventions(ctx) {
+  const visitConfig = configVisitor(ctx);
   const local = { ast: ctx.ast, report: ctx.report, constructors: new Set(), functions: [] };
   return {
     visit(node) {
@@ -228,9 +236,11 @@ export function createConventions(ctx) {
         local.lastGroup = undefined;
       }
       CHECKS.get(node.kind)?.(node, local);
+      visitConfig?.(node);
     },
     finish() {
       finishFunctions(local);
+      moduleDeclarations(local);
     },
   };
 }
@@ -299,6 +309,9 @@ export function pathFindings(tree, references) {
     });
   }
   for (const file of tree.keys()) {
+    if (sourceTestEntry(file)) {
+      add(file, 'source-test-entry');
+    }
     if (fileNameMismatch(file)) {
       add(file, 'file-name');
     }

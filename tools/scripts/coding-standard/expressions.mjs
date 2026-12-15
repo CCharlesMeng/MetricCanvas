@@ -78,10 +78,11 @@ const VALUE_BINDINGS = new Set([
   S.ImportClause,
   S.NamespaceImport,
 ]);
-function localNames(ast) {
+export function localNames(ast, additionalBindings) {
   const names = new Set();
   function visit(node) {
-    if (VALUE_BINDINGS.has(node.kind) && node.name && ts.isIdentifier(node.name)) {
+    const binding = VALUE_BINDINGS.has(node.kind) || additionalBindings?.has(node.kind);
+    if (binding && node.name && ts.isIdentifier(node.name)) {
       names.add(node.name.text);
     }
     ts.forEachChild(node, visit);

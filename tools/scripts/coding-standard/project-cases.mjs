@@ -1,5 +1,8 @@
 /** 由 check-coding-standard.test.mjs 统一驱动，所有夹具使用真实项目入口。 */
-export const lifecycleCases = [
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+const lifecycleCases = [
   {
     name: '事件配对核对目标、回调和捕获标志，保留一次性订阅与取消信号',
     rule: 'listener-review',
@@ -72,3 +75,17 @@ export const lifecycleCases = [
     expected: [[3, '']],
   },
 ];
+
+export function registerLifecycleCases(projectFixture) {
+  for (const { name, rule, source, expected } of lifecycleCases) {
+    test(`v14 ${name}`, (t) => {
+      const { run } = projectFixture(t, { 'main.ts': source.join('\n') });
+      const { status, unresolved, hints } = run();
+      assert.equal(status, 0, JSON.stringify(unresolved));
+      assert.deepEqual(
+        hints.filter((r) => r.rule === rule).map((r) => [r.line, r.detail]),
+        expected,
+      );
+    });
+  }
+}

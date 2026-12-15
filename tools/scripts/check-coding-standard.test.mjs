@@ -23,7 +23,8 @@ import {
   scan,
 } from './check-coding-standard.mjs';
 import { reviewProject } from './coding-standard/project.mjs';
-import { lifecycleCases } from './coding-standard/project-cases.mjs';
+import { registerLifecycleCases } from './coding-standard/project-cases.mjs';
+import { verifyModuleCli } from './coding-standard/module-cases.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SCRIPT = fileURLToPath(new URL('./check-coding-standard.mjs', import.meta.url));
@@ -312,6 +313,8 @@ test('检查器自身与其测试用同版本规则复验为零硬命中', () =>
     'tools/scripts/coding-standard/bindings.mjs',
     'tools/scripts/coding-standard/lifecycle.mjs',
     'tools/scripts/coding-standard/project-cases.mjs',
+    'tools/scripts/coding-standard/module-cases.mjs',
+    'tools/scripts/coding-standard/module-review.mjs',
   ]) {
     assert.deepEqual(hard(f, readFileSync(`${ROOT}${f}`, 'utf8')), [], f);
   }
@@ -410,6 +413,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
     'layout',
     'project',
     'conventions',
+    'module-review',
     'project-modules',
     'expressions',
     'project-scope',
@@ -444,6 +448,7 @@ test('CLI 在脚本所属的 Git 工作树核对未暂存改名与已提交文�
     ['b.ts'],
   );
   verifyReviewCli(run, cwd, b);
+  verifyModuleCli(run, cwd);
   const path = '中文.ts';
   const invalid = join(cwd, path);
   writeFileSync(invalid, '\uFEFF// 保留 BOM 和合法的替代字符 \uFFFD');
@@ -1984,14 +1989,4 @@ test('v13 类型查询不算实际读取，简写属性引用按值绑定追踪�
   );
 });
 
-for (const { name, rule, source, expected } of lifecycleCases) {
-  test(`v14 ${name}`, (t) => {
-    const { run } = projectFixture(t, { 'main.ts': source.join('\n') });
-    const { status, unresolved, hints } = run();
-    assert.equal(status, 0, JSON.stringify(unresolved));
-    assert.deepEqual(
-      hints.filter((r) => r.rule === rule).map((r) => [r.line, r.detail]),
-      expected,
-    );
-  });
-}
+registerLifecycleCases(projectFixture);
