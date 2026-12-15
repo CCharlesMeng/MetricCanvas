@@ -17,4 +17,4 @@ export type {
   InMemoryDqeDiagnostics
 } from './dqe';
 /** 只出接口:开发期明细的实现在平台侧,不随引擎发布(ADR-0071)。 */
-export type { DqeDevDetail } from './dev-detail';
+export type { DqeDevDetail } from './http-gateway/dev-detail';

@@ -5,7 +5,7 @@ import {
   createInMemoryDqeDiagnostics,
   diagnosticErrorCode,
   recordDqeDiagnostic,
-} from '../src/dqe/diagnostics';
+} from '../src/dqe/http-gateway/diagnostics';
 import {
   cancelledError,
   classifiedFetchError,

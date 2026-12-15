@@ -1,5 +1,5 @@
 import { type EffectiveQuery, isObjectDqeItem, type JsonObject } from '@metriccanvas/page/internal';
-import { dqeTimeoutMs } from '../dqe-timeout';
+import { dqeTimeoutMs } from '../../dqe-timeout';
 import type {
   ColumnCandidateProgress,
   ColumnCandidatesPage,
@@ -8,9 +8,9 @@ import type {
   DataGatewayResult,
   DimensionValuesResult,
   QueryDiagnosticContext,
-} from '../ports';
-import { reportQueryHttpError } from '../query/query-http-error';
-import { requestInterruptionCode } from '../query/query-error';
+} from '../../ports';
+import { reportQueryHttpError } from '../../query/query-http-error';
+import { requestInterruptionCode } from '../../query/query-error';
 import type { DqeDevDetail } from './dev-detail';
 import {
   type DiagnosticCallMeta,
@@ -18,24 +18,24 @@ import {
   diagnosticErrorCode,
   recordDqeDiagnostic,
 } from './diagnostics';
-import { dimensionValuesDqeItem, encodedDqeItem, type SearchEncoder } from './encode';
-import { cancelledError, classifiedFetchError, DqeGatewayError, httpStatusError } from './errors';
-import { type FullQueryCandidatesConfig, fullQueryColumnCandidates } from './full-query-candidates';
-import { objectColumnCandidates } from './object-column-candidates';
-import type { ObjectSortEncoder } from './object-query';
+import { dimensionValuesDqeItem, encodedDqeItem, type SearchEncoder } from '../encode';
+import { cancelledError, classifiedFetchError, DqeGatewayError, httpStatusError } from '../errors';
+import { type FullQueryCandidatesConfig, fullQueryColumnCandidates } from '../full-query-candidates';
+import { objectColumnCandidates } from '../object-column-candidates';
+import type { ObjectSortEncoder } from '../object-query';
 import {
   decodeEncodedColumnCandidates,
   envelopeResults,
   unpackBatchResult,
   unpackDimensionValuesResult,
-} from './response';
-import { EmptyTableQuery } from './table-filters';
+} from '../response';
+import { EmptyTableQuery } from '../table-filters';
 
 export const DEFAULT_DQE_ENDPOINT = '/rest/cdi/cdinl2databuilderservice/v1/dsl/execute';
 
 export interface DqeGatewayConfig {
   /** Shared fixed query for page finalization defaults; executed by the engine once per page instance. */
-  finalizationSource?: import('../finalization/finalization').FinalizationSourceDefinition;
+  finalizationSource?: import('../../finalization/finalization').FinalizationSourceDefinition;
   /** Identity of the transport when it supplies authenticated request context outside headers. */
   finalizationCacheIdentity?: readonly string[];
   /** Explicit fallback for services without original-result DISTINCT; retains all query outputs. */

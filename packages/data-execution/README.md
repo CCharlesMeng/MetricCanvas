@@ -36,7 +36,7 @@ const filledMetadata = await executor.execute(metadata);
 
 ## 读取、取消与导出
 
-`./runtime` 供同步版本的统一运行时接入[读取程序](src/source-program/README.md)、表格视图和具名算子。普通查询、查询结果绑定、组合查询、Node 和完整导出共用 `SourceProgram.read`。统一运行时管理页面订阅和对外发布的数据快照，`TableSession` 持有已提交视图。数据网关的 [DQE 传输](src/dqe/transport.ts)通过 `./dqe` 提供，`@metriccanvas/engine/dqe` 兼容转出同一实现。
+`./runtime` 供同步版本的统一运行时接入[读取程序](src/source-program/README.md)、表格视图和具名算子。普通查询、查询结果绑定、组合查询、Node 和完整导出共用 `SourceProgram.read`。统一运行时管理页面订阅和对外发布的数据快照，`TableSession` 持有已提交视图。数据网关的 [DQE 传输](src/dqe/http-gateway/transport.ts)通过 `./dqe` 提供，`@metriccanvas/engine/dqe` 兼容转出同一实现。
 
 - [查询执行器](src/query-runner.ts)共享在途请求及成功结果。前台查询默认不设并发上限，显式限额仍生效，后台预加载空闲时串行执行。最后一名消费者退出时取消在途请求。
 - 读取被外部取消时，`SourceProgram.read` 抛出关联信号的原始取消原因，停止发布进度和后续快照。消费者主动结束迭代时，读取程序释放本次订阅。启用进度回调不改变这些语义。

@@ -1,7 +1,7 @@
 import type { QueryRowNormalizationWarning } from '@metriccanvas/page/internal';
-import type { QueryDiagnosticContext } from '../ports';
-import { DqeGatewayError } from './errors';
-import { TableFilterConflict } from './table-filters';
+import type { QueryDiagnosticContext } from '../../ports';
+import { DqeGatewayError } from '../errors';
+import { TableFilterConflict } from '../table-filters';
 
 export type DqeDiagnosticStatus = 'success' | 'error';
 

@@ -11,7 +11,7 @@ import {
   type DqeDiagnostics,
   type DqeDiagnosticStatus,
   type InMemoryDqeDiagnostics,
-} from './diagnostics';
+} from './http-gateway/diagnostics';
 import { dimensionValuesDqeItem, effectiveDqeItem } from './encode';
 import { DqeGatewayError, isAbortError } from './errors';
 import { dimensionFilterCandidates } from './filter-candidates';
@@ -23,7 +23,7 @@ import {
   enqueueFetchData,
   fetchColumnCandidatesWithGateway,
   fetchDimensionValuesOnce,
-} from './transport';
+} from './http-gateway/transport';
 
 export {
   createInMemoryDqeDiagnostics,

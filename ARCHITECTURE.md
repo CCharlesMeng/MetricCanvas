@@ -105,7 +105,7 @@ flowchart TB
 2. **改 DQE 请求/响应编码、筛选/定稿/候选异步准备、`pagedJoin` / `pagedUnion`、表格远程视图求值或 `compute` 算子？**
    → 落 `packages/data-execution/src/`（浏览器与 Node 共享，不引入 DOM 或 Svelte）。
 3. **改筛选状态机、URL 参数解析/清理、按需取数裁剪、数据源编排、缓存/竞态或导航意图解析？**
-   → 落 `packages/engine/runtime/src/`（HTTP 传输与网关诊断分别见 [transport.ts](packages/data-execution/src/dqe/transport.ts) 和 [diagnostics.ts](packages/data-execution/src/dqe/diagnostics.ts)）。
+   → 落 `packages/engine/runtime/src/`（HTTP 传输与网关诊断分别见 [transport.ts](packages/data-execution/src/dqe/http-gateway/transport.ts) 和 [diagnostics.ts](packages/data-execution/src/dqe/http-gateway/diagnostics.ts)）。
 4. **改单个组件（表格、图表、指标卡、地图等）的纯展示、格式化、受控语义 HTML 或交互事件上抛？**
    → 落 `packages/engine/widgets/src/`；若为跨组件通用的无领域基础控件，落 `packages/ui/src/`。
 5. **改 `RuntimeView` 挂载装配、分区网格/吸顶布局、筛选控件连接、详情浮层、表格/报告导出或 AI 总结垂直 Module？**
