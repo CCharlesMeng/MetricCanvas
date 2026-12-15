@@ -65,7 +65,11 @@ export function createPlatformNavigation(
     | undefined;
   const guards = new Map<LeaveGuard, () => boolean>();
   const listeners = new Set<(url: URL) => void>();
-  const state = (): { [stateKey]: { instance: string; index: number } } => ({
+  interface NavigationEntry {
+    instance: string;
+    index: number;
+  }
+  const state = (): { [stateKey]: NavigationEntry } => ({
     ...history.state,
     [stateKey]: { instance, index },
   });
@@ -119,7 +123,7 @@ export function createPlatformNavigation(
       if ((!options.skipLeaveGuard && !(await canLeave(next))) || !current()) {
         return false;
       }
-      const entry = history.state?.[stateKey];
+      const entry: NavigationEntry | undefined = history.state?.[stateKey];
       if (entry?.instance === instance) {
         index = entry.index;
       }
@@ -144,7 +148,7 @@ export function createPlatformNavigation(
       return;
     }
     const input = new URL(location.href);
-    const entry = history.state?.[stateKey];
+    const entry: NavigationEntry | undefined = history.state?.[stateKey];
     if (restoration) {
       const expected =
         input.href === restoration.href &&

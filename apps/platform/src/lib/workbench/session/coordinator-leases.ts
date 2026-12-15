@@ -109,7 +109,7 @@ class LanguageLeaseController {
     if (!this.workingCopy || !this.current()) {
       throw Error('本轮页面更新已过期。');
     }
-    const raw = typeof value === 'string' ? JSON.parse(value) : value;
+    const raw: unknown = typeof value === 'string' ? JSON.parse(value) : value;
     const parsed = createCanvasAuthoringDraft(raw);
     if (!parsed.ok) {
       throw Error(parsed.message);

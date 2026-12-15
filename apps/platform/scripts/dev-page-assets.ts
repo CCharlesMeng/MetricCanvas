@@ -74,7 +74,7 @@ async function persist(value: Store): Promise<void> {
   await writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`);
   await rename(temporary, file);
 }
-async function body(request: IncomingMessage): Promise<Record<string, unknown>> {
+async function body(request: AsyncIterable<Buffer>): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = [];
   let bytes = 0;
   for await (const chunk of request) {
@@ -98,7 +98,7 @@ function summary(record: RecordValue): RecordSummary {
   const dimensions = new Set<string>();
   for (const source of Object.values(record.page_metadata_definition.dataSources)) {
     for (const [id, field] of Object.entries(source.fields ?? {})) {
-      const name = typeof field.label === 'string' ? field.label : id;
+      const name: string = typeof field.label === 'string' ? field.label : id;
       if (field.role === 'measure') {
         metrics.add(name);
       } else if (field.role === 'dimension') {
@@ -288,7 +288,7 @@ const server = createServer((request, response): void => {
   // Serialize mutations with reads so a stale base cannot race a successful write.
   writes = writes
     .then((): void | Promise<void> => handleRequest(request, reply))
-    .catch((error): void => {
+    .catch((error: unknown): void => {
       reply.fail(500, 'LOCAL_STORE_ERROR', error instanceof Error ? error.message : String(error));
     });
 });

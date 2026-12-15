@@ -60,7 +60,7 @@ function compatibleLineAxes(props: Props, type: string): boolean {
   if (type !== 'lineChart' || props.dualAxis !== true || !Array.isArray(props.series)) {
     return true;
   }
-  return props.series.every((source, index): boolean => {
+  return props.series.every((source: unknown, index): boolean => {
     const axis = object(source)?.axis;
     return axis === undefined || axis === (index === 0 ? 'primary' : 'secondary');
   });

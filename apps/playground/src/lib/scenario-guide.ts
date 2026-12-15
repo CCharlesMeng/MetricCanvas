@@ -128,7 +128,7 @@ export function isolatedDocument(document: unknown, focus: string): unknown {
   }
   const ids = new Set(selected.map((section): unknown => section.id));
   const anchors = Array.isArray(root.sectionAnchors)
-    ? root.sectionAnchors.filter((anchor): boolean => ids.has(record(anchor).sectionId))
+    ? root.sectionAnchors.filter((anchor: unknown): boolean => ids.has(record(anchor).sectionId))
     : undefined;
   return { ...root, sections: selected, ...(anchors ? { sectionAnchors: anchors } : {}) };
 }

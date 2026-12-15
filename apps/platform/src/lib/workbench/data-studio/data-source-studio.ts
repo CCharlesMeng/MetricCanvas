@@ -54,7 +54,7 @@ const SLOT_LABELS: Record<string, string> = {
 };
 
 function readStringArray(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+  return Array.isArray(value) ? value.filter((item: unknown): item is string => typeof item === 'string') : [];
 }
 
 function componentDisplayTitle(comp: Record<string, unknown>): string {
@@ -196,7 +196,7 @@ function collectComputedFieldIds(rawCompute: unknown): Set<string> {
   if (!Array.isArray(rawCompute)) {
     return ids;
   }
-  for (const raw of rawCompute) {
+  for (const raw of rawCompute as readonly unknown[]) {
     const step = asObject(raw);
     if (!step) {
       continue;
@@ -205,7 +205,7 @@ function collectComputedFieldIds(rawCompute: unknown): Set<string> {
       ids.add(step.output);
     }
     if (Array.isArray(step.values)) {
-      for (const v of step.values) {
+      for (const v of step.values as readonly unknown[]) {
         const out = asObject(v)?.output;
         if (typeof out === 'string' && out) {
           ids.add(out);
@@ -213,7 +213,7 @@ function collectComputedFieldIds(rawCompute: unknown): Set<string> {
       }
     }
     if (Array.isArray(step.columns)) {
-      for (const c of step.columns) {
+      for (const c of step.columns as readonly unknown[]) {
         const out = asObject(c)?.output;
         if (typeof out === 'string' && out) {
           ids.add(out);
@@ -286,7 +286,7 @@ function readFilterItems(dsl: Record<string, unknown>, isObjectQuery: boolean): 
     return [];
   }
   const items: DataSourceFilterItem[] = [];
-  rawList.forEach((raw, index): void => {
+  rawList.forEach((raw: unknown, index): void => {
     const item = asObject(raw);
     if (!item) {
       return;
@@ -299,7 +299,7 @@ function readFilterItems(dsl: Record<string, unknown>, isObjectQuery: boolean): 
     const isParamRef = Boolean(asObject(rawVals)?.param);
     let values: string[];
     if (Array.isArray(rawVals)) {
-      values = rawVals.map((v): string => String(v));
+      values = rawVals.map((v: unknown): string => String(v));
     } else if (!isParamRef && item.value !== undefined) {
       values = [String(item.value)];
     } else {
@@ -390,7 +390,7 @@ function readFormulaItems(rawCompute: unknown, fields: DataSourceFieldItem[]): D
     return [];
   }
   const items: DataSourceFormulaItem[] = [];
-  rawCompute.forEach((raw, computeIndex): void => {
+  rawCompute.forEach((raw: unknown, computeIndex): void => {
     const parsed = parseFormulaItem(raw, computeIndex, fields);
     if (parsed) {
       items.push(parsed);

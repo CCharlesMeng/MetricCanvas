@@ -77,7 +77,7 @@ export async function acquireWorkbenchStylesheet(
       link.dataset.metriccanvasWorkbenchCss = href;
       document.head.appendChild(link);
     }
-    const ready = waitForLink(link, href).catch((error): never => {
+    const ready = waitForLink(link, href).catch((error: unknown): never => {
       if (owned) {
         link.remove();
       }

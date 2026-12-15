@@ -10,7 +10,7 @@ export function createPlaygroundDqeGateway(
   fetchImpl: typeof fetch = fetch,
 ): ReturnType<typeof createInjectedDqeGateway> {
   return createInjectedDqeGateway((async (input, init): Promise<Response> => {
-    const cftk = import.meta.env.DEV ? import.meta.env.PLAYGROUND_CLOUDIOC_CFTK : undefined;
+    const cftk: string | undefined = import.meta.env.DEV ? import.meta.env.PLAYGROUND_CLOUDIOC_CFTK : undefined;
     if (!cftk) {
       return fetchImpl(input, init);
     }

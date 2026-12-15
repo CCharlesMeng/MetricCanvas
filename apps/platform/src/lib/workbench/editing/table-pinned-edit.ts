@@ -49,14 +49,16 @@ function columnPaths(
   if (!Array.isArray(columns)) {
     return [];
   }
-  return columns.flatMap((value, index): Array<{ path: number[]; column: Record<string, unknown> }> => {
-    const column = object(value);
-    const path = [...prefix, index];
-    if (!column) {
-      return [];
-    }
-    return column.kind === 'group' ? columnPaths(column.children, path) : [{ path, column }];
-  });
+  return columns.flatMap(
+    (value: unknown, index): Array<{ path: number[]; column: Record<string, unknown> }> => {
+      const column = object(value);
+      const path = [...prefix, index];
+      if (!column) {
+        return [];
+      }
+      return column.kind === 'group' ? columnPaths(column.children, path) : [{ path, column }];
+    },
+  );
 }
 
 function readPinnedCells(columns: unknown): Record<string, unknown>[] {
@@ -73,7 +75,7 @@ function readAdditionalData(
     return undefined;
   }
   const entries = rawSlots
-    .filter((slot): slot is string => typeof slot === 'string')
+    .filter((slot: unknown): slot is string => typeof slot === 'string')
     .map((slot): readonly [string, unknown] => [slot, data?.[slot]] as const);
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
@@ -150,7 +152,7 @@ function previousPinnedSlots(rawPinned: unknown): string[] {
     slots.push(pinned.data);
   }
   if (Array.isArray(pinned.additionalData)) {
-    for (const slot of pinned.additionalData) {
+    for (const slot of pinned.additionalData as readonly unknown[]) {
       if (typeof slot === 'string') {
         slots.push(slot);
       }

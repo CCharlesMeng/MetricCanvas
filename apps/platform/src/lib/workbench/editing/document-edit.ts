@@ -37,7 +37,7 @@ export type DocumentEditResult =
   | { ok: false; message: string };
 
 /** 只从正式有效 PageDocument 建立创作草稿；外部无效文档不得借草稿层进入。 */
-export function createCanvasAuthoringDraft(document: Record<string, unknown>): DocumentEditResult {
+export function createCanvasAuthoringDraft(document: unknown): DocumentEditResult {
   const normalized = normalizePageDocument(document);
   if (!normalized.ok) {
     return invalidResult(normalized.errors);
@@ -305,7 +305,7 @@ export function locatorOfComponent(
   document: Record<string, unknown>,
   componentId: string,
 ): ComponentLocator | null {
-  const sections = Array.isArray(document.sections) ? document.sections : [];
+  const sections: readonly unknown[] = Array.isArray(document.sections) ? document.sections : [];
   for (const section of sections) {
     const record = recordOf(section);
     if (!record || typeof record.id !== 'string') {
@@ -327,7 +327,7 @@ export function projectCanvasDraft(canvasDocument: Record<string, unknown>): Doc
 
   const pageDocument = jsonClone(canvasDocument);
   if (Array.isArray(pageDocument.sections)) {
-    pageDocument.sections = pageDocument.sections.filter((value): boolean => {
+    pageDocument.sections = pageDocument.sections.filter((value: unknown): boolean => {
       const section = recordOf(value);
       return !section || !Array.isArray(section.components) || section.components.length > 0;
     });
@@ -359,7 +359,7 @@ function parseAuthoringSection(value: unknown): AuthoringDraftSection | null {
     return null;
   }
   const componentIds: string[] = [];
-  for (const componentValue of section.components) {
+  for (const componentValue of section.components as readonly unknown[]) {
     const component = recordOf(componentValue);
     if (!component || typeof component.id !== 'string') {
       return null;
@@ -381,7 +381,7 @@ function authoringSectionsOf(document: Record<string, unknown>): AuthoringDraftS
     return null;
   }
   const result: AuthoringDraftSection[] = [];
-  for (const value of document.sections) {
+  for (const value of document.sections as readonly unknown[]) {
     const parsed = parseAuthoringSection(value);
     if (!parsed) {
       return null;
@@ -417,7 +417,7 @@ function findSection(
   document: Record<string, unknown>,
   sectionId: string,
 ): Record<string, unknown> | null {
-  const sections = Array.isArray(document.sections) ? document.sections : [];
+  const sections: readonly unknown[] = Array.isArray(document.sections) ? document.sections : [];
   for (const section of sections) {
     const record = recordOf(section);
     if (record && record.id === sectionId && Array.isArray(record.components)) {
@@ -429,7 +429,9 @@ function findSection(
 
 function componentIndex(section: Record<string, unknown>, componentId: string): number {
   const components = Array.isArray(section.components) ? section.components : [];
-  return components.findIndex((component): boolean => recordOf(component)?.id === componentId);
+  return components.findIndex(
+    (component: unknown): boolean => recordOf(component)?.id === componentId,
+  );
 }
 
 function findComponent(
@@ -469,7 +471,7 @@ function clearBrokenMetricConnections(
 ): void {
   const neighbors = (document: Record<string, unknown>): Map<string, string> => {
     const result = new Map<string, string>();
-    for (const value of Array.isArray(document.sections) ? document.sections : []) {
+    for (const value of Array.isArray(document.sections) ? document.sections as readonly unknown[] : []) {
       const section = recordOf(value);
       const components = Array.isArray(section?.components) ? section.components.map(recordOf) : [];
       components.forEach((component, index): void => {
@@ -482,9 +484,9 @@ function clearBrokenMetricConnections(
   };
   const oldNeighbors = neighbors(previous);
   const newNeighbors = neighbors(next);
-  for (const value of Array.isArray(next.sections) ? next.sections : []) {
+  for (const value of Array.isArray(next.sections) ? (next.sections as readonly unknown[]) : []) {
     const section = recordOf(value);
-    for (const value of Array.isArray(section?.components) ? section.components : []) {
+    for (const value of Array.isArray(section?.components) ? section.components as readonly unknown[] : []) {
       const component = recordOf(value);
       const layout = recordOf(component?.layout);
       if (

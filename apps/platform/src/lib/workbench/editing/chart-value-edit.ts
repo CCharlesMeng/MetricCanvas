@@ -45,7 +45,7 @@ function positions(type: string, props: Record<string, unknown>): Position[] {
     if (!Array.isArray(entries)) {
       return;
     }
-    entries.forEach((entry, index): void => {
+    entries.forEach((entry: unknown, index): void => {
       const target = object(entry);
       if (target) {
         result.push({
@@ -174,7 +174,7 @@ function appendConstantSeries(
     return '无法增加常量系列';
   }
   const series: Record<string, unknown> = { value: 0, label: `常量 ${props.series.length + 1}` };
-  const explicit = props.series.some((item): boolean => object(item)?.axis !== undefined);
+  const explicit = props.series.some((item: unknown): boolean => object(item)?.axis !== undefined);
   if (explicit) {
     const first = props.series.map(object).find((item): boolean => item?.axis === 'primary');
     series.axis = 'primary';

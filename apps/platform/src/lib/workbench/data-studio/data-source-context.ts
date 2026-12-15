@@ -157,7 +157,7 @@ function pushFieldCandidates(
   if (!Array.isArray(rawList)) {
     return;
   }
-  for (const item of rawList) {
+  for (const item of rawList as readonly unknown[]) {
     if (typeof item !== 'string' || !item.trim()) {
       continue;
     }

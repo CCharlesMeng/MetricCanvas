@@ -57,7 +57,7 @@ export function createReadingRuntimeNavigation(
       }
       void navigation
         .navigate(resolveHref(href), { replaceState: replace })
-        .catch((error): void => console.warn('[MetricCanvas][NAVIGATION_ERROR]', error));
+        .catch((error: unknown): void => console.warn('[MetricCanvas][NAVIGATION_ERROR]', error));
       return true;
     },
     replaceSearch(search, context): void {

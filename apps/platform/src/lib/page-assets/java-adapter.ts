@@ -61,12 +61,13 @@ function supportedFieldsOf(value: unknown): { metrics: string[]; dimensions: str
         return null;
       }
       const result: string[] = [];
-      for (const item of items) {
+      for (const item of items as readonly unknown[]) {
         let label: unknown;
         if (typeof item === 'string') {
           label = item;
         } else if (item && typeof item === 'object') {
-          label = item.label ?? item.name ?? item.id;
+          const field: { label?: unknown; name?: unknown; id?: unknown } = item;
+          label = field.label ?? field.name ?? field.id;
         } else {
           label = null;
         }

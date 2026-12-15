@@ -97,7 +97,7 @@ export function createPlaygroundNavigation(
             await options.visit(value);
           })
           .then(options.onReturnChange)
-          .catch((error): void => console.warn('[MetricCanvas][NAVIGATION_ERROR]', error));
+          .catch((error: unknown): void => console.warn('[MetricCanvas][NAVIGATION_ERROR]', error));
       } else {
         void options.visit(href);
       }

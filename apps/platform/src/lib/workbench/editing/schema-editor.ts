@@ -108,7 +108,7 @@ function isTextValueRef(node: JsonSchemaNode): boolean {
     return true;
   }
   if (Array.isArray(node.allOf)) {
-    return node.allOf.some((item): boolean => {
+    return node.allOf.some((item: unknown): boolean => {
       const ref = asObject(item)?.$ref;
       return ref === '#/definitions/textValue' || ref === '#/definitions/nonEmptyTextValue';
     });
@@ -126,7 +126,7 @@ function classifyScalarSchema(
   if (!node) {
     return null;
   }
-  if (Array.isArray(node.enum) && node.enum.every((v): v is string => typeof v === 'string')) {
+  if (Array.isArray(node.enum) && node.enum.every((v: unknown): v is string => typeof v === 'string')) {
     return {
       key,
       label: businessPropLabel(key),

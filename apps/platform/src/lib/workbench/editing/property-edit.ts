@@ -103,7 +103,9 @@ const object = (value: unknown): Record<string, unknown> | null =>
 
 function exportButtons(props: Record<string, unknown>): Record<string, unknown>[] {
   if (Array.isArray(props.exportButtons)) {
-    return props.exportButtons.map((value): Record<string, unknown> => ({ ...object(value) }));
+    return props.exportButtons.map(
+      (value: unknown): Record<string, unknown> => ({ ...object(value) }),
+    );
   }
   return [
     ...(object(props.pdfExport) ? [{ format: 'pdf', label: '下载 PDF', ...object(props.pdfExport) }] : []),
@@ -153,7 +155,7 @@ export function propertyControls(
     addExportControls(props);
   }
   if (type === 'barChart' || type === 'lineChart') {
-    (Array.isArray(props.series) ? props.series : []).forEach((series, index): number =>
+    (Array.isArray(props.series) ? props.series : []).forEach((series: unknown, index): number =>
       controls.push({
         id: `series-${index}`,
         label: `系列 ${index + 1} 标签`,
@@ -165,7 +167,7 @@ export function propertyControls(
   }
   if (type === 'metricCard') {
     for (const rows of ['rows', 'secondaryRows'] as const) {
-      (Array.isArray(props[rows]) ? props[rows] : []).forEach((row, index): void => {
+      (Array.isArray(props[rows]) ? props[rows] : []).forEach((row: unknown, index): void => {
         for (const field of ['label', 'context', 'unit'] as const) {
           controls.push({
             id: `${rows}-${index}-${field}`,
@@ -184,7 +186,7 @@ export function propertyControls(
       if (!Array.isArray(columns)) {
         return;
       }
-      columns.forEach((column, index): void => {
+      columns.forEach((column: unknown, index): void => {
         const value = object(column);
         const indices = [...prefix, index];
         if (value?.kind === 'group') {

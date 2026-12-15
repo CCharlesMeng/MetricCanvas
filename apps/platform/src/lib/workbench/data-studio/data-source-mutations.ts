@@ -114,7 +114,7 @@ function computeReferencesField(compute: unknown[], fieldId: string, ignoreIndex
     if (Array.isArray(step.measures) && step.measures.includes(fieldId)) {
       return true;
     }
-    if (Array.isArray(step.keys) && step.keys.some((k): boolean => asObject(k)?.local === fieldId)) {
+    if (Array.isArray(step.keys) && step.keys.some((k: unknown): boolean => asObject(k)?.local === fieldId)) {
       return true;
     }
   }
@@ -126,7 +126,7 @@ function valueContainsFieldId(value: unknown, fieldId: string): boolean {
     return true;
   }
   if (Array.isArray(value)) {
-    return value.some((item): boolean => valueContainsFieldId(item, fieldId));
+    return value.some((item: unknown): boolean => valueContainsFieldId(item, fieldId));
   }
   const obj = asObject(value);
   if (!obj) {

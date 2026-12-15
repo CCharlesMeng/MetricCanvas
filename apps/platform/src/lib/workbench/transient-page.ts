@@ -57,11 +57,11 @@ export function workbenchPageViewModel(document: Record<string, unknown>): Workb
   const dataSources = isRecord(document.dataSources) ? document.dataSources : {};
   const sections = Array.isArray(document.sections) ? document.sections : [];
 
-  const components: PageComponentView[] = sections.flatMap((section): PageComponentView[] => {
+  const components: PageComponentView[] = sections.flatMap((section: unknown): PageComponentView[] => {
     if (!isRecord(section) || !Array.isArray(section.components)) {
       return [];
     }
-    return section.components.flatMap((component): PageComponentView[] => {
+    return section.components.flatMap((component: unknown): PageComponentView[] => {
       if (!isRecord(component) || typeof component.id !== 'string' || typeof component.type !== 'string') {
         return [];
       }
@@ -104,11 +104,11 @@ function adHocFormulasOf(dataSources: Record<string, unknown>): string[] {
     if (!Array.isArray(dslList)) {
       continue;
     }
-    for (const item of dslList) {
+    for (const item of dslList as readonly unknown[]) {
       if (!isRecord(item) || !Array.isArray(item.output_metrics)) {
         continue;
       }
-      for (const metric of item.output_metrics) {
+      for (const metric of item.output_metrics as readonly unknown[]) {
         if (isRecord(metric) && typeof metric.formula === 'string') {
           formulas.push(metric.formula);
         }

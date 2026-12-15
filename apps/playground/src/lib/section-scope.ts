@@ -12,7 +12,7 @@ function collectStrings(value: unknown, targets: Set<string>, out: Set<string>):
     return;
   }
   if (Array.isArray(value)) {
-    for (const item of value) {
+    for (const item of value as readonly unknown[]) {
       collectStrings(item, targets, out);
     }
     return;
@@ -76,7 +76,7 @@ function collectReferencedIds(
 
 function collectConsumedParamIds(value: unknown, out: Set<string>): void {
   if (Array.isArray(value)) {
-    for (const item of value) {
+    for (const item of value as readonly unknown[]) {
       collectConsumedParamIds(item, out);
     }
     return;
@@ -108,7 +108,8 @@ function filterParamArray(items: unknown, usedTokens: Set<string>): unknown[] {
     return [];
   }
   return items.filter(
-    (item): boolean => isRecord(item) && typeof item.id === 'string' && usedTokens.has(item.id),
+    (item: unknown): boolean =>
+      isRecord(item) && typeof item.id === 'string' && usedTokens.has(item.id),
   );
 }
 
@@ -145,12 +146,12 @@ function pruneSectionGroups(groups: unknown, keptSectionIds: Set<string>): Plain
     return [];
   }
   const result: PlainRecord[] = [];
-  for (const group of groups) {
+  for (const group of groups as readonly unknown[]) {
     if (!isRecord(group) || !Array.isArray(group.sectionIds)) {
       continue;
     }
     const ids = group.sectionIds.filter(
-      (id): id is string => typeof id === 'string' && keptSectionIds.has(id),
+      (id: unknown): id is string => typeof id === 'string' && keptSectionIds.has(id),
     );
     if (ids.length > 0) {
       result.push({ ...group, sectionIds: ids });
@@ -243,13 +244,14 @@ export function scopeDocumentToSections(
   }
 
   const sections = document.sections.filter(
-    (section): boolean => isRecord(section) && typeof section.id === 'string' && requested.has(section.id),
+    (section: unknown): section is PlainRecord =>
+      isRecord(section) && typeof section.id === 'string' && requested.has(section.id),
   );
   if (sections.length === 0) {
     return document;
   }
 
-  const keptSectionIds = new Set(sections.map((section): string => String((section as PlainRecord).id)));
+  const keptSectionIds = new Set(sections.map((section): string => String(section.id)));
   const keptDetailViews = filterDetailViews(document.detailViews, sections);
   const keptGroups =
     'sectionGroups' in document ? pruneSectionGroups(document.sectionGroups, keptSectionIds) : [];
