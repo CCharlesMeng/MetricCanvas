@@ -35,7 +35,7 @@
     undoWorkbenchEdit,
     type PageAuthoringWorkbenchProps,
   } from './workbench/workbench-actions';
-  import { buildWorkbenchCoordinator, mountWorkbenchSession } from './workbench/workbench-session';
+  import { buildWorkbenchCoordinator, mountWorkbenchSession } from './workbench/session/mount-workbench';
   import { WorkbenchStore } from './workbench/workbench-store.svelte';
 
   const services = usePlatformServices();

@@ -1,40 +1,40 @@
-import { installWorkbench, type WorkbenchLifetime } from './workbench-lifetime';
+import { installWorkbench, type WorkbenchLifetime } from '../workbench-lifetime';
 import { canonicalizeJson } from '@metriccanvas/page';
 import {
   type DialogueAdapter,
   type ReadSavedDraft,
   unavailableDraftReader,
-} from '../dialogue/port';
-import type { PlatformServices } from '../integration/services';
-import type { createAuthoringLanguage, LanguagePort } from './ai-bridge/authoring-language';
+} from '../../dialogue/port';
+import type { PlatformServices } from '../../integration/services';
+import type { createAuthoringLanguage, LanguagePort } from '../ai-bridge/authoring-language';
 import {
   createAuthoringLanguageRecovery,
   type TrustedLanguageRecoveryPort,
-} from './ai-bridge/authoring-language-recovery';
+} from '../ai-bridge/authoring-language-recovery';
 import {
   createAuthoringPublication,
   type HumanConfirmationPort,
   type PublicationPort,
-} from './publishing/authoring-publication';
+} from '../publishing/authoring-publication';
 import {
   createInlineParameterPublication,
   type ParameterSourcePort,
-} from './publishing/inline-parameter-publication';
+} from '../publishing/inline-parameter-publication';
 import {
   createParameterInstanceSession,
   type ParameterInstancePort,
-} from './publishing/parameter-instance';
-import { previewParameterPage } from './publishing/preview-parameter-page';
-import { type AuthoringPort, createAuthoringCoordinator } from './session/authoring-coordinator';
-import { createIndexedAuthoringStorage } from './session/authoring-storage';
-import type { DurableAuthoringState, StableSavePort } from './session/authoring-sync';
-import { registerWorkbenchGuards } from './workbench-guards';
-import { setupWorkbenchDialogueAndListeners } from './workbench-listeners';
-import { registerWorkbenchShortcuts } from './workbench-shortcut-bindings';
-import type { WorkbenchStore } from './workbench-store.svelte';
+} from '../publishing/parameter-instance';
+import { previewParameterPage } from '../publishing/preview-parameter-page';
+import { type AuthoringPort, createAuthoringCoordinator } from './authoring-coordinator';
+import { createIndexedAuthoringStorage } from './authoring-storage';
+import type { DurableAuthoringState, StableSavePort } from './authoring-sync';
+import { registerWorkbenchGuards } from '../workbench-guards';
+import { setupWorkbenchDialogueAndListeners } from '../workbench-listeners';
+import { registerWorkbenchShortcuts } from '../workbench-shortcut-bindings';
+import type { WorkbenchStore } from '../workbench-store.svelte';
 
-export { flushWorkbenchActiveInput, scrollComponentIntoView } from './workbench-dom';
-export { CLOUD_NAVIGATION_NOTICE } from './workbench-guards';
+export { flushWorkbenchActiveInput, scrollComponentIntoView } from '../workbench-dom';
+export { CLOUD_NAVIGATION_NOTICE } from '../workbench-guards';
 export {
   isDraftTitleBound,
   type ParameterInstanceViewState,
@@ -44,7 +44,7 @@ export {
   readSelectedFieldRows,
   readSelectedSpan,
   type SelectedFieldRow,
-} from './workbench-store.svelte';
+} from '../workbench-store.svelte';
 
 export interface WorkbenchMountContext {
   store: WorkbenchStore;

@@ -17,7 +17,7 @@ import {
   mountWorkbenchSession,
   scrollComponentIntoView,
   type WorkbenchMountContext,
-} from '../../src/lib/workbench/workbench-session';
+} from '../../src/lib/workbench/session/mount-workbench';
 import { WorkbenchStore } from '../../src/lib/workbench/workbench-store.svelte';
 import documentFixture from './fixtures/document-edit.json';
 

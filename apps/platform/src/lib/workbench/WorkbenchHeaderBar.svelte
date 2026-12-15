@@ -6,7 +6,7 @@
   import type { AuthoringSnapshot, DraftRef } from './session/authoring-coordinator';
   import type { CanvasAuthoringDraft } from './editing/document-edit';
   import type { WorkbenchPageViewModel } from './transient-page';
-  import { readMetaTitle } from './workbench-session';
+  import { readMetaTitle } from './session/mount-workbench';
 
   let {
     previewOpen,
