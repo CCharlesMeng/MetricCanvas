@@ -114,7 +114,7 @@ function resolveBreakpointTargets(
     },
     {
       suffix: '/PlatformRoot.svelte',
-      statement: /^[ \t]*untrack\s*\(\s*\(\s*\)\s*=>\s*setContext\s*\(/gm,
+      statement: /^[ \t]*untrack\s*\(\s*\(\s*\)\s*:\s*PlatformServices\s*=>\s*setContext\s*\(\s*PLATFORM_CONTEXT\s*,\s*services\s*\)/gm,
     },
   ];
   return specs.map(
