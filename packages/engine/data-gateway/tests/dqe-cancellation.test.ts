@@ -5,7 +5,8 @@ afterEach(() => vi.useRealTimers());
 import type { EffectiveQuery, JsonObject } from '@metriccanvas/page/internal';
 import { createDqeGateway, createInMemoryDqeDiagnostics, DqeGatewayError } from '../src/index';
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = (): Promise<unknown> =>
+  new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
 function numberQuery(metric: string): EffectiveQuery {
   return {
@@ -43,7 +44,9 @@ function hangingUpstream(): { fetchImpl: typeof fetch; requests: UpstreamRequest
   const fetchImpl = ((_input: unknown, init?: RequestInit): Promise<Response> =>
     new Promise<Response>((resolve, reject): void => {
       const signal = init?.signal ?? undefined;
-      signal?.addEventListener('abort', (): void => reject(new DOMException('请求已中止', 'AbortError')));
+      signal?.addEventListener('abort', (): void =>
+        reject(new DOMException('请求已中止', 'AbortError')),
+      );
       requests.push({
         dslList: (JSON.parse(String(init?.body)) as { dsl_list: unknown[] }).dsl_list,
         signal,
@@ -61,7 +64,7 @@ function captured(promise: Promise<unknown>): Promise<unknown> {
     (): never => {
       throw new Error('该查询必须被取消');
     },
-    (cause: unknown) => cause,
+    (cause: unknown): unknown => cause,
   );
 }
 

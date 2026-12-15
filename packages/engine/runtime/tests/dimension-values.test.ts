@@ -9,6 +9,7 @@ import {
   dimensionValuesSnapshot,
   type DimensionValuesSnapshots,
 } from '../src/dimension-values';
+import { requiredFixture } from './required-fixture';
 
 interface Deferred {
   resolve(result: DimensionValuesResult): void;
@@ -115,7 +116,7 @@ describe('筛选候选值加载器', (): void => {
 
   it('数据网关未声明候选值能力时维度直接不可用,不发起请求', (): void => {
     const loader = createDimensionValuesLoader({
-      async fetchData() {
+      async fetchData(): Promise<{ rows: never[] }> {
         return { rows: [] };
       },
     });
@@ -264,7 +265,10 @@ it('ancestor draft cannot reuse an old ready grandchild while sibling candidates
     { id: 'b', type: 'dimension', dimension: 'department', dependsOn: 'a' },
     { id: 'c', type: 'dimension', dimension: 'office', dependsOn: 'b' },
   ];
-  const value = (dimension: string, selected: string) => ({
+  const value = (
+    dimension: string,
+    selected: string,
+  ): { type: 'dimension'; dimension: string; values: string[] } => ({
     type: 'dimension' as const,
     dimension,
     values: [selected],
@@ -317,7 +321,9 @@ it('ancestor draft cannot reuse an old ready grandchild while sibling candidates
           state.candidate(
             declaration.id,
             receipt.status,
-            receipt.status === 'ready' ? receipt.candidates.map((item): string => item.value) : undefined,
+            receipt.status === 'ready'
+              ? receipt.candidates.map((item): string => item.value)
+              : undefined,
           );
         }
       }
@@ -347,14 +353,16 @@ it('ancestor draft cannot reuse an old ready grandchild while sibling candidates
   expect(state.blocked().has('c')).toBe(true);
   const pending = calls.slice(3);
   expect(pending.map((call): string => call.dimension).sort()).toEqual(['department', 'office']);
-  pending
-    .find((call): boolean => call.dimension === 'department')!
-    .deferred.resolve({ kind: 'values', candidates: [{ value: 'same', label: 'same' }] });
+  requiredFixture(
+    pending.find((call): boolean => call.dimension === 'department'),
+    'department request',
+  ).deferred.resolve({ kind: 'values', candidates: [{ value: 'same', label: 'same' }] });
   await settled();
   expect(state.blocked().has('c')).toBe(true);
-  pending
-    .find((call): boolean => call.dimension === 'office')!
-    .deferred.resolve({ kind: 'values', candidates: [{ value: 'same', label: 'same' }] });
+  requiredFixture(
+    pending.find((call): boolean => call.dimension === 'office'),
+    'office request',
+  ).deferred.resolve({ kind: 'values', candidates: [{ value: 'same', label: 'same' }] });
   await settled();
   expect([...state.blocked()]).toEqual([]);
   gates.length = 0;

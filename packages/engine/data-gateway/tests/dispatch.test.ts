@@ -34,7 +34,11 @@ function adapterSpy(dimensionValues?: DimensionValuesResult): AdapterSpy {
     fetchDataCalls: [],
     dimensionCalls: [],
     gateway: {
-      async fetchData(query, diagnosticContext, signal) {
+      async fetchData(
+        query,
+        diagnosticContext,
+        signal,
+      ): Promise<{ rows: Array<{ region: string; revenue: number }>; totalCount: number }> {
         spy.fetchDataCalls.push({
           query,
           ...(diagnosticContext ? { diagnosticContext } : {}),
@@ -45,7 +49,10 @@ function adapterSpy(dimensionValues?: DimensionValuesResult): AdapterSpy {
       // 候选值能力可选:未提供结果的适配器不声明该端口。
       ...(dimensionValues
         ? {
-            async fetchDimensionValues(dimension: string, options?: { signal?: AbortSignal }): Promise<DimensionValuesResult> {
+            async fetchDimensionValues(
+              dimension: string,
+              options?: { signal?: AbortSignal },
+            ): Promise<DimensionValuesResult> {
               spy.dimensionCalls.push({
                 dimension,
                 ...(options?.signal ? { signal: options.signal } : {}),
@@ -92,7 +99,7 @@ describe('数据网关按 language 分发注册点', (): void => {
 
     const rejection = await gateway.fetchData(outside).then(
       (): undefined => undefined,
-      (cause: unknown) => cause,
+      (cause: unknown): unknown => cause,
     );
 
     expect(rejection).toBeInstanceOf(DqeGatewayError);
@@ -150,7 +157,7 @@ describe('数据网关按 language 分发注册点', (): void => {
   it('候选值查询失败按结构化查询错误分类原样拒绝', async (): Promise<void> => {
     const gateway = createDataGateway({
       dqe: {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           return { rows: [] };
         },
         async fetchDimensionValues(): Promise<never> {
@@ -161,7 +168,7 @@ describe('数据网关按 language 分发注册点', (): void => {
 
     const rejection = await gateway.fetchDimensionValues('区域').then(
       (): undefined => undefined,
-      (cause: unknown) => cause,
+      (cause: unknown): unknown => cause,
     );
     expect(rejection).toBeInstanceOf(DqeGatewayError);
     expect((rejection as DqeGatewayError).code).toBe('DQE_TIMEOUT');

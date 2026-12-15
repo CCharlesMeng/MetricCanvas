@@ -29,7 +29,8 @@ import { createFilterState } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import type { DataGateway, RuntimeDataGateway } from '../src/ports';
 
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+const flush = (): Promise<unknown> =>
+  new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
 function queryPage(withCandidateFilter = false): Page {
   return {
@@ -129,7 +130,7 @@ describe('orchestrator 错误分类与诊断保留', (): void => {
       };
 
       const gateway: DataGateway = {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           return { rows: [] };
         },
       };
@@ -158,7 +159,7 @@ describe('orchestrator 错误分类与诊断保留', (): void => {
       };
 
       const gateway: DataGateway = {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[] }> {
           return { rows: [] };
         },
       };
@@ -178,7 +179,7 @@ describe('orchestrator 错误分类与诊断保留', (): void => {
 
   it('筛选候选校验失败时保留原始 DQE 错误码与诊断消息', async (): Promise<void> => {
     const gateway: RuntimeDataGateway = {
-      async fetchData() {
+      async fetchData(): Promise<{ rows: never[] }> {
         return { rows: [] };
       },
       async fetchDimensionValues(): Promise<never> {

@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { assert, afterEach, describe, expect, it, vi } from 'vitest';
 import type { EffectiveQuery, JsonObject, JsonValue } from '@metriccanvas/page/internal';
 import { createDqeGateway, createInMemoryDqeDiagnostics } from '../src/index';
 
@@ -152,7 +152,8 @@ describe('查询诊断默认不保留业务数据行(issue #47)', (): void => {
       .fetchData(sentinelQuery(), { pageId: 'na-customers', dataSourceIds: ['na-count'] })
       .then(
         (): undefined => undefined,
-        (cause: unknown) => cause as { code: string; message: string; detail?: unknown },
+        (cause: unknown): { code: string; message: string; detail?: unknown } =>
+          cause as { code: string; message: string; detail?: unknown },
       );
 
     expect(caught).toMatchObject({ code: 'DQE_FIELD_MAPPING_ERROR' });
@@ -163,7 +164,8 @@ describe('查询诊断默认不保留业务数据行(issue #47)', (): void => {
       errorCode: 'DQE_FIELD_MAPPING_ERROR',
     });
     expect(JSON.stringify(diagnostics.records())).not.toContain(SENTINEL);
-    expect(JSON.stringify({ message: caught!.message, detail: caught!.detail })).not.toContain(
+    assert.isDefined(caught);
+    expect(JSON.stringify({ message: caught.message, detail: caught.detail })).not.toContain(
       SENTINEL,
     );
     for (const spy of spies) {
@@ -187,7 +189,8 @@ describe('查询诊断默认不保留业务数据行(issue #47)', (): void => {
 
     const caught = await gateway.fetchData(sentinelQuery()).then(
       (): undefined => undefined,
-      (cause: unknown) => cause as { code: string; message: string; detail?: unknown },
+      (cause: unknown): { code: string; message: string; detail?: unknown } =>
+        cause as { code: string; message: string; detail?: unknown },
     );
     expect(caught).toMatchObject({
       code: 'DQE_ENVELOPE_ERROR',
@@ -198,7 +201,8 @@ describe('查询诊断默认不保留业务数据行(issue #47)', (): void => {
       errorCode: 'DQE_ENVELOPE_ERROR',
     });
     expect(JSON.stringify(diagnostics.records())).not.toContain(SENTINEL);
-    expect(JSON.stringify({ message: caught!.message, detail: caught!.detail })).not.toContain(
+    assert.isDefined(caught);
+    expect(JSON.stringify({ message: caught.message, detail: caught.detail })).not.toContain(
       SENTINEL,
     );
   });
@@ -222,10 +226,12 @@ describe('查询诊断默认不保留业务数据行(issue #47)', (): void => {
 
     const caught = await gateway.fetchData(sentinelQuery()).then(
       (): undefined => undefined,
-      (cause: unknown) => cause as { code: string; message: string; detail?: unknown },
+      (cause: unknown): { code: string; message: string; detail?: unknown } =>
+        cause as { code: string; message: string; detail?: unknown },
     );
     expect(caught).toMatchObject({ code: 'DQE_ROW_CONTRACT_ERROR' });
-    expect(JSON.stringify({ message: caught!.message, detail: caught!.detail })).not.toContain(
+    assert.isDefined(caught);
+    expect(JSON.stringify({ message: caught.message, detail: caught.detail })).not.toContain(
       SENTINEL,
     );
   });
@@ -257,12 +263,13 @@ describe('查询诊断默认不保留业务数据行(issue #47)', (): void => {
 
 describe('开发期明细通道的注入点(实现在平台侧,ADR-0071)', (): void => {
   it('网关把生效 DQE 项原样交给注入的记录器,执行 id 与查询诊断同源', async (): Promise<void> => {
-    const recorded: { executionId: string; effectiveItem: JsonValue }[] = [];
+    const recorded: Array<{ executionId: string; effectiveItem: JsonValue }> = [];
     const diagnostics = createInMemoryDqeDiagnostics();
     const gateway = createDqeGateway({
       diagnostics,
       devDetail: {
-        record: (executionId, effectiveItem): number => recorded.push({ executionId, effectiveItem }),
+        record: (executionId, effectiveItem): number =>
+          recorded.push({ executionId, effectiveItem }),
       },
       fetchImpl: (async (): Promise<Response> => successResponse()) as typeof fetch,
     });

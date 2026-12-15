@@ -30,9 +30,20 @@ import __m_example_2 from '../../../page/fixtures/contract-valid/conditional-com
 import { createPageDataExecutor as __m_createPageDataExecutor_2 } from '@metriccanvas/data-execution';
 import { readFileSync } from 'node:fs';
 import { type RuntimeDataGateway } from '../src';
+import { requiredFixture } from './required-fixture';
+
+interface FixtureBatch<T> {
+  rows: T[];
+  totalCount: number;
+}
+
+interface FixtureGateway<T> {
+  fetchData(query: EffectiveQuery): Promise<FixtureBatch<T>>;
+}
 
 describe('conditional-query-demand', (): void => {
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 10));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 10));
   function fixture(): Page {
     const parsed = parsePage(structuredClone(example));
     if (!parsed.ok) {
@@ -53,21 +64,23 @@ describe('conditional-query-demand', (): void => {
     filters.subscribe((next): Map<string, FilterValue> => (values = new Map(next)))();
     return { declarations: page.filters ?? [], filters: values };
   }
-  function rows(query: EffectiveQuery) {
+  function rows(query: EffectiveQuery): Array<{ name: string }> {
     return [
       {
         name: '合成对象',
         ...Object.fromEntries(
           Object.entries(query.fieldMappings)
             .filter(([id]): boolean => id !== 'name')
-            .map(([id]) => [id, 10]),
+            .map(([id]): [string, number] => [id, 10]),
         ),
       },
     ];
   }
-  function gateway(requests: EffectiveQuery[]) {
+  function gateway(requests: EffectiveQuery[]): FixtureGateway<{ name: string }> {
     return {
-      async fetchData(query: EffectiveQuery) {
+      async fetchData(
+        query: EffectiveQuery,
+      ): Promise<{ rows: Array<{ name: string }>; totalCount: number }> {
         requests.push(structuredClone(query));
         return { rows: rows(query), totalCount: 1 };
       },
@@ -129,7 +142,10 @@ describe('conditional-query-demand', (): void => {
     if (trend.source.type !== 'query') {
       throw Error('query expected');
     }
-    trend.source.query.body!.dsl_list[0].order = { order_by_field: 'rate', type: 'desc' };
+    requiredFixture(trend.source.query.body, 'query body').dsl_list[0].order = {
+      order_by_field: 'rate',
+      type: 'desc',
+    };
     expect(presentationQuerySources(page, input).get('trend')).toEqual(trend);
     page.dataSources.records.compute = [
       {
@@ -182,7 +198,7 @@ describe('conditional-query-demand', (): void => {
       throw Error('table expected');
     }
     table.props.columns.forEach(
-      (column) =>
+      (column): { filter: string; part: 'value'; op: 'eq'; value: true } =>
         (column.visibleWhen = { filter: 'show-detail', part: 'value', op: 'eq', value: true }),
     );
     const chart = page.sections[0].components[1];
@@ -190,7 +206,7 @@ describe('conditional-query-demand', (): void => {
       throw Error('chart expected');
     }
     chart.props.series.forEach(
-      (series) =>
+      (series): { filter: string; part: 'value'; op: 'eq'; value: true } =>
         (series.visibleWhen = { filter: 'show-detail', part: 'value', op: 'eq', value: true }),
     );
     const stream = orchestrate(page, gateway(requests), filters);
@@ -213,16 +229,20 @@ describe('conditional-query-demand', (): void => {
     const filters = state();
     const requests: EffectiveQuery[] = [];
     let finish:
-      | ((value: { rows: { name: string; score: number }[]; totalCount: number }) => void)
+      | ((value: { rows: Array<{ name: string; score: number }>; totalCount: number }) => void)
       | undefined;
     let oldSignal: AbortSignal | undefined;
     let latest = new Map<string, DataSnapshot>();
     const port = {
-      async fetchData(query: EffectiveQuery, _diagnostics?: unknown, signal?: AbortSignal) {
+      async fetchData(
+        query: EffectiveQuery,
+        _diagnostics?: unknown,
+        signal?: AbortSignal,
+      ): Promise<{ rows: Array<{ name: string }>; totalCount: number }> {
         requests.push(query);
         if ('score' in query.fieldMappings && !finish) {
           oldSignal = signal;
-          return new Promise<{ rows: { name: string; score: number }[]; totalCount: number }>(
+          return new Promise<{ rows: Array<{ name: string; score: number }>; totalCount: number }>(
             (resolve) => (finish = resolve),
           );
         }
@@ -230,12 +250,17 @@ describe('conditional-query-demand', (): void => {
       },
     };
     const stream = orchestrate(page, port, filters);
-    const dispose = stream.subscribe((value): Map<string, DataSnapshot> => (latest = new Map(value)));
+    const dispose = stream.subscribe(
+      (value): Map<string, DataSnapshot> => (latest = new Map(value)),
+    );
     await flush();
     filters.write('show-detail', { type: 'boolean', value: false });
     await flush();
     expect(oldSignal?.aborted).toBe(true);
-    finish!({ rows: [{ name: '迟到旧值', score: 999 }], totalCount: 1 });
+    requiredFixture(
+      finish,
+      'pending request completion',
+    )({ rows: [{ name: '迟到旧值', score: 999 }], totalCount: 1 });
     await flush();
     filters.write('show-detail', { type: 'boolean', value: true });
     await flush();
@@ -306,7 +331,10 @@ describe('conditional-query-demand', (): void => {
   it('one-shot execution skips hidden-only sources and never persists a partial initial', async (): Promise<void> => {
     const page = fixture();
     const requests: EffectiveQuery[] = [];
-    page.filters!.find((filter): boolean => filter.id === 'show-detail')!.default = false;
+    requiredFixture(
+      page.filters?.find((filter): boolean => filter.id === 'show-detail'),
+      'show-detail',
+    ).default = false;
     const output = await createPageDataExecutor({ gateway: gateway(requests) }).execute(page);
     expect(requests).toHaveLength(2);
     expect(output.dataSources.trend.source).not.toHaveProperty('initial');
@@ -328,7 +356,10 @@ describe('conditional-query-demand', (): void => {
     chart.props.series.push({ field: 'alias' });
     expect(presentationQuerySources(page, context(filters, page)).get('trend')).toEqual(source);
     chart.props.series.pop();
-    source.source.query.filterBindings!['metric-range'] = { target: 'numberRange', metric: 'rate' };
+    requiredFixture(source.source.query.filterBindings, 'filter bindings')['metric-range'] = {
+      target: 'numberRange',
+      metric: 'rate',
+    };
     expect(presentationQuerySources(page, context(filters, page)).get('trend')).toEqual(source);
   });
 
@@ -351,9 +382,11 @@ describe('conditional-query-demand', (): void => {
     if (source.source.type !== 'query') {
       throw Error('query expected');
     }
-    source.source.query.body!.dsl_list[0].order = { limit: 1 };
+    requiredFixture(source.source.query.body, 'query body').dsl_list[0].order = { limit: 1 };
     const port = {
-      async fetchData(query: EffectiveQuery) {
+      async fetchData(
+        query: EffectiveQuery,
+      ): Promise<{ rows: Array<{ name: string }>; totalCount: number }> {
         requests.push(query);
         return { rows: rows(query), totalCount: 3 };
       },
@@ -366,7 +399,11 @@ describe('conditional-query-demand', (): void => {
     filters.write('show-detail', { type: 'boolean', value: false });
     await flush();
     expect(stream.getQueryView('records')?.pageIndex).toBe(1);
-    expect(requests.filter((query) => query.pagination).at(-1)?.pagination).toMatchObject({
+    expect(
+      requests
+        .filter((query): { offset: number; limit: number } | undefined => query.pagination)
+        .at(-1)?.pagination,
+    ).toMatchObject({
       offset: 1,
       limit: 1,
     });
@@ -418,23 +455,27 @@ describe('conditional-query-demand', (): void => {
     hidden.id = 'hidden-table';
     hidden.data = { main: 'hidden-records' };
     hidden.props.columns.forEach(
-      (column) =>
+      (column): { filter: string; part: 'value'; op: 'eq'; value: true } =>
         (column.visibleWhen = { filter: 'show-detail', part: 'value', op: 'eq', value: true }),
     );
     page.dataSources['hidden-records'] = structuredClone(page.dataSources.records);
     page.sections[0].components = [table, hidden];
     let signal: AbortSignal | undefined;
     let finish:
-      | ((value: { rows: { name: string; amount: number }[]; totalCount: number }) => void)
+      | ((value: { rows: Array<{ name: string; amount: number }>; totalCount: number }) => void)
       | undefined;
     let calls = 0;
     const stream = orchestrate(
       page,
       {
-        async fetchData(_query, _diagnostics, nextSignal) {
+        async fetchData(
+          _query,
+          _diagnostics,
+          nextSignal,
+        ): Promise<{ rows: Array<{ name: string; amount: number }>; totalCount: number }> {
           calls++;
           signal = nextSignal;
-          return new Promise<{ rows: { name: string; amount: number }[]; totalCount: number }>(
+          return new Promise<{ rows: Array<{ name: string; amount: number }>; totalCount: number }>(
             (resolve) => (finish = resolve),
           );
         },
@@ -446,7 +487,10 @@ describe('conditional-query-demand', (): void => {
     expect(calls).toBe(1);
     filters.write('show-detail', { type: 'boolean', value: false });
     expect(signal?.aborted).toBe(false);
-    finish!({ rows: [{ name: '合成对象', amount: 10 }], totalCount: 1 });
+    requiredFixture(
+      finish,
+      'pending request completion',
+    )({ rows: [{ name: '合成对象', amount: 10 }], totalCount: 1 });
     await flush();
     expect(stream.captureRawSnapshots().get('records')).toMatchObject({ status: 'ready' });
     dispose();
@@ -459,14 +503,12 @@ describe('conditional-query-demand', (): void => {
     if (source.source.type !== 'query') {
       throw Error('query expected');
     }
-    const metrics = source.source.query.body!.dsl_list[0].output_metrics;
-    source.source.query.body!.dsl_list[0].output_metrics = [
-      'sales',
-      { metric_name: 'rate', formula: 'sales / target' },
-    ];
+    const dsl = requiredFixture(source.source.query.body, 'query body').dsl_list[0];
+    const metrics = dsl.output_metrics;
+    dsl.output_metrics = ['sales', { metric_name: 'rate', formula: 'sales / target' }];
     expect(presentationQuerySources(page, context(filters, page)).get('trend')).toEqual(source);
-    source.source.query.body!.dsl_list[0].output_metrics = metrics;
-    source.source.query.filterBindings!['period'] = {
+    dsl.output_metrics = metrics;
+    requiredFixture(source.source.query.filterBindings, 'filter bindings')['period'] = {
       target: 'time',
       periodComparison: { kind: 'previousYear' },
     };
@@ -514,7 +556,8 @@ describe('conditional-compute-demand', (): void => {
   const example = __m_example_2;
   const createPageDataExecutor = __m_createPageDataExecutor_2;
   const now = new Date('2026-11-13T04:00:00Z');
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 20));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 20));
   function fixture(): Page {
     const parsed = parsePage(structuredClone(example));
     if (!parsed.ok) {
@@ -535,9 +578,14 @@ describe('conditional-compute-demand', (): void => {
       ),
     };
   }
-  function gateway(requests: EffectiveQuery[], failure?: string) {
+  function gateway(
+    requests: EffectiveQuery[],
+    failure?: string,
+  ): FixtureGateway<Record<string, string | number>> {
     return {
-      async fetchData(query: EffectiveQuery) {
+      async fetchData(
+        query: EffectiveQuery,
+      ): Promise<{ rows: Array<{ [k: string]: string | number }>; totalCount: number }> {
         requests.push(query);
         const metrics = query.body.dsl_list[0].output_metrics ?? [];
         if (failure && Array.isArray(metrics) && metrics.includes(failure)) {
@@ -546,7 +594,10 @@ describe('conditional-compute-demand', (): void => {
         const row = Object.fromEntries(
           Object.entries(query.fieldMappings)
             .filter(([, field]): boolean => 'queryField' in field)
-            .map(([id, field]) => [id, field.role === 'dimension' ? '合成组织' : 10]),
+            .map(([id, field]): [string, string | number] => [
+              id,
+              field.role === 'dimension' ? '合成组织' : 10,
+            ]),
         );
         return { rows: [row], totalCount: 1 };
       },
@@ -565,7 +616,9 @@ describe('conditional-compute-demand', (): void => {
     const requests: EffectiveQuery[] = [];
     let snapshots = new Map<string, DataSnapshot>();
     const stream = orchestrate(page, gateway(requests), filters, undefined, undefined, { now });
-    const dispose = stream.subscribe((value): Map<string, DataSnapshot> => (snapshots = new Map(value)));
+    const dispose = stream.subscribe(
+      (value): Map<string, DataSnapshot> => (snapshots = new Map(value)),
+    );
     for (const mode of ['month', 'quarter', 'year'] as const) {
       requests.length = 0;
       filters.write('period', period(mode));
@@ -620,7 +673,7 @@ describe('conditional-compute-demand', (): void => {
     page.sections[1].components.pop();
     page.dataSources.trend.fields.derived = { type: 'number', role: 'measure' };
     page.dataSources.trend.compute = [
-      ...page.dataSources.trend.compute!,
+      ...requiredFixture(page.dataSources.trend.compute, 'trend computation'),
       { op: 'sumFields', fields: ['change-quarter'], output: 'derived', onMissing: 'null' },
     ];
     const sources = presentationQuerySources(page, {
@@ -733,18 +786,26 @@ describe('conditional-compute-demand', (): void => {
     const port = gateway(requests);
     let oldSignal: AbortSignal | undefined;
     let finish:
-      | ((value: { rows: { name: string; value: number }[]; totalCount: number }) => void)
+      | ((value: { rows: Array<{ name: string; value: number }>; totalCount: number }) => void)
       | undefined;
     let latest = new Map<string, DataSnapshot>();
     const stream = orchestrate(
       page,
       {
-        async fetchData(query, diagnostics, signal) {
+        async fetchData(
+          query,
+          diagnostics,
+          signal,
+        ): Promise<
+          | FixtureBatch<Record<string, string | number>>
+          | FixtureBatch<{ name: string; value: number }>
+        > {
           if (diagnostics?.dataSourceIds?.includes('change-month') && !finish) {
             oldSignal = signal;
-            return new Promise<{ rows: { name: string; value: number }[]; totalCount: number }>(
-              (resolve) => (finish = resolve),
-            );
+            return new Promise<{
+              rows: Array<{ name: string; value: number }>;
+              totalCount: number;
+            }>((resolve) => (finish = resolve));
           }
           return port.fetchData(query);
         },
@@ -754,12 +815,17 @@ describe('conditional-compute-demand', (): void => {
       undefined,
       { now },
     );
-    const dispose = stream.subscribe((value): Map<string, DataSnapshot> => (latest = new Map(value)));
+    const dispose = stream.subscribe(
+      (value): Map<string, DataSnapshot> => (latest = new Map(value)),
+    );
     await flush();
     filters.write('period', period('quarter'));
     await flush();
     expect(oldSignal?.aborted).toBe(true);
-    finish!({ rows: [{ name: '迟到旧组织', value: 999 }], totalCount: 1 });
+    requiredFixture(
+      finish,
+      'pending request completion',
+    )({ rows: [{ name: '迟到旧组织', value: 999 }], totalCount: 1 });
     await flush();
     expect(latest.get('trend')).toMatchObject({
       status: 'ready',
@@ -843,7 +909,10 @@ describe('conditional-compute-demand', (): void => {
       type: 'timeRange',
       ...resolvePeriodSelection({ mode: 'last12Months' }, now, 'date'),
     });
-    const table = page.sections[1].components.find((component) => component.type === 'table')!;
+    const table = requiredFixture(
+      page.sections[1].components.find((component) => component.type === 'table'),
+      'table',
+    );
     table.props.columns.push({ title: '付费同比', field: 'paidChange' });
     const program = createSourceProgram(page, { gateway: gateway([]), now });
     try {
@@ -908,14 +977,14 @@ describe('optional-region-startup', (): void => {
     );
     const calls: EffectiveQuery[] = [];
     const gateway: RuntimeDataGateway = {
-      async fetchData(query) {
+      async fetchData(query): Promise<{ rows: never[]; totalCount: number }> {
         calls.push(query);
         return { rows: [], totalCount: 0 };
       },
     };
     const stop = orchestrate(page, gateway, state).subscribe((): void => {});
     try {
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       const dimensions = calls.map((query) => query.body.dsl_list[0].output_dims);
       expect(dimensions).toContainEqual(['地区部']);
       expect(dimensions).toContainEqual(['代表处']);
@@ -925,7 +994,10 @@ describe('optional-region-startup', (): void => {
   });
 
   it('does not gate an empty optional tree on candidate availability, but still gates a selected node', (): void => {
-    const declaration = businessPage().filters!.find((filter): boolean => filter.id === 'region')!;
+    const declaration = requiredFixture(
+      businessPage().filters?.find((filter): boolean => filter.id === 'region'),
+      'region',
+    );
     const state = createFilterState(undefined, [declaration], new Map(), { candidates: true });
     for (const status of ['loading', 'empty', 'error', 'unavailable', 'denied'] as const) {
       state.candidate('region', status);

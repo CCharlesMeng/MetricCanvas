@@ -118,7 +118,8 @@ describe('DQE 数据网关真实 HTTP 集成', (): void => {
       (): never => {
         throw new Error('拒答信封必须拒绝');
       },
-      (cause: unknown) => cause as { code: string; message: string; detail?: unknown },
+      (cause: unknown): { code: string; message: string; detail?: unknown } =>
+        cause as { code: string; message: string; detail?: unknown },
     );
 
     expect(caught).toMatchObject({
@@ -150,24 +151,30 @@ describe('DQE 数据网关真实 HTTP 集成', (): void => {
     // 语义面声明的维度取值域(闭集)确定性返回,声明顺序即输出顺序。
     await expect(gateway.fetchDimensionValues('客户级别')).resolves.toEqual({
       kind: 'values',
-      candidates: ['卓越', '战略', '核心', '成长'].map((value) => ({
-        value,
-        label: value,
-      })),
+      candidates: ['卓越', '战略', '核心', '成长'].map(
+        (value): { value: string; label: string } => ({
+          value,
+          label: value,
+        }),
+      ),
     });
     await expect(gateway.fetchDimensionValues('区域')).resolves.toEqual({
       kind: 'values',
-      candidates: ['华东', '华南', '华北', '西南', '华中', '东北', '西北'].map((value) => ({
-        value,
-        label: value,
-      })),
+      candidates: ['华东', '华南', '华北', '西南', '华中', '东北', '西北'].map(
+        (value): { value: string; label: string } => ({
+          value,
+          label: value,
+        }),
+      ),
     });
     const iocDimensions = {
       'cloud-class': [{ value: '公有云', label: '公有云' }],
-      'project-initiation-level': ['L1', 'L2', 'L3', 'L4'].map((value) => ({
-        value,
-        label: value,
-      })),
+      'project-initiation-level': ['L1', 'L2', 'L3', 'L4'].map(
+        (value): { value: string; label: string } => ({
+          value,
+          label: value,
+        }),
+      ),
       'geo-pc-code': [
         { value: 'R05', label: '欧洲' },
         { value: 'TBD-APAC', label: '亚太' },

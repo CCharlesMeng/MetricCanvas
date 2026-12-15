@@ -6,7 +6,8 @@ import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway } from '../src/ports';
 
 describe('cancel-stale-queries', (): void => {
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
   interface GatewayCall {
     query: EffectiveQuery;
@@ -35,7 +36,10 @@ describe('cancel-stale-queries', (): void => {
     });
   }
 
-  function dimension(name: string, values: string[]) {
+  function dimension(
+    name: string,
+    values: string[],
+  ): { readonly type: 'dimension'; readonly dimension: string; readonly values: string[] } {
     return { type: 'dimension', dimension: name, values } as const;
   }
 
@@ -197,8 +201,8 @@ describe('cancel-stale-queries', (): void => {
       const filters = createFilterState();
       const pushes: PageDataSnapshots[] = [];
       const diagnostic = vi.spyOn(console, 'error');
-      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe((value): number =>
-        pushes.push(value),
+      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe(
+        (value): number => pushes.push(value),
       );
       try {
         const manual = new AbortController();
@@ -228,8 +232,8 @@ describe('cancel-stale-queries', (): void => {
       const { gateway, calls } = controllableGateway();
       const filters = createFilterState();
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe((value): number =>
-        pushes.push(value),
+      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe(
+        (value): number => pushes.push(value),
       );
 
       expect(calls).toHaveLength(1);
@@ -255,7 +259,9 @@ describe('cancel-stale-queries', (): void => {
         totalCount: 1,
       });
       // 已取消请求按 DQE_CANCELLED 拒绝,但不得成为用户可见错误:全程无 error 快照。
-      expect(pushes.every((snapshot): boolean => snapshot.get('alpha')?.status !== 'error')).toBe(true);
+      expect(pushes.every((snapshot): boolean => snapshot.get('alpha')?.status !== 'error')).toBe(
+        true,
+      );
       unsubscribe();
     });
 
@@ -263,8 +269,8 @@ describe('cancel-stale-queries', (): void => {
       const { gateway, calls } = controllableGateway();
       const filters = createFilterState();
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe((value): number =>
-        pushes.push(value),
+      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe(
+        (value): number => pushes.push(value),
       );
 
       filters.write('fa', dimension('product', ['手机']));
@@ -299,8 +305,8 @@ describe('cancel-stale-queries', (): void => {
       const { gateway, calls } = controllableGateway();
       const filters = createFilterState();
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe((value): number =>
-        pushes.push(value),
+      const unsubscribe = orchestrate(singleSourcePage(), gateway, filters).subscribe(
+        (value): number => pushes.push(value),
       );
 
       calls[0].resolve({ rows: [{ amount: 1 }], totalCount: 1 });
@@ -329,8 +335,8 @@ describe('cancel-stale-queries', (): void => {
       const { gateway, calls } = controllableGateway();
       const filters = createFilterState();
       const pushes: PageDataSnapshots[] = [];
-      const unsubscribe = orchestrate(twoSourcePage(), gateway, filters).subscribe((value): number =>
-        pushes.push(value),
+      const unsubscribe = orchestrate(twoSourcePage(), gateway, filters).subscribe(
+        (value): number => pushes.push(value),
       );
 
       expect(calls).toHaveLength(2);
@@ -509,7 +515,7 @@ describe('snapshot-stream', (): void => {
     it('无数据组件页面同步推送空 Map，且不访问数据网关', (): void => {
       let calls = 0;
       const gateway: DataGateway = {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: never[]; totalCount: number }> {
           calls++;
           return { rows: [], totalCount: 0 };
         },
@@ -549,7 +555,7 @@ describe('snapshot-stream', (): void => {
     it('编排器保持冷流，多订阅者共享同一会话', async (): Promise<void> => {
       let calls = 0;
       const gateway: DataGateway = {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: Array<{ gmv: number }>; totalCount: number }> {
           calls++;
           return { rows: [{ gmv: 5 }], totalCount: 1 };
         },
@@ -607,7 +613,7 @@ describe('snapshot-stream', (): void => {
       const first: unknown[] = [];
       const second: unknown[] = [];
       stream.subscribe((value): number => first.push(value));
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       stream.subscribe((value): number => second.push(value));
 
       expect(calls).toBe(1);
@@ -618,14 +624,17 @@ describe('snapshot-stream', (): void => {
     it('仅被关联数据引用的数据源也会执行', async (): Promise<void> => {
       let calls = 0;
       const stream = orchestrate(summaryPage(false), {
-        async fetchData() {
+        async fetchData(): Promise<{
+          rows: Array<{ office: string; missing: number }>;
+          totalCount: number;
+        }> {
           calls += 1;
           return { rows: [{ office: '华东', missing: 3 }], totalCount: 1 };
         },
       });
       const pushes: Array<ReadonlyMap<string, unknown>> = [];
       stream.subscribe((value): number => pushes.push(value));
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
       expect(calls).toBe(1);
       expect(pushes.at(-1)?.get('inspection-progress')).toEqual({
@@ -638,13 +647,16 @@ describe('snapshot-stream', (): void => {
     it('普通组件和 AI 总结共享同一数据源时只执行一次', async (): Promise<void> => {
       let calls = 0;
       const stream = orchestrate(summaryPage(true), {
-        async fetchData() {
+        async fetchData(): Promise<{
+          rows: Array<{ office: string; missing: number }>;
+          totalCount: number;
+        }> {
           calls += 1;
           return { rows: [{ office: '华东', missing: 3 }], totalCount: 1 };
         },
       });
       stream.subscribe((): void => {});
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       expect(calls).toBe(1);
     });
   });
@@ -824,7 +836,7 @@ describe('dqe-orchestration', (): void => {
         snapshots.push(value),
       );
 
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       unsubscribe();
 
       expect(received).toHaveLength(1);

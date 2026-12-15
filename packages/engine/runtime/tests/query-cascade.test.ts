@@ -3,6 +3,8 @@ import { applyComputation, resolveQueryResultInputs } from '@metriccanvas/data-e
 import { type Page, parsePage } from '@metriccanvas/page';
 import {
   type DataRow,
+  type Component,
+  type QueryResultBinding,
   type EffectiveQuery,
   type DataSnapshot,
   type Row,
@@ -12,6 +14,21 @@ import { prepareExportSnapshots } from '../src/export-snapshots';
 import { createFilterState, initialFilterValues } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway, type DataGatewayResult } from '../src/ports';
+import { requiredFixture } from './required-fixture';
+
+interface QueryCall {
+  id: string;
+  query: EffectiveQuery;
+  signal?: AbortSignal;
+  resolve(value: DataGatewayResult): void;
+  reject(error: Error): void;
+}
+interface QueryHarness {
+  calls: QueryCall[];
+  filters: ReturnType<typeof createFilterState>;
+  stream: ReturnType<typeof orchestrate>;
+  stop: () => void;
+}
 
 describe('query-cascade', (): void => {
   const base = 'project-efficiency-bottom5';
@@ -30,7 +47,8 @@ describe('query-cascade', (): void => {
     }
     return result.page;
   };
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   const projects = (id = 'A'): DataRow[] => [
     {
       'commerce-id': id,
@@ -43,19 +61,13 @@ describe('query-cascade', (): void => {
     { 'commerce-id': id, 'stage-name': '代表处SDT', 'decision-time': 0, 'decision-count': 10 },
     { 'commerce-id': id, 'stage-name': '地区部SDT', 'decision-time': null, 'decision-count': 2 },
   ];
-  function harness(page = fixture()) {
-    const calls: Array<{
-      id: string;
-      query: EffectiveQuery;
-      signal?: AbortSignal;
-      resolve(value: DataGatewayResult): void;
-      reject(error: Error): void;
-    }> = [];
+  function harness(page = fixture()): QueryHarness & { state: () => PageDataSnapshots } {
+    const calls: QueryCall[] = [];
     const gateway: DataGateway = {
       fetchData(query, context, signal): Promise<DataGatewayResult> {
         return new Promise((resolve, reject): number =>
           calls.push({
-            id: context!.dataSourceIds![0],
+            id: requiredFixture(context?.dataSourceIds?.[0], 'request source ID'),
             query,
             signal,
             resolve,
@@ -85,7 +97,7 @@ describe('query-cascade', (): void => {
         p,
         {
           async fetchData(_query, context): Promise<never> {
-            calls.push(context!.dataSourceIds![0]);
+            calls.push(requiredFixture(context?.dataSourceIds?.[0], 'request source ID'));
             throw Object.assign(new Error('unavailable'), { code: 'DQE_FORBIDDEN' });
           },
         },
@@ -203,7 +215,7 @@ describe('query-cascade', (): void => {
       if (source.type !== 'query') {
         throw new Error('query');
       }
-      source.query.resultBindings![0].maxValues = 1;
+      requiredFixture(source.query.resultBindings, 'result bindings')[0].maxValues = 1;
       expect(resolveQueryResultInputs(p.dataSources[detail], raw, sources).status).toBe('terminal');
     });
     it('resolves multiple inputs using AND, empty short-circuit and error precedence', (): void => {
@@ -213,8 +225,9 @@ describe('query-cascade', (): void => {
       if (source.type !== 'query') {
         throw new Error('query');
       }
-      source.query.resultBindings!.push({
-        ...source.query.resultBindings![0],
+      const bindings = requiredFixture(source.query.resultBindings, 'result bindings');
+      bindings.push({
+        ...bindings[0],
         source: 'other',
         queryField: 'other-id',
       });
@@ -255,8 +268,8 @@ describe('query-cascade', (): void => {
       const controller = new AbortController();
       const ids: string[] = [];
       const gateway: DataGateway = {
-        async fetchData(_query, context) {
-          ids.push(context!.dataSourceIds![0]);
+        async fetchData(_query, context): Promise<{ rows: DataRow[]; totalCount: number }> {
+          ids.push(requiredFixture(context?.dataSourceIds?.[0], 'request source ID'));
           controller.abort();
           return { rows: projects(), totalCount: 1 };
         },
@@ -309,7 +322,10 @@ describe('query-cascade', (): void => {
       const otherDetail = `${detail}-copy`;
       p.dataSources[otherMain] = structuredClone(p.dataSources[base]);
       p.dataSources[otherDetail] = structuredClone(p.dataSources[detail]);
-      const join = p.dataSources[otherMain].compute![0];
+      const join = requiredFixture(
+        p.dataSources[otherMain].compute,
+        'p.dataSources[otherMain].compute',
+      )[0];
       if (join.op !== 'joinAggregate') {
         throw new Error('join');
       }
@@ -318,7 +334,7 @@ describe('query-cascade', (): void => {
       if (q.type !== 'query') {
         throw new Error('query');
       }
-      q.query.resultBindings![0].source = otherMain;
+      requiredFixture(q.query.resultBindings, 'result bindings')[0].source = otherMain;
       const component = structuredClone(p.sections[0].components[0]);
       component.id = 'copy-table';
       component.data = { main: otherMain };
@@ -412,8 +428,8 @@ describe('query-cascade', (): void => {
       h.stop();
       const received: Array<{ id: string; query: EffectiveQuery }> = [];
       const gateway: DataGateway = {
-        async fetchData(query, context) {
-          const id = context!.dataSourceIds![0];
+        async fetchData(query, context): Promise<{ rows: DataRow[]; totalCount: number }> {
+          const id = requiredFixture(context?.dataSourceIds?.[0], 'request source ID');
           received.push({ id, query });
           return id === base
             ? { rows: projects('FRESH'), totalCount: 99 }
@@ -472,20 +488,15 @@ describe('query-result-where', (): void => {
     project('LOW', 0),
     project('CLOSED', 3000000, '结束'),
   ];
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-  function harness(page = fixture()) {
-    const calls: Array<{
-      id: string;
-      query: EffectiveQuery;
-      signal?: AbortSignal;
-      resolve(value: DataGatewayResult): void;
-      reject(error: Error): void;
-    }> = [];
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
+  function harness(page = fixture()): QueryHarness & { snapshots: () => PageDataSnapshots } {
+    const calls: QueryCall[] = [];
     const gateway: DataGateway = {
       fetchData(query, context, signal): Promise<DataGatewayResult> {
         return new Promise((resolve, reject): number =>
           calls.push({
-            id: context!.dataSourceIds![0],
+            id: requiredFixture(context?.dataSourceIds?.[0], 'request source ID'),
             query,
             signal,
             resolve,
@@ -506,14 +517,18 @@ describe('query-result-where', (): void => {
       snapshots: (): PageDataSnapshots => snapshots,
     };
   }
-  function binding(page: Page, id = 'details-high') {
+  function binding(page: Page, id = 'details-high'): QueryResultBinding {
     const source = page.dataSources[id].source;
     if (source.type !== 'query') {
       throw Error('query');
     }
-    return source.query.resultBindings![0];
+    return requiredFixture(source.query.resultBindings, 'result bindings')[0];
   }
-  function resolve(page: Page, input: DataRow[], totalCount = input.length) {
+  function resolve(
+    page: Page,
+    input: DataRow[],
+    totalCount = input.length,
+  ): ReturnType<typeof resolveQueryResultInputs> {
     const raw = new Map<string, DataSnapshot>([
       ['projects', { status: 'ready', rows: input, totalCount }],
     ]);
@@ -644,8 +659,8 @@ describe('query-result-where', (): void => {
         project('CLOSED', 5e6, '结束'),
       ];
       const gateway: DataGateway = {
-        async fetchData(query, context) {
-          const id = context!.dataSourceIds![0];
+        async fetchData(query, context): Promise<{ rows: DataRow[]; totalCount: number }> {
+          const id = requiredFixture(context?.dataSourceIds?.[0], 'request source ID');
           received.push({ id, query });
           return id === 'projects'
             ? { rows: fresh, totalCount: 3 }
@@ -684,10 +699,12 @@ describe('query-result-where', (): void => {
       throw Error('query');
     }
     delete source.resultScope;
-    source.query.body!.dsl_list[0].order = { offset: 0, limit: 2 };
+    requiredFixture(source.query.body, 'query body').dsl_list[0].order = { offset: 0, limit: 2 };
     const table = p.sections
-      .flatMap((section) => section.components)
-      .find((component): boolean => component.type === 'table' && component.data.main === 'projects');
+      .flatMap((section): Component[] => section.components)
+      .find(
+        (component): boolean => component.type === 'table' && component.data.main === 'projects',
+      );
     if (table?.type !== 'table') {
       throw Error('table');
     }
@@ -695,7 +712,7 @@ describe('query-result-where', (): void => {
     return p;
   }
 
-  it('sort invalidation follows branches, waits for joined inputs, propagates further and preserves unrelated queries', async (): Promise<void> => {
+  function branchedQueryFixture(): Page {
     const p = pagedFixture();
     const prototype = p.dataSources['details-high'];
     const joined = structuredClone(prototype);
@@ -734,12 +751,15 @@ describe('query-result-where', (): void => {
       },
     ];
     delete unrelated.source.query.resultBindings;
-    unrelated.source.query.body!.dsl_list[0].order = { order_by_field: '独立', type: 'asc' };
+    requiredFixture(unrelated.source.query.body, 'query body').dsl_list[0].order = {
+      order_by_field: '独立',
+      type: 'asc',
+    };
     p.dataSources.joined = joined;
     p.dataSources.next = next;
     p.dataSources.unrelated = unrelated;
     const table = p.sections
-      .flatMap((section) => section.components)
+      .flatMap((section): Component[] => section.components)
       .find((component) => component.type === 'table');
     if (!table) {
       throw Error('table');
@@ -748,8 +768,13 @@ describe('query-result-where', (): void => {
       { ...structuredClone(table), id: 'next-table', data: { main: 'next' } },
       { ...structuredClone(table), id: 'unrelated-table', data: { main: 'unrelated' } },
     );
-    const h = harness(p);
-    const call = (id: string) => h.calls.filter((c): boolean => c.id === id).at(-1)!;
+    return p;
+  }
+
+  it('sort invalidation follows branches, waits for joined inputs, propagates further and preserves unrelated queries', async (): Promise<void> => {
+    const h = harness(branchedQueryFixture());
+    const call = (id: string): QueryCall =>
+      requiredFixture(h.calls.filter((c): boolean => c.id === id).at(-1), `request ${id}`);
     call('unrelated').resolve({ rows: [{ 'project-id': 'STABLE', score: 1 }], totalCount: 1 });
     call('projects').resolve({ rows: [project('HIGH', 2e6), project('LOW', 0)], totalCount: 80 });
     await flush();
@@ -810,10 +835,13 @@ describe('query-result-where', (): void => {
       throw Error('query');
     }
     delete source.resultScope;
-    source.query.body!.dsl_list[0].order = { offset: 0, limit: 1 };
+    requiredFixture(source.query.body, 'query body').dsl_list[0].order = { offset: 0, limit: 1 };
     const table = p.sections
-      .flatMap((section) => section.components)
-      .find((component): boolean => component.type === 'table' && component.data.main === 'details-high');
+      .flatMap((section): Component[] => section.components)
+      .find(
+        (component): boolean =>
+          component.type === 'table' && component.data.main === 'details-high',
+      );
     if (table?.type !== 'table') {
       throw Error('table');
     }
@@ -901,7 +929,9 @@ describe('query-modes', (): void => {
         values: ['opportunities'],
       });
       await vi.waitFor((): void => expect(calls).toHaveLength(4));
-      expect(calls.slice(0, 2).every((call): boolean | undefined => call.signal?.aborted)).toBe(true);
+      expect(calls.slice(0, 2).every((call): boolean | undefined => call.signal?.aborted)).toBe(
+        true,
+      );
       for (const call of calls.slice(2)) {
         call.resolve({
           rows: isTrend(call.query)
@@ -922,7 +952,7 @@ describe('query-modes', (): void => {
           totalCount: 1,
         });
       }
-      await new Promise((resolve) => setTimeout(resolve, 0));
+      await new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
       expect(snapshots.at(-1)?.get('amount-total')).toMatchObject({
         status: 'ready',
         rows: [{ amount: 2430000 }],

@@ -18,6 +18,7 @@ import { type DataGateway, type DataGatewayResult } from '../src/ports';
 import raw from '../../../page/fixtures/contract-valid/table-child-keyless.json';
 import { createKeylessChildPreview } from '../../../../apps/playground/fixtures/child-keyless';
 import { createRowExpansionController } from '../src/table/expansion';
+import { requiredFixture } from './required-fixture';
 
 describe('table-session', (): void => {
   it('commits once, resets pages on conditions and isolates stale correction', (): void => {
@@ -55,7 +56,10 @@ describe('table-session', (): void => {
     const table = createTableSession({ pageIndex: 0, pageSize: 20, sort: [], predicates: [] });
     expect(
       table.setHeaders({
-        name: { mode: 'select', values: Array.from({ length: 1200 }, (_, index): string => String(index)) },
+        name: {
+          mode: 'select',
+          values: Array.from({ length: 1200 }, (_, index): string => String(index)),
+        },
       }),
     ).toBe(true);
     const predicate = table.snapshot().predicates[0];
@@ -64,9 +68,10 @@ describe('table-session', (): void => {
 });
 
 describe('automatic-table-pagination', (): void => {
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
-  const rows = (offset = 0, count = 20) =>
-    Array.from({ length: count }, (_, index) => ({
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
+  const rows = (offset = 0, count = 20): Array<{ name: string; value: number }> =>
+    Array.from({ length: count }, (_, index): { name: string; value: number } => ({
       name: `row-${offset + index}`,
       value: offset + index,
     }));
@@ -128,7 +133,9 @@ describe('automatic-table-pagination', (): void => {
       const page = fixture();
       const before = JSON.stringify(page);
       const stream = orchestrate(page, {
-        async fetchData(query) {
+        async fetchData(
+          query,
+        ): Promise<{ rows: Array<{ name: string; value: number }>; totalCount: number }> {
           received.push(query);
           const offset = query.pagination?.offset ?? 0;
           return { rows: rows(offset, Math.min(20, 714 - offset)), totalCount: 714 };
@@ -158,7 +165,9 @@ describe('automatic-table-pagination', (): void => {
     it('activates after the first dynamic result without fetching the first page twice', async (): Promise<void> => {
       const received: EffectiveQuery[] = [];
       const stream = orchestrate(fixture(false), {
-        async fetchData(query) {
+        async fetchData(
+          query,
+        ): Promise<{ rows: Array<{ name: string; value: number }>; totalCount: number }> {
           received.push(query);
           return { rows: rows(query.pagination?.offset ?? 0), totalCount: 1000 };
         },
@@ -180,7 +189,9 @@ describe('automatic-table-pagination', (): void => {
       const stream = orchestrate(
         page,
         {
-          async fetchData(query) {
+          async fetchData(
+            query,
+          ): Promise<{ rows: Array<{ name: string; value: number }>; totalCount: number }> {
             received.push(query);
             if (received.length === 3) {
               throw new Error('page failed');
@@ -240,10 +251,10 @@ describe('automatic-table-pagination', (): void => {
         throw Error('fixture');
       }
       if (mode === 'missing-total') {
-        delete source.source.initial!.totalCount;
+        delete requiredFixture(source.source.initial, 'source.source.initial').totalCount;
       }
       if (mode === 'complete') {
-        source.source.initial!.totalCount = 20;
+        requiredFixture(source.source.initial, 'source.source.initial').totalCount = 20;
       }
       if (mode === 'computed') {
         source.compute = [
@@ -256,11 +267,16 @@ describe('automatic-table-pagination', (): void => {
         ];
       }
       if (mode === 'offset') {
-        source.source.query.body!.dsl_list[0].order = { offset: 20, limit: 20 };
+        requiredFixture(source.source.query.body, 'query body').dsl_list[0].order = {
+          offset: 20,
+          limit: 20,
+        };
       }
       const received: EffectiveQuery[] = [];
       const stream = orchestrate(page, {
-        async fetchData(query) {
+        async fetchData(
+          query,
+        ): Promise<{ rows: Array<{ name: string; value: number }>; totalCount: number }> {
           received.push(query);
           return { rows: rows(), totalCount: 714 };
         },
@@ -306,14 +322,14 @@ describe('table-column-visibility', (): void => {
     const { page, table } = fixture();
     const before = structuredClone(page);
     const model = tableColumnPresentation(page, table, {
-      declarations: page.filters!,
+      declarations: requiredFixture(page.filters, 'page.filters'),
       filters: filters('summary'),
     });
     expect(model.component.props.columns).toHaveLength(1);
     expect(model.search).toMatchObject({ fields: ['name', 'owner'] });
     expect(page).toEqual(before);
     const empty = tableColumnPresentation(page, table, {
-      declarations: page.filters!,
+      declarations: requiredFixture(page.filters, 'page.filters'),
       filters: filters('none'),
     });
     expect(empty.component.props.columns).toEqual([]);
@@ -327,7 +343,7 @@ describe('table-column-visibility', (): void => {
       (view): number => changes.push(view),
     );
     const model = tableColumnPresentation(page, table, {
-      declarations: page.filters!,
+      declarations: requiredFixture(page.filters, 'page.filters'),
       filters: filters('summary'),
     });
     session.reconcileColumns(model);
@@ -404,7 +420,7 @@ describe('table-column-visibility', (): void => {
     session.setPage(1);
     const generation = session.generation;
     const model = tableColumnPresentation(page, table, {
-      declarations: page.filters!,
+      declarations: requiredFixture(page.filters, 'page.filters'),
       filters: filters('summary'),
     });
     expect(session.reconcileColumns(model)).toBe(false);
@@ -415,7 +431,8 @@ describe('table-column-visibility', (): void => {
 });
 
 describe('table-column-query', (): void => {
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   function fixture(): Page {
     return {
       schemaVersion: '6.62',
@@ -480,7 +497,9 @@ describe('table-column-query', (): void => {
     const stream = orchestrate(
       page,
       {
-        async fetchData(query) {
+        async fetchData(
+          query,
+        ): Promise<{ rows: Array<{ name: string; amount: number }>; totalCount: number }> {
           requests.push(structuredClone(query));
           return { rows: [{ name: 'A', amount: 1 }], totalCount: 1 };
         },
@@ -519,19 +538,23 @@ describe('table-column-query', (): void => {
 });
 
 describe('progressive-columns', (): void => {
-  const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const turn = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
   it('keeps partial rows out of execution snapshots and discards a late prior-page supplement', async (): Promise<void> => {
     const parsed = parsePage(document);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
-    const section = parsed.page.sections.find((item): boolean => item.id === 'paged-join-on-demand')!;
+    const section = requiredFixture(
+      parsed.page.sections.find((item): boolean => item.id === 'paged-join-on-demand'),
+      'paged-join-on-demand',
+    );
     const scoped = { ...parsed.page, sections: [section] };
-    const pending: {
+    const pending: Array<{
       resolve(result: DataGatewayResult): void;
       result: Promise<DataGatewayResult>;
-    }[] = [];
+    }> = [];
     const preview = createPagedJoinPreview();
     const gateway: DataGateway = {
       fetchData(query): Promise<DataGatewayResult> {
@@ -581,10 +604,15 @@ describe('progressive-columns', (): void => {
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
-    const calls: { id: string; resolve(result: DataGatewayResult): void }[] = [];
+    const calls: Array<{ id: string; resolve(result: DataGatewayResult): void }> = [];
     const gateway: DataGateway = {
       fetchData(_query, context): Promise<DataGatewayResult> {
-        return new Promise((resolve): number => calls.push({ id: context!.dataSourceIds![0], resolve }));
+        return new Promise((resolve): number =>
+          calls.push({
+            id: requiredFixture(context?.dataSourceIds?.[0], 'request source ID'),
+            resolve,
+          }),
+        );
       },
     };
     const stream = orchestrate(parsed.page, gateway);
@@ -603,19 +631,20 @@ describe('progressive-columns', (): void => {
     expect(partial?.snapshot.rows[0]['project-name']).toBe('项目');
     expect(partial?.snapshot.rows[0]['rep-office-count']).toBeNull();
     expect(partial?.pendingFields).toContain('rep-office-count');
-    calls
-      .find((call): boolean => call.id !== main)!
-      .resolve({
-        rows: [
-          {
-            'commerce-id': 'A',
-            'stage-name': '代表处SDT',
-            'decision-time': 0,
-            'decision-count': 10,
-          },
-        ],
-        totalCount: 1,
-      });
+    requiredFixture(
+      calls.find((call): boolean => call.id !== main),
+      'secondary request',
+    ).resolve({
+      rows: [
+        {
+          'commerce-id': 'A',
+          'stage-name': '代表处SDT',
+          'decision-time': 0,
+          'decision-count': 10,
+        },
+      ],
+      totalCount: 1,
+    });
     await turn();
     expect(snapshots.get(main)?.status).toBe('ready');
     stop();
@@ -623,18 +652,25 @@ describe('progressive-columns', (): void => {
 });
 
 describe('child-row-key-optional', (): void => {
-  function setup(declared = false) {
+  function setup(declared = false): {
+    controller: ReturnType<typeof createRowExpansionController>;
+    row: { 'row-id': number; 'region-id': string; 'region-name': string; amount: number };
+  } {
     const document = structuredClone(raw);
     const parsed = parsePage(document);
     if (!parsed.ok) {
       throw Error(JSON.stringify(parsed.errors));
     }
     const page = parsed.page;
-    const table = page.sections[0].components.find(
-      (component): component is TableComponent => component.type === 'table',
-    )!;
+    const table = requiredFixture(
+      page.sections[0].components.find(
+        (component): component is TableComponent => component.type === 'table',
+      ),
+      'table',
+    );
     if (declared) {
-      table.props.rowExpansion!.table.rowKey = 'office-id';
+      requiredFixture(table.props.rowExpansion, 'table.props.rowExpansion').table.rowKey =
+        'office-id';
     }
     const filters = initialFilterValues(page.filters ?? []);
     const params = new Map();
@@ -655,9 +691,12 @@ describe('child-row-key-optional', (): void => {
     try {
       controller.toggle(row);
       await expect
-        .poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => controller.get(row)?.snapshots.get('office-detail')?.status)
+        .poll(
+          (): 'error' | 'loading' | 'ready' | 'empty' | undefined =>
+            controller.get(row)?.snapshots.get('office-detail')?.status,
+        )
         .toBe('ready');
-      const instance = controller.get(row)!;
+      const instance = requiredFixture(controller.get(row), 'expanded row');
       expect(instance.snapshots.get('office-detail')).toMatchObject({
         status: 'ready',
         totalCount: 6,
@@ -666,7 +705,7 @@ describe('child-row-key-optional', (): void => {
           { 'office-id': 'O101', amount: 999 },
         ],
       });
-      instance.stream!.setQueryPage('office-detail', 1);
+      requiredFixture(instance.stream, 'instance.stream').setQueryPage('office-detail', 1);
       await expect
         .poll(() => instance.snapshots.get('office-detail'))
         .toMatchObject({
@@ -676,7 +715,10 @@ describe('child-row-key-optional', (): void => {
       controller.toggle(row);
       controller.toggle(row);
       expect(controller.get(row)).toBe(instance);
-      expect(instance.stream!.getQueryView('office-detail')!.pageIndex).toBe(1);
+      expect(
+        requiredFixture(instance.stream?.getQueryView('office-detail'), 'office-detail view')
+          .pageIndex,
+      ).toBe(1);
     } finally {
       controller.dispose();
     }
@@ -686,7 +728,10 @@ describe('child-row-key-optional', (): void => {
     try {
       controller.toggle(row);
       await expect
-        .poll((): 'error' | 'loading' | 'ready' | 'empty' | undefined => controller.get(row)?.snapshots.get('office-detail')?.status)
+        .poll(
+          (): 'error' | 'loading' | 'ready' | 'empty' | undefined =>
+            controller.get(row)?.snapshots.get('office-detail')?.status,
+        )
         .toBe('error');
     } finally {
       controller.dispose();

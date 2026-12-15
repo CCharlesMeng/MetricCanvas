@@ -13,6 +13,7 @@ import { type Page, parsePage } from '@metriccanvas/page';
 import { createFilterState } from '../src/filter-state';
 import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway, type DataGatewayResult } from '../src/ports';
+import { requiredFixture } from './required-fixture';
 
 describe('compute', (): void => {
   describe('ratio:分母为零的语义必须显式声明', (): void => {
@@ -442,7 +443,8 @@ describe('compute', (): void => {
 });
 
 describe('compute-dependencies', (): void => {
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
   const fixture = (): Page => {
     const parsed = parsePage(
       JSON.parse(
@@ -561,14 +563,24 @@ describe('compute-dependencies', (): void => {
       const gateway: DataGateway = {
         fetchData(_query, context, signal): Promise<DataGatewayResult> {
           return new Promise((resolve, reject): number =>
-            calls.push({ id: context!.dataSourceIds![0], signal, resolve, reject }),
+            calls.push({
+              id: requiredFixture(context?.dataSourceIds?.[0], 'request source ID'),
+              signal,
+              resolve,
+              reject,
+            }),
           );
         },
       };
       const filters = createFilterState(new Map());
       let state: PageDataSnapshots = new Map();
-      const stop = orchestrate(page, gateway, filters).subscribe((next): PageDataSnapshots => (state = next));
-      calls.find((c): boolean => c.id === 'customers')!.resolve({ rows: [{ customerId: 'A' }] });
+      const stop = orchestrate(page, gateway, filters).subscribe(
+        (next): PageDataSnapshots => (state = next),
+      );
+      requiredFixture(
+        calls.find((c): boolean => c.id === 'customers'),
+        'customers request',
+      ).resolve({ rows: [{ customerId: 'A' }] });
       await flush();
       expect(state.get('customers')?.status).toBe('loading');
       filters.write('region', { type: 'dimension', dimension: 'region', values: ['new'] });
@@ -629,7 +641,10 @@ describe('compute-dependencies', (): void => {
     };
     let state: PageDataSnapshots = new Map();
     const stop = orchestrate(page, {
-      async fetchData() {
+      async fetchData(): Promise<{
+        rows: Array<{ partyNumber: string; amount: number }>;
+        totalCount: number;
+      }> {
         return { rows: [{ partyNumber: 'A', amount: 100 }], totalCount: 2 };
       },
     }).subscribe((next): PageDataSnapshots => (state = next));
@@ -683,8 +698,13 @@ describe('compute-dependencies', (): void => {
     const ids: string[] = [];
     let state: PageDataSnapshots = new Map();
     const stop = orchestrate(page, {
-      async fetchData(_query, context) {
-        const id = context!.dataSourceIds![0];
+      async fetchData(
+        _query,
+        context,
+      ): Promise<{
+        rows: Array<{ customerId: string }> | Array<{ partyNumber: string; amount: number }>;
+      }> {
+        const id = requiredFixture(context?.dataSourceIds?.[0], 'request source ID');
         ids.push(id);
         return {
           rows: id === 'customers' ? [{ customerId: 'A' }] : [{ partyNumber: 'A', amount: 20 }],
@@ -703,7 +723,8 @@ describe('compute-dependencies', (): void => {
 });
 
 describe('compute-orchestration', (): void => {
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
   const subtotal = [
     {
@@ -837,7 +858,7 @@ describe('compute-orchestration', (): void => {
 
     it('远程执行结果落地时同样折叠', async (): Promise<void> => {
       const gateway: DataGateway = {
-        async fetchData() {
+        async fetchData(): Promise<{ rows: Array<{ type: string; amount: number }> }> {
           return {
             rows: [
               { type: '类型A', amount: 100 },
@@ -889,7 +910,8 @@ describe('compute-orchestration', (): void => {
 });
 
 describe('union-keys-orchestration', (): void => {
-  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+  const flush = (): Promise<unknown> =>
+    new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
   it.each([0, 1])(
     '总数%s：并集等待同轮全部来源；筛选取消旧请求，迟到回执不混入组织或得分',
@@ -940,13 +962,19 @@ describe('union-keys-orchestration', (): void => {
       const gateway: DataGateway = {
         fetchData(_query, context, signal): Promise<DataGatewayResult> {
           return new Promise((resolve): number =>
-            calls.push({ id: context!.dataSourceIds![0], signal, resolve }),
+            calls.push({
+              id: requiredFixture(context?.dataSourceIds?.[0], 'request source ID'),
+              signal,
+              resolve,
+            }),
           );
         },
       };
       const filters = createFilterState(new Map());
       let state: PageDataSnapshots = new Map();
-      const stop = orchestrate(page, gateway, filters).subscribe((next): PageDataSnapshots => (state = next));
+      const stop = orchestrate(page, gateway, filters).subscribe(
+        (next): PageDataSnapshots => (state = next),
+      );
       try {
         expect(calls).toHaveLength(2);
         calls[0].resolve({ rows: [{ org: '旧组织', value: 999 }], totalCount: 1 });
