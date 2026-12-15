@@ -166,7 +166,8 @@ async function mountDeferredChildren(page: Page) {
         const predicate = query.filterValues.find(value => value.target === 'dimension' && value.queryField === 'row_customer');
         if (predicate?.target !== 'dimension') throw Error('Missing parent binding');
         const id = String(predicate.values[0]);
-        const offset = query.pagination!.offset, limit = query.pagination!.limit;
+        const offset = query.pagination!.offset;
+        const limit = query.pagination!.limit;
         const rows = Array.from({ length: Math.min(limit, 25 - offset) }, (_, index) => ({
           'customer-id': id, 'order-id': `${id}-${String(offset + index + 1).padStart(3, '0')}`, product: '合成订单', amount: 100
         }));

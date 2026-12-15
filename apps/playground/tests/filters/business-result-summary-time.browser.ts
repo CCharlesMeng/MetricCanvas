@@ -220,7 +220,8 @@ for (const period of ['quarter:2026-Q3','year:2026']) {
 
 test('opening the header candidates before finalization waits for the applied period', async ({page}) => {
   const endpoint = '/synthetic-business-candidate-clock';
-  const nameField = '模拟报表名', dateField = '模拟定稿日';
+  const nameField = '模拟报表名';
+  const dateField = '模拟定稿日';
   await page.addInitScript(({endpoint,nameField,dateField}) => Object.assign(window,{__METRICCANVAS__:{
     dqeEndpoint:endpoint,pageMetadataBaseUrl:'/pages',authToken:'synthetic',operatorId:'synthetic',workspaceId:'synthetic',
     finalizationSource:{nameField,dateField,body:{dsl_list:[{output_dims:[nameField,dateField],output_metrics:[],filter:{dims:[],metrics:[]}}]}}

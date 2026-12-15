@@ -11,8 +11,8 @@ const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs')
 async function workbook(table: ReturnType<Page['locator']>) {
   const pending = table.page().waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
-  const file = await pending,
-    book = new ExcelJS.Workbook();
+  const file = await pending;
+  const book = new ExcelJS.Workbook();
   await book.xlsx.readFile((await file.path())!);
   return book;
 }

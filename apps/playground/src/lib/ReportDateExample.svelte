@@ -11,7 +11,16 @@
     delete p.params;delete p.filters;delete p.sections[0].components[0].props.filterIds;
     const granularity=mode.startsWith('month')?'month':'date';const range=mode.endsWith('Range');
     const start=granularity==='month'?'2026-01':'2026-01-01';
-    const end=range?(granularity==='month'?'2026-06':'2026-06-30'):start;
+    let end;
+    if (range) {
+      if (granularity==='month') {
+        end = '2026-06';
+      } else {
+        end = '2026-06-30';
+      }
+    } else {
+      end = start;
+    }
     const q=p.dataSources.sales.source.query;delete q.filterBindings;
     q.body.dsl_list[0].filter.time={period:granularity==='month'?'month':'day',is_aggregate:false,start,end};
     p.dataSources['tab-a']=structuredClone(p.dataSources.sales);p.dataSources['tab-b']=structuredClone(p.dataSources.sales);

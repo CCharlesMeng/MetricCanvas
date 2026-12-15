@@ -22,12 +22,10 @@ test('SDT multi-page PDF export keeps main-thread longtasks and frame heartbeats
         const id = ctx.dataSourceIds[0];
         const fields = typed.dataSources[id].fields;
         const rows = Array.from({ length: id.includes('trend') ? 6 : 10 }, (_, index) =>
-          Object.fromEntries(Object.entries(fields).map(([name, field]) => [
-            name,
-            field.type === 'number' || field.type === 'money'
-              ? Number(((index + 1) * 0.51).toFixed(2))
-              : name === 'time' ? `2026-${String(index + 5).padStart(2, '0')}` : `${field.label ?? name} ${index + 1}`,
-          ])),
+          Object.fromEntries(Object.entries(fields).map(([name, field]) => {
+            if (field.type === 'number' || field.type === 'money') return [name, Number(((index + 1) * 0.51).toFixed(2))];
+            return [name, name === 'time' ? `2026-${String(index + 5).padStart(2, '0')}` : `${field.label ?? name} ${index + 1}`];
+          })),
         );
         return { rows, totalCount: rows.length };
       },

@@ -13,7 +13,8 @@ declare global {
 }
 async function hoverOffice(page: Page, office: string) {
   await expect(page.locator('[aria-busy="true"]')).toHaveCount(0);
-  const chart = page.locator(selector), canvas = chart.locator('canvas').first();
+  const chart = page.locator(selector);
+  const canvas = chart.locator('canvas').first();
   await expect(canvas).toBeVisible();
   await canvas.scrollIntoViewIfNeeded();
   await expect.poll(() => page.evaluate(name => window.__pairedAveragePaints.some(paint => paint.text === name), office)).toBe(true);
@@ -62,7 +63,8 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
     const fillText = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (...args) {
       if (this.canvas.closest('[data-component="efficiency/efficiency-average-chart"]')) {
-        const transform = this.getTransform(), ratio = this.canvas.width / this.canvas.getBoundingClientRect().width;
+        const transform = this.getTransform();
+        const ratio = this.canvas.width / this.canvas.getBoundingClientRect().width;
         window.__pairedAveragePaints.push({ text: args[0],
           x: (transform.a * args[1] + transform.c * args[2] + transform.e) / ratio,
           y: (transform.b * args[1] + transform.d * args[2] + transform.f) / ratio });
@@ -81,7 +83,8 @@ test('every office pairs its current bar with the same frontend mean', async ({ 
   await expect(page.locator(selector).getByText('均值（次）', { exact: true })).toHaveCount(0);
   await toggleMeanLegend(page);
   await expectPair(page, '合成代表处甲', 120, 90);
-  const chart = page.locator(selector), table = page.locator('[data-component="efficiency/efficiency-table"]');
+  const chart = page.locator(selector);
+  const table = page.locator('[data-component="efficiency/efficiency-table"]');
   await page.mouse.move(0, 0);
   await table.getByRole('button', { name: '下一页', exact: true }).click();
   await expect(table.locator('tbody tr')).toHaveCount(1);

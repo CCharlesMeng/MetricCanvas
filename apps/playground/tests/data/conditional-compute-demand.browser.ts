@@ -15,7 +15,8 @@ async function seriesNames(chart: Locator): Promise<string[]> {
 }
 
 test('period joins follow visible consumers in charts, tables and Excel', async ({ page }, info) => {
-  const requests: Item[] = [], errors: string[] = [];
+  const requests: Item[] = [];
+  const errors: string[] = [];
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async route => {
@@ -59,7 +60,8 @@ test('period joins follow visible consumers in charts, tables and Excel', async 
 });
 
 test('visible dependency failures remain errors, while period changes and empty results recover', async ({ page }) => {
-  const diagnostics: string[] = [], errors: string[] = [];
+  const diagnostics: string[] = [];
+  const errors: string[] = [];
   page.on('console', message => { if (message.type() === 'error') diagnostics.push(message.text()); });
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async route => {

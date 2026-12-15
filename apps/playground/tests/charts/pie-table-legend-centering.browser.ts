@@ -21,9 +21,14 @@ async function measurePie(chart: Locator, position: 'left' | 'right') {
     const centered = stacked
       ? Math.abs(centerX - cardCenter) < 1 && Math.abs(legend.left + legend.width / 2 - cardCenter) < 1
       : Math.abs((visibleLeft + visibleRight) / 2 - cardCenter) < 1;
-    const gap = stacked ? legend.top - (centerY + sector.r)
-      : position === 'right' ? legend.left - (centerX + sector.r)
-      : (centerX - sector.r) - legend.right;
+    let gap: number;
+    if (stacked) {
+      gap = legend.top - (centerY + sector.r);
+    } else if (position === 'right') {
+      gap = legend.left - (centerX + sector.r);
+    } else {
+      gap = (centerX - sector.r) - legend.right;
+    }
     const angle = (sector.startAngle + sector.endAngle) / 2;
     const sliceRadius = (sector.r + sector.r0) / 2;
     return {

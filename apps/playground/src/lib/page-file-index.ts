@@ -18,6 +18,11 @@ export function relativePagePath(path: string): string {
   const governed = GOVERNED_EXAMPLE_RE.exec(normalized);
   if (governed) return `golden/${governed[1]}/${governed[2]}`;
   const marker = normalized.indexOf('/pages/');
-  return normalized.startsWith('$pages/') ? normalized.slice(7)
-    : marker >= 0 ? normalized.slice(marker + 7) : normalized;
+  if (normalized.startsWith('$pages/')) {
+    return normalized.slice(7);
+  }
+  if (marker >= 0) {
+    return normalized.slice(marker + 7);
+  }
+  return normalized;
 }

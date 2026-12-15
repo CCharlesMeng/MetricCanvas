@@ -19,7 +19,8 @@ test('large XLSX exports compress in a worker and preserve every row and merged 
     name: `客户${index + 1}-${'导出验证'.repeat(35)}`, value: index + 0.5
   }));
   document.dataSources['trn-records'].source.rows = rows;
-  const errors: string[] = [], workers: string[] = [];
+  const errors: string[] = [];
+  const workers: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   page.on('worker', worker => workers.push(worker.url()));
   await page.goto('/examples/inline.html');

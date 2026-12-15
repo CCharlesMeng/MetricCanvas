@@ -33,7 +33,7 @@ function readLevelURLSelection(keys2, query) {
 }
 
 // packages/page/src/filters/filter-overrides.ts
-var IOC_KEY_OFFICE_FILTER_IDS = [
+const IOC_KEY_OFFICE_FILTER_IDS = [
   "key-office",
   "key-national-only",
   "key-rep-only"
@@ -67,7 +67,8 @@ function createSharedFilterBridge(initial = {}) {
       const { filters, iocRegion } = pageInputs(input);
       const query = new URLSearchParams(search);
       for (const { shared, filter } of publicBindings(filters, bindings)) {
-        const target = keys(filter), entry = entries[shared];
+        const target = keys(filter);
+        const entry = entries[shared];
         if (!entry || entry.signature !== signature(filter) || Object.values(filterURLKeys(filter, iocRegion)).some((key) => query.has(key))) continue;
         for (const [part, values] of Object.entries(entry.parts)) {
           if (target[part]) for (const value of values) query.append(target[part], value);
@@ -115,7 +116,8 @@ function validMember(candidate) {
 }
 function memberNames(candidates) {
   if (!Array.isArray(candidates) || candidates.length > 1e4) throw unavailable();
-  const seen = /* @__PURE__ */ new Set(), names = [];
+  const seen = /* @__PURE__ */ new Set();
+  const names = [];
   for (const candidate of candidates) {
     if (!validMember(candidate) || seen.has(candidate.value)) throw unavailable();
     seen.add(candidate.value);
@@ -145,7 +147,7 @@ function normalizeIocRegionCandidates(candidates) {
 }
 
 // apps/playground/fixtures/key-office-filter/gateway.ts
-var offices = [
+const offices = [
   { office: "A1", region: "A", key: true, amount: 10 },
   { office: "A2", region: "A", key: false, amount: 20 },
   { office: "B1", region: "B", key: true, amount: 30 },
@@ -176,7 +178,7 @@ function createKeyOfficeGateway(observe) {
     }
   };
 }
-var priorityOffices = [
+const priorityOffices = [
   { office: "\u4E0A\u6D77\u4EE3\u8868\u5904", region: "\u534E\u4E1C\u5730\u533A\u90E8", key: "true", customer: "\u6218\u7565", amount: 10 },
   { office: "\u5357\u4EAC\u4EE3\u8868\u5904", region: "\u534E\u4E1C\u5730\u533A\u90E8", key: "false", customer: "\u5353\u8D8A", amount: 20 },
   { office: "\u6DF1\u5733\u4EE3\u8868\u5904", region: "\u534E\u5357\u5730\u533A\u90E8", key: "true", customer: "\u5353\u8D8A", amount: 30 },

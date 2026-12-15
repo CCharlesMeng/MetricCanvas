@@ -21,7 +21,14 @@ for (const section of viewportSections) {
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`/pages/${fixture.id}?section=${section.id}#${section.id}`);
     const widget = page.locator(`[data-component="${section.id}/${section.components[0].id}"] .table-widget`);
-    const count = section.id === 'short' ? 10 : section.id === 't12v-multi' ? 25 : 20;
+    let count: number;
+    if (section.id === 'short') {
+      count = 10;
+    } else if (section.id === 't12v-multi') {
+      count = 25;
+    } else {
+      count = 20;
+    }
     await expect(widget.locator('tbody tr')).toHaveCount(count);
     await expect.poll(async () => Math.abs((await viewportFacts(widget)).height - (await viewportFacts(widget)).cap)).toBeLessThan(2);
     if (section.id === 'short') {

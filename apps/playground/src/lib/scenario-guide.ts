@@ -55,7 +55,9 @@ export function sourceFacts(document: unknown): SourceFact[] {
   const root = record(document);
   const components = documentComponents(root);
   return Object.entries(record(root.dataSources)).map(([id, value]) => {
-    const source = record(value), definition = record(source.source), query = record(definition.query);
+    const source = record(value);
+    const definition = record(source.source);
+    const query = record(definition.query);
     return { id, kind: String(definition.type ?? '未知'), fields: Object.keys(record(source.fields)),
       conditions: Object.keys(record(query.filterBindings)), consumers: sourceConsumers(components, id) };
   });

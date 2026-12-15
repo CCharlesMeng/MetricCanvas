@@ -65,12 +65,14 @@ function listResult(item) {
     if (entry.operator !== undefined) {
       if (values.length !== 1) return unsupported(`维度区间筛选 ${name} 需要单个端点`);
       const bound = values[0];
-      const passes =
-        entry.operator === '>='
-          ? (value) => value >= bound
-          : entry.operator === '<='
-            ? (value) => value <= bound
-            : undefined;
+      let passes;
+      if (entry.operator === '>=') {
+        passes = (value) => value >= bound;
+      } else if (entry.operator === '<=') {
+        passes = (value) => value <= bound;
+      } else {
+        passes = undefined;
+      }
       if (!passes) return unsupported(`不支持的维度比较算子:${String(entry.operator)}`);
       rows = rows.filter((row) => passes(String(row[name] ?? '')));
       continue;
@@ -171,11 +173,22 @@ function sortRows(rows, order) {
   if (order.by !== undefined || order.orderByField !== undefined) return { error: unsupported('DQE 不支持 order.by/orderByField') };
   if (order.order_by_field === undefined && order.type === undefined) return { rows };
   if (typeof order.order_by_field !== 'string' || !['asc', 'desc'].includes(order.type)) return { error: unsupported('排序格式无效') };
-  const field = order.order_by_field, direction = order.type === 'asc' ? 1 : -1;
+  const field = order.order_by_field;
+  const direction = order.type === 'asc' ? 1 : -1;
   return { rows: [...rows].sort((left, right) => {
-    const a = left[field], b = right[field];
-    if (a == null || b == null) return a == null ? (b == null ? 0 : 1) : -1;
-    return direction * (a < b ? -1 : a > b ? 1 : 0);
+    const a = left[field];
+    const b = right[field];
+    if (a == null || b == null) {
+      if (a == null) {
+        if (b == null) {
+          return 0;
+        }
+        return 1;
+      }
+      return -1;
+    }
+    if (a < b) return -direction;
+    return direction * (a > b ? 1 : 0);
   }) };
 }
 

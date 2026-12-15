@@ -16,8 +16,12 @@ const representativeFixtures: Record<string, MockRow[]> = mock.representative.so
 const overallFixtures: Record<string, Record<string, MockRow['value']>> = mock.overview.scopes;
 
 function responseRows(source: QueryDataSource, rows: readonly MockRow[], scope: unknown): Record<string, unknown>[] {
-  return rows.map(row => Object.fromEntries(Object.entries(source.fields).flatMap(([field, mapping]) =>
-    'queryField' in mapping ? [[mapping.queryField, field === 'domestic-overseas' ? scope : field === 'region' || field === 'china-overseas' ? row.region : row.value]] : [])));
+  return rows.map(row => Object.fromEntries(Object.entries(source.fields).flatMap(([field, mapping]) => {
+    if (!('queryField' in mapping)) return [];
+    if (field === 'domestic-overseas') return [[mapping.queryField, scope]];
+    if (field === 'region' || field === 'china-overseas') return [[mapping.queryField, row.region]];
+    return [[mapping.queryField, row.value]];
+  })));
 }
 
 function overviewRows(prefix: string, query: EffectiveQuery, state: string): MockRow[] {
@@ -27,7 +31,14 @@ function overviewRows(prefix: string, query: EffectiveQuery, state: string): Moc
   return values.map(value => {
     const scope = overallFixtures[String(value)];
     if (!scope || !Object.hasOwn(scope, prefix)) throw new Error('整体 Mock 范围或子项未配置');
-    const score = state === 'overviewMissing' ? null : state === 'overviewZero' ? 0 : scope[prefix];
+    let score: string | number | null;
+    if (state === 'overviewMissing') {
+      score = null;
+    } else if (state === 'overviewZero') {
+      score = 0;
+    } else {
+      score = scope[prefix];
+    }
     return {region:String(value),value:score};
   });
 }
@@ -51,7 +62,14 @@ export function createPartnerHealthUnionPreview(state = 'ready') {
     },
     async fetchDimensionValues(dimension) {
       if (dimension === 'region-dept' || dimension === 'representative') return organizationDimensionValues(dimension);
-      const values = dimension === 'level' ? ['地区部','代表处'] : dimension === 'china-overseas' ? ['中国区','海外'] : mock.expectedOrganizations;
+      let values: readonly string[];
+      if (dimension === 'level') {
+        values = ['地区部','代表处'];
+      } else if (dimension === 'china-overseas') {
+        values = ['中国区','海外'];
+      } else {
+        values = mock.expectedOrganizations;
+      }
       return {kind:'values',candidates:values.map(value=>({value,label:value}))};
     },
     async fetchData(query, context, signal) {

@@ -11,7 +11,8 @@ async function observe(page:Page){
 function mainQueries(traces:Trace[]){return traces.filter(item=>item.kind==='query'&&item.value.context?.dataSourceIds?.includes('offices'));}
 
 test('structure and unrelated data appear before defaults; first business query has the complete scope',async({page})=>{
-  const traces=await observe(page),errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+  const traces=await observe(page);
+  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/pages/filters-ioc-async-preparation');
   await expect(page.locator('[data-filter-pending]')).toBeVisible({timeout:15_000});
   await expect(page.getByRole('cell',{name:'无关数据已就绪',exact:true})).toBeVisible();

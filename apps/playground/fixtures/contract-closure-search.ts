@@ -50,7 +50,8 @@ function matchingRows(query: EffectiveQuery): Row[] {
 export function createContractPreviewGateway(record: (trace: QueryTrace) => void = () => {}): DataGateway {
   return {
     async fetchData(query) {
-      const rows = matchingRows(query), window = query.pagination;
+      const rows = matchingRows(query);
+      const window = query.pagination;
       record({ member: 'eflow-create-time' in query.fieldMappings ? '基础资料' : '明细查询', offset: window?.offset ?? 0,
         limit: window?.limit ?? rows.length, total: rows.length, search: query.search?.query ?? '',
         sort: (query.sort ?? dqeDefaultSort(query.body.dsl_list[0])).map(rule => `${rule.queryField} ${rule.direction}`).join(', ') });

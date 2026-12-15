@@ -7,7 +7,8 @@ const ExcelJS: typeof import('../../../../packages/engine/node_modules/exceljs')
 async function downloadedWorkbook(page: Page, action: () => Promise<void>) {
   const downloaded = page.waitForEvent('download');
   await action();
-  const file = await downloaded, workbook = new ExcelJS.Workbook();
+  const file = await downloaded;
+  const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile((await file.path())!);
   return workbook.worksheets[0];
 }

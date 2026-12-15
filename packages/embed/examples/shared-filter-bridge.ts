@@ -36,7 +36,8 @@ export function createSharedFilterBridge(initial:SharedFilterSnapshot={}) {
       const {filters,iocRegion}=pageInputs(input);
       const query=new URLSearchParams(search);
       for(const {shared,filter} of publicBindings(filters,bindings)){
-        const target=keys(filter),entry=entries[shared];
+        const target=keys(filter);
+        const entry=entries[shared];
         if(!entry||entry.signature!==signature(filter)||Object.values(filterURLKeys(filter,iocRegion)).some(key=>query.has(key)))continue;
         for(const [part,values] of Object.entries(entry.parts)){
           if(target[part])for(const value of values)query.append(target[part],value);

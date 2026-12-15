@@ -25,7 +25,8 @@ function matches(row: Row, item: JsonObject): boolean {
     const entry = dqeRecord(value);
     return Array.isArray(entry.dim_value_list) && entry.dim_value_list.includes(row[String(entry.dim_name)] as string);
   }) && metrics.every(value => {
-    const entry = dqeRecord(value), amount = Number(row[String(entry.metric_name)]);
+    const entry = dqeRecord(value);
+    const amount = Number(row[String(entry.metric_name)]);
     const bound = Number(Array.isArray(entry.metric_value_list) ? entry.metric_value_list[0] : entry.value);
     return entry.operator === '>=' ? amount >= bound : amount <= bound;
   });
@@ -33,7 +34,9 @@ function matches(row: Row, item: JsonObject): boolean {
 
 function receipt(item: JsonObject, state: string): JsonObject {
   if (!Array.isArray(item.output_metrics) || !item.output_metrics.length) throw Error('模拟 DQE 要求至少一个 output_metrics');
-  const order = dqeRecord(item.order), offset = Number(order.offset ?? 0), limit = Number(order.limit ?? 20);
+  const order = dqeRecord(item.order);
+  const offset = Number(order.offset ?? 0);
+  const limit = Number(order.limit ?? 20);
   const source = state === 'over-limit' || state === 'raised-limit' ? overLimitRows : rows;
   const selected = source.filter(row => matches(row, item));
   const data = selected.slice(offset, offset + limit);

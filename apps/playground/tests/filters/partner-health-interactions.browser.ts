@@ -8,9 +8,11 @@ const fieldTypes = new Map<string,string>(Object.values(business.dataSources).fl
 function simulatedResult(query: any) {
   const fields: string[] = query.output_fields ?? [...query.output_dims ?? [], ...query.output_metrics ?? []];
   const indices=[8,2,12,4,10,6,1,9,3,11,5,7];
-  const data=indices.map(index=>Object.fromEntries(fields.map(field=>[field,
-    field==='国内或海外'?'国内':field==='地区部'?`合成地区部${String(index).padStart(2,'0')}`:
-      field==='代表处'?`合成代表处${String(index).padStart(2,'0')}`:fieldTypes.get(field)==='number'?index:`合成${field}`])));
+  const data=indices.map(index=>Object.fromEntries(fields.map(field => {
+    if (field === '国内或海外') return [field, '国内'];
+    if (field === '地区部' || field === '代表处') return [field, `合成${field}${String(index).padStart(2, '0')}`];
+    return [field, fieldTypes.get(field) === 'number' ? index : `合成${field}`];
+  })));
   return {code:'SUCCESS',data,total_count:data.length};
 }
 

@@ -6,7 +6,14 @@ const parents: Record<string, string> = mock.representative.parents;
 
 /** Flat candidates for legacy preview filters. */
 export function organizationDimensionValues(dimension: string): DimensionValuesResult {
-  const values = dimension === 'representative' ? mock.representative.expectedOrganizations : dimension === 'region-dept' ? mock.expectedOrganizations : undefined;
+  let values: readonly string[] | undefined;
+  if (dimension === 'representative') {
+    values = mock.representative.expectedOrganizations;
+  } else if (dimension === 'region-dept') {
+    values = mock.expectedOrganizations;
+  } else {
+    values = undefined;
+  }
   return values ? {kind: 'values', candidates: values.map(value => ({value, label: value}))} : {kind: 'unavailable'};
 }
 

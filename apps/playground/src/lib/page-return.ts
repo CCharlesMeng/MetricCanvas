@@ -13,8 +13,10 @@ export function createPlaygroundPageReturn() {
 /** SvelteKit's initial SPA replace happens after hooks.init and replaces Navigation API state. */
 export function preserveInitialPageReturn(): void {
   const browser:DrillReturnBrowser=window;
-  const returns=createPlaygroundPageReturn(),context=returns.current();
-  const navigation=browser.navigation,key=navigation?.currentEntry?.key;
+  const returns=createPlaygroundPageReturn();
+  const context=returns.current();
+  const navigation=browser.navigation;
+  const key=navigation?.currentEntry?.key;
   if(!context||!key)return;
   returns.restore(context);
   navigation?.addEventListener?.('currententrychange',()=>{

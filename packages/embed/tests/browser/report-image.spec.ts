@@ -1,6 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
+declare global {
+  interface Window {
+    pdfBlocks: Array<{ width: number; height: number; slices: Array<{ topMm: number }> }>;
+  }
+}
+
 test('导出图片使用独立文档和真实3倍图表，只下载一张可解码PNG且无父层水印', async ({page},testInfo) => {
   test.setTimeout(120_000);
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
@@ -41,7 +47,8 @@ test('导出图片使用独立文档和真实3倍图表，只下载一张可解�
   expect(bytes.readUInt32BE(16)).toBe(Math.ceil(facts.width*3));expect(bytes.readUInt32BE(20)).toBe(Math.ceil(facts.height*3));
   const decoded=await page.evaluate(async base64=>{
     const image=await createImageBitmap(await (await fetch('data:image/png;base64,'+base64)).blob());
-    const canvas=new OffscreenCanvas(image.width,1),context=canvas.getContext('2d')!;
+    const canvas=new OffscreenCanvas(image.width,1);
+    const context=canvas.getContext('2d')!;
     let magenta=0;
     for(let y=0;y<image.height;y+=31){context.drawImage(image,0,y,image.width,1,0,0,image.width,1);const row=context.getImageData(0,0,image.width,1).data;for(let x=0;x<row.length;x+=4)if(row[x]>245&&row[x+1]<10&&row[x+2]>245)magenta++;}
     const dimensions={width:image.width,height:image.height,magenta};image.close();return dimensions;
@@ -81,7 +88,8 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({pag
   const download=await pending;expect(download.suggestedFilename()).toBe('单张长报告.png');
   await download.saveAs(testInfo.outputPath('report-image-long.png'));
   const file=await readFile((await download.path())!);
-  const width=file.readUInt32BE(16),height=file.readUInt32BE(20);
+  const width=file.readUInt32BE(16);
+  const height=file.readUInt32BE(20);
   expect(height).toBeGreaterThan(8192);expect(width*height).toBeGreaterThan(16_777_216);
   const scale = 3;
   const decoded=await page.evaluate(async ({base64,scale})=>{
@@ -91,7 +99,8 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({pag
     // Every output row, including both sides of every screenshot block join.
     for(let y=0;y<image.height;y++) {
       context.drawImage(image,4,y,1,1,0,0,1,1);
-      const pixel=context.getImageData(0,0,1,1).data,index=Math.floor(y/(64*scale));
+      const pixel=context.getImageData(0,0,1,1).data;
+      const index=Math.floor(y/(64*scale));
       if(pixel[0]!==((index*43+17)%256)||pixel[1]!==((index*61+29)%256)||pixel[2]!==((index*79+41)%256))mismatches++;
     }
     const result={width:image.width,height:image.height,mismatches};image.close();return result;
@@ -160,7 +169,8 @@ test('同一按钮支持元数据4倍PDF，超单页画布预算时保持配置�
         const original=this.postMessage.bind(this);
         this.postMessage=((data:any,transfer:any)=>{
           if(data.kind==='bitmap') {
-            const facts=(window as any).pdfBlocks ??= [];
+            window.pdfBlocks ??= [];
+            const facts = window.pdfBlocks;
             facts.push({width:data.bitmap.width,height:data.bitmap.height,slices:data.slices});
           }
           return original(data,transfer);
@@ -176,11 +186,11 @@ test('同一按钮支持元数据4倍PDF，超单页画布预算时保持配置�
   const bytes=await readFile((await download.path())!);
   expect(bytes.subarray(0,5).toString()).toBe('%PDF-');
   await download.saveAs(test.info().outputPath('report-pdf-4x.pdf'));
-  const blocks=await page.evaluate(()=>(window as any).pdfBlocks);
+  const blocks=await page.evaluate(()=>window.pdfBlocks);
   expect(blocks.length).toBeGreaterThan(1);
   expect(blocks[0].width).toBe(4800);
-  expect(blocks.every((b:any)=>b.width*b.height<=16_777_216&&b.height<=8192)).toBe(true);
-  expect(blocks.flatMap((b:any)=>b.slices).some((s:any)=>s.topMm>0)).toBe(true);
+  expect(blocks.every(b=>b.width*b.height<=16_777_216&&b.height<=8192)).toBe(true);
+  expect(blocks.flatMap(b=>b.slices).some(s=>s.topMm>0)).toBe(true);
   await expect(page.locator('[data-report-export-frame]')).toHaveCount(0);
 });
 

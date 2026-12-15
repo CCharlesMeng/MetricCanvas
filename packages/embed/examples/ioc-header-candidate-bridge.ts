@@ -30,7 +30,8 @@ function validMember(candidate:FilterCandidate):boolean {
 }
 function memberNames(candidates:FilterCandidate[]):string[] {
   if(!Array.isArray(candidates)||candidates.length>10000)throw unavailable();
-  const seen=new Set<string>(),names:string[]=[];
+  const seen=new Set<string>();
+  const names:string[]=[];
   for(const candidate of candidates){
     if(!validMember(candidate)||seen.has(candidate.value))throw unavailable();
     seen.add(candidate.value);if(!candidate.disabled)names.push(candidate.value);

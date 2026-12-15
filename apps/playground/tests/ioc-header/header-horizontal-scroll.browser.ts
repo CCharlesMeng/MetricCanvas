@@ -37,7 +37,8 @@ test('Tab title strips keep full button height and horizontal navigation', async
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     for (const variant of ['compact', 'analysis-stack']) {
-      const container = page.locator(`.tab-container.${variant}`), strip = container.getByRole('tablist');
+      const container = page.locator(`.tab-container.${variant}`);
+      const strip = container.getByRole('tablist');
       await horizontalOnly(strip);
       const height = await strip.evaluate(element => ({ available: element.clientHeight, button: element.querySelector('button')!.getBoundingClientRect().height }));
       expect(height.button).toBeLessThanOrEqual(height.available);

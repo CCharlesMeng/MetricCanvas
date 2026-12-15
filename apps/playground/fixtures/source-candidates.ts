@@ -32,7 +32,8 @@ export function createSourceCandidatesPreview(state='ready') {
     if(context?.dataSourceIds?.includes('channel-options')){
       if(state==='error')throw Object.assign(new Error('合成候选查询失败'),{code:'DQE_UPSTREAM_ERROR'});
       const rows=state==='empty'?[]:candidateRows;
-      const offset=query.pagination?.offset??0,limit=query.pagination?.limit??rows.length;
+      const offset=query.pagination?.offset??0;
+      const limit=query.pagination?.limit??rows.length;
       const totalCount=state==='incomplete'&&offset>0?rows.length+1:rows.length;
       return {rows:rows.slice(offset,offset+limit),totalCount};
     }
@@ -44,7 +45,14 @@ export function createSourceCandidatesPreview(state='ready') {
 function organizationRows(query:EffectiveQuery) {
   const org=selected(query,'org') ?? selected(query,'office');
   const channel=selected(query,'channel');
-  const multiplier=channel?.includes('partner')?2:channel?.includes('online')?3:1;
+  let multiplier: number;
+  if (channel?.includes('partner')) {
+    multiplier = 2;
+  } else if (channel?.includes('online')) {
+    multiplier = 3;
+  } else {
+    multiplier = 1;
+  }
   const rows=organizations.filter(([value])=>!org||org.includes(value)).map(([org,amount])=>({org,amount:amount*multiplier}));
   return {rows,totalCount:rows.length};
 }
@@ -53,7 +61,14 @@ function serviceWindow(query:EffectiveQuery, context:QueryDiagnosticContext, sta
   const offset = query.pagination?.offset ?? 0;
   const limit = query.pagination?.limit ?? 10;
   const scope = selected(query,'范围')?.[0] ?? '甲';
-  const size = state === 'empty' ? 0 : scope === '乙' ? 12 : 25;
+  let size: number;
+  if (state === 'empty') {
+    size = 0;
+  } else if (scope === '乙') {
+    size = 12;
+  } else {
+    size = 25;
+  }
   const values = Array.from({length:size}, (_, index) => `${scope}云服务${String(index + 1).padStart(2,'0')}`);
   const members = query.tableFilters?.find(value => value.target === 'dimension' && value.queryField === '云服务');
   const match = query.search?.query ?? '';

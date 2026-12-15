@@ -46,7 +46,8 @@ export function createDecisionOpinionPreview(options: PreviewOptions = {}) {
     async fetchColumnCandidates(request, _diagnostics, signal) {
       signal?.throwIfAborted();
       if (request.field !== 'businessType' || request.queryField !== 'business_type') return { kind: 'unavailable' };
-      const members = queryMembers(request.query), sort = querySort(request.query);
+      const members = queryMembers(request.query);
+      const sort = querySort(request.query);
       const totals = await Promise.all(members.map(member => source.read({ member, offset: 0, limit: 1, sort }, signal ?? new AbortController().signal)));
       const term = request.search.trim().toLowerCase();
       const candidates = members.filter((member, index) => totals[index]!.totalCount > 0 && memberLabels[member].toLowerCase().includes(term))
@@ -57,7 +58,9 @@ export function createDecisionOpinionPreview(options: PreviewOptions = {}) {
       parentSignal?.throwIfAborted();
       const dimensions = query.body.dsl_list[0].output_dims;
       if (!Array.isArray(dimensions) || !dimensions.includes('opinion_row_key')) throw previewError('DQE_CONFIG_ERROR', '此适配器仅接受审批统计合成查询');
-      const sort = querySort(query), members = queryMembers(query), window = queryWindow(query);
+      const sort = querySort(query);
+      const members = queryMembers(query);
+      const window = queryWindow(query);
       const key = JSON.stringify([members, sort, window]);
       const cached = pages.get(key);
       if (cached) return structuredClone(cached);

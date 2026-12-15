@@ -358,11 +358,18 @@ describe('流水分析报告页面文档', () => {
     expect(parsed.page.dataSources['customer-yoy-drop-top']?.fields['monthly-average'])
       .toBeUndefined();
     expect(yoy.props.columns.map((column) =>
-      column.kind === 'group'
-        ? undefined
-        : typeof column.field === 'string'
-          ? column.field
-          : ('field' in column.field ? column.field.field : undefined)
+      {
+      if (column.kind === 'group') {
+        return undefined;
+      }
+      if (typeof column.field === 'string') {
+        return column.field;
+      }
+      if ('field' in column.field) {
+        return column.field.field;
+      }
+      return undefined;
+    }
     )).toEqual(['customer-name', 'reason']);
     expect(
       yoy.props.columns.map((column) => column.kind === 'group' ? undefined : column.width)

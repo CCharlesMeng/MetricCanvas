@@ -28,7 +28,14 @@ function cutoffResult(state: string): Promise<{rows: Array<{name: string; date: 
   if (state === 'timeout') return new Promise(() => {});
   if (state === 'missing') return {rows: []};
   if (state === 'partial') return {rows: [{name: '合同数据', date: '2026-09-30'}]};
-  const date = state === 'invalid' ? '2026-02-30' : state === 'november' ? '2026-11-08' : '2026-10-18';
+  let date: string;
+  if (state === 'invalid') {
+    date = '2026-02-30';
+  } else if (state === 'november') {
+    date = '2026-11-08';
+  } else {
+    date = '2026-10-18';
+  }
   const rows = [{name: '经营数据', date}];
   if (state === 'ready') rows.unshift({name: '合同数据', date: '2026-11-08'});
   if (state === 'conflict') rows.push({name: '经营数据', date: '2026-09-30'});

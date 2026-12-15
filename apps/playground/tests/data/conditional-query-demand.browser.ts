@@ -11,7 +11,8 @@ async function seriesNames(chart: Locator) {
 }
 
 test('table and chart visibility control real request outputs and recover current filters', async ({ page }, info) => {
-  const requests: Item[] = [], errors: string[] = [];
+  const requests: Item[] = [];
+  const errors: string[] = [];
   await page.addInitScript(() => performance.setResourceTimingBufferSize(5000));
   page.on('pageerror', error => errors.push(error.message));
   await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async route => {

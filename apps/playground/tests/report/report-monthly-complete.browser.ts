@@ -20,7 +20,8 @@ const REPORT_MONTHLY_DIMS=new Set(['月份','区域']);
 
 test('完整月报的月份联动、响应布局与当前月份 PDF',async({page},info)=>{
   test.setTimeout(150000);
-  const errors:string[]=[],requests:string[]=[];
+  const errors:string[]=[];
+  const requests:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('request',request=>{
     if(!request.url().includes('/dsl/execute'))return;
@@ -64,7 +65,8 @@ test('完整月报的月份联动、响应布局与当前月份 PDF',async({page
   await page.setViewportSize({width:1440,height:1100});
   const downloaded=page.waitForEvent('download',{timeout:90000});
   await cover.getByRole('button',{name:'下载 PDF',exact:true}).click();
-  const download=await downloaded,pdf=info.outputPath('report.pdf');
+  const download=await downloaded;
+  const pdf=info.outputPath('report.pdf');
   await download.saveAs(pdf);
   expect(readFileSync(pdf).subarray(0,5).toString()).toBe('%PDF-');
   expect(download.suggestedFilename()).toBe('2026-09 经营分析月报.pdf');

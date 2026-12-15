@@ -11,7 +11,8 @@
   import grouped from '../../../../../packages/page/fixtures/contract-valid/ioc-header-section-groups.json';
   import filterRows from '../../../../../packages/page/fixtures/contract-valid/ioc-header-filter-rows.json';
   import type { ExportRenderState } from '../../../../../packages/engine/runtime-ui/src/export-render-state';
-  let mode=$state('custom'),backs=$state(0);
+  let mode=$state('custom');
+  let backs=$state(0);
   function documentFor(mode:string):any {
     const examples = { custom: placement, 'export-groups': grouped, 'export-filter-rows': filterRows };
     const document=structuredClone(examples[mode as keyof typeof examples] ?? sticky) as any;

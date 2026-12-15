@@ -25,7 +25,8 @@ export function createPagedJoinPreview(count=80,supplementKey='ready',nulls='non
     async fetchData(query, context){
       calls.push(structuredClone(query));
       if(typeof globalThis.dispatchEvent==='function')globalThis.dispatchEvent(new CustomEvent('metriccanvas:synthetic-paged-join',{detail:{...query,dataSourceIds:context?.dataSourceIds}}));
-      const rows=matching(query),window=query.pagination;
+      const rows=matching(query);
+      const window=query.pagination;
       const selected=window?rows.slice(window.offset,window.offset+window.limit):rows;
       const result={rows:selected.map(row=>Object.fromEntries(Object.keys(query.fieldMappings).map(field=>[field,row[field]]))),totalCount:rows.length};
       return supplementKeyPreview(query,result,supplementKey);
@@ -40,7 +41,8 @@ export function createPagedJoinPreview(count=80,supplementKey='ready',nulls='non
 
 /** Simulate a backend whose null placement is independent of the local sorter. */
 function previewSort(rows:Row[],sort:Parameters<typeof sortTableRows>[1],nulls:string):Row[]{
-  const ordered=sortTableRows(rows,sort),field=sort[0]?.field;
+  const ordered=sortTableRows(rows,sort);
+  const field=sort[0]?.field;
   if(nulls!=='first'||!field)return ordered;
   return [...ordered.filter(row=>row[field]===null),...ordered.filter(row=>row[field]!==null)];
 }

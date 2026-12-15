@@ -95,10 +95,10 @@ async function mountRuntimeExportFixture(page: Page, doc: unknown, width: number
       async fetchData(_q: unknown, ctx: { dataSourceIds: string[] }) {
         const fields = typed.dataSources?.[ctx.dataSourceIds[0]]?.fields ?? {};
         const row = Object.fromEntries(
-          Object.entries(fields).map(([name, field]) => [
-            name,
-            field.type === 'number' || field.type === 'money' ? 10 : name === 'time' ? '2026-05' : `${field.label ?? name} 1`,
-          ]),
+          Object.entries(fields).map(([name, field]) => {
+            if (field.type === 'number' || field.type === 'money') return [name, 10];
+            return [name, name === 'time' ? '2026-05' : `${field.label ?? name} 1`];
+          }),
         );
         return { rows: [row], totalCount: 1 };
       },
@@ -243,12 +243,10 @@ test('continuous SDT report pagination and 3500px A4 slice seams maintain zero p
         const id = ctx.dataSourceIds[0];
         const fields = typed.dataSources[id].fields;
         const rows = Array.from({ length: id.includes('trend') ? 6 : 10 }, (_, index) =>
-          Object.fromEntries(Object.entries(fields).map(([name, field]) => [
-            name,
-            field.type === 'number' || field.type === 'money'
-              ? Number(((index + 1) * 0.51).toFixed(2))
-              : name === 'time' ? `2026-${String(index + 5).padStart(2, '0')}` : `${field.label ?? name} ${index + 1}`,
-          ])),
+          Object.fromEntries(Object.entries(fields).map(([name, field]) => {
+            if (field.type === 'number' || field.type === 'money') return [name, Number(((index + 1) * 0.51).toFixed(2))];
+            return [name, name === 'time' ? `2026-${String(index + 5).padStart(2, '0')}` : `${field.label ?? name} ${index + 1}`];
+          })),
         );
         return { rows, totalCount: rows.length };
       },

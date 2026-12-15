@@ -6,7 +6,8 @@ export function createRowCachePreview():{dataGateway:DataGateway}{
     const input=query.filterValues.find(value=>value.target==='dimension'&&value.queryField==='row_customer');
     const parent=input?.target==='dimension'?String(input.values[0]):'';
     if(!parent)throw Error('示例子查询缺少父行条件');
-    const offset=query.pagination?.offset??0,limit=query.pagination?.limit??10;
+    const offset=query.pagination?.offset??0;
+    const limit=query.pagination?.limit??10;
     if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('metriccanvas:row-cache-query',{detail:{parent,offset,limit}}));
     await new Promise(resolve=>setTimeout(resolve,120));
     signal?.throwIfAborted();

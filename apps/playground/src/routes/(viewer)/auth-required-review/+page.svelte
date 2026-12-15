@@ -47,12 +47,15 @@
     }]
   };
 
-  let attempt=$state(0), instance=$state(0), enabled=$state(true);
+  let attempt=$state(0);
+  let instance=$state(0);
+  let enabled=$state(true);
   const activeDocument = $derived(
     attempt === 0 ? baseDocument : { ...baseDocument, id: `${baseDocument.id}-${attempt}` },
   );
   let status=200;
-  let sends=$state(0), handled=$state(0);
+  let sends=$state(0);
+  let handled=$state(0);
   let events=$state<RuntimeViewEvent[]>([]);
   const dataGateway=createDqeGateway({fetchImpl:async()=>{
     sends++;

@@ -6,7 +6,8 @@ import { createFullQueryCandidatesPreview } from '../../fixtures/full-query-cand
 
 it('registers full-query reads through the application gateway, preserves metrics and excludes only the target header', async () => {
   const parsed = parsePage(fixture); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const preview = createFullQueryCandidatesPreview(), program = createSourceProgram(parsed.page, { gateway: preview.dataGateway });
+  const preview = createFullQueryCandidatesPreview();
+  const program = createSourceProgram(parsed.page, { gateway: preview.dataGateway });
   const view = { pageIndex: 8, pageSize: 20, sort: [], predicates: [{ field: 'office', op: 'in' as const, values: ['办事处80'] }] };
   try {
     const page = await program.readColumnCandidates({ sourceId: 'tccq-records', field: 'office', conditions: new Map(), view, candidateSearch: '办事处80' });
@@ -30,7 +31,8 @@ it('registers full-query reads through the application gateway, preserves metric
 it('rejects 1001 raw rows by default, but allows an explicit application runtime override', async () => {
   const parsed = parsePage(fixture); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
   for (const state of ['over-limit', 'raised-limit']) {
-    const preview = createFullQueryCandidatesPreview(state), program = createSourceProgram(parsed.page, { gateway: preview.dataGateway });
+    const preview = createFullQueryCandidatesPreview(state);
+    const program = createSourceProgram(parsed.page, { gateway: preview.dataGateway });
     try {
       const result = program.readColumnCandidates({ sourceId: 'tccq-records', field: 'office', conditions: new Map(),
         view: { pageIndex: 0, pageSize: 20, sort: [], predicates: [] } });
@@ -50,7 +52,8 @@ it('rejects 1001 raw rows by default, but allows an explicit application runtime
 
 it('does not present a truncated source response as complete candidates', async () => {
   const parsed = parsePage(fixture); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const preview = createFullQueryCandidatesPreview('truncated'), program = createSourceProgram(parsed.page, { gateway: preview.dataGateway });
+  const preview = createFullQueryCandidatesPreview('truncated');
+  const program = createSourceProgram(parsed.page, { gateway: preview.dataGateway });
   try {
     await expect(program.readColumnCandidates({ sourceId: 'tccq-records', field: 'office', conditions: new Map(),
       view: { pageIndex: 0, pageSize: 20, sort: [], predicates: [] } })).rejects.toMatchObject({ code: 'DQE_ROW_CONTRACT_ERROR' });

@@ -23,7 +23,8 @@ function execute(item: QueryItem) {
   const matching = records.filter(row => filters.every(filter => filter.operator === 'contains' ? String((row as SyntheticRow)[filter.field]).includes(String(filter.values[0])) : filter.values.includes((row as SyntheticRow)[filter.field])));
   const fields = object ? item.output_fields ?? [] : [...item.output_dims ?? [], ...item.output_metrics ?? []];
   const rows = !object && !item.output_dims?.length ? matching.slice(0, 1) : matching;
-  const offset = item.order?.offset ?? 0, limit = item.order?.limit ?? rows.length;
+  const offset = item.order?.offset ?? 0;
+  const limit = item.order?.limit ?? rows.length;
   return { code: 'SUCCESS', total_count: rows.length, data: rows.slice(offset, offset + limit).map(row => Object.fromEntries(fields.map(field => [field, (row as SyntheticRow)[field] ?? 1]))) };
 }
 
@@ -79,7 +80,8 @@ test('business approval detail searches owner and customer across all pages and 
   await page.screenshot({ path: info.outputPath('owner-slot-search.png'), fullPage: true });
   const downloaded = page.waitForEvent('download');
   await table.getByRole('button', { name: '导出', exact: true }).click();
-  const file = await downloaded, workbook = new ExcelJS.Workbook();
+  const file = await downloaded;
+  const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.readFile((await file.path())!);
   const sheet = workbook.worksheets[0];
   expect(sheet.rowCount).toBe(3);

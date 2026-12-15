@@ -1,5 +1,6 @@
 import {expect,test} from '@playwright/test';
-const source='/pages/navigation-source-capabilities',detail='/pages/navigation-target-capabilities';
+const source='/pages/navigation-source-capabilities';
+const detail='/pages/navigation-target-capabilities';
 const back='[data-ioc-header] [data-dashboard-back]';
 
 test('IOC return follows browser entries after drill, refresh and nested drill',async({page})=>{

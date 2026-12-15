@@ -347,7 +347,8 @@ function buildTableJoinsGateway(opts: L2PreviewOptions): RuntimeDataGateway {
   const largeRowBudgetDemo = !opts.catalogMode && (typeof location === 'undefined' || location.hash === '#record-join-no-row-limit' || location.search.includes('record-join-no-row-limit'));
   const rjnl = createRejectionPreview({ rows: largeRowBudgetDemo ? 100001 : undefined, failure }).dataGateway;
   const slowBatchDemo = opts.sourceTimeout || (typeof location !== 'undefined' && location.hash === '#record-join-batch-timeout');
-  const rjbt = createRejectionPreview({ rows: 12, delayMs: opts.sourceTimeout ? 180_001 : slowBatchDemo ? 60_000 : 0, failure }).dataGateway;
+  const batchDelay = slowBatchDemo ? 60_000 : 0;
+  const rjbt = createRejectionPreview({ rows: 12, delayMs: opts.sourceTimeout ? 180_001 : batchDelay, failure }).dataGateway;
   const rjd = createRejectionPreview({ failure }).dataGateway;
   return composeGateway(opts.baseGateway, [
     { match: ids => anyPrefix(ids, ['recov-']), gateway: recovery },

@@ -38,7 +38,8 @@ test('business page queries on first load and keeps search outside Region scroll
  await expect.poll(()=>distinctQueryCount(items)).toBe(5);
  expect(items.every(query=>!query.filter?.dims?.some(dim=>['geo_pc_code','地区部','代表处'].includes(dim.dim_name)))).toBe(true);
  await page.getByRole('button',{name:'区域',exact:true}).click();
- const popup=page.getByRole('dialog',{name:'区域候选'}),search=page.getByRole('textbox',{name:'搜索区域'});
+ const popup=page.getByRole('dialog',{name:'区域候选'});
+ const search=page.getByRole('textbox',{name:'搜索区域'});
  await search.fill('代表处');
  const tree=page.getByRole('tree',{name:'区域选项'});
  expect(await popup.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);

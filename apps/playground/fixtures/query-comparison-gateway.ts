@@ -11,14 +11,18 @@ function monthlyRecord(index:number,date:string):{sales:number|null;rate:number|
   if(index===3&&date==='2026-09-28')return undefined;
   if(index===1)return {sales:0,rate:0};
   if(date==='2026-10-28')return {sales:120+index*20,rate:index===2?null:50};
-  if(date==='2026-09-28')return {sales:index===4?null:index===5?-50:100+index*10,rate:40};
+  if (date === '2026-09-28') {
+    const sales = index === 5 ? -50 : 100 + index * 10;
+    return { sales: index === 4 ? null : sales, rate: 40 };
+  }
   return date==='2025-10-28'?{sales:80+index*8,rate:30}:{sales:60+index*6,rate:20};
 }
 
 function aggregateCustomer(index:number,dates:readonly string[]):Row|undefined {
   const records=dates.flatMap(date=>{const row=monthlyRecord(index,date);return row?[row]:[];});
   if(!records.length)return undefined;
-  const sales=records.flatMap(row=>row.sales===null?[]:[row.sales]),rates=records.flatMap(row=>row.rate===null?[]:[row.rate]);
+  const sales=records.flatMap(row=>row.sales===null?[]:[row.sales]);
+  const rates=records.flatMap(row=>row.rate===null?[]:[row.rate]);
   return {customer:`C${String(index+1).padStart(6,'0')}`,sales:sales.length?sales.reduce((a,b)=>a+b,0):null,
     rate:rates.length?rates.reduce((a,b)=>a+b,0)/rates.length:null};
 }
@@ -51,7 +55,8 @@ export function createQueryComparisonPreview(state='ready',count=state==='large'
     signal?.throwIfAborted();calls.push(structuredClone(query));
     if(typeof globalThis.dispatchEvent==='function')globalThis.dispatchEvent(new CustomEvent('metriccanvas:synthetic-comparison-page',{detail:{query,sourceIds:context?.dataSourceIds}}));
     if(context?.dataSourceIds?.some(id=>id==='year-ago'||id.endsWith('-year-ago'))&&(state==='error'||state==='retry'&&!failed)){failed=true;throw new Error('合成去年同期补查失败');}
-    const rows=matchingRows(query,count),window=query.pagination;
+    const rows=matchingRows(query,count);
+    const window=query.pagination;
     const selected=window?rows.slice(window.offset,window.offset+window.limit):rows;
     if(state==='duplicate'&&context?.dataSourceIds?.some(id=>id==='previous'||id.endsWith('-previous'))&&selected.length)selected.push(selected[0]);
     if(state==='truncated'&&context?.dataSourceIds?.some(id=>id==='previous'||id.endsWith('-previous')))selected.pop();

@@ -30,7 +30,8 @@ export function createUnionPreview(options: { generatedCount?: number; failMembe
       signal?.throwIfAborted();
       if (options.delayMs) await new Promise(resolve => setTimeout(resolve, options.delayMs));
       signal?.throwIfAborted(); requests.push(structuredClone(query));
-      const matching = rows(query), window = query.pagination;
+      const matching = rows(query);
+      const window = query.pagination;
       const batch = window ? matching.slice(window.offset, window.offset + window.limit) : matching;
       injectRowFailure(batch, options.rowFailure);
       return { rows: batch, totalCount: matching.length };

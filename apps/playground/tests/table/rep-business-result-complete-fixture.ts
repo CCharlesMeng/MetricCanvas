@@ -82,13 +82,15 @@ function execute(item: QueryItem, data: Populations, empty: boolean) {
   const rows = empty ? [] : sourceRows(item, data).filter(row => matches(row, item));
   const sort = item.order?.order_by_field;
   if (sort) rows.sort((a, b) => String(a[sort]).localeCompare(String(b[sort])) * (item.order?.type === 'desc' ? -1 : 1));
-  const offset = item.order?.offset ?? 0, limit = item.order?.limit ?? rows.length;
+  const offset = item.order?.offset ?? 0;
+  const limit = item.order?.limit ?? rows.length;
   const fields = [...(item.output_fields ?? []), ...(item.output_dims ?? []), ...(item.output_metrics ?? [])];
   return { code: 'SUCCESS', total_count: rows.length, data: rows.slice(offset, offset + limit).map(row => Object.fromEntries(fields.map(field => [field, row[field]]))) };
 }
 export async function openResult(page: Page, tab: 'business' | 'contract', options: Options = {}) {
   const count = options.count ?? 1205;
-  const data = populations(count, options.missingBasic ?? false,tab), requests: QueryItem[] = [];
+  const data = populations(count, options.missingBasic ?? false,tab);
+  const requests: QueryItem[] = [];
   const heldBusiness:(()=>Promise<void>)[]=[];
   let releaseHeld: (() => Promise<void>) | undefined;
   await page.route('**/rest/cdi/cdinl2databuilderservice/v1/dsl/execute', async route => {

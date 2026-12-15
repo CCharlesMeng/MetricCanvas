@@ -18,12 +18,15 @@ function currencyRows(item: JsonObject) {
   const filter = item.filter as JsonObject | undefined;
   for (const value of Array.isArray(filter?.metrics) ? filter.metrics : []) {
     const predicate = value as JsonObject;
-    const name = String(predicate.metric_name), values = predicate.metric_value_list;
+    const name = String(predicate.metric_name);
+    const values = predicate.metric_value_list;
     const bound = Number(Array.isArray(values) ? values[0] : undefined);
     if (!Number.isFinite(bound) || !['>=', '<='].includes(String(predicate.operator)) || !fields.has(name)) throw new Error('演示金额谓词不受支持');
     rows = rows.filter(row => predicate.operator === '>=' ? Number(row[name]) >= bound : Number(row[name]) <= bound);
   }
-  const order = item.order as JsonObject | undefined, offset = Number(order?.offset ?? 0), limit = Number(order?.limit ?? rows.length);
+  const order = item.order as JsonObject | undefined;
+  const offset = Number(order?.offset ?? 0);
+  const limit = Number(order?.limit ?? rows.length);
   return { code: 'SUCCESS', data: rows.slice(offset, offset + limit).map(row => ({ ...row, ioc_amount_scope: `合成 · ${JSON.stringify(filter?.metrics ?? [])}` })), total_count: rows.length };
 }
 
@@ -64,8 +67,22 @@ function modelCandidates(request: FilterCandidatesRequest): FilterCandidatesResu
   const month = period.from.slice(0, 7);
   if (request.dimension === 'b2_model' && month === '2026-06') return { kind: 'denied' };
   if (request.dimension === 'b2_model' && month === '2026-05') return { kind: 'unconfigured' };
-  const values = request.dimension === 'ioc_b4_model' ? (period.mode === 'day' ? ['B', 'C'] : ['A', 'B'])
-    : month === '2026-04' ? [] : month === '2026-08' ? ['B'] : month === '2026-07' ? ['C'] : ['A', 'B', 'C'];
+  let values: string[];
+  if (request.dimension === 'ioc_b4_model') {
+    if (period.mode === 'day') {
+      values = ['B', 'C'];
+    } else {
+      values = ['A', 'B'];
+    }
+  } else if (month === '2026-04') {
+    values = [];
+  } else if (month === '2026-08') {
+    values = ['B'];
+  } else if (month === '2026-07') {
+    values = ['C'];
+  } else {
+    values = ['A', 'B', 'C'];
+  }
   return { kind: 'values', candidates: values.map(value => ({ value, label: `模型 ${value}` })) };
 }
 

@@ -11,7 +11,8 @@ function values(query: EffectiveQuery, field: string): readonly (string | number
   return input?.target === 'dimension' ? input.values : [];
 }
 function childRows(query: EffectiveQuery): typeof records {
-  const region = values(query, 'h_region'), office = values(query, 'h_office');
+  const region = values(query, 'h_region');
+  const office = values(query, 'h_office');
   if (!region.length) throw Error('子查询必须绑定父行');
   let rows = records.filter(row => region.includes(parentOf.get(row['office-id'])!));
   if (office.length) rows = rows.filter(row => office.includes(row['office-id']));
@@ -42,13 +43,15 @@ export function createKeylessChildPreview(): { dataGateway: RuntimeDataGateway }
     async fetchData(query, _context, signal) {
       await new Promise(resolve => setTimeout(resolve, 120));
       signal?.throwIfAborted();
-      const factor = (values(query, 'h_year').includes('2025') ? .8 : 1) * (values(query, 'h_product').includes('cloud') ? .5 : 1);
+      const factor = (values(query, 'h_year').includes('2025') ? 0.8 : 1) * (values(query, 'h_product').includes('cloud') ? 0.5 : 1);
       if (query.fieldMappings['row-id']) return { rows: parents.map(row => ({ ...row, amount: row.amount * factor })), totalCount: parents.length };
       if (query.fieldMappings['located-region-id']) {
         const rows = fixture.lookup.filter(row => values(query, 'h_office').includes(row.h_office)).map(row => ({ 'located-region-id': row.h_parent }));
         return { rows, totalCount: rows.length };
       }
-      const all = childRows(query), offset = query.pagination?.offset ?? 0, limit = query.pagination?.limit ?? all.length;
+      const all = childRows(query);
+      const offset = query.pagination?.offset ?? 0;
+      const limit = query.pagination?.limit ?? all.length;
       return { rows: all.slice(offset, offset + limit).map(row => ({ ...row, amount: row.amount * factor })), totalCount: all.length };
     },
     async fetchFilterCandidates(request, { signal }) {

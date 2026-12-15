@@ -8,7 +8,8 @@ for (const variant of ['ordinary', 'compact']) {
     const table = page.locator(`[data-component="tto-${variant}/tto-${variant}-table"] .table-widget`);
     const facts: Array<{field:string;initial:string;active:string;cleared:string}> = [];
     for (const field of ['status', 'created', 'value']) {
-      const header = table.locator(`th[data-column-field="${field}"]`), summary = header.locator('summary');
+      const header = table.locator(`th[data-column-field="${field}"]`);
+      const summary = header.locator('summary');
       const initial = await summary.evaluate(element => getComputedStyle(element).color);
       let active: string;
       await summary.click();

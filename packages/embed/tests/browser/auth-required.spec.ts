@@ -19,7 +19,8 @@ async function mountPage(page:Page,status:number,mode='esm'){
     const url='/dist/metriccanvas-runtime.es.js';
     const api=mode==='global'?await MetricCanvas.ready:await import(url);
     window.authApi=api;
-    const state=window.authState={requests:0,handled:0,status,events:[] as RuntimeEvent[],throwHandler:false,throwEvent:false};
+    const state={requests:0,handled:0,status,events:[] as RuntimeEvent[],throwHandler:false,throwEvent:false};
+    window.authState = state;
     window.authGateway=api.createDqeGateway({maxConcurrentBatches:1,fetchImpl:async()=>{
       state.requests++;
       if(state.status!==200)return new Response(null,{status:state.status});

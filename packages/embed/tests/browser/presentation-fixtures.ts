@@ -30,8 +30,12 @@ export function presentationFixtures(layout: 'report' | 'dashboard' = 'report'):
       if (source.source.type !== 'query') continue;
       if (!source.source.initial) source.source.initial = {
         capturedAt: '2026-10-08T00:00:00Z',
-        rows: [Object.fromEntries(Object.entries(source.fields).map(([id, field]: [string, any]) =>
-          [field.queryField ?? id, field.type === 'number' ? 65 : field.type === 'boolean' ? true : field.type === 'date' ? '2026-01-01' : '北京']))]
+        rows: [Object.fromEntries(Object.entries(source.fields).map(([id, field]: [string, any]) => {
+          const key = field.queryField ?? id;
+          if (field.type === 'number') return [key, 65];
+          if (field.type === 'boolean') return [key, true];
+          return [key, field.type === 'date' ? '2026-01-01' : '北京'];
+        }))]
       };
       source.source.initial.totalCount = source.source.initial.rows.length;
     }

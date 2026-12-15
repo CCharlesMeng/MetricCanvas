@@ -6,7 +6,8 @@ const {executeDqeItem}=requireTs('../../../../tools/dqe-sim/src/execute.ts') as 
 
 for(const mode of ['ready','null','duplicate','truncated','budget'] as const){
   test(`pagedJoin ${mode}: shows usable data warnings or retains a resource failure`,async({page},info)=>{
-    const requests:string[][]=[],logs:Array<Promise<unknown[]>>=[];
+    const requests:string[][]=[];
+    const logs:Array<Promise<unknown[]>>=[];
     page.on('console',message=>{
       if(message.type()==='error'||message.type()==='warning')logs.push(Promise.all(message.args().map(arg=>arg.jsonValue().catch(()=>null))));
     });
@@ -53,7 +54,8 @@ for(const mode of ['ready','null','duplicate','truncated','budget'] as const){
       await expect(table.getByRole('cell',{name:'暂无数据',exact:true})).toBeVisible();
       const code='DQE_QUERY_REJECTED';
       await expect.poll(async()=>JSON.stringify(await Promise.all(logs))).toContain(code);
-      const output=await Promise.all(logs),text=JSON.stringify(output);
+      const output=await Promise.all(logs);
+      const text=JSON.stringify(output);
       for(const locator of ['pjd-office-overview','directory','pjd-office-directory','rep-office-code','rep_office_code','/dataSources/pjd-office-overview/source/members/directory/key'])expect(text).toContain(locator);
       expect(text).toContain('maxRows=1000');
       expect(text).not.toContain('上海');expect(text).not.toContain('SH-01');
