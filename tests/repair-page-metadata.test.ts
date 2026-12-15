@@ -125,6 +125,26 @@ describe('repair-page-metadata real CLI', (): void => {
     expect(readFileSync(file, 'utf8')).toBe('{ invalid');
   });
 
+  it('counts failed documents separately from ordered diagnostics across a directory', (): void => {
+    const directory = mkdtempSync(join(folder, 'summary-'));
+    const invalid = { schemaVersion: versionPolicy.current };
+    const errors = inspectPageDocument('bad-name.json', invalid);
+    expect(errors.length).toBeGreaterThan(1);
+    mkdirSync(join(directory, 'nested'));
+    writeFileSync(join(directory, 'bad-name.json'), JSON.stringify(invalid));
+    writeFileSync(join(directory, 'nested', `${sample.id}.json`), JSON.stringify(sample));
+    const result = run([directory]);
+    expect(result.status, result.stderr).toBe(1);
+    expect(JSON.parse(result.stdout)).toMatchObject({
+      scope: 'directory',
+      summary: { files: 2, passed: 1, failed: 1, errors: errors.length },
+      results: [
+        { file: 'bad-name.json', valid: false, errorCount: errors.length, errors },
+        { file: `nested/${sample.id}.json`, valid: true, errorCount: 0, errors: [] },
+      ],
+    });
+  });
+
   it('recursively discovers nested pages and rejects cross-directory duplicate IDs', (): void => {
     const directory = mkdtempSync(join(folder, 'tree-'));
     mkdirSync(join(directory, 'nested'));
