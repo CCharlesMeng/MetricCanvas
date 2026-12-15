@@ -5,6 +5,9 @@ import {
   type PageListItem,
   type SavePageRevision,
   type AssetRef,
+  type AssetSummary,
+  type DraftHistoryEntry,
+  type SaveAsset,
   type PageAssets,
   type MutationOutcome,
 } from './contract';
@@ -82,6 +85,114 @@ function supportedFieldsOf(value: unknown): { metrics: string[]; dimensions: str
   }
 }
 
+interface PageDetails {
+  revision: PageRevision;
+  revisions: PageRevision[];
+  historyUnavailable: string;
+}
+
+interface PageAssetsClient extends PageAssets {
+  listPages(signal?: AbortSignal): Promise<{ pages: PageListItem[]; nextPageId: string | null }>;
+  getLatest(pageId: string, signal?: AbortSignal): Promise<PageRevision>;
+  getRevision(pageId: string, revisionId: string, signal?: AbortSignal): Promise<PageRevision>;
+  getDetails(pageId: string): Promise<PageDetails>;
+  saveRevision(pageId: string, command: SavePageRevision): Promise<PageRevision>;
+}
+
+function checkedPayload(
+  response: Response,
+  payload: Record<string, unknown> | null,
+): Record<string, unknown> {
+  if (response.status === 401) {
+    throw new DqeGatewayError('DQE_AUTH_REQUIRED', '需要登录后才能访问页面资产(401)');
+  }
+  if (!response.ok) {
+    throw providerError(payload, response.status);
+  }
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    throw new PageAssetsError(
+      'PAGE_ASSETS_RESPONSE_ERROR',
+      '页面资产返回无效响应',
+      response.status,
+    );
+  }
+  if (typeof payload.retCode !== 'string') {
+    throw new PageAssetsError(
+      'PAGE_ASSETS_RESPONSE_ERROR',
+      '页面资产返回缺少 retCode',
+      response.status,
+    );
+  }
+  // The YAML uses CBC.0000; retain the previously deployed string code during rollout.
+  if (payload.retCode !== 'CBC.0000' && payload.retCode !== '0') {
+    throw providerError(payload, response.status);
+  }
+  return payload;
+}
+
+function assetSummaryOf(item: Record<string, unknown>): AssetSummary {
+  return {
+    resourceId: requiredString(item.page_metadata_id, 'page_metadata_id'),
+    pageId: requiredString(item.page_id, 'page_id'),
+    revisionId: requiredString(item.revision_id, 'revision_id'),
+    revisionNumber: providerRevisionNumber(item),
+    state: draftState(item.is_draft),
+    description: typeof item.description === 'string' ? item.description : '',
+    updatedAt: typeof item.updated_at === 'string' ? item.updated_at : '',
+    createdAt: typeof item.created_at === 'string' ? item.created_at : '',
+    supportedFields: supportedFieldsOf(item.supported_fields),
+  };
+}
+
+function historyEntryOf(item: Record<string, unknown>, asset: AssetRef): DraftHistoryEntry {
+  if (
+    item.page_metadata_id !== asset.resourceId ||
+    !Number.isInteger(item.draft_version) ||
+    Number(item.draft_version) < 1
+  ) {
+    throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '草稿历史资源或版本不匹配。', 200);
+  }
+  return {
+    historyId: requiredString(item.history_id, 'history_id'),
+    draftVersion: Number(item.draft_version),
+    createdBy: typeof item.created_by === 'string' ? item.created_by : '',
+    createdAt: typeof item.created_at === 'string' ? item.created_at : '',
+    comment: typeof item.comment === 'string' ? item.comment : '',
+    description: typeof item.description === 'string' ? item.description : '',
+  };
+}
+
+function validatedSavePageId(command: SaveAsset): string {
+  assertDocument(command.document, 400);
+  const pageId =
+    command.target.kind === 'new' ? command.target.pageId : command.target.asset.pageId;
+  if (
+    command.document.id !== pageId ||
+    (command.target.kind === 'new' && command.intent !== 'saveDraft')
+  ) {
+    throw new PageAssetsError('INVALID_INPUT', '保存目标不匹配。', 400);
+  }
+  if (command.target.kind === 'existing' && !command.target.revisionId) {
+    throw new PageAssetsError('INVALID_INPUT', '缺少基线修订。', 400);
+  }
+  return pageId;
+}
+
+function verifySaveReceipt(revision: PageRevision, command: SaveAsset): void {
+  assertDocument(revision.document);
+  if (
+    canonicalizeJson(revision.document) !== canonicalizeJson(command.document) ||
+    revision.isDraft !== (command.intent === 'saveDraft') ||
+    (command.target.kind === 'existing' && revision.revisionId === command.target.revisionId)
+  ) {
+    throw new PageAssetsError(
+      'PAGE_ASSETS_RESPONSE_ERROR',
+      '保存回执与提交内容、状态或修订不匹配。',
+      200,
+    );
+  }
+}
+
 /**
  * 静态平台的页面资产客户端。每次请求现读集成门户注入的基址与用户态身份，
  * 直接消费 CDINL2DataBuilderService 已确认的 user-page-metadata 接口。
@@ -92,7 +203,7 @@ export function createPageAssetsClient({
 }: {
   fetchImpl?: typeof fetch;
   readConfig?: () => InjectedRuntimeConfig | null;
-} = {}) {
+} = {}): PageAssetsClient {
   function requireConfig(): InjectedRuntimeConfig {
     const config = readConfig();
     if (!config) {
@@ -134,32 +245,11 @@ export function createPageAssetsClient({
     if (method === 'DELETE' && response.status === 204) {
       return {};
     }
-    const payload = (await response.json().catch((): null => null)) as Record<string, unknown> | null;
-    if (response.status === 401) {
-      throw new DqeGatewayError('DQE_AUTH_REQUIRED', '需要登录后才能访问页面资产(401)');
-    }
-    if (!response.ok) {
-      throw providerError(payload, response.status);
-    }
-    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
-      throw new PageAssetsError(
-        'PAGE_ASSETS_RESPONSE_ERROR',
-        '页面资产返回无效响应',
-        response.status,
-      );
-    }
-    if (typeof payload.retCode !== 'string') {
-      throw new PageAssetsError(
-        'PAGE_ASSETS_RESPONSE_ERROR',
-        '页面资产返回缺少 retCode',
-        response.status,
-      );
-    }
-    // The YAML uses CBC.0000; retain the previously deployed string code during rollout.
-    if (payload.retCode !== 'CBC.0000' && payload.retCode !== '0') {
-      throw providerError(payload, response.status);
-    }
-    return payload;
+    const payload = (await response.json().catch((): null => null)) as Record<
+      string,
+      unknown
+    > | null;
+    return checkedPayload(response, payload);
   }
 
   async function listRecords(
@@ -193,8 +283,14 @@ export function createPageAssetsClient({
     }
   }
 
-  async function findRecord(pageId: string, config: InjectedRuntimeConfig, signal?: AbortSignal) {
-    const matches = (await listRecords(config, signal)).filter((item): boolean => item.page_id === pageId);
+  async function findRecord(
+    pageId: string,
+    config: InjectedRuntimeConfig,
+    signal?: AbortSignal,
+  ): Promise<{ record: ProviderPageMetadata; metadataId: string }> {
+    const matches = (await listRecords(config, signal)).filter(
+      (item): boolean => item.page_id === pageId,
+    );
     if (matches.length > 1) {
       throw new PageAssetsError(
         'AMBIGUOUS_RESOURCE',
@@ -236,16 +332,18 @@ export function createPageAssetsClient({
         }
       }
       return {
-        pages: [...latestByPage.entries()].map(([pageId, record]) => ({
-          pageId,
-          latestRevision:
-            typeof record.revision_id === 'string' ? { revisionId: record.revision_id } : null,
-          publishedRevision:
-            record.is_draft === false && typeof record.revision_id === 'string'
-              ? { revisionId: record.revision_id }
-              : null,
-          visibility: 'visible',
-        })),
+        pages: [...latestByPage.entries()].map(
+          ([pageId, record]): PageListItem => ({
+            pageId,
+            latestRevision:
+              typeof record.revision_id === 'string' ? { revisionId: record.revision_id } : null,
+            publishedRevision:
+              record.is_draft === false && typeof record.revision_id === 'string'
+                ? { revisionId: record.revision_id }
+                : null,
+            visibility: 'visible',
+          }),
+        ),
         nextPageId: null,
       };
     },
@@ -254,7 +352,11 @@ export function createPageAssetsClient({
       return readCurrent(pageId, signal);
     },
 
-    async getRevision(pageId: string, revisionId: string, signal?: AbortSignal): Promise<PageRevision> {
+    async getRevision(
+      pageId: string,
+      revisionId: string,
+      signal?: AbortSignal,
+    ): Promise<PageRevision> {
       const revision = await readCurrent(pageId, signal);
       if (revision.revisionId !== revisionId) {
         throw new PageAssetsError(
@@ -266,7 +368,7 @@ export function createPageAssetsClient({
       return revision;
     },
 
-    async getDetails(pageId: string) {
+    async getDetails(pageId: string): Promise<PageDetails> {
       const revision = await readCurrent(pageId);
       return { revision, revisions: [revision], historyUnavailable: HISTORY_UNAVAILABLE };
     },
@@ -315,7 +417,7 @@ export function createPageAssetsClient({
     }
   }
   const assets: PageAssets = {
-    async list(input, signal) {
+    async list(input, signal): Promise<{ items: AssetSummary[]; total: number }> {
       const config = requireConfig();
       const query = new URLSearchParams({
         pageNo: String(input.page),
@@ -335,20 +437,10 @@ export function createPageAssetsClient({
       }
       return {
         total: Number(value.total),
-        items: value.page_metadata_list.map((item: Record<string, unknown>) => ({
-          resourceId: requiredString(item.page_metadata_id, 'page_metadata_id'),
-          pageId: requiredString(item.page_id, 'page_id'),
-          revisionId: requiredString(item.revision_id, 'revision_id'),
-          revisionNumber: providerRevisionNumber(item),
-          state: draftState(item.is_draft),
-          description: typeof item.description === 'string' ? item.description : '',
-          updatedAt: typeof item.updated_at === 'string' ? item.updated_at : '',
-          createdAt: typeof item.created_at === 'string' ? item.created_at : '',
-          supportedFields: supportedFieldsOf(item.supported_fields),
-        })),
+        items: value.page_metadata_list.map(assetSummaryOf),
       };
     },
-    async resolve(pageId, signal) {
+    async resolve(pageId, signal): Promise<AssetRef> {
       const { metadataId } = await findRecord(pageId, requireConfig(), signal);
       return { pageId, resourceId: metadataId };
     },
@@ -362,20 +454,9 @@ export function createPageAssetsClient({
       assertDocument(revision.document);
       return revision;
     },
-    save(command) {
+    save(command): Promise<MutationOutcome<PageRevision>> {
       return mutate(async (): Promise<PageRevision> => {
-        assertDocument(command.document, 400);
-        const pageId =
-          command.target.kind === 'new' ? command.target.pageId : command.target.asset.pageId;
-        if (
-          command.document.id !== pageId ||
-          (command.target.kind === 'new' && command.intent !== 'saveDraft')
-        ) {
-          throw new PageAssetsError('INVALID_INPUT', '保存目标不匹配。', 400);
-        }
-        if (command.target.kind === 'existing' && !command.target.revisionId) {
-          throw new PageAssetsError('INVALID_INPUT', '缺少基线修订。', 400);
-        }
+        const pageId = validatedSavePageId(command);
         const revision = await legacy.saveRevision(pageId, {
           document: command.document,
           baseRevisionId: command.target.kind === 'new' ? null : command.target.revisionId,
@@ -385,22 +466,11 @@ export function createPageAssetsClient({
           comment: command.comment,
           idempotencyKey: '',
         });
-        assertDocument(revision.document);
-        if (
-          canonicalizeJson(revision.document) !== canonicalizeJson(command.document) ||
-          revision.isDraft !== (command.intent === 'saveDraft') ||
-          (command.target.kind === 'existing' && revision.revisionId === command.target.revisionId)
-        ) {
-          throw new PageAssetsError(
-            'PAGE_ASSETS_RESPONSE_ERROR',
-            '保存回执与提交内容、状态或修订不匹配。',
-            200,
-          );
-        }
+        verifySaveReceipt(revision, command);
         return revision;
       });
     },
-    async history(asset, signal) {
+    async history(asset, signal): Promise<DraftHistoryEntry[]> {
       const config = requireConfig();
       const value = await request('GET', `${resourceUrl(config, asset)}/history`, config, {
         signal,
@@ -408,29 +478,11 @@ export function createPageAssetsClient({
       if (!Array.isArray(value.history_list)) {
         throw new PageAssetsError('PAGE_ASSETS_RESPONSE_ERROR', '草稿历史响应无效。', 200);
       }
-      return value.history_list.map((item: Record<string, unknown>) => {
-        if (
-          item.page_metadata_id !== asset.resourceId ||
-          !Number.isInteger(item.draft_version) ||
-          Number(item.draft_version) < 1
-        ) {
-          throw new PageAssetsError(
-            'PAGE_ASSETS_RESPONSE_ERROR',
-            '草稿历史资源或版本不匹配。',
-            200,
-          );
-        }
-        return {
-          historyId: requiredString(item.history_id, 'history_id'),
-          draftVersion: Number(item.draft_version),
-          createdBy: typeof item.created_by === 'string' ? item.created_by : '',
-          createdAt: typeof item.created_at === 'string' ? item.created_at : '',
-          comment: typeof item.comment === 'string' ? item.comment : '',
-          description: typeof item.description === 'string' ? item.description : '',
-        };
-      });
+      return value.history_list.map(
+        (item: Record<string, unknown>): DraftHistoryEntry => historyEntryOf(item, asset),
+      );
     },
-    restore({ asset, draftVersion }) {
+    restore({ asset, draftVersion }): Promise<MutationOutcome<PageRevision>> {
       return mutate(async (): Promise<PageRevision> => {
         if (!Number.isInteger(draftVersion) || draftVersion < 1) {
           throw new PageAssetsError('INVALID_INPUT', '必须选择草稿版本。', 400);
@@ -447,7 +499,7 @@ export function createPageAssetsClient({
         return revision;
       });
     },
-    remove(asset) {
+    remove(asset): Promise<MutationOutcome<void>> {
       return mutate(async (): Promise<void> => {
         const config = requireConfig();
         await request('DELETE', resourceUrl(config, asset), config);

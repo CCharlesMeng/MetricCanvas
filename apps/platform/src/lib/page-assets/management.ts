@@ -3,6 +3,7 @@ import {
   createIndexedAuthoringStorage,
   type AuthoringStorage,
   type StorageScope,
+  type StoredRecord,
 } from '../workbench/session/authoring-storage';
 import { createCanvasAuthoringDraft } from '../workbench/editing/document-edit';
 import type { DurableAuthoringState } from '../workbench/session/authoring-sync';
@@ -35,6 +36,23 @@ function restoredDraftState(
   };
 }
 
+function hasPendingWork(draft: StoredRecord<DurableAuthoringState> | null): boolean {
+  return Boolean(draft?.value.localDirty || draft?.value.queue.length);
+}
+
+function hasUnconfirmedAction(previous: StoredRecord<ActionRecord> | null): boolean {
+  return Boolean(previous && ['sending', 'unknown'].includes(previous.value.status));
+}
+
+interface AssetManagement {
+  restore: (asset: AssetRef, draftVersion: number) => Promise<MutationOutcome<PageRevision>>;
+  remove: (asset: AssetRef) => Promise<MutationOutcome<void>>;
+}
+
+type ActionPreparation =
+  | { scope: StorageScope; actionScope: StorageScope }
+  | Extract<MutationOutcome<never>, { status: 'rejected' }>;
+
 /** Persist before destructive writes. Reopening never replays an uncertain action. */
 export function createAssetManagement(
   assets: PageAssets,
@@ -42,14 +60,10 @@ export function createAssetManagement(
   drafts: AuthoringStorage<DurableAuthoringState> = createIndexedAuthoringStorage(),
   readConfig = readPageAssetsRuntimeConfig,
   checkWork?: (asset: AssetRef) => boolean,
-) {
+): AssetManagement {
   let busy = false;
-  async function run<T>(
-    asset: AssetRef,
-    action: ActionRecord['action'],
-    execute: () => Promise<MutationOutcome<T>>,
-    version?: number,
-  ): Promise<MutationOutcome<T>> {
+
+  function prepare(asset: AssetRef): ActionPreparation {
     if (busy) {
       return { status: 'rejected', code: 'BUSY', message: '当前操作尚未结束。' };
     }
@@ -71,6 +85,25 @@ export function createAssetManagement(
         message: '此页面仍有未保存或未决工作，请先在工作台处理。',
       };
     }
+    return { scope, actionScope };
+  }
+
+  function identityChanged(scope: StorageScope): boolean {
+    const current = readConfig();
+    return current?.operatorId !== scope.actorId || current?.workspaceId !== scope.workspaceId;
+  }
+
+  async function run<T>(
+    asset: AssetRef,
+    action: ActionRecord['action'],
+    execute: () => Promise<MutationOutcome<T>>,
+    version?: number,
+  ): Promise<MutationOutcome<T>> {
+    const preparation = prepare(asset);
+    if ('status' in preparation) {
+      return preparation;
+    }
+    const { scope, actionScope } = preparation;
     busy = true;
     try {
       const legacy = await drafts.read({
@@ -86,7 +119,7 @@ export function createAssetManagement(
         };
       }
       const draft = await drafts.read(scope);
-      if (draft?.value.localDirty || draft?.value.queue.length) {
+      if (hasPendingWork(draft)) {
         return {
           status: 'rejected',
           code: 'UNSYNCHRONIZED',
@@ -94,11 +127,10 @@ export function createAssetManagement(
         };
       }
       const previous = await records.read(actionScope);
-      if (previous && ['sending', 'unknown'].includes(previous.value.status)) {
+      if (hasUnconfirmedAction(previous)) {
         return { status: 'unknown', message: '上次管理操作结果未确认，已停止再次写入。' };
       }
-      const current = readConfig();
-      if (current?.operatorId !== scope.actorId || current?.workspaceId !== scope.workspaceId) {
+      if (identityChanged(scope)) {
         return { status: 'rejected', code: 'IDENTITY_CHANGED', message: '身份已变化。' };
       }
       const next = await records.write(actionScope, previous?.version ?? 0, {
@@ -106,11 +138,7 @@ export function createAssetManagement(
         action,
         version,
       });
-      const beforeSend = readConfig();
-      if (
-        beforeSend?.operatorId !== scope.actorId ||
-        beforeSend?.workspaceId !== scope.workspaceId
-      ) {
+      if (identityChanged(scope)) {
         await records.write(actionScope, next, { status: 'rejected', action, version });
         return {
           status: 'rejected',
@@ -129,8 +157,7 @@ export function createAssetManagement(
         await drafts.write(scope, draft?.version ?? 0, restored);
       }
       await records.write(actionScope, next, { status: outcome.status, action, version });
-      const afterSend = readConfig();
-      if (afterSend?.operatorId !== scope.actorId || afterSend?.workspaceId !== scope.workspaceId) {
+      if (identityChanged(scope)) {
         return {
           status: 'unknown',
           message: '身份已变化，操作回执已保存在原工作范围，请重新打开页面。',
@@ -144,13 +171,14 @@ export function createAssetManagement(
     }
   }
   return {
-    restore: (asset: AssetRef, draftVersion: number) =>
+    restore: (asset: AssetRef, draftVersion: number): Promise<MutationOutcome<PageRevision>> =>
       run<PageRevision>(
         asset,
         'restore',
-        () => assets.restore({ asset, draftVersion }),
+        (): Promise<MutationOutcome<PageRevision>> => assets.restore({ asset, draftVersion }),
         draftVersion,
       ),
-    remove: (asset: AssetRef) => run<void>(asset, 'remove', () => assets.remove(asset)),
+    remove: (asset: AssetRef): Promise<MutationOutcome<void>> =>
+      run<void>(asset, 'remove', (): Promise<MutationOutcome<void>> => assets.remove(asset)),
   };
 }
