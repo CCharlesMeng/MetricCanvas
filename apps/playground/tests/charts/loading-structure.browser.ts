@@ -221,7 +221,7 @@ test('every metric card shows the same skeleton on refresh and commits each numb
     });
     await route.fulfill({ json: { retCode: 'CBC.0000', results } });
   });
-  await page.goto(`/pages/${fixture.id}`);
+  await page.goto(`/pages/${fixture.id}?section=metric-loading-variants`);
   const section = page.locator('[data-section-id="metric-loading-variants"]');
   const cards = section.locator('.metric-card');
   const values = cards.locator('.row-value');
@@ -263,7 +263,7 @@ test('independent components render before a slower query returns', async ({ pag
     if (request.dsl_list.some((item: DemoItem) => isLoadingItem(item) && item.output_dims.includes('preview_category'))) await slow;
     await route.fulfill({ json: { retCode: 'CBC.0000', results: request.dsl_list.map(simulatedReceipt) } });
   });
-  await page.goto(`/pages/${fixture.id}`);
+  await page.goto(`/pages/${fixture.id}?section=gallery-intro,lsd-body,gallery-values`);
   const orders = page.locator('[data-section-id="lsd-body"] [data-tab-panel="orders"]');
   await expect(orders.locator('.metric-card .row-value').first()).toHaveText('10');
   await expect(orders.locator('.table-widget')).toContainText('合成类别1');
@@ -288,7 +288,7 @@ for (const outcome of ['ready', 'empty', 'error'] as const) {
     });
     const reducedMotion = outcome === 'empty';
     await page.emulateMedia({ reducedMotion: reducedMotion ? 'reduce' : 'no-preference' });
-    await page.goto(`/pages/${fixture.id}`);
+    await page.goto(`/pages/${fixture.id}?section=metric-loading-variants`);
     const section = page.locator('[data-section-id="metric-loading-variants"]');
     const cards = section.locator('.metric-card');
     await expect(cards).toHaveCount(8);
@@ -331,7 +331,7 @@ test('query sorting replaces only the table body with ten skeleton rows', async 
     if (request.dsl_list.some(isLoadingItem)) await pending;
     await route.fulfill({ json: { retCode: 'CBC.0000', results: request.dsl_list.map(simulatedReceipt) } });
   });
-  await page.goto(`/pages/${fixture.id}`);
+  await page.goto(`/pages/${fixture.id}?section=gallery-intro,lsd-body`);
   const table = page.locator('[data-section-id="lsd-body"] [data-tab-panel="orders"] .table-widget');
   await expect(table).toContainText('合成类别1');
   const heading = await table.locator('thead').elementHandle();
@@ -366,7 +366,7 @@ for (const outcome of ['empty', 'error'] as const) {
       await route.fulfill(outcome === 'error' && request.dsl_list.some(isLoadingItem) ? { status: 500, body: 'Synthetic failure' }
         : { json: { retCode: 'CBC.0000', results: request.dsl_list.map(() => ({ code: 'SUCCESS', data: [], total_count: 0 })) } });
     });
-    await page.goto(`/pages/${fixture.id}`);
+    await page.goto(`/pages/${fixture.id}?section=gallery-intro,lsd-body`);
     const orders = page.locator('[data-section-id="lsd-body"] [data-tab-panel="orders"]');
     await expect(orders.locator('.skeleton-row')).toHaveCount(10);
     await expect(orders.locator('.echart-frame.loading')).toBeVisible();

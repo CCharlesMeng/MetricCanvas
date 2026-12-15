@@ -20,14 +20,27 @@ function chartState(chart: Locator, name?: string) {
 }
 
 async function clickPoint(chart: Locator, name: string) {
-  await expect.poll(async () => (await chartState(chart, name)).position).toBeDefined();
-  const [x, y] = (await chartState(chart, name)).position!;
+  let target: [number, number] | undefined;
+  await expect.poll(async () => {
+    const pos = (await chartState(chart, name)).position;
+    if (!pos || !Number.isFinite(pos[0]) || !Number.isFinite(pos[1])) return false;
+    const ready = await chart.evaluate((element, [px, py]) => {
+      const instance = (element as unknown as Record<symbol, any>)[Symbol.for('metriccanvas.echartInstance')];
+      const hit = instance?.getZr?.()?.handler?.findHover?.(Math.round(px), Math.round(py))?.target;
+      return !!hit && hit.z >= 2 && (hit.scaleX ?? 1) >= 1;
+    }, pos);
+    if (ready) target = pos;
+    return ready;
+  }).toBe(true);
+  const [x, y] = target!;
   await chart.click({ position: { x, y } });
 }
 
+const mapSections = 'page-header-section,global-overview,china-overview,regional-overview';
+
 test('共享结果行驱动地图点，点击切换页头 Region 和列表', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/pages/ioc-header-controls-and-map#global-overview');
+  await page.goto(`/pages/ioc-header-controls-and-map?section=${mapSections}#global-overview`);
   const header = page.locator('[data-filter-id="region"]');
   const trigger = header.getByRole('button', { name: '区域', exact: true });
   const global = page.locator('[data-component="global-overview/world-map"] [_echarts_instance_]');
@@ -56,7 +69,7 @@ test('共享结果行驱动地图点，点击切换页头 Region 和列表', asy
 
 test('地图简称保留页头、明细和点击使用的组织全称', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/pages/ioc-header-controls-and-map?mapLabels=short#global-overview');
+  await page.goto(`/pages/ioc-header-controls-and-map?section=${mapSections}&mapLabels=short#global-overview`);
   const header = page.locator('[data-filter-id="region"]');
   const trigger = header.getByRole('button', { name: '区域', exact: true });
   const global = page.locator('[data-component="global-overview/world-map"] [_echarts_instance_]');
@@ -67,6 +80,7 @@ test('地图简称保留页头、明细和点击使用的组织全称', async ({
   await expect(table.getByText('中国地区部', { exact: true })).toBeVisible();
   await clickPoint(global, '欧洲地区部');
   await expect(trigger).toHaveText('欧洲地区部');
+  await expect.poll(() => chartState(overseas)).toMatchObject({ center: [20.7129, 60.166], zoom: 6.4 });
   await expect.poll(() => chartState(overseas, '德国代表处')).toMatchObject({ label: '德国' });
   await expect.poll(() => chartState(overseas, '法国代表处')).toMatchObject({ label: '法国代表处' });
   await clickPoint(overseas, '德国代表处');

@@ -42,6 +42,7 @@
   import { createPlaygroundNavigation } from '$lib/playground-navigation';
   import { page } from '$app/state';
   import PageDocument from '$lib/PageDocument.svelte';
+  import { scopeDocumentToSections } from '$lib/section-scope';
   import { documentLayoutForm, documentUsesRuntimeBackToolbar, normalizeLocale } from '@metriccanvas/page/internal';
   import { projectNavigationInputs, withOperationMapRegion, type DataGateway, type PageRepository } from '@metriccanvas/engine';
   import { createRegionMapFixture } from '../../../../packages/embed/examples/ioc-region-map-fixture.mjs';
@@ -153,7 +154,7 @@
     }
   });
 
-  const PLAYGROUND_VIEWER_PARAMS = ['revision', 'state', 'supplementKey', 'sourceFailure', 'rowFailure', 'recoveryState', 'mapLabels', 'locale', 'tips'] as const;
+  const PLAYGROUND_VIEWER_PARAMS = ['revision', 'state', 'supplementKey', 'sourceFailure', 'rowFailure', 'recoveryState', 'mapLabels', 'locale', 'tips', 'section'] as const;
   let activeLoadKey = '';
 
   $effect(() => {
@@ -292,7 +293,8 @@
     const session = ++loadSession;
     pageState = { phase: 'loading' };
     try {
-      const document = await prepareKeyOfficePreview(await repository.load(id), pageExternalInputs(id), page.url.searchParams.get('state') ?? 'ready');
+      const rawDocument = await prepareKeyOfficePreview(await repository.load(id), pageExternalInputs(id), page.url.searchParams.get('state') ?? 'ready');
+      const document = scopeDocumentToSections(rawDocument, page.url.searchParams.get('section'));
       if (session !== loadSession) return;
       if (['key-office', 'key-office-priority', 'l2-key-office', 'l2-navigation-target'].includes(pageExternalInputs(id) ?? '')) {
         const inputs = projectNavigationInputs(document);

@@ -24,7 +24,7 @@ function chartState(chart: Locator, legend?: string) {
 
 test('sorts each chart independently and drills into the displayed row', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1050 });
-  await page.goto('/pages/charts-presentation-and-series#bar-category-order');
+  await page.goto('/pages/charts-presentation-and-series?section=bar-category-order#bar-category-order');
   const stacked = page.locator('[data-component="bar-category-order/by-total"] [_echarts_instance_]');
   const horizontal = page.locator('[data-component="bar-category-order/by-region"] [_echarts_instance_]');
   const unordered = page.locator('[data-component="bar-category-order/source-order"] [_echarts_instance_]');
@@ -70,7 +70,7 @@ test('previews a supported capability under an older declaration and reports act
 
 test('uses the sorted chart in PDF and PNG downloads', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/pages/charts-presentation-and-series#bar-category-order');
+  await page.goto('/pages/charts-presentation-and-series?section=bar-category-order#bar-category-order');
   await page.waitForFunction(() => Boolean(Reflect.get(window, '__mcMountPdfFixture')));
   await page.evaluate(async input => {
     const mountPdfRuntimeFixture = Reflect.get(window, '__mcMountPdfFixture') as

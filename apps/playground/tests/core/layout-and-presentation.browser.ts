@@ -71,17 +71,17 @@ test('Dashboard 周期筛选器切换年/季/月/近一年并驱动结果表查�
 });
 
 test('条件显隐在层级、Tab 与开关筛选切换时同步生效并保留状态', async ({ page }) => {
-  await page.goto('/pages/filters-controls-exclusions-and-visibility#pvis-controls');
+  await page.goto('/pages/filters-controls-exclusions-and-visibility?section=pvis-controls,department-norms,extra#pvis-controls');
   const deptNorms = page.locator('[data-section-id="department-norms"]');
   await expect(deptNorms).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('[data-section-id="extra"]')).toHaveCount(0);
   await page.locator('[data-section-id="pvis-controls"]').getByRole('button', { name: '显示扩展内容', exact: true }).click();
   await expect(page.locator('[data-section-id="extra"]')).toBeVisible();
-  await page.goto('/pages/filters-controls-exclusions-and-visibility?pvis-organization.level=department#retained-container');
+  await page.goto('/pages/filters-controls-exclusions-and-visibility?section=pvis-controls,department-norms,extra,retained-container&pvis-organization.level=department#retained-container');
   await expect(page.locator('[data-section-id="retained-container"]')).toBeVisible({ timeout: 15_000 });
   await expect(deptNorms).toHaveCount(0);
 
-  await page.goto('/pages/filters-controls-exclusions-and-visibility#pvis-controls');
+  await page.goto('/pages/filters-controls-exclusions-and-visibility?section=pvis-controls,rows-and-tabs,group-a,group-b,extra#pvis-controls');
   await page.locator('[data-filter-id="pvis-organization"]').getByRole('tab', { name: '地区部', exact: true }).click();
   await expect(page.getByRole('button', { name: '条件组A', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '条件组B', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -90,7 +90,7 @@ test('条件显隐在层级、Tab 与开关筛选切换时同步生效并保留�
   await expect(pvisTabs.getByRole('tab', { name: '代表处', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('[data-section-id="rows-and-tabs"]').getByText('当前展示：地区部，文字使用同一条件求值。', { exact: true })).toBeVisible();
 
-  await page.goto('/pages/report-filters-and-queries#intro');
+  await page.goto('/pages/report-filters-and-queries?section=intro,protected#intro');
   await page.getByRole('button', { name: '允许', exact: true }).click();
   await expect(page.locator('[data-section-id="protected"]')).toBeVisible();
   await page.evaluate(() => {

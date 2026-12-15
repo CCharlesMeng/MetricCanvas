@@ -1,13 +1,13 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-for (const [pageId, expectedGap] of [
-  ['charts-presentation-and-series', 0],
-  ['table-hierarchy-and-expansion', 0],
-  ['ioc-header-layout-and-selection', 0]
+for (const [pageId, expectedGap, query] of [
+  ['charts-presentation-and-series', 0, '?section=page-header-section,vis-charts'],
+  ['table-hierarchy-and-expansion', 0, ''],
+  ['ioc-header-layout-and-selection', 0, '']
 ] as const) {
   test(`${pageId} keeps one gap below the IOC header and the expected section spacing`, async ({ page }) => {
-    await page.goto(`/pages/${pageId}`);
+    await page.goto(`/pages/${pageId}${query}`);
     const leading = page.locator('[data-leading-header-section]');
     const header = leading.locator('[data-ioc-header]');
     const content = page.locator('[data-leading-header-section] + *');
@@ -117,7 +117,7 @@ test('pinned header does not drift between a scroll event and the next animation
 
 test('dedicated IOC header stays pinned as the scroll position changes before any event', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 650 });
-  await page.goto('/pages/charts-presentation-and-series');
+  await page.goto('/pages/charts-presentation-and-series?section=page-header-section,axis-charts,vis-charts');
   await expect(page.locator('[data-ioc-header]')).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 400));
   await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);

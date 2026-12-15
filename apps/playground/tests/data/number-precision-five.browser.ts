@@ -6,7 +6,7 @@ const fixture = JSON.parse(readFileSync(new URL('../../../../pages/capabilities/
 test('three to five decimals share rounding, colors and metric arrows', async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await page.goto(`/pages/${fixture.id}#nump5-precision`);
+  await page.goto(`/pages/${fixture.id}?section=nump5-precision#nump5-precision`);
   const section = page.locator('[data-section-id="nump5-precision"]');
   const rows = section.locator('table').first().locator('tbody tr');
   await expect(rows).toHaveCount(14);
