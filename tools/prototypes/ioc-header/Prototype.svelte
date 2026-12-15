@@ -314,7 +314,7 @@
   });
   const paused = $derived(
     !contextReady ||
-      ![candidate, modelState, collabState].every((x) => x === 'ready' || x === 'readonly'),
+      ![candidate, modelState, collabState].every((x): boolean => x === 'ready' || x === 'readonly'),
   );
   const dims = [
     { id: 'F05', label: '产业', options: ['计算', '云', '存储', '网络'] },

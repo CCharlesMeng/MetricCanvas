@@ -22,7 +22,7 @@ export function readCloudIocDevConfig(
   if (env[prefix] !== 'true') {
     return;
   }
-  const readHeader = (suffix: string, required: boolean) => {
+  const readHeader = (suffix: string, required: boolean): string => {
     const key = `${prefix}_${suffix}`;
     const raw = env[key] ?? '';
     const value = raw.trim();

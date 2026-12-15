@@ -6,6 +6,7 @@ import {
   filterURLKeys,
   isNavigationHref,
   type FilterDeclaration,
+  type NavigationTarget,
 } from '../../packages/page/src/internal';
 
 type Json = Record<string, any>;
@@ -17,7 +18,7 @@ export function migrateURLNavigation(input: Json, urls: Readonly<Record<string, 
   const filters = new Map<string, FilterDeclaration>(
     (document.filters ?? []).map((f: FilterDeclaration): [string, FilterDeclaration] => [f.id, f]),
   );
-  function target(old: Json): Json {
+  function target(old: Json): NavigationTarget {
     const href = urls[old.page];
     if (!href || !isNavigationHref(href)) {
       throw new Error(`缺少有效的部署 URL 映射:${old.page}`);
@@ -58,7 +59,7 @@ export function migrateURLNavigation(input: Json, urls: Readonly<Record<string, 
       node.navigate = target(node.navigate);
     }
     if (node.type === 'text' && node.props?.links) {
-      node.props.links = node.props.links.map((link: Json) => ({
+      node.props.links = node.props.links.map((link: Json): NavigationTarget & { label: string } => ({
         label: link.label,
         ...target(link),
       }));

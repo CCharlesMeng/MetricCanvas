@@ -1,4 +1,4 @@
-import { defineConfig } from '@playwright/test';
+import { defineConfig, type PlaywrightTestProject } from '@playwright/test';
 
 const canvasOrigin = `http://127.0.0.1:${process.env.MC_CANVAS_EXAMPLE_PORT ?? 4176}`;
 
@@ -15,7 +15,7 @@ export default defineConfig({
   retries: 0,
   globalSetup: './browser-versions.mjs',
   reporter: [['line'], ['json', { outputFile: 'browser-results.json' }]],
-  projects: browsers.flatMap((browser) => {
+  projects: browsers.flatMap((browser): PlaywrightTestProject[] => {
     const launch =
       browser === 'msedge' && process.env.METRICCANVAS_EDGE_EXECUTABLE
         ? { launchOptions: { executablePath: process.env.METRICCANVAS_EDGE_EXECUTABLE } }
