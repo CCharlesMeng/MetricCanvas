@@ -168,6 +168,9 @@ test('behavior chains select URL, shared-filter, report-export, and platform SDK
     'packages/engine/runtime-ui/src/surface/url-param-sync.ts',
     'packages/engine/runtime-ui/src/surface/filter-search-policy.ts',
     'packages/embed/src/browser-navigation.ts',
+    'packages/embed/src/initial-search.ts',
+    'packages/embed/src/browser-navigation/initial-search.ts',
+    'packages/embed/src/browser-navigation/adapter.ts',
   ]) {
     const targets = selectPrBrowserTargets({
       eventName: 'pull_request',
@@ -444,6 +447,9 @@ test('cross-page or SDK regressions missing from the checkout fail even with inf
     ],
     ['apps/platform/src/embed/entry.ts', 'workbench-embed.browser.ts'],
     ['packages/embed/src/browser-navigation.ts', 'url-cleanup.spec.ts'],
+    ['packages/embed/src/initial-search.ts', 'url-cleanup.spec.ts'],
+    ['packages/embed/src/browser-navigation/initial-search.ts', 'url-cleanup.spec.ts'],
+    ['packages/embed/src/browser-navigation/adapter.ts', 'url-cleanup.spec.ts'],
   ]) {
     assert.throws(
       () =>

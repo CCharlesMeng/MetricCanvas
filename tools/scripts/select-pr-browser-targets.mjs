@@ -60,6 +60,7 @@ const URL_NAVIGATION_FILES = new Set([
   'packages/engine/runtime-ui/src/surface/url-param-sync.ts',
   'packages/engine/runtime-ui/src/surface/filter-search-policy.ts',
   'packages/embed/src/browser-navigation.ts',
+  'packages/embed/src/initial-search.ts',
 ]);
 const SHARED_FILTER_FILES = new Set([
   'packages/engine/runtime-ui/src/surface/session-runtime-binding.ts',
@@ -77,7 +78,8 @@ const PLATFORM_SDK_RE =
 
 const BEHAVIOR_CHAIN_IMPACTS = [
   {
-    matches: (filePath) => URL_NAVIGATION_FILES.has(filePath),
+    matches: (filePath) =>
+      URL_NAVIGATION_FILES.has(filePath) || filePath.startsWith('packages/embed/src/browser-navigation/'),
     embed: true,
     embedSpecs: ['url-cleanup.spec.ts'],
     playgroundSpecs: [
