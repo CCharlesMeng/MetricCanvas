@@ -24,7 +24,9 @@ function gateway(calls: EffectiveQuery[]) {
 }
 
 it('renders incomplete inputs with empty data, placeholder text and no mutation or stale initial', async () => {
-  const before = structuredClone(example), page = load(), calls: EffectiveQuery[] = [];
+  const before = structuredClone(example);
+  const page = load();
+  const calls: EffectiveQuery[] = [];
   expect(page.sections[0].components[2].props.title).toBe('—：相关明细');
   expect(page.dataSources.detail.source).toEqual({type:'inline',rows:[]});
   expect(page.dataSources.static).toEqual(example.dataSources.static);
@@ -42,7 +44,8 @@ it('renders incomplete inputs with empty data, placeholder text and no mutation 
 });
 
 it('restores bound queries when URL parameters are supplied and keeps execution validation strict', async () => {
-  const page = load(example,'entity=example'), calls: EffectiveQuery[] = [];
+  const page = load(example,'entity=example');
+  const calls: EffectiveQuery[] = [];
   expect(page.dataSources.detail.source.type).toBe('query');
   const stream = orchestrate(page,gateway(calls),createFilterState(initialFilterValues(page.filters ?? [])));
   const stop = stream.subscribe(() => {});
@@ -61,7 +64,9 @@ it('suppresses every dependent pagedJoin member in the actual account page', () 
 });
 
 it('uses the same empty projection for candidates and complete exports', async () => {
-  const page = load(), calls: EffectiveQuery[] = [], port = gateway(calls);
+  const page = load();
+  const calls: EffectiveQuery[] = [];
+  const port = gateway(calls);
   const program = createSourceProgram(page,{gateway:port});
   const conditions = initialFilterValues(page.filters ?? []);
   expect(await program.readColumnCandidates({sourceId:'detail',field:'name',conditions,view:defaultSourceView(page,'detail')}))
@@ -83,7 +88,8 @@ it('keeps unrelated query sources live while missing inputs stay empty', async (
   const table = structuredClone(raw.sections[0].components[2]);
   Object.assign(table,{id:'independent-table',data:{main:'independent'},props:{...table.props,title:'无关查询'}});
   raw.sections[0].components.push(table);
-  const page = load(raw), calls: EffectiveQuery[] = [];
+  const page = load(raw);
+  const calls: EffectiveQuery[] = [];
   const stream = orchestrate(page,gateway(calls),createFilterState(initialFilterValues(page.filters ?? [])));
   const stop = stream.subscribe(() => {});
   await flush();

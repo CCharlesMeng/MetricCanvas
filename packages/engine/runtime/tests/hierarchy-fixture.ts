@@ -16,8 +16,8 @@ export function hierarchyFixture() {
   );
   const parsed = parsePage(document);
   if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const page = parsed.page,
-    table = flattenPageComponents(page).find(
+  const page = parsed.page;
+  const table = flattenPageComponents(page).find(
       (component): component is TableComponent => component.type === 'table',
     );
   if (!table) throw Error('fixture table');

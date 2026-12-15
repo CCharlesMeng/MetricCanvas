@@ -123,9 +123,9 @@ function parse(raw: unknown) {
   return result.page;
 }
 it('区间原样用与基准点派生同页共存，窗口重合的查询去重，同值初始化保留初始行', async () => {
-  const raw = document(),
-    before = JSON.stringify(raw),
-    page = parse(raw);
+  const raw = document();
+  const before = JSON.stringify(raw);
+  const page = parse(raw);
   const inputs = resolvePageParams('', page.params ?? []);
   expect(inputs.missing).toEqual([]);
   expect(resolvePageParams(pageParamSearch(inputs.values), page.params ?? []).values).toEqual(
@@ -178,8 +178,8 @@ it('缺值模板阻止执行，URL只覆盖指定时间，非法时间不回退'
     delete time.start;
     delete time.end;
   }
-  const page = parse(raw),
-    declarations = page.params ?? [];
+  const page = parse(raw);
+  const declarations = page.params ?? [];
   const inputs = resolvePageParams('', declarations);
   expect(inputs.missing).toEqual(['report-period', 'report-month']);
   expect(() => initializePageParams(page, inputs.values)).toThrow();
@@ -277,8 +277,8 @@ const document = () =>
     readFileSync('packages/page/fixtures/contract-valid/dimension-params-page.json', 'utf8'),
   );
 it('参数仅初始化：部分共享/缺值/文本保留，后续修改与清空筛选不复活初值', async () => {
-  const raw = document(),
-    before = JSON.stringify(raw);
+  const raw = document();
+  const before = JSON.stringify(raw);
   const parsed = parsePage(raw);
   if (!parsed.ok) throw new Error(JSON.stringify(parsed.errors));
   const params = resolvePageParams('?regions=EU&regions=NA', parsed.page.params ?? []);

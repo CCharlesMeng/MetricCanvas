@@ -12,8 +12,11 @@ function scopedPage(sectionId:string){
 }
 
 it('atomically replaces source state, clears draft checkboxes, and never starts idle preloads',async()=>{
-  const page=scopedPage('paged-join-on-demand'),table=page.sections[0].components[0];if(table.type!=='table')throw Error('table');
-  const preview=createPagedJoinPreview(),stream=orchestrate(page,preview.dataGateway),stop=stream.subscribe(()=>{});
+  const page=scopedPage('paged-join-on-demand');
+  const table=page.sections[0].components[0];if(table.type!=='table')throw Error('table');
+  const preview=createPagedJoinPreview();
+  const stream=orchestrate(page,preview.dataGateway);
+  const stop=stream.subscribe(()=>{});
   const controller=createTableController(page,()=>stream,()=>{});
   try{
     await vi.waitFor(()=>expect(preview.calls).toHaveLength(2));
@@ -34,12 +37,16 @@ it('atomically replaces source state, clears draft checkboxes, and never starts 
   }finally{controller.dispose();stop();}
 });
 it('shows an unsupported record-source operation while retaining the valid page',async()=>{
-  const page=scopedPage('record-join-on-demand'),table=page.sections.flatMap(section=>section.components).find(component=>component.type==='table');if(!table||table.type!=='table')throw Error('table');
-  const preview=createRejectionPreview({rows:30}),stream=orchestrate(page,preview.dataGateway),stop=stream.subscribe(()=>{});
+  const page=scopedPage('record-join-on-demand');
+  const table=page.sections.flatMap(section=>section.components).find(component=>component.type==='table');if(!table||table.type!=='table')throw Error('table');
+  const preview=createRejectionPreview({rows:30});
+  const stream=orchestrate(page,preview.dataGateway);
+  const stop=stream.subscribe(()=>{});
   const controller=createTableController(page,()=>stream,()=>{});
   try{
     await vi.waitFor(()=>expect(stream.captureRawSnapshots().get('rjod-rejection-overview')?.status).toBe('ready'));
-    const before=preview.calls.length,view=stream.getQueryView('rjod-rejection-overview');
+    const before=preview.calls.length;
+    const view=stream.getQueryView('rjod-rejection-overview');
     controller.header(table,'life-status',{mode:'select',values:['已关闭']});
     expect(controller.render(table).operationNotice).toContain('分页');expect(stream.getQueryView('rjod-rejection-overview')).toEqual(view);expect(preview.calls).toHaveLength(before);
   }finally{controller.dispose();stop();}

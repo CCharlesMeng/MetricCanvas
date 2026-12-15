@@ -236,7 +236,8 @@ it('keeps a pending query when both tabs need the same projection', async () => 
 });
 
 it('an obsolete hidden response cannot overwrite the new filter generation', async () => {
-  const page = loaded(), filters = createFilterState(initialFilterValues(page.filters ?? []));
+  const page = loaded();
+  const filters = createFilterState(initialFilterValues(page.filters ?? []));
   let release: ((value: { rows: { category: string; value: number }[]; totalCount: number }) => void) | undefined;
   const gateway: DataGateway = { fetchData(query) {
     if (JSON.stringify(query.body.dsl_list[0].output_metrics).includes('chart_demo_revenue')) return new Promise(resolve => release = resolve);
@@ -283,7 +284,8 @@ function loaded() {
   return initializePageParams(parsed.page,params.values);
 }
 function setup(gateway:DataGateway) {
-  const page=loaded(),filters=createFilterState(initialFilterValues(page.filters??[]));
+  const page=loaded();
+  const filters=createFilterState(initialFilterValues(page.filters??[]));
   const stream=orchestrate(page,gateway,filters);const unsubscribe=stream.subscribe(()=>{});
   return {page,filters,stream,unsubscribe};
 }
@@ -309,7 +311,9 @@ it('exports all matching pages, captures filters/sort/header filters before subs
 it('fails over the row limit, on incomplete pagination and when total changes',async()=>{
   for(const mode of ['limit','incomplete','changed']) {
     let count=0;
-    const gateway:DataGateway={async fetchData(query){count++;return {rows:mode==='incomplete'?[]:Array.from({length:10},(_,i)=>({entry:String(i),amount:i})),totalCount:mode==='limit'?10001:mode==='changed'&&query.pagination?.offset?51:53};}};
+    const gateway:DataGateway={async fetchData(query){count++;
+      const currentTotal = mode === 'changed' && query.pagination?.offset ? 51 : 53;
+      return {rows:mode==='incomplete'?[]:Array.from({length:10},(_,i)=>({entry:String(i),amount:i})),totalCount:mode === 'limit' ? 10001 : currentTotal};}};
     const {page,filters,stream,unsubscribe}=setup(gateway);
     const expected=mode==='limit'?'EXPORT_ROW_LIMIT':'EXPORT_INCOMPLETE_DATA';
     await expect(prepareExportSnapshots(page,gateway,stream.captureQueries(),initialFilterValues(page.filters??[]),new AbortController().signal)).rejects.toMatchObject({code:expected});
@@ -356,7 +360,8 @@ it.each([
   } finally {warning.mockRestore();}
 });
 it('identifies every shared-source consumer including nested Tab tables in the warning',async()=>{
-  const page=loaded(),table=page.sections[1].components[0];
+  const page=loaded();
+  const table=page.sections[1].components[0];
   if(table.type!=='table')throw Error('fixture');
   page.sections[1].components.push({id:'sales-tabs',type:'tabContainer',layout:{span:12},props:{tabs:[{
     id:'additional',label:'补充明细',component:{...structuredClone(table),id:'nested-sales',props:{...table.props,title:'补充明细'}}
@@ -389,7 +394,8 @@ it('ignores embedded first-screen rows and fetches partial unpaged results to co
 });
 it('explicit time-point windows share a mutable base without changing immutable parameters',async()=>{
   const raw=structuredClone(fixture) as unknown as Omit<typeof fixture,'filters'|'dataSources'> & {filters:Array<Record<string,unknown>>;dataSources:{sales:{source:{query:{filterBindings?:Record<string,unknown>}}}}};
-  raw.params.query.times[0].start=raw.params.query.times[0].end='2026-04';
+  raw.params.query.times[0].end = '2026-04';
+  raw.params.query.times[0].start = '2026-04';
   raw.filters[0]={id:'period-filter',type:'timePoint',granularity:'month',required:true,initialParam:'period'};
   raw.dataSources.sales.source.query.filterBindings={'period-filter':{target:'time',window:{kind:'yearToDate'}}};
   const parsed=parsePage(raw);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
@@ -415,10 +421,12 @@ it('requires completeness evidence for an unpaged query',async()=>{
 });
 
 it('keeps a static business TopN on a graph without treating it as an export page window',async()=>{
- const page=loaded(),source=page.dataSources.sales.source;if(source.type!=='query')throw Error('query');source.query.body!.dsl_list[0].order={limit:5};
+ const page=loaded();
+ const source=page.dataSources.sales.source;if(source.type!=='query')throw Error('query');source.query.body!.dsl_list[0].order={limit:5};
  const table=page.sections[1].components[0];if(table.type==='table')table.props.pagination={mode:'none'};
  const calls:EffectiveQuery[]=[];const gateway:DataGateway={async fetchData(query){calls.push(query);return {rows:Array.from({length:5},(_,i)=>({entry:String(i),amount:i})),totalCount:100};}};
- const stream=orchestrate(page,gateway),off=stream.subscribe(()=>{});
+ const stream=orchestrate(page,gateway);
+ const off=stream.subscribe(()=>{});
  const result=await prepareExportSnapshots(page,gateway,stream.captureQueries(),initialFilterValues(page.filters??[]),new AbortController().signal);
  expect(result.get('sales')).toMatchObject({status:'ready',rows:expect.any(Array)});const snapshot=result.get('sales');expect(snapshot?.status==='ready'&&snapshot.rows.length).toBe(5);expect(calls.every(query=>query.pagination===undefined)).toBe(true);off();
 });

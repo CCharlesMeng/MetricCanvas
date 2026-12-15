@@ -59,7 +59,8 @@ describe('Report summary application tasks', () => {
   });
   it('keeps switched-away work, isolates late results and reuses it after remount', async () => {
     vi.useFakeTimers();
-    const old = deferred(), current = deferred();
+    const old = deferred();
+    const current = deferred();
     const generate = vi.fn((question: string) => question === 'September' ? old.promise : current.promise);
     const session = createAiSummaryTaskSession({ generate, throttleMs: 0 });
     let shown: AiSummarySnapshot = { status: 'loading' };

@@ -157,8 +157,8 @@ const filters = (value: string): FilterValues =>
   new Map([['columns', { type: 'dimension', dimension: 'column-mode', values: [value] }]]);
 const initial = (): TableQueryView => ({ pageIndex: 1, pageSize: 2, sort: [], predicates: [] });
 it('projects recursive headers and compound search fields without mutating declarations', () => {
-  const { page, table } = fixture(),
-    before = structuredClone(page);
+  const { page, table } = fixture();
+  const before = structuredClone(page);
   const model = tableColumnPresentation(page, table, {
     declarations: page.filters!,
     filters: filters('summary'),
@@ -250,8 +250,8 @@ it('clears invalid option and draft without submitting the old keyword against t
   controller.dispose();
 });
 it('keeps the page and request generation when an empty search only loses column metadata', () => {
-  const { page, table } = fixture(),
-    session = createTableSession(initial());
+  const { page, table } = fixture();
+  const session = createTableSession(initial());
   session.setSearch({ fields: ['name', 'project'], query: '' });
   session.setPage(1);
   const generation = session.generation;
@@ -277,7 +277,8 @@ function fixture(): Page {
                         } }] }] };
 }
 it('reconciles fact changes before query capture and sends one cleaned request', async () => {
-    const page = fixture(), requests: EffectiveQuery[] = [];
+    const page = fixture();
+    const requests: EffectiveQuery[] = [];
     let snapshot: DisplaySnapshot = { permissionRevision: 'same', permissions: {}, values: { detail: { status: 'ready', value: true } } };
     const stream = orchestrate(page, { async fetchData(query) { requests.push(structuredClone(query)); return { rows: [{ name: 'A', amount: 1 }], totalCount: 1 }; } }, createFilterState(), undefined, undefined, { displayInputs: () => snapshot });
     const dispose = stream.subscribe(() => { });
@@ -354,9 +355,11 @@ function setup(declared = false) {
   const document = structuredClone(raw);
   const parsed = parsePage(document);
   if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const page = parsed.page, table = page.sections[0]!.components.find((component): component is TableComponent => component.type === 'table')!;
+  const page = parsed.page;
+  const table = page.sections[0]!.components.find((component): component is TableComponent => component.type === 'table')!;
   if (declared) table.props.rowExpansion!.table.rowKey = 'office-id';
-  const filters = initialFilterValues(page.filters ?? []), params = new Map();
+  const filters = initialFilterValues(page.filters ?? []);
+  const params = new Map();
   const controller = createRowExpansionController(page, table, createKeylessChildPreview().dataGateway, filters, params, () => {});
   const row = { 'row-id': 1, 'region-id': 'R01', 'region-name': '华东', amount: 1200 };
   controller.sync([row], { filters, params }, { status: 'unrestricted', identity: 'empty' });

@@ -5,12 +5,15 @@ import {prepareHierarchyExport} from '../src/table/export/hierarchy';
 import {encodeWorkbookTables} from '../src/table/export/workbook';
 function state(filters:ReturnType<typeof choose>){return {filters,currentYear:2026,tables:{'region-office-table':{pageIndex:1,sort:[],headerFilters:{}}},headerFilters:{}};}
 it.each([[undefined,4,17],['全球',4,17],['R01',1,5],['O101',1,1]] as const)('exports complete parent and child ranges for %s without any expansion',async(value,parentCount,childCount)=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim(),controller=new AbortController();
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();
+ const controller=new AbortController();
  delete table.props.columns[0]!.title;page.dataSources['region-summary']!.fields['region-name']!.label='地区部归属';
  try{
   const selected=choose(filters,value,value==='R01'||value==='全球'?'region-dept':'office');
   const tables=await prepareHierarchyExport({page,component:table,gateway:sim.gateway,state:state(selected),params:new Map(),queries:new Map(),controller});
-  const bytes=await encodeWorkbookTables(tables,controller.signal),workbook=new ExcelJS.Workbook();await workbook.xlsx.load(bytes.buffer);
+  const bytes=await encodeWorkbookTables(tables,controller.signal);
+  const workbook=new ExcelJS.Workbook();await workbook.xlsx.load(bytes.buffer);
   expect(workbook.worksheets.map(s=>s.name)).toEqual(['父子表格']);
   const sheet=workbook.worksheets[0]!;
   expect(sheet.rowCount).toBe(1+parentCount*2+childCount);
@@ -22,7 +25,9 @@ it.each([[undefined,4,17],['全球',4,17],['R01',1,5],['O101',1,1]] as const)('e
  }finally{await sim.close();}
 });
 it('freezes business conditions and parent search while ignoring parent page and child-local state',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim(),controller=new AbortController();
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();
+ const controller=new AbortController();
  try{
   const frozen=state(new Map(filters));frozen.tables['region-office-table']={...frozen.tables['region-office-table'],searchQuery:'欧洲'} as any;
   const promise=prepareHierarchyExport({page,component:table,gateway:sim.gateway,state:frozen,params:new Map(),queries:new Map(),controller});
@@ -32,7 +37,9 @@ it('freezes business conditions and parent search while ignoring parent page and
  }finally{await sim.close();}
 });
 it('rejects any failed child query and aborts remaining work instead of returning partial tables',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim(),controller=new AbortController();
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();
+ const controller=new AbortController();
  const gateway={...sim.gateway,async fetchData(...args:Parameters<typeof sim.gateway.fetchData>){
   if(args[0].filterValues.some(f=>f.target==='dimension'&&f.queryField==='h_region'&&f.values.includes('R02')))throw Error('child failure');
   return sim.gateway.fetchData(...args);
@@ -40,7 +47,8 @@ it('rejects any failed child query and aborts remaining work instead of returnin
  try{await expect(prepareHierarchyExport({page,component:table,gateway,state:state(new Map(filters)),params:new Map(),queries:new Map(),controller})).rejects.toThrow();expect(controller.signal.aborted).toBe(true);}finally{await sim.close();}
 });
 it('rejects hidden parent association columns and ambiguous lookup results',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();
  try{
   table.props.columns[0]!.visibleWhen={filter:'product',part:'values',op:'containsAny',values:['cloud']};
   const run=(value?:string)=>prepareHierarchyExport({page,component:table,gateway:sim.gateway,state:state(choose(filters,value)),params:new Map(),queries:new Map(),controller:new AbortController()});
@@ -48,7 +56,8 @@ it('rejects hidden parent association columns and ambiguous lookup results',asyn
  }finally{await sim.close();}
 });
 it('exports every child when the combined row count exceeds 10000', async () => {
- const {page,table,filters}=hierarchyFixture(), sim=await hierarchySim();
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();
  const rows=Array.from({length:2501},(_,i)=>({'office-id':String(i),'office-name':String(i),amount:i}));
  const childLimits: Array<number | undefined> = [];
  const gateway={...sim.gateway,async fetchData(...args:Parameters<typeof sim.gateway.fetchData>){
@@ -66,13 +75,15 @@ it('exports every child when the combined row count exceeds 10000', async () => 
  } finally {await sim.close();}
 });
 it('rejects cancellation before the first parent read',async()=>{
- const {page,table,filters}=hierarchyFixture(), cancelled=new AbortController();cancelled.abort();
+ const {page,table,filters}=hierarchyFixture();
+ const cancelled=new AbortController();cancelled.abort();
  const gateway={fetchData:vi.fn()};
  await expect(prepareHierarchyExport({page,component:table,gateway,state:state(new Map(filters)),params:new Map(),queries:new Map(),controller:cancelled})).rejects.toThrow();
  expect(gateway.fetchData).not.toHaveBeenCalled();
 });
 it('allows an empty child and rejects an incomplete child receipt',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();let incomplete=false;
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();let incomplete=false;
  const gateway={...sim.gateway,async fetchData(...args:Parameters<typeof sim.gateway.fetchData>){
   if(args[0].fieldMappings['office-id'])return {rows:[],totalCount:incomplete?3:0};
   return sim.gateway.fetchData(...args);
@@ -81,15 +92,18 @@ it('allows an empty child and rejects an incomplete child receipt',async()=>{
  try{const tables=await run();expect(tables[0]!.data.main!.snapshot.rows).toHaveLength(4);expect(tables[0]!.children!.map(child=>child.data.main!.snapshot.rows)).toEqual([[],[],[],[]]);incomplete=true;await expect(run()).rejects.toThrow();}finally{await sim.close();}
 });
 it('exports only parent headers for zero parent rows, without resolving irrelevant child columns or queries',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();let childCalls=0;
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();let childCalls=0;
  for(const column of table.props.rowExpansion!.table.columns)if(column.kind!=='group')column.visibleWhen={filter:'product',part:'values',op:'containsAny',values:['cloud']};
  const gateway={...sim.gateway,async fetchData(...args:Parameters<typeof sim.gateway.fetchData>){
   if(args[0].fieldMappings['row-id'])return {rows:[],totalCount:0};
   childCalls++;return sim.gateway.fetchData(...args);
  }};
  try{
-  const controller=new AbortController(),tables=await prepareHierarchyExport({page,component:table,gateway,state:state(new Map(filters)),params:new Map(),queries:new Map(),controller});
-  const bytes=await encodeWorkbookTables(tables,controller.signal),book=new ExcelJS.Workbook();await book.xlsx.load(bytes.buffer);
+  const controller=new AbortController();
+  const tables=await prepareHierarchyExport({page,component:table,gateway,state:state(new Map(filters)),params:new Map(),queries:new Map(),controller});
+  const bytes=await encodeWorkbookTables(tables,controller.signal);
+  const book=new ExcelJS.Workbook();await book.xlsx.load(bytes.buffer);
   expect(childCalls).toBe(0);expect(tables[0]!.children).toEqual([]);expect(book.worksheets[0]!.rowCount).toBe(1);
  }finally{await sim.close();}
 });
@@ -104,7 +118,8 @@ it('keeps the parent page on common changes and resets defaults on a hierarchy i
 });
 
 it('times out the whole job even when a candidate adapter ignores abort',async()=>{
- const {page,table,filters}=hierarchyFixture(),controller=new AbortController();
+ const {page,table,filters}=hierarchyFixture();
+ const controller=new AbortController();
  const gateway:import('../../runtime/src').RuntimeDataGateway={async fetchData(){throw Error('unexpected query');},fetchFilterCandidates:()=>new Promise(()=>{})};
  vi.useFakeTimers();
  try{

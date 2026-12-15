@@ -13,13 +13,15 @@ import { type RuntimeDataGateway } from '../src';
 describe('hierarchy-selection', () => {
 const parent={'row-id':1,'region-id':'R01','region-name':'华东',amount:1200};
 it('executes only the complete parent on first screen and keeps selection out of parent inputs',async()=>{
- const {page,filters}=hierarchyFixture(),sim=await hierarchySim();
+ const {page,filters}=hierarchyFixture();
+ const sim=await hierarchySim();
  const calls:string[]=[];const gateway={...sim.gateway,fetchData:((q,c,s)=>{calls.push(c!.dataSourceIds![0]);return sim.gateway.fetchData(q,c,s);}) as typeof sim.gateway.fetchData};
  const state=createFilterState(filters,page.filters??[]);const stream=orchestrate(page,gateway,state);const stop=stream.subscribe(()=>{});
  try{expect(initialQuerySourceIds(page)).toEqual(['region-summary']);await expect.poll(()=>stream.captureRawSnapshots().get('region-summary')?.status).toBe('ready');expect(calls).toEqual(['region-summary']);state.write('region',{type:'dimension',dimension:'h_office',level:'office',values:['O101']});await new Promise(r=>setTimeout(r,5));expect(calls).toEqual(['region-summary']);expect(stream.captureRawSnapshots().get('region-summary')).toMatchObject({status:'ready',rows:expect.any(Array)});}finally{stop();await sim.close();}
 });
 it('locates an office explicitly, projects a numeric-keyed parent and injects a private child input',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();
  try{
   const selected=choose(filters,'O101');const context={filters:selected,params:new Map()};
   const receipt=await resolveHierarchySelection(page,table,sim.gateway,context,new AbortController().signal);
@@ -31,11 +33,13 @@ it('locates an office explicitly, projects a numeric-keyed parent and injects a 
  }finally{await sim.close();}
 });
 it.each([['O-empty','unresolved'],['O-multi','ambiguous']])('fails closed for %s',async(office,status)=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();
  try{const receipt=await resolveHierarchySelection(page,table,sim.gateway,{filters:choose(filters,office),params:new Map()},new AbortController().signal);expect(receipt.status).toBe(status);expect(hierarchyRows(table,[parent],receipt)).toEqual([]);}finally{await sim.close();}
 });
 it('rejects illegal candidates, lookup failure and unavailable candidate evidence',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();
  try{
   const run=(office:string,gateway:import('../src').RuntimeDataGateway=sim.gateway)=>resolveHierarchySelection(page,table,gateway,{filters:choose(filters,office),params:new Map()},new AbortController().signal);
   const empty=new Map(filters);empty.set('region',{type:'dimension',dimension:'h_office',level:'office',values:['']});await expect(resolveHierarchySelection(page,table,sim.gateway,{filters:empty,params:new Map()},new AbortController().signal)).rejects.toThrow('稳定值');
@@ -44,7 +48,8 @@ it('rejects illegal candidates, lookup failure and unavailable candidate evidenc
  }finally{await sim.close();}
 });
 it('preserves expansion and committed child state on common refresh, resets its page before one request and honors manual collapse',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();
  const calls:number[]=[];const gateway={...sim.gateway,fetchData:((q,c,s)=>{calls.push(q.pagination?.offset??-1);return sim.gateway.fetchData(q,c,s);}) as typeof sim.gateway.fetchData};
  const control=createRowExpansionController(page,table,gateway,filters,new Map(),()=>{});
  try{
@@ -60,7 +65,8 @@ it('preserves expansion and committed child state on common refresh, resets its 
  }finally{control.dispose();await sim.close();}
 });
 it('auto-opens a ready singleton and removes the optional input for a parent choice',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();const selected=choose(filters,'O101');
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();const selected=choose(filters,'O101');
  const receipt={status:'selected' as const,identity:'office-O101',parentValue:'R01',childValue:'O101'};
  const control=createRowExpansionController(page,table,sim.gateway,selected,new Map(),()=>{});
  try{
@@ -71,7 +77,8 @@ it('auto-opens a ready singleton and removes the optional input for a parent cho
  }finally{control.dispose();await sim.close();}
 });
 it('cancels stale lookup receipts and does not repeat lookup for unconsumed business conditions',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();let calls=0;
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();let calls=0;
  const pending:Array<()=>void>=[];const gateway={...sim.gateway,async fetchData(...args:Parameters<typeof sim.gateway.fetchData>){calls++;await new Promise<void>(resolve=>pending.push(resolve));return sim.gateway.fetchData(...args);}};
  const session=createHierarchySelectionSession(page,table,gateway,()=>{});
  try{
@@ -82,9 +89,11 @@ it('cancels stale lookup receipts and does not repeat lookup for unconsumed busi
  }finally{session.dispose();pending.forEach(done=>done());await sim.close();}
 });
 it('restores committed search, sort and page size before refreshing a child',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();const received:import('@metriccanvas/page/internal').EffectiveQuery[]=[];
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();const received:import('@metriccanvas/page/internal').EffectiveQuery[]=[];
  const gateway={...sim.gateway,fetchData:((q,c,s)=>{received.push(q);return sim.gateway.fetchData(q,c,s);}) as typeof sim.gateway.fetchData};
- const control=createRowExpansionController(page,table,gateway,filters,new Map(),()=>{}),context={filters,params:new Map()};
+ const control=createRowExpansionController(page,table,gateway,filters,new Map(),()=>{});
+ const context={filters,params:new Map()};
  try{
   control.sync([parent],context,{status:'unrestricted',identity:'null'});control.toggle(parent);
   await expect.poll(()=>control.get(parent)?.snapshots.get('office-detail')?.status).toBe('ready');
@@ -98,7 +107,8 @@ it('restores committed search, sort and page size before refreshing a child',asy
  }finally{control.dispose();await sim.close();}
 });
 it('aborts a superseded child scope and discards an ignored-abort late response',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();
  type Result=Awaited<ReturnType<typeof sim.gateway.fetchData>>;
  const pending:Array<{signal?:AbortSignal;finish:(v:Result)=>void}>=[];
  const gateway={...sim.gateway,fetchData:((_q,_c,signal)=>new Promise<Result>(finish=>pending.push({signal,finish}))) as typeof sim.gateway.fetchData};
@@ -114,9 +124,12 @@ it('aborts a superseded child scope and discards an ignored-abort late response'
 });
 
 it('opens the singleton again when the selected child is located under a new parent',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim(),selected=choose(filters,'O101');
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();
+ const selected=choose(filters,'O101');
  const control=createRowExpansionController(page,table,sim.gateway,selected,new Map(),()=>{});
- const first={status:'selected' as const,identity:'office-O101',parentValue:'R01',childValue:'O101'},second={...first,parentValue:'R02'};
+ const first={status:'selected' as const,identity:'office-O101',parentValue:'R01',childValue:'O101'};
+ const second={...first,parentValue:'R02'};
  const other={'row-id':2,'region-id':'R02',amount:900};
  try{
   control.sync([parent],{filters:selected,params:new Map()},first,parent);expect(control.get(parent)).toBeDefined();
@@ -125,16 +138,20 @@ it('opens the singleton again when the selected child is located under a new par
  }finally{control.dispose();await sim.close();}
 });
 it('keeps a 6.44 numeric-keyed query-paginated parent working without lookup requests',async()=>{
- const {parsePage}=await import('@metriccanvas/page');const {document}=hierarchyFixture(),sim=await hierarchySim();
+ const {parsePage}=await import('@metriccanvas/page');const {document}=hierarchyFixture();
+ const sim=await hierarchySim();
  document.schemaVersion='6.44';delete document.iocHeader;delete document.dataSources['office-region-lookup'];document.filters=document.filters.filter((f:{id:string})=>f.id==='detail-region');
  document.sections[0].components=document.sections[0].components.filter((component:{type:string})=>component.type!=='iocHeader');
  const props=document.sections[0].components.find((component:{type:string})=>component.type==='table').props;delete props.rowExpansion.selection;delete props.toolbar.export;props.pagination={mode:'query'};
  props.rowExpansion.data.filters=['detail-region'];delete props.rowExpansion.data.bindings['detail-office'];
  const source=document.dataSources['region-summary'].source;delete source.resultScope;source.query.filterBindings={};source.query.body.dsl_list[0].order={offset:0,limit:2};
  delete document.dataSources['office-detail'].source.query.filterBindings.year;delete document.dataSources['office-detail'].source.query.filterBindings.product;delete document.dataSources['office-detail'].source.query.filterBindings['detail-office'];
- const parsed=parsePage(document);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));const page=parsed.page,table=page.sections[0]!.components.find((component):component is import('@metriccanvas/page/internal').TableComponent=>component.type==='table')!;
+ const parsed=parsePage(document);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));const page=parsed.page;
+ const table=page.sections[0]!.components.find((component):component is import('@metriccanvas/page/internal').TableComponent=>component.type==='table')!;
  const calls:string[]=[];const gateway={...sim.gateway,fetchData:((q,c,s)=>{calls.push(c!.dataSourceIds![0]);return sim.gateway.fetchData(q,c,s);}) as typeof sim.gateway.fetchData};
- const stream=orchestrate(page,gateway),stop=stream.subscribe(()=>{}),control=createRowExpansionController(page,table,gateway,new Map(),new Map(),()=>{});
+ const stream=orchestrate(page,gateway);
+ const stop=stream.subscribe(()=>{});
+ const control=createRowExpansionController(page,table,gateway,new Map(),new Map(),()=>{});
  try{
   await expect.poll(()=>stream.captureRawSnapshots().get('region-summary')?.status).toBe('ready');expect(calls).toEqual(['region-summary']);
   control.toggle(parent);await expect.poll(()=>control.get(parent)?.snapshots.get('office-detail')?.status).toBe('ready');expect(calls).toEqual(['region-summary','office-detail']);
@@ -143,9 +160,11 @@ it('keeps a 6.44 numeric-keyed query-paginated parent working without lookup req
  }finally{stop();control.dispose();await sim.close();}
 });
 it('gates a retained lookup receipt while candidates refresh without rerunning unchanged ownership',async()=>{
- const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();let calls=0;
+ const {page,table,filters}=hierarchyFixture();
+ const sim=await hierarchySim();let calls=0;
  const gateway={...sim.gateway,async fetchData(...args:Parameters<typeof sim.gateway.fetchData>){calls++;return sim.gateway.fetchData(...args);}};
- const session=createHierarchySelectionSession(page,table,gateway,()=>{}),context={filters:choose(filters,'O101'),params:new Map()};
+ const session=createHierarchySelectionSession(page,table,gateway,()=>{});
+ const context={filters:choose(filters,'O101'),params:new Map()};
  try{
   session.sync(context);await expect.poll(()=>session.snapshot().status).toBe('selected');expect(calls).toBe(1);
   session.sync({...context,blocked:['region']});expect(session.snapshot().status).toBe('pending');
@@ -162,8 +181,10 @@ function unusedGateway():RuntimeDataGateway {
 }
 
 it('keeps all parents and parent-scoped child inputs for IOC global without mutating the selection',async()=>{
-  const {page,table,filters}=hierarchyFixture(),gateway=unusedGateway();
-  const selected=choose(filters,'全球','region-dept'),before=JSON.stringify([...selected]);
+  const {page,table,filters}=hierarchyFixture();
+  const gateway=unusedGateway();
+  const selected=choose(filters,'全球','region-dept');
+  const before=JSON.stringify([...selected]);
   const context={filters:selected,params:new Map()};
   expect(hierarchyRows(table,parents,hierarchyChoice(table,selected,page))).toEqual(parents);
   await expect(resolveHierarchySelection(page,table,gateway,{...context,blocked:['region']},new AbortController().signal)).rejects.toThrow('候选确认');
@@ -178,7 +199,8 @@ it('keeps all parents and parent-scoped child inputs for IOC global without muta
 });
 
 it('discards a late office lookup after switching to global',async()=>{
-  const {page,table,filters}=hierarchyFixture(),sim=await hierarchySim();
+  const {page,table,filters}=hierarchyFixture();
+  const sim=await hierarchySim();
   let release!:()=>void;
   const pending=new Promise<void>(resolve=>{release=resolve;});
   const fetchData=vi.fn<RuntimeDataGateway['fetchData']>(async()=>{
@@ -199,7 +221,8 @@ it('discards a late office lookup after switching to global',async()=>{
 });
 
 it('uses the same global rule in the live session while preserving candidate blocking',()=>{
-  const {page,table,filters}=hierarchyFixture(),gateway=unusedGateway();
+  const {page,table,filters}=hierarchyFixture();
+  const gateway=unusedGateway();
   const context={filters:choose(filters,'全球','region-dept'),params:new Map()};
   const session=createHierarchySelectionSession(page,table,gateway,()=>{});
   try{

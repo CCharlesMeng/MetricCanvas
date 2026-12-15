@@ -28,8 +28,8 @@ const props: BarChartProps = {
 };
 
 it('pairs current and computed average bars at every original category without changing snapshots', () => {
-  const data = slots([120, 60, null]),
-    before = structuredClone(data);
+  const data = slots([120, 60, null]);
+  const before = structuredClone(data);
   const result = barOption(data, props);
   expect(result.xAxis).toMatchObject({ data: ['0', '1', '2'] });
   expect(result.series).toMatchObject([

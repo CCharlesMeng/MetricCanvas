@@ -53,6 +53,8 @@
       default: return undefined;
     }
   });
+
+  const pageStatus = $derived(pages.error && !hasRows ? ui.candidatesLoadFailed : undefined);
 </script>
 <div class="filter">
   {#if label}<span class="label">{label}</span>{/if}
@@ -67,7 +69,7 @@
       <Selection loading={pagination ? pages.loading && !hasRows : loading} label={label ?? ui.dimensionFilterLabel} options={treeResult.options} {value}
         onretry={pagination ? browser.more : onretry} {paging} {showExclusions} tree={display === 'tree'} multiple={selection?.mode !== 'single'} {searchable}
         treeSelection={structural?'independent':treeSelection} {disabled} required={selection?.required} clearable={!selection?.required} placeholder={effectiveEmptyLabel} {allSelectedLabel}
-        statusText={pagination ? pages.error && !hasRows ? ui.candidatesLoadFailed : undefined : statusText}
+        statusText={pagination ? pageStatus : statusText}
         statusError={pagination ? pages.error : treeResult.error || candidates.status === 'error'} onchange={commit}/>
     </div>
   {/if}

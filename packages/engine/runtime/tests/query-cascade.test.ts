@@ -9,8 +9,8 @@ import { orchestrate, type PageDataSnapshots } from '../src/orchestrator';
 import { type DataGateway, type DataGatewayResult } from '../src/ports';
 
 describe('query-cascade', () => {
-const base = 'project-efficiency-bottom5',
-  detail = `${base}-stages`;
+const base = 'project-efficiency-bottom5';
+const detail = `${base}-stages`;
 const fixture = (): Page => {
   const result = parsePage(
     JSON.parse(
@@ -48,15 +48,15 @@ function harness(page = fixture()) {
   };
   const filters = createFilterState();
   let state: PageDataSnapshots = new Map();
-  const stream = orchestrate(page, gateway, filters),
-    stop = stream.subscribe((next) => (state = next));
+  const stream = orchestrate(page, gateway, filters);
+  const stop = stream.subscribe((next) => (state = next));
   return { calls, filters, stream, stop, state: () => state };
 }
 
 describe('query cascade execution', () => {
   it('exports available content after an upstream failure without running its dependent query', async () => {
-    const p = fixture(),
-      calls: string[] = [];
+    const p = fixture();
+    const calls: string[] = [];
     const result = await prepareExportSnapshots(
       p,
       {
@@ -159,9 +159,9 @@ describe('query cascade execution', () => {
     expect(h.calls).toHaveLength(1);
   });
   it('deduplicates typed keys without changing rows and detects maxValues overflow', () => {
-    const p = fixture(),
-      sources = new Map(Object.entries(p.dataSources)),
-      raw = new Map([
+    const p = fixture();
+    const sources = new Map(Object.entries(p.dataSources));
+    const raw = new Map([
         [
           base,
           {
@@ -220,12 +220,12 @@ describe('query cascade execution', () => {
     });
   });
   it('export cancellation prevents the dependent query even if main transport ignores abort', async () => {
-    const p = fixture(),
-      h = harness(),
-      queries = h.stream.captureQueries();
+    const p = fixture();
+    const h = harness();
+    const queries = h.stream.captureQueries();
     h.stop();
-    const controller = new AbortController(),
-      ids: string[] = [];
+    const controller = new AbortController();
+    const ids: string[] = [];
     const gateway: DataGateway = {
       async fetchData(_query, context) {
         ids.push(context!.dataSourceIds![0]);
@@ -271,9 +271,9 @@ describe('query cascade execution', () => {
     },
   );
   it('keeps shared details alive for an unaffected cascade consumer', async () => {
-    const p = fixture(),
-      otherMain = `${base}-copy`,
-      otherDetail = `${detail}-copy`;
+    const p = fixture();
+    const otherMain = `${base}-copy`;
+    const otherDetail = `${detail}-copy`;
     p.dataSources[otherMain] = structuredClone(p.dataSources[base]);
     p.dataSources[otherDetail] = structuredClone(p.dataSources[detail]);
     const join = p.dataSources[otherMain].compute![0];
@@ -361,8 +361,8 @@ describe('query cascade execution', () => {
     h.stop();
   });
   it('export binds its own fresh main rows and retains Top5 despite a larger total', async () => {
-    const p = fixture(),
-      h = harness(p);
+    const p = fixture();
+    const h = harness(p);
     const queries = h.stream.captureQueries();
     h.stop();
     const received: Array<{ id: string; query: EffectiveQuery }> = [];
@@ -465,9 +465,9 @@ function resolve(page: Page, input: DataRow[], totalCount = input.length) {
 
 describe('filtered query inputs across consumers and export', () => {
   it('fetches A once, keeps all its rows and feeds B/C independent sets', async () => {
-    const h = harness(),
-      input = rows(),
-      before = structuredClone(input);
+    const h = harness();
+    const input = rows();
+    const before = structuredClone(input);
     expect(h.calls.map((c) => c.id)).toEqual(['projects']);
     h.calls[0].resolve({ rows: input, totalCount: 3 });
     await flush();
@@ -509,8 +509,8 @@ describe('filtered query inputs across consumers and export', () => {
       status: 'ready',
       values: [{ target: 'dimension', queryField: '项目编号', values: ['X'] }],
     });
-    const h = harness(p),
-      input = [project('X', 2e6), project('Y', 2e6), project('LOW', 0)];
+    const h = harness(p);
+    const input = [project('X', 2e6), project('Y', 2e6), project('LOW', 0)];
     h.calls[0].resolve({ rows: input, totalCount: 3 });
     await flush();
     expect(h.calls.map((c) => c.id)).toEqual(['projects', 'details-low']);
@@ -564,8 +564,8 @@ describe('filtered query inputs across consumers and export', () => {
     h.stop();
   });
   it('exports fresh A, applies the same per-consumer selection and keeps A complete', async () => {
-    const p = fixture(),
-      h = harness(p);
+    const p = fixture();
+    const h = harness(p);
     h.calls[0].resolve({ rows: rows(), totalCount: 3 });
     await flush();
     const queries = h.stream.captureQueries();
@@ -617,11 +617,11 @@ function pagedFixture(): Page {
 }
 
 it('sort invalidation follows branches, waits for joined inputs, propagates further and preserves unrelated queries', async () => {
-  const p = pagedFixture(),
-    prototype = p.dataSources['details-high'];
-  const joined = structuredClone(prototype),
-    next = structuredClone(prototype),
-    unrelated = structuredClone(prototype);
+  const p = pagedFixture();
+  const prototype = p.dataSources['details-high'];
+  const joined = structuredClone(prototype);
+  const next = structuredClone(prototype);
+  const unrelated = structuredClone(prototype);
   if (
     joined.source.type !== 'query' ||
     next.source.type !== 'query' ||
@@ -718,8 +718,8 @@ it('sort invalidation follows branches, waits for joined inputs, propagates furt
 });
 
 it('upstream sorting resets a paged downstream query and permits actual page sizes above the original declaration', async () => {
-  const p = pagedFixture(),
-    source = p.dataSources['details-high'].source;
+  const p = pagedFixture();
+  const source = p.dataSources['details-high'].source;
   if (source.type !== 'query') throw Error('query');
   delete source.resultScope;
   source.query.body!.dsl_list[0].order = { offset: 0, limit: 1 };
@@ -748,8 +748,8 @@ it('upstream sorting resets a paged downstream query and permits actual page siz
   h.stop();
 });
 it('reuses downstream queries when a new upstream ordering produces the same selected field sets', async () => {
-  const h = harness(pagedFixture()),
-    input = [project('HIGH', 2e6), project('LOW', 0)];
+  const h = harness(pagedFixture());
+  const input = [project('HIGH', 2e6), project('LOW', 0)];
   h.calls[0].resolve({ rows: input, totalCount: 80 });
   await flush();
   h.calls[1].resolve({ rows: [{ 'project-id': 'HIGH', score: 1 }], totalCount: 1 });
@@ -771,7 +771,8 @@ function isTrend(query:EffectiveQuery):boolean {const dims=query.body.dsl_list[0
 it('switching the actual query branch cancels old requests and ignores late replies',async()=>{
   const parsed=parsePage(JSON.parse(readFileSync('pages/capabilities/filters/filters-controls-exclusions-and-visibility.json','utf8')));if(!parsed.ok)throw Error('page');
   const qmodeSections=new Set(['intro','qmode-overview','qmode-details']);
-  const page={...parsed.page,sections:parsed.page.sections.filter(section=>qmodeSections.has(section.id))},filters=createFilterState(initialFilterValues(page.filters??[]));
+  const page={...parsed.page,sections:parsed.page.sections.filter(section=>qmodeSections.has(section.id))};
+  const filters=createFilterState(initialFilterValues(page.filters??[]));
   const calls:Array<{query:EffectiveQuery;signal?:AbortSignal;resolve:(value:{rows:Row[];totalCount:number})=>void}>=[];
   const gateway:DataGateway={fetchData(query,_diagnostics,signal){return new Promise(resolve=>calls.push({query,signal,resolve}));}};
   const snapshots:PageDataSnapshots[]=[];

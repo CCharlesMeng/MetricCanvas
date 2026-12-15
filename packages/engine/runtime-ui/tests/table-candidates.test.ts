@@ -13,11 +13,13 @@ import { createPagedJoinPreview } from '../../../../apps/playground/fixtures/que
 it('automatically reads supplementary-member candidates on idle and reuses them on open', async () => {
   const parsed = parsePage(joinFixture); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
   const section = parsed.page.sections.find(item => item.id === 'paged-join-on-demand')!;
-  const page = { ...parsed.page, sections: [section] }, table = section.components[0]; if (table.type !== 'table') throw Error('table');
+  const page = { ...parsed.page, sections: [section] };
+  const table = section.components[0]; if (table.type !== 'table') throw Error('table');
   const preview = createPagedJoinPreview();
   const fetchCandidates = vi.spyOn(preview.dataGateway, 'fetchColumnCandidates');
   const stream = orchestrate(page, preview.dataGateway);
-  const stop = stream.subscribe(() => {}), controller = createTableController(page, () => stream, () => {});
+  const stop = stream.subscribe(() => {});
+  const controller = createTableController(page, () => stream, () => {});
   try {
     await vi.waitFor(() => expect(stream.captureRawSnapshots().get('pjod-projects')?.status).toBe('ready'));
     controller.candidateBinding(table).oncandidatepreloadvisible(true);
@@ -39,7 +41,8 @@ it('reads candidates from the owning member despite a failed comparison suppleme
   const context = { displayInputs: () => preview.displayInputs.getSnapshot(), now: new Date('2026-10-30T12:00:00+08:00') };
   const conditions = initialFilterValues(parsed.page.filters ?? [], context.now, context.displayInputs());
   const stream = orchestrate(parsed.page, preview.dataGateway, undefined, undefined, undefined, context);
-  const stop = stream.subscribe(() => {}), controller = createTableController(parsed.page, () => stream, () => {}, () => conditions,
+  const stop = stream.subscribe(() => {});
+  const controller = createTableController(parsed.page, () => stream, () => {}, () => conditions,
     () => ({ now: context.now, displayInputs: context.displayInputs() }));
   try {
     await vi.waitFor(() => expect(stream.captureRawSnapshots().get(table.data.main)?.status).toBe('error'));
@@ -59,7 +62,8 @@ it('preloads actual main-field IDs, including explicit bindings, without opening
   if (!column || !('field' in column)) throw Error('office');
   column.field = { data: 'main', field: 'office' };
   const stream = orchestrate(page, { fetchData: async () => { throw Error('inline must not query'); } });
-  const stop = stream.subscribe(() => {}), controller = createTableController(page, () => stream, () => {});
+  const stop = stream.subscribe(() => {});
+  const controller = createTableController(page, () => stream, () => {});
   try {
     controller.candidateBinding(table).oncandidatepreloadvisible(true);
     await vi.waitFor(() => expect(controller.candidateBinding(table).columnCandidates.office?.totalCount).toBe(64));
@@ -70,8 +74,10 @@ it('preloads actual main-field IDs, including explicit bindings, without opening
 it('refreshes only affected candidates and isolates same-source table state', async () => {
   const parsed = parsePage(fixture); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
   const candidateSections = parsed.page.sections.filter(section => section.id === 'candidate-table-section' || section.id === 'independent-table-section');
-  const page = { ...parsed.page, sections: candidateSections }, tables = candidateSections.flatMap(section => section.components).filter(component => component.type === 'table');
-  const first = tables[0], second = tables[1];
+  const page = { ...parsed.page, sections: candidateSections };
+  const tables = candidateSections.flatMap(section => section.components).filter(component => component.type === 'table');
+  const first = tables[0];
+  const second = tables[1];
   if (first.type !== 'table' || second.type !== 'table') throw Error('expected tables');
   const stream = orchestrate(page, { fetchData: async () => { throw Error('inline must not query'); } });
   const stop = stream.subscribe(() => {});
@@ -99,7 +105,8 @@ it('opens union candidates when ordinary member snapshots are intentionally abse
   const { default: document } = await import('../../../page/fixtures/contract-valid/paged-union-page.json');
   const { createUnionPreview } = await import('../../../../apps/playground/fixtures/decision-opinion/union-gateway');
   const parsed = parsePage(document); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const page = parsed.page, table = page.sections[0].components[0]; if (table.type !== 'table') throw Error('table');
+  const page = parsed.page;
+  const table = page.sections[0].components[0]; if (table.type !== 'table') throw Error('table');
   const stream = orchestrate(page, createUnionPreview({ generatedCount: 0 }).dataGateway);
   const stop = stream.subscribe(() => {});
   const controller = createTableController(page, () => stream, () => {});

@@ -77,8 +77,8 @@ describe('page-owned authentication request observation', () => {
       fetchFilterCandidates: failure,
       fetchColumnCandidates: failure,
     });
-    const observe = vi.fn(),
-      session = createAuthRequiredGateway(base, observe);
+    const observe = vi.fn();
+    const session = createAuthRequiredGateway(base, observe);
     const calls = [
       session.gateway.fetchData(query),
       session.gateway.fetchDimensionValues!('region'),
@@ -104,9 +104,9 @@ describe('page-owned authentication request observation', () => {
           finish = resolve;
         }),
     };
-    const observe = vi.fn(),
-      first = createAuthRequiredGateway(base, observe),
-      second = createAuthRequiredGateway(base, observe);
+    const observe = vi.fn();
+    const first = createAuthRequiredGateway(base, observe);
+    const second = createAuthRequiredGateway(base, observe);
     const abandoned = first.gateway.fetchData(query).catch((error) => error);
     await Promise.resolve();
     first.dispose();
@@ -123,8 +123,8 @@ describe('page-owned authentication request observation', () => {
 
   it('discards a late 419 after caller cancellation', async () => {
     let fail!: (error: Error) => void;
-    const observe = vi.fn(),
-      caller = new AbortController();
+    const observe = vi.fn();
+    const caller = new AbortController();
     const session = createAuthRequiredGateway(
       {
         fetchData: () =>

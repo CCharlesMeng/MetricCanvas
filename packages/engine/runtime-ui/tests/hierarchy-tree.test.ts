@@ -58,7 +58,8 @@ it('deduplicates complete per-level receipts and atomically selects level plus r
   const snapshot = hierarchyTreeSnapshot(levels, { region: ready, office: ready });
   const options = hierarchyTreeOptions(snapshot, 'region', []);
   expect(options).toHaveLength(1);
-  const parent = options[0]!, child = parent.children![0]!;
+  const parent = options[0]!;
+  const child = parent.children![0]!;
   expect(parent.label).toBe('华东');
   expect(child.label).toBe('上海');
   expect(parent.value).not.toBe(child.value);

@@ -9,7 +9,8 @@ function load(name:string):Page {
   return parsed.page;
 }
 it('legacy Dashboard metadata resolves to the only header implementation',()=>{
-  const page=load('dashboard-period-filter'),header=resolvePageHeader(page,page.filters??[]);
+  const page=load('dashboard-period-filter');
+  const header=resolvePageHeader(page,page.filters??[]);
   expect(header.model).toMatchObject({layout:'inline',legacyBack:true,title:'期间筛选验收'});
   expect(header.primary.map(filter=>filter.id)).toEqual(['period-filter']);
   expect(existsSync(new URL('../src/dashboard/DashboardToolbar.svelte',import.meta.url))).toBe(false);

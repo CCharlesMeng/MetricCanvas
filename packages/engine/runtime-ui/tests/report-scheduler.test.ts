@@ -20,7 +20,8 @@ it('always yields to the ordinary task queue so timers and heartbeats are never 
 
 it('stops resumed work after instance disposal',async()=>{
   vi.useFakeTimers();let now=0;vi.spyOn(performance,'now').mockImplementation(()=>now);vi.stubGlobal('scheduler',undefined);
-  const controller=new AbortController(),pause=reportScheduler(controller.signal);
+  const controller=new AbortController();
+  const pause=reportScheduler(controller.signal);
   now=7;const continuation=pause();controller.abort(Error('disposed'));
   const rejected=expect(continuation).rejects.toThrow('disposed');await vi.runAllTimersAsync();await rejected;
 });

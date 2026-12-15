@@ -20,7 +20,8 @@ function series(option: unknown): {name?: string; data: unknown[]; label?: unkno
 
 describe('constant consumer values', () => {
   it('shares the existing category rows and keeps snapshots unchanged', () => {
-    const input = data(), original = structuredClone(input);
+    const input = data();
+    const original = structuredClone(input);
     const option = lineOption(input, {xField: 'category', series: [{field: 'actual'}, {value: 2, label: '基线'}]});
     expect(series(option).map(s => s.data)).toEqual([[1, undefined, 4], [2, 2, 2]]);
     expect(series(option)[1].name).toBe('基线');

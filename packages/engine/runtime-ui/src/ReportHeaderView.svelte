@@ -32,7 +32,7 @@
           <button type="button" data-report-pdf-download={button.format === 'pdf' ? '' : undefined} data-report-image-download={button.format === 'png' ? '' : undefined}
             disabled={exporter.busy} aria-busy={active && exporter.busy} aria-live="polite"
             title={active && exportErrorText ? exportErrorText : undefined}
-            onclick={() => exporter.download(props, button)}>{active && exporter.busy ? (exporter.message || ui.preparingReport) : active && exporter.error ? ui.exportFailedRetry : (button.label?.trim() || (button.format === 'pdf' ? ui.exportPdf : ui.exportPng))}</button>
+            onclick={() => exporter.download(props, button)}>{#if active && exporter.busy}{(exporter.message || ui.preparingReport)}{:else if active && exporter.error}{ui.exportFailedRetry}{:else}{(button.label?.trim() || (button.format === 'pdf' ? ui.exportPdf : ui.exportPng))}{/if}</button>
         {/each}
         {#if exportErrorText && buttons.includes(exporter.active!)}<span role="alert">{exportErrorText}</span>{/if}
       </div>

@@ -92,7 +92,7 @@ function references(group: PrecisionGroup): string {
   const append = () => ranges.push(start === end ? `${group.column}${start}` : `${group.column}${start}:${group.column}${end}`);
   for (const row of group.rows.slice(1)) {
     if (row === end + 1) end = row;
-    else { append(); start = end = row; }
+    else { append(); end = row; start = row; }
   }
   append();
   return ranges.join(' ');

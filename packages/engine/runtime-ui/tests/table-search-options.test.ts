@@ -13,7 +13,8 @@ function fixture() {
   return { ...result.page, sections: [section] };
 }
 it('uses the first static option when no explicit default is configured', () => {
-  const page = fixture(), table = page.sections[0].components[0] as TableComponent;
+  const page = fixture();
+  const table = page.sections[0].components[0] as TableComponent;
   const search = table.props.toolbar!.search!;
   if (!('options' in search)) throw new Error('Expected options');
   delete search.defaultValue;
@@ -24,7 +25,8 @@ it('uses the first static option when no explicit default is configured', () => 
   controller.dispose();
 });
 it('blocks option changes and search submission through a disabled toolbar binding', () => {
-  const page = fixture(), table = page.sections[0].components[0] as TableComponent;
+  const page = fixture();
+  const table = page.sections[0].components[0] as TableComponent;
   const controller = createTableController(page, () => null, () => {});
   const binding = controller.binding(table, { filterOptions: {}, oncellselect() {}, toolbarEnabled: { search: false, export: true } });
   binding.onsearchoption?.('code');
@@ -36,7 +38,8 @@ it('blocks option changes and search submission through a disabled toolbar bindi
   controller.dispose();
 });
 it('switches using the current draft, keeps instance state isolated and clears without resetting the option', async () => {
-  const page = fixture(), table = page.sections[0].components[0] as TableComponent;
+  const page = fixture();
+  const table = page.sections[0].components[0] as TableComponent;
   const controller = createTableController(page, () => null, () => {});
   expect(controller.searchOption(table)).toBe('name');
   controller.page(table, 2);
@@ -68,7 +71,8 @@ it('switches using the current draft, keeps instance state isolated and clears w
 });
 
 it.each([true, false])('keeps the newest selected field after a late response (pagination=%s)', async paginated => {
-  const page = fixture(), table = page.sections[0].components[1] as TableComponent;
+  const page = fixture();
+  const table = page.sections[0].components[1] as TableComponent;
   if (!paginated) {
     delete table.props.pagination;
     const source = page.dataSources.queried;

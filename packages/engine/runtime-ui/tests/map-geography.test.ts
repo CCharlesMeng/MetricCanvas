@@ -27,7 +27,8 @@ describe('组织地理资料',()=>{
     expect(resolvePlacement(base,undefined,'France','德国代表处').point).toEqual({feature:'France'});
   });
   it('多组织重叠区域不能选择任一组织，散点各自保留原始行',()=>{
-    const first={org:'A'},second={org:'B'};
+    const first={org:'A'};
+    const second={org:'B'};
     const page=mapGeographyZ.parse({world:{office:{A:{features:['Germany','France']},B:{features:['Germany']}}}});
     const displayNames={office:{A:'Abbr',B:'Abbr'}};
     const result=mapRows([first,second],'org',{map:'world',nameField:'org',valueField:'value',hierarchyFilter:'region',parentField:'dept',codeField:'org'},{page,displayNames});

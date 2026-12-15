@@ -12,7 +12,9 @@ const loading = { status: 'loading' } as const;
 const page = (id: string) => ({ id }) as Page;
 
 it('retains a complete component receipt while a supplementary slot loads without seeding execution', () => {
-  const cache = createRetainedScreenData(), old = data(10, 5), next = data(20, 0);
+  const cache = createRetainedScreenData();
+  const old = data(10, 5);
+  const next = data(20, 0);
   cache.read(component, old, ready);
   const retained = cache.read(component, next, loading);
   expect(retained.retained).toBe(true);
@@ -26,7 +28,8 @@ it('retains a complete component receipt while a supplementary slot loads withou
 });
 
 it('empty results replace old rows and errors discard the previous receipt', () => {
-  const cache = createRetainedScreenData(), empty = { main: { fields: {}, snapshot: ready }, compare: { fields: {}, snapshot: ready } };
+  const cache = createRetainedScreenData();
+  const empty = { main: { fields: {}, snapshot: ready }, compare: { fields: {}, snapshot: ready } };
   cache.read(component, data(10, 5), ready);
   cache.read(component, empty, { status: 'empty' });
   expect(cache.read(component, data(0, 0), loading).data.main?.snapshot.rows).toEqual([]);
@@ -44,7 +47,8 @@ it('never reuses incompatible fields or a different data source mapping', () => 
 });
 
 it('restores display receipts on a same-instance page return, with bounded page history', () => {
-  const cache = createRetainedScreenData(), gateway = {};
+  const cache = createRetainedScreenData();
+  const gateway = {};
   cache.select(page('a'), gateway, '1'); cache.read(component, data(10, 5), ready);
   cache.select(page('b'), gateway, '1');
   expect(cache.read(component, data(0, 0), loading).retained).toBe(false);
@@ -56,7 +60,8 @@ it('restores display receipts on a same-instance page return, with bounded page 
 });
 
 it('invalidates display receipts on gateway, document revision or permission invalidation', () => {
-  const cache = createRetainedScreenData(), gateway = {};
+  const cache = createRetainedScreenData();
+  const gateway = {};
   cache.select(page('a'), gateway, '1'); cache.read(component, data(10, 5), ready);
   cache.select(page('a'), gateway, '2');
   expect(cache.read(component, data(0, 0), loading).retained).toBe(false);

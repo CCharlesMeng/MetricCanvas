@@ -20,7 +20,9 @@ function fixture(){
   return {page:parsed.page,table,data};
 }
 it('renders and exports enum labels while preserving unknown, missing and raw values',async()=>{
-  const {table,data}=fixture(),before=structuredClone(data),column=table.props.columns[1];
+  const {table,data}=fixture();
+  const before=structuredClone(data);
+  const column=table.props.columns[1];
   if(column.kind==='group')throw Error('field');
   const rows=projectTableRows(data,table.props);
   expect(rows.map(row=>alignedCellText(column.field,data,row,column.enumValues))).toEqual(['项目商务框架','项目非框架','9','—']);
@@ -32,8 +34,10 @@ it('renders and exports enum labels while preserving unknown, missing and raw va
   expect(tableEnumLabel(null,column.enumValues)).toBeUndefined();
 });
 it('does not preload enum candidates and filters with the raw code',async()=>{
-  const {page,table}=fixture(),fetchData=vi.fn(async()=>{throw Error('inline must not fetch');});
-  const stream=orchestrate(page,{fetchData}),stop=stream.subscribe(()=>{});
+  const {page,table}=fixture();
+  const fetchData=vi.fn(async()=>{throw Error('inline must not fetch');});
+  const stream=orchestrate(page,{fetchData});
+  const stop=stream.subscribe(()=>{});
   const controller=createTableController(page,()=>stream,()=>{});
   try{
     controller.candidateBinding(table).oncandidatepreloadvisible(true);

@@ -40,8 +40,12 @@ function gateway(requests: EffectiveQuery[]) {
 }
 
 it('stops hidden-only slots, narrows shared metrics and restores current filters without mutating declarations', async () => {
-  const page = fixture(), before = structuredClone(page), requests: EffectiveQuery[] = [], filters = state(false);
-  const stream = orchestrate(page, gateway(requests), filters), dispose = stream.subscribe(() => {});
+  const page = fixture();
+  const before = structuredClone(page);
+  const requests: EffectiveQuery[] = [];
+  const filters = state(false);
+  const stream = orchestrate(page, gateway(requests), filters);
+  const dispose = stream.subscribe(() => {});
   await flush();
   expect(requests).toHaveLength(2);
   expect(requests.every(query => !('score' in query.fieldMappings) && !('rate' in query.fieldMappings))).toBe(true);
@@ -61,7 +65,9 @@ it('stops hidden-only slots, narrows shared metrics and restores current filters
 });
 
 it('unions shared consumers and keeps business ordering and calculation dependencies', () => {
-  const page = fixture(), filters = state(false), input = context(filters,page);
+  const page = fixture();
+  const filters = state(false);
+  const input = context(filters,page);
   const chart = page.sections[0].components[1];
   page.sections[0].components.push({ ...chart, id: 'shared-chart', props: { ...chart.props } } as typeof chart);
   const shared = page.sections[0].components[2];
@@ -93,14 +99,17 @@ it('retains a chart order field even when its series is hidden', () => {
 });
 
 it('stops an all-hidden table but preserves chart category queries and visible constants', async () => {
-  const page = fixture(), filters = state(false), requests: EffectiveQuery[] = [];
+  const page = fixture();
+  const filters = state(false);
+  const requests: EffectiveQuery[] = [];
   const table = page.sections[0].components[0];
   if (table.type !== 'table') throw Error('table expected');
   table.props.columns.forEach(column => column.visibleWhen = {filter:'show-detail',part:'value',op:'eq',value:true});
   const chart = page.sections[0].components[1];
   if (chart.type !== 'barChart') throw Error('chart expected');
   chart.props.series.forEach(series => series.visibleWhen = {filter:'show-detail',part:'value',op:'eq',value:true});
-  const stream = orchestrate(page,gateway(requests),filters), dispose = stream.subscribe(() => {});
+  const stream = orchestrate(page,gateway(requests),filters);
+  const dispose = stream.subscribe(() => {});
   await flush();
   expect(requests).toHaveLength(1);
   expect(requests[0].body.dsl_list[0]).toMatchObject({output_dims:['name'],output_metrics:[]});
@@ -112,15 +121,19 @@ it('stops an all-hidden table but preserves chart category queries and visible c
 });
 
 it('cancels hidden-only in-flight reads and ignores late receipts when showing again', async () => {
-  const page = fixture(), filters = state(), requests: EffectiveQuery[] = [];
+  const page = fixture();
+  const filters = state();
+  const requests: EffectiveQuery[] = [];
   let finish: ((value: {rows: {name:string;score:number}[];totalCount:number}) => void) | undefined;
-  let oldSignal: AbortSignal | undefined, latest = new Map<string,DataSnapshot>();
+  let oldSignal: AbortSignal | undefined;
+  let latest = new Map<string,DataSnapshot>();
   const port = { async fetchData(query: EffectiveQuery, _diagnostics?: unknown, signal?: AbortSignal) {
     requests.push(query);
     if ('score' in query.fieldMappings && !finish) { oldSignal = signal; return new Promise<{rows:{name:string;score:number}[];totalCount:number}>(resolve => finish = resolve); }
     return {rows:rows(query),totalCount:1};
   } };
-  const stream = orchestrate(page,port,filters), dispose = stream.subscribe(value => latest = new Map(value));
+  const stream = orchestrate(page,port,filters);
+  const dispose = stream.subscribe(value => latest = new Map(value));
   await flush();
   filters.write('show-detail',{type:'boolean',value:false});
   await flush();
@@ -134,12 +147,15 @@ it('cancels hidden-only in-flight reads and ignores late receipts when showing a
 });
 
 it('handles fact-only visibility changes, repeated synchronization and pending/error facts', async () => {
-  const page = fixture(), filters = state(), requests: EffectiveQuery[] = [];
+  const page = fixture();
+  const filters = state();
+  const requests: EffectiveQuery[] = [];
   const table = page.sections[0].components[0];
   if (table.type !== 'table') throw Error('table expected');
   table.props.columns[2].visibleWhen = {fact:'detail',op:'eq',value:true};
   let display: DisplaySnapshot = {permissionRevision:'same',permissions:{},values:{detail:{status:'pending'}}};
-  const stream = orchestrate(page,gateway(requests),filters,undefined,undefined,{displayInputs:()=>display}), dispose = stream.subscribe(() => {});
+  const stream = orchestrate(page,gateway(requests),filters,undefined,undefined,{displayInputs:()=>display});
+  const dispose = stream.subscribe(() => {});
   await flush();
   expect(requests).toHaveLength(2);
   display = {...display,values:{detail:{status:'ready',value:true}}};
@@ -157,8 +173,11 @@ it('handles fact-only visibility changes, repeated synchronization and pending/e
 });
 
 it('exports the frozen visible metric set even when captured queries contain hidden fields', async () => {
-  const page = fixture(), filters = state(false), requests: EffectiveQuery[] = [];
-  const program = createSourceProgram(page,{gateway:gateway(requests)}), input = context(filters,page);
+  const page = fixture();
+  const filters = state(false);
+  const requests: EffectiveQuery[] = [];
+  const program = createSourceProgram(page,{gateway:gateway(requests)});
+  const input = context(filters,page);
   const captured = program.captureQueries(input.filters,new Map(),new Map());
   await prepareExportSnapshots(page,gateway(requests),captured,input.filters,new AbortController().signal);
   expect(requests).toHaveLength(2);
@@ -167,7 +186,8 @@ it('exports the frozen visible metric set even when captured queries contain hid
 });
 
 it('one-shot execution skips hidden-only sources and never persists a partial initial', async () => {
-  const page = fixture(), requests: EffectiveQuery[] = [];
+  const page = fixture();
+  const requests: EffectiveQuery[] = [];
   page.filters!.find(filter => filter.id === 'show-detail')!.default = false;
   const output = await createPageDataExecutor({gateway:gateway(requests)}).execute(page);
   expect(requests).toHaveLength(2);
@@ -176,7 +196,9 @@ it('one-shot execution skips hidden-only sources and never persists a partial in
 });
 
 it('retains shared raw aliases and filter-bound metrics while pruning independent hidden outputs', () => {
-  const page = fixture(), filters = state(false), source = page.dataSources.trend;
+  const page = fixture();
+  const filters = state(false);
+  const source = page.dataSources.trend;
   if (source.source.type !== 'query') throw Error('query expected');
   source.fields.alias = {...source.fields.rate};
   const chart = page.sections[0].components[1];
@@ -189,7 +211,10 @@ it('retains shared raw aliases and filter-bound metrics while pruning independen
 });
 
 it('does not reset pagination for a visibility-only metric projection change', async () => {
-  const page = fixture(), filters = state(), requests: EffectiveQuery[] = [], table = page.sections[0].components[0];
+  const page = fixture();
+  const filters = state();
+  const requests: EffectiveQuery[] = [];
+  const table = page.sections[0].components[0];
   if (table.type !== 'table') throw Error('table expected');
   table.props.columns[1].visibleWhen = {filter:'show-detail',part:'value',op:'eq',value:true};
   table.props.pagination = {mode:'query'};
@@ -197,7 +222,8 @@ it('does not reset pagination for a visibility-only metric projection change', a
   if (source.source.type !== 'query') throw Error('query expected');
   source.source.query.body!.dsl_list[0].order = {limit:1};
   const port = { async fetchData(query: EffectiveQuery) {requests.push(query);return {rows:rows(query),totalCount:3};} };
-  const stream = orchestrate(page,port,filters), dispose = stream.subscribe(() => {});
+  const stream = orchestrate(page,port,filters);
+  const dispose = stream.subscribe(() => {});
   await flush();
   stream.setQueryPage('records',1);
   await flush();
@@ -209,10 +235,14 @@ it('does not reset pagination for a visibility-only metric projection change', a
 });
 
 it('table export retains the declaration when its rendered columns already lost hidden conditions', async () => {
-  const page = fixture(), filters = state(false), requests: EffectiveQuery[] = [], table = page.sections[0].components[0];
+  const page = fixture();
+  const filters = state(false);
+  const requests: EffectiveQuery[] = [];
+  const table = page.sections[0].components[0];
   if (table.type !== 'table') throw Error('table expected');
   table.props.columns[1].visibleWhen = {filter:'show-detail',part:'value',op:'eq',value:true};
-  const input = context(filters,page), projected = compilePresentation(page).evaluate(input).sections[0].components[0];
+  const input = context(filters,page);
+  const projected = compilePresentation(page).evaluate(input).sections[0].components[0];
   if (projected.type !== 'table') throw Error('table expected');
   const data = await prepareTableExport({page,component:projected,queries:new Map(),gateway:gateway(requests),controller:new AbortController(),
     state:{filters:input.filters,tables:{},headerFilters:{},currentYear:2026}});
@@ -222,7 +252,9 @@ it('table export retains the declaration when its rendered columns already lost 
 });
 
 it('does not abort a deduplicated request still owned by a visible consumer', async () => {
-  const page = fixture(), filters = state(), table = page.sections[0].components[0];
+  const page = fixture();
+  const filters = state();
+  const table = page.sections[0].components[0];
   if (table.type !== 'table') throw Error('table expected');
   table.data = {main:'records'};
   table.props.columns = table.props.columns.slice(0,2);
@@ -232,7 +264,9 @@ it('does not abort a deduplicated request still owned by a visible consumer', as
   hidden.props.columns.forEach(column => column.visibleWhen = {filter:'show-detail',part:'value',op:'eq',value:true});
   page.dataSources['hidden-records'] = structuredClone(page.dataSources.records);
   page.sections[0].components = [table,hidden];
-  let signal: AbortSignal | undefined, finish: ((value:{rows:{name:string;amount:number}[];totalCount:number})=>void) | undefined, calls = 0;
+  let signal: AbortSignal | undefined;
+  let finish: ((value:{rows:{name:string;amount:number}[];totalCount:number})=>void) | undefined;
+  let calls = 0;
   const stream = orchestrate(page,{async fetchData(_query,_diagnostics,nextSignal) {calls++;signal=nextSignal;return new Promise<{rows:{name:string;amount:number}[];totalCount:number}>(resolve=>finish=resolve);}},filters);
   const dispose = stream.subscribe(() => {});
   await flush();
@@ -246,7 +280,9 @@ it('does not abort a deduplicated request still owned by a visible consumer', as
 });
 
 it('preserves complex metric expressions and period comparison strategies', () => {
-  const page = fixture(), filters = state(false), source = page.dataSources.trend;
+  const page = fixture();
+  const filters = state(false);
+  const source = page.dataSources.trend;
   if (source.source.type !== 'query') throw Error('query expected');
   const metrics = source.source.query.body!.dsl_list[0].output_metrics;
   source.source.query.body!.dsl_list[0].output_metrics = ['sales',{metric_name:'rate',formula:'sales / target'}];
@@ -257,11 +293,14 @@ it('preserves complex metric expressions and period comparison strategies', () =
 });
 
 it('line charts keep the category domain for visible constants while hidden field series stop querying', async () => {
-  const page = fixture(), filters = state(false), requests: EffectiveQuery[] = [];
+  const page = fixture();
+  const filters = state(false);
+  const requests: EffectiveQuery[] = [];
   page.sections[0].components = [{id:'line-demand',type:'lineChart',layout:{span:12},data:{main:'trend'},props:{xField:'name',series:[
     {value:2,label:'固定基线'}, {field:'rate',visibleWhen:{filter:'show-detail',part:'value',op:'eq',value:true}}
   ]}}];
-  const stream = orchestrate(page,gateway(requests),filters), dispose = stream.subscribe(() => {});
+  const stream = orchestrate(page,gateway(requests),filters);
+  const dispose = stream.subscribe(() => {});
   await flush();
   expect(requests).toHaveLength(1);
   expect(requests[0].body.dsl_list[0]).toMatchObject({output_dims:['name'],output_metrics:[]});
@@ -298,7 +337,10 @@ function gateway(requests: EffectiveQuery[], failure?: string) {
 function outputs(requests: EffectiveQuery[]) { return requests.flatMap(query => query.body.dsl_list.flatMap(item => item.output_metrics ?? [])); }
 
 it('switches period-specific joins without rejecting the main source or mutating the page', async () => {
-  const page = fixture(), original = structuredClone(page), filters = state(page), requests: EffectiveQuery[] = [];
+  const page = fixture();
+  const original = structuredClone(page);
+  const filters = state(page);
+  const requests: EffectiveQuery[] = [];
   let snapshots = new Map<string, DataSnapshot>();
   const stream = orchestrate(page, gateway(requests), filters, undefined, undefined, { now });
   const dispose = stream.subscribe(value => snapshots = new Map(value));
@@ -315,7 +357,9 @@ it('switches period-specific joins without rejecting the main source or mutating
 });
 
 it('keeps shared consumers and calculations as strict dependencies', async () => {
-  const page = fixture(), filters = state(page), requests: EffectiveQuery[] = [];
+  const page = fixture();
+  const filters = state(page);
+  const requests: EffectiveQuery[] = [];
   const shared = { id: 'shared', type: 'barChart' as const, layout: { span: 12 }, data: { main: 'trend' }, props: { categoryField: 'name', series: [{ field: 'amount' }] } };
   page.sections[1].components.push(shared);
   const context = {declarations:page.filters??[],filters:initialFilterValues(page.filters??[],now)};
@@ -334,7 +378,8 @@ it('keeps shared consumers and calculations as strict dependencies', async () =>
 });
 
 it('propagates errors from visible dependencies instead of treating rejections as empty', async () => {
-  const page = fixture(), requests: EffectiveQuery[] = [];
+  const page = fixture();
+  const requests: EffectiveQuery[] = [];
   let latest = new Map<string, DataSnapshot>();
   const dispose = orchestrate(page, gateway(requests, 'change-month'), state(page), undefined, undefined, { now }).subscribe(value => latest = new Map(value));
   await flush();
@@ -343,8 +388,11 @@ it('propagates errors from visible dependencies instead of treating rejections a
 });
 
 it('uses the same projected dependencies for frozen exports and one-shot execution', async () => {
-  const page = fixture(), conditions = initialFilterValues(page.filters ?? [], now), requests: EffectiveQuery[] = [];
-  const port = gateway(requests), program = createSourceProgram(page, { gateway: port, now });
+  const page = fixture();
+  const conditions = initialFilterValues(page.filters ?? [], now);
+  const requests: EffectiveQuery[] = [];
+  const port = gateway(requests);
+  const program = createSourceProgram(page, { gateway: port, now });
   const captured = program.captureQueries(conditions, new Map(), new Map());
   const snapshots = await prepareExportSnapshots(page, port, captured, conditions, new AbortController().signal, undefined, 2026);
   expect(snapshots.get('trend')).toMatchObject({ status: 'ready' });
@@ -360,14 +408,17 @@ it('uses the same projected dependencies for frozen exports and one-shot executi
 });
 
 it('protects view fields and exports only frozen consumers even with a shared program', async () => {
-  const page = fixture(), conditions = initialFilterValues(page.filters ?? [], now), requests: EffectiveQuery[] = [];
+  const page = fixture();
+  const conditions = initialFilterValues(page.filters ?? [], now);
+  const requests: EffectiveQuery[] = [];
   const view = { pageIndex: 0, pageSize: 20, sort: [{field:'change-quarter',direction:'desc' as const}], predicates: [] };
   const protectedSources = presentationQuerySources(page, { declarations: page.filters ?? [], filters: conditions }, { views: new Map([['trend', view]]) });
   expect(protectedSources.get('trend')?.compute).toEqual(expect.arrayContaining([expect.objectContaining({ source: 'change-quarter' })]));
   const tablePage = structuredClone(page);
   tablePage.sections[1].components.shift();
   page.sections[1].components.push({ id: 'shared', type: 'barChart', layout: { span: 12 }, data: { main: 'trend' }, props: { categoryField: 'name', series: [{ field: 'change-quarter' }] } });
-  const port = gateway(requests), program = createSourceProgram(page, { gateway: port, now });
+  const port = gateway(requests);
+  const program = createSourceProgram(page, { gateway: port, now });
   const snapshots = await prepareExportSnapshots(tablePage, port, new Map(), conditions, new AbortController().signal, undefined, 2026, [], undefined, program);
   expect(snapshots.get('trend')).toMatchObject({ status: 'ready' });
   expect(outputs(requests)).not.toContain('change-quarter');
@@ -375,7 +426,9 @@ it('protects view fields and exports only frozen consumers even with a shared pr
 });
 
 it('cancels a no-longer-consumed join and ignores its late receipt when switching periods', async () => {
-  const page = fixture(), filters = state(page), requests: EffectiveQuery[] = [];
+  const page = fixture();
+  const filters = state(page);
+  const requests: EffectiveQuery[] = [];
   const port = gateway(requests);
   let oldSignal: AbortSignal | undefined;
   let finish: ((value: {rows:{name:string;value:number}[];totalCount:number}) => void) | undefined;
@@ -403,7 +456,9 @@ it('cancels a no-longer-consumed join and ignores its late receipt when switchin
 });
 
 it('prunes nested unused joins even when a read explicitly includes its active dependency closure', async () => {
-  const page = fixture(), conditions = initialFilterValues(page.filters ?? [], now), requests: EffectiveQuery[] = [];
+  const page = fixture();
+  const conditions = initialFilterValues(page.filters ?? [], now);
+  const requests: EffectiveQuery[] = [];
   const monthly = page.dataSources['change-month'];
   monthly.fields.unused = {type:'number',role:'measure',nullable:true};
   monthly.compute = [{op:'joinAggregate',source:'change-quarter',keys:[{local:'name',foreign:'name'}],values:[{field:'value',output:'unused',aggregate:'unique'}],onMissing:'null'}];
@@ -417,7 +472,8 @@ it('prunes nested unused joins even when a read explicitly includes its active d
 });
 
 it('keeps the category domain when all computed series are hidden', async () => {
-  const page = fixture(), requests: EffectiveQuery[] = [];
+  const page = fixture();
+  const requests: EffectiveQuery[] = [];
   page.sections[1].components.pop();
   const chart = page.sections[1].components[0];
   if (chart.type !== 'barChart') throw Error('chart fixture');

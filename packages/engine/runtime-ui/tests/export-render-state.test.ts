@@ -7,7 +7,8 @@ import { resolveComponentValue } from '../../widgets/src/shared/component-value'
 
 it('preserves successful table slots when a secondary source fails during report export', () => {
   const parsed=parsePage(fixture);if(!parsed.ok)throw Error('fixture');
-  const page=parsed.page,component=page.sections[1].components[0];
+  const page=parsed.page;
+  const component=page.sections[1].components[0];
   if(component.type!=='table')throw Error('fixture');
   page.dataSources.failed=structuredClone(page.dataSources.sales);
   component.data.extra='failed';

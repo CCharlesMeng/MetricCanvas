@@ -75,6 +75,8 @@
     const row = rows[dataIndex];
     if (row) onbarclick?.({ row });
   }
+
+  const legendVisible = $derived(grouped ? grouped.series.length > 0 : chartLegendVisible(props.series));
 </script>
 
 <div
@@ -85,7 +87,7 @@
   data-series-count={grouped ? grouped.series.length : props.series.length}
   data-month-count={grouped ? grouped.categories.length : data.main.snapshot.rows.length}
   data-tooltip="axis"
-  data-legend={(grouped ? grouped.series.length > 0 : chartLegendVisible(props.series)) ? 'visible' : 'hidden'}
+  data-legend={legendVisible ? 'visible' : 'hidden'}
   data-stack-order={props.series.map((series, index) => series.stackOrder ?? index).join(',')}
   data-stack-join={props.rounded && props.stacked ? 'flush' : 'default'}
   data-segment-labels={props.showSegmentLabels === true ? 'true' : 'false'}

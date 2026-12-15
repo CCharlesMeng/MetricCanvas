@@ -103,8 +103,8 @@ describe('presentation', () => {
       .flatMap((section) => section.components)
       .find((component) => component.id === 'projected-table');
     if (!table || table.type !== 'table') throw Error('missing table');
-    const before = { id: 'a', name: 'old' },
-      current = { id: 'a', name: 'current' };
+    const before = { id: 'a', name: 'old' };
+    const current = { id: 'a', name: 'current' };
     expect(resolvePresentationRow(table, [current], before)).toBe(current);
     expect(resolvePresentationRow(table, [], before)).toBeUndefined();
     expect(resolvePresentationRow(table, [current, { ...current }], before)).toBeUndefined();

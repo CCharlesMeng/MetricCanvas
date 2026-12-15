@@ -265,7 +265,10 @@ it('ancestor draft cannot reuse an old ready grandchild while sibling candidates
 });
 
 for (const late of ['success', 'failure'] as const) it('unavailable invalidates pending candidate ' + late + ' and forces a fresh recovery', async () => {
-  const {gateway,calls}=deferredGateway(),loader=createDimensionValuesLoader(gateway),snapshotOf=track(loader),scope={filterId:'months',context:'fact-ready'};
+  const {gateway,calls}=deferredGateway();
+  const loader=createDimensionValuesLoader(gateway);
+  const snapshotOf=track(loader);
+  const scope={filterId:'months',context:'fact-ready'};
   const slot=candidateScopeKey('months','month');
   loader.load('month',undefined,scope);loader.unavailable('month',{...scope,context:'fact-loading'});
   expect(calls[0]!.signal?.aborted).toBe(true);

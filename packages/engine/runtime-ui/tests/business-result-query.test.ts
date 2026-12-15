@@ -24,7 +24,11 @@ function syntheticGateway(requests:EffectiveQuery[]):RuntimeDataGateway {
  return {
   async fetchData(query) {
    requests.push(query);
-   const row=Object.fromEntries(Object.entries(query.fieldMappings).filter(([,field])=>'queryField' in field).map(([id,field])=>[id,field.type==='number'||field.type==='money'?10:id==='parent'?null:id==='value'?'all':'合成组织']));
+   const row=Object.fromEntries(Object.entries(query.fieldMappings).filter(([,field])=>'queryField' in field).map(([id, field]) => {
+     if (field.type === 'number' || field.type === 'money') return [id, 10];
+     if (id === 'parent') return [id, null];
+     return [id, id === 'value' ? 'all' : '合成组织'];
+   }));
    return {rows:[row],totalCount:1};
   },
   async fetchFilterCandidates(){return {kind:'values',candidates:[{value:'全球',label:'全球',level:'geo'}]};},
@@ -34,7 +38,10 @@ function syntheticGateway(requests:EffectiveQuery[]):RuntimeDataGateway {
 
 it('renders the supplied business page with selection policies and only the matching chart change source',async()=>{
  const parsed=parsePage(business);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
- const page=parsed.page,before=structuredClone(page),requests:EffectiveQuery[]=[],conditions=conditionsFor(page);
+ const page=parsed.page;
+ const before=structuredClone(page);
+ const requests:EffectiveQuery[]=[];
+ const conditions=conditionsFor(page);
  const program=createSourceProgram(page,{gateway:syntheticGateway(requests),now});
  try {
   for(const [mode,value,label] of [['month','2026-09','月'],['quarter','2026-Q3','季'],['year','2026','年']] as const) {

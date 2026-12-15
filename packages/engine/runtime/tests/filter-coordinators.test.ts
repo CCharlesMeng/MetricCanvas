@@ -29,7 +29,8 @@ const dim=(id:string,values=['1']):FilterValue=>({type:'dimension',dimension:id,
 const initial=()=>new Map<string,FilterValue>([['a',dim('a')],['b',dim('b')],['c',dim('c')],['month',{type:'timePoint',granularity:'month',value:'2026-09'}]]);
 describe('shared FilterCoordinator',()=>{
   it('rejects a mixed group including malformed runtime values without changing revision/state or throwing',()=>{
-    const state=createFilterState(initial(),declarations),push=vi.fn();state.subscribe(push);
+    const state=createFilterState(initial(),declarations);
+    const push=vi.fn();state.subscribe(push);
     const invalid=[{type:'boolean',value:'false'},{type:'search',query:0},{type:'dimension',dimension:'x',values:['2']}];
     for(const value of invalid)expect(state.commit({type:'applyDraft',changes:[['a',dim('a',['2'])],['flag',value as FilterValue]]}).ok).toBe(false);
     expect(push).toHaveBeenCalledTimes(1);expect(state.commit({type:'clear',filterId:'month'}).ok).toBe(false);
@@ -52,7 +53,8 @@ describe('shared FilterCoordinator',()=>{
     const months=createFilterState(undefined,[{id:'months',type:'dimension',dimension:'month_code'}]);months.write('months',dim('month_code',['2026-01','2026-03']));expect(months.toURL()).toBe('months=2026-01&months=2026-03');
   });
   it('does not increment revision or notify on no-op completePreparation',()=>{
-    const state=createFilterState(initial(),declarations),push=vi.fn();
+    const state=createFilterState(initial(),declarations);
+    const push=vi.fn();
     state.preparing('a',true);
     state.subscribe(push);
     const revBefore=state.revision;
@@ -370,7 +372,8 @@ describe('currency-coordinator', () => {
 const load=()=>{const result=parsePage(JSON.parse(readFileSync('packages/page/fixtures/compat/ioc-header-scenarios/ioc-header-currency-demo.json','utf8')));if(!result.ok)throw Error(JSON.stringify(result.errors));return result.page;};
 describe('amount coordinator',()=>{
  it('clears amount atomically with currency, waits explicit confirmation, and rejects an entire invalid group',()=>{
-  const page=load(),state=createFilterState(initialFilterValues(page.filters??[]),page.filters);let updates=0;let values:FilterValues=initialFilterValues(page.filters??[]);state.subscribe(next=>{updates++;values=next;});
+  const page=load();
+  const state=createFilterState(initialFilterValues(page.filters??[]),page.filters);let updates=0;let values:FilterValues=initialFilterValues(page.filters??[]);state.subscribe(next=>{updates++;values=next;});
   state.write('amount',{type:'numberRange',from:1000000});expect(values.get('amount')).toMatchObject({from:1000000});const count=updates;
   expect(state.commit({type:'applyDraft',changes:[['currency',{type:'dimension',dimension:'currency_code',values:['USD']}],['amount',{type:'numberRange',from:-1}]]})).toMatchObject({ok:false});expect(updates).toBe(count);
   state.write('currency',{type:'dimension',dimension:'currency_code',values:['USD']});expect(updates).toBe(count+1);expect(values.get('amount')).toBeUndefined();expect(state.blocked().has('amount')).toBe(true);
@@ -378,7 +381,8 @@ describe('amount coordinator',()=>{
  });
  it('allows independent period edits while required currency waits without a value',()=>{const page=load();const filters=page.filters!.map(f=>f.id==='currency'?{...f,default:undefined}:f);const state=createFilterState(initialFilterValues(filters),filters);expect(state.commit({type:'set',filterId:'period',value:{type:'timeRange',from:'2026-08',to:'2026-08',selection:{mode:'month',value:'2026-08'}}})).toMatchObject({ok:true});expect(state.commit({type:'set',filterId:'amount',value:{type:'numberRange',from:1}})).toMatchObject({ok:false});});
  it('validates URL/restore constraints without rescaling basic-unit values',()=>{
-  const page=load(),state=createFilterState(initialFilterValues(page.filters??[]),page.filters);let values:FilterValues=initialFilterValues(page.filters??[]);state.subscribe(next=>values=next);
+  const page=load();
+  const state=createFilterState(initialFilterValues(page.filters??[]),page.filters);let values:FilterValues=initialFilterValues(page.filters??[]);state.subscribe(next=>values=next);
   state.fromURL('currency=USD&amount.from=1000000',page.filters??[]);expect(values.get('amount')).toMatchObject({from:1000000});
   const bad=new Map(values).set('amount',{type:'numberRange',from:5,to:5});expect(state.commit({type:'restore',values:bad})).toMatchObject({ok:false});expect(values.get('amount')).toMatchObject({from:1000000});
  });
@@ -436,7 +440,9 @@ function pendingGateway() {
 }
 
 it.each([false,true])('runs the exclusion query while its candidate request is pending; selected=%s',async selected=>{
-  const document=page(),state=stateFor(document,selected),gateway=pendingGateway();
+  const document=page();
+  const state=stateFor(document,selected);
+  const gateway=pendingGateway();
   const stop=orchestrate(document,gateway,state).subscribe(()=>{});
   try{
     await vi.waitFor(()=>expect(gateway.fetchData).toHaveBeenCalledTimes(1),{timeout:800});
@@ -447,7 +453,9 @@ it.each([false,true])('runs the exclusion query while its candidate request is p
 });
 
 it('retains an exclusion through scope changes, absent candidates and candidate failures',async()=>{
-  const document=page(),state=stateFor(document,true),gateway=pendingGateway();
+  const document=page();
+  const state=stateFor(document,true);
+  const gateway=pendingGateway();
   const stop=orchestrate(document,gateway,state).subscribe(()=>{});
   try{
     state.candidate('service','ready',['甲云服务01']);
@@ -468,7 +476,8 @@ it('retains an exclusion through scope changes, absent candidates and candidate 
 });
 
 it.each(['6.124','include'])('keeps the existing candidate gate for %s',version=>{
-  const document=page(version==='include'?'6.125':version,version==='include'?'=':'!='),state=stateFor(document,true);
+  const document=page(version==='include'?'6.125':version,version==='include'?'=':'!=');
+  const state=stateFor(document,true);
   const stop=orchestrate(document,pendingGateway(),state).subscribe(()=>{});
   try{
     expect(state.blocked()).toContain('service');
@@ -566,7 +575,9 @@ raw.filters[0].candidateContext={filterIds:['focus-only'],reconcile:'intersectio
 raw.filters[1].enabledWhen={filter:'region',part:'values',op:'isNotEmpty'};
 const parsed=parsePage(raw);if(!parsed.ok)throw new Error(JSON.stringify(parsed.errors));
 const inputs=projectNavigationInputs(raw);
-const page=parsed.page,filters=page.filters!,office=filters.find(f=>f.id==='region') as DimensionFilterDeclaration;
+const page=parsed.page;
+const filters=page.filters!;
+const office=filters.find(f=>f.id==='region') as DimensionFilterDeclaration;
 const key=(value:boolean)=>new Map<string,import("../src/filter-state").FilterValue>([['focus-only',{type:'boolean',value}]]);
 const dimension=(values:string[])=>({type:'dimension' as const,dimension:'demo_office',level:'office',values});
 
@@ -663,8 +674,10 @@ describe('host shared filter example',()=>{
 it('default Region candidate requests preserve the complete organization tree while checked',async()=>{
  const document=JSON.parse(readFileSync('packages/page/fixtures/contract-valid/key-office-filter-demo.json','utf8'));
  const parsed=parsePage(document);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
- const declarations=parsed.page.filters!,region=declarations[0] as DimensionFilterDeclaration;
- const gateway=createKeyOfficeGateway(),controller=new AbortController();
+ const declarations=parsed.page.filters!;
+ const region=declarations[0] as DimensionFilterDeclaration;
+ const gateway=createKeyOfficeGateway();
+ const controller=new AbortController();
  for(const value of [true,false]){
   const request=filterCandidatesRequest(region,declarations,new Map([['key-office',{type:'boolean',value}]]));
   expect(request.constraints.booleans).toBeUndefined();
@@ -775,7 +788,8 @@ describe('Region URL 参数名表示层级', () => {
   });
 
   it('宿主共享状态保留最后节点，显式新参数优先于共享状态', () => {
-    const bridge = createSharedFilterBridge(), bindings = { region: 'region' };
+    const bridge = createSharedFilterBridge();
+    const bindings = { region: 'region' };
     bridge.recordSearch(contract, 'rep-office=上海代表处&region-dept=欧洲地区部', bindings);
     const inherited = bridge.initialSearch(contract, '', bindings);
     expect(parseFilterSearch(inherited, filters, undefined, contract.iocRegion).get('region')).toMatchObject({ level: 'region-dept', values: ['欧洲地区部'] });

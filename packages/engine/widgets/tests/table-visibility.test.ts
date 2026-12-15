@@ -4,8 +4,11 @@ import { visibleAfterPaint } from '../src/shared/contexts/visible-after-paint';
 afterEach(() => vi.unstubAllGlobals());
 
 it('waits for visibility and two animation frames, restarts after enablement, and releases observers on destroy', () => {
-  let intersect!: (visible: boolean) => void, sequence = 0;
-  const frames = new Map<number, () => void>(), disconnect = vi.fn(), notify = vi.fn();
+  let intersect!: (visible: boolean) => void;
+  let sequence = 0;
+  const frames = new Map<number, () => void>();
+  const disconnect = vi.fn();
+  const notify = vi.fn();
   vi.stubGlobal('IntersectionObserver', class {
     constructor(callback: (entries: Array<{ isIntersecting: boolean }>) => void) { intersect = visible => callback([{ isIntersecting: visible }]); }
     observe() {} disconnect = disconnect;

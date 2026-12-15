@@ -10,10 +10,12 @@ import { createTableController } from '../src/table/controller';
 it('pauses B ordering during A search, paginates the search, and atomically restores B default on clear', async () => {
   const parsed = parsePage(document); if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
   const section = parsed.page.sections.find(item => item.id === 'paged-join-search')!;
-  const page = { ...parsed.page, sections: [section] }, table = section.components.find(component => component.type === 'table');
+  const page = { ...parsed.page, sections: [section] };
+  const table = section.components.find(component => component.type === 'table');
   if (table?.type !== 'table') throw Error('table');
   const now = new Date('2026-11-11T00:00:00+08:00');
-  const calls: EffectiveQuery[] = [], base = createContractPreviewGateway();
+  const calls: EffectiveQuery[] = [];
+  const base = createContractPreviewGateway();
   const stream = orchestrate(
     page,
     { fetchColumnCandidates: base.fetchColumnCandidates, async fetchData(query, context, signal) {
@@ -24,7 +26,8 @@ it('pauses B ordering during A search, paginates the search, and atomically rest
     undefined,
     { now },
   );
-  const stop = stream.subscribe(() => {}), controller = createTableController(page, () => stream, () => {}, () => initialFilterValues(page.filters ?? [], now));
+  const stop = stream.subscribe(() => {});
+  const controller = createTableController(page, () => stream, () => {}, () => initialFilterValues(page.filters ?? [], now));
   const root = table.data.main;
   function snapshot(): DataSnapshot | undefined { return stream.captureRawSnapshots().get(root); }
   try {

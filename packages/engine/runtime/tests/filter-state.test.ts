@@ -137,7 +137,8 @@ describe('筛选状态 store:普通 URL', () => {
       ['flag',{type:'boolean',value:false}], ['amount',{type:'numberRange',from:0,to:9}],
       ['month',{type:'timePoint',granularity:'month',value:'2026-04'}], ['keyword',{type:'search',query:'云迁移'}]
     ]);
-    const source = createFilterState(initial), restored = createFilterState();
+    const source = createFilterState(initial);
+    const restored = createFilterState();
     const search = source.toURL(declarations);
     expect(new URLSearchParams(search).getAll('region')).toEqual(['华东,直营','A&/?+%']);
     restored.fromURL(search+'&unused=secret',declarations);
@@ -669,10 +670,12 @@ const values = (v: string): FilterValues => new Map([['region',{type:'dimension'
 const context = {actorId:'alice',workspaceId:'workspace',targetMetadata:'metadata',clientId:'instance-a'};
 const flush = () => new Promise(r=>setTimeout(r,0));
 it('每次变更记录固定归属/独立操作键，乱序回执不覆盖最新状态，失败不改筛选', async () => {
-  const requests: LastFilterRequest[] = [], status: LastFilterStatus[] = [];
+  const requests: LastFilterRequest[] = [];
+  const status: LastFilterStatus[] = [];
   const pending: Array<(r:unknown)=>void> = [];
   const recorder = createLastFilterRecorder(context,{recordLastFilters:r=>{requests.push(r);return new Promise(resolve=>pending.push(resolve));}},s=>status.push(s));
-  const first = values('EU'), second = values('NA');
+  const first = values('EU');
+  const second = values('NA');
   recorder.record(first);recorder.record(second);await flush();
   expect(requests.map(r=>r.clientSequence)).toEqual([1,2]);
   expect(requests[0].operationId).not.toBe(requests[1].operationId);
@@ -685,7 +688,9 @@ it('每次变更记录固定归属/独立操作键，乱序回执不覆盖最新
   expect(second).toEqual(values('NA'));recorder.dispose();
 });
 it('身份/实例切换隔离序列，卸载取消且迟到结果不通知新身份', async () => {
-  const requests: LastFilterRequest[] = [], signals: AbortSignal[] = [], statuses: LastFilterStatus[] = [];
+  const requests: LastFilterRequest[] = [];
+  const signals: AbortSignal[] = [];
+  const statuses: LastFilterStatus[] = [];
   let resolve!: (r: unknown)=>void;
   const old = createLastFilterRecorder(context,{recordLastFilters:(r,signal)=>{requests.push(r);signals.push(signal!);return new Promise(done=>{resolve=done;});}},s=>statuses.push(s));
   old.record(values('EU'));await flush();old.dispose();old.record(values('IGNORED'));
@@ -748,9 +753,11 @@ describe('filter-group-presentation', () => {
 const document=JSON.parse(readFileSync(new URL('../../../../pages/capabilities/filters/filters-controls-exclusions-and-visibility.json',import.meta.url),'utf8'));
 function page():Page {const result=parsePage(document);if(!result.ok)throw new Error(JSON.stringify(result.errors));return result.page;}
 it('uses the shared presentation policy, leaves filter values intact, and restores the original choice',()=>{
- const p=page(),state=createFilterState(initialFilterValues(p.filters??[]),p.filters,filterGroupOptions(p));
+ const p=page();
+ const state=createFilterState(initialFilterValues(p.filters??[]),p.filters,filterGroupOptions(p));
  let filters:FilterValues=initialFilterValues(p.filters??[]);const stop=state.subscribe(value=>filters=value);
- const program=compilePresentation(p),current=()=>program.evaluate({filters});
+ const program=compilePresentation(p);
+ const current=()=>program.evaluate({filters});
  state.write('fgs-channel',{type:'dimension',dimension:'chart_demo_region',values:['OVERSEAS']});
  state.write('scope',{type:'dimension',dimension:'scope',values:['OVERSEAS']});
  expect(current().component('channel-filter').eligible).toBe(false);

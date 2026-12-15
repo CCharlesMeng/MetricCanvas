@@ -9,7 +9,8 @@ import {createDqeSimServer,DQE_EXECUTE_PATH} from '../../../../tools/dqe-sim/src
 import {prepareTableExport} from '../src/table/export/prepare';
 import {encodeTableWorkbook} from '../src/table/export/workbook';
 
-const root='rejection-overview',server=createDqeSimServer({logger:false});
+const root='rejection-overview';
+const server=createDqeSimServer({logger:false});
 let endpoint='';
 beforeAll(async()=>{
   await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -20,20 +21,23 @@ afterAll(async()=>{await new Promise<void>(resolve=>server.close(()=>resolve()))
 function setup(){
   const parsed=parsePage(JSON.parse(readFileSync('packages/page/fixtures/compat/business-rejection-details.json','utf8')));
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const page=parsed.page,requests:JsonObject[]=[];
+  const page=parsed.page;
+  const requests:JsonObject[]=[];
   const component=page.sections[1].components[0] as TableComponent;
   const gateway=createDqeGateway({endpoint,fetchImpl:async(url,init)=>{
     requests.push(...JSON.parse(String(init?.body)).dsl_list);
     return fetch(url,init);
   }});
-  const program=createSourceProgram(page,{gateway,now:new Date(2026,9,28)}),conditions=initialFilterValues(page.filters??[]);
+  const program=createSourceProgram(page,{gateway,now:new Date(2026,9,28)});
+  const conditions=initialFilterValues(page.filters??[]);
   async function read(patch:Partial<TableQueryView>={}){
     let snapshot:DataSnapshot|undefined;
     for await(const update of program.read({roots:[root],conditions,views:new Map([[root,{...defaultSourceView(page,root),...patch}]])}))snapshot=update.snapshot;
     if(!snapshot)throw Error('snapshot');return snapshot;
   }
   async function exportWorkbook(patch:Partial<TableQueryView>={}){
-    const controller=new AbortController(),view={...defaultSourceView(page,root),...patch};
+    const controller=new AbortController();
+    const view={...defaultSourceView(page,root),...patch};
     const data=await prepareTableExport({page,component,gateway,program,queries:new Map(),controller,views:new Map([[root,view]]),state:{filters:conditions,tables:{},headerFilters:{},currentYear:2026}});
     const bytes=await encodeTableWorkbook(component,data,controller.signal);
     const workbook=new ExcelJS.Workbook();await workbook.xlsx.load(bytes.buffer);
@@ -50,7 +54,8 @@ it('reads the original object metadata over HTTP, keeps approvals and joins owne
   try{
     expect(test.page.dataSources['rejection-details'].source).toMatchObject({query:{body:{dsl_list:[{query_type:'object',object_type:'Business/Commercial Review Rejection Details'}]}}});
     expect(await test.read()).toMatchObject({status:'ready',totalCount:1205});
-    const first=rows(await test.read()),count=test.requests.length;
+    const first=rows(await test.read());
+    const count=test.requests.length;
     const second=rows(await test.read({pageIndex:1}));
     expect(first).toHaveLength(10);expect(second).toHaveLength(10);
     expect(second.every(row=>first.every(previous=>previous['record-id']!==row['record-id']))).toBe(true);

@@ -16,7 +16,8 @@ function page(){const parsed=parsePage(JSON.parse(readFileSync(new URL('../../..
 function gateway(){return {fetchData:vi.fn<DataGateway['fetchData']>(async()=>({rows:[{entry:'fixture',amount:42}],totalCount:1}))};}
 afterEach(()=>vi.useRealTimers());
 it('mode changes refetch a different grain for the same window and leave the unbound query cached',async()=>{
-  vi.useFakeTimers();vi.setSystemTime(new Date(2025,11,15));const p=page(),g=gateway();
+  vi.useFakeTimers();vi.setSystemTime(new Date(2025,11,15));const p=page();
+  const g=gateway();
   const state=createFilterState(initialFilterValues(p.filters??[]),p.filters);
   const stream=orchestrate(p,g,state);const off=stream.subscribe(()=>{});
   await vi.waitFor(()=>expect(g.fetchData).toHaveBeenCalledTimes(2));
@@ -40,7 +41,9 @@ it('reuses fixed-month results when only the selection mode changes for the same
   input.dataSources.sales.source.query.filterBindings['period-filter'].periodPolicy={kind:'fixed',period:'month'};
   delete input.dataSources.sales.source.query.body.dsl_list[0].filter.time.period;
   const parsed=parsePage(input);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const p=parsed.page,g=gateway(),state=createFilterState(initialFilterValues(p.filters??[]),p.filters);
+  const p=parsed.page;
+  const g=gateway();
+  const state=createFilterState(initialFilterValues(p.filters??[]),p.filters);
   const stream=orchestrate(p,g,state);let status:string|undefined;
   const off=stream.subscribe(snapshots=>status=snapshots.get('sales')?.status);
   try{
@@ -54,7 +57,8 @@ it('reuses fixed-month results when only the selection mode changes for the same
   }finally{off();}
 });
 it('export keeps the applied period when the clock moves into the next month',async()=>{
-  vi.useFakeTimers();vi.setSystemTime(new Date(2026,9,15));const p=page(),g=gateway();
+  vi.useFakeTimers();vi.setSystemTime(new Date(2026,9,15));const p=page();
+  const g=gateway();
   const conditions=new Map([['period-filter',{type:'timeRange' as const,...resolvePeriodSelection({mode:'last12Months'},new Date())}]]);
   vi.setSystemTime(new Date(2026,10,1));
   await prepareExportSnapshots(p,g,new Map(),conditions,new AbortController().signal);
@@ -98,7 +102,8 @@ it('cancels comparison work when the runtime unsubscribes',async()=>{
   await vi.waitFor(()=>expect(aborted).toBe(true));
 });
 it('exports the full union and preserves errors even with partial report export enabled',async()=>{
-  const page=fixture(),preview=createPeriodComparisonPreview();
+  const page=fixture();
+  const preview=createPeriodComparisonPreview();
   const snapshots=await prepareExportSnapshots(page,preview.dataGateway,new Map(),conditions(),new AbortController().signal,undefined,2026,[],undefined,undefined,{displayInputs:comparisonInputs,now});
   expect(snapshots.get('comparison')).toMatchObject({status:'ready',totalCount:8});
   const failed=createPeriodComparisonPreview('error');
@@ -117,13 +122,17 @@ function expectFirst(snapshot:DataSnapshot|undefined,customer:string){
 }
 
 it('changes page while an old request ignores cancellation without mixing its receipts',async()=>{
-  const page=fixture(),preview=createQueryComparisonPreview();let release!:()=>void,first=true,aborted=false;
+  const page=fixture();
+  const preview=createQueryComparisonPreview();let release!:()=>void;
+  let first=true;
+  let aborted=false;
   const pending=new Promise<void>(resolve=>{release=resolve;});
   const fetchData=vi.fn<DataGateway['fetchData']>(async(query,context,signal)=>{
     if(first){first=false;signal?.addEventListener('abort',()=>{aborted=true;});await pending;return preview.dataGateway.fetchData(query,context);}
     return preview.dataGateway.fetchData(query,context,signal);
   });
-  const state=createFilterState(conditions(),page.filters),stream=orchestrate(page,{fetchData},state,undefined,undefined,{displayInputs:()=>comparisonInputs,now});
+  const state=createFilterState(conditions(),page.filters);
+  const stream=orchestrate(page,{fetchData},state,undefined,undefined,{displayInputs:()=>comparisonInputs,now});
   let snapshot:DataSnapshot|undefined;const stop=stream.subscribe(values=>{snapshot=values.get('comparison');});
   try{
     await vi.waitFor(()=>expect(fetchData).toHaveBeenCalled());stream.setQueryPage('comparison',1);
@@ -133,7 +142,8 @@ it('changes page while an old request ignores cancellation without mixing its re
   }finally{release();stop();}
 });
 it('refreshes a paged comparison when the trusted cutoff changes without a selection change',async()=>{
-  const page=fixture(),preview=createQueryComparisonPreview();let inputs:DisplayInputsSnapshot=structuredClone(comparisonInputs);
+  const page=fixture();
+  const preview=createQueryComparisonPreview();let inputs:DisplayInputsSnapshot=structuredClone(comparisonInputs);
   const state=createFilterState(conditions(),page.filters,new Map(),{displayInputs:()=>inputs,now:()=>now});
   const stream=orchestrate(page,preview.dataGateway,state,undefined,undefined,{displayInputs:()=>inputs,now});
   let snapshot:DataSnapshot|undefined;const stop=stream.subscribe(values=>{snapshot=values.get('comparison');});
@@ -145,7 +155,8 @@ it('refreshes a paged comparison when the trusted cutoff changes without a selec
   }finally{stop();}
 });
 it('exports the entire main domain with calculations and refuses partial comparison export',async()=>{
-  const page=fixture(),preview=createQueryComparisonPreview();
+  const page=fixture();
+  const preview=createQueryComparisonPreview();
   const result=await prepareExportSnapshots(page,preview.dataGateway,new Map(),conditions(),new AbortController().signal,undefined,2026,[],undefined,undefined,{displayInputs:comparisonInputs,now});
   expect(result.get('comparison')).toMatchObject({status:'ready',totalCount:23});
   const snapshot=result.get('comparison');if(snapshot?.status!=='ready')throw Error('ready');
@@ -217,7 +228,9 @@ it.each(['iocHeader','legacy-toolbar'])('rejects old execution bootstraps for %s
   const input=periodFixture(header==='legacy-toolbar');
   const parsed=parsePage(input);
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const page=parsed.page,now=new Date(2026,9,15),values=initialFilterValues(page.filters!,now);
+  const page=parsed.page;
+  const now=new Date(2026,9,15);
+  const values=initialFilterValues(page.filters!,now);
   const execution={filters:values,snapshots:new Map<string,DataSnapshot>([['quarter-query',{status:'ready',rows:[{region:'旧月度数据',amount:3}],totalCount:1}]]),sourceKeys:new Map([['quarter-query',executionSourceKey(page.dataSources['quarter-query'])]])};
   const calls:EffectiveQuery[]=[];
   const stream=orchestrate(page,{async fetchData(query){calls.push(query);return {rows:[{region:'新季度数据',amount:30}],totalCount:1};}},createFilterState(values,page.filters),undefined,execution,{now});
@@ -236,7 +249,8 @@ it('reports an unsupported quarter without falling back to months or old rows',a
   input.dataSources['quarter-query'].source.initial={capturedAt:'2026-09-30T00:00:00Z',rows:[{'区域':'旧月度数据','Tokens消耗量':3}],totalCount:1};
   const parsed=parsePage(input);
   if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const page=parsed.page,calls:EffectiveQuery[]=[];
+  const page=parsed.page;
+  const calls:EffectiveQuery[]=[];
   const stream=orchestrate(page,{async fetchData(query){calls.push(query);throw Object.assign(Error('Synthetic unsupported quarter'),{code:'DQE_QUERY_REJECTED'});}},createFilterState(initialFilterValues(page.filters!,new Date(2026,9,15)),page.filters));
   let snapshot:DataSnapshot|undefined;
   const stop=stream.subscribe(values=>snapshot=values.get('quarter-query'));

@@ -85,7 +85,8 @@ describe('all labels and persistent values', () => {
         const seriesCount = Array.isArray(option.series) ? option.series.length : 0;
         expect(labels).toHaveLength(30 * seriesCount);
         labels.forEach((label, i) => {
-          const index = i % 30, seriesIndex = Math.floor(i / 30);
+          const index = i % 30;
+          const seriesIndex = Math.floor(i / 30);
           const value = dense.main.snapshot.rows[index]!.value;
           if (typeof value !== 'number') throw new Error('Expected numeric test value');
           const point = chart.convertToPixel({ seriesIndex }, [index, value]) as number[];
@@ -147,7 +148,8 @@ describe('all labels and persistent values', () => {
   });
   it('grows the frame for rotated categories and wrapping legends without business knowledge', () => {
     const option = lineOption(data, { xField: 'name', series: [{ field: 'value', label: '第一条较长的系列名称' }, { field: 'value', label: '第二条较长的系列名称' }], categoryLabels: { mode: 'all', rotate: 45 }, showValueLabels: true });
-    const wide = cartesianFrame(option, 1190, true), narrow = cartesianFrame(option, 260, true);
+    const wide = cartesianFrame(option, 1190, true);
+    const narrow = cartesianFrame(option, 260, true);
     expect(narrow.minHeight).toBeGreaterThan(wide.minHeight!);
     expect(wide.minHeight).toBeGreaterThan(280);
   });

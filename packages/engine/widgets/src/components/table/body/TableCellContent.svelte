@@ -90,6 +90,11 @@
     if (actionEnabled) onlink?.({ rowIndex, column, row: row.main }, event);
     else event.preventDefault();
   }
+
+  const actionTabIndex = $derived.by((): number | undefined => {
+    if (!actionEnabled) return -1;
+    return linkHref?.(row.main, column) ? undefined : 0;
+  });
 </script>
 
 {#snippet arrowGlyph()}
@@ -161,7 +166,7 @@
     href={actionEnabled ? linkHref?.(row.main, column) : undefined}
     aria-disabled={!actionEnabled}
     role={linkHref?.(row.main, column) ? undefined : 'button'}
-    tabindex={!actionEnabled ? -1 : linkHref?.(row.main, column) ? undefined : 0}
+    tabindex={actionTabIndex}
     class="link-cell"
     {...styleAttrs}
     onkeydown={handleLinkKeydown}

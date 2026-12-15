@@ -11,11 +11,14 @@ import { encodeWorkbookTables } from '../src/table/export/workbook';
 it('exports every keyless record, including two different rows for the same office', async () => {
   const parsed = parsePage(raw);
   if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const page = parsed.page, table = page.sections[0]!.components.find((component): component is TableComponent => component.type === 'table')!;
-  const controller = new AbortController(), gateway = createKeylessChildPreview().dataGateway;
+  const page = parsed.page;
+  const table = page.sections[0]!.components.find((component): component is TableComponent => component.type === 'table')!;
+  const controller = new AbortController();
+  const gateway = createKeylessChildPreview().dataGateway;
   const tables = await prepareHierarchyExport({ page, component: table, gateway, queries: new Map(), params: new Map(), controller,
     state: { filters: initialFilterValues(page.filters ?? []), currentYear: 2026, tables: {}, headerFilters: {} } });
-  const bytes = await encodeWorkbookTables(tables, controller.signal), workbook = new ExcelJS.Workbook();
+  const bytes = await encodeWorkbookTables(tables, controller.signal);
+  const workbook = new ExcelJS.Workbook();
   await workbook.xlsx.load(bytes.buffer);
   expect(workbook.worksheets.map(sheet => sheet.name)).toEqual(['父子表格']);
   const sheet = workbook.worksheets[0]!;

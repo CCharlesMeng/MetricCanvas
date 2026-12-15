@@ -50,7 +50,8 @@ it('preserves restored empty state, explicit defaults and ordinary filters', () 
   expect(createIocRegionDefault(document, '', new Map(), false).take(receipts(), 'context')).toBeUndefined();
 });
 it.each(['loading', 'empty', 'unavailable', 'denied', 'error'] as const)('waits for the complete authorized tree: %s', status => {
-  const defaults = createIocRegionDefault(page(), '', new Map(), false), next = receipts();
+  const defaults = createIocRegionDefault(page(), '', new Map(), false);
+  const next = receipts();
   const snapshot: DimensionValuesSnapshot = status === 'error' ? { status, error: { code: 'DQE_QUERY_REJECTED', message: 'test' } } : { status };
   next.set(candidateScopeKey('region', 'rep-office-code', 'office', 'context'), snapshot);
   expect(defaults.take(next, 'context')).toBeUndefined();

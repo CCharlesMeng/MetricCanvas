@@ -63,7 +63,9 @@ it('keeps visible progress in order and serves later candidate pages from the sa
   const calls: Array<{ publish?: ColumnCandidateProgress; finish: (page: ColumnCandidatesPage) => void }> = [];
   const session = createColumnCandidatesSession((_field, _search, _offset, _signal, _preload, publish) =>
     new Promise(finish => calls.push({ publish, finish })), () => 'same', () => {}, { pageSize: 2 });
-  const a = { value: 'A', label: 'A' }, b = { value: 'B', label: 'B' }, c = { value: 'C', label: 'C' };
+  const a = { value: 'A', label: 'A' };
+  const b = { value: 'B', label: 'B' };
+  const c = { value: 'C', label: 'C' };
   session.open('office');
   calls[0].publish?.([c]);
   expect(session.snapshots().office).toEqual({ status: 'loading', candidates: [c], search: '' });
@@ -82,7 +84,8 @@ it('keeps visible progress in order and serves later candidate pages from the sa
 
 describe('candidate-preload', () => {
 function setup() {
-  const idle = new Set<() => void>(), calls: Array<{ field: string; signal: AbortSignal; resolve(page: ColumnCandidatesPage): void; reject(cause: unknown): void }> = [];
+  const idle = new Set<() => void>();
+  const calls: Array<{ field: string; signal: AbortSignal; resolve(page: ColumnCandidatesPage): void; reject(cause: unknown): void }> = [];
   let context = 'one';
   const session = createColumnCandidatesSession((field, _search, _offset, signal) => new Promise((resolve, reject) => calls.push({ field, signal, resolve, reject })),
     () => context, () => {}, { fields: () => ['office', 'region'], schedule: work => { idle.add(work); return () => { idle.delete(work); }; } });
@@ -208,7 +211,9 @@ function fixture(remote=false):{page:Page;table:TableComponent}{
   return {page:parsed.page,table};
 }
 it('applies every selected default value while intersecting the other column default',()=>{
-  const {page,table}=fixture(),column=table.props.columns[1],source=page.dataSources.records.source;
+  const {page,table}=fixture();
+  const column=table.props.columns[1];
+  const source=page.dataSources.records.source;
   if(column.kind==='group'||column.filterable?.mode!=='select'||source.type!=='inline')throw Error('select fixture');
   column.filterable.defaultValues=['pending','approved'];
   expect(parsePage({...page,params:sample.params}).ok).toBe(true);
@@ -231,7 +236,8 @@ it('isolates local defaults, preserves numeric values and never resurrects clear
   controller.dispose();
 });
 it('includes all defaults in the first request and keeps them through inferred pagination and refresh',async()=>{
-  const {page}=fixture(true),requests:EffectiveQuery[]=[];
+  const {page}=fixture(true);
+  const requests:EffectiveQuery[]=[];
   const stream=orchestrate(page,{async fetchData(query){requests.push(query);return {rows:[{id:'A001',status:'pending',code:1,region:'华东'},{id:'A003',status:'pending',code:1,region:'华北'}],totalCount:6};}});
   const stop=stream.subscribe(()=>{});
   await flush();
@@ -246,7 +252,8 @@ it('includes all defaults in the first request and keeps them through inferred p
   stop();
 });
 it('restores an explicitly empty view and resets to declaration defaults rather than restored user state',async()=>{
-  const {page}=fixture(true),empty:TableQueryView={pageIndex:0,pageSize:2,sort:[],predicates:[]};
+  const {page}=fixture(true);
+  const empty:TableQueryView={pageIndex:0,pageSize:2,sort:[],predicates:[]};
   const stream=orchestrate(page,{async fetchData(){return {rows:[],totalCount:0};}},undefined,undefined,undefined,{}, {},new Map([['records',empty]]));
   const stop=stream.subscribe(()=>{});await flush();
   expect(stream.getQueryView('records')?.predicates).toEqual([]);
@@ -257,7 +264,8 @@ it('restores an explicitly empty view and resets to declaration defaults rather 
   expect(session.snapshot()).toEqual(defaults);
 });
 it('gates pending default column facts and releases one correctly filtered first request',async()=>{
-  const {page,table}=fixture(true),requests:EffectiveQuery[]=[];
+  const {page,table}=fixture(true);
+  const requests:EffectiveQuery[]=[];
   const column=table.props.columns[1];if(column.kind==='group')throw Error('field');
   column.visibleWhen={fact:'ready',op:'eq',value:true};
   Object.assign(page.dataSources.records.source,{initial:{capturedAt:'2026-11-03T00:00:00Z',rows:[{'编号':'STALE','状态':'approved','编码':2,'区域':'华南'}],totalCount:1}});
@@ -286,13 +294,15 @@ it('rejects an unmapped remote default field instead of silently showing an unfi
   expect(parsePage({...page,params:sample.params})).toMatchObject({ok:false,errors:expect.arrayContaining([expect.objectContaining({message:'远程默认筛选字段必须具有 queryField 映射'})])});
 });
 it('uses shared defaults in headless execution without serializing a filtered ordinary initial',async()=>{
-  const {page}=fixture(true),queries:EffectiveQuery[]=[];
+  const {page}=fixture(true);
+  const queries:EffectiveQuery[]=[];
   const output=await createPageDataExecutor({gateway:{async fetchData(query){queries.push(query);return {rows:[],totalCount:0};}}}).execute({...page,params:sample.params});
   expect(queries).toHaveLength(1);expect(queries[0].tableFilters).toHaveLength(2);
   expect(output.dataSources.records.source).not.toHaveProperty('initial');
 });
 it('does not reuse an execution receipt without proof of the table view even after an empty restore',async()=>{
-  const {page}=fixture(true),requests:EffectiveQuery[]=[];
+  const {page}=fixture(true);
+  const requests:EffectiveQuery[]=[];
   const receipt={filters:new Map(),snapshots:new Map([['records',{status:'ready' as const,rows:[{id:'STALE'}],totalCount:1}]]),sourceKeys:new Map([['records',executionSourceKey(page.dataSources.records)]])};
   const restored=new Map([['records',{pageIndex:0,pageSize:2,sort:[],predicates:[]}]]);
   const stream=orchestrate(page,{async fetchData(query){requests.push(query);return {rows:[],totalCount:0};}},undefined,undefined,receipt,{}, {},restored);
@@ -301,7 +311,8 @@ it('does not reuse an execution receipt without proof of the table view even aft
   stop();
 });
 it('keeps successful-empty intersections empty without issuing an unbounded query',async()=>{
-  const {page}=fixture(true),source=page.dataSources.records.source;
+  const {page}=fixture(true);
+  const source=page.dataSources.records.source;
   if(source.type!=='query')throw Error('query');
   const body=source.query.body;if(!body)throw Error('ordinary query');
   body.dsl_list[0].filter={dims:[{dim_name:'状态',dim_value_list:['approved']}],metrics:[]};
@@ -360,7 +371,8 @@ function document(remote=false){
 function instance(search='',remote=false):{page:Page;table:TableComponent}{
   const parsed=parsePage(document(remote));if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
   const inputs=resolvePageParams(search,parsed.page.params??[]);if(inputs.missing.length)throw Error('missing');
-  const page=initializePageParams(parsed.page,inputs.values),table=page.sections[0].components[0];
+  const page=initializePageParams(parsed.page,inputs.values);
+  const table=page.sections[0].components[0];
   if(table.type!=='table')throw Error('table');return {page,table};
 }
 const empty:TableQueryView={pageIndex:0,pageSize:2,sort:[],predicates:[]};
@@ -383,11 +395,13 @@ it('freezes repeated URL keys as initial input and gives local tables independen
   controller.dispose();
 });
 it.each(['','?is-valid=是&is-valid=否'])('optional absence or unrestricted full enum initializes empty: %s',search=>{
-  const {page,table}=instance(search),controller=createTableController(page,()=>null,()=>{});
+  const {page,table}=instance(search);
+  const controller=createTableController(page,()=>null,()=>{});
   expect(hasHeaderDefaults(table.props.columns)).toBe(true);expect(controller.headers(table)).toEqual({});controller.dispose();
 });
 it('puts initial predicates on the first request; clear, page, refresh and frozen complete reads do not reapply input',async()=>{
-  const {page}=instance('?is-valid=是',true),queries:EffectiveQuery[]=[];
+  const {page}=instance('?is-valid=是',true);
+  const queries:EffectiveQuery[]=[];
   const stream=orchestrate(page,{async fetchData(query){queries.push(query);return {rows:[],totalCount:0};}});
   const stop=stream.subscribe(()=>{});await flush();
   expect(queries).toHaveLength(1);expect(queries[0].tableFilters).toEqual([{target:'dimension',queryField:'是否有效意见',values:['是']}]);
@@ -432,16 +446,19 @@ it('invalidates a combination initial when a header-only parameter changes',()=>
   if(resolved.ok)expect(resolved.resolvedPage.params?.[0].value).toEqual(['否']);
 });
 it('gates a parameter-bearing pending column even when optional input is absent',async()=>{
-  const {page,table}=instance('',true),column=table.props.columns[1];if(column.kind==='group')throw Error('column');
+  const {page,table}=instance('',true);
+  const column=table.props.columns[1];if(column.kind==='group')throw Error('column');
   column.visibleWhen={fact:'ready',op:'eq',value:true};
-  let ready=false,calls=0;
+  let ready=false;
+  let calls=0;
   const stream=orchestrate(page,{async fetchData(){calls++;return {rows:[],totalCount:0};}},undefined,undefined,undefined,{displayInputs:()=>({permissionRevision:'1',permissions:{},values:{ready:ready?{status:'ready',value:true}:{status:'pending'}}})});
   const stop=stream.subscribe(()=>{});await flush();expect(calls).toBe(0);
   ready=true;stream.syncPresentation?.();await flush();expect(calls).toBe(1);expect(stream.getQueryView('decisions')?.predicates).toEqual([]);stop();
 });
 it('aborts initial parameter reads and discards their late responses after clear',async()=>{
   const {page}=instance('?is-valid=是',true);let finish:(result:{rows:[];totalCount:number})=>void=()=>{};
-  const first=new Promise<{rows:[];totalCount:number}>(resolve=>finish=resolve);let calls=0,signal:AbortSignal|undefined;
+  const first=new Promise<{rows:[];totalCount:number}>(resolve=>finish=resolve);let calls=0;
+  let signal:AbortSignal|undefined;
   const stream=orchestrate(page,{async fetchData(_query,_diagnostics,requestSignal){calls++;if(calls===1){signal=requestSignal;return first;}return {rows:[],totalCount:0};}});
   const stop=stream.subscribe(()=>{});await flush();stream.setQueryHeaderFilters('decisions',{});await flush();expect(signal?.aborted).toBe(true);
   finish({rows:[],totalCount:0});await flush();expect(stream.getQueryView('decisions')?.predicates).toEqual([]);expect(stream.captureRawSnapshots().get('decisions')).toMatchObject({status:'empty'});stop();

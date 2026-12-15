@@ -85,7 +85,16 @@ const dimensionDocument = () => JSON.parse(readFileSync('packages/page/fixtures/
 it.each(['explicit','history','default','permission-fallback'])('权威%s取值被原样消费，不在浏览器重判权限/默认优先级', async origin => {
   // 外部边界固定回执：只验证消费，不在替身实现提取或权限算法。
   const document = dimensionDocument();
-  const actual = origin === 'explicit' ? ['EU'] : origin === 'history' ? ['NA'] : origin === 'default' ? ['APAC'] : ['ALLOWED'];
+  let actual: string[];
+  if (origin === 'explicit') {
+    actual = ['EU'];
+  } else if (origin === 'history') {
+    actual = ['NA'];
+  } else if (origin === 'default') {
+    actual = ['APAC'];
+  } else {
+    actual = ['ALLOWED'];
+  }
   const request: ExecutionRequest = {target:{kind:'draft',ref:{pageId:document.id,revisionId:'r1',resourceId:'metadata'}},operationId:'operation',explicitInputs:{regions:['FORBIDDEN']}};
   const response = {status:'success',target:request.target,operationId:request.operationId,executionId:'execution',conditionKey:'conditions',document,appliedInputs:{regions:actual,heading:'Actual'},filterValues:{'region-filter':{type:'dimension',dimension:'region',values:actual}},dataSources:Object.fromEntries(Object.keys(document.dataSources).map(id=>[id,{status:'success',rows:[{region:actual[0],gmv:1}],totalCount:1,conditionKey:'conditions'}]))};
   const bootstrap = prepareExecution(request,response);
@@ -171,7 +180,8 @@ it.each(['condition','view'])('changing a gated execution %s discards the pendin
  const document=dimensionDocument();const request:ExecutionRequest={target:{kind:'draft',ref:{pageId:document.id,revisionId:'r1',resourceId:'metadata'}},operationId:'execute',explicitInputs:{}};
  const response={status:'success',target:request.target,operationId:'execute',executionId:'execution',conditionKey:'allowed',document,appliedInputs:{regions:['NA'],heading:'Actual'},filterValues:{'region-filter':{type:'dimension',dimension:'region',values:['NA']}},dataSources:Object.fromEntries(Object.keys(document.dataSources).map(id=>[id,{status:'success',rows:[{region:'stale',gmv:100}],totalCount:1,conditionKey:'allowed'}]))};
  const bootstrap=prepareExecution(request,response);const parsed=parsePage(document,{textValues:{values:bootstrap.params}});if(!parsed.ok)throw Error('invalid');const page=initializePageParams(parsed.page,bootstrap.params);
- const state=createFilterState(bootstrap.filters,page.filters,new Map(),{candidates:true}),gateway={fetchData:vi.fn(async()=>({rows:[{region:'fresh',gmv:1}],totalCount:1}))};
+ const state=createFilterState(bootstrap.filters,page.filters,new Map(),{candidates:true});
+ const gateway={fetchData:vi.fn(async()=>({rows:[{region:'fresh',gmv:1}],totalCount:1}))};
  const stream=orchestrate(page,gateway,state,undefined,bootstrap);
  let latest:any;const stop=stream.subscribe(value=>latest=value);
  if(kind==='view')stream.setQuerySort('sales',[{field:'gmv',direction:'desc'}]);

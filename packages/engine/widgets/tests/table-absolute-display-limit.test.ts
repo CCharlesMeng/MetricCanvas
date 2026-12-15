@@ -47,7 +47,8 @@ it('does not threshold fallback evidence or inherit limits into supplementary fi
   expect(alignedCellText('value', data, row(650))).toBe('+650');
 });
 it('inherits the limit for numeric pinned values and leaves pinned labels untouched', () => {
-  const slots = { ...data, summary: data.main }, pinned: AlignedTableRow = { ...row(900), bySlot: { summary: { value: 900 } }, kind: 'pinnedTop' };
+  const slots = { ...data, summary: data.main };
+  const pinned: AlignedTableRow = { ...row(900), bySlot: { summary: { value: 900 } }, kind: 'pinnedTop' };
   const target = tableRowColumn({ ...column, pinnedTop: { field: { data: 'summary', field: 'value' } } }, pinned, slots);
   expect(alignedCellText(target.field, slots, pinned, target.enumValues, target.unit, target.absoluteDisplayLimit)).toBe('> 500');
   const label = tableRowColumn({ ...column, pinnedTop: { text: '合计' } }, pinned, slots);

@@ -28,11 +28,14 @@ const root='office-overview';const flush=()=>new Promise(resolve=>setTimeout(res
 function page():Page {const p=parsePage(fixture);if(!p.ok)throw Error(JSON.stringify(p.errors));return p.page;}
 function keys(s:DataSnapshot|undefined){return s?.status==='ready'?s.rows.map(row=>row['rep-office-code']):[];}
 it('two tables share definitions and requests but commit independent views; ordinary graph stays complete',async()=>{
- const p=page(),clone=structuredClone(p.dataSources[root]);p.dataSources.other=clone;
+ const p=page();
+ const clone=structuredClone(p.dataSources[root]);p.dataSources.other=clone;
  const table=p.sections[0].components.find(c=>c.type==='table');if(!table)throw Error('table');p.sections[0].components.push({...structuredClone(table),id:'other-table',data:{main:'other'}});
  expect(parsePage(p).ok).toBe(true);
- const calls:EffectiveQuery[]=[],gateway=officeGateway(calls);let snapshots:PageDataSnapshots=new Map();
- const stream=orchestrate(p,gateway),stop=stream.subscribe(next=>snapshots=next);await flush();
+ const calls:EffectiveQuery[]=[];
+ const gateway=officeGateway(calls);let snapshots:PageDataSnapshots=new Map();
+ const stream=orchestrate(p,gateway);
+ const stop=stream.subscribe(next=>snapshots=next);await flush();
  expect(keys(snapshots.get(root))).toEqual(keys(snapshots.get('other')));
  expect(calls.filter(q=>q.pagination&&'bidding-amount' in q.fieldMappings)).toHaveLength(1);
  stream.setQuerySort(root,[{field:'analysis-meeting-rate',direction:'desc'}]);await flush();
@@ -44,7 +47,8 @@ it('two tables share definitions and requests but commit independent views; ordi
 it('late selection error cannot overwrite a newer sort and subsequent page',async()=>{
  const gateway=officeGateway();let resolveOld:(result:{rows:Row[];totalCount:number})=>void=()=>{};let oldSignal:AbortSignal|undefined;
  const slow={fetchData(query:EffectiveQuery,_context:unknown,signal?:AbortSignal){if(query.pagination&&'bidding-amount' in query.fieldMappings){oldSignal=signal;return new Promise<{rows:Row[];totalCount:number}>(resolve=>resolveOld=resolve);}return gateway.fetchData(query);}};
- let snapshots:PageDataSnapshots=new Map();const stream=orchestrate(page(),slow),stop=stream.subscribe(next=>snapshots=next);
+ let snapshots:PageDataSnapshots=new Map();const stream=orchestrate(page(),slow);
+ const stop=stream.subscribe(next=>snapshots=next);
  stream.setQuerySort(root,[{field:'analysis-meeting-rate',direction:'desc'}]);await flush();stream.setQueryPage(root,1);await flush();
  expect(oldSignal?.aborted).toBe(true);expect(keys(snapshots.get(root))).toEqual(['HZ-01','CD-01','GD-01']);
  resolveOld({rows:[],totalCount:0});await flush();expect(stream.getQueryView(root)?.pageIndex).toBe(1);expect(keys(snapshots.get(root))).toEqual(['HZ-01','CD-01','GD-01']);stop();
@@ -54,7 +58,8 @@ it('matching combination initial is consumed even if ordinary member initial is 
  const output=await createPageDataExecutor({gateway:officeGateway()}).execute(resolved.document);
  const member=output.dataSources['office-meeting'].source;if(member.type!=='query')throw Error('query');delete member.initial;
  const parsed=parsePage(output);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
- const calls:EffectiveQuery[]=[];let snapshots:PageDataSnapshots=new Map();const stream=orchestrate(parsed.page,officeGateway(calls)),stop=stream.subscribe(next=>snapshots=next);
+ const calls:EffectiveQuery[]=[];let snapshots:PageDataSnapshots=new Map();const stream=orchestrate(parsed.page,officeGateway(calls));
+ const stop=stream.subscribe(next=>snapshots=next);
  expect(keys(snapshots.get(root))).toEqual(['SH-01','BJ-01','GD-01']);await flush();expect(calls).toHaveLength(1);expect(calls[0].pagination).toBeUndefined();stop();
 });
 });
@@ -64,10 +69,12 @@ const original=JSON.parse(fs.readFileSync(new URL('../../../page/fixtures/compat
 const flush=()=>new Promise(resolve=>setTimeout(resolve,0));
 it('invalidates the record source and resets paging when only a local time filter changes',async()=>{
   const parsed=parsePage(original);if(!parsed.ok)throw Error(JSON.stringify(parsed.errors));
-  const page=parsed.page,preview=createRejectionPreview({rows:25});
+  const page=parsed.page;
+  const preview=createRejectionPreview({rows:25});
   const filters=createFilterState(initialFilterValues(page.filters??[]));
   let snapshots:PageDataSnapshots=new Map();
-  const stream=orchestrate(page,preview.dataGateway,filters),stop=stream.subscribe(next=>snapshots=next);
+  const stream=orchestrate(page,preview.dataGateway,filters);
+  const stop=stream.subscribe(next=>snapshots=next);
   try{
     await flush();expect(snapshots.get('rejection-overview')).toMatchObject({status:'ready',totalCount:25});
     stream.setQueryPage('rejection-overview',1);await flush();
@@ -109,7 +116,8 @@ function start(search:string,state='ready',raw:unknown=document){
   const loaded=load(search,raw);
   const target=loaded.sections.find(section=>section.id==='record-join-query-params');
   const page=target?{...loaded,filters:[],sections:[target],detailViews:undefined}:loaded;
-  const calls:EffectiveQuery[]=[],items:JsonObject[]=[];
+  const calls:EffectiveQuery[]=[];
+  const items:JsonObject[]=[];
   const dataGateway=createDqeGateway({endpoint:state==='error'?endpoint+'/unavailable':endpoint,fetchImpl:async(url,init)=>{
     items.push(...JSON.parse(String(init?.body)).dsl_list);
     return fetch(url,init);
@@ -128,7 +136,8 @@ function start(search:string,state='ready',raw:unknown=document){
 
 describe('record join query parameters through runtime',()=>{
   it('sends approver-name only on the supplied business page main execute request',async()=>{
-    const page=load('?approver-name=合成审批人甲',businessDocument),items:JsonObject[]=[];
+    const page=load('?approver-name=合成审批人甲',businessDocument);
+    const items:JsonObject[]=[];
     const gateway=withIocRegionCandidates(createDqeGateway({endpoint,fetchImpl:async(url,init)=>{
       items.push(...JSON.parse(String(init?.body)).dsl_list);
       return fetch(url,init);
@@ -245,7 +254,9 @@ const flush = () => new Promise(resolve => setTimeout(resolve, 0));
 function fixture(kind = 'query'): { page: Page; table: TableComponent; rows: Row[] } {
   const parsed = parsePage(JSON.parse(readFileSync(new URL(`../../../page/fixtures/contract-valid/table-row-expansion-${kind}.json`, import.meta.url), 'utf8')));
   if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const page = parsed.page, table = page.sections[0]!.components[0] as TableComponent, source = page.dataSources.customers!;
+  const page = parsed.page;
+  const table = page.sections[0]!.components[0] as TableComponent;
+  const source = page.dataSources.customers!;
   if (source.source.type !== 'inline') throw Error('fixture');
   return { page, table, rows: source.source.rows };
 }
@@ -275,12 +286,15 @@ describe('isolated expanded table scopes', () => {
     await flush(); expect(calls).toBe(0); stop();
   });
   it('keeps parent predicates, pages, page sizes and searches independent; ties use the mapped row key', async () => {
-    const { page, table, rows } = fixture(), received: EffectiveQuery[] = [], filters = new Map();
+    const { page, table, rows } = fixture();
+    const received: EffectiveQuery[] = [];
+    const filters = new Map();
     const controller = createRowExpansionController(page, table, { async fetchData(query) { received.push(query); return result(query); } }, filters, new Map(), () => {});
     controller.toggle(rows[0]!); controller.toggle(rows[1]!); await flush();
     expect(received).toHaveLength(2); expect(filters.size).toBe(0);
     expect(received[0]!.sort).toEqual([{ queryField: 'row_order_id', direction: 'asc' }]);
-    const first = controller.get(rows[0]!)!, second = controller.get(rows[1]!)!;
+    const first = controller.get(rows[0]!)!;
+    const second = controller.get(rows[1]!)!;
     first.stream!.setQueryPage(first.table.data.main, 1); await flush();
     expect(received.at(-1)!.pagination).toEqual({ offset: 10, limit: 10 });
     expect(second.stream!.getQueryView(second.table.data.main)!.pageIndex).toBe(0);
@@ -305,7 +319,8 @@ describe('isolated expanded table scopes', () => {
     expect(controller.get(rows[0]!)!.stream!.getQueryView(old.table.data.main)!.pageIndex).toBe(0); controller.dispose();
   });
   it('fails closed on missing bindings and duplicate child keys; retry retains its target window', async () => {
-    const { page, table, rows } = fixture(); let calls = 0, fail = false;
+    const { page, table, rows } = fixture(); let calls = 0;
+    let fail = false;
     const controller = createRowExpansionController(page, table, { async fetchData(query) { calls++; if (fail) throw Error('temporary'); return result(query); } }, new Map(), new Map(), () => {});
     // Valid instance identity with a missing bound input must not query.
     const binding = table.props.rowExpansion!.data;

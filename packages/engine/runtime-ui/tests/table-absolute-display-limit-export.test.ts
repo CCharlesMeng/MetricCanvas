@@ -18,7 +18,8 @@ function fixture() {
   return { component, data };
 }
 it('exports the actual demonstration with raw numeric values, threshold text, arrows and colors', async () => {
-  const { component, data } = fixture(), before = structuredClone(data);
+  const { component, data } = fixture();
+  const before = structuredClone(data);
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
   const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(bytes.buffer);
   const sheet = workbook.worksheets[0];

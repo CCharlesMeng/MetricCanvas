@@ -5,7 +5,8 @@ import { reportExportFilename } from '../src/report-export/report-export-context
 
 describe('单张流式PNG', () => {
   it('跨多个块仍只有一个合法PNG，独立解压后每个像素与源一致', async () => {
-    const width = 73, height = 57;
+    const width = 73;
+    const height = 57;
     const rgba = Uint8Array.from({ length: width * height * 4 }, (_, index) => index % 4 === 3 ? 255 : (index * 43 + Math.floor(index / (width * 4)) * 7) % 256);
     const encoder = createPngEncoder(width, height);
     for (let first = 0; first < height; first += 11) {
@@ -16,10 +17,12 @@ describe('单张流式PNG', () => {
     expect(blob.type).toBe('image/png');
     const file = Buffer.from(await blob.arrayBuffer());
     expect([...file.subarray(0, 8)]).toEqual([137,80,78,71,13,10,26,10]);
-    const kinds: string[] = [], data: Buffer[] = [];
+    const kinds: string[] = [];
+    const data: Buffer[] = [];
     let offset = 8;
     while (offset < file.length) {
-      const size = file.readUInt32BE(offset), kind = file.toString('ascii', offset + 4, offset + 8);
+      const size = file.readUInt32BE(offset);
+      const kind = file.toString('ascii', offset + 4, offset + 8);
       expect(crc32(file.subarray(offset + 4, offset + 8 + size))).toBe(file.readUInt32BE(offset + 8 + size));
       kinds.push(kind);
       if (kind === 'IHDR') { expect(file.readUInt32BE(offset + 8)).toBe(width); expect(file.readUInt32BE(offset + 12)).toBe(height); }
@@ -29,7 +32,8 @@ describe('单张流式PNG', () => {
     expect(kinds.filter(kind => kind === 'IHDR')).toHaveLength(1);
     expect(kinds.filter(kind => kind === 'IEND')).toHaveLength(1);
     expect(kinds.at(-1)).toBe('IEND');
-    const rows = inflateSync(Buffer.concat(data)), stride = width * 3 + 1;
+    const rows = inflateSync(Buffer.concat(data));
+    const stride = width * 3 + 1;
     expect(rows.length).toBe(stride * height);
     for (let y = 0; y < height; y++) {
       expect(rows[y * stride]).toBe(1);

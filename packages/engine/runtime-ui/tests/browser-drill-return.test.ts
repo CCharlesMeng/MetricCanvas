@@ -63,7 +63,9 @@ it('cancelling a deeper drill preserves the current valid return source',async()
  expect(f.tracker.current()).toEqual(original);
 });
 it('entry subscribers invalidate asynchronously and stop after disposal',async()=>{
- const f=fixture(),events=new EventTarget(),changed=vi.fn();
+ const f=fixture();
+ const events=new EventTarget();
+ const changed=vi.fn();
  f.browser.navigation={...f.navigation,addEventListener:(type,listener)=>events.addEventListener(type,listener),removeEventListener:(type,listener)=>events.removeEventListener(type,listener)};
  const stop=f.tracker.subscribe(changed);events.dispatchEvent(new Event('currententrychange'));expect(changed).not.toHaveBeenCalled();
  stop();await Promise.resolve();expect(changed).not.toHaveBeenCalled();

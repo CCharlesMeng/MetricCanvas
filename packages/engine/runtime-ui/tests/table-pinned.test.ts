@@ -57,8 +57,8 @@ function gateway(calls: string[]) {
   };
 }
 it('keeps two query roots independent: region/page changes reuse summary; common business inputs refresh it', async () => {
-  const { page, component } = setup(),
-    calls: string[] = [];
+  const { page, component } = setup();
+  const calls: string[] = [];
   const conditions = initialFilterValues(page.filters ?? []);
   const program = createSourceProgram(page, { gateway: gateway(calls) });
   const snapshots = new Map<string, DataSnapshot>();
@@ -161,8 +161,8 @@ it('does not gate body on optional pinned loading/errors and leaves its sequence
   expect(projectTableRows(data, component.props)).toHaveLength(1);
 });
 it('fails the complete table export for invalid pinned cardinality without discarding valid body rendering', async () => {
-  const { page, component } = setup(),
-    conditions = initialFilterValues(page.filters ?? []);
+  const { page, component } = setup();
+  const conditions = initialFilterValues(page.filters ?? []);
   conditions.set('summary-mode', {
     type: 'dimension',
     dimension: 'summary_mode',

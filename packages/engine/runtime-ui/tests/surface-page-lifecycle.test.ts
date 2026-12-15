@@ -812,11 +812,14 @@ describe('surface/page-lifecycle', () => {
       async fetchData(query: EffectiveQuery) {
         const rawMetrics = query.body?.dsl_list[0]?.output_metrics;
         const metrics = Array.isArray(rawMetrics) ? rawMetrics : [];
-        const id = metrics.includes('total')
-          ? 'orders'
-          : metrics.includes('biz_total')
-            ? 'biz-part'
-            : 'contract-part';
+        let id: 'orders' | 'biz-part' | 'contract-part';
+        if (metrics.includes('total')) {
+          id = 'orders';
+        } else if (metrics.includes('biz_total')) {
+          id = 'biz-part';
+        } else {
+          id = 'contract-part';
+        }
         queries.push({ id, query });
         if (id === 'orders') {
           return {
