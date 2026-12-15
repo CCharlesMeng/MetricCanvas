@@ -1,9 +1,14 @@
+import type { MapChartProps, Row } from '@metriccanvas/page/internal';
 import { describe, expect, it } from 'vitest';
+import { automaticMapFocus } from '../src/components/map-chart/auto-focus';
+import { ensureBasemap } from '../src/components/map-chart/basemap';
+import { mapRows, type GeographyInput } from '../src/components/map-chart/geography';
 import type { MainDataSlots } from '../src/shared/component-data';
 import {
   geoRegionName,
   mapOption,
-  projectionRect
+  projectionRect,
+  withMapViewport
 } from '../src/components/map-chart/options';
 
 const data: MainDataSlots = {
@@ -371,5 +376,116 @@ describe('projectionRect / mapOption · 投影到安全区(AT-IOC-S3-006)', () =
 
     expect(option.geo).not.toHaveProperty('layoutCenter');
     expect(option.geo).not.toHaveProperty('layoutSize');
+  });
+});
+
+describe('代表处地图的区域、散点和取景', (): void => {
+  const props: MapChartProps = {
+    map: 'world',
+    variant: 'regionalOverview',
+    nameField: 'region',
+    valueField: 'rate',
+    scatter: 'point',
+    pointLabel: 'nameAndValue',
+    hierarchyFilter: 'region',
+    parentField: 'dept',
+    codeField: 'code',
+  };
+  const rows: Row[] = [
+    { region: '甲', code: 'A', dept: '一区', rate: 0 },
+    { region: '乙', code: 'B', dept: '一区', rate: null },
+  ];
+  const geography: GeographyInput = {
+    host: {
+      world: {
+        office: {
+          A: { point: { feature: 'Germany' }, features: ['Germany', 'France'] },
+          B: { point: { lngLat: [3, 47] }, features: ['France'] },
+        },
+      },
+    },
+    displayNames: { office: { A: '  西部  ', B: '  ' } },
+  };
+  const slots: MainDataSlots = {
+    main: { snapshot: { status: 'ready', rows }, fields: data.main.fields },
+  };
+
+  it('重叠区域不显示任一代表处的数据，散点按原始名称查找并保留零值', (): void => {
+    const locations = mapRows(rows, 'region', props, geography);
+    const tooltipRows = [{ field: 'rate', label: '增长率' }];
+    const option = mapOption(
+      slots, { ...props, tooltipRows }, worldCenters, undefined, false, undefined, 'pin', locations,
+    ) as {
+      series: [{ data: unknown[] }, { label: { formatter: (item: unknown) => string } }];
+      tooltip: { formatter: (item: unknown) => string };
+    };
+    expect(option.series[0].data).toEqual([{ name: 'Germany', value: 0 }]);
+    expect(scatterSeries(option).data).toMatchObject([
+      { name: '甲', value: [9.68, 50.96, 0] },
+      { name: '乙', value: [3, 47, 0] },
+    ]);
+    const label = option.series[1].label.formatter;
+    expect(label({ name: '甲' })).toBe('{pin|} 西部 {metric|0%}');
+    expect(label({ name: '乙' })).toBe('{pin|} 乙');
+    expect(label({ name: '未知' })).toBe('{pin|} 未知');
+    const hover = option.tooltip.formatter;
+    expect(hover({ name: 'France', seriesIndex: 0 })).toBe('');
+    expect(hover({ name: 'Germany', seriesIndex: 0 })).toBe(hover({ name: '甲', seriesIndex: 1 }));
+    expect(hover({ name: '甲', seriesIndex: 1 })).toContain('西部');
+    expect(hover({ name: '乙', seriesIndex: 1 })).toContain('乙');
+  });
+
+  it('等待数值补列时只保留点位，未到达的值不参与区域着色', (): void => {
+    const locations = mapRows(rows, 'region', props, geography);
+    const main = { ...slots.main, progress: { pendingFields: ['rate'] } };
+    const option = mapOption({ main }, props, worldCenters, undefined, false, undefined, undefined, locations);
+    expect(option.series).toMatchObject([
+      { type: 'map', data: [] },
+      { type: 'scatter', data: [
+        { name: '甲', value: [9.68, 50.96, null] },
+        { name: '乙', value: [3, 47, null] },
+      ] },
+    ]);
+  });
+
+  it('同一底图复用注册结果，不同底图各自提供散点中心及区域边界', async (): Promise<void> => {
+    const world = ensureBasemap('world');
+    expect(ensureBasemap('world')).toBe(world);
+    const [globalMap, localMap] = await Promise.all([world, ensureBasemap('china')]);
+    expect(globalMap.centers.get('Germany')).toEqual(worldCenters.get('Germany'));
+    expect(localMap.centers.has('甘肃省')).toBe(true);
+    expect(localMap.bounds.has('Germany')).toBe(false);
+    expect(globalMap.bounds.has('甘肃省')).toBe(false);
+    const locations = mapRows(rows, 'region', props, geography);
+    const focus = automaticMapFocus(props, { level: 'office', value: 'A' }, geography, locations, globalMap);
+    if (!focus || !('boundingCoords' in focus)) throw new Error('缺少代表处的地图取景范围');
+    const [lower, upper] = focus.boundingCoords;
+    for (const name of ['Germany', 'France']) {
+      const bounds = globalMap.bounds.get(name);
+      if (!bounds) throw new Error(`底图缺少 ${name} 边界`);
+      expect(lower[0]).toBeLessThan(bounds[0][0]);
+      expect(lower[1]).toBeLessThan(bounds[0][1]);
+      expect(upper[0]).toBeGreaterThan(bounds[1][0]);
+      expect(upper[1]).toBeGreaterThan(bounds[1][1]);
+    }
+  });
+
+  it('取景合并页内点位与公共区域边界，切换时保留原始图表选项', (): void => {
+    const input: GeographyInput = {
+      ...geography,
+      page: { world: { office: { B: { point: { lngLat: [20, 30] } } } } },
+    };
+    const locations = mapRows(rows, 'region', props, input);
+    const bounds = new Map<string, [[number, number], [number, number]]>([['France', [[0, 40], [10, 50]]]]);
+    const focus = automaticMapFocus(
+      props, { level: 'office', value: 'B' }, input, locations, { centers: worldCenters, bounds },
+    );
+    expect(focus).toEqual({ boundingCoords: [[-2.4, 27.6], [22.4, 52.4]] });
+    const base = mapOption(slots, props, worldCenters, undefined, false, undefined, undefined, locations);
+    expect(withMapViewport(base, focus).geo).toMatchObject({ map: 'world', ...focus });
+    expect(base.geo).not.toHaveProperty('boundingCoords');
+    expect(withMapViewport(base, undefined)).toBe(base);
+    const multiple = { geo: [{ map: 'world' }, { map: 'china' }] };
+    expect(withMapViewport(multiple, focus)).toBe(multiple);
   });
 });

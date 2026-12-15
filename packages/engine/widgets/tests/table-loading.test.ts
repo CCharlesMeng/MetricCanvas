@@ -5,7 +5,9 @@ import { build } from 'esbuild';
 import type { Component } from 'svelte';
 import { compile } from 'svelte/compiler';
 import { render } from 'svelte/server';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import type { Condition, TableColumn, TableProps } from '@metriccanvas/page/internal';
+import { gateTableCellProgress } from '../src/components/table/model/progress-interaction';
 import type { NamedDataSlots } from '../src/shared/component-data';
 import { alignTableRows, alignedCellLoading } from '../src/components/table/model/rows';
 
@@ -145,4 +147,49 @@ it('keeps ready hyperlink cells active in tbody while other columns are pending 
     },
   });
   expect(fullLoading.body).toMatch(/<tbody[^>]*\binert\b/);
+});
+
+describe('渐进补列期间的单元格交互', (): void => {
+  const open = { eligible: true, enabled: true };
+  const disabled = { eligible: true, enabled: false };
+  const hidden = { eligible: false, enabled: false };
+  const loading = { incomplete: true, loading: true, pendingFields: ['balance'] };
+  const row = { name: '甲', balance: null };
+  const pending: Condition = { all: [{ permission: 'read' }, { not: { row: 'balance', op: 'isNull' } }] };
+  const column: TableColumn = { field: 'name', title: '名称', link: true };
+  const navigate = { href: '/pages/detail' };
+
+  it('可见条件未齐时隐藏链接，启用条件未齐时只禁用，已收到的零值不算缺失', (): void => {
+    const visible = { ...column, navigate: { ...navigate, visibleWhen: pending } };
+    const enabled = { ...column, navigate: { ...navigate, enabledWhen: pending } };
+    expect(gateTableCellProgress(open, visible, undefined, row, loading)).toEqual(hidden);
+    expect(gateTableCellProgress(open, enabled, undefined, row, loading)).toEqual(disabled);
+    expect(gateTableCellProgress(open, visible, undefined, { ...row, balance: 0 }, loading)).toEqual(open);
+    expect(gateTableCellProgress(disabled, visible, undefined, { ...row, balance: 0 }, loading)).toEqual(disabled);
+    expect(gateTableCellProgress(open, visible, undefined, row, { ...loading, loading: false })).toEqual(hidden);
+  });
+
+  it('组件动作分别检查自身和目标条件，已有一个可用导航时仍允许交互', (): void => {
+    const actions: TableProps['actions'] = [
+      { on: 'click', writeFilter: 'item', field: 'name' },
+      { on: 'click', visibleWhen: pending, navigate },
+    ];
+    expect(gateTableCellProgress(open, column, actions, row, loading)).toEqual(hidden);
+    actions.push({ on: 'click', navigate: { ...navigate, enabledWhen: pending } });
+    expect(gateTableCellProgress(open, column, actions, row, loading)).toEqual(disabled);
+    actions.push({ on: 'click', navigate });
+    expect(gateTableCellProgress(open, column, actions, row, loading)).toEqual(open);
+    expect(gateTableCellProgress(hidden, column, actions, row, loading)).toEqual(hidden);
+  });
+
+  it('列级选择优先于组件导航，补齐之前不开放选择', (): void => {
+    const selection = { writes: { item: { field: 'name' } } };
+    const selectable = { field: 'name', title: '名称', selection };
+    const actions: TableProps['actions'] = [{ on: 'click', navigate }];
+    expect(gateTableCellProgress(open, selectable, actions, row, loading)).toEqual(disabled);
+    expect(gateTableCellProgress(open, column, undefined, row, loading)).toEqual(disabled);
+    const complete = { incomplete: false, loading: false };
+    expect(gateTableCellProgress(open, selectable, actions, row, complete)).toEqual(open);
+    expect(gateTableCellProgress(disabled, selectable, actions, row, complete)).toEqual(disabled);
+  });
 });
