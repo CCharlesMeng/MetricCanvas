@@ -119,7 +119,8 @@ describe('surface/page-lifecycle', (): void => {
 
     // Finalization restored the exact same period already in the URL: no replaceSearch loop, no detail close, filter-change still syncs revision.
     expect(replaceSearch).not.toHaveBeenCalled();
-    expect(h.closeDetail).toHaveBeenCalledTimes(1); // Only initial resetForNewSession, never triggered again by completePreparation.
+    // Only initial resetForNewSession, never triggered again by completePreparation.
+    expect(h.closeDetail).toHaveBeenCalledTimes(1);
     expect(h.events.filter((e) => e.type === 'filter-change').at(-1)).toMatchObject({
       filterRevision: 1,
     });

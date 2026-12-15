@@ -8,7 +8,7 @@ describe('单张流式PNG', (): void => {
     const width = 73;
     const height = 57;
     const rgba = Uint8Array.from({ length: width * height * 4 }, (_, index): number =>
-      index % 4 === 3 ? 255 : (index * 43 + Math.floor(index / (width * 4)) * 7) % 256,
+      index % 4 === 3 ? 255 : ((index * 43) + (Math.floor(index / (width * 4)) * 7)) % 256,
     );
     const encoder = createPngEncoder(width, height);
     for (let first = 0; first < height; first += 11) {
@@ -42,15 +42,15 @@ describe('单张流式PNG', (): void => {
     expect(kinds.filter((kind) => kind === 'IEND')).toHaveLength(1);
     expect(kinds.at(-1)).toBe('IEND');
     const rows = inflateSync(Buffer.concat(data));
-    const stride = width * 3 + 1;
+    const stride = (width * 3) + 1;
     expect(rows.length).toBe(stride * height);
     for (let y = 0; y < height; y++) {
       expect(rows[y * stride]).toBe(1);
       for (let x = 0; x < width * 3; x++) {
         const decoded =
-          (rows[y * stride + 1 + x] + (x >= 3 ? rows[y * stride + 1 + x - 3] : 0)) & 255;
-        rows[y * stride + 1 + x] = decoded;
-        expect(decoded).toBe(rgba[(y * width + Math.floor(x / 3)) * 4 + (x % 3)]);
+          (rows[(y * stride) + 1 + x] + (x >= 3 ? rows[(y * stride) + 1 + x - 3] : 0)) & 255;
+        rows[(y * stride) + 1 + x] = decoded;
+        expect(decoded).toBe(rgba[(((y * width) + Math.floor(x / 3)) * 4) + (x % 3)]);
       }
     }
   });

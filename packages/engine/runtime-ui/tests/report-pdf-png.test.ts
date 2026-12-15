@@ -57,7 +57,7 @@ describe('native RGB PNG embedding', (): void => {
     expect(result).toContain(Buffer.from(stream.data).toString('latin1'));
   });
   it('native stream repacking reduces stored data while preserving every filtered row byte', async (): Promise<void> => {
-    const raw = Buffer.alloc((256 * 3 + 1) * 32);
+    const raw = Buffer.alloc(((256 * 3) + 1) * 32);
     const { bytes } = png(2, raw, 256, 32, 0);
     await prepareNativePng(bytes);
     const pdf = new jsPDF();

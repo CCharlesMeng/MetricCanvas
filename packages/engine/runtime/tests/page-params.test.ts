@@ -263,11 +263,16 @@ describe('grouped-params', (): void => {
       await vi.waitFor((): void => expect(requests).toHaveLength(5));
       const filters = requests.map(effectiveDqeItem).map((item): JsonValue => item.filter);
       for (const time of [
-        { period: 'month', is_aggregate: true, start: '2026-01', end: '2026-06' }, // 区间原样用
-        { period: 'month', is_aggregate: false, start: '2025-07', end: '2026-06' }, // lastN 12 个月
-        { period: 'month', is_aggregate: true, start: '2026-01', end: '2026-12' }, // 所在整年
-        { period: 'month', is_aggregate: false, start: '2025-01', end: '2025-12' }, // 上一整年
-        { period: 'month', is_aggregate: false, start: '2026-06', end: '2026-06' }, // 月初至基准期
+        // 区间原样用
+        { period: 'month', is_aggregate: true, start: '2026-01', end: '2026-06' },
+        // lastN 12 个月
+        { period: 'month', is_aggregate: false, start: '2025-07', end: '2026-06' },
+        // 所在整年
+        { period: 'month', is_aggregate: true, start: '2026-01', end: '2026-12' },
+        // 上一整年
+        { period: 'month', is_aggregate: false, start: '2025-01', end: '2025-12' },
+        // 月初至基准期
+        { period: 'month', is_aggregate: false, start: '2026-06', end: '2026-06' },
       ]) {
         expect(filters).toContainEqual(expect.objectContaining({ time }));
       }

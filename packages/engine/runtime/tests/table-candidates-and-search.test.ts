@@ -43,12 +43,12 @@ import { type FixtureBatch, requiredFixture } from './required-fixture';
 
 describe('column-candidates', (): void => {
   it('ignores old successes and failures when an adapter ignores abort, and keeps search separate', async (): Promise<void> => {
-    const calls: {
+    const calls: Array<{
       resolve: (page: ColumnCandidatesPage) => void;
       reject: (cause: unknown) => void;
       search: string;
       publish?: ColumnCandidateProgress;
-    }[] = [];
+    }> = [];
     let context = 'N';
     const session = createColumnCandidatesSession(
       (_field, search, _offset, _signal, _preload, publish): Promise<ColumnCandidatesPage> =>
@@ -885,11 +885,11 @@ describe('table-header-defaults', (): void => {
   it('ignores a late first-default response after the user clears the selection', async (): Promise<void> => {
     const { page } = fixture(true);
     let finish: (value: {
-      rows: { id: string; status: string; code: number; region: string }[];
+      rows: Array<{ id: string; status: string; code: number; region: string }>;
       totalCount: number;
     }) => void = (): void => {};
     const initial = new Promise<{
-      rows: { id: string; status: string; code: number; region: string }[];
+      rows: Array<{ id: string; status: string; code: number; region: string }>;
       totalCount: number;
     }>((resolve) => (finish = resolve));
     let calls = 0;

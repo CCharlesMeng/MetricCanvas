@@ -60,7 +60,8 @@ it.each([
 );
 it('preserves enum labels, malformed text, missing text, units and optional omission', (): void => {
   expect(text(650, { ...column, enumValues: [{ value: 650, label: '已确认' }] })).toBe('已确认');
-  expect(text('650')).toBe('+650'); // existing formatting remains; text is never thresholded
+  // existing formatting remains; text is never thresholded
+  expect(text('650')).toBe('+650');
   expect(text('异常')).toBe('异常');
   expect(text(650, { ...column, absoluteDisplayLimit: undefined })).toBe('+650');
   expect(text(650, { ...column, unit: '天' })).toBe('> 500 天');

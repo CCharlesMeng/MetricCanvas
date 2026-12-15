@@ -13,7 +13,6 @@ import { categoryBreakdownView } from '../../src/components/category-breakdown/r
  * 所以两边看到的是同一份行、同一个行序;这里的断言因此写在「同一个类别在两处
  * 取到同一个颜色」上,并且换一次行序再验一遍。
  */
-
 const palette = ['#5b72ea', '#3cc6c1', '#fec72a', '#4ba0f7'];
 
 const fields = {

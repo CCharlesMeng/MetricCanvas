@@ -77,7 +77,7 @@ describe('IOC F4/F7 表格状态', (): void => {
     const state = resetFilteredTablePages(page, { 'table-A': view }, new Map(), filters)['table-A'];
     const searched = applySearchFilters(rows, filters, page.dataSources.customers.fields);
     expect(
-      sortTableRows(searched, state.sort).slice(state.pageIndex * 10, state.pageIndex * 10 + 10),
+      sortTableRows(searched, state.sort).slice(state.pageIndex * 10, (state.pageIndex * 10) + 10),
     ).toEqual([{ name: '客户21', amount: 21 }]);
   });
 

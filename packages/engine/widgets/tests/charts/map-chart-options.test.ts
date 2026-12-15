@@ -224,7 +224,7 @@ interface ScatterSeries {
   type: string;
   symbol?: string;
   symbolSize?: number | number[];
-  data: { name: string; value: number[]; label?: { show?: boolean } }[];
+  data: Array<{ name: string; value: number[]; label?: { show?: boolean } }>;
   label?: { show?: boolean; backgroundColor?: string; borderRadius?: number };
   emphasis?: { scale?: number };
 }

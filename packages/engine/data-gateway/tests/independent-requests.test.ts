@@ -12,7 +12,7 @@ const query = (id: string): EffectiveQuery => ({
 const turn = (): Promise<unknown> => new Promise((resolve): NodeJS.Timeout => setTimeout(resolve, 0));
 
 it('submits fifteen single-query HTTP requests before any response completes by default', async (): Promise<void> => {
-  const pending: { field: string; resolve(response: Response): void }[] = [];
+  const pending: Array<{ field: string; resolve(response: Response): void }> = [];
   const controller = new AbortController();
   const gateway = createDqeGateway({
     fetchImpl: async (_url, init): Promise<Response> => {
@@ -48,7 +48,7 @@ it('submits fifteen single-query HTTP requests before any response completes by 
 });
 
 it('releases a fast query while an independent slow query is still pending', async (): Promise<void> => {
-  const pending: { fields: string[]; resolve(response: Response): void }[] = [];
+  const pending: Array<{ fields: string[]; resolve(response: Response): void }> = [];
   const gateway = createDqeGateway({
     fetchImpl: async (_url, init): Promise<Response> => {
       const body = JSON.parse(String(init?.body));
@@ -86,7 +86,7 @@ it('releases a fast query while an independent slow query is still pending', asy
 });
 
 it('limits independent HTTP requests and skips a cancelled queued request', async (): Promise<void> => {
-  const pending: { field: string; resolve(response: Response): void }[] = [];
+  const pending: Array<{ field: string; resolve(response: Response): void }> = [];
   const gateway = createDqeGateway({
     maxConcurrentBatches: 2,
     fetchImpl: async (_url, init): Promise<Response> => {

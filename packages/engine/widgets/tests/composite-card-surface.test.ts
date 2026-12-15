@@ -16,7 +16,6 @@ import { compositeCardChildTypes } from '@metriccanvas/page/internal';
  * `-border-width` / `-shadow` 结尾,这正是既有两族(`--mc-metric-panel-*`、
  * `--mc-gauge-*`)的词汇;`--mc-color-*` 是色板层的名字,不是谁的表面量。
  */
-
 const here = path.dirname(fileURLToPath(import.meta.url));
 const componentsDir = path.join(here, '../src/components');
 

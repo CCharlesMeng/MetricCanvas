@@ -37,7 +37,8 @@ describe('filter text presentation and export capture', (): void => {
       state.write('period', { type: 'timeRange', from, to: from });
       expect(filterText(ref, values)).toBe(from);
       state.write('period', { type: 'timeRange', from: to, to: from });
-      expect(filterText(ref, values)).toBe(from); // invalid draft never enters applied state
+      // invalid draft never enters applied state
+      expect(filterText(ref, values)).toBe(from);
       state.write('period', null);
       expect(filterText(ref, values)).toBe('全部期间');
       stop();
@@ -46,16 +47,16 @@ describe('filter text presentation and export capture', (): void => {
   it('updates multiple text slots, preserves static text and parameters, and freezes exported text', (): void => {
     const raw: {
       schemaVersion: string;
-      sections: {
+      sections: Array<{
         id: string;
         title?: unknown;
-        components: {
+        components: Array<{
           id: string;
           type: string;
           layout: { span: number };
           props: Record<string, unknown>;
-        }[];
-      }[];
+        }>;
+      }>;
       params: Record<string, unknown>;
     } = structuredClone(fixture);
     raw.schemaVersion = '6.15';

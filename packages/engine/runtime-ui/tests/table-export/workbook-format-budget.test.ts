@@ -30,7 +30,7 @@ it('shares formats across distinct amounts and ratios while keeping dashes, blan
   const rows = Array.from(
     { length: 600 },
     (_, index): { amount: number; adaptive: number; ratio: number; note: string } => ({
-      amount: index * 10.01 - 2000,
+      amount: (index * 10.01) - 2000,
       adaptive: index < 300 ? index + 0.1 : index * 1000010.01,
       ratio: (index - 300) / 7,
       note: index % 2 ? '—' : '-',

@@ -306,7 +306,7 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
     const data = deferred<GatewayResult>();
     const candidates = deferred<{
       kind: 'values';
-      candidates: { value: string; label: string }[];
+      candidates: Array<{ value: string; label: string }>;
     }>();
     const signals: { data?: AbortSignal; candidates?: AbortSignal } = {};
     const gateway: RuntimeDataGateway = {
@@ -400,7 +400,7 @@ describe('surface/page-lifecycle filter session races and late receipts', (): vo
       const data = deferred<GatewayResult>();
       const candidates = deferred<{
         kind: 'values';
-        candidates: { value: string; label: string }[];
+        candidates: Array<{ value: string; label: string }>;
       }>();
       const signals: { data?: AbortSignal; candidates?: AbortSignal } = {};
       const gateway: RuntimeDataGateway = {

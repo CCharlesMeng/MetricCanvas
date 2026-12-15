@@ -800,7 +800,8 @@ describe('row-expansion', (): void => {
       }
       await flush();
       expect(pending).toHaveLength(4);
-      controller.toggle(parents[4]); // This queued request must never reach the gateway.
+      // This queued request must never reach the gateway.
+      controller.toggle(parents[4]);
       pending[0].finish(result(pending[0].query));
       await flush();
       expect(pending).toHaveLength(5);

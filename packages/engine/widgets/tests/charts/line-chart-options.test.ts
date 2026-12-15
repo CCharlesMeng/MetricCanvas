@@ -130,7 +130,7 @@ describe('lineOption · 形态类别色板', (): void => {
   it('色板缺席时不写顶层 color,面积渐变取包内 CHART_PALETTE', (): void => {
     const option = lineOption(data, props) as unknown as {
       color?: string[];
-      series: Array<{ areaStyle?: { color: { colorStops: { color: string }[] } } }>;
+      series: Array<{ areaStyle?: { color: { colorStops: Array<{ color: string }> } } }>;
     };
 
     expect(option).not.toHaveProperty('color');
@@ -140,7 +140,7 @@ describe('lineOption · 形态类别色板', (): void => {
   it('色板给出时顶层 color 与面积渐变都跟着走', (): void => {
     const option = lineOption(data, props, ['#5b72ea']) as unknown as {
       color?: string[];
-      series: Array<{ areaStyle?: { color: { colorStops: { color: string }[] } } }>;
+      series: Array<{ areaStyle?: { color: { colorStops: Array<{ color: string }> } } }>;
     };
 
     expect(option.color).toEqual(['#5b72ea']);
@@ -149,7 +149,7 @@ describe('lineOption · 形态类别色板', (): void => {
 
   it('非十六进制写法的色值原样进渐变,不算出 NaN 通道', (): void => {
     const option = lineOption(data, props, ['rgb(0 0 0 / 0.05)']) as unknown as {
-      series: Array<{ areaStyle?: { color: { colorStops: { color: string }[] } } }>;
+      series: Array<{ areaStyle?: { color: { colorStops: Array<{ color: string }> } } }>;
     };
 
     expect(option.series[0]?.areaStyle?.color.colorStops[0]?.color).toBe('rgb(0 0 0 / 0.05)');

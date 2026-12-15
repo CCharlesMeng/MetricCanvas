@@ -55,7 +55,7 @@ it.each([
       await workbook.xlsx.load(bytes.buffer);
       expect(workbook.worksheets.map((s): string => s.name)).toEqual(['父子表格']);
       const sheet = workbook.worksheets[0];
-      expect(sheet.rowCount).toBe(1 + parentCount * 2 + childCount);
+      expect(sheet.rowCount).toBe(1 + (parentCount * 2) + childCount);
       expect(sheet.getCell('A1').value).toBe('地区部归属');
       expect(sheet.getCell('A2').value).toBe('华东');
       expect(sheet.getCell('A3').value).toBeNull();

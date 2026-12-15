@@ -108,12 +108,13 @@ describe('DQE 数据网关', (): void => {
   it('单项失败只拒绝对应逻辑查询', async (): Promise<void> => {
     let call = 0;
     const gateway = createDqeGateway({
-      fetchImpl: (async (): Promise<Response> =>
-        new Response(
+      fetchImpl: (async (): Promise<Response> => {
+        call += 1;
+        return new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
             results: [
-              ++call === 1
+              call === 1
                 ? { code: 'FAILED', data: [], total_count: 'ignored' }
                 : {
                     code: 'SUCCESS',
@@ -122,7 +123,8 @@ describe('DQE 数据网关', (): void => {
                   },
             ],
           }),
-        )) as typeof fetch,
+        );
+      }) as typeof fetch,
     });
 
     const [failed, succeeded] = await Promise.allSettled([

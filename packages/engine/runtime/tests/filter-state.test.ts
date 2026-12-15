@@ -244,7 +244,8 @@ describe('filter-state', (): void => {
     });
 
     it('相对预设按打开时刻解析为绝对范围(last7d 含当天共 7 天)', (): void => {
-      const now = new Date(2026, 6, 20); // 2026-07-20(本地时区)
+      // 2026-07-20(本地时区)
+      const now = new Date(2026, 6, 20);
       const values = initialFilterValues(
         [{ id: 'f-time', type: 'timeRange', default: 'last7d' }],
         now,
@@ -276,7 +277,8 @@ describe('filter-state', (): void => {
     });
 
     it('datetime 精度的预设解析为 YYYY-MM-DDTHH:mm(datetime-local 可直接回显)', (): void => {
-      const now = new Date(2026, 6, 20, 9, 5); // 2026-07-20 09:05(本地时区)
+      // 2026-07-20 09:05(本地时区)
+      const now = new Date(2026, 6, 20, 9, 5);
       const values = initialFilterValues(
         [{ id: 'f-time', type: 'timeRange', precision: 'datetime', default: 'today' }],
         now,

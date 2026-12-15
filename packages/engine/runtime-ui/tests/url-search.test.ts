@@ -17,7 +17,9 @@ import {
 
 function parsed(document: unknown): Page {
   const result = parsePage(document);
-  if (!result.ok) throw Error(JSON.stringify(result.errors));
+  if (!result.ok) {
+    throw Error(JSON.stringify(result.errors));
+  }
   return result.page;
 }
 const page = parsed(fixture);
@@ -78,7 +80,9 @@ describe('page URL input cleanup', (): void => {
   it('NAV-URL-02 always removes opted-out urlParams:false keys while preserving other declarations and unknown host keys', (): void => {
     const region = structuredClone(parsed(regionFixture));
     const organization = region.filters?.find((filter): boolean => filter.id === 'region');
-    if (organization?.type !== 'dimension') throw Error('Missing fixture region');
+    if (organization?.type !== 'dimension') {
+    throw Error('Missing fixture region');
+  }
     organization.urlParams = false;
     region.filters?.push({
       id: 'other',

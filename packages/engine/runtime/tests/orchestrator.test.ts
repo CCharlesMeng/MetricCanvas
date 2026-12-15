@@ -468,7 +468,7 @@ describe('orchestrator', (): void => {
           const offset = query.pagination?.offset ?? 0;
           return offset >= 25
             ? { rows: [], totalCount: 25 }
-            : { rows: [{ region: `第${offset / 10 + 1}页`, revenue: offset }], totalCount: 25 };
+            : { rows: [{ region: `第${(offset / 10) + 1}页`, revenue: offset }], totalCount: 25 };
         },
       };
       const filters = createFilterState();
