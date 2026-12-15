@@ -98,12 +98,16 @@ export function searchPlan(input: SlotSearchRead): SearchPlan | undefined {
   return { table, binding, lookup };
 }
 
+interface KeyBatch {
+  key: string;
+  size: number;
+}
+
 async function rowsForKeys(
   input: BoundSearchRead,
   query: EffectiveQuery,
   keys: (string | number)[],
-  key: string,
-  size: number,
+  { key, size }: KeyBatch,
   budget: SearchBudget,
 ): Promise<Row[]> {
   const mapping = query.fieldMappings[key];
@@ -190,8 +194,7 @@ export async function collectSearchRows(
     input,
     input.query,
     keys,
-    plan.binding.key,
-    plan.binding.maxValues,
+    { key: plan.binding.key, size: plan.binding.maxValues },
     budget,
   );
   const slots = new Map<string, Row[]>([[plan.binding.sourceId, lookup]]);
@@ -204,7 +207,13 @@ export async function collectSearchRows(
     if (bound) {
       slots.set(
         id,
-        await rowsForKeys(input, bound.query, selectedKeys, plan.binding.key, bound.size, budget),
+        await rowsForKeys(
+          input,
+          bound.query,
+          selectedKeys,
+          { key: plan.binding.key, size: bound.size },
+          budget,
+        ),
       );
     }
   }
@@ -255,7 +264,7 @@ export async function readSearchExportSlot(
   }
   const signal = input.signal ?? new AbortController().signal;
   try {
-    return await rowsForKeys(input, bound.query, keys, plan.key, bound.size, {
+    return await rowsForKeys(input, bound.query, keys, { key: plan.key, size: bound.size }, {
       rows: 0,
       bytes: 0,
       signal,

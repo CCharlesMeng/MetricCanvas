@@ -49,14 +49,10 @@ export function computedSnapshots(
       visit,
       options.allowZeroTotal === true,
     );
-    const computed = computeSnapshot(
-      id,
-      source,
-      snapshot,
-      dependencies,
+    const computed = computeSnapshot(id, source, snapshot, dependencies, {
       context,
-      options.allowZeroTotal === true,
-    );
+      allowZeroTotal: options.allowZeroTotal === true,
+    });
     visiting.delete(id);
     result.set(id, computed);
     return computed;
@@ -126,13 +122,17 @@ function collectDependencies(
   return result;
 }
 
+interface ComputationOptions {
+  context: ComputationContext | undefined;
+  allowZeroTotal: boolean;
+}
+
 function computeSnapshot(
   id: string,
   source: DataSource,
   snapshot: DataSnapshot,
   dependencies: Dependencies,
-  context: ComputationContext | undefined,
-  allowZeroTotal: boolean,
+  { context, allowZeroTotal }: ComputationOptions,
 ): DataSnapshot {
   if (snapshot.status === 'error') {
     return snapshot;

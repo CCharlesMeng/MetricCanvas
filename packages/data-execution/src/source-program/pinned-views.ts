@@ -323,13 +323,18 @@ function buildPinnedPlan(
   };
 }
 
+interface PinnedViewContext {
+  conditions: FilterValues;
+  mainView: TableQueryView | undefined;
+  sources?: ReadonlyMap<string, DataSource>;
+}
+
 function resolveUnionMemberPinnedPlan(
   page: Page,
   mainSource: PagedUnionDataSource,
   memberId: string,
   pinnedSource: QueryDataSource,
-  conditions: FilterValues,
-  mainView: TableQueryView | undefined,
+  { conditions, mainView }: PinnedViewContext,
 ): PinnedSourcePlan {
   const pinnedInput = selectQuerySource(pinnedSource, conditions);
   const member = mainSource.source.members[memberId];
@@ -378,9 +383,7 @@ function resolveDirectPinnedPlan(
   table: TableComponent,
   mainSource: DataSource,
   pinnedSource: QueryDataSource,
-  conditions: FilterValues,
-  mainView: TableQueryView | undefined,
-  sources?: ReadonlyMap<string, DataSource>,
+  { conditions, mainView, sources }: PinnedViewContext,
 ): PinnedSourcePlan {
   const pinnedInput = selectQuerySource(pinnedSource, conditions);
   if (!mainView) {
@@ -437,11 +440,10 @@ function lookupSource(
 function resolveTablePinnedPlans(
   page: Page,
   table: TableComponent,
-  conditions: FilterValues,
-  mainView: TableQueryView | undefined,
-  sources: ReadonlyMap<string, DataSource> | undefined,
+  context: PinnedViewContext,
   plans: Map<string, PinnedSourcePlan>,
 ): void {
+  const { sources } = context;
   const mainSource = lookupSource(page, table.data.main, sources);
   if (!mainSource) {
     return;
@@ -461,8 +463,7 @@ function resolveTablePinnedPlans(
           mainSource as PagedUnionDataSource,
           memberId,
           pinnedSource as QueryDataSource,
-          conditions,
-          mainView,
+          context,
         ),
       );
     }
@@ -481,9 +482,7 @@ function resolveTablePinnedPlans(
         table,
         mainSource,
         pinnedSource as QueryDataSource,
-        conditions,
-        mainView,
-        sources,
+        context,
       ),
     );
   }
@@ -506,7 +505,7 @@ export function resolvePinnedSourcePlans(
       continue;
     }
     const mainView = pinnedViews?.get(node.data.main) ?? views?.get(node.data.main);
-    resolveTablePinnedPlans(page, node, conditions, mainView, sources, plans);
+    resolveTablePinnedPlans(page, node, { conditions, mainView, sources }, plans);
   }
   return plans;
 }

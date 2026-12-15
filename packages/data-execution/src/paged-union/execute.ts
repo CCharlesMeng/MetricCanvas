@@ -38,6 +38,11 @@ interface Progress {
   total: number;
 }
 const MAX_SCAN = 100_000;
+interface ReadLimits {
+  complete: boolean;
+  maxRows?: number;
+}
+
 interface UnionReader {
   read: (
     plan: UnionPlan,
@@ -63,7 +68,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
     for (let attempt = 0; ; attempt++) {
       const operationScope = `${scope}:union:${++serial}`;
       try {
-        return await readOnce(plan, key, operationScope, signal, complete, maxRows);
+        return await readOnce(plan, key, operationScope, signal, { complete, maxRows });
       } catch (cause) {
         checkpoints.delete(key);
         if (signal.aborted) {
@@ -85,8 +90,7 @@ export function createUnionReader(runner: QueryRunner): UnionReader {
     key: string,
     scope: string,
     signal: AbortSignal,
-    complete: boolean,
-    maxRows?: number,
+    { complete, maxRows }: ReadLimits,
   ): ReturnType<UnionReader['read']> {
     const requested = plan.view.pageIndex * plan.view.pageSize;
     const saved = checkpoints.get(key);

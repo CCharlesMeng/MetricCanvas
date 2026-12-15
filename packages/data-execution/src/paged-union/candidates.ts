@@ -22,7 +22,7 @@ export async function unionCandidates(
       const values = new Map<string, ColumnCandidate>();
       for (const member of plan.members) {
         if (
-          !(await collectMemberCandidates(plan, member, request, values, runner, scope, signal))
+          !(await collectMemberCandidates(plan, member, request, values, { runner, scope, signal }))
         ) {
           return { kind: 'unavailable' };
         }
@@ -67,15 +67,23 @@ async function hasRows(
   }
   return result.status === 'ready' && result.rows.length > 0;
 }
+interface MemberExecution {
+  runner: QueryRunner;
+  scope: string;
+  signal: AbortSignal;
+}
+
+interface CandidateField {
+  field: string;
+  queryField: string;
+  search: string;
+}
+
 async function memberCandidates(
   plan: UnionPlan,
   member: UnionMemberPlan,
-  field: string,
-  queryField: string,
-  search: string,
-  runner: QueryRunner,
-  scope: string,
-  signal: AbortSignal,
+  { field, queryField, search }: CandidateField,
+  { runner, scope, signal }: MemberExecution,
 ): Promise<ColumnCandidate[] | undefined> {
   const candidates: ColumnCandidate[] = [];
   let expected: number | undefined;
@@ -116,9 +124,7 @@ async function collectMemberCandidates(
   member: UnionMemberPlan,
   request: ColumnCandidatesRead,
   values: Map<string, ColumnCandidate>,
-  runner: QueryRunner,
-  scope: string,
-  signal: AbortSignal,
+  { runner, scope, signal }: MemberExecution,
 ): Promise<boolean> {
   const projection = member.member.projection[request.field];
   if (request.field === plan.data.source.sourceField) {
@@ -140,12 +146,12 @@ async function collectMemberCandidates(
     const complete = await memberCandidates(
       plan,
       member,
-      projection.field,
-      mapping.queryField,
-      request.candidateSearch ?? '',
-      runner,
-      scope,
-      signal,
+      {
+        field: projection.field,
+        queryField: mapping.queryField,
+        search: request.candidateSearch ?? '',
+      },
+      { runner, scope, signal },
     );
     if (!complete) {
       return false;

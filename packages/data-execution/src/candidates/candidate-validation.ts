@@ -263,7 +263,7 @@ function usesStructuredCandidates(dimension: DimensionFilter): boolean {
 async function fetchStructuredCandidates(
   gateway: RuntimeDataGateway,
   dimension: DimensionFilter,
-  request: import('../ports').FilterCandidatesRequest,
+  request: FilterCandidatesRequest,
   signal: AbortSignal,
 ): Promise<readonly FilterCandidate[]> {
   if (!gateway.fetchFilterCandidates) {
@@ -283,14 +283,18 @@ async function fetchStructuredCandidates(
   return result.kind === 'values' ? result.candidates : [];
 }
 
+interface SelectionContext {
+  values: FilterValues;
+  overridden: ReadonlySet<string>;
+  signal: AbortSignal;
+}
+
 async function fetchLegacyCandidates(
   page: Page,
   gateway: RuntimeDataGateway,
   dimension: DimensionFilter,
-  request: import('../ports').FilterCandidatesRequest,
-  values: FilterValues,
-  overridden: ReadonlySet<string>,
-  signal: AbortSignal,
+  request: FilterCandidatesRequest,
+  { values, overridden, signal }: SelectionContext,
 ): Promise<readonly FilterCandidate[]> {
   if (!gateway.fetchDimensionValues) {
     reject();
@@ -314,27 +318,27 @@ async function requestCandidateList(
   page: Page,
   gateway: RuntimeDataGateway,
   dimension: DimensionFilter,
-  request: import('../ports').FilterCandidatesRequest,
-  values: FilterValues,
-  overridden: ReadonlySet<string>,
-  signal: AbortSignal,
+  request: FilterCandidatesRequest,
+  selection: SelectionContext,
 ): Promise<readonly FilterCandidate[]> {
   if (usesStructuredCandidates(dimension)) {
-    return fetchStructuredCandidates(gateway, dimension, request, signal);
+    return fetchStructuredCandidates(gateway, dimension, request, selection.signal);
   }
-  return fetchLegacyCandidates(page, gateway, dimension, request, values, overridden, signal);
+  return fetchLegacyCandidates(page, gateway, dimension, request, selection);
+}
+
+interface ValidationPass extends SelectionContext {
+  done: Set<string>;
+  cache: Map<string, readonly FilterCandidate[]>;
 }
 
 async function verifySingleFilter(
   id: string,
   model: ValidatorModel,
   gateway: RuntimeDataGateway,
-  values: FilterValues,
-  signal: AbortSignal,
-  overridden: ReadonlySet<string>,
-  done: Set<string>,
-  cache: Map<string, readonly FilterCandidate[]>,
+  pass: ValidationPass,
 ): Promise<void> {
+  const { values, signal, overridden, done, cache } = pass;
   if (done.has(id) || overridden.has(id)) {
     return;
   }
@@ -345,7 +349,7 @@ async function verifySingleFilter(
     reject();
   }
   for (const parent of candidateDependencies(filter)) {
-    await verifySingleFilter(parent, model, gateway, values, signal, overridden, done, cache);
+    await verifySingleFilter(parent, model, gateway, pass);
   }
   if (!isDynamicDimension(filter, model.localOptions)) {
     return;
@@ -362,9 +366,7 @@ async function verifySingleFilter(
       gateway,
       filter,
       identity.request,
-      values,
-      overridden,
-      signal,
+      pass,
     );
     validateGlobalRegionNames(model.page, filter, candidates);
     cache.set(identity.key, candidates);
@@ -423,8 +425,15 @@ export function createCandidateValidator(
     const overridden = overriddenFilterIds(model.declarations, values);
     const done = new Set<string>();
     const cache = new Map<string, readonly FilterCandidate[]>();
+    const pass: ValidationPass = {
+      values,
+      signal,
+      overridden,
+      done,
+      cache,
+    };
     for (const id of new Set([...collectFilterIds(model, sourceId, values), ...extraIds])) {
-      await verifySingleFilter(id, model, gateway, values, signal, overridden, done, cache);
+      await verifySingleFilter(id, model, gateway, pass);
     }
   }
   return { trusted, verify, requires };

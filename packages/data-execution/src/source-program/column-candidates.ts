@@ -178,13 +178,9 @@ export function createColumnCandidatesReader(
       return ordinaryCandidates(
         page,
         source as QueryDataSource,
-        request,
-        view,
+        { request, view },
         limits,
-        execution,
-        scope,
-        signal,
-        context.slotSearch,
+        { runner: execution, scope, signal, slotSearch: context.slotSearch },
       );
     }
     if (source.source.type === 'pagedUnion') {
@@ -200,19 +196,28 @@ export function createColumnCandidatesReader(
             scope,
             signal,
           )
-        : joinedCandidates(page, request, view, execution, scope, signal);
+        : joinedCandidates(page, { request, view }, { runner: execution, scope, signal });
     }
-    return localCandidates(page, request, view, views, read, signal);
+    return localCandidates(page, { request, view }, views, read, signal);
   };
+}
+
+interface CandidateExecution {
+  runner: QueryRunner;
+  scope: string;
+  signal?: AbortSignal;
+  slotSearch?: TableSlotSearchReader;
+}
+
+interface CandidateView {
+  request: ColumnCandidatesRead;
+  view: TableQueryView;
 }
 
 async function joinedCandidates(
   page: Page,
-  request: ColumnCandidatesRead,
-  view: TableQueryView,
-  runner: QueryRunner,
-  scope: string,
-  signal?: AbortSignal,
+  { request, view }: CandidateView,
+  { runner, scope, signal }: CandidateExecution,
 ): Promise<ColumnCandidatesPage> {
   const plan = compilePagedJoin(page, request.sourceId, request.conditions, view, request.now, {
     displayInputs: request.displayInputs,
@@ -246,14 +251,12 @@ async function joinedCandidates(
 async function ordinaryCandidates(
   page: Page,
   source: QueryDataSource,
-  request: ColumnCandidatesRead,
-  view: TableQueryView,
+  candidate: CandidateView,
   limits: ReadonlyMap<string, number>,
-  runner: QueryRunner,
-  scope: string,
-  signal?: AbortSignal,
-  slotSearch?: TableSlotSearchReader,
+  execution: CandidateExecution,
 ): Promise<ColumnCandidatesPage> {
+  const { request, view } = candidate;
+  const { runner, scope, signal } = execution;
   const views = new Map(request.views);
   views.set(request.sourceId, view);
   const offset = request.offset ?? 0;
@@ -301,13 +304,9 @@ async function ordinaryCandidates(
   bindQueryResultValues(query, inputs.values);
   const materialized = await searchCandidates(
     page,
-    request,
-    view,
+    candidate,
     query,
-    runner,
-    scope,
-    signal,
-    slotSearch,
+    execution,
   );
   if (materialized) {
     return materialized;
@@ -331,13 +330,9 @@ async function ordinaryCandidates(
 
 async function searchCandidates(
   page: Page,
-  request: ColumnCandidatesRead,
-  view: TableQueryView,
+  { request, view }: CandidateView,
   query: EffectiveQuery,
-  runner: QueryRunner,
-  scope: string,
-  signal?: AbortSignal,
-  reader?: TableSlotSearchReader,
+  { runner, scope, signal, slotSearch: reader }: CandidateExecution,
 ): Promise<ColumnCandidatesPage | undefined> {
   if (!reader || !view.search?.data || view.search.data === 'main' || !view.search.query.trim()) {
     return undefined;
@@ -376,8 +371,7 @@ async function searchCandidates(
 
 async function localCandidates(
   page: Page,
-  request: ColumnCandidatesRead,
-  view: TableQueryView,
+  { request, view }: CandidateView,
   views: Map<string, TableQueryView>,
   read: Read,
   signal?: AbortSignal,

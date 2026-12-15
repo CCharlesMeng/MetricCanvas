@@ -94,15 +94,11 @@ export async function exportPagedJoin(
       throw new SourceRangeError('EXPORT_INCOMPLETE_DATA', '组合导出执行失败');
     }
     mergeJoinWarnings(warnings, snapshot.warnings);
-    expected = appendExportChunk(
-      plan,
-      snapshot,
-      expected,
-      !!result.viewCorrection,
+    expected = appendExportChunk(plan, snapshot, expected, !!result.viewCorrection, {
       keys,
       rows,
       maxRows,
-    );
+    });
     if (rows.length === expected) {
       return { snapshot: joinWarningSnapshot(rows, expected, warnings) };
     }
@@ -119,14 +115,18 @@ function partialAllowed(plan: PagedJoinPlan, requested: boolean): boolean {
   return requested && !hasObjectMember(plan);
 }
 
+interface ExportBuffer {
+  keys: Set<unknown>;
+  rows: Row[];
+  maxRows?: number;
+}
+
 function appendExportChunk(
   plan: PagedJoinPlan,
   snapshot: Extract<DataSnapshot, { status: 'ready' | 'empty' }>,
   expected: number | undefined,
   corrected: boolean,
-  keys: Set<unknown>,
-  rows: Row[],
-  maxRows?: number,
+  { keys, rows, maxRows }: ExportBuffer,
 ): number {
   const total = snapshot.totalCount;
   if (total === undefined || (expected !== undefined && expected !== total) || corrected) {

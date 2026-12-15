@@ -37,13 +37,17 @@ function readyRows(snapshot: DataSnapshot): Row[] {
   return snapshot.status === 'ready' ? snapshot.rows : [];
 }
 
+interface PageExecution {
+  runner: QueryRunner;
+  scope: string;
+  signal: AbortSignal | undefined;
+}
+
 async function runPageQuery(
   plan: PagedJoinPlan,
   id: string,
   query: EffectiveQuery,
-  runner: QueryRunner,
-  scope: string,
-  input?: AbortSignal,
+  { runner, scope, signal: input }: PageExecution,
 ): Promise<DataSnapshot> {
   const timeout = pageQueryTimeout(plan);
   const { signal, dispose } = linkAbortSignals([input, timeout]);
@@ -96,7 +100,11 @@ export async function selectPage(
 ): Promise<{ rows: Row[]; total: number; pageIndex: number }> {
   const selection = pageSelection(plan);
   const run = (index: number): Promise<DataSnapshot> =>
-    runPageQuery(plan, selection, selectionQuery(plan, selection, index), runner, scope, signal);
+    runPageQuery(plan, selection, selectionQuery(plan, selection, index), {
+      runner,
+      scope,
+      signal,
+    });
   let pageIndex = plan.view.pageIndex;
   let snapshot = await run(pageIndex);
   readyRows(snapshot);
@@ -122,14 +130,16 @@ export async function selectPage(
   return { rows, total, pageIndex };
 }
 
+interface MemberSelection {
+  id: string;
+  keys: Array<string | number>;
+}
+
 async function fillMember(
   plan: PagedJoinPlan,
-  id: string,
-  keys: (string | number)[],
+  { id, keys }: MemberSelection,
   warnings: DataWarning[],
-  runner: QueryRunner,
-  scope: string,
-  signal: AbortSignal | undefined,
+  { runner, scope, signal }: PageExecution,
   accept: (rows: Map<string | number, Row>, keys: readonly (string | number)[]) => void,
 ): Promise<Map<string | number, Row>> {
   const pagination = plan.source.source.pagination;
@@ -149,7 +159,7 @@ async function fillMember(
       continue;
     }
     query.pagination = { offset: 0, limit: pagination.batchSize };
-    const snapshot = await runPageQuery(plan, id, query, runner, scope, signal);
+    const snapshot = await runPageQuery(plan, id, query, { runner, scope, signal });
     const rows = memberRows(plan, id, snapshot, allowed, undefined, warnings);
     for (const [key, row] of rows) {
       if (index.has(key)) {
@@ -223,8 +233,12 @@ export async function executeQueryPagedJoin(
       .filter((id): boolean => id !== plan.selection)
       .map(async (id): Promise<void> => {
         try {
-          await fillMember(plan, id, keys, warnings, runner, scope, signal, (rows, done): void =>
-            state.accept(id, rows, done),
+          await fillMember(
+            plan,
+            { id, keys },
+            warnings,
+            { runner, scope, signal },
+            (rows, done): void => state.accept(id, rows, done),
           );
         } catch (cause) {
           signal?.throwIfAborted();

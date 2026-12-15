@@ -400,15 +400,19 @@ function publishOrdinaryProgress(
   }
 }
 
+interface ReadExecution {
+  scope: string;
+  execution: ReturnType<typeof candidateQueryRunner>;
+  currentUnion: ReturnType<typeof candidateUnionReader>;
+  candidates: ReturnType<typeof createCandidateValidator>;
+}
+
 function createReadContext(
   state: ProgramState,
   request: FrozenReadRequest,
   frozenInputs: DisplayInputsSnapshot | undefined,
   frozenRevision: number | undefined,
-  scope: string,
-  execution: ReturnType<typeof candidateQueryRunner>,
-  currentUnion: ReturnType<typeof candidateUnionReader>,
-  candidates: ReturnType<typeof createCandidateValidator>,
+  { scope, execution, currentUnion, candidates }: ReadExecution,
 ): ReadContext {
   const sources = presentationQuerySources(
     state.page,
@@ -501,10 +505,7 @@ export async function* readSourceProgram(
       request,
       frozenInputs,
       frozenRevision,
-      scope,
-      execution,
-      currentUnion,
-      candidates,
+      { scope, execution, currentUnion, candidates },
     );
     const context = computeContext(request);
     // Dependency graph execution is shared by all consumers. Stream complete source terminals.

@@ -74,7 +74,11 @@ export function createSourceCandidateWindowReader(page: Page): SourceCandidateWi
     };
     await verifyDependencies(definition.sourceId, input);
     if (read.kind === 'page') {
-      return readWindow(definition, input, read.offset, definition.limit, read.search);
+      return readWindow(definition, input, {
+        offset: read.offset,
+        limit: definition.limit,
+        search: read.search,
+      });
     }
     return verifySelection(definition, input, read.values);
   };
@@ -108,13 +112,18 @@ async function verifySelection(
 ): Promise<FilterCandidatesResult> {
   const values = [...new Set(selected)];
   if (!values.length) {
-    return readWindow(definition, context, 0, 1, '', []);
+    return readWindow(definition, context, { offset: 0, limit: 1, search: '', selected: [] });
   }
   const candidates = [];
   const size = Math.min(definition.limit, 1000);
   for (let index = 0; index < values.length; index += size) {
     const batch = values.slice(index, index + size);
-    const result = await readWindow(definition, context, 0, batch.length, '', batch);
+    const result = await readWindow(definition, context, {
+      offset: 0,
+      limit: batch.length,
+      search: '',
+      selected: batch,
+    });
     const allowed = new Set(batch);
     if (
       result.candidates.some((candidate): boolean => !allowed.has(candidate.value)) ||
@@ -127,13 +136,17 @@ async function verifySelection(
   return { kind: 'values', candidates };
 }
 
+interface WindowRequest {
+  offset: number;
+  limit: number;
+  search: string;
+  selected?: string[];
+}
+
 async function readWindow(
   definition: Window,
   input: WindowContext,
-  offset: number,
-  limit: number,
-  search: string,
-  selected?: string[],
+  { offset, limit, search, selected }: WindowRequest,
 ): Promise<{ kind: 'values'; candidates: FilterCandidate[]; totalCount: number }> {
   if (!Number.isSafeInteger(offset) || offset < 0) {
     failWindow();

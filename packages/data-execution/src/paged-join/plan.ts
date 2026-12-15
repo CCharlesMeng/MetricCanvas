@@ -147,7 +147,7 @@ export function compilePagedJoin(
       reason: 'records',
     });
   }
-  const { selection, reason } = selectPageMember(page, source, members, conditions, view, now);
+  const { selection, reason } = selectPageMember(page, source, members, { conditions, view, now });
   return {
     now,
     page,
@@ -222,13 +222,17 @@ function validateQueryPageSort(
   }
 }
 
+interface PageSelection {
+  conditions: FilterValues;
+  view: TableQueryView;
+  now?: Date;
+}
+
 function selectPageMember(
   page: Page,
   source: PagedJoinDataSource,
   members: Map<string, QueryDataSource>,
-  conditions: FilterValues,
-  view: TableQueryView,
-  now?: Date,
+  { conditions, view, now }: PageSelection,
 ): Pick<PagedJoinPlan, 'selection' | 'reason'> {
   const owners = new Set(view.sort.map((rule): string => source.source.projection[rule.field]?.member));
   let selection = owners.size === 1 ? [...owners][0] : undefined;

@@ -128,7 +128,11 @@ export function createSourceCandidateSession(
       }
       const reason = plan.kind === 'complete' ? plan.reason : 'complete-candidate-read';
       return scope.pool.read(copy, key, signal, (shared): ReturnType<typeof readCompleteCandidates> =>
-        readCompleteCandidates(session, gateway, filter, reason, conditions, shared, frozen),
+        readCompleteCandidates(session, gateway, filter, reason, {
+          conditions,
+          signal: shared,
+          context: frozen,
+        }),
       );
     });
     return gateway;
@@ -204,14 +208,18 @@ function candidateSource(
   return filter.candidates;
 }
 
+interface CompleteCandidateRead {
+  conditions: FilterValues;
+  signal: AbortSignal;
+  context: FrozenContext;
+}
+
 async function readCompleteCandidates(
   session: SourceCandidateSession,
   gateway: RuntimeDataGateway,
   filter: DimensionFilterDeclaration,
   reason: CompleteCandidateReason,
-  conditions: FilterValues,
-  signal: AbortSignal,
-  context: FrozenContext,
+  { conditions, signal, context }: CompleteCandidateRead,
 ): Promise<{ kind: 'values'; candidates: FilterCandidate[] }> {
   const page = session.native.page;
   const sourceId = candidateSource(filter).dataSource;

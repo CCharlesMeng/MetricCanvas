@@ -90,13 +90,17 @@ function applyDimensionPredicate(
   return true;
 }
 
+interface RangeBounds {
+  from: string | number | undefined;
+  to: string | number | undefined;
+}
+
 function appendRangeEntries(
   existing: JsonValue | undefined,
   fieldKey: 'dim_name' | 'metric_name',
   listKey: 'dim_value_list' | 'metric_value_list',
   field: string,
-  from: string | number | undefined,
-  to: string | number | undefined,
+  { from, to }: RangeBounds,
 ): JsonObject[] {
   const next = entries(existing);
   if (from !== undefined) {
@@ -118,8 +122,7 @@ function applyTablePredicate(filter: JsonObject, predicate: TableFilterPredicate
       'dim_name',
       'dim_value_list',
       predicate.queryField,
-      predicate.from,
-      predicate.to,
+      { from: predicate.from, to: predicate.to },
     );
     return true;
   }
@@ -129,8 +132,7 @@ function applyTablePredicate(filter: JsonObject, predicate: TableFilterPredicate
       'metric_name',
       'metric_value_list',
       predicate.metric,
-      predicate.from,
-      predicate.to,
+      { from: predicate.from, to: predicate.to },
     );
     return true;
   }

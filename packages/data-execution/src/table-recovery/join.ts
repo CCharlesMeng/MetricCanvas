@@ -95,7 +95,12 @@ export async function recoverJoin(
       if (id !== domainId) {
         members.set(
           id,
-          await recoverSupplement(plan, context, id, keys, runner, scope, maxResultRows, batchSize),
+          await recoverSupplement(plan, context, id, keys, {
+            runner,
+            scope,
+            maxResultRows,
+            batchSize,
+          }),
         );
       }
     }
@@ -146,15 +151,19 @@ function recoverDomain(plan: PagedJoinPlan, context: RecoveryContext, rows: Row[
     }
   });
 }
+interface SupplementExecution {
+  runner: QueryRunner;
+  scope: string;
+  maxResultRows?: number;
+  batchSize?: number;
+}
+
 async function recoverSupplement(
   plan: PagedJoinPlan,
   context: RecoveryContext,
   id: string,
   keys: (string | number)[],
-  runner: QueryRunner,
-  scope: string,
-  maxResultRows?: number,
-  batchSize?: number,
+  { runner, scope, maxResultRows, batchSize }: SupplementExecution,
 ): Promise<Map<string | number, Row>> {
   const index = new Map<string | number, Row>();
   const size = plan.source.source.records?.batchSize ?? 1000;

@@ -33,7 +33,7 @@ export async function executePagedJoin(
     return recordJoinReader(runner).read(plan, scope, signal, complete);
   }
   const run = (id: string, query = memberQuery(plan, id)): Promise<DataSnapshot> =>
-    runMemberQuery(plan, id, query, runner, scope, signal, maxRows);
+    runMemberQuery(plan, id, query, { runner, scope, signal, maxRows });
   if (!plan.selection) {
     return executeCompleteJoin(plan, run, signal, complete);
   }
@@ -118,14 +118,18 @@ async function executeSelectedJoin(
   };
 }
 
+interface MemberExecution {
+  runner: QueryRunner;
+  scope: string;
+  signal?: AbortSignal;
+  maxRows?: number;
+}
+
 async function runMemberQuery(
   plan: PagedJoinPlan,
   id: string,
   query: EffectiveQuery,
-  runner: QueryRunner,
-  scope: string,
-  signal?: AbortSignal,
-  maxRows?: number,
+  { runner, scope, signal, maxRows }: MemberExecution,
 ): Promise<DataSnapshot> {
   const diagnostics = {
     pageId: plan.page.id,

@@ -134,10 +134,17 @@ export function compileUnion(
   ) {
     throw unionError('合并搜索必须引用文本投影字段', 'DQE_QUERY_REJECTED');
   }
-  const members = Object.entries(data.source.members).flatMap(([memberId, member]): UnionMemberPlan[] => {
-    const selected = compileMember(page, data, memberId, member, view, conditions, now, batchSize);
-    return selected ? [selected] : [];
-  });
+  const members = Object.entries(data.source.members).flatMap(
+    ([memberId, member]): UnionMemberPlan[] => {
+      const selected = compileMember(page, data, memberId, member, {
+        view,
+        conditions,
+        now,
+        batchSize,
+      });
+      return selected ? [selected] : [];
+    },
+  );
   return {
     page,
     id,
@@ -165,15 +172,19 @@ function constants(data: PagedUnionDataSource, id: string, member: PagedUnionMem
     ),
   ]);
 }
+interface MemberView {
+  view: TableQueryView;
+  conditions: FilterValues;
+  now?: Date;
+  batchSize?: number;
+}
+
 function compileMember(
   page: Page,
   data: PagedUnionDataSource,
   id: string,
   member: PagedUnionMember,
-  view: TableQueryView,
-  conditions: FilterValues,
-  now?: Date,
-  batchSize = UNION_SCREEN_BATCH_SIZE,
+  { view, conditions, now, batchSize = UNION_SCREEN_BATCH_SIZE }: MemberView,
 ): UnionMemberPlan | undefined {
   const input = selectQuerySource(page.dataSources[member.source] as QueryDataSource, conditions);
   const literals = constants(data, id, member);

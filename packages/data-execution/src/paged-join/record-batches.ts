@@ -72,13 +72,17 @@ export function validateRecordRows(rows: Row[], fields: Record<string, FieldDefi
     throw rowFailure('记录结果违反字段契约');
   }
 }
+interface RecordExecution {
+  runner: QueryRunner;
+  scope: string;
+  budget: RecordBudget;
+}
+
 async function readRecordBatch(
   plan: PagedJoinPlan,
   id: string,
   query: EffectiveQuery,
-  runner: QueryRunner,
-  scope: string,
-  budget: RecordBudget,
+  { runner, scope, budget }: RecordExecution,
 ): Promise<DataSnapshot> {
   const timeout = AbortSignal.timeout(dqeTimeoutMs(recordConfig(plan).timeoutMs));
   const { signal, dispose } = linkAbortSignals([budget.signal, timeout]);
@@ -125,9 +129,7 @@ export async function readRecordBatches(
       plan,
       id,
       { ...query, pagination: { offset: rows.length, limit } },
-      runner,
-      scope,
-      budget,
+      { runner, scope, budget },
     );
     budget.signal.throwIfAborted();
     const batch = batchRows(result, rows.length, limit, expected);
