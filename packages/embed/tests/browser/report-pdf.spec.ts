@@ -131,7 +131,11 @@ test('集成应用通过 Embed 实例下载没有配置导出按钮的 Report PD
         status.textContent = String(error);
       }
     };
-    document.querySelector('main')!.prepend(button, status);
+    const main = document.querySelector('main');
+    if (!main) {
+      throw new Error('Missing report container');
+    }
+    main.prepend(button, status);
   });
   await expect(page.locator('[data-report-pdf-download]')).toHaveCount(0);
   const [download] = await Promise.all([

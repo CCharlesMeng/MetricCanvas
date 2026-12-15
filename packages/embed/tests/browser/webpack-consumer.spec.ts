@@ -15,6 +15,9 @@ async function buildImageProbe(root: string): Promise<void> {
     resolve(root, 'image-entry.js'),
     'export { default as image } from "./large.svg?url";',
   );
+  if (!config.build) {
+    throw new Error('Missing embed library build configuration');
+  }
   await build({
     ...config,
     configFile: false,
@@ -23,7 +26,7 @@ async function buildImageProbe(root: string): Promise<void> {
       ...config.build,
       outDir: resolve(root, 'image-probe'),
       reportCompressedSize: false,
-      lib: { ...(config.build!.lib as object), entry: resolve(root, 'image-entry.js') },
+      lib: { ...(config.build.lib as object), entry: resolve(root, 'image-entry.js') },
     },
   });
 }
@@ -244,7 +247,11 @@ async function mountDeferredChildren(page: Page): Promise<void> {
     window.webpackChildProbe = {
       calls: 0,
       release(fail = false): void {
-        pending.shift()!(fail);
+        const resume = pending.shift();
+        if (!resume) {
+          throw new Error('No pending child request to release');
+        }
+        resume(fail);
       },
     };
     window.runtime = window.rebundledMetricCanvas.mount('#dashboard', {
@@ -259,8 +266,10 @@ async function mountDeferredChildren(page: Page): Promise<void> {
             throw Error('Missing parent binding');
           }
           const id = String(predicate.values[0]);
-          const offset = query.pagination!.offset;
-          const limit = query.pagination!.limit;
+          if (!query.pagination) {
+            throw new Error('Missing child row pagination');
+          }
+          const { offset, limit } = query.pagination;
           const rows = Array.from({ length: Math.min(limit, 25 - offset) }, (_, index) => ({
             'customer-id': id,
             'order-id': `${id}-${String(offset + index + 1).padStart(3, '0')}`,

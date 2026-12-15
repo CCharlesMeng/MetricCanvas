@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { requiredFixture } from '../../../../tests/fixtures/required-fixture';
 import { readFileSync } from 'node:fs';
 
 const full = JSON.parse(
@@ -51,7 +52,10 @@ for (const shadowContainer of [false, true]) {
         publicHeader.style.cssText =
           'position:fixed;inset:0 0 auto;height:88px;background:white;z-index:100';
         document.body.prepend(publicHeader);
-        const target = document.querySelector<HTMLElement>('#dashboard')!;
+        const target = document.querySelector<HTMLElement>('#dashboard');
+        if (!target) {
+          throw new Error('Missing target in ioc-header-mount fixture');
+        }
         target.style.cssText =
           'position:fixed;inset:88px 24px 0;overflow:auto;border:2px solid black';
         if (shadowContainer) {
@@ -64,26 +68,28 @@ for (const shadowContainer of [false, true]) {
       { stickyDocument, shadowContainer },
     );
     const header = page.locator('[data-ioc-header]');
+    const headerTop = async (): Promise<number> =>
+      requiredFixture(await header.boundingBox(), 'header bounding box').y;
     await expect(header).toBeVisible();
     await header.getByRole('button', { name: '月', exact: true }).click();
     await page.locator('#dashboard').evaluate((node): void => {
       node.scrollTop = 650;
     });
     await expect(page.locator('[data-ioc-floating]')).toHaveCount(1);
-    await expect.poll(async (): Promise<number> => (await header.boundingBox())!.y).toBeCloseTo(90, 0);
+    await expect.poll(headerTop).toBeCloseTo(90, 0);
     await expect(header.getByRole('combobox')).toHaveValue('2026-01');
     await page.locator('#dashboard').evaluate((node): void => {
       node.style.top = '120px';
     });
-    await expect.poll(async (): Promise<number> => (await header.boundingBox())!.y).toBeCloseTo(122, 0);
+    await expect.poll(headerTop).toBeCloseTo(122, 0);
     await page.locator('#dashboard').evaluate((node): void => {
       node.style.top = '-50px';
     });
-    await expect.poll(async (): Promise<number> => (await header.boundingBox())!.y).toBeCloseTo(0, 0);
+    await expect.poll(headerTop).toBeCloseTo(0, 0);
     await page.locator('#dashboard').evaluate((node): void => {
       node.style.top = '120px';
     });
-    await expect.poll(async (): Promise<number> => (await header.boundingBox())!.y).toBeCloseTo(122, 0);
+    await expect.poll(headerTop).toBeCloseTo(122, 0);
     await page.locator('#dashboard').evaluate((node): void => {
       node.scrollTop = 0;
     });

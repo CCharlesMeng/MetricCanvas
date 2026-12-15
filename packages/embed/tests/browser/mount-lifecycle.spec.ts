@@ -76,7 +76,10 @@ test('重复 mount 使用最新文档和事件回调，省略回调时清除旧�
 
   await page.evaluate((): void => {
     window.queryEvents = [];
-    const container = document.querySelector<HTMLElement>('#dashboard')!;
+    const container = document.querySelector<HTMLElement>('#dashboard');
+    if (!container) {
+      throw new Error('Missing container in mount-lifecycle fixture');
+    }
     const next = structuredClone(window.pageDocument);
     next.id = 'repeated-mount';
     next.sections[0].components[0].props.title = '重复挂载更新后的页面';
@@ -146,8 +149,12 @@ test('宿主持有 30 个已销毁句柄时，页面、渲染根和事件回调�
   await expect(page.getByRole('heading', { name: '独立 HTML 经营概览' })).toBeVisible();
   const samples = await page.evaluateHandle(async () => {
     window.runtime.destroy();
-    const target = document.querySelector<HTMLElement>('#dashboard')!;
+    const host = document.querySelector<HTMLElement>('#dashboard');
+    if (!host) {
+      throw new Error('Missing target in mount-lifecycle fixture');
+    }
 
+    const target = host;
     async function mountAndDestroy(index: number) {
       const pageDocument = structuredClone(window.pageDocument);
       pageDocument.id = 'collection-' + index;
@@ -166,7 +173,10 @@ test('宿主持有 30 个已销毁句柄时，页面、渲染根和事件回调�
 
       const handle = MetricCanvas.mount(target, { document: pageDocument, onEvent });
       await initialized;
-      const root = target.querySelector('[data-metriccanvas-runtime]')!;
+      const root = target.querySelector('[data-metriccanvas-runtime]');
+      if (!root) {
+        throw new Error('Missing root in mount-lifecycle fixture');
+      }
       if (
         !root.shadowRoot?.querySelector('.section-grid') ||
         payload.lastPage !== pageDocument.id
@@ -217,7 +227,10 @@ test('卸载回调安排重挂载时，旧句柄只移除自己的根', async ({
   await expect(page.getByRole('heading', { name: '独立 HTML 经营概览' })).toBeVisible();
   const result = await page.evaluate(async () => {
     window.runtime.destroy();
-    const target = document.querySelector<HTMLElement>('#dashboard')!;
+    const target = document.querySelector<HTMLElement>('#dashboard');
+    if (!target) {
+      throw new Error('Missing target in mount-lifecycle fixture');
+    }
     const options = { document: window.pageDocument };
     let subscribed!: () => void;
     let remount!: () => void;
@@ -248,7 +261,10 @@ test('卸载回调安排重挂载时，旧句柄只移除自己的根', async ({
       },
     });
     await initialized;
-    const previous = target.querySelector('[data-metriccanvas-runtime]')!;
+    const previous = target.querySelector('[data-metriccanvas-runtime]');
+    if (!previous) {
+      throw new Error('Missing previous in mount-lifecycle fixture');
+    }
     old.destroy();
     await remounted;
     old.destroy();

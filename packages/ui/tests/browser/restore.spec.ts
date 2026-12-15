@@ -1,8 +1,10 @@
 import { test } from '@playwright/test';
+import { requiredFixture } from '../../../../tests/fixtures/required-fixture';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 test('collect frozen OS Theme facts', async ({ page }): Promise<void> => {
-  const collector = readFileSync(process.env.SDD_RESTORE_COLLECTOR!, 'utf8');
+  const path = requiredFixture(process.env.SDD_RESTORE_COLLECTOR, 'SDD_RESTORE_COLLECTOR');
+  const collector = readFileSync(path, 'utf8');
   const repo = resolve('../..');
   const dir = resolve(repo, 'docs/plan/platform-ui-management/ui-components/evidence');
   const contract = JSON.parse(readFileSync(resolve(dir, 'restore-contract.json'), 'utf8'));

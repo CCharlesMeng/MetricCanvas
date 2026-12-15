@@ -102,7 +102,10 @@ async function mountTable(page: Page, id: string): Promise<void> {
 
 async function watchDisplayedRow(row: Locator) {
   return row.evaluateHandle((element: HTMLTableRowElement) => {
-    const table = element.closest('table')!;
+    const table = element.closest('table');
+    if (!table) {
+      throw new Error('Missing table in finalization-progressive-table fixture');
+    }
     const heading = table.tHead;
     const cells = [...element.cells];
     const changes: string[] = [];
@@ -117,7 +120,11 @@ async function watchDisplayedRow(row: Locator) {
         changes.push('cell replaced');
       }
     });
-    observer.observe(table.closest('.table-widget')!, { childList: true, subtree: true });
+    const widget = table.closest('.table-widget');
+    if (!widget) {
+      throw new Error('Missing widget around the tabular result');
+    }
+    observer.observe(widget, { childList: true, subtree: true });
     return { changes, observer };
   });
 }

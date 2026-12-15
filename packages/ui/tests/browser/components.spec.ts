@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { requiredFixture } from '../../../../tests/fixtures/required-fixture';
 for (const shadow of [false, true]) {
   test.describe(`root ${shadow}`, (): void => {
     test.beforeEach(async ({ page }): Promise<void> => {
@@ -12,10 +13,11 @@ for (const shadow of [false, true]) {
         await page.setViewportSize({ width, height: 900 });
         const alignment = await trigger.evaluate((el) => {
           const outer = el.getBoundingClientRect();
-          const arrow = el
-            .closest('.mc-selection')!
-            .querySelector('.selection-arrow svg')!
-            .getBoundingClientRect();
+          const icon = el.closest('.mc-selection')?.querySelector('.selection-arrow svg');
+          if (!icon) {
+            throw new Error('Missing selection arrow');
+          }
+          const arrow = icon.getBoundingClientRect();
           return {
             right: outer.right - arrow.right,
             vertical: Math.abs(outer.y + (outer.height / 2) - arrow.y - (arrow.height / 2)),
@@ -99,13 +101,13 @@ for (const shadow of [false, true]) {
       const dialog = page.getByRole('dialog');
       await expect(dialog).toBeVisible();
       const close = dialog.getByRole('button', { name: '关闭对话框' });
-      const outer = await dialog.boundingBox();
-      const inner = await close.boundingBox();
+      const outer = requiredFixture(await dialog.boundingBox(), 'outer bounding box');
+      const inner = requiredFixture(await close.boundingBox(), 'inner bounding box');
       expect(outer).not.toBeNull();
       expect(inner).not.toBeNull();
-      expect(inner!.x).toBeGreaterThanOrEqual(outer!.x);
-      expect(inner!.x + inner!.width).toBeLessThanOrEqual(outer!.x + outer!.width);
-      expect(inner!.y).toBeGreaterThanOrEqual(outer!.y);
+      expect(inner.x).toBeGreaterThanOrEqual(outer.x);
+      expect(inner.x + inner.width).toBeLessThanOrEqual(outer.x + outer.width);
+      expect(inner.y).toBeGreaterThanOrEqual(outer.y);
       await close.click();
       await expect(dialog).not.toBeVisible();
       await expect(trigger).toBeFocused();
@@ -199,12 +201,12 @@ for (const shadow of [false, true]) {
           return !!r && r.x >= 7 && r.x + r.width <= 383 && r.y >= 7 && r.y + r.height <= 353;
         })
         .toBe(true);
-      const bounds = await page.getByRole('listbox').boundingBox();
+      const bounds = requiredFixture(await page.getByRole('listbox').boundingBox(), 'bounds bounding box');
       expect(bounds).not.toBeNull();
-      expect(bounds!.x).toBeGreaterThanOrEqual(7);
-      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(383);
-      expect(bounds!.y).toBeGreaterThanOrEqual(7);
-      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(353);
+      expect(bounds.x).toBeGreaterThanOrEqual(7);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(383);
+      expect(bounds.y).toBeGreaterThanOrEqual(7);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(353);
       await page.keyboard.press('Escape');
       await expect(trigger).toBeFocused();
     });

@@ -72,7 +72,11 @@ describe('纯渲染交付不包含创作 Module', (): void => {
       const installed = installedWorkspaceDependencies(name);
       expect(installed).not.toContain('@metriccanvas/metric-canvas');
       for (const dependency of installed) {
-        for (const directory of sourceDirectories(packages.get(dependency)!.path)) {
+        const workspacePackage = packages.get(dependency);
+        if (!workspacePackage) {
+          throw new Error(`Missing workspace dependency: ${dependency}`);
+        }
+        for (const directory of sourceDirectories(workspacePackage.path)) {
           const files = readdirSync(directory, { recursive: true });
           expect(
             files.filter((file): boolean => /authoring|MetricCanvas|QueryInspector/i.test(String(file))),

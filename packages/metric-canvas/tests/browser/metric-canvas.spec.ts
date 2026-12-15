@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { requiredFixture } from '../../../../tests/fixtures/required-fixture';
 
 const url = '/tests/browser/harness/index.html';
 const cell = '#canvas [data-component="main/note"]';
@@ -213,11 +214,11 @@ test('带内边距的分区按实际内容宽度识别整行，落点横线与�
   await source
     .getByRole('button', { name: '拖动组件 sales', exact: true })
     .dispatchEvent('dragstart', { dataTransfer: transfer });
-  const bounds = await target.boundingBox();
+  const bounds = requiredFixture(await target.boundingBox(), 'bounds bounding box');
   await target.dispatchEvent('dragover', {
     dataTransfer: transfer,
-    clientX: bounds!.x + (bounds!.width * 0.8),
-    clientY: bounds!.y + (bounds!.height * 0.25),
+    clientX: bounds.x + (bounds.width * 0.8),
+    clientY: bounds.y + (bounds.height * 0.25),
   });
   const before = target.locator('[data-drop-index="0"]');
   await expect(before).toHaveAttribute('data-drop-active', 'true');

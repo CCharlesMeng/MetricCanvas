@@ -45,6 +45,10 @@ test('导出图片使用独立文档和真实3倍图表，只下载一张可解�
           if (!chart) {
             throw new Error('Expected a rendered image in the export frame');
           }
+          const stage = view.parentElement;
+          if (!stage) {
+            throw new Error('Missing report export stage');
+          }
           window.imageFacts = {
             width: view.getBoundingClientRect().width,
             height: view.getBoundingClientRect().height,
@@ -52,7 +56,7 @@ test('导出图片使用独立文档和真实3倍图表，只下载一张可解�
             chartPixels: chart.naturalWidth,
             title: view.querySelector('h1')?.textContent,
             parentStage: !!document.querySelector('[data-export-view]'),
-            bg: getComputedStyle(view.parentElement!).backgroundImage,
+            bg: getComputedStyle(stage).backgroundImage,
           };
         }
       }
@@ -98,7 +102,10 @@ test('导出图片使用独立文档和真实3倍图表，只下载一张可解�
       await (await fetch('data:image/png;base64,' + base64)).blob(),
     );
     const canvas = new OffscreenCanvas(image.width, 1);
-    const context = canvas.getContext('2d')!;
+    const context = canvas.getContext('2d');
+    if (!context) {
+      throw new Error('Missing context in report-image fixture');
+    }
     let magenta = 0;
     for (let y = 0; y < image.height; y += 31) {
       context.drawImage(image, 0, y, image.width, 1, 0, 0, image.width, 1);
@@ -169,7 +176,10 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({ pa
       const image = await createImageBitmap(
         await (await fetch('data:image/png;base64,' + base64)).blob(),
       );
-      const context = new OffscreenCanvas(1, 1).getContext('2d')!;
+      const context = new OffscreenCanvas(1, 1).getContext('2d');
+      if (!context) {
+        throw new Error('Missing context in report-image fixture');
+      }
       let mismatches = 0;
       // Every output row, including both sides of every screenshot block join.
       for (let y = 0; y < image.height; y++) {
@@ -401,7 +411,11 @@ test('window.metric_canvas.downloadReport 与实例句柄默认 2 倍 PNG 且不
         hostWindow.__exportQueryCounts[id] = 0;
         const dataGateway = {
           async fetchData() {
-            hostWindow.__exportQueryCounts![id]++;
+            const counts = hostWindow.__exportQueryCounts;
+            if (!counts) {
+              throw new Error('Missing report query counts');
+            }
+            counts[id]++;
             return {
               rows: [{ region: '华东', gmv: 1280 }],
               totalCount: 1,
@@ -576,6 +590,13 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
       ],
     });
     const closedSlots = new WeakMap<HTMLElement, HTMLDivElement>();
+    function slotId(host: HTMLElement): string {
+      const id = host.getAttribute('slot-id');
+      if (!id) {
+        throw new Error('Missing slot-id on report shell');
+      }
+      return id;
+    }
     class InnerSlot extends HTMLElement {
       connectedCallback(): void {
         if (this.shadowRoot) {
@@ -583,7 +604,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
         }
         const root = this.attachShadow({ mode: 'open' });
         const slot = document.createElement('div');
-        slot.id = this.getAttribute('slot-id')!;
+        slot.id = slotId(this);
         root.append(slot);
       }
     }
@@ -594,7 +615,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
         }
         const root = this.attachShadow({ mode: 'open' });
         const inner = document.createElement('mc-inner-slot');
-        inner.setAttribute('slot-id', this.getAttribute('slot-id')!);
+        inner.setAttribute('slot-id', slotId(this));
         root.append(inner);
       }
     }
@@ -605,7 +626,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
         }
         const root = this.attachShadow({ mode: 'closed' });
         const slot = document.createElement('div');
-        slot.id = this.getAttribute('slot-id')!;
+        slot.id = slotId(this);
         root.append(slot);
         closedSlots.set(this, slot);
       }
@@ -671,7 +692,10 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
     (): Promise<void> =>
       new Promise<void>((resolve): void => {
         const win = window as unknown as ShadowTestWindow;
-        window.metric_canvas.mount(win.__closedSlot!, {
+        if (!win.__closedSlot) {
+          throw new Error('Missing closed report slot');
+        }
+        window.metric_canvas.mount(win.__closedSlot, {
           document: win.__makeReportDoc('wc-closed', '封闭组件报告'),
           onEvent: (event): void => {
             if (event.type === 'ready') {
@@ -734,10 +758,14 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
             resolve();
           }
         };
+        const first = dupA.shadowRoot?.querySelector('mc-inner-slot')
+          ?.shadowRoot?.querySelector<HTMLElement>('#wc-dup');
+        const second = win.__closedSlots.get(dupB);
+        if (!first || !second) {
+          throw new Error('Expected both duplicate report slots');
+        }
         window.metric_canvas.mount(
-          dupA
-            .shadowRoot!.querySelector('mc-inner-slot')!
-            .shadowRoot!.querySelector<HTMLElement>('#wc-dup')!,
+          first,
           {
             document: win.__makeReportDoc('dup-a', '重复 A'),
             onEvent: (event): void => {
@@ -747,7 +775,7 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
             },
           },
         );
-        window.metric_canvas.mount(win.__closedSlots.get(dupB)!, {
+        window.metric_canvas.mount(second, {
           document: win.__makeReportDoc('dup-b', '重复 B'),
           onEvent: (event): void => {
             if (event.type === 'ready') {

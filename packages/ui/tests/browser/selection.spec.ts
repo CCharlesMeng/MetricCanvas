@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { requiredFixture } from '../../../../tests/fixtures/required-fixture';
 test.beforeEach(async ({ page }): Promise<void> => {
   await page.goto('/tests/browser/index.html?selection');
 });
@@ -11,11 +12,11 @@ test('long Region tree keeps search fixed and only the options scroll', async ({
   expect(await popup.evaluate((el): number => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   expect(await tree.evaluate((el): number => el.scrollHeight - el.clientHeight)).toBeGreaterThan(0);
   const search = page.getByRole('textbox', { name: '搜索区域' });
-  const before = await search.boundingBox();
+  const before = requiredFixture(await search.boundingBox(), 'before bounding box');
   await tree.hover();
   await page.mouse.wheel(0, 500);
   await expect.poll((): Promise<number> => tree.evaluate((el): number => el.scrollTop)).toBeGreaterThan(0);
-  expect((await search.boundingBox())!.y).toBe(before!.y);
+  expect(requiredFixture(await search.boundingBox(), 'search bounding box').y).toBe(before.y);
   await search.fill('示例代表处 39');
   await expect(page.getByRole('button', { name: '示例代表处 39', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '示例代表处 39', exact: true }).click();
@@ -97,9 +98,9 @@ test('tags keep height, scroll and delete exactly one; disabled and states', asy
   await page.setViewportSize({ width: 390, height: 720 });
   await page.getByLabel('候选状态').selectOption({ label: '正常' });
   await page.getByRole('button', { name: '区域', exact: true }).press('ArrowDown');
-  const rect = await page.getByRole('dialog').boundingBox();
-  expect(rect!.x).toBeGreaterThanOrEqual(0);
-  expect(rect!.x + rect!.width).toBeLessThanOrEqual(390);
+  const rect = requiredFixture(await page.getByRole('dialog').boundingBox(), 'rect bounding box');
+  expect(rect.x).toBeGreaterThanOrEqual(0);
+  expect(rect.x + rect.width).toBeLessThanOrEqual(390);
 });
 
 for (const shadow of [false, true]) {
@@ -154,8 +155,11 @@ test('clear replaces the selected single and open multi arrow on the first hover
     await expect(arrow).toHaveCSS('visibility', 'visible');
     await control.evaluate((element): void => {
       delete element.dataset.suffixVisibility;
-      const arrow = element.querySelector('.selection-arrow')!;
-      const clear = element.querySelector('.selection-clear')!;
+      const arrow = element.querySelector('.selection-arrow');
+      const clear = element.querySelector('.selection-clear');
+      if (!arrow || !clear) {
+        throw new Error('Expected arrow and clear controls');
+      }
       element.addEventListener(
         'pointerenter',
         (): void => {
@@ -185,7 +189,11 @@ test('official geometry, neutral tag colors, icons and panel rows', async ({ pag
     await control.locator('.selection-input').evaluate((el): number => el.getBoundingClientRect().height),
   ).toBe(32);
   const boxes = await control.evaluate((el) => {
-    const a = el.querySelector('.selection-arrow svg')!.getBoundingClientRect();
+    const arrow = el.querySelector('.selection-arrow svg');
+    if (!arrow) {
+      throw new Error('Missing selection arrow');
+    }
+    const a = arrow.getBoundingClientRect();
     const r = el.getBoundingClientRect();
     return { icon: a.y + (a.height / 2), input: r.y + (r.height / 2) };
   });
@@ -203,7 +211,11 @@ test('official geometry, neutral tag colors, icons and panel rows', async ({ pag
   const panel = page.getByRole('dialog', { name: '区域候选' });
   const geometry = await panel.evaluate((el) => {
     const p = el.getBoundingClientRect();
-    const s = el.querySelector('input')!.getBoundingClientRect();
+    const input = el.querySelector('input');
+    if (!input) {
+      throw new Error('Missing selection input');
+    }
+    const s = input.getBoundingClientRect();
     return { left: s.left - p.left, right: p.right - s.right };
   });
   expect(geometry).toEqual({ left: 16, right: 16 });
@@ -225,8 +237,8 @@ for (const shadow of [false, true]) {
     await trigger.click();
     const popup = page.getByRole('dialog', { name: '短选项单选候选' });
     await expect(popup).toBeVisible();
-    const anchor = (await trigger.boundingBox())!;
-    const panel = (await popup.boundingBox())!;
+    const anchor = requiredFixture(await trigger.boundingBox(), 'trigger bounding box');
+    const panel = requiredFixture(await popup.boundingBox(), 'popup bounding box');
     expect(panel.width).toBeCloseTo(anchor.width, 0);
     expect(panel.x).toBeCloseTo(anchor.x, 0);
     expect(panel.x + panel.width).toBeLessThanOrEqual(382);
@@ -248,11 +260,13 @@ for (const shadow of [false, true]) {
     await page.getByRole('button', { name: '区域', exact: true }).click();
     const popup = page.getByRole('dialog', { name: '区域候选' });
     const treeInset = (): Promise<number> =>
-      popup.evaluate(
-        (el): number =>
-          el.querySelector('.expand')!.getBoundingClientRect().left -
-          el.getBoundingClientRect().left,
-      );
+      popup.evaluate((el): number => {
+        const expand = el.querySelector('.expand');
+        if (!expand) {
+          throw new Error('Missing tree expander');
+        }
+        return expand.getBoundingClientRect().left - el.getBoundingClientRect().left;
+      });
     expect(await treeInset()).toBe(16);
     await page.getByRole('button', { name: '展开中国地区部', exact: true }).click();
     expect(await treeInset()).toBe(16);

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { requiredFixture } from '../../../../tests/fixtures/required-fixture';
 
 for (const shadow of [false, true]) {
   test(`cramped multi menu scrolls to its last option; shadow=${shadow}`, async ({ page }): Promise<void> => {
@@ -9,8 +10,8 @@ for (const shadow of [false, true]) {
     await trigger.click();
     const popup = page.locator('.options:popover-open');
     await expect(popup).toBeVisible();
-    const anchor = (await trigger.boundingBox())!;
-    const panel = (await popup.boundingBox())!;
+    const anchor = requiredFixture(await trigger.boundingBox(), 'trigger bounding box');
+    const panel = requiredFixture(await popup.boundingBox(), 'popup bounding box');
     expect(panel.y >= anchor.y + anchor.height || panel.y + panel.height <= anchor.y).toBe(true);
     expect(panel.y).toBeGreaterThanOrEqual(7);
     expect(panel.y + panel.height).toBeLessThanOrEqual(173);
@@ -29,15 +30,18 @@ for (const shadow of [false, true]) {
     await page.evaluate((): void => window.scrollBy(0, -80));
     await trigger.click();
     const popup = page.locator('.options:popover-open');
-    const before = (await popup.boundingBox())!;
+    const before = requiredFixture(await popup.boundingBox(), 'popup bounding box');
     await page.evaluate((): void => window.scrollBy(0, 30));
     await expect
-      .poll(async (): Promise<number> => Math.round((await popup.boundingBox())!.y))
+      .poll(async (): Promise<number> => {
+        const bounds = requiredFixture(await popup.boundingBox(), 'popup bounding box');
+        return Math.round(bounds.y);
+      })
       .toBe(Math.round(before.y - 30));
     await page.setViewportSize({ width: 320, height: 480 });
     await expect
       .poll(async (): Promise<boolean> => {
-        const panel = (await popup.boundingBox())!;
+        const panel = requiredFixture(await popup.boundingBox(), 'popup bounding box');
         return panel.x >= 7 && panel.x + panel.width <= 313;
       })
       .toBe(true);
@@ -70,8 +74,8 @@ for (const shadow of [false, true]) {
             );
           })
           .toBe(true);
-        const anchor = (await trigger.boundingBox())!;
-        const panel = (await popup.boundingBox())!;
+        const anchor = requiredFixture(await trigger.boundingBox(), 'trigger bounding box');
+        const panel = requiredFixture(await popup.boundingBox(), 'popup bounding box');
         if (kind === 'multi' || kind === 'tree') {
           expect(panel.width).toBeGreaterThanOrEqual(anchor.width);
         }
