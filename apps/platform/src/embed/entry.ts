@@ -49,10 +49,16 @@ function resolveTarget(target: string | HTMLElement): HTMLElement {
     return target;
   }
   const matches = document.querySelectorAll(target);
-  if (matches.length === 0) throw Error(`找不到工作台挂载目标：${target}`);
-  if (matches.length > 1) throw Error(`工作台挂载目标必须唯一，匹配了 ${matches.length} 个元素：${target}`);
+  if (matches.length === 0) {
+    throw Error(`找不到工作台挂载目标：${target}`);
+  }
+  if (matches.length > 1) {
+    throw Error(`工作台挂载目标必须唯一，匹配了 ${matches.length} 个元素：${target}`);
+  }
   const element = matches[0];
-  if (!(element instanceof HTMLElement)) throw Error(`挂载目标不是 HTMLElement：${target}`);
+  if (!(element instanceof HTMLElement)) {
+    throw Error(`挂载目标不是 HTMLElement：${target}`);
+  }
   return element;
 }
 
@@ -60,7 +66,10 @@ function assertOptionalFunctions(options: EmbedOptions) {
   if (options.subscribeConfig !== undefined && typeof options.subscribeConfig !== 'function') {
     throw Error('无效的配置订阅。');
   }
-  if (options.readPanguDeployment !== undefined && typeof options.readPanguDeployment !== 'function') {
+  if (
+    options.readPanguDeployment !== undefined &&
+    typeof options.readPanguDeployment !== 'function'
+  ) {
     throw Error('盘古配置读取入口必须是函数。');
   }
 }
@@ -74,8 +83,12 @@ function resolveConfigChanges(options: EmbedOptions): 'subscribe' | 'reload' {
 }
 
 function normalizeEmbedProps(options: EmbedOptions): PlatformPortalProps<AuthoringIntegration> {
-  if (!options || typeof options !== 'object') throw Error('mountWorkbench 需要配置对象。');
-  if (typeof options.readConfig !== 'function') throw Error('工作台需要 readConfig。');
+  if (!options || typeof options !== 'object') {
+    throw Error('mountWorkbench 需要配置对象。');
+  }
+  if (typeof options.readConfig !== 'function') {
+    throw Error('工作台需要 readConfig。');
+  }
   const routingMode = options.routingMode ?? 'memory';
   if (routingMode !== 'memory' && routingMode !== 'browser') {
     throw Error('无效的 routingMode，仅支持 memory 或 browser。');
@@ -126,19 +139,27 @@ export async function mountWorkbench(
 
   const handle: WorkbenchEmbedHandle = {
     updateRuntime(next: PlatformRuntimeBindings) {
-      if (destroyed) throw Error('MetricCanvas 工作台实例已销毁，不能再更新运行绑定。');
+      if (destroyed) {
+        throw Error('MetricCanvas 工作台实例已销毁，不能再更新运行绑定。');
+      }
       instance.updateRuntime(next);
     },
     navigate(destination: string, navOptions?: { replaceState?: boolean }) {
-      if (destroyed) return Promise.reject(Error('MetricCanvas 工作台实例已销毁，不能再导航。'));
+      if (destroyed) {
+        return Promise.reject(Error('MetricCanvas 工作台实例已销毁，不能再导航。'));
+      }
       return instance.navigation.navigate(destination, navOptions);
     },
     canLeave() {
-      if (destroyed) return true;
+      if (destroyed) {
+        return true;
+      }
       return instance.navigation.canLeave();
     },
     destroy() {
-      if (teardownPromise) return teardownPromise;
+      if (teardownPromise) {
+        return teardownPromise;
+      }
       destroyed = true;
       mountedContainers.delete(container);
       teardownPromise = (async () => {

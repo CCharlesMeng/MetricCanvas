@@ -8,5 +8,5 @@ export const stubDialogueAdapter: DialogueAdapter = {
     placeholder.textContent = '对话服务尚未接通。';
     element.appendChild(placeholder);
     return () => placeholder.remove();
-  }
+  },
 };

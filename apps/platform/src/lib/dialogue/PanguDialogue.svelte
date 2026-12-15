@@ -1,15 +1,24 @@
 <script lang="ts">
   import ToolAction from '../ToolAction.svelte';
-  import type { DialogueAdapter,DialogueMountContext } from './port';
+  import type { DialogueAdapter, DialogueMountContext } from './port';
   import { attachDialogue } from './lifecycle';
-  let { adapter,context,onCollapse }: { adapter: DialogueAdapter;context?:DialogueMountContext;onCollapse?:()=>void } = $props();
+  let {
+    adapter,
+    context,
+    onCollapse,
+  }: { adapter: DialogueAdapter; context?: DialogueMountContext; onCollapse?: () => void } = $props();
   let container: HTMLDivElement;
   let error = $state('');
   $effect(() => {
     error = '';
-    return attachDialogue(adapter, container, (cause) => {
-      error = cause instanceof Error ? cause.message : String(cause);
-    },context);
+    return attachDialogue(
+      adapter,
+      container,
+      (cause) => {
+        error = cause instanceof Error ? cause.message : String(cause);
+      },
+      context,
+    );
   });
 </script>
 <div class="dialogue" aria-label="盘古对话模块">

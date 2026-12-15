@@ -8,7 +8,9 @@ interface StylesheetEntry {
 const activeStylesheets = new Map<string, StylesheetEntry>();
 
 function waitForLink(link: HTMLLinkElement, href: string): Promise<void> {
-  if (link.sheet) return Promise.resolve();
+  if (link.sheet) {
+    return Promise.resolve();
+  }
   return new Promise<void>((resolve, reject) => {
     const cleanup = () => {
       link.removeEventListener('load', onLoad);
@@ -29,7 +31,9 @@ function waitForLink(link: HTMLLinkElement, href: string): Promise<void> {
 
 function findExistingStylesheet(href: string): HTMLLinkElement | null {
   for (const link of document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')) {
-    if (link.href === href) return link;
+    if (link.href === href) {
+      return link;
+    }
   }
   return null;
 }
@@ -47,7 +51,9 @@ export async function acquireWorkbenchStylesheet(
   moduleUrl: string,
   autoLoad: boolean,
 ): Promise<() => void> {
-  if (stylesheetUrl === false || typeof document === 'undefined') return () => {};
+  if (stylesheetUrl === false || typeof document === 'undefined') {
+    return () => {};
+  }
   let href: string | null;
   if (typeof stylesheetUrl === 'string') {
     href = new URL(stylesheetUrl, document.baseURI).href;
@@ -56,7 +62,9 @@ export async function acquireWorkbenchStylesheet(
   } else {
     href = null;
   }
-  if (!href) return () => {};
+  if (!href) {
+    return () => {};
+  }
 
   let entry = activeStylesheets.get(href);
   if (!entry) {
@@ -70,7 +78,9 @@ export async function acquireWorkbenchStylesheet(
       document.head.appendChild(link);
     }
     const ready = waitForLink(link, href).catch((error) => {
-      if (owned) link.remove();
+      if (owned) {
+        link.remove();
+      }
       activeStylesheets.delete(href);
       throw error;
     });
@@ -88,14 +98,20 @@ export async function acquireWorkbenchStylesheet(
 
   let released = false;
   return () => {
-    if (released) return;
+    if (released) {
+      return;
+    }
     released = true;
     const current = activeStylesheets.get(href);
-    if (!current) return;
+    if (!current) {
+      return;
+    }
     current.refs = Math.max(0, current.refs - 1);
     if (current.refs === 0) {
       activeStylesheets.delete(href);
-      if (current.owned) current.link.remove();
+      if (current.owned) {
+        current.link.remove();
+      }
     }
   };
 }

@@ -1,104 +1,250 @@
-import {preserveNavigationEntry} from '@metriccanvas/engine/ui/navigation';
-import type {PlatformRoutingMode} from './contract';
-import {createMemoryPlatformNavigation,runLeaveGuards,type LeaveGuard,type NavigationOptions} from './memory-navigation';
-import {isPlatformPath,navigationTarget,normalizeRouteBase,platformPath,samePlatformRoute} from './routes';
-export {isPlatformPath,normalizeRouteBase,platformPath} from './routes';
-export type {LeaveGuard,NavigationOptions} from './memory-navigation';
-export interface PlatformNavigationOptions {mode?:PlatformRoutingMode;initialPath?:string}
-function clickNavigationTarget(event:MouseEvent,currentUrl:URL,base:string):URL|undefined{
-  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return undefined;
-  const anchor=(event.target as Element)?.closest<HTMLAnchorElement>('a[href]');
-  if(anchor?.closest('[data-runtime-navigation]'))return undefined;
-  if(!anchor||anchor.hasAttribute('download')||anchor.target&&anchor.target!=='_self')return undefined;
-  const next=new URL(anchor.href,currentUrl);
-  return next.origin===currentUrl.origin&&isPlatformPath(next.pathname,base)?next:undefined;
+import { preserveNavigationEntry } from '@metriccanvas/engine/ui/navigation';
+import type { PlatformRoutingMode } from './contract';
+import {
+  createMemoryPlatformNavigation,
+  runLeaveGuards,
+  type LeaveGuard,
+  type NavigationOptions,
+} from './memory-navigation';
+import {
+  isPlatformPath,
+  navigationTarget,
+  normalizeRouteBase,
+  platformPath,
+  samePlatformRoute,
+} from './routes';
+export { isPlatformPath, normalizeRouteBase, platformPath } from './routes';
+export type { LeaveGuard, NavigationOptions } from './memory-navigation';
+export interface PlatformNavigationOptions {
+  mode?: PlatformRoutingMode;
+  initialPath?: string;
+}
+function clickNavigationTarget(event: MouseEvent, currentUrl: URL, base: string): URL | undefined {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  ) {
+    return undefined;
+  }
+  const anchor = (event.target as Element)?.closest<HTMLAnchorElement>('a[href]');
+  if (anchor?.closest('[data-runtime-navigation]')) {
+    return undefined;
+  }
+  if (!anchor || anchor.hasAttribute('download') || (anchor.target && anchor.target !== '_self')) {
+    return undefined;
+  }
+  const next = new URL(anchor.href, currentUrl);
+  return next.origin === currentUrl.origin && isPlatformPath(next.pathname, base)
+    ? next
+    : undefined;
 }
 /** Own only prefix URLs in browser mode, or keep navigation in-memory without touching window.history. */
-export function createPlatformNavigation(container:HTMLElement,routeBase:string,options?:PlatformNavigationOptions){
-  if(options?.mode==='memory')return createMemoryPlatformNavigation(container,routeBase,options.initialPath);
-  const base=normalizeRouteBase(routeBase);
-  const stateKey='__metriccanvasNavigation';
-  const instance=crypto.randomUUID();
-  let index=0;
-  let url=navigationTarget(new URL(location.href),base);
-  let destroyed=false;
-  let revision=0;
-  let queue:Promise<unknown>=Promise.resolve();
-  let restoration:{href:string;index:number;done:()=>void;promise:Promise<void>}|undefined;
-  const guards=new Map<LeaveGuard,()=>boolean>();
-  const listeners=new Set<(url:URL)=>void>();
-  const state=()=>({...history.state,[stateKey]:{instance,index}});
-  preserveNavigationEntry(()=>history.replaceState(state(),'',url));
-  const canLeave=(destination?:URL)=>runLeaveGuards(guards.keys(),destination);
-  function publish(next:URL){url=next;for(const listener of listeners)listener(new URL(url));}
-  function enqueue(action:(current:()=>boolean)=>Promise<boolean>,options:NavigationOptions={}){
-    const intent=++revision;
-    const current=()=>!destroyed&&intent===revision&&!options.signal?.aborted&&(!options.from||options.from.href===url.href);
-    const result=queue.then(async()=>{
-      if(restoration)await restoration.promise;
-      if(!current())return false;
+export function createPlatformNavigation(
+  container: HTMLElement,
+  routeBase: string,
+  options?: PlatformNavigationOptions,
+) {
+  if (options?.mode === 'memory') {
+    return createMemoryPlatformNavigation(container, routeBase, options.initialPath);
+  }
+  const base = normalizeRouteBase(routeBase);
+  const stateKey = '__metriccanvasNavigation';
+  const instance = crypto.randomUUID();
+  let index = 0;
+  let url = navigationTarget(new URL(location.href), base);
+  let destroyed = false;
+  let revision = 0;
+  let queue: Promise<unknown> = Promise.resolve();
+  let restoration:
+    | { href: string; index: number; done: () => void; promise: Promise<void> }
+    | undefined;
+  const guards = new Map<LeaveGuard, () => boolean>();
+  const listeners = new Set<(url: URL) => void>();
+  const state = () => ({ ...history.state, [stateKey]: { instance, index } });
+  preserveNavigationEntry(() => history.replaceState(state(), '', url));
+  const canLeave = (destination?: URL) => runLeaveGuards(guards.keys(), destination);
+  function publish(next: URL) {
+    url = next;
+    for (const listener of listeners) {
+      listener(new URL(url));
+    }
+  }
+  function enqueue(
+    action: (current: () => boolean) => Promise<boolean>,
+    options: NavigationOptions = {},
+  ) {
+    const intent = ++revision;
+    const current = () =>
+      !destroyed &&
+      intent === revision &&
+      !options.signal?.aborted &&
+      (!options.from || options.from.href === url.href);
+    const result = queue.then(async () => {
+      if (restoration) {
+        await restoration.promise;
+      }
+      if (!current()) {
+        return false;
+      }
       return action(current);
     });
-    queue=result.catch(()=>{});return result;
+    queue = result.catch(() => {});
+    return result;
   }
-  async function navigate(target:string|URL,options:NavigationOptions={}){
-    const input=new URL(target,url);
-    if(input.origin!==url.origin||!isPlatformPath(input.pathname,base)||destroyed||options.signal?.aborted||options.from&&(options.from.href!==url.href||options.from.revision!==revision))return false;
-    const next=navigationTarget(input,base);
-    return enqueue(async current=>{
-      // Even a same-address intent supersedes older requests, without re-running guards.
-      if(next.href===url.href&&location.href===url.href)return false;
-      if(!options.skipLeaveGuard&&!await canLeave(next)||!current())return false;
-      const entry=history.state?.[stateKey];
-      if(entry?.instance===instance)index=entry.index;
-      if(!options.replaceState)index++;
-      history[options.replaceState?'replaceState':'pushState'](state(),'',next);
-      publish(next);return true;
-    },options);
-  }
-  const click=(event:MouseEvent)=>{
-    const next=clickNavigationTarget(event,url,base);
-    if(!next)return;
-    event.preventDefault();void navigate(next).catch(()=>{});
-  };
-  const pop=()=>{
-    if(destroyed)return;
-    const input=new URL(location.href);
-    const entry=history.state?.[stateKey];
-    if(restoration){
-      const expected=input.href===restoration.href&&entry?.instance===instance&&entry.index===restoration.index;
-      restoration.done();restoration=undefined;
-      if(expected)return;
-    }
-    if(!isPlatformPath(input.pathname,base)){revision++;return;}
-    const next=navigationTarget(input,base);
-    const intent=revision+1;
-    void enqueue(async current=>{
-      const sameRoute=next.pathname===url.pathname&&samePlatformRoute(next,url,base);
-      let allowed=sameRoute;
-      if(!sameRoute){try{allowed=await canLeave(next);}catch{ /* Failed protection cancels the history move too. */ }}
-      if(!current()||location.href!==input.href)return false;
-      if(allowed){
-        index=entry?.instance===instance?entry.index:index;
-        // Keep foreign entries foreign; inventing our index would make later history.go offsets wrong.
-        preserveNavigationEntry(()=>history.replaceState(history.state,'',next));publish(next);return true;
-      }
-      if(entry?.instance===instance&&entry.index!==index){
-        let done!:()=>void;const promise=new Promise<void>(resolve=>{done=resolve;});
-        restoration={href:url.href,index,done,promise};
-        history.go(index-entry.index);
-      }else history.replaceState(history.state,'',url);
+  async function navigate(target: string | URL, options: NavigationOptions = {}) {
+    const input = new URL(target, url);
+    if (
+      input.origin !== url.origin ||
+      !isPlatformPath(input.pathname, base) ||
+      destroyed ||
+      options.signal?.aborted ||
+      (options.from && (options.from.href !== url.href || options.from.revision !== revision))
+    ) {
       return false;
-    }).catch(()=>{if(!destroyed&&intent===revision&&location.href===input.href)preserveNavigationEntry(()=>history.replaceState(state(),'',url));});
+    }
+    const next = navigationTarget(input, base);
+    return enqueue(async (current) => {
+      // Even a same-address intent supersedes older requests, without re-running guards.
+      if (next.href === url.href && location.href === url.href) {
+        return false;
+      }
+      if ((!options.skipLeaveGuard && !(await canLeave(next))) || !current()) {
+        return false;
+      }
+      const entry = history.state?.[stateKey];
+      if (entry?.instance === instance) {
+        index = entry.index;
+      }
+      if (!options.replaceState) {
+        index++;
+      }
+      history[options.replaceState ? 'replaceState' : 'pushState'](state(), '', next);
+      publish(next);
+      return true;
+    }, options);
+  }
+  const click = (event: MouseEvent) => {
+    const next = clickNavigationTarget(event, url, base);
+    if (!next) {
+      return;
+    }
+    event.preventDefault();
+    void navigate(next).catch(() => {});
   };
-  const unload=(event:BeforeUnloadEvent)=>{if([...guards.values()].some(dirty=>dirty())){event.preventDefault();event.returnValue='';}};
-  container.addEventListener('click',click);window.addEventListener('popstate',pop);window.addEventListener('beforeunload',unload);
-  return {base,resolve:(path:string,params?:{pageId:string})=>platformPath(base,path,params),navigate,canLeave,
-    replaceSearch(search:string){if(destroyed)return;const next=new URL(url);next.search=search;url=next;revision++;history.replaceState(state(),'',next);},
-    current:()=>new URL(url),checkpoint:()=>({href:url.href,revision}),
-    subscribe(listener:(url:URL)=>void){listeners.add(listener);listener(new URL(url));return()=>{listeners.delete(listener);};},
-    registerGuard(guard:LeaveGuard,dirty:()=>boolean=()=>true){guards.set(guard,dirty);return()=>{guards.delete(guard);};},
-    destroy(){destroyed=true;revision++;restoration?.done();restoration=undefined;container.removeEventListener('click',click);window.removeEventListener('popstate',pop);window.removeEventListener('beforeunload',unload);listeners.clear();guards.clear();}
+  const pop = () => {
+    if (destroyed) {
+      return;
+    }
+    const input = new URL(location.href);
+    const entry = history.state?.[stateKey];
+    if (restoration) {
+      const expected =
+        input.href === restoration.href &&
+        entry?.instance === instance &&
+        entry.index === restoration.index;
+      restoration.done();
+      restoration = undefined;
+      if (expected) {
+        return;
+      }
+    }
+    if (!isPlatformPath(input.pathname, base)) {
+      revision++;
+      return;
+    }
+    const next = navigationTarget(input, base);
+    const intent = revision + 1;
+    void enqueue(async (current) => {
+      const sameRoute = next.pathname === url.pathname && samePlatformRoute(next, url, base);
+      let allowed = sameRoute;
+      if (!sameRoute) {
+        try {
+          allowed = await canLeave(next);
+        } catch {
+          /* Failed protection cancels the history move too. */
+        }
+      }
+      if (!current() || location.href !== input.href) {
+        return false;
+      }
+      if (allowed) {
+        index = entry?.instance === instance ? entry.index : index;
+        // Keep foreign entries foreign; inventing our index would make later history.go offsets wrong.
+        preserveNavigationEntry(() => history.replaceState(history.state, '', next));
+        publish(next);
+        return true;
+      }
+      if (entry?.instance === instance && entry.index !== index) {
+        let done!: () => void;
+        const promise = new Promise<void>((resolve) => {
+          done = resolve;
+        });
+        restoration = { href: url.href, index, done, promise };
+        history.go(index - entry.index);
+      } else {
+        history.replaceState(history.state, '', url);
+      }
+      return false;
+    }).catch(() => {
+      if (!destroyed && intent === revision && location.href === input.href) {
+        preserveNavigationEntry(() => history.replaceState(state(), '', url));
+      }
+    });
+  };
+  const unload = (event: BeforeUnloadEvent) => {
+    if ([...guards.values()].some((dirty) => dirty())) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  };
+  container.addEventListener('click', click);
+  window.addEventListener('popstate', pop);
+  window.addEventListener('beforeunload', unload);
+  return {
+    base,
+    resolve: (path: string, params?: { pageId: string }) => platformPath(base, path, params),
+    navigate,
+    canLeave,
+    replaceSearch(search: string) {
+      if (destroyed) {
+        return;
+      }
+      const next = new URL(url);
+      next.search = search;
+      url = next;
+      revision++;
+      history.replaceState(state(), '', next);
+    },
+    current: () => new URL(url),
+    checkpoint: () => ({ href: url.href, revision }),
+    subscribe(listener: (url: URL) => void) {
+      listeners.add(listener);
+      listener(new URL(url));
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    registerGuard(guard: LeaveGuard, dirty: () => boolean = () => true) {
+      guards.set(guard, dirty);
+      return () => {
+        guards.delete(guard);
+      };
+    },
+    destroy() {
+      destroyed = true;
+      revision++;
+      restoration?.done();
+      restoration = undefined;
+      container.removeEventListener('click', click);
+      window.removeEventListener('popstate', pop);
+      window.removeEventListener('beforeunload', unload);
+      listeners.clear();
+      guards.clear();
+    },
   };
 }
-export type PlatformNavigation=ReturnType<typeof createPlatformNavigation>;
+export type PlatformNavigation = ReturnType<typeof createPlatformNavigation>;
