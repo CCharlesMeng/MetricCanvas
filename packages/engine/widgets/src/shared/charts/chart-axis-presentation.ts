@@ -179,8 +179,16 @@ function yoyAxisText(value: number, locale: string): string {
   return rounded > 0 && text !== '0' ? `+${text}` : text;
 }
 
+type NumericAxisPresentation = {
+  name: string | undefined;
+  nameLocation: 'end';
+  nameRotate: number;
+  nameGap: number;
+  axisLabel: { formatter: (value: number) => string };
+};
+
 /** Percent units follow each tick; other units belong to the axis heading. */
-export function numericAxisPresentation(fields: AxisField[], locale?: string) {
+export function numericAxisPresentation(fields: AxisField[], locale?: string): NumericAxisPresentation {
   const activeLocale = currentWidgetLocale(locale);
   const english = isEnglishLocale(activeLocale);
   const format = sharedFormat(fields);

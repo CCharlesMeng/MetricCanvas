@@ -124,7 +124,7 @@ export function tableGeometry(
     };
   }
   start(enabled);
-  return { update: start, destroy: () => dispose?.() };
+  return { update: start, destroy: (): void | undefined => dispose?.() };
 }
 
 function rowsOf(table: Element): NodeListOf<HTMLElement> {

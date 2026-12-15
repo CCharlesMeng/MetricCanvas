@@ -2,6 +2,7 @@ import { resolveComponentValue, type ResolvedComponentValue } from '../../shared
 import {
   copyFieldFallback,
   type CategoryBreakdownProps,
+  type ColorRule,
   type FieldValue,
   type PieChartProps,
   type ResolvedFieldDefinition,
@@ -34,7 +35,7 @@ export function pieRows(data: MainDataSlots, props: PieChartProps): Row[] {
 
 function categoryOrderedRows(rows: Row[], data: MainDataSlots, props: PieChartProps): Row[] {
   const category = resolveField(props.categoryField, data);
-  const order = new Map(props.categoryOrder!.map((value, index) => [JSON.stringify(value), index]));
+  const order = new Map(props.categoryOrder!.map((value, index): [string, number] => [JSON.stringify(value), index]));
   const rank = (row: Row): number =>
     order.get(JSON.stringify(rowFieldRawValue(row, category.field))) ?? order.size;
   return rows.sort((a, b): number => rank(a) - rank(b));
@@ -140,8 +141,20 @@ function projectLegendRow(
   return projected;
 }
 
+type LegendColumnPresentation = {
+  unit: LegendColumn['unit'];
+  align: LegendColumn['align'];
+  colorRule?: ColorRule;
+};
+
+type PieLegendData = {
+  data: MainDataSlots;
+  props: CategoryBreakdownProps;
+  columnPresentation: LegendColumnPresentation[] | undefined;
+};
+
 /** Reuse the existing borderless table, with private projection fields closed inside this view. */
-export function pieLegendData(data: MainDataSlots, props: PieChartProps) {
+export function pieLegendData(data: MainDataSlots, props: PieChartProps): PieLegendData {
   const category = resolveField(props.categoryField, data);
   const value = resolveComponentValue(props, data, props.emptyBehavior);
   const rows = pieRows(data, props);
@@ -187,7 +200,7 @@ export function pieLegendData(data: MainDataSlots, props: PieChartProps) {
       },
     })),
   };
-  const columnPresentation = props.legend?.columns.map((column) => ({
+  const columnPresentation = props.legend?.columns.map((column): LegendColumnPresentation => ({
     unit: column.unit,
     align: column.align,
     ...('field' in column && column.colorRule ? { colorRule: column.colorRule } : {}),

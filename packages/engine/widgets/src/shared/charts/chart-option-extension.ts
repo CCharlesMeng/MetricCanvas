@@ -27,7 +27,7 @@ export function copyChartOption<T>(value: T): T {
     return value;
   }
   return Object.fromEntries(
-    Object.entries(value).map(([key, child]) => [key, copyChartOption(child)]),
+    Object.entries(value).map(([key, child]): [string, unknown] => [key, copyChartOption(child)]),
   ) as T;
 }
 

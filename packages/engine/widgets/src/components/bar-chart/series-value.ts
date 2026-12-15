@@ -1,6 +1,6 @@
 import type { BarChartProps } from '@metriccanvas/page/internal';
 import type { MainDataSlots } from '../../shared/component-data';
-import { resolveComponentValue } from '../../shared/component-value';
+import { resolveComponentValue, type ResolvedComponentValue } from '../../shared/component-value';
 import { finiteNumber } from '../../shared/formatting/value-format';
 
 function arithmeticMean(values: Array<number | undefined>): number | null {
@@ -24,7 +24,7 @@ export function resolveBarSeriesValue(
   series: BarChartProps['series'][number],
   data: MainDataSlots,
   emptyBehavior?: BarChartProps['emptyBehavior'],
-) {
+): ResolvedComponentValue {
   const field = resolveComponentValue(series, data, emptyBehavior);
   if (!('aggregate' in series) || series.aggregate !== 'avg') {
     return field;

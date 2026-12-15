@@ -78,13 +78,28 @@ export function formatChartNumber(
 
 type AxisFormat = ValueFormat | AxisField | undefined;
 
+type NumericAxis = ReturnType<typeof numericAxisPresentation>;
+type ValueAxis = Omit<NumericAxis, 'axisLabel'> & {
+  type: 'value';
+  axisLabel: NumericAxis['axisLabel'] | { show: boolean };
+  axisTick?: { show: boolean };
+  axisLine?: { show: boolean };
+  nameTextStyle: { align: 'right'; padding: number[] };
+};
+
+type SecondaryAxis = {
+  nameTextStyle: { align: 'left'; padding: number[] };
+  alignTicks: boolean;
+  splitLine: { show: boolean };
+};
+
 /** 双轴:第二个及之后的指标走右轴;单轴时只留左轴 */
 export function dualOrSingleAxis(
   dualAxis: boolean | undefined,
   metricCount: number,
   hideAxis = false,
   formats: AxisFormat[] = [],
-) {
+): ValueAxis | ValueAxis[] {
   if (dualAxis && metricCount > 1) {
     return [
       formattedValueAxis(formats.slice(0, 1), hideAxis),
@@ -95,7 +110,7 @@ export function dualOrSingleAxis(
 }
 
 /** 副数值轴跟随主轴刻度，只由主轴绘制网格线。保留轴格式与单位。 */
-export function alignedSecondaryAxis<T extends object>(axis: T) {
+export function alignedSecondaryAxis<T extends object>(axis: T): T & SecondaryAxis {
   return {
     ...axis,
     nameTextStyle: { align: 'left' as const, padding: [0, 0, 0, 8] },
@@ -105,7 +120,7 @@ export function alignedSecondaryAxis<T extends object>(axis: T) {
 }
 
 /** All numeric chart branches share the same format consensus and hidden-axis policy. */
-export function formattedValueAxis(group: AxisFormat[], hideAxis = false) {
+export function formattedValueAxis(group: AxisFormat[], hideAxis = false): ValueAxis {
   // One axis has one scale. Mixed formats use basic two-decimal ticks rather than choosing
   // the first series' unit for unrelated values on that axis.
   const fields = group.map((item): AxisField =>
@@ -140,8 +155,18 @@ export function formatterValue(value: unknown): string | number | null | undefin
     : undefined;
 }
 
+type WindowAxis = { yAxisIndex: number; xAxisIndex?: undefined } | { xAxisIndex: number; yAxisIndex?: undefined };
+type WindowSlider = { type: 'slider' } & ({ right: number; width: number } | { bottom: number; height: number });
+type WindowControl = WindowAxis & (WindowSlider | { type: 'inside' }) & {
+  startValue: number;
+  endValue: number;
+  filterMode: 'none';
+};
+
+type CategoryWindow = { dataZoom?: undefined } | { dataZoom: WindowControl[] };
+
 /** Window categories without discarding any result rows. */
-export function categoryWindow(count: number, horizontal = false) {
+export function categoryWindow(count: number, horizontal = false): CategoryWindow {
   if (count <= 20) {
     return {};
   }

@@ -581,7 +581,9 @@ function valueLabelFormatter(
   };
 }
 
-function floatingLabelLayout({ text }: LabelLayoutOptionCallbackParams) {
+function floatingLabelLayout({
+  text,
+}: LabelLayoutOptionCallbackParams): { moveOverlap: 'shiftX' } | { moveOverlap?: undefined } {
   return isFloatingLabel(text) ? { moveOverlap: 'shiftX' as const } : {};
 }
 

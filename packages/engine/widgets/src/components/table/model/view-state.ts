@@ -27,7 +27,7 @@ export interface TableViewState {
 
 /** 声明排序完整进入初始视图;是否可点击排序只影响组件交互,不改变查询语义。 */
 export function initialTableSort(orderBy: readonly TableSortRule[] | undefined): TableSortRule[] {
-  return (orderBy ?? []).map((rule) => ({ ...rule }));
+  return (orderBy ?? []).map((rule): { field: string; direction: 'asc' | 'desc' } => ({ ...rule }));
 }
 
 /** select、完整日期范围和清空可立即写入查询;单端日期范围仅用于界面回显。 */

@@ -54,10 +54,10 @@ export function alignTableRows(data: NamedDataSlots, rowKey?: string): AlignedTa
   const mainRows = data.main?.snapshot.rows ?? [];
   const slotEntries = Object.entries(data);
   if (!rowKey) {
-    return mainRows.map((main, index) => ({
+    return mainRows.map((main, index): { main: Row; bySlot: { [k: string]: Row | undefined } } => ({
       main,
       bySlot: Object.fromEntries(
-        slotEntries.map(([slot, value]) => [slot, value?.snapshot.rows[index]]),
+        slotEntries.map(([slot, value]): [string, Row | undefined] => [slot, value?.snapshot.rows[index]]),
       ),
     }));
   }
@@ -77,12 +77,12 @@ export function alignTableRows(data: NamedDataSlots, rowKey?: string): AlignedTa
     indexes.set(slot, rows);
   }
 
-  return mainRows.map((main) => {
+  return mainRows.map((main): { main: Row; bySlot: { [k: string]: Row | undefined } } => {
     const key = main[rowKey];
     return {
       main,
       bySlot: Object.fromEntries(
-        slotEntries.map(([slot]) => {
+        slotEntries.map(([slot]): [string, Row | undefined] => {
           if (slot === 'main') {
             return [slot, main];
           }

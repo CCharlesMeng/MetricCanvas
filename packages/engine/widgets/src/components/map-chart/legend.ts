@@ -46,7 +46,7 @@ export function mapLegendLevels(
 ): MapLegendLevel[] {
   const ascending = [...bands].sort((left, right): number => left.from - right.from);
   const descending = ascending
-    .map((band, index) => {
+    .map((band, index): { to?: number | undefined; label: string; from: number } => {
       const upper = ascending[index + 1]?.from;
       return {
         label: band.label,

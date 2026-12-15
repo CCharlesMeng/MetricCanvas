@@ -18,6 +18,8 @@ import { numericScale } from './numeric-scale';
 export type ValuePolarity = 'positive' | 'negative' | 'neutral';
 type SignedNumberFormat = Extract<ValueFormat, `number${string}-signed`>;
 
+type SignedPresentation = { text: string; polarity: ValuePolarity };
+
 export const DEFAULT_NULL_TEXT = '—';
 export interface ValueFormatContext {
   unit?: string;
@@ -168,7 +170,7 @@ export function valuePolarity(value: FieldValue | undefined, format?: ValueForma
 }
 
 /** 同比先按两位小数舍入，再乘100；最后的整数格式消除二进制乘法尾数。 */
-function yoyPresentation(value: number, unit = 'P') {
+function yoyPresentation(value: number, unit = 'P'): { text: string; polarity: ValuePolarity } {
   const rounded = signedNumberPresentation(value, 'number-2-ungrouped-signed');
   const magnitude = formatNumber(Number(rounded.text) * 100, 0);
   return {
@@ -184,7 +186,10 @@ export function isSignedNumberFormat(
 }
 
 /** 文本与方向共用同一次舍入，负零及舍入到零均无符号。 */
-function signedNumberPresentation(value: number, format: SignedNumberFormat) {
+function signedNumberPresentation(
+  value: number,
+  format: SignedNumberFormat,
+): { text: string; polarity: ValuePolarity } {
   const magnitude = basicNumberText(Math.abs(value), basicNumberFormat(format)!);
   let polarity: ValuePolarity = 'neutral';
   if (Number(magnitude.replaceAll(',', '')) !== 0) {

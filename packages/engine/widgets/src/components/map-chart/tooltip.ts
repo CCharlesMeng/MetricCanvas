@@ -32,7 +32,7 @@ export function mapTooltipRows(
   locale?: string,
 ): MapTooltipRow[] {
   const activeLocale = currentWidgetLocale(locale);
-  return fields.map((entry) => ({
+  return fields.map((entry): { label: string; value: string } => ({
     label: entry.label,
     value: formatChartNumber(
       entry.read ? entry.read(row) : row?.[entry.field ?? ''],

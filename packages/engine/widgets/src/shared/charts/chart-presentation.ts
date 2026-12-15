@@ -10,7 +10,36 @@ import { finiteNumber } from '../formatting/value-format';
 import { CHART_FONT_FAMILY, formatChartNumber, formatterValue } from './chart-option';
 import { format } from './echarts-runtime';
 
-export function categoryLabelOption(labels?: CategoryLabels, showValues = false) {
+type CategoryAxisLabel = {
+  margin?: number;
+  rotate?: number;
+  interval?: number;
+  hideOverlap?: boolean;
+  showMinLabel?: boolean;
+  showMaxLabel?: boolean;
+};
+
+type PointValueLabel = {
+  show: boolean;
+  position: 'top';
+  distance: number;
+  color: string;
+  fontSize: number;
+  formatter: (params: unknown) => string;
+};
+
+type ValueLabelPosition = {
+  hideOverlap: boolean;
+  verticalAlign: 'middle';
+  align: 'center';
+  x: number;
+  y: number;
+};
+
+export function categoryLabelOption(
+  labels?: CategoryLabels,
+  showValues = false,
+): { axisLabel?: undefined } | { axisLabel: CategoryAxisLabel } {
   if (!labels && !showValues) {
     return {};
   }
@@ -31,7 +60,7 @@ export function pointValueLabel(
   unit?: string,
   displayUnit?: string,
   locale?: string,
-) {
+): PointValueLabel {
   const activeLocale = currentWidgetLocale(locale);
   return {
     show: true,
@@ -55,11 +84,11 @@ export function valueLabelLayout(
   values: Array<number | null | undefined>,
   line = false,
   horizontal = false,
-) {
+): typeof VALUE_LABEL_LAYOUT | ((params: LabelLayoutOptionCallbackParams) => ValueLabelPosition) {
   if (values.length <= 20 || horizontal) {
     return VALUE_LABEL_LAYOUT;
   }
-  return (params: LabelLayoutOptionCallbackParams) => {
+  return (params: LabelLayoutOptionCallbackParams): ValueLabelPosition => {
     const below = !line && (values[params.dataIndex ?? 0] ?? 0) < 0;
     return {
       hideOverlap: false,
@@ -198,8 +227,14 @@ function textWidth(text: string): number {
 }
 
 /** A horizontal value-axis name extends past the grid even in the normal category window. */
-function numericXAxisSpace(option: EChartsOption, grid: GridComponentOption, width: number) {
-  const names = array(option.xAxis).filter((axis): string | false | undefined => axis.type !== 'category' && axis.name);
+function numericXAxisSpace(
+  option: EChartsOption,
+  grid: GridComponentOption,
+  width: number,
+): { right?: undefined } | { right: number } {
+  const names = array(option.xAxis).filter(
+    (axis): string | false | undefined => axis.type !== 'category' && axis.name,
+  );
   if (!names.length) {
     return {};
   }

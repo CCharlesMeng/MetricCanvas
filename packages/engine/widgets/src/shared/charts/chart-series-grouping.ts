@@ -79,7 +79,7 @@ export function groupChartRows(
     });
   }
 
-  const series: GroupedChartSeriesItem[] = seriesNames.map((name, sIdx) => ({
+  const series: GroupedChartSeriesItem[] = seriesNames.map((name, sIdx): GroupedChartSeriesItem => ({
     name,
     rows: categories.map((_, xIdx): Row | undefined => cells.get(`${sIdx}:${xIdx}`)),
   }));

@@ -66,7 +66,10 @@ export function chartTooltip(
   const activeLocale = currentWidgetLocale(locale);
   const base: TooltipComponentOption = { trigger: 'axis', confine: true, ...options };
   const renderMode = (advancedTooltip as { renderMode?: unknown } | null | undefined)?.renderMode;
-  if (renderMode === 'richText' || !entries.some((entry) => entry.series.tooltip)) {
+  if (
+    renderMode === 'richText' ||
+    !entries.some((entry): { colorRule: ColorRule } | undefined => entry.series.tooltip)
+  ) {
     return base;
   }
   return {
