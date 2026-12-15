@@ -3,9 +3,13 @@
   import type { DataGatewayResult, RuntimeDataGateway } from '@metriccanvas/engine';
   import fullDocument from '../../../../../../pages/capabilities/table/table-joins-union-and-recovery.json';
   import type { EffectiveQuery, PageSection, TableColumnNode } from '@metriccanvas/page/internal';
-  const baseSection = structuredClone(
-    fullDocument.sections.find((section): boolean => section.id === 'paged-join-progressive')!,
-  ) as unknown as PageSection;
+  const sourceSection = fullDocument.sections.find(
+    (section): boolean => section.id === 'paged-join-progressive',
+  );
+  if (!sourceSection) {
+    throw new Error('列筛选演示缺少分页关联分区');
+  }
+  const baseSection = structuredClone(sourceSection) as unknown as PageSection;
   const tableComponent = baseSection.components.find(
     (component): boolean => component.id === 'pjp-projects-table',
   );

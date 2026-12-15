@@ -10,13 +10,14 @@ import type {
 } from '@metriccanvas/engine';
 import { parsePage } from '@metriccanvas/page';
 import {
+  dqeDimensionConditions,
+  dqeRecord,
   isQueryDataSource,
   type EffectiveQuery,
   type QueryDataSource,
 } from '@metriccanvas/page/internal';
 import document from './partner-health-union-null-probe.json';
 import mock from './mock.json';
-import { dqeDimensionConditions, dqeRecord } from '../../../../packages/page/src/query/dqe-object';
 import {
   organizationDimensionValues,
   organizationFilterCandidates,
@@ -139,7 +140,7 @@ export function createPartnerHealthUnionPreview(state = 'ready'): {
       if (!source || !isQueryDataSource(source)) {
         throw new Error('Mock 查询源未配置');
       }
-      const prefix = id.replace(/-(region|representative|overview)$/, '');
+      const prefix = id.replace(/-(?:region|representative|overview)$/, '');
       const organizationFixtures = id.endsWith('-representative')
         ? representativeFixtures
         : fixtures;

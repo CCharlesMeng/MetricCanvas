@@ -32,6 +32,12 @@ export function rejectionRows(count = 1205): Row[] {
     };
   });
 }
+function mappedField(query: EffectiveQuery, queryField: string): string | undefined {
+  return Object.entries(query.fieldMappings).find(
+    ([, field]): boolean => 'queryField' in field && field.queryField === queryField,
+  )?.[0];
+}
+
 function valuesForQuery(query: EffectiveQuery, source: Row[]): Row[] {
   let rows = source;
   for (const predicate of query.filterValues) {
@@ -42,9 +48,7 @@ function valuesForQuery(query: EffectiveQuery, source: Row[]): Row[] {
     if (predicate.target !== 'dimension') {
       continue;
     }
-    const field = Object.entries(query.fieldMappings).find(
-      ([, field]): boolean => 'queryField' in field && field.queryField === predicate.queryField,
-    )?.[0];
+    const field = mappedField(query, predicate.queryField);
     if (field) {
       rows = rows.filter((row): boolean => predicate.values.includes(row[field] as string));
     } else if (predicate.queryField === 'region_dept_code') {
@@ -90,12 +94,13 @@ export function createRejectionPreview(options: RejectionPreviewOptions = {}): {
       if (query.sort) {
         rows = sortTableRows(
           rows,
-          query.sort.map((rule): { field: string; direction: 'asc' | 'desc' } => ({
-            field: Object.entries(query.fieldMappings).find(
-              ([, field]): boolean => 'queryField' in field && field.queryField === rule.queryField,
-            )![0],
-            direction: rule.direction,
-          })),
+          query.sort.map((rule): { field: string; direction: 'asc' | 'desc' } => {
+            const field = mappedField(query, rule.queryField);
+            if (field === undefined) {
+              throw new Error(`合成排序缺少字段映射 ${rule.queryField}`);
+            }
+            return { field, direction: rule.direction };
+          }),
         );
       }
       const totalCount = rows.length;

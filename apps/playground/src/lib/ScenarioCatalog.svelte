@@ -39,6 +39,14 @@
   const query = $derived(page.url.searchParams.get('q') ?? '');
   $effect((): void => rememberDirectoryHref(page.url.pathname + page.url.search));
 
+  function scenePage(pages: PlaygroundPageEntry[], id: string): PlaygroundPageEntry {
+    const entry = pages.find((item): boolean => item.id === id);
+    if (!entry) {
+      throw new Error(`场景引用了未登记的页面 ${id}`);
+    }
+    return entry;
+  }
+
   function setQuery(value: string): void {
     const url = new URL(page.url);
     if (value) {
@@ -69,12 +77,15 @@
     void goto(target, { noScroll: true });
   }
   function selectDataExample(
-    feature: FeatureView,
+    feature: FeatureView | undefined,
     available: Scene[],
     pages: PlaygroundPageEntry[],
     id: string,
     search?: string,
   ): void {
+    if (!feature) {
+      throw new Error('场景缺少对应的数据功能');
+    }
     const example = featureExamples(feature, available, pages).find((item): boolean => item.entry.id === id);
     if (!example) {
       return;
@@ -131,7 +142,7 @@
           {#if location.invalid}<p role="status">原目录已失效，已显示可用目录。</p>{/if}
           {#if selected.scene && selected.example}
             {@const scene = selected.scene}
-            {@const entry = pages.find((item): boolean => item.id === selected.example)!}
+            {@const entry = scenePage(pages, selected.example)}
             {#if location.dimension !== 'data' && ((page.url.searchParams.has('scene') && page.url.searchParams.get('scene') !== scene.id) || (page.url.searchParams.has('example') && page.url.searchParams.get('example') !== entry.id))}
               <p role="status">原场景或变体已失效，已显示当前目录的可用演示。</p>
             {/if}
@@ -150,7 +161,7 @@
                 value={entry.id}
                 options={scene.pages.map((id): { value: string; label: string } => ({
                   value: id,
-                  label: pages.find((item): boolean => item.id === id)!.title,
+                  label: scenePage(pages, id).title,
                 }))}
                 onchange={(value): void => selectExample(scene, value)}
               /></div>
@@ -163,7 +174,7 @@
               runtimeSearch={page.url.searchParams.get('example') === entry.id ? page.url.searchParams.get('exampleSearch') ?? undefined : undefined}
               onexample={(id, search): void =>
                 location.dimension === 'data'
-                  ? selectDataExample(dataSelected.feature!, available, pages, id, search)
+                  ? selectDataExample(dataSelected.feature, available, pages, id, search)
                   : selectExample(scene, id, search)}
               focus={location.dimension === 'components' ? location.topic.id : ''}
             />{/key}

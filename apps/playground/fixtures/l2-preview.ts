@@ -281,8 +281,11 @@ function buildNavigationTargetGateway(opts: L2PreviewOptions): RuntimeDataGatewa
       {
         match: (req): boolean => req.filterId === 'region',
         async handle(req, o): Promise<FilterCandidatesResult> {
+          if (!controls.fetchFilterCandidates) {
+            throw new Error('页头演示数据网关缺少筛选候选能力');
+          }
           const [fromControls, fromPriority] = await Promise.all([
-            controls.fetchFilterCandidates!(req, o),
+            controls.fetchFilterCandidates(req, o),
             priority.fetchFilterCandidates(req, o),
           ]);
           return {

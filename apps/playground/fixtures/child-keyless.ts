@@ -39,6 +39,14 @@ const records = fixture.children.map(
   }),
 );
 records.splice(1, 0, { ...records[0], amount: 999 });
+function parentRegion(office: string): string {
+  const region = parentOf.get(office);
+  if (region === undefined) {
+    throw new Error(`合成代表处未关联地区部 ${office}`);
+  }
+  return region;
+}
+
 function values(query: EffectiveQuery, field: string): ReadonlyArray<string | number> {
   const input = query.filterValues.find(
     (value): boolean => value.target === 'dimension' && value.queryField === field,
@@ -51,12 +59,13 @@ function childRows(query: EffectiveQuery): typeof records {
   if (!region.length) {
     throw Error('子查询必须绑定父行');
   }
-  let rows = records.filter((row): boolean => region.includes(parentOf.get(row['office-id'])!));
+  let rows = records.filter((row): boolean => region.includes(parentRegion(row['office-id'])));
   if (office.length) {
     rows = rows.filter((row): boolean => office.includes(row['office-id']));
   }
-  if (query.search) {
-    rows = rows.filter((row): boolean => row['office-name'].includes(query.search!.query));
+  const search = query.search;
+  if (search) {
+    rows = rows.filter((row): boolean => row['office-name'].includes(search.query));
   }
   const sort = query.sort?.[0];
   const fields: Record<string, keyof (typeof records)[number]> = {
@@ -163,7 +172,7 @@ export function createKeylessChildPreview(): {
                 level: 'office',
                 value: row.h_office,
                 label: row.h_office_name,
-                parent: { level: 'region-dept', value: parentOf.get(row.h_office)! },
+                parent: { level: 'region-dept', value: parentRegion(row.h_office) },
               }),
             ),
           ],

@@ -59,10 +59,12 @@ export function organizePageDirectory(pages: PlaygroundPageEntry[]): PageGroup[]
   const groups = new Map<string, PageGroup>();
   for (const page of pages) {
     const path = pageFolder(page);
-    if (!groups.has(path)) {
-      groups.set(path, { id: path, title: folderTitle(path), pages: [] });
+    let group = groups.get(path);
+    if (!group) {
+      group = { id: path, title: folderTitle(path), pages: [] };
+      groups.set(path, group);
     }
-    groups.get(path)!.pages.push(page);
+    group.pages.push(page);
   }
   return [...groups.values()]
     .sort((a, b): number => a.id.localeCompare(b.id, 'zh-CN'))

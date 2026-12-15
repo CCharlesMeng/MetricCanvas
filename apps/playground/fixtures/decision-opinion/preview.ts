@@ -1,6 +1,6 @@
 import { withAbortSignals } from '@metriccanvas/engine';
 import type { ColumnCandidatesResponse } from '../gateway-types';
-import { effectiveDqeItem } from '../../../../packages/data-execution/src/dqe/dqe';
+import { effectiveDqeItem } from '@metriccanvas/engine/dqe';
 import { dqeDefaultSort } from '@metriccanvas/page/internal';
 import type { DataGateway, DataGatewayResult } from '@metriccanvas/engine';
 import type { EffectiveQuery } from '@metriccanvas/page/internal';
@@ -129,7 +129,10 @@ export function createDecisionOpinionPreview(options: PreviewOptions = {}): {
             signal.throwIfAborted();
             pages.set(key, structuredClone(result));
             if (pages.size > 8) {
-              pages.delete(pages.keys().next().value!);
+              const oldest = pages.keys().next();
+              if (!oldest.done) {
+                pages.delete(oldest.value);
+              }
             }
             return result;
           } catch (cause) {

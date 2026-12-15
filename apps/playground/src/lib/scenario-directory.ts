@@ -166,7 +166,12 @@ export function sceneHomeHref(scene: Scene): string {
 
 export function sceneBreadcrumb(scene: Scene): string {
   const [dimension, topic] = scene.owner.split('/') as [Dimension, string];
-  return `${dimensions.find((item): boolean => item.value === dimension)!.label} › ${directoryTopics(dimension).find((item): boolean => item.id === topic)!.title} › ${scene.title}`;
+  const category = dimensions.find((item): boolean => item.value === dimension);
+  const entry = directoryTopics(dimension).find((item): boolean => item.id === topic);
+  if (!category || !entry) {
+    throw new Error(`场景所属目录不存在 ${scene.owner}`);
+  }
+  return `${category.label} › ${entry.title} › ${scene.title}`;
 }
 
 export function resolveScene(
@@ -185,10 +190,16 @@ export function sceneRelations(
   exampleSearch?: string,
 ): Array<{ title: string; href: string }> {
   return [
-    ...scene.components.map((id): { title: string; href: string } => ({
-      title: playgroundComponents.find((item): boolean => item.type === id)!.label,
-      href: catalogHref('components', id, scene.id, pageId, exampleSearch),
-    })),
+    ...scene.components.map((id): { title: string; href: string } => {
+      const component = playgroundComponents.find((item): boolean => item.type === id);
+      if (!component) {
+        throw new Error(`场景引用了未登记的组件 ${id}`);
+      }
+      return {
+        title: component.label,
+        href: catalogHref('components', id, scene.id, pageId, exampleSearch),
+      };
+    }),
     ...dataFeatures
       .filter((feature): boolean =>
         feature.examples.some(

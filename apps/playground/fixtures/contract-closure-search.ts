@@ -1,7 +1,7 @@
 // Local diagnostic preview only. All business rows are synthetic.
 import type { DataGateway, DataGatewayResult } from '@metriccanvas/engine';
 import type { ColumnCandidatesResponse } from './gateway-types';
-import { dqeDefaultSort, type EffectiveQuery, type Row } from '../../../packages/page/src/internal';
+import { dqeDefaultSort, type EffectiveQuery, type Row } from '@metriccanvas/page/internal';
 import { sortTableRows, localColumnCandidates } from '../../../packages/data-execution/src/runtime';
 
 type RawRow = Record<string, string | number>;

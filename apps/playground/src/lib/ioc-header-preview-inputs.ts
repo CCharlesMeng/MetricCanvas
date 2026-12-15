@@ -133,8 +133,8 @@ function calendarCandidates(request: FilterCandidatesRequest): FilterCandidatesR
   const window = request.calendarWindow;
   if (
     !window ||
-    !/^\d{4}-(0[1-9]|1[0-2])$/.test(window.from) ||
-    !/^\d{4}-(0[1-9]|1[0-2])$/.test(window.to)
+    !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(window.from) ||
+    !/^\d{4}-(?:0[1-9]|1[0-2])$/.test(window.to)
   ) {
     return { kind: 'unconfigured' };
   }

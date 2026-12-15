@@ -1,4 +1,4 @@
-import { effectiveDqeItem } from '../../../../packages/data-execution/src/dqe/dqe';
+import { effectiveDqeItem } from '@metriccanvas/engine/dqe';
 import { dqeDefaultSort } from '@metriccanvas/page/internal';
 import type { DataGatewayResult, DataGateway } from '@metriccanvas/engine';
 import type { ColumnCandidatesResponse } from '../gateway-types';
