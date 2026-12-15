@@ -1,7 +1,7 @@
 {
-  "sourceCommit": "2a1fb844e42aa1aaca919f51e6f21b4c24f4dc42",
+  "sourceCommit": "99c4ca27341f7a57ad0bb8a07de3136550f58d1f",
   "snapshot": "HEAD",
-  "inventorySha256": "579d3fabaf97eba59e15fd68ece33c379cb9de30194115e20dd421b79b7e3844",
+  "inventorySha256": "d2745ff386de7390113b04daaca47c66aae3b3c8bf1fdf1275725c32bb76f45c",
   "analyzers": {
     "typescript": "metriccanvas-ts-ast/1",
     "typescriptVersion": "5.9.3",
@@ -560,8 +560,8 @@
       "file": "tools/design-facts/src/extract.ts",
       "language": "typescript-javascript",
       "qualifiedName": "extractDesignFacts",
-      "line": 179,
-      "selfCC": 41
+      "line": 211,
+      "selfCC": 34
     },
     {
       "file": "tools/design-facts/src/html-scan.ts",
@@ -630,8 +630,8 @@
       "file": "tools/dqe-sim/src/multi-query-table.ts",
       "language": "typescript-javascript",
       "qualifiedName": "executeMultiQueryTable",
-      "line": 12,
-      "selfCC": 47
+      "line": 52,
+      "selfCC": 38
     },
     {
       "file": "tools/dqe-sim/src/query-result-where.ts",
@@ -714,15 +714,6 @@
       "selfCC": 4,
       "subtreeCC": 67,
       "nestedFunctions": 17
-    },
-    {
-      "file": "tools/dqe-sim/src/multi-query-table.ts",
-      "language": "typescript-javascript",
-      "qualifiedName": "executeMultiQueryTable",
-      "line": 12,
-      "selfCC": 47,
-      "subtreeCC": 50,
-      "nestedFunctions": 12
     },
     {
       "file": "tools/scripts/verify-paged-join-real.ts",
