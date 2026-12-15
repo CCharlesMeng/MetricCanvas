@@ -27,5 +27,7 @@ export function debugWarn(message: string, ...details: unknown[]): void {
     customSink?.(message, ...details);
     return;
   }
-  if (runtimeWarningsEnabled) console.warn(message, ...details);
+  if (runtimeWarningsEnabled) {
+    console.warn(message, ...details);
+  }
 }

@@ -67,7 +67,9 @@ export function createSourceCandidateSession(
     invalidate(request) {
       active.pool.invalidate(request);
       const sourceId = filters.get(request.filterId)?.candidates?.dataSource;
-      if (sourceId) native.retry(sourceId, candidateConditions(page, request));
+      if (sourceId) {
+        native.retry(sourceId, candidateConditions(page, request));
+      }
     },
     dispose() {
       disposed = true;
@@ -81,7 +83,9 @@ export function createSourceCandidateSession(
     freeze: () => FrozenContext,
     capturedScope?: ReturnType<typeof permissionScope>,
   ): RuntimeDataGateway {
-    if (!hasPageCandidates && !base.fetchFilterCandidates) return base;
+    if (!hasPageCandidates && !base.fetchFilterCandidates) {
+      return base;
+    }
     const gateway = bindCandidateGateway(base, async (request, { signal }) => {
       const frozen = freeze();
       const scope = capturedScope ?? scopeFor(frozen);
@@ -98,12 +102,16 @@ export function createSourceCandidateSession(
             Promise.resolve({ kind: 'unavailable' }),
         );
       }
-      if (!validSources) fail('DQE_CONFIG_ERROR', '页面数据源候选声明无效');
+      if (!validSources) {
+        fail('DQE_CONFIG_ERROR', '页面数据源候选声明无效');
+      }
       const conditions = candidateConditions(page, copy);
       const key = sourceReceiptScope(page, filter.candidates.dataSource, conditions, frozen);
       const plan = inspectSourceCandidateWindow(page, filter);
       if (copy.sourceRead) {
-        if (plan.kind !== 'window') return { kind: 'unavailable' };
+        if (plan.kind !== 'window') {
+          return { kind: 'unavailable' };
+        }
         const read = copy.sourceRead;
         return scope.pool.read(copy, key, signal, async (shared) => {
           await native.ensure(plan.sourceId, conditions, shared);
@@ -119,7 +127,9 @@ export function createSourceCandidateSession(
   }
 
   function scopeFor(frozen: FrozenContext) {
-    if (disposed) fail('DQE_CANCELLED', '候选会话已结束');
+    if (disposed) {
+      fail('DQE_CANCELLED', '候选会话已结束');
+    }
     const revision = frozen.displayInputs?.permissionRevision;
     if (active.revision !== revision) {
       endPermissionScope(active);
@@ -158,8 +168,9 @@ export function sourceCandidatesGateway(
   base: RuntimeDataGateway,
   context: Context = {},
 ): RuntimeDataGateway {
-  if (!page.filters?.some((filter) => filter.type === 'dimension' && filter.candidates))
+  if (!page.filters?.some((filter) => filter.type === 'dimension' && filter.candidates)) {
     return base;
+  }
   return createSourceCandidateSession(page, base, context).gateway;
 }
 
@@ -190,7 +201,9 @@ async function readCompleteCandidates(
       signal,
       ...context,
     })) {
-      if (update.sourceId === sourceId) snapshot = update.snapshot;
+      if (update.sourceId === sourceId) {
+        snapshot = update.snapshot;
+      }
     }
     signal.throwIfAborted();
     return {
@@ -201,11 +214,12 @@ async function readCompleteCandidates(
       ),
     };
   } catch (cause) {
-    if (cause instanceof SourceRangeError)
+    if (cause instanceof SourceRangeError) {
       fail(
         cause.code === 'EXPORT_ROW_LIMIT' ? 'DQE_QUERY_REJECTED' : 'DQE_ROW_CONTRACT_ERROR',
         '候选来源完整读取失败',
       );
+    }
     throw cause;
   } finally {
     program.dispose();
@@ -222,16 +236,20 @@ function sourceReceiptScope(
   const factIds = new Set<string>();
   for (const id of conditions.keys()) {
     const filter = page.filters?.find((item) => item.id === id);
-    if ((filter?.type === 'timePoint' || filter?.type === 'timeRange') && filter.availability)
+    if ((filter?.type === 'timePoint' || filter?.type === 'timeRange') && filter.availability) {
       factIds.add(filter.availability.fact);
+    }
   }
   for (const id of conditionSourceIds(page, sourceId)) {
     const source = page.dataSources[id];
-    if (source?.source.type !== 'query') continue;
+    if (source?.source.type !== 'query') {
+      continue;
+    }
     const query = selectQuery(source.source.query, conditions);
     for (const binding of Object.values(query.filterBindings ?? {})) {
-      if (binding.target === 'time' && binding.periodComparison?.fact)
+      if (binding.target === 'time' && binding.periodComparison?.fact) {
         factIds.add(binding.periodComparison.fact);
+      }
     }
   }
   const facts = [...factIds]
@@ -259,8 +277,9 @@ function usesLegacyCandidateDependency(page: Page, conditions: FilterValues): bo
         filter.candidateContext ||
         filter.candidateWindow ||
         filter.treeSelection === 'level'
-      )
+      ) {
         return false;
+      }
       const value = conditions.get(filter.id);
       return value?.type === 'dimension' && value.values.length > 0;
     }) ?? false
@@ -268,24 +287,34 @@ function usesLegacyCandidateDependency(page: Page, conditions: FilterValues): bo
 }
 
 function completeRows(snapshot: DataSnapshot | undefined, inline: boolean): Row[] {
-  if (snapshot?.status === 'error')
+  if (snapshot?.status === 'error') {
     throw Object.assign(new Error(snapshot.error.message), snapshot.error);
-  if (snapshot?.status === 'empty') return [];
-  if (snapshot?.status !== 'ready' || (!inline && snapshot.totalCount !== snapshot.rows.length))
+  }
+  if (snapshot?.status === 'empty') {
+    return [];
+  }
+  if (snapshot?.status !== 'ready' || (!inline && snapshot.totalCount !== snapshot.rows.length)) {
     fail('DQE_QUERY_REJECTED', '候选来源未返回完整结果');
+  }
   return snapshot.rows;
 }
 function candidateConditions(page: Page, request: FilterCandidatesRequest): FilterValues {
   const values = new Map<string, FilterValue>();
   const declarations = page.filters ?? [];
   const target = declarations.find((filter) => filter.id === request.filterId);
-  if (target?.type !== 'dimension') return values;
+  if (target?.type !== 'dimension') {
+    return values;
+  }
   const dependencies = candidateDependencyIds(target, declarations);
   for (const filter of declarations) {
-    if (!dependencies.has(filter.id)) continue;
+    if (!dependencies.has(filter.id)) {
+      continue;
+    }
     const selection =
       request.sourceValues?.[filter.id] ?? constraintSelection(filter, request.constraints);
-    if (selection) values.set(filter.id, selection);
+    if (selection) {
+      values.set(filter.id, selection);
+    }
   }
   return values;
 }
@@ -297,22 +326,30 @@ function constraintSelection(
   switch (filter.type) {
     case 'dimension': {
       const values = constraints.dimensions[filter.dimension];
-      if (values) return { type: 'dimension', dimension: filter.dimension, values: [...values] };
+      if (values) {
+        return { type: 'dimension', dimension: filter.dimension, values: [...values] };
+      }
       break;
     }
     case 'timePoint': {
       const range = constraints.times[filter.id];
-      if (range) return { type: 'timePoint', granularity: filter.granularity, value: range.from };
+      if (range) {
+        return { type: 'timePoint', granularity: filter.granularity, value: range.from };
+      }
       break;
     }
     case 'timeRange': {
       const range = constraints.times[filter.id];
-      if (range) return { type: 'timeRange', ...range };
+      if (range) {
+        return { type: 'timeRange', ...range };
+      }
       break;
     }
     case 'boolean': {
       const value = constraints.booleans?.[filter.id];
-      if (value !== undefined) return { type: 'boolean', value };
+      if (value !== undefined) {
+        return { type: 'boolean', value };
+      }
       break;
     }
   }
@@ -323,22 +360,29 @@ export function projectSourceCandidates(
   filter: DimensionFilterDeclaration,
   rows: readonly Row[],
 ): FilterCandidate[] {
-  if (filter.candidates?.levelField) return projectHierarchyCandidates(filter, rows);
+  if (filter.candidates?.levelField) {
+    return projectHierarchyCandidates(filter, rows);
+  }
   const spec = filter.candidates!;
   const byValue = new Map<string, FilterCandidate>();
   for (const row of rows) {
     const value = scalar(row[spec.valueField]);
-    if (value === undefined) continue;
+    if (value === undefined) {
+      continue;
+    }
     const label = spec.labelField ? (scalar(row[spec.labelField]) ?? value) : value;
     const parent = spec.parentField ? scalar(row[spec.parentField]) : undefined;
     const candidate = { value, label, ...(parent !== undefined ? { parentValue: parent } : {}) };
     const previous = byValue.get(value);
-    if (previous && canonicalizeJson(previous) !== canonicalizeJson(candidate))
+    if (previous && canonicalizeJson(previous) !== canonicalizeJson(candidate)) {
       fail('DQE_ROW_CONTRACT_ERROR', '候选稳定值对应的显示名或父节点不一致');
+    }
     byValue.set(value, candidate);
   }
   const candidates = [...byValue.values()];
-  if (candidates.length > 10000) fail('DQE_QUERY_REJECTED', '候选值超过完整结果预算');
+  if (candidates.length > 10000) {
+    fail('DQE_QUERY_REJECTED', '候选值超过完整结果预算');
+  }
   validateParents(byValue);
   return candidates;
 }
@@ -351,7 +395,9 @@ function projectHierarchyCandidates(
   const byIdentity = new Map<string, FilterCandidate>();
   for (const row of rows) {
     const candidate = hierarchyCandidate(filter.candidates!, levels, row);
-    if (!candidate) continue;
+    if (!candidate) {
+      continue;
+    }
     const key = JSON.stringify([candidate.level, candidate.value]);
     const previous = byIdentity.get(key);
     if (previous && canonicalizeJson(previous) !== canonicalizeJson(candidate)) {
@@ -360,9 +406,12 @@ function projectHierarchyCandidates(
     byIdentity.set(key, candidate);
   }
   const candidates = [...byIdentity.values()];
-  if (candidates.length > 10000) fail('DQE_QUERY_REJECTED', '候选值超过完整结果预算');
-  if (!validFilterCandidates(candidates, levels))
+  if (candidates.length > 10000) {
+    fail('DQE_QUERY_REJECTED', '候选值超过完整结果预算');
+  }
+  if (!validFilterCandidates(candidates, levels)) {
     fail('DQE_ROW_CONTRACT_ERROR', '候选父节点不在声明的上一层');
+  }
   return candidates;
 }
 
@@ -373,16 +422,24 @@ function hierarchyCandidate(
 ): FilterCandidate | undefined {
   const level = row[spec.levelField!];
   const index = typeof level === 'string' ? levels.indexOf(level) : -1;
-  if (index < 0) fail('DQE_ROW_CONTRACT_ERROR', '候选行必须包含已声明的层级 ID');
+  if (index < 0) {
+    fail('DQE_ROW_CONTRACT_ERROR', '候选行必须包含已声明的层级 ID');
+  }
   const value = scalar(row[spec.valueField]);
-  if (value === undefined) return;
+  if (value === undefined) {
+    return;
+  }
   const label = spec.labelField ? (scalar(row[spec.labelField]) ?? value) : value;
   const parentValue = scalar(row[spec.parentField!]);
   if (index === 0) {
-    if (parentValue !== undefined) fail('DQE_ROW_CONTRACT_ERROR', '根层的候选节点不能声明父节点');
+    if (parentValue !== undefined) {
+      fail('DQE_ROW_CONTRACT_ERROR', '根层的候选节点不能声明父节点');
+    }
     return { level: levels[0]!, value, label };
   }
-  if (parentValue === undefined) fail('DQE_ROW_CONTRACT_ERROR', '非根层的候选节点必须声明父节点');
+  if (parentValue === undefined) {
+    fail('DQE_ROW_CONTRACT_ERROR', '非根层的候选节点必须声明父节点');
+  }
   return {
     level: levels[index]!,
     value,
@@ -392,13 +449,16 @@ function hierarchyCandidate(
 }
 
 function scalar(value: unknown): string | undefined {
-  if (value === null || value === undefined || value === '') return;
+  if (value === null || value === undefined || value === '') {
+    return;
+  }
   if (
     typeof value === 'string' ||
     typeof value === 'boolean' ||
     (typeof value === 'number' && Number.isFinite(value))
-  )
+  ) {
     return String(value);
+  }
   fail('DQE_ROW_CONTRACT_ERROR', '候选输出必须是有限标量');
 }
 function validateParents(nodes: ReadonlyMap<string, FilterCandidate>): void {
@@ -407,14 +467,19 @@ function validateParents(nodes: ReadonlyMap<string, FilterCandidate>): void {
     const seen = new Set<string>();
     let current: FilterCandidate | undefined = node;
     while (current && !complete.has(current.value)) {
-      if (seen.has(current.value)) fail('DQE_ROW_CONTRACT_ERROR', '候选父子关系存在循环');
+      if (seen.has(current.value)) {
+        fail('DQE_ROW_CONTRACT_ERROR', '候选父子关系存在循环');
+      }
       seen.add(current.value);
       const parent: string | undefined = current.parentValue;
-      if (parent !== undefined && !nodes.has(parent))
+      if (parent !== undefined && !nodes.has(parent)) {
         fail('DQE_ROW_CONTRACT_ERROR', '候选父节点不在完整结果中');
+      }
       current = parent === undefined ? undefined : nodes.get(parent);
     }
-    for (const value of seen) complete.add(value);
+    for (const value of seen) {
+      complete.add(value);
+    }
   }
 }
 function fail(code: string, message: string): never {

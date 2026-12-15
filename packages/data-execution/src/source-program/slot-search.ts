@@ -1,10 +1,28 @@
 import { linkAbortSignals } from '../abort-signals';
-import { canonicalizeJson, dqeDefaultSort, flattenPageComponents, hasQueryFieldMapping, type DataSnapshot, type Row, type TableQueryView } from '@metriccanvas/page/internal';
+import {
+  canonicalizeJson,
+  dqeDefaultSort,
+  flattenPageComponents,
+  hasQueryFieldMapping,
+  type DataSnapshot,
+  type Row,
+  type TableQueryView,
+} from '@metriccanvas/page/internal';
 import { evaluateTableView } from '../table/table-view';
 import { rawSnapshot } from '../snapshots';
 import { assertCompleteRowLimit } from './range-policy';
-import { collectSearchRows, searchPlan, type SlotSearchRead, type SearchRows } from './slot-search-read';
-import { searchFailure, searchKey, SLOT_SEARCH_MAX_ROWS, SLOT_SEARCH_TIMEOUT_MS } from './slot-search-batches';
+import {
+  collectSearchRows,
+  searchPlan,
+  type SlotSearchRead,
+  type SearchRows,
+} from './slot-search-read';
+import {
+  searchFailure,
+  searchKey,
+  SLOT_SEARCH_MAX_ROWS,
+  SLOT_SEARCH_TIMEOUT_MS,
+} from './slot-search-batches';
 export type { SlotSearchRead } from './slot-search-read';
 
 export function mainTableSearch(search: TableQueryView['search']): TableQueryView['search'] {
@@ -13,9 +31,13 @@ export function mainTableSearch(search: TableQueryView['search']): TableQueryVie
 
 function defaultSort(input: SlotSearchRead) {
   const rules = dqeDefaultSort(input.query.body.dsl_list[0]);
-  return rules.map(rule => {
-    const field = Object.entries(input.query.fieldMappings).find(([, field]) => hasQueryFieldMapping(field) && field.queryField === rule.queryField)?.[0];
-    if (!field) return searchFailure('跨槽搜索默认排序缺少字段映射');
+  return rules.map((rule) => {
+    const field = Object.entries(input.query.fieldMappings).find(
+      ([, field]) => hasQueryFieldMapping(field) && field.queryField === rule.queryField,
+    )?.[0];
+    if (!field) {
+      return searchFailure('跨槽搜索默认排序缺少字段映射');
+    }
     return { field, direction: rule.direction };
   });
 }
@@ -27,23 +49,48 @@ export function createTableSlotSearchReader() {
   let generation = 0;
   let serial = 0;
   return {
-    clear() { generation++; cache.clear(); },
-    owns(input: Pick<SlotSearchRead, 'page'>, id: string, views?: ReadonlyMap<string, TableQueryView>): boolean {
-      return flattenPageComponents(input.page).some(node => node.type === 'table' && Object.values(node.data).includes(id) &&
-        !!views?.get(node.data.main)?.search?.data && !!views.get(node.data.main)?.search?.query.trim());
+    clear() {
+      generation++;
+      cache.clear();
+    },
+    owns(
+      input: Pick<SlotSearchRead, 'page'>,
+      id: string,
+      views?: ReadonlyMap<string, TableQueryView>,
+    ): boolean {
+      return flattenPageComponents(input.page).some(
+        (node) =>
+          node.type === 'table' &&
+          Object.values(node.data).includes(id) &&
+          !!views?.get(node.data.main)?.search?.data &&
+          !!views.get(node.data.main)?.search?.query.trim(),
+      );
     },
     async read(input: SlotSearchRead): Promise<SearchRows | undefined> {
       const plan = searchPlan(input);
-      if (!plan) return undefined;
-      const key = canonicalizeJson([input.query, plan.lookup, input.displayInputs ?? null, input.filterRevision ?? null]);
+      if (!plan) {
+        return undefined;
+      }
+      const key = canonicalizeJson([
+        input.query,
+        plan.lookup,
+        input.displayInputs ?? null,
+        input.filterRevision ?? null,
+      ]);
       input.signal?.throwIfAborted();
       const hit = cache.get(input.sourceId);
-      if (hit?.key === key) return hit.value;
+      if (hit?.key === key) {
+        return hit.value;
+      }
       const revision = generation;
       const timeout = AbortSignal.timeout(SLOT_SEARCH_TIMEOUT_MS);
       const operationKey = `${generation}:${key}`;
-      const operation = scopes.get(operationKey) ?? { value: `${input.scope}:slot-search:${++serial}`, users: 0 };
-      scopes.set(operationKey, operation); operation.users++;
+      const operation = scopes.get(operationKey) ?? {
+        value: `${input.scope}:slot-search:${++serial}`,
+        users: 0,
+      };
+      scopes.set(operationKey, operation);
+      operation.users++;
       const scope = operation.value;
       const { signal, dispose } = linkAbortSignals([timeout, input.signal]);
       try {
@@ -58,17 +105,24 @@ export function createTableSlotSearchReader() {
         };
         const value = await collectSearchRows({ ...input, signal, scope }, plan, budget);
         signal.throwIfAborted();
-        if (generation === revision && budget.rows <= SLOT_SEARCH_MAX_ROWS) cache.set(input.sourceId, { key, value });
+        if (generation === revision && budget.rows <= SLOT_SEARCH_MAX_ROWS) {
+          cache.set(input.sourceId, { key, value });
+        }
         return value;
       } catch (cause) {
         input.signal?.throwIfAborted();
-        if (timeout.aborted) return searchFailure('跨槽搜索超过 180 秒，请缩小范围或重试', 'DQE_TIMEOUT');
+        if (timeout.aborted) {
+          return searchFailure('跨槽搜索超过 180 秒，请缩小范围或重试', 'DQE_TIMEOUT');
+        }
         throw cause;
       } finally {
         dispose();
-        if (--operation.users === 0) { scopes.delete(operationKey); input.runner.forgetScope(scope); }
+        if (--operation.users === 0) {
+          scopes.delete(operationKey);
+          input.runner.forgetScope(scope);
+        }
       }
-    }
+    },
   };
 }
 export type TableSlotSearchReader = ReturnType<typeof createTableSlotSearchReader>;
@@ -76,11 +130,15 @@ export type TableSlotSearchReader = ReturnType<typeof createTableSlotSearchReade
 export function selectSearchRows(input: SlotSearchRead, data: SearchRows, complete: boolean) {
   const sort = input.view.sort.length ? input.view.sort : defaultSort(input);
   const result = evaluateTableView(data.rows, { ...input.view, sort, search: undefined }, complete);
-  if (complete) assertCompleteRowLimit(result.totalCount, input.completeReadMaxRows);
-  const keys = new Set(result.rows.map(row => searchKey(row[data.plan.binding.key])));
-  const snapshots = new Map<string, DataSnapshot>([[input.sourceId, rawSnapshot(result.rows, result.totalCount)]]);
+  if (complete) {
+    assertCompleteRowLimit(result.totalCount, input.completeReadMaxRows);
+  }
+  const keys = new Set(result.rows.map((row) => searchKey(row[data.plan.binding.key])));
+  const snapshots = new Map<string, DataSnapshot>([
+    [input.sourceId, rawSnapshot(result.rows, result.totalCount)],
+  ]);
   for (const [id, rows] of data.slots) {
-    const selected = rows.filter(row => keys.has(searchKey(row[data.plan.binding.key])));
+    const selected = rows.filter((row) => keys.has(searchKey(row[data.plan.binding.key])));
     snapshots.set(id, rawSnapshot(selected, selected.length));
   }
   return { snapshots, pageIndex: result.pageIndex };

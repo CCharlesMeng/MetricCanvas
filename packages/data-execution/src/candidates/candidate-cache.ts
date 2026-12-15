@@ -8,7 +8,9 @@ export function createCandidateCache<T>(count: (result: T) => number) {
 
   function discard(key: string) {
     const entry = entries.get(key);
-    if (!entry) return;
+    if (!entry) {
+      return;
+    }
     entries.delete(key);
     candidates -= entry.count;
   }
@@ -16,7 +18,9 @@ export function createCandidateCache<T>(count: (result: T) => number) {
   return {
     get(key: string): T | undefined {
       const entry = entries.get(key);
-      if (!entry) return;
+      if (!entry) {
+        return;
+      }
       entries.delete(key);
       entries.set(key, entry);
       return entry.value;
@@ -24,7 +28,9 @@ export function createCandidateCache<T>(count: (result: T) => number) {
     set(key: string, value: T) {
       const size = count(value);
       discard(key);
-      if (size > MAX_CACHED_CANDIDATES) return;
+      if (size > MAX_CACHED_CANDIDATES) {
+        return;
+      }
       entries.set(key, { value, count: size });
       candidates += size;
       while (entries.size > MAX_RECEIPTS || candidates > MAX_CACHED_CANDIDATES) {
@@ -36,6 +42,6 @@ export function createCandidateCache<T>(count: (result: T) => number) {
     clear() {
       entries.clear();
       candidates = 0;
-    }
+    },
   };
 }

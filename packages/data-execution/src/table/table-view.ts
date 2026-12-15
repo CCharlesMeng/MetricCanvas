@@ -1,4 +1,12 @@
-import { rowCellFallback, tablePredicates, type Row, type TableDefaultSortRule, type TableQueryView, type TablePredicate, type TableHeaderFilters } from '@metriccanvas/page/internal';
+import {
+  rowCellFallback,
+  tablePredicates,
+  type Row,
+  type TableDefaultSortRule,
+  type TableQueryView,
+  type TablePredicate,
+  type TableHeaderFilters,
+} from '@metriccanvas/page/internal';
 import { lookupSortOrderRank, type SortOrders } from './sort-orders';
 
 /** Empty groups stay last independently of direction; ties retain stable input order. */
@@ -7,26 +15,37 @@ export function sortTableRows(
   rules: readonly TableDefaultSortRule[],
   sortOrders?: SortOrders,
 ): Row[] {
-  if (!rules.length) return [...rows];
+  if (!rules.length) {
+    return [...rows];
+  }
   return [...rows].sort((left, right) => {
     for (const rule of rules) {
       const compared = compareTableCells(left, right, rule, sortOrders);
-      if (compared) return compared;
+      if (compared) {
+        return compared;
+      }
     }
     return 0;
   });
 }
 function emptySortValue(value: unknown): boolean {
-  if (value == null) return true;
-  if (typeof value === 'number') return !Number.isFinite(value);
+  if (value == null) {
+    return true;
+  }
+  if (typeof value === 'number') {
+    return !Number.isFinite(value);
+  }
   return typeof value === 'string' && /^(?:[-–—]+)?$/.test(value.trim());
 }
 function sortCell(row: Row, field: string) {
   const fallback = rowCellFallback(row, field);
   const value = fallback ? String(fallback.raw) : row[field];
   let group = 0;
-  if (emptySortValue(value)) group = 2;
-  else if (fallback) group = 1;
+  if (emptySortValue(value)) {
+    group = 2;
+  } else if (fallback) {
+    group = 1;
+  }
   return { value, group };
 }
 function compareOrderedValues(
@@ -42,8 +61,12 @@ function compareOrderedValues(
     const diff = rankA - rankB;
     return direction === 'desc' ? -diff : diff;
   }
-  if (rankA !== undefined) return -1;
-  if (rankB !== undefined) return 1;
+  if (rankA !== undefined) {
+    return -1;
+  }
+  if (rankB !== undefined) {
+    return 1;
+  }
   return 0;
 }
 function compareTableCells(
@@ -52,35 +75,77 @@ function compareTableCells(
   rule: TableDefaultSortRule,
   sortOrders?: SortOrders,
 ): number {
-  if ('order' in rule && !(sortOrders && Object.hasOwn(sortOrders, rule.order))) return 0;
+  if ('order' in rule && !(sortOrders && Object.hasOwn(sortOrders, rule.order))) {
+    return 0;
+  }
   const a = sortCell(left, rule.field);
   const b = sortCell(right, rule.field);
-  if (a.group !== b.group) return a.group - b.group;
-  if (a.group === 2) return 0;
+  if (a.group !== b.group) {
+    return a.group - b.group;
+  }
+  if (a.group === 2) {
+    return 0;
+  }
   if ('order' in rule) {
     return compareOrderedValues(a.value, b.value, rule.order, rule.direction, sortOrders);
   }
   let comparison = 0;
-  if (a.value! < b.value!) comparison = -1;
-  else if (a.value! > b.value!) comparison = 1;
+  if (a.value! < b.value!) {
+    comparison = -1;
+  } else if (a.value! > b.value!) {
+    comparison = 1;
+  }
   return rule.direction === 'desc' ? -comparison : comparison;
 }
-export function filterTableRows(rows: readonly Row[], predicates: readonly TablePredicate[]): Row[] {
-  return rows.filter(row => predicates.every(p => {
-    const value = row[p.field];
-    if(p.op==='isNull')return value==null;
-    if (p.op === 'in') return p.values.some(v => v === value);
-    if (value == null) return false;
-    if (p.op === 'dateRange') return (!p.from || String(value) >= p.from) && (!p.to || String(value) <= p.to);
-    return typeof value === 'number' && Number.isFinite(value) && (p.op === 'gte' ? value >= p.value : value <= p.value);
-  }));
+export function filterTableRows(
+  rows: readonly Row[],
+  predicates: readonly TablePredicate[],
+): Row[] {
+  return rows.filter((row) =>
+    predicates.every((p) => {
+      const value = row[p.field];
+      if (p.op === 'isNull') {
+        return value == null;
+      }
+      if (p.op === 'in') {
+        return p.values.some((v) => v === value);
+      }
+      if (value == null) {
+        return false;
+      }
+      if (p.op === 'dateRange') {
+        return (!p.from || String(value) >= p.from) && (!p.to || String(value) <= p.to);
+      }
+      return (
+        typeof value === 'number' &&
+        Number.isFinite(value) &&
+        (p.op === 'gte' ? value >= p.value : value <= p.value)
+      );
+    }),
+  );
 }
-export function filterTableRowsByHeaders(rows: readonly Row[], filters: TableHeaderFilters): Row[] { return filterTableRows(rows, tablePredicates(filters)); }
-export function searchTableRows(rows: readonly Row[], fields: readonly string[], query = '', match?: 'equals'): Row[] {
+export function filterTableRowsByHeaders(rows: readonly Row[], filters: TableHeaderFilters): Row[] {
+  return filterTableRows(rows, tablePredicates(filters));
+}
+export function searchTableRows(
+  rows: readonly Row[],
+  fields: readonly string[],
+  query = '',
+  match?: 'equals',
+): Row[] {
   const term = query.trim();
-  if (!term) return [...rows];
-  return rows.filter(row => fields.some(field => typeof row[field] === 'string' &&
-    (match === 'equals' ? row[field] === term : row[field].toLowerCase().includes(term.toLowerCase()))));
+  if (!term) {
+    return [...rows];
+  }
+  return rows.filter((row) =>
+    fields.some(
+      (field) =>
+        typeof row[field] === 'string' &&
+        (match === 'equals'
+          ? row[field] === term
+          : row[field].toLowerCase().includes(term.toLowerCase())),
+    ),
+  );
 }
 export interface EvaluateTableViewOptions {
   baselineSort?: readonly TableDefaultSortRule[];
@@ -95,11 +160,25 @@ export function evaluateTableView(
   const activeSort: readonly TableDefaultSortRule[] =
     view.sort.length > 0 ? view.sort : (options?.baselineSort ?? []);
   const matching = sortTableRows(
-    searchTableRows(filterTableRows(rows, view.predicates), view.search?.fields ?? [], view.search?.query, view.search?.match),
+    searchTableRows(
+      filterTableRows(rows, view.predicates),
+      view.search?.fields ?? [],
+      view.search?.query,
+      view.search?.match,
+    ),
     activeSort,
     options?.sortOrders,
   );
   const totalCount = matching.length;
-  const pageIndex = Math.min(view.pageIndex, Math.max(0, Math.ceil(totalCount / view.pageSize) - 1));
-  return { rows: complete ? matching : matching.slice(pageIndex * view.pageSize, (pageIndex + 1) * view.pageSize), totalCount, pageIndex };
+  const pageIndex = Math.min(
+    view.pageIndex,
+    Math.max(0, Math.ceil(totalCount / view.pageSize) - 1),
+  );
+  return {
+    rows: complete
+      ? matching
+      : matching.slice(pageIndex * view.pageSize, (pageIndex + 1) * view.pageSize),
+    totalCount,
+    pageIndex,
+  };
 }

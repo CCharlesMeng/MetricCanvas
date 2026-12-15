@@ -15,18 +15,22 @@ export function dimensionFilterCandidates(
       request.calendarWindow ||
       Object.keys(request.constraints.times).length ||
       Object.keys(request.constraints.booleans ?? {}).length
-    )
+    ) {
       return { kind: 'unavailable' };
+    }
     signal.throwIfAborted();
-    if (Object.values(request.constraints.dimensions).some((values) => !values.length))
+    if (Object.values(request.constraints.dimensions).some((values) => !values.length)) {
       return { kind: 'values', candidates: [] };
+    }
     const result = await fetch(request.dimension, {
       signal,
       constraints: request.constraints.dimensions,
       ...(request.locale ? { locale: request.locale } : {}),
     });
     signal.throwIfAborted();
-    if (result.kind !== 'values') return result;
+    if (result.kind !== 'values') {
+      return result;
+    }
     const candidates: FilterCandidate[] = result.candidates.map((candidate) => ({
       ...candidate,
       value:

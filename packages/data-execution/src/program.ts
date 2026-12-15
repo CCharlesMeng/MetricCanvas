@@ -6,19 +6,35 @@ import type { DqeGatewayConfig } from './dqe';
 function gatewayConfig(): DqeGatewayConfig {
   const endpoint = process.env.METRICCANVAS_DQE_ENDPOINT;
   const raw: unknown = JSON.parse(process.env.METRICCANVAS_DQE_HEADERS ?? '{}');
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw) ||
-      Object.values(raw).some(value => typeof value !== 'string')) throw new Error('Invalid headers configuration');
+  if (
+    !raw ||
+    typeof raw !== 'object' ||
+    Array.isArray(raw) ||
+    Object.values(raw).some((value) => typeof value !== 'string')
+  ) {
+    throw new Error('Invalid headers configuration');
+  }
   const headers: Record<string, string> = Object.fromEntries(Object.entries(raw));
   const configured = process.env.METRICCANVAS_DQE_TIMEOUT_MS;
   const timeoutMs = configured === undefined ? undefined : Number(configured);
-  if (timeoutMs !== undefined && (!Number.isFinite(timeoutMs) || timeoutMs <= 0)) throw new Error('Invalid timeout configuration');
+  if (timeoutMs !== undefined && (!Number.isFinite(timeoutMs) || timeoutMs <= 0)) {
+    throw new Error('Invalid timeout configuration');
+  }
   const finalizationSource = process.env.METRICCANVAS_FINALIZATION_SOURCE;
-  return { endpoint, headers, finalizationSource: finalizationSource === undefined ? undefined : JSON.parse(finalizationSource), ...(timeoutMs === undefined ? {} : { timeoutMs }) };
+  return {
+    endpoint,
+    headers,
+    finalizationSource:
+      finalizationSource === undefined ? undefined : JSON.parse(finalizationSource),
+    ...(timeoutMs === undefined ? {} : { timeoutMs }),
+  };
 }
 
 try {
   const chunks: Buffer[] = [];
-  for await (const chunk of process.stdin) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  for await (const chunk of process.stdin) {
+    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+  }
   const metadata = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   const result = await executePageDataProgram(metadata, gatewayConfig());
   process.stdout.write(JSON.stringify(result) + '\n');

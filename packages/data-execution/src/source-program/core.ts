@@ -46,13 +46,21 @@ export function createCoreSourceProgram(_page: Page, config: CoreSourceProgramCo
       field?: string,
       previous?: TableQueryView,
     ): TableQueryView {
-      return prepareProgramView(state, { id, conditions, view, field, previous });
+      return prepareProgramView(state, {
+        id,
+        conditions,
+        view,
+        field,
+        previous,
+      });
     },
     async readColumnCandidates(request: ColumnCandidatesRead) {
       const { signal: permissionSignal } = captureCurrentCandidates(state);
       return withAbortSignals([request.signal, permissionSignal], async (signal) => {
         const preparation = state.native.ensure(request.sourceId, request.conditions, signal);
-        if (preparation) await preparation;
+        if (preparation) {
+          await preparation;
+        }
         return createColumnCandidatesReader(
           state.page,
           state.runner,
@@ -86,13 +94,21 @@ export function createCoreSourceProgram(_page: Page, config: CoreSourceProgramCo
       selections?: TabSelections,
       pinnedViews?: ReadonlyMap<string, TableQueryView>,
     ): ReadonlyMap<string, EffectiveQuery> {
-      return programCaptureQueries(state, { conditions, views, raw, selections, pinnedViews });
+      return programCaptureQueries(state, {
+        conditions,
+        views,
+        raw,
+        selections,
+        pinnedViews,
+      });
     },
     read(input: SourceRead): AsyncGenerator<SourceUpdate> {
       return readSourceProgram(state, input);
     },
     dispose(): void {
-      if (ownsCandidateSession) state.candidateSession.dispose();
+      if (ownsCandidateSession) {
+        state.candidateSession.dispose();
+      }
       state.union.clear();
       state.slotSearch.clear();
       clearRecordJoinCache(state.runner);

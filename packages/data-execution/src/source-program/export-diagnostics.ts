@@ -24,25 +24,48 @@ export function describeExportSource(page: Page, sourceId: string): ExportSource
   const components: ExportSourceConsumer[] = [];
   walkPageComponents(page, (component, path) => {
     const parts = path.split('/');
-    if (parts[1] === 'detailViews' && page.detailViews?.[Number(parts[2])]?.mode !== 'snapshot') return;
+    if (parts[1] === 'detailViews' && page.detailViews?.[Number(parts[2])]?.mode !== 'snapshot') {
+      return;
+    }
     const section = parts[1] === 'sections' ? page.sections[Number(parts[2])] : undefined;
-    const bindings = Object.entries(component.data ?? {}).map(([slot, id]) => ({ id, path: `${path}/data/${pointer(slot)}` }));
-    if (component.type === 'aiSummary') for (const [slot, value] of Object.entries(component.props.relatedData ?? {})) {
-      bindings.push({ id: value.source, path: `${path}/props/relatedData/${pointer(slot)}/source` });
+    const bindings = Object.entries(component.data ?? {}).map(([slot, id]) => ({
+      id,
+      path: `${path}/data/${pointer(slot)}`,
+    }));
+    if (component.type === 'aiSummary') {
+      for (const [slot, value] of Object.entries(component.props.relatedData ?? {})) {
+        bindings.push({
+          id: value.source,
+          path: `${path}/props/relatedData/${pointer(slot)}/source`,
+        });
+      }
     }
     for (const binding of bindings) {
-      if (!conditionSourceIds(page, binding.id).has(sourceId)) continue;
+      if (!conditionSourceIds(page, binding.id).has(sourceId)) {
+        continue;
+      }
       components.push({
         componentId: component.id,
         componentType: component.type,
-        ...('title' in component.props && typeof component.props.title === 'string' ? { componentTitle: component.props.title } : {}),
+        ...('title' in component.props && typeof component.props.title === 'string'
+          ? { componentTitle: component.props.title }
+          : {}),
         componentPath: path,
-        ...(section ? { sectionId: section.id, ...(typeof section.title === 'string' ? { sectionTitle: section.title } : {}) } : {}),
+        ...(section
+          ? {
+              sectionId: section.id,
+              ...(typeof section.title === 'string' ? { sectionTitle: section.title } : {}),
+            }
+          : {}),
         bindingPath: binding.path,
         boundSourceId: binding.id,
-        relation: binding.id === sourceId ? 'direct' : 'dependency'
+        relation: binding.id === sourceId ? 'direct' : 'dependency',
       });
     }
   });
-  return { dataSourceId: sourceId, dataSourcePath: `/dataSources/${pointer(sourceId)}`, components };
+  return {
+    dataSourceId: sourceId,
+    dataSourcePath: `/dataSources/${pointer(sourceId)}`,
+    components,
+  };
 }

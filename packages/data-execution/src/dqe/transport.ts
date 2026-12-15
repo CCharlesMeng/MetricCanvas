@@ -19,12 +19,7 @@ import {
   recordDqeDiagnostic,
 } from './diagnostics';
 import { dimensionValuesDqeItem, encodedDqeItem, type SearchEncoder } from './encode';
-import {
-  cancelledError,
-  classifiedFetchError,
-  DqeGatewayError,
-  httpStatusError,
-} from './errors';
+import { cancelledError, classifiedFetchError, DqeGatewayError, httpStatusError } from './errors';
 import { type FullQueryCandidatesConfig, fullQueryColumnCandidates } from './full-query-candidates';
 import { objectColumnCandidates } from './object-column-candidates';
 import type { ObjectSortEncoder } from './object-query';
@@ -130,7 +125,9 @@ export function dqeFinalizationIdentity(
   const identity = ['x-operator-id', 'x-workspace-id', 'x-auth-token'].map((name) =>
     normalized.get(name)?.trim(),
   );
-  if (!identity.every((value): value is string => !!value)) return undefined;
+  if (!identity.every((value): value is string => !!value)) {
+    return undefined;
+  }
   return [endpoint, ...identity, normalized.get('cftk') ?? ''];
 }
 
@@ -144,13 +141,18 @@ function acquireBatch(ctx: DqeTransportContext): Promise<void> {
 
 function releaseBatch(ctx: DqeTransportContext): void {
   const next = ctx.batchWaiters.shift();
-  if (next) next();
-  else ctx.activeBatches -= 1;
+  if (next) {
+    next();
+  } else {
+    ctx.activeBatches -= 1;
+  }
 }
 
 /** 结算幂等闸:已取消的查询不再接收迟到的成功结果或错误,诊断恰好一条。 */
 function settleCall(call: PendingQuery): boolean {
-  if (call.settled) return false;
+  if (call.settled) {
+    return false;
+  }
   call.settled = true;
   call.releaseSignal?.();
   return true;
@@ -163,7 +165,9 @@ function settleSuccess(
   batchId: string,
   requestId?: string,
 ): void {
-  if (!settleCall(call)) return;
+  if (!settleCall(call)) {
+    return;
+  }
   recordDqeDiagnostic(ctx.diagnostics, call, {
     status: 'success',
     batchId,
@@ -176,7 +180,9 @@ function settleSuccess(
 }
 
 function signalInterruption(signal?: AbortSignal): 'DQE_CANCELLED' | 'DQE_TIMEOUT' | undefined {
-  if (!signal?.aborted) return undefined;
+  if (!signal?.aborted) {
+    return undefined;
+  }
   return requestInterruptionCode(signal.reason) ?? 'DQE_CANCELLED';
 }
 
@@ -185,10 +191,16 @@ function batchAbortInterruption(
   controller: AbortController,
   calls: readonly PendingQuery[],
 ): 'DQE_CANCELLED' | 'DQE_TIMEOUT' | undefined {
-  if (timedOut) return undefined;
+  if (timedOut) {
+    return undefined;
+  }
   const controllerInterruption = signalInterruption(controller.signal);
-  if (controllerInterruption) return controllerInterruption;
-  if (!calls.every((call) => call.signal?.aborted)) return undefined;
+  if (controllerInterruption) {
+    return controllerInterruption;
+  }
+  if (!calls.every((call) => call.signal?.aborted)) {
+    return undefined;
+  }
   return calls.some((call) => signalInterruption(call.signal) === 'DQE_TIMEOUT')
     ? 'DQE_TIMEOUT'
     : 'DQE_CANCELLED';
@@ -201,7 +213,9 @@ function settleFailure(
   batchId?: string,
   requestId?: string,
 ): void {
-  if (!settleCall(call)) return;
+  if (!settleCall(call)) {
+    return;
+  }
   if (
     cause instanceof DqeGatewayError &&
     cause.code !== 'DQE_CANCELLED' &&
@@ -228,7 +242,9 @@ function resolveLocaleHeaders(
   config: DqeGatewayConfig,
   locale: string | undefined,
 ): Record<string, string> {
-  if (!locale || !config.localeHeader) return {};
+  if (!locale || !config.localeHeader) {
+    return {};
+  }
   return typeof config.localeHeader === 'string'
     ? { [config.localeHeader]: locale }
     : config.localeHeader(locale);
@@ -286,7 +302,9 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
   // Each transport now owns one logical query; cancellation aborts its HTTP request.
   // Keep settlement idempotent so a late transport response cannot publish success.
   const abortIfAllSettled = () => {
-    if (calls.every((call) => call.settled)) controller.abort();
+    if (calls.every((call) => call.settled)) {
+      controller.abort();
+    }
   };
   for (const call of calls) {
     call.batch = { batchId, abortIfAllSettled };
@@ -304,7 +322,9 @@ async function executeBatch(ctx: DqeTransportContext, queued: PendingQuery[]): P
     );
     requestId = response.headers.get('x-request-id') ?? undefined;
     if (!response.ok) {
-      for (const call of calls) reportQueryHttpError(call.signal, response.status);
+      for (const call of calls) {
+        reportQueryHttpError(call.signal, response.status);
+      }
       throw httpStatusError(response.status);
     }
     const results = envelopeResults(await response.json(), calls.length);
@@ -332,7 +352,9 @@ function flushPending(ctx: DqeTransportContext): void {
   ctx.pending = [];
   // Independent queries must not wait for the slowest item in one HTTP envelope.
   // The existing semaphore still bounds transport concurrency, including candidates.
-  for (const call of calls) void executeBatch(ctx, [call]);
+  for (const call of calls) {
+    void executeBatch(ctx, [call]);
+  }
 }
 
 function failEarly(
@@ -347,8 +369,14 @@ function failEarly(
   return Promise.reject(cause);
 }
 
-function attachAbortSignal(ctx: DqeTransportContext, call: PendingQuery, signal?: AbortSignal): void {
-  if (!signal) return;
+function attachAbortSignal(
+  ctx: DqeTransportContext,
+  call: PendingQuery,
+  signal?: AbortSignal,
+): void {
+  if (!signal) {
+    return;
+  }
   const onAbort = () => {
     const batch = call.batch;
     settleFailure(ctx, call, cancelledError(), batch?.batchId);
@@ -370,7 +398,9 @@ export function enqueueFetchData(
     startedMs: Date.now(),
     ...(diagnosticContext ? { context: diagnosticContext } : {}),
   };
-  if (signal?.aborted) return failEarly(ctx, execution, cancelledError());
+  if (signal?.aborted) {
+    return failEarly(ctx, execution, cancelledError());
+  }
   if (query.language !== 'dqe') {
     return failEarly(
       ctx,
@@ -450,8 +480,11 @@ export async function fetchDimensionValuesOnce(
     controller.abort();
   }, ctx.timeoutMs);
   const abortByCaller = () => controller.abort();
-  if (signal?.aborted) controller.abort();
-  else signal?.addEventListener('abort', abortByCaller, { once: true });
+  if (signal?.aborted) {
+    controller.abort();
+  } else {
+    signal?.addEventListener('abort', abortByCaller, { once: true });
+  }
   try {
     const response = await postDqeItems(
       ctx,
@@ -485,7 +518,9 @@ export async function fetchColumnCandidatesWithGateway(
   signal?: AbortSignal,
   onProgress?: ColumnCandidateProgress,
 ): Promise<ColumnCandidatesPage> {
-  if (signal?.aborted) throw new DqeGatewayError('DQE_CANCELLED', '候选值请求已被取消');
+  if (signal?.aborted) {
+    throw new DqeGatewayError('DQE_CANCELLED', '候选值请求已被取消');
+  }
   if (!config.encodeColumnCandidates) {
     if (isObjectDqeItem(request.query.body.dsl_list[0])) {
       const projected = await objectColumnCandidates(
@@ -495,10 +530,14 @@ export async function fetchColumnCandidatesWithGateway(
         signal,
         config.columnCandidates?.maxRows,
       );
-      if (projected.kind !== 'unavailable') return projected;
+      if (projected.kind !== 'unavailable') {
+        return projected;
+      }
     }
     const candidatesConfig = config.columnCandidates;
-    if (!candidatesConfig) return { kind: 'unavailable' };
+    if (!candidatesConfig) {
+      return { kind: 'unavailable' };
+    }
     return fullQueryColumnCandidates(
       request,
       fetchData,

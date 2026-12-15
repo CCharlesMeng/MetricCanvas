@@ -67,7 +67,9 @@ function initialIntersection(
     [],
     {},
   );
-  if (!intersectQueryFilters(query)) return { status: 'empty', totalCount: 0 };
+  if (!intersectQueryFilters(query)) {
+    return { status: 'empty', totalCount: 0 };
+  }
 }
 
 function resolveCandidateInitialSnapshot(
@@ -96,11 +98,15 @@ function initialSourceSnapshot(
   view: TableQueryView,
   conditions: FilterValues,
 ): DataSnapshot {
-  if (state.native.waiting(id, conditions)) return { status: 'loading' };
+  if (state.native.waiting(id, conditions)) {
+    return { status: 'loading' };
+  }
   try {
     const trusted = state.candidates.trusted(id, conditions);
     const terminal = trusted ? initialIntersection(state, source, conditions) : undefined;
-    if (terminal) return terminal;
+    if (terminal) {
+      return terminal;
+    }
     const initial = resolveCandidateInitialSnapshot(state, id, source, {
       view,
       conditions,
@@ -141,7 +147,9 @@ export function programInitialSnapshots(
   );
   for (const id of executionSourceIds(state.page, request.roots, sources)) {
     const source = sources.get(id);
-    if (!source) continue;
+    if (!source) {
+      continue;
+    }
     const pinnedPlan = pinnedPlans.get(id);
     if (pinnedPlan?.kind === 'pruned') {
       snapshots.set(id, { status: 'empty', totalCount: 0 });
@@ -197,7 +205,9 @@ function captureSourceQuery(
       pinnedPlan,
     );
     const inputs = resolveQueryResultInputs(source, raw, sources, limits);
-    if (inputs.status === 'ready') bindQueryResultValues(query, inputs.values);
+    if (inputs.status === 'ready') {
+      bindQueryResultValues(query, inputs.values);
+    }
     return structuredClone(query);
   } catch (cause) {
     // read owns rejected-source diagnostics; an invalid query cannot be captured.
@@ -212,7 +222,9 @@ function effectiveCaptureViews(
 ): Map<string, TableQueryView> {
   const effectiveViews = new Map(views);
   for (const [id, plan] of pinnedPlans) {
-    if (plan.kind === 'active') effectiveViews.set(id, plan.view);
+    if (plan.kind === 'active') {
+      effectiveViews.set(id, plan.view);
+    }
   }
   return effectiveViews;
 }
@@ -223,7 +235,9 @@ function effectiveCaptureLimits(
 ): Map<string, number> {
   const limits = new Map(state.compiled.limits);
   for (const [id, view] of views) {
-    if (state.compiled.limits.has(id)) limits.set(id, view.pageSize);
+    if (state.compiled.limits.has(id)) {
+      limits.set(id, view.pageSize);
+    }
   }
   return limits;
 }
@@ -251,22 +265,20 @@ export function programCaptureQueries(
     filterRevision: state.config.filterRevision?.(),
   };
   const sources = presentationQuerySources(state.page, context, { views, selections });
-  const pinnedPlans = resolvePinnedSourcePlans(
-    state.page,
-    conditions,
-    views,
-    sources,
-    pinnedViews,
-  );
+  const pinnedPlans = resolvePinnedSourcePlans(state.page, conditions, views, sources, pinnedViews);
   const effectiveViews = effectiveCaptureViews(views, pinnedPlans);
   const limits = effectiveCaptureLimits(state, views);
   const roots = selections
     ? activeSourceIds(state.page, selections, context, views)
     : visibleSourceIds(state.page, context, views);
   for (const id of roots) {
-    if (pinnedPlans.get(id)?.kind === 'pruned' || state.native.waiting(id, conditions)) continue;
+    if (pinnedPlans.get(id)?.kind === 'pruned' || state.native.waiting(id, conditions)) {
+      continue;
+    }
     const source = sources.get(id);
-    if (!source || source.source.type !== 'query') continue;
+    if (!source || source.source.type !== 'query') {
+      continue;
+    }
     const query = captureSourceQuery(state, id, source as QueryDataSource, {
       conditions,
       views: effectiveViews,
@@ -276,7 +288,9 @@ export function programCaptureQueries(
       limits,
       now,
     });
-    if (query) queries.set(id, query);
+    if (query) {
+      queries.set(id, query);
+    }
   }
   return queries;
 }

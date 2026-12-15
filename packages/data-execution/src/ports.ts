@@ -1,4 +1,8 @@
-import type { EffectiveQuery, Row, QueryRowNormalizationWarning } from '@metriccanvas/page/internal';
+import type {
+  EffectiveQuery,
+  Row,
+  QueryRowNormalizationWarning,
+} from '@metriccanvas/page/internal';
 
 export interface DataGatewayResult {
   rows: Row[];
@@ -20,8 +24,18 @@ export interface QueryDiagnosticContext {
   /** 本次执行服务的页面数据源 id;生效查询去重后可能对应多个。 */
   dataSourceIds?: readonly string[];
   sourceCandidates?:
-    | {filterId: string; reason: 'declared-query-window'; kind: 'page' | 'selection'; offset: number; limit: number}
-    | {filterId: string; reason: import('./candidates/source-candidate-window').CompleteCandidateReason; kind: 'complete'};
+    | {
+        filterId: string;
+        reason: 'declared-query-window';
+        kind: 'page' | 'selection';
+        offset: number;
+        limit: number;
+      }
+    | {
+        filterId: string;
+        reason: import('./candidates/source-candidate-window').CompleteCandidateReason;
+        kind: 'complete';
+      };
 }
 
 /**
@@ -34,7 +48,12 @@ export interface QueryDiagnosticContext {
  */
 export interface DataGateway {
   /** Optional verified projection of the original query result; never a dimension dictionary. */
-  fetchColumnCandidates?(request: ColumnCandidatesQuery, diagnosticContext?: QueryDiagnosticContext, signal?: AbortSignal, onProgress?: ColumnCandidateProgress): Promise<ColumnCandidatesPage>;
+  fetchColumnCandidates?(
+    request: ColumnCandidatesQuery,
+    diagnosticContext?: QueryDiagnosticContext,
+    signal?: AbortSignal,
+    onProgress?: ColumnCandidateProgress,
+  ): Promise<ColumnCandidatesPage>;
   /**
    * 执行失败时,拒绝原因应携带稳定查询错误分类:错误对象的 `code`
    * 属性取 @metriccanvas/page 的 QueryErrorCode 封闭集(issue #51)。
@@ -50,7 +69,7 @@ export interface DataGateway {
   fetchData(
     query: EffectiveQuery,
     diagnosticContext?: QueryDiagnosticContext,
-    signal?: AbortSignal
+    signal?: AbortSignal,
   ): Promise<DataGatewayResult>;
 }
 
@@ -92,16 +111,17 @@ export interface DimensionValuesRequest {
 export interface DimensionValuesGateway {
   fetchDimensionValues(
     dimension: string,
-    options?: DimensionValuesRequest
+    options?: DimensionValuesRequest,
   ): Promise<DimensionValuesResult>;
 }
 
 /**
  * 应用壳注入统一运行时的数据网关形状:主查询执行必备，候选值和指标定义能力可选。
  */
-export type RuntimeDataGateway = DataGateway & Partial<DimensionValuesGateway & FilterCandidatesGateway & MetricDefinitionsGateway> & {
-  finalizationSource?: import('./finalization/finalization').FinalizationSourceDefinition;
-};
+export type RuntimeDataGateway = DataGateway &
+  Partial<DimensionValuesGateway & FilterCandidatesGateway & MetricDefinitionsGateway> & {
+    finalizationSource?: import('./finalization/finalization').FinalizationSourceDefinition;
+  };
 
 /** 集成应用归一化后的指标定义。code 与请求编码一致。 */
 export interface MetricDefinition {
@@ -115,42 +135,57 @@ export interface MetricDefinition {
 }
 
 export interface MetricDefinitionsGateway {
-  fetchMetricDefinitions(metricCodes: string[], options?: { signal?: AbortSignal; locale?: string }): Promise<MetricDefinition[]>;
+  fetchMetricDefinitions(
+    metricCodes: string[],
+    options?: { signal?: AbortSignal; locale?: string },
+  ): Promise<MetricDefinition[]>;
 }
 
 /** Optional complete filter candidates, owned by the injected Adapter. No HTTP or identity secrets. */
 export interface FilterCandidate extends DimensionValueCandidate {
   disabled?: boolean;
   level?: string;
-  parent?: {level:string;value:string};
+  parent?: { level: string; value: string };
 }
 export interface FilterCandidatesRequest {
   /** Internal reads of a page-owned candidate source, independent of the complete dictionary port. */
-  sourceRead?: {kind:'page';offset:number;search:string} | {kind:'selection';values:readonly string[]};
+  sourceRead?:
+    | { kind: 'page'; offset: number; search: string }
+    | { kind: 'selection'; values: readonly string[] };
   /** Page-source candidates retain declared dependency selections, including period mode and hierarchy level. */
-  sourceValues?:Readonly<Record<string,import('./query/filter-values').FilterValue>>;
-  filterId:string;
-  dimension:string;
-  locale?:string;
-  level?:string;
-  calendarWindow?:{granularity:'month';from:string;to:string};
-  factRevision?:string;permissionRevision?:string;filterRevision?:number;
-  constraints:{
-    dimensions:Readonly<Record<string,readonly string[]>>;
-    times:Readonly<Record<string,{from:string;to:string;mode?:'day'|'month'|'isoWeek'}>>;
+  sourceValues?: Readonly<Record<string, import('./query/filter-values').FilterValue>>;
+  filterId: string;
+  dimension: string;
+  locale?: string;
+  level?: string;
+  calendarWindow?: { granularity: 'month'; from: string; to: string };
+  factRevision?: string;
+  permissionRevision?: string;
+  filterRevision?: number;
+  constraints: {
+    dimensions: Readonly<Record<string, readonly string[]>>;
+    times: Readonly<
+      Record<string, { from: string; to: string; mode?: 'day' | 'month' | 'isoWeek' }>
+    >;
     /** Only declared boolean dependencies; keys are filter IDs, false is explicit. */
-    booleans?:Readonly<Record<string,boolean>>;
+    booleans?: Readonly<Record<string, boolean>>;
   };
 }
 export type FilterCandidatesResult =
-  | {kind:'values';candidates:FilterCandidate[];totalCount?:number}
-  | {kind:'unavailable'|'denied'|'unconfigured'};
+  | { kind: 'values'; candidates: FilterCandidate[]; totalCount?: number }
+  | { kind: 'unavailable' | 'denied' | 'unconfigured' };
 export interface FilterCandidatesGateway {
-  fetchFilterCandidates(request:FilterCandidatesRequest,options:{signal:AbortSignal}):Promise<FilterCandidatesResult>;
+  fetchFilterCandidates(
+    request: FilterCandidatesRequest,
+    options: { signal: AbortSignal },
+  ): Promise<FilterCandidatesResult>;
 }
 
 /** Table result candidates preserve stable scalar types; page dimension dictionaries stay separate. */
-export interface ColumnCandidate { value: string | number; label: string; }
+export interface ColumnCandidate {
+  value: string | number;
+  label: string;
+}
 /** Cumulative, deduplicated prefix in discovery order for an offset-zero read.
  * A progressive read delivers every matching value before its successful final page.
  * The final page alone proves completeness and retains the canonical candidate sort.

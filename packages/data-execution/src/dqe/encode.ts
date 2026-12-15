@@ -55,7 +55,9 @@ export function encodedDqeItem(
   encodeObjectSort?: ObjectSortEncoder,
 ): JsonObject {
   const combined = intersectQueryFilters(query);
-  if (!combined) throw new EmptyTableQuery();
+  if (!combined) {
+    throw new EmptyTableQuery();
+  }
   const effective = combined;
   assertNoQueryParamReferences(effective.body);
   if (isObjectDqeItem(effective.body.dsl_list[0])) {
@@ -70,7 +72,9 @@ function encodedObjectItem(
   encodeSort?: ObjectSortEncoder,
 ): JsonObject {
   const item = encodeObjectQuery(query, encodeSort);
-  if (!query.search || query.search.match === 'equals') return item;
+  if (!query.search || query.search.match === 'equals') {
+    return item;
+  }
   return encodeTableSearch(item, query.search, encodeSearch);
 }
 
@@ -88,7 +92,9 @@ function encodedMetricItem(query: EffectiveQuery, encodeSearch?: SearchEncoder):
     }
   }
   normalizeMetricTime(item);
-  if (!applyTableFilters(item, query.tableFilters)) throw new EmptyTableQuery();
+  if (!applyTableFilters(item, query.tableFilters)) {
+    throw new EmptyTableQuery();
+  }
   if (item.order !== undefined || query.pagination || query.sort) {
     item.order = metricOrder(item, query);
   }
@@ -100,20 +106,28 @@ function encodedMetricItem(query: EffectiveQuery, encodeSearch?: SearchEncoder):
 
 /** Validate the final range after bindings, before either initial or repeated transport. */
 function normalizeMetricTime(item: JsonObject): void {
-  if (!isRecord(item.filter) || !isRecord(item.filter.time)) return;
+  if (!isRecord(item.filter) || !isRecord(item.filter.time)) {
+    return;
+  }
   const time = item.filter.time;
   // A declaration without endpoints may be filled by a later applied filter.
-  if (time.start === undefined && time.end === undefined) return;
+  if (time.start === undefined && time.end === undefined) {
+    return;
+  }
   try {
     // ISO-week page cases use calendar endpoints and retain their transport period.
-    const normalized = normalizeQueryTime(time.period === 'week' ? { ...time, period: 'day' } : time);
+    const normalized = normalizeQueryTime(
+      time.period === 'week' ? { ...time, period: 'day' } : time,
+    );
     item.filter.time = {
       ...time,
       ...normalized,
       period: time.period === 'week' ? 'week' : normalized.period,
     };
   } catch (error) {
-    if (!(error instanceof QueryTimeRangeError)) throw error;
+    if (!(error instanceof QueryTimeRangeError)) {
+      throw error;
+    }
     throw new DqeGatewayError('DQE_QUERY_REJECTED', `${error.code}: filter.time.${error.field}`);
   }
 }
@@ -137,11 +151,18 @@ function metricOrder(item: JsonObject, query: EffectiveQuery): JsonObject {
     order.order_by_field = sort[0].queryField;
     order.type = sort[0].direction;
   }
-  if (query.pagination) Object.assign(order, query.pagination);
+  if (query.pagination) {
+    Object.assign(order, query.pagination);
+  }
   return order;
 }
 
-function searchPredicate(objectQuery: boolean, field: string, query: string, contains: boolean): JsonObject {
+function searchPredicate(
+  objectQuery: boolean,
+  field: string,
+  query: string,
+  contains: boolean,
+): JsonObject {
   if (objectQuery) {
     return { field_name: field, value_list: [query], operator: 'contains' };
   }
@@ -158,11 +179,15 @@ function encodeTableSearch(
   encodeSearch?: SearchEncoder,
 ): JsonObject {
   const contains = search.match !== 'equals';
-  if (contains && encodeSearch) return encodeSearch(item, structuredClone(search));
+  if (contains && encodeSearch) {
+    return encodeSearch(item, structuredClone(search));
+  }
   if (search.queryFields.length !== 1) {
     throw new DqeGatewayError(
       'DQE_CONFIG_ERROR',
-      contains ? '多字段包含搜索需要配置 encodeSearch 以执行 OR 匹配' : '等值搜索只允许一个查询字段',
+      contains
+        ? '多字段包含搜索需要配置 encodeSearch 以执行 OR 匹配'
+        : '等值搜索只允许一个查询字段',
     );
   }
   if (item.filter !== undefined && !isRecord(item.filter)) {
@@ -194,7 +219,9 @@ function setDimensionFilter(
     : [];
   const index = existing.findIndex((entry) => entry.dim_name === queryField);
   if (values.length === 0) {
-    if (index >= 0) existing.splice(index, 1);
+    if (index >= 0) {
+      existing.splice(index, 1);
+    }
   } else {
     const next: JsonObject = { dim_name: queryField, dim_value_list: values };
     if (operator !== undefined) {
@@ -203,10 +230,15 @@ function setDimensionFilter(
         delete existing[index].operator;
         delete existing[index].is_exclude;
       }
-      if (operator === '!=') next.is_exclude = true;
+      if (operator === '!=') {
+        next.is_exclude = true;
+      }
     }
-    if (index >= 0) existing[index] = { ...existing[index], ...next };
-    else existing.push(next);
+    if (index >= 0) {
+      existing[index] = { ...existing[index], ...next };
+    } else {
+      existing.push(next);
+    }
   }
   filter.dims = existing;
 }
@@ -288,17 +320,16 @@ function setMetricTimeBinding(
     true,
     predicate.valueFormat,
   );
-  if (!applyTableFilters(item, [{ target: 'dimensionRange', queryField: predicate.queryField, from, to }])) {
+  if (
+    !applyTableFilters(item, [
+      { target: 'dimensionRange', queryField: predicate.queryField, from, to },
+    ])
+  ) {
     throw new EmptyTableQuery();
   }
 }
 
-function setTimeFilter(
-  item: JsonObject,
-  start: string,
-  end: string,
-  period?: QueryPeriod,
-): void {
+function setTimeFilter(item: JsonObject, start: string, end: string, period?: QueryPeriod): void {
   const filter = ensureRecord(item, 'filter');
   if (!isRecord(filter.time)) {
     throw new DqeGatewayError(

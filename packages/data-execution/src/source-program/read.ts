@@ -76,10 +76,14 @@ function readLimits(
 ): Map<string, number> {
   const limits = new Map(state.compiled.limits);
   for (const [id, query] of request.queries ?? []) {
-    if (query.pagination) limits.set(id, query.pagination.limit);
+    if (query.pagination) {
+      limits.set(id, query.pagination.limit);
+    }
   }
   for (const [id, view] of views) {
-    if (state.compiled.limits.has(id)) limits.set(id, view.pageSize);
+    if (state.compiled.limits.has(id)) {
+      limits.set(id, view.pageSize);
+    }
   }
   return limits;
 }
@@ -102,7 +106,9 @@ function computeContext(request: FrozenReadRequest) {
 
 function requiredSnapshot(snapshots: ReadonlyMap<string, DataSnapshot>, id: string): DataSnapshot {
   const snapshot = snapshots.get(id);
-  if (!snapshot) throw new Error(`Missing completed source snapshot: ${id}`);
+  if (!snapshot) {
+    throw new Error(`Missing completed source snapshot: ${id}`);
+  }
   return snapshot;
 }
 
@@ -110,18 +116,26 @@ function guardedProgress(
   notify: SourceRead['onProgress'],
   signal: AbortSignal,
 ): SourceRead['onProgress'] {
-  if (!notify) return undefined;
+  if (!notify) {
+    return undefined;
+  }
   return (id, progress): void => {
-    if (signal.aborted) return;
+    if (signal.aborted) {
+      return;
+    }
     notify(id, progress);
     signal.throwIfAborted();
   };
 }
 
 function reportError(ctx: ReadContext, id: string, snapshot: DataSnapshot): void {
-  if (snapshot.status !== 'error' || snapshot.error.code === 'DQE_CANCELLED') return;
+  if (snapshot.status !== 'error' || snapshot.error.code === 'DQE_CANCELLED') {
+    return;
+  }
   const fingerprint = `${snapshot.error.code}\n${snapshot.error.message}`;
-  if (ctx.reportedErrors.get(id) === fingerprint) return;
+  if (ctx.reportedErrors.get(id) === fingerprint) {
+    return;
+  }
   ctx.reportedErrors.set(id, fingerprint);
   console.error(`[MetricCanvas][${snapshot.error.code}] ${snapshot.error.message}`, {
     ...ctx.state.config.diagnostics,
@@ -153,10 +167,14 @@ function hasCandidateWindowFilter(page: Page, query: QueryDataSource['source']['
 
 function untrustedSeed(ctx: ReadContext, id: string): boolean {
   const { page, slotSearch } = ctx.state;
-  if (ctx.pinnedPlans.has(id) || slotSearch.owns({ page }, id, ctx.request.views)) return true;
+  if (ctx.pinnedPlans.has(id) || slotSearch.owns({ page }, id, ctx.request.views)) {
+    return true;
+  }
   return [...conditionSourceIds(page, id)].some((key) => {
     const source = page.dataSources[key];
-    if (source?.source.type !== 'query') return false;
+    if (source?.source.type !== 'query') {
+      return false;
+    }
     const query = source.source.query;
     return (
       requiresQueryContext(query, page.filters) ||
@@ -169,18 +187,24 @@ function untrustedSeed(ctx: ReadContext, id: string): boolean {
 
 function removeUntrustedSeeds(ctx: ReadContext): void {
   for (const id of ctx.raw.keys()) {
-    if (untrustedSeed(ctx, id)) ctx.raw.delete(id);
+    if (untrustedSeed(ctx, id)) {
+      ctx.raw.delete(id);
+    }
   }
 }
 
 function requiredSource(ctx: ReadContext, id: string): DataSource {
   const source = ctx.sources.get(id);
-  if (!source) throw new Error('页面数据源不存在');
+  if (!source) {
+    throw new Error('页面数据源不存在');
+  }
   return source;
 }
 
 function appliedSource(ctx: ReadContext, id: string, source: DataSource): DataSource {
-  if (source.source.type !== 'query') return source;
+  if (source.source.type !== 'query') {
+    return source;
+  }
   // Keep branch metadata for context guards; downstream filters need resolved raw fields.
   const applied = {
     ...source,
@@ -191,7 +215,9 @@ function appliedSource(ctx: ReadContext, id: string, source: DataSource): DataSo
 }
 
 function rejectCandidate(ctx: ReadContext, id: string, cause: unknown): void {
-  if (ctx.request.signal.aborted) throw cause;
+  if (ctx.request.signal.aborted) {
+    throw cause;
+  }
   const error = preservedQueryError(cause, '筛选候选校验失败');
   if (error.code === 'DQE_CANCELLED') {
     ctx.raw.set(id, { status: 'error', error });
@@ -208,7 +234,9 @@ function rejectCandidate(ctx: ReadContext, id: string, cause: unknown): void {
 }
 
 function contradictorySource(ctx: ReadContext, source: DataSource): boolean {
-  if (source.source.type !== 'query') return false;
+  if (source.source.type !== 'query') {
+    return false;
+  }
   const query = composeEffectiveQuery(
     {
       displayInputs: ctx.frozenInputs,
@@ -228,9 +256,13 @@ function contradictorySource(ctx: ReadContext, source: DataSource): boolean {
 
 function sourcePreflightSnapshot(ctx: ReadContext, source: DataSource): DataSnapshot | undefined {
   try {
-    if (contradictorySource(ctx, source)) return { status: 'empty', totalCount: 0 };
+    if (contradictorySource(ctx, source)) {
+      return { status: 'empty', totalCount: 0 };
+    }
   } catch (cause) {
-    if (readFailureMustPropagate(ctx, cause)) throw cause;
+    if (readFailureMustPropagate(ctx, cause)) {
+      throw cause;
+    }
     return { status: 'error', error: preservedQueryError(cause) };
   }
 }
@@ -242,7 +274,10 @@ function availableInitial(
   view: TableQueryView,
 ): DataSnapshot | undefined {
   const { page, config, slotSearch } = ctx.state;
-  if (pinnedPlanHasFilters(ctx.pinnedPlans.get(id)) || slotSearch.owns({ page }, id, ctx.request.views)) {
+  if (
+    pinnedPlanHasFilters(ctx.pinnedPlans.get(id)) ||
+    slotSearch.owns({ page }, id, ctx.request.views)
+  ) {
     return undefined;
   }
   const canReuse =
@@ -255,7 +290,9 @@ function availableInitial(
       dataSourceIds: [id],
     });
   }
-  if (source.source.type === 'inline') return rawSnapshot(source.source.rows);
+  if (source.source.type === 'inline') {
+    return rawSnapshot(source.source.rows);
+  }
 }
 
 async function executeSource(ctx: ReadContext, id: string): Promise<void> {
@@ -267,7 +304,9 @@ async function executeSource(ctx: ReadContext, id: string): Promise<void> {
   }
   try {
     const preparation = ctx.state.native.ensure(id, ctx.request.conditions, ctx.request.signal);
-    if (preparation) await preparation;
+    if (preparation) {
+      await preparation;
+    }
     if (ctx.candidates.requires(id)) {
       await ctx.candidates.verify(id, ctx.request.conditions, ctx.request.signal);
     }
@@ -276,7 +315,9 @@ async function executeSource(ctx: ReadContext, id: string): Promise<void> {
     return;
   }
   source = appliedSource(ctx, id, source);
-  if (ctx.raw.has(id)) return;
+  if (ctx.raw.has(id)) {
+    return;
+  }
   const view = ctx.views.get(id) ?? defaultSourceView(ctx.state.page, id, ctx.limits.get(id));
   const preflight = sourcePreflightSnapshot(ctx, source);
   if (preflight) {
@@ -294,8 +335,12 @@ async function executeSource(ctx: ReadContext, id: string): Promise<void> {
     return;
   }
   const missing = queryResultDependencies(source).filter((depId) => !ctx.raw.has(depId));
-  if (missing.length) await Promise.all(missing.map((depId) => runSourceTask(ctx, depId)));
-  if (ctx.raw.has(id)) return;
+  if (missing.length) {
+    await Promise.all(missing.map((depId) => runSourceTask(ctx, depId)));
+  }
+  if (ctx.raw.has(id)) {
+    return;
+  }
   if (isCombinedDataSource(source)) {
     await executeCombined(ctx, id, source, view);
     return;
@@ -334,12 +379,18 @@ function publishOrdinaryProgress(
   ctx: ReadContext,
   snapshots: ReadonlyMap<string, DataSnapshot>,
 ): void {
-  if (ctx.request.purpose === 'complete' || !ctx.request.onProgress) return;
+  if (ctx.request.purpose === 'complete' || !ctx.request.onProgress) {
+    return;
+  }
   for (const id of ctx.request.roots) {
     const status = snapshots.get(id)?.status;
-    if (status === 'ready' || status === 'empty') continue;
+    if (status === 'ready' || status === 'empty') {
+      continue;
+    }
     const progress = ordinaryScreenProgress(ctx.sources.get(id), ctx.raw.get(id), snapshots);
-    if (progress) ctx.request.onProgress(id, progress);
+    if (progress) {
+      ctx.request.onProgress(id, progress);
+    }
   }
 }
 
@@ -374,7 +425,9 @@ function createReadContext(
     request.pinnedViews,
   );
   for (const [id, plan] of pinnedPlans) {
-    if (plan.kind === 'active') views.set(id, plan.view);
+    if (plan.kind === 'active') {
+      views.set(id, plan.view);
+    }
   }
   const ctx: ReadContext = {
     state,
@@ -460,7 +513,9 @@ export async function* readSourceProgram(
       const all = new Map(ctx.sources);
       // Sources outside this read cannot create spurious missing-compute errors.
       for (const key of all.keys()) {
-        if (!ctx.ids.has(key) && !ctx.raw.has(key)) all.delete(key);
+        if (!ctx.ids.has(key) && !ctx.raw.has(key)) {
+          all.delete(key);
+        }
       }
       const snapshots = computedSnapshots(all, ctx.raw, context, {
         allowZeroTotal: request.purpose !== 'complete',

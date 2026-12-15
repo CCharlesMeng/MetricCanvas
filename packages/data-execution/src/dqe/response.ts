@@ -79,7 +79,9 @@ export function unpackDimensionValuesResult(
   }
   // 非成功码附带数据时仍消费候选值；无数据的拒答才表示能力不可用。
   // retDesc 属上游错误正文,不进入任何对象。
-  if (!canConsumeResult(rawResult)) return { kind: 'unavailable' };
+  if (!canConsumeResult(rawResult)) {
+    return { kind: 'unavailable' };
+  }
   return {
     kind: 'values',
     candidates: dedupedDimensionValues(rawResult.data, dimension),
@@ -146,7 +148,9 @@ function parseDimensionValueRow(
   }
   const value = row[dimension];
   // null/缺失不是候选项;维度值以字符串呈现给筛选状态。
-  if (value === null || value === undefined) return undefined;
+  if (value === null || value === undefined) {
+    return undefined;
+  }
   if (typeof value !== 'string' && typeof value !== 'number') {
     throw new DqeGatewayError(
       'DQE_ITEM_ERROR',
@@ -167,8 +171,12 @@ function parseDimensionValueRow(
 }
 
 function resultTotal(value: unknown, policy?: 'display'): number | undefined {
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) return value;
-  if (policy === 'display') return undefined;
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0) {
+    return value;
+  }
+  if (policy === 'display') {
+    return undefined;
+  }
   throw new DqeGatewayError('DQE_ITEM_ERROR', 'DQE 成功查询项的 total_count 必须是非负整数', {
     totalCountType: describeType(value),
   });

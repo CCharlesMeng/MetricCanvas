@@ -24,17 +24,27 @@ export function ordinaryScreenProgress(
     source.source.type !== 'query' ||
     raw?.status !== 'ready' ||
     !source.compute?.length
-  )
+  ) {
     return;
-  if (source.compute.some((op) => !operationFields(op))) return;
+  }
+  if (source.compute.some((op) => !operationFields(op))) {
+    return;
+  }
   const outputs = new Set(source.compute.flatMap((op) => operationFields(op)!.outputs));
-  if (!stableRowDomain(source.compute, raw.rows, outputs)) return;
+  if (!stableRowDomain(source.compute, raw.rows, outputs)) {
+    return;
+  }
   const dependencies = new Map<string, readonly Row[]>();
   for (const [id, snapshot] of snapshots) {
     let rows: Row[] | undefined;
-    if (snapshot.status === 'ready') rows = snapshot.rows;
-    else if (snapshot.status === 'empty') rows = [];
-    if (!rows) continue;
+    if (snapshot.status === 'ready') {
+      rows = snapshot.rows;
+    } else if (snapshot.status === 'empty') {
+      rows = [];
+    }
+    if (!rows) {
+      continue;
+    }
     const scalar = source.compute.some(
       (op) => op.op === 'joinAggregate' && op.source === id && !op.keys.length,
     );
@@ -43,8 +53,9 @@ export function ordinaryScreenProgress(
       'totalCount' in snapshot &&
       snapshot.totalCount !== undefined &&
       snapshot.totalCount !== rows.length
-    )
+    ) {
       continue;
+    }
     dependencies.set(id, rows);
   }
   const available = new Set(Object.keys(source.fields).filter((field) => !outputs.has(field)));
@@ -69,16 +80,21 @@ function stableRowDomain(
 ): boolean {
   try {
     for (const op of operations) {
-      if (op.op !== 'joinAggregate') continue;
-      if (op.keys.some((key) => outputs.has(key.local))) return false;
+      if (op.op !== 'joinAggregate') {
+        continue;
+      }
+      if (op.keys.some((key) => outputs.has(key.local))) {
+        return false;
+      }
       if (
         keyRows(
           rows,
           op.keys.map((key) => key.local),
           'screen',
         ).length !== rows.length
-      )
+      ) {
         return false;
+      }
     }
     return true;
   } catch (cause) {

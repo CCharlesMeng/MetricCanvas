@@ -55,13 +55,17 @@ function collectFilterIds(
   for (const source of conditionSourceIds(model.page, sourceId)) {
     const definition = model.page.dataSources[source];
     if (definition?.source.type === 'query') {
-      for (const id of queryFilterIds(definition.source.query, values)) ids.add(id);
+      for (const id of queryFilterIds(definition.source.query, values)) {
+        ids.add(id);
+      }
     }
   }
   const queue = [...ids];
   for (const id of queue) {
     const filter = model.byId.get(id);
-    if (!filter) continue;
+    if (!filter) {
+      continue;
+    }
     for (const parent of filterExecutionDependencies(filter)) {
       if (!ids.has(parent)) {
         ids.add(parent);
@@ -80,11 +84,7 @@ function isDynamicDimension(
   return filter.type === 'dimension' && !filter.options && !localOptions.has(filter.id);
 }
 
-function buildCandidateKey(
-  model: ValidatorModel,
-  filter: DimensionFilter,
-  values: FilterValues,
-) {
+function buildCandidateKey(model: ValidatorModel, filter: DimensionFilter, values: FilterValues) {
   const selected = values.get(filter.id);
   const level =
     selected?.type === 'dimension'
@@ -104,7 +104,10 @@ function buildCandidateKey(
   );
   return {
     request,
-    key: canonicalizeJson([request, candidateContextKey(filter, model.declarations, values, frozen)]),
+    key: canonicalizeJson([
+      request,
+      candidateContextKey(filter, model.declarations, values, frozen),
+    ]),
   };
 }
 
@@ -115,7 +118,9 @@ function isTimeSelectionValid(
 ): boolean {
   const value = values.get(filter.id);
   const typeValid = !value ? !filter.required : value.type === filter.type;
-  if (!typeValid) return false;
+  if (!typeValid) {
+    return false;
+  }
   if (timeAvailabilityIssue(filter, value, context.displayInputs?.(), context.filterRevision?.())) {
     return false;
   }
@@ -126,7 +131,11 @@ function isTimeSelectionValid(
   ) {
     return false;
   }
-  return !(filter.type === 'timeRange' && filter.display === 'modes' && value?.type !== 'timeRange');
+  return !(
+    filter.type === 'timeRange' &&
+    filter.display === 'modes' &&
+    value?.type !== 'timeRange'
+  );
 }
 
 function isNumberRangeSelectionValid(
@@ -134,8 +143,12 @@ function isNumberRangeSelectionValid(
   values: FilterValues,
 ): boolean {
   const value = values.get(filter.id);
-  if (value && value.type !== 'numberRange') return false;
-  if (value?.type === 'numberRange' && numberRangeIssue(filter, value)) return false;
+  if (value && value.type !== 'numberRange') {
+    return false;
+  }
+  if (value?.type === 'numberRange' && numberRangeIssue(filter, value)) {
+    return false;
+  }
   return !rangeContextIssue(filter, values);
 }
 
@@ -184,8 +197,12 @@ function areSelectedValuesAllowed(
   const effective = candidates.filter(
     (item) => !item.disabled && (filter.treeSelection !== 'level' || item.level === targetLevel),
   );
-  if (effective.length === 0) return false;
-  if (selected?.type !== 'dimension') return true;
+  if (effective.length === 0) {
+    return false;
+  }
+  if (selected?.type !== 'dimension') {
+    return true;
+  }
   return selected.values.every((value) => effective.some((item) => item.value === value));
 }
 
@@ -204,10 +221,18 @@ function filterRequiresValidation(
   filter: FilterDeclaration | undefined,
   localOptions: ReadonlyMap<string, readonly string[]>,
 ): boolean {
-  if (!filter) return false;
-  if (localOptions.has(filter.id)) return true;
-  if (filter.type === 'dimension') return requiresDimensionValidation(filter);
-  if (requiresTimeValidation(filter)) return true;
+  if (!filter) {
+    return false;
+  }
+  if (localOptions.has(filter.id)) {
+    return true;
+  }
+  if (filter.type === 'dimension') {
+    return requiresDimensionValidation(filter);
+  }
+  if (requiresTimeValidation(filter)) {
+    return true;
+  }
   return filter.type === 'numberRange' && !!(filter.constraints || filter.units || filter.presets);
 }
 
@@ -232,13 +257,13 @@ async function fetchStructuredCandidates(
   request: import('../ports').FilterCandidatesRequest,
   signal: AbortSignal,
 ): Promise<readonly FilterCandidate[]> {
-  if (!gateway.fetchFilterCandidates) reject();
+  if (!gateway.fetchFilterCandidates) {
+    reject();
+  }
   const result = await gateway.fetchFilterCandidates!(request, { signal });
   signal.throwIfAborted();
   const levels =
-    dimension.treeSelection === 'level'
-      ? dimension.hierarchy?.map((item) => item.id)
-      : undefined;
+    dimension.treeSelection === 'level' ? dimension.hierarchy?.map((item) => item.id) : undefined;
   if (
     result.kind !== 'values' ||
     !Array.isArray(result.candidates) ||
@@ -258,15 +283,21 @@ async function fetchLegacyCandidates(
   overridden: ReadonlySet<string>,
   signal: AbortSignal,
 ): Promise<readonly FilterCandidate[]> {
-  if (!gateway.fetchDimensionValues) reject();
+  if (!gateway.fetchDimensionValues) {
+    reject();
+  }
   const result = await gateway.fetchDimensionValues!(request.dimension, {
     signal,
     constraints: legacyConstraints(page, dimension, values, overridden),
   });
   signal.throwIfAborted();
-  if (result.kind !== 'values') reject();
+  if (result.kind !== 'values') {
+    reject();
+  }
   const candidates = [...new Map(result.candidates.map((item) => [item.value, item])).values()];
-  if (!validFilterCandidates(candidates)) reject();
+  if (!validFilterCandidates(candidates)) {
+    reject();
+  }
   return candidates;
 }
 
@@ -295,17 +326,25 @@ async function verifySingleFilter(
   done: Set<string>,
   cache: Map<string, readonly FilterCandidate[]>,
 ): Promise<void> {
-  if (done.has(id) || overridden.has(id)) return;
+  if (done.has(id) || overridden.has(id)) {
+    return;
+  }
   done.add(id);
   signal.throwIfAborted();
   const filter = model.byId.get(id);
-  if (!filter || !isSelectionValid(model, filter, values)) reject();
+  if (!filter || !isSelectionValid(model, filter, values)) {
+    reject();
+  }
   for (const parent of candidateDependencies(filter)) {
     await verifySingleFilter(parent, model, gateway, values, signal, overridden, done, cache);
   }
-  if (!isDynamicDimension(filter, model.localOptions)) return;
+  if (!isDynamicDimension(filter, model.localOptions)) {
+    return;
+  }
   const selected = values.get(id);
-  if (model.exclusions.has(id) || !needsCandidateReceipt(filter, selected)) return;
+  if (model.exclusions.has(id) || !needsCandidateReceipt(filter, selected)) {
+    return;
+  }
   const identity = buildCandidateKey(model, filter, values);
   let candidates = cache.get(identity.key);
   if (!candidates) {
@@ -321,7 +360,9 @@ async function verifySingleFilter(
     validateGlobalRegionNames(model.page, filter, candidates);
     cache.set(identity.key, candidates);
   }
-  if (!areSelectedValuesAllowed(filter, values, candidates)) reject();
+  if (!areSelectedValuesAllowed(filter, values, candidates)) {
+    reject();
+  }
 }
 
 /** Execution consumers share this fail-closed boundary, including seeded/initial receipts. */
@@ -343,7 +384,9 @@ export function createCandidateValidator(
   function trusted(sourceId: string, values: FilterValues): boolean {
     return collectFilterIds(model, sourceId, values).every((id) => {
       const filter = model.byId.get(id);
-      if (!filter || !isSelectionValid(model, filter, values)) return false;
+      if (!filter || !isSelectionValid(model, filter, values)) {
+        return false;
+      }
       const receipt =
         filter.type === 'dimension' &&
         !model.exclusions.has(id) &&
@@ -393,16 +436,19 @@ function validateGlobalRegionNames(
   filter: FilterDeclaration,
   candidates: readonly FilterCandidate[],
 ): void {
-  if (!isIocRegionFilterId(filter.id) || !hasIocRegionHeaderFilter(page)) return;
+  if (!isIocRegionFilterId(filter.id) || !hasIocRegionHeaderFilter(page)) {
+    return;
+  }
   if (
     candidates.some(
       (candidate) =>
         isIocGlobalRegionValue(candidate.label) && !isIocGlobalRegionValue(candidate.value),
     )
-  )
+  ) {
     throw Object.assign(new Error('IOC Region 的全球节点必须归一为中文值“全球”'), {
       code: 'DQE_CONFIG_ERROR',
     });
+  }
 }
 
 function needsCandidateReceipt(

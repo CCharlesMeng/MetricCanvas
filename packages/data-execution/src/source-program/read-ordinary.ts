@@ -47,7 +47,9 @@ function readyQueryInputs(ctx: ReadContext, source: QueryDataSource) {
     }
   }
   const input = resolveQueryResultInputs(source, ctx.raw, ctx.sources, inputLimits);
-  if (input.status === 'waiting') throw new Error('页面查询依赖未就绪');
+  if (input.status === 'waiting') {
+    throw new Error('页面查询依赖未就绪');
+  }
   return input;
 }
 
@@ -62,8 +64,12 @@ function objectCompleteSource(source: DataSource, query: EffectiveQuery): boolea
 function preserveBusinessWindow(ctx: ReadContext, id: string, source: DataSource): boolean {
   const { compiled, cascaded, page } = ctx.state;
   const windowed = compiled.limits.has(id) || compiled.automatic.has(id);
-  if (isBusinessSelection(source, windowed)) return true;
-  if (!cascaded.has(id)) return false;
+  if (isBusinessSelection(source, windowed)) {
+    return true;
+  }
+  if (!cascaded.has(id)) {
+    return false;
+  }
   return !ctx.request.completeSources?.includes(id) || isBoundedResultSource(page.dataSources, id);
 }
 
@@ -130,7 +136,9 @@ function preparedQuery(
     }
   }
   const protectedConditions =
-    needsContext || ctx.pinnedPlans.has(id) || ctx.state.overridesSource(id, ctx.request.conditions);
+    needsContext ||
+    ctx.pinnedPlans.has(id) ||
+    ctx.state.overridesSource(id, ctx.request.conditions);
   let query: EffectiveQuery;
   if (!captured) {
     query = buildFreshQuery(ctx, id, source, view, true);
@@ -146,8 +154,11 @@ function preparedQuery(
       fieldMappings: fresh.fieldMappings,
       periodAggregation: fresh.periodAggregation,
     };
-    if (fresh.search) query.search = fresh.search;
-    else delete query.search;
+    if (fresh.search) {
+      query.search = fresh.search;
+    } else {
+      delete query.search;
+    }
   } else {
     query = structuredClone(captured);
   }
@@ -164,16 +175,19 @@ function completeQuerySnapshot(
   diagnostics: QueryDiagnosticContext,
 ): Promise<DataSnapshot> {
   const comparison = hasPeriodComparison(source.source.query);
-  return runWithOptionalScreenTimeout(ctx, comparison && ctx.request.purpose !== 'complete', (signal) =>
-    fetchComplete(query, ctx.execution, ctx.scope, signal, diagnostics, {
-      trustedComplete: source.source.resultScope === 'complete',
-      describeSource: () => describeExportSource(ctx.state.page, id),
-      allowPartial: !comparison && ctx.request.allowPartial,
-      allowZeroTotal: !comparison && ctx.request.purpose !== 'complete',
-      strictComplete: ctx.request.strictComplete,
-      maxRows: ctx.request.completeReadMaxRows,
-      batchSize: ctx.request.ordinaryQueryBatchSize,
-    }),
+  return runWithOptionalScreenTimeout(
+    ctx,
+    comparison && ctx.request.purpose !== 'complete',
+    (signal) =>
+      fetchComplete(query, ctx.execution, ctx.scope, signal, diagnostics, {
+        trustedComplete: source.source.resultScope === 'complete',
+        describeSource: () => describeExportSource(ctx.state.page, id),
+        allowPartial: !comparison && ctx.request.allowPartial,
+        allowZeroTotal: !comparison && ctx.request.purpose !== 'complete',
+        strictComplete: ctx.request.strictComplete,
+        maxRows: ctx.request.completeReadMaxRows,
+        batchSize: ctx.request.ordinaryQueryBatchSize,
+      }),
   );
 }
 
@@ -185,7 +199,9 @@ function captureConsistentInitial(
   pageSize: number,
   strict: boolean,
 ): boolean {
-  if (strict && total === 0 && count > 0) return false;
+  if (strict && total === 0 && count > 0) {
+    return false;
+  }
   return !windowed || (total !== undefined && count === Math.min(pageSize, total));
 }
 
@@ -278,9 +294,13 @@ async function executeBoundExport(
   source: QueryDataSource,
 ): Promise<boolean> {
   const bindings = selectQuerySource(source, ctx.request.conditions).source.query.resultBindings;
-  if (bindings?.length !== 1) return false;
+  if (bindings?.length !== 1) {
+    return false;
+  }
   const upstream = ctx.raw.get(bindings[0].source);
-  if (upstream?.status !== 'ready') return false;
+  if (upstream?.status !== 'ready') {
+    return false;
+  }
   const rows = await readSearchExportSlot(
     {
       page: ctx.state.page,
@@ -298,7 +318,9 @@ async function executeBoundExport(
     id,
     upstream.rows,
   );
-  if (!rows) return false;
+  if (!rows) {
+    return false;
+  }
   ctx.raw.set(id, rawSnapshot(rows, rows.length));
   return true;
 }
@@ -310,7 +332,9 @@ async function executeSlotSearch(
   view: TableQueryView,
   values: EffectiveQuery['filterValues'],
 ): Promise<boolean> {
-  if (!view.search?.data || view.search.data === 'main' || !view.search.query.trim()) return false;
+  if (!view.search?.data || view.search.data === 'main' || !view.search.query.trim()) {
+    return false;
+  }
   const query = composeEffectiveQuery(
     {
       page: ctx.state.page,
@@ -345,10 +369,14 @@ async function executeSlotSearch(
     filterRevision: ctx.frozenRevision,
   };
   const data = await ctx.state.slotSearch.read(input);
-  if (!data) return false;
+  if (!data) {
+    return false;
+  }
   const result = selectSearchRows(input, data, ctx.request.purpose === 'complete');
   ctx.request.signal.throwIfAborted();
-  for (const [sourceId, snapshot] of result.snapshots) ctx.raw.set(sourceId, snapshot);
+  for (const [sourceId, snapshot] of result.snapshots) {
+    ctx.raw.set(sourceId, snapshot);
+  }
   if (result.pageIndex !== view.pageIndex) {
     ctx.corrections.set(id, { ...view, pageIndex: result.pageIndex });
   }
@@ -406,7 +434,9 @@ export async function executeOrdinary(
   if (input.status === 'terminal') {
     snapshot = input.snapshot;
   } else {
-    if (view.search?.data && (await executeSlotSearch(ctx, id, source, view, input.values))) return;
+    if (view.search?.data && (await executeSlotSearch(ctx, id, source, view, input.values))) {
+      return;
+    }
     const outcome = await runSingleOrdinaryQuery(ctx, id, source, view, input.values);
     snapshot = outcome.snapshot;
     resultLimit = outcome.resultLimit;

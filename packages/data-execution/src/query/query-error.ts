@@ -2,12 +2,14 @@ import { isQueryErrorCode, type QueryError } from '@metriccanvas/page/internal';
 
 const ABORT_SIGNAL_MESSAGE = /\bsignal is aborted\b/i;
 
-function interruptionFromObject(
-  cause: object,
-): 'DQE_CANCELLED' | 'DQE_TIMEOUT' | undefined {
+function interruptionFromObject(cause: object): 'DQE_CANCELLED' | 'DQE_TIMEOUT' | undefined {
   if ('name' in cause) {
-    if (cause.name === 'AbortError') return 'DQE_CANCELLED';
-    if (cause.name === 'TimeoutError') return 'DQE_TIMEOUT';
+    if (cause.name === 'AbortError') {
+      return 'DQE_CANCELLED';
+    }
+    if (cause.name === 'TimeoutError') {
+      return 'DQE_TIMEOUT';
+    }
   }
   if (
     'message' in cause &&
@@ -27,12 +29,18 @@ export function requestInterruptionCode(
   if (typeof cause === 'string') {
     return ABORT_SIGNAL_MESSAGE.test(cause) ? 'DQE_CANCELLED' : undefined;
   }
-  if (!cause || typeof cause !== 'object') return;
+  if (!cause || typeof cause !== 'object') {
+    return;
+  }
   const direct = interruptionFromObject(cause);
-  if (direct) return direct;
+  if (direct) {
+    return direct;
+  }
   if ('cause' in cause && cause.cause && typeof cause.cause === 'object') {
     const visited = seen ?? new Set<object>([cause]);
-    if (visited.has(cause.cause)) return;
+    if (visited.has(cause.cause)) {
+      return;
+    }
     visited.add(cause.cause);
     return requestInterruptionCode(cause.cause, visited);
   }
@@ -42,7 +50,9 @@ export function requestInterruptionCode(
 }
 
 function extractErrorMessage(cause: unknown): string {
-  if (cause instanceof Error) return cause.message;
+  if (cause instanceof Error) {
+    return cause.message;
+  }
   if (
     cause &&
     typeof cause === 'object' &&

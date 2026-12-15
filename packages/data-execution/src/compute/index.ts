@@ -3,7 +3,7 @@ import { timeFill, type ComputationContext } from './time-fill';
 import { joinAggregate, ComputationError } from './join-aggregate';
 import { distinctRows } from './distinct';
 import { unionKeys } from './union-keys';
-import type {ComputationDiagnostics} from './key-rows';
+import type { ComputationDiagnostics } from './key-rows';
 import type {
   ComputeOperator,
   DataRow,
@@ -12,7 +12,7 @@ import type {
   GroupSubtotalOperator,
   PivotOperator,
   RatioScale,
-  ScalarFieldValue
+  ScalarFieldValue,
 } from '@metriccanvas/page/internal';
 
 /**
@@ -29,12 +29,14 @@ export function applyComputation(
   rows: ReadonlyArray<DataRow>,
   dependencies: ReadonlyMap<string, readonly DataRow[]> = new Map(),
   context?: ComputationContext,
-  diagnostics?: ComputationDiagnostics
+  diagnostics?: ComputationDiagnostics,
 ): DataRow[] {
   let current: DataRow[] = rows as DataRow[];
   const deltaBases = new Map<string, string>();
   for (const operator of operators) {
-    if (operator.op === 'delta') deltaBases.set(operator.output, operator.subtrahend);
+    if (operator.op === 'delta') {
+      deltaBases.set(operator.output, operator.subtrahend);
+    }
     switch (operator.op) {
       case 'distinct':
         current = distinctRows(operator, current, diagnostics);
@@ -43,7 +45,12 @@ export function applyComputation(
         current = unionKeys(operator, dependencies, diagnostics);
         break;
       case 'joinAggregate':
-        current = joinAggregate(operator, current, dependencyRows(dependencies, operator.source), diagnostics);
+        current = joinAggregate(
+          operator,
+          current,
+          dependencyRows(dependencies, operator.source),
+          diagnostics,
+        );
         break;
       case 'timeFill':
         current = timeFill(operator, current, context);
@@ -59,30 +66,52 @@ export function applyComputation(
   return current;
 }
 
-function applyOperator(operator: Exclude<ComputeOperator, { op: 'distinct' | 'unionKeys' | 'joinAggregate' | 'timeFill' | 'selectField' }>, rows: DataRow[], deltaBases: ReadonlyMap<string, string>): DataRow[] {
+function applyOperator(
+  operator: Exclude<
+    ComputeOperator,
+    { op: 'distinct' | 'unionKeys' | 'joinAggregate' | 'timeFill' | 'selectField' }
+  >,
+  rows: DataRow[],
+  deltaBases: ReadonlyMap<string, string>,
+): DataRow[] {
   switch (operator.op) {
     case 'sumFields':
-      return rows.map(row => copyRowFallbacks(row, { ...row, [operator.output]: sumFields(operator, row) }));
+      return rows.map((row) =>
+        copyRowFallbacks(row, { ...row, [operator.output]: sumFields(operator, row) }),
+      );
     case 'cagr':
-      return rows.map(row => {
+      return rows.map((row) => {
         const beginning = numeric(row[operator.beginning]);
         const ending = numeric(row[operator.ending]);
         const periods = numeric(row[operator.periods]);
-        return copyRowFallbacks(row, { ...row, [operator.output]: beginning === undefined || beginning <= 0 ||
-          ending === undefined || ending < 0 || periods === undefined || periods <= 0
-          ? null : finiteOrNull((Math.pow(ending / beginning, 1 / periods) - 1) * (operator.scale ?? 1)) });
+        return copyRowFallbacks(row, {
+          ...row,
+          [operator.output]:
+            beginning === undefined ||
+            beginning <= 0 ||
+            ending === undefined ||
+            ending < 0 ||
+            periods === undefined ||
+            periods <= 0
+              ? null
+              : finiteOrNull(
+                  (Math.pow(ending / beginning, 1 / periods) - 1) * (operator.scale ?? 1),
+                ),
+        });
       });
     case 'ratio':
-      return rows.map((row) => copyRowFallbacks(row, {
-        ...row,
-        [operator.output]: ratio(
-          numeric(row[operator.numerator]),
-          numeric(row[operator.denominator]),
-          operator.onZeroDenominator,
-          operator.scale,
-          operator.scale === 100 && deltaBases.get(operator.numerator) === operator.denominator
-        )
-      }));
+      return rows.map((row) =>
+        copyRowFallbacks(row, {
+          ...row,
+          [operator.output]: ratio(
+            numeric(row[operator.numerator]),
+            numeric(row[operator.denominator]),
+            operator.onZeroDenominator,
+            operator.scale,
+            operator.scale === 100 && deltaBases.get(operator.numerator) === operator.denominator,
+          ),
+        }),
+      );
     case 'delta':
       return rows.map((row) => {
         const minuend = numeric(row[operator.minuend]);
@@ -90,7 +119,9 @@ function applyOperator(operator: Exclude<ComputeOperator, { op: 'distinct' | 'un
         return copyRowFallbacks(row, {
           ...row,
           [operator.output]:
-            minuend === undefined || subtrahend === undefined ? null : finiteOrNull(minuend - subtrahend)
+            minuend === undefined || subtrahend === undefined
+              ? null
+              : finiteOrNull(minuend - subtrahend),
         });
       });
     case 'groupSubtotal':
@@ -102,18 +133,25 @@ function applyOperator(operator: Exclude<ComputeOperator, { op: 'distinct' | 'un
   }
 }
 
-function sumFields(operator: Extract<ComputeOperator, { op: 'sumFields' }>, row: DataRow): number | null {
+function sumFields(
+  operator: Extract<ComputeOperator, { op: 'sumFields' }>,
+  row: DataRow,
+): number | null {
   let total = 0;
   let present = false;
   for (const field of operator.fields) {
     const value = row[field];
     if (value == null) {
-      if (operator.onMissing === 'null') return null;
+      if (operator.onMissing === 'null') {
+        return null;
+      }
       continue;
     }
     const number = numeric(value);
     if (number === undefined) {
-      if (operator.onMissing !== 'ignore') return null;
+      if (operator.onMissing !== 'ignore') {
+        return null;
+      }
       continue;
     }
     present = true;
@@ -133,13 +171,17 @@ function ratio(
   denominator: number | undefined,
   onZeroDenominator: 'null' | 'zero',
   scale: RatioScale | undefined,
-  growth: boolean
+  growth: boolean,
 ): number | null {
-  if (growth && (denominator === undefined || denominator <= 0)) return null;
+  if (growth && (denominator === undefined || denominator <= 0)) {
+    return null;
+  }
   if (denominator === undefined || denominator === 0) {
     return onZeroDenominator === 'zero' ? 0 : null;
   }
-  if (numerator === undefined) return null;
+  if (numerator === undefined) {
+    return null;
+  }
   const quotient = numerator / denominator;
   return finiteOrNull(scale === undefined ? quotient : quotient * scale);
 }
@@ -149,7 +191,9 @@ function ratio(
  * 分组顺序取首次出现顺序;被折叠字段之外的字段在小计行上取空。
  */
 function groupSubtotal(operator: GroupSubtotalOperator, rows: DataRow[]): DataRow[] {
-  if (rows.length === 0) return rows;
+  if (rows.length === 0) {
+    return rows;
+  }
   const groups = new Map<string, DataRow[]>();
   for (const row of rows) {
     const key = groupKey([row[operator.groupBy]]);
@@ -170,7 +214,7 @@ function groupSubtotal(operator: GroupSubtotalOperator, rows: DataRow[]): DataRo
           ? `${label}${operator.labelSuffix}`
           : (label as ScalarFieldValue),
       ...sums(operator.measures, group, operator.allMissing),
-      [operator.rowKind.field]: operator.rowKind.value
+      [operator.rowKind.field]: operator.rowKind.value,
     });
   }
   return result;
@@ -181,7 +225,9 @@ function groupSubtotal(operator: GroupSubtotalOperator, rows: DataRow[]): DataRo
  * 否则同一笔金额会被计两次。
  */
 function grandTotal(operator: GrandTotalOperator, rows: DataRow[]): DataRow[] {
-  if (rows.length === 0) return rows;
+  if (rows.length === 0) {
+    return rows;
+  }
   const details = rows.filter((row) => row[operator.rowKind.field] == null);
   return [
     ...rows.map((row) => withRowKind(row, operator.rowKind.field)),
@@ -189,8 +235,8 @@ function grandTotal(operator: GrandTotalOperator, rows: DataRow[]): DataRow[] {
       ...blankRow(rows),
       ...sums(operator.measures, details, operator.allMissing),
       [operator.label.field]: operator.label.value,
-      [operator.rowKind.field]: operator.rowKind.value
-    }
+      [operator.rowKind.field]: operator.rowKind.value,
+    },
   ];
 }
 
@@ -200,13 +246,20 @@ function grandTotal(operator: GrandTotalOperator, rows: DataRow[]): DataRow[] {
  * 产出行只含分组键与目标列——类别字段与取值字段已被消费掉。
  */
 function pivot(operator: PivotOperator, rows: DataRow[]): DataRow[] {
-  if (rows.length === 0) return rows;
+  if (rows.length === 0) {
+    return rows;
+  }
   const keyFields = operator.keyFields ?? [];
-  if (operator.columns.some(column => column.valueField !== undefined)) {
+  if (operator.columns.some((column) => column.valueField !== undefined)) {
     const seen = new Set<string>();
     for (const row of rows) {
-      const key = JSON.stringify([...keyFields.map(field => row[field]), row[operator.categoryField]]);
-      if (seen.has(key)) throw new ComputationError('透视源存在重复分组键与类别');
+      const key = JSON.stringify([
+        ...keyFields.map((field) => row[field]),
+        row[operator.categoryField],
+      ]);
+      if (seen.has(key)) {
+        throw new ComputationError('透视源存在重复分组键与类别');
+      }
       seen.add(key);
     }
   }
@@ -234,10 +287,16 @@ function pivot(operator: PivotOperator, rows: DataRow[]): DataRow[] {
   });
 }
 
-function firstCategoryRow(categories: readonly string[], operator: PivotOperator, group: DataRow[]): DataRow | undefined {
+function firstCategoryRow(
+  categories: readonly string[],
+  operator: PivotOperator,
+  group: DataRow[],
+): DataRow | undefined {
   for (const category of categories) {
-    const match = group.find(row => row[operator.categoryField] === category);
-    if (match) return match;
+    const match = group.find((row) => row[operator.categoryField] === category);
+    if (match) {
+      return match;
+    }
   }
   return undefined;
 }
@@ -251,7 +310,11 @@ function withRowKind(row: DataRow, field: string): DataRow {
 }
 
 /** 折叠求和跳过缺失；整组缺失默认取空，仅显式zero策略返回0。 */
-function sums(measures: readonly string[], group: DataRow[], allMissing: 'null' | 'zero' = 'null'): DataRow {
+function sums(
+  measures: readonly string[],
+  group: DataRow[],
+  allMissing: 'null' | 'zero' = 'null',
+): DataRow {
   const totals: DataRow = {};
   for (const measure of measures) {
     let total = 0;
@@ -260,7 +323,9 @@ function sums(measures: readonly string[], group: DataRow[], allMissing: 'null' 
     for (const row of group) {
       const value = numeric(row[measure]);
       if (value === undefined) {
-        if (row[measure] != null) invalid = true;
+        if (row[measure] != null) {
+          invalid = true;
+        }
         continue;
       }
       total += value;
@@ -279,7 +344,9 @@ function sums(measures: readonly string[], group: DataRow[], allMissing: 'null' 
 function blankRow(rows: DataRow[]): DataRow {
   const blank: DataRow = {};
   for (const row of rows) {
-    for (const key of Object.keys(row)) blank[key] = null;
+    for (const key of Object.keys(row)) {
+      blank[key] = null;
+    }
   }
   return blank;
 }
@@ -289,7 +356,9 @@ function groupKey(values: ReadonlyArray<FieldValue | undefined>): string {
 }
 
 function numeric(value: FieldValue | undefined): number | undefined {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value === 'number') {
+    return Number.isFinite(value) ? value : undefined;
+  }
   return undefined;
 }
 
@@ -297,18 +366,31 @@ function finiteOrNull(value: number): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-function dependencyRows(dependencies: ReadonlyMap<string, readonly DataRow[]>, id: string): readonly DataRow[] {
+function dependencyRows(
+  dependencies: ReadonlyMap<string, readonly DataRow[]>,
+  id: string,
+): readonly DataRow[] {
   const rows = dependencies.get(id);
-  if (!rows) throw new ComputationError('缺少已完成的数据依赖');
+  if (!rows) {
+    throw new ComputationError('缺少已完成的数据依赖');
+  }
   return rows;
 }
 
-function selectField(operator: Extract<ComputeOperator, { op: 'selectField' }>, rows: DataRow[], context?: ComputationContext): DataRow[] {
+function selectField(
+  operator: Extract<ComputeOperator, { op: 'selectField' }>,
+  rows: DataRow[],
+  context?: ComputationContext,
+): DataRow[] {
   const selected = context?.modes.get(operator.filter) ?? [];
-  if (selected.length > 1) throw new ComputationError('字段模式仅允许单选');
+  if (selected.length > 1) {
+    throw new ComputationError('字段模式仅允许单选');
+  }
   const mode = selected[0] ?? operator.defaultMode;
-  if (!Object.hasOwn(operator.cases, mode)) throw new ComputationError('字段模式不在声明的闭集内');
-  return rows.map(row => {
+  if (!Object.hasOwn(operator.cases, mode)) {
+    throw new ComputationError('字段模式不在声明的闭集内');
+  }
+  return rows.map((row) => {
     const field = operator.cases[mode];
     const output = copyRowFallbacks(row, { ...row, [operator.output]: row[field] ?? null });
     copyFieldFallback(row, field, output, operator.output);

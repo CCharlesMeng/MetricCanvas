@@ -31,27 +31,39 @@ function validMember(candidate: FilterCandidate): boolean {
   );
 }
 function memberNames(candidates: FilterCandidate[]): string[] {
-  if (!Array.isArray(candidates) || candidates.length > 10000) throw unavailable();
+  if (!Array.isArray(candidates) || candidates.length > 10000) {
+    throw unavailable();
+  }
   const seen = new Set<string>();
   const names: string[] = [];
   for (const candidate of candidates) {
-    if (!validMember(candidate) || seen.has(candidate.value)) throw unavailable();
+    if (!validMember(candidate) || seen.has(candidate.value)) {
+      throw unavailable();
+    }
     seen.add(candidate.value);
-    if (!candidate.disabled) names.push(candidate.value);
+    if (!candidate.disabled) {
+      names.push(candidate.value);
+    }
   }
   return names;
 }
 function executionCopy(page: Page, targets: Map<string, string[]>) {
-  if (!targets.size) return { page, bindings: new Map<string, MembershipBinding[]>() };
+  if (!targets.size) {
+    return { page, bindings: new Map<string, MembershipBinding[]>() };
+  }
   const dataSources = { ...page.dataSources };
   const bindings = new Map<string, MembershipBinding[]>();
   for (const [sourceId, ids] of targets) {
     const source = structuredClone(dataSources[sourceId]) as QueryDataSource;
     dataSources[sourceId] = source;
-    for (const leaf of queryLeaves(source.source.query))
+    for (const leaf of queryLeaves(source.source.query)) {
       for (const id of ids) {
-        if (!leaf.filterBindings?.[IOC_REGION_FILTER_ID] || Object.hasOwn(leaf.filterBindings, id))
+        if (
+          !leaf.filterBindings?.[IOC_REGION_FILTER_ID] ||
+          Object.hasOwn(leaf.filterBindings, id)
+        ) {
           continue;
+        }
         const binding: MembershipBinding = {
           target: 'boolean',
           queryField: '代表处',
@@ -60,6 +72,7 @@ function executionCopy(page: Page, targets: Map<string, string[]>) {
         leaf.filterBindings[id] = binding;
         bindings.set(id, [...(bindings.get(id) ?? []), binding]);
       }
+    }
   }
   return { page: { ...page, dataSources }, bindings };
 }
@@ -75,7 +88,9 @@ export function createNativeIocPreparation(input: Page, gateway: RuntimeDataGate
   function activeTargets(sourceId: string, values: FilterValues): string[] {
     const ids = targets.get(sourceId) ?? [];
     const source = copy.page.dataSources[sourceId];
-    if (source?.source.type !== 'query') return [];
+    if (source?.source.type !== 'query') {
+      return [];
+    }
     try {
       const query = selectQuery(source.source.query, values);
       return ids.filter((id) =>
@@ -96,23 +111,34 @@ export function createNativeIocPreparation(input: Page, gateway: RuntimeDataGate
   }
   async function fetchMembership(request: FilterCandidatesRequest, signal: AbortSignal) {
     try {
-      if (!hasMembershipCandidates || !gateway.fetchFilterCandidates) throw unavailable();
+      if (!hasMembershipCandidates || !gateway.fetchFilterCandidates) {
+        throw unavailable();
+      }
       const result = await gateway.fetchFilterCandidates(request, { signal });
       signal.throwIfAborted();
-      if (result.kind !== 'values') throw unavailable();
+      if (result.kind !== 'values') {
+        throw unavailable();
+      }
       const names = memberNames(result.candidates);
-      for (const binding of copy.bindings.get(request.filterId) ?? [])
+      for (const binding of copy.bindings.get(request.filterId) ?? []) {
         binding.whenTrue = [...names];
+      }
       ready.add(request.filterId);
       return result;
     } catch (cause) {
-      if (!signal.aborted) failures.set(request.filterId, cause);
+      if (!signal.aborted) {
+        failures.set(request.filterId, cause);
+      }
       throw cause;
     }
   }
   async function load(id: string, signal: AbortSignal): Promise<void> {
-    if (ready.has(id)) return;
-    if (failures.has(id)) throw failures.get(id);
+    if (ready.has(id)) {
+      return;
+    }
+    if (failures.has(id)) {
+      throw failures.get(id);
+    }
     const request = {
       filterId: id,
       dimension: IOC_KEY_OFFICE_DIMENSION,
@@ -132,19 +158,26 @@ export function createNativeIocPreparation(input: Page, gateway: RuntimeDataGate
     captured: (sourceId: string, values: FilterValues, query: EffectiveQuery | undefined) =>
       selected(sourceId, values).length ? undefined : query,
     retry(sourceId: string, values: FilterValues) {
-      for (const id of selected(sourceId, values)) failures.delete(id);
+      for (const id of selected(sourceId, values)) {
+        failures.delete(id);
+      }
     },
     ensure(sourceId: string, values: FilterValues, signal: AbortSignal) {
       const ids = selected(sourceId, values);
-      if (ids.length) return ensureSelected(ids, signal);
+      if (ids.length) {
+        return ensureSelected(ids, signal);
+      }
     },
     reset() {
       membershipReads.dispose();
       membershipReads = createCandidateRequestPool();
       ready.clear();
       failures.clear();
-      for (const bindings of copy.bindings.values())
-        for (const binding of bindings) binding.whenTrue = [];
+      for (const bindings of copy.bindings.values()) {
+        for (const binding of bindings) {
+          binding.whenTrue = [];
+        }
+      }
     },
     dispose() {
       membershipReads.dispose();

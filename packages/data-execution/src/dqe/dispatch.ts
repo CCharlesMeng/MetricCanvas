@@ -1,14 +1,10 @@
-import {
-  QUERY_LANGUAGES,
-  isQueryLanguage,
-  type QueryLanguage
-} from '@metriccanvas/page/internal';
+import { QUERY_LANGUAGES, isQueryLanguage, type QueryLanguage } from '@metriccanvas/page/internal';
 import type {
   DataGateway,
   DimensionValuesGateway,
   FilterCandidatesGateway,
   DimensionValuesResult,
-  RuntimeDataGateway
+  RuntimeDataGateway,
 } from '../ports';
 import { DqeGatewayError } from './dqe';
 
@@ -29,7 +25,7 @@ export type DataGatewayAdapters = Readonly<Record<QueryLanguage, RuntimeDataGate
  * 即失败,取 issue #51 的查询错误分类封闭集,不新造分类)。
  */
 export function createDataGateway(
-  adapters: DataGatewayAdapters
+  adapters: DataGatewayAdapters,
 ): DataGateway & DimensionValuesGateway & FilterCandidatesGateway {
   return {
     fetchData(query, diagnosticContext, signal) {
@@ -39,22 +35,37 @@ export function createDataGateway(
           new DqeGatewayError(
             'DQE_CONFIG_ERROR',
             '生效查询的 language 不在受支持的查询协议闭集内',
-            { supported: QUERY_LANGUAGES }
-          )
+            { supported: QUERY_LANGUAGES },
+          ),
         );
       }
       return adapters[query.language].fetchData(query, diagnosticContext, signal);
     },
     async fetchFilterCandidates(request, options) {
-      const capable=[...new Set(QUERY_LANGUAGES.map(language=>adapters[language]))].filter(adapter=>typeof adapter.fetchFilterCandidates==='function');
+      const capable = [...new Set(QUERY_LANGUAGES.map((language) => adapters[language]))].filter(
+        (adapter) => typeof adapter.fetchFilterCandidates === 'function',
+      );
       // Candidate ownership must be unambiguous; never union authorization domains.
-      if(!capable.length)return {kind:'unavailable'};
-      if(capable.length!==1)return {kind:'unconfigured'};
-      return capable[0]!.fetchFilterCandidates!(request,options);
+      if (!capable.length) {
+        return { kind: 'unavailable' };
+      }
+      if (capable.length !== 1) {
+        return { kind: 'unconfigured' };
+      }
+      return capable[0]!.fetchFilterCandidates!(request, options);
     },
     async fetchColumnCandidates(request, context, signal, onProgress) {
-      if (!isQueryLanguage(request.query.language)) throw new DqeGatewayError('DQE_CONFIG_ERROR', '候选查询语言不可用');
-      return adapters[request.query.language].fetchColumnCandidates?.(request, context, signal, onProgress) ?? { kind: 'unavailable' };
+      if (!isQueryLanguage(request.query.language)) {
+        throw new DqeGatewayError('DQE_CONFIG_ERROR', '候选查询语言不可用');
+      }
+      return (
+        adapters[request.query.language].fetchColumnCandidates?.(
+          request,
+          context,
+          signal,
+          onProgress,
+        ) ?? { kind: 'unavailable' }
+      );
     },
     async fetchDimensionValues(dimension, options) {
       // 维度候选值端口不携带 language:按协议闭集声明顺序询问声明了候选值
@@ -62,18 +73,22 @@ export function createDataGateway(
       // 时,如实返回不可用而不是伪装成空结果(issue #54)。
       const capable = QUERY_LANGUAGES.map((language) => adapters[language]).filter(
         (adapter): adapter is DataGateway & DimensionValuesGateway =>
-          typeof adapter.fetchDimensionValues === 'function'
+          typeof adapter.fetchDimensionValues === 'function',
       );
-      if (capable.length === 0) return { kind: 'unavailable' };
+      if (capable.length === 0) {
+        return { kind: 'unavailable' };
+      }
       const results: DimensionValuesResult[] = await Promise.all(
-        capable.map((adapter) => adapter.fetchDimensionValues(dimension, options))
+        capable.map((adapter) => adapter.fetchDimensionValues(dimension, options)),
       );
       if (results.every((result) => result.kind === 'unavailable')) {
         return { kind: 'unavailable' };
       }
       const candidates = new Map<string, { value: string; label: string }>();
       for (const result of results) {
-        if (result.kind !== 'values') continue;
+        if (result.kind !== 'values') {
+          continue;
+        }
         for (const candidate of result.candidates) {
           if (!candidates.has(candidate.value)) {
             candidates.set(candidate.value, candidate);
@@ -81,6 +96,6 @@ export function createDataGateway(
         }
       }
       return { kind: 'values', candidates: [...candidates.values()] };
-    }
+    },
   };
 }

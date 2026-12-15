@@ -80,7 +80,9 @@ export function recordDqeDiagnostic(
   call: DiagnosticCallMeta,
   outcome: ExecutionOutcome,
 ): void {
-  if (!diagnostics) return;
+  if (!diagnostics) {
+    return;
+  }
   const { pageId, pageRevisionId, dataSourceIds } = call.context ?? {};
   diagnostics.record({
     executionId: call.executionId,
@@ -105,12 +107,16 @@ export function createInMemoryDqeDiagnostics(limit = 100): InMemoryDqeDiagnostic
   const subscribers = new Set<(records: readonly DqeDiagnosticRecord[]) => void>();
   const publish = () => {
     const snapshot = entries.slice();
-    for (const subscriber of subscribers) subscriber(snapshot);
+    for (const subscriber of subscribers) {
+      subscriber(snapshot);
+    }
   };
   return {
     record(event) {
       entries.push(event);
-      if (entries.length > limit) entries.splice(0, entries.length - limit);
+      if (entries.length > limit) {
+        entries.splice(0, entries.length - limit);
+      }
       publish();
     },
     records: () => entries.slice(),

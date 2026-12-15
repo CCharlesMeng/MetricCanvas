@@ -74,8 +74,12 @@ function captureJoinedResult(
 ): void {
   const { view, plan, result } = outcome;
   const applied = result.viewCorrection ?? plan.view;
-  if (canonicalizeJson(applied) !== canonicalizeJson(view)) ctx.corrections.set(id, applied);
-  if (source.compute?.length || pagedJoinHasComparison(ctx.state.page, source)) return;
+  if (canonicalizeJson(applied) !== canonicalizeJson(view)) {
+    ctx.corrections.set(id, applied);
+  }
+  if (source.compute?.length || pagedJoinHasComparison(ctx.state.page, source)) {
+    return;
+  }
   captureCombinedInitial(ctx, id, source, {
     applied,
     snapshot: result.snapshot,
@@ -104,13 +108,7 @@ async function executeUnion(
   const result = await runWithOptionalScreenTimeout(ctx, !complete, (signal) =>
     withTableRecovery(
       () =>
-        ctx.currentUnion.read(
-          plan,
-          ctx.scope,
-          signal,
-          complete,
-          ctx.request.completeReadMaxRows,
-        ),
+        ctx.currentUnion.read(plan, ctx.scope, signal, complete, ctx.request.completeReadMaxRows),
       () =>
         recoverUnion(
           plan,
@@ -126,7 +124,9 @@ async function executeUnion(
   ctx.request.signal.throwIfAborted();
   const applied = result.viewCorrection ?? plan.view;
   ctx.raw.set(id, result.snapshot);
-  if (canonicalizeJson(applied) !== canonicalizeJson(view)) ctx.corrections.set(id, applied);
+  if (canonicalizeJson(applied) !== canonicalizeJson(view)) {
+    ctx.corrections.set(id, applied);
+  }
   captureCombinedInitial(ctx, id, source, {
     applied,
     snapshot: result.snapshot,
@@ -140,17 +140,10 @@ async function executeJoin(
   source: PagedJoinDataSource,
   view: TableQueryView,
 ): Promise<void> {
-  const plan = compilePagedJoin(
-    ctx.state.page,
-    id,
-    ctx.request.conditions,
-    view,
-    ctx.request.now,
-    {
-      displayInputs: ctx.frozenInputs,
-      filterRevision: ctx.frozenRevision,
-    },
-  );
+  const plan = compilePagedJoin(ctx.state.page, id, ctx.request.conditions, view, ctx.request.now, {
+    displayInputs: ctx.frozenInputs,
+    filterRevision: ctx.frozenRevision,
+  });
   const onProgressCallback = ctx.request.onProgress;
   const onProgress =
     ctx.request.purpose !== 'complete' && onProgressCallback

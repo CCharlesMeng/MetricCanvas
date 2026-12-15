@@ -1,4 +1,8 @@
-import type { JsonObject, QueryErrorCode, QueryRowNormalizationIssue } from '@metriccanvas/page/internal';
+import type {
+  JsonObject,
+  QueryErrorCode,
+  QueryRowNormalizationIssue,
+} from '@metriccanvas/page/internal';
 import { requestInterruptionCode } from '../query/query-error';
 
 export class DqeGatewayError extends Error {
@@ -26,7 +30,9 @@ export function isRecord(value: unknown): value is JsonObject {
 
 /** 错误 detail 只描述值的类型,不回显值本身。 */
 export function describeType(value: unknown): string {
-  if (value === null) return 'null';
+  if (value === null) {
+    return 'null';
+  }
   return Array.isArray(value) ? 'array' : typeof value;
 }
 
@@ -65,15 +71,21 @@ export function classifiedFetchError(
   timeoutMs: number,
   abortedInterruption?: 'DQE_CANCELLED' | 'DQE_TIMEOUT',
 ): DqeGatewayError {
-  if (cause instanceof DqeGatewayError) return cause;
+  if (cause instanceof DqeGatewayError) {
+    return cause;
+  }
   if (timedOut) {
     return new DqeGatewayError('DQE_TIMEOUT', `DQE 请求超过 ${timeoutMs}ms 未返回`, {
       timeoutMs,
     });
   }
   const interruption = requestInterruptionCode(cause) ?? abortedInterruption;
-  if (interruption === 'DQE_TIMEOUT') return new DqeGatewayError(interruption, 'DQE 请求超时');
-  if (interruption === 'DQE_CANCELLED') return cancelledError();
+  if (interruption === 'DQE_TIMEOUT') {
+    return new DqeGatewayError(interruption, 'DQE 请求超时');
+  }
+  if (interruption === 'DQE_CANCELLED') {
+    return cancelledError();
+  }
   return new DqeGatewayError('DQE_TRANSPORT_ERROR', `DQE 请求不可达:${String(cause)}`);
 }
 

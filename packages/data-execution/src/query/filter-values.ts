@@ -1,9 +1,30 @@
-import {finalizationFilterValue} from '../finalization/finalization-filter-value';
-import {finalizationMonthIssue,isFinalizationDefault} from '@metriccanvas/page/internal';
-import {isoWeekRange} from '@metriccanvas/page/internal';
-import {initialModeRange,availabilityInitial,type DisplayInputsSnapshot,type TimeMode} from '@metriccanvas/page/internal';
-import { numberRangeIssue, dimensionSelectionIssue, matchingDimensionDefault } from '@metriccanvas/page/internal';
-import { timeFilterBoundaryError, isPeriodSelection, resolvePeriodSelection, type AppliedPeriodSelection, validateTimePointValue, dimensionOfLevel, hierarchyLevelOf, isRelativeTimeExpression, resolveRelativeTime, type FilterDeclaration, type NumberRangeValue } from '@metriccanvas/page/internal';
+import { finalizationFilterValue } from '../finalization/finalization-filter-value';
+import { finalizationMonthIssue, isFinalizationDefault } from '@metriccanvas/page/internal';
+import { isoWeekRange } from '@metriccanvas/page/internal';
+import {
+  initialModeRange,
+  availabilityInitial,
+  type DisplayInputsSnapshot,
+  type TimeMode,
+} from '@metriccanvas/page/internal';
+import {
+  numberRangeIssue,
+  dimensionSelectionIssue,
+  matchingDimensionDefault,
+} from '@metriccanvas/page/internal';
+import {
+  timeFilterBoundaryError,
+  isPeriodSelection,
+  resolvePeriodSelection,
+  type AppliedPeriodSelection,
+  validateTimePointValue,
+  dimensionOfLevel,
+  hierarchyLevelOf,
+  isRelativeTimeExpression,
+  resolveRelativeTime,
+  type FilterDeclaration,
+  type NumberRangeValue,
+} from '@metriccanvas/page/internal';
 
 /**
  * 筛选状态 (Filter State) 中单个筛选器的当前值。
@@ -32,7 +53,7 @@ export interface DimensionFilterValue {
 export interface TimeRangeFilterValue {
   type: 'timeRange';
   selection?: AppliedPeriodSelection;
-  mode?:TimeMode;
+  mode?: TimeMode;
   from: string;
   to: string;
 }
@@ -68,103 +89,230 @@ export type FilterValues = ReadonlyMap<string, FilterValue>;
 export function initialFilterValues(
   declarations: FilterDeclaration[],
   now: Date = new Date(),
-  displayInputs?:DisplayInputsSnapshot,filterRevision?:number,finalizationDates?:ReadonlyMap<string,string>,
-  explicit?: FilterValues
+  displayInputs?: DisplayInputsSnapshot,
+  filterRevision?: number,
+  finalizationDates?: ReadonlyMap<string, string>,
+  explicit?: FilterValues,
 ): Map<string, FilterValue> {
   const values = new Map<string, FilterValue>();
   for (const decl of declarations) {
     const prepared = availabilityDeclaration(decl, displayInputs, filterRevision);
-    if (!prepared) continue;
+    if (!prepared) {
+      continue;
+    }
     const value = checkedInitialValue(decl, prepared, now, finalizationDates);
-    if (value) values.set(decl.id, value);
+    if (value) {
+      values.set(decl.id, value);
+    }
   }
   applyConditionalDimensionDefaults(declarations, values, explicit);
   return values;
 }
 
-function checkedInitialValue(declaration: FilterDeclaration, prepared: FilterDeclaration, now: Date, dates?: ReadonlyMap<string,string>): FilterValue | undefined {
+function checkedInitialValue(
+  declaration: FilterDeclaration,
+  prepared: FilterDeclaration,
+  now: Date,
+  dates?: ReadonlyMap<string, string>,
+): FilterValue | undefined {
   let value = finalizationFilterValue(prepared, now, dates) ?? initialValue(prepared, now);
-  if (value?.type !== 'timePoint' && value?.type !== 'timeRange') return value;
-  if (timeFilterBoundaryError(declaration, value, now) && isFinalizationDefault(declaration.default))
+  if (value?.type !== 'timePoint' && value?.type !== 'timeRange') {
+    return value;
+  }
+  if (
+    timeFilterBoundaryError(declaration, value, now) &&
+    isFinalizationDefault(declaration.default)
+  ) {
     value = finalizationFilterValue(declaration, now) ?? value;
-  const issue = timeFilterBoundaryError(declaration, value, now)
-    ?? (dates && finalizationMonthIssue(declaration, value.type === 'timeRange' ? value.selection : undefined, dates, now));
-  if (issue) throw new Error(`筛选器 ${declaration.id}: ${issue}`);
+  }
+  const issue =
+    timeFilterBoundaryError(declaration, value, now) ??
+    (dates &&
+      finalizationMonthIssue(
+        declaration,
+        value.type === 'timeRange' ? value.selection : undefined,
+        dates,
+        now,
+      ));
+  if (issue) {
+    throw new Error(`筛选器 ${declaration.id}: ${issue}`);
+  }
   return value;
 }
 
 export function applyConditionalDimensionDefaults(
-  declarations: readonly FilterDeclaration[], values: Map<string, FilterValue>, explicit?: FilterValues
+  declarations: readonly FilterDeclaration[],
+  values: Map<string, FilterValue>,
+  explicit?: FilterValues,
 ): void {
   for (const declaration of declarations) {
-    if (declaration.type !== 'dimension' || !declaration.defaultWhen || explicit?.has(declaration.id)) continue;
+    if (
+      declaration.type !== 'dimension' ||
+      !declaration.defaultWhen ||
+      explicit?.has(declaration.id)
+    ) {
+      continue;
+    }
     const driver = declaration.defaultWhen.filter;
     const selected = explicit?.get(driver) ?? values.get(driver);
-    const defaults = matchingDimensionDefault(declaration, selected?.type === 'dimension' ? selected.values : undefined);
-    if (defaults) values.set(declaration.id, {type: 'dimension', dimension: declaration.dimension, values: [...defaults]});
+    const defaults = matchingDimensionDefault(
+      declaration,
+      selected?.type === 'dimension' ? selected.values : undefined,
+    );
+    if (defaults) {
+      values.set(declaration.id, {
+        type: 'dimension',
+        dimension: declaration.dimension,
+        values: [...defaults],
+      });
+    }
   }
 }
 
-function availabilityDeclaration(decl: FilterDeclaration, displayInputs?: DisplayInputsSnapshot, revision?: number): FilterDeclaration | undefined {
+function availabilityDeclaration(
+  decl: FilterDeclaration,
+  displayInputs?: DisplayInputsSnapshot,
+  revision?: number,
+): FilterDeclaration | undefined {
   const initial = availabilityInitial(decl, displayInputs, revision);
-  if (decl.type !== 'timeRange' && decl.type !== 'timePoint') return decl;
-  if (decl.availability?.initial && !initial) return;
-  if (!initial) return decl;
-  if (decl.type === 'timePoint') return {...decl, default: initial};
-  if (decl.display !== 'modes') return {...decl, default: {from: initial, to: initial}};
-  const modes = decl.modes?.map(item => item.id === decl.defaultMode ? {...item, default: item.id === 'isoWeek' ? isoWeekRange(initial) : {from: initial, to: initial}} : item);
-  return {...decl, modes};
+  if (decl.type !== 'timeRange' && decl.type !== 'timePoint') {
+    return decl;
+  }
+  if (decl.availability?.initial && !initial) {
+    return;
+  }
+  if (!initial) {
+    return decl;
+  }
+  if (decl.type === 'timePoint') {
+    return { ...decl, default: initial };
+  }
+  if (decl.display !== 'modes') {
+    return { ...decl, default: { from: initial, to: initial } };
+  }
+  const modes = decl.modes?.map((item) =>
+    item.id === decl.defaultMode
+      ? {
+          ...item,
+          default: item.id === 'isoWeek' ? isoWeekRange(initial) : { from: initial, to: initial },
+        }
+      : item,
+  );
+  return { ...decl, modes };
 }
 
 function initialValue(decl: FilterDeclaration, now: Date): FilterValue | undefined {
   switch (decl.type) {
-    case 'dimension': return dimensionInitial(decl);
-    case 'timeRange': return rangeInitial(decl, now);
-    case 'timePoint': return pointInitial(decl, now);
-    case 'boolean': return decl.default ? {type: 'boolean', value: true} : undefined;
-    case 'numberRange': return checkedNumberInitial(decl);
-    case 'search': return decl.default?.trim() ? {type: 'search', query: decl.default} : undefined;
+    case 'dimension':
+      return dimensionInitial(decl);
+    case 'timeRange':
+      return rangeInitial(decl, now);
+    case 'timePoint':
+      return pointInitial(decl, now);
+    case 'boolean':
+      return decl.default ? { type: 'boolean', value: true } : undefined;
+    case 'numberRange':
+      return checkedNumberInitial(decl);
+    case 'search':
+      return decl.default?.trim() ? { type: 'search', query: decl.default } : undefined;
   }
 }
 
-function dimensionInitial(decl: Extract<FilterDeclaration, {type: 'dimension'}>): FilterValue | undefined {
-  if (decl.defaultWhen) return;
-  if (decl.default && dimensionSelectionIssue(decl, decl.default)) throw new Error('筛选初值不符合已声明选择规则');
-  if (!decl.default?.length) return;
+function dimensionInitial(
+  decl: Extract<FilterDeclaration, { type: 'dimension' }>,
+): FilterValue | undefined {
+  if (decl.defaultWhen) {
+    return;
+  }
+  if (decl.default && dimensionSelectionIssue(decl, decl.default)) {
+    throw new Error('筛选初值不符合已声明选择规则');
+  }
+  if (!decl.default?.length) {
+    return;
+  }
   const level = hierarchyLevelOf(decl);
-  return {type: 'dimension', dimension: dimensionOfLevel(decl, level?.id), values: [...decl.default], ...(level ? {level: level.id} : {})};
+  return {
+    type: 'dimension',
+    dimension: dimensionOfLevel(decl, level?.id),
+    values: [...decl.default],
+    ...(level ? { level: level.id } : {}),
+  };
 }
 
-function rangeInitial(decl: Extract<FilterDeclaration, {type: 'timeRange'}>, now: Date): FilterValue | undefined {
-  if (decl.display === 'modes') return {type: 'timeRange', ...initialModeRange(decl, decl.defaultMode!, now)};
-  if (!decl.default || isFinalizationDefault(decl.default)) return;
-  if (isPeriodSelection(decl.default)) return {type: 'timeRange', ...resolvePeriodSelection(decl.default, now, decl.precision === 'month' ? 'month' : 'date')};
-  return {type: 'timeRange', ...defaultRange(decl.default, decl.precision ?? 'date', now)};
+function rangeInitial(
+  decl: Extract<FilterDeclaration, { type: 'timeRange' }>,
+  now: Date,
+): FilterValue | undefined {
+  if (decl.display === 'modes') {
+    return { type: 'timeRange', ...initialModeRange(decl, decl.defaultMode!, now) };
+  }
+  if (!decl.default || isFinalizationDefault(decl.default)) {
+    return;
+  }
+  if (isPeriodSelection(decl.default)) {
+    return {
+      type: 'timeRange',
+      ...resolvePeriodSelection(decl.default, now, decl.precision === 'month' ? 'month' : 'date'),
+    };
+  }
+  return { type: 'timeRange', ...defaultRange(decl.default, decl.precision ?? 'date', now) };
 }
 
-function defaultRange(value: import('@metriccanvas/page/internal').TimeRangePreset | import('@metriccanvas/page/internal').TimeRangeValue | import('@metriccanvas/page/internal').RelativeTimeExpression, precision: import('@metriccanvas/page/internal').TimeRangePrecision, now: Date) {
+function defaultRange(
+  value:
+    | import('@metriccanvas/page/internal').TimeRangePreset
+    | import('@metriccanvas/page/internal').TimeRangeValue
+    | import('@metriccanvas/page/internal').RelativeTimeExpression,
+  precision: import('@metriccanvas/page/internal').TimeRangePrecision,
+  now: Date,
+) {
   if (typeof value === 'string') {
     const range = resolvePreset(value, now, precision === 'month' ? 'date' : precision);
-    return precision === 'month' ? {from: range.from.slice(0, 7), to: range.to.slice(0, 7)} : range;
+    return precision === 'month'
+      ? { from: range.from.slice(0, 7), to: range.to.slice(0, 7) }
+      : range;
   }
-  if (isRelativeTimeExpression(value)) return resolveRelativeTime(value, now, precision);
-  return {from: value.from, to: value.to};
+  if (isRelativeTimeExpression(value)) {
+    return resolveRelativeTime(value, now, precision);
+  }
+  return { from: value.from, to: value.to };
 }
 
-function pointInitial(decl: Extract<FilterDeclaration, {type: 'timePoint'}>, now: Date): FilterValue | undefined {
-  if (typeof decl.default !== 'string') return;
-  const issue = validateTimePointValue(decl.default, decl.granularity, decl.min, decl.disableFuture !== false, now);
-  if (issue) throw new Error(`筛选器 ${decl.id}: ${issue}`);
-  return {type: 'timePoint', granularity: decl.granularity, value: decl.default};
+function pointInitial(
+  decl: Extract<FilterDeclaration, { type: 'timePoint' }>,
+  now: Date,
+): FilterValue | undefined {
+  if (typeof decl.default !== 'string') {
+    return;
+  }
+  const issue = validateTimePointValue(
+    decl.default,
+    decl.granularity,
+    decl.min,
+    decl.disableFuture !== false,
+    now,
+  );
+  if (issue) {
+    throw new Error(`筛选器 ${decl.id}: ${issue}`);
+  }
+  return { type: 'timePoint', granularity: decl.granularity, value: decl.default };
 }
 
-function checkedNumberInitial(decl: Extract<FilterDeclaration, {type: 'numberRange'}>): FilterValue | undefined {
-  if (decl.default && numberRangeIssue(decl, decl.default)) throw new Error('数值范围默认值不符合声明');
+function checkedNumberInitial(
+  decl: Extract<FilterDeclaration, { type: 'numberRange' }>,
+): FilterValue | undefined {
+  if (decl.default && numberRangeIssue(decl, decl.default)) {
+    throw new Error('数值范围默认值不符合声明');
+  }
   return numberRangeInitial(decl.default);
 }
 
-function numberRangeInitial(value: NumberRangeValue | undefined): NumberRangeFilterValue | undefined {
-  if (!value || (value.from === undefined && value.to === undefined)) return undefined;
+function numberRangeInitial(
+  value: NumberRangeValue | undefined,
+): NumberRangeFilterValue | undefined {
+  if (!value || (value.from === undefined && value.to === undefined)) {
+    return undefined;
+  }
   return { type: 'numberRange', from: value.from, to: value.to };
 }
 
@@ -177,14 +325,14 @@ const PRESET_DAYS = { today: 1, last7d: 7, last30d: 30, last90d: 90 } as const;
 function resolvePreset(
   preset: keyof typeof PRESET_DAYS,
   now: Date,
-  precision: 'date' | 'datetime'
+  precision: 'date' | 'datetime',
 ): { from: string; to: string } {
   const from = new Date(now);
   from.setDate(from.getDate() - (PRESET_DAYS[preset] - 1));
   if (precision === 'datetime') {
     return {
       from: `${toLocalDate(from)}T00:00`,
-      to: `${toLocalDate(now)}T${toLocalTime(now)}`
+      to: `${toLocalDate(now)}T${toLocalTime(now)}`,
     };
   }
   return { from: toLocalDate(from), to: toLocalDate(now) };

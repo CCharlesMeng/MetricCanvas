@@ -61,6 +61,8 @@ export function runWithOptionalScreenTimeout<T>(
 
 /** Applies the shared failure propagation boundary for combined read strategies. */
 export function handleReadStrategyFailure(ctx: ReadContext, id: string, cause: unknown): void {
-  if (readFailureMustPropagate(ctx, cause)) throw cause;
+  if (readFailureMustPropagate(ctx, cause)) {
+    throw cause;
+  }
   ctx.raw.set(id, { status: 'error', error: preservedQueryError(cause) });
 }

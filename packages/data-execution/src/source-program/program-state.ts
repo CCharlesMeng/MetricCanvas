@@ -55,15 +55,17 @@ function requiresFreshTime(
 }
 
 function dynamicPeriodDefault(filter: NonNullable<Page['filters']>[number] | undefined): boolean {
-  if (filter && finalizationName(filter)) return true;
-  if (filter?.type !== 'timeRange' || filter.display !== 'period') return false;
+  if (filter && finalizationName(filter)) {
+    return true;
+  }
+  if (filter?.type !== 'timeRange' || filter.display !== 'period') {
+    return false;
+  }
   if (!filter.default || typeof filter.default !== 'object' || !('mode' in filter.default)) {
     return false;
   }
   return (
-    filter.default.mode === 'last12Months' ||
-    !('value' in filter.default) ||
-    !filter.default.value
+    filter.default.mode === 'last12Months' || !('value' in filter.default) || !filter.default.value
   );
 }
 
@@ -98,12 +100,16 @@ function buildDefaultFilterValues(
 }
 
 function isOverridesSource(state: ProgramState, id: string, values: FilterValues): boolean {
-  if (state.native.active(id, values)) return true;
+  if (state.native.active(id, values)) {
+    return true;
+  }
   const overridden = overriddenFilterIds(state.page.filters ?? [], values);
   // Authorized membership may change independently of the page's declared defaults.
   for (const key of IOC_KEY_OFFICE_FILTER_IDS) {
     const value = values.get(key);
-    if (value?.type === 'boolean' && value.value === true) overridden.add(key);
+    if (value?.type === 'boolean' && value.value === true) {
+      overridden.add(key);
+    }
   }
   if (isUnrestrictedIocRegion(state.page, IOC_REGION_FILTER_ID, values.get(IOC_REGION_FILTER_ID))) {
     overridden.add(IOC_REGION_FILTER_ID);
@@ -121,7 +127,9 @@ function hasDefaultConditions(
   values: FilterValues,
   reuse = true,
 ): boolean {
-  if (reuse && (state.unsafeInitials.has(id) || state.overridesSource(id, values))) return false;
+  if (reuse && (state.unsafeInitials.has(id) || state.overridesSource(id, values))) {
+    return false;
+  }
   const dependencyIds = [...conditionSourceIds(state.page, id)];
   if (
     reuse &&
@@ -140,7 +148,9 @@ function hasDefaultConditions(
   );
   return [...filters].every((filterId) => {
     const filter = state.page.filters?.find((item) => item.id === filterId);
-    if (requiresFreshTime(filter, reuse) || dynamicPeriodDefault(filter)) return false;
+    if (requiresFreshTime(filter, reuse) || dynamicPeriodDefault(filter)) {
+      return false;
+    }
     return (
       canonicalizeJson(values.get(filterId) ?? null) ===
       canonicalizeJson(state.defaults.get(filterId) ?? null)
@@ -184,7 +194,9 @@ export function initializeProgramState(config: CoreSourceProgramConfig): Program
         source as QueryDataSource,
         reusableInitialSnapshot(source),
       );
-      if (size) compiled.limits.set(id, size);
+      if (size) {
+        compiled.limits.set(id, size);
+      }
     }
   }
   const runner = createQueryRunner(effectiveConfig);
@@ -259,7 +271,9 @@ export function prepareProgramView(
   const normalized = table
     ? normalizeTableSelectView(state.page, id, table.props.columns, view)
     : view;
-  if (source?.source.type !== 'pagedJoin' || !isPagedJoinQuery(source.source)) return normalized;
+  if (source?.source.type !== 'pagedJoin' || !isPagedJoinQuery(source.source)) {
+    return normalized;
+  }
   return compilePagedJoin(
     state.page,
     id,
