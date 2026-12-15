@@ -2,7 +2,12 @@ import { expect, it } from 'vitest';
 import { parsePage, type Page } from '@metriccanvas/page';
 import type { Row, FieldValue, DataSnapshot, TableQueryView } from '@metriccanvas/page/internal';
 import document from '../../page/fixtures/contract-valid/record-join-auto-page.json';
-import { createSourceProgram, defaultSourceView, initialFilterValues } from '../src/runtime';
+import {
+  type SourceRead,
+  createSourceProgram,
+  defaultSourceView,
+  initialFilterValues,
+} from '../src/runtime';
 import { compilePagedJoin } from '../src/paged-join/plan';
 import { createRejectionPreview } from '../../../apps/playground/fixtures/rejection-details/gateway';
 import type { DataGatewayResult, DataGateway } from '../src/ports';
@@ -15,7 +20,16 @@ function load(): Page {
   }
   return result.page;
 }
-function setup(count = 1205, page = load(), wrap?: (gateway: DataGateway) => DataGateway) {
+function setup(
+  count = 1205,
+  page = load(),
+  wrap?: (gateway: DataGateway) => DataGateway,
+): ReturnType<typeof createRejectionPreview> & {
+  page: Page;
+  program: ReturnType<typeof createSourceProgram>;
+  conditions: ReturnType<typeof initialFilterValues>;
+  read: (patch?: Partial<TableQueryView>, extra?: Partial<SourceRead>) => Promise<DataSnapshot>;
+} {
   const preview = createRejectionPreview({ rows: count });
   const gateway: DataGateway = {
     fetchData(query, context, signal): Promise<DataGatewayResult> {
@@ -107,15 +121,19 @@ it('publishes distinct generated row identities while a supplement is still pend
   const waiting = new Promise<void>((resolve): void => {
     entered = resolve;
   });
-  const test = setup(20, page, (gateway) => ({
-    async fetchData(query, context, signal): Promise<DataGatewayResult> {
-      if (!('approval-stage' in query.fieldMappings)) {
-        entered();
-        await gate;
-      }
-      return gateway.fetchData(query, context, signal);
-    },
-  }));
+  const test = setup(
+    20,
+    page,
+    (gateway): DataGateway => ({
+      async fetchData(query, context, signal): Promise<DataGatewayResult> {
+        if (!('approval-stage' in query.fieldMappings)) {
+          entered();
+          await gate;
+        }
+        return gateway.fetchData(query, context, signal);
+      },
+    }),
+  );
   const progress: Parameters<
     NonNullable<Parameters<typeof test.program.read>[0]['onProgress']>
   >[1][] = [];
@@ -239,14 +257,18 @@ it('falls back for nullable ordering, local time filters, row budgets and unsupp
 
 it('does not silently read all records after a failed fast page and retries after refresh', async (): Promise<void> => {
   let fail = true;
-  const test = setup(20, load(), (gateway) => ({
-    async fetchData(query, context, signal): Promise<DataGatewayResult> {
-      if (fail) {
-        throw Object.assign(new Error('Synthetic unavailable'), { code: 'DQE_TRANSPORT_ERROR' });
-      }
-      return gateway.fetchData(query, context, signal);
-    },
-  }));
+  const test = setup(
+    20,
+    load(),
+    (gateway): DataGateway => ({
+      async fetchData(query, context, signal): Promise<DataGatewayResult> {
+        if (fail) {
+          throw Object.assign(new Error('Synthetic unavailable'), { code: 'DQE_TRANSPORT_ERROR' });
+        }
+        return gateway.fetchData(query, context, signal);
+      },
+    }),
+  );
   try {
     expect(await test.read()).toMatchObject({
       status: 'error',
@@ -261,14 +283,18 @@ it('does not silently read all records after a failed fast page and retries afte
 });
 
 it('rejects a truncated fast window instead of retrying it as a complete scan', async (): Promise<void> => {
-  const test = setup(20, load(), (gateway) => ({
-    async fetchData(query, context, signal): Promise<DataGatewayResult> {
-      const result = await gateway.fetchData(query, context, signal);
-      return 'approval-stage' in query.fieldMappings
-        ? { ...result, rows: result.rows.slice(1) }
-        : result;
-    },
-  }));
+  const test = setup(
+    20,
+    load(),
+    (gateway): DataGateway => ({
+      async fetchData(query, context, signal): Promise<DataGatewayResult> {
+        const result = await gateway.fetchData(query, context, signal);
+        return 'approval-stage' in query.fieldMappings
+          ? { ...result, rows: result.rows.slice(1) }
+          : result;
+      },
+    }),
+  );
   try {
     expect(await test.read()).toMatchObject({
       status: 'error',
@@ -293,15 +319,19 @@ it('cancels pending supplements, suppresses late progress and permits a fresh su
   });
   const controller = new AbortController();
   const progress: unknown[] = [];
-  const test = setup(20, load(), (gateway) => ({
-    async fetchData(query, context, signal): Promise<DataGatewayResult> {
-      if (hold && !('approval-stage' in query.fieldMappings)) {
-        entered();
-        await gate;
-      }
-      return gateway.fetchData(query, context, signal);
-    },
-  }));
+  const test = setup(
+    20,
+    load(),
+    (gateway): DataGateway => ({
+      async fetchData(query, context, signal): Promise<DataGatewayResult> {
+        if (hold && !('approval-stage' in query.fieldMappings)) {
+          entered();
+          await gate;
+        }
+        return gateway.fetchData(query, context, signal);
+      },
+    }),
+  );
   try {
     const pending = test.read(
       {},

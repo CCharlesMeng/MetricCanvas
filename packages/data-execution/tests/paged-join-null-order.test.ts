@@ -49,7 +49,7 @@ async function read(
   gateway: DataGateway,
   view: Partial<TableQueryView>,
   complete = false,
-) {
+): Promise<Extract<DataSnapshot, { status: 'ready' }>> {
   const program = createSourceProgram(page, { gateway });
   let snapshot: DataSnapshot | undefined;
   try {
@@ -212,13 +212,21 @@ function nativeReceipt(item: JsonObject): JsonObject {
     ['P1', null, null],
     ['P3', 20, '乙项目'],
     ['P2', 10, '甲项目'],
-  ].map(([id, amount, name]) => ({
-    项目编号: id,
-    项目名称: name,
-    审批次数: 1,
-    项目状态: '进行中',
-    合同金额: amount,
-  }));
+  ].map(
+    ([id, amount, name]): {
+      项目编号: typeof id;
+      项目名称: typeof name;
+      审批次数: number;
+      项目状态: string;
+      合同金额: typeof amount;
+    } => ({
+      项目编号: id,
+      项目名称: name,
+      审批次数: 1,
+      项目状态: '进行中',
+      合同金额: amount,
+    }),
+  );
   const matching = records.filter(
     (row): boolean => !Array.isArray(keys) || keys.includes(row['项目编号']),
   );

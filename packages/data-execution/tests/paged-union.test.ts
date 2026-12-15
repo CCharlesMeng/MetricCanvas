@@ -218,7 +218,13 @@ type PinnedRequest = {
 function pinnedGateway(): { seen: PinnedRequest[]; gateway: DataGateway } {
   const seen: PinnedRequest[] = [];
   const gateway: DataGateway = {
-    async fetchData(query, context) {
+    async fetchData(
+      query,
+      context,
+    ): Promise<
+      | { rows: Array<{ sum_approver: null; total: number; valid: number }>; totalCount: number }
+      | { rows: Array<{ approver: string; total: number; valid: number }>; totalCount: number }
+    > {
       const sourceId = context?.dataSourceIds?.[0] ?? '';
       seen.push({ sourceId, tableFilters: query.tableFilters, search: query.search });
       if (sourceId === 'biz-sum') {

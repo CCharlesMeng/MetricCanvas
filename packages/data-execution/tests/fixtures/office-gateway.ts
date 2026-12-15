@@ -7,7 +7,7 @@ export function officeGateway(calls: EffectiveQuery[] = []): DataGateway {
   return {
     async fetchData(query): Promise<{ rows: Row[]; totalCount: number }> {
       calls.push(structuredClone(query));
-      let rows: Row[] = offices.map((row) => ({ ...row }));
+      let rows: Row[] = offices.map((row): typeof row => ({ ...row }));
       for (const f of query.filterValues) {
         if (f.target === 'dimension' && f.queryField === 'rep_office_code') {
           rows = rows.filter((row): boolean => f.values.includes(row['rep-office-code'] as string));

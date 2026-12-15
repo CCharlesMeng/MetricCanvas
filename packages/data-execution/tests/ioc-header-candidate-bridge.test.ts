@@ -230,7 +230,14 @@ describe.each(['key-office', 'key-national-only', 'key-rep-only'])(
       await expect(
         prepareIocHeaderFilters(raw, gateway, { signal: controller.signal }),
       ).rejects.toMatchObject({ name: 'AbortError' });
-      gateway.fetchFilterCandidates = async () => ({
+      gateway.fetchFilterCandidates = async (): Promise<{
+        kind: 'values';
+        candidates: Array<{
+          value: string;
+          label: string;
+          parent: { level: string; value: string };
+        }>;
+      }> => ({
         kind: 'values',
         candidates: [
           {

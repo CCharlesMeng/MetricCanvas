@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parsePage, versionPolicy, type PageDocument } from '@metriccanvas/page';
 import {
+  type Row,
+  type Page,
   type FieldValue,
   rowCellFallback,
   type DataSnapshot,
@@ -23,7 +25,11 @@ import type { DataGatewayResult } from '../src/ports';
 const expected = [10, null, null, 12.5, 0, -4, null, null];
 const document = (): PageDocument => JSON.parse(JSON.stringify(fixture));
 
-function gateway(missingFields: string[] = []) {
+function gateway(missingFields: string[] = []): {
+  result: ReturnType<typeof createDqeGateway>;
+  diagnostics: ReturnType<typeof createInMemoryDqeDiagnostics>;
+  requests: () => number;
+} {
   const diagnostics = createInMemoryDqeDiagnostics();
   let requests = 0;
   const result = createDqeGateway({
@@ -43,7 +49,11 @@ function gateway(missingFields: string[] = []) {
   return { result, diagnostics, requests: (): number => requests };
 }
 
-async function read(input: unknown, useInitial: boolean, transport: ReturnType<typeof gateway>) {
+async function read(
+  input: unknown,
+  useInitial: boolean,
+  transport: ReturnType<typeof gateway>,
+): Promise<{ rows: Row[]; page: Page; snapshot: Extract<DataSnapshot, { status: 'ready' }> }> {
   const parsed = parsePage(input);
   expect(parsed.errors).toEqual([]);
   if (!parsed.ok) {

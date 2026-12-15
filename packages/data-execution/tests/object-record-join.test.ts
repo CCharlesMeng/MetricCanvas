@@ -46,7 +46,7 @@ function setup(fault?: 'truncated' | 'changed-total'): {
     requests.push(...items);
     return Response.json({
       retCode: 'CBC.0000',
-      results: items.map((item) => {
+      results: items.map((item): ReturnType<typeof executeDqeItem> => {
         const result = executeDqeItem(item);
         if (item.query_type === 'object' && Number((item.order as JsonObject).offset) > 0) {
           if (fault === 'truncated') {

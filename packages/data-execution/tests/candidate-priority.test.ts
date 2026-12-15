@@ -39,7 +39,7 @@ it('preempts a hung candidate at concurrency one and ignores its late receipt wi
       }),
       fetchColumnCandidates: (_request, _context, current): Promise<ColumnCandidatesPage> => {
         signal = current;
-        return new Promise((resolve) => (release = resolve));
+        return new Promise<ColumnCandidatesPage>((resolve): typeof resolve => (release = resolve));
       },
     },
   });
@@ -64,7 +64,7 @@ it('queues candidates after data and scans only one column at a time', async ():
     maxConcurrent: 5,
     gateway: {
       fetchData: (): Promise<DataGatewayResult> =>
-        new Promise((resolve) => (releaseData = resolve)),
+        new Promise<DataGatewayResult>((resolve): typeof resolve => (releaseData = resolve)),
       fetchColumnCandidates: (): Promise<ColumnCandidatesPage> =>
         new Promise((resolve): number => releaseCandidates.push(resolve)),
     },

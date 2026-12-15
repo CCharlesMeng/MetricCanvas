@@ -3,6 +3,9 @@ import { expect, it, vi } from 'vitest';
 import { fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
 import {
+  type Row,
+  type QueryRowNormalizationWarning,
+  type CellFallbacks,
   type DqeEffectiveQuery,
   resolvePeriodSelection,
   type Page,
@@ -16,6 +19,11 @@ import { initialFilterValues } from '../src/query/filter-values';
 import { createSourceProgram } from '../src/source-program/session';
 import { effectiveDqeItem } from '../src/dqe/dqe';
 import { evaluateTableView } from '../src/table/table-view';
+
+interface DecisionRows<T> {
+  rows: Array<{ 'rep-office': string; 'decision-count': number; 'avg-decision-time': T }>;
+  totalCount: number;
+}
 
 function setup(state = 'ready'): {
   page: Page;
@@ -103,7 +111,7 @@ it('averages existing monthly values without adding absent months or replacing n
   ).toMatchObject({ 'decision-count': 55, 'avg-decision-time': 0 });
   let month = 0;
   const gateway = {
-    async fetchData() {
+    async fetchData(): Promise<DecisionRows<number | null>> {
       month++;
       return {
         rows: [
@@ -240,7 +248,7 @@ it('rebuilds a captured annual query when the applied selection changes to month
 it('rejects monthly input beyond the complete-read budget', async (): Promise<void> => {
   const test = setup();
   const gateway = {
-    async fetchData() {
+    async fetchData(): Promise<DecisionRows<number>> {
       return {
         rows: Array.from(
           { length: 10001 },
@@ -272,7 +280,12 @@ it('retains dimension exclusion through monthly requests and annual projection',
     operator: '!=',
   });
   const gateway = {
-    async fetchData(monthly: EffectiveQuery) {
+    async fetchData(monthly: EffectiveQuery): Promise<{
+      rows: Row[];
+      totalCount: number;
+      warnings?: QueryRowNormalizationWarning[];
+      cellFallbacks?: CellFallbacks;
+    }> {
       expect(monthly.filterValues).toContainEqual({
         target: 'dimension',
         queryField: '代表处',

@@ -96,7 +96,21 @@ it('one-shot execution consumes the first declared page and sends only selected 
   }));
   const calls: Array<{ id: string; query: EffectiveQuery }> = [];
   const gateway: DataGateway = {
-    async fetchData(query, context) {
+    async fetchData(
+      query,
+      context,
+    ): Promise<
+      | { rows: DataRow[]; totalCount: number }
+      | {
+          rows: Array<{
+            'project-id': string | number;
+            'project-name': string;
+            score: number;
+            amount: number;
+          }>;
+          totalCount: number;
+        }
+    > {
       const id = fixtureValue(context?.dataSourceIds?.[0]);
       calls.push({ id, query });
       return id === 'projects'

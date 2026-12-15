@@ -19,7 +19,11 @@ const query: EffectiveQuery = {
   filterValues: [],
 };
 
-function controlledUpstream() {
+function controlledUpstream(): {
+  fetchImpl: typeof fetch;
+  aborted: () => boolean;
+  succeed: () => void;
+} {
   const requests: Array<{
     signal: AbortSignal | null | undefined;
     count: number;

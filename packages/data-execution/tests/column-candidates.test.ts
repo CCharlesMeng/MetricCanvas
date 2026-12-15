@@ -204,7 +204,7 @@ describe('table result column candidates', (): void => {
   it('shares candidate/data concurrency and detaches only the cancelled consumer', async (): Promise<void> => {
     let release: () => void = (): void => {};
     let calls = 0;
-    const gate = new Promise<void>((done) => (release = done));
+    const gate = new Promise<void>((done): typeof done => (release = done));
     const gateway: DataGateway = {
       fetchData: async (): Promise<{ rows: never[] }> => {
         await gate;

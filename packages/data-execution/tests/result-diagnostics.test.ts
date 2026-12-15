@@ -1,13 +1,23 @@
 import { type VitestUtils, afterEach, describe, expect, it, vi } from 'vitest';
 import type { Page } from '@metriccanvas/page/internal';
 import { parsePage } from '@metriccanvas/page';
-import type { DataSnapshot, EffectiveQuery, QueryDataSource } from '@metriccanvas/page/internal';
+import type {
+  DataSnapshot,
+  EffectiveQuery,
+  QueryDataSource,
+  TableComponent,
+} from '@metriccanvas/page/internal';
 import fixture from '../../page/fixtures/contract-valid/query-numeric-tolerance.json';
 import { checkOrdinaryRange, correctedPageIndex } from '../src/source-program/range-policy';
 import { computedSnapshots } from '../src/compute/snapshots';
 import { createSourceProgram } from '../src/source-program/session';
 import { initialFilterValues } from '../src/query/filter-values';
 import { fixtureValue } from './fixtures/required';
+
+interface SampleResult {
+  rows: Array<{ sample: string; value: number; target: number; amount: number; details: never[] }>;
+  totalCount: number;
+}
 
 afterEach((): VitestUtils => vi.restoreAllMocks());
 
@@ -75,7 +85,7 @@ describe('结果总数不一致仅告警', (): void => {
     ];
     const program = createSourceProgram(loaded, {
       gateway: {
-        async fetchData() {
+        async fetchData(): Promise<SampleResult> {
           return { rows, totalCount: 0 };
         },
       },
@@ -150,27 +160,35 @@ describe('结果总数不一致仅告警', (): void => {
     delete source.source.initial;
     delete source.source.resultScope;
     fixtureValue(source.source.query.body).dsl_list[0].order = { offset: 0, limit: 10 };
-    loaded.sections = loaded.sections.map((section) => ({
-      ...section,
-      components: section.components.filter((component) => component.type === 'table'),
-    }));
+    loaded.sections = loaded.sections.map(
+      (
+        section,
+      ): Omit<typeof section, 'components'> & {
+        components: TableComponent[];
+      } => ({
+        ...section,
+        components: section.components.filter((component) => component.type === 'table'),
+      }),
+    );
     const table = loaded.sections[0].components[0];
     if (table.type !== 'table') {
       throw Error('fixture');
     }
     table.props.pagination = { mode: 'query' };
-    const fetchData = vi.fn(async () => ({
-      rows: [
-        {
-          sample: 'A',
-          value: 1,
-          target: 100,
-          amount: 1,
-          details: [],
-        },
-      ],
-      totalCount: 0,
-    }));
+    const fetchData = vi.fn(
+      async (): Promise<SampleResult> => ({
+        rows: [
+          {
+            sample: 'A',
+            value: 1,
+            target: 100,
+            amount: 1,
+            details: [],
+          },
+        ],
+        totalCount: 0,
+      }),
+    );
     const program = createSourceProgram(loaded, { gateway: { fetchData } });
     const updates = [];
     try {

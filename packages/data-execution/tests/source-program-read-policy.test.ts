@@ -667,17 +667,27 @@ describe('computed source publication after a suspended read', (): void => {
       id: 'publication',
       meta: { title: '快照发布' },
       layout: 'dashboard',
-      dataSources: Object.fromEntries(roots.map((id) => [id, source])),
+      dataSources: Object.fromEntries(roots.map((id): [string, typeof source] => [id, source])),
       sections: [
         {
           id: 'main',
-          components: roots.map((id) => ({
-            type: 'table',
-            id: `table-${id}`,
-            layout: { span: 12 },
-            data: { main: id },
-            props: { columns: [{ field: 'region', title: '区域' }] },
-          })),
+          components: roots.map(
+            (
+              id,
+            ): {
+              type: string;
+              id: string;
+              layout: { span: number };
+              data: { main: string };
+              props: { columns: Array<{ field: string; title: string }> };
+            } => ({
+              type: 'table',
+              id: `table-${id}`,
+              layout: { span: 12 },
+              data: { main: id },
+              props: { columns: [{ field: 'region', title: '区域' }] },
+            }),
+          ),
         },
       ],
     });

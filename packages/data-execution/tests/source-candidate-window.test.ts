@@ -37,7 +37,17 @@ function loadPage(file: URL): Page {
   return result.page;
 }
 
-function setup(state?: string, pageName?: string) {
+function setup(
+  state?: string,
+  pageName?: string,
+): {
+  page: Page;
+  filter: DimensionFilterDeclaration;
+  gateway: ReturnType<typeof sourceCandidatesGateway>;
+  values: FilterValues;
+  request: ReturnType<typeof filterCandidatesRequest>;
+  preview: ReturnType<typeof createSourceCandidatesPreview>;
+} {
   const page = document(pageName);
   const filter = fixtureValue(page.filters).find(
     (item): boolean => item.id === 'service',
@@ -374,7 +384,12 @@ it.each([
     );
     const gateway = sourceCandidatesGateway(page, {
       fetchData,
-      async fetchFilterCandidates(request) {
+      async fetchFilterCandidates(request): Promise<{
+        kind: 'values';
+        candidates:
+          | Array<{ value: string; label: string; level: string }>
+          | Array<{ value: string; label: string }>;
+      }> {
         const candidates =
           request.filterId === 'region'
             ? [{ value: '全球', label: '全球', level: 'geo' }]
@@ -418,7 +433,12 @@ it.each(['empty', 'denied'] as const)(
     const fetchData = vi.fn<import('../src/ports').RuntimeDataGateway['fetchData']>();
     const gateway = sourceCandidatesGateway(page, {
       fetchData,
-      async fetchFilterCandidates(request) {
+      async fetchFilterCandidates(
+        request,
+      ): Promise<
+        | { kind: 'values'; candidates: Array<{ value: string; label: string; level: string }> }
+        | { kind: 'denied'; candidates?: undefined }
+      > {
         if (request.filterId === 'region') {
           return { kind: 'values', candidates: [{ value: '全球', label: '全球', level: 'geo' }] };
         }

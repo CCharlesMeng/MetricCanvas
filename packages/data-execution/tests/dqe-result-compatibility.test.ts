@@ -17,7 +17,15 @@ const query: EffectiveQuery = {
   filterValues: [],
 };
 
-function gateway(code: string, data: unknown, totalCount: unknown = 1, status = 200) {
+function gateway(
+  code: string,
+  data: unknown,
+  totalCount: unknown = 1,
+  status = 200,
+): {
+  diagnostics: ReturnType<typeof createInMemoryDqeDiagnostics>;
+  gateway: ReturnType<typeof createDqeGateway>;
+} {
   const diagnostics = createInMemoryDqeDiagnostics();
   return {
     diagnostics,
@@ -90,10 +98,14 @@ describe('DQE 有数据的非成功返回码兼容', (): void => {
         return new Response(
           JSON.stringify({
             retCode: 'CBC.0000',
-            results: body.dsl_list.map((item: Parameters<typeof executeDqeItem>[0]) => ({
-              ...executeDqeItem(item),
-              code: 'NO_PERMISSION',
-            })),
+            results: body.dsl_list.map(
+              (
+                item: Parameters<typeof executeDqeItem>[0],
+              ): Omit<ReturnType<typeof executeDqeItem>, 'code'> & { code: string } => ({
+                ...executeDqeItem(item),
+                code: 'NO_PERMISSION',
+              }),
+            ),
           }),
         );
       },

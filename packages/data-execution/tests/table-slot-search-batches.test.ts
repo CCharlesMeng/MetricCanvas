@@ -378,7 +378,14 @@ describe('materialized supplementary search', (): void => {
     const data = fixture(1);
     const program = createSourceProgram(data.page, {
       gateway: {
-        async fetchData(query, _context, signal) {
+        async fetchData(
+          query,
+          _context,
+          signal,
+        ): Promise<
+          | DataGatewayResult
+          | { rows: SearchBatchFixture['basic'] | SearchBatchFixture['main']; totalCount: number }
+        > {
           if (!stalled) {
             const rows = query.body.dsl_list[0].query_type === 'object' ? data.basic : data.main;
             return { rows, totalCount: rows.length };

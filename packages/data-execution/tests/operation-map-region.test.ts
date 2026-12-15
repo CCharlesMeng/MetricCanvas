@@ -7,6 +7,14 @@ import { initialFilterValues } from '../src/query/filter-values';
 import type { RuntimeDataGateway, FilterCandidatesRequest } from '../src/ports';
 import { candidateReader, fixtureValue } from './fixtures/required';
 
+interface RegionList {
+  kind: 'values';
+  candidates: Array<
+    | { level: string; value: string; label: string; parent?: undefined }
+    | { level: string; value: string; label: string; parent: { level: string; value: string } }
+  >;
+}
+
 const request: FilterCandidatesRequest = {
   filterId: 'region',
   dimension: 'rep-office-code',
@@ -37,7 +45,7 @@ describe('application-installed Operation Map Region', (): void => {
   it('routes standard Region, normalizes global parent references and leaves input untouched', async (): Promise<void> => {
     const received: FilterCandidatesRequest[] = [];
     const gateway = withOperationMapRegion(base, {
-      async fetchRegionCandidates(r) {
+      async fetchRegionCandidates(r): Promise<RegionList> {
         received.push(r);
         return { kind: 'values', candidates: nodes };
       },
@@ -129,7 +137,7 @@ describe('application-installed Operation Map Region', (): void => {
         },
       },
       {
-        async fetchRegionCandidates() {
+        async fetchRegionCandidates(): Promise<RegionList> {
           return { kind: 'values', candidates: nodes };
         },
       },

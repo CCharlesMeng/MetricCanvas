@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parsePage, resolvePageParams } from '@metriccanvas/page';
-import type { DataSnapshot, Page, TableQueryView } from '@metriccanvas/page/internal';
+import type { FieldValue, DataSnapshot, Page, TableQueryView } from '@metriccanvas/page/internal';
 import fixture from '../../page/fixtures/contract-valid/paged-union-generated-key.json';
 import { createUnionPreview } from '../../../apps/playground/fixtures/decision-opinion/union-gateway';
 import { createSourceProgram, defaultSourceView } from '../src/source-program/session';
@@ -18,7 +18,7 @@ async function read(
   p: Page,
   view: Partial<TableQueryView> = {},
   purpose: 'screen' | 'complete' = 'screen',
-) {
+): Promise<Extract<DataSnapshot, { status: 'ready' }>> {
   let snapshot: DataSnapshot | undefined;
   for await (const update of program.read({
     roots: ['opinions'],
@@ -85,14 +85,14 @@ describe('generated UUID rows through shared SourceProgram', (): void => {
       const result = await read(program, p);
       expect(result.totalCount).toBe(8);
       expect(result.rows).toHaveLength(8);
-      expect(result.rows.filter((row) => row.approver === null)).toHaveLength(2);
-      expect(new Set(result.rows.map((row) => row.rowKey)).size).toBe(8);
+      expect(result.rows.filter((row): boolean => row.approver === null)).toHaveLength(2);
+      expect(new Set(result.rows.map((row): FieldValue => row.rowKey)).size).toBe(8);
       for (const row of result.rows) {
         const [member, key] = JSON.parse(String(row.rowKey));
         expect(member).toBe(row.memberId);
         expect(key).toMatch(uuid);
       }
-      expect(preview.requests.every((query) => query.sort?.length === 1)).toBe(true);
+      expect(preview.requests.every((query): boolean => query.sort?.length === 1)).toBe(true);
     } finally {
       program.dispose();
     }
@@ -106,10 +106,12 @@ describe('generated UUID rows through shared SourceProgram', (): void => {
       const calls = preview.requests.length;
       const second = await read(program, p, { pageSize: 3, pageIndex: 1 });
       expect(preview.requests).toHaveLength(calls);
-      expect(new Set([...first.rows, ...second.rows].map((row) => row.rowKey)).size).toBe(6);
+      expect(
+        new Set([...first.rows, ...second.rows].map((row): FieldValue => row.rowKey)).size,
+      ).toBe(6);
       const all = await read(program, p, {}, 'complete');
       expect(all.rows).toHaveLength(468);
-      expect(new Set(all.rows.map((row) => row.rowKey)).size).toBe(468);
+      expect(new Set(all.rows.map((row): FieldValue => row.rowKey)).size).toBe(468);
       expect(all.rows[0].rowKey).not.toBe(first.rows[0].rowKey);
     } finally {
       program.dispose();

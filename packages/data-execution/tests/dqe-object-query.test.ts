@@ -39,7 +39,11 @@ function composed(page = load()): EffectiveQuery {
     {},
   );
 }
-function port() {
+function port(): {
+  gateway: ReturnType<typeof createDqeGateway>;
+  requests: JsonObject[][];
+  fetchImpl: ReturnType<typeof vi.fn<typeof fetch>>;
+} {
   const requests: JsonObject[][] = [];
   const fetchImpl = vi.fn<typeof fetch>(async (_url, init): Promise<Response> => {
     const items = requestBody(init?.body).dsl_list;

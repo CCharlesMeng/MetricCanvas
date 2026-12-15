@@ -154,7 +154,10 @@ describe('B2 complete execution boundary', (): void => {
         },
       };
       if (kind !== 'missing') {
-        gateway.fetchFilterCandidates = async () =>
+        gateway.fetchFilterCandidates = async (): Promise<
+          | { kind: 'values'; candidates: Array<{ value: string; label: string }> }
+          | { kind: 'denied' | 'unconfigured'; candidates?: undefined }
+        > =>
           kind === 'invalid'
             ? { kind: 'values', candidates: [{ value: 'unauthorized', label: 'no' }] }
             : { kind: kind as 'denied' | 'unconfigured' };
@@ -212,7 +215,12 @@ describe('B2 complete execution boundary', (): void => {
       const gateway: RuntimeDataGateway = {
         fetchData,
         fetchDimensionValues,
-        async fetchFilterCandidates(request) {
+        async fetchFilterCandidates(
+          request,
+        ): Promise<
+          | { kind: 'values'; candidates: Array<{ value: string; label: string; level: string }> }
+          | { kind: 'values'; candidates: Array<{ value: string; label: string }> }
+        > {
           return request.filterId === 'region'
             ? {
                 kind: 'values',

@@ -1,4 +1,4 @@
-import { type VitestUtils, afterEach, expect, it, vi } from 'vitest';
+import { type VitestUtils, type Mock, afterEach, expect, it, vi } from 'vitest';
 import { parsePage } from '@metriccanvas/page';
 import {
   type QueryError,
@@ -126,7 +126,12 @@ function query(): EffectiveQuery {
     pagination: { offset: 0, limit: 2 },
   };
 }
-function runner() {
+function runner(): {
+  run: ReturnType<typeof vi.fn<QueryRunner['run']>>;
+  runCandidates: ReturnType<typeof vi.fn<QueryRunner['runCandidates']>>;
+  forgetScope: Mock;
+  dispose: Mock;
+} {
   const run = vi.fn<QueryRunner['run']>();
   return {
     run,

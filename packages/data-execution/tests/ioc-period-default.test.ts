@@ -31,7 +31,7 @@ function quarterData(page: Page): QueryDataSource {
   return data;
 }
 type Bindings = NonNullable<QueryDataSource['source']['query']['filterBindings']>;
-function quarterBinding(bindings: Bindings) {
+function quarterBinding(bindings: Bindings): Extract<Bindings[string], { target: 'time' }> {
   const binding = bindings['qtr-statistics-period'];
   if (binding?.target !== 'time') {
     throw Error('缺少季度时间绑定');

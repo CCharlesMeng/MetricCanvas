@@ -206,17 +206,21 @@ it('fails before making a request without a trusted cutoff and rejects calculate
   const program = createSourceProgram(page, { gateway: preview.dataGateway, now });
   const view = defaultSourceView(page, 'comparison');
   const conditions = initialFilterValues(page.filters ?? [], now);
-  expect(() => program.prepareView('comparison', conditions, view)).toThrow('统计截止时间');
+  expect(
+    (): ReturnType<typeof program.prepareView> =>
+      program.prepareView('comparison', conditions, view),
+  ).toThrow('统计截止时间');
   const ready = createSourceProgram(page, {
     gateway: preview.dataGateway,
     now,
     displayInputs: (): DisplaySnapshot => comparisonInputs,
   });
-  expect(() =>
-    ready.prepareView('comparison', conditions, {
-      ...view,
-      predicates: [{ field: 'previous-growth', op: 'gte', value: 20 }],
-    }),
+  expect(
+    (): ReturnType<typeof program.prepareView> =>
+      ready.prepareView('comparison', conditions, {
+        ...view,
+        predicates: [{ field: 'previous-growth', op: 'gte', value: 20 }],
+      }),
   ).toThrow();
   expect(preview.calls).toHaveLength(0);
   program.dispose();

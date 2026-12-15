@@ -114,7 +114,10 @@ it.each([
   { rows: [], totalCount: -1 },
 ])('rejects missing, contradictory or truncated totals: %j', async (result): Promise<void> => {
   await expect(
-    fullQueryColumnCandidates(request(), async () => result, { mode: 'fullQuery', batchSize: 2 }),
+    fullQueryColumnCandidates(request(), async (): Promise<typeof result> => result, {
+      mode: 'fullQuery',
+      batchSize: 2,
+    }),
   ).rejects.toMatchObject({ code: 'DQE_ROW_CONTRACT_ERROR' });
 });
 

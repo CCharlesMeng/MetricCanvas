@@ -103,7 +103,7 @@ it('normalizes typed dimension sets for request identity without changing ordere
     gateway: {
       fetchData(): Promise<DataGatewayResult> {
         calls++;
-        return new Promise((done) => (resolve = done));
+        return new Promise<DataGatewayResult>((done): typeof done => (resolve = done));
       },
     },
   });

@@ -125,7 +125,10 @@ const fieldIds: Record<string, keyof (typeof rows)[number]> = {
   金额: 'amount',
 };
 
-function gateway(mode = 'ready') {
+function gateway(mode = 'ready'): {
+  dataGateway: ReturnType<typeof createDqeGateway>;
+  requests: QueryRow[];
+} {
   const requests: QueryRow[] = [];
   const dataGateway = createDqeGateway({
     fetchImpl: async (_url, init): Promise<Response> => {

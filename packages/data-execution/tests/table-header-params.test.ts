@@ -64,7 +64,7 @@ async function read(
   gateway: DataGateway,
   view?: TableQueryView,
   purpose: 'screen' | 'complete' = 'screen',
-) {
+): Promise<{ snapshot: DataSnapshot | undefined; view: TableQueryView }> {
   const conditions = initialFilterValues(page.filters ?? []);
   const initialization = initialTableViews(page, {
     declarations: page.filters ?? [],

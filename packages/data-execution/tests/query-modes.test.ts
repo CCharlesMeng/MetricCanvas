@@ -36,7 +36,15 @@ async function collect(
   }
   return updates;
 }
-const gateway = () => ({
+const gateway = (): {
+  fetchData: ReturnType<
+    typeof vi.fn<
+      (
+        query: EffectiveQuery,
+      ) => Promise<{ rows: Array<{ month: string; amount: number }>; totalCount: number }>
+    >
+  >;
+} => ({
   fetchData: vi.fn(
     async (
       query: EffectiveQuery,

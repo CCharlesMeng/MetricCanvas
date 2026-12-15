@@ -17,7 +17,7 @@ import { createDqeSimServer, DQE_EXECUTE_PATH } from '../../../tools/dqe-sim/src
 const server = createDqeSimServer({ logger: false });
 let endpoint = '';
 beforeAll(async (): Promise<void> => {
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve): typeof server => server.listen(0, '127.0.0.1', resolve));
   const address = server.address();
   if (!address || typeof address === 'string') {
     throw Error('address');
@@ -25,7 +25,7 @@ beforeAll(async (): Promise<void> => {
   endpoint = `http://127.0.0.1:${address.port}${DQE_EXECUTE_PATH}`;
 });
 afterAll(async (): Promise<void> => {
-  await new Promise<void>((resolve) => server.close((): void => resolve()));
+  await new Promise<void>((resolve): typeof server => server.close((): void => resolve()));
 });
 
 function setup(): {

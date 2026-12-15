@@ -103,7 +103,7 @@ describe('complete metadata execution', (): void => {
       },
     };
     const stop = orchestrate(parsed.resolvedPage, noFetch).subscribe(
-      (value) => (snapshots = value),
+      (value): typeof value => (snapshots = value),
     );
     expect(snapshots.get(main)).toMatchObject({
       status: 'ready',
@@ -225,7 +225,7 @@ describe('complete metadata execution', (): void => {
     };
     const stream = orchestrate(parsed.page, { fetchData });
     let snapshots: import('../../engine/runtime/src').PageDataSnapshots = new Map();
-    const stop = stream.subscribe((value) => (snapshots = value));
+    const stop = stream.subscribe((value): typeof value => (snapshots = value));
     expect(snapshots.get(main)).toMatchObject({
       status: 'ready',
       rows: [{ 'rep-office-time': 8 }],
