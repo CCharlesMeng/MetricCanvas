@@ -6,7 +6,7 @@ const source = readFileSync(new URL('../src/RuntimeSection.svelte', import.meta.
 describe('RuntimeSection narrow-screen backdrop flow', () => {
   it('keeps the backdrop full-width when the higher-specificity rule returns it to normal flow', () => {
     expect(source).toMatch(
-      /\.section-grid\.has-backdrop > \.cell\.backdrop-cell\s*\{[^}]*grid-column:\s*1\s*\/\s*-1\s*!important;/s
+      /\.section-grid\.has-backdrop > \.cell\.backdrop-cell\s*\{[^}]*grid-column:\s*1\s*\/\s*-1\s*!important;/s,
     );
   });
 });

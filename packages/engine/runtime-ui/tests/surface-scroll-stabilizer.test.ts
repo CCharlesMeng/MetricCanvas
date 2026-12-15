@@ -1,8 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  createScrollStabilizer,
-  findScrollTargetElement,
-} from '../src/surface/scroll-stabilizer';
+import { createScrollStabilizer, findScrollTargetElement } from '../src/surface/scroll-stabilizer';
 
 interface MockResizeObserverInstance {
   observed: Set<unknown>;
@@ -44,7 +41,17 @@ class FakeElement {
 
   getBoundingClientRect(): DOMRect {
     const { top, bottom, height } = this.rectFn();
-    return { top, bottom, height, left: 0, right: 800, width: 800, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
+    return {
+      top,
+      bottom,
+      height,
+      left: 0,
+      right: 800,
+      width: 800,
+      x: 0,
+      y: top,
+      toJSON: () => ({}),
+    } as DOMRect;
   }
 
   setAttribute(name: string, value: string): void {
@@ -56,10 +63,14 @@ class FakeElement {
   }
 
   closest(selector: string): FakeElement | null {
-    if (selector !== '[hidden]') return null;
+    if (selector !== '[hidden]') {
+      return null;
+    }
     let cur: FakeElement | null = this;
     while (cur) {
-      if (cur.attrs.has('hidden')) return cur;
+      if (cur.attrs.has('hidden')) {
+        return cur;
+      }
       cur = cur.parentElement;
     }
     return null;
@@ -74,17 +85,31 @@ class FakeElement {
     const parts = selector.split(',').map((s) => s.trim());
     const matches = (el: FakeElement) =>
       parts.some((part) => {
-        if (part === '[data-component-id]') return el.dataset.componentId !== undefined;
-        if (part === '[data-component]') return el.dataset.component !== undefined;
-        if (part === '[data-section-id]') return el.dataset.sectionId !== undefined;
-        if (part === '[aria-busy="true"]') return el.getAttribute('aria-busy') === 'true';
-        if (part === '[data-leading-header-section]') return el.attrs.has('data-leading-header-section');
-        if (part === '[data-component-type="iocHeader"]') return el.dataset.componentType === 'iocHeader';
+        if (part === '[data-component-id]') {
+          return el.dataset.componentId !== undefined;
+        }
+        if (part === '[data-component]') {
+          return el.dataset.component !== undefined;
+        }
+        if (part === '[data-section-id]') {
+          return el.dataset.sectionId !== undefined;
+        }
+        if (part === '[aria-busy="true"]') {
+          return el.getAttribute('aria-busy') === 'true';
+        }
+        if (part === '[data-leading-header-section]') {
+          return el.attrs.has('data-leading-header-section');
+        }
+        if (part === '[data-component-type="iocHeader"]') {
+          return el.dataset.componentType === 'iocHeader';
+        }
         return false;
       });
     const walk = (node: FakeElement) => {
       for (const child of node.children) {
-        if (matches(child)) out.push(child);
+        if (matches(child)) {
+          out.push(child);
+        }
         walk(child);
       }
     };
@@ -93,7 +118,9 @@ class FakeElement {
   }
 
   addEventListener(type: string, handler: EventListener): void {
-    if (!this.listeners.has(type)) this.listeners.set(type, new Set());
+    if (!this.listeners.has(type)) {
+      this.listeners.set(type, new Set());
+    }
     this.listeners.get(type)!.add(handler);
   }
 
@@ -230,11 +257,9 @@ describe('surface/scroll-stabilizer', () => {
     scroller.append(root);
 
     const stabilizer = createScrollStabilizer({ settleMs: 300, maxDurationMs: 3000 });
-    stabilizer.scrollTo(
-      () => table2 as unknown as HTMLElement,
-      root as unknown as HTMLElement,
-      { smooth: true },
-    );
+    stabilizer.scrollTo(() => table2 as unknown as HTMLElement, root as unknown as HTMLElement, {
+      smooth: true,
+    });
 
     // 1. Initial scroll is clamped to maxScroll = 500 (1100 - 600).
     expect(calls).toEqual([{ top: 500, behavior: 'smooth' }]);
@@ -287,11 +312,9 @@ describe('surface/scroll-stabilizer', () => {
     scroller.append(root);
 
     const stabilizer = createScrollStabilizer({ settleMs: 400, maxDurationMs: 3000 });
-    stabilizer.scrollTo(
-      () => target as unknown as HTMLElement,
-      root as unknown as HTMLElement,
-      { smooth: true },
-    );
+    stabilizer.scrollTo(() => target as unknown as HTMLElement, root as unknown as HTMLElement, {
+      smooth: true,
+    });
     expect(scroller.scrollTop).toBe(700);
 
     scroller.dispatchEvent(new Event('wheel'));
@@ -326,11 +349,9 @@ describe('surface/scroll-stabilizer', () => {
     scroller.append(root);
 
     const stabilizer = createScrollStabilizer({ settleMs: 200, maxDurationMs: 1000 });
-    stabilizer.scrollTo(
-      () => target as unknown as HTMLElement,
-      root as unknown as HTMLElement,
-      { smooth: false },
-    );
+    stabilizer.scrollTo(() => target as unknown as HTMLElement, root as unknown as HTMLElement, {
+      smooth: false,
+    });
 
     // Sticky header height 64 + 8px breathing gap => target stops at 900 - 72 = 828.
     expect(scroller.scrollTop).toBe(828);

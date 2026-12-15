@@ -7,15 +7,26 @@ import { encodeTableWorkbook } from '../src/table/export/workbook';
 import { prepareTableExport } from '../src/table/export/prepare';
 
 it('exports integer display while retaining raw numeric values', async () => {
-  const raw = JSON.parse(readFileSync('packages/page/fixtures/contract-valid/number-precision-five.json', 'utf8'));
+  const raw = JSON.parse(
+    readFileSync('packages/page/fixtures/contract-valid/number-precision-five.json', 'utf8'),
+  );
   const parsed = parsePage(raw);
-  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
   const page = parsed.page;
   const component = page.sections[0]!.components[0] as TableComponent;
-  const data = await prepareTableExport({ page, component,
+  const data = await prepareTableExport({
+    page,
+    component,
     state: { currentYear: 2026, filters: new Map(), tables: {}, headerFilters: {} },
-    queries: new Map(), controller: new AbortController(),
-    gateway: { async fetchData() { throw Error('Inline data must not fetch'); } }
+    queries: new Map(),
+    controller: new AbortController(),
+    gateway: {
+      async fetchData() {
+        throw Error('Inline data must not fetch');
+      },
+    },
   });
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
   const book = new ExcelJS.Workbook();
@@ -23,8 +34,14 @@ it('exports integer display while retaining raw numeric values', async () => {
   const sheet = book.worksheets[0]!;
   expect(sheet.rowCount).toBe(15);
   for (const [row, value] of [
-    [2, 1234.4], [3, -1234.5], [4, 1234.5],
-    [5, 9.999], [6, 0.5], [7, -0.5], [8, 0.4], [9, -0.4]
+    [2, 1234.4],
+    [3, -1234.5],
+    [4, 1234.5],
+    [5, 9.999],
+    [6, 0.5],
+    [7, -0.5],
+    [8, 0.4],
+    [9, -0.4],
   ] as const) {
     expect(sheet.getCell(row, 8).value).toBe(value);
     for (const column of [9, 10]) {

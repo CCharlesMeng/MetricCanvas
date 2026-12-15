@@ -21,12 +21,16 @@ describe('IOC header default browser return', () => {
 
   it('has no default action without browser history or with only one entry', () => {
     expect(headerBackAction(explicit, undefined, undefined)).toBeUndefined();
-    expect(headerBackAction(explicit, undefined, { history: { length: 1, back: vi.fn() } })).toBeUndefined();
+    expect(
+      headerBackAction(explicit, undefined, { history: { length: 1, back: vi.fn() } }),
+    ).toBeUndefined();
   });
 
   it('uses actual backward availability when the Navigation API is available', () => {
     const history = { length: 3, back: vi.fn() };
-    expect(headerBackAction(explicit, undefined, { history, navigation: { canGoBack: false } })).toBeUndefined();
+    expect(
+      headerBackAction(explicit, undefined, { history, navigation: { canGoBack: false } }),
+    ).toBeUndefined();
     headerBackAction(explicit, undefined, { history, navigation: { canGoBack: true } })?.();
     expect(history.back).toHaveBeenCalledOnce();
   });
@@ -34,26 +38,32 @@ describe('IOC header default browser return', () => {
   it('keeps undeclared return intent and legacy adapter behavior', () => {
     const history = { length: 2, back: vi.fn() };
     expect(headerBackAction({ back: false }, vi.fn(), { history })).toBeUndefined();
-    expect(headerBackAction({ back: true, legacyBack: true }, undefined, { history })).toBeUndefined();
+    expect(
+      headerBackAction({ back: true, legacyBack: true }, undefined, { history }),
+    ).toBeUndefined();
     const onback = vi.fn();
     expect(headerBackAction({ back: true, legacyBack: true }, onback, { history })).toBe(onback);
   });
 });
 
-describe('deprecated auto uses the same browser return as true',()=>{
- it('uses browser history without a source context',()=>{
-  const history={length:2,back:vi.fn()};
-  headerBackAction({back:'auto'},undefined,{history})?.();
-  expect(history.back).toHaveBeenCalledOnce();
- });
- it('honors actual backward availability and the old-browser fallback',()=>{
-  const history={length:3,back:vi.fn()};
-  expect(headerBackAction({back:'auto'},undefined,{history,navigation:{canGoBack:false}})).toBeUndefined();
-  expect(headerBackAction({back:'auto'},undefined,{history:{length:1,back:vi.fn()}})).toBeUndefined();
-  expect(headerBackAction({back:'auto'},undefined,undefined)).toBeUndefined();
- });
- it('uses a custom navigation.back without any source context',()=>{
-  const callback=vi.fn();
-  expect(headerBackAction({back:'auto'},callback,undefined)).toBe(callback);
- });
+describe('deprecated auto uses the same browser return as true', () => {
+  it('uses browser history without a source context', () => {
+    const history = { length: 2, back: vi.fn() };
+    headerBackAction({ back: 'auto' }, undefined, { history })?.();
+    expect(history.back).toHaveBeenCalledOnce();
+  });
+  it('honors actual backward availability and the old-browser fallback', () => {
+    const history = { length: 3, back: vi.fn() };
+    expect(
+      headerBackAction({ back: 'auto' }, undefined, { history, navigation: { canGoBack: false } }),
+    ).toBeUndefined();
+    expect(
+      headerBackAction({ back: 'auto' }, undefined, { history: { length: 1, back: vi.fn() } }),
+    ).toBeUndefined();
+    expect(headerBackAction({ back: 'auto' }, undefined, undefined)).toBeUndefined();
+  });
+  it('uses a custom navigation.back without any source context', () => {
+    const callback = vi.fn();
+    expect(headerBackAction({ back: 'auto' }, callback, undefined)).toBe(callback);
+  });
 });

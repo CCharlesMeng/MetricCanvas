@@ -7,7 +7,7 @@ import {
   resolveHierarchyBackTarget,
   resolveIocRegionBackTarget,
   resolveMapBasemap,
-  resolveMapClick
+  resolveMapClick,
 } from '../src/region-map/map-hierarchy';
 
 const region: FilterDeclaration & {
@@ -20,9 +20,9 @@ const region: FilterDeclaration & {
   hierarchy: [
     { id: 'geo', dimension: 'geo-pc-code', label: '全球' },
     { id: 'region-dept', dimension: 'region-dept-code', label: '地区部' },
-    { id: 'office', dimension: 'rep-office-code', label: '代表处' }
+    { id: 'office', dimension: 'rep-office-code', label: '代表处' },
   ],
-  defaultLevel: 'geo'
+  defaultLevel: 'geo',
 };
 
 const rows = [
@@ -32,14 +32,14 @@ const rows = [
     'map-level': 'region-dept',
     'region-name': '北京',
     'region-code': 'BJ-01',
-    'parent-code': 'CN'
+    'parent-code': 'CN',
   },
   {
     'map-level': 'office',
     'region-name': '北京',
     'region-code': 'BJ-01',
-    'parent-code': 'BJ-01'
-  }
+    'parent-code': 'BJ-01',
+  },
 ];
 
 const props = {
@@ -48,7 +48,7 @@ const props = {
   levelField: 'map-level',
   parentField: 'parent-code',
   map: 'world' as const,
-  levelMaps: { geo: 'world' as const, 'region-dept': 'china' as const, office: 'china' as const }
+  levelMaps: { geo: 'world' as const, 'region-dept': 'china' as const, office: 'china' as const },
 };
 
 describe('地图层级下钻', () => {
@@ -60,30 +60,31 @@ describe('地图层级下钻', () => {
         type: 'dimension',
         dimension: 'region-dept-code',
         values: ['CN'],
-        level: 'region-dept'
-      })
+        level: 'region-dept',
+      }),
     ).toBe('china');
   });
 
   it('按当前层级与父级取值收窄行', () => {
-    expect(
-      filterMapRows(rows, props, region, undefined).map((row) => row['region-code'])
-    ).toEqual(['CN', 'JP']);
+    expect(filterMapRows(rows, props, region, undefined).map((row) => row['region-code'])).toEqual([
+      'CN',
+      'JP',
+    ]);
     expect(
       filterMapRows(rows, props, region, {
         type: 'dimension',
         dimension: 'region-dept-code',
         values: ['CN'],
-        level: 'region-dept'
-      }).map((row) => row['region-code'])
+        level: 'region-dept',
+      }).map((row) => row['region-code']),
     ).toEqual(['BJ-01']);
     expect(
       filterMapRows(rows, props, region, {
         type: 'dimension',
         dimension: 'geo-pc-code',
         values: ['CN'],
-        level: 'geo'
-      }).map((row) => row['region-code'])
+        level: 'geo',
+      }).map((row) => row['region-code']),
     ).toEqual(['CN']);
   });
 
@@ -92,8 +93,8 @@ describe('地图层级下钻', () => {
       status: 'ready' as const,
       candidates: [
         { value: 'BJ-01', label: '北京' },
-        { value: 'SH-01', label: '上海' }
-      ]
+        { value: 'SH-01', label: '上海' },
+      ],
     };
     expect(hierarchyControlValues(['CN'], candidates)).toEqual([]);
     expect(hierarchyControlValues(['BJ-01'], candidates)).toEqual(['BJ-01']);
@@ -101,17 +102,15 @@ describe('地图层级下钻', () => {
   });
 
   it('中间级点击产出下一层筛选值,最深一级转为跨页导航', () => {
-    expect(
-      resolveMapClick(props, region, undefined, rows[0]!)
-    ).toEqual({
+    expect(resolveMapClick(props, region, undefined, rows[0]!)).toEqual({
       kind: 'drill',
       filterId: 'region',
       value: {
         type: 'dimension',
         dimension: 'region-dept-code',
         values: ['CN'],
-        level: 'region-dept'
-      }
+        level: 'region-dept',
+      },
     });
     expect(
       resolveMapClick(
@@ -121,10 +120,10 @@ describe('地图层级下钻', () => {
           type: 'dimension',
           dimension: 'rep-office-code',
           values: ['BJ-01'],
-          level: 'office'
+          level: 'office',
         },
-        rows[3]!
-      )
+        rows[3]!,
+      ),
     ).toEqual({ kind: 'navigate' });
   });
 
@@ -132,15 +131,25 @@ describe('地图层级下钻', () => {
     const iocRegion = {
       ...region,
       treeSelection: 'level' as const,
-      selection: { mode: 'single' as const }
+      selection: { mode: 'single' as const },
     };
     const fullCandidates = {
       status: 'ready' as const,
       candidates: [
         { level: 'geo', value: '全球', label: '全球' },
-        { level: 'region-dept', value: 'R01', label: '华东地区部', parent: { level: 'geo', value: '全球' } },
-        { level: 'office', value: 'O01', label: '上海代表处', parent: { level: 'region-dept', value: 'R01' } }
-      ]
+        {
+          level: 'region-dept',
+          value: 'R01',
+          label: '华东地区部',
+          parent: { level: 'geo', value: '全球' },
+        },
+        {
+          level: 'office',
+          value: 'O01',
+          label: '上海代表处',
+          parent: { level: 'region-dept', value: 'R01' },
+        },
+      ],
     };
 
     expect(resolveIocRegionBackTarget(iocRegion, undefined, fullCandidates)).toBeUndefined();
@@ -148,31 +157,31 @@ describe('地图层级下钻', () => {
       resolveIocRegionBackTarget(
         iocRegion,
         { type: 'dimension', dimension: 'geo-pc-code', level: 'geo', values: ['全球'] },
-        fullCandidates
-      )
+        fullCandidates,
+      ),
     ).toBeUndefined();
     expect(
       resolveIocRegionBackTarget(
         iocRegion,
         { type: 'dimension', dimension: 'region-dept-code', level: 'region-dept', values: [] },
-        fullCandidates
-      )
+        fullCandidates,
+      ),
     ).toBeUndefined();
 
     expect(
       resolveIocRegionBackTarget(
         iocRegion,
         { type: 'dimension', dimension: 'region-dept-code', level: 'region-dept', values: ['R01'] },
-        fullCandidates
-      )
+        fullCandidates,
+      ),
     ).toEqual({ values: ['全球'], level: 'geo' });
 
     expect(
       resolveIocRegionBackTarget(
         iocRegion,
         { type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['O01'] },
-        fullCandidates
-      )
+        fullCandidates,
+      ),
     ).toEqual({ values: ['R01'], level: 'region-dept' });
 
     // 地区部权限用户（无全球权限）：代表处仍可回到所属地区部，回到地区部后不可再返回
@@ -181,22 +190,27 @@ describe('地图层级下钻', () => {
       candidates: [
         { level: 'geo', value: '全球', label: '全球', disabled: true },
         { level: 'region-dept', value: 'R01', label: '华东地区部' },
-        { level: 'office', value: 'O01', label: '上海代表处', parent: { level: 'region-dept', value: 'R01' } }
-      ]
+        {
+          level: 'office',
+          value: 'O01',
+          label: '上海代表处',
+          parent: { level: 'region-dept', value: 'R01' },
+        },
+      ],
     };
     expect(
       resolveIocRegionBackTarget(
         iocRegion,
         { type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['O01'] },
-        deptOnlyCandidates
-      )
+        deptOnlyCandidates,
+      ),
     ).toEqual({ values: ['R01'], level: 'region-dept' });
     expect(
       resolveIocRegionBackTarget(
         iocRegion,
         { type: 'dimension', dimension: 'region-dept-code', level: 'region-dept', values: ['R01'] },
-        deptOnlyCandidates
-      )
+        deptOnlyCandidates,
+      ),
     ).toBeUndefined();
 
     // 代表处无合法父节点但有全球权限时回退全球
@@ -205,15 +219,20 @@ describe('地图层级下钻', () => {
       candidates: [
         { level: 'geo', value: '全球', label: '全球' },
         { level: 'region-dept', value: 'R01', label: '华东地区部', disabled: true },
-        { level: 'office', value: 'O01', label: '上海代表处', parent: { level: 'region-dept', value: 'R01' } }
-      ]
+        {
+          level: 'office',
+          value: 'O01',
+          label: '上海代表处',
+          parent: { level: 'region-dept', value: 'R01' },
+        },
+      ],
     };
     expect(
       resolveIocRegionBackTarget(
         iocRegion,
         { type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['O01'] },
-        orphanWithGlobal
-      )
+        orphanWithGlobal,
+      ),
     ).toEqual({ values: ['全球'], level: 'geo' });
 
     // 父节点与全球均不可选（或候选未就绪）时隐藏返回按钮
@@ -221,50 +240,60 @@ describe('地图层级下钻', () => {
       status: 'ready' as const,
       candidates: [
         { level: 'region-dept', value: 'R01', label: '华东地区部', disabled: true },
-        { level: 'office', value: 'O01', label: '上海代表处', parent: { level: 'region-dept', value: 'R01' } }
-      ]
+        {
+          level: 'office',
+          value: 'O01',
+          label: '上海代表处',
+          parent: { level: 'region-dept', value: 'R01' },
+        },
+      ],
     };
     expect(
       resolveIocRegionBackTarget(
         iocRegion,
         { type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['O01'] },
-        officeOnly
-      )
+        officeOnly,
+      ),
     ).toBeUndefined();
     expect(
       resolveIocRegionBackTarget(
         iocRegion,
         { type: 'dimension', dimension: 'rep-office-code', level: 'office', values: ['O01'] },
-        { status: 'loading' }
-      )
+        { status: 'loading' },
+      ),
     ).toBeUndefined();
 
     // 两级无 geo 声明：非必填可清空回到顶层，必填则不可清空
     const twoLevelRegion = {
       ...iocRegion,
       defaultLevel: 'region-dept',
-      hierarchy: iocRegion.hierarchy.slice(1)
+      hierarchy: iocRegion.hierarchy.slice(1),
     };
     const twoLevelCandidates = {
       status: 'ready' as const,
       candidates: [
         { level: 'region-dept', value: 'R01', label: '华东地区部' },
-        { level: 'office', value: 'O01', label: '上海代表处', parent: { level: 'region-dept', value: 'R01' } }
-      ]
+        {
+          level: 'office',
+          value: 'O01',
+          label: '上海代表处',
+          parent: { level: 'region-dept', value: 'R01' },
+        },
+      ],
     };
     expect(
       resolveIocRegionBackTarget(
         twoLevelRegion,
         { type: 'dimension', dimension: 'region-dept-code', level: 'region-dept', values: ['R01'] },
-        twoLevelCandidates
-      )
+        twoLevelCandidates,
+      ),
     ).toEqual({ values: [], level: 'region-dept' });
     expect(
       resolveIocRegionBackTarget(
         { ...twoLevelRegion, selection: { mode: 'single', required: true } },
         { type: 'dimension', dimension: 'region-dept-code', level: 'region-dept', values: ['R01'] },
-        twoLevelCandidates
-      )
+        twoLevelCandidates,
+      ),
     ).toBeUndefined();
   });
 
@@ -276,9 +305,9 @@ describe('地图层级下钻', () => {
       hierarchy: [
         { id: 'country', dimension: 'country_code', label: '国家' },
         { id: 'province', dimension: 'province_code', label: '省' },
-        { id: 'city', dimension: 'city_code', label: '市' }
+        { id: 'city', dimension: 'city_code', label: '市' },
       ],
-      defaultLevel: 'country'
+      defaultLevel: 'country',
     };
 
     expect(resolveHierarchyBackTarget(area, undefined)).toBeUndefined();
@@ -287,16 +316,16 @@ describe('地图层级下钻', () => {
         type: 'dimension',
         dimension: 'country_code',
         level: 'country',
-        values: ['CN']
-      })
+        values: ['CN'],
+      }),
     ).toBeUndefined();
     expect(
       resolveHierarchyBackTarget(area, {
         type: 'dimension',
         dimension: 'province_code',
         level: 'province',
-        values: ['CN']
-      })
+        values: ['CN'],
+      }),
     ).toEqual({ values: [], level: 'country' });
     expect(
       resolveHierarchyBackTarget(
@@ -306,17 +335,22 @@ describe('地图层级下钻', () => {
           status: 'ready',
           candidates: [
             { level: 'province', value: 'ZJ', label: '浙江' },
-            { level: 'city', value: 'HZ', label: '杭州', parent: { level: 'province', value: 'ZJ' } }
-          ]
-        }
-      )
+            {
+              level: 'city',
+              value: 'HZ',
+              label: '杭州',
+              parent: { level: 'province', value: 'ZJ' },
+            },
+          ],
+        },
+      ),
     ).toEqual({ values: ['ZJ'], level: 'province' });
     expect(
       resolveHierarchyBackTarget(
         { ...area, selection: { mode: 'single', required: true } },
         { type: 'dimension', dimension: 'province_code', level: 'province', values: ['ZJ'] },
-        { status: 'empty' }
-      )
+        { status: 'empty' },
+      ),
     ).toBeUndefined();
   });
 });

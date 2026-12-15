@@ -4,22 +4,57 @@ import { applySearchFilters } from '../src/filters/inline-search';
 import type { Page } from '@metriccanvas/page';
 import type { FilterValues } from '../../runtime/src';
 import type { TableViewState } from '../../widgets/src/components/table/model/view-state';
-import { resetFilteredTablePages, sortTableRows, filterTableRowsByHeaders } from '../src/table/state';
+import {
+  resetFilteredTablePages,
+  sortTableRows,
+  filterTableRowsByHeaders,
+} from '../src/table/state';
 
 const view: TableViewState = {
-  pageIndex: 2, sort: [{ field: 'amount', direction: 'desc' }],
-  headerFilters: { name: { mode: 'select', values: ['A'] } }
+  pageIndex: 2,
+  sort: [{ field: 'amount', direction: 'desc' }],
+  headerFilters: { name: { mode: 'select', values: ['A'] } },
 };
 const page: Page = {
-  schemaVersion: '6.11', id: 'table-state',
+  schemaVersion: '6.11',
+  id: 'table-state',
   filters: [{ id: 'search', type: 'search', label: '搜索' }],
-  dataSources: { customers: { fields: { name: { type: 'string', role: 'dimension' } }, source: { type: 'inline', rows: [] } } },
-  sections: [{ id: 'body', components: [{
-    id: 'tabs', type: 'tabContainer', layout: { span: 12 }, props: { tabs: ['A', 'B'].map(id => ({
-      id, label: id, components: [{ id: `table-${id}`, type: 'table' as const, layout: { span: 12 }, data: { main: 'customers' },
-        props: { columns: [{ field: 'name' }], pagination: { mode: 'local' as const, pageSize: 10 } } }]
-    })) }
-  }] }]
+  dataSources: {
+    customers: {
+      fields: { name: { type: 'string', role: 'dimension' } },
+      source: { type: 'inline', rows: [] },
+    },
+  },
+  sections: [
+    {
+      id: 'body',
+      components: [
+        {
+          id: 'tabs',
+          type: 'tabContainer',
+          layout: { span: 12 },
+          props: {
+            tabs: ['A', 'B'].map((id) => ({
+              id,
+              label: id,
+              components: [
+                {
+                  id: `table-${id}`,
+                  type: 'table' as const,
+                  layout: { span: 12 },
+                  data: { main: 'customers' },
+                  props: {
+                    columns: [{ field: 'name' }],
+                    pagination: { mode: 'local' as const, pageSize: 10 },
+                  },
+                },
+              ],
+            })),
+          },
+        },
+      ],
+    },
+  ],
 };
 
 describe('IOC F4/F7 表格状态', () => {
@@ -34,28 +69,60 @@ describe('IOC F4/F7 表格状态', () => {
   });
 
   it('第21行的唯一搜索命中先于本地排序与分页', () => {
-    const rows = Array.from({ length: 25 }, (_, index) => ({ name: `客户${index + 1}`, amount: index + 1 }));
+    const rows = Array.from({ length: 25 }, (_, index) => ({
+      name: `客户${index + 1}`,
+      amount: index + 1,
+    }));
     const filters: FilterValues = new Map([['search', { type: 'search', query: '客户21' }]]);
     const state = resetFilteredTablePages(page, { 'table-A': view }, new Map(), filters)['table-A'];
     const searched = applySearchFilters(rows, filters, page.dataSources.customers.fields);
-    expect(sortTableRows(searched, state.sort).slice(state.pageIndex * 10, state.pageIndex * 10 + 10))
-      .toEqual([{ name: '客户21', amount: 21 }]);
+    expect(
+      sortTableRows(searched, state.sort).slice(state.pageIndex * 10, state.pageIndex * 10 + 10),
+    ).toEqual([{ name: '客户21', amount: 21 }]);
   });
 
   it('原始数值排序，null/缺字段/非有限值在双向排序下均排尾且稳定', () => {
-    const rows: Row[] = [{ id: 'a', amount: 80 }, { id: 'b', amount: null }, { id: 'c', amount: 1000 },
-      { id: 'd' }, { id: 'e', amount: 9 }, { id: 'f', amount: Infinity }];
-    expect(sortTableRows(rows, [{ field: 'amount', direction: 'asc' }]).map(r => r.id))
-      .toEqual(['e', 'a', 'c', 'b', 'd', 'f']);
-    expect(sortTableRows(rows, [{ field: 'amount', direction: 'desc' }]).map(r => r.id))
-      .toEqual(['c', 'a', 'e', 'b', 'd', 'f']);
+    const rows: Row[] = [
+      { id: 'a', amount: 80 },
+      { id: 'b', amount: null },
+      { id: 'c', amount: 1000 },
+      { id: 'd' },
+      { id: 'e', amount: 9 },
+      { id: 'f', amount: Infinity },
+    ];
+    expect(sortTableRows(rows, [{ field: 'amount', direction: 'asc' }]).map((r) => r.id)).toEqual([
+      'e',
+      'a',
+      'c',
+      'b',
+      'd',
+      'f',
+    ]);
+    expect(sortTableRows(rows, [{ field: 'amount', direction: 'desc' }]).map((r) => r.id)).toEqual([
+      'c',
+      'a',
+      'e',
+      'b',
+      'd',
+      'f',
+    ]);
     expect(rows[0].id).toBe('a');
   });
 });
 
-it('applies identical select and date range semantics to live and export rows',()=>{
-  const rows=[{kind:1,date:'2026-01-01'},{kind:1,date:'2026-06-30'},{kind:2,date:'2026-05-01'},{kind:null,date:null}];
-  expect(filterTableRowsByHeaders(rows,{kind:{mode:'select',values:[1]},date:{mode:'dateRange',from:'2026-02-01',to:'2026-06-30'}})).toEqual([rows[1]]);
-  expect(filterTableRowsByHeaders(rows,{kind:{mode:'select',values:['1']}})).toEqual([]);
-  expect(filterTableRowsByHeaders(rows,{kind:{mode:'select',values:['']}})).toEqual([]);
+it('applies identical select and date range semantics to live and export rows', () => {
+  const rows = [
+    { kind: 1, date: '2026-01-01' },
+    { kind: 1, date: '2026-06-30' },
+    { kind: 2, date: '2026-05-01' },
+    { kind: null, date: null },
+  ];
+  expect(
+    filterTableRowsByHeaders(rows, {
+      kind: { mode: 'select', values: [1] },
+      date: { mode: 'dateRange', from: '2026-02-01', to: '2026-06-30' },
+    }),
+  ).toEqual([rows[1]]);
+  expect(filterTableRowsByHeaders(rows, { kind: { mode: 'select', values: ['1'] } })).toEqual([]);
+  expect(filterTableRowsByHeaders(rows, { kind: { mode: 'select', values: [''] } })).toEqual([]);
 });

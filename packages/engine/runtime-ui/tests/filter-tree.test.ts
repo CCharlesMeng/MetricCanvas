@@ -8,7 +8,7 @@ describe("buildFilterTree:候选值 '/' 分隔符约定建树", () => {
   it('显示名建文案，稳定值仍作为筛选叶子', () => {
     const tree = buildFilterTree([
       { value: 'CN/BJ', label: '中国/北京' },
-      { value: 'CN/SH', label: '中国/上海' }
+      { value: 'CN/SH', label: '中国/上海' },
     ]);
 
     expect(tree[0]?.label).toBe('中国');
@@ -87,25 +87,46 @@ describe('toggleNodeValues:节点复选切换', () => {
   });
 });
 
-describe('explicit stable-code parent tree',()=>{
- it('supports arbitrary codes, repeated labels and arbitrary depth',()=>{
-  const result=buildFilterTree([{value:'SZ',label:'总部',parentValue:'CN'},{value:'CN',label:'中国'},{value:'EU',label:'欧洲'},{value:'DE',label:'总部',parentValue:'EU'},{value:'DE-A',label:'小组',parentValue:'DE'}]);
-  expect(result[0].value).toBe('CN');expect(result[0].children[0].value).toBe('SZ');
-  expect(result[1].leaves).toEqual(['EU','DE','DE-A']);
- });
- it.each([
-  [{value:'a',label:'a',parentValue:'missing'}],
-  [{value:'a',label:'a',parentValue:'b'},{value:'b',label:'b',parentValue:'a'}],
-  [{value:'a',label:'a'},{value:'a',label:'a',parentValue:'a'}]
- ])('rejects malformed complete batches',(...batch)=>{expect(()=>buildFilterTree(batch)).toThrow();});
+describe('explicit stable-code parent tree', () => {
+  it('supports arbitrary codes, repeated labels and arbitrary depth', () => {
+    const result = buildFilterTree([
+      { value: 'SZ', label: '总部', parentValue: 'CN' },
+      { value: 'CN', label: '中国' },
+      { value: 'EU', label: '欧洲' },
+      { value: 'DE', label: '总部', parentValue: 'EU' },
+      { value: 'DE-A', label: '小组', parentValue: 'DE' },
+    ]);
+    expect(result[0].value).toBe('CN');
+    expect(result[0].children[0].value).toBe('SZ');
+    expect(result[1].leaves).toEqual(['EU', 'DE', 'DE-A']);
+  });
+  it.each([
+    [{ value: 'a', label: 'a', parentValue: 'missing' }],
+    [
+      { value: 'a', label: 'a', parentValue: 'b' },
+      { value: 'b', label: 'b', parentValue: 'a' },
+    ],
+    [
+      { value: 'a', label: 'a' },
+      { value: 'a', label: 'a', parentValue: 'a' },
+    ],
+  ])('rejects malformed complete batches', (...batch) => {
+    expect(() => buildFilterTree(batch)).toThrow();
+  });
 });
 
-
-it('retains disabled metadata on explicit and legacy candidate nodes',()=>{
- expect(buildFilterTree([{value:'CN',label:'中国',disabled:true},{value:'SZ',label:'深圳',parentValue:'CN'}])[0]).toMatchObject({disabled:true,children:[{value:'SZ'}]});
- expect(buildFilterTree([{value:'CN',label:'中国',disabled:true}])[0]?.disabled).toBe(true);
+it('retains disabled metadata on explicit and legacy candidate nodes', () => {
+  expect(
+    buildFilterTree([
+      { value: 'CN', label: '中国', disabled: true },
+      { value: 'SZ', label: '深圳', parentValue: 'CN' },
+    ])[0],
+  ).toMatchObject({ disabled: true, children: [{ value: 'SZ' }] });
+  expect(buildFilterTree([{ value: 'CN', label: '中国', disabled: true }])[0]?.disabled).toBe(true);
 });
 
-it('source-backed explicit root values containing slash stay individual nodes',()=>{
- expect(buildFilterTree([{value:'a/b',label:'业务节点'}],true)).toMatchObject([{value:'a/b',label:'业务节点',children:[]}]);
+it('source-backed explicit root values containing slash stay individual nodes', () => {
+  expect(buildFilterTree([{ value: 'a/b', label: '业务节点' }], true)).toMatchObject([
+    { value: 'a/b', label: '业务节点', children: [] },
+  ]);
 });

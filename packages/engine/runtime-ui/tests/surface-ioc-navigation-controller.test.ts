@@ -63,16 +63,18 @@ function makeIocPage(): Page {
   } as Page;
 }
 
-function createHarness(options: {
-  locationHref?: string;
-  targetHref?: string;
-  page?: Page;
-  initializing?: boolean;
-  filterEditingReadOnly?: boolean;
-  filterValues?: FilterValues;
-  candidates?: DimensionValuesSnapshot;
-  hasRegionMapAdapter?: boolean;
-} = {}) {
+function createHarness(
+  options: {
+    locationHref?: string;
+    targetHref?: string;
+    page?: Page;
+    initializing?: boolean;
+    filterEditingReadOnly?: boolean;
+    filterValues?: FilterValues;
+    candidates?: DimensionValuesSnapshot;
+    hasRegionMapAdapter?: boolean;
+  } = {},
+) {
   const page = options.page ?? makeIocPage();
   const declarations = page.filters ?? [];
   const events: RuntimeViewEvent[] = [];
@@ -146,7 +148,11 @@ describe('surface/ioc-navigation-controller', () => {
     const regionDecl = h.declarations[0] as DimensionFilterDeclaration;
 
     h.controller.selectHeaderDimension(regionDecl, ['R01'], IOC_REGION_LEVELS.regionDept);
-    expect(h.writeDimension).toHaveBeenCalledWith(regionDecl, ['R01'], IOC_REGION_LEVELS.regionDept);
+    expect(h.writeDimension).toHaveBeenCalledWith(
+      regionDecl,
+      ['R01'],
+      IOC_REGION_LEVELS.regionDept,
+    );
     expect(h.navigateCalls).toHaveLength(0);
 
     h.controller.selectHeaderDimension(regionDecl, ['O101'], IOC_REGION_LEVELS.office);
@@ -168,7 +174,12 @@ describe('surface/ioc-navigation-controller', () => {
       new Map([
         [
           IOC_REGION_FILTER_ID,
-          { type: 'dimension', dimension: 'office_code', level: IOC_REGION_LEVELS.office, values: ['O101'] },
+          {
+            type: 'dimension',
+            dimension: 'office_code',
+            level: IOC_REGION_LEVELS.office,
+            values: ['O101'],
+          },
         ],
       ]),
     );
@@ -251,8 +262,18 @@ describe('surface/ioc-navigation-controller', () => {
         status: 'ready',
         candidates: [
           { level: 'geo', value: '全球', label: '全球' },
-          { level: IOC_REGION_LEVELS.regionDept, value: 'R01', label: '华东地区部', parent: { level: 'geo', value: '全球' } },
-          { level: IOC_REGION_LEVELS.office, value: 'O101', label: '上海代表处', parent: { level: IOC_REGION_LEVELS.regionDept, value: 'R01' } },
+          {
+            level: IOC_REGION_LEVELS.regionDept,
+            value: 'R01',
+            label: '华东地区部',
+            parent: { level: 'geo', value: '全球' },
+          },
+          {
+            level: IOC_REGION_LEVELS.office,
+            value: 'O101',
+            label: '上海代表处',
+            parent: { level: IOC_REGION_LEVELS.regionDept, value: 'R01' },
+          },
         ],
       },
     });
@@ -261,13 +282,28 @@ describe('surface/ioc-navigation-controller', () => {
     // 全球或未选态隐藏返回按钮
     expect(h.controller.mapBackHandler(mapComponent)).toBeUndefined();
     h.setFilterValues(
-      new Map([[IOC_REGION_FILTER_ID, { type: 'dimension', dimension: 'geo-pc-code', level: 'geo', values: ['全球'] }]]),
+      new Map([
+        [
+          IOC_REGION_FILTER_ID,
+          { type: 'dimension', dimension: 'geo-pc-code', level: 'geo', values: ['全球'] },
+        ],
+      ]),
     );
     expect(h.controller.mapBackHandler(mapComponent)).toBeUndefined();
 
     // 页头选中地区部后显示返回按钮，点击切回全球
     h.setFilterValues(
-      new Map([[IOC_REGION_FILTER_ID, { type: 'dimension', dimension: 'region-dept-code', level: IOC_REGION_LEVELS.regionDept, values: ['R01'] }]]),
+      new Map([
+        [
+          IOC_REGION_FILTER_ID,
+          {
+            type: 'dimension',
+            dimension: 'region-dept-code',
+            level: IOC_REGION_LEVELS.regionDept,
+            values: ['R01'],
+          },
+        ],
+      ]),
     );
     const backFromDept = h.controller.mapBackHandler(mapComponent);
     expect(backFromDept).toBeTypeOf('function');
@@ -276,16 +312,35 @@ describe('surface/ioc-navigation-controller', () => {
 
     // 选中代表处后点击返回优先回到所属地区部
     h.setFilterValues(
-      new Map([[IOC_REGION_FILTER_ID, { type: 'dimension', dimension: 'rep-office-code', level: IOC_REGION_LEVELS.office, values: ['O101'] }]]),
+      new Map([
+        [
+          IOC_REGION_FILTER_ID,
+          {
+            type: 'dimension',
+            dimension: 'rep-office-code',
+            level: IOC_REGION_LEVELS.office,
+            values: ['O101'],
+          },
+        ],
+      ]),
     );
     const backFromOffice = h.controller.mapBackHandler(mapComponent);
     expect(backFromOffice).toBeTypeOf('function');
     backFromOffice?.();
-    expect(h.writeDimension).toHaveBeenLastCalledWith(regionDecl, ['R01'], IOC_REGION_LEVELS.regionDept);
+    expect(h.writeDimension).toHaveBeenLastCalledWith(
+      regionDecl,
+      ['R01'],
+      IOC_REGION_LEVELS.regionDept,
+    );
 
     // 页头恢复全球后按钮再次隐藏
     h.setFilterValues(
-      new Map([[IOC_REGION_FILTER_ID, { type: 'dimension', dimension: 'geo-pc-code', level: 'geo', values: ['全球'] }]]),
+      new Map([
+        [
+          IOC_REGION_FILTER_ID,
+          { type: 'dimension', dimension: 'geo-pc-code', level: 'geo', values: ['全球'] },
+        ],
+      ]),
     );
     expect(h.controller.mapBackHandler(mapComponent)).toBeUndefined();
   });
@@ -322,14 +377,27 @@ describe('surface/ioc-navigation-controller', () => {
     const h = createHarness({
       page: iocPage,
       filterValues: new Map([
-        [IOC_REGION_FILTER_ID, { type: 'dimension', dimension: 'rep-office-code', level: IOC_REGION_LEVELS.office, values: ['O101'] }],
+        [
+          IOC_REGION_FILTER_ID,
+          {
+            type: 'dimension',
+            dimension: 'rep-office-code',
+            level: IOC_REGION_LEVELS.office,
+            values: ['O101'],
+          },
+        ],
       ]),
       candidates: {
         status: 'ready',
         candidates: [
           { level: 'geo', value: '全球', label: '全球' },
           { level: IOC_REGION_LEVELS.regionDept, value: 'R01', label: '华东地区部' },
-          { level: IOC_REGION_LEVELS.office, value: 'O101', label: '上海代表处', parent: { level: IOC_REGION_LEVELS.regionDept, value: 'R01' } },
+          {
+            level: IOC_REGION_LEVELS.office,
+            value: 'O101',
+            label: '上海代表处',
+            parent: { level: IOC_REGION_LEVELS.regionDept, value: 'R01' },
+          },
         ],
       },
     });
@@ -353,7 +421,12 @@ describe('surface/ioc-navigation-controller', () => {
       candidates: [
         { level: 'geo', value: '全球', label: '全球', disabled: true },
         { level: IOC_REGION_LEVELS.regionDept, value: 'R01', label: '华东地区部', disabled: true },
-        { level: IOC_REGION_LEVELS.office, value: 'O101', label: '上海代表处', parent: { level: IOC_REGION_LEVELS.regionDept, value: 'R01' } },
+        {
+          level: IOC_REGION_LEVELS.office,
+          value: 'O101',
+          label: '上海代表处',
+          parent: { level: IOC_REGION_LEVELS.regionDept, value: 'R01' },
+        },
       ],
     });
     expect(h.controller.mapBackHandler(mapComponent)).toBeUndefined();
@@ -361,11 +434,21 @@ describe('surface/ioc-navigation-controller', () => {
     // 页头声明 readOnly: true 时隐藏
     const readOnlyPage = makeIocPage();
     const header = readOnlyPage.sections[0]!.components[0]!;
-    if (header.type === 'iocHeader') header.props.readOnly = true;
+    if (header.type === 'iocHeader') {
+      header.props.readOnly = true;
+    }
     const readOnlyHarness = createHarness({
       page: readOnlyPage,
       filterValues: new Map([
-        [IOC_REGION_FILTER_ID, { type: 'dimension', dimension: 'region-dept-code', level: IOC_REGION_LEVELS.regionDept, values: ['R01'] }],
+        [
+          IOC_REGION_FILTER_ID,
+          {
+            type: 'dimension',
+            dimension: 'region-dept-code',
+            level: IOC_REGION_LEVELS.regionDept,
+            values: ['R01'],
+          },
+        ],
       ]),
       candidates: {
         status: 'ready',
@@ -406,8 +489,19 @@ describe('surface/ioc-navigation-controller', () => {
       page: iocPage,
       hasRegionMapAdapter: true,
       filterValues: new Map([
-        [IOC_REGION_FILTER_ID, { type: 'dimension', dimension: 'region-dept-code', level: IOC_REGION_LEVELS.regionDept, values: ['R01'] }],
-        ['area', { type: 'dimension', dimension: 'province_code', level: 'province', values: ['CN'] }],
+        [
+          IOC_REGION_FILTER_ID,
+          {
+            type: 'dimension',
+            dimension: 'region-dept-code',
+            level: IOC_REGION_LEVELS.regionDept,
+            values: ['R01'],
+          },
+        ],
+        [
+          'area',
+          { type: 'dimension', dimension: 'province_code', level: 'province', values: ['CN'] },
+        ],
       ]),
       candidates: {
         status: 'ready',
@@ -426,7 +520,14 @@ describe('surface/ioc-navigation-controller', () => {
         map: 'world',
         nameField: 'org-key',
         valueField: 'value',
-        actions: [{ on: 'click', writeFilter: IOC_REGION_FILTER_ID, field: 'org-key', level: IOC_REGION_LEVELS.regionDept }],
+        actions: [
+          {
+            on: 'click',
+            writeFilter: IOC_REGION_FILTER_ID,
+            field: 'org-key',
+            level: IOC_REGION_LEVELS.regionDept,
+          },
+        ],
       },
     } as Component;
     h.controller.mapBackHandler(actionBoundMap)?.();

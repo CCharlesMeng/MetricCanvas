@@ -7,17 +7,55 @@ import { encodeTableWorkbook } from '../src/table/export/workbook';
 import { formatValue } from '../../widgets/src/shared/formatting/value-format';
 
 it('exports all basic precisions as editable numeric cells and shares integer/zero rules across rows', async () => {
-  const formats: ValueFormatPreset[] = ['number-0', 'number-1', 'number-2', 'number-3', 'number-4', 'number-5', 'number-3-signed', 'number-grouped', 'number-grouped-signed', 'number-signed'];
-  const component: TableComponent = { id: 'numbers', type: 'table', layout: { span: 12 }, data: { main: 'sample' }, props: {
-    columns: formats.map(format => ({ field: { data: 'main', field: 'n', format }, title: format }))
-  } };
-  const data: NamedDataSlots = { main: { fields: { n: { type: 'number', role: 'measure' } }, snapshot: {
-    status: 'ready', rows: [{ n: 12.3 }, { n: 50 }, { n: -0.0000001 }, { n: null }, { n: -12.34567 }]
-  } } };
+  const formats: ValueFormatPreset[] = [
+    'number-0',
+    'number-1',
+    'number-2',
+    'number-3',
+    'number-4',
+    'number-5',
+    'number-3-signed',
+    'number-grouped',
+    'number-grouped-signed',
+    'number-signed',
+  ];
+  const component: TableComponent = {
+    id: 'numbers',
+    type: 'table',
+    layout: { span: 12 },
+    data: { main: 'sample' },
+    props: {
+      columns: formats.map((format) => ({
+        field: { data: 'main', field: 'n', format },
+        title: format,
+      })),
+    },
+  };
+  const data: NamedDataSlots = {
+    main: {
+      fields: { n: { type: 'number', role: 'measure' } },
+      snapshot: {
+        status: 'ready',
+        rows: [{ n: 12.3 }, { n: 50 }, { n: -0.0000001 }, { n: null }, { n: -12.34567 }],
+      },
+    },
+  };
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
-  const book = new ExcelJS.Workbook(); await book.xlsx.load(bytes.buffer);
+  const book = new ExcelJS.Workbook();
+  await book.xlsx.load(bytes.buffer);
   const sheet = book.worksheets[0]!;
-  const expected = ['#,##0', '#,##0.#;-#,##0.#;0', '#,##0.##;-#,##0.##;0', '#,##0.###;-#,##0.###;0', '#,##0.####;-#,##0.####;0', '#,##0.#####;-#,##0.#####;0', '+#,##0.###;-#,##0.###;0', '#,##0.###;-#,##0.###;0', '+#,##0.###;-#,##0.###;0', '+#,##0.##############################;-#,##0.##############################;0'];
+  const expected = [
+    '#,##0',
+    '#,##0.#;-#,##0.#;0',
+    '#,##0.##;-#,##0.##;0',
+    '#,##0.###;-#,##0.###;0',
+    '#,##0.####;-#,##0.####;0',
+    '#,##0.#####;-#,##0.#####;0',
+    '+#,##0.###;-#,##0.###;0',
+    '#,##0.###;-#,##0.###;0',
+    '+#,##0.###;-#,##0.###;0',
+    '+#,##0.##############################;-#,##0.##############################;0',
+  ];
   for (const [index, format] of expected.entries()) {
     expect(sheet.getCell(2, index + 1).value).toBe(12.3);
     expect(sheet.getCell(2, index + 1).numFmt).toBe(format);
@@ -38,6 +76,15 @@ it('exports all basic precisions as editable numeric cells and shares integer/ze
   expect(styles).toContain('formatCode="#,##0;#,##0;0"');
 });
 
-it.each(['number-0', 'number-1', 'number-2', 'number-3', 'number-4', 'number-5', 'number-grouped', 'number-3-signed'] as const)('normalizes rounded negative zero in %s', format => {
+it.each([
+  'number-0',
+  'number-1',
+  'number-2',
+  'number-3',
+  'number-4',
+  'number-5',
+  'number-grouped',
+  'number-3-signed',
+] as const)('normalizes rounded negative zero in %s', (format) => {
   expect(formatValue(-0.0000001, format)).toBe('0');
 });

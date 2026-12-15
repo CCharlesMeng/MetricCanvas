@@ -5,8 +5,12 @@ const callbacks = new Set<() => void>();
 
 class FrameObserver {
   constructor(private readonly update: () => void) {}
-  observe(): void { callbacks.add(this.update); }
-  disconnect(): void { callbacks.delete(this.update); }
+  observe(): void {
+    callbacks.add(this.update);
+  }
+  disconnect(): void {
+    callbacks.delete(this.update);
+  }
 }
 
 class Frame {
@@ -18,7 +22,7 @@ class Frame {
     clientTop: 2,
     offsetHeight: 300,
     scrollTop: 50,
-    getBoundingClientRect: (): Partial<DOMRect> => ({ top: 20, height: 600 })
+    getBoundingClientRect: (): Partial<DOMRect> => ({ top: 20, height: 600 }),
   });
   readonly root = { getBoundingClientRect: (): Partial<DOMRect> => ({ bottom: 400 }) };
   readonly section = {
@@ -26,35 +30,50 @@ class Frame {
     dataset: this.attributes,
     hasAttribute: (): boolean => 'iocNativeSticky' in this.attributes,
     toggleAttribute: (_name: string, active: boolean): void => {
-      if (active) this.attributes.iocNativeSticky = '';
-      else delete this.attributes.iocNativeSticky;
+      if (active) {
+        this.attributes.iocNativeSticky = '';
+      } else {
+        delete this.attributes.iocNativeSticky;
+      }
     },
-    getBoundingClientRect: (): Partial<DOMRect> => ({ top: 24, bottom: 64 })
+    getBoundingClientRect: (): Partial<DOMRect> => ({ top: 24, bottom: 64 }),
   };
   readonly anchor = {
     parentElement: this.boundary,
     ownerDocument: { defaultView: new EventTarget() },
     isConnected: true,
     closest: (selector: string): object | undefined => {
-      if (selector === '.runtime-view') return this.root;
-      if (this.native && selector === '[data-ioc-dedicated-header]') return this.section;
+      if (selector === '.runtime-view') {
+        return this.root;
+      }
+      if (this.native && selector === '[data-ioc-dedicated-header]') {
+        return this.section;
+      }
     },
-    getClientRects: (): object[] => this.visible ? [{}] : [],
-    getBoundingClientRect: (): Partial<DOMRect> => ({ top: -36, height: 80 })
+    getClientRects: (): object[] => (this.visible ? [{}] : []),
+    getBoundingClientRect: (): Partial<DOMRect> => ({ top: -36, height: 80 }),
   };
   readonly content = {
     dataset: {} as Record<string, string>,
     style: {
       top: '',
-      removeProperty(): void { this.top = ''; }
+      removeProperty(): void {
+        this.top = '';
+      },
     },
-    querySelectorAll: (): Array<Frame['detail']> => [this.detail]
+    querySelectorAll: (): Array<Frame['detail']> => [this.detail],
   };
 
   attach(): () => void {
-    vi.stubGlobal('getComputedStyle', (node: object): Partial<CSSStyleDeclaration> =>
-      node === this.boundary ? { overflowY: 'auto' } : { height: '40px' });
-    return attachHeaderFrame(this.anchor as unknown as HTMLElement, this.content as unknown as HTMLElement);
+    vi.stubGlobal(
+      'getComputedStyle',
+      (node: object): Partial<CSSStyleDeclaration> =>
+        node === this.boundary ? { overflowY: 'auto' } : { height: '40px' },
+    );
+    return attachHeaderFrame(
+      this.anchor as unknown as HTMLElement,
+      this.content as unknown as HTMLElement,
+    );
   }
 }
 
@@ -104,9 +123,13 @@ it('mirrors mounted visibility and disconnects before the group can reappear', (
   const changed = vi.fn();
   const stop = watchHeaderVisibility(frame.anchor as unknown as HTMLElement, changed);
   frame.visible = false;
-  for (const update of callbacks) update();
+  for (const update of callbacks) {
+    update();
+  }
   stop();
   frame.visible = true;
-  for (const update of callbacks) update();
+  for (const update of callbacks) {
+    update();
+  }
   expect(changed.mock.calls).toEqual([[true], [false]]);
 });

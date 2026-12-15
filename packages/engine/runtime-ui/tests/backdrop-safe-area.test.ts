@@ -30,7 +30,7 @@ describe('backdropSafeArea', () => {
   it('多个浮层按并集切,不是只看第一个', () => {
     const safe = backdropSafeArea(backdrop, [
       { x: 0, y: 0, width: 1000, height: 150 },
-      { x: 0, y: 500, width: 1000, height: 100 }
+      { x: 0, y: 500, width: 1000, height: 100 },
     ]);
 
     expect(safe).toEqual({ x: 0, y: 150, width: 1000, height: 350 });
@@ -43,7 +43,7 @@ describe('backdropSafeArea', () => {
   it('浮层并集覆盖整个 backdrop 时无解,即使单个浮层都不铺满', () => {
     const safe = backdropSafeArea(backdrop, [
       { x: 0, y: 0, width: 1000, height: 300 },
-      { x: 0, y: 300, width: 1000, height: 300 }
+      { x: 0, y: 300, width: 1000, height: 300 },
     ]);
 
     expect(safe).toBeNull();
@@ -73,7 +73,7 @@ describe('safeAreaCustomProperties', () => {
       '--mc-backdrop-safe-x': '12px',
       '--mc-backdrop-safe-y': '34px',
       '--mc-backdrop-safe-w': '560px',
-      '--mc-backdrop-safe-h': '78px'
+      '--mc-backdrop-safe-h': '78px',
     });
   });
 
@@ -82,7 +82,7 @@ describe('safeAreaCustomProperties', () => {
       x: 0,
       y: 141.328125,
       width: 1872,
-      height: 320.5
+      height: 320.5,
     });
 
     expect(properties['--mc-backdrop-safe-y']).toBe('141.328125px');

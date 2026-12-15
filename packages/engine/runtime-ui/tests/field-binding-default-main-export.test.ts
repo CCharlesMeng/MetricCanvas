@@ -6,16 +6,29 @@ import { encodeTableWorkbook } from '../src/table/export/workbook';
 import { prepareTableExport } from '../src/table/export/prepare';
 
 it('exports omitted main and explicit supplemental slots with original numbers and matching formats', async () => {
-  const raw = JSON.parse(readFileSync('packages/page/fixtures/contract-valid/number-precision-five.json', 'utf8'));
+  const raw = JSON.parse(
+    readFileSync('packages/page/fixtures/contract-valid/number-precision-five.json', 'utf8'),
+  );
   const parsed = parsePage(raw);
-  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
   const page = parsed.page;
   const component = page.sections.at(-1)!.components[1];
-  if (component.type !== 'table') throw Error('The scene must keep its multi-source table');
-  const data = await prepareTableExport({ page, component,
+  if (component.type !== 'table') {
+    throw Error('The scene must keep its multi-source table');
+  }
+  const data = await prepareTableExport({
+    page,
+    component,
     state: { currentYear: 2026, filters: new Map(), tables: {}, headerFilters: {} },
-    queries: new Map(), controller: new AbortController(),
-    gateway: { async fetchData() { throw Error('Inline data must not fetch'); } }
+    queries: new Map(),
+    controller: new AbortController(),
+    gateway: {
+      async fetchData() {
+        throw Error('Inline data must not fetch');
+      },
+    },
   });
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
   const book = new ExcelJS.Workbook();

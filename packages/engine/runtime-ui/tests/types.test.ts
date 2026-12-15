@@ -10,16 +10,16 @@ describe('统一运行时接入配置', () => {
         },
         async fetchDimensionValues() {
           return { kind: 'unavailable' };
-        }
-      })
+        },
+      }),
     ).toBe(true);
     // 候选值能力缺席是合法形状:不支持候选值的数据网关不实现该端口。
     expect(
       isDataGateway({
         async fetchData() {
           return { rows: [] };
-        }
-      })
+        },
+      }),
     ).toBe(true);
     expect(isDataGateway({})).toBe(false);
     expect(isDataGateway({ fetchData: 'not-a-function' })).toBe(false);
@@ -29,8 +29,8 @@ describe('统一运行时接入配置', () => {
         async fetchData() {
           return { rows: [] };
         },
-        fetchDimensionValues: 'not-a-function'
-      })
+        fetchDimensionValues: 'not-a-function',
+      }),
     ).toBe(false);
   });
 });

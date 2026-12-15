@@ -3,31 +3,42 @@ import { createFilterState } from '../../runtime/src';
 import { compilePresentation } from '../../runtime/src/internal';
 import type { PageState } from '../src/surface/types';
 import {
-  writeDimensionFilter, writeTimePointFilter, writeTimeRangeFilter, writeSearchFilter,
-  writeBooleanFilter, writeNumberRangeFilter
+  writeDimensionFilter,
+  writeTimePointFilter,
+  writeTimeRangeFilter,
+  writeSearchFilter,
+  writeBooleanFilter,
+  writeNumberRangeFilter,
 } from '../src/surface/filter-writers';
-import { derivePageCapabilities, type Page, type DimensionFilterDeclaration, type DataPeriodFact, type FilterDeclaration, type TimeRangeFilterDeclaration } from '@metriccanvas/page/internal';
+import {
+  derivePageCapabilities,
+  type Page,
+  type DimensionFilterDeclaration,
+  type DataPeriodFact,
+  type FilterDeclaration,
+  type TimeRangeFilterDeclaration,
+} from '@metriccanvas/page/internal';
 import { hasVisibleFilters, visibleFilterDeclarations } from '../src/filters/filter-bar';
 
 import { timeControlLimits, type TimeControlContext } from '../src/filters/time-controls';
-import { visiblePendingPeriodModes, resolvePendingPeriodChoice } from '../src/filters/pending-period-mode';
+import {
+  visiblePendingPeriodModes,
+  resolvePendingPeriodChoice,
+} from '../src/filters/pending-period-mode';
 
 const dimension = (id: string, visible?: boolean): FilterDeclaration => ({
   id,
   type: 'dimension',
   dimension: id,
   label: id,
-  ...(visible === undefined ? {} : { visible })
+  ...(visible === undefined ? {} : { visible }),
 });
 
 describe('筛选栏可见性', () => {
   it('缺省可见，visible: false 只从控件区消失', () => {
     const declarations = [dimension('region'), dimension('hidden', false), dimension('team', true)];
 
-    expect(visibleFilterDeclarations(declarations).map((d) => d.id)).toEqual([
-      'region',
-      'team'
-    ]);
+    expect(visibleFilterDeclarations(declarations).map((d) => d.id)).toEqual(['region', 'team']);
   });
 
   it('全部隐藏时整条筛选栏不渲染', () => {
@@ -43,7 +54,7 @@ describe('time controls with asynchronous availability', (): void => {
     type: 'timeRange',
     precision: 'month',
     blockedRanges: [{ from: '2026-01', to: '2026-01' }],
-    availability: { fact: 'billing', max: 'latestComplete', blockMissing: true }
+    availability: { fact: 'billing', max: 'latestComplete', blockMissing: true },
   };
 
   function context(fact: DataPeriodFact): TimeControlContext {
@@ -54,54 +65,85 @@ describe('time controls with asynchronous availability', (): void => {
         timeZone: 'Asia/Shanghai',
         values: {},
         permissions: {},
-        periods: { billing: fact }
-      }
+        periods: { billing: fact },
+      },
     };
   }
 
   it.each([
     ['empty', '暂无期间数据'],
     ['loading', '等待期间事实'],
-    ['unavailable', '期间事实不可用']
-  ] as const)('distinguishes %s availability without erasing declared limits', (status, reason): void => {
-    expect(timeControlLimits(filter, context({ status }))).toMatchObject({
-      reason, blockedRanges: [{ from: '2026-01', to: '2026-01' }]
-    });
-  });
+    ['unavailable', '期间事实不可用'],
+  ] as const)(
+    'distinguishes %s availability without erasing declared limits',
+    (status, reason): void => {
+      expect(timeControlLimits(filter, context({ status }))).toMatchObject({
+        reason,
+        blockedRanges: [{ from: '2026-01', to: '2026-01' }],
+      });
+    },
+  );
 
   it('rejects stale or incomplete receipts, intersects maxima and preserves declared gaps', (): void => {
     const fact = { status: 'ready', granularity: 'month', latest: '2026-11' } as const;
     const current = {
       ...fact,
       latestComplete: '2026-10',
-      missingRanges: [{ from: '2026-04', to: '2026-05' }]
+      missingRanges: [{ from: '2026-04', to: '2026-05' }],
     };
-    expect(timeControlLimits(filter, context({ ...current, filterRevision: 1 })).reason).toBe('等待期间事实');
+    expect(timeControlLimits(filter, context({ ...current, filterRevision: 1 })).reason).toBe(
+      '等待期间事实',
+    );
     expect(timeControlLimits(filter, context(fact)).reason).toBe('完成期间事实未提供');
     expect(timeControlLimits(filter, context(current))).toEqual({
       max: '2026-10',
-      blockedRanges: [{ from: '2026-01', to: '2026-01' }, ...current.missingRanges]
+      blockedRanges: [{ from: '2026-01', to: '2026-01' }, ...current.missingRanges],
     });
     expect(timeControlLimits({ ...filter, max: '2026-08' }, context(current)).max).toBe('2026-08');
-    expect(timeControlLimits({ ...filter, min: '2026-11' }, context(current)).reason).toBe('日期约束没有可选期间');
-    expect(timeControlLimits({ ...filter, min: '2026-11', max: '2026-10' }).reason).toBe('日期约束没有可选期间');
+    expect(timeControlLimits({ ...filter, min: '2026-11' }, context(current)).reason).toBe(
+      '日期约束没有可选期间',
+    );
+    expect(timeControlLimits({ ...filter, min: '2026-11', max: '2026-10' }).reason).toBe(
+      '日期约束没有可选期间',
+    );
     expect(filter.blockedRanges).toHaveLength(1);
   });
 
   it('projects pending modes only and resolves a user choice against the finalized month', (): void => {
     const now = new Date(2026, 9, 18);
     const dates = new Map([['billing', '2026-08-17']]);
-    const declaration = { ...filter, display: 'period' as const, default: { mode: 'month' as const, finalizationName: 'billing' } };
-    const modes = visiblePendingPeriodModes(['period', 'other', 'unknown'],
-      new Map([['period', 'year'], ['other', 'quarter'], ['settled', 'month']]),
-      new Map([['period', { mode: 'last12Months' }]]));
-    expect([...modes]).toEqual([['period', 'last12Months'], ['other', 'quarter']]);
-    expect(resolvePendingPeriodChoice(declaration, { mode: 'last12Months' }, dates, now))
-      .toMatchObject({ from: '2025-09', to: '2026-08' });
-    expect(resolvePendingPeriodChoice(declaration, { mode: 'month', value: '2026-10' }, dates, now))
-      .toMatchObject({ from: '2026-08', to: '2026-08' });
-    expect(resolvePendingPeriodChoice({ ...declaration, precision: 'date' }, { mode: 'month', value: '2026-02' }, dates, now))
-      .toMatchObject({ from: '2026-02-01', to: '2026-02-28' });
+    const declaration = {
+      ...filter,
+      display: 'period' as const,
+      default: { mode: 'month' as const, finalizationName: 'billing' },
+    };
+    const modes = visiblePendingPeriodModes(
+      ['period', 'other', 'unknown'],
+      new Map([
+        ['period', 'year'],
+        ['other', 'quarter'],
+        ['settled', 'month'],
+      ]),
+      new Map([['period', { mode: 'last12Months' }]]),
+    );
+    expect([...modes]).toEqual([
+      ['period', 'last12Months'],
+      ['other', 'quarter'],
+    ]);
+    expect(
+      resolvePendingPeriodChoice(declaration, { mode: 'last12Months' }, dates, now),
+    ).toMatchObject({ from: '2025-09', to: '2026-08' });
+    expect(
+      resolvePendingPeriodChoice(declaration, { mode: 'month', value: '2026-10' }, dates, now),
+    ).toMatchObject({ from: '2026-08', to: '2026-08' });
+    expect(
+      resolvePendingPeriodChoice(
+        { ...declaration, precision: 'date' },
+        { mode: 'month', value: '2026-02' },
+        dates,
+        now,
+      ),
+    ).toMatchObject({ from: '2026-02-01', to: '2026-02-28' });
   });
 });
 
@@ -110,7 +152,10 @@ describe('control writes to the applied filter state', (): void => {
     id: 'city',
     type: 'dimension',
     dimension: 'area',
-    hierarchy: [{ id: 'office', dimension: 'code' }, { id: 'dept', dimension: 'dept' }]
+    hierarchy: [
+      { id: 'office', dimension: 'code' },
+      { id: 'dept', dimension: 'dept' },
+    ],
   };
   const declarations: FilterDeclaration[] = [
     dimensionFilter,
@@ -118,7 +163,7 @@ describe('control writes to the applied filter state', (): void => {
     { id: 'as-of', type: 'timePoint', granularity: 'month', required: true },
     { id: 'enabled', type: 'boolean' },
     { id: 'search', type: 'search' },
-    { id: 'amount', type: 'numberRange' }
+    { id: 'amount', type: 'numberRange' },
   ];
   const page: Page = {
     id: 'controls',
@@ -126,16 +171,22 @@ describe('control writes to the applied filter state', (): void => {
     layout: 'dashboard',
     filters: declarations,
     sections: [],
-    dataSources: {}
+    dataSources: {},
   };
   const ready: PageState = { phase: 'ready', page, capabilities: derivePageCapabilities(page) };
 
   it('ignores all control events until a writable page is ready', (): void => {
     const state = createFilterState();
     const write = vi.spyOn(state, 'write');
-    for (const status of [{ phase: 'loading' }, { phase: 'ready', page, capabilities: { ...ready.capabilities, filters: false } }] as const) {
+    for (const status of [
+      { phase: 'loading' },
+      { phase: 'ready', page, capabilities: { ...ready.capabilities, filters: false } },
+    ] as const) {
       writeDimensionFilter(status, state, dimensionFilter, ['A']);
-      writeTimeRangeFilter(status, declarations, state, 'window', { from: '2026-01-01', to: '2026-01-31' });
+      writeTimeRangeFilter(status, declarations, state, 'window', {
+        from: '2026-01-01',
+        to: '2026-01-31',
+      });
       writeTimePointFilter(status, declarations, state, 'as-of', 'month', '2026-01');
       writeBooleanFilter(status, declarations, null, state, 'enabled', true);
       writeSearchFilter(status, state, 'search', 'A');
@@ -147,9 +198,17 @@ describe('control writes to the applied filter state', (): void => {
   it('preserves hierarchy level, zero bounds and explicit false while clearing ordinary empty values', (): void => {
     const state = createFilterState();
     const write = vi.spyOn(state, 'write');
-    const presentation = compilePresentation(page).evaluate({ filters: new Map(), filterRevision: 0 });
+    const presentation = compilePresentation(page).evaluate({
+      filters: new Map(),
+      filterRevision: 0,
+    });
     writeDimensionFilter(ready, state, dimensionFilter, [], 'office');
-    expect(write).toHaveBeenLastCalledWith('city', { type: 'dimension', level: 'office', dimension: 'code', values: [] });
+    expect(write).toHaveBeenLastCalledWith('city', {
+      type: 'dimension',
+      level: 'office',
+      dimension: 'code',
+      values: [],
+    });
     writeDimensionFilter(ready, state, dimensionFilter, []);
     expect(write).toHaveBeenLastCalledWith('city', null);
     writeBooleanFilter(ready, declarations, null, state, 'enabled', true);
@@ -162,13 +221,19 @@ describe('control writes to the applied filter state', (): void => {
     expect(write).toHaveBeenLastCalledWith('amount', null);
     writeSearchFilter(ready, state, 'search', '华东');
     writeSearchFilter(ready, state, 'search', '  ');
-    expect(write.mock.calls.slice(-2)).toEqual([['search', { type: 'search', query: '华东' }], ['search', null]]);
+    expect(write.mock.calls.slice(-2)).toEqual([
+      ['search', { type: 'search', query: '华东' }],
+      ['search', null],
+    ]);
   });
 
   it('refuses invalid dates and required clears, but accepts leap days and optional clears', (): void => {
     const state = createFilterState();
     const write = vi.spyOn(state, 'write');
-    writeTimeRangeFilter(ready, declarations, state, 'window', { from: '2025-02-29', to: '2025-03-01' });
+    writeTimeRangeFilter(ready, declarations, state, 'window', {
+      from: '2025-02-29',
+      to: '2025-03-01',
+    });
     writeTimeRangeFilter(ready, declarations, state, 'window', null);
     writeTimeRangeFilter(ready, declarations, state, 'enabled', null);
     writeTimePointFilter(ready, declarations, state, 'as-of', 'month', null);
@@ -176,13 +241,17 @@ describe('control writes to the applied filter state', (): void => {
     const leap = { from: '2024-02-29', to: '2024-03-01' };
     writeTimeRangeFilter(ready, declarations, state, 'window', leap);
     writeTimePointFilter(ready, declarations, state, 'as-of', 'month', '2024-02');
-    const optional = [{ type: 'timeRange', id: 'window' }, { type: 'timePoint', id: 'as-of', granularity: 'month' }] as const;
+    const optional = [
+      { type: 'timeRange', id: 'window' },
+      { type: 'timePoint', id: 'as-of', granularity: 'month' },
+    ] as const;
     writeTimeRangeFilter(ready, optional, state, 'window', null);
     writeTimePointFilter(ready, optional, state, 'as-of', 'month', null);
     expect(write.mock.calls).toEqual([
       ['window', { type: 'timeRange', ...leap }],
       ['as-of', { type: 'timePoint', granularity: 'month', value: '2024-02' }],
-      ['window', null], ['as-of', null]
+      ['window', null],
+      ['as-of', null],
     ]);
   });
 });

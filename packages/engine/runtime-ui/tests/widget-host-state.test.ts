@@ -5,7 +5,7 @@ import {
   displayDataSnapshot,
   partialDataNotices,
   queryErrorView,
-  renderableDataSnapshot
+  renderableDataSnapshot,
 } from '../src/widget-host-state';
 
 describe('renderableDataSnapshot', () => {
@@ -19,8 +19,8 @@ describe('renderableDataSnapshot', () => {
     expect(
       renderableDataSnapshot({
         status: 'error',
-        error: { code: 'DQE_TRANSPORT_ERROR', message: 'DQE HTTP 请求失败:404' }
-      })
+        error: { code: 'DQE_TRANSPORT_ERROR', message: 'DQE HTTP 请求失败:404' },
+      }),
     ).toEqual({ status: 'ready', rows: [] });
   });
 
@@ -28,7 +28,7 @@ describe('renderableDataSnapshot', () => {
     expect(renderableDataSnapshot({ status: 'empty', totalCount: 0 })).toEqual({
       status: 'ready',
       rows: [],
-      totalCount: 0
+      totalCount: 0,
     });
   });
 
@@ -42,21 +42,26 @@ describe('renderableDataSnapshot', () => {
 
 describe('hostRenderSnapshot:多数据槽 → 单一宿主态', () => {
   const component = (type: string, data: Record<string, string>): Component =>
-    ({ id: 'widget', type, layout: { span: 6 }, data, props: {} }) as unknown as Component;
-  const slots = (entries: Record<string, DataSnapshot>) =>
-    new Map(Object.entries(entries));
+    ({
+      id: 'widget',
+      type,
+      layout: { span: 6 },
+      data,
+      props: {},
+    }) as unknown as Component;
+  const slots = (entries: Record<string, DataSnapshot>) => new Map(Object.entries(entries));
 
   const error: DataSnapshot = {
     status: 'error',
-    error: { code: 'DQE_TIMEOUT', message: '查询超时' }
+    error: { code: 'DQE_TIMEOUT', message: '查询超时' },
   };
 
   it('任一槽错误即整体错误，错误优先于加载中', () => {
     expect(
       hostRenderSnapshot(
         component('metricCard', { main: 'a', compare: 'b' }),
-        slots({ main: { status: 'loading' }, compare: error })
-      )
+        slots({ main: { status: 'loading' }, compare: error }),
+      ),
     ).toBe(error);
   });
 
@@ -64,32 +69,29 @@ describe('hostRenderSnapshot:多数据槽 → 单一宿主态', () => {
     expect(
       hostRenderSnapshot(
         component('metricCard', { main: 'a', compare: 'b' }),
-        slots({ main: { status: 'ready', rows: [{}] }, compare: { status: 'loading' } })
-      )
+        slots({ main: { status: 'ready', rows: [{}] }, compare: { status: 'loading' } }),
+      ),
     ).toEqual({ status: 'loading' });
   });
 
   it('缺席的数据槽按加载中处理', () => {
-    expect(
-      hostRenderSnapshot(component('metricCard', { main: 'a' }), slots({}))
-    ).toEqual({ status: 'loading' });
+    expect(hostRenderSnapshot(component('metricCard', { main: 'a' }), slots({}))).toEqual({
+      status: 'loading',
+    });
   });
 
   it('非表格组件的 main 空结果投影为空态', () => {
     expect(
       hostRenderSnapshot(
         component('barChart', { main: 'a' }),
-        slots({ main: { status: 'empty' } })
-      )
+        slots({ main: { status: 'empty' } }),
+      ),
     ).toEqual({ status: 'empty' });
   });
 
   it('表格空结果仍要渲染表头，因此不投影为空态', () => {
     expect(
-      hostRenderSnapshot(
-        component('table', { main: 'a' }),
-        slots({ main: { status: 'empty' } })
-      )
+      hostRenderSnapshot(component('table', { main: 'a' }), slots({ main: { status: 'empty' } })),
     ).toEqual({ status: 'ready', rows: [] });
   });
 });
@@ -112,7 +114,7 @@ describe('queryErrorView:错误分类 → 呈现语义(表驱动,issue #51)', ()
     ['DQE_FILTER_BINDING_ERROR', FAIL],
     ['DQE_FIELD_MAPPING_ERROR', FAIL],
     ['DQE_ROW_CONTRACT_ERROR', FAIL],
-    ['UNKNOWN', FAIL]
+    ['UNKNOWN', FAIL],
   ];
 
   for (const [code, headline] of cases) {
@@ -120,24 +122,38 @@ describe('queryErrorView:错误分类 → 呈现语义(表驱动,issue #51)', ()
       expect(queryErrorView({ code, message: '脱值消息' })).toEqual({
         headline,
         code,
-        message: '脱值消息'
+        message: '脱值消息',
       });
     });
   }
 });
 
 describe('部分数据提示', () => {
-  const table: Component = { id: 'table', type: 'table', layout: { span: 12 }, data: { main: 'sales' }, props: { columns: [{ field: 'value' }], pagination: { mode: 'local', pageSize: 10 } } };
+  const table: Component = {
+    id: 'table',
+    type: 'table',
+    layout: { span: 12 },
+    data: { main: 'sales' },
+    props: { columns: [{ field: 'value' }], pagination: { mode: 'local', pageSize: 10 } },
+  };
   it('使用数据源行数，不使用表格本地分页行数', () => {
     const rows = Array.from({ length: 20 }, () => ({ value: 1 }));
-    expect(partialDataNotices(table, new Map([['sales', { status: 'ready', rows, totalCount: 714 }]])))
-      .toEqual(['当前载入 20 条，共 714 条（部分数据）']);
-    expect(partialDataNotices(table, new Map([['sales', { status: 'ready', rows, totalCount: 20 }]]))).toEqual([]);
+    expect(
+      partialDataNotices(table, new Map([['sales', { status: 'ready', rows, totalCount: 714 }]])),
+    ).toEqual(['当前载入 20 条，共 714 条（部分数据）']);
+    expect(
+      partialDataNotices(table, new Map([['sales', { status: 'ready', rows, totalCount: 20 }]])),
+    ).toEqual([]);
   });
   it('空快照保留部分数据提示；未知总数和加载态不推断完整性', () => {
-    expect(partialDataNotices(table, new Map([['sales', { status: 'empty', totalCount: 30 }]])))
-      .toEqual(['当前载入 0 条，共 30 条（部分数据）']);
-    const snapshots: DataSnapshot[] = [{ status: 'empty' }, { status: 'loading' }, { status: 'ready', rows: [] }];
+    expect(
+      partialDataNotices(table, new Map([['sales', { status: 'empty', totalCount: 30 }]])),
+    ).toEqual(['当前载入 0 条，共 30 条（部分数据）']);
+    const snapshots: DataSnapshot[] = [
+      { status: 'empty' },
+      { status: 'loading' },
+      { status: 'ready', rows: [] },
+    ];
     for (const snapshot of snapshots) {
       expect(partialDataNotices(table, new Map([['sales', snapshot]]))).toEqual([]);
     }
@@ -145,8 +161,19 @@ describe('部分数据提示', () => {
   it('查询分页已有总数与页码，不重复提示部分数据', () => {
     const paged = structuredClone(table);
     paged.props.pagination = { mode: 'query' };
-    expect(partialDataNotices(paged, new Map([['sales', { status: 'ready', rows: [{ value: 1 }], totalCount: 30 }]]))).toEqual([]);
-    expect(partialDataNotices(table, new Map([['sales', { status: 'ready', rows: [{ value: 1 }], totalCount: 30 }]]), true)).toEqual([]);
+    expect(
+      partialDataNotices(
+        paged,
+        new Map([['sales', { status: 'ready', rows: [{ value: 1 }], totalCount: 30 }]]),
+      ),
+    ).toEqual([]);
+    expect(
+      partialDataNotices(
+        table,
+        new Map([['sales', { status: 'ready', rows: [{ value: 1 }], totalCount: 30 }]]),
+        true,
+      ),
+    ).toEqual([]);
   });
 
   it('英文语境下错误标题与部分数据提示不残留中文', () => {
@@ -154,7 +181,13 @@ describe('部分数据提示', () => {
     expect(errorView.headline).toBe('Query is temporarily unavailable. Please try again.');
     expect(errorView.message).toBe('Query timed out. Please try again.');
     const rows = Array.from({ length: 20 }, () => ({ value: 1 }));
-    expect(partialDataNotices(table, new Map([['sales', { status: 'ready', rows, totalCount: 714 }]]), false, 'en-US'))
-      .toEqual(['Loaded 20 of 714 rows (partial data)']);
+    expect(
+      partialDataNotices(
+        table,
+        new Map([['sales', { status: 'ready', rows, totalCount: 714 }]]),
+        false,
+        'en-US',
+      ),
+    ).toEqual(['Loaded 20 of 714 rows (partial data)']);
   });
 });

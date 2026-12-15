@@ -7,7 +7,7 @@ const dimension = (id: string, visible?: boolean): FilterDeclaration => ({
   type: 'dimension',
   dimension: id,
   label: id,
-  ...(visible === undefined ? {} : { visible })
+  ...(visible === undefined ? {} : { visible }),
 });
 
 const search = (id: string): FilterDeclaration => ({ id, type: 'search', label: id });
@@ -17,9 +17,7 @@ const ids = (declarations: readonly FilterDeclaration[]) =>
 
 describe('dashboard 工具栏筛选分组', () => {
   it('标准工具栏不超过五项时全部常驻', () => {
-    const declarations = Array.from({ length: 5 }, (_, index) =>
-      dimension(`filter-${index + 1}`)
-    );
+    const declarations = Array.from({ length: 5 }, (_, index) => dimension(`filter-${index + 1}`));
 
     const groups = headerFilterGroups(declarations);
 
@@ -31,24 +29,19 @@ describe('dashboard 工具栏筛选分组', () => {
   it('密集标准工具栏保留前四项、收纳其余条件，并把搜索放回内容区', () => {
     const declarations = [
       ...Array.from({ length: 10 }, (_, index) => dimension(`filter-${index + 1}`)),
-      search('keyword')
+      search('keyword'),
     ];
 
     const groups = headerFilterGroups(declarations);
 
-    expect(ids(groups.primary)).toEqual([
-      'filter-1',
-      'filter-2',
-      'filter-3',
-      'filter-4'
-    ]);
+    expect(ids(groups.primary)).toEqual(['filter-1', 'filter-2', 'filter-3', 'filter-4']);
     expect(ids(groups.overflow)).toEqual([
       'filter-5',
       'filter-6',
       'filter-7',
       'filter-8',
       'filter-9',
-      'filter-10'
+      'filter-10',
     ]);
     expect(ids(groups.content)).toEqual(['keyword']);
   });
@@ -57,7 +50,7 @@ describe('dashboard 工具栏筛选分组', () => {
     const declarations = [
       dimension('one'),
       dimension('hidden', false),
-      ...Array.from({ length: 6 }, (_, index) => dimension(`visible-${index + 2}`))
+      ...Array.from({ length: 6 }, (_, index) => dimension(`visible-${index + 2}`)),
     ];
 
     const standard = headerFilterGroups(declarations);
@@ -73,7 +66,7 @@ describe('dashboard 工具栏筛选分组', () => {
       'visible-4',
       'visible-5',
       'visible-6',
-      'visible-7'
+      'visible-7',
     ]);
     expect(compact.overflow).toEqual([]);
     expect(compact.content).toEqual([]);

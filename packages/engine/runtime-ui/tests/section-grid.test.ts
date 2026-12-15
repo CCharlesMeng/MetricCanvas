@@ -2,7 +2,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { sectionGridColumnCount, sectionGridTemplate } from '../src/section-grid';
 import { publishRowAlignment } from '../../widgets/src';
 import { alignRowTracks, installRowAlignment } from '../src/row-alignment';
-import { expandTableRow, restoreTableRow, resolveExpandedTableCell, tableExpandCell, resolveExpandedTableKey } from '../src/table-expand-layout';
+import {
+  expandTableRow,
+  restoreTableRow,
+  resolveExpandedTableCell,
+  tableExpandCell,
+  resolveExpandedTableKey,
+} from '../src/table-expand-layout';
 
 describe('内容分区列轨', () => {
   it('缺省保持 12 条等权列', () => {
@@ -13,7 +19,7 @@ describe('内容分区列轨', () => {
   it('把受控整数权重编译成运行时列轨', () => {
     expect(sectionGridColumnCount([29, 29, 22])).toBe(3);
     expect(sectionGridTemplate([29, 29, 22])).toBe(
-      'minmax(0, 29fr) minmax(0, 29fr) minmax(0, 22fr)'
+      'minmax(0, 29fr) minmax(0, 29fr) minmax(0, 22fr)',
     );
   });
 });
@@ -22,7 +28,9 @@ describe('表格同行放大状态保持', () => {
   it('原表格仍可见时保持原组件标识', () => {
     const expandable = new Set(['overview/office-table']);
 
-    expect(resolveExpandedTableKey('overview/office-table', expandable, expandable)).toBe('overview/office-table');
+    expect(resolveExpandedTableKey('overview/office-table', expandable, expandable)).toBe(
+      'overview/office-table',
+    );
   });
 
   it('原表格被唯一新出现的条件表格替换时承接放大状态', () => {
@@ -30,8 +38,8 @@ describe('表格同行放大状态保持', () => {
       resolveExpandedTableKey(
         'overview/global-table',
         new Set(['overview/china-table']),
-        new Set(['overview/global-table'])
-      )
+        new Set(['overview/global-table']),
+      ),
     ).toBe('overview/china-table');
   });
 
@@ -40,8 +48,8 @@ describe('表格同行放大状态保持', () => {
       resolveExpandedTableKey(
         'overview/table-a',
         new Set(['overview/table-b']),
-        new Set(['overview/table-a', 'overview/table-b'])
-      )
+        new Set(['overview/table-a', 'overview/table-b']),
+      ),
     ).toBeUndefined();
   });
 });
@@ -50,37 +58,74 @@ class Cell {
   readonly attributes = new Set<string>();
   readonly anchor = {} as HTMLElement;
   readonly apply = vi.fn();
-  readonly classList = { contains: (value: string): boolean => value === 'backdrop-cell' && this.backdrop };
-  readonly dataset = { componentType: 'metricCard', componentVariant: 'compact', component: 'first' };
+  readonly classList = {
+    contains: (value: string): boolean => value === 'backdrop-cell' && this.backdrop,
+  };
+  readonly dataset = {
+    componentType: 'metricCard',
+    componentVariant: 'compact',
+    component: 'first',
+  };
   parentElement?: Grid;
   backdrop = false;
   hidden = false;
-  constructor(public left: number, public top: number) {}
-  getClientRects(): object[] { return this.hidden ? [] : [{}]; }
-  getBoundingClientRect(): Partial<DOMRect> { return { left: this.left, top: this.top }; }
-  contains(node: HTMLElement): boolean { return node === this.anchor; }
-  setAttribute(key: string): void { this.attributes.add(key); }
-  removeAttribute(key: string): void { this.attributes.delete(key); }
-  element(): HTMLElement { return this as unknown as HTMLElement; }
+  constructor(
+    public left: number,
+    public top: number,
+  ) {}
+  getClientRects(): object[] {
+    return this.hidden ? [] : [{}];
+  }
+  getBoundingClientRect(): Partial<DOMRect> {
+    return { left: this.left, top: this.top };
+  }
+  contains(node: HTMLElement): boolean {
+    return node === this.anchor;
+  }
+  setAttribute(key: string): void {
+    this.attributes.add(key);
+  }
+  removeAttribute(key: string): void {
+    this.attributes.delete(key);
+  }
+  element(): HTMLElement {
+    return this as unknown as HTMLElement;
+  }
   publish(heights: number[]): void {
-    const handle = publishRowAlignment({ anchor: this.anchor, measure: (): number[] => heights, apply: this.apply });
+    const handle = publishRowAlignment({
+      anchor: this.anchor,
+      measure: (): number[] => heights,
+      apply: this.apply,
+    });
     afterRelease.push(handle.release);
   }
 }
 
 class Grid {
   constructor(readonly children: Cell[]) {
-    for (const child of children) child.parentElement = this;
+    for (const child of children) {
+      child.parentElement = this;
+    }
   }
-  querySelectorAll(): Cell[] { return this.children; }
-  contains(node: HTMLElement): boolean { return this.children.some((child): boolean => child.contains(node)); }
-  getBoundingClientRect(): Partial<DOMRect> { return { width: 400 }; }
-  element(): HTMLElement { return this as unknown as HTMLElement; }
+  querySelectorAll(): Cell[] {
+    return this.children;
+  }
+  contains(node: HTMLElement): boolean {
+    return this.children.some((child): boolean => child.contains(node));
+  }
+  getBoundingClientRect(): Partial<DOMRect> {
+    return { width: 400 };
+  }
+  element(): HTMLElement {
+    return this as unknown as HTMLElement;
+  }
 }
 
 const afterRelease: Array<() => void> = [];
 afterEach((): void => {
-  for (const release of afterRelease.splice(0)) release();
+  for (const release of afterRelease.splice(0)) {
+    release();
+  }
   vi.unstubAllGlobals();
 });
 
@@ -162,6 +207,8 @@ it('expands only visible same-row peers, restores all markers and resolves a rep
   expect(table.attributes.size + peer.attributes.size).toBe(0);
   const previous = new Set(['first']);
   expect(resolveExpandedTableCell(grid, table.element(), previous, previous)).toBe(table);
-  expect(resolveExpandedTableCell(grid, table.element(), new Set(['replacement']), previous)).toBe(peer);
+  expect(resolveExpandedTableCell(grid, table.element(), new Set(['replacement']), previous)).toBe(
+    peer,
+  );
   expect(resolveExpandedTableCell(grid, table.element(), new Set(), previous)).toBeUndefined();
 });

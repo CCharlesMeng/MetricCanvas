@@ -5,14 +5,25 @@ import { parsePage, type TableComponent } from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
 import { encodeTableWorkbook } from '../src/table/export/workbook';
 function fixture() {
-  const result = parsePage(JSON.parse(readFileSync('packages/page/fixtures/contract-valid/table-absolute-display-limit.json', 'utf8')));
-  if (!result.ok) throw new Error(JSON.stringify(result.errors));
+  const result = parsePage(
+    JSON.parse(
+      readFileSync(
+        'packages/page/fixtures/contract-valid/table-absolute-display-limit.json',
+        'utf8',
+      ),
+    ),
+  );
+  if (!result.ok) {
+    throw new Error(JSON.stringify(result.errors));
+  }
   const page = result.page;
   const component = page.sections[0].components[0] as TableComponent;
   const data: NamedDataSlots = {};
   for (const [slot, sourceId] of Object.entries(component.data)) {
     const source = page.dataSources[sourceId];
-    if (source.source.type !== 'inline') throw new Error('Requires inline data');
+    if (source.source.type !== 'inline') {
+      throw new Error('Requires inline data');
+    }
     data[slot] = { fields: source.fields, snapshot: { status: 'ready', rows: source.source.rows } };
   }
   return { component, data };
@@ -21,7 +32,8 @@ it('exports the actual demonstration with raw numeric values, threshold text, ar
   const { component, data } = fixture();
   const before = structuredClone(data);
   const bytes = await encodeTableWorkbook(component, data, new AbortController().signal);
-  const workbook = new ExcelJS.Workbook(); await workbook.xlsx.load(bytes.buffer);
+  const workbook = new ExcelJS.Workbook();
+  await workbook.xlsx.load(bytes.buffer);
   const sheet = workbook.worksheets[0];
   expect(sheet.getCell('C3').value).toBe(650);
   expect(sheet.getCell('C3').numFmt).toBe('"↑ > 500"');

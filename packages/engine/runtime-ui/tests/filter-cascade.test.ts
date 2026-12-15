@@ -4,7 +4,7 @@ import type { FilterValue } from '../../runtime/src';
 import {
   cascadeConstraints,
   clearDependentUpdates,
-  dependentFilterIds
+  dependentFilterIds,
 } from '../src/filters/cascade';
 import { applySearchFilters } from '../src/filters/inline-search';
 
@@ -14,20 +14,23 @@ const declarations: FilterDeclaration[] = [
     id: 'industry-l2',
     type: 'dimension',
     dimension: 'sub-industry-level2',
-    dependsOn: 'industry-l1'
-  }
+    dependsOn: 'industry-l1',
+  },
 ];
 
 describe('筛选器级联', () => {
   it('下游候选约束取上游当前选中值', () => {
     const values = new Map<string, FilterValue>([
-      [
-        'industry-l1',
-        { type: 'dimension', dimension: 'sub-industry-level1', values: ['运营商'] }
-      ]
+      ['industry-l1', { type: 'dimension', dimension: 'sub-industry-level1', values: ['运营商'] }],
     ]);
-    expect(cascadeConstraints(declarations[1] as Extract<FilterDeclaration, { type: 'dimension' }>, declarations, values)).toEqual({
-      'sub-industry-level1': ['运营商']
+    expect(
+      cascadeConstraints(
+        declarations[1] as Extract<FilterDeclaration, { type: 'dimension' }>,
+        declarations,
+        values,
+      ),
+    ).toEqual({
+      'sub-industry-level1': ['运营商'],
     });
   });
 
@@ -42,16 +45,16 @@ describe('inline 搜索', () => {
     const rows = applySearchFilters(
       [
         { 'opportunity-name': 'XX 云迁移项目', 'party-company-name': 'YY 政务' },
-        { 'opportunity-name': '零售中台', 'party-company-name': 'BB 零售' }
+        { 'opportunity-name': '零售中台', 'party-company-name': 'BB 零售' },
       ],
       new Map([['keyword', { type: 'search', query: '云迁移' }]]),
       {
         'opportunity-name': { type: 'string', role: 'dimension' },
-        'party-company-name': { type: 'string', role: 'dimension' }
-      }
+        'party-company-name': { type: 'string', role: 'dimension' },
+      },
     );
     expect(rows).toEqual([
-      { 'opportunity-name': 'XX 云迁移项目', 'party-company-name': 'YY 政务' }
+      { 'opportunity-name': 'XX 云迁移项目', 'party-company-name': 'YY 政务' },
     ]);
   });
 });

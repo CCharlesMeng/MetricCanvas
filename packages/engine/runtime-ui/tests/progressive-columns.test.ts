@@ -1,45 +1,109 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Component, DataSnapshot, Page, Row, TableColumn, TableComponent } from '@metriccanvas/page/internal';
+import type {
+  Component,
+  DataSnapshot,
+  Page,
+  Row,
+  TableColumn,
+  TableComponent,
+} from '@metriccanvas/page/internal';
 import type { NamedDataSlots } from '../../widgets/src/shared/component-data';
 import { progressiveSlotData, usableTableProgress } from '../src/table/screen-progress';
 import { createRetainedScreenData } from '../src/retained-screen-data';
 import { SurfaceTableBindings } from '../src/surface/table-bindings';
 import type { SurfaceExportSnapshot, SurfaceLifecycleSnapshot } from '../src/surface/types';
 
-const table={id:'table',type:'table',data:{main:'a',supplement:'b'},props:{columns:[]}} as unknown as TableComponent;
-const view={pageIndex:0,sort:[],headerFilters:{}};
-const data:NamedDataSlots={main:{sourceStatus:'ready',fields:{},snapshot:{status:'ready',rows:[{key:'A',value:10}]}},supplement:{sourceStatus:'loading',fields:{},snapshot:{status:'ready',rows:[]}}};
+const table = {
+  id: 'table',
+  type: 'table',
+  data: { main: 'a', supplement: 'b' },
+  props: { columns: [] },
+} as unknown as TableComponent;
+const view = { pageIndex: 0, sort: [], headerFilters: {} };
+const data: NamedDataSlots = {
+  main: {
+    sourceStatus: 'ready',
+    fields: {},
+    snapshot: { status: 'ready', rows: [{ key: 'A', value: 10 }] },
+  },
+  supplement: { sourceStatus: 'loading', fields: {}, snapshot: { status: 'ready', rows: [] } },
+};
 
-it('reveals a fresh main slot without mixing in a retained supplementary receipt',()=>{
-  const cache=createRetainedScreenData();
-  cache.read(table,data,{status:'ready',rows:[]});
-  const partial=progressiveSlotData(table,data,view)!;
-  expect(partial.main?.snapshot.rows).toEqual([{key:'A',value:10}]);
+it('reveals a fresh main slot without mixing in a retained supplementary receipt', () => {
+  const cache = createRetainedScreenData();
+  cache.read(table, data, { status: 'ready', rows: [] });
+  const partial = progressiveSlotData(table, data, view)!;
+  expect(partial.main?.snapshot.rows).toEqual([{ key: 'A', value: 10 }]);
   expect(partial.supplement?.snapshot.rows).toEqual([]);
-  expect(cache.read(table,partial,{status:'loading'}).retained).toBe(false);
+  expect(cache.read(table, partial, { status: 'loading' }).retained).toBe(false);
   expect(partial.main?.progress).toBeDefined();
 });
 
-it('does not apply pending column values to local sorting, filtering, search or row visibility',()=>{
-  const progress={snapshot:{status:'ready' as const,rows:[{value:null}]},pendingFields:['value']};
-  expect(usableTableProgress(table,progress,{...view,sort:[{field:'value',direction:'asc'}]})).toBeUndefined();
-  expect(usableTableProgress(table,progress,{...view,headerFilters:{value:{mode:'select',values:[1]}}})).toBeUndefined();
-  expect(usableTableProgress(table,progress,{...view,search:{fields:['value'],query:'x'}})).toBeUndefined();
-  expect(usableTableProgress(table,progress,view)).toBe(progress);
-  expect(progressiveSlotData({...table,props:{...table.props,rowVisibleWhen:{op:'eq',left:{field:'value'},right:{value:1}}}} as unknown as Component,data,view)).toBeUndefined();
+it('does not apply pending column values to local sorting, filtering, search or row visibility', () => {
+  const progress = {
+    snapshot: { status: 'ready' as const, rows: [{ value: null }] },
+    pendingFields: ['value'],
+  };
+  expect(
+    usableTableProgress(table, progress, { ...view, sort: [{ field: 'value', direction: 'asc' }] }),
+  ).toBeUndefined();
+  expect(
+    usableTableProgress(table, progress, {
+      ...view,
+      headerFilters: { value: { mode: 'select', values: [1] } },
+    }),
+  ).toBeUndefined();
+  expect(
+    usableTableProgress(table, progress, { ...view, search: { fields: ['value'], query: 'x' } }),
+  ).toBeUndefined();
+  expect(usableTableProgress(table, progress, view)).toBe(progress);
+  expect(
+    progressiveSlotData(
+      {
+        ...table,
+        props: {
+          ...table.props,
+          rowVisibleWhen: { op: 'eq', left: { field: 'value' }, right: { value: 1 } },
+        },
+      } as unknown as Component,
+      data,
+      view,
+    ),
+  ).toBeUndefined();
 });
 
-it('allows main-only sort while deferring a sort bound to a waiting supplementary slot',()=>{
-  const withColumns={...table,props:{columns:[{title:'Main',field:'value'},{title:'Extra',field:{data:'supplement',field:'extra'}}]}} as unknown as TableComponent;
-  expect(progressiveSlotData(withColumns,data,{...view,sort:[{field:'value',direction:'asc'}]})).toBeDefined();
-  expect(progressiveSlotData(withColumns,data,{...view,sort:[{field:'extra',direction:'asc'}]})).toBeUndefined();
+it('allows main-only sort while deferring a sort bound to a waiting supplementary slot', () => {
+  const withColumns = {
+    ...table,
+    props: {
+      columns: [
+        { title: 'Main', field: 'value' },
+        { title: 'Extra', field: { data: 'supplement', field: 'extra' } },
+      ],
+    },
+  } as unknown as TableComponent;
+  expect(
+    progressiveSlotData(withColumns, data, {
+      ...view,
+      sort: [{ field: 'value', direction: 'asc' }],
+    }),
+  ).toBeDefined();
+  expect(
+    progressiveSlotData(withColumns, data, {
+      ...view,
+      sort: [{ field: 'extra', direction: 'asc' }],
+    }),
+  ).toBeUndefined();
 });
 
 describe('progressive table hyperlink navigation', () => {
   function createTableHarness(options: {
     mainSnapshot: DataSnapshot;
     extraSnapshot?: DataSnapshot;
-    progress?: { snapshot: Extract<DataSnapshot, { status: 'ready' }>; pendingFields: readonly string[] };
+    progress?: {
+      snapshot: Extract<DataSnapshot, { status: 'ready' }>;
+      pendingFields: readonly string[];
+    };
   }) {
     const readyLinkCol: TableColumn = {
       field: 'project-name',
@@ -77,7 +141,9 @@ describe('progressive table hyperlink navigation', () => {
       id: 'projects-table',
       type: 'table',
       layout: { span: 12 },
-      data: options.extraSnapshot ? { main: 'projects', extra: 'extra-slot' } : { main: 'projects' },
+      data: options.extraSnapshot
+        ? { main: 'projects', extra: 'extra-slot' }
+        : { main: 'projects' },
       props: {
         rowKey: 'project-id',
         pagination: { mode: 'query' },
@@ -85,9 +151,13 @@ describe('progressive table hyperlink navigation', () => {
       },
     } as unknown as TableComponent;
     const navigateTarget = vi.fn();
-    const targetHref = vi.fn((target, row: Row) => `${target.href}?project-id=${String(row['project-id'] ?? '')}`);
+    const targetHref = vi.fn(
+      (target, row: Row) => `${target.href}?project-id=${String(row['project-id'] ?? '')}`,
+    );
     const snapshots = new Map<string, DataSnapshot>([['projects', options.mainSnapshot]]);
-    if (options.extraSnapshot) snapshots.set('extra-slot', options.extraSnapshot);
+    if (options.extraSnapshot) {
+      snapshots.set('extra-slot', options.extraSnapshot);
+    }
     const page = {
       id: 'test-page',
       dataSources: {
@@ -145,27 +215,51 @@ describe('progressive table hyperlink navigation', () => {
       detailModal: { openDetailFor: vi.fn() } as never,
       exportController: {} as never,
     });
-    return { bindings, component, readyLinkCol, pendingParamLinkCol, selectionCol, detailCol, navigateTarget };
+    return {
+      bindings,
+      component,
+      readyLinkCol,
+      pendingParamLinkCol,
+      selectionCol,
+      detailCol,
+      navigateTarget,
+    };
   }
 
   it('allows clicking a ready hyperlink column while unrelated columns are still loading', () => {
     const row: Row = { 'project-id': 'P001', 'project-name': '测试项目1', 'project-status': null };
-    const { bindings, component, readyLinkCol, pendingParamLinkCol, selectionCol, detailCol, navigateTarget } =
-      createTableHarness({
-        mainSnapshot: { status: 'loading' },
-        progress: {
-          snapshot: { status: 'ready', rows: [row] },
-          pendingFields: ['project-status'],
-        },
-      });
+    const {
+      bindings,
+      component,
+      readyLinkCol,
+      pendingParamLinkCol,
+      selectionCol,
+      detailCol,
+      navigateTarget,
+    } = createTableHarness({
+      mainSnapshot: { status: 'loading' },
+      progress: {
+        snapshot: { status: 'ready', rows: [row] },
+        pendingFields: ['project-status'],
+      },
+    });
 
-    expect(bindings.tableInteractionGate(component, row, readyLinkCol)).toEqual({ eligible: true, enabled: true });
+    expect(bindings.tableInteractionGate(component, row, readyLinkCol)).toEqual({
+      eligible: true,
+      enabled: true,
+    });
     expect(bindings.tableInteractionGate(component, row, pendingParamLinkCol)).toEqual({
       eligible: true,
       enabled: false,
     });
-    expect(bindings.tableInteractionGate(component, row, selectionCol)).toEqual({ eligible: true, enabled: false });
-    expect(bindings.tableInteractionGate(component, row, detailCol)).toEqual({ eligible: true, enabled: false });
+    expect(bindings.tableInteractionGate(component, row, selectionCol)).toEqual({
+      eligible: true,
+      enabled: false,
+    });
+    expect(bindings.tableInteractionGate(component, row, detailCol)).toEqual({
+      eligible: true,
+      enabled: false,
+    });
 
     const event = { preventDefault: vi.fn(), currentTarget: {} } as unknown as MouseEvent;
     bindings.handleTableLink(component, row, event, readyLinkCol);
@@ -175,15 +269,19 @@ describe('progressive table hyperlink navigation', () => {
 
   it('allows clicking a ready hyperlink column when a supplement query failed', () => {
     const row: Row = { 'project-id': 'P011', 'project-name': '测试项目11', 'project-status': null };
-    const { bindings, component, readyLinkCol, pendingParamLinkCol, navigateTarget } = createTableHarness({
-      mainSnapshot: { status: 'error', error: { code: 'DQE_FORBIDDEN', message: 'failed' } },
-      progress: {
-        snapshot: { status: 'ready', rows: [row] },
-        pendingFields: ['project-status'],
-      },
-    });
+    const { bindings, component, readyLinkCol, pendingParamLinkCol, navigateTarget } =
+      createTableHarness({
+        mainSnapshot: { status: 'error', error: { code: 'DQE_FORBIDDEN', message: 'failed' } },
+        progress: {
+          snapshot: { status: 'ready', rows: [row] },
+          pendingFields: ['project-status'],
+        },
+      });
 
-    expect(bindings.tableInteractionGate(component, row, readyLinkCol)).toEqual({ eligible: true, enabled: true });
+    expect(bindings.tableInteractionGate(component, row, readyLinkCol)).toEqual({
+      eligible: true,
+      enabled: true,
+    });
     // Supplement already failed (not loading anymore), so optional row query params no longer block navigation.
     expect(bindings.tableInteractionGate(component, row, pendingParamLinkCol)).toEqual({
       eligible: true,
@@ -197,15 +295,29 @@ describe('progressive table hyperlink navigation', () => {
   });
 
   it('allows ready hyperlinks in multi-slot tables while a secondary slot is loading or failed', () => {
-    const row: Row = { 'project-id': 'P020', 'project-name': '测试项目20', 'project-status': '进行中' };
-    const { bindings, component, readyLinkCol, selectionCol, detailCol, navigateTarget } = createTableHarness({
-      mainSnapshot: { status: 'ready', rows: [row] },
-      extraSnapshot: { status: 'error', error: { code: 'DQE_TIMEOUT', message: 'timeout' } },
-    });
+    const row: Row = {
+      'project-id': 'P020',
+      'project-name': '测试项目20',
+      'project-status': '进行中',
+    };
+    const { bindings, component, readyLinkCol, selectionCol, detailCol, navigateTarget } =
+      createTableHarness({
+        mainSnapshot: { status: 'ready', rows: [row] },
+        extraSnapshot: { status: 'error', error: { code: 'DQE_TIMEOUT', message: 'timeout' } },
+      });
 
-    expect(bindings.tableInteractionGate(component, row, readyLinkCol)).toEqual({ eligible: true, enabled: true });
-    expect(bindings.tableInteractionGate(component, row, selectionCol)).toEqual({ eligible: true, enabled: false });
-    expect(bindings.tableInteractionGate(component, row, detailCol)).toEqual({ eligible: true, enabled: false });
+    expect(bindings.tableInteractionGate(component, row, readyLinkCol)).toEqual({
+      eligible: true,
+      enabled: true,
+    });
+    expect(bindings.tableInteractionGate(component, row, selectionCol)).toEqual({
+      eligible: true,
+      enabled: false,
+    });
+    expect(bindings.tableInteractionGate(component, row, detailCol)).toEqual({
+      eligible: true,
+      enabled: false,
+    });
 
     const event = { preventDefault: vi.fn(), currentTarget: {} } as unknown as MouseEvent;
     bindings.handleTableLink(component, row, event, readyLinkCol);

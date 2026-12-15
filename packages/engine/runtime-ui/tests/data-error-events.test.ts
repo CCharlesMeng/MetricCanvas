@@ -12,12 +12,14 @@ describe('嵌入事件面:数据快照错误 → data-error 事件(表驱动,iss
       const events = collectDataErrors(
         new Map(),
         snapshots({
-          sales: { status: 'error', error: { code, message: `分类 ${code}` } }
-        })
+          sales: { status: 'error', error: { code, message: `分类 ${code}` } },
+        }),
       );
-      expect(events).toEqual(code === 'DQE_CANCELLED' ? [] : [
-        { type: 'data-error', dataSourceId: 'sales', code, message: `分类 ${code}` }
-      ]);
+      expect(events).toEqual(
+        code === 'DQE_CANCELLED'
+          ? []
+          : [{ type: 'data-error', dataSourceId: 'sales', code, message: `分类 ${code}` }],
+      );
     }
   });
 
@@ -26,8 +28,8 @@ describe('嵌入事件面:数据快照错误 → data-error 事件(表驱动,iss
     const failing = snapshots({
       sales: {
         status: 'error',
-        error: { code: 'DQE_TIMEOUT', message: 'DQE 请求超过 30000ms 未返回' }
-      }
+        error: { code: 'DQE_TIMEOUT', message: 'DQE 请求超过 30000ms 未返回' },
+      },
     });
 
     expect(collectDataErrors(emitted, failing)).toHaveLength(1);
@@ -36,16 +38,16 @@ describe('嵌入事件面:数据快照错误 → data-error 事件(表驱动,iss
     const changed = snapshots({
       sales: {
         status: 'error',
-        error: { code: 'DQE_AUTH_REQUIRED', message: '需要登录后才能执行查询(401)' }
-      }
+        error: { code: 'DQE_AUTH_REQUIRED', message: '需要登录后才能执行查询(401)' },
+      },
     });
     expect(collectDataErrors(emitted, changed)).toEqual([
       {
         type: 'data-error',
         dataSourceId: 'sales',
         code: 'DQE_AUTH_REQUIRED',
-        message: '需要登录后才能执行查询(401)'
-      }
+        message: '需要登录后才能执行查询(401)',
+      },
     ]);
   });
 
@@ -54,13 +56,13 @@ describe('嵌入事件面:数据快照错误 → data-error 事件(表驱动,iss
     const failing = snapshots({
       sales: {
         status: 'error',
-        error: { code: 'DQE_TRANSPORT_ERROR', message: 'DQE HTTP 请求失败:500' }
-      }
+        error: { code: 'DQE_TRANSPORT_ERROR', message: 'DQE HTTP 请求失败:500' },
+      },
     });
 
     expect(collectDataErrors(emitted, failing)).toHaveLength(1);
     expect(
-      collectDataErrors(emitted, snapshots({ sales: { status: 'ready', rows: [] } }))
+      collectDataErrors(emitted, snapshots({ sales: { status: 'ready', rows: [] } })),
     ).toHaveLength(0);
     expect(collectDataErrors(emitted, failing)).toHaveLength(1);
   });
@@ -74,17 +76,17 @@ describe('嵌入事件面:数据快照错误 → data-error 事件(表驱动,iss
         empty: { status: 'empty' },
         broken: {
           status: 'error',
-          error: { code: 'DQE_QUERY_REJECTED', message: 'DQE 拒绝执行查询项:FAILED' }
+          error: { code: 'DQE_QUERY_REJECTED', message: 'DQE 拒绝执行查询项:FAILED' },
         },
         forbidden: {
           status: 'error',
-          error: { code: 'DQE_FORBIDDEN', message: '没有执行该查询的权限(403)' }
-        }
-      })
+          error: { code: 'DQE_FORBIDDEN', message: '没有执行该查询的权限(403)' },
+        },
+      }),
     );
     expect(events.map((event) => [event.dataSourceId, event.code])).toEqual([
       ['broken', 'DQE_QUERY_REJECTED'],
-      ['forbidden', 'DQE_FORBIDDEN']
+      ['forbidden', 'DQE_FORBIDDEN'],
     ]);
   });
 });

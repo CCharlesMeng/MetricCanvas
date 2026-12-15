@@ -19,7 +19,14 @@ const filter = {
   dimension: 'region',
   constraints: { dimensions: {}, times: {} },
 };
-const column = { query, field: 'value', queryField: 'value', search: '', offset: 0, limit: 10 };
+const column = {
+  query,
+  field: 'value',
+  queryField: 'value',
+  search: '',
+  offset: 0,
+  limit: 10,
+};
 
 describe('page-owned authentication request observation', () => {
   it.each([401, 403, 419])(

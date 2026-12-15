@@ -30,8 +30,11 @@ import { hostRenderSnapshot } from '../src/widget-host-state';
 
 function setup() {
   const parsed = parsePage({ ...fixture, schemaVersion: versionPolicy.current });
-  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
-  const component = parsed.page.sections.find((s) => s.id === 'table-pinned-summary')!.components[0] as TableComponent;
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
+  const component = parsed.page.sections.find((s) => s.id === 'table-pinned-summary')!
+    .components[0] as TableComponent;
   return { page: parsed.page, component };
 }
 function gateway(calls: string[]) {
@@ -43,11 +46,14 @@ function gateway(calls: string[]) {
       filter.dims = query.filterValues
         .filter((v) => v.target === 'dimension')
         .map((v) => ({ dim_name: v.queryField, dim_value_list: v.values }));
-      if (query.pagination)
+      if (query.pagination) {
         item.order = { offset: query.pagination.offset, limit: query.pagination.limit };
+      }
       const receipt = executeTableEnhancements(item)!;
       const normalized = normalizeQueryRows(receipt.data, query.fieldMappings);
-      if (!normalized.ok) throw Error('normalization failed');
+      if (!normalized.ok) {
+        throw Error('normalization failed');
+      }
       return {
         rows: normalized.rows,
         totalCount: receipt.total_count,
@@ -67,13 +73,18 @@ it('keeps two query roots independent: region/page changes reuse summary; common
       roots: Object.values(component.data),
       conditions,
       useInitial: false,
-    }))
+    })) {
       snapshots.set(update.sourceId, update.snapshot);
+    }
   };
   try {
     await read();
     expect(calls.filter((id) => id === 'summary')).toHaveLength(1);
-    conditions.set('tps-region', { type: 'dimension', dimension: 'region_code', values: ['region-1'] });
+    conditions.set('tps-region', {
+      type: 'dimension',
+      dimension: 'region_code',
+      values: ['region-1'],
+    });
     await read();
     expect(calls.filter((id) => id === 'summary')).toHaveLength(1);
     expect(snapshots.get('regions')).toMatchObject({ status: 'ready', totalCount: 1 });
@@ -104,7 +115,15 @@ it('does not gate body on optional pinned loading/errors and leaves its sequence
       fields: page.dataSources.regions.fields,
       snapshot: {
         status: 'ready' as const,
-        rows: [{ 'region-id': 'x', 'region-name': '华东', target: 100, actual: 80, rate: 80 }],
+        rows: [
+          {
+            'region-id': 'x',
+            'region-name': '华东',
+            target: 100,
+            actual: 80,
+            rate: 80,
+          },
+        ],
       },
     },
     china: {
@@ -185,7 +204,9 @@ it('rejects shared main sources, truncated summaries and unsupported schema decl
   expect(parsePage(versioned).ok).toBe(false);
   for (const mutate of [
     (doc: typeof fixture) => {
-      const target = doc.sections.find((s) => s.id === 'table-pinned-summary')!.components[0] as { data: Record<string, string> };
+      const target = doc.sections.find((s) => s.id === 'table-pinned-summary')!.components[0] as {
+        data: Record<string, string>;
+      };
       target.data.china = 'regions';
     },
     (doc: typeof fixture) => {
@@ -206,7 +227,12 @@ function unionPinnedPageDoc() {
     dataSources: {
       biz: {
         fields: {
-          approver: { type: 'string', role: 'dimension', queryField: 'approver_name', nullable: false },
+          approver: {
+            type: 'string',
+            role: 'dimension',
+            queryField: 'approver_name',
+            nullable: false,
+          },
           total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
           valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
           rate: { type: 'number', role: 'measure', queryField: 'valid_rate' },
@@ -230,7 +256,12 @@ function unionPinnedPageDoc() {
       },
       contract: {
         fields: {
-          approver: { type: 'string', role: 'dimension', queryField: 'approver_name', nullable: false },
+          approver: {
+            type: 'string',
+            role: 'dimension',
+            queryField: 'approver_name',
+            nullable: false,
+          },
           total: { type: 'number', role: 'measure', queryField: 'total_cnt' },
           valid: { type: 'number', role: 'measure', queryField: 'valid_cnt' },
           rate: { type: 'number', role: 'measure', queryField: 'valid_rate' },
@@ -244,7 +275,10 @@ function unionPinnedPageDoc() {
                 {
                   output_dims: ['approver_name'],
                   output_metrics: ['total_cnt', 'valid_cnt', 'valid_rate'],
-                  filter: { dims: [{ dim_name: 'src', dim_value_list: ['contract'] }], metrics: [] },
+                  filter: {
+                    dims: [{ dim_name: 'src', dim_value_list: ['contract'] }],
+                    metrics: [],
+                  },
                   order: {},
                 },
               ],
@@ -290,7 +324,10 @@ function unionPinnedPageDoc() {
                 {
                   output_dims: [],
                   output_metrics: ['total_cnt', 'valid_cnt'],
-                  filter: { dims: [{ dim_name: 'src', dim_value_list: ['contract'] }], metrics: [] },
+                  filter: {
+                    dims: [{ dim_name: 'src', dim_value_list: ['contract'] }],
+                    metrics: [],
+                  },
                   order: {},
                 },
               ],
@@ -336,7 +373,11 @@ function unionPinnedPageDoc() {
               },
             },
           },
-          ordering: { default: [{ field: 'total', direction: 'desc' }], sortableFields: ['total'], nulls: 'last' },
+          ordering: {
+            default: [{ field: 'total', direction: 'desc' }],
+            sortableFields: ['total'],
+            nulls: 'last',
+          },
           pagination: { pageSize: 20 },
         },
       },
@@ -358,11 +399,30 @@ function unionPinnedPageDoc() {
                 followFilters: true,
               },
               columns: [
-                { field: 'approver', title: '审批人', pinnedTop: { text: '合计' }, filterable: { mode: 'select' }, link: true },
+                {
+                  field: 'approver',
+                  title: '审批人',
+                  pinnedTop: { text: '合计' },
+                  filterable: { mode: 'select' },
+                  link: true,
+                },
                 { field: 'bizType', title: '类型', filterable: { mode: 'select' } },
-                { field: { data: 'main', field: 'total', format: 'number-0' }, title: '决策总次数', pinnedTop: { sum: true }, link: true },
-                { field: { data: 'main', field: 'valid', format: 'number-0' }, title: '有效意见数', pinnedTop: { sum: 'valid' } },
-                { field: { data: 'main', field: 'rate', format: 'number-2' }, title: '有效意见占比', pinnedTop: { ratio: ['valid', 'total'] } },
+                {
+                  field: { data: 'main', field: 'total', format: 'number-0' },
+                  title: '决策总次数',
+                  pinnedTop: { sum: true },
+                  link: true,
+                },
+                {
+                  field: { data: 'main', field: 'valid', format: 'number-0' },
+                  title: '有效意见数',
+                  pinnedTop: { sum: 'valid' },
+                },
+                {
+                  field: { data: 'main', field: 'rate', format: 'number-2' },
+                  title: '有效意见占比',
+                  pinnedTop: { ratio: ['valid', 'total'] },
+                },
               ],
             },
           },
@@ -372,10 +432,15 @@ function unionPinnedPageDoc() {
   };
 }
 
-async function waitFor<T>(read: () => T | undefined, predicate: (value: T | undefined) => boolean): Promise<T> {
+async function waitFor<T>(
+  read: () => T | undefined,
+  predicate: (value: T | undefined) => boolean,
+): Promise<T> {
   for (let i = 0; i < 60; i++) {
     const value = read();
-    if (predicate(value)) return value as T;
+    if (predicate(value)) {
+      return value as T;
+    }
     await new Promise((resolve) => setTimeout(resolve, 5));
   }
   throw new Error('Timed out waiting for expected snapshot state');
@@ -383,16 +448,31 @@ async function waitFor<T>(read: () => T | undefined, predicate: (value: T | unde
 
 it('projects byMember sum and weighted ratio with single-member pruning, zero-denominator, loading, error and fallback handling', async () => {
   const parsed = parsePage(unionPinnedPageDoc());
-  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
   const component = parsed.page.sections[0].components[0] as TableComponent;
   const columns = tableLeafColumns(component.props.columns);
-  const makeSlots = (bizRows: Record<string, number | string | null>[], contractRows: Record<string, number | string | null>[]) => ({
+  const makeSlots = (
+    bizRows: Record<string, number | string | null>[],
+    contractRows: Record<string, number | string | null>[],
+  ) => ({
     main: {
       fields: parsed.page.dataSources.merged.fields,
       sourceStatus: 'ready' as const,
       snapshot: {
         status: 'ready' as const,
-        rows: [{ 'row-id': 'r1', 'source-id': 'commercial', approver: '张三', bizType: '商务', total: 100, valid: 80, rate: 0.8 }],
+        rows: [
+          {
+            'row-id': 'r1',
+            'source-id': 'commercial',
+            approver: '张三',
+            bizType: '商务',
+            total: 100,
+            valid: 80,
+            rate: 0.8,
+          },
+        ],
         totalCount: 1,
       },
     },
@@ -416,7 +496,9 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
   const totalCol = tableRowColumn(columns[2] as TableColumn, bothRows[0], both);
   const rateCol = tableRowColumn(columns[4] as TableColumn, bothRows[0], both);
   expect(totalCol.link).toBe(false);
-  expect(alignedCellText(tableRowColumn(columns[0], bothRows[0], both).field, both, bothRows[0])).toBe('合计');
+  expect(
+    alignedCellText(tableRowColumn(columns[0], bothRows[0], both).field, both, bothRows[0]),
+  ).toBe('合计');
   expect(alignedCellText(totalCol.field, both, bothRows[0])).toBe('300');
   expect(alignedCellText(rateCol.field, both, bothRows[0])).toBe('0.4');
 
@@ -424,8 +506,20 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
   const onlyBiz = makeSlots([{ total: 100, valid: 80 }], []);
   const singleRows = projectTableRows(onlyBiz, component.props);
   expect(singleRows).toHaveLength(2);
-  expect(alignedCellText(tableRowColumn(columns[2], singleRows[0], onlyBiz).field, onlyBiz, singleRows[0])).toBe('100');
-  expect(alignedCellText(tableRowColumn(columns[4], singleRows[0], onlyBiz).field, onlyBiz, singleRows[0])).toBe('0.8');
+  expect(
+    alignedCellText(
+      tableRowColumn(columns[2], singleRows[0], onlyBiz).field,
+      onlyBiz,
+      singleRows[0],
+    ),
+  ).toBe('100');
+  expect(
+    alignedCellText(
+      tableRowColumn(columns[4], singleRows[0], onlyBiz).field,
+      onlyBiz,
+      singleRows[0],
+    ),
+  ).toBe('0.8');
 
   // Percent-formatted ratio column scales 0..1 ratio to 0..100 MetricCanvas percent scale (120/300 -> 40%)
   const percentRateColumn: TableColumn = {
@@ -436,7 +530,13 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
     ...component.props,
     columns: component.props.columns.map((col, index) => (index === 4 ? percentRateColumn : col)),
   });
-  expect(alignedCellText(tableRowColumn(percentRateColumn, percentRows[0], both).field, both, percentRows[0])).toBe('40%');
+  expect(
+    alignedCellText(
+      tableRowColumn(percentRateColumn, percentRows[0], both).field,
+      both,
+      percentRows[0],
+    ),
+  ).toBe('40%');
 
   // Zero denominator -> '—' (and not loading even if data.main is still loading)
   const zeroDen = {
@@ -444,8 +544,16 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
     main: { ...both.main, sourceStatus: 'loading' as const },
   };
   const zeroRows = projectTableRows(zeroDen, component.props);
-  expect(alignedCellText(tableRowColumn(columns[4], zeroRows[0], zeroDen).field, zeroDen, zeroRows[0])).toBe('—');
-  expect(alignedCellLoading(tableRowColumn(columns[4], zeroRows[0], zeroDen).field, zeroDen, zeroRows[0])).toBe(false);
+  expect(
+    alignedCellText(tableRowColumn(columns[4], zeroRows[0], zeroDen).field, zeroDen, zeroRows[0]),
+  ).toBe('—');
+  expect(
+    alignedCellLoading(
+      tableRowColumn(columns[4], zeroRows[0], zeroDen).field,
+      zeroDen,
+      zeroRows[0],
+    ),
+  ).toBe(false);
 
   // All members empty -> no pinned row
   expect(projectTableRows(makeSlots([], []), component.props)).toHaveLength(1);
@@ -453,20 +561,44 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
   // Pending state while one member is loading & data.main is ready: sum/ratio loading=true, text loading=false
   const loading = {
     ...both,
-    'contract-summary': { ...both['contract-summary'], sourceStatus: 'loading' as const, snapshot: { status: 'ready' as const, rows: [] } },
+    'contract-summary': {
+      ...both['contract-summary'],
+      sourceStatus: 'loading' as const,
+      snapshot: { status: 'ready' as const, rows: [] },
+    },
   };
   expect(projectTableRows(loading, component.props)).toHaveLength(1);
-  const [pending] = projectTableRows(loading, component.props, { showPendingPinned: true, showBody: false });
+  const [pending] = projectTableRows(loading, component.props, {
+    showPendingPinned: true,
+    showBody: false,
+  });
   expect(pending.kind).toBe('pinnedTop');
-  expect(alignedCellLoading(tableRowColumn(columns[0], pending, loading).field, loading, pending)).toBe(false);
-  expect(alignedCellText(tableRowColumn(columns[0], pending, loading).field, loading, pending)).toBe('合计');
-  expect(alignedCellLoading(tableRowColumn(columns[2], pending, loading).field, loading, pending)).toBe(true);
-  expect(alignedCellLoading(tableRowColumn(columns[4], pending, loading).field, loading, pending)).toBe(true);
+  expect(
+    alignedCellLoading(tableRowColumn(columns[0], pending, loading).field, loading, pending),
+  ).toBe(false);
+  expect(
+    alignedCellText(tableRowColumn(columns[0], pending, loading).field, loading, pending),
+  ).toBe('合计');
+  expect(
+    alignedCellLoading(tableRowColumn(columns[2], pending, loading).field, loading, pending),
+  ).toBe(true);
+  expect(
+    alignedCellLoading(tableRowColumn(columns[4], pending, loading).field, loading, pending),
+  ).toBe(true);
 
   // Error or >1 rows suppresses pinned row without blocking body
-  const errored = { ...both, 'contract-summary': { ...both['contract-summary'], sourceStatus: 'error' as const } };
+  const errored = {
+    ...both,
+    'contract-summary': { ...both['contract-summary'], sourceStatus: 'error' as const },
+  };
   expect(projectTableRows(errored, component.props)).toHaveLength(1);
-  const multiRow = makeSlots([{ total: 100, valid: 80 }, { total: 50, valid: 10 }], [{ total: 200, valid: 40 }]);
+  const multiRow = makeSlots(
+    [
+      { total: 100, valid: 80 },
+      { total: 50, valid: 10 },
+    ],
+    [{ total: 200, valid: 40 }],
+  );
   expect(projectTableRows(multiRow, component.props)).toHaveLength(1);
 
   // Fallback on sum preserves raw fallback text
@@ -475,7 +607,13 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
     cellFallbacks: { 0: { total: { raw: 'N/A', reason: 'INVALID_NUMERIC_VALUE' as const } } },
   });
   const fbRows = projectTableRows(withFallback, component.props);
-  expect(alignedCellText(tableRowColumn(columns[2], fbRows[0], withFallback).field, withFallback, fbRows[0])).toBe('N/A');
+  expect(
+    alignedCellText(
+      tableRowColumn(columns[2], fbRows[0], withFallback).field,
+      withFallback,
+      fbRows[0],
+    ),
+  ).toBe('N/A');
 
   // Excel export matches computed byMember sum & ratio
   const bytes = await encodeTableWorkbook(component, both, new AbortController().signal);
@@ -490,7 +628,9 @@ it('projects byMember sum and weighted ratio with single-member pruning, zero-de
 
 it('synchronizes byMember + followFilters across orchestrator screen reads and Excel complete export', async () => {
   const parsed = parsePage(unionPinnedPageDoc());
-  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
   const page = parsed.page;
   const component = page.sections[0].components[0] as TableComponent;
 
@@ -510,31 +650,53 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
     async fetchData(query, context) {
       const id = context?.dataSourceIds?.[0] ?? '';
       calls.push(id);
-      const item = query.body.dsl_list[0] as { output_dims?: string[]; filter?: { dims?: Array<{ dim_name: string; dim_value_list: string[] }> } };
+      const item = query.body.dsl_list[0] as {
+        output_dims?: string[];
+        filter?: { dims?: Array<{ dim_name: string; dim_value_list: string[] }> };
+      };
       const srcTag = item.filter?.dims?.find((d) => d.dim_name === 'src')?.dim_value_list?.[0];
       const approverFilter = query.filterValues.find(
         (v) => v.target === 'dimension' && v.queryField === 'approver_name',
       );
       const matchApprover = (name: string) =>
-        !approverFilter || (approverFilter.target === 'dimension' && approverFilter.values.includes(name));
+        !approverFilter ||
+        (approverFilter.target === 'dimension' && approverFilter.values.includes(name));
       if (item.output_dims?.length && (srcTag === 'biz' || srcTag === 'contract')) {
         const rows = detailData[srcTag].filter((row) => matchApprover(row.approver));
         return { rows, totalCount: rows.length };
       }
       if (id === 'biz-sum') {
-        if (failBizSum) throw Object.assign(new Error('summary failed'), { code: 'DQE_UPSTREAM_ERROR' });
+        if (failBizSum) {
+          throw Object.assign(new Error('summary failed'), { code: 'DQE_UPSTREAM_ERROR' });
+        }
         const rows = detailData.biz.filter((row) => matchApprover(row.approver));
-        if (!rows.length) return { rows: [], totalCount: 0 };
+        if (!rows.length) {
+          return { rows: [], totalCount: 0 };
+        }
         return {
-          rows: [{ sum_approver: null, total: rows.reduce((s, r) => s + r.total, 0), valid: rows.reduce((s, r) => s + r.valid, 0) }],
+          rows: [
+            {
+              sum_approver: null,
+              total: rows.reduce((s, r) => s + r.total, 0),
+              valid: rows.reduce((s, r) => s + r.valid, 0),
+            },
+          ],
           totalCount: 1,
         };
       }
       if (id === 'contract-sum') {
         const rows = detailData.contract.filter((row) => matchApprover(row.approver));
-        if (!rows.length) return { rows: [], totalCount: 0 };
+        if (!rows.length) {
+          return { rows: [], totalCount: 0 };
+        }
         return {
-          rows: [{ sum_approver: null, total: rows.reduce((s, r) => s + r.total, 0), valid: rows.reduce((s, r) => s + r.valid, 0) }],
+          rows: [
+            {
+              sum_approver: null,
+              total: rows.reduce((s, r) => s + r.total, 0),
+              valid: rows.reduce((s, r) => s + r.valid, 0),
+            },
+          ],
           totalCount: 1,
         };
       }
@@ -552,8 +714,14 @@ it('synchronizes byMember + followFilters across orchestrator screen reads and E
       () => latest,
       (s) => s?.get('biz-sum')?.status === 'ready' && s?.get('contract-sum')?.status === 'ready',
     );
-    expect(latest!.get('biz-sum')).toMatchObject({ status: 'ready', rows: [{ total: 100, valid: 80 }] });
-    expect(latest!.get('contract-sum')).toMatchObject({ status: 'ready', rows: [{ total: 200, valid: 40 }] });
+    expect(latest!.get('biz-sum')).toMatchObject({
+      status: 'ready',
+      rows: [{ total: 100, valid: 80 }],
+    });
+    expect(latest!.get('contract-sum')).toMatchObject({
+      status: 'ready',
+      rows: [{ total: 200, valid: 40 }],
+    });
 
     // Filter bizType='商务' + approver='张三': prunes contract-sum (0 DQE calls) & updates biz-sum to 60/45
     calls.length = 0;
@@ -630,7 +798,12 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
             language: 'dqe',
             body: {
               dsl_list: [
-                { output_dims: ['region_name'], output_metrics: ['amt'], filter: { dims: [], metrics: [] }, order: {} },
+                {
+                  output_dims: ['region_name'],
+                  output_metrics: ['amt'],
+                  filter: { dims: [], metrics: [] },
+                  order: {},
+                },
               ],
             },
           },
@@ -647,7 +820,12 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
             language: 'dqe',
             body: {
               dsl_list: [
-                { output_dims: [], output_metrics: ['amt'], filter: { dims: [{ dim_name: 'kind', dim_value_list: ['sum'] }], metrics: [] }, order: {} },
+                {
+                  output_dims: [],
+                  output_metrics: ['amt'],
+                  filter: { dims: [{ dim_name: 'kind', dim_value_list: ['sum'] }], metrics: [] },
+                  order: {},
+                },
               ],
             },
           },
@@ -667,8 +845,17 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
               pagination: { mode: 'local', pageSize: 10 },
               pinnedTop: { data: 'total', followFilters: true },
               columns: [
-                { field: 'region', title: '区域', filterable: { mode: 'select' }, pinnedTop: { text: '合计' } },
-                { field: 'amount', title: '金额', pinnedTop: { field: { data: 'total', field: 'total_amount' } } },
+                {
+                  field: 'region',
+                  title: '区域',
+                  filterable: { mode: 'select' },
+                  pinnedTop: { text: '合计' },
+                },
+                {
+                  field: 'amount',
+                  title: '金额',
+                  pinnedTop: { field: { data: 'total', field: 'total_amount' } },
+                },
               ],
             },
           },
@@ -677,7 +864,9 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
     ],
   };
   const parsed = parsePage(doc);
-  if (!parsed.ok) throw Error(JSON.stringify(parsed.errors));
+  if (!parsed.ok) {
+    throw Error(JSON.stringify(parsed.errors));
+  }
   const page = parsed.page;
   const component = page.sections[0].components[0] as TableComponent;
   const allRows = [
@@ -689,8 +878,12 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
     async fetchData(query, context) {
       const id = context?.dataSourceIds?.[0] ?? '';
       calls.push(id);
-      if (id === 'items') return { rows: allRows, totalCount: allRows.length };
-      const filter = query.filterValues.find((v) => v.target === 'dimension' && v.queryField === 'region_name');
+      if (id === 'items') {
+        return { rows: allRows, totalCount: allRows.length };
+      }
+      const filter = query.filterValues.find(
+        (v) => v.target === 'dimension' && v.queryField === 'region_name',
+      );
       const matched = allRows.filter(
         (r) => !filter || (filter.target === 'dimension' && filter.values.includes(r.region)),
       );
@@ -706,13 +899,20 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
   const stop = stream.subscribe((next) => {
     latest = next;
   });
-  const controller = createTableController(page, () => stream, () => {});
+  const controller = createTableController(
+    page,
+    () => stream,
+    () => {},
+  );
   try {
     await waitFor(
       () => latest,
       (s) => s?.get('items')?.status === 'ready' && s?.get('items-sum')?.status === 'ready',
     );
-    expect(latest!.get('items-sum')).toMatchObject({ status: 'ready', rows: [{ total_amount: 350 }] });
+    expect(latest!.get('items-sum')).toMatchObject({
+      status: 'ready',
+      rows: [{ total_amount: 350 }],
+    });
 
     // Apply local header filter: refetches ONLY items-sum, NOT items
     calls.length = 0;
@@ -721,7 +921,8 @@ it('syncs local ordinary table header filters to pinnedTop summary without refet
       () => latest,
       (s) =>
         s?.get('items-sum')?.status === 'ready' &&
-        (s.get('items-sum') as Extract<DataSnapshot, { status: 'ready' }>).rows[0]?.total_amount === 100,
+        (s.get('items-sum') as Extract<DataSnapshot, { status: 'ready' }>).rows[0]?.total_amount ===
+          100,
     );
     expect(calls).toEqual(['items-sum']);
 

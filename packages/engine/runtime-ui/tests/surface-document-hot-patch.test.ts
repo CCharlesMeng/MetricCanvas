@@ -27,9 +27,27 @@ function createQueryDocument() {
     dataSources: {
       orders: {
         fields: {
-          orderId: { type: 'string', role: 'dimension', nullable: false, label: '订单号', queryField: 'order_id' },
-          region: { type: 'string', role: 'dimension', nullable: false, label: '区域', queryField: 'region' },
-          amount: { type: 'number', role: 'measure', nullable: false, label: '金额', queryField: 'amount' },
+          orderId: {
+            type: 'string',
+            role: 'dimension',
+            nullable: false,
+            label: '订单号',
+            queryField: 'order_id',
+          },
+          region: {
+            type: 'string',
+            role: 'dimension',
+            nullable: false,
+            label: '区域',
+            queryField: 'region',
+          },
+          amount: {
+            type: 'number',
+            role: 'measure',
+            nullable: false,
+            label: '金额',
+            queryField: 'amount',
+          },
         },
         source: {
           type: 'query',
@@ -53,7 +71,13 @@ function createQueryDocument() {
       },
       summary: {
         fields: {
-          totalAmount: { type: 'number', role: 'measure', nullable: false, label: '总额', queryField: 'total_amount' },
+          totalAmount: {
+            type: 'number',
+            role: 'measure',
+            nullable: false,
+            label: '总额',
+            queryField: 'total_amount',
+          },
         },
         source: {
           type: 'query',
@@ -175,7 +199,9 @@ function createHarness() {
   const displaySnapshot: DisplaySnapshot | undefined = undefined;
 
   const currentPresentation = () => {
-    if (lifecycleState.pageState.phase !== 'ready') return null;
+    if (lifecycleState.pageState.phase !== 'ready') {
+      return null;
+    }
     return compilePresentation(lifecycleState.pageState.page).evaluate({
       filters: lifecycleState.filterValues,
       filterRevision: lifecycleState.filterRevision,
@@ -241,7 +267,13 @@ function createHarness() {
   });
   lifecycleState = lifecycle.snapshot;
 
-  return { lifecycle, urlSync, events, closeDetail, getState: () => lifecycleState };
+  return {
+    lifecycle,
+    urlSync,
+    events,
+    closeDetail,
+    getState: () => lifecycleState,
+  };
 }
 
 function createCountingGateway() {
@@ -269,9 +301,7 @@ function createCountingGateway() {
         return { rows: [{ totalAmount: 9800 }], totalCount: 1 };
       }
       return {
-        rows: [
-          { orderId: 'O-1', region: '华东', amount: 300 },
-        ],
+        rows: [{ orderId: 'O-1', region: '华东', amount: 300 }],
         totalCount: 2,
       };
     },
@@ -308,7 +338,13 @@ describe('surface/document-hot-patch', () => {
     const emit = (event: RuntimeViewEvent) => h.events.push(event);
 
     h.lifecycle.applySessionInput(
-      { document: initialDoc, dataGateway: gateway, initialSearch: '', pageRevisionId: 'rev-1', execution: undefined },
+      {
+        document: initialDoc,
+        dataGateway: gateway,
+        initialSearch: '',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
       undefined,
       emit,
     );
@@ -320,13 +356,17 @@ describe('surface/document-hot-patch', () => {
     // User interacts with filter, table pagination, tab, and section group.
     const regionFilter = h.getState().declarations.find((f) => f.id === 'region');
     expect(regionFilter?.type).toBe('dimension');
-    if (regionFilter?.type !== 'dimension') return;
+    if (regionFilter?.type !== 'dimension') {
+      return;
+    }
     h.lifecycle.writeDimension(regionFilter, ['华东']);
     await expect.poll(() => h.getState().snapshots.get('orders')?.status === 'ready').toBe(true);
 
     const readyBefore = h.getState().pageState;
     expect(readyBefore.phase).toBe('ready');
-    if (readyBefore.phase !== 'ready') return;
+    if (readyBefore.phase !== 'ready') {
+      return;
+    }
     const tableBefore = readyBefore.page.sections[1]!.components[0] as TableComponent;
     h.lifecycle.currentTableController!.page(tableBefore, 1);
     await expect.poll(() => h.getState().snapshots.get('orders')?.status === 'ready').toBe(true);
@@ -345,7 +385,11 @@ describe('surface/document-hot-patch', () => {
     const patchedDoc = structuredClone(initialDoc);
     patchedDoc.meta = { title: '热更新后的标题', description: '更新描述' };
     patchedDoc.sectionGroups[0]!.label = '主视图（新）';
-    patchedDoc.sections = [patchedDoc.sections[1]!, patchedDoc.sections[0]!, patchedDoc.sections[2]!];
+    patchedDoc.sections = [
+      patchedDoc.sections[1]!,
+      patchedDoc.sections[0]!,
+      patchedDoc.sections[2]!,
+    ];
     patchedDoc.sections[0]!.title = '调整后的明细分区';
     const patchedTable = patchedDoc.sections[0]!.components[0] as {
       layout: { span: number };
@@ -365,7 +409,13 @@ describe('surface/document-hot-patch', () => {
     patchedKpi.props.title = '核心成交额';
 
     h.lifecycle.applySessionInput(
-      { document: patchedDoc, dataGateway: gateway, initialSearch: '', pageRevisionId: 'rev-1', execution: undefined },
+      {
+        document: patchedDoc,
+        dataGateway: gateway,
+        initialSearch: '',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
       undefined,
       emit,
     );
@@ -390,9 +440,15 @@ describe('surface/document-hot-patch', () => {
     // Rendered page state reflects the new pure-presentation edits immediately.
     const readyAfter = h.getState().pageState;
     expect(readyAfter.phase).toBe('ready');
-    if (readyAfter.phase !== 'ready') return;
+    if (readyAfter.phase !== 'ready') {
+      return;
+    }
     expect(readyAfter.page.meta?.title).toBe('热更新后的标题');
-    expect(readyAfter.page.sections.map((section) => section.id)).toEqual(['sec-table', 'sec-kpi', 'sec-notes']);
+    expect(readyAfter.page.sections.map((section) => section.id)).toEqual([
+      'sec-table',
+      'sec-kpi',
+      'sec-notes',
+    ]);
     expect(readyAfter.page.sections[0]!.title).toBe('调整后的明细分区');
     const updatedTable = readyAfter.page.sections[0]!.components[0] as TableComponent;
     expect(updatedTable.props.title).toBe('新版订单表');
@@ -408,7 +464,11 @@ describe('surface/document-hot-patch', () => {
     expect(afterNextFilter.phase).toBe('ready');
     if (afterNextFilter.phase === 'ready') {
       expect(afterNextFilter.page.meta?.title).toBe('热更新后的标题');
-      expect(afterNextFilter.page.sections.map((section) => section.id)).toEqual(['sec-table', 'sec-kpi', 'sec-notes']);
+      expect(afterNextFilter.page.sections.map((section) => section.id)).toEqual([
+        'sec-table',
+        'sec-kpi',
+        'sec-notes',
+      ]);
     }
 
     h.lifecycle.dispose();
@@ -421,7 +481,13 @@ describe('surface/document-hot-patch', () => {
     const emit = (event: RuntimeViewEvent) => h.events.push(event);
 
     h.lifecycle.applySessionInput(
-      { document: baseDoc, dataGateway: gateway, initialSearch: '', pageRevisionId: 'rev-1', execution: undefined },
+      {
+        document: baseDoc,
+        dataGateway: gateway,
+        initialSearch: '',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
       undefined,
       emit,
     );
@@ -432,10 +498,18 @@ describe('surface/document-hot-patch', () => {
     const dsQueries = queries.length;
     const changedDsDoc = structuredClone(baseDoc);
     changedDsDoc.dataSources.summary.fields.totalAmount.queryField = 'net_total_amount';
-    changedDsDoc.dataSources.summary.source.query.body.dsl_list[0]!.output_metrics = ['net_total_amount'];
+    changedDsDoc.dataSources.summary.source.query.body.dsl_list[0]!.output_metrics = [
+      'net_total_amount',
+    ];
 
     h.lifecycle.applySessionInput(
-      { document: changedDsDoc, dataGateway: gateway, initialSearch: '', pageRevisionId: 'rev-1', execution: undefined },
+      {
+        document: changedDsDoc,
+        dataGateway: gateway,
+        initialSearch: '',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
       undefined,
       emit,
     );
@@ -450,7 +524,13 @@ describe('surface/document-hot-patch', () => {
     changedFilterDoc.filters[0]!.default = ['华南'];
 
     h.lifecycle.applySessionInput(
-      { document: changedFilterDoc, dataGateway: gateway, initialSearch: '', pageRevisionId: 'rev-1', execution: undefined },
+      {
+        document: changedFilterDoc,
+        dataGateway: gateway,
+        initialSearch: '',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
       undefined,
       emit,
     );
@@ -469,7 +549,13 @@ describe('surface/document-hot-patch', () => {
     } as never;
 
     h.lifecycle.applySessionInput(
-      { document: changedCompDoc, dataGateway: gateway, initialSearch: '', pageRevisionId: 'rev-1', execution: undefined },
+      {
+        document: changedCompDoc,
+        dataGateway: gateway,
+        initialSearch: '',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
       undefined,
       emit,
     );
@@ -482,7 +568,13 @@ describe('surface/document-hot-patch', () => {
     const gwSession = h.lifecycle.currentSession;
     const second = createCountingGateway();
     h.lifecycle.applySessionInput(
-      { document: changedCompDoc, dataGateway: second.gateway, initialSearch: '', pageRevisionId: 'rev-1', execution: undefined },
+      {
+        document: changedCompDoc,
+        dataGateway: second.gateway,
+        initialSearch: '',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
       undefined,
       emit,
     );
@@ -494,7 +586,13 @@ describe('surface/document-hot-patch', () => {
     // 5. Replacing navigation adapter triggers full rebuild so URL cleanup re-runs.
     const navSession = h.lifecycle.currentSession;
     h.lifecycle.applySessionInput(
-      { document: changedCompDoc, dataGateway: second.gateway, initialSearch: '', pageRevisionId: 'rev-1', execution: undefined },
+      {
+        document: changedCompDoc,
+        dataGateway: second.gateway,
+        initialSearch: '',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
       { replaceSearch: vi.fn() },
       emit,
     );
@@ -513,7 +611,13 @@ describe('surface/document-hot-patch', () => {
     const emit = (event: RuntimeViewEvent) => h.events.push(event);
 
     h.lifecycle.applySessionInput(
-      { document: baseDoc, dataGateway: gateway, initialSearch: '', pageRevisionId: 'rev-1', execution: undefined },
+      {
+        document: baseDoc,
+        dataGateway: gateway,
+        initialSearch: '',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
       undefined,
       emit,
     );
@@ -525,7 +629,13 @@ describe('surface/document-hot-patch', () => {
       sections: [],
     };
     h.lifecycle.applySessionInput(
-      { document: invalidDoc, dataGateway: gateway, initialSearch: '', pageRevisionId: 'rev-1', execution: undefined },
+      {
+        document: invalidDoc,
+        dataGateway: gateway,
+        initialSearch: '',
+        pageRevisionId: 'rev-1',
+        execution: undefined,
+      },
       undefined,
       emit,
     );

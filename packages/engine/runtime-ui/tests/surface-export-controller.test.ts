@@ -25,13 +25,15 @@ function makePage(): Page {
   } as Page;
 }
 
-function createHarness(options: {
-  pageState?: PageState;
-  blockedFilters?: string[];
-  adapters?: SurfaceExportAdapters;
-  getLocale?: () => string;
-  onChange?: (snapshot: SurfaceExportSnapshot) => void;
-} = {}) {
+function createHarness(
+  options: {
+    pageState?: PageState;
+    blockedFilters?: string[];
+    adapters?: SurfaceExportAdapters;
+    getLocale?: () => string;
+    onChange?: (snapshot: SurfaceExportSnapshot) => void;
+  } = {},
+) {
   const page = makePage();
   let snapshot: SurfaceExportSnapshot = {
     tableExportStates: {},
@@ -102,18 +104,30 @@ describe('surface/page-export', () => {
     await expect(h.controller.downloadReportPdf()).rejects.toMatchObject({ code: 'EXPORT_BUSY' });
     await expect(first).resolves.toBeUndefined();
     expect(downloadReportPdf).toHaveBeenCalledExactlyOnceWith(
-      target, expect.any(AbortSignal), '月度经营报告.pdf', expect.any(Function), 2,
+      target,
+      expect.any(AbortSignal),
+      '月度经营报告.pdf',
+      expect.any(Function),
+      2,
     );
   });
 
   it('rejects programmatic export when the page is not ready or is a dashboard', async () => {
     const loading = createHarness({ pageState: { phase: 'loading' } });
-    await expect(loading.controller.downloadReportPdf()).rejects.toMatchObject({ code: 'EXPORT_NOT_READY' });
+    await expect(loading.controller.downloadReportPdf()).rejects.toMatchObject({
+      code: 'EXPORT_NOT_READY',
+    });
 
     const page: Page = { ...makePage(), layout: 'dashboard' };
-    const dashboard = createHarness({ pageState: { phase: 'ready', page, capabilities: derivePageCapabilities(page) } });
-    await expect(dashboard.controller.downloadReportPdf()).rejects.toThrow('仅 Report 页面支持下载整页 PDF');
-    await expect(dashboard.controller.downloadProgrammaticReport()).rejects.toThrow('仅 Report 页面支持下载整页报告');
+    const dashboard = createHarness({
+      pageState: { phase: 'ready', page, capabilities: derivePageCapabilities(page) },
+    });
+    await expect(dashboard.controller.downloadReportPdf()).rejects.toThrow(
+      '仅 Report 页面支持下载整页 PDF',
+    );
+    await expect(dashboard.controller.downloadProgrammaticReport()).rejects.toThrow(
+      '仅 Report 页面支持下载整页报告',
+    );
     await expect(
       dashboard.controller.downloadProgrammaticReport({ format: 'webp' as 'png' }),
     ).rejects.toThrow('Unsupported report export format');
@@ -139,24 +153,51 @@ describe('surface/page-export', () => {
     });
 
     await h.controller.downloadProgrammaticReport();
-    expect(generateReportPng).toHaveBeenCalledWith(target, expect.any(AbortSignal), 2, expect.any(Function));
+    expect(generateReportPng).toHaveBeenCalledWith(
+      target,
+      expect.any(AbortSignal),
+      2,
+      expect.any(Function),
+    );
     expect(downloadBlob).toHaveBeenCalledWith(h.fakeRoot.ownerDocument, blob, '月度经营报告.png');
     expect(viewCalls.at(-1)).toEqual({ scale: 2, completeData: false });
 
-    await h.controller.downloadProgrammaticReport({ scale: 4, filename: '自定义长图', completeData: true });
-    expect(generateReportPng).toHaveBeenLastCalledWith(target, expect.any(AbortSignal), 4, expect.any(Function));
+    await h.controller.downloadProgrammaticReport({
+      scale: 4,
+      filename: '自定义长图',
+      completeData: true,
+    });
+    expect(generateReportPng).toHaveBeenLastCalledWith(
+      target,
+      expect.any(AbortSignal),
+      4,
+      expect.any(Function),
+    );
     expect(downloadBlob).toHaveBeenLastCalledWith(h.fakeRoot.ownerDocument, blob, '自定义长图.png');
     expect(viewCalls.at(-1)).toEqual({ scale: 4, completeData: true });
 
-    await h.controller.downloadProgrammaticReport({ format: 'pdf', scale: 3, filename: '自定义报告.pdf' });
+    await h.controller.downloadProgrammaticReport({
+      format: 'pdf',
+      scale: 3,
+      filename: '自定义报告.pdf',
+    });
     expect(downloadReportPdf).toHaveBeenCalledExactlyOnceWith(
-      target, expect.any(AbortSignal), '自定义报告.pdf', expect.any(Function), 3,
+      target,
+      expect.any(AbortSignal),
+      '自定义报告.pdf',
+      expect.any(Function),
+      3,
     );
     expect(viewCalls.at(-1)).toEqual({ scale: 3, completeData: false });
 
     // Page header export buttons preserve existing schema defaults (3x PNG + completeData: true).
     await h.controller.downloadReport({ title: '页头报告' }, { format: 'png' });
-    expect(generateReportPng).toHaveBeenLastCalledWith(target, expect.any(AbortSignal), 3, expect.any(Function));
+    expect(generateReportPng).toHaveBeenLastCalledWith(
+      target,
+      expect.any(AbortSignal),
+      3,
+      expect.any(Function),
+    );
     expect(viewCalls.at(-1)).toEqual({ scale: 3, completeData: true });
   });
 
@@ -243,11 +284,13 @@ describe('surface/page-export', () => {
   it('returns a rendering failure to the caller and releases the task for retry', async () => {
     const failure = new Error('PDF 编码失败');
     const encode = vi.fn().mockRejectedValueOnce(failure).mockResolvedValueOnce({ pageCount: 1 });
-    const h = createHarness({ adapters: {
-      withReportView: (_input, consume) =>
-        consume({ target: {} as HTMLElement, signal: new AbortController().signal }),
-      downloadReportPdf: encode,
-    } });
+    const h = createHarness({
+      adapters: {
+        withReportView: (_input, consume) =>
+          consume({ target: {} as HTMLElement, signal: new AbortController().signal }),
+        downloadReportPdf: encode,
+      },
+    });
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
       await expect(h.controller.downloadReportPdf()).rejects.toBe(failure);
@@ -276,10 +319,14 @@ describe('surface/page-export', () => {
       states = next;
     });
 
-    const cancelledRun = taskController.run('table-1', (controller) =>
-      new Promise<void>((_resolve, reject) => {
-        controller.signal.addEventListener('abort', () => reject(controller.signal.reason), { once: true });
-      }),
+    const cancelledRun = taskController.run(
+      'table-1',
+      (controller) =>
+        new Promise<void>((_resolve, reject) => {
+          controller.signal.addEventListener('abort', () => reject(controller.signal.reason), {
+            once: true,
+          });
+        }),
     );
     taskController.cancel('table-1');
     await expect(cancelledRun).rejects.toThrow('导出已取消');
@@ -299,7 +346,9 @@ describe('surface/page-export', () => {
     const h = createHarness({
       getLocale: () => 'en-US',
       onChange: (snap) => {
-        if (snap.reportExportMessage) messages.push(snap.reportExportMessage);
+        if (snap.reportExportMessage) {
+          messages.push(snap.reportExportMessage);
+        }
       },
       adapters: {
         withReportView: async (_ctx, consume) => {
@@ -325,16 +374,26 @@ describe('surface/page-export', () => {
 
 it('does not let an older export release or overwrite a replacement using the same task id', async () => {
   let state: Record<string, ExportTaskState> = {};
-  const tasks = createExportController((next): void => { state = next; });
+  const tasks = createExportController((next): void => {
+    state = next;
+  });
   const oldRun = tasks.run(PAGE_EXPORT_TASK, () => Promise.reject(new Error('late failure')));
   tasks.reset();
-  let finish = (): void => { throw new Error('Replacement did not start'); };
-  const currentRun = tasks.run(PAGE_EXPORT_TASK, () => new Promise<void>(resolve => {
-    finish = resolve;
-  }));
+  let finish = (): void => {
+    throw new Error('Replacement did not start');
+  };
+  const currentRun = tasks.run(
+    PAGE_EXPORT_TASK,
+    () =>
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+  );
   await expect(oldRun).rejects.toThrow('late failure');
   expect(state[PAGE_EXPORT_TASK]).toEqual({ busy: true });
-  await expect(tasks.run(PAGE_EXPORT_TASK, () => Promise.resolve())).rejects.toMatchObject({ code: 'EXPORT_BUSY' });
+  await expect(tasks.run(PAGE_EXPORT_TASK, () => Promise.resolve())).rejects.toMatchObject({
+    code: 'EXPORT_BUSY',
+  });
   finish();
   await currentRun;
   expect(state[PAGE_EXPORT_TASK]).toEqual({ busy: false });
