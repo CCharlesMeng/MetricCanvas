@@ -24,7 +24,7 @@ export function pieRows(data: MainDataSlots, props: PieChartProps): Row[] {
   const value = resolveComponentValue(props, data, props.emptyBehavior);
   const rows = slotRows(data.main).filter((row): boolean => finiteNumber(value.read(row)) !== undefined);
   if (props.categoryOrder) {
-    return categoryOrderedRows(rows, data, props);
+    return categoryOrderedRows(rows, data, props.categoryField, props.categoryOrder);
   }
   if (!props.sort) {
     return rows;
@@ -33,9 +33,16 @@ export function pieRows(data: MainDataSlots, props: PieChartProps): Row[] {
   return rows.sort((a, b): number => direction * (Number(value.read(a)) - Number(value.read(b))));
 }
 
-function categoryOrderedRows(rows: Row[], data: MainDataSlots, props: PieChartProps): Row[] {
-  const category = resolveField(props.categoryField, data);
-  const order = new Map(props.categoryOrder!.map((value, index): [string, number] => [JSON.stringify(value), index]));
+function categoryOrderedRows(
+  rows: Row[],
+  data: MainDataSlots,
+  categoryField: PieChartProps['categoryField'],
+  categoryOrder: NonNullable<PieChartProps['categoryOrder']>,
+): Row[] {
+  const category = resolveField(categoryField, data);
+  const order = new Map(
+    categoryOrder.map((value, index): [string, number] => [JSON.stringify(value), index]),
+  );
   const rank = (row: Row): number =>
     order.get(JSON.stringify(rowFieldRawValue(row, category.field))) ?? order.size;
   return rows.sort((a, b): number => rank(a) - rank(b));

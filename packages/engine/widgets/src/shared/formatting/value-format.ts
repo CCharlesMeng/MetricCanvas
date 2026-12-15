@@ -190,7 +190,11 @@ function signedNumberPresentation(
   value: number,
   format: SignedNumberFormat,
 ): { text: string; polarity: ValuePolarity } {
-  const magnitude = basicNumberText(Math.abs(value), basicNumberFormat(format)!);
+  const options = basicNumberFormat(format);
+  if (!options) {
+    throw new TypeError('Signed presentation requires a basic number format.');
+  }
+  const magnitude = basicNumberText(Math.abs(value), options);
   let polarity: ValuePolarity = 'neutral';
   if (Number(magnitude.replaceAll(',', '')) !== 0) {
     polarity = value > 0 ? 'positive' : 'negative';

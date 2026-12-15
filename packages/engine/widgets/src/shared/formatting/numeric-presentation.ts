@@ -71,7 +71,10 @@ function scaledText(
   mobile = false,
   locale?: string,
 ): string {
-  const scale = numericScale(format, Math.abs(value), unit, mobile, locale)!;
+  const scale = numericScale(format, Math.abs(value), unit, mobile, locale);
+  if (!scale) {
+    throw new TypeError('A scaled value requires a numeric scale.');
+  }
   const body = decimalText(Math.abs(value) / scale.divisor, scale.digits, scale.grouped);
   const sign = value < 0 && body !== '0' ? '-' : '';
   return `${sign}${scale.prefix ?? ''}${body}${scale.space ? ' ' : ''}${scale.unit}`;

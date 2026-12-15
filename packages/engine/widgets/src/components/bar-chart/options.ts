@@ -489,7 +489,10 @@ function barStackLabels(
     rawSeriesValues.reduce((total, values): number => total + (values[index] ?? 0), 0),
   );
   for (const group of groups) {
-    const owner = group.at(-1)!;
+    const owner = group.at(-1);
+    if (owner === undefined) {
+      continue;
+    }
     const entry = declaredEntries[owner];
     const points = categories.flatMap((category, index) => {
       if (!group.some((member): boolean => declaredEntries[member].values[index] !== undefined)) {

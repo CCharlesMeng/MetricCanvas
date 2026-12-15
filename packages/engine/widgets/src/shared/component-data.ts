@@ -90,9 +90,10 @@ function resolvedRow(
   binding = staticFieldBinding(binding);
   const resolved = resolveField(binding, data);
   const rows = slotRows(data[resolved.data]);
+  const match = typeof binding === 'string' ? undefined : binding.match;
   const selectedIndex =
-    typeof binding !== 'string' && binding.match !== undefined
-      ? rows.findIndex((row): boolean => row[binding.match!.field] === binding.match!.equals)
+    match !== undefined
+      ? rows.findIndex((row): boolean => row[match.field] === match.equals)
       : rowIndex;
   return selectedIndex < 0 ? undefined : rows[selectedIndex];
 }

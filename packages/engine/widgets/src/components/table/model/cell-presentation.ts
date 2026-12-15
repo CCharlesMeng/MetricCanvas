@@ -76,14 +76,15 @@ export function formatTableCell(
 function reportBinding(data: NamedDataSlots, binding: FieldBinding): void {
   const resolved = resolveField(binding, data);
   const slot = data[resolved.data];
-  if (!slot || !resolved.format || resolved.definition?.role === 'detail') {
+  const { format } = resolved;
+  if (!slot || !format || resolved.definition?.role === 'detail') {
     return;
   }
   const snapshot = slot.diagnostics?.snapshot ?? slot.snapshot;
   if (snapshot.status !== 'ready') {
     return;
   }
-  const key = JSON.stringify([resolved.field, resolved.format]);
+  const key = JSON.stringify([resolved.field, format]);
   const seen = warned.get(snapshot) ?? new Set<string>();
   if (seen.has(key)) {
     return;
@@ -92,7 +93,7 @@ function reportBinding(data: NamedDataSlots, binding: FieldBinding): void {
   warned.set(snapshot, seen);
   const count = snapshot.rows.filter((row): boolean => {
     const value = row[resolved.field];
-    return hasDisplayValue(value) && !compatibleTableFormat(value, resolved.format!);
+    return hasDisplayValue(value) && !compatibleTableFormat(value, format);
   }).length;
   if (!count) {
     return;
@@ -101,7 +102,7 @@ function reportBinding(data: NamedDataSlots, binding: FieldBinding): void {
     componentId: slot.diagnostics?.componentId,
     dataSourceId: slot.diagnostics?.sourceId ?? resolved.data,
     fieldId: resolved.field,
-    format: resolved.format,
+    format,
     count,
   });
 }

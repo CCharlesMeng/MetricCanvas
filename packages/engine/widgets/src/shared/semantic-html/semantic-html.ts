@@ -70,6 +70,15 @@ interface ParseState {
   nodeCount: number;
 }
 
+/** The root stays on the stack until parsing finishes. */
+function currentChildren(state: ParseState): SemanticHtmlNode[] {
+  const parent = state.stack.at(-1);
+  if (!parent) {
+    throw new TypeError('The semantic HTML parser requires a root node.');
+  }
+  return parent.children;
+}
+
 function appendTextNode(
   state: ParseState,
   value: string,
@@ -81,7 +90,7 @@ function appendTextNode(
   if (state.nodeCount > MAX_NODES) {
     return { ok: false, error: `HTML 节点超过 ${MAX_NODES} 个` };
   }
-  state.stack.at(-1)!.children.push({ type: 'text', value: decodeEntities(value) });
+  currentChildren(state).push({ type: 'text', value: decodeEntities(value) });
   return { ok: true };
 }
 
@@ -122,7 +131,7 @@ function handleDataTag(
   if (state.nodeCount > MAX_NODES) {
     return { ok: false, error: `HTML 节点超过 ${MAX_NODES} 个` };
   }
-  state.stack.at(-1)?.children.push({ type: 'data', raw, value });
+  currentChildren(state).push({ type: 'data', raw, value });
   return { ok: true, nextCursor: closingStart + '</data>'.length };
 }
 
@@ -150,7 +159,7 @@ function handleOpeningElement(
     classes,
     children: [],
   };
-  state.stack.at(-1)!.children.push(node);
+  currentChildren(state).push(node);
   const selfClosing = opening[4] === '/';
   if (tagName === 'br') {
     if (!selfClosing && token !== '<br>') {
