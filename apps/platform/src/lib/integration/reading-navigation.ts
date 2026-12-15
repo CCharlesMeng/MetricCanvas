@@ -8,7 +8,7 @@ export function createReadingRuntimeNavigation(
   services: Pick<PlatformServices, 'navigation' | 'pageAssets'>,
 ): RuntimeNavigation {
   const { navigation, pageAssets } = services;
-  function target(href: string) {
+  function target(href: string): { url: URL; pageId: string } | undefined {
     const url = new URL(href, navigation.current());
     if (url.origin !== navigation.current().origin) {
       return;
@@ -27,7 +27,7 @@ export function createReadingRuntimeNavigation(
     }
     return { url, pageId };
   }
-  function resolveHref(href: string) {
+  function resolveHref(href: string): string {
     const found = target(href);
     if (!found) {
       return href;
@@ -51,16 +51,16 @@ export function createReadingRuntimeNavigation(
       const projection = projectNavigationInputs(revision.document);
       return projection.pageId === found.pageId ? projection : undefined;
     },
-    navigate({ href, replace }) {
+    navigate({ href, replace }): boolean {
       if (!target(href)) {
         return false;
       }
       void navigation
         .navigate(resolveHref(href), { replaceState: replace })
-        .catch((error) => console.warn('[MetricCanvas][NAVIGATION_ERROR]', error));
+        .catch((error): void => console.warn('[MetricCanvas][NAVIGATION_ERROR]', error));
       return true;
     },
-    replaceSearch(search, context) {
+    replaceSearch(search, context): void {
       const next = new URLSearchParams(search);
       const current = navigation.current().searchParams;
       const managed = new Set(context?.managedKeys ?? []);
@@ -76,7 +76,7 @@ export function createReadingRuntimeNavigation(
       if (resource) {
         next.set('resource', resource);
       }
-      preserveNavigationEntry(() => navigation.replaceSearch(next.toString()));
+      preserveNavigationEntry((): void => navigation.replaceSearch(next.toString()));
     },
   };
 }

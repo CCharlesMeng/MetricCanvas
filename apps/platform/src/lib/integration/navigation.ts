@@ -65,9 +65,9 @@ export function createPlatformNavigation(
   const guards = new Map<LeaveGuard, () => boolean>();
   const listeners = new Set<(url: URL) => void>();
   const state = () => ({ ...history.state, [stateKey]: { instance, index } });
-  preserveNavigationEntry(() => history.replaceState(state(), '', url));
-  const canLeave = (destination?: URL) => runLeaveGuards(guards.keys(), destination);
-  function publish(next: URL) {
+  preserveNavigationEntry((): void => history.replaceState(state(), '', url));
+  const canLeave = (destination?: URL): boolean | Promise<boolean> => runLeaveGuards(guards.keys(), destination);
+  function publish(next: URL): void {
     url = next;
     for (const listener of listeners) {
       listener(new URL(url));
@@ -76,14 +76,14 @@ export function createPlatformNavigation(
   function enqueue(
     action: (current: () => boolean) => Promise<boolean>,
     options: NavigationOptions = {},
-  ) {
+  ): Promise<boolean> {
     const intent = ++revision;
-    const current = () =>
+    const current = (): boolean =>
       !destroyed &&
       intent === revision &&
       !options.signal?.aborted &&
       (!options.from || options.from.href === url.href);
-    const result = queue.then(async () => {
+    const result = queue.then(async (): Promise<boolean> => {
       if (restoration) {
         await restoration.promise;
       }
@@ -92,10 +92,10 @@ export function createPlatformNavigation(
       }
       return action(current);
     });
-    queue = result.catch(() => {});
+    queue = result.catch((): void => {});
     return result;
   }
-  async function navigate(target: string | URL, options: NavigationOptions = {}) {
+  async function navigate(target: string | URL, options: NavigationOptions = {}): Promise<boolean> {
     const input = new URL(target, url);
     if (
       input.origin !== url.origin ||
@@ -107,7 +107,7 @@ export function createPlatformNavigation(
       return false;
     }
     const next = navigationTarget(input, base);
-    return enqueue(async (current) => {
+    return enqueue(async (current): Promise<boolean> => {
       // Even a same-address intent supersedes older requests, without re-running guards.
       if (next.href === url.href && location.href === url.href) {
         return false;
@@ -127,15 +127,15 @@ export function createPlatformNavigation(
       return true;
     }, options);
   }
-  const click = (event: MouseEvent) => {
+  const click = (event: MouseEvent): void => {
     const next = clickNavigationTarget(event, url, base);
     if (!next) {
       return;
     }
     event.preventDefault();
-    void navigate(next).catch(() => {});
+    void navigate(next).catch((): void => {});
   };
-  const pop = () => {
+  const pop = (): void => {
     if (destroyed) {
       return;
     }
@@ -158,7 +158,7 @@ export function createPlatformNavigation(
     }
     const next = navigationTarget(input, base);
     const intent = revision + 1;
-    void enqueue(async (current) => {
+    void enqueue(async (current): Promise<boolean> => {
       const sameRoute = next.pathname === url.pathname && samePlatformRoute(next, url, base);
       let allowed = sameRoute;
       if (!sameRoute) {
@@ -174,13 +174,13 @@ export function createPlatformNavigation(
       if (allowed) {
         index = entry?.instance === instance ? entry.index : index;
         // Keep foreign entries foreign; inventing our index would make later history.go offsets wrong.
-        preserveNavigationEntry(() => history.replaceState(history.state, '', next));
+        preserveNavigationEntry((): void => history.replaceState(history.state, '', next));
         publish(next);
         return true;
       }
       if (entry?.instance === instance && entry.index !== index) {
         let done!: () => void;
-        const promise = new Promise<void>((resolve) => {
+        const promise = new Promise<void>((resolve): void => {
           done = resolve;
         });
         restoration = { href: url.href, index, done, promise };
@@ -189,14 +189,14 @@ export function createPlatformNavigation(
         history.replaceState(history.state, '', url);
       }
       return false;
-    }).catch(() => {
+    }).catch((): void => {
       if (!destroyed && intent === revision && location.href === input.href) {
-        preserveNavigationEntry(() => history.replaceState(state(), '', url));
+        preserveNavigationEntry((): void => history.replaceState(state(), '', url));
       }
     });
   };
-  const unload = (event: BeforeUnloadEvent) => {
-    if ([...guards.values()].some((dirty) => dirty())) {
+  const unload = (event: BeforeUnloadEvent): void => {
+    if ([...guards.values()].some((dirty): boolean => dirty())) {
       event.preventDefault();
       event.returnValue = '';
     }
@@ -206,10 +206,10 @@ export function createPlatformNavigation(
   window.addEventListener('beforeunload', unload);
   return {
     base,
-    resolve: (path: string, params?: { pageId: string }) => platformPath(base, path, params),
+    resolve: (path: string, params?: { pageId: string }): string => platformPath(base, path, params),
     navigate,
     canLeave,
-    replaceSearch(search: string) {
+    replaceSearch(search: string): void {
       if (destroyed) {
         return;
       }
@@ -219,22 +219,22 @@ export function createPlatformNavigation(
       revision++;
       history.replaceState(state(), '', next);
     },
-    current: () => new URL(url),
-    checkpoint: () => ({ href: url.href, revision }),
-    subscribe(listener: (url: URL) => void) {
+    current: (): URL => new URL(url),
+    checkpoint: (): { href: string; revision: number } => ({ href: url.href, revision }),
+    subscribe(listener: (url: URL) => void): () => void {
       listeners.add(listener);
       listener(new URL(url));
-      return () => {
+      return (): void => {
         listeners.delete(listener);
       };
     },
-    registerGuard(guard: LeaveGuard, dirty: () => boolean = () => true) {
+    registerGuard(guard: LeaveGuard, dirty: () => boolean = (): true => true): () => void {
       guards.set(guard, dirty);
-      return () => {
+      return (): void => {
         guards.delete(guard);
       };
     },
-    destroy() {
+    destroy(): void {
       destroyed = true;
       revision++;
       restoration?.done();

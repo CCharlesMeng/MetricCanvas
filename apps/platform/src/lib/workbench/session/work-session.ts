@@ -33,7 +33,7 @@ export interface WorkSessionOptions {
 
 type RuntimeReader = () => { pageId: string | null; resourceId: string | null; busy: boolean };
 
-function parseSessionUrl(value: string | URL, origin: string, base: string) {
+function parseSessionUrl(value: string | URL, origin: string, base: string): ReturnType<typeof resolvePlatformRoute> {
   const input = new URL(value, origin);
   if (input.origin !== origin) {
     throw Error('工作任务目标无效。');
@@ -363,7 +363,7 @@ export function createWorkSession(options: WorkSessionOptions) {
     subscribe: (listener: (value: WorkSessionState) => void): () => void => controller.subscribe(listener),
     restore: (): Promise<void> => controller.restore(),
     open: (input: URL, signal?: AbortSignal): Promise<string> => controller.open(input, signal),
-    bind: (taskUrl: URL, pageId: string, resourceId?: string) =>
+    bind: (taskUrl: URL, pageId: string, resourceId?: string): Promise<string | undefined> =>
       controller.bind(taskUrl, pageId, resourceId),
     rememberDirectory: (input: URL, scroll?: number, focus?: string | null): Promise<void> =>
       controller.rememberDirectory(input, scroll, focus),

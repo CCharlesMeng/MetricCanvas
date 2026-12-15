@@ -1,3 +1,4 @@
+import type { PageRevision } from '../../src/lib/page-assets/contract';
 import { expect, it, vi } from 'vitest';
 import {
   APPLY_PAGE_EVENT,
@@ -10,6 +11,7 @@ import {
   unavailableStableSave,
   type DurableAuthoringState,
 } from '../../src/lib/workbench/session/authoring-sync';
+import { requireFixtureValue } from '../support/require-fixture-value';
 import type { StoredRecord } from '../../src/lib/workbench/session/authoring-storage';
 
 it('validates event payloads and removes the listener on disposal', async (): Promise<void> => {
@@ -58,17 +60,17 @@ it('validates event payloads and removes the listener on disposal', async (): Pr
 it('refreshes past a protected local snapshot and preserves the refreshed content in storage', async (): Promise<void> => {
   const { port } = createApplyPageFixture(new EventTarget());
   const revision = await port.getLatest('mock-page-001');
-  const getLatest = vi.fn(async () => structuredClone(revision));
+  const getLatest = vi.fn(async (): Promise<PageRevision> => structuredClone(revision));
   port.getLatest = getLatest;
   const coordinator = createAuthoringCoordinator({
     port,
-    identity: () => ({ actorId: 'a', workspaceId: 'w' }),
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'a', workspaceId: 'w' }),
   });
   let stored: StoredRecord<DurableAuthoringState> | null = null;
   coordinator.enableAutoSync({
     port: unavailableStableSave,
     storage: {
-      async read() {
+      async read(): Promise<StoredRecord<DurableAuthoringState> | null> {
         return structuredClone(stored);
       },
       async write(_scope, expected, value): Promise<number> {
@@ -93,10 +95,10 @@ it('refreshes past a protected local snapshot and preserves the refreshed conten
 it('preserves the page on foreign notifications, failed reads and unsaved edits', async (): Promise<void> => {
   const { port } = createApplyPageFixture(new EventTarget());
   const revision = await port.getLatest('mock-page-001');
-  port.getLatest = vi.fn(async () => revision);
+  port.getLatest = vi.fn(async (): Promise<PageRevision> => revision);
   const coordinator = createAuthoringCoordinator({
     port,
-    identity: () => ({ actorId: 'a', workspaceId: 'w' }),
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'a', workspaceId: 'w' }),
   });
   await coordinator.load('mock-page-001', { refreshCurrent: true });
   await coordinator.load('foreign', { refreshCurrent: true });
@@ -109,7 +111,8 @@ it('preserves the page on foreign notifications, failed reads and unsaved edits'
   await coordinator.load('mock-page-001', { refreshCurrent: true });
   expect(coordinator.snapshot().error).toContain('network failure');
   expect(coordinator.snapshot().ref?.revisionId).toBe('mock-r0');
-  coordinator.replaceDraft(coordinator.snapshot().draft!, 'edit', true);
+  const draft = requireFixtureValue(coordinator.snapshot().draft, '当前工作副本');
+  coordinator.replaceDraft(draft, 'edit', true);
   await coordinator.load('mock-page-001', { refreshCurrent: true });
   expect(port.getLatest).toHaveBeenCalledTimes(1);
   expect(coordinator.snapshot().dirty).toBe(true);
@@ -125,7 +128,7 @@ it('applies previewJson without reading or saving and gives it precedence over p
   port.saveRevision = vi.fn();
   const coordinator = createAuthoringCoordinator({
     port,
-    identity: () => ({ actorId: 'a', workspaceId: 'w' }),
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'a', workspaceId: 'w' }),
   });
   const onapply = vi.fn(async (): Promise<void> => {});
   const onerror = vi.fn();

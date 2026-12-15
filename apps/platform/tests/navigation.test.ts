@@ -8,24 +8,24 @@ function browser(path = '/create') {
   const entries: { url: string; state: unknown }[] = [{ url: location.href, state: null }];
   let position = 0;
   const history = {
-    get state() {
+    get state(): unknown {
       return entries[position].state;
     },
-    replaceState(state: unknown, _unused: string, target: string | URL) {
+    replaceState(state: unknown, _unused: string, target: string | URL): void {
       location.href = new URL(target, location.href).href;
       entries[position] = { state: structuredClone(state), url: location.href };
     },
-    pushState(state: unknown, _unused: string, target: string | URL) {
+    pushState(state: unknown, _unused: string, target: string | URL): void {
       location.href = new URL(target, location.href).href;
       entries.splice(position + 1);
       entries.push({ state: structuredClone(state), url: location.href });
       position++;
     },
-    go(delta: number) {
-      queueMicrotask(() => pop(delta));
+    go(delta: number): void {
+      queueMicrotask((): void => pop(delta));
     },
   };
-  function pop(delta: number) {
+  function pop(delta: number): void {
     position += delta;
     location.href = entries[position].url;
     events.dispatchEvent(new Event('popstate'));
@@ -39,20 +39,20 @@ function browser(path = '/create') {
     location,
     entries,
     pop,
-    position: () => position,
+    position: (): number => position,
   };
 }
-const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
-function deferred() {
+const flush = (): Promise<void> => new Promise<void>((resolve) => setImmediate(resolve));
+function deferred(): { promise: Promise<boolean>; resolve: (value: boolean) => void } {
   let resolve!: (value: boolean) => void;
-  const promise = new Promise<boolean>((done) => {
+  const promise = new Promise<boolean>((done): void => {
     resolve = done;
   });
   return { promise, resolve };
 }
 afterEach(() => vi.unstubAllGlobals());
-describe('navigation transactions', () => {
-  it('normalizes legacy addresses at mount and before committing navigation', async () => {
+describe('navigation transactions', (): void => {
+  it('normalizes legacy addresses at mount and before committing navigation', async (): Promise<void> => {
     const { navigation, location } = browser('/ask?new=1');
     expect(new URL(location.href).pathname).toBe('/create');
     expect(new URL(location.href).searchParams.get('task')).toBeTruthy();
@@ -61,11 +61,11 @@ describe('navigation transactions', () => {
     expect(navigation.current().pathname).toBe('/manage');
     navigation.destroy();
   });
-  it('serializes guards and lets a newer intent supersede an older pending navigation', async () => {
+  it('serializes guards and lets a newer intent supersede an older pending navigation', async (): Promise<void> => {
     const { navigation, entries } = browser();
     const waiting = deferred();
     let calls = 0;
-    navigation.registerGuard(() => (++calls === 1 ? waiting.promise : true));
+    navigation.registerGuard((): true | Promise<boolean> => (++calls === 1 ? waiting.promise : true));
     const old = navigation.navigate('/manage');
     await flush();
     const latest = navigation.navigate('/manage/pages/p');
@@ -76,11 +76,11 @@ describe('navigation transactions', () => {
     expect(navigation.current().pathname).toBe('/manage/pages/p');
     navigation.destroy();
   });
-  it('does not commit a cancelled asynchronous normalization', async () => {
+  it('does not commit a cancelled asynchronous normalization', async (): Promise<void> => {
     const { navigation, entries } = browser();
     const waiting = deferred();
     const controller = new AbortController();
-    navigation.registerGuard(() => waiting.promise);
+    navigation.registerGuard((): Promise<boolean> => waiting.promise);
     const pending = navigation.navigate('/create?task=t', {
       replaceState: true,
       signal: controller.signal,
@@ -93,11 +93,11 @@ describe('navigation transactions', () => {
     expect(entries[0].url).toBe('https://portal.test/create');
     navigation.destroy();
   });
-  it('does not let late task resolution supersede a user navigation still waiting on its guard', async () => {
+  it('does not let late task resolution supersede a user navigation still waiting on its guard', async (): Promise<void> => {
     const { navigation } = browser();
     const from = navigation.checkpoint();
     const waiting = deferred();
-    navigation.registerGuard(() => waiting.promise);
+    navigation.registerGuard((): Promise<boolean> => waiting.promise);
     const user = navigation.navigate('/manage');
     await flush();
     expect(await navigation.navigate('/create?task=t', { replaceState: true, from })).toBe(false);
@@ -106,15 +106,15 @@ describe('navigation transactions', () => {
     expect(navigation.current().pathname).toBe('/manage');
     navigation.destroy();
   });
-  it('handles overlapping back operations without publishing the obsolete destination', async () => {
+  it('handles overlapping back operations without publishing the obsolete destination', async (): Promise<void> => {
     const { navigation, pop, location } = browser();
     await navigation.navigate('/manage');
     await navigation.navigate('/manage/pages/p');
     const waiting = deferred();
     let calls = 0;
-    navigation.registerGuard(() => (++calls === 1 ? waiting.promise : true));
+    navigation.registerGuard((): true | Promise<boolean> => (++calls === 1 ? waiting.promise : true));
     const seen: string[] = [];
-    navigation.subscribe((value) => seen.push(value.pathname));
+    navigation.subscribe((value): number => seen.push(value.pathname));
     pop(-1);
     await flush();
     pop(-1);
@@ -124,11 +124,11 @@ describe('navigation transactions', () => {
     expect(navigation.current().href).toBe(location.href);
     navigation.destroy();
   });
-  it('restores cancelled back navigation once and retains the original history position', async () => {
+  it('restores cancelled back navigation once and retains the original history position', async (): Promise<void> => {
     const { navigation, pop, position, location } = browser();
     await navigation.navigate('/manage');
     await navigation.navigate('/manage/pages/p');
-    const guard = vi.fn(() => false);
+    const guard = vi.fn((): boolean => false);
     const off = navigation.registerGuard(guard);
     pop(-1);
     await flush();
@@ -143,13 +143,13 @@ describe('navigation transactions', () => {
     expect(navigation.current().pathname).toBe('/manage/pages/p');
     navigation.destroy();
   });
-  it('a click after a pending back operation commits relative to the actual history entry', async () => {
+  it('a click after a pending back operation commits relative to the actual history entry', async (): Promise<void> => {
     const { navigation, pop, position, entries, location } = browser();
     await navigation.navigate('/manage');
     await navigation.navigate('/manage/pages/p');
     const waiting = deferred();
     let calls = 0;
-    navigation.registerGuard(() => (++calls === 1 ? waiting.promise : true));
+    navigation.registerGuard((): true | Promise<boolean> => (++calls === 1 ? waiting.promise : true));
     pop(-1);
     await flush();
     const user = navigation.navigate('/create');
@@ -160,10 +160,10 @@ describe('navigation transactions', () => {
     expect(location.href).toBe(navigation.current().href);
     navigation.destroy();
   });
-  it('does not change location when destroyed while guards are pending', async () => {
+  it('does not change location when destroyed while guards are pending', async (): Promise<void> => {
     const { navigation, location } = browser();
     const waiting = deferred();
-    navigation.registerGuard(() => waiting.promise);
+    navigation.registerGuard((): Promise<boolean> => waiting.promise);
     const pending = navigation.navigate('/manage');
     await flush();
     navigation.destroy();
@@ -171,7 +171,7 @@ describe('navigation transactions', () => {
     expect(await pending).toBe(false);
     expect(location.href).toBe('https://portal.test/create');
   });
-  it('a failed protection guard restores the history position without a second guard invocation', async () => {
+  it('a failed protection guard restores the history position without a second guard invocation', async (): Promise<void> => {
     const { navigation, pop, position, location } = browser();
     await navigation.navigate('/manage');
     const guard = vi.fn(() => {
@@ -185,10 +185,10 @@ describe('navigation transactions', () => {
     expect(guard).toHaveBeenCalledTimes(1);
     navigation.destroy();
   });
-  it('selecting the current address cancels an older pending destination', async () => {
+  it('selecting the current address cancels an older pending destination', async (): Promise<void> => {
     const { navigation, entries } = browser();
     const waiting = deferred();
-    navigation.registerGuard(() => waiting.promise);
+    navigation.registerGuard((): Promise<boolean> => waiting.promise);
     const older = navigation.navigate('/manage');
     await flush();
     const current = navigation.navigate('/create');
@@ -198,7 +198,7 @@ describe('navigation transactions', () => {
     expect(entries).toHaveLength(1);
     navigation.destroy();
   });
-  it("does not assign this instance's history index to a foreign entry", async () => {
+  it("does not assign this instance's history index to a foreign entry", async (): Promise<void> => {
     const { navigation, pop, entries } = browser();
     await navigation.navigate('/manage');
     entries[0].state = { portal: 'previous-instance' };
@@ -208,10 +208,10 @@ describe('navigation transactions', () => {
     expect(entries[0].state).toEqual({ portal: 'previous-instance' });
     navigation.destroy();
   });
-  it('skips leave guards when popstate only changes unknown host query params on the same route', async () => {
+  it('skips leave guards when popstate only changes unknown host query params on the same route', async (): Promise<void> => {
     const { navigation, pop, entries } = browser('/create?page=p1&resource=r1&host=1');
     entries.push({ url: 'https://portal.test/create?page=p1&resource=r1&host=2', state: null });
-    const guard = vi.fn(() => false);
+    const guard = vi.fn((): boolean => false);
     navigation.registerGuard(guard);
     pop(1);
     await flush();
@@ -219,9 +219,9 @@ describe('navigation transactions', () => {
     expect(navigation.current().searchParams.get('host')).toBe('2');
     navigation.destroy();
   });
-  it('skips leave guards when skipLeaveGuard is explicitly set for internal URL sync', async () => {
+  it('skips leave guards when skipLeaveGuard is explicitly set for internal URL sync', async (): Promise<void> => {
     const { navigation } = browser('/create?task=t1');
-    const guard = vi.fn(() => false);
+    const guard = vi.fn((): boolean => false);
     navigation.registerGuard(guard);
     expect(
       await navigation.navigate('/create?task=t1&page=p1', {
@@ -234,10 +234,10 @@ describe('navigation transactions', () => {
     navigation.destroy();
   });
 });
-it('reading filter URL replacement updates the current entry without a navigation or restoration entry', () => {
+it('reading filter URL replacement updates the current entry without a navigation or restoration entry', (): void => {
   const b = browser('/manage/pages/P?resource=r');
   let notifications = 0;
-  const stop = b.navigation.subscribe(() => notifications++);
+  const stop = b.navigation.subscribe((): number => notifications++);
   b.navigation.replaceSearch('resource=r&month=2026-08');
   expect(b.navigation.current().searchParams.get('month')).toBe('2026-08');
   expect(b.entries).toHaveLength(1);

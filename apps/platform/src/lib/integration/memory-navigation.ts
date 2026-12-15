@@ -52,7 +52,7 @@ export function runLeaveGuards(
     const result = checks[position](destination);
     return typeof result === 'boolean'
       ? result && check(position + 1)
-      : result.then((allowed) => allowed && check(position + 1));
+      : result.then((allowed): boolean | Promise<boolean> => allowed && check(position + 1));
   }
   return check(0);
 }
@@ -79,7 +79,7 @@ export function createMemoryPlatformNavigation(
     return runLeaveGuards(guards.keys(), destination);
   }
 
-  function publish(next: URL) {
+  function publish(next: URL): void {
     url = next;
     for (const listener of listeners) {
       listener(new URL(url));
@@ -113,12 +113,12 @@ export function createMemoryPlatformNavigation(
       return Promise.resolve(false);
     }
     const intent = ++revision;
-    const isCurrent = () =>
+    const isCurrent = (): boolean =>
       !destroyed &&
       intent === revision &&
       !options.signal?.aborted &&
       (!options.from || options.from.href === url.href);
-    const result = queue.then(async () => {
+    const result = queue.then(async (): Promise<boolean> => {
       if (!isCurrent()) {
         return false;
       }
@@ -131,11 +131,11 @@ export function createMemoryPlatformNavigation(
       publish(next);
       return true;
     });
-    queue = result.catch(() => {});
+    queue = result.catch((): void => {});
     return result;
   }
 
-  const onClick = (event: MouseEvent) => {
+  const onClick = (event: MouseEvent): void => {
     if (
       event.defaultPrevented ||
       event.button !== 0 ||
@@ -158,11 +158,11 @@ export function createMemoryPlatformNavigation(
       return;
     }
     event.preventDefault();
-    void navigate(next).catch(() => {});
+    void navigate(next).catch((): void => {});
   };
 
-  const onBeforeUnload = (event: BeforeUnloadEvent) => {
-    if ([...guards.values()].some((dirty) => dirty())) {
+  const onBeforeUnload = (event: BeforeUnloadEvent): void => {
+    if ([...guards.values()].some((dirty): boolean => dirty())) {
       event.preventDefault();
       event.returnValue = '';
     }
@@ -173,10 +173,10 @@ export function createMemoryPlatformNavigation(
 
   return {
     base,
-    resolve: (path: string, params?: { pageId: string }) => platformPath(base, path, params),
+    resolve: (path: string, params?: { pageId: string }): string => platformPath(base, path, params),
     navigate,
     canLeave,
-    replaceSearch(search: string) {
+    replaceSearch(search: string): void {
       if (destroyed) {
         return;
       }
@@ -185,22 +185,22 @@ export function createMemoryPlatformNavigation(
       url = next;
       revision++;
     },
-    current: () => new URL(url),
-    checkpoint: () => ({ href: url.href, revision }),
-    subscribe(listener: (next: URL) => void) {
+    current: (): URL => new URL(url),
+    checkpoint: (): { href: string; revision: number } => ({ href: url.href, revision }),
+    subscribe(listener: (next: URL) => void): () => void {
       listeners.add(listener);
       listener(new URL(url));
-      return () => {
+      return (): void => {
         listeners.delete(listener);
       };
     },
-    registerGuard(guard: LeaveGuard, dirty: () => boolean = () => true) {
+    registerGuard(guard: LeaveGuard, dirty: () => boolean = (): true => true): () => void {
       guards.set(guard, dirty);
-      return () => {
+      return (): void => {
         guards.delete(guard);
       };
     },
-    destroy() {
+    destroy(): void {
       destroyed = true;
       revision++;
       container.removeEventListener('click', onClick);

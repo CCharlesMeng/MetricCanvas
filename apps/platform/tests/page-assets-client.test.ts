@@ -1,8 +1,8 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { normalizePageDocument } from '@metriccanvas/page';
 import { createPageAssetServices } from '../src/lib/page-assets';
 import * as storage from '../src/lib/workbench/session/authoring-storage';
 import documentFixture from './workbench/fixtures/document-edit.json';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPageAssetsClient } from '../src/lib/page-assets/java-adapter';
 import {
   createAuthoringCoordinator,
@@ -182,7 +182,7 @@ describe('静态平台页面资产客户端', (): void => {
       client.saveRevision('report', { ...command, baseRevisionId: 'rev-1' }),
     ).resolves.toMatchObject({ revisionId: 'rev-2', revisionNumber: 2 });
 
-    expect(calls.map(({ url, init }) => [init?.method, url])).toEqual([
+    expect(calls.map(({ url, init }): (string | undefined)[] => [init?.method, url])).toEqual([
       ['POST', `${config.pageMetadataBaseUrl}user-page-metadata`],
       [
         'GET',
@@ -367,7 +367,7 @@ it('keeps a mismatched HTTP success unknown and prevents resubmission through th
   const client = createPageAssetsClient({ fetchImpl });
   const coordinator = createAuthoringCoordinator({
     port: { ...client, capabilities: confirmedPageAssetCapabilities },
-    identity: () => ({ actorId: 'operator-1', workspaceId: 'ws-1' }),
+    identity: (): { actorId: string; workspaceId: string } => ({ actorId: 'operator-1', workspaceId: 'ws-1' }),
     operationId: (): string => 'save-1',
   });
   await coordinator.load('report');
