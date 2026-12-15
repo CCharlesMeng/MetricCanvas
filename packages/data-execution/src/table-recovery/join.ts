@@ -46,7 +46,8 @@ function recoveryScanRows(maxResultRows?: number): number {
   return maxResultRows === Infinity ? Infinity : 100_000;
 }
 function recoverDomain(plan: PagedJoinPlan, context: RecoveryContext, rows: Row[]): Row[] {
-  const id = plan.source.source.domainMember, seen = new Set<string | number>();
+  const id = plan.source.source.domainMember;
+  const seen = new Set<string | number>();
   if (plan.source.source.records) filterRecordTimes(plan, [], true);
   return rows.filter((row, index) => {
     try {
@@ -61,7 +62,8 @@ function recoverDomain(plan: PagedJoinPlan, context: RecoveryContext, rows: Row[
   });
 }
 async function recoverSupplement(plan: PagedJoinPlan, context: RecoveryContext, id: string, keys: (string | number)[], runner: QueryRunner, scope: string, maxResultRows?: number, batchSize?: number) {
-  const index = new Map<string | number, Row>(), size = plan.source.source.records?.batchSize ?? 1000;
+  const index = new Map<string | number, Row>();
+  const size = plan.source.source.records?.batchSize ?? 1000;
   const sourceId = plan.source.source.members[id].source;
   for (let offset = 0; offset < keys.length; offset += size) {
     const query = recordReadOrder(plan, id, memberQuery(plan, id));
@@ -80,10 +82,13 @@ async function recoverSupplement(plan: PagedJoinPlan, context: RecoveryContext, 
   return index;
 }
 function recoverProjection(plan: PagedJoinPlan, context: RecoveryContext, domain: Row[], members: Map<string, Map<string | number, Row>>): Row[] {
-  const source = plan.source.source, seen = new Set<unknown>(), rows: Row[] = [];
+  const source = plan.source.source;
+  const seen = new Set<unknown>();
+  const rows: Row[] = [];
   warn(context, plan.sourceId, '已按可用数据重新整理；异常或缺失单元格显示为空');
   for (const [index, input] of domain.entries()) {
-    const key = memberKey(plan, source.domainMember, input, index), row: Row = {};
+    const key = memberKey(plan, source.domainMember, input, index);
+    const row: Row = {};
     for (const [field, projection] of Object.entries(source.projection)) {
       const raw = projection.member === source.domainMember ? input : members.get(projection.member)?.get(key);
       row[field] = raw?.[projection.field] ?? null;

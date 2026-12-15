@@ -14,7 +14,8 @@ import {ordinalRows} from './rows';
 export async function executeAutoPage(plan:PagedJoinPlan,runner:QueryRunner,scope:string,inputSignal?:AbortSignal,progress?:ScreenProgressSink){
   const signal=inputSignal??new AbortController().signal;
   const budget:RecordBudget={rows:0,bytes:0,maxBytes:plan.source.source.records!.maxBytes,signal};
-  const selected=await selectPage(plan,runner,scope,signal),keys=selectedKeys(plan,selected.rows);
+  const selected = await selectPage(plan, runner, scope, signal);
+  const keys = selectedKeys(plan, selected.rows);
   chargeRows(budget,selected.rows,true);
   const rowKeys=selected.rows.map(row=>row[plan.source.source.members[plan.selection!].key.field] as string|number);
   const state=createJoinProgress(plan,{...selected,keys:rowKeys},progress&&(value=>{
@@ -29,7 +30,8 @@ export async function executeAutoPage(plan:PagedJoinPlan,runner:QueryRunner,scop
     catch(cause){signal.throwIfAborted();state.fail(id,cause);}
   }));
   signal.throwIfAborted();state.finish();
-  const offset=selected.pageIndex*plan.view.pageSize,rows=projectRecordRows(plan,selected.rows,members,offset);
+  const offset = selected.pageIndex * plan.view.pageSize;
+  const rows = projectRecordRows(plan, selected.rows, members, offset);
   chargeRows(budget,rows,false);
   return {snapshot:rawSnapshot(ordinalRows(plan,rows,offset),selected.total),
     ...(selected.pageIndex===plan.view.pageIndex?{}:{viewCorrection:{...plan.view,pageIndex:selected.pageIndex}})};

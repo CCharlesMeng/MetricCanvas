@@ -11,7 +11,8 @@ export function memberRows(plan: PagedJoinPlan, id: string, result: DataSnapshot
   try {
     if (result.status === 'error') throw Object.assign(new Error(result.error.message), { code: result.error.code });
     if (result.status === 'loading') throw rowFailure('查询尚未完成，请等待查询返回后重试。');
-    const rows = result.status === 'ready' ? result.rows : [], total = result.totalCount;
+    const rows = result.status === 'ready' ? result.rows : [];
+    const total = result.totalCount;
     if (result.status === 'ready') restoreCellFallbacks(rows, result.cellFallbacks);
     assertMemberRange(rows.length, total, (plan.source.source.fallback?.maxRows ?? 1000), window);
     const usable=withoutEmptySupplementKeys(plan,id,rows,warnings);
@@ -22,7 +23,9 @@ export function memberRows(plan: PagedJoinPlan, id: string, result: DataSnapshot
 }
 
 function indexMemberRows(plan:PagedJoinPlan,id:string,rows:Row[],keys?:readonly (string|number)[]):Map<string|number,Row> {
-  const result=new Map<string|number,Row>(),positions=new Map<string|number,number>(),label=memberKeyLabel(plan,id);
+  const result = new Map<string | number, Row>();
+  const positions = new Map<string | number, number>();
+  const label = memberKeyLabel(plan, id);
   for(const [index,row] of rows.entries()) {
     const key=memberKey(plan,id,row,index);
     if(result.has(key))throw rowFailure(`第 ${index+1} 行与第 ${positions.get(key)!+1} 行的“${label}”重复，无法确定该使用哪条记录。请检查查询是否为每个编号只返回一条记录。`);
@@ -39,7 +42,11 @@ export function projectRows(plan: PagedJoinPlan, keys: readonly (string | number
     const row: Row = {};
     for (const [field, projection] of Object.entries(plan.source.source.projection)) {
       const source = members.get(projection.member)?.get(key);
-      row[field] = source ? source[projection.field] ?? null : projection.onMissing === 'zero' ? 0 : null;
+      if (source) {
+        row[field] = source[projection.field] ?? null;
+      } else {
+        row[field] = projection.onMissing === 'zero' ? 0 : null;
+      }
       copyFieldFallback(source, projection.field, row, field);
     }
     if (plan.source.source.ordinalField) row[plan.source.source.ordinalField] = 0;

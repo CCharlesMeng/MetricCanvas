@@ -44,7 +44,11 @@ function seedDimensionFilterDefault(
   declaration: Extract<FilterDeclaration, { type: 'dimension' }>,
   value: PageParamValue | undefined,
 ): void {
-  declaration.default = value === undefined ? [] : Array.isArray(value) ? [...value] : [String(value)];
+  if (value === undefined) {
+    declaration.default = [];
+  } else {
+    declaration.default = Array.isArray(value) ? [...value] : [String(value)];
+  }
   if (dimensionSelectionIssue(declaration, declaration.default)) throw new Error('筛选参数不符合已声明选择规则');
 }
 

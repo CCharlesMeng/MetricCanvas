@@ -75,7 +75,12 @@ function evaluateRows(id: string, source: DataSource, snapshot: Extract<DataSnap
     const output = applyComputation(source.compute ?? [], rows, dependencies.rows, context, diagnostics);
     validateComputedJoin(source,output);
     const changesCount = diagnostics.rowCountChanged === true || (source.compute ?? []).some(op => op.op === 'timeFill' || op.op === 'unionKeys' || op.op === 'distinct');
-    const total = changesCount ? {totalCount:output.length} : snapshot.totalCount === undefined ? {} : {totalCount:snapshot.totalCount};
+    let total: { totalCount?: number } = {};
+    if (changesCount) {
+      total = { totalCount: output.length };
+    } else if (snapshot.totalCount !== undefined) {
+      total = { totalCount: snapshot.totalCount };
+    }
     const diagnostic = warnings.length ? {warnings} : {};
     return output.length ? {status:'ready',rows:output,...snapshotCellFallbacks(output),...total,...diagnostic} : {status:'empty',...total,...diagnostic};
   } catch (cause) { return fail(cause instanceof ComputationError ? cause.message : '页面数据源计算失败'); }

@@ -10,9 +10,11 @@ export function recordReadOrder(plan:PagedJoinPlan,id:string,query:EffectiveQuer
   return {...query,sort:[{queryField:plan.source.source.members[id].key.queryField,direction:'asc'}]};
 }
 export function projectRecordRows(plan:PagedJoinPlan,domain:Row[],members:Map<string,Map<Key,Row>>,offset=0):Row[]{
-  const source=plan.source.source,seen=new Set<unknown>();
-  const rows=domain.map((input,index)=>{
-    const key=memberKey(plan,source.domainMember,input,index),row:Row={};
+  const source = plan.source.source;
+  const seen = new Set<unknown>();
+  const rows = domain.map((input, index) => {
+    const key = memberKey(plan, source.domainMember, input, index);
+    const row: Row = {};
     for(const [field,projection] of Object.entries(source.projection)){
       const raw=projection.member===source.domainMember?input:members.get(projection.member)?.get(key);
       row[field]=raw?.[projection.field]??null;
@@ -51,7 +53,8 @@ function recordDateBoundary(value:string,end:boolean,format:'iso'|'compact'|'dat
 }
 
 function recordTimeRange(plan:PagedJoinPlan,id:string,format:'iso'|'compact'|'datetime'){
-  const value=plan.conditions.get(id),declaration=plan.page.filters?.find(filter=>filter.id===id);
+  const value = plan.conditions.get(id);
+  const declaration = plan.page.filters?.find(filter => filter.id === id);
   if(!value){if(declaration?.type==='timeRange'&&declaration.required)throw rowFailure('必需的审批期间尚未就绪');return;}
   if(value.type!=='timeRange'||declaration?.type!=='timeRange')throw rowFailure('审批期间必须是时间范围');
   if(validateCalendarTimeRange(value,declaration.precision??'date').length||timeFilterBoundaryError(declaration,value,plan.now??new Date()))throw rowFailure('审批期间范围无效');

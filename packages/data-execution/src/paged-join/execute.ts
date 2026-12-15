@@ -39,7 +39,8 @@ async function executeSelectedJoin(plan:PagedJoinPlan,run:(id:string,query?:Effe
   state.accept(plan.selection!,selected,keys);
   const members=state.members;
   if (keys.length) await Promise.all([...plan.members.keys()].filter(id => id !== plan.selection).map(async id => {
-    const query = memberQuery(plan, id), member = plan.source.source.members[id];
+    const query = memberQuery(plan, id);
+    const member = plan.source.source.members[id];
     const allowed = restrictKeys(query, member.key.queryField, keys);
     try {state.accept(id,memberRows(plan, id, allowed.length ? await run(id, query) : rawSnapshot([], 0), allowed),allowed);}
     catch(cause){signal?.throwIfAborted();state.fail(id,cause);}
@@ -65,7 +66,8 @@ async function executeCompleteJoin(plan:PagedJoinPlan,run:(id:string,query?:Effe
     const keys = [...domain.keys()];
     const members = new Map([[domainId, domain]]);
     if (keys.length) await Promise.all([...plan.members.keys()].filter(id => id !== domainId).map(async id => {
-      const query = memberQuery(plan, id), member = plan.source.source.members[id];
+      const query = memberQuery(plan, id);
+    const member = plan.source.source.members[id];
       const allowed = restrictKeys(query, member.key.queryField, keys);
       members.set(id, memberRows(plan, id, allowed.length ? await run(id, query) : rawSnapshot([], 0), allowed));
     }));

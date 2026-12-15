@@ -17,7 +17,9 @@ export function createPageDataExecutor(config: { gateway: RuntimeDataGateway;dis
     const page = seedPageParamFilters(resolved.resolvedPage, resolved.effectiveInputs);
     const output = structuredClone(resolved.document);
     for(const source of Object.values(output.dataSources))if(source.source.type==='query'&&(requiresQueryContext(source.source.query,page.filters)||hasPeriodQueryDefault(source.source.query,page)))delete source.source.initial;
-    const now=config.now??new Date(),displayInputs=structuredClone(config.displayInputs?.()),filterRevision=config.filterRevision?.()??0;
+    const now = config.now ?? new Date();
+    const displayInputs = structuredClone(config.displayInputs?.());
+    const filterRevision = config.filterRevision?.() ?? 0;
     const dates=await resolveFinalizationDates(page,config.gateway,now);
     const conditions=initialFilterValues(page.filters ?? [],now,displayInputs,filterRevision,dates);
     const {initialization,filtered}=prepareTableExecution(page,output,{declarations:page.filters??[],filters:conditions,displaySnapshot:displayInputs,filterRevision});

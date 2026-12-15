@@ -13,8 +13,12 @@ export function timeFill(operator: TimeFillOperator, rows: readonly DataRow[], c
   const month = operator.granularity === 'month';
   const parse = (value: unknown): number => {
     if (typeof value !== 'string') throw new ComputationError('补齐时间字段必须是规范日期字符串');
-    const pattern = operator.format === 'compact' ? (month ? /^(\d{4})(\d{2})$/ : /^(\d{4})(\d{2})(\d{2})$/)
-      : (month ? /^(\d{4})-(\d{2})$/ : /^(\d{4})-(\d{2})-(\d{2})$/);
+    let pattern: RegExp;
+    if (operator.format === 'compact') {
+      pattern = month ? /^(\d{4})(\d{2})$/ : /^(\d{4})(\d{2})(\d{2})$/;
+    } else {
+      pattern = month ? /^(\d{4})-(\d{2})$/ : /^(\d{4})-(\d{2})-(\d{2})$/;
+    }
     const parts = pattern.exec(value);
     if (!parts) throw new ComputationError('补齐时间字段格式不合法');
     const year = Number(parts[1]); const m = Number(parts[2]); const day = Number(parts[3] ?? 1);

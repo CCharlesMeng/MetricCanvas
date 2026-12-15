@@ -51,7 +51,8 @@ function selectionQuery(plan:PagedJoinPlan,pageIndex:number){
 
 export async function selectPage(plan:PagedJoinPlan,runner:QueryRunner,scope:string,signal?:AbortSignal){
   const run=(index:number)=>runPageQuery(plan,plan.selection!,selectionQuery(plan,index),runner,scope,signal);
-  let pageIndex=plan.view.pageIndex,snapshot=await run(pageIndex);
+  let pageIndex = plan.view.pageIndex;
+  let snapshot = await run(pageIndex);
   readyRows(snapshot);
   if(snapshot.status==='ready'||snapshot.status==='empty'){
     const total=snapshot.totalCount;
@@ -59,7 +60,8 @@ export async function selectPage(plan:PagedJoinPlan,runner:QueryRunner,scope:str
       pageIndex=Math.max(0,Math.ceil(total/plan.view.pageSize)-1);snapshot=await run(pageIndex);
     }
   }
-  const rows=readyRows(snapshot),total='totalCount' in snapshot?snapshot.totalCount:undefined;
+  const rows = readyRows(snapshot);
+  const total = 'totalCount' in snapshot ? snapshot.totalCount : undefined;
   if(total===undefined||!Number.isSafeInteger(total)||total<0||rows.length!==Math.min(plan.view.pageSize,Math.max(0,total-pageIndex*plan.view.pageSize)))throw rowFailure('当前页没有完整窗口或准确总数');
   validateRecordRows(rows,plan.members.get(plan.selection!)!.fields);
   return {rows,total,pageIndex};
@@ -70,7 +72,8 @@ async function fillMember(plan:PagedJoinPlan,id:string,keys:(string|number)[],wa
   if(!('batchSize' in pagination))throw rowFailure('查询分页缺少补列批次');
   const index=new Map<string|number,Row>();
   for(let offset=0;offset<keys.length;offset+=pagination.batchSize){
-    const query=memberQuery(plan,id),member=plan.source.source.members[id];
+    const query = memberQuery(plan, id);
+    const member = plan.source.source.members[id];
     const allowed=restrictKeys(query,member.key.queryField,keys.slice(offset,offset+pagination.batchSize));
     if(!allowed.length)continue;
     query.pagination={offset:0,limit:pagination.batchSize};
@@ -86,7 +89,8 @@ async function fillMember(plan:PagedJoinPlan,id:string,keys:(string|number)[],wa
 }
 
 export function selectedKeys(plan:PagedJoinPlan,rows:Row[]):(string|number)[]{
-  const member=plan.source.source.members[plan.selection!],field=plan.members.get(plan.selection!)!.fields[member.key.field];
+  const member = plan.source.source.members[plan.selection!];
+  const field = plan.members.get(plan.selection!)!.fields[member.key.field];
   if(!hasQueryFieldMapping(field))throw rowFailure('关联字段缺少查询映射');
   const keys=rows.map(row=>row[member.key.field]);
   if(keys.some(key=>!(typeof key==='number'&&Number.isFinite(key)||typeof key==='string'&&key.trim())))throw rowFailure('当前页存在无效关联键');
@@ -97,7 +101,8 @@ export function selectedKeys(plan:PagedJoinPlan,rows:Row[]):(string|number)[]{
 export async function executeQueryPagedJoin(plan:PagedJoinPlan,runner:QueryRunner,scope:string,signal?:AbortSignal,progress?:ScreenProgressSink):Promise<{snapshot:DataSnapshot;viewCorrection?:TableQueryView}>{
   signal?.throwIfAborted();
   if(!isPagedJoinQuery(plan.source.source)||!plan.selection)throw rowFailure('查询分页计划无效');
-  const selected=await selectPage(plan,runner,scope,signal),keys=selectedKeys(plan,selected.rows);
+  const selected = await selectPage(plan, runner, scope, signal);
+  const keys = selectedKeys(plan, selected.rows);
   const warnings:DataWarning[]=[];
   const rowKeys=selected.rows.map(row=>row[plan.source.source.members[plan.selection!].key.field] as string|number);
   const state=createJoinProgress(plan,{...selected,keys:rowKeys},progress && (update=>{signal?.throwIfAborted();enforcePageBudget(plan,update.snapshot.rows);progress(update);}));

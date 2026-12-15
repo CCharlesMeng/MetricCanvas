@@ -5,7 +5,9 @@ import { progressSnapshot, type ScreenProgress } from '../screen-progress';
 import { tableKeyUnions } from './table-key-union';
 
 function readyDependencyRows(snapshot: DataSnapshot | undefined, scalar: boolean): readonly Row[] | undefined {
-  const rows = snapshot?.status === 'ready' ? snapshot.rows : snapshot?.status === 'empty' ? [] : undefined;
+  let rows: readonly Row[] | undefined;
+  if (snapshot?.status === 'ready') rows = snapshot.rows;
+  else if (snapshot?.status === 'empty') rows = [];
   if (!rows) return;
   if (scalar && 'totalCount' in snapshot! && snapshot.totalCount !== undefined && snapshot.totalCount !== rows.length) return;
   return rows;

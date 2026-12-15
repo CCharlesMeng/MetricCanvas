@@ -18,7 +18,8 @@ export async function unionCandidates(page: Page, request: ColumnCandidatesRead,
     }
     const term = (request.candidateSearch ?? '').toLowerCase();
     const candidates = [...values.values()].filter(value => value.label.toLowerCase().includes(term)).sort((a, b) => candidateKey(a.value).localeCompare(candidateKey(b.value), 'en'));
-    const offset = request.offset ?? 0, limit = request.pageSize ?? 50;
+    const offset = request.offset ?? 0;
+    const limit = request.pageSize ?? 50;
     return { kind: 'values', candidates: candidates.slice(offset, offset + limit), totalCount: candidates.length };
   });
 }

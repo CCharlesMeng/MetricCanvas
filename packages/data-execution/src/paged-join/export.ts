@@ -13,7 +13,9 @@ import {mergeJoinWarnings,joinWarningSnapshot} from './warnings';
 export async function exportPagedJoin(plan: PagedJoinPlan, runner: QueryRunner, scope: string, signal?: AbortSignal, allowPartial = false, maxRows?: number): Promise<Awaited<ReturnType<typeof executePagedJoin>>> {
   if(plan.source.source.records&&plan.strategy!=='queryPage')return recordJoinReader(runner).read(plan,scope,signal,true,maxRows ?? DEFAULT_COMPLETE_READ_MAX_ROWS);
   if (!plan.selection) return executePagedJoin(plan, runner, scope, signal, true, undefined, maxRows);
-  const rows: Row[] = [], warnings:DataWarning[]=[], keys = new Set<unknown>();
+  const rows: Row[] = [];
+  const warnings: DataWarning[] = [];
+  const keys = new Set<unknown>();
   const canReturnPartial=plan.strategy!=='queryPage'&&partialAllowed(plan,allowPartial);
   let expected: number | undefined;
   function partial() {
