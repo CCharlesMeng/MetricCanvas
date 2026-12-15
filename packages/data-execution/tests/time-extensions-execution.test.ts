@@ -1,10 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi } from 'vitest';
-import type { DisplaySnapshot, Page } from '@metriccanvas/page/internal';
+import {
+  type DataRow,
+  type DisplayInputsSnapshot,
+  type DisplaySnapshot,
+  type Page,
+  type TimeFillOperator,
+  setRowCellFallbacks,
+  snapshotCellFallbacks,
+} from '@metriccanvas/page/internal';
 import { pageFilesById } from '../../../tools/scripts/page-files.mjs';
 import { fixtureDocument, fixtureValue } from './fixtures/required';
 import { parsePage } from '@metriccanvas/page';
-import { type DisplayInputsSnapshot } from '@metriccanvas/page/internal';
+import { applyComputation } from '../src/compute';
 import { createSourceProgram } from '../src/source-program/session';
 import { initialFilterValues } from '../src/query/filter-values';
 import { filterCandidatesRequest } from '../src/candidates/filter-candidates';
@@ -274,4 +282,58 @@ it('one-shot execution writes fresh mode rows and removes old unproved rows afte
     },
   }).execute(raw);
   expect('initial' in failed.dataSources.bound.source).toBe(false);
+});
+
+describe('timeFill calendar and group boundaries', (): void => {
+  const calendar: TimeFillOperator = {
+    op: 'timeFill',
+    timeField: 'day',
+    granularity: 'day',
+    format: 'iso',
+    range: { from: '2024-02-28', to: '2024-03-01' },
+    measures: ['amount'],
+  };
+
+  it('keeps typed group identity, first-seen order and fallback evidence only on source dates', (): void => {
+    const rows: DataRow[] = [
+      { day: '2024-02-29', group: 0, amount: null },
+      { day: '2024-02-28', group: '0', amount: 0 },
+    ];
+    const fallback = { amount: { raw: 'N/A', reason: 'TYPE_MISMATCH' } } as const;
+    setRowCellFallbacks(rows[0], fallback);
+    const result = applyComputation([{ ...calendar, groupBy: ['group'] }], rows);
+    expect(result).toEqual([
+      { day: '2024-02-28', group: 0, amount: null },
+      rows[0],
+      { day: '2024-03-01', group: 0, amount: null },
+      rows[1],
+      { day: '2024-02-29', group: '0', amount: null },
+      { day: '2024-03-01', group: '0', amount: null },
+    ]);
+    expect(result[1]).not.toBe(rows[0]);
+    expect(snapshotCellFallbacks(result)).toEqual({ cellFallbacks: { 1: fallback } });
+  });
+
+  it('rejects duplicate dates even outside the output range and checks dates before group keys', (): void => {
+    const op = { ...calendar, groupBy: ['group'] };
+    const earlier = { day: '2023-01-01', group: false };
+    expect((): DataRow[] => applyComputation([op], [earlier, earlier])).toThrow('重复分组期间');
+    expect((): DataRow[] => applyComputation([op], [{ day: '2023-02-29' }])).toThrow('非法日历日期');
+    expect((): DataRow[] => applyComputation([op], [{ day: '2024-02-29' }])).toThrow('分组键缺失');
+  });
+
+  it('checks inclusive period and expanded row limits before allocating the output', (): void => {
+    const op: TimeFillOperator = {
+      ...calendar,
+      granularity: 'month',
+      range: { from: '2000-01', to: '2304-12' },
+    };
+    expect(applyComputation([op], [])).toHaveLength(3660);
+    const longer = { ...op, range: { from: '2000-01', to: '2305-01' } };
+    expect((): DataRow[] => applyComputation([longer], [])).toThrow('3660期');
+    const rows = Array.from({ length: 28 }, (_, group): DataRow => ({ day: '2000-01', group }));
+    expect((): DataRow[] => applyComputation([{ ...op, groupBy: ['group'] }], rows)).toThrow(
+      '100000行',
+    );
+  });
 });

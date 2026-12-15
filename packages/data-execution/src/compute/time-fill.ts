@@ -1,6 +1,6 @@
 import { copyRowFallbacks } from '@metriccanvas/page/internal';
 import type { DataRow, TimeFillOperator } from '@metriccanvas/page/internal';
-import { ComputationError } from './join-aggregate';
+import { ComputationError } from './error';
 
 export interface ComputationContext {
   /** 同一页面会话的日历锚点，不在算子中读取时钟。 */
@@ -9,53 +9,66 @@ export interface ComputationContext {
   ranges: ReadonlyMap<string, { from: string; to: string }>;
 }
 
-export function timeFill(
-  operator: TimeFillOperator,
-  rows: readonly DataRow[],
-  context?: ComputationContext,
-): DataRow[] {
+interface PeriodGroup {
+  keys: DataRow;
+  periods: Map<number, DataRow>;
+}
+
+function periodIndex(operator: TimeFillOperator, value: unknown): number {
   const month = operator.granularity === 'month';
-  const parse = (value: unknown): number => {
-    if (typeof value !== 'string') {
-      throw new ComputationError('补齐时间字段必须是规范日期字符串');
-    }
-    let pattern: RegExp;
-    if (operator.format === 'compact') {
-      pattern = month ? /^(\d{4})(\d{2})$/ : /^(\d{4})(\d{2})(\d{2})$/;
-    } else {
-      pattern = month ? /^(\d{4})-(\d{2})$/ : /^(\d{4})-(\d{2})-(\d{2})$/;
-    }
-    const parts = pattern.exec(value);
-    if (!parts) {
-      throw new ComputationError('补齐时间字段格式不合法');
-    }
-    const year = Number(parts[1]);
-    const m = Number(parts[2]);
-    const day = Number(parts[3] ?? 1);
-    const date = new Date(0);
-    date.setUTCFullYear(year, m - 1, day);
-    date.setUTCHours(0, 0, 0, 0);
-    if (
-      year < 1 ||
-      date.getUTCFullYear() !== year ||
-      date.getUTCMonth() !== m - 1 ||
-      date.getUTCDate() !== day
-    ) {
-      throw new ComputationError('补齐时间字段包含非法日历日期');
-    }
-    return month ? year * 12 + m - 1 : date.getTime() / 86400000;
-  };
-  const format = (index: number): string => {
-    const date = month ? undefined : new Date(index * 86400000);
-    const year = date ? date.getUTCFullYear() : Math.floor(index / 12);
-    const m = date ? date.getUTCMonth() + 1 : (index % 12) + 1;
-    const separator = operator.format === 'iso' ? '-' : '';
-    const parts = [String(year).padStart(4, '0'), String(m).padStart(2, '0')];
-    if (date) {
-      parts.push(String(date.getUTCDate()).padStart(2, '0'));
-    }
-    return parts.join(separator);
-  };
+
+  if (typeof value !== 'string') {
+    throw new ComputationError('补齐时间字段必须是规范日期字符串');
+  }
+  let pattern: RegExp;
+  if (operator.format === 'compact') {
+    pattern = month
+      ? /^(?<year>\d{4})(?<month>\d{2})$/
+      : /^(?<year>\d{4})(?<month>\d{2})(?<day>\d{2})$/;
+  } else {
+    pattern = month
+      ? /^(?<year>\d{4})-(?<month>\d{2})$/
+      : /^(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})$/;
+  }
+  const parts = pattern.exec(value)?.groups;
+  if (!parts) {
+    throw new ComputationError('补齐时间字段格式不合法');
+  }
+  const year = Number(parts.year);
+  const monthNumber = Number(parts.month);
+  const day = Number(parts.day ?? 1);
+  const date = new Date(0);
+  date.setUTCFullYear(year, monthNumber - 1, day);
+  date.setUTCHours(0, 0, 0, 0);
+  if (
+    year < 1 ||
+    date.getUTCFullYear() !== year ||
+    date.getUTCMonth() !== monthNumber - 1 ||
+    date.getUTCDate() !== day
+  ) {
+    throw new ComputationError('补齐时间字段包含非法日历日期');
+  }
+  return month ? year * 12 + monthNumber - 1 : date.getTime() / 86400000;
+}
+
+function formatPeriod(index: number, operator: TimeFillOperator): string {
+  const month = operator.granularity === 'month';
+  const date = month ? undefined : new Date(index * 86400000);
+  const year = date ? date.getUTCFullYear() : Math.floor(index / 12);
+  const monthNumber = date ? date.getUTCMonth() + 1 : (index % 12) + 1;
+  const separator = operator.format === 'iso' ? '-' : '';
+  const parts = [String(year).padStart(4, '0'), String(monthNumber).padStart(2, '0')];
+  if (date) {
+    parts.push(String(date.getUTCDate()).padStart(2, '0'));
+  }
+  return parts.join(separator);
+}
+
+function periodBounds(
+  operator: TimeFillOperator,
+  context?: ComputationContext,
+): { from: number; to: number } {
+  const month = operator.granularity === 'month';
   let from: number;
   let to: number;
   if ('currentYearOffset' in operator.range) {
@@ -66,9 +79,11 @@ export function timeFill(
     if (!Number.isInteger(year) || year < 1 || year > 9999) {
       throw new ComputationError('补齐日历锚点不合法');
     }
-    const sep = operator.format === 'iso' ? '-' : '';
-    from = parse(`${year}${sep}01${month ? '' : sep + '01'}`);
-    to = parse(`${year}${sep}12${month ? '' : sep + '31'}`);
+    const separator = operator.format === 'iso' ? '-' : '';
+    const start = month ? [year, '01'] : [year, '01', '01'];
+    const end = month ? [year, '12'] : [year, '12', '31'];
+    from = periodIndex(operator, start.join(separator));
+    to = periodIndex(operator, end.join(separator));
   } else if ('filter' in operator.range) {
     const range = context?.ranges.get(operator.range.filter);
     if (!range) {
@@ -76,22 +91,29 @@ export function timeFill(
     }
     const adapt = (value: string): string =>
       (month ? value.slice(0, 7) : value).replaceAll('-', operator.format === 'iso' ? '-' : '');
-    from = parse(adapt(range.from));
-    to = parse(adapt(range.to));
+    from = periodIndex(operator, adapt(range.from));
+    to = periodIndex(operator, adapt(range.to));
   } else {
-    from = parse(operator.range.from);
-    to = parse(operator.range.to);
+    from = periodIndex(operator, operator.range.from);
+    to = periodIndex(operator, operator.range.to);
   }
   if (from > to || to - from >= 3660) {
     throw new ComputationError('补齐范围必须有序且不超过3660期');
   }
+  return { from, to };
+}
+
+function groupPeriods(
+  operator: TimeFillOperator,
+  rows: readonly DataRow[],
+): Map<string, PeriodGroup> {
   const groupFields = operator.groupBy ?? [];
-  const groups = new Map<string, { keys: DataRow; periods: Map<number, DataRow> }>();
+  const groups = new Map<string, PeriodGroup>();
   if (!groupFields.length) {
     groups.set('[]', { keys: {}, periods: new Map() });
   }
   for (const row of rows) {
-    const index = parse(row[operator.timeField]);
+    const index = periodIndex(operator, row[operator.timeField]);
     const values = groupFields.map((field): string | number | boolean => {
       const value = row[field];
       if (
@@ -105,7 +127,9 @@ export function timeFill(
     });
     const id = JSON.stringify(values);
     const group = groups.get(id) ?? {
-      keys: Object.fromEntries(groupFields.map((field, i) => [field, values[i]])),
+      keys: Object.fromEntries(
+        groupFields.map((field, i): [string, string | number | boolean] => [field, values[i]]),
+      ),
       periods: new Map<number, DataRow>(),
     };
     if (group.periods.has(index)) {
@@ -114,22 +138,32 @@ export function timeFill(
     group.periods.set(index, row);
     groups.set(id, group);
   }
+  return groups;
+}
+
+export function timeFill(
+  operator: TimeFillOperator,
+  rows: readonly DataRow[],
+  context?: ComputationContext,
+): DataRow[] {
+  const { from, to } = periodBounds(operator, context);
+  const groups = groupPeriods(operator, rows);
   if (groups.size * (to - from + 1) > 100000) {
     throw new ComputationError('补齐结果超过100000行');
   }
   const blank = Object.fromEntries(
     [...new Set([...operator.measures, ...rows.flatMap((row): string[] => Object.keys(row))])].map(
-      (field) => [field, null],
+      (field): [string, null] => [field, null],
     ),
   );
-  return [...groups.values()].flatMap((group) =>
-    Array.from({ length: to - from + 1 }, (_, offset) => {
+  return [...groups.values()].flatMap((group): DataRow[] =>
+    Array.from({ length: to - from + 1 }, (_, offset): DataRow => {
       const index = from + offset;
       const source = group.periods.get(index) ?? blank;
       return copyRowFallbacks(source, {
         ...source,
         ...group.keys,
-        [operator.timeField]: format(index),
+        [operator.timeField]: formatPeriod(index, operator),
       });
     }),
   );

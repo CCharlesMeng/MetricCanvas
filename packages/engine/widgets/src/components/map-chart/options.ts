@@ -4,7 +4,7 @@ import {
   type MapChartProps,
   type Row,
 } from '@metriccanvas/page/internal';
-import type { EChartsOption } from 'echarts';
+import type { EChartsOption, GeoComponentOption, ScatterSeriesOption } from 'echarts';
 import { formatChartNumber, formatterValue } from '../../shared/charts/chart-option';
 import type { ColorList } from '../../shared/charts/chart-palette';
 import type { MainDataSlots, ResolvedField } from '../../shared/component-data';
@@ -74,17 +74,26 @@ export interface MapViewport {
   zoom: number;
 }
 
-function geoLayout(projection?: MapProjectionRect) {
+function geoLayout(
+  projection?: MapProjectionRect,
+): { layoutCenter: [string, string]; layoutSize: number } | undefined {
   if (!(projection && projection.width > 0 && projection.height > 0)) {
-    return;
+    return undefined;
   }
   return {
     layoutCenter: [
       `${projection.x + projection.width / 2}px`,
       `${projection.y + projection.height / 2}px`,
-    ] as [string, string],
+    ],
     layoutSize: projection.width,
   };
+}
+
+interface MapPointDatum {
+  name: string;
+  value: Array<number | null>;
+  label?: { show: false };
+  emphasis?: { label: { show: false } };
 }
 
 /**
@@ -114,11 +123,7 @@ export function mapOption(
   const value = resolveComponentValue(props, data, props.emptyBehavior);
   const locations = geography ?? mapRows(rows, name.field, props);
   const pendingValue = mapValuePending(props, data);
-  const values = rows.map((row): number => finiteNumber(value.read(row)) ?? 0);
-  const rawMin = values.length > 0 ? Math.min(...values) : 0;
-  const rawMax = values.length > 0 ? Math.max(...values) : 0;
-  const lo = rawMin < rawMax ? rawMin : Math.min(0, rawMin);
-  const hi = rawMax > rawMin ? rawMax : Math.max(1, rawMax);
+  const { lo, hi } = mapValueExtent(rows, value);
   const regionalOverview = props.variant === 'regionalOverview';
   const inlinePin =
     regionalOverview && isIocOfficeLevel(organizationBinding(props)?.level)
@@ -131,8 +136,12 @@ export function mapOption(
   /* 散点持「双名」:坐标查询用映射后的底图区域名(centers 的键),
      而 name 用原始维度值——否则 8 个中文地区部经 nameMap 映射到底图区域后,
      标签与 tooltip 会显示英文底图名。 */
-  const scatterData = rows.flatMap((row) => {
-    const point = locations.placements.get(row)!.point;
+  const scatterData = rows.flatMap((row): MapPointDatum[] => {
+    const placement = locations.placements.get(row);
+    if (!placement) {
+      throw new TypeError('Missing map placement for a data row');
+    }
+    const point = placement.point;
     const cp = 'lngLat' in point ? point.lngLat : centers.get(point.feature);
     if (!cp) {
       return [];
@@ -166,20 +175,15 @@ export function mapOption(
   };
   const pointLabel = mapPointLabel(props, value, resolvedLocations, inlinePin, activeLocale);
   return {
-    tooltip: mapTooltip(data, props, name.field, value, resolvedLocations, activeLocale),
+    tooltip: mapTooltip(
+      data,
+      props,
+      { nameField: name.field, value },
+      resolvedLocations,
+      activeLocale,
+    ),
     // geo 组件承载底图(散点叠加需要 geo 坐标系),map 系列经 geoIndex 挂靠其上
-    geo: {
-      map: props.map,
-      roam: true,
-      ...geoLayout(projection),
-      label: { show: false },
-      itemStyle: { borderColor: '#d4d4d8', areaColor: '#fafafa' },
-      emphasis: {
-        label: { show: true },
-        itemStyle: { areaColor: '#dbeafe' },
-      },
-      select: { disabled: true },
-    },
+    geo: mapGeo(props.map, projection),
     visualMap: buildMapVisualMap(pieces, scale, lo, hi),
     series: [
       {
@@ -193,39 +197,78 @@ export function mapOption(
             {
               type: props.scatter === 'effect' ? ('effectScatter' as const) : ('scatter' as const),
               coordinateSystem: 'geo' as const,
-              encode: { tooltip: [2] }, // [longitude, latitude, metric]
+              // [longitude, latitude, metric]
+              encode: { tooltip: [2] },
               ...mapScatterSymbol(regionalOverview, regionalPinUrl, inlinePin),
-              label: regionalOverview
-                ? {
-                    show: true,
-                    ...pointLabel,
-                    position: inlinePin ? ('inside' as const) : ('top' as const),
-                    distance: 2,
-                    padding: [2, 8],
-                    color: '#191919',
-                    fontSize: 12,
-                    lineHeight: 18,
-                    backgroundColor: '#fff',
-                    borderColor: 'rgba(97, 119, 228, 0.35)',
-                    borderWidth: 1,
-                    borderRadius: 11,
-                  }
-                : { show: !compact, ...pointLabel, position: 'top' as const },
-              emphasis: regionalOverview
-                ? {
-                    scale: 1.12,
-                    label: {
-                      show: true,
-                      backgroundColor: '#eef3ff',
-                      borderColor: '#6177e4',
-                    },
-                  }
-                : undefined,
+              ...scatterLabels(pointLabel, regionalOverview, compact, inlinePin),
               data: scatterData,
             },
           ]
         : []),
     ],
+  };
+}
+
+function mapValueExtent(
+  rows: readonly Row[],
+  value: ResolvedComponentValue,
+): { lo: number; hi: number } {
+  const values = rows.map((row): number => finiteNumber(value.read(row)) ?? 0);
+  const rawMin = values.length > 0 ? Math.min(...values) : 0;
+  const rawMax = values.length > 0 ? Math.max(...values) : 0;
+  const lo = rawMin < rawMax ? rawMin : Math.min(0, rawMin);
+  const hi = rawMax > rawMin ? rawMax : Math.max(1, rawMax);
+  return { lo, hi };
+}
+
+function mapGeo(map: MapChartProps['map'], projection?: MapProjectionRect): GeoComponentOption {
+  return {
+    map,
+    roam: true,
+    ...geoLayout(projection),
+    label: { show: false },
+    itemStyle: { borderColor: '#d4d4d8', areaColor: '#fafafa' },
+    emphasis: {
+      label: { show: true },
+      itemStyle: { areaColor: '#dbeafe' },
+    },
+    select: { disabled: true },
+  };
+}
+
+function scatterLabels(
+  pointLabel: ReturnType<typeof mapPointLabel>,
+  regionalOverview: boolean,
+  compact: boolean,
+  inlinePin?: string,
+): Pick<ScatterSeriesOption, 'label' | 'emphasis'> {
+  return {
+    label: regionalOverview
+      ? {
+          show: true,
+          ...pointLabel,
+          position: inlinePin ? 'inside' : 'top',
+          distance: 2,
+          padding: [2, 8],
+          color: '#191919',
+          fontSize: 12,
+          lineHeight: 18,
+          backgroundColor: '#fff',
+          borderColor: 'rgba(97, 119, 228, 0.35)',
+          borderWidth: 1,
+          borderRadius: 11,
+        }
+      : { show: !compact, ...pointLabel, position: 'top' },
+    emphasis: regionalOverview
+      ? {
+          scale: 1.12,
+          label: {
+            show: true,
+            backgroundColor: '#eef3ff',
+            borderColor: '#6177e4',
+          },
+        }
+      : undefined,
   };
 }
 
@@ -237,7 +280,11 @@ function mapValuePending(props: MapChartProps, data: MainDataSlots): boolean {
   );
 }
 
-function mapScatterSymbol(regionalOverview: boolean, pinUrl?: string, inlinePin?: string) {
+function mapScatterSymbol(
+  regionalOverview: boolean,
+  pinUrl?: string,
+  inlinePin?: string,
+): Pick<ScatterSeriesOption, 'symbol' | 'symbolSize' | 'symbolOffset' | 'itemStyle'> {
   if (!regionalOverview) {
     return { symbolSize: 10, itemStyle: { color: '#f59e0b' } };
   }
@@ -259,7 +306,7 @@ function mapPointLabel(
   locations: ReturnType<typeof mapRows>,
   inlinePin?: string,
   locale?: string,
-) {
+): Pick<NonNullable<ScatterSeriesOption['label']>, 'formatter' | 'rich'> {
   const showValue = props.pointLabel === 'nameAndValue';
   if (!showValue && !inlinePin && !locations.displayNames.size) {
     return { formatter: '{b}' };
@@ -326,8 +373,7 @@ function mapDisplayName(
 function mapTooltip(
   data: MainDataSlots,
   props: MapChartProps,
-  nameField: string,
-  value: ResolvedComponentValue,
+  { nameField, value }: { nameField: string; value: ResolvedComponentValue },
   locations: ReturnType<typeof mapRows>,
   locale?: string,
 ): EChartsOption['tooltip'] {
@@ -346,10 +392,12 @@ function mapTooltip(
       },
     };
   }
-  const fields: MapTooltipField[] = (props.tooltipFields ?? []).map((entry) => ({
-    ...resolveComponentValue(entry, data, props.emptyBehavior),
-    label: entry.label,
-  }));
+  const fields: MapTooltipField[] = (props.tooltipFields ?? []).map(
+    (entry): MapTooltipField => ({
+      ...resolveComponentValue(entry, data, props.emptyBehavior),
+      label: entry.label,
+    }),
+  );
   if (!fields.length && !locations.displayNames.size) {
     return {
       trigger: 'item',
@@ -424,15 +472,16 @@ function mapSeriesRows(
   props: MapChartProps,
   field: string,
   read: (row: Row) => Parameters<typeof finiteNumber>[0],
-) {
+): Array<{ name: string; value: number }> {
   if (!locations.shared) {
-    return rows.map((row) => ({
+    return rows.map((row): { name: string; value: number } => ({
       name: geoRegionName(row, field, props.nameMap),
       value: finiteNumber(read(row)) ?? 0,
     }));
   }
-  return Array.from(locations.areas).flatMap(([name, row]) =>
-    row ? [{ name, value: finiteNumber(read(row)) ?? 0 }] : [],
+  return Array.from(locations.areas).flatMap(
+    ([name, row]): Array<{ name: string; value: number }> =>
+      row ? [{ name, value: finiteNumber(read(row)) ?? 0 }] : [],
   );
 }
 

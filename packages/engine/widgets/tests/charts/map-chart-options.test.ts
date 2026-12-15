@@ -73,6 +73,33 @@ describe('mapOption', (): void => {
     expect(option.visualMap.max).toBe(10);
   });
 
+  it.each([
+    [-5, -5, 1],
+    [0, 0, 1],
+    [0.25, 0, 1],
+    [6, 0, 6],
+  ] as const)('单值 %s 保留色阶锚点，缺失散点坐标不丢底图指标', (rate, min, max): void => {
+    const rows = [{ region: '上海', rate }];
+    const option = mapOption(
+      { main: { ...data.main, snapshot: { status: 'ready', rows } } },
+      { map: 'china', nameField: 'region', valueField: 'rate', scatter: 'point' },
+      new Map(),
+    );
+    expect(option.visualMap).toMatchObject({ min, max });
+    expect(option.series).toMatchObject([
+      { type: 'map', data: [{ name: '上海', value: rate }] },
+      { type: 'scatter', data: [] },
+    ]);
+  });
+
+  it('rejects placements from a different row snapshot', (): void => {
+    const props = { map: 'china', nameField: 'region', valueField: 'rate' } as const;
+    const stale = mapRows([{ region: '上海', rate: 4.24 }], 'region', props);
+    expect((): ReturnType<typeof mapOption> =>
+      mapOption(data, props, new Map(), undefined, false, undefined, undefined, stale),
+    ).toThrow(TypeError);
+  });
+
   it('空数据使用有限的默认色阶区间', (): void => {
     const option = mapOption(
       {

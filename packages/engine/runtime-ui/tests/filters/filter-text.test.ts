@@ -11,6 +11,7 @@ import {
   initializePageParams,
   resolvePageParams,
   type FilterValues,
+  type FilterValue,
 } from '../../../runtime/src';
 import { filterText, filterTextPage } from '../../src/filter-text';
 import { headerPeriod } from '../../src/report-date-header';
@@ -158,4 +159,36 @@ it('projects only selected dimensions and nonempty searches into visible text', 
   expect(filterText(reference, new Map([['region', { type: 'search', query: '杭州' }]]))).toBe(
     '杭州',
   );
+});
+
+it('compares formatted bounds and preserves the locale separator for distinct values', (): void => {
+  const reference = { filter: 'n', format: 'number-1' } as const;
+  const text = (to: number): string =>
+    filterText(
+      reference,
+      new Map([['n', { type: 'numberRange', from: 1.21, to }]]),
+      [],
+      'en-US',
+    );
+  expect(text(1.24)).toBe('1.2');
+  expect(text(2.31)).toBe('1.2 to 2.3');
+});
+
+it('uses the applied currency scale before formatting ordinary numeric bounds', (): void => {
+  const values: FilterValues = new Map<string, FilterValue>([
+    ['amount', { type: 'numberRange', from: 0, to: 20000 }],
+    ['currency', { type: 'dimension', dimension: 'currency', values: ['CNY'] }],
+  ]);
+  expect(
+    filterText({ filter: 'amount', format: 'number-1' }, values, [
+      {
+        id: 'amount',
+        type: 'numberRange',
+        units: {
+          filterId: 'currency',
+          cases: { CNY: { label: '万元', scale: 10000, currency: 'CNY' } },
+        },
+      },
+    ]),
+  ).toBe('0～2万元');
 });

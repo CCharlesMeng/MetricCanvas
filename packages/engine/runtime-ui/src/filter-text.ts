@@ -8,9 +8,11 @@ import {
   projectFieldSelections,
   type FilterTextValueReference,
   type FilterTextValueUsage,
+  type IocHeaderDeclaration,
+  type DisplayInputsSnapshot,
   type Page,
 } from '@metriccanvas/page/internal';
-import type { FilterValues } from '../../runtime/src';
+import type { FilterValues, NumberRangeFilterValue } from '../../runtime/src';
 import { DEFAULT_NULL_TEXT, formatValue } from '../../widgets/src/internal';
 
 /** 同一文本投影供页面呈现与导出捕获使用，读取已应用状态而非输入草稿。 */
@@ -61,36 +63,43 @@ export function filterText(
       if (declaration?.type === 'numberRange' && declaration.units) {
         return appliedAmountRange(declaration, value, values, locale);
       }
-      const from =
-        value.from === undefined
-          ? undefined
-          : formatValue(value.from, reference.format, DEFAULT_NULL_TEXT, { locale });
-      const to =
-        value.to === undefined
-          ? undefined
-          : formatValue(value.to, reference.format, DEFAULT_NULL_TEXT, { locale });
-      if (from === undefined) {
-        return to === undefined ? DEFAULT_NULL_TEXT : `≤ ${to}`;
-      }
-      if (to === undefined) {
-        return `≥ ${from}`;
-      }
-      return from === to ? from : `${from}${ui.rangeTo}${to}`;
+      return numericRangeText(value, reference.format, ui.rangeTo, locale);
     }
   }
 }
 
+function numericRangeText(
+  value: NumberRangeFilterValue,
+  format: FilterTextValueReference['format'],
+  separator: string,
+  locale?: string,
+): string {
+  const bound = (endpoint: number | undefined): string | undefined =>
+    endpoint === undefined
+      ? undefined
+      : formatValue(endpoint, format, DEFAULT_NULL_TEXT, { locale });
+  const from = bound(value.from);
+  const to = bound(value.to);
+  if (from === undefined) {
+    return to === undefined ? DEFAULT_NULL_TEXT : `≤ ${to}`;
+  }
+  if (to === undefined) {
+    return `≥ ${from}`;
+  }
+  return from === to ? from : `${from}${separator}${to}`;
+}
+
 export function periodFactPage(
   page: Page,
-  snapshot: import('@metriccanvas/page/internal').DisplayInputsSnapshot | undefined,
+  snapshot: DisplayInputsSnapshot | undefined,
   revision: number,
   locale?: string,
 ): Page {
-  return mapIocHeader(page, (header) => {
+  return mapIocHeader(page, (header): IocHeaderDeclaration => {
     if (!header.identity?.facts) {
       return header;
     }
-    const facts = header.identity.facts.map((fact) =>
+    const facts = header.identity.facts.map((fact): typeof fact =>
       typeof fact.value === 'object' && 'fact' in fact.value
         ? {
             ...fact,

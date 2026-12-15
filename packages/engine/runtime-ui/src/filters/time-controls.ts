@@ -1,6 +1,7 @@
 import {
   periodFact,
   calendarEndpoint,
+  formatPeriodFact,
   type FilterDeclaration,
   type DisplayInputsSnapshot,
   type TimeRangeValue,
@@ -17,6 +18,11 @@ export interface TimeControlContext {
   periodModes?: ReadonlyMap<string, PeriodMode>;
   finalizationDates?: ReadonlyMap<string, string>;
 }
+
+function noSelectablePeriod(min?: string, max?: string): boolean {
+  return !!max && !!min && calendarEndpoint(max, true) < calendarEndpoint(min);
+}
+
 /** Display limits are projections of trusted inputs, never copied into Page metadata. */
 export function timeControlLimits(
   filter: FilterDeclaration,
@@ -29,11 +35,7 @@ export function timeControlLimits(
     max: filter.max,
     blockedRanges: filter.blockedRanges ?? [],
   };
-  if (
-    result.max &&
-    filter.min &&
-    calendarEndpoint(result.max, true) < calendarEndpoint(filter.min)
-  ) {
+  if (noSelectablePeriod(filter.min, result.max)) {
     return { ...result, reason: NO_SELECTABLE_PERIOD };
   }
   if (!filter.availability) {
@@ -41,9 +43,12 @@ export function timeControlLimits(
   }
   const fact = periodFact(context.snapshot, filter.availability.fact, context.revision);
   if (fact.status !== 'ready') {
-    const reason =
-      ({ loading: '等待期间事实', empty: '暂无期间数据' } as Record<string, string>)[fact.status] ??
-      '期间事实不可用';
+    const reason = formatPeriodFact(
+      context.snapshot,
+      filter.availability.fact,
+      filter.availability.max,
+      context.revision,
+    );
     return { ...result, reason };
   }
   const maximum = fact[filter.availability.max];
@@ -56,11 +61,7 @@ export function timeControlLimits(
   if (filter.availability.blockMissing) {
     result.blockedRanges = [...result.blockedRanges, ...(fact.missingRanges ?? [])];
   }
-  if (
-    result.max &&
-    filter.min &&
-    calendarEndpoint(result.max, true) < calendarEndpoint(filter.min)
-  ) {
+  if (noSelectablePeriod(filter.min, result.max)) {
     result.reason = NO_SELECTABLE_PERIOD;
   }
   return result;

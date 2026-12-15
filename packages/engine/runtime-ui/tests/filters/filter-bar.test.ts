@@ -74,6 +74,7 @@ describe('time controls with asynchronous availability', (): void => {
     ['empty', '暂无期间数据'],
     ['loading', '等待期间事实'],
     ['unavailable', '期间事实不可用'],
+    ['error', '期间事实不可用'],
   ] as const)(
     'distinguishes %s availability without erasing declared limits',
     (status, reason): void => {
@@ -107,6 +108,25 @@ describe('time controls with asynchronous availability', (): void => {
       '日期约束没有可选期间',
     );
     expect(filter.blockedRanges).toHaveLength(1);
+  });
+
+  it('treats a month maximum as inclusive and prioritizes impossible declared limits', (): void => {
+    const declared = { ...filter, min: '2024-02-29', max: '2024-02' };
+    const waiting = context({ status: 'loading' });
+    expect(timeControlLimits(declared, waiting).reason).toBe('等待期间事实');
+    expect(timeControlLimits({ ...declared, min: '2024-03-01' }, waiting).reason).toBe(
+      '日期约束没有可选期间',
+    );
+    const current = context({
+      status: 'ready',
+      granularity: 'date',
+      latest: '2024-03-05',
+      latestComplete: '2024-02-29',
+    });
+    expect(timeControlLimits(declared, current)).toEqual({
+      max: '2024-02',
+      blockedRanges: declared.blockedRanges,
+    });
   });
 
   it('projects pending modes only and resolves a user choice against the finalized month', (): void => {
