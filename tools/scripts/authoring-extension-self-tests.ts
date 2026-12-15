@@ -2,11 +2,48 @@ import sample from '../../metriccanvas-authoring/core/page/association-sample.js
 import { rawSha256 } from './authoring-analysis-adapter';
 import { runAnalysisOperation } from './authoring-analysis-program';
 
+type Sample = typeof sample;
+type SampleRecord = Sample['context'] & Pick<Sample, 'request' | 'source' | 'resultRef'> & {
+  status: 'ready';
+  rows: Array<{ 成交额: number }>;
+  returnedCount: number;
+  totalCount: number;
+  capturedAt: string;
+};
+
+interface SampleInput {
+  documentJson: string;
+  baseline: { source: string; documentSha256: string };
+  context: Sample['context'];
+  resultRecords: Record<string, SampleRecord>;
+}
+
+type AnalyzeInput = SampleInput & Pick<Sample, 'links' | 'requirements'> & {
+  dataRequests: Sample['request'][];
+};
+type RebindInput = SampleInput & Pick<Sample, 'resultRef' | 'fieldMap'> & {
+  report: Exclude<ReturnType<typeof runAnalysisOperation>, { status: 'error' }>['data'];
+  sourceId: string;
+  baselineScope: {
+    groupBy: never[];
+    time: null;
+    provenance: { documentSha256: string; sourceId: string; reference: string };
+  };
+};
+
+type AssociationVector = (
+  | { operation: 'page.analyze'; input: AnalyzeInput }
+  | { operation: 'page.rebind'; input: RebindInput }
+) & (
+  | { expectedStatus: 'ok'; expectedDiagnostic?: never }
+  | { expectedStatus: 'error'; expectedDiagnostic: string }
+);
+
 /** Fixed business vectors; only current release byte/Schema identities are prepared at build time. */
-export function extensionSelfTests() {
+export function extensionSelfTests(): AssociationVector[] {
   const documentJson = `${JSON.stringify(sample.document, null, 2)}\n`;
   const baseline = { documentSha256: rawSha256(documentJson), source: 'file' };
-  const record = {
+  const record: SampleRecord = {
     resultRef: sample.resultRef,
     status: 'ready',
     ...sample.context,

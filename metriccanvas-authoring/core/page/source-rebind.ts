@@ -68,12 +68,9 @@ function sourceIssues(before: Json | undefined, record: Json | undefined): Analy
   const queries = [before.source.query, record.source.source.query].filter(Boolean);
   if (
     queries.some(
-      (query) =>
+      (query): boolean =>
         query.language !== 'dqe' ||
-        query.queryModes ||
-        query.timeModes ||
-        query.periodComparison ||
-        query.periodPolicy,
+        Boolean(query.queryModes || query.timeModes || query.periodComparison || query.periodPolicy),
     )
   ) {
     return [

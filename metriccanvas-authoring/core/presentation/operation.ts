@@ -1,8 +1,15 @@
-import { parsePage } from '../../../packages/page/src/index';
+import { parsePage, type TypedError } from '../../../packages/page/src/index';
 import { evaluationContextIssue, type TemporalEvaluation } from '../page/evaluation-context';
 import { inspectAuthoringPresentation } from './audit';
 
-export function runPresentationOperation(input: Record<string, unknown>) {
+type Inspection = ReturnType<typeof inspectAuthoringPresentation>;
+type InputIssue = NonNullable<ReturnType<typeof evaluationContextIssue>>;
+type PresentationResult =
+  | { status: 'error'; data: Record<string, never>; diagnostics: InputIssue[] }
+  | { status: 'error'; data: Record<string, never>; diagnostics: TypedError[] }
+  | { status: 'partial' | 'ok'; data: Inspection; diagnostics: Inspection['findings'] };
+
+export function runPresentationOperation(input: Record<string, unknown>): PresentationResult {
   if (!validRequest(input)) {
     return {
       status: 'error' as const,

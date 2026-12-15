@@ -2,7 +2,9 @@ import { checkTemporalEvaluation } from '../../metriccanvas-authoring/core/page/
 import { analysisInputIssues } from '../../metriccanvas-authoring/core/page/extension-input';
 import { invokeAnalysisOperation } from './authoring-analysis-adapter';
 
-export function runAnalysisOperation(operation: string, input: unknown) {
+type AnalysisReceipt = ReturnType<typeof invokeAnalysisOperation | typeof checkTemporalEvaluation>;
+
+export function runAnalysisOperation(operation: string, input: unknown): AnalysisReceipt {
   if (input && typeof input === 'object' && 'evaluation' in input) {
     const checked = checkTemporalEvaluation(input.evaluation);
     if (checked.status === 'error') {

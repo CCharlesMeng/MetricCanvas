@@ -8,6 +8,8 @@ import { canonicalizeJson } from '../../packages/page/src/canonical-json';
 import {
   issue,
   type AnalysisInput,
+  type AnalysisIssue,
+  type AnalysisReport,
   type Json,
 } from '../../metriccanvas-authoring/core/page/analysis-types';
 
@@ -104,7 +106,12 @@ export function prepareAnalysisInput(input: Json): { value?: AnalysisInput; issu
   };
 }
 
-export function invokeAnalysisOperation(operation: string, input: Json) {
+type AnalysisResult =
+  | { status: 'error'; data: Record<string, never>; diagnostics: Json[] | AnalysisIssue[] }
+  | { status: 'error' | 'ok'; data: ReturnType<typeof rebindPageSource>; diagnostics: Json[] }
+  | { status: 'error' | 'partial' | 'ok'; data: AnalysisReport; diagnostics: Json[] };
+
+export function invokeAnalysisOperation(operation: string, input: Json): AnalysisResult {
   const prepared = prepareAnalysisInput(input);
   if (!prepared.value) {
     return { status: 'error', data: {}, diagnostics: prepared.issues };

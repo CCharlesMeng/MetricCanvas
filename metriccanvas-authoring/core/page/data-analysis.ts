@@ -1,4 +1,4 @@
-import { useFieldContract, type scanPageData } from './data-scan';
+import { useFieldContract, type DataUse, type scanPageData } from './data-scan';
 type Json = Record<string, any>;
 export interface DocumentBlock {
   id: string;
@@ -31,6 +31,18 @@ export function findBlocks(
   };
 }
 
+interface DraftEntry {
+  use: DataUse;
+  fieldContract: Json | null;
+  matching: 'unresolved';
+  execution: 'not-run';
+  evidence: never[];
+  candidates: Omit<DocumentBlock, 'text'>[];
+  omittedMatches: number;
+  conditions: unknown;
+  missing: string[];
+}
+
 export function draftDataAnalysis(
   scan: ReturnType<typeof scanPageData>,
   blocks: DocumentBlock[],
@@ -39,7 +51,7 @@ export function draftDataAnalysis(
   const gaps = new Map<string, Json>();
   const entries = scan.uses
     .filter((use): string | undefined => use.field)
-    .map((use) => {
+    .map((use): DraftEntry => {
       const field = useFieldContract(use, scan.sources);
       const terms = [use.field, field?.label, field?.queryField, use.label].filter(
         (s): s is string => typeof s === 'string',
@@ -58,7 +70,7 @@ export function draftDataAnalysis(
         matching: 'unresolved',
         execution: 'not-run',
         evidence: [],
-        candidates: candidates.blocks.map((b): { id: string; heading: string; from: number; to: number } => ({
+        candidates: candidates.blocks.map((b): Omit<DocumentBlock, 'text'> => ({
           id: b.id,
           heading: b.heading,
           from: b.from,

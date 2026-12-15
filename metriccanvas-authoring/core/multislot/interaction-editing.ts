@@ -225,7 +225,7 @@ function setTableLink(page: JsonRecord, op: JsonRecord): unknown[] {
   if (desired.validateTargetInputs) {
     page.schemaVersion = versionPolicy.current;
   }
-  const othersLinked = columns.some((col) => col !== column && col.link);
+  const othersLinked = columns.some((col): boolean => col !== column && Boolean(col.link));
   if (othersLinked && (navigation.length === 0 || !deepEqual(navigation[0].navigate, desired))) {
     throw new EditFailure('TABLE_NAVIGATION_SHARED', '/navigate');
   }
@@ -244,7 +244,7 @@ function removeTableLink(page: JsonRecord, op: JsonRecord): unknown[] {
     return [];
   }
   delete column.link;
-  if (!columns.some((col) => col.link)) {
+  if (!columns.some((col): boolean => Boolean(col.link))) {
     const remaining = ((table.props.actions ?? []) as JsonRecord[]).filter(
       (action): boolean => !('navigate' in action),
     );

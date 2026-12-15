@@ -644,9 +644,9 @@ function withoutRows(value: unknown): unknown {
 
 function componentDefinition(component: Json, schema: Json): Json | undefined {
   return Object.values<Json>(schema.definitions).find(
-    (node) =>
-      node.properties?.id &&
-      node.properties?.props &&
+    (node): boolean =>
+      Boolean(node.properties?.id) &&
+      Boolean(node.properties?.props) &&
       node.properties?.type?.const === component.type,
   ) as Json | undefined;
 }

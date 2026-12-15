@@ -5,7 +5,15 @@ import { checkTemporalEvaluation } from '../../metriccanvas-authoring/core/page/
 import { runAnalysisOperation } from './authoring-analysis-program';
 import { runPresentationOperation } from '../../metriccanvas-authoring/core/presentation/operation';
 
-function runRequest(request: { operation: string; input: Record<string, unknown> }) {
+type PageReceipt = ReturnType<
+  | typeof checkTemporalEvaluation
+  | typeof runGovernanceOperation
+  | typeof runPresentationOperation
+  | typeof runAnalysisOperation
+  | typeof runAuthoringPageOperation
+>;
+
+function runRequest(request: { operation: string; input: Record<string, unknown> }): PageReceipt {
   if (request.operation === 'internal.evaluation.validate') {
     return checkTemporalEvaluation(request.input?.evaluation);
   }

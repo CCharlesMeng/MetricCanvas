@@ -1,3 +1,4 @@
+import type { PageDocument } from '../../../packages/page/src/index';
 import { EVALUATION_SCHEMA } from '../page/product-contract';
 import { ERROR_TYPES } from '../../../packages/page/src/errors';
 export const PRESENTATION_OPERATIONS = {
@@ -72,7 +73,9 @@ export const PRESENTATION_SELF_TESTS: PresentationSelfTest[] = [
   { operation: 'page.presentation', input: { document: null }, expectedStatus: 'error' },
 ];
 
-function presentationSample(unit: string) {
+type PresentationSample = Omit<PageDocument, 'schemaVersion'> & { schemaVersion: '6.82' };
+
+function presentationSample(unit: string): PresentationSample {
   return {
     schemaVersion: '6.82',
     id: 'presentation-format-self-test',
