@@ -9,6 +9,14 @@ import { build } from 'vite';
 import type { RuntimeDataGateway } from '../../src';
 import config from '../../vite.config';
 
+// Reproduce a local src/ copy without inheriting this repository's ESM package scope.
+async function copyRuntime(root: string): Promise<void> {
+  await writeFile(resolve(root, 'package.json'), '{"private":true}');
+  await cp(new URL('../../dist/', import.meta.url), resolve(root, 'metricCanvas'), {
+    recursive: true,
+  });
+}
+
 async function buildImageProbe(root: string): Promise<void> {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><metadata>${'x'.repeat(65_536)}</metadata><rect width="16" height="16" fill="blue"/></svg>`;
   await writeFile(resolve(root, 'large.svg'), svg);
@@ -106,11 +114,7 @@ for (const { mode, parseUrls } of scenarios) {
     test.setTimeout(120_000);
     const root = await mkdtemp(resolve(tmpdir(), 'metriccanvas-webpack-'));
     try {
-      // Reproduce a local src/ copy without inheriting this repository's ESM package scope.
-      await writeFile(resolve(root, 'package.json'), '{"private":true}');
-      await cp(new URL('../../dist/', import.meta.url), resolve(root, 'metricCanvas'), {
-        recursive: true,
-      });
+      await copyRuntime(root);
       await buildImageProbe(root);
       await writeFile(
         resolve(root, 'entry.js'),
@@ -298,6 +302,15 @@ async function mountDeferredChildren(page: Page): Promise<void> {
   }, document);
 }
 
+async function compileChildTableConsumer(root: string): Promise<void> {
+  await copyRuntime(root);
+  await writeFile(
+    resolve(root, 'entry.js'),
+    'import * as runtime from "./metricCanvas/metriccanvas-runtime.es.js"; window.rebundledMetricCanvas = runtime;',
+  );
+  await compileConsumer(root, 'production', true, true);
+}
+
 test('Webpack 5 pure_getters compression preserves async child updates without folding', async ({
   page,
 }): Promise<void> => {
@@ -306,15 +319,7 @@ test('Webpack 5 pure_getters compression preserves async child updates without f
   const errors: string[] = [];
   page.on('pageerror', (error): number => errors.push(error.message));
   try {
-    await writeFile(resolve(root, 'package.json'), '{"private":true}');
-    await cp(new URL('../../dist/', import.meta.url), resolve(root, 'metricCanvas'), {
-      recursive: true,
-    });
-    await writeFile(
-      resolve(root, 'entry.js'),
-      'import * as runtime from "./metricCanvas/metriccanvas-runtime.es.js"; window.rebundledMetricCanvas = runtime;',
-    );
-    await compileConsumer(root, 'production', true, true);
+    await compileChildTableConsumer(root);
     await openConsumer(page, root);
     await mountDeferredChildren(page);
     const parent = page.locator('article[data-component-type="table"]').first();

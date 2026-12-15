@@ -1,5 +1,15 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { drawingCount, presentationFixtures } from './presentation-fixtures';
+
+function countDrawnCharts(page: Page): Promise<number> {
+  return page.locator('.echart').evaluateAll(
+    (charts): number =>
+      charts.filter((chart): boolean | null => {
+        const canvas = chart.querySelector('canvas');
+        return canvas && canvas.width > 0 && canvas.height > 0;
+      }).length,
+  );
+}
 
 test('modular chart runtime retains declared chart variants and map overlays', async ({ page }): Promise<void> => {
   const errors: string[] = [];
@@ -38,17 +48,7 @@ test('modular chart runtime retains declared chart variants and map overlays', a
         .flatMap((section): typeof section.components => section.components)
         .reduce((count, component): number => count + drawingCount(component), 0);
       await expect(page.locator('.echart')).toHaveCount(expected);
-      await expect
-        .poll((): Promise<number> =>
-          page.locator('.echart').evaluateAll(
-            (charts): number =>
-              charts.filter((chart): boolean | null => {
-                const canvas = chart.querySelector('canvas');
-                return canvas && canvas.width > 0 && canvas.height > 0;
-              }).length,
-          ),
-        )
-        .toBe(expected);
+      await expect.poll((): Promise<number> => countDrawnCharts(page)).toBe(expected);
     });
   }
   expect(errors).toEqual([]);

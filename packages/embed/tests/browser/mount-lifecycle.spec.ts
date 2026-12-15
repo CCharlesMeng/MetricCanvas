@@ -182,7 +182,7 @@ test('宿主持有 30 个已销毁句柄时，页面、渲染根和事件回调�
     const target = host;
     async function mountAndDestroy(index: number): Promise<CollectionSample> {
       const pageDocument = structuredClone(window.pageDocument);
-      pageDocument.id = 'collection-' + index;
+      pageDocument.id = `collection-${index}`;
       const payload = { lastPage: '' };
       let ready!: () => void;
       const initialized = new Promise<void>((resolve): void => {

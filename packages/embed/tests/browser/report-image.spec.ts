@@ -102,7 +102,7 @@ test('导出图片使用独立文档和真实3倍图表，只下载一张可解�
   const decoded = await page.evaluate(
     async (base64): Promise<{ width: number; height: number; magenta: number }> => {
       const image = await createImageBitmap(
-        await (await fetch('data:image/png;base64,' + base64)).blob(),
+        await (await fetch(`data:image/png;base64,${base64}`)).blob(),
       );
       const canvas = new OffscreenCanvas(image.width, 1);
       const context = canvas.getContext('2d');
@@ -179,7 +179,7 @@ test('超出单块预算的完整长报告也只有一个PNG文件', async ({ pa
   const decoded = await page.evaluate(
     async ({ base64, scale }): Promise<{ width: number; height: number; mismatches: number }> => {
       const image = await createImageBitmap(
-        await (await fetch('data:image/png;base64,' + base64)).blob(),
+        await (await fetch(`data:image/png;base64,${base64}`)).blob(),
       );
       const context = new OffscreenCanvas(1, 1).getContext('2d');
       if (!context) {
@@ -769,7 +769,8 @@ test('Web Component Shadow DOM（open/nested/closed）中的选择器挂载与 P
         document.body.append(dupA, dupB);
         let ready = 0;
         const done = (): void => {
-          if (++ready === 2) {
+          ready++;
+          if (ready === 2) {
             resolve();
           }
         };

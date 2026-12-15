@@ -51,12 +51,12 @@ class Host extends Surface {
     super();
   }
 
-  matches(selector: string): boolean {
-    return selector === '*' || selector === this.selector;
-  }
-
   get isConnected(): boolean {
     return this.parent !== undefined;
+  }
+
+  matches(selector: string): boolean {
+    return selector === '*' || selector === this.selector;
   }
 
   attachShadow({ mode }: ShadowRootInit): Surface {

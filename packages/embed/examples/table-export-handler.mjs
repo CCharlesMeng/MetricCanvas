@@ -20,11 +20,11 @@ function exportHandler({ signal, ...request }) {
   signal.throwIfAborted();
   const sheet = request.sheets[0];
   const description =
-    request.fileName + ' · ' + request.meta.rowCount + ' 行 · ' + sheet.header.length + ' 行表头';
-  status.textContent = description + ' · 等待确认';
+    `${request.fileName} · ${request.meta.rowCount} 行 · ${sheet.header.length} 行表头`;
+  status.textContent = `${description} · 等待确认`;
   const sample = document.querySelector('#sample');
   sample.hidden = !sheet.rows.length;
-  sample.textContent = '首行展示值　' + (sheet.rows[0] ?? []).join('　·　');
+  sample.textContent = `首行展示值　${(sheet.rows[0] ?? []).join('　·　')}`;
   details.hidden = false;
   document.querySelector('pre').textContent = JSON.stringify(request, null, 2);
   actions.hidden = false;
@@ -33,7 +33,7 @@ function exportHandler({ signal, ...request }) {
       actions.hidden = true;
       actions.onclick = null;
       signal.removeEventListener('abort', abort);
-      status.textContent = description + ' · ' + message;
+      status.textContent = `${description} · ${message}`;
     }
     function abort() {
       finish('MC 已取消');
@@ -46,8 +46,9 @@ function exportHandler({ signal, ...request }) {
       }
       switch (event.target.id) {
         case 'submit': {
-          const taskId = 'MOCK-' + String(++submitted).padStart(3, '0');
-          finish('已提交 ' + taskId);
+          submitted++;
+          const taskId = `MOCK-${String(submitted).padStart(3, '0')}`;
+          finish(`已提交 ${taskId}`);
           resolve({ status: 'submitted', taskId });
           break;
         }
