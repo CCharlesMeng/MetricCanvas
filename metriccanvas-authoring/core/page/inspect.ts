@@ -102,11 +102,20 @@ export function inspectPageSchema(input: unknown, evaluation?: TemporalEvaluatio
   };
 }
 
-function sourceCoverage(document: PageDocument | undefined): object[] {
+interface SourceCoverage {
+  id: string;
+  type: DataSource['source']['type'];
+  fields: string[];
+  definitionDependencies: string[];
+  resultDependencies: string[];
+  computeOperations: number;
+}
+
+function sourceCoverage(document: PageDocument | undefined): SourceCoverage[] {
   if (!document) {
     return [];
   }
-  return Object.entries(document.dataSources).map(([id, source]) => ({
+  return Object.entries(document.dataSources).map(([id, source]): SourceCoverage => ({
     id,
     type: source.source.type,
     fields: Object.keys(source.fields),

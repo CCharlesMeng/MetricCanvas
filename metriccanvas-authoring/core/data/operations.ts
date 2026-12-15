@@ -7,6 +7,7 @@ import {
   type DataOperationReceipt,
   type DqeExecutionResult,
   ERROR_CODES,
+  type ExecutableUnit,
   isRecord,
   issueDetails,
   type QueryDataResult,
@@ -316,7 +317,7 @@ function inputIssues(validator: ValidateFunction, value: unknown): Array<Record<
     return [];
   }
   const rawErrors = validator.errors ?? [];
-  const expanded = topLevelErrors(rawErrors).flatMap((error) =>
+  const expanded = topLevelErrors(rawErrors).flatMap((error): ErrorObject[] =>
     isNullableObjectOneOf(error) ? unwrapNullableOneOf(error, rawErrors) : [error],
   );
   return expanded.map(formatAjvError);
@@ -343,9 +344,15 @@ function buildCoverage(execution: DqeExecutionResult): Record<string, unknown> {
   };
 }
 
+interface QueryUnitSummary {
+  dataSourceId: string;
+  query: ReturnType<typeof effectiveQuery>;
+  fields: ExecutableUnit['fields'];
+}
+
 function formatQueryResult(queried: QueryDataResult, normalized: boolean): DataOperationReceipt {
   const diagnostics: Array<Record<string, unknown>> = [
-    ...queried.issues.map((issue) => ({ ...issue })),
+    ...queried.issues.map((issue): Record<string, unknown> => ({ ...issue })),
     ...structuredClone(queried.warnings),
   ];
   if (!queried.ok) {
@@ -354,7 +361,7 @@ function formatQueryResult(queried: QueryDataResult, normalized: boolean): DataO
   const data: Record<string, unknown> = {
     execution: 'not-run',
     dataContextVersion: queried.dataContextVersion,
-    units: queried.units.map((unit) => ({
+    units: queried.units.map((unit): QueryUnitSummary => ({
       dataSourceId: unit.dataSourceId,
       query: effectiveQuery(unit),
       fields: structuredClone(unit.fields),

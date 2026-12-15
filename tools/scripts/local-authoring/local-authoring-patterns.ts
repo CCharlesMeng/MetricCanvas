@@ -7,7 +7,7 @@ import {
 } from '../../../packages/page/src/ioc/header-binding';
 import { parsePage } from '../../../packages/page/src/validate';
 import { pageFilesById } from '../page-files.mjs';
-import type { Component } from '../../../packages/page/src/page';
+import type { Component, Page, PageSection } from '../../../packages/page/src/page';
 
 /** Selection is editorial; structure and provenance always come from the actual page. */
 export const pagePatternSources = [
@@ -45,7 +45,34 @@ function componentPattern(component: Component): ComponentPattern {
   return result;
 }
 
-export function pagePattern(source: PatternSource, content: string) {
+type HeaderDeclaration = NonNullable<ReturnType<typeof iocHeaderDeclaration>>;
+interface PatternFilter {
+  type: NonNullable<Page['filters']>[number]['type'];
+}
+interface PatternSection {
+  container: PageSection['container'];
+  columnTracks: PageSection['columnTracks'];
+  components: ComponentPattern[];
+}
+interface PagePattern {
+  id: PatternSource['id'];
+  kind: string;
+  source: { pageId: PatternSource['pageId']; sha256: string };
+  layout: PatternSource['layout'];
+  iocHeader:
+    | {
+        hasIdentity: boolean;
+        filterCount: number;
+        presentation: HeaderDeclaration['presentation'];
+        readOnly: HeaderDeclaration['readOnly'];
+      }
+    | undefined;
+  legacyHeader: string | undefined;
+  filters: PatternFilter[];
+  sections: PatternSection[];
+}
+
+export function pagePattern(source: PatternSource, content: string): PagePattern {
   const parsed = parsePage(JSON.parse(content));
   if (!parsed.ok) {
     throw new Error(`Invalid pattern source ${source.pageId}: ${JSON.stringify(parsed.errors)}`);
@@ -75,12 +102,14 @@ export function pagePattern(source: PatternSource, content: string) {
       !header
         ? 'content'
         : undefined,
-    filters: (page.filters ?? []).map((filter) => ({ type: filter.type })),
-    sections: page.sections.map((section) => ({
-      container: section.container,
-      columnTracks: section.columnTracks,
-      components: section.components.map(componentPattern),
-    })),
+    filters: (page.filters ?? []).map((filter): PatternFilter => ({ type: filter.type })),
+    sections: page.sections.map(
+      (section): PatternSection => ({
+        container: section.container,
+        columnTracks: section.columnTracks,
+        components: section.components.map(componentPattern),
+      }),
+    ),
   };
 }
 

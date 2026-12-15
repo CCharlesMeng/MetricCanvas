@@ -467,7 +467,7 @@ export function buildDashboardDataSource(input: DataSourceBuildInput): DataSourc
     return {
       status: 'error',
       data: { ok: false, dataSourceId: input.dataSourceId, errors: dqeFilterErrors },
-      diagnostics: dqeFilterErrors.map((e) => ({ ...e })),
+      diagnostics: dqeFilterErrors.map((e): typeof e => ({ ...e })),
     };
   }
   const sampleRows = Array.isArray(input.sampleRows) ? input.sampleRows.filter(isRecord) : [];

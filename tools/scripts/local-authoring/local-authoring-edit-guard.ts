@@ -176,7 +176,19 @@ function changedPaths(before: unknown, after: unknown, at = ''): string[] {
   });
 }
 
-function scopeCheck(before: string, after: string, allowed: string[]) {
+interface ScopeComparison {
+  ok: boolean;
+  changedCount: number;
+  changedPaths: string[];
+  unexpectedCount: number;
+  unexpectedPaths: string[];
+  pathsTruncated: boolean;
+  comparison: string;
+}
+
+type ScopeCheck = ScopeComparison | { ok: false; error: string };
+
+function scopeCheck(before: string, after: string, allowed: string[]): ScopeCheck {
   try {
     const changes = changedPaths(JSON.parse(before), JSON.parse(after));
     const unexpected = changes.filter(

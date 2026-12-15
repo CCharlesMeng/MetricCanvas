@@ -380,7 +380,7 @@ function rowExpansionContext(
   context: ScanContext,
   uses: DataUse[],
   diagnostics: Json[],
-) {
+): ScanContext | undefined {
   if (input?.type === 'query' && typeof input.source === 'string') {
     uses.push({
       ...context,
@@ -619,7 +619,7 @@ function relatedSourceFields(use: DataUse, sources: Json): DataUse[] {
     use,
     ...Object.entries<{ role?: string; label?: string }>(fields)
       .filter(([, field]): boolean => field.role !== 'detail')
-      .map(([field, definition]) => ({
+      .map(([field, definition]): DataUse => ({
         ...use,
         kind: 'related-data',
         field,

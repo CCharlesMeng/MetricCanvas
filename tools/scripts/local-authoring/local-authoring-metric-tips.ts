@@ -163,7 +163,9 @@ function measureField(
   return flatField?.role === 'measure' ? flatField : record(record(fields?.measures)?.[field]);
 }
 
-function singleMetricQuery(source: DocumentObject | undefined): { query: DocumentObject; item: DocumentObject; schemaId: string | undefined } | undefined {
+function singleMetricQuery(
+  source: DocumentObject | undefined,
+): { query: DocumentObject; item: DocumentObject; schemaId: string | undefined } | undefined {
   const definition = record(source?.source);
   const query = record(definition?.query);
   if (
@@ -220,7 +222,11 @@ function sourceMetricRequest(
   };
 }
 
-function rowRequests(page: DocumentObject, card: DocumentObject, row: MetricCardRow): (BoundMetric | undefined)[] {
+function rowRequests(
+  page: DocumentObject,
+  card: DocumentObject,
+  row: MetricCardRow,
+): (BoundMetric | undefined)[] {
   const sources = record(page.dataSources);
   const slots = record(card.data);
   return fieldBindingLeaves(row.valueField).map((binding): BoundMetric | undefined => {
@@ -248,7 +254,10 @@ function compareScope(query: QueryKey, request: MetricRequest): 'match' | 'miss'
   return missing ? 'unknown' : 'match';
 }
 
-function matchRequest(catalog: MetricCatalog, request: MetricRequest): { exact: CatalogEntry[]; possible: Set<string> } {
+function matchRequest(
+  catalog: MetricCatalog,
+  request: MetricRequest,
+): { exact: CatalogEntry[]; possible: Set<string> } {
   const exact: CatalogEntry[] = [];
   const possible = new Set<string>();
   for (const entry of catalog.get(key(request)) ?? []) {
@@ -263,7 +272,24 @@ function matchRequest(catalog: MetricCatalog, request: MetricRequest): { exact: 
   return { exact, possible };
 }
 
-function matchBoundMetric(catalog: MetricCatalog, metric: BoundMetric) {
+type MetricMatch =
+  | { reason: 'ambiguous-catalog' | 'catalog-match-required'; code?: never }
+  | { reason: 'metric-code-conflict'; existing: unknown; code: string }
+  | { code: string; sources: string[]; reason?: never };
+
+type MetricCheck = MetricRequest & MetricMatch;
+type RowPlan = { readonly path: string } & (
+  | { readonly status: 'existing' | 'disabled' }
+  | {
+      readonly status: 'review';
+      readonly reason: 'unsupported-binding' | 'catalog-required';
+      readonly requests: MetricRequest[];
+    }
+  | { readonly status: 'review'; readonly requests: MetricCheck[] }
+  | { readonly status: 'ready'; readonly requests: MetricCheck[] }
+);
+
+function matchBoundMetric(catalog: MetricCatalog, metric: BoundMetric): MetricMatch {
   const { exact, possible } = matchRequest(catalog, metric.request);
   if (possible.size > 1) {
     return { reason: 'ambiguous-catalog' };
@@ -285,7 +311,7 @@ function planRow(
   row: MetricCardRow,
   path: string,
   catalog: MetricCatalog | undefined,
-) {
+): RowPlan {
   const at = { path: `${path}/showDefinition` };
   if (row.showDefinition !== undefined) {
     return { ...at, status: row.showDefinition ? 'existing' : 'disabled' } as const;
@@ -299,13 +325,11 @@ function planRow(
   if (!catalog) {
     return { ...at, status: 'review', reason: 'catalog-required', requests } as const;
   }
-  const matches = metrics.map(
-    (metric): { metric: BoundMetric; match: ReturnType<typeof matchBoundMetric> } => ({
-      metric,
-      match: matchBoundMetric(catalog, metric),
-    }),
-  );
-  const checks = matches.map(({ metric, match }): MetricRequest & ReturnType<typeof matchBoundMetric> => ({ ...metric.request, ...match }));
+  const matches = metrics.map((metric): { metric: BoundMetric; match: MetricMatch } => ({
+    metric,
+    match: matchBoundMetric(catalog, metric),
+  }));
+  const checks = matches.map(({ metric, match }): MetricCheck => ({ ...metric.request, ...match }));
   if (matches.some(({ match }): string | undefined => match.reason)) {
     return { ...at, status: 'review', requests: checks } as const;
   }
@@ -317,7 +341,10 @@ function planRow(
 }
 
 /** Input has passed the product validator. Each row is written after all its bindings match. */
-export function planMetricTips(page: DocumentObject, catalog?: MetricCatalog): { cards: unknown[]; changes: number; candidate: DocumentObject } {
+export function planMetricTips(
+  page: DocumentObject,
+  catalog?: MetricCatalog,
+): { cards: unknown[]; changes: number; candidate: DocumentObject } {
   const cards: unknown[] = [];
   let changes = 0;
   const candidate = structuredClone(page);
@@ -331,12 +358,15 @@ export function planMetricTips(page: DocumentObject, catalog?: MetricCatalog): {
       cards.push({ ...at, status: 'existing', code: props.tipCode });
       return;
     }
-    const rows = (['rows', 'secondaryRows'] as const).flatMap((key): ReturnType<typeof planRow>[] =>
-      (props[key] ?? []).map((row, index): ReturnType<typeof planRow> =>
-        planRow(candidate, card, row, `${at.path}/${key}/${index}`, catalog),
+    const rows = (['rows', 'secondaryRows'] as const).flatMap((key): RowPlan[] =>
+      (props[key] ?? []).map(
+        (row, index): RowPlan =>
+          planRow(candidate, card, row, `${at.path}/${key}/${index}`, catalog),
       ),
     );
-    changes += rows.filter((row): row is Extract<ReturnType<typeof planRow>, { status: 'ready' }> => row.status === 'ready').length;
+    changes += rows.filter(
+      (row): row is Extract<RowPlan, { status: 'ready' }> => row.status === 'ready',
+    ).length;
     cards.push({ ...at, rows });
   });
   return { cards, changes, candidate };

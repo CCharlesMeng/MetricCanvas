@@ -55,9 +55,11 @@ export function formatApplicability(
   return undefined;
 }
 
+type SlotEntry = [string, NonNullable<FieldResolutionSlots[string]>];
+
 function slots(page: Page, data: Record<string, string | undefined>): FieldResolutionSlots {
   return Object.fromEntries(
-    Object.entries(data).flatMap(([slot, id]) =>
+    Object.entries(data).flatMap(([slot, id]): SlotEntry[] =>
       id
         ? [
             [
@@ -186,7 +188,7 @@ function expansionFindings(
   const child = '/sections/0/components/0/props';
   const rawValuePaths = options.rawValuePaths?.map((value): string => value.replace(prefix, child));
   return inspectAuthoringPresentation(scope, { baseline, rawValuePaths }).findings.map(
-    (finding) => ({ ...finding, path: finding.path.replace(child, prefix) }),
+    (finding): PresentationFinding => ({ ...finding, path: finding.path.replace(child, prefix) }),
   );
 }
 

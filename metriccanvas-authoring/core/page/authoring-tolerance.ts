@@ -260,7 +260,7 @@ export function formatLintDiagnostics(
 export function formatParseErrorDiagnostics(
   errors: readonly TypedError[],
 ): Array<Record<string, unknown>> {
-  return errors.map((error) => ({
+  return errors.map((error): LintDiagnostic => ({
     code: error.type,
     path: error.path,
     message: error.message,
